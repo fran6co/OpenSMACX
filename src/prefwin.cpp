@@ -27,48 +27,6 @@
 // ORIGINAL: 0x0048D540 _$E24 0x0048D540-0x0048D54A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682578 selects original initializer0x48d520..0x48d536, registering fini0x48d540..0x48d54a; complete independent decode establishes exclusive boundaries.", "Source-owned object?PrefWinButtonGroup@@3VButtonGroup@@A identifies original storage0x8577f0. Startup arguments/calls: call 0x62b7c0; push 0x48d540. Cleanup receiver/calls: mov ecx, 0x8577f0; jmp 0x62b7f0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/prefwin.cpp COFF selects _$E26 through .CRT$XCU and registers _$E24, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?PrefWinButtonGroup@@3VButtonGroup@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E19
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
-// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
-// HEADER-PADS: function PrefWinTopPad
-void PrefWinTopPad0();
-void PrefWinTopPad1();
-void PrefWinTopPad2();
-void PrefWinTopPad3();
-void PrefWinTopPad4();
-void PrefWinTopPad5();
-void PrefWinTopPad6();
-void PrefWinTopPad7();
-void PrefWinTopPad8();
-void PrefWinTopPad9();
-void PrefWinTopPad10();
-void PrefWinTopPad11();
-void PrefWinTopPad12();
-void PrefWinTopPad13();
-void PrefWinTopPad14();
-void PrefWinTopPad15();
-void PrefWinTopPad16();
-void PrefWinTopPad17();
-void PrefWinTopPad18();
-void PrefWinTopPad19();
-void PrefWinTopPad20();
-void PrefWinTopPad21();
-void PrefWinTopPad22();
-void PrefWinTopPad23();
-void PrefWinTopPad24();
-void PrefWinTopPad25();
-void PrefWinTopPad26();
-void PrefWinTopPad27();
-void PrefWinTopPad28();
-void PrefWinTopPad29();
-void PrefWinTopPad30();
-void PrefWinTopPad31();
-void PrefWinTopPad32();
-void PrefWinTopPad33();
-void PrefWinTopPad34();
-void PrefWinTopPad35();
-void PrefWinTopPad36();
-void PrefWinTopPad37();
-void PrefWinTopPad38();
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "prefwin.h"
@@ -82,6 +40,7 @@ void PrefWinTopPad38();
 #include "console.h"
 #include "faction.h"
 #include "game.h"
+#include "general.h"
 #include "interface_palette.h"
 #include "gamma.h"
 #include "prefwin_geometry.h"
@@ -95,47 +54,6 @@ void PrefWinTopPad38();
 #include "rectangle_operations.h"
 #include "wave_device.h"
 #include "worldwin.h"
-// Counter canary: PrefWin::init 0x0048D840 flips with the front-end symbol
-// counter (guide 2.5; fe sweep 2026-11-19: exact at 0-7, 10, 12, 14-15, 17-18,
-// 20-41, 46, 49-50, 52-53, 55-56, 59, 62 pads). After the dead-declaration
-// batch: exact at 2-4, 6-9, 12, 14, 16-17, 19-20, 22-43, ... (0 and 1 flip it), so 2.
-// After the par-3 literal sweep (eight volume keys as literals): exact at 1, 4-7, 9, 13, 15-18, 21-26, ..., so 1.
-// After the faction.h label externs left (2026-11-19): exact at 0, 3, 5, 7, 8, 10-12, 15, 18-21, ..., so no pads.
-// After the dead-helper batch (d64959c815), whole-unit fe sweep: exact at 2-5, 8-9, 12, 14, 16-17, 19-21, 24, 27-30,
-// 32, 36, 38-41, 44-49 and 51-63 (0 and 1 flip it), so 57, the middle of the widest run.
-// After MapWin::reset_cursor (mapwin.h, 358818d1c3), whole-unit fe sweep: exact at 0-6, 9-12, 15-16, 19, 21, 23-24,
-// 26-28, 31, 34-37, 39, 43, 45-48, 51-56 and 58-63, so 3.
-// After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 1 and 5 (3 flips PrefWin::init), so 1.
-// After header H7 (1caa85171b), whole-unit fe sweep: every fe-exact marker and PrefWin::init exact at 2-7, 9-21,
-// 24-27, 30-31, 34, 36, 38-39, 41-43, 46, 49-52, 54, 58 and 60-63, so 15.
-// After header H9 (184da4804b), whole-unit fe sweep: every fe-exact marker and PrefWin::init exact at 0, 2-14,
-// 17-20, 23-24, 27, 29, 31-32, 34-36, 39, 42-45, 47, 51, 53-56 and 59-63, so 8.
-// After header H10 (e154b5a33c), whole-unit fe sweep: every fe-exact marker and PrefWin::init exact at 0-7,
-// 10-13, 16-17, 20, 22, 24-25, 27-29, 32, 35-38, 40, 44, 46-49, 52-57 and 59-63, so 4.
-// After header H12 (74c245c22c), whole-unit fe sweep: every fe-exact marker and PrefWin::init exact at 0-3, 6-11,
-// 13-25, 28-31, 34-35, 38, 40, 42-43, 45-47, 50, 53-56, 58 and 62, so 19.
-// CANARY-PADS: function PrefWinDeclFnPad
-void PrefWinDeclFnPad0();
-void PrefWinDeclFnPad1();
-void PrefWinDeclFnPad2();
-void PrefWinDeclFnPad3();
-void PrefWinDeclFnPad4();
-void PrefWinDeclFnPad5();
-void PrefWinDeclFnPad6();
-void PrefWinDeclFnPad7();
-void PrefWinDeclFnPad8();
-void PrefWinDeclFnPad9();
-void PrefWinDeclFnPad10();
-void PrefWinDeclFnPad11();
-void PrefWinDeclFnPad12();
-void PrefWinDeclFnPad13();
-void PrefWinDeclFnPad14();
-void PrefWinDeclFnPad15();
-void PrefWinDeclFnPad16();
-void PrefWinDeclFnPad17();
-void PrefWinDeclFnPad18();
-
-int __cdecl X_text_open(char *src_file_id, const char *section_id);  // WORKAROUND(decl): unit-counter residue for PrefWin::init
 void __cdecl slide_show(GraphicWin *window, int mode);
 void __cdecl slide_hide(GraphicWin *window, int mode);
 // The process-wide preference window is a genuine PrefWin object. Its
@@ -685,11 +603,6 @@ extern int32_t PrefWinGeometryConstant_686B78;
 // Original 0x48D884 writes 50 to this separate DWORD on the 800-pixel path.
 // RECOVERY_OBJECT: v2 0x00872CA8 0x00872CAC ?PrefWinNarrowDisplayVerticalOffset@@3HA 0x0048D840
 int PrefWinNarrowDisplayVerticalOffset;
-// MessageWin's two cells of the iface.pcx colour table (game.h declares it).
-// WORKAROUND(decl): the former local declaration stays, shadowed by the macros.
-extern int MessageWinTextColor, MessageWinTextBackground;
-#define MessageWinTextColor      (IfaceColorTable[1])
-#define MessageWinTextBackground (IfaceColorTable[4])
 extern float PrefWinGammaCorrection;
 // The 100.0 factor at 0x0066D58C is the compiler's float literal for the
 // `* 100.0f` in on_button_clicked (it is fmul's memory operand, loaded after
@@ -769,8 +682,7 @@ void PrefWin::init() {
   // them ConsolePrefWin.font2_ / ConsolePrefWin.font5_.
   Buffer::set_font(ConsolePrefWin.font2_, ConsolePrefWin.font2_,
                    ConsolePrefWin.font5_, 0);                 // 48D987
-  Buffer::set_text_color(MessageWinTextColor /* [68A5A4] */,
-                         MessageWinTextBackground /* [68A5B0] */, 1, 1); // 48D99F
+  Buffer::set_text_color(IfaceColorTable[1], IfaceColorTable[4], 1, 1);
 
   // ---- page tabs: label copied into StringTemp, then BaseButton::init ----
   StringTemp[0] = 0;                                          // 48D9AA
@@ -1239,17 +1151,17 @@ void PrefWin::init() {
   volumeMusicScroll_.set_range(0, 0x7F);
 
   // 0x48F3DD: set_pos and its on_scrolling (virtual, vtable +0xC4) interleaved.
-// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55729 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55666 0x0048D840
   volumeMainScroll_.set_pos(prefs_get("Main Volume", 0x7F, 0));    // 0x686D00 "Main Volume"
   on_scrolling(0x50, volumeMainScroll_.position());                     // [esi+0xB1B8]
-// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55730 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55667 0x0048D840
   volumeVoiceScroll_.set_pos(prefs_get("Voice Volume", 0x55, 0));  // 0x686D0C "Voice Volume"
   on_scrolling(0x51, volumeVoiceScroll_.position());
-// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55731 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55668 0x0048D840
   volumeSFXScroll_.set_pos(prefs_get("SFX Volume", 0x5F, 0));      // 0x686D1C "SFX Volume"
   on_scrolling(0x52, volumeSFXScroll_.position());
   if (FactionMusic) {  // 0x74DAA0; the shared `push 0` precedes the cmp
-// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55733 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55670 0x0048D840
     volumeMusicScroll_.set_pos(prefs_get("Music Volume", 0x3F, 0));  // 0x686D28 "Music Volume"
     on_scrolling(0x53, volumeMusicScroll_.position());
   } else {
@@ -1442,13 +1354,13 @@ void PrefWin::destroy() {
     DefaultPrefs.ini.announce = warningsFinal_;
     prefs_use();
     prefs_save(0);
-// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55770 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55707 0x0048FDD0
     prefs_put("Main Volume", volumeMainScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55771 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55708 0x0048FDD0
     prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55772 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55709 0x0048FDD0
     prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55773 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55710 0x0048FDD0
     prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
     accepted_ = 0;
   }
