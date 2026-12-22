@@ -16,54 +16,6 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-// WORKAROUND(decl): capture_base 0x0050C510 symbol-counter tie (guide 2.5). Header H14 (43a874da9a,
-// 8 symbols in map.h) moved it 7 -> 10 rows. Whole-unit fe sweep of this block: every fe-exact marker of
-// the unit exact at every count; capture_base 5 rows at 33, 41, 46-47, 49, 54 and 57 (7 at 1, 3, 5, 20,
-// 28-29, 38-39, 45, 50-53, 61, 63; 8-12 elsewhere), so 47. Re-tune after header batches.
-// Canary re-tune after the header batches (wip ba02b9c16a; 47 now gave 10 rows): capture_base 5 rows at 42, 49,
-// 52-53 and 55 with every exact marker of the unit kept (49 checked unit-wide); with 0..63 more prototypes
-// before capture_base at those counts it never goes below 5, so 49.
-// After the set_specialist/say_num header batch (w4 r78), whole-unit fe sweep of this block: capture_base
-// 0x0050C510 and every fe-exact marker exact at 9, 12, 19-20, 34 and 38, so 38.
-// HEADER-PADS: function AggressionHeaderPad
-void AggressionHeaderPad0();
-void AggressionHeaderPad1();
-void AggressionHeaderPad2();
-void AggressionHeaderPad3();
-void AggressionHeaderPad4();
-void AggressionHeaderPad5();
-void AggressionHeaderPad6();
-void AggressionHeaderPad7();
-void AggressionHeaderPad8();
-void AggressionHeaderPad9();
-void AggressionHeaderPad10();
-void AggressionHeaderPad11();
-void AggressionHeaderPad12();
-void AggressionHeaderPad13();
-void AggressionHeaderPad14();
-void AggressionHeaderPad15();
-void AggressionHeaderPad16();
-void AggressionHeaderPad17();
-void AggressionHeaderPad18();
-void AggressionHeaderPad19();
-void AggressionHeaderPad20();
-void AggressionHeaderPad21();
-void AggressionHeaderPad22();
-void AggressionHeaderPad23();
-void AggressionHeaderPad24();
-void AggressionHeaderPad25();
-void AggressionHeaderPad26();
-void AggressionHeaderPad27();
-void AggressionHeaderPad28();
-void AggressionHeaderPad29();
-void AggressionHeaderPad30();
-void AggressionHeaderPad31();
-void AggressionHeaderPad32();
-void AggressionHeaderPad33();
-void AggressionHeaderPad34();
-void AggressionHeaderPad35();
-void AggressionHeaderPad36();
-void AggressionHeaderPad37();
 #include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
@@ -346,10 +298,10 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         ? const_cast<char *>
 // Technology selection and the stolen-technology popup use these distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62433 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62395 0x0050C340
             ("STEALTECH")
         : const_cast<char *>
-// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62434 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62396 0x0050C340
             ("ACQUIRETECH");
     int cost = tech_pick(faction_id, 0, faction_id_with, topic);
     if (cost < 0) {
@@ -369,7 +321,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         StringTemp[0] = '\0';
         say_tech(StringTemp, cost, 0);
         parse_says(1, StringTemp, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62439 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62401 0x0050C340
         NetMsgPrimary.pop("STOLETECH", 5000, 0, NULL);
     }
 
@@ -401,24 +353,6 @@ int __cdecl steal_energy(int base_id) {
 }
 
 // Base capture owns faction transfer, project notices and territorial updates.
-// Count-sensitive (symbol counter): whole-unit sweep of pads inserted here
-// (unitpad --at 0x0050C510, 2026-11-28): capture_base and every other fe-exact
-// marker exact at 2, 6, 10, 19, 21-22, 24, 28, 33-36, 38, 46, 50, 55; so 2.
-// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
-// capture_base 0x0050C510 included, exact at 19, 36, 41-42, 45, 52 and 54-56; so 52.
-// After double_cross's byte `human` local (w3 r28), whole-unit fe sweep of this block: every fe-exact marker,
-// capture_base 0x0050C510 included, exact at 0-1, 5, 16-17, 24-26, 31, 50, 61; so 1.
-// After 316f67f4ce (map.h/dialog.h batch), whole-unit fe sweep of this block: every fe-exact marker,
-// capture_base 0x0050C510 included, exact at 2, 5-6, 15, 17-18, 25-26, 31, 51 and 62; so 2.
-// CANARY-PADS: function CaptureBaseDeclFnPad
-void CaptureBaseDeclFnPad0();
-void CaptureBaseDeclFnPad1();
-
-// WORKAROUND(inline): identity inline level around the HALTPROJECT facility
-// id (found by the vc6alloc search, cw probe); the original helper at this
-// site is unknown.
-static inline int capture_identity(int v) { return v; }
-
 // ORIGINAL: 0x0050C510 ?capture_base@@YAXHHH@Z 0x0050C510-0x0050DD8F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:cc76bd4a7bb6ad460724dd032c15b58553d31c8f:src/unrecovered/0050c510.cpp: complete original identity, span and seed transcription", "src/base.h: canonical capture_base(base_id, faction_id, mode) caller contract", "Facility[70..133] owns project names; SecretProject/base_project owns the separate project base ids", "recovery/tasks/capture-base-owner-oct5.json", "recovery/tests/test_capture_base_source.py"], "reason": "Recover complete base capture through existing Base, PlayerData, Facility, SecretProject, Map, Vehicle, Console and network owners; preserve original callback ordering, arithmetic and error paths. Historical span and findings remain obligations, not a matching or runtime claim."}
 // TRIED: full struct-based transcription (Base@0x97D040, PlayerData@0x96C9E0, Player@0x946A50, Map@0x94A30C, Veh@0x952828, RulesFacility@0x9A4B68, all cross-checked against base.h/faction.h/map.h/veh.h offsets and static_asserts) diverges at instruction #3 (prologue reg-save/stack layout order) - not yet matched at the frame-shape level.
@@ -481,8 +415,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                     parse_says(0, get_title(faction_id_def), -1, -1);
                     parse_says(1, get_name(faction_id_def), -1, -1);
                     parse_says(2, get_noun(faction_id_def), -1, -1);
-                    int halted_id = Bases[base_id].queue_production_id[0];
-                    halted_id = capture_identity(ABS(halted_id));
+                    int halted_id = ABS(Bases[base_id].queue_production_id[0]);
                     parse_say(3, Facility[halted_id].name, -1, -1);
                     popp("HALTPROJECT", "secproj_sm.pcx", 0);
                     halted_id = Bases[base_id].queue_production_id[0];
