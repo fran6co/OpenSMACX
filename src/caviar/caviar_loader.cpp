@@ -110,7 +110,7 @@ static const char *vox_msg_user_chunk = "Error reading user data chunk"; // 0x00
 // does not assert a recovered historical translation-unit boundary.
 
 
-// The loader's two float constants, .rdata 0x00670FE8 and 0x00670FEC. The
+// The loader's first two float constants, .rdata 0x00670FE8 and 0x00670FEC. The
 // first is the chain walk's cut: vox_walk_scaled_chain keeps walking while a
 // node's extent, scaled by the caller's factor, stays below it. 1.4142f is
 // the exact float the image holds (0x3FB50481).
@@ -975,6 +975,31 @@ int __cdecl vox_read_shape_patches(int fd, CvrRecord *record, int size) {
         }
     }
     return 0;
+}
+
+// The base game's palette lookup (terran.exe 0x00653830) compares RGB
+// triples through shade row 15 and returns the original column. The
+// expansion retains its 1e30f literal at 0x00670FF0 but drops the routine.
+// The name is descriptive. All channel differences are bounded by 255,
+// so the first entry always supplies an index.
+extern "C" uint8_t __cdecl VOX_FindNearestColor(const uint8_t *palette, const uint8_t *rgb) {
+    float red = rgb[0];
+    float green = rgb[1];
+    float blue = rgb[2];
+    float best = 1.0e30f;
+    int index;
+    for (int i = 0; i < 256; ++i) {
+        const uint8_t *color = palette + 2 + 3 * palette[0x302 + 15 * 256 + i];
+        float dr = color[0] - red;
+        float dg = color[1] - green;
+        float db = color[2] - blue;
+        float distance = dr * dr + dg * dg + db * db;
+        if (distance < best) {
+            best = distance;
+            index = i;
+        }
+    }
+    return index;
 }
 
 // Old CVR palettes contain sixteen 256-byte shade rows after a two-byte
