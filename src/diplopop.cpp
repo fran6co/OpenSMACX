@@ -53,8 +53,8 @@ void __cdecl slide_hide(GraphicWin *window, int mode);
 // meaning is unresolved; do not merge it with the popup's interface state.
 // Its initial zero is loader storage after the bounded popup, not an
 // initializer backed by file bytes. Only the original start is bound.
-// RECOVERY_OBJECT: v1 0x00737CD0 ?DiploCallbackState737CD0@@3HA
-int DiploCallbackState737CD0;
+// RECOVERY_OBJECT: v4 0x00737CD0 ?DiploCallbackState737CD0@@3HA target ?DiploReportActive@@3HA
+int DiploReportActive = 0;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00440D50 ??1DiploPop@@QAE@XZ 0x00440D50-0x00440EB8;0x006547B0-0x00654871 BYTE_EXACT
@@ -786,14 +786,14 @@ void DiploPop::on_iface_right_double_click(int, int) {
 void DiploPop::on_iface_button_clicked(int button_id) {
     switch (button_id) {
     case 0:
-        DiploCallbackState737CD0 = 1;
+        DiploReportActive = 1;
         DatalinkMain.exec(0xF, counterpart_faction_);
-        DiploCallbackState737CD0 = 0;
+        DiploReportActive = 0;
         break;
     case 1:
-        DiploCallbackState737CD0 = 1;
+        DiploReportActive = 1;
         report_intel(counterpart_faction_);
-        DiploCallbackState737CD0 = 0;
+        DiploReportActive = 0;
         return;
     case 2:
         WorldClimateWorldWin.hide();
