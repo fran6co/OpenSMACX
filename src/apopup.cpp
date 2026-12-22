@@ -22,10 +22,11 @@
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
-// StringList teardown precedes the button helpers here. The button vtables
-// still pull BaseButton and FlatButton from Jackal before StringList.
-#include "stringstruct.h"
+// VC6 emits the RadioButton adjustments first and Dialogs last with
+// the text and window declarations visible in this order.
+#include "text.h"
 #include "graphicwin.h"
+#include "stringstruct.h"
 #include "basebutton.h"
 #include "flatbutton.h"
 #include "dialog.h"
