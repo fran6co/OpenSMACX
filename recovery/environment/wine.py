@@ -157,7 +157,7 @@ def require_initialized_prefix(prefix: Path) -> None:
 
 
 def run_tool(command: list, *, cwd=None, binary=False, explicit_compiler=False,
-             explicit_assembler=False) -> subprocess.CompletedProcess:
+             explicit_assembler=False, native_link_crt=False) -> subprocess.CompletedProcess:
     """Wait for the tool, not EOF from background Wine services.
 
     Wine services can inherit captured pipes and keep them open after CL exits.
@@ -167,6 +167,9 @@ def run_tool(command: list, *, cwd=None, binary=False, explicit_compiler=False,
     """
     options = {"mode": "w+b"} if binary else {"mode": "w+", "errors": "replace"}
     child_environment = environment()
+    if native_link_crt:
+        overrides = child_environment.get("WINEDLLOVERRIDES", "")
+        child_environment["WINEDLLOVERRIDES"] = (overrides + ";" if overrides else "") + "msvcrt=n"
     require_initialized_prefix(Path(child_environment["WINEPREFIX"]))
     if explicit_compiler:
         child_environment = {key: value for key, value in child_environment.items()
@@ -561,6 +564,10 @@ def _main(argv: list, stack: ExitStack) -> int:
     global ACTIVE_TOOL
     ACTIVE_TOOL = selected
     executable = tool_executable(selected)
+    native_link_crt = tool == "link" and "--vc6-link-runtime" in arguments
+    if native_link_crt:
+        arguments.remove("--vc6-link-runtime")
+        executable = Path.cwd() / "vc6-link-runtime" / "LINK.EXE"
     if not executable.is_file():
         print(f"{executable} not found; set {ROOT_VARIABLES.get(selected, 'VC6_ROOT')}",
               file=sys.stderr)
@@ -679,6 +686,8 @@ def _main(argv: list, stack: ExitStack) -> int:
         finished = run_tool(command, cwd=view[0], explicit_compiler=True)
     elif probe_only:
         finished = run_tool(command, binary=True, explicit_compiler=True)
+    elif native_link_crt:
+        finished = run_tool(command, native_link_crt=True)
     else:
         finished = run_tool(command)
     if scratch is not None:

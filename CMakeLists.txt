@@ -334,12 +334,6 @@ set_source_files_properties(
     src/credits.cpp src/draw.cpp
     src/main.cpp src/console_menu_policy.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
-# Keep WinMain and the font lifetime helpers as separate contributions.
-# With all three retained, LINK folds the shared three-argument and zero-return
-# callbacks into the popup unit, as in the image. The historical flags are
-# unknown. Applying /Gy to the whole game discards required functions.
-set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_OPTIONS
-    "$<$<CONFIG:Release,RelWithDebInfo>:/Gy>")
 # The Midi, device-wrapper and sound-loader bodies also retain frame-based
 # argument accesses in the measured application release profile.
 set_source_files_properties(
@@ -608,6 +602,30 @@ add_dependencies(OpenSMACX terranx_resources)
 set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS
     "${CMAKE_CURRENT_BINARY_DIR}/terranx.def" "${icon_res}")
 target_link_options(OpenSMACX PRIVATE "/DEF:terranx.def" "terranx.res")
+
+# LINK's ICF tie order depends on its host CRT's qsort. Isolate that DLL
+# from CL, the shared Wine prefix and the application's runtime.
+find_file(VC6_LINK_CRT MSVCRT.DLL
+    PATHS "${VC6_ROOT}/BIN" "$ENV{HOME}/opt/vc6-work/setup/OS/SYSTEM"
+    NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH
+    DOC "June 1998 VC6 media OS/SYSTEM/MSVCRT.DLL for LINK")
+if(VC6_LINK_CRT)
+    file(SHA256 "${VC6_LINK_CRT}" link_crt_hash)
+    if(NOT link_crt_hash STREQUAL "fb6260b07c05bdbcb6928156da514be5b6b69f095b335692ba46c561d85bd5f8")
+        message(FATAL_ERROR "Unexpected linker CRT. Set VC6_LINK_CRT to the June 1998 DLL or empty to use Wine.")
+    endif()
+    set(link_dir "${CMAKE_CURRENT_BINARY_DIR}/vc6-link-runtime")
+    configure_file("${VC6_LINK_CRT}" "${link_dir}/MSVCRT.DLL" COPYONLY)
+    foreach(tool LINK.EXE MSPDB60.DLL CVTRES.EXE)
+        configure_file("${VC6_ROOT}/BIN/${tool}" "${link_dir}/${tool}" COPYONLY)
+        set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS "${link_dir}/${tool}")
+    endforeach()
+    set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS "${link_dir}/MSVCRT.DLL")
+    target_link_options(OpenSMACX PRIVATE
+        "$<$<CONFIG:Release,RelWithDebInfo>:--vc6-link-runtime>")
+else()
+    message(WARNING "Using Wine's default linker CRT. Release function placement will differ.")
+endif()
 
 # Table generation is source-only. Recovery also verifies every generated
 # value against the pinned executable before publishing the includes.

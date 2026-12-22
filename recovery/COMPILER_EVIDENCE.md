@@ -610,3 +610,19 @@ is not yet wired into the supplied recovery driver.
     twin of the same body for the sites the original expanded. A plain
     `inline` twin spends budget as the original expansion did; a
     `__forceinline` twin does not.
+
+### Host runtime for VC6 LINK
+
+For matching Release links, configure CMake with
+`-DVC6_LINK_CRT=/path/to/setup/OS/SYSTEM/MSVCRT.DLL` from the June 1998
+VC6 media. The SHA-256 pin lives in CMakeLists.txt. CMake stages it beside
+a private LINK.EXE in the build tree. Wine loads it only for that link.
+An empty setting uses Wine's default CRT for development.
+
+LINK sorts ICF candidates with the host CRT's qsort. The comparison at
+0x434970 in the RTM linker has no secondary key for ties. With ordinary
+main.cpp flags, changing only the host runtime from Wine to the media DLL
+moved original-address agreement from 3,205 to 5,301 of 5,666 functions.
+With /Gy on main.cpp the corresponding counts were 3,783 and 3,293.
+This supports the runtime choice without proving the original workstation
+configuration. The game itself has no new DLL dependency.
