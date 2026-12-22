@@ -6275,11 +6275,13 @@ Purpose: Switch BaseWin panel visibility and audio state for an interface
 // calls     0x00415B20 0x00415080 0x0041E560 0x0040D250 0x004C3A40
 */
 
+// WORKAROUND(decl): Earlier sound names change VC6 register allocation in pop_click.
+#include "interface_sounds.h"
+
 // ORIGINAL: 0x0041DAD0 ?on_status@BaseWin@@QAEXH@Z 0x0041DAD0-0x0041DC7F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041dad0.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 // symbol    ?on_status@BaseWin@@UAEXH@Z
 void BaseWin::on_status(int mode) {
-    extern Wave MenuDownWave;
     void __cdecl slide_show(GraphicWin *window, int mode);
     void __cdecl slide_hide(GraphicWin *window, int mode);
 
@@ -6309,7 +6311,7 @@ void BaseWin::on_status(int mode) {
         }
         scroll2_.hide();
         ambience(0xCE);
-        MenuDownWave.play();
+        gSoundPulldownClosing.play();
         slide_hide(this, 0);
         Win::hide();
         do_all_draws();

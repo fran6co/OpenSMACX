@@ -24,6 +24,7 @@
 #include "stdafx.h"
 #include "wave.h"
 #include "fx.h"
+#include "interface_sounds.h"
 #include "autosound_defaults.h"
 #include "autosound.h"
 #include "win.h"
@@ -39,7 +40,6 @@
 #include "strings.h"
 #include "map.h"
 #include "mapwin.h"
-#include <vfw.h>
 
 // The diplomacy flag word at 0x0074DA9C.
 // RECOVERY_OBJECT: v2 0x0074DA9C 0x0074DAA0 ?DiploRedrawFlag@@3HA 0x0055B870
@@ -217,10 +217,10 @@ static int AAmbienceTrack2 = 24;          //683C50
 // Inferred Wave-resource storage/lifetime contribution; original TU identity remains unproven.
 
 // ORIGINAL: 0x00445450 _$E26 0x00445450-0x00445474 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068208C selects init 0x00445450, which registers exit callback 0x00445480.", "Original init span 0x00445450-0x00445474 and exit span 0x00445480-0x00445494 are independently disassembled; both identify receiver 0x0074C5F0 and Wave constructor/destructor 0x004C66E0/0x004C67C0. CPU bank vector helpers prove count45 and stride0x6C.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E26 via .CRT$XCU, relocating to ComputerVoiceSamples, Wave construction, paired local fini _$E24 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned ComputerVoiceSamples. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068208C selects init 0x00445450, which registers exit callback 0x00445480.", "Original init span 0x00445450-0x00445474 and exit span 0x00445480-0x00445494 are independently disassembled; both identify receiver 0x0074C5F0 and Wave constructor/destructor 0x004C66E0/0x004C67C0. CPU bank vector helpers prove count45 and stride0x6C.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E26 via .CRT$XCU, relocating to InterfaceSpokenMessages, Wave construction, paired local fini _$E24 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned InterfaceSpokenMessages. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E16
 // ORIGINAL: 0x00445480 _$E24 0x00445480-0x00445494 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068208C selects init 0x00445450, which registers exit callback 0x00445480.", "Original init span 0x00445450-0x00445474 and exit span 0x00445480-0x00445494 are independently disassembled; both identify receiver 0x0074C5F0 and Wave constructor/destructor 0x004C66E0/0x004C67C0. CPU bank vector helpers prove count45 and stride0x6C.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E26 via .CRT$XCU, relocating to ComputerVoiceSamples, Wave construction, paired local fini _$E24 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned ComputerVoiceSamples. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068208C selects init 0x00445450, which registers exit callback 0x00445480.", "Original init span 0x00445450-0x00445474 and exit span 0x00445480-0x00445494 are independently disassembled; both identify receiver 0x0074C5F0 and Wave constructor/destructor 0x004C66E0/0x004C67C0. CPU bank vector helpers prove count45 and stride0x6C.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E26 via .CRT$XCU, relocating to InterfaceSpokenMessages, Wave construction, paired local fini _$E24 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned InterfaceSpokenMessages. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E14
 // ORIGINAL: 0x004454A0 _$E21 0x004454A0-0x004454B6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682090 selects init 0x004454A0, which registers exit callback 0x004454C0.", "Original init span 0x004454A0-0x004454B6 and exit span 0x004454C0-0x004454CA are independently disassembled; both identify receiver 0x00749C88 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical pre-regrouping menu.cpp physical COFF selected local STATIC init _$E21 via .CRT$XCU, relocating to MenuOpenWave, Wave construction, paired local fini _$E19 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned MenuOpenWave. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
@@ -229,10 +229,10 @@ static int AAmbienceTrack2 = 24;          //683C50
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682090 selects init 0x004454A0, which registers exit callback 0x004454C0.", "Original init span 0x004454A0-0x004454B6 and exit span 0x004454C0-0x004454CA are independently disassembled; both identify receiver 0x00749C88 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical pre-regrouping menu.cpp physical COFF selected local STATIC init _$E21 via .CRT$XCU, relocating to MenuOpenWave, Wave construction, paired local fini _$E19 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned MenuOpenWave. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E19
 // ORIGINAL: 0x004454D0 _$E26 0x004454D0-0x004454E6 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682094 selects init 0x004454D0, which registers exit callback 0x004454F0.", "Original init span 0x004454D0-0x004454E6 and exit span 0x004454F0-0x004454FA are independently disassembled; both identify receiver 0x0074D960 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical pre-regrouping menu.cpp physical COFF selected local STATIC init _$E26 via .CRT$XCU, relocating to MenuDownWave, Wave construction, paired local fini _$E24 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned MenuDownWave. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682094 selects init 0x004454D0, which registers exit callback 0x004454F0.", "Original init span 0x004454D0-0x004454E6 and exit span 0x004454F0-0x004454FA are independently disassembled; both identify receiver 0x0074D960 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical pre-regrouping menu.cpp physical COFF selected local STATIC init _$E26 via .CRT$XCU, relocating to gSoundPulldownClosing, Wave construction, paired local fini _$E24 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned gSoundPulldownClosing. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E26
 // ORIGINAL: 0x004454F0 _$E24 0x004454F0-0x004454FA FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682094 selects init 0x004454D0, which registers exit callback 0x004454F0.", "Original init span 0x004454D0-0x004454E6 and exit span 0x004454F0-0x004454FA are independently disassembled; both identify receiver 0x0074D960 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical pre-regrouping menu.cpp physical COFF selected local STATIC init _$E26 via .CRT$XCU, relocating to MenuDownWave, Wave construction, paired local fini _$E24 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned MenuDownWave. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682094 selects init 0x004454D0, which registers exit callback 0x004454F0.", "Original init span 0x004454D0-0x004454E6 and exit span 0x004454F0-0x004454FA are independently disassembled; both identify receiver 0x0074D960 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical pre-regrouping menu.cpp physical COFF selected local STATIC init _$E26 via .CRT$XCU, relocating to gSoundPulldownClosing, Wave construction, paired local fini _$E24 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned gSoundPulldownClosing. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E24
 // ORIGINAL: 0x00445500 _$E31 0x00445500-0x00445516 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682098 selects init 0x00445500, which registers exit callback 0x00445520.", "Original init span 0x00445500-0x00445516 and exit span 0x00445520-0x0044552A are independently disassembled; both identify receiver 0x00749C18 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E31 via .CRT$XCU, relocating to g_SCOOT_WAVE, Wave construction, paired local fini _$E29 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned g_SCOOT_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
@@ -241,16 +241,16 @@ static int AAmbienceTrack2 = 24;          //683C50
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682098 selects init 0x00445500, which registers exit callback 0x00445520.", "Original init span 0x00445500-0x00445516 and exit span 0x00445520-0x0044552A are independently disassembled; both identify receiver 0x00749C18 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E31 via .CRT$XCU, relocating to g_SCOOT_WAVE, Wave construction, paired local fini _$E29 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned g_SCOOT_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E29
 // ORIGINAL: 0x00445530 _$E36 0x00445530-0x00445546 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068209C selects init 0x00445530, which registers exit callback 0x00445550.", "Original init span 0x00445530-0x00445546 and exit span 0x00445550-0x0044555A are independently disassembled; both identify receiver 0x0074D8F0 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E36 via .CRT$XCU, relocating to ConfirmSoundEffect, Wave construction, paired local fini _$E34 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned ConfirmSoundEffect. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068209C selects init 0x00445530, which registers exit callback 0x00445550.", "Original init span 0x00445530-0x00445546 and exit span 0x00445550-0x0044555A are independently disassembled; both identify receiver 0x0074D8F0 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E36 via .CRT$XCU, relocating to gSelectionClickWave, Wave construction, paired local fini _$E34 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned gSelectionClickWave. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E36
 // ORIGINAL: 0x00445550 _$E34 0x00445550-0x0044555A FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068209C selects init 0x00445530, which registers exit callback 0x00445550.", "Original init span 0x00445530-0x00445546 and exit span 0x00445550-0x0044555A are independently disassembled; both identify receiver 0x0074D8F0 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E36 via .CRT$XCU, relocating to ConfirmSoundEffect, Wave construction, paired local fini _$E34 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned ConfirmSoundEffect. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068209C selects init 0x00445530, which registers exit callback 0x00445550.", "Original init span 0x00445530-0x00445546 and exit span 0x00445550-0x0044555A are independently disassembled; both identify receiver 0x0074D8F0 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E36 via .CRT$XCU, relocating to gSelectionClickWave, Wave construction, paired local fini _$E34 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned gSelectionClickWave. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E34
 // ORIGINAL: 0x00445560 _$E41 0x00445560-0x00445576 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x006820A0 selects init 0x00445560, which registers exit callback 0x00445580.", "Original init span 0x00445560-0x00445576 and exit span 0x00445580-0x0044558A are independently disassembled; both identify receiver 0x0074D9D0 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E41 via .CRT$XCU, relocating to PassoverSound, Wave construction, paired local fini _$E39 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned PassoverSound. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x006820A0 selects init 0x00445560, which registers exit callback 0x00445580.", "Original init span 0x00445560-0x00445576 and exit span 0x00445580-0x0044558A are independently disassembled; both identify receiver 0x0074D9D0 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E41 via .CRT$XCU, relocating to gMouseWave, Wave construction, paired local fini _$E39 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned gMouseWave. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E41
 // ORIGINAL: 0x00445580 _$E39 0x00445580-0x0044558A FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x006820A0 selects init 0x00445560, which registers exit callback 0x00445580.", "Original init span 0x00445560-0x00445576 and exit span 0x00445580-0x0044558A are independently disassembled; both identify receiver 0x0074D9D0 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E41 via .CRT$XCU, relocating to PassoverSound, Wave construction, paired local fini _$E39 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned PassoverSound. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x006820A0 selects init 0x00445560, which registers exit callback 0x00445580.", "Original init span 0x00445560-0x00445576 and exit span 0x00445580-0x0044558A are independently disassembled; both identify receiver 0x0074D9D0 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E41 via .CRT$XCU, relocating to gMouseWave, Wave construction, paired local fini _$E39 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "The six source-owned Wave resource declarations and their paired compiler-generated lifetimes are grouped in src/fx_wave_resources.cpp in pinned CRT-slot order 0x0068208C..0x006820A0. Generic Wave methods and the FX manager remain separate; this is inferred source correspondence, not proof of historical object boundaries or linked selection."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned gMouseWave. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E39
 
 
@@ -265,10 +265,10 @@ static int AAmbienceTrack2 = 24;          //683C50
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820a4 selects initializer0x445590..0x4455a6, registering exit0x4455b0..0x4455ba. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x749cf8 bound to?g_FX@@3VFX@@A.", "Original startup instruction evidence: [[\"0x445590\", \"mov\", \"ecx, 0x749cf8\"], [\"0x445595\", \"call\", \"0x4482a0\"], [\"0x44559a\", \"push\", \"0x4455b0\"], [\"0x44559f\", \"call\", \"0x645398\"], [\"0x4455a4\", \"pop\", \"ecx\"], [\"0x4455a5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4455b0\", \"mov\", \"ecx, 0x749cf8\"], [\"0x4455b5\", \"jmp\", \"0x448290\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/fx.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_FX@@3VFX@@A\", \"??0FX@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_FX@@3VFX@@A\", \"??1FX@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f050; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_FX@@3VFX@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E44
 // ORIGINAL: 0x004455C0 _$E21 0x004455C0-0x004455D6 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820a8 selects initializer0x4455c0..0x4455d6, registering exit0x4455e0..0x4455ea. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x74da40 bound to?ActiveAmbience@@3VAmbience@@A.", "Original startup instruction evidence: [[\"0x4455c0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455c5\", \"call\", \"0x4c8460\"], [\"0x4455ca\", \"push\", \"0x4455e0\"], [\"0x4455cf\", \"call\", \"0x645398\"], [\"0x4455d4\", \"pop\", \"ecx\"], [\"0x4455d5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4455e0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455e5\", \"jmp\", \"0x4483c0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/ambience.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?ActiveAmbience@@3VAmbience@@A\", \"??0Ambience@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?ActiveAmbience@@3VAmbience@@A\", \"??1Ambience@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f05c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?ActiveAmbience@@3VAmbience@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820a8 selects initializer0x4455c0..0x4455d6, registering exit0x4455e0..0x4455ea. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x74da40 bound to?gGlobalAmbienceSound@@3VAmbience@@A.", "Original startup instruction evidence: [[\"0x4455c0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455c5\", \"call\", \"0x4c8460\"], [\"0x4455ca\", \"push\", \"0x4455e0\"], [\"0x4455cf\", \"call\", \"0x645398\"], [\"0x4455d4\", \"pop\", \"ecx\"], [\"0x4455d5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4455e0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455e5\", \"jmp\", \"0x4483c0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/ambience.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?gGlobalAmbienceSound@@3VAmbience@@A\", \"??0Ambience@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?gGlobalAmbienceSound@@3VAmbience@@A\", \"??1Ambience@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f05c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?gGlobalAmbienceSound@@3VAmbience@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E51
 // ORIGINAL: 0x004455E0 _$E19 0x004455E0-0x004455EA FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820a8 selects initializer0x4455c0..0x4455d6, registering exit0x4455e0..0x4455ea. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x74da40 bound to?ActiveAmbience@@3VAmbience@@A.", "Original startup instruction evidence: [[\"0x4455c0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455c5\", \"call\", \"0x4c8460\"], [\"0x4455ca\", \"push\", \"0x4455e0\"], [\"0x4455cf\", \"call\", \"0x645398\"], [\"0x4455d4\", \"pop\", \"ecx\"], [\"0x4455d5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4455e0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455e5\", \"jmp\", \"0x4483c0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/ambience.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?ActiveAmbience@@3VAmbience@@A\", \"??0Ambience@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?ActiveAmbience@@3VAmbience@@A\", \"??1Ambience@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f05c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?ActiveAmbience@@3VAmbience@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820a8 selects initializer0x4455c0..0x4455d6, registering exit0x4455e0..0x4455ea. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x74da40 bound to?gGlobalAmbienceSound@@3VAmbience@@A.", "Original startup instruction evidence: [[\"0x4455c0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455c5\", \"call\", \"0x4c8460\"], [\"0x4455ca\", \"push\", \"0x4455e0\"], [\"0x4455cf\", \"call\", \"0x645398\"], [\"0x4455d4\", \"pop\", \"ecx\"], [\"0x4455d5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4455e0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455e5\", \"jmp\", \"0x4483c0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/ambience.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?gGlobalAmbienceSound@@3VAmbience@@A\", \"??0Ambience@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?gGlobalAmbienceSound@@3VAmbience@@A\", \"??1Ambience@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f05c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?gGlobalAmbienceSound@@3VAmbience@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E49
 
 // CRT slots 0x68208C through 0x6820A8 initialize these in declaration order.
@@ -276,18 +276,18 @@ static int AAmbienceTrack2 = 24;          //683C50
 // the CPU bank's 45 elements and 0x6C stride.
 // FX::init loads and configures these existing menu sound owners.
 
-// RECOVERY_OBJECT: v4 0x0074C5F0 0x0074D8EC ?g_CPU_WAVES@@3PAVWave@@A 0x00445CD0 target ?ComputerVoiceSamples@@3PAVWave@@A
-Wave ComputerVoiceSamples[45];  // 0x0074C5F0, 0x6c stride
+// RECOVERY_OBJECT: v4 0x0074C5F0 0x0074D8EC ?g_CPU_WAVES@@3PAVWave@@A 0x00445CD0 target ?InterfaceSpokenMessages@@3PAVWave@@A
+Wave InterfaceSpokenMessages[45];  // 0x0074C5F0, 0x6c stride
 // RECOVERY_OBJECT: v4 0x00749C88 ?g_MENU_UP_WAVE@@3VWave@@A target ?MenuOpenWave@@3VWave@@A
 Wave MenuOpenWave;  // 0x00749C88
-// RECOVERY_OBJECT: v4 0x0074D960 ?g_MENU_DOWN_WAVE@@3VWave@@A target ?MenuDownWave@@3VWave@@A
-Wave MenuDownWave;  // 0x0074D960
+// RECOVERY_OBJECT: v4 0x0074D960 ?g_MENU_DOWN_WAVE@@3VWave@@A target ?gSoundPulldownClosing@@3VWave@@A
+Wave gSoundPulldownClosing;  // 0x0074D960
 // RECOVERY_OBJECT: v1 0x00749C18 ?g_SCOOT_WAVE@@3VWave@@A
 Wave g_SCOOT_WAVE;  // 0x00749C18
-// RECOVERY_OBJECT: v4 0x0074D8F0 ?g_OK_WAVE@@3VWave@@A target ?ConfirmSoundEffect@@3VWave@@A
-Wave ConfirmSoundEffect;  // 0x0074D8F0
-// RECOVERY_OBJECT: v4 0x0074D9D0 ?g_PASSOVER_WAVE@@3VWave@@A target ?PassoverSound@@3VWave@@A
-Wave PassoverSound;  // 0x0074D9D0
+// RECOVERY_OBJECT: v4 0x0074D8F0 ?g_OK_WAVE@@3VWave@@A target ?gSelectionClickWave@@3VWave@@A
+Wave gSelectionClickWave;  // 0x0074D8F0
+// RECOVERY_OBJECT: v4 0x0074D9D0 ?g_PASSOVER_WAVE@@3VWave@@A target ?gMouseWave@@3VWave@@A
+Wave gMouseWave;  // 0x0074D9D0
 
 // 0x28F0 bytes: 97 Effects of 0x6C, then engine_effect_index_ at +0x28EC
 // (written absolutely by ambience at 0x00446C59); the next object starts at
@@ -296,8 +296,8 @@ Wave PassoverSound;  // 0x0074D9D0
 // RECOVERY_OBJECT: v3 0x0074C5E4 0x0074C5E8 ?AmbienceTransitionMarker@@3HA 0x00446C59 member ?g_FX@@3VFX@@A engine_effect_index_
 FX g_FX;
 
-// RECOVERY_OBJECT: v4 0x0074DA40 ?g_AMBIENCE@@3VAmbience@@A target ?ActiveAmbience@@3VAmbience@@A
-Ambience ActiveAmbience;  // 0x0074DA40
+// RECOVERY_OBJECT: v4 0x0074DA40 ?g_AMBIENCE@@3VAmbience@@A target ?gGlobalAmbienceSound@@3VAmbience@@A
+Ambience gGlobalAmbienceSound;  // 0x0074DA40
 
 
 // ORIGINAL: 0x004455F0 ?wave_it@@YAXH@Z 0x004455F0-0x0044564D FILE BYTE_EXACT
@@ -316,8 +316,8 @@ Ambience ActiveAmbience;  // 0x0074DA40
 // The old forwarder in pending_bodies.cpp came out by hand: home_bodies.py
 // clears a forwarder against the CLASS it names, and a free function has
 // none, so the tool never saw this one.
-// TRIED: computing `wave` before the store, `ComputerVoiceSamples[n]` subscript over
-//   `ComputerVoiceSamples + n`, and a `const int chosen` copy of the argument - all
+// TRIED: computing `wave` before the store, `InterfaceSpokenMessages[n]` subscript over
+//   `InterfaceSpokenMessages + n`, and a `const int chosen` copy of the argument - all
 //   three compile to the same 29 instructions. The two that disagree with the
 //   image are the second `lea` of the index chain landing in ecx where the
 //   image keeps it in eax (a register-allocation placement, the same family
@@ -328,10 +328,10 @@ Ambience ActiveAmbience;  // 0x0074DA40
 void __cdecl wave_it(int wave_id) {
     if (GameDataStateStorage.fields_.game_preferences_ & 0x400) {
         if (!g_WAVE_GENERAL.Wave::is_playing()) {
-            if (!(ComputerVoiceSamples + PopupWaveLastIndex)->Wave::is_playing()) {
+            if (!(InterfaceSpokenMessages + PopupWaveLastIndex)->Wave::is_playing()) {
                 PopupWaveLastIndex = wave_id;
-                (ComputerVoiceSamples + wave_id)->Wave::load();
-                (ComputerVoiceSamples + wave_id)->Wave::play();
+                (InterfaceSpokenMessages + wave_id)->Wave::load();
+                (InterfaceSpokenMessages + wave_id)->Wave::play();
             }
         }
     }
@@ -340,8 +340,8 @@ void __cdecl wave_it(int wave_id) {
 // ORIGINAL: 0x00445650 ?ok_callback@@YAXXZ 0x00445650-0x0044569D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:bc1f9997:src/recovered/00445650.cpp", "image:original complete function instructions", "source:src/wave.cpp"], "reason": "Home the original behavioral dependency in its base/audio domain using typed state and existing named callees; retained seed provenance and original spans remain restoration evidence, not runtime acceptance."}
 void __cdecl ok_callback() {
-    ConfirmSoundEffect.Wave::set_pitch(EffectOkPitch);
-    ConfirmSoundEffect.Wave::play();
+    gSelectionClickWave.Wave::set_pitch(EffectOkPitch);
+    gSelectionClickWave.Wave::play();
     int pitch = EffectOkPitch;
     if (pitch >= 0) {
         pitch -= 300;
@@ -357,11 +357,11 @@ void __cdecl ok_callback() {
 
 // The button hover hook plays the already-owned pass-over effect.
 // ORIGINAL: 0x004456A0 ?button_hover_callback@@YAXXZ 0x004456A0-0x004456AA FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x00445BB0 Effect initializer publishes 0x004456A0 to hook 0x009B7AA0", "image:0x004456A0-0x004456AA complete MOV receiver 0x0074D9D0 and tail JMP 0x004C6920; NOP padding to independently mapped 0x004456B0", "src/flatbutton.cpp original 0x00608500 hover callback consumer; superseded seed retained in git:391d42a9", "src/wave.cpp PassoverSound and Wave::play"], "reason": "Provisional behavior-derived name for the nullary button-hover sound callback installed by Effect initialization and consumed by FlatButton hover; its complete entry tail-calls play on the already-owned pass-over Wave, rather than embedding an executable address."}
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x00445BB0 Effect initializer publishes 0x004456A0 to hook 0x009B7AA0", "image:0x004456A0-0x004456AA complete MOV receiver 0x0074D9D0 and tail JMP 0x004C6920; NOP padding to independently mapped 0x004456B0", "src/flatbutton.cpp original 0x00608500 hover callback consumer; superseded seed retained in git:391d42a9", "src/wave.cpp gMouseWave and Wave::play"], "reason": "Provisional behavior-derived name for the nullary button-hover sound callback installed by Effect initialization and consumed by FlatButton hover; its complete entry tail-calls play on the already-owned pass-over Wave, rather than embedding an executable address."}
 // symbol    ?passover_callback@@YAXXZ
 // Name: Mac traceback symbol passover_callback__Fv, same slot in its FX run.
 void __cdecl passover_callback() {
-    PassoverSound.Wave::play();
+    gMouseWave.Wave::play();
 }
 
 
@@ -416,10 +416,10 @@ void __cdecl popup_wave_callback(BasePopTextBlock *popup, int) {
     const int32_t chosen = popup->field_104_;
     if (GameDataStateStorage.fields_.game_preferences_ & 0x400) {
         if (!g_WAVE_GENERAL.Wave::is_playing() &&
-            !(ComputerVoiceSamples + PopupWaveLastIndex)->Wave::is_playing()) {
+            !(InterfaceSpokenMessages + PopupWaveLastIndex)->Wave::is_playing()) {
             PopupWaveLastIndex = chosen;
-            (ComputerVoiceSamples + chosen)->Wave::load();
-            (ComputerVoiceSamples + chosen)->Wave::play();
+            (InterfaceSpokenMessages + chosen)->Wave::load();
+            (InterfaceSpokenMessages + chosen)->Wave::play();
         }
     }
     if (popup->field_104_ == 0x19) {
@@ -535,14 +535,14 @@ void Effect::init(char *fname, long flags) {
     path[0] = '\0';
     // Original path arguments use four distinct writable objects.
     // Equal .wav contents do not identify one shared original object.
-    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG57742 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG53553 0x00445BB0
     strcat(path, "fx\\");
     strcat(path, fname);
     if (!strchr(path, '.')) {
-        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG57744 0x00445BB0
+        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG53555 0x00445BB0
         strcat(path, ".wav");
     }
-    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG57746 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG53557 0x00445BB0
     FILE *const file = fopen(path, "rb");
     if (!file) {
         // No such file under fx\\: rebuild the path from the raw argument,
@@ -550,7 +550,7 @@ void Effect::init(char *fname, long flags) {
         path[0] = '\0';
         strcat(path, fname);
         if (!strchr(path, '.')) {
-            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG57749 0x00445BB0
+            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG53560 0x00445BB0
             strcat(path, ".wav");
         }
     } else {
@@ -571,9 +571,9 @@ void FX::init() {
     engine_effect_index_ = -1;
     BasePop::set_def_sound(popup_wave_callback, &FxPopupSoundDefaults);
 
-    ConfirmSoundEffect.Wave::load("fx\\ok.wav", 0);
-    ConfirmSoundEffect.Wave::set_volume(0x3C);
-    WaveOutput.add_to_group(1, &ConfirmSoundEffect);
+    gSelectionClickWave.Wave::load("fx\\ok.wav", 0);
+    gSelectionClickWave.Wave::set_volume(0x3C);
+    WaveOutput.add_to_group(1, &gSelectionClickWave);
     effects_[0].init("fx\\psi attack.wav", 0);
     WaveOutput.add_to_group(1, &effects_[0]);
     effects_[1].init("fx\\energy1.wav", 0xC0);
@@ -704,51 +704,51 @@ void FX::init() {
     AutoSoundDefaults.val_36_ = 0;
     AutoSoundDefaults.val_37_ = 0;
 
-    ComputerVoiceSamples[0].Wave::init("fx\\CPU pod recovered.wav", 0x80);
-    ComputerVoiceSamples[1].Wave::init("fx\\CPU data pod recovered.wav", 0x80);
-    ComputerVoiceSamples[2].Wave::init("fx\\CPU invalid command.wav", 0x80);
-    ComputerVoiceSamples[3].Wave::init("fx\\CPU invalid base site.wav", 0x80);
-    ComputerVoiceSamples[4].Wave::init("fx\\CPU invalid terraform.wav", 0x80);
-    ComputerVoiceSamples[5].Wave::init("fx\\CPU improved already.wav", 0x80);
-    ComputerVoiceSamples[6].Wave::init("fx\\CPU lacks ability.wav", 0x80);
-    ComputerVoiceSamples[7].Wave::init("fx\\CPU combat units only.wav", 0x80);
-    ComputerVoiceSamples[8].Wave::init("fx\\CPU nocando.wav", 0x80);
-    ComputerVoiceSamples[9].Wave::init("fx\\CPU insufficient energy.wav", 0x80);
-    ComputerVoiceSamples[10].Wave::init("fx\\CPU nn already linked.wav", 0x80);
-    ComputerVoiceSamples[11].Wave::init("fx\\CPU PT insufficient exp.wav", 0x80);
-    ComputerVoiceSamples[12].Wave::init("fx\\CPU system error.wav", 0x80);
-    ComputerVoiceSamples[13].Wave::init("fx\\CPU combat report.wav", 0x80);
-    ComputerVoiceSamples[14].Wave::init("fx\\CPU artifact lost.wav", 0x80);
-    ComputerVoiceSamples[15].Wave::init("fx\\CPU faction gone.wav", 0x80);
-    ComputerVoiceSamples[16].Wave::init("fx\\CPU indigenous lifeforms.wav", 0x80);
-    ComputerVoiceSamples[17].Wave::init("fx\\CPU improvement destroyed.wav", 0x80);
-    ComputerVoiceSamples[18].Wave::init("fx\\CPU enemy pt gone.wav", 0x80);
-    ComputerVoiceSamples[20].Wave::init("fx\\CPU terraform complete.wav", 0x80);
-    ComputerVoiceSamples[21].Wave::init("fx\\CPU mission accomplished.wav", 0x80);
-    ComputerVoiceSamples[22].Wave::init("fx\\CPU pt compromised.wav", 0x80);
-    ComputerVoiceSamples[23].Wave::init("fx\\CPU mission aborted.wav", 0x80);
-    ComputerVoiceSamples[24].Wave::init("fx\\CPU resource shortfall.wav", 0x80);
-    ComputerVoiceSamples[25].Wave::init("fx\\CPU prod complete.wav", 0x80);
-    ComputerVoiceSamples[26].Wave::init("fx\\CPU max population.wav", 0x80);
-    ComputerVoiceSamples[27].Wave::init("fx\\CPU new orders.wav", 0x80);
-    ComputerVoiceSamples[28].Wave::init("fx\\CPU drone riots.wav", 0x80);
-    ComputerVoiceSamples[29].Wave::init("fx\\CPU drone riots over.wav", 0x80);
-    ComputerVoiceSamples[30].Wave::init("fx\\CPU golden age begun.wav", 0x80);
-    ComputerVoiceSamples[32].Wave::init("fx\\CPU request confirmation.wav", 0x80);
-    ComputerVoiceSamples[33].Wave::init("fx\\CPU time up.wav", 0x80);
-    ComputerVoiceSamples[34].Wave::init("fx\\CPU units engaged.wav", 0x80);
-    ComputerVoiceSamples[35].Wave::init("fx\\CPU are you certain1.wav", 0x80);
-    ComputerVoiceSamples[36].Wave::init("fx\\CPU project initiated.wav", 0x80);
-    ComputerVoiceSamples[37].Wave::init("fx\\CPU project complete.wav", 0x80);
-    ComputerVoiceSamples[38].Wave::init("fx\\CPU enemy project initiated.wav", 0x80);
-    ComputerVoiceSamples[39].Wave::init("fx\\CPU unit lost.wav", 0x80);
-    ComputerVoiceSamples[40].Wave::init("fx\\CPU nutrient resources.wav", 0x80);
-    ComputerVoiceSamples[42].Wave::init("fx\\CPU mineral resources.wav", 0x80);
-    ComputerVoiceSamples[41].Wave::init("fx\\CPU energy resources.wav", 0x80);
-    ComputerVoiceSamples[43].Wave::init("fx\\CPU please don't go.wav", 0x80);
-    ComputerVoiceSamples[44].Wave::init("fx\\CPU review your options.wav", 0x80);
+    InterfaceSpokenMessages[0].Wave::init("fx\\CPU pod recovered.wav", 0x80);
+    InterfaceSpokenMessages[1].Wave::init("fx\\CPU data pod recovered.wav", 0x80);
+    InterfaceSpokenMessages[2].Wave::init("fx\\CPU invalid command.wav", 0x80);
+    InterfaceSpokenMessages[3].Wave::init("fx\\CPU invalid base site.wav", 0x80);
+    InterfaceSpokenMessages[4].Wave::init("fx\\CPU invalid terraform.wav", 0x80);
+    InterfaceSpokenMessages[5].Wave::init("fx\\CPU improved already.wav", 0x80);
+    InterfaceSpokenMessages[6].Wave::init("fx\\CPU lacks ability.wav", 0x80);
+    InterfaceSpokenMessages[7].Wave::init("fx\\CPU combat units only.wav", 0x80);
+    InterfaceSpokenMessages[8].Wave::init("fx\\CPU nocando.wav", 0x80);
+    InterfaceSpokenMessages[9].Wave::init("fx\\CPU insufficient energy.wav", 0x80);
+    InterfaceSpokenMessages[10].Wave::init("fx\\CPU nn already linked.wav", 0x80);
+    InterfaceSpokenMessages[11].Wave::init("fx\\CPU PT insufficient exp.wav", 0x80);
+    InterfaceSpokenMessages[12].Wave::init("fx\\CPU system error.wav", 0x80);
+    InterfaceSpokenMessages[13].Wave::init("fx\\CPU combat report.wav", 0x80);
+    InterfaceSpokenMessages[14].Wave::init("fx\\CPU artifact lost.wav", 0x80);
+    InterfaceSpokenMessages[15].Wave::init("fx\\CPU faction gone.wav", 0x80);
+    InterfaceSpokenMessages[16].Wave::init("fx\\CPU indigenous lifeforms.wav", 0x80);
+    InterfaceSpokenMessages[17].Wave::init("fx\\CPU improvement destroyed.wav", 0x80);
+    InterfaceSpokenMessages[18].Wave::init("fx\\CPU enemy pt gone.wav", 0x80);
+    InterfaceSpokenMessages[20].Wave::init("fx\\CPU terraform complete.wav", 0x80);
+    InterfaceSpokenMessages[21].Wave::init("fx\\CPU mission accomplished.wav", 0x80);
+    InterfaceSpokenMessages[22].Wave::init("fx\\CPU pt compromised.wav", 0x80);
+    InterfaceSpokenMessages[23].Wave::init("fx\\CPU mission aborted.wav", 0x80);
+    InterfaceSpokenMessages[24].Wave::init("fx\\CPU resource shortfall.wav", 0x80);
+    InterfaceSpokenMessages[25].Wave::init("fx\\CPU prod complete.wav", 0x80);
+    InterfaceSpokenMessages[26].Wave::init("fx\\CPU max population.wav", 0x80);
+    InterfaceSpokenMessages[27].Wave::init("fx\\CPU new orders.wav", 0x80);
+    InterfaceSpokenMessages[28].Wave::init("fx\\CPU drone riots.wav", 0x80);
+    InterfaceSpokenMessages[29].Wave::init("fx\\CPU drone riots over.wav", 0x80);
+    InterfaceSpokenMessages[30].Wave::init("fx\\CPU golden age begun.wav", 0x80);
+    InterfaceSpokenMessages[32].Wave::init("fx\\CPU request confirmation.wav", 0x80);
+    InterfaceSpokenMessages[33].Wave::init("fx\\CPU time up.wav", 0x80);
+    InterfaceSpokenMessages[34].Wave::init("fx\\CPU units engaged.wav", 0x80);
+    InterfaceSpokenMessages[35].Wave::init("fx\\CPU are you certain1.wav", 0x80);
+    InterfaceSpokenMessages[36].Wave::init("fx\\CPU project initiated.wav", 0x80);
+    InterfaceSpokenMessages[37].Wave::init("fx\\CPU project complete.wav", 0x80);
+    InterfaceSpokenMessages[38].Wave::init("fx\\CPU enemy project initiated.wav", 0x80);
+    InterfaceSpokenMessages[39].Wave::init("fx\\CPU unit lost.wav", 0x80);
+    InterfaceSpokenMessages[40].Wave::init("fx\\CPU nutrient resources.wav", 0x80);
+    InterfaceSpokenMessages[42].Wave::init("fx\\CPU mineral resources.wav", 0x80);
+    InterfaceSpokenMessages[41].Wave::init("fx\\CPU energy resources.wav", 0x80);
+    InterfaceSpokenMessages[43].Wave::init("fx\\CPU please don't go.wav", 0x80);
+    InterfaceSpokenMessages[44].Wave::init("fx\\CPU review your options.wav", 0x80);
     for (int index = 0; index < 45; ++index) {
-        WaveOutput.add_to_group(0, &ComputerVoiceSamples[index]);
+        WaveOutput.add_to_group(0, &InterfaceSpokenMessages[index]);
     }
     g_ALPHAMENU_WAVE.Wave::load("fx\\amenu2.wav", 0x11);
     WaveOutput.add_to_group(1, &g_ALPHAMENU_WAVE);
@@ -756,17 +756,17 @@ void FX::init() {
     g_ALPHAMENU_WAVE.Wave::set_volume(0x64);
     g_SCOOT_WAVE.Wave::load("fx\\scoot.wav", 0x11);
     WaveOutput.add_to_group(1, &g_SCOOT_WAVE);
-    PassoverSound.Wave::load("fx\\passover.wav", 0x11);
-    PassoverSound.Wave::set_volume(0x3C);
-    WaveOutput.add_to_group(1, &PassoverSound);
+    gMouseWave.Wave::load("fx\\passover.wav", 0x11);
+    gMouseWave.Wave::set_volume(0x3C);
+    WaveOutput.add_to_group(1, &gMouseWave);
     MenuOpenWave.Wave::load("fx\\menu up.wav", 0x10);
     WaveOutput.add_to_group(1, &MenuOpenWave);
     MenuOpenWave.Wave::set_pitch(0xC8);
     MenuOpenWave.Wave::set_volume(0x2D);
-    MenuDownWave.Wave::load("fx\\menu down.wav", 0x10);
-    WaveOutput.add_to_group(1, &MenuDownWave);
-    MenuDownWave.Wave::set_volume(0x64);
-    MenuDownWave.Wave::set_pitch(0x12C);
+    gSoundPulldownClosing.Wave::load("fx\\menu down.wav", 0x10);
+    WaveOutput.add_to_group(1, &gSoundPulldownClosing);
+    gSoundPulldownClosing.Wave::set_volume(0x64);
+    gSoundPulldownClosing.Wave::set_pitch(0x12C);
 }
 
 /*
@@ -1443,11 +1443,11 @@ void MAmbience::begin() {
 // indirect  0x0044737E 0x0044738B 0x00447399 0x004473E2 0x004473FA 0x00447461
 void MAmbience::general() {
     // RECOVERY_OBJECT: v6 0x0074C5E8 _AmbienceClockArmed target local _?$S53@?1??general@MAmbience@@UAEXXZ@4EA
-    // RECOVERY_OBJECT: v6 0x0074D8EC _AmbienceClock target local _?last_play_time@?1??general@MAmbience@@UAEXXZ@4KA
-    static DWORD last_play_time = timeGetTime();
+    // RECOVERY_OBJECT: v6 0x0074D8EC _AmbienceClock target local _?previous_event_tick@?1??general@MAmbience@@UAEXXZ@4KA
+    static DWORD previous_event_tick = timeGetTime();
     if (!is_trackset_playing(0x64)) {
         unsigned int now = timeGetTime();
-        unsigned int elapsed = now - last_play_time;
+        unsigned int elapsed = now - previous_event_tick;
         int pass = ++MAmbiencePass;
         if (elapsed >= 0x1388 && pass >= 5) {
             MAmbiencePass = 0;
@@ -1461,7 +1461,7 @@ void MAmbience::general() {
             if (MAmbienceCents > 0x258) {
                 MAmbienceCents = -600;
             }
-            last_play_time = now;
+            previous_event_tick = now;
             transpose_ += 0x64;
             if (transpose_ > 0x1f4) {
                 transpose_ = -700;

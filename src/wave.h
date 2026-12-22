@@ -180,12 +180,8 @@ class Effect : public Wave {
 // here so control_game (game.cpp) reaches it by name.
 extern Wave g_WAVE_GENERAL;  // 0x00945ED0
 
-// The forty-five entry wave bank, owned by fx_wave_resources.cpp at the mapped address
-// (0x6c element stride, the image's own `VectorCtorIterator(ComputerVoiceSamples,
-// 0x6C, 45, ...)` array thunk). Declared here so popup_wave_callback
-// (apopup.cpp) reaches the bank by name instead of through a pointer
-// binding into the image's data.
-extern Wave ComputerVoiceSamples[45];  // 0x0074C5F0
+// The 45 CPU voice clips are constructed together in fx.cpp.
+extern Wave InterfaceSpokenMessages[45];  // 0x0074C5F0
 
 static_assert(sizeof(Wave) == 0x6C, "Wave layout must match terranx.exe");
 
