@@ -16,8 +16,9 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "probe.h"
 #include "faction.h"
+#include "strings.h"
+#include "probe.h"
 
 #include "tutwin.h"
 #include "console.h"
@@ -39,7 +40,6 @@
 #include "game.h"
 #include "general.h"
 #include "map.h"
-#include "strings.h"
 #include "technology.h"
 #include "veh.h"
 #include "base_port.h"
