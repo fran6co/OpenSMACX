@@ -5402,18 +5402,6 @@ int __cdecl pop_goal(int base_id) {
     return goal;
 }
 
-// WORKAROUND(inline): dead budget probe (folds to no code). base_growth's two
-// population_limit expansions call 0x00421670 for all four inner has_fac tests in
-// the image (has_fac x4, then the TREE_FARM test expanded); with base.h's
-// one-level has_fac one inner test still expands unless this spend follows the
-// second population_limit site.
-static inline int bg_budget_probe(int x) {
-    if (x == 1) {
-        x = 2;
-    }
-    return x;
-}
-
 // ORIGINAL: 0x004EF1C0 ?base_growth@@YAHXZ 0x004EF1C0-0x004EFB4E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ef1c0.cpp", "recovery/tasks/base-colony-economy-coverage-wave.json", "Pinned original01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; complete original function extent reviewed against native instructions and VC6 CodeView owners.", "recovery/tests/test_base_colony_production.py", "Native4EF3CE/4EF50E selects BaseIDCurrentSelected for has_fac, contradicting the retained TRIED owner-byte hypothesis. 9A6548 is SecretProject.ascetic_virtues(+34), not network_backbone; 97D046 is population_size(+6)."], "reason": "Recover starvation, population growth/limits and nutrient warnings through real Base/faction/facility/project/vehicle owners. Preserve callback reloads and native signed-byte population behavior; seeds remain, no matching or runtime claim."}
 // symbol    ?base_growth@@YAHXZ
@@ -5487,7 +5475,6 @@ int __cdecl base_growth() {
             return 0;
         }
         int limit_facility = population_limit(BaseIDCurrentSelected);
-        bg_budget_probe(0);  // WORKAROUND(inline): see bg_budget_probe
         if (limit_facility) {
             BaseCurrent->nutrients_accumulated =
                 cost_factor(BaseCurrent->faction_id_current, 0, BaseIDCurrentSelected)
@@ -5536,18 +5523,15 @@ int __cdecl base_growth() {
                 continue;
             }
             int bits = bit_at(x2, y2);
-            if ((bits & BIT_FUNGUS) && (map_loc(x2, y2)->climate & ~0x1F) >= 0x40
+            if ((bits & BIT_FUNGUS) && alt_at(x2, y2) >= ALT_OCEAN_SHELF
                 && PlayersData[owner].tech_fungus_[RSC_NUTRIENTS] > 1) {
                 continue;
             }
-            int climate = map_loc(x2, y2)->climate;
-            // The image extracts rainfall with `shr` (unsigned) but tests
-            // `climate & ~0x1F` with a signed `jge`.
-            int rainfall = ((uint32_t)climate >> 3) & 3;
+            int rainfall = climate_at(x2, y2);
             if (BaseCurrent->resource_sqr_radius & (1 << i)) {
-                if (((bits & BIT_FUNGUS) && (climate & ~0x1F) >= 0x40)
+                if (((bits & BIT_FUNGUS) && alt_at(x2, y2) >= ALT_OCEAN_SHELF)
                     || (bits & BIT_FOREST)
-                    || (map_loc(x2, y2)->val3 & ~0x3F) == 0x80
+                    || rocky_at(x2, y2) == ROCKINESS_ROCKY
                     || !rainfall) {
                     bad_farms++;
                 } else {
@@ -8510,7 +8494,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG64999 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG64993 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         itoa(collisions + 1, digits, 10);
