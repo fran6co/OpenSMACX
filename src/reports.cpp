@@ -69,23 +69,15 @@
 // Every report renderer pushes these shared separator objects (0x00682820
 // " ", 0x00682E90 ", ", 0x00682E94 ": ") instead of unit literals; only
 // ReportIF::draw_sat's two paragraph spaces are unit literals.
-// The observed report scratch inputs are six immediate char-addresses, not
-// pointer cells. Their original extent/owner is unknown; represent only the
-// observed empty NUL-terminated contents, without asserting a larger bound.
-// These starts are in the PE loader-zero virtual tail, not file-backed
-// initializer bytes. The panel drawers read them as strcpy sources.
-// RECOVERY_OBJECT: v1 0x008A624C ?ReportProjectScratchSmall@@3PADA
-char ReportProjectScratchSmall[1] = {0};
-// RECOVERY_OBJECT: v1 0x008A6250 ?ReportProjectScratchLarge@@3PADA
-char ReportProjectScratchLarge[1] = {0};
-// RECOVERY_OBJECT: v1 0x008A6254 ?ReportSatelliteScratchUpperText@@3PADA
-char ReportSatelliteScratchUpperText[1] = {0};
-// RECOVERY_OBJECT: v1 0x008A6258 ?ReportSatelliteScratchUpperLine@@3PADA
-char ReportSatelliteScratchUpperLine[1] = {0};
-// RECOVERY_OBJECT: v1 0x008A625C ?ReportSatelliteScratchLowerText@@3PADA
-char ReportSatelliteScratchLowerText[1] = {0};
-// RECOVERY_OBJECT: v1 0x008A6260 ?ReportSatelliteScratchLowerLine@@3PADA
-char ReportSatelliteScratchLowerLine[1] = {0};
+// Arrow keys cycle through the same seven reports as F2 through F8.
+enum ReportNavigation {
+    IntelReportCategory = 0,
+    FirstReportCategory = 2,
+    LastReportCategory = 8,
+    ReportCategoryCount = LastReportCategory - FirstReportCategory + 1,
+    ReportKeyOffset = VK_F2 - FirstReportCategory
+};
+
 extern int EnergyBaseMaintenance[MaxBaseNum];
 extern int EnergyFacilityCounts[70];
 
@@ -332,13 +324,6 @@ void __cdecl sat_anim_daemon(int context);
 void __cdecl sat_expl_daemon(int context);
 void __cdecl bl_daemon(int context);
 extern Sprite g_TECH_ICON_SPRITES[89];
-// Original init passes these two independently addressed empty captions at
-// 496A80/496B64. Their initial NUL is proven; complete original object extents
-// are not, so these start-only bindings do not claim four-byte storage.
-// RECOVERY_OBJECT: v1 0x008A6244 ?ReportWindowCaptionSmall@@3PADA
-char ReportWindowCaptionSmall[] = "";
-// RECOVERY_OBJECT: v1 0x008A6248 ?ReportWindowCaptionLarge@@3PADA
-char ReportWindowCaptionLarge[] = "";
 void __cdecl sat_attack(int faction_id, int target_id, int type);
 // Report page dispatch at 0x00496D35 uses the original table at 0x00496DE4:
 // 0 intel; 1 no drawer; 2 labs; 3 energy; 4 ops; 5 projects; 6 satellites;
@@ -649,6 +634,8 @@ int __cdecl most_objectives(int *, int *);
 
 
 
+// RECOVERY_LITERAL: v1 0x008A6244 0x008A6245 $SG60985 0x00496960
+// RECOVERY_LITERAL: v1 0x008A6248 0x008A6249 $SG60988 0x00496960
 // ORIGINAL: 0x00496960 ?init@ReportWin@@QAEXXZ 0x00496960-0x00496BA5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: git:649230f6:src/recovered/units/00496960.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 void ReportWin::init() {
@@ -664,7 +651,7 @@ void ReportWin::init() {
         set_rectangle_dimensions(&report_panel_rect_, 23, 0, rect1_.right, rect1_.bottom);
         set_rectangle_dimensions(&energy_panel_rect_, 26, 3, rect1_.right - 6, rect1_.bottom - 56);
         GraphicWin::init(rect1_.left - 23, rect1_.top, rect1_.right + 78,
-            rect1_.bottom, ReportWindowCaptionSmall,
+            rect1_.bottom, "",
             0x1000000, static_cast<Win *>(&ConsoleGlobal), 0, 0);
     } else {
         rect1_.bottom += 200;
@@ -673,7 +660,7 @@ void ReportWin::init() {
         set_rectangle_dimensions(&report_panel_rect_, 23, 0, rect1_.right, rect1_.bottom);
         set_rectangle_dimensions(&energy_panel_rect_, 26, 3, rect1_.right - 6, rect1_.bottom - 56);
         GraphicWin::init(rect1_.left - 23, rect1_.top, rect1_.right + 78,
-            rect1_.bottom, ReportWindowCaptionLarge,
+            rect1_.bottom, "",
             0x1000000, static_cast<Win *>(&ConsoleGlobal), 0, 0);
     }
     report_line_height_ = font_line_advance(*ReportIfGlobal.font12_);
@@ -740,7 +727,7 @@ void ReportWin::on_redraw() {
     case 6: draw_sat(); break;
     case 7: draw_security(); break;
     case 8: draw_score(); break;
-    case 0: draw_intel(); break;
+    case IntelReportCategory: draw_intel(); break;
     }
     Buffer::restore_clip();
 }
@@ -1312,8 +1299,8 @@ int ReportWin::on_key_click(int, int code) {
     // rotation switch's case 7 (BACKEND 84.29, 102.12).
     if (code == 0x70) {
         on_button_clicked(1);
-    } else if (code >= 0x71 && code <= 0x77) {
-        if (ReportIfGlobal.report_category_ == code - 0x6F) ReportIfGlobal.done();
+    } else if (code >= VK_F2 && code <= VK_F8) {
+        if (ReportIfGlobal.report_category_ == code - ReportKeyOffset) ReportIfGlobal.done();
         else if (code == 0x71) goto labs;
         else if (code == 0x72) report_energy();
         else if (code == 0x73) report_ops();
@@ -1325,17 +1312,17 @@ int ReportWin::on_key_click(int, int code) {
         switch (code) {
         case 0x25:
             ReportIfGlobal.report_category_--;
-            ReportIfGlobal.report_category_ += 7;
-            ReportIfGlobal.report_category_ -= 2;
-            ReportIfGlobal.report_category_ %= 7;
-            ReportIfGlobal.report_category_ += 2;
+            ReportIfGlobal.report_category_ += ReportCategoryCount;
+            ReportIfGlobal.report_category_ -= FirstReportCategory;
+            ReportIfGlobal.report_category_ %= ReportCategoryCount;
+            ReportIfGlobal.report_category_ += FirstReportCategory;
             goto rotate;
         case 0x27:
             ReportIfGlobal.report_category_++;
-            ReportIfGlobal.report_category_ += 7;
-            ReportIfGlobal.report_category_ -= 2;
-            ReportIfGlobal.report_category_ %= 7;
-            ReportIfGlobal.report_category_ += 2;
+            ReportIfGlobal.report_category_ += ReportCategoryCount;
+            ReportIfGlobal.report_category_ -= FirstReportCategory;
+            ReportIfGlobal.report_category_ %= ReportCategoryCount;
+            ReportIfGlobal.report_category_ += FirstReportCategory;
             goto rotate;
         case 0x26:
             if (scroll_visible_ != 0) scroll_pos_ = range(scroll_pos_ - 1, scroll_min_, scroll_max_);
@@ -5131,7 +5118,7 @@ void ReportIF::report(int report_id, int faction_id, int selection) {
     case 6: draw_sat(); break;
     case 7: draw_security(); break;
     case 8: draw_score(); break;
-    case 0: draw_intel(); break;
+    case IntelReportCategory: draw_intel(); break;
     }
     MainInterfaceGlobal.soft_update();
     ReportWinGlobal.redraw();
@@ -5237,7 +5224,7 @@ void ReportIF::on_redraw() {
     case 6: draw_sat(); break;
     case 7: draw_security(); break;
     case 8: draw_score(); break;
-    case 0: draw_intel(); break;
+    case IntelReportCategory: draw_intel(); break;
     }
 }
 
@@ -7213,6 +7200,8 @@ void ReportIF::close_ops() {
     close_projects();
 }
 
+// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG63480 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG63481 0x004AA0B0
 // ORIGINAL: 0x004AA0B0 ?draw_projects@ReportIf@@QAEXXZ 0x004AA0B0-0x004AA921;0x00659595-0x006595C9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa0b0.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/stringlist.h"], "reason": "Retained spans identify ReportIf's project renderer and its cleanup code. A real local StringList owns the selected-project description; source-owned project/base records, member rectangles and controls express the original panel relationships. Empty scratch-string starts do not establish their original bounds."}
 // symbol    ?draw_projects@ReportIF@@QAEXXZ
@@ -7257,8 +7246,8 @@ void ReportIF::draw_projects() {
         // not subsequently consumed by this panel.
         char copied_small[1024];
         char copied_large[256];
-        strcpy(copied_small, ReportProjectScratchSmall);
-        strcpy(copied_large, ReportProjectScratchLarge);
+        strcpy(copied_small, "");
+        strcpy(copied_large, "");
         char number[80];
         StringTemp[0] = 0;
         strcat(StringTemp, "HELPPROJ");
@@ -7355,6 +7344,10 @@ void ReportIF::close_projects() {
 // (cw_gt probe); the original helper at this site is unknown.
 template <class A, class B> inline int cw_gt(A a, B b) { return a > b; }
 
+// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG63521 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG63522 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG63560 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG63561 0x004AA970
 // ORIGINAL: 0x004AA970 ?draw_sat@ReportIf@@QAEXXZ 0x004AA970-0x004AB54B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa970.cpp", "source:src/reportif.h", "source:src/reportwin.h"], "reason": "Retained original identity maps to ReportIf's satellite panel, including its member rectangles and ReportWin help-selection control. Original scratch addresses are empty-string source starts, not writable destination arrays with inferred bounds."}
 // symbol    ?draw_sat@ReportIF@@QAEXXZ
@@ -7381,8 +7374,8 @@ void ReportIF::draw_sat() {
         for (i = 1; i < 8; ++i) {
             if (i != ConsoleGlobal.faction_id_) flatButtonsC_[i - 1].hide();
         }
-        strcpy(paragraph, ReportSatelliteScratchUpperText);
-        strcpy(line, ReportSatelliteScratchUpperLine);
+        strcpy(paragraph, "");
+        strcpy(line, "");
         StringTemp[0] = 0;
         strcat(StringTemp, "SAT0");
         if (X_text_open(ScriptPopupFile, StringTemp)) {
@@ -7487,8 +7480,8 @@ void ReportIF::draw_sat() {
         draw_y_ += 4;
         draw_width_ -= 8;
         for (i = 0; i < 5; ++i) flatButtonsD_[i].hide();
-        strcpy(paragraph, ReportSatelliteScratchLowerText);
-        strcpy(line, ReportSatelliteScratchLowerLine);
+        strcpy(paragraph, "");
+        strcpy(line, "");
         StringTemp[0] = 0;
         strcat(StringTemp, "SAT1");
         if (X_text_open(ScriptPopupFile, StringTemp)) {
@@ -8142,7 +8135,7 @@ void __cdecl report_score(int) {
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: source:src/recovered/units/004acbd0.cpp", "source:src/reportif.cpp", "source:src/reportif.h", "source:src/reportwin.h"], "reason": "The retained report_intel seed identifies this free report command and its original extent. Category 0 selects the existing ReportIf state; the original modal call resolves to ReportWinGlobal set_modal and the direct branch to ReportIf report."}
 void __cdecl report_intel(int selection) {
     int active_iface = ActiveIfaceIdStorage;
-    ReportIfGlobal.report_category_ = 0;
+    ReportIfGlobal.report_category_ = IntelReportCategory;
     ReportIfGlobal.set_report_selection(selection);
     if (IfaceIdToSlotStorage[active_iface] != 5) {
         Win &modal_window = ReportWinGlobal;
