@@ -22,10 +22,17 @@
 #include "textindex.h"
 #include "filemap.h"
 
-// Pinned operands share one extension object and identify two distinct modes.
-// These reconstruction names and array bounds do not establish original declarations.
+// Both images retain two relocated addresses immediately before ".txt".
+// The first also coincides with Txt itself. No surviving reader distinguishes
+// a file-name pointer from a pointer to the object.
+// RECOVERY_OBJECT: v1 0x00696E60 ?TextFileNamePtr@@3PADA
+LPSTR TextFileNamePtr = Txt.file_name_;
+// RECOVERY_OBJECT: v1 0x00696E64 ?TextCurrentPosPtr@@3PAPADA
+LPSTR *TextCurrentPosPtr = &Txt.current_pos_;
+
+// The next string starts 20 bytes later in both images. Capacity inferred.
 // RECOVERY_OBJECT: v1 0x00696E68 ?TextFileExtension@@3PADA
-char TextFileExtension[] = ".txt";
+char TextFileExtension[20] = ".txt";
 
 // global
 /*
@@ -428,7 +435,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
             strcat(file_name_, TextFileExtension);
         }
         close();
-// RECOVERY_LITERAL: v1 0x00696E7C 0x00696E7F $SG18558 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E7C 0x00696E7F $SG18560 0x005FDA00
         text_file_ = env_open(file_name_, "rt");
         if (!text_file_) {
             return true;
@@ -437,7 +444,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
     } else if (text_file_) {
         is_file_open = true;
     } else {
-// RECOVERY_LITERAL: v1 0x00696E80 0x00696E83 $SG18563 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E80 0x00696E83 $SG18565 0x005FDA00
         text_file_ = env_open(file_name_, "rt");
         if (!text_file_) {
             return true;
@@ -451,12 +458,12 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
     // std::string's constructor/destructor pull in an SEH frame (`mov eax,
     // fs:[0]` in the prologue) the image's `sub esp, 0x54` does not have.
     char sect_header[80];
-// RECOVERY_LITERAL: v1 0x00696E84 0x00696E86 $SG18567 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E84 0x00696E86 $SG18569 0x005FDA00
     strcpy(sect_header, "#");
     strcat(sect_header, section_id);
     int seek_addr = text_search_index(file_name_, section_id);
     if (seek_addr >= 0) {
-// RECOVERY_LITERAL: v1 0x00696E88 0x00696E93 $SG18570 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E88 0x00696E93 $SG18572 0x005FDA00
         log_say("Seeking to", section_id, seek_addr, 0, 0);
         fseek(text_file_, seek_addr, SEEK_SET);
         is_file_open = true;

@@ -88,10 +88,13 @@ class Text {
   friend LPSTR __cdecl text_item_source(Text *text);
   friend void __cdecl text_shutdown_source(Text *text);
 
- private:
+  // The text reader's global aliases take the addresses of the file name
+  // and cursor directly during static initialization.
   char file_name_[TextFileNameSize];  // (+0)    : stores text filename string
   char file_path_[TextFilePathSize]; // (+0x50) : stores path of last opened file
   LPSTR current_pos_;   // (+0x150)
+
+ private:
   FILE *text_file_;     // (+0x154)
   LPSTR buffer_get_;    // (+0x158)
   LPSTR buffer_item_;   // (+0x15C)
