@@ -869,6 +869,25 @@ void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
     }
 }
 
+// The base game has this setter between the scene bounds and vxs_get_box
+// (terran.exe 0x006554F0). The expansion keeps its message pointer,
+// initial quality, string and comparison constants but omits the function.
+// The name is descriptive. There is no terranx function address to claim.
+// RECOVERY_OBJECT: v1 0x00698AA0 _vox_invalid_shadow_quality
+static const char *vox_invalid_shadow_quality = "Invalid shadow quality";
+// RECOVERY_OBJECT: v1 0x00698AA4 _vox_shadow_quality
+static float vox_shadow_quality = 1.0f;
+
+extern "C" char __cdecl VOX_SetShadowQuality(float quality) {
+    if (quality < 0.0f) {
+        VOX_SetErrorMessage(vox_invalid_shadow_quality);
+        return 1;
+    }
+    if (quality == 0.0) quality = 1.0e-30f;
+    vox_shadow_quality = quality;
+    return 0;
+}
+
 /*
 Purpose: The voxel-facet bounding box: start the min/max pair at the
          caller's origin vector, then walk the eight corners of the box the
