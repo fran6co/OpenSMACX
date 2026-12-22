@@ -858,22 +858,11 @@ void __cdecl net_treaty_off(int faction_id, int faction_id_with, int treaty,
                             int wait);
 void __cdecl net_set_treaty(int faction_id, int faction_id_with, int treaty,
                             int set, int wait);
-void __cdecl net_agenda_on(int faction_id, int faction_id_with, int agenda,
-                           int wait);
-void __cdecl net_agenda_off(int faction_id, int faction_id_with, int agenda,
-                            int wait);
-void __cdecl net_set_agenda(int faction_id, int faction_id_with, int agenda,
-                            int set, int wait);
 void __cdecl net_energy(int faction_id, int amount, int faction_id_with,
                         int amount_with, int wait);
-void __cdecl net_loan(int faction_id, int faction_id_with, int balance,
-                      int payment);
-void __cdecl net_maps(int faction_id, int faction_id_with, int wait);
 void __cdecl net_tech(int faction_id, int faction_id_with, int tech_id,
                       int wait);
 void __cdecl net_pact_ends(int faction_id, int faction_id_with, int wait);
-int __cdecl net_withdrawal(int faction_id, int faction_id_with, int wait);
-void __cdecl net_cede_base(int faction_id, int faction_id_with, int wait);
 void __cdecl net_double_cross(int faction_id, int faction_id_with,
                               int victim,
                               int wait);
@@ -881,11 +870,9 @@ void __cdecl diplomacy_ends(int faction_id, int faction_id_with);
 void __cdecl diplomacy_check(int faction_id, int faction_id_with, int update);
 int __cdecl contiguous(int faction_id, int faction_id_with, int region, int mode);
 
-// Cross-TU trade/diplomacy helpers. tech.cpp owns tech_achieved;
-// the remaining unfinished helpers retain their pending_bodies definitions.
+// Trade and diplomacy helpers. tech.cpp owns tech_achieved.
 void __cdecl trade_maps(int faction_id, int faction_id_with);
 int __cdecl steal_tech(int faction_id, int faction_id_with, int acquisition_mode);
-void __cdecl propose_trade_maps(int faction_id, int faction_id_with);
 void __cdecl demands_withdrawal(int faction_id, int faction_id_with);
 int __cdecl commlink_attempter(int faction_id, int contact_flags);
 int __cdecl demand_withdrawal(int faction_id, int against_id);
