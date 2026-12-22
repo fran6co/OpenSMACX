@@ -1371,7 +1371,7 @@ int ReportWin::on_key_click(int, int code) {
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: git:649230f6:src/recovered/units/004986d0.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 // symbol    ?on_button_clicked@ReportWin@@UAEXH@Z
 void ReportWin::on_button_clicked(int id) {
-    const int datalink_mode = IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 8;
+    const int datalink_mode = SubInterfaceSlots[ActiveIfaceIdStorage] == 8;
     if (id < 0x378) {
         if (datalink_mode) return;
         if (id == 9) {
@@ -1549,7 +1549,7 @@ void ReportWin::draw_labs() {
     ids[4] = -1;
     ids[5] = -1;
     ids[6] = -1;
-    int datalink = IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 8;
+    int datalink = SubInterfaceSlots[ActiveIfaceIdStorage] == 8;
     if (datalink) {
         // 0x498B75..0x498C55
         host = &DatalinkMain;
@@ -2478,7 +2478,7 @@ void ReportWin::draw_labs() {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0049B220-0x0049B446 and 0x0065C0C2-0x0065C20E", "Retired recovered seed provenance: git:649230f6:src/recovered/units/0049b220.cpp retains the recovered seed and original claim", "source:src/reportwin.h", "source:src/reportif.h:ReportIfGlobal.report_category_"], "reason": "Recover the category-button passover drawing through the seven owned FlatButtons, shared work RECT, real host window and existing labs_line. The original seed and historical claim remain restoration obligations; current byte correspondence is measured separately."}
 // symbol    ?on_button_passover@ReportWin@@UAEXHH@Z
 void ReportWin::on_button_passover(int button_id, int state) {
-    GraphicWin *host = IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 8
+    GraphicWin *host = SubInterfaceSlots[ActiveIfaceIdStorage] == 8
         ? static_cast<GraphicWin *>(&DatalinkMain)
         : static_cast<GraphicWin *>(this);
     if (ReportIfGlobal.report_category_ != 2 || button_id < 0x378) return;
@@ -2576,7 +2576,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
     int center_y;
     // The research screen draws on the Datalink's own surface.
     GraphicWin *host = &DatalinkMain;
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 8) host = this;
+    if (SubInterfaceSlots[ActiveIfaceIdStorage] != 8) host = this;
     // The row centre is its own local (VC6 packs it into the dead
     // line-height parameter's slot); the half height is one CSE.
     center_y = static_cast<int>(lab_y_[0]) + (line_height / 2);
@@ -4909,7 +4909,7 @@ void ReportIF::init() {
     field_1E244_ = 4;
     field_4_ = 5;
     // Registry slot 5 is this genuine SubInterface, stored in place.
-    InterfaceRegistry[5] = this;
+    SubInterfaceTable[5] = this;
     spot_.init(0x100);
     for (int i = 0; i < 0x200; ++i) {
         sort_entries_[i].base_id = i;
@@ -8087,7 +8087,7 @@ void ReportIF::close_intel() {
 void __cdecl report_labs() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 2;
-    if (IfaceIdToSlotStorage[active_iface] != 5) {
+    if (SubInterfaceSlots[active_iface] != 5) {
         Win &modal_window = ReportWinGlobal;
         modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
     } else {
@@ -8100,7 +8100,7 @@ void __cdecl report_labs() {
 void __cdecl report_energy() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 3;
-    if (IfaceIdToSlotStorage[active_iface] != 5) {
+    if (SubInterfaceSlots[active_iface] != 5) {
         Win &modal_window = ReportWinGlobal;
         modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
     } else {
@@ -8113,7 +8113,7 @@ void __cdecl report_energy() {
 void __cdecl report_ops() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 4;
-    if (IfaceIdToSlotStorage[active_iface] != 5) {
+    if (SubInterfaceSlots[active_iface] != 5) {
         Win &modal_window = ReportWinGlobal;
         modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
     } else {
@@ -8126,7 +8126,7 @@ void __cdecl report_ops() {
 void __cdecl report_projects() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 5;
-    if (IfaceIdToSlotStorage[active_iface] != 5) {
+    if (SubInterfaceSlots[active_iface] != 5) {
         Win &modal_window = ReportWinGlobal;
         modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
     } else {
@@ -8139,7 +8139,7 @@ void __cdecl report_projects() {
 void __cdecl report_sat() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 6;
-    if (IfaceIdToSlotStorage[active_iface] != 5) {
+    if (SubInterfaceSlots[active_iface] != 5) {
         Win &modal_window = ReportWinGlobal;
         modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
     } else {
@@ -8152,7 +8152,7 @@ void __cdecl report_sat() {
 void __cdecl report_security() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 7;
-    if (IfaceIdToSlotStorage[active_iface] != 5) {
+    if (SubInterfaceSlots[active_iface] != 5) {
         Win &modal_window = ReportWinGlobal;
         modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
     } else {
@@ -8165,7 +8165,7 @@ void __cdecl report_security() {
 void __cdecl report_score(int) {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 8;
-    if (IfaceIdToSlotStorage[active_iface] != 5) {
+    if (SubInterfaceSlots[active_iface] != 5) {
         Win &modal_window = ReportWinGlobal;
         modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
     } else {
@@ -8179,7 +8179,7 @@ void __cdecl report_intel(int selection) {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = IntelReportCategory;
     ReportIfGlobal.set_report_selection(selection);
-    if (IfaceIdToSlotStorage[active_iface] != 5) {
+    if (SubInterfaceSlots[active_iface] != 5) {
         Win &modal_window = ReportWinGlobal;
         modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
     } else {

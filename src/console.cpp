@@ -1961,7 +1961,7 @@ int Console::ready_search(int veh_id) {
     return result;
 }
 
-extern int IfaceIdToSlotStorage[30];
+extern int SubInterfaceSlots[30];
 extern int ActiveIfaceIdStorage;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -5457,7 +5457,7 @@ int Console::on_key_click(int a1, int a2) {
     go_reset();
     cursor_off();  // 0x510520 expanded (0x517EDB..0x517F71)
 
-    if (a2 == 0x0D && IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 5) {
+    if (a2 == 0x0D && SubInterfaceSlots[ActiveIfaceIdStorage] == 5) {
         ReportIfGlobal.done();
         if (TutWinBaseWindow.is_visible() != 0) {
             TutWinBaseWindow.exit();
@@ -6305,7 +6305,7 @@ int Console::on_key_click(int a1, int a2) {
         MultiWindow.draw(0);
         break;
     case 0x1B:
-        if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 5) {
+        if (SubInterfaceSlots[ActiveIfaceIdStorage] == 5) {
             ReportIfGlobal.done();
             break;
         }

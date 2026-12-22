@@ -175,7 +175,7 @@ void NetMsg::pop(const char *label, int duration, int channel,
     bool full = false;
     if (channel != 0 &&
         (channel <= 1 ||
-         IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0)) {
+         SubInterfaceSlots[ActiveIfaceIdStorage] != 0)) {
         full = true;
     }
     if (!full && ConsoleGlobal.is_visible() == 0 && IsMultiplayerNet != 0) {

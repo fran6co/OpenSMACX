@@ -102,9 +102,9 @@ static const int InterfaceSlotCount = 12;
 static const int InterfaceButtonCount = 42;
 static const int InterfaceButtonGroupCount = 4;
 
-extern int IfaceIdToSlotStorage[30];  // 0x007AE778, before registry at 0x007AE7F0
+extern int SubInterfaceSlots[30];  // 0x007AE778, before registry at 0x007AE7F0
 extern int ActiveIfaceIdStorage;      // 0x007D392C
-extern SubInterface *InterfaceRegistry[InterfaceSlotCount];
+extern SubInterface *SubInterfaceTable[InterfaceSlotCount];
 
  /*
   * MainInterface class

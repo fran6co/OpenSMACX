@@ -52,11 +52,11 @@ class SubInterface {
   uint32_t field_4_;  // 0x4, used by set_iface_mode/release_iface_mode
 };
 
-extern SubInterface *InterfaceRegistry[12];
+extern SubInterface *SubInterfaceTable[12];
 
 inline void SubInterface::register_iface(int slot) {
   field_4_ = slot;
-  InterfaceRegistry[slot] = this;
+  SubInterfaceTable[slot] = this;
 }
 
 #if defined(_M_IX86) || defined(__i386__)

@@ -927,7 +927,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         g_BattleWin.battle_report(veh, a2, a3, x, a5);
         return;
     }
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage]) {
+    if (SubInterfaceSlots[ActiveIfaceIdStorage]) {
         return;
     }
     spot_.kill_type(0);

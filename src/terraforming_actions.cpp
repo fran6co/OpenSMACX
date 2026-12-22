@@ -2598,7 +2598,7 @@ void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) 
         else if (target == ConsoleGlobal.faction_id_)
             popp(ScriptPopupFile, "THEYMUFFEDIT", 0, "satbat_sm.pcx", 0);
     }
-    if (ReportIfGlobal.report_category_ == 6 && IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 5)
+    if (ReportIfGlobal.report_category_ == 6 && SubInterfaceSlots[ActiveIfaceIdStorage] == 5)
         ReportIfGlobal.on_redraw();
 }
 

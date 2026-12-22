@@ -2102,7 +2102,7 @@ void SocialWin::close() {
 }
 
 // Existing source owners behind the original storage used by init:
-// InterfaceRegistry[2] is the SubInterface pointer slot at 0x007AE7F8;
+// SubInterfaceTable[2] is the SubInterface pointer slot at 0x007AE7F8;
 // MainInterfaceGlobal.rect4_ is the RECT at 0x007AF5A0, and its
 // right_frame_rect_/lower_frame_rect_ are the RECTs at 0x007AF5B0/0x007AF5D0.
 // The info panel RECT at 0x007AF5C0 is copied through info_panel_frame().

@@ -565,7 +565,7 @@ int Popup::calculate_dimensions() {
 
     const int active_id = ActiveIfaceIdStorage;
     int mode = PopupStylePreset;
-    const int active_slot = IfaceIdToSlotStorage[active_id];
+    const int active_slot = SubInterfaceSlots[active_id];
     if (active_slot != 0 && active_slot != 10
         && (active_slot != 4 || external_window_ == nullptr)
         && (mode == 0 || mode == 5)) {

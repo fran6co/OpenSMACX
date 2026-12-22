@@ -3230,7 +3230,7 @@ void Console::editor_on() {
         GameDataStateStorage.fields_.game_state_ &= ~0x80u;
     }
     if (((GameDataStateStorage.fields_.game_state_ & 0x80) != 0 &&
-         (GameDataStateStorage.fields_.game_state_ & 0x40) != 0) && !IfaceIdToSlotStorage[ActiveIfaceIdStorage])
+         (GameDataStateStorage.fields_.game_state_ & 0x40) != 0) && !SubInterfaceSlots[ActiveIfaceIdStorage])
         MainInterfaceGlobal.flat_button(2).show(0);
     else MainInterfaceGlobal.flat_button(2).hide();
     alpha_menu_.check(selected_vehicle_);

@@ -6157,7 +6157,7 @@ static inline void set_view_mode(BaseWin *win, uint32_t mode) {
 void BaseWin::on_button_clicked(int button_id) {
     focus();
     TutorialWindow.reset();
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 3) return;
+    if (SubInterfaceSlots[ActiveIfaceIdStorage] != 3) return;
     ok_callback();
     // One switch: VC6 splits it into the -2..21 table at 0x41DA6C and the
     // two vehicle-stack compares for 1009/1010.
@@ -6932,7 +6932,7 @@ void BaseWin::update_gov_buttons() {
 // TRIED: caching `[this+0x40afc]` into one local reused for all three BaseButton::set checks (mnemonic similarity 0.945, 8 edit blocks) vs. re-reading it through a `volatile int *` for each check (0.959, 6 edit blocks) - the original re-reads the field three separate times (0x0041E7B9, 0x0041E7D2, 0x0041E7EC), so the volatile re-read is the more faithful form and scores closer. Neither reached BYTE_EXACT; first divergence is prologue/register scheduling around the button-set sequence.
 // symbol    ?on_redraw@BaseWin@@UAEXXZ
 void BaseWin::on_redraw() {
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 3) return;
+    if (SubInterfaceSlots[ActiveIfaceIdStorage] != 3) return;
 
     MainInterfaceGlobal.restore_back(1);
     update_gov_buttons();

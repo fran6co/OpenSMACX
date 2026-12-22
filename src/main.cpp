@@ -16,10 +16,10 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 // ORIGINAL: 0x0045F920 _$E21 0x0045F920-0x0045F936 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original CRT slot0x0068253C selects initializer0x0045F920-0x0045F936 and its registration names fini0x0045F940-0x0045F94A; complete instruction decode fixes both ends.", "Original operations identify storage0x007D3948; Font constructor/destructor618EA0/618EE0. Source object binding names ?g_JACKAL_FONT@@3VFont@@A.", "Fresh owner COFF selects _$E21 via .CRT$XCU and registers _$E19, both naming the same global. Fresh linked callback order is singleton, FontQueue VAL2/VAL1, FontTable, agreeing with their original slots.", "Current compiler-local names are emission interpretations, not original debug names or historical TU proof. The selected relative order does not establish complete CRT order, strict reference/linked preservation, dependency equivalence or runtime acceptance."], "reason": "Bind the original startup function to the genuine compiler-generated lifetime of source-owned g_JACKAL_FONT; declarations and construction order, not authored callbacks, provide the implementation."}
+// RECOVERY_BINDING: v1 {"evidence": ["Original CRT slot0x0068253C selects initializer0x0045F920-0x0045F936 and its registration names fini0x0045F940-0x0045F94A; complete instruction decode fixes both ends.", "Original operations identify storage0x007D3948; Font constructor/destructor618EA0/618EE0. Source object binding names ?JackalDefaultFont@@3VFont@@A.", "Fresh owner COFF selects _$E21 via .CRT$XCU and registers _$E19, both naming the same global. Fresh linked callback order is singleton, FontQueue VAL2/VAL1, FontTable, agreeing with their original slots.", "Current compiler-local names are emission interpretations, not original debug names or historical TU proof. The selected relative order does not establish complete CRT order, strict reference/linked preservation, dependency equivalence or runtime acceptance."], "reason": "Bind the original startup function to the genuine compiler-generated lifetime of source-owned JackalDefaultFont; declarations and construction order, not authored callbacks, provide the implementation."}
 // symbol    _$E16
 // ORIGINAL: 0x0045F940 _$E19 0x0045F940-0x0045F94A FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original CRT slot0x0068253C selects initializer0x0045F920-0x0045F936 and its registration names fini0x0045F940-0x0045F94A; complete instruction decode fixes both ends.", "Original operations identify storage0x007D3948; Font constructor/destructor618EA0/618EE0. Source object binding names ?g_JACKAL_FONT@@3VFont@@A.", "Fresh owner COFF selects _$E21 via .CRT$XCU and registers _$E19, both naming the same global. Fresh linked callback order is singleton, FontQueue VAL2/VAL1, FontTable, agreeing with their original slots.", "Current compiler-local names are emission interpretations, not original debug names or historical TU proof. The selected relative order does not establish complete CRT order, strict reference/linked preservation, dependency equivalence or runtime acceptance."], "reason": "Bind the original exit function to the genuine compiler-generated lifetime of source-owned g_JACKAL_FONT; declarations and construction order, not authored callbacks, provide the implementation."}
+// RECOVERY_BINDING: v1 {"evidence": ["Original CRT slot0x0068253C selects initializer0x0045F920-0x0045F936 and its registration names fini0x0045F940-0x0045F94A; complete instruction decode fixes both ends.", "Original operations identify storage0x007D3948; Font constructor/destructor618EA0/618EE0. Source object binding names ?JackalDefaultFont@@3VFont@@A.", "Fresh owner COFF selects _$E21 via .CRT$XCU and registers _$E19, both naming the same global. Fresh linked callback order is singleton, FontQueue VAL2/VAL1, FontTable, agreeing with their original slots.", "Current compiler-local names are emission interpretations, not original debug names or historical TU proof. The selected relative order does not establish complete CRT order, strict reference/linked preservation, dependency equivalence or runtime acceptance."], "reason": "Bind the original exit function to the genuine compiler-generated lifetime of source-owned JackalDefaultFont; declarations and construction order, not authored callbacks, provide the implementation."}
 // symbol    _$E14
 #include "stdafx.h"
 #include "interface_fonts.h"
@@ -41,8 +41,8 @@
 // The entrypoint owns this real font object: WinMain supplies it to Jackal
 // and initializes it. Its original CRT slot 0x0068253C precedes the two
 // FontQueue globals and FontTable; it is not a pointer into the old image.
-// RECOVERY_OBJECT: v1 0x007D3948 ?g_JACKAL_FONT@@3VFont@@A
-Font g_JACKAL_FONT;
+// RECOVERY_OBJECT: v4 0x007D3948 ?g_JACKAL_FONT@@3VFont@@A target ?JackalDefaultFont@@3VFont@@A
+Font JackalDefaultFont;
 
 /*
  * NOTHING SUPPRESSES THE `strcat` INTRINSIC HERE, and nothing needs to. This
@@ -305,7 +305,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // call to 0x0045FA54, and the second test at 0x0045FA50 falls INTO that
     // same block. That is one condition variable written twice and tested
     // once, which is this.
-    if (jackal_init(&g_PALETTE1, &g_JACKAL_FONT,
+    if (jackal_init(&g_PALETTE1, &JackalDefaultFont,
                     "Sid Meier's Alpha Centauri",
                     tgl_direct_draw ? 4 : 0,
                     display_width, display_height, colour_depth)) {
@@ -332,7 +332,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         init_sound(HandleMain, sound_backends);
     }
 
-    g_JACKAL_FONT.init("arialn.ttf", DefaultFontFace, 12, 0);
+    JackalDefaultFont.init("arialn.ttf", DefaultFontFace, 12, 0);
     control_game();
     Caviar::close_class();
     jackal_close();

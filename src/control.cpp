@@ -4242,7 +4242,7 @@ void __cdecl control_turn() {
                     parse_num(0, GameDataStateStorage.fields_.mission_year_current_);
                     ConsoleGlobal.faction_id_ = faction;
 
-                    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 10) {
+                    if (SubInterfaceSlots[ActiveIfaceIdStorage] == 10) {
                         g_BattleWin.stop_timer();
                         static_cast<SubInterface &>(g_BattleWin).release_iface_mode();
                     }

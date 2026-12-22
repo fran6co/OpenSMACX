@@ -102,8 +102,8 @@ Wave g_MAININTERFACE_WAVE;  // 0x007D38B8
 
 // Scroll animation state: distinct original DWORD starts, not interface/Wave members.
 // Allocation extents beyond the observed DWORD accesses remain unverified.
-// RECOVERY_OBJECT: v1 0x007D38B0 ?PopupScrollHorizontalStep@@3HA
-int PopupScrollHorizontalStep;
+// RECOVERY_OBJECT: v4 0x007D38B0 ?PopupScrollHorizontalStep@@3HA target ?PopupSlideStepX@@3HA
+int PopupSlideStepX;
 // RECOVERY_OBJECT: v1 0x007D3924 ?PopupScrollVerticalFrameCount@@3HA
 int PopupScrollVerticalFrameCount;
 extern int WindowAnimationFrameDelay;
@@ -113,15 +113,18 @@ extern int WindowAnimationFrameDelay;
 #include "autosound.h"
 #include <vfw.h>
 
-// Original dword writes/reads in45D170,45C3A0,45CA40 respectively.
-// Independently read initial bytes:7D3934/7D3938/7D3944 all zero;
-// 68526C is initialized to one. Names retain bounded observed roles.
+// VC6 emits the five explicitly zeroed globals after the SDK's local DWORD.
+// The timer flag follows an unresolved eight-byte gap in the image.
+// RECOVERY_OBJECT: v2 0x007D392C 0x007D3930 ?ActiveIfaceIdStorage@@3HA 0x00404BE8
+int ActiveIfaceIdStorage = 0;
+// RECOVERY_OBJECT: v2 0x007D3930 0x007D3934 ?MainInterfaceTileFlag@@3HA 0x0045C290
+int MainInterfaceTileFlag = 0;
 // RECOVERY_OBJECT: v2 0x007D3934 0x007D3938 ?MainInterfaceStatusRedrawFlag@@3HA 0x0045D170
-int MainInterfaceStatusRedrawFlag;
+int MainInterfaceStatusRedrawFlag = 0;
 // RECOVERY_OBJECT: v2 0x007D3938 0x007D393C ?MainInterfaceRedrawCount@@3HA 0x0045C3A0
-int MainInterfaceRedrawCount;
+int MainInterfaceRedrawCount = 0;
 // RECOVERY_OBJECT: v2 0x007D3944 0x007D3948 ?MainInterfaceTimersStopped@@3HA 0x0045CA40
-int MainInterfaceTimersStopped;
+int MainInterfaceTimersStopped = 0;
 
 // Between InfoWin's final string and the console PCX names, the animation
 // flag separates three five-dword groups. The first repeats a pair and
@@ -137,14 +140,19 @@ int MainInterfaceValueRows[2][5] = {
     {5, 0, 21, 0, 21}
 };
 
+// The original id-to-slot run ends where the separate registry begins.
+// Bound: `mov ecx, 0x1e; rep stosd` clears 30 dwords from the start (0x004596D7).
+// RECOVERY_OBJECT: v4 0x007AE778 0x007AE7F0 ?IfaceIdToSlotStorage@@3PAHA 0x004596D7 target ?SubInterfaceSlots@@3PAHA
+int SubInterfaceSlots[30];
+
 // Original4596C8..6D5 clears twelve pointer slots; its first registration
 // is the actual secondary base at this+A14. Mixed derived interfaces are
 // registered as SubInterface, not falsely presented as IfaceRegistryEntry.
-// RECOVERY_OBJECT: v2 0x007AE7F0 0x007AE820 ?InterfaceRegistry@@3PAPAVSubInterface@@A 0x00459680
+// RECOVERY_OBJECT: v4 0x007AE7F0 0x007AE820 ?InterfaceRegistry@@3PAPAVSubInterface@@A 0x00459680 target ?SubInterfaceTable@@3PAPAVSubInterface@@A
 // BattleWin::init publishes its interface in slot 10, not independent storage.
 // Retain the historical receiver-slot identity without claiming a new extent.
-// RECOVERY_OBJECT: v3 0x007AE818 ?BattleWinInitReceiver@@3PAVBattleWin@@A member ?InterfaceRegistry@@3PAPAVSubInterface@@A [10]
-SubInterface *InterfaceRegistry[InterfaceSlotCount];
+// RECOVERY_OBJECT: v3 0x007AE818 ?BattleWinInitReceiver@@3PAVBattleWin@@A member ?SubInterfaceTable@@3PAPAVSubInterface@@A [10]
+SubInterface *SubInterfaceTable[InterfaceSlotCount];
 
 static inline void restore_back_strip(RECT *, int);
 
@@ -201,10 +209,10 @@ int MainInterface::init(int) {
     int h;  // the status sprite height, read before each centring (Mac r4)
     field_1EAC8_ = 0;
     for (int slot = 0; slot < InterfaceSlotCount; slot++) {
-        InterfaceRegistry[slot] = 0;
+        SubInterfaceTable[slot] = 0;
     }
     for (int iface = 0; iface < 30; iface++) {
-        IfaceIdToSlotStorage[iface] = 0;
+        SubInterfaceSlots[iface] = 0;
     }
     // The image stores through this+0xA14 with no null test: the inline
     // SubInterface::register_iface member, not a pointer conversion.
@@ -793,7 +801,7 @@ void MainInterface::draw_edit_pane() {
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045bc50.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
 // symbol    ?on_redraw@MainInterface@@UAEXXZ
 void MainInterface::on_redraw() {
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0) return;
+    if (SubInterfaceSlots[ActiveIfaceIdStorage] != 0) return;
     restore_back(1);
     RECT rect = info_panel_frame_;
     switch (button_group_[0].field_84_ - 1000) {
@@ -844,7 +852,7 @@ void MainInterface::on_redraw() {
 // ORIGINAL: 0x0045BE80 ?set_date@MainInterface@@QAEXPAD@Z 0x0045BE80-0x0045C0AF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045be80.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
 void MainInterface::set_date(char *) {
-    const int mode = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+    const int mode = SubInterfaceSlots[ActiveIfaceIdStorage];
     if (mode != 0 && mode != 10
         && !(mode == 5 && (ReportIfGlobal.report_category_ == 4 || ReportIfGlobal.report_category_ == 5))) return;
     set_font(&font2_, 0, 0, 0);
@@ -1052,7 +1060,7 @@ void MainInterface::restore_back(int a1) {
 // ORIGINAL: 0x0045C3A0 ?redraw_complete@MainInterface@@QAEXXZ 0x0045C3A0-0x0045C5AF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045c3a0.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
 void MainInterface::redraw_complete() {
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0
+    if (SubInterfaceSlots[ActiveIfaceIdStorage] != 0
         && MainInterfaceGlobal.field_4_ != 10) return;
     char text[256];
     RECT button_rect;
@@ -1184,8 +1192,8 @@ void MainInterface::UNK2() {
 void MainInterface::on_scrolling(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
+        int subindex = SubInterfaceSlots[index];
+        SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
             target->on_iface_scrolling(a1, a2);
         }
@@ -1257,8 +1265,8 @@ void MainInterface::on_scrolling(int a1, int a2) {
 
 void MainInterface::on_scrolled(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        int group = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[group];
+        int group = SubInterfaceSlots[ActiveIfaceIdStorage];
+        SubInterface *target = SubInterfaceTable[group];
         if (target) {
             target->on_iface_scrolled(a1, a2);
         }
@@ -1331,8 +1339,8 @@ void MainInterface::on_scrolled(int a1, int a2) {
 void MainInterface::on_left_double_click(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
+        int subindex = SubInterfaceSlots[index];
+        SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
             target->on_iface_left_double_click(a1, a2);
         }
@@ -1404,8 +1412,8 @@ void MainInterface::on_left_double_click(int a1, int a2) {
 
 void MainInterface::on_right_double_click(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[interface_index];
+        int interface_index = SubInterfaceSlots[ActiveIfaceIdStorage];
+        SubInterface *target = SubInterfaceTable[interface_index];
         if (target != 0) {
             target->on_iface_right_double_click(a1, a2);
         }
@@ -1477,8 +1485,8 @@ void MainInterface::on_right_double_click(int a1, int a2) {
 
 void MainInterface::on_left_up(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        int group = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[group];
+        int group = SubInterfaceSlots[ActiveIfaceIdStorage];
+        SubInterface *target = SubInterfaceTable[group];
         if (target) {
             target->on_iface_left_up(a1, a2);
         }
@@ -1571,8 +1579,8 @@ void MainInterface::on_left_up(int a1, int a2) {
 void MainInterface::on_left_click(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
+        int subindex = SubInterfaceSlots[index];
+        SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
             target->on_iface_left_click(a1, a2);
         }
@@ -1644,8 +1652,8 @@ void MainInterface::on_left_click(int a1, int a2) {
 
 void MainInterface::on_right_click(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[interface_index];
+        int interface_index = SubInterfaceSlots[ActiveIfaceIdStorage];
+        SubInterface *target = SubInterfaceTable[interface_index];
         if (target != 0) {
             target->on_iface_right_click(a1, a2);
         }
@@ -1717,8 +1725,8 @@ void MainInterface::on_right_click(int a1, int a2) {
 
 void MainInterface::on_left_down(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        int group = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[group];
+        int group = SubInterfaceSlots[ActiveIfaceIdStorage];
+        SubInterface *target = SubInterfaceTable[group];
         if (target) {
             target->on_iface_left_down(a1, a2);
         }
@@ -1791,8 +1799,8 @@ void MainInterface::on_left_down(int a1, int a2) {
 void MainInterface::on_right_down(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
+        int subindex = SubInterfaceSlots[index];
+        SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
             target->on_iface_right_click(a1, a2);
         }
@@ -1830,8 +1838,8 @@ Status: homed from src/recovered/0045c800.cpp on this pass.
 void MainInterface::on_button_clicked(int a1) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
+        int subindex = SubInterfaceSlots[index];
+        SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
             target->on_iface_button_clicked(a1);
         }
@@ -1904,8 +1912,8 @@ void MainInterface::on_button_clicked(int a1) {
 int MainInterface::on_button_pressed(int a1) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index1 = ActiveIfaceIdStorage;
-        int index2 = IfaceIdToSlotStorage[index1];
-        SubInterface *obj = InterfaceRegistry[index2];
+        int index2 = SubInterfaceSlots[index1];
+        SubInterface *obj = SubInterfaceTable[index2];
         if (obj != 0) {
             return obj->on_iface_button_pressed(a1);
         }
@@ -1983,8 +1991,8 @@ int MainInterface::on_button_pressed(int a1) {
 
 void MainInterface::on_button_toggled(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[interface_index];
+        int interface_index = SubInterfaceSlots[ActiveIfaceIdStorage];
+        SubInterface *target = SubInterfaceTable[interface_index];
         if (target != 0) {
             target->on_iface_button_toggled(a1, a2);
         }
@@ -2056,8 +2064,8 @@ void MainInterface::on_button_toggled(int a1, int a2) {
 
 int MainInterface::on_dialog_back_draw(GraphicWin* a1) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        int index2 = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *obj = InterfaceRegistry[index2];
+        int index2 = SubInterfaceSlots[ActiveIfaceIdStorage];
+        SubInterface *obj = SubInterfaceTable[index2];
         if (obj != 0) {
             return obj->on_iface_dialog_back_draw(a1);
         }
@@ -2131,17 +2139,14 @@ int MainInterface::on_dialog_back_draw(GraphicWin* a1) {
 int MainInterface::on_dialog_item_back_draw(GraphicWin* a1, int a2, int a3, RECT* a4) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int idx1 = ActiveIfaceIdStorage;
-        int idx2 = IfaceIdToSlotStorage[idx1];
-        SubInterface *obj = InterfaceRegistry[idx2];
+        int idx2 = SubInterfaceSlots[idx1];
+        SubInterface *obj = SubInterfaceTable[idx2];
         if (obj != 0) {
             return obj->on_iface_dialog_item_back_draw(a1, a2, a3, a4);
         }
     }
     return 0;
 }
-
-// RECOVERY_OBJECT: v2 0x007D3930 0x007D3934 ?MainInterfaceTileFlag@@3HA 0x0045C290
-int MainInterfaceTileFlag;
 
 // The four frame strips share one inset tile helper; the lower strip
 // widens one pixel back to the left.
@@ -2218,7 +2223,7 @@ static inline void restore_back_strip(RECT *rect, int widen) {
 
 void MainInterface::on_group_clicked(int a1, int a2, int a3) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        SubInterface *target = InterfaceRegistry[IfaceIdToSlotStorage[ActiveIfaceIdStorage]];
+        SubInterface *target = SubInterfaceTable[SubInterfaceSlots[ActiveIfaceIdStorage]];
         if (target != 0) {
             target->on_iface_group_clicked(a1, a2, a3);
         }
@@ -2243,23 +2248,13 @@ void MainInterface::on_group_clicked(int a1, int a2, int a3) {
 
 void MainInterface::on_mouse_move(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        int mid = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *obj = InterfaceRegistry[mid];
+        int mid = SubInterfaceSlots[ActiveIfaceIdStorage];
+        SubInterface *obj = SubInterfaceTable[mid];
         if (obj != 0) {
             obj->on_iface_mouse_move(a1, a2);
         }
     }
 }
-
-// Fixed-slot bindings carried from 0045c5c0.cpp. IfaceRegistry is typed as
-// the registry entry the receiver map in maininterface.h names, so the
-// dispatch is a call by name instead of a shim.
-// The original id-to-slot run ends where the separate registry begins.
-// Bound: `mov ecx, 0x1e; rep stosd` clears 30 dwords from the start (0x004596D7).
-// RECOVERY_OBJECT: v2 0x007AE778 0x007AE7F0 ?IfaceIdToSlotStorage@@3PAHA 0x004596D7
-int IfaceIdToSlotStorage[30];
-// RECOVERY_OBJECT: v2 0x007D392C 0x007D3930 ?ActiveIfaceIdStorage@@3HA 0x00404BE8
-int ActiveIfaceIdStorage;
 
 // The MessageWin the interface events are delivered to is now the real global
 // InterfaceMessageWin (messagewin.h / messagewin.cpp) - game.cpp's system_init
@@ -2285,8 +2280,8 @@ int ActiveIfaceIdStorage;
 void MainInterface::on_mouse_leave(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
+        int subindex = SubInterfaceSlots[index];
+        SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
             target->on_iface_mouse_leave(a1, a2);
         }
@@ -2358,8 +2353,8 @@ void MainInterface::on_mouse_leave(int a1, int a2) {
 
 void MainInterface::on_selected(int a1, int a2) {
     if (WorldClimateSkipTerrainClear != 1u) {
-        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[interface_index];
+        int interface_index = SubInterfaceSlots[ActiveIfaceIdStorage];
+        SubInterface *target = SubInterfaceTable[interface_index];
         if (target != 0) {
             target->on_iface_selected(a1, a2);
         }
@@ -2372,7 +2367,7 @@ void MainInterface::on_selected(int a1, int a2) {
 void MainInterface::on_status(int active) {
     if (!active) {
         ConsoleInfoWin.timer_.stop();
-        const int mode = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        const int mode = SubInterfaceSlots[ActiveIfaceIdStorage];
         if (mode != 10 && mode != 3 && mode != 2) {
             stop_timers();
             MainInterfaceTimersStopped = 1;
@@ -2381,8 +2376,8 @@ void MainInterface::on_status(int active) {
         MultiWindow.hide();
         InterfaceMessageWin.listBox_.hide();
         for (int button = 0; button < InterfaceButtonCount; ++button) flat_button_[button].hide();
-        if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 10) string_box_.hide();
-        const int destination = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        if (SubInterfaceSlots[ActiveIfaceIdStorage] != 10) string_box_.hide();
+        const int destination = SubInterfaceSlots[ActiveIfaceIdStorage];
         if (destination != 10 && !(destination == 5
             && (ReportIfGlobal.report_category_ == 4 || ReportIfGlobal.report_category_ == 5))) {
             WorldClimateWorldWin.hide_all();
@@ -2472,7 +2467,7 @@ void MainInterface::on_iface_button_toggled(int, int) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:291c01ea:src/unrecovered/0045ccb0.cpp"], "reason": "Original secondary interface receiver, spot hit test and mapped owner callbacks identify this MainInterface operation; compatible historical seed and its obligations remain retained."}
 // symbol    ?on_iface_group_clicked@MainInterface@@UAEXHHH@Z
 void MainInterface::on_iface_group_clicked(int group, int, int selected) {
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0 || selected < 0) return;
+    if (SubInterfaceSlots[ActiveIfaceIdStorage] != 0 || selected < 0) return;
     selected -= 1000;
     if (group == 0) { on_redraw(); return; }
     if (group == 2) {
@@ -2825,11 +2820,11 @@ void MainInterface::set_alert(int a1) {
 // declaration, preserving its out-of-line release boundary.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0045D2E0 ?delete_iface_mode@SubInterface@@QAEXXZ 0x0045D2E0-0x0045D303 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/0045d2e0.cpp", "image:terranx_original.exe:0x0045D2E0", "source:src/maininterface.h:InterfaceRegistry and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/0045d2e0.cpp", "image:terranx_original.exe:0x0045D2E0", "source:src/maininterface.h:SubInterfaceTable and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
 void SubInterface::delete_iface_mode() {
     for (int index = 0; index < 12; ++index) {
-        if (InterfaceRegistry[index] == this) {
-            InterfaceRegistry[index] = 0;
+        if (SubInterfaceTable[index] == this) {
+            SubInterfaceTable[index] = 0;
             return;
         }
     }
@@ -2837,10 +2832,10 @@ void SubInterface::delete_iface_mode() {
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0045D310 ?set_iface_mode@SubInterface@@QAEXXZ 0x0045D310-0x0045D37D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0045d310.cpp", "image:terranx_original.exe:0x0045D310", "source:src/maininterface.h:InterfaceRegistry and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0045d310.cpp", "image:terranx_original.exe:0x0045D310", "source:src/maininterface.h:SubInterfaceTable and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
 void SubInterface::set_iface_mode() {
     int mode = static_cast<int>(field_4_);
-    const int current = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+    const int current = SubInterfaceSlots[ActiveIfaceIdStorage];
     if (current == mode) {
         return;
     }
@@ -2849,9 +2844,9 @@ void SubInterface::set_iface_mode() {
     }
     // The image repeats the mode/current comparison here.
     if (static_cast<int>(field_4_) != current) {
-        SubInterface *previous = InterfaceRegistry[current];
+        SubInterface *previous = SubInterfaceTable[current];
         ++ActiveIfaceIdStorage;
-        IfaceIdToSlotStorage[ActiveIfaceIdStorage] = static_cast<int>(field_4_);
+        SubInterfaceSlots[ActiveIfaceIdStorage] = static_cast<int>(field_4_);
         if (previous != 0) {
             previous->on_status(0);
         }
@@ -2859,7 +2854,7 @@ void SubInterface::set_iface_mode() {
     MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     // Both callbacks may change the receiver's mode or registry entry.
     mode = static_cast<int>(field_4_);
-    SubInterface *next = InterfaceRegistry[mode];
+    SubInterface *next = SubInterfaceTable[mode];
     if (next != 0) {
         next->on_status(1);
     }
@@ -2896,18 +2891,18 @@ inline int MainInterface::on_iface_dialog_item_back_draw(GraphicWin *, int, int,
 // RECOVERY_GENERATED: v1 vtable 0x0066C598 0x0066C700 ??_7MainInterface@@6BWin@@@ 0x0045EF10
 
 // ORIGINAL: 0x0045D380 ?release_iface_mode@SubInterface@@QAEXXZ 0x0045D380-0x0045D43F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0045d380.cpp", "image:terranx_original.exe:0x0045D380", "source:src/maininterface.h:InterfaceRegistry and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
+// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0045d380.cpp", "image:terranx_original.exe:0x0045D380", "source:src/maininterface.h:SubInterfaceTable and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
 // TRIED: byte-exact - a stack-search-and-shift over a linear "iface mode" stack (0x7AE778) plus a parallel object table (0x7AE7F0); the found-and-shifted case does not break, it keeps scanning downward exactly like the disassembly, so no attempt used `break`. 59% mnemonic similarity; landed for the control-flow shape (nested for-loops, no early exit) rather than chase the remaining scheduling/frame differences.
 void SubInterface::release_iface_mode() {
     int depth = ActiveIfaceIdStorage;
     if (depth != 0) {
-        if (IfaceIdToSlotStorage[depth] != static_cast<int>(field_4_)) {
+        if (SubInterfaceSlots[depth] != static_cast<int>(field_4_)) {
             // Remove every buried occurrence, scanning downward after each
             // shift. The original does not stop after the first match.
             for (int index = depth - 1; index >= 1; --index) {
-                if (IfaceIdToSlotStorage[index] == static_cast<int>(field_4_)) {
+                if (SubInterfaceSlots[index] == static_cast<int>(field_4_)) {
                     for (int move = index; move < depth; ++move) {
-                        IfaceIdToSlotStorage[move] = IfaceIdToSlotStorage[move + 1];
+                        SubInterfaceSlots[move] = SubInterfaceSlots[move + 1];
                     }
                     --depth;
                     ActiveIfaceIdStorage = depth;
@@ -2917,15 +2912,15 @@ void SubInterface::release_iface_mode() {
             --depth;
             ActiveIfaceIdStorage = depth;
             const int mode = static_cast<int>(field_4_);
-            const int next_mode = IfaceIdToSlotStorage[depth];
+            const int next_mode = SubInterfaceSlots[depth];
             if (mode != next_mode) {
-                SubInterface *previous = InterfaceRegistry[mode];
+                SubInterface *previous = SubInterfaceTable[mode];
                 if (previous != 0) {
                     previous->on_status(0);
                 }
             }
             MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
-            SubInterface *next = InterfaceRegistry[next_mode];
+            SubInterface *next = SubInterfaceTable[next_mode];
             if (next != 0) {
                 next->on_status(1);
             }
@@ -3274,8 +3269,8 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
 
     Win::screen_buffer_.set_clip(&area);
     const int horizontal_frame_count = IsMultiplayerNet != 0 ? 4 : 8;
-    PopupScrollHorizontalStep = IsMultiplayerNet != 0 ? 8 : 4;
-    int frame_x = area.left + PopupScrollHorizontalStep - 0x20;
+    PopupSlideStepX = IsMultiplayerNet != 0 ? 8 : 4;
+    int frame_x = area.left + PopupSlideStepX - 0x20;
     if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0
         && IsMultiplayerNet == 0) {
         WinFlipClipped = 1;
@@ -3289,7 +3284,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
                 MainInterfaceGlobal.outer_rect().left,
                 MainInterfaceGlobal.outer_rect().top, 1, 1);
             Win::flip(&area);
-            frame_x += PopupScrollHorizontalStep;
+            frame_x += PopupSlideStepX;
             Win::screen_buffer_.set_clip(&area);
             do_sound();
             while (static_cast<DWORD>(timeGetTime() - started)
@@ -3354,8 +3349,8 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
 
     Win::screen_buffer_.set_clip(&area);
     const int horizontal_frame_count = IsMultiplayerNet != 0 ? 4 : 8;
-    PopupScrollHorizontalStep = IsMultiplayerNet != 0 ? 8 : 4;
-    int frame_x = area.left - PopupScrollHorizontalStep;
+    PopupSlideStepX = IsMultiplayerNet != 0 ? 8 : 4;
+    int frame_x = area.left - PopupSlideStepX;
     if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_SLIDING_SCROLLBARS) != 0
         && IsMultiplayerNet == 0) {
         WinFlipClipped = 1;
@@ -3369,7 +3364,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
                 MainInterfaceGlobal.outer_rect().left,
                 MainInterfaceGlobal.outer_rect().top, 1, 1);
             Win::flip(&area);
-            frame_x -= PopupScrollHorizontalStep;
+            frame_x -= PopupSlideStepX;
             Win::screen_buffer_.set_clip(&area);
             do_sound();
             while (static_cast<DWORD>(timeGetTime() - started)
@@ -3380,7 +3375,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
         Win::screen_buffer_.restore_clip();
         WinFlipClipped = 0;
     }
-    frame_x += PopupScrollHorizontalStep;
+    frame_x += PopupSlideStepX;
 
     // Native 0x45E910/0x45E917 keep separate copies of the restore position.
     const int restore_x = area.left;

@@ -4186,7 +4186,7 @@ int DesignWin::init() {
     Buffer stack_buffer;
     close();
 
-    // Inlined SubInterface::register_iface: field_4_ = 1, InterfaceRegistry[1].
+    // Inlined SubInterface::register_iface: field_4_ = 1, SubInterfaceTable[1].
     SubInterface::register_iface(1);
 
     font1_.init(DefaultFontFace, 10, 0);

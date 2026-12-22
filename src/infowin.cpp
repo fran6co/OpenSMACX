@@ -51,7 +51,7 @@
 // Process-wide InfoWin lifecycle; original table callback 0x004562C0
 // constructs the object at 0x007AD2A0 and registers its teardown.
 // Extent: ctor 0x00459500 builds button_ (PushButton, asserted 0xB00) at +0x9D0,
-// ending at 0x14D0; 0x7AE770-0x7AE778 before IfaceIdToSlotStorage is unreferenced.
+// ending at 0x14D0; 0x7AE770-0x7AE778 before SubInterfaceSlots is unreferenced.
 // RECOVERY_OBJECT: v2 0x007AD2A0 0x007AE770 ?ConsoleInfoWin@@3VInfoWin@@A 0x004562C0
 InfoWin ConsoleInfoWin;
 void __cdecl help_any();
@@ -1123,7 +1123,7 @@ void InfoWin::set_state(int state, int a2) {
 // ORIGINAL: 0x00458FF0 ?timer_change@InfoWin@@QAEXH@Z 0x00458FF0-0x00459141 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:c4c11a8a:src/recovered/units/00458ff0.cpp", "source:src/infowin.h", "source:src/game.cpp:InterfaceBoxStyles", "pinned:0x004590C7-0x004590DF clears 0x007AF174, 0x007AF17C, 0x007AF178 and 0x007AF180 after successful state_valid", "source:MainInterfaceGlobal at 0x007AE820 has its GraphicWin Buffer subobject at +0x444; those destinations are Buffer +0x510, +0x518, +0x514 and +0x51C", "source:Buffer::reset_text_state clears the existing fields in that original order; InfoWin::draw_text uses the same owner operation"], "reason": "Home the timed pane transition with owned InfoWin state, pane rectangle and box style. The former animation-counter alias actually addressed MainInterfaceGlobal's Buffer text state; reset those members after the successful validity loop, preserving the original store order and callbacks."}
 void InfoWin::timer_change(int) {
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0) return;
+    if (SubInterfaceSlots[ActiveIfaceIdStorage] != 0) return;
 
     const int old_pane = active_pane_;
     hold_toggle_ = 0;
@@ -1162,7 +1162,7 @@ void InfoWin::timer_change(int) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00459150.cpp"], "reason": "Home InfoWin timer behavior with typed pane members and MainInterface flat-button slot"}
 void InfoWin::timer_proc(int a1) {
     if (timer_suppressed_ != 0) return;
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0) return;
+    if (SubInterfaceSlots[ActiveIfaceIdStorage] != 0) return;
     if (MainInterfaceGlobal.flat_button_[11].is_visible() != 0) return;
 
     ++visible_characters_[active_pane_];

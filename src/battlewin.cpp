@@ -56,7 +56,7 @@ BattleWin g_BattleWin;  // 0x006EEED8
 
 // Superseded seed deleted; the seed path below is historical Git provenance.
 // ORIGINAL: 0x004219E0 ?init@BattleWin@@QAEXXZ 0x004219E0-0x00421B1F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned image 4219E0..421B1F complete instructions", "historical seed src/recovered/units/004219e0.cpp", "421B0D stores the incoming receiver at 7AE818, slot 10 of InterfaceRegistry at 7AE7F0; BattleWin's SubInterface base is at offset zero"], "reason": "Initialize the genuine BattleWin owner, preserving rectangle arithmetic and automatic Buffer lifetime, then publish its typed interface pointer in the shared registry. The old independent receiver-slot interpretation was incorrect; its original identity is retained beside InterfaceRegistry."}
+// RECOVERY_BINDING: v1 {"evidence": ["pinned image 4219E0..421B1F complete instructions", "historical seed src/recovered/units/004219e0.cpp", "421B0D stores the incoming receiver at 7AE818, slot 10 of SubInterfaceTable at 7AE7F0; BattleWin's SubInterface base is at offset zero"], "reason": "Initialize the genuine BattleWin owner, preserving rectangle arithmetic and automatic Buffer lifetime, then publish its typed interface pointer in the shared registry. The old independent receiver-slot interpretation was incorrect; its original identity is retained beside SubInterfaceTable."}
 // kind      game
 // symbol    ?init@BattleWin@@QAEXXZ
 void BattleWin::init() {
@@ -83,7 +83,7 @@ void BattleWin::init() {
     battle_rects_[3] = pane;
     field_4_ = 10;
 
-    InterfaceRegistry[10] = this;
+    SubInterfaceTable[10] = this;
 }
 
 // ORIGINAL: 0x00421B20 ?pulse_timer@BattleWin@@QAEXXZ 0x00421B20-0x00421B37 BYTE_EXACT
@@ -189,7 +189,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     Font font_alt;
     Font font_third;
 
-    const int iface_slot = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+    const int iface_slot = SubInterfaceSlots[ActiveIfaceIdStorage];
     if (iface_slot != 10) {
         return;
     }

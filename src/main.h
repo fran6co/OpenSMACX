@@ -22,7 +22,7 @@
 class Font;
 // Original storage 0x007D3948; constructed before WinMain and destroyed at
 // exit. Its definition belongs with the entrypoint that initializes it.
-extern Font g_JACKAL_FONT;
+extern Font JackalDefaultFont;
 
 /*
  * The two startup controls WinMain sets before entering the game.
