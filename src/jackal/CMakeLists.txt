@@ -35,7 +35,7 @@ add_library(jackal STATIC
     popup_api.cpp filemap.cpp general.cpp stringbox.cpp
     flic.cpp
     buttongroup.cpp autosound.cpp pushbutton.cpp directdraw.cpp
-    jackal.cpp net_class.cpp checkbutton.cpp net_fifo.cpp vector.cpp
+    jackal.cpp jackal_version.cpp net_class.cpp checkbutton.cpp net_fifo.cpp vector.cpp
     env_open.cpp filebox.cpp texheap.cpp ddinit.cpp video.cpp cursor.cpp
     trig.cpp net_session_picker.cpp video_queue.cpp)
 # JACKAL.LIB was built with the VC6 SP3 back end (build 8447), the game with
