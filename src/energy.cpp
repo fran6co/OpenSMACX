@@ -31,28 +31,28 @@
 // accesses a 512-entry per-base table immediately after the maintenance sum,
 // followed by three totals, 70 facility counters, and commerce/net totals.
 // RECOVERY_OBJECT: v2 0x007492DC 0x007492E0 ?EnergyMaintenanceTotal@@3HA 0x00445130
-int EnergyMaintenanceTotal;
+int EnergyMaintenanceTotal = 0;
 
 // RECOVERY_OBJECT: v2 0x007492E0 0x00749AE0 ?EnergyBaseMaintenance@@3PAHA 0x00445130
-int EnergyBaseMaintenance[MaxBaseNum];
+int EnergyBaseMaintenance[MaxBaseNum] = {0};
 
 // RECOVERY_OBJECT: v2 0x00749AE0 0x00749AE4 ?EnergyLabsTotal@@3HA 0x00445130
-int EnergyLabsTotal;
+int EnergyLabsTotal = 0;
 
 // RECOVERY_OBJECT: v2 0x00749AE4 0x00749AE8 ?BreakthroughTurnsGlobal@@3HA 0x00445130
-int BreakthroughTurnsGlobal;
+int BreakthroughTurnsGlobal = 0;
 
 // RECOVERY_OBJECT: v2 0x00749AE8 0x00749AEC ?EnergyEconomyTotal@@3HA 0x00445130
-int EnergyEconomyTotal;
+int EnergyEconomyTotal = 0;
 
 // RECOVERY_OBJECT: v2 0x00749AEC 0x00749C04 ?EnergyFacilityCounts@@3PAHA 0x00445130
-int EnergyFacilityCounts[70];
+int EnergyFacilityCounts[70] = {0};
 
 // RECOVERY_OBJECT: v2 0x00749C04 0x00749C08 ?EnergyCommerceDelta@@3HA 0x00445130
-int EnergyCommerceDelta;
+int EnergyCommerceDelta = 0;
 
 // RECOVERY_OBJECT: v2 0x00749C0C 0x00749C10 ?NetIncomeGlobal@@3HA 0x00445130
-int NetIncomeGlobal;
+int NetIncomeGlobal = 0;
 
 // Historical EnergyDiscountBaseIndex at 0x009A6578 is the source-owned
 // SecretProject.self_aware_colony field (+0x64), written with the other
