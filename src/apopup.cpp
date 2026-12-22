@@ -25,15 +25,16 @@
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "sprite.h"
 #include "graphicwin.h"
+#include "interface_fonts.h"
+#include "text.h"
 #include "stringstruct.h"
 #include "buffer.h"
-#include "text.h"
 #include "basebutton.h"
 #include "flatbutton.h"
+#include "net_class.h"
 #include "dialog.h"
 #include "radiobutton.h"
 #include "dialogs.h"
-#include "interface_fonts.h"
 #include <shellapi.h>
 #include <mmsystem.h>
 #include <cstring>
@@ -46,7 +47,6 @@
 #include "ambience.h"
 #include "win.h"
 #include "spritebox.h"
-#include "net_class.h"
 #include "time.h"
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "mapwin.h"     // MainInterfaceGlobal - the iface window at 0x007AE820

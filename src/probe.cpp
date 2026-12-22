@@ -21,10 +21,6 @@
 #include "basepop.h"
 #include "probe.h"
 
-#include "tutwin.h"
-#include "console.h"
-#include "infowin.h"
-#include "random.h"
 #include <mmsystem.h>
 // 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
 // only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
@@ -35,6 +31,11 @@
 // symbol    ?probe_time@@YAKXZ
 inline DWORD probe_time() { return timeGetTime(); }
 
+#include "alpha.h"
+#include "tutwin.h"
+#include "console.h"
+#include "infowin.h"
+#include "random.h"
 #include "reportif.h"
 #include "xpops.h"
 
@@ -46,7 +47,6 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "sprite.h"
 #include "text.h"
 
-#include "alpha.h"
 #include "base.h"
 #include "game.h"
 #include "general.h"

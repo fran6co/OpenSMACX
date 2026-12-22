@@ -88,6 +88,45 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include <ddraw.h>  // IDirectDrawSurface::GetDC / ReleaseDC in the hdc pair
 #include <windowsx.h>  // HANDLE_MSG, the crackers window_proc dispatches through
 
+// 0x009B7ADC. The modal window, and this one IS established: `Win::set_modal`
+// and `Win::release_modal` are its only writers, and they are also what
+// maintains `WinModalStack` and its depth at 0x009B7AE4.
+extern Win *WinModalWindow;
+
+// 0x009B6E48 and 0x009B7B34. The root windows and how many there are;
+// `get_mouse_window` walks `roots[0 .. count)` when there is no focus
+// window, recursing into each until one claims the pointer.
+extern Win *WinRootWindows[];
+extern int WinRootCount;
+
+extern int WinKeyModifiers;         // 0x009B7B18
+extern Win *WinInputFocus;       // 0x009B7AC4
+extern Win *WinActiveWindow;     // 0x009B7AC8
+extern Win *WinBubbleCompanion;  // 0x009B7A4C
+extern RECT WinBubbleRect;       // 0x009B6E38
+// 0x009B74C0 belongs to ScreenBuffer's +0x30 rect2_ member;
+// Buffer::restore_clip() resets clipping against that same object.
+extern RECT WinDirtyRect;        // 0x009B6EE8
+extern Win *WinDefaultFocus;     // 0x009B7AEC
+// Parallel to WinModalStack[4] and indexed by the same depth; the four
+// entries run from 0x009B7A1C exactly to the next named global at
+// 0x009B7A2C, which is where the size comes from.
+extern Win *WinFocusStack[4];    // 0x009B7A1C
+// The typed-key ring on_char matches WinMdebugCode against, walking
+// BACKWARD from the cursor. 0x009B7B51 is the ring's last byte, which is
+// what the `WinKeyRingEnd` scaffold pointed at.
+extern char WinKeyRing[10];      // 0x009B7B48
+extern char *WinKeyRingCursor;   // 0x00696D5C, initialised to the ring
+// Borrowed mutable text: Win stores the caller's pointer and temporarily
+// splits/restores caret-delimited lines. The caller retains storage ownership.
+extern char *WinBubbleActive;      // 0x009B7A50
+extern Win *WinZOrderWindow;  // 0x009B7A6C
+extern int WinZOrderFlag;     // 0x009B7A78
+// 0x0063C4E0, homed into window.cpp.
+// 0x009B7B3C. Cleared on every WM_MOUSEMOVE and read by
+// `Win::update_cursor`, which is the only other function that touches it.
+extern int WinCursorMoved;
+
 // 0x009B7AAC. THE WINDOW BEING TRACKED, not a flag. `window_proc`'s
 // WM_MOUSEMOVE arm is `mov ecx, [0x9b7aac]` / `test ecx, ecx` / `je` /
 // `call ?do_tracking@Win@@QAEXHH@Z` - ecx is the receiver, and
