@@ -37,8 +37,6 @@
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
-#include "apopup.h"
-#include "strings.h"
 #include "sprite.h"
 #include "designwin.h"
 #include "font_metrics.h"
@@ -57,6 +55,7 @@
 #include "base.h"       // cost_factor and upgrade_prototype
 #include "fx.h"         // workshop selection effect
 #include "netmsg.h"     // existing network-message dependency
+#include "strings.h"
 #include "text.h"       // the design preset labels are read from its script
 #include "technology.h"
 

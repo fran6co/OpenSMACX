@@ -19,6 +19,7 @@
 #include "popup.h"
 #include "basepop.h"
 #include "text.h"
+#include "basewin.h"
 #include "buffer.h"
 #include "sprite.h"
 #include "random.h"
