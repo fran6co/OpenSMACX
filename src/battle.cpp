@@ -1640,20 +1640,6 @@ int __cdecl boom(int x, int y, int flags) {
     // compiler-owned rather than replayed through fixed image addresses.
     // Cleared before the static guards (0x00504AAE).
     int any_window = 0;
-    // WORKAROUND(decl): 30 dead locals (window 26..34 measured; 0..25 and
-    // 35..56 not exact). They renumber the locals defined after them
-    // (MATCHING_GUIDE local-number key, LEVERS A5), which settles the
-    // veh_a/veh_b edge-reload order (0x50551F), the flags byte held in al for
-    // the 0x60 test (0x505049) and the rect right-edge sum `add edx, eax`
-    // (0x505047). The original's extra locals ahead of veh_a are unknown.
-    int boom_local_pad0 = 0; int boom_local_pad1 = 0; int boom_local_pad2 = 0; int boom_local_pad3 = 0;
-    int boom_local_pad4 = 0; int boom_local_pad5 = 0; int boom_local_pad6 = 0; int boom_local_pad7 = 0;
-    int boom_local_pad8 = 0; int boom_local_pad9 = 0; int boom_local_pad10 = 0; int boom_local_pad11 = 0;
-    int boom_local_pad12 = 0; int boom_local_pad13 = 0; int boom_local_pad14 = 0; int boom_local_pad15 = 0;
-    int boom_local_pad16 = 0; int boom_local_pad17 = 0; int boom_local_pad18 = 0; int boom_local_pad19 = 0;
-    int boom_local_pad20 = 0; int boom_local_pad21 = 0; int boom_local_pad22 = 0; int boom_local_pad23 = 0;
-    int boom_local_pad24 = 0; int boom_local_pad25 = 0; int boom_local_pad26 = 0; int boom_local_pad27 = 0;
-    int boom_local_pad28 = 0; int boom_local_pad29 = 0;
 // ORIGINAL: 0x00505D60 ??__Eg_BOOM_BUFFERS2@@YAXXZ 0x00505D60-0x00505D77 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned original initializer 0x00504AA0 constructs and registers this object's matching teardown callback", "retained COFF build/recovery/builds/build-sep4rpby/CMakeFiles/OpenSMACX.dir/src/veh.cpp.obj: _$E19 physically relocates to _?original_screen_snapshots@?1??boom@@YAHHHH@Z@4PAVBuffer@@A", "retained MAP names veh.cpp.obj as the generated wrapper's physical contribution", "full original span, historical claim and seed lessons are retained; this mapping does not assert byte equality"], "reason": "Map the original BOOM atexit identity to the compiler-emitted destructor wrapper owned by the corresponding genuine function-local object."}
 // symbol    _$E14
@@ -2280,10 +2266,10 @@ void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
     }
 }
 
-// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG62193 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG62194 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG62195 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG62196 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG62163 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG62164 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG62165 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG62166 0x005062B0
 /*
 Purpose: Bump a vehicle up a morale step, and say so.
 // ORIGINAL: 0x005062B0 ?promote@@YAXH@Z 0x005062B0-0x0050648B BYTE_EXACT
