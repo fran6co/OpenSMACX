@@ -382,8 +382,7 @@ struct DatalinkSelectionEntry {
 
 class DatalinkSelectionQueue {
  public:
-  // No queue constructor is evidenced. 0x590D60 is the explicit reset path;
-  // concrete storage/initial lifetime remain unresolved.
+  // 0x590D60 is the explicit reset path. No constructor is evidenced.
   void clear();
   void append(short entry_id, unsigned char category, unsigned char value);
   void dispatch_matching(int entry_id);
@@ -408,13 +407,13 @@ struct DatalinkEntryCallbacks {
   void invoke_text(char *output, int value, int extra) const;
 };
 
-// Candidate lower-bound model: the native constructor writes through entry 10.
-// The exact declared array bound still needs ownership/layout evidence.
+// The constructor installs entries 1 through 10. Both Carbon builds place
+// the next global 0x68 bytes after the table, leaving two unused entries.
 class DatalinkEntryCallbackTable {
  public:
   DatalinkEntryCallbackTable();
 
-  DatalinkEntryCallbacks entries[11];
+  DatalinkEntryCallbacks entries[13];
 };
 
 extern DatalinkEntryCallbackTable DatalinkEntryCallbackTableGlobal;

@@ -36,6 +36,12 @@ char SayWeaponModeStarText[] = "*";
 // RECOVERY_OBJECT: v2 0x0068FAEC 0x0068FAEE ?SayArmorModeStarText@@3PADA 0x005906F0
 char SayArmorModeStarText[] = "*";
 
+// Inferred Windows storage. In terran the 0x26C bytes between the lookup
+// table and map globals fit the 0x68-byte table and a 0x204-byte queue.
+// In terranx the extra space precedes the table instead. Neither build
+// references the queue directly, so its exact address remains unbound.
+DatalinkSelectionQueue DatalinkSelections;
+
 // Native startup wrapper590500 constructs this table at945A60.
 // Eleven entries is the minimum observed initialized region, not an exact
 // original-capacity claim; higher category indices remain unverified.
