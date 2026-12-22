@@ -48,7 +48,7 @@
 #include "interlude.h"
 #include "worldwin.h"
 #include "crt_random_inline.h"
-void __cdecl amovie_project(int project_id);
+#include "alphamovie.h"
 #include "strings.h"
 #include "wave.h"
 #include "win.h"
@@ -258,7 +258,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61532 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61610 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -273,7 +273,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61536 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61614 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -2559,7 +2559,7 @@ static inline int adjust_farm_yield(int radius_index, FarmChange change) {
     if (!on_map(x, y)) {
         return 0;
     }
-    if ((map_loc(x, y)->climate & ~0x1F) < 0x60) {
+    if (is_ocean(x, y)) {
         base->state |= 0x8000;
     }
     int sum = 0;
@@ -2618,42 +2618,12 @@ int __cdecl farm_unyield(int radius_index) {
     return adjust_farm_yield(radius_index, RemoveFarm);
 }
 
-// WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
-// argument folds it away. base_yield spends this much more budget in the image:
-// without it the farm_yield for best_position in the reassignment loop expands
-// resource_yield, where the image keeps all seven resource_yield calls out of
-// line (0x004E7DC0 has exactly seven callers, all in base_yield). The
-// original's spend is not identified.
-static inline int base_yield_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
-    if (x == 16) x = 49;
-    if (x == 17) x = 52;
-    return x;
-}
-
-
 // ORIGINAL: 0x004E80B0 ?base_yield@@YAXXZ 0x004E80B0-0x004E954B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e80b0.cpp", "source:src/base.h", "image:0x004E80CC-0x004E80D9 signed population plus one publishes90E938;0x004E86D9 resets90E900 only on allocation, whereas0x004E8456 jumps to0x004E923D and retains it.", "image:0x004E83D9-0x004E8426 four resource calls per admitted tile;0x004E8E0C-0x004E923D performs one replacement with fresh-call undo;0x004E930C-0x004E954B publishes mask/specialists/intakes and accounts for all21valid radius positions."], "reason": "Recover the complete selected-base worker and specialist allocation pass with typed resource fields, real shared counters, original selection and replacement behavior, and final ecology accounting. Retain its seed identity and evidence; the former link-only placeholder is replaced, not accepted by a source binding."}
 // TRIED: literal register-machine transliteration (pseudo-regs eax..edi + stack slots v04..v58, goto per basic block); covers ~100% of instructions (5804 rebuilt vs 5275 original bytes). cdq/sub/sar-1 divide-by-2 idioms folded to `/2`; neg/sbb/not boolean tricks folded to ternaries; magic-const /3 folded to `/3`. Divergence is from stack/local layout (more temporaries than the original's register allocation), not from control flow or field offsets.
 void __cdecl base_yield() {
     // [ebp-0x0c] (imgmerge.py, par-6): the image keeps the radius scan index and the best worker position in one home
     int i_c;
-    base_yield_budget_probe(2);  // WORKAROUND(inline): see base_yield_budget_probe
     farm_compute();
     int faction = BaseCurrent->faction_id_current;
     BasePopulationUnassigned = BaseCurrent->population_size + 1;
@@ -2695,8 +2665,7 @@ void __cdecl base_yield() {
         }
         if (BasePopulationUnassigned >= bit_count(BaseCurrent->resource_sqr_radius)) {
             for (i_c = 0; i_c < 21; i_c++) {
-                // WORKAROUND(decl): `!= 0` on the whole test; see mineral_divisor below.
-                if ((!i_c || (BaseCurrent->resource_sqr_radius & (1 << i_c))) != 0) {
+                if (!i_c || (BaseCurrent->resource_sqr_radius & (1 << i_c))) {
                     worked |= 1 << i_c;
                     adjust_farm_yield(i_c, AddFarm);
                     if (!--BasePopulationUnassigned) {
@@ -2778,26 +2747,17 @@ void __cdecl base_yield() {
             if (bit & ((replacing ? 0 : worked) | FarmUnavailableMask)) {
                 continue;
             }
-            int x = wrap_x_in_place(BaseCurrent->x + RadiusOffsetX[i]);
+            int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
             int y = BaseCurrent->y + RadiusOffsetY[i];
             if (!on_map(x, y)) {
                 continue;
             }
-            // The faction and the base id of all three yield calls as named values,
-            // base id first (argument evaluation order): the image colours them as
-            // candidates (eax, ecx at 0x004E887C) and loads them before the pushes
-            // of each call (0x004E88BA-0x004E88C1); food_bonus is cleared after the
-            // max_nutrients update as at 0x004E88EF. 40 -> 2 rows with the budget
-            // probe at 18 lines; the last two are an address operand order.
-            const int nutrients_base = BaseIDCurrentSelected;
-            const int nutrients_faction = BaseCurrent->faction_id_current;
-            int nutrients = crop_yield(nutrients_faction, nutrients_base, x, y, 0);
-            const int minerals_base = BaseIDCurrentSelected;
-            const int minerals_faction = BaseCurrent->faction_id_current;
-            int minerals = mine_yield(minerals_faction, minerals_base, x, y, 0);
-            const int energy_base = BaseIDCurrentSelected;
-            const int energy_faction = BaseCurrent->faction_id_current;
-            int energy = energy_yield(energy_faction, energy_base, x, y, 0);
+            int nutrients = resource_yield(RSC_NUTRIENTS,
+                BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
+            int minerals = resource_yield(RSC_MINERALS,
+                BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
+            int energy = resource_yield(RSC_ENERGY,
+                BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
             if (nutrients > max_nutrients) {
                 max_nutrients = nutrients;
             }
@@ -2827,11 +2787,6 @@ void __cdecl base_yield() {
                 / range((BaseCurrent->intake_2[0] - BaseCurrent->population_size / 3 - needed
                          + BasePopulationUnassigned) * 2 - 2, 1, 99);
             int mineral_weight = (BaseCurrent->queue_production_id[0] < -70) ? 2 : -tech;
-            // WORKAROUND(decl): mineral_divisor is computed and left unused, the divisor written in place
-            // below; together with the `!= 0` test of the radius loop this is the image's value numbering
-            // (the `[edi+ecx]` operand order at 0x4E8402; vc6alloc search.py r44-a).
-            int mineral_divisor = range((BaseCurrent->intake_2[1]
-                - BaseCurrentForcesMaintCost + 1) / 2, 1, 99);
             score += (fight + mineral_weight + power + wealth + 6)
                 * BaseCurrent->population_size * minerals * 64
                 / range((BaseCurrent->intake_2[1] - BaseCurrentForcesMaintCost + 1) / 2, 1, 99);
@@ -2937,7 +2892,7 @@ assign_specialists:
         if (!on_map(x, y)) {
             continue;
         }
-        uint32_t bits = map_loc(x, y)->bit;
+        uint32_t bits = bit_at(x, y);
         int is_worked = BaseCurrent->resource_sqr_radius & (1 << i);
         int damage = bit_count(bits & 0x1C8805C);
         if (is_worked) {
@@ -6106,13 +6061,7 @@ BOOL __cdecl base_queue(int base_id) {
 
 
 
-extern int BaseProductionZoomRequested;
-extern int BaseProductionUnitCreationDisabled;
-extern uint32_t UpgradePromptAnswered;
 void __cdecl set_dirty();
-
-
-static int base_yield_add(int left, int right);
 
 enum ProductionReportResume {
     PRODUCTION_REPORT_RESUME_274F,
@@ -8494,7 +8443,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG64993 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65041 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         itoa(collisions + 1, digits, 10);
