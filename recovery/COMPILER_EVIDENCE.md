@@ -638,6 +638,20 @@ builds. Keeping the scroll factories and three-argument group handler at
 their virtual slots and defining the mouse defaults later lets BasePop
 supply the copies at 0x00406B20 and 0x00406B30.
 
+At ffd91d4aa the first partition on (14, 1) leaves a right subarray
+starting at zero-based index 189. This is the first Sprite destructor
+in apopup.cpp. The next partition on (48, 0) swaps that first element
+with the pivot. Moving StringList ahead of GraphicWin and Sprite changes
+that element from (16, 1) to (80, 5). A test link then selected the
+shared unwind filter in frame.obj at 0x00648C08 instead of ehvecdtr.obj
+at 0x006457C2. Both CRT objects were unchanged.
+
+That include order alone gives the wrong callback ownership. Win::on_modal
+folds into BasePop::on_exec at 0x00406B00, after Sprite. The image requires
+the shared return at 0x00406840 between StringList and Sprite. Check both
+folds together when reconstructing these inline definitions. The partition
+indices depend on the complete candidate sequence.
+
 With ordinary main.cpp flags, switching from Wine to the media DLL
 moved original-address agreement from 3,205 to 5,301 of 5,666 functions.
 With /Gy on main.cpp the corresponding counts were 3,783 and 3,293.
