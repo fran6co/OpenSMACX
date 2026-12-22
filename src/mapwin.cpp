@@ -65,6 +65,7 @@
 // click's base-routing Popup uses BasePop's item and exec() wrappers, which
 // expand to the image's direct Dialogs::item and exec(0, 0) calls.
 #include "stdafx.h"
+#include "win.h"
 #include "font_metrics.h"
 #include "interface_fonts.h"
 #include "rectangle_operations.h"
@@ -102,7 +103,6 @@
 #include "base_port.h"
 #include "general.h"   // mem_get, and the game-state flags the painters read
 #include "strings.h"   // StringTemp is also the shared main-caption scratch buffer.
-#include "win.h"
 #include "alpha.h"     // Rules movement rate and label_get text lookup.
 #include "pulldown.h"  // The context menu owns its live item and submenu rows.
 #include "xpops.h"     // right_menu confirms the original whole-stack order.
