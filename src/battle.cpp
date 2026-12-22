@@ -1635,6 +1635,35 @@ static inline int boom_zoom(int value, int zoom) {
 // TRIED: mechanical transcription of the Ghidra decompilation (integer fixed-point animation math, no float). Two one-time static-init pools (8 Buffers at 0x912428, 8 more at 0x90f7e0, each array-constructed via the compiler's own `??_L` array- construct helper already declared as fn_006457c2) plus a lone Flic/Buffer pair at 0x90ea68/0x915068 constructed with placement `new` and registered via atexit for teardown - all four receivers confirmed from the raw disassembly's `mov ecx, ADDR` before each ctor call. Every FUN_ callee resolved to a real name from the disassembly's own comments. Not fully chased: several Buffer::copy/init/draw_multi_ table_dest calls inside the 8-slot animation loop use a fixed 0x915068 receiver as a placeholder - the raw asm shows the true receiver is a per-iteration resolved screen-buffer pointer (the same `*(int*)0x7d3c3c`-based idiom used throughout this codebase) that would take another pass to thread through every call site correctly. Landed at MISMATCH #4 without chasing the prologue divergence, given the size of this function and the remaining time in this batch.
 // symbol    ?boom@@YAHHHH@Z
 int __cdecl boom(int x, int y, int flags) {
+    const int fxPsi = 0;
+    const int fxHandWeapons = 1;
+    const int fxLaser = 0x04;
+    const int fxParticleImpactor = 0x49;
+    const int fxGatlingLaser = 0x4a;
+    const int fxMissileLauncher = 0x59;
+    const int fxChaosGun = 0x4c;
+    const int fxFusionLaser = 0x4d;
+    const int fxTachyonBolt = 0x4e;
+    const int fxPlasmaShard = 0x4f;
+    const int fxQuantumLaser = 0x50;
+    const int fxGravitonGun = 0x51;
+    const int fxSingularityLaser = 0x58;
+    const int fxResonanceLaser = 0x55;
+    const int fxResonanceBolt = 0x56;
+    const int fxStringDisruptor = 0x57;
+    const int fxMissile = 0x52;
+    const int fxNativeExplosion = 0x3d;
+    const int fxExplosion = 0x3e;
+    const int fxSporeLauncher = 0x5a;
+
+    const int flicWidth = 300;
+    const int flicHeight = 248;
+    const int flicLift = 60;
+    const int framesPerBank = 16;
+    const int nativeBank = 3;
+    const int nativePalette = 6;
+    const int frameDelay = 50;
+
     // The two arrays and both working buffers are genuine function-local
     // statics. Their constructors/destructors and first-use guard are thus
     // compiler-owned rather than replayed through fixed image addresses.
@@ -1693,7 +1722,7 @@ int __cdecl boom(int x, int y, int flags) {
         veh_b = BattleDrawDefender;
         animation_state = flags & 0x70;
         if (animation_state) {
-            if ((flags & 0x20) && !working_buffer.init(300, 0xf8, 0, nullptr) &&
+            if ((flags & 0x20) && !working_buffer.init(flicWidth, flicHeight, 0, nullptr) &&
                 !animation.init(&working_buffer, "buster.flc", 0, 0, 0)) {
                 animation_state = 1;
             }
@@ -1702,7 +1731,7 @@ int __cdecl boom(int x, int y, int flags) {
         } else {
             if (VehPrototypes[Vehs[veh_a].proto_id].chassis_id == CHSI_MISSILE &&
                 (flags & 1)) {
-                g_FX.play(0x52, Vehs[veh_a].x, Vehs[veh_a].y);
+                g_FX.play(fxMissile, Vehs[veh_a].x, Vehs[veh_a].y);
                 return 0;
             }
             psi = 0;
@@ -1712,7 +1741,7 @@ int __cdecl boom(int x, int y, int flags) {
                     psi = 1;
                 }
                 if (Vehs[veh_b].proto_id == 1) {
-                    g_FX.play(1);
+                    g_FX.play(fxHandWeapons);
                 }
             }
             if (!psi && !(flags & 8)) {
@@ -1795,16 +1824,16 @@ int __cdecl boom(int x, int y, int flags) {
         // (0x5052E6, 0x50531D, 0x50535B).
         if (animation_state) {
             sprite_explosion = 0;
-            const int width = size * 300 / divisor;
+            const int width = size * flicWidth / divisor;
             pixel_x[slot] -= boom_zoom(width, MapWinTable[slot]->zoom_offset_) / 2;
-            const int height = size * 248 / divisor;
+            const int height = size * flicHeight / divisor;
             // [C3] 0x504F97..0x504FB4: the image scales the height, then
             // computes size*60/div once before the scale test (one idiv
             // [ebp-0xC], no per-arm copy), then updates pixel_y in one go.
             // Both scaled values named: the sum is formed as
             // (pixel_y - scaled_height) + lift (0x504FDE `sub ebx, [ebp-8]`).
             const int scaled_height = boom_zoom(height, MapWinTable[slot]->zoom_offset_);
-            const int lift = boom_zoom(size * 60 / divisor, MapWinTable[slot]->zoom_offset_);
+            const int lift = boom_zoom(size * flicLift / divisor, MapWinTable[slot]->zoom_offset_);
             pixel_y[slot] = pixel_y[slot] - scaled_height + lift;
             {
                 const int rect_height = boom_zoom(height, MapWinTable[slot]->zoom_offset_);
@@ -1844,12 +1873,12 @@ int __cdecl boom(int x, int y, int flags) {
                     rects[slot].bottom = pixel_y[slot] + rect_height;
                 }
                 if (flags & 0x100) {
-                    g_FX.play(0x3d, x, y);
+                    g_FX.play(fxNativeExplosion, x, y);
                 } else if (Vehs[veh_b].proto_id == BSC_SPORE_LAUNCHER) {
-                    g_FX.play(0x5a, Vehs[veh_b].x, Vehs[veh_b].y);
+                    g_FX.play(fxSporeLauncher, Vehs[veh_b].x, Vehs[veh_b].y);
                 } else if (VehPrototypes[Vehs[veh_a].proto_id].chassis_id !=
                            CHSI_MISSILE) {
-                    g_FX.play(0x3e, x, y);
+                    g_FX.play(fxExplosion, x, y);
                 }
             }
         }
@@ -1902,62 +1931,62 @@ int __cdecl boom(int x, int y, int flags) {
     BattleStateWords[BattleTimerHold] = 1;
     if (play) {
         if (psi) {
-            g_FX.play(0);
+            g_FX.play(fxPsi);
         } else {
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 0) {
-                g_FX.play(1);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_HAND_WEAPONS) {
+                g_FX.play(fxHandWeapons);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 1) {
-                g_FX.play(0x04, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_LASER) {
+                g_FX.play(fxLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 2) {
-                g_FX.play(0x49, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_PARTICLE_IMPACTOR) {
+                g_FX.play(fxParticleImpactor, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 3) {
-                g_FX.play(0x4a, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_GATLING_LASER) {
+                g_FX.play(fxGatlingLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 4) {
-                g_FX.play(0x59, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_MISSILE_LAUNCHER) {
+                g_FX.play(fxMissileLauncher, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 5) {
-                g_FX.play(0x4c, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_CHAOS_GUN) {
+                g_FX.play(fxChaosGun, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 6) {
-                g_FX.play(0x4d, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_FUSION_LASER) {
+                g_FX.play(fxFusionLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 7) {
-                g_FX.play(0x4e, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_TACHYON_BOLT) {
+                g_FX.play(fxTachyonBolt, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 8) {
-                g_FX.play(0x4f, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_PLASMA_SHARD) {
+                g_FX.play(fxPlasmaShard, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 9) {
-                g_FX.play(0x50, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_QUANTUM_LASER) {
+                g_FX.play(fxQuantumLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 10) {
-                g_FX.play(0x51, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_GRAVITON_GUN) {
+                g_FX.play(fxGravitonGun, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 11) {
-                g_FX.play(0x58, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_SINGULARITY_LASER) {
+                g_FX.play(fxSingularityLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 12) {
-                g_FX.play(0x55, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_RESONANCE_LASER) {
+                g_FX.play(fxResonanceLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 13) {
-                g_FX.play(0x56, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_RESONANCE_BOLT) {
+                g_FX.play(fxResonanceBolt, Vehs[veh_b].x, Vehs[veh_b].y);
             }
-            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 14) {
-                g_FX.play(0x57, Vehs[veh_b].x, Vehs[veh_b].y);
+            if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_STRING_DISRUPTOR) {
+                g_FX.play(fxStringDisruptor, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (Vehs[veh_a].proto_id == BSC_SPORE_LAUNCHER) {
-                g_FX.play(0x5a, Vehs[veh_b].x, Vehs[veh_b].y);
+                g_FX.play(fxSporeLauncher, Vehs[veh_b].x, Vehs[veh_b].y);
             }
         }
     }
 
     DWORD last_tick = timeGetTime();
     for (int frame = 0;
-         frame < (animation_state ? animation.frame_count() >> 1 : 16);
+         frame < (animation_state ? animation.frame_count() >> 1 : framesPerBank);
          ++frame) {
         if (IsMultiplayerNet && play && !(frame & 1)) {
             continue;
@@ -1986,17 +2015,17 @@ int __cdecl boom(int x, int y, int flags) {
             } else if (play) {
                 // [C6] 0x505999..0x5059DE: the destination conversion is
                 // formed before the sprite address; no sprite local.
-                g_XI_BOOM_VEH_SPRITES[bank * 16 + frame].draw_multi_table_dest(
+                g_XI_BOOM_VEH_SPRITES[bank * framesPerBank + frame].draw_multi_table_dest(
                     MapWinTable[slot], pixel_x[slot], pixel_y[slot],
                     ExplosionColorTables[palette_row]);
             } else {
-                const int bank = (flags & 0x100) ? 3
+                const int bank = (flags & 0x100) ? nativeBank
                     : (flags & 0x80) ? 2
                     : VehPrototypes[Vehs[veh_b].proto_id].reactor_id >= 2;
                 // [C6] 0x505A20..0x505A4B: conversion, then sprite address.
-                g_XF_BOOM_VEH_SPRITES[bank * 16 + frame].draw_multi_table_dest(
+                g_XF_BOOM_VEH_SPRITES[bank * framesPerBank + frame].draw_multi_table_dest(
                     MapWinTable[slot], pixel_x[slot], pixel_y[slot],
-                    ExplosionColorTables[bank == 3 ? 6 : 0]);
+                    ExplosionColorTables[bank == nativeBank ? nativePalette : 0]);
             }
             MapWinTable[slot]->update(&rects[slot], 0);
             if (IsMultiplayerNet) {
@@ -2009,9 +2038,9 @@ int __cdecl boom(int x, int y, int flags) {
             IsMultiplayerNet;
         int delay;
         if (flags & 0x12) {
-            delay = (!fast && !IsMultiplayerNet) ? 50 : 0;
+            delay = (!fast && !IsMultiplayerNet) ? frameDelay : 0;
         } else {
-            delay = (!fast && !IsMultiplayerNet) ? 25 : 0;
+            delay = (!fast && !IsMultiplayerNet) ? frameDelay / 2 : 0;
         }
         DWORD now;
         do {
@@ -2036,7 +2065,7 @@ int __cdecl boom(int x, int y, int flags) {
                         redrawn_map_snapshots[slot].pixel_width(),
                         redrawn_map_snapshots[slot].pixel_height());
                 }
-            } else if ((flags & 2) && frame >= 8) {
+            } else if ((flags & 2) && frame >= framesPerBank / 2) {
                 redrawn_map_snapshots[slot].copy(MapWinTable[slot], 0, 0,
                     pixel_x[slot], pixel_y[slot],
                     redrawn_map_snapshots[slot].pixel_width(),
@@ -2266,10 +2295,10 @@ void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
     }
 }
 
-// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG62163 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG62164 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG62165 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG62166 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG62190 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG62191 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG62192 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG62193 0x005062B0
 /*
 Purpose: Bump a vehicle up a morale step, and say so.
 // ORIGINAL: 0x005062B0 ?promote@@YAXH@Z 0x005062B0-0x0050648B BYTE_EXACT
