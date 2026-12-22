@@ -51,203 +51,16 @@
 #include "random.h"
 #include "text.h"
 
-// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG55066 0x004BA220
-/*
-Purpose: Build the interface's text colours: load text.pcx into a scratch
-         buffer, publish its palette as the process palette, then sample the
-         swatch rows out of it two pixels at a time into TextColourTable.
-         Each colour lands as a pair - the pixel and, when that pixel is
-         palette index 9 (the transparent one), -1 in its place - and the
-         eleven groups cover the run from [1] to the end. The last group
-         samples three pixels a row and does no index-9 substitution.
-// ORIGINAL: 0x004BA220 ?textcolor_init@@YAXXZ 0x004BA220-0x004BA5B3;0x00659BD0-0x00659BE5 BYTE_EXACT
-// size      915 bytes
-// prototype void (__cdecl ?textcolor_init@@YAXXZ)(void)
-// callers   1   call targets   5
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x005D7210 0x005D7410 0x005D7DE0 0x005E2210 0x005FE460
-// LEVER: byte-exact, promoted from the src/recovered/units/004ba220.cpp
-//   archive unit. The bound is compared as an INT - `(int)p < (int)&...` -
-//   because a pointer comparison renders unsigned and VC6 emits `jb` where
-//   the image has `jl`. Every loop is a do-while, not a for: the image tests
-//   at the bottom with no guard jump in front of the first iteration. And the
-//   swatch is one array, not the archive's twelve separate symbols: a real
-//   array keeps both ends of every walk as `offset` relocations, where a
-//   `static int *const` spelling folds the address into the store and turns
-//   `mov [esi-4], eax` into `mov dword ptr [0x8c6b8c], eax`.
-// LEVER: the verdict is at /c /O2 /Ob0 /Gy /GR- /Oy- /GX, the one set of the
-//   twenty the ladder searches that reproduces the teardown. buffer.h defines
-//   `~Buffer()` in the class - MEASURED there, on ??1Buffer's own claim - so
-//   the /O2 sets expand it into four teardown instructions, `mov
-//   [ebp-0x594], 0` ahead of the `call 0x5d7410` the image makes, and 232/242
-//   agreeing is where that leaves an /O2 run. The image's compiler called the
-//   destructor out of line; ours, given the same header, does not.
-Return Value: n/a
-Status: homed on this pass; its forwarder and its archive unit are gone.
-*/
-void __cdecl textcolor_init() {
-    Buffer buf;
-    int c;
-    int *p;
-    int y;
-
-    buf.load_pcx("text.pcx", 0, 0xa, 0xec);
-    g_PALETTE1.set();
-
-    y = 0x15;
-    p = &TextColourTable[13];
-    do {
-        c = buf.get_pixel(8, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x12, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[31]);
-
-    y = 0x24;
-    p = &TextColourTable[83];
-    do {
-        c = buf.get_pixel(0xcd, y);
-        p[-1] = c;
-        c = buf.get_pixel(0xd7, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[141]);
-
-    y = 0x24;
-    p = &TextColourTable[141];
-    do {
-        c = buf.get_pixel(0x173, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x17d, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[163]);
-
-    y = 0x24;
-    p = &TextColourTable[181];
-    do {
-        c = buf.get_pixel(0x234, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x23e, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[195]);
-
-    y = 0xb0;
-    p = &TextColourTable[69];
-    do {
-        c = buf.get_pixel(0x232, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x23c, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[83]);
-
-    y = 0x25;
-    p = &TextColourTable[163];
-    do {
-        c = buf.get_pixel(0x2ce, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x2d8, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[171]);
-
-    y = 0xbe;
-    p = &TextColourTable[31];
-    do {
-        c = buf.get_pixel(7, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x11, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[39]);
-
-    y = 0x126;
-    p = &TextColourTable[39];
-    do {
-        c = buf.get_pixel(6, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x10, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[51]);
-
-    y = 0x11e;
-    p = &TextColourTable[171];
-    do {
-        c = buf.get_pixel(0x175, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x17f, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[181]);
-
-    y = 0x19e;
-    p = &TextColourTable[1];
-    do {
-        c = buf.get_pixel(0x175, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x17f, y);
-        p[0] = c;
-        if (c == 9) {
-            p[0] = -1;
-        }
-        p += 2;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[13]);
-
-    y = 0x1a4;
-    p = &TextColourTable[51];
-    do {
-        c = buf.get_pixel(8, y);
-        p[-1] = c;
-        c = buf.get_pixel(0x12, y);
-        p[0] = c;
-        c = buf.get_pixel(0x1c, y);
-        p[1] = c;
-        p += 3;
-        y += 0x10;
-    } while ((int)p < (int)&TextColourTable[69]);
-}
+// The original inline teardown is exactly Popup::close followed by the
+// compiler-owned destructors for Popup's Scroll, BasePop members, and
+// GraphicWin bases. TutWin owns no non-trivial member after Popup, so letting
+// the declared C++ hierarchy run its normal reverse-lifetime chain preserves
+// that ordering without replaying subobject offsets or vptr stores.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004BE7D0 ??1TutWin@@QAE@XZ 0x004BE7D0-0x004BE9EE;0x00659BF0-0x00659CD7 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["seed:src/recovered/units/004be7d0.cpp", "image:0x004be7d0; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
+// symbol    ??1TutWin@@UAE@XZ
+inline TutWin::~TutWin() {}
 
 // The tutorial overlay used by InfoWin and MapWin; a real process-lifetime
 // object rather than a pointer into the original executable's BSS.
@@ -2223,17 +2036,6 @@ int TutWin::tut_map(const char *text, int x_coord, int y_coord, int pixel_x,
     return tut_win(owner, text, screen_x, screen_y, sprite,
                    forwarded_6, arrow_pixel_x, arrow_pixel_y);
 }
-
-// The original inline teardown is exactly Popup::close followed by the
-// compiler-owned destructors for Popup's Scroll, BasePop members, and
-// GraphicWin bases. TutWin owns no non-trivial member after Popup, so letting
-// the declared C++ hierarchy run its normal reverse-lifetime chain preserves
-// that ordering without replaying subobject offsets or vptr stores.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004BE7D0 ??1TutWin@@QAE@XZ 0x004BE7D0-0x004BE9EE;0x00659BF0-0x00659CD7 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["seed:src/recovered/units/004be7d0.cpp", "image:0x004be7d0; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
-// symbol    ??1TutWin@@UAE@XZ
-TutWin::~TutWin() {}
 
 // The old callout helpers all transform a panel rectangle into screen
 // coordinates, then host the popup in MapWin's virtual GraphicWin base.

@@ -48,6 +48,24 @@
 #include "popup.h"
 #include "rectangle_operations.h"
 
+// C++ owns member/base teardown after these explicit close/reset operations.
+// ORIGINAL: 0x004B3C80 ??1SocialWin@@QAE@XZ 0x004B3C80-0x004B3EB7;0x00659700-0x00659878 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/004b3c80.cpp", "task:socialwin-lifetime-owner", "Pinned4B3C80:35 virtual FlatButton closes; four ButtonGroup closes then standalone close; resets+A2C,+A30,+2C28,+2C24.", "Automatic reverse teardown: nine Fonts, standalone group, ButtonGroup[4], FlatButton[35], Buffer[6], Sprite[6/2/90/10], CheckButton[3], Spot, GraphicWin. Constructor4AE9E0 and destructor agree CheckButton starts+D6C, strideA2C; no complete layout or runtime acceptance claim."], "reason": "Recover complete SocialWin destruction through actual embedded members and bases, not an executable-address forwarder or explicit destructor cascade."}
+// symbol    ??1SocialWin@@UAE@XZ
+inline SocialWin::~SocialWin() {
+    for (int i = 0; i < 35; ++i) {
+        flatButtons_[i].close();
+    }
+    for (int j = 0; j < 4; ++j) {
+        buttonGroups_[j].close();
+    }
+    buttonGroup_.close();
+    hover_selection_ = -1;
+    effect_hover_button_id_ = -1;
+    resetting_ = 0;
+    effectMaximize_ = -1;
+}
+
 // The process-wide social window, 0x008A6270 in the image - REAL STORAGE, not
 // the `Win *const TutWinSocWindow` binding that named terranx.exe data (see
 // tutwin.h). The image's dynamic initializer at 0x004AE9B0 runs the real
@@ -2698,24 +2716,6 @@ inline int SocialWin::on_iface_dialog_back_draw(GraphicWin *) {
 // RECOVERY_SHARED: v1 0x00404240 0x00404245 ?on_iface_dialog_item_back_draw@SocialWin@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z 0x004B2120
 inline int SocialWin::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) {
     return 0;
-}
-
-// C++ owns member/base teardown after these explicit close/reset operations.
-// ORIGINAL: 0x004B3C80 ??1SocialWin@@QAE@XZ 0x004B3C80-0x004B3EB7;0x00659700-0x00659878 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/004b3c80.cpp", "task:socialwin-lifetime-owner", "Pinned4B3C80:35 virtual FlatButton closes; four ButtonGroup closes then standalone close; resets+A2C,+A30,+2C28,+2C24.", "Automatic reverse teardown: nine Fonts, standalone group, ButtonGroup[4], FlatButton[35], Buffer[6], Sprite[6/2/90/10], CheckButton[3], Spot, GraphicWin. Constructor4AE9E0 and destructor agree CheckButton starts+D6C, strideA2C; no complete layout or runtime acceptance claim."], "reason": "Recover complete SocialWin destruction through actual embedded members and bases, not an executable-address forwarder or explicit destructor cascade."}
-// symbol    ??1SocialWin@@UAE@XZ
-SocialWin::~SocialWin() {
-    for (int i = 0; i < 35; ++i) {
-        flatButtons_[i].close();
-    }
-    for (int j = 0; j < 4; ++j) {
-        buttonGroups_[j].close();
-    }
-    buttonGroup_.close();
-    hover_selection_ = -1;
-    effect_hover_button_id_ = -1;
-    resetting_ = 0;
-    effectMaximize_ = -1;
 }
 
 /*

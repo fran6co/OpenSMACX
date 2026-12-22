@@ -84,6 +84,39 @@
 
 static inline bool planwin_base_known_to_faction(const Base &, int);
 
+/*
+Purpose: Build a plan window - attach its embedded GraphicWin, the MapWin
+         base beneath it, and its own Buffer.
+// ORIGINAL: 0x0048BCD0 ??0PlanWin@@QAE@H@Z 0x0048BCD0-0x0048BD7E;0x006581D0-0x00658205 BYTE_EXACT
+// LEVER: store order, not declaration order - the image writes blink_phase_
+// before field_21A68_, so the two clears sit in that order in the body. 46/48
+// SHAPE_EXACT 1.000-similar flipped to 48/48 on the swap alone; nothing else
+// in the constructor moved.
+// symbol    ??0PlanWin@@QAE@XZ
+// size      227 bytes
+// prototype void (__thiscall ??0PlanWin@@QAE@H@Z)(PlanWin* this, int)
+// callers   1   call targets   3
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x004626E0 0x005D4CF0 0x005D7210
+Return Value: this
+
+The compiler owns the construction machinery from the declarations in
+planwin.h: the vbtable store, the MapWin base stage (the hidden flag
+pushed 0, where the image's ??0PlanWin pushes it once), the virtual
+GraphicWin base at +0x22050 under PlanWin's own flag, buffer_, and the
+vbase-branch vtable pair plus vtordisp the old hand body spelled at
+graphic_win. The body keeps the two scalar clears. One accepted divergence
+by direction: the image builds the +0x22050 GraphicWin through the
+`GraphicWin::construct()` method (0x005D4CF0 in its call list) - the same
+hand-rolled vtable idiom this sweep exists to remove - where the real
+constructor chain calls ??0GraphicWin.
+*/
+inline PlanWin::PlanWin() {
+    blink_phase_ = 0;
+    active_ = 0;
+}
+
 // Original CRT slot 0x00682570 selects the PlanWin initializer at 0x0048AE00.
 // Its most-derived construction begins at 0x00834D70 and the registered
 // teardown destroys that same complete object through its virtual base.
@@ -633,39 +666,6 @@ Status: Complete
 // kind      game
 // RECOVERY_GENERATED: v1 vbtable 0x0066D414 0x0066D41C ??_8PlanWin@@7B@ 0x0048BCD0
 // RECOVERY_GENERATED: v1 vtable 0x0066D2A4 0x0066D2AC ??_7PlanWin@@6BBuffer@@@ 0x0048BCD0
-
-/*
-Purpose: Build a plan window - attach its embedded GraphicWin, the MapWin
-         base beneath it, and its own Buffer.
-// ORIGINAL: 0x0048BCD0 ??0PlanWin@@QAE@H@Z 0x0048BCD0-0x0048BD7E;0x006581D0-0x00658205 BYTE_EXACT
-// LEVER: store order, not declaration order - the image writes blink_phase_
-// before field_21A68_, so the two clears sit in that order in the body. 46/48
-// SHAPE_EXACT 1.000-similar flipped to 48/48 on the swap alone; nothing else
-// in the constructor moved.
-// symbol    ??0PlanWin@@QAE@XZ
-// size      227 bytes
-// prototype void (__thiscall ??0PlanWin@@QAE@H@Z)(PlanWin* this, int)
-// callers   1   call targets   3
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x004626E0 0x005D4CF0 0x005D7210
-Return Value: this
-
-The compiler owns the construction machinery from the declarations in
-planwin.h: the vbtable store, the MapWin base stage (the hidden flag
-pushed 0, where the image's ??0PlanWin pushes it once), the virtual
-GraphicWin base at +0x22050 under PlanWin's own flag, buffer_, and the
-vbase-branch vtable pair plus vtordisp the old hand body spelled at
-graphic_win. The body keeps the two scalar clears. One accepted divergence
-by direction: the image builds the +0x22050 GraphicWin through the
-`GraphicWin::construct()` method (0x005D4CF0 in its call list) - the same
-hand-rolled vtable idiom this sweep exists to remove - where the real
-constructor chain calls ??0GraphicWin.
-*/
-PlanWin::PlanWin() {
-    blink_phase_ = 0;
-    active_ = 0;
-}
 
 // The pinned opticenter call at 0x0048B692 reaches this external helper.
 // Its selected body lies in the inferred PlanWin contribution core.

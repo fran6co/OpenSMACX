@@ -2119,6 +2119,23 @@
           "-c"
         ]
       },
+      "src/textcolor.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
       "src/tutor.cpp": {
         "flags": [
           "/nologo",
@@ -3381,23 +3398,6 @@
         ]
       },
       "src/jackal/spot.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "-MT",
-          "/W4",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-c"
-        ]
-      },
-      "src/stdafx.cpp": {
         "flags": [
           "/nologo",
           "/TP",

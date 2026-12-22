@@ -162,7 +162,6 @@ set(OPENSMACX_SOURCES
     src/spritestruct.cpp
     src/amenu.cpp
     src/amovie.cpp
-    src/stdafx.cpp
     src/apopup.cpp
     src/asave.cpp
     src/basewin.cpp
@@ -204,6 +203,8 @@ set(OPENSMACX_SOURCES
     src/setupwin.cpp
     src/socwin.cpp
     src/statwin.cpp
+    # The text colour unwind block ends before the tutorial destructor block.
+    src/textcolor.cpp
     src/tutor.cpp
     src/uv2player.cpp
     src/vehdraw.cpp
@@ -371,6 +372,7 @@ set_source_files_properties(
 # leave the global compiler defaults unchanged.
 set_source_files_properties(
     src/deswin.cpp
+    src/textcolor.cpp
     src/tutor.cpp
     src/terran.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
