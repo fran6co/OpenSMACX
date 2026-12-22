@@ -41,26 +41,32 @@
 // help_tech_info pushes the shared separators 0x00682820 (" ") and
 // 0x00682E90 (", ") rather than unit literals.
 
+// Cross-reference values shared with technology help and acquisition.
+// Each is a separately accessed dword with a mapped neighbour 4 bytes later.
+// RECOVERY_OBJECT: v4 0x007591A4 0x007591A8 ?TechnologyHelpEntryName@@3HA 0x0044BBBE target ?TechnologyHelpEntryName@@3PADA
+LPSTR TechnologyHelpEntryName = 0;
+// RECOVERY_OBJECT: v2 0x007591A8 0x007591AC ?TechnologyHelpEntryKind@@3HA 0x0044BBB4
+int TechnologyHelpEntryKind = 0;
+
+// Provisional selected-entry state; pinned7591AC initially contains zero.
+// RECOVERY_OBJECT: v1 0x007591AC ?DatalinkEntrySelection@@3HA
+int DatalinkEntrySelection = 0;
+
 // Original wrapper 0x44C805 publishes its Popup receiver before invoking
 // the synchronous help-text builder; callback 0x44C7D6 reads that same slot.
 // Keep the original single shared receiver, including its reentrant overwrite
 // behavior, rather than introducing a stack or an executable-address alias.
 // RECOVERY_OBJECT: v2 0x007591B0 0x007591B4 ?TechnologyHelpPopup@@3PAVPopup@@A 0x0044C7F0
-Popup *TechnologyHelpPopup;
+Popup *TechnologyHelpPopup = 0;
+
+// RECOVERY_OBJECT: v1 0x007591BC ?TechnologyHelpPrefixEmitted@@3HA
+int TechnologyHelpPrefixEmitted = 0;
 
 void __cdecl help_tech_info(void (__cdecl *emit)(char *), int technology,
                             int faction, int link_mode);
 
 // These are independent source-owned data objects. The two caret strings
 // are separate literals; neither denotes a writable shared buffer.
-// RECOVERY_OBJECT: v1 0x007591BC ?TechnologyHelpPrefixEmitted@@3HA
-int TechnologyHelpPrefixEmitted;
-// Cross-reference values shared with technology help and acquisition.
-// Each is a separately accessed dword with a mapped neighbour 4 bytes later.
-// RECOVERY_OBJECT: v4 0x007591A4 0x007591A8 ?TechnologyHelpEntryName@@3HA 0x0044BBBE target ?TechnologyHelpEntryName@@3PADA
-LPSTR TechnologyHelpEntryName;
-// RECOVERY_OBJECT: v2 0x007591A8 0x007591AC ?TechnologyHelpEntryKind@@3HA 0x0044BBB4
-int TechnologyHelpEntryKind;
 // RECOVERY_OBJECT: v1 0x00684634 ?TechnologyHelpSectionSelector@@3HA
 int TechnologyHelpSectionSelector = -1;
 // RECOVERY_OBJECT: v1 0x00684638 ?TechnologyHelpPrefixText@@3PADA
@@ -715,7 +721,7 @@ void __cdecl nullsub_191() {
 // The original word's semantic domain is unknown; retain only its
 // independently evidenced storage identity and operations.
 // RECOVERY_OBJECT: v1 0x007591C4 ?SharedWordValue@@3HA
-int32_t SharedWordValue;
+int32_t SharedWordValue = 0;
 
 /*
 // ORIGINAL: 0x0044C860 sub_44c860 0x0044C860-0x0044C86D BYTE_EXACT
@@ -1056,7 +1062,7 @@ void __cdecl help_faction(int id) {
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54646 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54647 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }
@@ -1138,10 +1144,6 @@ void __cdecl nullsub_244() {
 void __cdecl help_any() {
     DatalinkMain.exec(0, 0);
 }
-
-// Provisional selected-entry state; pinned7591AC initially contains zero.
-// RECOVERY_OBJECT: v1 0x007591AC ?DatalinkEntrySelection@@3HA
-int DatalinkEntrySelection = 0;
 
 // ORIGINAL: 0x0044CB40 sub_44cb40 0x0044CB40-0x0044CB56 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:datalink-interface-callback-owner", "Pinned44CB40..44CB56 updates the signed index at7591AC, preserving its value for negative input. Queue590DC0 uses the selected matching entry. Name is provisional use-site evidence, not recovered canonical name.", "historical seed:src/recovered/0044cb40.cpp"], "reason": "Recover typed UI helper in its genuine source owner, retaining original identity, spans and historical obligations; remove superseded fixed-address seed."}
