@@ -25,11 +25,11 @@
 // StringList teardown precedes the button helpers here. The button vtables
 // still pull BaseButton and FlatButton from Jackal before StringList.
 #include "stringstruct.h"
+#include "graphicwin.h"
 #include "basebutton.h"
 #include "flatbutton.h"
 #include "dialog.h"
 #include "sprite.h"
-#include "graphicwin.h"
 #include "radiobutton.h"
 #include "dialogs.h"
 #include "interface_fonts.h"
