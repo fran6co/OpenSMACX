@@ -1113,9 +1113,9 @@ void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 
 // map.cpp owns the prototype ranking shared with this window's stack list.
 
-// 0x00749C88 - menu.cpp's g_MENU_UP_WAVE; on_status plays it when the window
+// 0x00749C88 - menu.cpp's MenuOpenWave; on_status plays it when the window
 // opens. Defined (and owned) there; no header declares it.
-extern Wave g_MENU_UP_WAVE;
+extern Wave MenuOpenWave;
 
 // ---- editor-panel bindings (the per-file convention basewin.cpp and
 // socwin.cpp use; each folds to a bare immediate) ------------------------
@@ -4557,7 +4557,7 @@ void DesignWin::on_status(int mode) {
         }
         MainInterfaceGlobal.update(0);
         do_all_draws();
-        g_MENU_UP_WAVE.play();
+        MenuOpenWave.play();
         slide_show(this, 0);
         this->Win::show(3);
     } else {

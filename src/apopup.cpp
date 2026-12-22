@@ -412,7 +412,7 @@ void Popup::close() {
 // The original numeric prompt calls strcat out of line; retain the ordinary
 // CRT API and its call rather than VC6's intrinsic expansion.
 
-extern Wave g_MENU_UP_WAVE;
+extern Wave MenuOpenWave;
 
 // ORIGINAL: 0x00404920 ?show@Popup@@QAEXH@Z 0x00404920-0x00404A7C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:e32d920c:src/recovered/units/00404920.cpp original identity/spans and historical exact obligation", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x404920 branch/call audit including second external_window_ test at0x404A2E", "source:src/basepop.h dialogs_ and external_window_; src/listbox.h capacity; src/maininterface.h panel_height; src/menu.cpp menu-up Wave owner"], "reason": "Restore Popup show behavior through real BasePop state, Dialog virtual base, Scroll member and qualified Win base operations; historical opaque exact scaffolding is not the product owner."}
@@ -439,7 +439,7 @@ void Popup::show(int requested_mode) {
             const int move_x = (WinScreenWidth - this->Buffer::pixel_width()
                                 + 0x20) / 2;
             Win::move(move_x, move_y);
-            g_MENU_UP_WAVE.play();
+            MenuOpenWave.play();
             slide_show(this, 0);
 
             if (dialogs_.kind_ == 2
@@ -449,7 +449,7 @@ void Popup::show(int requested_mode) {
             }
 
             Win::show(3);
-            g_MENU_UP_WAVE.fade(0xFA);
+            MenuOpenWave.fade(0xFA);
             return;
         }
     }
