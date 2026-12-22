@@ -2669,10 +2669,17 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_state.asm": {
+      "src/caviar/caviar_state.cpp": {
         "flags": [
-          "-nologo",
-          "-coff",
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/O2",
+          "/Ob1",
+          "-MT",
+          "/W4",
+          "/Z7",
           "-c"
         ]
       },

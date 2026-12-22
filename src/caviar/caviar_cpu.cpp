@@ -1,26 +1,6 @@
 #include "caviar_cpu.h"
 #include <stdint.h>
 
-// Shared renderer state preceding the projection window.
-// 0x009C0828: rect.right * 2, the right bound of the two-pixel renderers
-// (0x665CD2 and 0x6673B2 `shl eax,1; mov [0x9C0828],eax`; compared at
-// 0x665E8B). The one-pixel renderers keep rect.right at 0x009C0A10.
-// RECOVERY_OBJECT: v1 0x009C0828 ?vox_clip_right_doubled_@@3HA
-extern int32_t vox_clip_right_doubled_;
-
-// 0x639EC3 stores ramp B; the shadow patchers (0x666F69, 0x66731D) and the
-// part patchers (0x664715, ...) read it.
-// RECOVERY_OBJECT: v1 0x009C082C ?vox_active_ramp_b_@@3PBHB
-extern const int32_t *vox_active_ramp_b_; // 0x009C082C
-
-// Preferences may override the detected renderer rank.
-// Extent: compiled sizeof 0x1; next mapped object 0x009C0834, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x009C0830 0x009C0831 ?CaviarVoxelAlgoFlag@@3EA 0x0061861E
-extern unsigned char CaviarVoxelAlgoFlag;
-
-// RECOVERY_OBJECT: v2 0x009C0834 0x009C0838 ?vox_user_chunk@@3P6ADHPAUCvrRecord@@PAUCvrChunkHeader@@@ZA 0x006381F0
-extern vox_user_chunk_fn vox_user_chunk; // 0x009C0834, zeroed on accepted CPU report
-
 // CPUID vendor words in EBX/EDX/ECX order: "GenuineIntel", "AuthenticAMD".
 // The two 12-byte strings are adjacent in .data with no terminators.
 // RECOVERY_OBJECT: v1 0x00698DD8 ?vox_vendor_intel@@3PAKA

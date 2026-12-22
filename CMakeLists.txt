@@ -672,7 +672,7 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:--repro-root
 # DirectPlay, which follow the CRT and the DirectSound and dialog imports.
 target_link_libraries(OpenSMACX PRIVATE
     advapi32 shell32 uv dxguid ddraw dplayx jackal kernel32 user32 gdi32 winmm vfw32
-    libcmt dsound comdlg32)
+    libcmt caviar_state dsound comdlg32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can
 # be taught to read. VC6's own three cannot be: the PDB is 2.0 (`JG`, which
@@ -857,6 +857,7 @@ opensmacx_apply_optimization(OpenSMACX NO_INTRINSICS)
 opensmacx_apply_optimization(jackal NO_INTRINSICS)
 opensmacx_apply_optimization(uv)
 opensmacx_apply_optimization(caviar POOLED)
+opensmacx_apply_optimization(caviar_state POOLED)
 
 
 
