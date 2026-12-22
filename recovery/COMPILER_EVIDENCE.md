@@ -559,6 +559,32 @@ ordinary calls. This is inconclusive about the original movie helpers' register
 contracts. Neither register-only entry patterns nor a current analysis-generated
 symbol establish original C++ parameter types, linkage or compiler provenance.
 
+## Initialized data and unreferenced literals
+
+Compare the operands that select individual literals as well as the bytes
+in the data section. In particular, repeated strings make the first unequal
+byte a poor guide to which source expression is missing.
+
+- In fx.cpp, UAmbienceTrackset at 0x00683C0C is followed by a four-byte
+  gap in the recovered declarations. The expansion stores a 32-bit 1 at
+  0x00683C10, then the 17 used by AmbienceGeneralTick at 0x00683C14.
+  In terran.exe the corresponding 5 at 0x006A72F4 is followed immediately
+  by 17. No absolute operand identifies the extra value's purpose.
+- PickTech has a pair of brace literals at 0x006869C0 and 0x006869C4
+  between the square brackets and the first referenced facility pair.
+  The operand at 0x004854B0 selects 0x006869C8. Comparing the repeated
+  bytes alone puts the apparent omission at the last pair instead.
+- The expansion contains the diagnostic `Enemy doing OBLIT (ai)` at
+  0x0068EA58. The push operand at 0x00571515 selects the shorter message
+  at 0x0068EA70. There is no direct reference to the longer form. An
+  unused static character array goes at the start of the unit's data,
+  and a local array changes the generated code. Neither establishes
+  the original source construct. Keep the live logging call unchanged.
+
+These are separate discontinuities. The displacement at the end of one
+object can disappear at the next alignment boundary. Check the first
+reference on each side before changing the ownership of a later global.
+
 ## Operational lessons retained
 
 Global initialization/atexit dependencies matter alongside entry-point reachability.
