@@ -16,14 +16,29 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "faction.h"
+#include "random.h"
 #include "strings.h"
+
+#include <mmsystem.h>
+// 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
+// only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
+// the two early random_reseed sites (import-slot calls in the image) and
+// calls the copy at the four late `& 1` coin flips (0x5A31B8, 0x5A3231,
+// 0x5A4434, 0x5A4466). Its original name and header are unknown.
+// ORIGINAL: 0x005A58D0 timeGetTime 0x005A58D0-0x005A58D6 FILE BYTE_EXACT
+// symbol    ?probe_time@@YAKXZ
+inline DWORD probe_time() { return timeGetTime(); }
+
+#include "apopup.h"
+#include "general.h"
+#include "basepop.h"
+#include "map.h"
+#include "faction.h"
 #include "probe.h"
 
 #include "tutwin.h"
 #include "console.h"
 #include "infowin.h"
-#include "random.h"
 #include "reportif.h"
 #include "xpops.h"
 
@@ -38,8 +53,6 @@
 #include "alpha.h"
 #include "base.h"
 #include "game.h"
-#include "general.h"
-#include "map.h"
 #include "technology.h"
 #include "veh.h"
 #include "base_port.h"
@@ -289,15 +302,6 @@ enum SabotageTarget {
 };
 
 static inline unsigned faction_bit(int faction) { return 1u << faction; }
-
-// 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
-// only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
-// the two early random_reseed sites (import-slot calls in the image) and
-// calls the copy at the four late `& 1` coin flips (0x5A31B8, 0x5A3231,
-// 0x5A4434, 0x5A4466). Its original name and header are unknown.
-// ORIGINAL: 0x005A58D0 timeGetTime 0x005A58D0-0x005A58D6 FILE BYTE_EXACT
-// symbol    ?probe_time@@YAKXZ
-inline DWORD probe_time() { return timeGetTime(); }
 
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0059F120
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0059F120

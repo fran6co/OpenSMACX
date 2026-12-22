@@ -129,6 +129,21 @@ static_assert(sizeof(Strings) == 0x18, "Strings layout must match the legacy ABI
 // `Strings *` argument pass `&StringTable`.
 extern Strings StringTable;  // 0x009B90D8
 
+struct Label {
+    LPSTR *strings_ptr;
+    int count;
+};
+
+extern Label Labels;  // 0x009B90F8; storage and lifecycle owned by strings.cpp
+
+// say_label is a header inline like says and space: the image calls it out
+// of line only from probe (one site), whose object contributes the copy just
+// after probe (0x005A5880, beside space's), and expands it elsewhere.
+inline void __cdecl say_label(int label_offset) {   // 005A5880
+    LPSTR label_value = Labels.strings_ptr[label_offset];
+    strcat(StringTemp, StringTable.get(label_value));
+}
+
 // space() is a header inline too: the image calls it out of line only from
 // probe (three sites), whose object contributes the copy right after probe
 // (0x005A58B0), and expands `strcat(StringTemp, " ")` elsewhere.

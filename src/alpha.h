@@ -149,11 +149,6 @@ enum GameMorePreferencesBitfield {
     //
 };
 
-struct Label {
-    LPSTR *strings_ptr;
-    int count;
-};
-
 struct RulesResourceinfo {
     int nutrients;
     int minerals;
@@ -749,7 +744,6 @@ extern LPCSTR AlphaxFileID;
 // In the shipped binary each address below is zero-initialised data
 // (image_data.py: past the bytes the file carries) that read_rules() and
 // read_basic_rules() fill from ALPHAX.TXT/SCRIPT.TXT. Defined in init.cpp.
-extern Label Labels;  // 0x009B90F8; storage and lifecycle owned by strings.cpp
 extern RulesResourceinfo ResourceInfo[MaxResourceInfoNum];  // 0x00945F50
 extern RulesTimeControl TimeControl[MaxTimeControlNum];     // 0x0094F1B8
 extern RulesResource Resource[MaxResourceNum];              // 0x00946158
@@ -846,13 +840,5 @@ inline LPSTR __cdecl label_get(int label_offset) {
 // every label reader and keeps no out-of-line copy to name it.
 inline LPSTR __cdecl label_text(int label_offset) {
     return StringTable.get(Labels.strings_ptr[label_offset]);
-}
-
-// say_label is a header inline like says and space: the image calls it out
-// of line only from probe (one site), whose object contributes the copy just
-// after probe (0x005A5880, beside space's), and expands it elsewhere.
-inline void __cdecl say_label(int label_offset) {   // 005A5880
-    LPSTR label_value = Labels.strings_ptr[label_offset];
-    strcat(StringTemp, StringTable.get(label_value));
 }
 
