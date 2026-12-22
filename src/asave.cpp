@@ -19,6 +19,7 @@
 #include "stdafx.h"
 #include "rectangle_operations.h"
 #include "interface_fonts.h"
+#include "graphicwin.h"
 #include "alphasave.h"
 #include "console.h"
 #include "alpha.h"

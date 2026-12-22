@@ -115,13 +115,13 @@ void DatalinkHeaderPad29();
 void DatalinkHeaderPad30();
 void DatalinkHeaderPad31();
 void DatalinkHeaderPad32();
+#include "subinterface.h"
 #include "datalink.h"
 #include "interface_fonts.h"
 #include "game.h"  // shared state-window owner
 // Datalink::show and Datalink::hide reach the SubInterface subobject the
 // original places at +0xA14 by casting a hand-computed address, so the type
 // must be complete.
-#include "subinterface.h"
 #include "worldwin.h"
 #include "menu.h"
 #include "maininterface.h"
