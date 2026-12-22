@@ -457,6 +457,14 @@ void __cdecl sub_4c6060() {
         SoundDllProcs.by_ordinal[ordinal] = 0;
     }
 }
+
+// Root slot 0 has the same original body as root slot 1. Sound overrides
+// only this slot to notify its wrapped device; the root only remembers it.
+// RECOVERY_SHARED: v1 0x004482F0 0x0044830C ?set_fade@Patch@@UAEHK@Z 0x004C6080
+inline int Patch::set_fade(unsigned long interval) {
+    return Patch::set_fade_in(interval);
+}
+
 // Construct the Sound-owned fields after the fade prefix. The original
 // flags clear covers one complete dword and does not initialize delay_.
 // The first table publication in 0x004C6080 and final publication in
@@ -4391,17 +4399,6 @@ int __cdecl unload_active_sound_chain() {
     return 0x0B;
 }
 
-// Root slot 0 has the same original body as root slot 1. Sound overrides
-// only this slot to notify its wrapped device; the root only remembers it.
-// RECOVERY_SHARED: v1 0x004482F0 0x0044830C ?set_fade@Patch@@UAEHK@Z 0x004C6080
-inline int Patch::set_fade(unsigned long interval) {
-    if (interval == 0) {
-        return 10;
-    }
-    fade_38_ = interval;
-    return 0;
-}
-
 // ORIGINAL: 0x004C8410 ??0Patch@@QAE@XZ 0x004C8410-0x004C8442 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:4C8410..4C8442: stores root table66E444, volume+4=7F, pan+8=0, zeroes+C..+2F and clears+30; +34/+38 remain untouched", "pinned:Sound constructor4C6080 publishes66E444 before Sound table66E3C0; Sound destructor4C6120 and shared unwind path4C8450 restore the same root; Ambience/Wave/Voice constructors stage the same prefix", "src/sound.h SoundFadeState actual members and RECOVERY_MEMBER bindings account for fields+4..+38; the root's two fade slots select the shared typed SoundFadeState behavior", "promoted historical seed src/recovered/units/004c8410.cpp retains original catalog name ??0Patch@@QAE@XZ, full50-byte span, and BYTE_EXACT claim"], "reason": "Own the complete initialized 0x3C SoundFadeState prefix through its existing real base class. The old Patch catalog name is retained only as historical function identity; it does not establish a Patch class or hierarchy. Leave delay_ and fade_38_ untouched. Externalizing this formerly inline constructor changes compiler call placement, so native matching/restoration across Sound-derived constructors remains required."}
 // symbol    ??0Patch@@QAE@XZ
@@ -4707,7 +4704,7 @@ inline int VoiceRx::get_nbuffers() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63096 0x004C8960
+// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63095 0x004C8960
 // ORIGINAL: 0x004C8960 ??0VoiceRx@@QAE@XZ 0x004C8960-0x004C8A43;0x00659F8A-0x00659FA4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 4C8960/4C8CC0 constructors, 4C8A50/4C8DB0 destructors and 66E82C/66E8C4 tables; native VC6 emits Sound base at0, Rx extent54, Tx extent58 and own flag54.", "631A60 consumes record18/20 and returns the same record; soundx.dll kind7 slots34/35 allocate MMIOINFO48 and enforce pointer identity. Shared cleanup/EH spans remain historical obligations."], "reason": "Voice Rx and Tx genuinely derive from Sound; natural lifecycle stages and typed DLL device contracts replace raw wrappers. Tx returns and consumes the exact borrowed SDK MMIOINFO pointer, not an integer handle."}
 // symbol    ??0VoiceRx@@QAE@XZ
@@ -4903,7 +4900,7 @@ int VoiceRx::get_buffer_size() {
 // calls     (none)
 inline int Midi::set_attrib(unsigned long) { return 0x0B; }
 
-// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63168 0x004C8CC0
+// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63167 0x004C8CC0
 /*
 Purpose: Build a VoiceTx: full volume, centred pan, cleared regions, a
          1000ms default fade, the "Voice Tx" name on the CRT heap, and
