@@ -86,55 +86,6 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record);
 
 #include "vox_raster.h"
 
-// 0x00666FD0: assembled from src/caviar_shadow_contained.asm.
-void __cdecl caviar_original_666fd0( int32_t x, int32_t y, uint32_t count, const uint8_t *stream, int32_t flags);
-
-// 0x00666989: assembled from src/caviar_part_s2a_contained.asm.
-void __cdecl caviar_original_666989();
-
-// 0x0066638F: assembled from src/caviar_part_s2a_clipped.asm.
-void __cdecl caviar_original_66638f();
-
-// 0x006646FB: assembled from src/caviar_part_s1a_clipped.asm.
-void __cdecl caviar_original_6646fb();
-
-// 0x00664D51: assembled from src/caviar_part_s1a_contained.asm.
-void __cdecl caviar_original_664d51();
-
-// 0x00668069: assembled from src/caviar_part_s2o_contained.asm.
-void __cdecl caviar_original_668069();
-
-// 0x00667A6F: assembled from src/caviar_part_s2o_clipped.asm.
-void __cdecl caviar_original_667a6f();
-
-// 0x00665BA1: assembled from src/caviar_part_s1o_contained.asm.
-void __cdecl caviar_original_665ba1();
-
-// 0x0066554B: assembled from src/caviar_part_s1o_clipped.asm.
-void __cdecl caviar_original_66554b();
-
-// 0x00666F68: assembled from src/caviar_shadow_clipped.asm.
-void __cdecl caviar_original_666f68();
-
-// 0x006647F0: assembled from src/caviar_part_s1a_contained.asm.
-void __cdecl caviar_original_6647f0( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00664000: assembled from src/caviar_part_s1a_clipped.asm.
-void __cdecl caviar_original_664000( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00665640: assembled from src/caviar_part_s1o_contained.asm.
-void __cdecl caviar_original_665640( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00664E50: assembled from src/caviar_part_s1o_clipped.asm.
-void __cdecl caviar_original_664e50( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00666440: assembled from src/caviar_part_s2a_contained.asm.
-void __cdecl caviar_original_666440( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00665CA0: assembled from src/caviar_part_s2a_clipped.asm.
-void __cdecl caviar_original_665ca0( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00667B20: assembled from src/caviar_part_s2o_contained.asm.
-void __cdecl caviar_original_667b20( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00667380: assembled from src/caviar_part_s2o_clipped.asm.
-void __cdecl caviar_original_667380( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00666A80: assembled from src/caviar_shadow_clipped.asm.
-void __cdecl caviar_original_666a80( int32_t x, int32_t y, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
-
 // ---------------------------------------------------------------------------
 // Engine state still defined in src/caviar.cpp. The VOX bodies moved into this
 // library; these objects keep their current owner until their own placement

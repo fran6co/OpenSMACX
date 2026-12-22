@@ -10,26 +10,13 @@
 // The scene unit appears to start at callback setup (0x006392E0).
 // The error literals share one pool and the record count immediately
 // precedes the projection state. The original source boundary is inferred.
-// WORKAROUND(decl): VC5 orders a commutative x87 operand list, after CSE, by
-// a key whose low half is a leaf's front-end symbol id; this unit's
-// stdafx.h/windows.h prefix numbers CaviarSceneProjectionScratch near 0x3B8F,
-// above the field loads' keys, so `context->state_.scale_ * view[i][j]` loaded
-// the global first. Declaring the global before the headers gives it a low id
-// and the image's `fld [esi+0x44]; fmul [global]` (VOX_SetSceneTransform
-// 0x006396A0, 75 -> 41 fe rows; probe without headers flips at ~0x1A3). The
-// original unit's own include set is unknown (vc5trace README, round 4).
 struct CaviarSceneProjectionScratchCandidate;
 extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
-#include "stdafx.h"
+#include <math.h>
 #include "caviar.h"
-#include "caviar_io.h"
 #include "caviar_cpu.h"
 #include "vox_engine.h"
 #include "vector.h"
-// This library keeps its intrinsics (built /O2 on its own; the image has
-// inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
-#pragma intrinsic(memcpy, memset, sqrt, atan, atan2, pow, fabs, labs, exp, log, log10, tan, acos, asin, cosh, sinh, tanh, fmod)
-
 #include <stddef.h>
 #include <string.h>
 #include "caviar_projection_state.h"
@@ -463,12 +450,12 @@ extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 
 
 
-// RECOVERY_LITERAL: v1 0x00670FF8 0x00670FFC $T15622 0x006396A0
-// RECOVERY_LITERAL: v1 0x00670FFC 0x00671000 $T15623 0x006396A0
-// RECOVERY_LITERAL: v1 0x00671000 0x00671004 $T15624 0x006396A0
-// RECOVERY_LITERAL: v1 0x00671004 0x00671008 $T15625 0x006396A0
-// RECOVERY_LITERAL: v1 0x00671008 0x0067100C $T15626 0x006396A0
-// RECOVERY_LITERAL: v1 0x0067100C 0x00671010 $T15627 0x006396A0
+// RECOVERY_LITERAL: v1 0x00670FF8 0x00670FFC $T2728 0x006396A0
+// RECOVERY_LITERAL: v1 0x00670FFC 0x00671000 $T2729 0x006396A0
+// RECOVERY_LITERAL: v1 0x00671000 0x00671004 $T2730 0x006396A0
+// RECOVERY_LITERAL: v1 0x00671004 0x00671008 $T2731 0x006396A0
+// RECOVERY_LITERAL: v1 0x00671008 0x0067100C $T2732 0x006396A0
+// RECOVERY_LITERAL: v1 0x0067100C 0x00671010 $T2733 0x006396A0
 // ORIGINAL: 0x006396A0 sub_6396a0 0x006396A0-0x00639E54 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original identity/name/span and complete historical lesson run are transported from the matching seed record by match_recovery.source.", "The staged typed definition is uniquely found by match_recovery.source.reader.function_line and compiles in the coordinator's three-TU VC6 overlay.", "The emitted symbol is read from the coordinator's fresh native COFF observation log; it is not inferred from the C++ spelling.", "Caviar data access windows and initialization remain separate coordinator-owned object-mapping obligations; this transfer creates no allocation-bound or initializer claim."], "reason": "Rehome this complete pinned original identity from its generated seed file to the typed Caviar renderer owner; preserve the original span and seed lesson history without asserting BYTE_EXACT. The old FILE interpretation is converted to a function BODY because the new owner contains multiple original identities."}
 // symbol    ?VOX_SetSceneTransform@@YAMPAUVoxRenderRecord@@PAUCaviarSceneContext@@PAUVoxCameraBlock@@HPAM3@Z
@@ -727,8 +714,8 @@ Purpose: Draw the scene. Refuses to re-enter, stages the record and the
          part to the record's per-object callback or, when the shadow byte on
          the state asks for it, draws the part and its shadow through the
          second view.
-// RECOVERY_LITERAL: v1 0x00671010 0x00671014 $T15639 0x00639E60
-// RECOVERY_LITERAL: v1 0x00671014 0x00671018 $T15640 0x00639E60
+// RECOVERY_LITERAL: v1 0x00671010 0x00671014 $T2745 0x00639E60
+// RECOVERY_LITERAL: v1 0x00671014 0x00671018 $T2746 0x00639E60
 // ORIGINAL: 0x00639E60 sub_639e60 0x00639E60-0x0063A279 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x00639FA9 seeds local ESP+0x10 with 1 and 0x00639FC9 clears it above the LOD cut. At 0x0063A1EC three outstanding matrix-multiply arguments make ESP+0x1C that same local; cleanup at 0x0063A1F0 removes 0x0C bytes, then 0x0063A1FB pushes the scalar as argument 5 to 0x0063F000 at 0x0063A23B.", "The main and shadow passes consume the same precomputed visibility, including shadow-only paths. Existing caller bounds checks and callback ordering are unchanged; the former bounds-pointer argument incorrectly forced the shadow low flag on."], "reason": "Pass the computed scalar LOD visibility to shadow rendering, not the address of the camera bounds."}
 // symbol    ?VOX_RenderScene@@YAXPAUVoxRenderRecord@@PAUCaviarSceneContext@@PAUVoxCameraBlock@@H@Z
