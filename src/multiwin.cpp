@@ -54,7 +54,7 @@
 // their placement in the original initializer/finalizer sequence is still
 // an independent restoration obligation.
 // Its 0x28B8-byte owned layout ends at the independently catalogued
-// g_MULTIWIN_WAVE pointer at 0x007FFF00. The game object file emits
+// MultiplayerSound pointer at 0x007FFF00. The game object file emits
 // ?MultiWindow@@3VMultiWin@@A with real constructor/destructor references.
 // RECOVERY_OBJECT: v2 0x007FD648 0x007FFF00 ?MultiWindow@@3VMultiWin@@A 0x0047A590
 // This cell was misrepresented as standalone ?MultiWindowOpen; it is the
@@ -63,10 +63,10 @@
 MultiWin MultiWindow;  // 0x007FD648
 
 // ORIGINAL: 0x00477E40 _$E51 0x00477E40-0x00477E56 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682554 selects init 0x00477E40, which registers exit callback 0x00477E60.", "Original init span 0x00477E40-0x00477E56 and exit span 0x00477E60-0x00477E6A are independently disassembled; both identify receiver 0x007FFF00 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E51 via .CRT$XCU, relocating to g_MULTIWIN_WAVE, Wave construction, paired local fini _$E49 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned g_MULTIWIN_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682554 selects init 0x00477E40, which registers exit callback 0x00477E60.", "Original init span 0x00477E40-0x00477E56 and exit span 0x00477E60-0x00477E6A are independently disassembled; both identify receiver 0x007FFF00 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E51 via .CRT$XCU, relocating to MultiplayerSound, Wave construction, paired local fini _$E49 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned MultiplayerSound. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E21
 // ORIGINAL: 0x00477E60 _$E49 0x00477E60-0x00477E6A FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682554 selects init 0x00477E40, which registers exit callback 0x00477E60.", "Original init span 0x00477E40-0x00477E56 and exit span 0x00477E60-0x00477E6A are independently disassembled; both identify receiver 0x007FFF00 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E51 via .CRT$XCU, relocating to g_MULTIWIN_WAVE, Wave construction, paired local fini _$E49 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned g_MULTIWIN_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682554 selects init 0x00477E40, which registers exit callback 0x00477E60.", "Original init span 0x00477E40-0x00477E56 and exit span 0x00477E60-0x00477E6A are independently disassembled; both identify receiver 0x007FFF00 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E51 via .CRT$XCU, relocating to MultiplayerSound, Wave construction, paired local fini _$E49 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned MultiplayerSound. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E19
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
@@ -76,13 +76,13 @@ MultiWin MultiWindow;  // 0x007FD648
 // startup, and the matching destructors close them at exit. Addresses of
 // the ones documented individually live beside their definitions.
 
-// RECOVERY_OBJECT: v1 0x007FFF00 ?g_MULTIWIN_WAVE@@3VWave@@A
-Wave g_MULTIWIN_WAVE;  // 0x007FFF00
+// RECOVERY_OBJECT: v4 0x007FFF00 ?g_MULTIWIN_WAVE@@3VWave@@A target ?MultiplayerSound@@3VWave@@A
+Wave MultiplayerSound;  // 0x007FFF00
 
 extern int CouncilActive;  // councwin.cpp
 extern int NetLocalTurnDone;
-extern int MultiWinState7FFF78;
-extern uint32_t MultiWinState7FFF7C;
+extern int MultiWindowLastSeconds;
+extern uint32_t MultiWindowFrameCount;
 
 static_assert(offsetof(PlayerData, time_bonus_count) == 0x2054,
               "MultiWin time-bonus source offset");
@@ -96,17 +96,19 @@ extern int WindowAnimationFrameDelay;
 // The original show writes this dword on both sides of that callback;
 // MultiWin::draw at 0x00479330 reads it before soft_update.
 // RECOVERY_OBJECT: v2 0x007FFF70 0x007FFF74 ?MultiWindowRedrawSuppressed@@3HA 0x00479970
-int MultiWindowRedrawSuppressed;
+int MultiWindowRedrawSuppressed = 0;
 
-// NetDaemonProgressInterval is the shared 0x93F668 dword, declared and
-// defined once by netdaemon. These two independent MultiWin latch/frame dwords
-// are address-reflecting provisional identities, not semantic names or a
-// larger allocation claim. Original PE initial data is four zero bytes at
-// each address; the frame test uses only its low bit.
-// RECOVERY_OBJECT: v2 0x007FFF78 0x007FFF7C ?MultiWinState7FFF78@@3HA 0x00478BE0
-int MultiWinState7FFF78;
-// RECOVERY_OBJECT: v2 0x007FFF7C 0x007FFF80 ?MultiWinState7FFF7C@@3IA 0x00478BE0
-uint32_t MultiWinState7FFF7C;
+// Separate contact/display faction bits; provisional descriptive name.
+// Native click writers and535xxx/537xxx readers prove a DWORD, not its full lifecycle.
+// RECOVERY_OBJECT: v2 0x007FFF74 0x007FFF78 ?MultiWindowContactStatusMask@@3HA 0x00477F30
+int MultiWindowContactStatusMask = 0;
+
+// The countdown compares rounded seconds with the previous display.
+// The frame counter controls alternating updates.
+// RECOVERY_OBJECT: v4 0x007FFF78 0x007FFF7C ?MultiWinState7FFF78@@3HA 0x00478BE0 target ?MultiWindowLastSeconds@@3HA
+int MultiWindowLastSeconds = 0;
+// RECOVERY_OBJECT: v4 0x007FFF7C 0x007FFF80 ?MultiWinState7FFF7C@@3IA 0x00478BE0 target ?MultiWindowFrameCount@@3IA
+uint32_t MultiWindowFrameCount = 0;
 
 // 0x0047A590 and 0x0047A430. The compiler owns construction, exception
 // cleanup and reverse destruction of the subobjects declared in multiwin.h.
@@ -222,11 +224,6 @@ void MultiWin::on_left_click(int x, int y) {
         draw(0);
     }
 }
-
-// Separate contact/display faction bits; provisional descriptive name.
-// Native click writers and535xxx/537xxx readers prove a DWORD, not its full lifecycle.
-// RECOVERY_OBJECT: v2 0x007FFF74 0x007FFF78 ?MultiWindowContactStatusMask@@3HA 0x00477F30
-int MultiWindowContactStatusMask;
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00478150 0x004785FC 0x00478628 0x0047850A
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00478150
@@ -507,7 +504,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
 
   const int council = TurnRedrawPending;
   if (draw_type != 0) {
-    ++MultiWinState7FFF7C;
+    ++MultiWindowFrameCount;
     if (NetBusyCount == 0 &&
         NetDaemonNet.primary_state_.trailing_words_[3] == 0 &&
         NetDaemonProgressInterval == 0) {
@@ -615,12 +612,12 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
       GameDataStateStorage.fields_.time_controls_selection_ != 0) {
     if (countdown_ms == 0 &&
         (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_)) == 0 &&
-        local_c != MultiWinState7FFF78) {
+        local_c != MultiWindowLastSeconds) {
       GameDataStateStorage.fields_.game_state_ |= 0x800;
       if (local_10 != 0) wave_it(0x21);
     }
     if (minutes == 0 && local_c != 0 && local_c <= 0x0F &&
-        local_c != MultiWinState7FFF78 && ConsoleControlTurnActive == 0 &&
+        local_c != MultiWindowLastSeconds && ConsoleControlTurnActive == 0 &&
         (GameDataStateStorage.fields_.game_state_ & 0x800) == 0 &&
         (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_)) == 0) {
       if (local_c == 0x0f) {
@@ -657,14 +654,14 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     }
   }
 
-  if (local_14 == 0 || (MultiWinState7FFF7C & 1u) == 0) {
+  if (local_14 == 0 || (MultiWindowFrameCount & 1u) == 0) {
     Buffer::set_text_color(0xe4, -1, 1, 1);
   } else {
     Buffer::set_text_color(0, -1, 1, 1);
   }
   Buffer::write_cent_l(StringTemp, bounds);
 done:
-  MultiWinState7FFF78 = local_c;
+  MultiWindowLastSeconds = local_c;
 }
 
 // RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG58485 0x00479270
@@ -868,7 +865,7 @@ void MultiWin::show() {
   }
   if (IsMultiplayerNet != 0) flat_button2_.mark_visible();
 
-  if (GameDataStateStorage.fields_.game_preferences_ & 0x400) g_MULTIWIN_WAVE.play();
+  if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.play();
   MainInterfaceGlobal.multiwin_visibility_state_ = 2;
   panel_open_ = 1;
   MultiWindowRedrawSuppressed = 1;
@@ -902,7 +899,7 @@ void MultiWin::show() {
     WinFlipClipped = 0;
   }
 
-  if (GameDataStateStorage.fields_.game_preferences_ & 0x400) g_MULTIWIN_WAVE.fade(50);
+  if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.fade(50);
   if (IsMultiplayerNet == 0) Win::show(3);
 }
 
@@ -915,7 +912,7 @@ void MultiWin::show() {
 void MultiWin::hide() {
   Buffer background;
   if (IsMultiplayerNet != 0 || panel_open_ != 0) {
-    if (GameDataStateStorage.fields_.game_preferences_ & 0x400) g_MULTIWIN_WAVE.play();
+    if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.play();
     hovered_spot_ = -1;
     MainInterfaceGlobal.multiwin_visibility_state_ = 0;
 
@@ -967,7 +964,7 @@ void MultiWin::hide() {
       WinFlipClipped = 0;
     }
 
-    if (GameDataStateStorage.fields_.game_preferences_ & 0x400) g_MULTIWIN_WAVE.fade(50);
+    if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.fade(50);
     panel_open_ = 0;
     if (IsMultiplayerNet == 0) {
       Win::hide();
@@ -1065,9 +1062,9 @@ void MultiWin::init() {
     panel_open_ = 0;
     if (IsMultiplayerNet) Win::show(0);
 
-    g_MULTIWIN_WAVE.init("fx\\mmenu.wav", 4);
-    g_MULTIWIN_WAVE.set_pan(0x20);
-    g_MULTIWIN_WAVE.set_volume(0x28);
+    MultiplayerSound.init("fx\\mmenu.wav", 4);
+    MultiplayerSound.set_pan(0x20);
+    MultiplayerSound.set_volume(0x28);
 }
 
 // MultiWin::draw is the only caller of these two rectangle conveniences;
