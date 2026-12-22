@@ -93,11 +93,11 @@ inline DesignWin::~DesignWin() {
 // and containing allocation are not established; do not infer a bounded
 // original object or a DesignWin member from the candidate's sizeof.
 // RECOVERY_OBJECT: v1 0x0073396C ?DesignTutorState@@3HA
-int DesignTutorState;
+int DesignTutorState = 0;
 extern int DesignGridButtonIndex;
 // exec stores its receiver here before starting time_; shutdown clears it.
 // RECOVERY_OBJECT: v2 0x00733970 0x00733974 ?DesignWindowSelf@@3PAVDesignWin@@A 0x0043C170
-DesignWin *DesignWindowSelf;
+DesignWin *DesignWindowSelf = 0;
 
 // Shared with the automatic design pass in veh.cpp.
 extern uint32_t DesignConsiderAbilities;
