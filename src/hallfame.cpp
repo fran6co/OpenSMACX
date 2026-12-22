@@ -866,8 +866,8 @@ int __cdecl hof_save() {
     // The pinned hall_of_fame and hof_save fopen calls both reference the
     // initial "wb\0" bytes at 0x68460C; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG58911 0x44AE50
-    // RECOVERY_LITERAL: v1 0x684610 0x68461D $SG58912 0x44AE50
+    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG58863 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684610 0x68461D $SG58864 0x44AE50
     FILE *file = fopen("hallfame.jhh", "wb");
     if (file == 0) {
         return 1;
@@ -895,8 +895,8 @@ int __cdecl hof_load() {
     // The pinned hall_of_fame and hof_load fopen calls both reference the
     // initial "rb\0" bytes at 0x684620; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG58917 0x44AE50
-    // RECOVERY_LITERAL: v1 0x684624 0x684631 $SG58918 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG58869 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684624 0x684631 $SG58870 0x44AE50
     FILE *f = fopen("hallfame.jhh", "rb");
     if (f == 0) {
         clear_hall_of_fame();

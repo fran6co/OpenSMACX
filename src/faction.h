@@ -1172,14 +1172,10 @@ extern int PlanBattleFactionA;
 extern int PlanBattleFactionB;
 void __cdecl battle_plans(int faction_a, int faction_b);
 
-// Shared ranked technology IDs written by tech_analysis and read/reset by
-// diplomacy and Council vote purchases.
-extern int DiploScratchFAA8, DiploScratchFA18, DiploScratchFA1C, DiploScratchFA28;
-extern int DiploScratchF7C0, DiploScratchF7EC, DiploScratchF7F4;
-extern int DiploScratchF800, DiploScratchF80C, DiploScratchF814;
-extern int DiploScratchFA20, DiploScratchFA44, DiploScratchFA6C, DiploScratchFA84, DiploScratchFAA4;
+// Technology offers shared with the Council, probe and AI routines.
+extern int DiploScratchF800, DiploScratchF80C;
 extern int DiploScratchFA60;
-extern int DiploScratchFA3C, DiploScratchFA88, DiploScratchFA98;
+extern int DiploScratchFA3C, DiploScratchFA88, DiploScratchFA98, DiploScratchFAA0;
 void __cdecl tech_analysis(int faction_id, int faction_id_with);
 void __cdecl diplomacy_caption(int faction_id, int faction_id_with);
 int __cdecl wants_to_speak(int faction_id, int other_faction_id);
@@ -1231,14 +1227,8 @@ void __cdecl renounce_pact(int faction_id, int faction_id_with);
 
 int __cdecl propose_pact(int faction_id, int faction_id_with);
 
-// Shared workflow cells observed independently by the diplomacy menus.
-// Neutral names retain uncertainty about their complete producer lifecycle.
-extern int DiploScratchF7DC, DiploScratchFA94;
-extern int DiploScratchFAD0, DiploScratchFAD4;
-extern int DiploScratchFA5C;
 int __cdecl diplomacy_menu(int faction_id, int faction_id_with);
 void __cdecl call_off_vendetta(int faction_id, int faction_id_with);
-extern int DiploScratchFA30, DiploScratchFA7C;
 int __cdecl base_swap(int faction_id_res, int faction_id_req);
 void __cdecl make_gift(int giver, int receiver);
 
@@ -1249,7 +1239,6 @@ int __cdecl energy_trade(int faction, int other);
 
 int __cdecl propose_treaty(int actor, int other);
 
-extern int DiploScratchFA34;
 void __cdecl threaten(int faction_id, int other_faction_id);
 
 int __cdecl proposal_menu(int faction_id, int faction_id_with);
@@ -1270,13 +1259,3 @@ void __cdecl diplo_unlock();         // existing faction owner, native 5398C0
 extern uint32_t FactionDiplomacyFlags[MaxPlayerNum]; // native 93F678
 extern uint32_t DiplomacyRegionMask[128];           // native 93F818
 extern int DiplomacyProposalGateCount;             // existing native 93F7D0
-extern int DiploScratchF7B4; // new separately proposed start-only cell 93F7B4
-extern int DiploScratchF7B8, DiploScratchF7C4, DiploScratchF7C8;
-extern int DiploScratchF7D8, DiploScratchF7E0;
-extern int DiploScratchF7E4, DiploScratchF7F0, DiploScratchF7F8;
-extern int DiploScratchF7FC, DiploScratchF808, DiploScratchFA24;
-extern int DiploScratchFA2C, DiploScratchFA38, DiploScratchFA48;
-extern int DiploScratchFA4C, DiploScratchFA50, DiploScratchFA54, DiploScratchFA58;
-extern int DiploScratchFA64, DiploScratchFA68, DiploScratchFA70;
-extern int DiploScratchFA78, DiploScratchFA80, DiploScratchFA8C;
-extern int DiploScratchFA90, DiploScratchFA9C, DiploScratchFAA0;
