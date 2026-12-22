@@ -1892,8 +1892,11 @@ void ReportWin::draw_labs() {
         int count = 0;
         // One index for the scan and the child loops: the image keeps the
         // scan counter in the children's i slot [ebp-0xc] (packrev).
+        // WORKAROUND(decl): VC6 folds this identity but retains the memory-first
+        // comparisons at 0x4996DE and in the facility scan. Only pass plain fields.
+#define LAB_TECH_ID(field) ((field) ? (field) : 0)
         for (; i < MaxTechnologyNum * MaxTechPrerequisites && count <= 4; i++) {
-            if (Technology[i >> 1].preq_tech[i & 1] == tech) {
+            if (LAB_TECH_ID(Technology[i >> 1].preq_tech[i & 1]) == tech) {
                 // UNSURE: the image carries both count and a pointer.
                 ids[3 + count] = i >> 1;
                 count++;
@@ -2361,8 +2364,8 @@ void ReportWin::draw_labs() {
             StringTemp[0] = 0;
             for (v_4_L2454 = 1; v_4_L2454 < 134; v_4_L2454++) {
                 const RulesFacility &facility = Facility[v_4_L2454];
-                if (facility.preq_tech == tech
-                    || facility.free_tech == tech) {
+                if (LAB_TECH_ID(facility.preq_tech) == tech
+                    || LAB_TECH_ID(facility.free_tech) == tech) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, label_get(0x110 / 4));
                         say_colon();
@@ -2371,7 +2374,7 @@ void ReportWin::draw_labs() {
                     }
                     // Genuine original: the opening parenthesis of the
                     // free-facility note precedes the facility name.
-                    if (facility.free_tech == tech) {
+                    if (LAB_TECH_ID(facility.free_tech) == tech) {
                         paren_on();
                     }
                     if (!datalink) {
@@ -2385,7 +2388,7 @@ void ReportWin::draw_labs() {
                         LPSTR name = StringTable.get(facility.name);
                         help_create_link(StringTemp, name, id);
                     }
-                    if (facility.free_tech == tech) {
+                    if (LAB_TECH_ID(facility.free_tech) == tech) {
                         space();
                         strcat(StringTemp, label_get(0x4DC / 4));
                         paren_off();
@@ -2402,14 +2405,18 @@ void ReportWin::draw_labs() {
                 }
             }
 
+#undef LAB_TECH_ID
+
             // 0x49AF7B..0x49B07D: social models. Genuine original: the
             // section is flushed after every match without clearing
             // StringTemp, so the accumulated text is wrapped again each time.
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 4; v_4++) {
                 for (int j = 0; j < 4; j++) {
-                    const int prerequisite = SocialCategories[v_4].preq_tech[j];
-                    if (tech == prerequisite) {
+                    // WORKAROUND(volatile): reload the selected tech before the model
+                    // prerequisite, then compare the prerequisite against it (0x49AF91).
+                    if (SocialCategories[v_4].preq_tech[j]
+                        == static_cast<const volatile int &>(tech)) {
                         if (!StringTemp[0]) {
                             strcat(StringTemp, label_get(0x118 / 4));
                             say_colon();
