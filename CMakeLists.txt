@@ -668,10 +668,12 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:--repro-root
 # the build.
 
 # The uV movie constants at 0x0066FBF0 precede the DirectDraw interface
-# IDs at 0x0066FC28. Jackal adds DirectDrawEnumerateA and
-# DirectPlay, which follow the CRT and the DirectSound and dialog imports.
+# IDs at 0x0066FC28. The original .rdata import names put Jackal's GDI
+# references on the second library scan and its multimedia calls on the
+# first. Scanning Jackal between gdi32 and winmm reproduces all eleven DLL
+# name offsets relative to the original descriptor array.
 target_link_libraries(OpenSMACX PRIVATE
-    advapi32 shell32 uv dxguid ddraw dplayx jackal kernel32 user32 gdi32 winmm vfw32
+    advapi32 shell32 uv dxguid ddraw dplayx kernel32 user32 gdi32 jackal winmm vfw32
     libcmt caviar_state dsound comdlg32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can
