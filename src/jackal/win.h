@@ -659,7 +659,7 @@ class Win : public AutoSound {
   // SocialWin/CouncWin tables override slot5; FlatButton supplies its
   // GraphicWin view, borrowed text and button ID, not integer encodings.
   // 0x00404220 is mapped through AlphaMovie in amovie.cpp.
-  virtual int on_button_text_draw(GraphicWin *, char *, int) { return 0; }
+  virtual int on_button_text_draw(GraphicWin *, char *, int);
   // Win::init asks slot 6 for an external Scroll before allocating its
   // own fallback. The default original body returns null.
   virtual Scroll *on_scroll_create();  // slot 6, 0x00406B30
@@ -679,9 +679,9 @@ class Win : public AutoSound {
   virtual Scroll *on_listbox_scroll_delete(Scroll *value = 0) { return value; }  // slot 9
   // Parent background hooks: pinned derived tables override slots 10/11.
   // 0x00404250 is mapped through AlphaMovie in amovie.cpp.
-  virtual int on_dialog_back_draw(GraphicWin *) { return 0; }  // slot 10
+  virtual int on_dialog_back_draw(GraphicWin *);  // slot 10
   // 0x00404240 is mapped through AlphaMovie in amovie.cpp.
-  virtual int on_dialog_item_back_draw(GraphicWin *, int, int, RECT *) { return 0; }  // slot 11
+  virtual int on_dialog_item_back_draw(GraphicWin *, int, int, RECT *);  // slot 11
   // Slot 12 paints the contents; redraw() at slot 62 drives this callback.
   // Constructor 5EB3D0 installs table66FDD0, selecting the shared empty body.
   // The virtual is spelled on_redraw like every original derived override
@@ -1404,18 +1404,14 @@ void __cdecl do_all_sounds();
 void __cdecl flip_active_bubble_text();
 
 // Original window message adapters; source-owned mappings and evidence in window.cpp.
-LRESULT __cdecl win_window_pos_changing(HWND hwnd, LPARAM parameter);
-LRESULT __cdecl win_window_pos_changed(HWND hwnd, LPARAM parameter);
 void __cdecl win_window_sized(HWND hwnd, unsigned int flags, int width, int height);
 void __cdecl win_window_nonclient_sized(HWND hwnd, unsigned int flags, int width, int height);
 
 // Source-owned Win adapters; each mapping stays beside its owner TU.
-int __stdcall win_reparent_window(HWND hwnd, int unused);
 void __cdecl win_forward_size(HWND hwnd, unsigned int flags, int width, int height);
 void __cdecl win_forward_mouse_move(HWND hwnd, int x, int y, unsigned int keys);
 int __cdecl win_forward_set_cursor(HWND hwnd, void *cursor, unsigned int hit, unsigned int message);
 void __cdecl win_window_moved(HWND hwnd, int x, int y);
-void __cdecl win_window_nc_paint(HWND hwnd);
 
 
 // Win message-pump API and state. Original mappings and historical lessons are in window.cpp.
@@ -1440,8 +1436,8 @@ BOOL __cdecl do_draw();
 
 void __cdecl do_all_non_input();
 
-// Keep these default callbacks inline after the class. Their folded bodies
-// follow the two-argument handlers in the AlphaMovie contribution.
+// The shared default drawing and button handlers belong to the AlphaMovie
+// contribution. Keep their definitions together without changing virtual slots.
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_up@Win@@UAEXH@Z 0x005D4CF0
 inline void Win::on_button_up(int) {}
 inline void Win::on_button_down(int) {}
@@ -1459,3 +1455,7 @@ inline Scroll *Win::on_listbox_scroll_create() { return 0; }
 
 // RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_group_clicked@Win@@UAEXHHH@Z 0x005D4CF0
 inline void Win::on_group_clicked(int, int, int) {}
+
+inline int Win::on_dialog_item_back_draw(GraphicWin *, int, int, RECT *) { return 0; }
+inline int Win::on_dialog_back_draw(GraphicWin *) { return 0; }
+inline int Win::on_button_text_draw(GraphicWin *, char *, int) { return 0; }
