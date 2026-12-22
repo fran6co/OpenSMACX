@@ -431,6 +431,12 @@ int SpriteScaleDenominator = 1;  // 0x00696D1C
 int SpriteCachedScaleNumerator = -1;
 // RECOVERY_OBJECT: v2 0x00696D24 0x00696D28 ?SpriteCachedScaleDenominator@@3HA 0x005E3E50
 int SpriteCachedScaleDenominator = -1;
+
+// Both game images store 10.0f between the two cached scale values and
+// the window colours. No direct reference survives. The type and placement
+// with the sprite defaults are inferred. SpriteScalingRatio lives in BSS.
+// RECOVERY_OBJECT: v1 0x00696D28 ?SpriteUnreferencedDefault@@3MA
+float SpriteUnreferencedDefault = 10.0f;
 // Scaling ratios, clipping tables, and renderer clip state are distinct shared
 // cells. The eight renderers share these counts, returned-table cursors and
 // pitches. For example, 5E4DC6/4DD2 publish unit-clipped dimensions; 5E503C
