@@ -1234,17 +1234,27 @@ int Buffer::draw(Buffer *destination, int index, int x, int y,
 // RECOVERY_OBJECT: v1 0x009B33CC ?BufferFlyingText@@3PADA
 char BufferFlyingText[BufferFlyingTextCapacity];
 
+// Shared scratch words used only by the mapped mask-copy routine in the
+// observed direct reference set. Names describe roles, not original names;
+// separate bindings do not assert an original aggregate or exclude aliases.
+// RECOVERY_OBJECT: v2 0x009B3A80 0x009B3A84 ?BufferMaskGroupCount@@3HA 0x005E2B00
+int BufferMaskGroupCount = 0;
+// RECOVERY_OBJECT: v2 0x009B3A84 0x009B3A88 ?BufferMaskSourceRowGap@@3HA 0x005E2B00
+int BufferMaskSourceRowGap = 0;
+// RECOVERY_OBJECT: v2 0x009B37D8 0x009B37DC ?BufferMaskDestinationRowGap@@3HA 0x005E2B00
+int BufferMaskDestinationRowGap;
+
 // RECOVERY_OBJECT: v1 0x009B3A90 ?BufferFlyingX@@3HA
-int BufferFlyingX;
+int BufferFlyingX = 0;
 // RECOVERY_OBJECT: v1 0x009B3A94 ?BufferFlyingY@@3HA
-int BufferFlyingY;
+int BufferFlyingY = 0;
 // RECOVERY_OBJECT: v1 0x009B3A98 ?BufferFlyingWidth@@3HA
-int BufferFlyingWidth;
+int BufferFlyingWidth = 0;
 // Historical name: the wrap/flying-text family uses this as its running
 // width accumulator. The original storage start does not independently
 // establish allocation extent, initialization or lifetime.
 // RECOVERY_OBJECT: v1 0x009B3A9C ?BufferStrHeight@@3HA
-int BufferStrHeight;  // 0x009B3A9C
+int BufferStrHeight = 0;  // 0x009B3A9C
 // Original entries 5D8650, 5D8FE0 and 5D91D0 have the same Buffer receiver,
 // field accesses and shared Sprite publisher as draw_dest_source at 5D8DF0.
 // These are actual Buffer members, not an invented subclass or a second
@@ -3851,7 +3861,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44515 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44518 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -4019,7 +4029,7 @@ int Buffer::text_width(LPSTR text) {
 
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG44590 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG44593 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -4338,13 +4348,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG44649 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG44652 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG44651 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG44652 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG44654 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG44655 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5468,7 +5478,7 @@ int Buffer::wrap_height_flying(char *a1, int a2) {
     return wrap_height_flying(a1);
 }
 
-// RECOVERY_LITERAL: v1 0x00696CD8 0x00696CDA $SG45052 0x005DDDE0
+// RECOVERY_LITERAL: v1 0x00696CD8 0x00696CDA $SG45055 0x005DDDE0
 // ORIGINAL: 0x005DDDE0 ?wrap_height_flying@Buffer@@QAEHPAD@Z 0x005DDDE0-0x005DDEEA BYTE_EXACT
 // Early returns (not nested ifs) and a `while (text)` loop: VC6 folds its
 // redundant test into the back-edge jmp, and pushes edi in the prologue.
@@ -5623,7 +5633,7 @@ int Buffer::wrap_flying(char *a1, int a2, int a3, int a4) {
     return wrap_flying(a1);
 }
 
-// RECOVERY_LITERAL: v1 0x00696CDC 0x00696CDE $SG45108 0x005DDFB0
+// RECOVERY_LITERAL: v1 0x00696CDC 0x00696CDE $SG45111 0x005DDFB0
 // ORIGINAL: 0x005DDFB0 ?wrap_flying@Buffer@@QAEHPAD@Z 0x005DDFB0-0x005DE1C8 FILE BYTE_EXACT
 // The image inlines text_width(LPSTR) and write_multi_font_raw; strlen is
 // evaluated before the available width, as in the bytes.
@@ -5820,7 +5830,7 @@ Purpose: Wrap and centre text inside the flying-text block: measure the
          running line against the available width, emit each completed line
          centred, advance the pen by one line height, and keep the trailing
          partial line in the accumulator.
-// RECOVERY_LITERAL: v1 0x00696CE0 0x00696CE2 $SG45144 0x005DE320
+// RECOVERY_LITERAL: v1 0x00696CE0 0x00696CE2 $SG45147 0x005DE320
 // ORIGINAL: 0x005DE320 sub_5de320 0x005DE320-0x005DE4C5 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original5DE320 reads9B3A90 X,9B3A94 Y,9B3A98 available width and9B3A9C running text-width accumulator; the latter already has the genuine BufferStrHeight owner.", "Original5DE372/5DE4B0 append into shared text9B33CC; record capacity is unproved and the separately documented1024-byte source proposal retains unbounded native writes.", "Original join and measured-space references682820/696CE0 use distinct source objects; width reads, procedure arguments and cursor updates preserve their native ordering."], "reason": "Rehome the centered flying-text wrapper to its actual Buffer receiver and shared source-owned accumulator."}
 // SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DE320..5DE4C5; retired seed git:da8a4b7f:src/unrecovered/005de320.cpp records the same identity and spans with its receiver TRIED note kept below.", "The flying-text state is buffer.cpp's own named binding block: FlyingTextBuf 0x009B33CC, FlyingTextY 0x009B3A94, FlyingTextHeight 0x009B3A98, with temp.h's BufferStrHeight (0x009B3A9C) as the running width accumulator; the bindings are redeclared here with the same names and addresses because they are TU-private there.", "The two one-space strings are 0x00682820 (socwin.cpp's SpaceText) and 0x00696CE0, both measured as single-space .rdata in the pinned image beside the 0x00696CD8/CDC pair buffer.cpp's census already records."], "reason": "Coverage transcription of the flying-text wrapper with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
@@ -7414,16 +7424,6 @@ void Buffer::fill_line(int x1, int y1, int x2, int y2, char fill_colour) {
         free_data(1);
     }
 }
-
-// Shared scratch words used only by the mapped mask-copy routine in the
-// observed direct reference set. Names describe roles, not original names;
-// separate bindings do not assert an original aggregate or exclude aliases.
-// RECOVERY_OBJECT: v2 0x009B3A80 0x009B3A84 ?BufferMaskGroupCount@@3HA 0x005E2B00
-int BufferMaskGroupCount = 0;
-// RECOVERY_OBJECT: v2 0x009B3A84 0x009B3A88 ?BufferMaskSourceRowGap@@3HA 0x005E2B00
-int BufferMaskSourceRowGap = 0;
-// RECOVERY_OBJECT: v2 0x009B37D8 0x009B37DC ?BufferMaskDestinationRowGap@@3HA 0x005E2B00
-int BufferMaskDestinationRowGap = 0;
 
 // The patterned line plots each point inline: negative phases count the
 // first colour's run up to zero, positive ones the second colour's run down,
