@@ -16,6 +16,7 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
+#include "tutwin.h"  // TutWinDesWindow is the crawler-preview consumer.
 #include "game.h"
 #include "general.h"  // range is used by veh.h inline members.
 #include "veh.h"
@@ -25,7 +26,6 @@
 #include "map.h"
 #include "mapwin.h"
 #include "console.h"
-#include "tutwin.h"  // TutWinDesWindow is the crawler-preview consumer.
 #include "interface_palette.h"
 #include "vector.h"
 #include "technology.h"
