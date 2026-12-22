@@ -581,10 +581,10 @@ int __cdecl mandate_color(int mandate);
 // their definitions in mapwin.cpp. Bonus source windows are 113 bytes, not a
 // claim that the original allocations have exactly those upper bounds.
 extern unsigned char AltDirectionTable[49 * 5];
-extern unsigned char AltBonusArid[113];
+extern unsigned char AridAltBonus[113];
 extern char AltBonusMoist[113];
 extern char AltBonusRainy[113];
-extern char AltBonusFlat[113];
+extern char FlatAltBonus[113];
 extern char AltBonusOcean[113];
 
 inline BOOL __cdecl on_map(int x, int y) {

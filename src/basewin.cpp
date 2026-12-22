@@ -1151,7 +1151,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     case 31:
         NetDaemonNet.unlock_veh();
         ConsoleGlobal.set_view(0);
-        // Native 40BE21 LOADS slot zero, not the separate FarmMapWindow object.
+        // Native 40BE21 LOADS slot zero, not the separate FarmMapInstance object.
         MapWinTable[0]->set_center(Vehs[vehicle_id].x, Vehs[vehicle_id].y, 1);
         ConsoleGlobal.set_cursor(Vehs[vehicle_id].x, Vehs[vehicle_id].y);
         if (TutWinBaseWindow.is_visible()) leave_base_view(*this);
@@ -2062,8 +2062,8 @@ void BaseWin::draw_production(int update_mode) {
 // It returns the corner average: the image shifts the tile's sum (`sar esi,2`
 // at 0x40F5BA) before the base's four calls begin, as an inline's return.
 static inline int farm_alt(int x, int y) {
-    return (FarmMapWindow.get_alt(x, y, 4) + FarmMapWindow.get_alt(x, y, 3)
-        + FarmMapWindow.get_alt(x, y, 2) + FarmMapWindow.get_alt(x, y, 1)) >> 2;
+    return (FarmMapInstance.get_alt(x, y, 4) + FarmMapInstance.get_alt(x, y, 3)
+        + FarmMapInstance.get_alt(x, y, 2) + FarmMapInstance.get_alt(x, y, 1)) >> 2;
 }
 // ORIGINAL: 0x0040F0F0 ?draw_farm@BaseWin@@QAEXH@Z 0x0040F0F0-0x0040FCB3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0040F0F0; original spans remain load-bearing.", "Retired seed provenance git:ac469904:src/unrecovered/0040f0f0.cpp; historical transcription conflicts remain evidence, not runtime targets.", "image:41E8D0 owns panel geometry; source:src/basewin.h owns real GraphicWin/Buffer and existing Base/Player/Veh/Rules receivers."], "reason": "Recover the complete BaseWin draw_farm panel using genuine owned rectangles, automatic Font lifetime and existing application globals, retaining original branch/call order and unchecked input obligations."}
@@ -2126,8 +2126,8 @@ draw_map:
             - tile_w + rect1_.left;
         const int origin_y = half_tile * 3 + 4 + rect1_.top;
 
-        FarmMapWindow.clear_terrain();
-        FarmMapWindow.altitude_scale_ = 0;
+        FarmMapInstance.clear_terrain();
+        FarmMapInstance.altitude_scale_ = 0;
         MapWinCaptionDivisor = MapWinCaptionScale = 1;
         for (tile = 0; tile < 21; ++tile) {
             const int dx = BaseRadiusOffsetX[tile];
@@ -2145,7 +2145,7 @@ draw_map:
             MapWin::gen_terrain_poly(this, 0, 0, BaseCurrent->faction_id_current,
                              radius, 0x4010621, x, y, px, py);
             if (FarmStatus[radius] & 0x20)
-                polygon_dest(this, MapCornerScratch, 4, ReddishRemap);
+                polygon_dest(this, TileVertices, 4, ReddishRemap);
             const unsigned status = FarmStatus[radius];
             // Mac twin (0x75C88..0x75D24): the base test comes first, then
             // the vehicle and border arms (same code as the negated form).
@@ -2156,13 +2156,13 @@ draw_map:
                 const int vehicle = veh_at(x, y);
                 if (vehicle >= 0) veh_draw(this, vehicle, px, py - half_tile, 0, 0, 0);
             } else if (status & 0x10) {
-                polygon_dest(this, MapCornerScratch, 4, ReddishRemap);
-                g_RADIUS1_TEXTURE.draw_trans(this, MapCornerScratch, 0);
+                polygon_dest(this, TileVertices, 4, ReddishRemap);
+                g_RADIUS1_TEXTURE.draw_trans(this, TileVertices, 0);
             }
         }
 
-        FarmMapWindow.clear_terrain();
-        FarmMapWindow.altitude_scale_ <<= 2;
+        FarmMapInstance.clear_terrain();
+        FarmMapInstance.altitude_scale_ <<= 2;
         MapWinCaptionDivisor = MapWinCaptionScale = 1;
         Sprite::set_global_scale(1, 1);
         for (tile = 0; tile < 21; ++tile) {

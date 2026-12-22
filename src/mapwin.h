@@ -81,7 +81,7 @@ static_assert(sizeof(TerrainCacheEntry) == 12,
   * The original vbtable at 0x66C870 reads {0, 0x21A6C}. Original heap
   * construction at 0x58F177 allocates 0x22480 bytes for this class, and the
   * GraphicWin constructor's last DWORD store reaches the complete object's
-  * offset 0x2247F. These bound the real FarmMapWindow as well; a gap before
+  * offset 0x2247F. These bound the real FarmMapInstance as well; a gap before
   * the next known global does not enlarge its storage.
   *
   * The region before the virtual base contains the declared members and
@@ -281,7 +281,7 @@ class MapWin : public virtual GraphicWin {
   // spelled are the compiler's, from the declarations below.
   MapWin();
   // Original 0x420F90 destroys the own part, from the GraphicWin virtual-base
-  // receiver. FarmMapWindow's registered exit then destroys that virtual base
+  // receiver. FarmMapInstance's registered exit then destroys that virtual base
   // separately. Genuine C++ supplies both stages for a complete MapWin, and
   // only the own part when destroying a MapWin base of Console/PlanWin.
   ~MapWin() { clear(0); }
@@ -581,7 +581,7 @@ extern int MapInputEnabled;
 extern int MapMouseFeedbackBusy;
 void __cdecl go_timer(int selection_mode);
 // Produced by MapWin::dest_line and displayed by mouse feedback.
-extern int MapDestinationCost;
+extern int MapMovementCost;
 
 
 // The map-window slot array the free drawing helpers broadcast to: eight
@@ -610,7 +610,7 @@ extern int DestinationVehicleId;
 // human_turn enables the existing map-owned base-display override on entry.
 extern int MapBaseDisplayOverride;  // 0x0093A940, defined in mapwin.cpp
 // One most-derived off-screen window, not an alias into the old executable.
-extern MapWin FarmMapWindow;
+extern MapWin FarmMapInstance;
 
 // 0x0068A5CC. THE SLOT OF THE WINDOW BEING WORKED WITH, or -1 for none.
 // go_reset (0x0050EF50) proves the pairing with the table above: its walk
@@ -690,8 +690,8 @@ void __cdecl terrain_fixup(MapWin *window);
 
 // The terrain producer and its map/farm consumers share these four-corner
 // arrays. They are not aliases of the adjacent primary-view rectangle.
-extern Vert MapCornerCopy[4];
-extern Vert MapCornerScratch[4];
+extern Vert TileCornerCopy[4];
+extern Vert TileVertices[4];
 
 // Existing source-owned redraw implementations; callers use these APIs rather
 // than private forward declarations or executable-address seams.

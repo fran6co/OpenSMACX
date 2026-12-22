@@ -57,10 +57,10 @@
 // symbol    ?on_nc_hittest@MapWin@@$4PPPPPPPM@A@AEHHH@Z
 // kind game
 // ORIGINAL: 0x00462080 _$E26 0x00462080-0x00462098 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682540 selects initializer0x462080..0x462098 and registers exit0x4620a0..0x4620b4; complete independent decode establishes both ends.", "Original operations identify storage0x7d4060, source object?FarmMapWindow@@3VMapWin@@A. MainInterface uses constructor45EF10/destructor45EB80; FarmMap uses virtual-base constructor4626E0 with hidden most-derived argument1 and exit receiver7F5ACC calling own-part420F90 then virtual GraphicWin5D4DD0.", "Fresh physical mapwin.cpp COFF selects _$E26 via .CRT$XCU and registers _$E24, both naming the genuine global. The corrected declarations and actual linked table initialize MainInterface before FarmMap, matching original slots682534/682540; C++ owns reverse destruction and virtual-base lifetime.", "Current compiler-local symbols interpret present emission, not original debug names or historical TU identity. The bounded two-object ordering does not establish complete CRT order, strict linked preservation, runtime or game acceptance."], "reason": "Bind original startup to genuine source-owned ?FarmMapWindow@@3VMapWin@@A compiler-generated lifetime after correcting declaration order; no hand-authored callback or explicit virtual-base flag."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682540 selects initializer0x462080..0x462098 and registers exit0x4620a0..0x4620b4; complete independent decode establishes both ends.", "Original operations identify storage0x7d4060, source object?FarmMapInstance@@3VMapWin@@A. MainInterface uses constructor45EF10/destructor45EB80; FarmMap uses virtual-base constructor4626E0 with hidden most-derived argument1 and exit receiver7F5ACC calling own-part420F90 then virtual GraphicWin5D4DD0.", "Fresh physical mapwin.cpp COFF selects _$E26 via .CRT$XCU and registers _$E24, both naming the genuine global. The corrected declarations and actual linked table initialize MainInterface before FarmMap, matching original slots682534/682540; C++ owns reverse destruction and virtual-base lifetime.", "Current compiler-local symbols interpret present emission, not original debug names or historical TU identity. The bounded two-object ordering does not establish complete CRT order, strict linked preservation, runtime or game acceptance."], "reason": "Bind original startup to genuine source-owned ?FarmMapInstance@@3VMapWin@@A compiler-generated lifetime after correcting declaration order; no hand-authored callback or explicit virtual-base flag."}
 // symbol    _$E16
 // ORIGINAL: 0x004620A0 _$E24 0x004620A0-0x004620B4 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682540 selects initializer0x462080..0x462098 and registers exit0x4620a0..0x4620b4; complete independent decode establishes both ends.", "Original operations identify storage0x7d4060, source object?FarmMapWindow@@3VMapWin@@A. MainInterface uses constructor45EF10/destructor45EB80; FarmMap uses virtual-base constructor4626E0 with hidden most-derived argument1 and exit receiver7F5ACC calling own-part420F90 then virtual GraphicWin5D4DD0.", "Fresh physical mapwin.cpp COFF selects _$E26 via .CRT$XCU and registers _$E24, both naming the genuine global. The corrected declarations and actual linked table initialize MainInterface before FarmMap, matching original slots682534/682540; C++ owns reverse destruction and virtual-base lifetime.", "Current compiler-local symbols interpret present emission, not original debug names or historical TU identity. The bounded two-object ordering does not establish complete CRT order, strict linked preservation, runtime or game acceptance."], "reason": "Bind original exit to genuine source-owned ?FarmMapWindow@@3VMapWin@@A compiler-generated lifetime after correcting declaration order; no hand-authored callback or explicit virtual-base flag."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682540 selects initializer0x462080..0x462098 and registers exit0x4620a0..0x4620b4; complete independent decode establishes both ends.", "Original operations identify storage0x7d4060, source object?FarmMapInstance@@3VMapWin@@A. MainInterface uses constructor45EF10/destructor45EB80; FarmMap uses virtual-base constructor4626E0 with hidden most-derived argument1 and exit receiver7F5ACC calling own-part420F90 then virtual GraphicWin5D4DD0.", "Fresh physical mapwin.cpp COFF selects _$E26 via .CRT$XCU and registers _$E24, both naming the genuine global. The corrected declarations and actual linked table initialize MainInterface before FarmMap, matching original slots682534/682540; C++ owns reverse destruction and virtual-base lifetime.", "Current compiler-local symbols interpret present emission, not original debug names or historical TU identity. The bounded two-object ordering does not establish complete CRT order, strict linked preservation, runtime or game acceptance."], "reason": "Bind original exit to genuine source-owned ?FarmMapInstance@@3VMapWin@@A compiler-generated lifetime after correcting declaration order; no hand-authored callback or explicit virtual-base flag."}
 // symbol    _$E14
 // click's base-routing Popup uses BasePop's item and exec() wrappers, which
 // expand to the image's direct Dialogs::item and exec(0, 0) calls.
@@ -133,6 +133,35 @@ int MapFocusY = -99;
 // have known references. The scalar type and name are provisional.
 // RECOVERY_OBJECT: v1 0x00685480 ?MapFocusSetting@@3HA
 int MapFocusSetting = 1;
+
+// RECOVERY_OBJECT: v1 0x007F64E8 ?AltBonusOcean@@3PADA
+
+// These zero-initialized tables follow the farm map in the original.
+char AltBonusOcean[113] = {0};
+// RECOVERY_OBJECT: v1 0x007F655C ?AltBonusRainy@@3PADA
+char AltBonusRainy[113] = {0};
+// RECOVERY_OBJECT: v1 0x007F65D0 ?AltBonusMoist@@3PADA
+char AltBonusMoist[113] = {0};
+
+// Four mutable ocean-shade quads, shared across terrain calls. The renderer
+// publishes each cell before passing these same slices to Texture painters,
+// which may clamp the cells in place. Original storage is 7F6644..7F6684.
+// RECOVERY_OBJECT: v2 0x007F6644 0x007F6684 _OceanCornerShades 0x004632D0
+static int OceanCornerShades[16] = {0};
+
+// The initializer at 0x00470420 writes four consecutive 7x7 corner-light
+// tables (0x007F6688..0x007F674C). get_brighting indexes run k as
+// [k*49 + v*7 + w - 8] for altitude-detail nibbles v, w, unchecked, so a zero
+// nibble reads in front of the run (for run 0, the ocean-shade tail and the
+// alignment gap before this table) and nibbles above 7 read past it.
+// RECOVERY_OBJECT: v2 0x007F6688 0x007F674C ?MapLightingTable@@3PACA 0x00470420
+signed char MapLightingTable[4 * 49] = {0};
+
+// Keep loader-zero storage mutable: absence of observed direct writers is
+// not proof that computed or indirect writes never occur.
+// Extent: compiled sizeof 0x71; next mapped object 0x007F67C4, gap unreferenced.
+// RECOVERY_OBJECT: v2 0x007F6750 0x007F67C1 _AltLightBit200 0x00470818
+static signed char AltLightBit200[113] = {0};
 
 // Neighbour-mask texture and rotation pairs for moisture, jungle and fungus.
 // 463623..463629 zero the masks; 463BCA/463BD2 and 463D82..463DE5
@@ -442,26 +471,6 @@ int LandTileDimensions[2] = {32, 16};
 // RECOVERY_OBJECT: v1 0x00686078 ?LandCornerIndices@@3PAHA
 int LandCornerIndices[6] = {0, 2, 3, 0, 1, 0};
 
-// Four mutable ocean-shade quads, shared across terrain calls. The renderer
-// publishes each cell before passing these same slices to Texture painters,
-// which may clamp the cells in place. Original storage is 7F6644..7F6684.
-// RECOVERY_OBJECT: v2 0x007F6644 0x007F6684 _OceanCornerShades 0x004632D0
-static int OceanCornerShades[16];
-
-// The initializer at 0x00470420 writes four consecutive 7x7 corner-light
-// tables (0x007F6688..0x007F674C). get_brighting indexes run k as
-// [k*49 + v*7 + w - 8] for altitude-detail nibbles v, w, unchecked, so a zero
-// nibble reads in front of the run (for run 0, the ocean-shade tail and the
-// alignment gap before this table) and nibbles above 7 read past it.
-// RECOVERY_OBJECT: v2 0x007F6688 0x007F674C ?MapLightingTable@@3PACA 0x00470420
-signed char MapLightingTable[4 * 49];
-
-// Keep loader-zero storage mutable: absence of observed direct writers is
-// not proof that computed or indirect writes never occur.
-// Extent: compiled sizeof 0x71; next mapped object 0x007F67C4, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007F6750 0x007F67C1 _AltLightBit200 0x00470818
-static signed char AltLightBit200[113];
-
 // Four land triangles, twelve (x,y) texel coordinates: 463E99..463F8B
 // visits the full array. Overlay base 686098 is vertex 1 of this SAME
 // allocation; 464ED2/465088 select vertex 3*rotation+1, with rotation&3.
@@ -525,20 +534,13 @@ int TerrainRadiusCell[9] = { 4, 1, 2, 5, 8, 7, 6, 3, 0 };
 // RECOVERY_OBJECT: v2 0x00686354 0x00686358 _UnworkedCornerLight 0x004632D0
 static int UnworkedCornerLight = 2;
 
-// RECOVERY_OBJECT: v1 0x007D3A78 ?AltBonusFlat@@3PADA
-char AltBonusFlat[113];
+// RECOVERY_OBJECT: v4 0x007D3A78 ?AltBonusFlat@@3PADA target ?FlatAltBonus@@3PADA
+char FlatAltBonus[113];
 // Both the live rows and their templates have 113-byte accessed
 // source windows. Original upper allocation bounds are unproved; their v1
 // bindings claim starts only. Writable initial windows are loader-zero.
-// RECOVERY_OBJECT: v1 0x007D3B74 ?AltBonusArid@@3PAEA
-unsigned char AltBonusArid[113];
-// RECOVERY_OBJECT: v1 0x007F64E8 ?AltBonusOcean@@3PADA
-char AltBonusOcean[113];
-// RECOVERY_OBJECT: v1 0x007F655C ?AltBonusRainy@@3PADA
-char AltBonusRainy[113];
-// RECOVERY_OBJECT: v1 0x007F65D0 ?AltBonusMoist@@3PADA
-char AltBonusMoist[113];
-
+// RECOVERY_OBJECT: v4 0x007D3B74 ?AltBonusArid@@3PAEA target ?AridAltBonus@@3PAEA
+unsigned char AridAltBonus[113];
 // Eight pointer slots, initially zero; startup publishes slot0 at0x0058F1C1
 // after constructing slots1..7. draw_tile bounds its walk at0x007D3C5C.
 // RECOVERY_OBJECT: v2 0x007D3C3C 0x007D3C5C ?MapWinTable@@3PAPAVMapWin@@A 0x0058F040
@@ -547,8 +549,8 @@ MapWinSlots MapWinTable;
 // The original startup pass writes all 256 dwords immediately after the
 // map-window slots (with one intervening dword). Its consumers and meaning
 // remain to be identified; keep the storage distinct from MapWinTable.
-// RECOVERY_OBJECT: v2 0x007D3C60 0x007D4060 ?MapWinStartupWords@@3PAHA 0x00471030
-int MapWinStartupWords[256];
+// RECOVERY_OBJECT: v4 0x007D3C60 0x007D4060 ?MapWinStartupWords@@3PAHA 0x00471030 target ?MapWinInitialFlags@@3PAHA
+int MapWinInitialFlags[256];
 
 // 0x007D3C28..0x007D3C38 - rectangle published by calculate_dimensions for
 // the primary window: west/north/east/south map-view bounds, also consumed by
@@ -560,7 +562,7 @@ int MapWinStartupWords[256];
 RECT MapWinPrimaryCorner;
 
 // MainInterfaceGlobal now lives in src/interface.cpp. Keep its pinned
-// CRT slot 0x00682534 before FarmMapWindow at 0x00682540; requalify the
+// CRT slot 0x00682534 before FarmMapInstance at 0x00682540; requalify the
 // cross-TU compiler order after this ownership move.
 
 // The farm display and terrain-fixup pass share one complete MapWin. Its
@@ -572,8 +574,8 @@ RECT MapWinPrimaryCorner;
 // then its GraphicWin virtual base (0x5D4DD0), both from receiver 0x7F5ACC.
 // C++ owns this complete lifetime; runtime init_dummy/cache population and
 // shutdown are separate, still-unfinished startup dependencies.
-// RECOVERY_OBJECT: v2 0x007D4060 0x007F64E0 ?FarmMapWindow@@3VMapWin@@A 0x00462080
-MapWin FarmMapWindow;
+// RECOVERY_OBJECT: v4 0x007D4060 0x007F64E0 ?FarmMapWindow@@3VMapWin@@A 0x00462080 target ?FarmMapInstance@@3VMapWin@@A
+MapWin FarmMapInstance;
 
 void __cdecl help_any();
 void __cdecl action_patrol(int vehicle_id, int x, int y);
@@ -642,7 +644,7 @@ Purpose: Tear down a map window's own members. Nothing here calls
 Return Value: n/a
 
 The original receiver is the GraphicWin virtual-base subobject, not MapWin's
-front. FarmMapWindow's registered exit at 0x4620A0 passes 0x7F5ACC (its front
+front. FarmMapInstance's registered exit at 0x4620A0 passes 0x7F5ACC (its front
 plus 0x21A6C) first to this own-part destructor and then to GraphicWin's
 destructor at 0x5D4DD0. Complete destruction therefore includes both stages.
 
@@ -1828,16 +1830,16 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                         land_vertices[step].y -= delta;
                     }
                 }
-                // Field stores, not a struct copy: the image's MapCornerScratch pointer is
+                // Field stores, not a struct copy: the image's TileVertices pointer is
                 // anchored at .y (0x7D3C0C, end 0x7D3C2C; 0x4640BC/0x466ADE), which VC6
                 // picks only when both fields are referenced (a Vert copy anchors at .x).
-                MapCornerScratch[tri].x = land_vertices[tri * 3 + 1].x;
-                MapCornerScratch[tri].y = land_vertices[tri * 3 + 1].y;
+                TileVertices[tri].x = land_vertices[tri * 3 + 1].x;
+                TileVertices[tri].y = land_vertices[tri * 3 + 1].y;
             }
             for (int edge = 0; edge < 4; ++edge) {
-                buffer->line(MapCornerScratch[edge].x, MapCornerScratch[edge].y,
-                             MapCornerScratch[(edge + 1) & 3].x,
-                             MapCornerScratch[(edge + 1) & 3].y, 0xc2);
+                buffer->line(TileVertices[edge].x, TileVertices[edge].y,
+                             TileVertices[(edge + 1) & 3].x,
+                             TileVertices[(edge + 1) & 3].y, 0xc2);
             }
             const int cursor = ConsoleGlobal.cursor_history_index_;
             if ((ConsoleGlobal.cursor_history_x_[cursor] == a7 &&
@@ -1845,7 +1847,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 // Named index: the image re-forms [i*4+K] at both reads (0x466C0A, 0x466C16).
                 // 0x466C21: `mov ecx, 8; rep movsd`.
                 for (int corner = 0; corner < 4; corner++) {
-                    MapCornerCopy[corner] = MapCornerScratch[corner];
+                    TileCornerCopy[corner] = TileVertices[corner];
                 }
             }
         }
@@ -1944,11 +1946,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 triangle_light[j] = 0;
             }
         }
-        // Field stores, not a struct copy: the image's MapCornerScratch pointer is
+        // Field stores, not a struct copy: the image's TileVertices pointer is
         // anchored at .y (0x7D3C0C, end 0x7D3C2C; 0x4640BC/0x466ADE), which VC6
         // picks only when both fields are referenced (a Vert copy anchors at .x).
-        MapCornerScratch[tri].x = land_vertices[tri * 3 + 1].x;
-        MapCornerScratch[tri].y = land_vertices[tri * 3 + 1].y;
+        TileVertices[tri].x = land_vertices[tri * 3 + 1].x;
+        TileVertices[tri].y = land_vertices[tri * 3 + 1].y;
         local_b8[tri] = triangle_light[1];
         if (local_18 == 0 && (local_80 == 0 || territory_faction <= 0) &&
             local_20 == 0) {
@@ -2017,14 +2019,14 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         } else {
             fill = InfoFactionTextColors[territory_faction];
         }
-        buffer->poly(MapCornerScratch, 4, fill);
+        buffer->poly(TileVertices, 4, fill);
         TextureLightFloor = 0xffffff00;
         TextureLightCeiling = 0x100;
         return 1;
     }
     if (local_18 == 0) {
         if (local_80 != 0 && 0 < territory_faction) {
-            buffer->poly(MapCornerScratch, 4, InfoFactionTextColors[territory_faction]);
+            buffer->poly(TileVertices, 4, InfoFactionTextColors[territory_faction]);
             TextureLightFloor = 0xffffff00;
             TextureLightCeiling = 0x100;
             return 1;
@@ -2035,9 +2037,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             // arm's colour in its own register (ecx 0x46445B, edx 0x46446E).
             if ((a6 & 0x10) != 0) {
                 const int rainfall = (MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3;
-                buffer->poly(MapCornerScratch, 4, rainfall * 2 + 0x95);
+                buffer->poly(TileVertices, 4, rainfall * 2 + 0x95);
             } else {
-                buffer->poly(MapCornerScratch, 4, (0xe - tile_altitude) * 2);
+                buffer->poly(TileVertices, 4, (0xe - tile_altitude) * 2);
             }
 
             TextureLightFloor = 0xffffff00;
@@ -2125,7 +2127,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         }
     }
     if (local_18 != 0 && local_20 != 0) {
-        buffer->poly(MapCornerScratch, 4, 0xbe);
+        buffer->poly(TileVertices, 4, 0xbe);
         TextureLightFloor = 0xffffff00;
         TextureLightCeiling = 0x100;
         return 1;
@@ -2146,14 +2148,14 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         // four heights, with the indices written rotation + k. That keeps the four index
         // temporaries live together, so they take ecx/edx/esi/eax as in the image
         // (0x4647d5 lea edx, 0x464802 lea esi; em r22).
-        quad[0].x = MapCornerScratch[rotation & 3].x;
-        quad[0].y = MapCornerScratch[rotation & 3].y;
-        quad[1].x = MapCornerScratch[(rotation + 1) & 3].x;
-        quad[1].y = MapCornerScratch[(rotation + 1) & 3].y;
-        quad[2].x = MapCornerScratch[(rotation + 2) & 3].x;
-        quad[2].y = MapCornerScratch[(rotation + 2) & 3].y;
-        quad[3].x = MapCornerScratch[(rotation + 3) & 3].x;
-        quad[3].y = MapCornerScratch[(rotation + 3) & 3].y;
+        quad[0].x = TileVertices[rotation & 3].x;
+        quad[0].y = TileVertices[rotation & 3].y;
+        quad[1].x = TileVertices[(rotation + 1) & 3].x;
+        quad[1].y = TileVertices[(rotation + 1) & 3].y;
+        quad[2].x = TileVertices[(rotation + 2) & 3].x;
+        quad[2].y = TileVertices[(rotation + 2) & 3].y;
+        quad[3].x = TileVertices[(rotation + 3) & 3].x;
+        quad[3].y = TileVertices[(rotation + 3) & 3].y;
         quad_z[0] = local_b8[rotation & 3];
         quad_z[1] = local_b8[(rotation + 1) & 3];
         quad_z[2] = local_b8[(rotation + 2) & 3];
@@ -2184,14 +2186,14 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         // four heights, with the indices written rotation + k. That keeps the four index
         // temporaries live together, so they take ecx/edx/esi/eax as in the image
         // (0x4647d5 lea edx, 0x464802 lea esi; em r22).
-        quad[0].x = MapCornerScratch[rotation & 3].x;
-        quad[0].y = MapCornerScratch[rotation & 3].y;
-        quad[1].x = MapCornerScratch[(rotation + 1) & 3].x;
-        quad[1].y = MapCornerScratch[(rotation + 1) & 3].y;
-        quad[2].x = MapCornerScratch[(rotation + 2) & 3].x;
-        quad[2].y = MapCornerScratch[(rotation + 2) & 3].y;
-        quad[3].x = MapCornerScratch[(rotation + 3) & 3].x;
-        quad[3].y = MapCornerScratch[(rotation + 3) & 3].y;
+        quad[0].x = TileVertices[rotation & 3].x;
+        quad[0].y = TileVertices[rotation & 3].y;
+        quad[1].x = TileVertices[(rotation + 1) & 3].x;
+        quad[1].y = TileVertices[(rotation + 1) & 3].y;
+        quad[2].x = TileVertices[(rotation + 2) & 3].x;
+        quad[2].y = TileVertices[(rotation + 2) & 3].y;
+        quad[3].x = TileVertices[(rotation + 3) & 3].x;
+        quad[3].y = TileVertices[(rotation + 3) & 3].y;
         quad_z[0] = local_b8[rotation & 3];
         quad_z[1] = local_b8[(rotation + 1) & 3];
         quad_z[2] = local_b8[(rotation + 2) & 3];
@@ -2217,14 +2219,14 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             const int rotation = TerrainLandmarkStorageWindowData
                                      .garland_crater[landmark_index].rotation;
             // Mac grouping as in the mount and mesa blocks (Mac 0x1400CC-0x140178).
-            quad[0].x = MapCornerScratch[rotation & 3].x;
-            quad[0].y = MapCornerScratch[rotation & 3].y;
-            quad[1].x = MapCornerScratch[(rotation + 1) & 3].x;
-            quad[1].y = MapCornerScratch[(rotation + 1) & 3].y;
-            quad[2].x = MapCornerScratch[(rotation + 2) & 3].x;
-            quad[2].y = MapCornerScratch[(rotation + 2) & 3].y;
-            quad[3].x = MapCornerScratch[(rotation + 3) & 3].x;
-            quad[3].y = MapCornerScratch[(rotation + 3) & 3].y;
+            quad[0].x = TileVertices[rotation & 3].x;
+            quad[0].y = TileVertices[rotation & 3].y;
+            quad[1].x = TileVertices[(rotation + 1) & 3].x;
+            quad[1].y = TileVertices[(rotation + 1) & 3].y;
+            quad[2].x = TileVertices[(rotation + 2) & 3].x;
+            quad[2].y = TileVertices[(rotation + 2) & 3].y;
+            quad[3].x = TileVertices[(rotation + 3) & 3].x;
+            quad[3].y = TileVertices[(rotation + 3) & 3].y;
             quad_z[0] = local_b8[rotation & 3];
             quad_z[1] = local_b8[(rotation + 1) & 3];
             quad_z[2] = local_b8[(rotation + 2) & 3];
@@ -2276,10 +2278,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                     } else {
                         uVar15 = 0x25;
                     }
-                    buffer->line(MapCornerScratch[edge].x,
-                                 MapCornerScratch[edge].y,
-                                 MapCornerScratch[(edge + 1) & 3].x,
-                                 MapCornerScratch[(edge + 1) & 3].y, uVar15);
+                    buffer->line(TileVertices[edge].x,
+                                 TileVertices[edge].y,
+                                 TileVertices[(edge + 1) & 3].x,
+                                 TileVertices[(edge + 1) & 3].y, uVar15);
                 }
             }
             iVar5 = wrap_map_x(iVar5 + 2);
@@ -2289,7 +2291,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     if ((ConsoleGlobal.cursor_history_x_[cursor] == a7 &&
         ConsoleGlobal.cursor_history_y_[cursor] == a8) != 0) {
         for (iVar5 = 0; iVar5 < 4; iVar5++) {
-            MapCornerCopy[iVar5] = MapCornerScratch[iVar5];
+            TileCornerCopy[iVar5] = TileVertices[iVar5];
         }
     }
     // 0x464D23..0x464D42 doubles the width before subtracting it
@@ -2342,7 +2344,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             uVar12++;
         }
         g_JUNGLE_LAND_TEXTURES[LandMoistureTable[jungle_mask][0]].draw_color_key(
-            buffer, MapCornerScratch, 4, overlay_uv);
+            buffer, TileVertices, 4, overlay_uv);
     }
 
     // 0x464F1B: both the forest and the fungus overlay are skipped as a
@@ -2372,7 +2374,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             overlay_uv[1].y = 0;
             overlay_uv[3].x = 0;
             TextureRasterKey = 9;
-            g_FOREST_TEXTURES[uVar12].draw_trans(buffer, MapCornerScratch,
+            g_FOREST_TEXTURES[uVar12].draw_trans(buffer, TileVertices,
                                                  local_b8, 4, overlay_uv);
         }
 
@@ -2389,7 +2391,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             }
             g_FUNGUS_TEXTURES[LandMoistureTable[fungus_mask][0] +
                               15 * (local_18 != 0)]
-                .draw_color_key(buffer, MapCornerScratch, 4, overlay_uv,
+                .draw_color_key(buffer, TileVertices, 4, overlay_uv,
                                 local_1c != 0 ? -1 : 0x41);
         }
     }
@@ -2458,7 +2460,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 overlay_uv[1].y = 0;
                 overlay_uv[3].x = 0;
                 g_RAINFALL_SINGLE_TILE_TEXTURE.draw_mask_dest(
-                    buffer, MapCornerScratch, territory_mask,
+                    buffer, TileVertices, territory_mask,
                     reinterpret_cast<uint8_t *>(TerritoryRemapTables), 4,
                     overlay_uv);
             }
@@ -2535,11 +2537,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         overlay_uv[1].y = 0;
         overlay_uv[3].x = 0;
         TextureRasterKey = 9;
-        g_RIVER_TEXTURES[uVar12].draw_trans_3(buffer, MapCornerScratch,
+        g_RIVER_TEXTURES[uVar12].draw_trans_3(buffer, TileVertices,
                                               local_b8, 4, overlay_uv,
                                               local_1c != 0 ? -1 : 0x41);
         if ((MapTiles[MapLongitude * a8 + local_14].bit & 0x200) != 0) {
-            g_RIVER_TEXTURES[0].draw_trans_3(buffer, MapCornerScratch,
+            g_RIVER_TEXTURES[0].draw_trans_3(buffer, TileVertices,
                                              local_b8, 4, overlay_uv,
                                              local_1c != 0 ? -1 : 0x41);
         }
@@ -2601,10 +2603,10 @@ LAB_00465605:;
                            : 0);
                 if (uVar12 != center_sign) {
                     buffer->line(
-                        MapCornerScratch[(edge_index + 1) & 3].x,
-                        MapCornerScratch[(edge_index + 1) & 3].y,
-                        MapCornerScratch[(edge_index + 2) & 3].x,
-                        MapCornerScratch[(edge_index + 2) & 3].y, 0xf9);
+                        TileVertices[(edge_index + 1) & 3].x,
+                        TileVertices[(edge_index + 1) & 3].y,
+                        TileVertices[(edge_index + 2) & 3].x,
+                        TileVertices[(edge_index + 2) & 3].y, 0xf9);
                 }
             }
         }
@@ -2676,12 +2678,12 @@ LAB_00465605:;
                                 if (local_a0 != 0 &&
                                     (((road_bits & 8) != 0) || neighbor_base >= 0)) {
                                     g_MAGTUBE_TEXTURES[iVar13 + 1].draw_trans(
-                                        buffer, MapCornerScratch, local_b8, 4,
+                                        buffer, TileVertices, local_b8, 4,
                                         overlay_uv);
                                     magtube_drawn = 1;
                                 } else {
                                     g_ROAD_TEXTURES[iVar13 + 1].draw_trans(
-                                        buffer, MapCornerScratch, local_b8, 4,
+                                        buffer, TileVertices, local_b8, 4,
                                         overlay_uv);
                                 }
                             }
@@ -2703,10 +2705,10 @@ LAB_00465605:;
                 // 0x465D62: the receiver test repeats both halves.
                 if (local_a0 != 0 && magtube_drawn == 0) {
                     g_MAGTUBE_TEXTURES[0].draw_trans(
-                        buffer, MapCornerScratch, local_b8, 4, overlay_uv);
+                        buffer, TileVertices, local_b8, 4, overlay_uv);
                 } else {
                     g_ROAD_TEXTURES[0].draw_trans(
-                        buffer, MapCornerScratch, local_b8, 4, overlay_uv);
+                        buffer, TileVertices, local_b8, 4, overlay_uv);
                 }
             }
         }
@@ -3373,7 +3375,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
         int y = y1;
         int steps = 0;
         int last_direction = -1;
-        MapDestinationCost = 0;
+        MapMovementCost = 0;
         for (;;) {
             Win::update_cursor(0, 1);
             int flags = 0x80;
@@ -3402,7 +3404,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
             y += VehMoveDeltaY[direction];
             if (pass != 0) {
                 if (proto_id >= 0) {
-                    MapDestinationCost += hex_cost(
+                    MapMovementCost += hex_cost(
                         proto_id, faction, prev_x, prev_y, x, y,
                         speed_proto(proto_id) == Rules.move_rate_roads);
                 }
@@ -3433,7 +3435,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
     }
 
     if (fallback) {
-        MapDestinationCost = (mapwin_route_distance(x1, y1, x2, y2) >> 1) *
+        MapMovementCost = (mapwin_route_distance(x1, y1, x2, y2) >> 1) *
                              Rules.move_rate_roads;
         direct_dest_line(x1, y1, x2, y2, triad, pattern_on, pattern_off, cover);
     }
@@ -4166,19 +4168,19 @@ void __cdecl draw_my_dest(int vehicle_id);
 // Four coordinate pairs: terrain copies eight DWORDs at464D12..464D21 and
 // draw_map translates four Vert objects at46A940..46A95D. The following
 // 7D3C28 rectangle is a separate object, not a fifth corner.
-// RECOVERY_OBJECT: v2 0x007D3BE8 0x007D3C08 ?MapCornerCopy@@3PAUVert@@A 0x0046A550
-Vert MapCornerCopy[4];
+// RECOVERY_OBJECT: v4 0x007D3BE8 0x007D3C08 ?MapCornerCopy@@3PAUVert@@A 0x0046A550 target ?TileCornerCopy@@3PAUVert@@A
+Vert TileCornerCopy[4];
 // Terrain's four-corner producer and BaseWin's farm consumer share this buffer.
-// RECOVERY_OBJECT: v2 0x007D3C08 0x007D3C28 ?MapCornerScratch@@3PAUVert@@A 0x004632D0
-Vert MapCornerScratch[4];
+// RECOVERY_OBJECT: v4 0x007D3C08 0x007D3C28 ?MapCornerScratch@@3PAUVert@@A 0x004632D0 target ?TileVertices@@3PAUVert@@A
+Vert TileVertices[4];
 // Original46AB95/46ABDF call the actual USER32 rectangle predicate.
 // RECOVERY_IMPORT: v1 __imp__IsRectEmpty@4 USER32.dll name:IsRectEmpty
 // All three original references are the mouse handler's pump-reentry guard.
 // RECOVERY_OBJECT: v2 0x007F67C4 0x007F67C8 ?MapMouseFeedbackBusy@@3HA 0x0046F000
-int MapMouseFeedbackBusy;
+int MapMouseFeedbackBusy = 0;
 // The route builder resets/accumulates this separately from corner storage.
-// RECOVERY_OBJECT: v2 0x007D3B70 0x007D3B74 ?MapDestinationCost@@3HA 0x00467430
-int MapDestinationCost;
+// RECOVERY_OBJECT: v4 0x007D3B70 0x007D3B74 ?MapDestinationCost@@3HA 0x00467430 target ?MapMovementCost@@3HA
+int MapMovementCost;
 
 // Original0x00469720 labels the eight neighboring tiles around the current
 // console cursor using the original keypad order and this window's map scale.
@@ -4505,9 +4507,9 @@ void MapWin::draw_radius(int x, int y, int radius, int draw_type) {
                 ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
             if (tile_in_view(cursor_x, cursor_y, 0)) {
                 if (zoom_offset_ <= -8) {
-                    g_RADIUS2_TEXTURE.draw_trans(this, MapCornerCopy, 0);
+                    g_RADIUS2_TEXTURE.draw_trans(this, TileCornerCopy, 0);
                 } else {
-                    g_RADIUS1_TEXTURE.draw_trans(this, MapCornerCopy, 0);
+                    g_RADIUS1_TEXTURE.draw_trans(this, TileCornerCopy, 0);
                 }
             }
         }
@@ -4759,8 +4761,8 @@ void MapWin::draw_map(int draw_type) {
                      Buffer::dib_.bmiHeader.biWidth,
                      -Buffer::dib_.bmiHeader.biHeight);
         for (int corner = 0; corner < 4; ++corner) {
-            MapCornerCopy[corner].x -= dx;
-            MapCornerCopy[corner].y -= dy;
+            TileCornerCopy[corner].x -= dx;
+            TileCornerCopy[corner].y -= dy;
         }
 
         // 46A95F..46A971: both pixel rectangles get left = right (still the
@@ -6835,11 +6837,11 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                 strcat(StringTemp, label_get(412));
                 strcat(StringTemp, " = ");
                 char number[80];
-                itoa(MapDestinationCost / Rules.move_rate_roads, number, 10);
+                itoa(MapMovementCost / Rules.move_rate_roads, number, 10);
                 strcat(StringTemp, number);
-                if (MapDestinationCost % Rules.move_rate_roads != 0) {
+                if (MapMovementCost % Rules.move_rate_roads != 0) {
                     space();
-                    itoa(MapDestinationCost % Rules.move_rate_roads, number, 10);
+                    itoa(MapMovementCost % Rules.move_rate_roads, number, 10);
                     strcat(StringTemp, number);
                     strcat(StringTemp, "/");
                     itoa(Rules.move_rate_roads, number, 10);
@@ -7377,13 +7379,13 @@ int MapWin::get_alt(int x, int y, int corner) {
     // Original 0x0046FF47 zero-extends Arid; the other four table loads
     // sign-extend their bytes.
     if (tile->visible[0] & 2) {
-        bonus = AltBonusArid[AltDirectionTable[corner + direction * 5]];
+        bonus = AridAltBonus[AltDirectionTable[corner + direction * 5]];
     } else if (tile->visible[0] & 1) {
         bonus = AltBonusMoist[AltDirectionTable[corner + direction * 5]];
     } else if (tile->visible[0] & 0x200) {
         bonus = AltBonusRainy[AltDirectionTable[corner + direction * 5]];
     } else if (tile->visible[0] & 0x100) {
-        bonus = AltBonusFlat[AltDirectionTable[corner + direction * 5]];
+        bonus = FlatAltBonus[AltDirectionTable[corner + direction * 5]];
     } else if (tile->visible[0] & 0x800) {
         bonus = AltBonusOcean[AltDirectionTable[corner + direction * 5]];
     }
@@ -7874,14 +7876,14 @@ void __cdecl mapwin_activate_free_slot(int tile_x, int tile_y) {
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00471030 ?mapwin_system_init@@YAXH@Z 0x00471030-0x004710DF BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Pinned original 0x00471030-0x004710DF fills 0x007D3C60..0x007D4060, calls compute_lighting_table, clears/reinitializes eight MapWinTable slots, then initializes the FarmMapWindow cache","src/unrecovered/00471030.cpp retains the seed; src/mapwin.cpp owns the table, FarmMapWindow and each called method","Pinned47107F reloads MapWinTable[slot] after clear;4710AA and4710BB reload active/init receivers. Preserve unchecked replacement and null behavior rather than retaining the pre-clear pointer."],"reason":"Recover map-window system startup with typed slot and storage ownership; leave the startup-word table's wider meaning open until consumers are identified."}
+// RECOVERY_BINDING: v1 {"evidence":["Pinned original 0x00471030-0x004710DF fills 0x007D3C60..0x007D4060, calls compute_lighting_table, clears/reinitializes eight MapWinTable slots, then initializes the FarmMapInstance cache","src/unrecovered/00471030.cpp retains the seed; src/mapwin.cpp owns the table, FarmMapInstance and each called method","Pinned47107F reloads MapWinTable[slot] after clear;4710AA and4710BB reload active/init receivers. Preserve unchecked replacement and null behavior rather than retaining the pre-clear pointer."],"reason":"Recover map-window system startup with typed slot and storage ownership; leave the startup-word table's wider meaning open until consumers are identified."}
 void __cdecl mapwin_system_init(int reset_windows) {
     MapWin::compute_lighting_table();
     for (size_t word = 0; word < 256; ++word) {
         if (word >= 10 && word <= 65) {
-            MapWinStartupWords[word] = 1;
+            MapWinInitialFlags[word] = 1;
         } else {
-            MapWinStartupWords[word] = 0;
+            MapWinInitialFlags[word] = 0;
         }
     }
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
@@ -7895,7 +7897,7 @@ void __cdecl mapwin_system_init(int reset_windows) {
             MapWinTable[slot]->init(0, 0);
         }
     }
-    FarmMapWindow.init_dummy();
+    FarmMapInstance.init_dummy();
 }
 
 // The primary console occupies slot zero and is closed by its own owner.
@@ -7903,7 +7905,7 @@ void __cdecl mapwin_system_init(int reset_windows) {
 // constructed farm window, whose owned buffer is released by MapWin::close.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004710E0 ?mapwin_system_shutdown@@YAXXZ 0x004710E0-0x0047115F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004710e0.cpp retains the original loop over MapWinTable at 0x007D3C3C..0x007D3C5C and the final receiver at 0x007D4060", "src/mapwin.cpp binds those receivers as MapWinTable and FarmMapWindow; MapWin::close releases owned_ before GraphicWin::close"], "reason": "Replace the executable forwarder with typed shutdown of active secondary map windows and the independent farm window; preserve the seed for restoration measurement."}
+// RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004710e0.cpp retains the original loop over MapWinTable at 0x007D3C3C..0x007D3C5C and the final receiver at 0x007D4060", "src/mapwin.cpp binds those receivers as MapWinTable and FarmMapInstance; MapWin::close releases owned_ before GraphicWin::close"], "reason": "Replace the executable forwarder with typed shutdown of active secondary map windows and the independent farm window; preserve the seed for restoration measurement."}
 void __cdecl mapwin_system_shutdown() {
     for (size_t slot = 0; slot < MapWinTableSlots; ++slot) {
         MapWin *window = MapWinTable[slot];
@@ -7913,7 +7915,7 @@ void __cdecl mapwin_system_shutdown() {
             window->close();
         }
     }
-    FarmMapWindow.close();
+    FarmMapInstance.close();
 }
 
 // Cache writes for one corner altitude and its detail nibble.
@@ -8054,7 +8056,7 @@ void __cdecl mapwin_terrain_fixup() {
     }
     terrain_fixup(&WorldClimateWorldWin.mapWin_);
     terrain_fixup(&TutWinBaseWindow.mapWin_);
-    terrain_fixup(&FarmMapWindow);
+    terrain_fixup(&FarmMapInstance);
 }
 
 /*

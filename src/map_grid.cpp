@@ -1602,18 +1602,18 @@ void __cdecl delete_landmark(int x, int y) {
         for (int i = 0; i < 5; ++i) AltBonusMoist[AltDirectionTable[type * 5 + i]] = 0;
     }
     if ((old_flags & 0x2u) != 0) {
-        for (int i = 0; i < 5; ++i) AltBonusArid[AltDirectionTable[type * 5 + i]] = 0;
+        for (int i = 0; i < 5; ++i) AridAltBonus[AltDirectionTable[type * 5 + i]] = 0;
     }
     if ((old_flags & 0x200u) != 0) {
         for (int i = 0; i < 5; ++i) AltBonusRainy[AltDirectionTable[type * 5 + i]] = 0;
     }
     if ((old_flags & 0x100u) != 0) {
-        for (int i = 0; i < 5; ++i) AltBonusFlat[AltDirectionTable[type * 5 + i]] = 0;
+        for (int i = 0; i < 5; ++i) FlatAltBonus[AltDirectionTable[type * 5 + i]] = 0;
     }
     if ((old_flags & 0x800u) != 0) {
         // The native 0x59288C arm clears the flat table again. Keep this
         // duplicate rather than assigning a guessed table to the ridge flag.
-        for (int i = 0; i < 5; ++i) AltBonusFlat[AltDirectionTable[type * 5 + i]] = 0;
+        for (int i = 0; i < 5; ++i) FlatAltBonus[AltDirectionTable[type * 5 + i]] = 0;
     }
 
     code_set(x, y, -1 - type);
@@ -1653,7 +1653,7 @@ Purpose: Rebuild the altitude-bonus tables from the landmarks on the map.
 //        `int32_t *records` on the tile array; `map_loc()` names it and lets
 //        the same `bit2` read through a member.
 // BUG IN THE ORIGINAL: the BIT2_RIDGE arm (flags & 0x800) clears
-//        AltBonusFlat - the SAME table and the SAME five entries the
+//        FlatAltBonus - the SAME table and the SAME five entries the
 //        BIT2_MESA arm (flags & 0x100) just cleared, unconditionally and
 //        with nothing in between. Whatever the second arm was meant to
 //        touch, it is a duplicate today; it is reproduced as written,
@@ -1670,13 +1670,13 @@ void __cdecl fixup_landmarks() {
         AltBonusOcean[i] = AltTemplateOcean[i];
     }
     for (i = 0; i < 113; i++) {
-        AltBonusFlat[i] = AltTemplateFlat[i];
+        FlatAltBonus[i] = AltTemplateFlat[i];
     }
     for (i = 0; i < 113; i++) {
         AltBonusRainy[i] = AltTemplateRainy[i];
     }
     for (i = 0; i < 113; i++) {
-        AltBonusArid[i] = AltTemplateArid[i];
+        AridAltBonus[i] = AltTemplateArid[i];
     }
     for (i = 0; i < 113; i++) {
         AltBonusMoist[i] = AltTemplateMoist[i];
@@ -1696,7 +1696,7 @@ void __cdecl fixup_landmarks() {
             type = -1 - type;
             if (bit2 & BIT2_VOLCANO) {
                 for (int i = 0; i < 5; i++) {
-                    AltBonusArid[AltDirectionTable[type * 5 + i]] = 0;
+                    AridAltBonus[AltDirectionTable[type * 5 + i]] = 0;
                 }
             }
             if (bit2 & BIT2_CRATER) {
