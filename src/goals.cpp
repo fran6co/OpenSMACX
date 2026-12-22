@@ -379,10 +379,6 @@ void __cdecl del_site(int faction_id, int type, int x, int y, int proximity) {
 int __cdecl popp(const char *title, const char *label, int channel,
                  const char *picture, int(__cdecl *callback)());
 
-extern void __cdecl spot_all(int veh_id, int mode);  // WORKAROUND(decl): unit-counter residue for goody_box
-
-extern int __cdecl goody_box(int veh_id, int goody_id);  // WORKAROUND(decl): unit-counter residue for goody_box
-
 
 /*
 Purpose: Determine whether the specified unit is eligible for a monolith morale upgrade.
@@ -586,80 +582,73 @@ void __cdecl monolith(int veh_id) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0057A660 0x0057CDE8 0x0057CE30 0x0057A9BF
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0057A660 0x0057CE30 0x0057CE40 0x0057C451
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0057A660 0x0057CE40 0x0057CE50 0x0057C531
-// WORKAROUND(decl): goody_box's case 11 region read (0x0057C358, the cached MapTiles
-// load before `mov eax, edx`) follows the unit symbol counter (BACKEND 21/22): with the
-// role variables below, pads 6-9, 14, 15, 27, 39, 45 or 59 give the image order (16 -> 12;
-// w2v r148, FE_SLIM=0). With the named vehicle offset in goody_box (id2 r75) pads
-// 0, 1, 8, 15, 18, 40, 43, 49 or 54 give it (FE_SLIM=0, 12 -> 2 rows).
-// CANARY-PADS: function GoodyBoxDeclFnPad
-
 // goody_box's string literals are unpooled `$SG` copies in this TU, numbered in source
 // order; each binding below names the image copy whose bytes equal the literal text
 // (terminator included) at the corresponding use in the pinned span.
-// RECOVERY_LITERAL: v1 0x0068EC74 0x0068EC82 $SG61663 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EC84 0x0068EC92 $SG61664 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EC94 0x0068ECA1 $SG61665 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ECA4 0x0068ECB2 $SG61678 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ECB4 0x0068ECBF $SG61679 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ECC0 0x0068ECCE $SG61692 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ECD0 0x0068ECDB $SG61693 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ECDC 0x0068ECE6 $SG61694 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ECFC 0x0068ED09 $SG61715 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ED0C 0x0068ED17 $SG61716 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ED18 0x0068ED22 $SG61718 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ED40 0x0068ED4D $SG61754 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ED50 0x0068ED5A $SG61755 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ED5C 0x0068ED66 $SG61756 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ED68 0x0068ED75 $SG61785 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ED78 0x0068ED83 $SG61786 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ED84 0x0068ED91 $SG61788 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068ED94 0x0068ED9F $SG61789 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EDA0 0x0068EDAF $SG61816 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EDB0 0x0068EDBE $SG61817 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EDC0 0x0068EDCF $SG61819 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EDD0 0x0068EDDE $SG61820 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EDF0 0x0068EDFC $SG61833 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EDFC 0x0068EE08 $SG61834 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EE24 0x0068EE30 $SG61899 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EE30 0x0068EE38 $SG61900 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EE38 0x0068EE44 $SG61902 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EE44 0x0068EE4C $SG61903 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EE4C 0x0068EE5A $SG61906 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EE5C 0x0068EE65 $SG61907 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EE68 0x0068EE76 $SG61909 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EE78 0x0068EE81 $SG61910 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EE9C 0x0068EEAA $SG61920 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EEAC 0x0068EEB6 $SG61921 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EEB8 0x0068EEC6 $SG61923 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EEC8 0x0068EED2 $SG61924 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EEE0 0x0068EEEA $SG61956 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EEEC 0x0068EEEE $SG61958 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EEF0 0x0068EEFE $SG61960 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF00 0x0068EF0E $SG61962 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF2C 0x0068EF38 $SG62006 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF38 0x0068EF42 $SG62007 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF44 0x0068EF51 $SG62013 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF54 0x0068EF60 $SG62014 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF60 0x0068EF6D $SG62016 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF70 0x0068EF7A $SG62017 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF7C 0x0068EF8A $SG62019 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF8C 0x0068EF96 $SG62020 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EF98 0x0068EFA6 $SG62022 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EFA8 0x0068EFB3 $SG62023 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EFCC 0x0068EFD8 $SG62069 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EFD8 0x0068EFE8 $SG62070 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EFE8 0x0068EFF2 $SG62071 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068EFF4 0x0068EFFF $SG62072 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F000 0x0068F00C $SG62074 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F00C 0x0068F01C $SG62075 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F01C 0x0068F026 $SG62076 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F028 0x0068F033 $SG62077 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F03C 0x0068F049 $SG62111 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F04C 0x0068F057 $SG62112 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F058 0x0068F067 $SG62115 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F068 0x0068F074 $SG62116 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F074 0x0068F082 $SG62131 0x0057A660
-// RECOVERY_LITERAL: v1 0x0068F084 0x0068F092 $SG62132 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EC74 0x0068EC82 $SG61636 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EC84 0x0068EC92 $SG61637 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EC94 0x0068ECA1 $SG61638 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECA4 0x0068ECB2 $SG61651 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECB4 0x0068ECBF $SG61652 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECC0 0x0068ECCE $SG61665 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECD0 0x0068ECDB $SG61666 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECDC 0x0068ECE6 $SG61667 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECFC 0x0068ED09 $SG61688 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED0C 0x0068ED17 $SG61689 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED18 0x0068ED22 $SG61691 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED40 0x0068ED4D $SG61719 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED50 0x0068ED5A $SG61720 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED5C 0x0068ED66 $SG61721 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED68 0x0068ED75 $SG61740 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED78 0x0068ED83 $SG61741 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED84 0x0068ED91 $SG61743 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED94 0x0068ED9F $SG61744 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDA0 0x0068EDAF $SG61769 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDB0 0x0068EDBE $SG61770 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDC0 0x0068EDCF $SG61772 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDD0 0x0068EDDE $SG61773 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDF0 0x0068EDFC $SG61786 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDFC 0x0068EE08 $SG61787 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE24 0x0068EE30 $SG61848 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE30 0x0068EE38 $SG61849 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE38 0x0068EE44 $SG61851 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE44 0x0068EE4C $SG61852 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE4C 0x0068EE5A $SG61855 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE5C 0x0068EE65 $SG61856 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE68 0x0068EE76 $SG61858 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE78 0x0068EE81 $SG61859 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE9C 0x0068EEAA $SG61869 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEAC 0x0068EEB6 $SG61870 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEB8 0x0068EEC6 $SG61872 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEC8 0x0068EED2 $SG61873 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEE0 0x0068EEEA $SG61905 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEEC 0x0068EEEE $SG61907 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEF0 0x0068EEFE $SG61909 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF00 0x0068EF0E $SG61911 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF2C 0x0068EF38 $SG61955 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF38 0x0068EF42 $SG61956 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF44 0x0068EF51 $SG61962 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF54 0x0068EF60 $SG61963 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF60 0x0068EF6D $SG61965 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF70 0x0068EF7A $SG61966 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF7C 0x0068EF8A $SG61968 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF8C 0x0068EF96 $SG61969 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF98 0x0068EFA6 $SG61971 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFA8 0x0068EFB3 $SG61972 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFCC 0x0068EFD8 $SG62016 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFD8 0x0068EFE8 $SG62017 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFE8 0x0068EFF2 $SG62018 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFF4 0x0068EFFF $SG62019 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F000 0x0068F00C $SG62021 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F00C 0x0068F01C $SG62022 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F01C 0x0068F026 $SG62023 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F028 0x0068F033 $SG62024 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F03C 0x0068F049 $SG62046 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F04C 0x0068F057 $SG62047 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F058 0x0068F067 $SG62050 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F068 0x0068F074 $SG62051 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F074 0x0068F082 $SG62066 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F084 0x0068F092 $SG62067 0x0057A660
 // ORIGINAL: 0x0057A660 ?goody_box@@YAHHH@Z 0x0057A660-0x0057CDE6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:goody-box-owner", "pinned:57A660..57CDE6 whole dispatcher; original two-int ABI, unused second parameter and seed findings preserved.", "pinned:A8D2 live vehicle x/y retry reload; spawned vehicle prototype/chassis triad read after veh_init; separate event9 and cases12..17 radius paths.", "pinned:B4D8..B874 relocation stack_veh/stack_put/render/focus/spot_all order;CC16..CDE6 retry/resource/overflow gates;A9A1 GameRules reload.", "source:existing Veh/PlayerData/Base/Map/technology declarations and bounded shared radius arrays; map-window public draw_tile_fixup APIs own original render calls.", "historical seed:src/unrecovered/0057a660.cpp mapping and parsed dispatch findings retained."], "reason": "Recover the complete original pod outcome dispatcher through source-owned vehicle, faction, base, technology and map state; retain original identity/spans and historical seed findings, without executable calls or raw storage aliases."}
 // Rewritten from the image 2026-11-08 (0.86 full-text): the redirect cases continue a real
@@ -668,15 +657,10 @@ void __cdecl monolith(int veh_id) {
 // the copy after case 5's sea pop, MATCHING_GUIDE 3.7 "Shared return host"); only the
 // artifact and retry exits are their own `return 0`, as their private epilogue copies show.
 int __cdecl goody_box(int veh_id, int type) {
-    // WORKAROUND(decl): the vehicle offset is a named local, numbered at entry rather than
-    // as a late CSE temporary; its re-split pieces then take the image's ids and the five
-    // `kind = N` re-entry blocks reload it after faction_id (0x0057AA0E ..., idorder r75).
-    const int veh_off = veh_id * (int)sizeof(Veh);
-#define GOODY_VEH (*(Veh *)((char *)Vehs + veh_off))
     int retry = 0;
-    int x = GOODY_VEH.x;
-    int y = GOODY_VEH.y;
-    const int faction_id = GOODY_VEH.faction_id;
+    int x = Vehs[veh_id].x;
+    int y = Vehs[veh_id].y;
+    const int faction_id = Vehs[veh_id].faction_id;
     const int is_sea = is_ocean(x, y);
     if (do_unity_crash(x, y, faction_id)) {
         return 0;
@@ -725,16 +709,16 @@ int __cdecl goody_box(int veh_id, int type) {
     } else if ((!(bits & 0x20) || (tile->climate & ~0x1F) < 0x40) && !is_sea) {
         int odds = (BaseFindDist > 12 && PlayersData[faction_id].region_total_bases[region])
             ? 20 : 40;
-        if ((VehPrototypes[GOODY_VEH.proto_id].plan == 9
+        if ((VehPrototypes[Vehs[veh_id].proto_id].plan == 9
              && (BaseFindDist < 12 || GameDataStateStorage.fields_.turn_current_num_ < 40))
-            || VehPrototypes[GOODY_VEH.proto_id].plan == 8) {
+            || VehPrototypes[Vehs[veh_id].proto_id].plan == 8) {
             odds += 10;
         }
         kind = rnd(odds, "GOODY2");
     } else {
 reroll:
-        x = GOODY_VEH.x;
-        y = GOODY_VEH.y;
+        x = Vehs[veh_id].x;
+        y = Vehs[veh_id].y;
         kind = rnd(14, "GOODY3");
         if (!retry) {
             retry = 1;
@@ -752,8 +736,8 @@ reroll:
     }
 
     for (;;) {
-    if (VehPrototypes[GOODY_VEH.proto_id].plan == 12 && !rnd(3, "GOODY5")
-        && !(GOODY_VEH.flags & 0x20)) {
+    if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12 && !rnd(3, "GOODY5")
+        && !(Vehs[veh_id].flags & 0x20)) {
         kind = 9999;
     }
     switch (kind) {
@@ -856,7 +840,7 @@ reroll:
             continue;
         }
         if (IsMultiplayerNet) goto reroll;
-        if (VehPrototypes[GOODY_VEH.proto_id].plan == 12) goto reroll;
+        if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & 0x1000000
             && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
             goto reroll;
@@ -870,9 +854,9 @@ reroll:
         k = 0;
         const int region = region_at(x, y);
         int radius;
-        if (Chassis[VehPrototypes[GOODY_VEH.proto_id].chassis_id].triad == TRIAD_LAND
-            && VehPrototypes[GOODY_VEH.proto_id].plan != 8) {
-            radius = (VehPrototypes[GOODY_VEH.proto_id].plan != 9 ? 16 : 0) + 8;
+        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_LAND
+            && VehPrototypes[Vehs[veh_id].proto_id].plan != 8) {
+            radius = (VehPrototypes[Vehs[veh_id].proto_id].plan != 9 ? 16 : 0) + 8;
         } else {
             if (!rnd(2, "GAHOODY2")) goto reroll;
             radius = 8;
@@ -903,12 +887,12 @@ reroll:
             NetMsg::pop(is_sea ? "GOODYWAVE" : "GOODYGATE",
                         is_sea ? 0 : "stars_sm.pcx");
         }
-        GOODY_VEH.moves_expended = 0;
-        GOODY_VEH.order = 0;
-        GOODY_VEH.state &= 0xFCFFFDFF;
+        Vehs[veh_id].moves_expended = 0;
+        Vehs[veh_id].order = 0;
+        Vehs[veh_id].state &= 0xFCFFFDFF;
         stack_put(stack_veh(veh_id, 1), tx, ty);
-        if (GOODY_VEH.faction_id == ConsoleGlobal.faction_id_) {
-            draw_tile_fixup(x, y, has_abil(GOODY_VEH.proto_id, ABL_DEEP_RADAR), 2);
+        if (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_) {
+            draw_tile_fixup(x, y, has_abil(Vehs[veh_id].proto_id, ABL_DEEP_RADAR), 2);
         } else {
             draw_tile(x, y, 2);
         }
@@ -991,7 +975,7 @@ reroll:
             }
         }
         PlayersData[faction_id].goody_artifacts++;
-        if (VehPrototypes[GOODY_VEH.proto_id].plan == 12) goto reroll;
+        if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
         const int artifact_id = veh_init(BSC_ALIEN_ARTIFACT, faction_id, x, y);
         if (artifact_id < 0) {
             return 0;
@@ -1108,8 +1092,8 @@ reroll:
                     > (PlayersData[faction_id].current_num_bases + 1) / 2
                 || PlayersData[faction_id].proto_id_active[unit_id] > 1)) {
             kind = rand() % 2 + 12;
-            x = GOODY_VEH.x;
-            y = GOODY_VEH.y;
+            x = Vehs[veh_id].x;
+            y = Vehs[veh_id].y;
             continue;
         }
         int level = 0;
@@ -1371,7 +1355,7 @@ reroll:
         }
         if (is_sea) {
             if (kind > static_cast<int>(GameDataStateStorage.fields_.game_state_ >> 20 & 1) + 12) goto reroll;
-            GOODY_VEH.moves_expended += Rules.move_rate_roads;
+            Vehs[veh_id].moves_expended += Rules.move_rate_roads;
         }
         found = 0;
         // Mac twin shape (goody_box 0x1045F8..0x104868): every failed spawn
@@ -1445,10 +1429,10 @@ reroll:
     case 18: {
         if (is_sea) {
             if (rnd(4, "GOODY11")) goto reroll;
-        } else if (!Weapon[VehPrototypes[GOODY_VEH.proto_id].weapon_id].offense_rating) {
+        } else if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) {
             goto reroll;
         }
-        if (VehPrototypes[GOODY_VEH.proto_id].plan == 12) goto reroll;
+        if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
         if (IsMultiplayerNet) {
             found = 0;
             for (i = 1; i < MaxPlayerNum; i++) {
@@ -1467,12 +1451,12 @@ reroll:
             }
             if (!found) goto reroll;
         }
-        const int clone_id = veh_init(GOODY_VEH.proto_id, faction_id, x, y);
+        const int clone_id = veh_init(Vehs[veh_id].proto_id, faction_id, x, y);
         if (clone_id < 0) goto reroll;
         Vehs[clone_id].home_base_id = -1;
-        Vehs[clone_id].morale = GOODY_VEH.morale;
-        Vehs[clone_id].dmg_incurred = GOODY_VEH.dmg_incurred;
-        parse_says(0, VehPrototypes[GOODY_VEH.proto_id].veh_name, -1, -1);
+        Vehs[clone_id].morale = Vehs[veh_id].morale;
+        Vehs[clone_id].dmg_incurred = Vehs[veh_id].dmg_incurred;
+        parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
         if (is_local) {
             NetMsg::pop("GOODYCLONE", "clone_sm.pcx");
         }
@@ -1519,7 +1503,6 @@ reroll:
     return 0;
     }
 }
-#undef GOODY_VEH
 
 /*
 Purpose: Determine whether a faction is able to jump up the tech tree for the specified tech.
