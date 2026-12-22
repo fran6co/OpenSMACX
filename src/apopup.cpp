@@ -22,10 +22,11 @@
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
-// The button vtables must reference Jackal before StringList does. LINK
-// extracts BaseButton, FlatButton and StringList in first-reference order.
-#include "flatbutton.h"
+// StringList teardown precedes the button helpers here. The button vtables
+// still pull BaseButton and FlatButton from Jackal before StringList.
 #include "stringstruct.h"
+#include "basebutton.h"
+#include "flatbutton.h"
 #include "dialog.h"
 #include "sprite.h"
 #include "graphicwin.h"
