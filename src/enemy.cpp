@@ -1,6 +1,23 @@
 // Per-vehicle enemy movement, using genuine source-owned game APIs.
 #include "stdafx.h"
 #include "log.h"
+
+enum CombatMoveWeight {
+    DefensiveSupportWeight = 4,
+    OffensiveCrowdingPenalty = 2,
+    OffensiveSupportWeight = 4,
+    DefensiveCrowdingPenalty = 2,
+    TransportEscortWeight = 4,
+    EscortCrowdingPenalty = 2,
+    NavalEscortWeight = 4,
+    TransportCrowdingPenalty = 8,
+    ProbeDefenderWeight = 2,
+    ZocDefenseWeight = 2,
+    BaseDefenseWeight = 8,
+    ElevationBonus = 2,
+    ArtifactAttackBonus = 8
+};
+
 #include "alpha.h"
 #include "base.h"
 #include "console.h"
@@ -11,6 +28,7 @@
 #include "probe.h"
 #include "technology.h"
 #include "win.h"
+#include "council_proposals.h"
 #include "map.h"
 #include "terraforming.h"
 #include "veh.h"
@@ -18,13 +36,26 @@
 #include "base_port.h"
 #include "xpops.h"
 #include "popup.h"
-#include "council_proposals.h"
 #include "netdaemon.h"
 #include "netmsg.h"
 #include "crt_random.h"
 #include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
+
+static const int CoastZocPenalty = 32;
+static const int InlandPenalty = 32;
+static const int CoastGoalBonus = 32;
+static const int CoastStayBonus = 8;
+static const int HomeDistanceBonus = 8;
+static const int CoastGoalStayBonus = 8;
+static const int SupplyIntactBonus = 8;
+static const int FungusTileBonus = 8;
+static const int MonolithTileBonus = 8;
+static const int ExploreDistanceWeight = 2;
+static const int UnsettledLandBonus = 8;
+static const int ForeignTilePenalty = 6;
+static const int NonpolarSiteBonus = 4;
 
 const uint32_t BombardableImprovements = BIT_MINE | BIT_SOLAR_TIDAL | BIT_BUNKER | BIT_FARM
     | BIT_FOREST | BIT_THERMAL_BORE | BIT_SENSOR_ARRAY;
@@ -2819,14 +2850,14 @@ int __cdecl alien_base(int veh_id, int x, int y) {
 }
 
 
-// RECOVERY_LITERAL: v1 0x0068E834 0x0068E845 $SG58691 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E848 0x0068E856 $SG58692 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E858 0x0068E868 $SG58694 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E868 0x0068E879 $SG58695 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E87C 0x0068E88C $SG58696 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E88C 0x0068E89A $SG58697 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E89C 0x0068E8BA $SG58727 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E8BC 0x0068E8D0 $SG58729 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E834 0x0068E845 $SG58718 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E848 0x0068E856 $SG58719 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E858 0x0068E868 $SG58721 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E868 0x0068E879 $SG58722 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E87C 0x0068E88C $SG58723 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E88C 0x0068E89A $SG58724 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E89C 0x0068E8BA $SG58754 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E8BC 0x0068E8D0 $SG58756 0x00566810
 // ORIGINAL: 0x00566810 ?alien_move@@YAHH@Z 0x00566810-0x005678B9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/unrecovered/00566810.cpp", "recovery/tasks/alien-buster-owner-oct5.json", "pinned full native instruction/argument and directed-field review; compiler-observed current function symbol", "PlayerData sites[14].base_id alias: native addresses and compiler offsetof witness; original policy order checked by actual-product controls"], "reason": "Full vehicle-owner semantic recovery with actual Base, PlayerData, vehicle, map and callback relationships. Preserve original no-base adjacent-storage reads, native radius exits and uninitialized launch scratch; byte restoration and runtime fidelity remain unfinished."}
 // symbol    ?alien_move@@YAHH@Z
@@ -4364,6 +4395,16 @@ int __cdecl coast_or_border(int x_point_a, int y_point_a, int x_point_b,
 char EnemyBuildBaseMessageText[1] = {0};
 
 
+static const int YieldScoreShift = 9;
+static const int ProbeDistanceWeight = 16;
+static const int SiteValueWeight = 10000;
+static const int ApproachScore = 10;
+static const int FastZocApproachScore = 20;
+static const int ForeignTerritoryBonus = 3;
+static const int FriendlyOccupantPenalty = 6;
+static const int NearbyBaseBonus = 4;
+static const int RegionFlagBonus = 16;
+
 static const int RoadForeignPenalty = 100;
 static const int RoadSeaZocPenalty = 10;
 static const int FastRoadBonus = 256;
@@ -4400,27 +4441,27 @@ static const int StackPenalty = 8;
 
 // Each enemy_move operand points to the same NUL-terminated text as its
 // compiler literal. The four identical DESTROY messages have distinct addresses.
-// RECOVERY_LITERAL: v1 0x0068E908 0x0068E916 $SG59628 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E918 0x0068E926 $SG59630 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E928 0x0068E933 $SG59957 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E934 0x0068E952 $SG60079 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E954 0x0068E972 $SG60080 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E974 0x0068E98E $SG60084 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E990 0x0068E9A4 $SG60085 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9A4 0x0068E9C4 $SG60139 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9C4 0x0068E9E1 $SG60283 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9E4 0x0068EA01 $SG60287 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA04 0x0068EA21 $SG60290 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA24 0x0068EA41 $SG60293 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA44 0x0068EA58 $SG60294 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA70 0x0068EA82 $SG60340 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA84 0x0068EA95 $SG60438 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA98 0x0068EAA2 $SG61284 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAA4 0x0068EAAB $SG61304 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAAC 0x0068EAB6 $SG61406 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAB8 0x0068EABF $SG61461 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAC0 0x0068EADE $SG61511 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAE0 0x0068EAFB $SG61515 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E908 0x0068E916 $SG59664 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E918 0x0068E926 $SG59666 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E928 0x0068E933 $SG59993 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E934 0x0068E952 $SG60115 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E954 0x0068E972 $SG60116 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E974 0x0068E98E $SG60120 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E990 0x0068E9A4 $SG60121 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9A4 0x0068E9C4 $SG60175 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9C4 0x0068E9E1 $SG60319 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9E4 0x0068EA01 $SG60323 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA04 0x0068EA21 $SG60326 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA24 0x0068EA41 $SG60329 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA44 0x0068EA58 $SG60330 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA70 0x0068EA82 $SG60376 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA84 0x0068EA95 $SG60474 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA98 0x0068EAA2 $SG61320 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAA4 0x0068EAAB $SG61340 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAAC 0x0068EAB6 $SG61442 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAB8 0x0068EABF $SG61497 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAC0 0x0068EADE $SG61547 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAE0 0x0068EAFB $SG61551 0x0056B5B0
 
 // Complete owner assembly. Native stack words are stored only on proven edges.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0056B5B0 0x00579208 0x00579238 0x00577DD3
@@ -5241,7 +5282,7 @@ L_56cf7a:
                         best_id = k;
                     }
                 }
-                search.score = (yield << 9) - d;
+                search.score = (yield << YieldScoreShift) - d;
                 if (search.score > best_score) {
                     best_score = search.score;
                     go_to(veh_id, 0x76, tx, ty);
@@ -5456,7 +5497,7 @@ L_56d7fc:
                 for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
                     if (region != region_at(Bases[search.base_id].x, Bases[search.base_id].y))
                         continue;
-                    search.score = cursor_dist(x, y, Bases[search.base_id].x, Bases[search.base_id].y) * 16;
+                    search.score = cursor_dist(x, y, Bases[search.base_id].x, Bases[search.base_id].y) * ProbeDistanceWeight;
                     if (Bases[search.base_id].faction_id_current != faction_id) {
                         if (has_project(15, Bases[search.base_id].faction_id_current))
                             continue;
@@ -6072,7 +6113,7 @@ L_570002:
                     && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                     continue;
                 }
-                search.score = site_at(tx, ty, 0) * 10000;
+                search.score = site_at(tx, ty, 0) * SiteValueWeight;
                 search.score /= vector_dist(x, y, tx, ty) + 1;
                 search.base_id = base_find(tx, ty);
                 if (search.base_id >= 0 && Bases[search.base_id].faction_id_current != faction_id
@@ -6742,10 +6783,10 @@ L_571982:
                                 owner = anything_at(tx, ty);
                                 if (owner >= 0 && owner != faction_id) continue;
                                 int stack; // edi
-                                search.score = 10;
+                                search.score = ApproachScore;
                                 if (zoc_sea(tx, ty, faction_id)) {
                                     if (hex_cost(proto_id, faction_id, x, y, tx, ty, 0) < veh_moves(veh_id) - 1) {
-                                        search.score = 20;
+                                        search.score = FastZocApproachScore;
                                     } else {
                                         continue;
                                     }
@@ -6788,7 +6829,7 @@ L_5725e2:
                                     || cursor_dist(tx, ty, Bases[search.base_id].x, Bases[search.base_id].y) != 1) {
                                     continue;
                                 }
-                                search.score = defense_value(faction_id, tx, ty, veh_id, -1) * 8;
+                                search.score = defense_value(faction_id, tx, ty, veh_id, -1) * BaseDefenseWeight;
                                 for (int direction = 0; direction < 8; direction++) {
                                     ax = xrange(tx + VehMoveDeltaX[direction]);
                                     coord = ty + VehMoveDeltaY[direction];
@@ -7362,10 +7403,10 @@ L_5741cf:
                             search.score++;
                         } else {
                             if (whose_territory(faction_id, xx, yy, NULL, 0) != faction_id) {
-                                search.score += 3;
+                                search.score += ForeignTerritoryBonus;
                             }
                             if (anything_at(xx, yy) == faction_id) {
-                                search.score -= 6;
+                                search.score -= FriendlyOccupantPenalty;
                             }
                         }
                     }
@@ -7853,7 +7894,7 @@ L_574a7e:
                                 int yy = ty + RadiusOffsetY[direction + 1];
                                 if (on_map(xx, yy) && region_at(xx, yy) == mask_or_region) {
                                     if (base_who(xx, yy) > 0) {
-                                        search.score += 4;
+                                        search.score += NearbyBaseBonus;
                                     }
                                     search.score++;
                                 }
@@ -8274,7 +8315,7 @@ L_576d87:;
                     if (is_known(ax, coord, faction_id)) continue;
                 }
                 search.score += 2;
-                if (coord >= 2 && coord < MapLatitudeBounds - 3) search.score += 4;
+                if (coord >= 2 && coord < MapLatitudeBounds - 3) search.score += NonpolarSiteBonus;
             }
             if (!search.score) continue;
             {
@@ -8475,27 +8516,27 @@ L_57717f:
     if (plan == 12) {
         int coast = 0;
         if (zoc_veh(tx, ty, faction_id))
-            coast = -32;
+            coast = -CoastZocPenalty;
         if (!is_coast(tx, ty, 0))
-            coast -= 32;
+            coast -= InlandPenalty;
         if (!i && !coast) {
-            search.score += coast_goal ? 32 : 8;
+            search.score += coast_goal ? CoastGoalBonus : CoastStayBonus;
             base_find(tx, ty, faction_id);
             if (BaseFindDist <= home_dist)
-                search.score += 8;
+                search.score += HomeDistanceBonus;
         }
         search.score += coast;
     } else if (coast_goal && !i) {
-        search.score += 8;
+        search.score += CoastGoalStayBonus;
     }
     if (PlayersData[faction_id].flags & 0x20000000) {
         const unsigned int tile_bits = bit_at(tx, ty);
         if (!(tile_bits & 0x100000)) {
-            search.score += 8;
+            search.score += SupplyIntactBonus;
             if ((tile_bits & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF)
-                search.score += 8;
+                search.score += FungusTileBonus;
             if (tile_bits & 0x2000)
-                search.score += 8;
+                search.score += MonolithTileBonus;
         }
     }
     owner = whose_territory(faction_id, tx, ty, 0, 0);
@@ -8560,43 +8601,43 @@ L_57717f:
                 search.score += ColonyEscortBonus;
             if (no_moves_or_policy <= 1 || no_moves_or_policy == 11) {
                 if (PlayersData[faction_id].region_flags[mask_or_region] & 0x20)
-                    search.score += 16;
+                    search.score += RegionFlagBonus;
                 if (PlayersData[faction_id].region_flags[mask_or_region] & 0x40)
-                    search.score += 16;
+                    search.score += RegionFlagBonus;
             }
         }
         switch (no_moves_or_policy) {
         case 0:
             if (friendly && !explore)
-                search.score += stack_check(other_id, STACK_PLAN, PLAN_DEFENSIVE, -1, -1) * 4;
-            search.score -= stack_check(other_id, STACK_PLAN, PLAN_OFFENSIVE, -1, -1) * 2;
+                search.score += stack_check(other_id, STACK_PLAN, PLAN_DEFENSIVE, -1, -1) * DefensiveSupportWeight;
+            search.score -= stack_check(other_id, STACK_PLAN, PLAN_OFFENSIVE, -1, -1) * OffensiveCrowdingPenalty;
             search.score -= hex_cost(proto_id, faction_id, x, y, tx, ty, 0) / Rules.move_rate_roads;
             break;
         case 1:
             if (zoc_veh(tx, ty, faction_id))
-                search.score += defense_value(faction_id, tx, ty, veh_id, -1) * 2;
+                search.score += defense_value(faction_id, tx, ty, veh_id, -1) * ZocDefenseWeight;
             break;
         case 2:
             if (zoc_veh(tx, ty, faction_id))
-                search.score += defense_value(faction_id, tx, ty, veh_id, -1) * 2;
+                search.score += defense_value(faction_id, tx, ty, veh_id, -1) * ZocDefenseWeight;
             if (friendly && !explore) {
                 // Two statements: the image adds the *4 term before the second call
                 // (0x577EDC) and subtracts the *2 term after it (neg/lea).
-                search.score += stack_check(other_id, STACK_PLAN, PLAN_OFFENSIVE, -1, -1) * 4;
-                search.score -= stack_check(other_id, STACK_PLAN, PLAN_DEFENSIVE, -1, -1) * 2;
+                search.score += stack_check(other_id, STACK_PLAN, PLAN_OFFENSIVE, -1, -1) * OffensiveSupportWeight;
+                search.score -= stack_check(other_id, STACK_PLAN, PLAN_DEFENSIVE, -1, -1) * DefensiveCrowdingPenalty;
             }
             break;
         case 3:
             search.score -= hex_cost(proto_id, faction_id, x, y, tx, ty, 0) / Rules.move_rate_roads;
             break;
         case 6:
-            search.score += stack_check(other_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1) * 4;
-            search.score -= stack_check(other_id, STACK_PLAN, PLAN_NAVAL_SUPERIORITY, -1, -1) * 2;
+            search.score += stack_check(other_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1) * TransportEscortWeight;
+            search.score -= stack_check(other_id, STACK_PLAN, PLAN_NAVAL_SUPERIORITY, -1, -1) * EscortCrowdingPenalty;
             break;
         case 7:
             if (!explore)
-                search.score += stack_check(other_id, STACK_PLAN, PLAN_NAVAL_SUPERIORITY, -1, -1) * 4;
-            search.score -= stack_check(other_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1) * 8;
+                search.score += stack_check(other_id, STACK_PLAN, PLAN_NAVAL_SUPERIORITY, -1, -1) * NavalEscortWeight;
+            search.score -= stack_check(other_id, STACK_PLAN, PLAN_NAVAL_TRANSPORT, -1, -1) * TransportCrowdingPenalty;
             break;
         case 8:
             if (at_sea && zoc_sea(tx, ty, faction_id))
@@ -8615,11 +8656,11 @@ L_57717f:
             break;
         case 11:
             if (friendly)
-                search.score += stack_check(other_id, STACK_DEFENDERS, -1, -1, -1) * 2;
+                search.score += stack_check(other_id, STACK_DEFENDERS, -1, -1, -1) * ProbeDefenderWeight;
             break;
         }
         if (alt_at(tx, ty) > alt_at(x, y) && (Rules.combat_pct_atk_higher_elev || Rules.combat_pen_pct_atk_lwr_elev))
-            search.score += 2;
+            search.score += ElevationBonus;
     }
     fights = 0;   // combat flag for this candidate
     if (other_id >= 0) {
@@ -8638,7 +8679,7 @@ L_57717f:
                 || whose_territory(faction_id, tx, ty, 0, 0) == faction_id
                 || rnd(2, "ENEMYMISC")) {
                 fights = 1;
-                search.score += 8;
+                search.score += ArtifactAttackBonus;
             } else {
                 continue;
             }
@@ -8759,7 +8800,7 @@ L_57717f:
         && (triad == 2 || move_choice.hostile_or_ocean == (triad == 1))) {
         if (state_4000) {
             base_find(tx, ty, faction_id);
-            search.score += BaseFindDist * 2;
+            search.score += BaseFindDist * ExploreDistanceWeight;
         }
         // The ray step is j (image home -0x30, 0x5788B0..0x578AB9).
         for (j = 0; j < 8; j++) {
@@ -8779,18 +8820,18 @@ L_57717f:
                     continue;
                 if (PlayersData[faction_id].flags & 0x20000000) {
                     if (!(bit_at(nx, ny) & BIT_SUPPLY_REMOVE)) {
-                        search.score += 8;
+                        search.score += SupplyIntactBonus;
                         if ((bit_at(nx, ny) & BIT_FUNGUS) && alt_at(nx, ny) >= ALT_OCEAN_SHELF)
-                            search.score += 8;
+                            search.score += FungusTileBonus;
                         if (bit_at(nx, ny) & BIT_MONOLITH)
-                            search.score += 8;
+                            search.score += MonolithTileBonus;
                     }
                 }
                 if (!is_known(nx, ny, faction_id)) {
                     search.score += state_4000 * 2 + 2;
                     if (triad == 1 && !is_ocean(nx, ny)
                         && !PlayersData[faction_id].region_total_bases[region_at(nx, ny)])
-                        search.score += 8;
+                        search.score += UnsettledLandBonus;
                 }
                 if (goody_at(nx, ny))
                     search.score += state_4000 * 2 + 2;
@@ -8798,7 +8839,7 @@ L_57717f:
                     owner = whose_territory(faction_id, nx, ny, 0, 0);
                     if (owner >= 0 && owner != faction_id
                         && (has_treaty(faction_id, owner, 3)))
-                        search.score -= 6;
+                        search.score -= ForeignTilePenalty;
                 }
             }
         }
@@ -8951,9 +8992,9 @@ L_579201:
 // vehicle's move and reports whether the turn moved on.
 // ---------------------------------------------------------------------------
 
-// RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG61585 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG61593 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG61596 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG61621 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG61629 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG61632 0x00579240
 // ORIGINAL: 0x00579240 ?enemy_veh@@YAHH@Z 0x00579240-0x005794C8 BYTE_EXACT
 // LEVER (2026-11-07, enemy TU): byte-exact once (1) the faction is an int
 //        local passed through two identity switches before zoc_any - the
