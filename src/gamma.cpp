@@ -37,15 +37,9 @@
 #include "rectangle_operations.h"
 #include <stddef.h>
 
-// These pinned sites call the ordinary CRT pow entry with double arguments.
-#ifdef _MSC_VER
-#endif
-
 // RECOVERY_LITERAL: v1 0x0066FA68 0x0066FA70 __real@8@4006ebfd70a3d70a4000 0x005C959C
-// Original 5C955F reads this scalar as a qword. Bind only its observed start;
-// the enclosing original allocation and typed initializer extent are unproved.
-// RECOVERY_OBJECT: v1 0x0066FA78 _GammaComponentScale
-static const double GammaComponentScale = 1.0 / 235.0;
+// VC6 folds the channel divisions into a shared reciprocal at 0x005C955F.
+// RECOVERY_LITERAL: v1 0x0066FA78 0x0066FA80 __real@8@3ff78b70344a139bc800 0x005C955F
 
 /*
 Purpose: Step the receiver back to the subobject ??_GGamma@@UAEPAXI@Z expects,
@@ -343,7 +337,7 @@ void Gamma::on_redraw() {
 void Gamma::adjust_palette() {
     gamma_ = static_cast<double>(scroll_.position()) * 0.01;
     for (int i = 0; i < 236; i++) {
-        double value = pow(static_cast<double>(i) * GammaComponentScale,
+        double value = pow(static_cast<double>(i) / 235.0,
                            1.0 / gamma_);
         if (value < 0.0) value = 0.0;
         else if (value > 1.0) value = 1.0;
@@ -370,9 +364,9 @@ void Gamma::adjust_pal(double gamma) {
         // in one ascending 8-byte run and never coalesces the last into the
         // dead `gamma` slot, which named scalars do.
         double rgb[3];
-        rgb[0] = target_palette_->entries_[index + 10].peRed * GammaComponentScale;
-        rgb[1] = target_palette_->entries_[index + 10].peGreen * GammaComponentScale;
-        rgb[2] = target_palette_->entries_[index + 10].peBlue * GammaComponentScale;
+        rgb[0] = target_palette_->entries_[index + 10].peRed / 235.0;
+        rgb[1] = target_palette_->entries_[index + 10].peGreen / 235.0;
+        rgb[2] = target_palette_->entries_[index + 10].peBlue / 235.0;
         rgb[0] = pow(rgb[0], 1.0 / gamma);
         rgb[1] = pow(rgb[1], 1.0 / gamma);
         rgb[2] = pow(rgb[2], 1.0 / gamma);
