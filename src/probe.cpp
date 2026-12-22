@@ -530,7 +530,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int flag20_known;
     int tech_id;
     int action;
-    int ability;
+    int index;
     if (is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
         && (base_id >= 0 ? !is_ocean(Bases[base_id].x, Bases[base_id].y)
                          : !is_ocean(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y))
@@ -539,8 +539,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
         if (faction == ConsoleGlobal.faction_id_ && mode
             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
-            ability = abil_index(ABL_AMPHIBIOUS);
-            parse_say(0, Ability[ability].name, -1, -1);
+            index = abil_index(ABL_AMPHIBIOUS);
+            parse_say(0, Ability[index].name, -1, -1);
             NetMsgPrimary.pop("PROBEABILAMPHIBIOUS", 5000, 0, 0);
         }
         return 0;
@@ -552,8 +552,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
         if (faction == ConsoleGlobal.faction_id_ && mode
             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
-            ability = abil_index(ABL_AMPHIBIOUS);
-            parse_say(0, Ability[ability].name, -1, -1);
+            index = abil_index(ABL_AMPHIBIOUS);
+            parse_say(0, Ability[index].name, -1, -1);
             NetMsgPrimary.pop("PROBEABILAMPHIBIOUS2", 5000, 0, 0);
         }
         return 0;
@@ -1339,9 +1339,9 @@ L_59fb64:
             }
             return 0;
         }
-        for (bonus = 0; Players[faction].faction_bonus_count > bonus; bonus++) {
-            if (Players[faction].faction_bonus_id[bonus] == RULE_PROBECOST) {
-                cost = cost * Players[faction].faction_bonus_val1[bonus] / 100;
+        for (index = 0; Players[faction].faction_bonus_count > index; index++) {
+            if (Players[faction].faction_bonus_id[index] == RULE_PROBECOST) {
+                cost = cost * Players[faction].faction_bonus_val1[index] / 100;
             }
         }
         if (has_project(SP_NETHACK_TERMINUS, faction)) {
