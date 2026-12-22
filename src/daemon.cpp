@@ -87,48 +87,34 @@
 #include "replaywin.h"     // ReplayEventBytes: replay recorder's byte length
 #include "video.h"
 
+// Observed network path window at 0x0093AC88, shared with send_files.
+// Complete allocation extent and producer migration remain unproved.
+// RECOVERY_OBJECT: v4 0x0093AC88 0x0093AD8C ?NetDaemonFileTransferPath@@3PADA 0x005337AB target ?NetTransferFilePath@@3PADA
+char NetTransferFilePath[0x104];
+
+// The eleven incoming rule tables share one receive buffer. SyncFacility
+// transfers 134 records of 0x30 bytes (0x533307), using only 0x1920 bytes.
+// Both Mac builds place the next global 0x2000 bytes after this buffer.
+// Carbon synch loads the base into r30 at 0x129930 for all eleven cases.
+// The same capacity on Windows ends four bytes before the aligned NetDaemon.
+// RECOVERY_OBJECT: v4 0x0093AD8C 0x0093CD8C _NetDaemonRulesSyncStaging 0x00533E70 target _RulesReceiveBuffer
+static union {
+    unsigned char bytes[0x2000];
+    RulesTechnology technology[MaxTechnologyNum];
+    RulesTerraforming terraforming[MaxTerrainNum];
+    RulesTimeControl time_control[MaxTimeControlNum];
+    RulesChassis chassis[MaxChassisNum];
+    RulesReactor reactor[MaxReactorNum];
+    RulesWeapon weapon[MaxWeaponNum];
+    RulesArmor armor[MaxArmorNum];
+    RulesAbility ability[MaxAbilityNum];
+    RulesFacility facility[MaxFacilityNum];
+    RulesCitizen citizen[MaxCitizenNum];
+    RulesSocialCategory social_category[MaxSocialCatNum];
+} RulesReceiveBuffer;
+
 // The old host ID is published before drop_player installs its successor.
 extern uint32_t NetHostChangeSlot;
-
-// The next dword after IsMultiplayerNet. Every sender in this file
-// increments it around one send_message call, every wait loop increments it
-// for the length of its poll and decrements it on the way out, and
-// MultiWin::draw_time (0x00478BE0) declines to draw the turn clock unless it
-// is zero - so it counts the network exchanges currently in flight.
-// RECOVERY_OBJECT: v2 0x0093F664 0x0093F668 ?NetBusyCount@@3HA 0x00592DE0
-int NetBusyCount;  // 0x0093F664
-// Independently addressed shared dword. process_message writes the interval
-// (1000/5000), and MultiWin::draw_time consumes/decrements it. Adjacency to
-// NetBusyCount does not establish a larger allocation or exclusive owner.
-// Evidence: pinned 0x00534E3F/0x00534EEF write this word;
-// 0x00478C48/0x00478CC3 read/decrement it with a signed positivity test.
-// Its original PE .data zero-fill tail gives zero image-load state.
-// RECOVERY_OBJECT: v2 0x0093F668 0x0093F66C ?NetDaemonProgressInterval@@3IA 0x00534400
-unsigned int NetDaemonProgressInterval;
-// Independent zero-initialized DWORD at 0x93F66C. The dispatcher clears it,
-// samples timeGetTime when zero, and records the sample; this is separate
-// storage from the shared interval at 0x93F668.
-// Evidence: pinned 0x00534E45 clears this independently; 0x00534E6D and
-// 0x00534EC9 read/sample/write this word. No containing allocation is inferred.
-// RECOVERY_OBJECT: v2 0x0093F66C 0x0093F670 ?NetDaemonProgressLastTick@@3IA 0x00534E45
-unsigned int NetDaemonProgressLastTick;
-
-// send_game synchs replay records only when the recorder has bytes to send;
-// the counter and buffer are owned together by replaywin.cpp.
-
-// Four bytes below IsMultiplayerNet. on_player_deleted
-// (0x0052E370) sets it when a client leaves; a lock whose wait saw it comes
-// back with the "NOLOCK" popup instead of a lock.
-// RECOVERY_OBJECT: v2 0x0093F65C 0x0093F660 ?NetPlayerDropped@@3HA 0x0052E897
-int NetPlayerDropped;  // 0x0093F65C
-
-// The spock pair: synch (0x00532E00) raises 0x93F670 when it has something to
-// notify, check_spock sees it, arms 0x93F674 and calls help_spock
-// (0x0051F0C0), which clears both after re-synching the session.
-// RECOVERY_OBJECT: v2 0x0093F670 0x0093F674 ?SpockNotifyPending@@3HA 0x0051F19C
-int SpockNotifyPending;  // 0x0093F670
-// RECOVERY_OBJECT: v2 0x0093F674 0x0093F678 ?SpockHelpActive@@3HA 0x0051F1A2
-int SpockHelpActive;     // 0x0093F674
 
 extern int BaseAtDebugPopupFlag;  // 0x0093A94C, defined in base.cpp
 
@@ -172,7 +158,6 @@ inline NetDaemon::NetDaemon() : AlphaNet() {
 inline AlphaNet::~AlphaNet() {
     close();
 }
-
 
 /*
 Purpose: Tear down a network daemon through its lock members and the
@@ -233,6 +218,78 @@ NetDaemon NetDaemonNet;  // 0x0093CD90
 // the initializer 0x0052DB40 (see netdaemon.h).
 // RECOVERY_OBJECT: v1 0x0093E978 ?NetDaemonSavedProcessSlots@@3PAUAlphaNetProcessSlot@@A
 AlphaNetProcessSlot NetDaemonSavedProcessSlots[8];
+
+// Four bytes below IsMultiplayerNet. on_player_deleted
+// (0x0052E370) sets it when a client leaves; a lock whose wait saw it comes
+// back with the "NOLOCK" popup instead of a lock.
+// RECOVERY_OBJECT: v2 0x0093F65C 0x0093F660 ?NetPlayerDropped@@3HA 0x0052E897
+int NetPlayerDropped = 0;  // 0x0093F65C
+
+// Original4838E3 reads this DWORD network-game flag; initial image storage is0.
+// RECOVERY_OBJECT: v2 0x0093F660 0x0093F664 ?IsMultiplayerNet@@3HA 0x004838E0
+BOOL IsMultiplayerNet = 0;  // DirectPlay - Serial, Modem, Internet (TCP/IP)
+
+// The next dword after IsMultiplayerNet. Every sender in this file
+// increments it around one send_message call, every wait loop increments it
+// for the length of its poll and decrements it on the way out, and
+// MultiWin::draw_time (0x00478BE0) declines to draw the turn clock unless it
+// is zero - so it counts the network exchanges currently in flight.
+// RECOVERY_OBJECT: v2 0x0093F664 0x0093F668 ?NetBusyCount@@3HA 0x00592DE0
+int NetBusyCount = 0;  // 0x0093F664
+// Independently addressed shared dword. process_message writes the interval
+// (1000/5000), and MultiWin::draw_time consumes/decrements it. Adjacency to
+// NetBusyCount does not establish a larger allocation or exclusive owner.
+// Evidence: pinned 0x00534E3F/0x00534EEF write this word;
+// 0x00478C48/0x00478CC3 read/decrement it with a signed positivity test.
+// Its original PE .data zero-fill tail gives zero image-load state.
+// RECOVERY_OBJECT: v2 0x0093F668 0x0093F66C ?NetDaemonProgressInterval@@3IA 0x00534400
+unsigned int NetDaemonProgressInterval = 0;
+// Independent zero-initialized DWORD at 0x93F66C. The dispatcher clears it,
+// samples timeGetTime when zero, and records the sample; this is separate
+// storage from the shared interval at 0x93F668.
+// Evidence: pinned 0x00534E45 clears this independently; 0x00534E6D and
+// 0x00534EC9 read/sample/write this word. No containing allocation is inferred.
+// RECOVERY_OBJECT: v2 0x0093F66C 0x0093F670 ?NetDaemonProgressLastTick@@3IA 0x00534E45
+unsigned int NetDaemonProgressLastTick = 0;
+
+// The spock pair: synch (0x00532E00) raises 0x93F670 when it has something to
+// notify, check_spock sees it, arms 0x93F674 and calls help_spock
+// (0x0051F0C0), which clears both after re-synching the session.
+// RECOVERY_OBJECT: v2 0x0093F670 0x0093F674 ?SpockNotifyPending@@3HA 0x0051F19C
+int SpockNotifyPending = 0;  // 0x0093F670
+// RECOVERY_OBJECT: v2 0x0093F674 0x0093F678 ?SpockHelpActive@@3HA 0x0051F1A2
+int SpockHelpActive = 0;     // 0x0093F674
+
+// Shared diplomacy evaluation state. Neutral names retain independently
+// observed original slots until their meanings can be named conclusively.
+// Original faction-indexed reads establish the known eight game slots;
+// the table holds one flag word per faction.
+// RECOVERY_OBJECT: v2 0x0093F678 0x0093F698 ?FactionDiplomacyFlags@@3PAIA 0x0053BE4C
+uint32_t FactionDiplomacyFlags[MaxPlayerNum] = {0};
+// setup_game clears exactly 64 DWORDs; DiploWin::exec sets a pair flag at
+// faction_id_with_ * 8 + faction_id_. net_control releases one current-faction
+// row. Keep the two faction indices distinct; this is shared state, not a
+// member of whichever dialogue happened to discover the pair.
+// RECOVERY_OBJECT: v2 0x0093F698 0x0093F798 ?PendingDiplomacyFlags@@3PAY07IA 0x005B3920
+uint32_t PendingDiplomacyFlags[MaxPlayerNum][MaxPlayerNum] = {0};
+// save_daemon clears this word on its rules/PBEM paths, or copies NetDaemon's
+// player count on its network path before game_data transfers its four bytes.
+// It begins after PendingDiplomacyFlags, not inside that matrix or NetDaemon.
+// RECOVERY_OBJECT: v2 0x0093F798 0x0093F79C ?GameDataPlayerCountSnapshot@@3HA 0x005A94F0
+int GameDataPlayerCountSnapshot = 0;
+
+// RECOVERY_OBJECT: v2 0x0093F79C 0x0093F7A0 ?NetDaemonFileTransferMode@@3HA 0x0053477B
+int NetDaemonFileTransferMode = 0;
+// RECOVERY_OBJECT: v2 0x0093F7A0 0x0093F7A4 ?NetDaemonFileTransferAckMask@@3IA 0x00534697
+uint32_t NetDaemonFileTransferAckMask = 0;
+// RECOVERY_OBJECT: v2 0x0093F7A4 0x0093F7A8 ?NetDaemonFileTransferCurrentFile@@3HA 0x00534785
+int NetDaemonFileTransferCurrentFile = 0;
+// RECOVERY_OBJECT: v2 0x0093F7A8 0x0093F7AC ?NetDaemonFileTransferChunkCount@@3HA 0x00534A22
+int NetDaemonFileTransferChunkCount = 0;
+// RECOVERY_OBJECT: v2 0x0093F7AC 0x0093F7B0 ?NetDaemonFileTransferProgress@@3HA 0x0053478B
+int NetDaemonFileTransferProgress = 0;
+// RECOVERY_OBJECT: v2 0x0093F7B0 0x0093F7B4 ?NetDaemonFileTransferReceiveBuffer@@3PAEA 0x00534B3F
+unsigned char *NetDaemonFileTransferReceiveBuffer = 0;
 
 // ORIGINAL: 0x0052DB70 sub_52db70 0x0052DB70-0x0052DB9C FILE BYTE_EXACT
 // symbol    ?sub_52db70@@YAHXZ
@@ -323,7 +380,6 @@ BOOL __cdecl not_my_turn() {
     // normalised flag, and the faction identity is what decides it.
     return GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_;
 }
-
 
 /*
 Purpose: Initialize the 24 deletion records and the current owner. The image
@@ -454,7 +510,7 @@ int DeletionList::convert(int veh_id, int new_owner) {
         }
     }
     if (original_id != veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG65401 0x0052DDC0
+// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG65429 0x0052DDC0
         log_say("DelConverted index", original_id, veh_id, 0);
     }
     return veh_id;
@@ -470,7 +526,7 @@ Purpose: Queue one vehicle deletion against its owner's deletion record.
 Status: Coverage transcription - unclaimed body
 */
 int DeletionList::add_deletion(int veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG65406 0x0052DE70
+// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG65434 0x0052DE70
     log_say("Deleting vehicle", veh_id, Vehs[veh_id].x, Vehs[veh_id].y);
 
     int slot = find_owner_slot(current_owner_);
@@ -496,7 +552,6 @@ int DeletionList::add_deletion(int veh_id) {
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x004E25B0 0x004E31E0 0x005900D0
-
 
 int NetDaemon::init(int option) {
     // Mac witness: a result local set to 1 at entry and cleared when setup fails.
@@ -573,7 +628,6 @@ int NetDaemon::init(int option) {
 //    prologue), it had enough register pressure to do so. That is a
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
-
 
 // 0x1B3C is lock_state_[0].dword_[4], 0x1580/0x1584 are the Lock's tail
 // dwords, 0x1B7C is lock_state_[1].dword_[5] and the four dwords at 0x1B80
@@ -810,7 +864,6 @@ player_found:
     primary_state_.leading_words_[2] = 0;
 }
 
-
 // ORIGINAL: 0x0052E900 ?send_game@NetDaemon@@QAEXXZ 0x0052E900-0x0052ED33 FILE BYTE_EXACT
 // size      1075 bytes
 // prototype void (__thiscall ?send_game@NetDaemon@@QAEXXZ)(NetDaemon* this)
@@ -884,7 +937,6 @@ player_found:
 // where they can be edited without regenerating anything and are in
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
-
 
 void NetDaemon::send_game() {
     synch(0, 0, 0, 0, 0, 1, 0x2101);
@@ -964,9 +1016,6 @@ void NetDaemon::send_game() {
 }
 
 // File-transfer protocol state and storage, shared by the sender and receiver.
-
-extern char NetDaemonFileTransferPath[0x104];
-
 
 struct NetDaemonFileIndexRecord {
     uint16_t opcode;          // +0
@@ -1048,18 +1097,6 @@ static_assert(offsetof(NetDaemonFileChunkPacket, chunk_index) == 0x0C,
 static_assert(offsetof(NetDaemonFileChunkPacket, payload) == 0x20,
               "native file transfer payload offset");
 
-// RECOVERY_OBJECT: v2 0x0093F79C 0x0093F7A0 ?NetDaemonFileTransferMode@@3HA 0x0053477B
-int NetDaemonFileTransferMode;
-// RECOVERY_OBJECT: v2 0x0093F7A0 0x0093F7A4 ?NetDaemonFileTransferAckMask@@3IA 0x00534697
-uint32_t NetDaemonFileTransferAckMask;
-// RECOVERY_OBJECT: v2 0x0093F7A4 0x0093F7A8 ?NetDaemonFileTransferCurrentFile@@3HA 0x00534785
-int NetDaemonFileTransferCurrentFile;
-// RECOVERY_OBJECT: v2 0x0093F7A8 0x0093F7AC ?NetDaemonFileTransferChunkCount@@3HA 0x00534A22
-int NetDaemonFileTransferChunkCount;
-// RECOVERY_OBJECT: v2 0x0093F7AC 0x0093F7B0 ?NetDaemonFileTransferProgress@@3HA 0x0053478B
-int NetDaemonFileTransferProgress;
-// RECOVERY_OBJECT: v2 0x0093F7B0 0x0093F7B4 ?NetDaemonFileTransferReceiveBuffer@@3PAEA 0x00534B3F
-unsigned char *NetDaemonFileTransferReceiveBuffer;
 // Native534773/534890 reset this independent four-byte word to-1 in F05/F07.
 // The pinned image initializes it to-1. No native .text consumer is known;
 // this descriptive source name does not establish its original semantic domain.
@@ -1116,11 +1153,11 @@ int NetDaemon::send_files() {
         if (path_copy[1] == ':') {
             relative_path = path_copy + strlen(executable_path);
         }
-        NetDaemonFileTransferPath[0] = '\0';
-        strcat(NetDaemonFileTransferPath, relative_path);
+        NetTransferFilePath[0] = '\0';
+        strcat(NetTransferFilePath, relative_path);
         path_message.opcode = 0xF05;
         path_message.path[0] = '\0';
-        strcat(path_message.path, NetDaemonFileTransferPath);
+        strcat(path_message.path, NetTransferFilePath);
         send_message(reinterpret_cast<char *>(&path_message), 0x11C, 0);
         NetDaemonFileTransferAckMask = 0;
         while (NetDaemonFileTransferAckMask != send_mask) {
@@ -1136,7 +1173,7 @@ int NetDaemon::send_files() {
             static_cast<unsigned long>(host_player_id_), 1);
         SaveNameBuffer[0] = '\0';
         strcat(SaveNameBuffer, executable_path);
-        strcat(SaveNameBuffer, NetDaemonFileTransferPath);
+        strcat(SaveNameBuffer, NetTransferFilePath);
         filefind_set_alternative(SaveNameBuffer);
     }
 
@@ -1292,7 +1329,6 @@ cleanup:
     return static_cast<int>(NetDaemonNet.field_1BDC_);
 }
 
-
 uint32_t __cdecl random(int min, int max);
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00534400 0x005388BC 0x005388E8 0x0053459B
@@ -1400,7 +1436,6 @@ void NetDaemon::send_rules() {
     while (receive()) {
     }
 }
-
 
 // ORIGINAL: 0x0052F8E0 ?game_checksum@NetDaemon@@QAEXPAH@Z 0x0052F8E0-0x0053031E FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["pinned:0x0052F8E0..0x0053031E and sole mapped caller 0x0051E760..0x0051F0A7", "src/net_checksum_report.h: observed 47-word output groups and offsets; 21-word common prefix, conditional 26-word diagnostic suffix", "The mapped caller leaves the report uninitialized, copies only its 0x54-byte prefix, and reads the diagnostic suffix even for the original type-4/debug-off path; preserve that behavior."],"reason":"Give the checksum producer and its mapped consumer a genuine typed output report while retaining the original function span, traversal and conditional initialization behavior; this is an observed output contract, not a recovered original type name or allocation claim."}
@@ -1841,7 +1876,6 @@ int NetDaemon::wait(char *message, uint32_t *state, int value, int timeout) {
 // calls     0x0047A7D0 0x0047A890 0x0051F1B0 0x00534400 0x005901D0 0x00592EE0
 //           0x005FC700 0x006262F0 0x00630A00
 
-
 int NetDaemon::open_channel(int payload_10, int payload_14) {
 
   if (IsMultiplayerNet != 0) {
@@ -1941,7 +1975,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
         if (veh_locked_ != 0) {
             return 1;
         }
-// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG66145 0x00530630
+// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG66166 0x00530630
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, (const char *)0);
         return 1;
     }
@@ -2230,7 +2264,7 @@ void NetDaemon::unlock() {
     // 0x1BC8 and 0x1BCC are that entry's dword_[2], dword_[3], dword_[9] and
     // dword_[10]. Named through the declared member rather than a raw offset.
     if (IsMultiplayerNet != 0) {
-        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG66283 0x00530D00
+        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG66304 0x00530D00
         log_say("Client releasing lock", ConsoleGlobal.faction_id_, 0, 0);
         message_data(0x2212, 0, 0, 0, 0, 0);
         exec_pending_ = 0;
@@ -2240,13 +2274,12 @@ void NetDaemon::unlock() {
     }
 }
 
-
 // ORIGINAL: 0x00530D50 ?lock_base@NetDaemon@@QAEHHHHH@Z 0x00530D50-0x00530E48 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00530D50-0x00530E48"], "reason": "Recover the base-menu network guard through real Base records, shared turn state and NetDaemon lock-state members; original calls establish argument forwarding and log strings."}
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG66291 0x00530D50
-// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG66296 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG66312 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG66317 0x00530D50
 int NetDaemon::lock_base(int base_id, int target, int payload_1C, int payload_20) {
     log_say("LockBase", FactionUpkeepActive, ConsoleControlTurnActive,
             BaseIDCurrentSelected);
@@ -2319,7 +2352,6 @@ void NetDaemon::unlock_base(int base_id) {
     }
 }
 
-
 // ---------------------------------------------------------------------------
 // THE VEHICLE LOCK. 0x00531020 takes the vehicle by POINTER - the pointer is
 // what the daemon stores at lock_state_[1].dword_[4] (0x1B78) to remember
@@ -2346,7 +2378,7 @@ void NetDaemon::unlock_base(int base_id) {
 // (2026-09-04).
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG66314 0x00531020
+// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG66335 0x00531020
 int NetDaemon::lock_veh(int *veh_id, int target, int payload_1C,
                         int payload_20, int payload_18) {
     if (IsMultiplayerNet == 0) {
@@ -2454,7 +2486,6 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
     return ExitTurnLoop;
 }
 
-
 // Fixed-slot bindings carried from 00531300.cpp
 
 // WORKAROUND(inline): veh_drop spells out the wait loop, but all four
@@ -2510,7 +2541,6 @@ static inline void log_exec_received() {
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
 
-
 void NetDaemon::await_exec(int opcode) {
     if (IsMultiplayerNet != 0) {
         log_exec_waiting();
@@ -2563,7 +2593,6 @@ void NetDaemon::await_exec(int opcode) {
 // where they can be edited without regenerating anything and are in
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
-
 
 void NetDaemon::await_synch() {
     if (IsMultiplayerNet != 0) {
@@ -2619,7 +2648,6 @@ void NetDaemon::await_synch() {
 // where they can be edited without regenerating anything and are in
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
-
 
 void NetDaemon::await_diplo(int opcode) {
     if (IsMultiplayerNet != 0) {
@@ -2684,7 +2712,7 @@ int NetDaemon::maybe_lock(int *veh_id, int flag, int payload_1C, int payload_20,
       ++move_requests_;
       // The image compares the count SIGNED here (`jle`), not unsigned.
       if (1 < move_requests_) {
-        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG66415 0x00531700
+        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG66436 0x00531700
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, 0);
       }
     }
@@ -2693,7 +2721,6 @@ int NetDaemon::maybe_lock(int *veh_id, int flag, int payload_1C, int payload_20,
   move_requests_ = 0;
   return lock_veh(veh_id, payload_1C | 4, payload_20, payload_18, extra);
 }
-
 
 // ORIGINAL: 0x00531780 ?order_veh@NetDaemon@@QAEHHHH@Z 0x00531780-0x00532135 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned531780..532135; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00531780.cpp preserves the original identity and contradictory seed history.", "Native5318D6..5318E8 computes(otherFaction+2099*ownFaction)*4+96C9F8: PlayersData[ownFaction].diplo_treaties[otherFaction], stride20CC, not the seed20C8 transcription.", "Veh34/Base134/Map2C fields and existing coordinate arrays own the accessed state; signed speed and lock cleanup/callback ordering retain native obligations. Literal68C480 is GLOBALFAILED and68C490 is Sending MOVE VEH message; native synchronization and the full message dispatcher remain unfinished."], "reason": "Recover the complete network move request, feasibility, acknowledgement and release paths on the genuine daemon and game records. Preserve unresolved synch/process_message dependencies rather than forwarding this body to the original executable."}
@@ -2829,7 +2856,6 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
     return 0;
 }
 
-
 // Clear the real daemon lock entries, then close its AlphaNet base.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0051DD00 sub_51dd00 0x0051DD00-0x0051DDE0 BYTE_EXACT
@@ -2919,12 +2945,12 @@ airdrop:
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x0068C4C8 0x0068C4F4 $SG66531 0x00532570
-// RECOVERY_LITERAL: v1 0x0068C4F4 0x0068C50D $SG66532 0x00532570
-// RECOVERY_LITERAL: v1 0x0068C510 0x0068C52D $SG66533 0x00532570
-// RECOVERY_LITERAL: v1 0x0068C530 0x0068C541 $SG66535 0x00532570
-// RECOVERY_LITERAL: v1 0x0068C544 0x0068C554 $SG66537 0x00532570
-// RECOVERY_LITERAL: v1 0x0068C554 0x0068C56E $SG66538 0x00532570
+// RECOVERY_LITERAL: v1 0x0068C4C8 0x0068C4F4 $SG66552 0x00532570
+// RECOVERY_LITERAL: v1 0x0068C4F4 0x0068C50D $SG66553 0x00532570
+// RECOVERY_LITERAL: v1 0x0068C510 0x0068C52D $SG66554 0x00532570
+// RECOVERY_LITERAL: v1 0x0068C530 0x0068C541 $SG66556 0x00532570
+// RECOVERY_LITERAL: v1 0x0068C544 0x0068C554 $SG66558 0x00532570
+// RECOVERY_LITERAL: v1 0x0068C554 0x0068C56E $SG66559 0x00532570
 // ORIGINAL: 0x00532570 ?action@NetDaemon@@QAEHHH@Z 0x00532570-0x005328BA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned532570..5328BA; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00532570.cpp is a conflicting historical hint, not the product ABI.", "Entry signed order classification is distinct from the post-automated_lock vehicle/order reload. Absolute93E904 timing storage belongs to NetDaemonNet.lock_state_[1].dword_[3], while wait flags and Lock remain receiver-relative.", "Pinned NUL log/popup literals68C2DC,68C390,68C3B4,68C3C0,68C4AC,68C4C8,68C4F4,68C510,68C530,68C544,68C554; ExitTurnLoop is game owner9B2068."], "reason": "Recover the full multiplayer vehicle-order action through the real NetDaemon, vehicle and transport owners; retain its original seed identity and complete span without a matching or runtime claim."}
 // TRIED: g_00669368 is a cached stdcall function pointer (timeGetTime), called twice through the same loaded pointer - matches the two `// indirect` sites.
@@ -2982,8 +3008,6 @@ int NetDaemon::action(int veh_id, int mode) {
     return 1;
 }
 
-
-
 // ORIGINAL: 0x005328C0 ?end_of_event@NetDaemon@@QAEHHH@Z 0x005328C0-0x00532934 FILE BYTE_EXACT
 // symbol    ?end_of_event@NetDaemon@@QAEXHH@Z
 // working copy - scaffold materialised by --work
@@ -3011,26 +3035,7 @@ void NetDaemon::end_of_event(int faction_id, int turn_value) {
     }
 }
 
-
 #include "netdaemon_message_record.h"
-
-// Shared diplomacy evaluation state. Neutral names retain independently
-// observed original slots until their meanings can be named conclusively.
-// Original faction-indexed reads establish the known eight game slots;
-// complete physical allocation is unresolved, hence a start-only binding.
-// RECOVERY_OBJECT: v2 0x0093F678 0x0093F698 ?FactionDiplomacyFlags@@3PAIA 0x0053BE4C
-uint32_t FactionDiplomacyFlags[MaxPlayerNum];
-// setup_game clears exactly 64 DWORDs; DiploWin::exec sets a pair flag at
-// faction_id_with_ * 8 + faction_id_. net_control releases one current-faction
-// row. Keep the two faction indices distinct; this is shared state, not a
-// member of whichever dialogue happened to discover the pair.
-// RECOVERY_OBJECT: v2 0x0093F698 0x0093F798 ?PendingDiplomacyFlags@@3PAY07IA 0x005B3920
-uint32_t PendingDiplomacyFlags[MaxPlayerNum][MaxPlayerNum];
-// save_daemon clears this word on its rules/PBEM paths, or copies NetDaemon's
-// player count on its network path before game_data transfers its four bytes.
-// It begins after PendingDiplomacyFlags, not inside that matrix or NetDaemon.
-// RECOVERY_OBJECT: v2 0x0093F798 0x0093F79C ?GameDataPlayerCountSnapshot@@3HA 0x005A94F0
-int GameDataPlayerCountSnapshot;
 
 // The file-backed palette defaults (0x0068A5A0..C0) are elements of
 // icons.cpp's IfaceColorTable; their identities moved there.
@@ -3047,10 +3052,6 @@ int GameDataPlayerCountSnapshot;
 // save_daemon writes 12 before serialization; setup_game clears this word.
 // Its precise save-format meaning is not established by that write alone.
 // Historical object identity moved to GameDataStateStorage; see the transport manifest.
-
-// Original4838E3 reads this DWORD network-game flag; initial image storage is0.
-// RECOVERY_OBJECT: v2 0x0093F660 0x0093F664 ?IsMultiplayerNet@@3HA 0x004838E0
-BOOL IsMultiplayerNet;  // DirectPlay - Serial, Modem, Internet (TCP/IP)
 
 // Fixed-slot bindings carried from 00532940.cpp
 
@@ -3140,7 +3141,6 @@ BOOL IsMultiplayerNet;  // DirectPlay - Serial, Modem, Internet (TCP/IP)
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
 
-
 // A four-way dispatch on bits of the record's leading word: 0x4000 restamps
 // the time and sends, 0x8000 sends with a possibly-substituted player id,
 // 0xA000 adds a who_2_pid path that falls back to the same substitution, and
@@ -3194,7 +3194,6 @@ int NetDaemon::send_message(char *message, unsigned long length, int target) {
     }
     return result;
 }
-
 
 // Located between NetDaemon::send_message and rebuild_vehicle_bits.
 // No caller establishes its role. Increment the truncated quotient for
@@ -3301,12 +3300,12 @@ void __cdecl rebuild_base_bits() {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532C30 0x00532DA4 0x00532DC0 0x00532C47
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00532C30 0x00532DC0 0x00532DF1 0x00532C41
-// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG66848 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG66854 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG66846 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG66850 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG66852 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG66856 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG66869 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG66875 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG66867 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG66871 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG66873 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG66877 0x00532C30
 // ORIGINAL: 0x00532C30 ?synch_display@@YAXHHHH@Z 0x00532C30-0x00532DA2 FILE BYTE_EXACT
 // size      370 bytes
 // prototype 
@@ -3388,37 +3387,6 @@ void __cdecl synch_display(int stage, int arg1, int arg2, int arg3) {
         break;
     }
 }
-
-
-
-
-
-// Observed network path window at 0x0093AC88, shared with send_files.
-// Complete allocation extent and producer migration remain unproved.
-// RECOVERY_OBJECT: v2 0x0093AC88 0x0093AD8C ?NetDaemonFileTransferPath@@3PADA 0x005337AB
-char NetDaemonFileTransferPath[0x104];
-
-
-// The eleven incoming rule tables share one receive buffer. SyncFacility
-// transfers 134 records of 0x30 bytes (0x533307), using only 0x1920 bytes.
-// Both Mac builds place the next global 0x2000 bytes after this buffer.
-// Carbon synch loads the base into r30 at 0x129930 for all eleven cases.
-// The same capacity on Windows ends four bytes before the aligned NetDaemon.
-// RECOVERY_OBJECT: v2 0x0093AD8C 0x0093CD8C _NetDaemonRulesSyncStaging 0x00533E70
-static union {
-    unsigned char bytes[0x2000];
-    RulesTechnology technology[MaxTechnologyNum];
-    RulesTerraforming terraforming[MaxTerrainNum];
-    RulesTimeControl time_control[MaxTimeControlNum];
-    RulesChassis chassis[MaxChassisNum];
-    RulesReactor reactor[MaxReactorNum];
-    RulesWeapon weapon[MaxWeaponNum];
-    RulesArmor armor[MaxArmorNum];
-    RulesAbility ability[MaxAbilityNum];
-    RulesFacility facility[MaxFacilityNum];
-    RulesCitizen citizen[MaxCitizenNum];
-    RulesSocialCategory social_category[MaxSocialCatNum];
-} NetDaemonRulesSyncStaging;
 
 // Each pair is ordered by the two faction arguments, a2 then a3.
 struct DiplomacyTransfer {
@@ -3992,7 +3960,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             address = reinterpret_cast<intptr_t>(StringTemp);
             break;
         case SyncFilePath:
-            address = reinterpret_cast<intptr_t>(NetDaemonFileTransferPath);
+            address = reinterpret_cast<intptr_t>(NetTransferFilePath);
             break;
         case SyncBungList:
             address += reinterpret_cast<intptr_t>(BungList);
@@ -4005,77 +3973,77 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(Technology);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncTerraforming:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(Terraforming);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncTimeControl:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(TimeControl);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncChassis:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(Chassis);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncReactor:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(Reactor);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncWeapon:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(Weapon);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncArmor:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(Armor);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncAbility:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(Ability);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncFacility:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(Facility);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncCitizen:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(Citizen);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncSocialCategories:
             if (outgoing) {
                 address += reinterpret_cast<intptr_t>(SocialCategories);
             } else {
-                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer.bytes);
             }
             break;
         case SyncRules:
@@ -4193,7 +4161,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         if (header->index == total - 1) {
             switch (opcode) {
             case SyncTechnology: {
-                RulesTechnology *stage = NetDaemonRulesSyncStaging.technology;
+                RulesTechnology *stage = RulesReceiveBuffer.technology;
                 for (k = 0; k < MaxTechnologyNum; k++, stage++) {
                     Technology[k].flags = stage->flags;
                     Technology[k].growth_value = stage->growth_value;
@@ -4206,7 +4174,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 break;
             }
             case SyncTerraforming: {
-                RulesTerraforming *stage = NetDaemonRulesSyncStaging.terraforming;
+                RulesTerraforming *stage = RulesReceiveBuffer.terraforming;
                 for (k = 0; k < MaxTerrainNum; k++, stage++) {
                     for (j = 0; j < 2; j++) {
                         Terraforming[k].prerequisite_tech[j] = stage->prerequisite_tech[j];
@@ -4218,7 +4186,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 break;
             }
             case SyncTimeControl: {
-                RulesTimeControl *stage = NetDaemonRulesSyncStaging.time_control;
+                RulesTimeControl *stage = RulesReceiveBuffer.time_control;
                 for (k = 0; k < MaxTimeControlNum; k++, stage++) {
                     LPSTR name = TimeControl[k].name;
                     TimeControl[k] = *stage;
@@ -4227,7 +4195,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 break;
             }
             case SyncChassis: {
-                RulesChassis *stage = NetDaemonRulesSyncStaging.chassis;
+                RulesChassis *stage = RulesReceiveBuffer.chassis;
                 for (k = 0; k < MaxChassisNum; k++, stage++) {
                     Chassis[k].speed = stage->speed;
                     Chassis[k].triad = stage->triad;
@@ -4240,14 +4208,14 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 break;
             }
             case SyncReactor: {
-                RulesReactor *stage = NetDaemonRulesSyncStaging.reactor;
+                RulesReactor *stage = RulesReceiveBuffer.reactor;
                 for (k = 0; k < MaxReactorNum; k++, stage++) {
                     Reactor[k].preq_tech = stage->preq_tech;
                 }
                 break;
             }
             case SyncWeapon: {
-                RulesWeapon *stage = NetDaemonRulesSyncStaging.weapon;
+                RulesWeapon *stage = RulesReceiveBuffer.weapon;
                 for (k = 0; k < MaxWeaponNum; k++, stage++) {
                     Weapon[k].offense_rating = stage->offense_rating;
                     Weapon[k].icon = stage->icon;
@@ -4258,7 +4226,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 break;
             }
             case SyncArmor: {
-                RulesArmor *stage = NetDaemonRulesSyncStaging.armor;
+                RulesArmor *stage = RulesReceiveBuffer.armor;
                 for (k = 0; k < MaxArmorNum; k++, stage++) {
                     Armor[k].defense_rating = stage->defense_rating;
                     Armor[k].mode = stage->mode;
@@ -4268,7 +4236,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 break;
             }
             case SyncAbility: {
-                RulesAbility *stage = NetDaemonRulesSyncStaging.ability;
+                RulesAbility *stage = RulesReceiveBuffer.ability;
                 for (k = 0; k < MaxAbilityNum; k++, stage++) {
                     Ability[k].cost_factor = stage->cost_factor;
                     Ability[k].unk_1 = stage->unk_1;
@@ -4278,7 +4246,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 break;
             }
             case SyncFacility: {
-                RulesFacility *stage = NetDaemonRulesSyncStaging.facility;
+                RulesFacility *stage = RulesReceiveBuffer.facility;
                 for (k = 0; k < MaxFacilityNum; k++, stage++) {
                     LPSTR name = Facility[k].name;
                     LPSTR effect = Facility[k].effect;
@@ -4289,7 +4257,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 break;
             }
             case SyncCitizen: {
-                RulesCitizen *stage = NetDaemonRulesSyncStaging.citizen;
+                RulesCitizen *stage = RulesReceiveBuffer.citizen;
                 for (k = 0; k < MaxCitizenNum; k++, stage++) {
                     Citizen[k].preq_tech = stage->preq_tech;
                     Citizen[k].obsol_tech = stage->obsol_tech;
@@ -4305,7 +4273,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 // Image 0x00533EEE walks a stage pointer (0x93AD90 += 0xD4)
                 // like the neighbouring cases, for both copies. stage steps before k: the
                 // image stores the stage pointer, then the k*0xD4 offset (0x533F5E/0x533F61).
-                RulesSocialCategory *stage = NetDaemonRulesSyncStaging.social_category;
+                RulesSocialCategory *stage = RulesReceiveBuffer.social_category;
                 for (k = 0; k < MaxSocialCatNum; stage++, k++) {
                     for (j = 0; j < 4; j++) {
                         SocialCategories[k].preq_tech[j] = stage->preq_tech[j];
@@ -4364,7 +4332,6 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         social_set(a2);
     }
 }
-
 
 // Entity command producers use a common narrow prefix even when their
 // complete records differ in size and payload type. This reader covers only
@@ -4437,7 +4404,6 @@ int NetDaemon::fixup_message(char * message) {
     return 0;
 }
 
-
 // The image cross-jumps the three LOCK FAILED tails (0x1202/0x1203 into
 // 0x1204's copy) the way an inline body's expansions merge; the repeated
 // block was one inline helper. Name provisional.
@@ -4467,7 +4433,7 @@ static inline NetWinLobbyRow *lobby_row(char *message) {
 // The separators at +0x3662 and +0x36A8 share storage with other units.
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00534400
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C570 0x0068C582 $SG66547 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C570 0x0068C582 $SG66568 0x00534400
 // RECOVERY_LITERAL: v1 0x0068C730 0x0068C73E $SG67514 0x00534400
 // RECOVERY_LITERAL: v1 0x0068C740 0x0068C74E $SG67524 0x00534400
 // RECOVERY_LITERAL: v1 0x0068C750 0x0068C761 $SG67538 0x00534400
@@ -4687,8 +4653,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             NetDaemonNet.file_index_records_ =
                 (NetDaemonFileIndexRecord *)mem_get(0x11C00);
         }
-        NetDaemonFileTransferPath[0] = '\0';
-        strcat(NetDaemonFileTransferPath, message + 0x18);
+        NetTransferFilePath[0] = '\0';
+        strcat(NetTransferFilePath, message + 0x18);
         break;
 
     case 0xF07: {
