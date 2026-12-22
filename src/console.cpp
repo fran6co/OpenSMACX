@@ -146,10 +146,11 @@ RECT InfoPanelBounds;
 // RECOVERY_OBJECT: v2 0x00939F08 0x00939F18 ?WorldMapBounds@@3UtagRECT@@A 0x004C3A70
 
 RECT WorldMapBounds;
-// The original layout writer MapWin_UNK5 and mode-zero initializer share
-// these two 16-byte records and their accumulated dirty bits.
-// RECOVERY_OBJECT: v2 0x00939F48 0x00939F68 ?MapPanelRects@@3PAUtagRECT@@A 0x0046FA20
-RECT MapPanelRects[2];
+// MapWin::init uses only the first two slots in mode zero. The base game's
+// corresponding array spans 0x0091F480..0x0091F500, eight RECTs indexed by
+// map window. In the expansion the next reference is at 0x00939FCC.
+// RECOVERY_OBJECT: v2 0x00939F48 0x00939FC8 ?MapPanelRects@@3PAUtagRECT@@A 0x0046FA20
+RECT MapPanelRects[MapWinTableSlots];
 
 // RECOVERY_OBJECT: v2 0x00915650 0x00915654 ?GoToSourceY@@3HA 0x004D6E0D
 int GoToSourceY = 0;

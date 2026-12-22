@@ -55,12 +55,6 @@ static_assert(sizeof(TerrainCacheEntry) == 12,
               "terrain cache records have twelve-byte stride");
 
 
-// The two panel rectangles selected by MapWin::init(0, ...) and filled by
-// MapWin_UNK5 through set_rectangle_dimensions(RECT *...): two RECTs, a
-// 16-byte stride from 0x00939F48.
-extern RECT MapPanelRects[2];
-extern uint32_t MapPanelDirtyMask;
-
  /*
   * MapWin class
   *
@@ -603,8 +597,11 @@ extern int MapDestinationCost;
 // TRIED: an accessor returning `reinterpret_cast<MapWin **>(0x007D3C3C)`
 // is a pointer value and measures WORSE than the `MapWin **const` it replaced
 // - 19 of 85 instructions in `Console::focus` against 29.
-typedef MapWin *MapWinSlots[8];
+static const size_t MapWinTableSlots = 8;  // (0x007D3C5C - 0x007D3C3C) / 4
+typedef MapWin *MapWinSlots[MapWinTableSlots];
 extern MapWinSlots MapWinTable;
+extern RECT MapPanelRects[MapWinTableSlots];
+extern uint32_t MapPanelDirtyMask;
 // Free timer callback at 0x0050EA40 repaints the process-wide cursor.
 void __cdecl draw_cursor();
 // StatusWin clears this signed vehicle ID to -1 when no route destination
@@ -614,7 +611,6 @@ extern int DestinationVehicleId;
 extern int MapBaseDisplayOverride;  // 0x0093A940, defined in mapwin.cpp
 // One most-derived off-screen window, not an alias into the old executable.
 extern MapWin FarmMapWindow;
-static const size_t MapWinTableSlots = 8;        // (0x007D3C5C - 0x007D3C3C) / 4
 
 // 0x0068A5CC. THE SLOT OF THE WINDOW BEING WORKED WITH, or -1 for none.
 // go_reset (0x0050EF50) proves the pairing with the table above: its walk
