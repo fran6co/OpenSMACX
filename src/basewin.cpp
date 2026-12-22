@@ -44,6 +44,7 @@
 #include "apopup.h"
 #include "sprite.h"
 #include "popmenu.h"
+#include "text.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "mapwin.h"
 #include "prodpicker.h"
@@ -71,7 +72,6 @@
 #include "popup.h"
 #include "pulldown.h"
 #include "technology.h"
-#include "text.h"
 #include "tutwin.h"
 #include "veh.h"
 #include "xpops.h"

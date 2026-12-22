@@ -93,13 +93,17 @@ class Win : public AutoSound {
   // The two scrollbar callback slots share Scroll's consumer signature.
   typedef void (__cdecl *ScrollCallback)(int, int);
 
-  const RECT &client_rect() const;
-  int client_width() const;
-  int client_height() const;
+  const RECT &client_rect() const { return client_rect_; }
+  int client_width() const { return client_rect_.right - client_rect_.left; }
+  int client_height() const { return client_rect_.bottom - client_rect_.top; }
   // Client height left below the caption and outside the outer frame.
-  int track_height() const;
-  int bottom_border() const;
-  const RECT &cached_outer_rect() const;
+  int track_height() const {
+    return client_height() - outer_rect_.bottom - caption_height_ + outer_rect_.top;
+  }
+  int bottom_border() const {
+    return bottom_border_thickness_ < 0 ? border_thickness_ : bottom_border_thickness_;
+  }
+  const RECT &cached_outer_rect() const { return cached_outer_rect_; }
 
  public:
   // FileWin's button callback restores the modal window's focus-list cursor
@@ -319,7 +323,7 @@ class Win : public AutoSound {
   // where the image emits `call rel32`. Body homed in `window.cpp`.
   ~Win();
   // Set only visibility state; unlike show(), no callbacks or z-order work.
-  void mark_visible();
+  void mark_visible() { iSomeFlag_ |= 1U; }
   // Returns `this`: the image's own real `??0Win@@QAE@XZ` sets `eax = this`
   // before its epilogue, which a void-returning method never emits.
   int move(int x, int y);
@@ -327,8 +331,11 @@ class Win : public AutoSound {
   // The production editor temporarily suppresses mouse/key input on the
   // desktop's flat buttons while its own modal controls are active. Preserve
   // the unrelated window-state bits when toggling that existing flag.
-  void set_input_suppressed(int value);
-  const RECT &outer_rect() const;
+  void set_input_suppressed(int value) {
+    if (value != 0) iSomeFlag_ |= 8U;
+    else iSomeFlag_ &= ~8U;
+  }
+  const RECT &outer_rect() const { return outer_rect_; }
   int is_descendant(Win *candidate);
   int is_dialog_focus();
   int set_cursor(int name);
@@ -655,7 +662,8 @@ class Win : public AutoSound {
   virtual int on_button_text_draw(GraphicWin *, char *, int) { return 0; }
   // Win::init asks slot 6 for an external Scroll before allocating its
   // own fallback. The default original body returns null.
-  virtual Scroll *on_scroll_create();  // slot 6, 0x00406B30
+// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
+  virtual Scroll *on_scroll_create() { return 0; }  // slot 6, 0x00406B30
   // Win::close passes the exact Scroll* being removed. The default
   // original body returns that pointer unchanged (0x00404230, ret 4).
   // That shared body keeps its EBP frame, so it binds through a /Oy- table
@@ -666,13 +674,14 @@ class Win : public AutoSound {
   virtual Scroll *on_scroll_delete(Scroll *scroll) {
     return scroll;
   }  // slot 7
-  virtual Scroll *on_listbox_scroll_create();  // slot 8
+// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_listbox_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
+  virtual Scroll *on_listbox_scroll_create() { return 0; }  // slot 8
   // ListBox and Dialogs forward Scroll replacement through this parent slot.
   // RECOVERY_SHARED: v1 0x00404230 0x0040423A ?on_listbox_scroll_delete@Win@@UAEPAVScroll@@PAV2@@Z 0x00404010
   virtual Scroll *on_listbox_scroll_delete(Scroll *value = 0) { return value; }  // slot 9
   // Parent background hooks: pinned derived tables override slots 10/11.
   // 0x00404250 is mapped through AlphaMovie in amovie.cpp.
-  virtual int on_dialog_back_draw(GraphicWin *) { return 0; }  // slot 10
+  virtual int on_dialog_back_draw(GraphicWin *);  // slot 10
   // 0x00404240 is mapped through AlphaMovie in amovie.cpp.
   virtual int on_dialog_item_back_draw(GraphicWin *, int, int, RECT *) { return 0; }  // slot 11
   // Slot 12 paints the contents; redraw() at slot 62 drives this callback.
@@ -694,23 +703,18 @@ class Win : public AutoSound {
   // The native tables require the router in slot 16 and the two-argument
   // callback in slot 17. VC6 reverses declaration order within this overload
   // group; physical compiler tables verify this order, unlike host mocks.
-  // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_mouse_move@Win@@UAEXHH@Z 0x005F6320
-  virtual void on_mouse_move(int, int) {}
+  virtual void on_mouse_move(int, int);
   // The router ignores the callback's EAX result.
   virtual void on_mouse_move(int x, int y, unsigned int keys, int from_parent);  // slot 16  0x005F6320
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_mouse_leave@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void on_mouse_leave(int = 0, int = 0) {}  // 0x00404260
+  virtual void on_mouse_leave(int = 0, int = 0);  // 0x00404260
   // Slot 19 is the completed left-click callback: on_l_button_up dispatches
   // it after release, and MonuWin's original table66C880 points it at476780.
   // Keep this two-argument callback distinct from the slot20 press callback.
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_left_click@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void on_left_click(int = 0, int = 0) {}  // 0x00404260
+  virtual void on_left_click(int = 0, int = 0);  // 0x00404260
   // 0x00404260 is mapped through AlphaMovie in amovie.cpp.
-  virtual void on_left_down(int = 0, int = 0) {}  // slot 20
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_left_up@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void on_left_up(int = 0, int = 0) {}  // slot 21
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_click@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void on_right_click(int = 0, int = 0) {}  // 0x00404260
+  virtual void on_left_down(int = 0, int = 0);  // slot 20
+  virtual void on_left_up(int = 0, int = 0);  // slot 21
+  virtual void on_right_click(int = 0, int = 0);  // 0x00404260
   // Receiver distinction: Win table66FDD0 slot23 consumes (x,y), with
   // shared default404260 ret8. The nullary/tested-EAX calls in5EE750 and
   // other dispatchers target Sound children (table66E3C0), not Win.
@@ -718,10 +722,8 @@ class Win : public AutoSound {
   // adding default coordinates to Sound calls would incorrectly emit pushes.
   // Win's primary slot 23 consumes two coordinates (the byte-backed target
   // at 0x00404260 is ret 8); Sound has a separate nullary slot 23 contract.
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_down@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void on_right_down(int, int) {}
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_up@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void on_right_up(int = 0, int = 0) {}  // 0x00404260
+  virtual void on_right_down(int, int);
+  virtual void on_right_up(int = 0, int = 0);  // 0x00404260
   // Existing slot 25: keyboard input dispatched by key_click_event.
   virtual int on_key_click(int = 0, int = 0) { return 0; }  // slot 25
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_key_down@Win@@UAEHH@Z 0x005D4CF0
@@ -731,12 +733,9 @@ class Win : public AutoSound {
   // Slot 28: Win dispatches left double-clicks here (0x005EE570).
   // RadioButton's table at 0x00669A6C selects its receiver adjustor
   // 0x00407040 at +0x70, reaching the override at 0x0060E1E0.
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_left_double_click@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void on_left_double_click(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_double_click@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void on_right_double_click(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?vslot_30@Win@@UAEXH@Z 0x005D4CF0
-  virtual void vslot_30(int = 0) {}  // 0x00404270
+  virtual void on_left_double_click(int = 0, int = 0);  // 0x00404260
+  virtual void on_right_double_click(int = 0, int = 0);  // 0x00404260
+  virtual void vslot_30(int = 0);  // 0x00404270
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_mouse_move@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_nc_mouse_move(int = 0, int = 0) {}  // 0x00404260
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_left_click@Win@@UAEXHH@Z 0x005D4CF0
@@ -781,7 +780,8 @@ class Win : public AutoSound {
   // require the three-argument callback in slot46 and two-argument in slot47.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_group_clicked@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_group_clicked(int, int) {}  // slot 47
-  virtual void on_group_clicked(int, int, int);  // slot 46
+// RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_group_clicked@Win@@UAEXHHH@Z 0x005D4CF0
+  virtual void on_group_clicked(int, int, int) {}  // slot 46
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_scrolled@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_scrolled(int = 0, int = 0) {}  // 0x00404260
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_scrolling@Win@@UAEXHH@Z 0x005D4CF0
@@ -1081,18 +1081,6 @@ extern int WinScreenHeight;
 // Shared Menu/PullDown keyboard-origin state at the original 0x009B7B6C.
 extern int MenuPullDownInputOrigin;
 
-// 0x009B7AAC. THE WINDOW BEING TRACKED, not a flag. `window_proc`'s
-// WM_MOUSEMOVE arm is `mov ecx, [0x9b7aac]` / `test ecx, ecx` / `je` /
-// `call ?do_tracking@Win@@QAEXHH@Z` - ecx is the receiver, and
-// `do_tracking` is the one `__thiscall` member in that whole procedure.
-// `Win::OnLButtonUp` and `OnRButtonUp` clear it.
-extern Win *WinTrackingWindow;
-
-// 0x009B7A7C. The window the pointer was last over: WM_MOUSEMOVE calls
-// slot 0x48 on it when the pointer moves to a different one, then stores
-// the new one. Also read by `Win::OnMouseMove` and cleared by `Win::close`.
-extern Win *WinHoverWindow;
-
 // THE FOUR WINDOWS `Win::get_mouse_window` CONSULTS, in this order, before
 // it walks the window tree at all. What is PROVEN is the mechanism, not a
 // role for each: the function tests each in turn, takes the first whose
@@ -1112,23 +1100,6 @@ extern Win *WinPointerOwner1;  // 0x009B7ACC
 extern Win *WinPointerOwner2;  // 0x009B7AD0
 extern Win *WinPointerOwner3;  // 0x009B7ABC
 extern Win *WinPointerOwner4;  // 0x009B7AC0
-
-inline const RECT &Win::client_rect() const { return client_rect_; }
-inline int Win::client_width() const { return client_rect_.right - client_rect_.left; }
-inline int Win::client_height() const { return client_rect_.bottom - client_rect_.top; }
-inline int Win::track_height() const {
-  return client_height() - outer_rect_.bottom - caption_height_ + outer_rect_.top;
-}
-inline int Win::bottom_border() const {
-  return bottom_border_thickness_ < 0 ? border_thickness_ : bottom_border_thickness_;
-}
-inline const RECT &Win::cached_outer_rect() const { return cached_outer_rect_; }
-inline const RECT &Win::outer_rect() const { return outer_rect_; }
-inline void Win::mark_visible() { iSomeFlag_ |= 1U; }
-inline void Win::set_input_suppressed(int value) {
-  if (value != 0) iSomeFlag_ |= 8U;
-  else iSomeFlag_ &= ~8U;
-}
 
 inline void Win::release_pointer() {
   if (WinPointerOwner3 == this) {
@@ -1168,20 +1139,6 @@ extern Win *WinModalWindow;
 extern Win *WinRootWindows[];
 extern int WinRootCount;
 
-// 0x009B7AA4. NOT A KEY STATE, which is what it was called here after
-// `Win::window_proc` was read: that procedure only ever forwards it, and
-// `get_mouse_window` is what SETS it - to 1 on the two owners that return
-// the window found, and to 0 on the two that return that window's
-// `poWinBase_` instead. The trailing argument every input slot receives is
-// therefore "these coordinates are the window's own", not a modifier mask.
-extern int WinMouseDirect;
-
-// 0x009B6628 and 0x009B662C. The screen position `get_mouse_window` was
-// given, saved on entry so the tree walk can restore it before trying a
-// different subtree.
-extern int WinMouseScreenX;
-extern int WinMouseScreenY;
-
 // The `Win` flag bits `get_mouse_window`, `window_proc` and `OnLButtonDown`
 // test, named for what the code does when each is set.
 static const uint32_t WinFlagVisible = 0x1;          // iSomeFlag_
@@ -1193,18 +1150,6 @@ static const uint32_t WinFlagParentOffset = 0x8000;  // iFlags_
 static const uint32_t WinFlagHitTestIndirect = 0x4000000;  // iFlags_
 static const uint32_t WinFlagNoRaise = 0x2000000;          // iFlags_
 
-// 0x009B7AA8, 0x009B7AB0, 0x009B7AB4 - the rest of the drag that
-// `WinTrackingWindow` at 0x009B7AAC begins. All four are contiguous,
-// `Win::OnLButtonDown` is the only writer, and `Win::do_tracking` - the
-// method `window_proc` calls on `WinTrackingWindow` for every WM_MOUSEMOVE
-// - is the only other reader.
-// Real storage, not a fixed-address binding. These were spelled
-// `static int *const X = (int *)0xADDR` and read as `*X`; the address is
-// what the image put them at, which is an annotation, not a type.
-extern int WinClipWidth;            // 0x009B7A40
-extern int WinClipHeight;           // 0x009B7A44
-extern int WinDragOffsetX;          // 0x009B7A38
-extern int WinDragOffsetY;          // 0x009B7A3C
 // Borrowed caption sprites. game_init publishes close/maximize/minimize;
 // no original restore-icon writer was found. These do not own Sprite lifetime.
 extern Sprite *WinCloseIcon;        // 0x009B7B00
@@ -1222,9 +1167,6 @@ extern int WinViewOriginY;          // 0x009B7A74
 // the int spelling forced every reader to load a dword and mask
 // (setup_buff_sprite measured 60/64 that way, 64/64 as a byte).
 extern unsigned char WinFillColour;  // 0x00696D14
-extern int WinTrackingMode;  // 0x009B7AA8, the hit-test code that started it
-extern int WinTrackingX;     // 0x009B7AB0
-extern int WinTrackingY;     // 0x009B7AB4
 
 // The z-order refresh `OnLButtonDown` runs after raising a window, shared
 // with `Win::bring_to_top`, `bring_child_to_top`, `bring_parent_to_top`,
@@ -1329,12 +1271,6 @@ extern void(__cdecl *WinKeyHook)(WPARAM key);
 // refresh republishes. Tests rebind all three.
 extern void (*WinFlipHook)();          // 0x009B7A48
 extern Font *WinBubbleFont;            // 0x009B7A54
-extern int WinBubbleFillColour;        // 0x009B7A64
-extern int WinBubbleTextColour;        // 0x00696D2C
-extern int WinBubbleEdgeColour;        // 0x00696D30
-extern Sprite *WinFlipSprite;          // 0x009B7A2C
-extern int WinFlipSpriteX;             // 0x009B7A30
-extern int WinFlipSpriteY;             // 0x009B7A34
 extern int WinFlipClipped;             // 0x009B7AD8
 extern IDirectDrawSurface2 *DirectDrawBackBuffer;  // 0x009BC49C
 extern RECT DirectDrawClipRect;        // 0x009BC2D0
@@ -1448,13 +1384,28 @@ BOOL __cdecl do_draw();
 
 void __cdecl do_all_non_input();
 
+inline int Win::on_dialog_back_draw(GraphicWin *) { return 0; }
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_mouse_move@Win@@UAEXHH@Z 0x005F6320
+inline void Win::on_mouse_move(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_mouse_leave@Win@@UAEXHH@Z 0x005D4CF0
+inline void Win::on_mouse_leave(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_left_click@Win@@UAEXHH@Z 0x005D4CF0
+inline void Win::on_left_click(int, int) {}
+inline void Win::on_left_down(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_left_up@Win@@UAEXHH@Z 0x005D4CF0
+inline void Win::on_left_up(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_click@Win@@UAEXHH@Z 0x005D4CF0
+inline void Win::on_right_click(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_down@Win@@UAEXHH@Z 0x005D4CF0
+inline void Win::on_right_down(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_up@Win@@UAEXHH@Z 0x005D4CF0
+inline void Win::on_right_up(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_left_double_click@Win@@UAEXHH@Z 0x005D4CF0
+inline void Win::on_left_double_click(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_double_click@Win@@UAEXHH@Z 0x005D4CF0
+inline void Win::on_right_double_click(int, int) {}
+// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?vslot_30@Win@@UAEXH@Z 0x005D4CF0
+inline void Win::vslot_30(int) {}
+
 // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_closebox@Win@@UAEXXZ 0x005D4CF0
 inline void Win::on_closebox() {}
-
-// RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_group_clicked@Win@@UAEXHHH@Z 0x005D4CF0
-inline void Win::on_group_clicked(int, int, int) {}
-
-// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
-inline Scroll *Win::on_scroll_create() { return 0; }
-// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_listbox_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
-inline Scroll *Win::on_listbox_scroll_create() { return 0; }

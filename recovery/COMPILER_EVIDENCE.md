@@ -619,9 +619,26 @@ VC6 media. The SHA-256 pin lives in CMakeLists.txt. CMake stages it beside
 a private LINK.EXE in the build tree. Wine loads it only for that link.
 An empty setting uses Wine's default CRT for development.
 
-LINK sorts ICF candidates with the host CRT's qsort. The comparison at
-0x434970 in the RTM linker has no secondary key for ties. With ordinary
-main.cpp flags, changing only the host runtime from Wine to the media DLL
+LINK sorts ICF candidates with the host CRT's qsort. In the RTM linker,
+the call at 0x43348B uses comparator 0x4335B0. Tracing the Release link
+at 09e877c6d showed 1,374 candidates. This call disappeared with
+/OPT:NOICF. The previously suspected comparator at 0x434970 was never
+called in either run.
+
+For ordinary code contributions the comparator orders by size (including
+alignment fill), then relocation count. Equal keys have no further tie
+breaker. To predict which identical callback survives, record the candidate
+indices before and after the sort and compare them with the selected and
+replaced symbols in the verbose link log. Within a run of equal keys,
+moving inline definitions can change which body occupies a given index
+without changing the sort permutation. Recheck that assumption after
+compilation. Changing the key sequence can also change distant folds.
+Replaying the CRT sort reproduced all 1,374 output indices in each of two
+builds. Keeping the scroll factories and three-argument group handler at
+their virtual slots and defining the mouse defaults later lets BasePop
+supply the copies at 0x00406B20 and 0x00406B30.
+
+With ordinary main.cpp flags, switching from Wine to the media DLL
 moved original-address agreement from 3,205 to 5,301 of 5,666 functions.
 With /Gy on main.cpp the corresponding counts were 3,783 and 3,293.
 This supports the runtime choice without proving the original workstation

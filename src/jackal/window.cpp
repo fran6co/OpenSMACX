@@ -88,6 +88,50 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include <ddraw.h>  // IDirectDrawSurface::GetDC / ReleaseDC in the hdc pair
 #include <windowsx.h>  // HANDLE_MSG, the crackers window_proc dispatches through
 
+// 0x009B7AAC. THE WINDOW BEING TRACKED, not a flag. `window_proc`'s
+// WM_MOUSEMOVE arm is `mov ecx, [0x9b7aac]` / `test ecx, ecx` / `je` /
+// `call ?do_tracking@Win@@QAEXHH@Z` - ecx is the receiver, and
+// `do_tracking` is the one `__thiscall` member in that whole procedure.
+// `Win::OnLButtonUp` and `OnRButtonUp` clear it.
+extern Win *WinTrackingWindow;
+
+// 0x009B7A7C. The window the pointer was last over: WM_MOUSEMOVE calls
+// slot 0x48 on it when the pointer moves to a different one, then stores
+// the new one. Also read by `Win::OnMouseMove` and cleared by `Win::close`.
+extern Win *WinHoverWindow;
+
+// 0x009B7AA4. NOT A KEY STATE, which is what it was called here after
+// `Win::window_proc` was read: that procedure only ever forwards it, and
+// `get_mouse_window` is what SETS it - to 1 on the two owners that return
+// the window found, and to 0 on the two that return that window's
+// `poWinBase_` instead. The trailing argument every input slot receives is
+// therefore "these coordinates are the window's own", not a modifier mask.
+extern int WinMouseDirect;
+
+// 0x009B6628 and 0x009B662C. The screen position `get_mouse_window` was
+// given, saved on entry so the tree walk can restore it before trying a
+// different subtree.
+extern int WinMouseScreenX;
+extern int WinMouseScreenY;
+
+extern int WinClipWidth;            // 0x009B7A40
+extern int WinClipHeight;           // 0x009B7A44
+extern int WinDragOffsetX;          // 0x009B7A38
+extern int WinDragOffsetY;          // 0x009B7A3C
+
+// WinTrackingWindow and these three fields are contiguous in the image.
+// OnLButtonDown starts the drag and do_tracking reads it on WM_MOUSEMOVE.
+extern int WinTrackingMode;  // 0x009B7AA8, the hit-test code that started it
+extern int WinTrackingX;     // 0x009B7AB0
+extern int WinTrackingY;     // 0x009B7AB4
+
+extern int WinBubbleFillColour;        // 0x009B7A64
+extern int WinBubbleTextColour;        // 0x00696D2C
+extern int WinBubbleEdgeColour;        // 0x00696D30
+extern Sprite *WinFlipSprite;          // 0x009B7A2C
+extern int WinFlipSpriteX;             // 0x009B7A30
+extern int WinFlipSpriteY;             // 0x009B7A34
+
 // ====================
 // RECOVERY_OBJECT: v6 0x009B6E30 ?WinDrawingBufferCleanupGuard@@3EA target local _$S15
 // Bound: the original vector constructor iterates Buffer with a 0x588-byte element (0x0044CF7C); ScreenBuffer starts exactly there.
