@@ -39,16 +39,11 @@ enum CombatMoveWeight {
 #include "netdaemon.h"
 #include "netmsg.h"
 #include "crt_random.h"
+#include "faction_agenda.h"
 #include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
 
-static const int CoastZocPenalty = 32;
-static const int InlandPenalty = 32;
-static const int CoastGoalBonus = 32;
-static const int CoastStayBonus = 8;
-static const int HomeDistanceBonus = 8;
-static const int CoastGoalStayBonus = 8;
 static const int SupplyIntactBonus = 8;
 static const int FungusTileBonus = 8;
 static const int MonolithTileBonus = 8;
@@ -8516,18 +8511,18 @@ L_57717f:
     if (plan == 12) {
         int coast = 0;
         if (zoc_veh(tx, ty, faction_id))
-            coast = -CoastZocPenalty;
+            coast = -32;
         if (!is_coast(tx, ty, 0))
-            coast -= InlandPenalty;
+            coast -= 32;
         if (!i && !coast) {
-            search.score += coast_goal ? CoastGoalBonus : CoastStayBonus;
+            search.score += coast_goal ? 32 : 8;
             base_find(tx, ty, faction_id);
             if (BaseFindDist <= home_dist)
-                search.score += HomeDistanceBonus;
+                search.score += 8;
         }
         search.score += coast;
     } else if (coast_goal && !i) {
-        search.score += CoastGoalStayBonus;
+        search.score += 8;
     }
     if (PlayersData[faction_id].flags & 0x20000000) {
         const unsigned int tile_bits = bit_at(tx, ty);

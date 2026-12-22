@@ -12,6 +12,7 @@
 #include "netdaemon.h"
 #include "multiwin.h"
 #include "xpops.h"
+#include "faction_agenda.h"
 #include "faction_inline.h"
 
 // Treaty/agenda writers and the AI diplomacy run, 0x0055B760-0x00560ACD
