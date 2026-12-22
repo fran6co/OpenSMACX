@@ -3522,10 +3522,10 @@ enum SyncOpcode {
 // RECOVERY_LITERAL: v1 0x0068C6BC 0x0068C6CA $SG64126 0x00532E00
 // RECOVERY_LITERAL: v1 0x0068C6CC 0x0068C6D9 $SG64131 0x00532E00
 // RECOVERY_LITERAL: v1 0x0068C6DC 0x0068C6E9 $SG64138 0x00532E00
-// RECOVERY_LITERAL: v1 0x0068C6EC 0x0068C702 $SG64328 0x00532E00
-// RECOVERY_LITERAL: v1 0x0068C704 0x0068C70D $SG64330 0x00532E00
-// RECOVERY_LITERAL: v1 0x0068C710 0x0068C723 $SG64352 0x00532E00
-// RECOVERY_LITERAL: v1 0x0068C724 0x0068C72D $SG64354 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C6EC 0x0068C702 $SG64327 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C704 0x0068C70D $SG64329 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C710 0x0068C723 $SG64351 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C724 0x0068C72D $SG64353 0x00532E00
 void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                       int outgoing, int16_t flags) {
     const int chunk_size = 0x800;
@@ -3557,7 +3557,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     // twin also loads the chunk length into size's r27 (cbe78/cbef0 `lwz r27,
     // remainder`; cbe84/cbf00 `li r27, 0x800`).
     int size;
-    char *src;
+    intptr_t address;
     SyncHeaderPrefix *header;
     int i;
     // the local-turn flag reuses size, dead after the chunk split (rolesplit, round 54)
@@ -3818,14 +3818,14 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             if (header->index == total - 1 && received_length) {
                 if (total == 1) {
                     const int bytes = received_length;
-                    src = 0;
+                    address = 0;
                     size = bytes;
                 } else {
-                    src = reinterpret_cast<char *>(total * chunk_size - chunk_size);
+                    address = total * chunk_size - chunk_size;
                     size = remainder;
                 }
             } else {
-                src = reinterpret_cast<char *>(header->index * chunk_size);
+                address = header->index * chunk_size;
                 size = chunk_size;
             }
             // `i = total - 1` in each arm of the mask test (w2h r108, BACKEND 90.39).
@@ -3861,99 +3861,99 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             if (i == total - 1) {
                 if (remainder) {
                     if (total == 1) {
-                        src = 0;
+                        address = 0;
                         size = remainder;
                     } else {
-                        src = reinterpret_cast<char *>(total * chunk_size - chunk_size);
+                        address = total * chunk_size - chunk_size;
                         size = remainder;
                     }
                 } else {
-                    src = reinterpret_cast<char *>(i * chunk_size);
+                    address = i * chunk_size;
                     size = chunk_size;
                 }
             } else {
-                src = reinterpret_cast<char *>(i * chunk_size);
+                address = i * chunk_size;
                 size = chunk_size;
             }
         }
 
         switch (opcode) {
         case SyncGameData:
-            src += reinterpret_cast<int>(&GameDataStateStorage);
+            address += reinterpret_cast<intptr_t>(&GameDataStateStorage);
             break;
         case SyncLockMasks:
-            src += reinterpret_cast<int>(&GameDataStateStorage.fields_.lock_masks_);
+            address += reinterpret_cast<intptr_t>(&GameDataStateStorage.fields_.lock_masks_);
             break;
         case SyncTurnPhase:
-            src += reinterpret_cast<int>(&ControlTurnPhase);
+            address += reinterpret_cast<intptr_t>(&ControlTurnPhase);
             break;
         case SyncScenario:
-            src += reinterpret_cast<int>(&ScenarioSave);
+            address += reinterpret_cast<intptr_t>(&ScenarioSave);
             break;
         case SyncMap:
-            src += reinterpret_cast<int>(MapTiles);
+            address += reinterpret_cast<intptr_t>(MapTiles);
             break;
         case SyncContinents:
-            src += reinterpret_cast<int>(Continents);
+            address += reinterpret_cast<intptr_t>(Continents);
             break;
         case SyncPlayerData:
             // VC6 allocates this arm before merging it with 0x17. Sharing
             // the labels changes the registers from 0x533499 through 0x53358B.
-            src += reinterpret_cast<int>(&PlayersData[a2]);
+            address += reinterpret_cast<intptr_t>(&PlayersData[a2]);
             break;
         case SyncPlayer:
-            src += reinterpret_cast<int>(&Players[a2]);
+            address += reinterpret_cast<intptr_t>(&Players[a2]);
             break;
         case 0x08:
-            src += reinterpret_cast<int>(&PlayersData[a2].ai_fight);
+            address += reinterpret_cast<intptr_t>(&PlayersData[a2].ai_fight);
             break;
         case SyncResearchProgress:
-            src += reinterpret_cast<int>(&PlayersData[a2].tech_accumulated);
+            address += reinterpret_cast<intptr_t>(&PlayersData[a2].tech_accumulated);
             break;
         case SyncResearchTarget:
-            src += reinterpret_cast<int>(&PlayersData[a2].tech_id_researching);
+            address += reinterpret_cast<intptr_t>(&PlayersData[a2].tech_id_researching);
             break;
         case SyncEnergyReserves:
-            src += reinterpret_cast<int>(&PlayersData[a2].energy_reserves);
+            address += reinterpret_cast<intptr_t>(&PlayersData[a2].energy_reserves);
             break;
         case 0x0C:
-            src += reinterpret_cast<int>(&PlayersData[a2].se_alloc_psych);
+            address += reinterpret_cast<intptr_t>(&PlayersData[a2].se_alloc_psych);
             break;
         case 0x0D:
-            src += reinterpret_cast<int>(&PlayersData[a2].soc_category_pending);
+            address += reinterpret_cast<intptr_t>(&PlayersData[a2].soc_category_pending);
             break;
         case SyncPrototype:
-            src += reinterpret_cast<int>(&VehPrototypes[a2]);
+            address += reinterpret_cast<intptr_t>(&VehPrototypes[a2]);
             break;
         case SyncPrototypes:
-            src += reinterpret_cast<int>(&VehPrototypes[a2]);
+            address += reinterpret_cast<intptr_t>(&VehPrototypes[a2]);
             break;
         case SyncObsoleteFactions:
-            src += reinterpret_cast<int>(&VehPrototypes[a2].obsolete_factions);
+            address += reinterpret_cast<intptr_t>(&VehPrototypes[a2].obsolete_factions);
             break;
         case SyncVehicle:
             x = Vehs[a2].x;
             y = Vehs[a2].y;
-            src += reinterpret_cast<int>(&Vehs[a2]);
+            address += reinterpret_cast<intptr_t>(&Vehs[a2]);
             break;
         case SyncVehicles:
-            src += reinterpret_cast<int>(Vehs);
+            address += reinterpret_cast<intptr_t>(Vehs);
             break;
         case SyncBase:
             x = Bases[a2].x;
             y = Bases[a2].y;
-            src += reinterpret_cast<int>(&Bases[a2]);
+            address += reinterpret_cast<intptr_t>(&Bases[a2]);
             break;
         case SyncBases:
-            src += reinterpret_cast<int>(Bases);
+            address += reinterpret_cast<intptr_t>(Bases);
             break;
         case SyncBaseRadius:
-            src += reinterpret_cast<int>(&Bases[a2].resource_sqr_radius);
+            address += reinterpret_cast<intptr_t>(&Bases[a2].resource_sqr_radius);
             break;
         case SyncDiplomacy:
             faction1 = a2;
             faction2 = a3;
-            src = reinterpret_cast<char *>(&wire);
+            address = reinterpret_cast<intptr_t>(&wire);
             size = sizeof(wire);
             if (outgoing) {
                 wire.patience[0] = PlayersData[a2].diplo_patience[a3];
@@ -3977,134 +3977,135 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             }
             break;
         case 0x17:
-            src += reinterpret_cast<int>(&PlayersData[a2]);
+            address += reinterpret_cast<intptr_t>(&PlayersData[a2]);
             break;
         case 0x18:
-            src += reinterpret_cast<int>(&PlayersData[a2].unk_37);
+            address += reinterpret_cast<intptr_t>(&PlayersData[a2].unk_37);
             break;
         case SyncRankingScores:
-            src += reinterpret_cast<int>(FactionRankingScores);
+            address += reinterpret_cast<intptr_t>(FactionRankingScores);
             break;
         case SyncRankingHistory:
-            src += reinterpret_cast<int>(FactionRankingHistory);
+            address += reinterpret_cast<intptr_t>(FactionRankingHistory);
             break;
         case SyncReplaySize:
-            src = reinterpret_cast<char *>(&ReplayEventBytes);
+            address = reinterpret_cast<intptr_t>(&ReplayEventBytes);
             break;
         case SyncReplayEvents:
-            src += reinterpret_cast<int>(ReplayEvents);
+            address += reinterpret_cast<intptr_t>(ReplayEvents);
             break;
         case SyncVehicleCount:
-            src = reinterpret_cast<char *>(&GameDataStateStorage.fields_.vehicle_current_count_);
+            address = reinterpret_cast<intptr_t>(&GameDataStateStorage.fields_.vehicle_current_count_);
             break;
         case SyncBaseCount:
-            src = reinterpret_cast<char *>(&GameDataStateStorage.fields_.base_current_count_);
+            address = reinterpret_cast<intptr_t>(&GameDataStateStorage.fields_.base_current_count_);
             break;
         case 0x28:
-            src = StringTemp;
+            address = reinterpret_cast<intptr_t>(StringTemp);
             break;
         case 0x27:
-            src = NetDaemonFileTransferPath;
+            address = reinterpret_cast<intptr_t>(NetDaemonFileTransferPath);
             break;
         case 0x29:
-            src += reinterpret_cast<int>(BungList);
+            address += reinterpret_cast<intptr_t>(BungList);
             break;
         case SyncMapRows:
             y = map_rows * a2;
-            src += reinterpret_cast<int>(&MapTiles[MapLongitude * y]);
+            address += reinterpret_cast<intptr_t>(&MapTiles[MapLongitude * y]);
             break;
         case SyncTechnology:
             if (outgoing) {
-                src += reinterpret_cast<int>(Technology);
+                address += reinterpret_cast<intptr_t>(Technology);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncTerraforming:
             if (outgoing) {
-                src += reinterpret_cast<int>(Terraforming);
+                address += reinterpret_cast<intptr_t>(Terraforming);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncTimeControl:
             if (outgoing) {
-                src += reinterpret_cast<int>(TimeControl);
+                address += reinterpret_cast<intptr_t>(TimeControl);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncChassis:
             if (outgoing) {
-                src += reinterpret_cast<int>(Chassis);
+                address += reinterpret_cast<intptr_t>(Chassis);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncReactor:
             if (outgoing) {
-                src += reinterpret_cast<int>(Reactor);
+                address += reinterpret_cast<intptr_t>(Reactor);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncWeapon:
             if (outgoing) {
-                src += reinterpret_cast<int>(Weapon);
+                address += reinterpret_cast<intptr_t>(Weapon);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncArmor:
             if (outgoing) {
-                src += reinterpret_cast<int>(Armor);
+                address += reinterpret_cast<intptr_t>(Armor);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncAbility:
             if (outgoing) {
-                src += reinterpret_cast<int>(Ability);
+                address += reinterpret_cast<intptr_t>(Ability);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncFacility:
             if (outgoing) {
-                src += reinterpret_cast<int>(Facility);
+                address += reinterpret_cast<intptr_t>(Facility);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncCitizen:
             if (outgoing) {
-                src += reinterpret_cast<int>(Citizen);
+                address += reinterpret_cast<intptr_t>(Citizen);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case SyncSocialCategories:
             if (outgoing) {
-                src += reinterpret_cast<int>(SocialCategories);
+                address += reinterpret_cast<intptr_t>(SocialCategories);
             } else {
-                src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
+                address += reinterpret_cast<intptr_t>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
         case 0x81:
-            src = reinterpret_cast<char *>(&RulesStorage);
+            address = reinterpret_cast<intptr_t>(&RulesStorage);
             break;
         case 0x82:
-            src = reinterpret_cast<char *>(&WorldBuilder);
+            address = reinterpret_cast<intptr_t>(&WorldBuilder);
             break;
         case 0x84:
-            src = reinterpret_cast<char *>(ResourceInfo);
+            address = reinterpret_cast<intptr_t>(ResourceInfo);
             break;
         case 0x02:
         case 0x1002:
-            src += reinterpret_cast<int>(&MapStorage.metadata_);
+            address += reinterpret_cast<intptr_t>(&MapStorage.metadata_);
             break;
         }
 
+        char *src = reinterpret_cast<char *>(address);
         if (outgoing) {
             const int packet_length = size + sizeof(SyncHeaderPrefix);
             SyncHeaderPrefix *message =
@@ -4479,149 +4480,149 @@ static inline NetWinLobbyRow *lobby_row(char *message) {
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00534400
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x00534400
 // RECOVERY_LITERAL: v1 0x0068C570 0x0068C582 $SG63602 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C730 0x0068C73E $SG64578 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C740 0x0068C74E $SG64588 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C750 0x0068C761 $SG64602 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C764 0x0068C770 $SG64611 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C770 0x0068C77D $SG64613 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C780 0x0068C78E $SG64616 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C790 0x0068C7A5 $SG64618 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C7A8 0x0068C7C4 $SG64620 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C7C4 0x0068C7DD $SG64622 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C7E0 0x0068C800 $SG64624 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C800 0x0068C820 $SG64626 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C820 0x0068C83F $SG64628 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C840 0x0068C857 $SG64630 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C858 0x0068C869 $SG64632 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C86C 0x0068C87E $SG64635 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C880 0x0068C8A1 $SG64638 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C8A4 0x0068C8C5 $SG64640 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C8C8 0x0068C8DF $SG64644 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C8E0 0x0068C8F3 $SG64645 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C8F4 0x0068C90D $SG64651 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C910 0x0068C92D $SG64654 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C930 0x0068C949 $SG64656 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C94C 0x0068C961 $SG64667 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C964 0x0068C978 $SG64669 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C978 0x0068C999 $SG64673 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C99C 0x0068C9B2 $SG64675 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C9B4 0x0068C9CA $SG64677 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C9CC 0x0068C9DE $SG64679 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C9E0 0x0068C9FB $SG64681 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C9FC 0x0068CA15 $SG64683 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CA18 0x0068CA36 $SG64686 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CA38 0x0068CA41 $SG64689 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CA44 0x0068CA4F $SG64691 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CA50 0x0068CA67 $SG64700 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CA68 0x0068CA71 $SG64721 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CA74 0x0068CA8B $SG64723 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CA8C 0x0068CA95 $SG64738 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CA98 0x0068CAAF $SG64741 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CAB0 0x0068CADA $SG64745 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CADC 0x0068CAF9 $SG64748 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CAFC 0x0068CB15 $SG64755 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CB18 0x0068CB31 $SG64757 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CB34 0x0068CB4D $SG64760 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CB50 0x0068CB76 $SG64762 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CB78 0x0068CB9D $SG64765 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CBA0 0x0068CBB9 $SG64767 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CBBC 0x0068CBD4 $SG64769 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CBD4 0x0068CBF0 $SG64773 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CBF0 0x0068CBFA $SG64778 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CBFC 0x0068CC06 $SG64779 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CC08 0x0068CC23 $SG64787 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CC24 0x0068CC46 $SG64802 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CC48 0x0068CC67 $SG64809 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CC68 0x0068CC7E $SG64814 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CC80 0x0068CC97 $SG64820 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CC98 0x0068CCAA $SG64823 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CCAC 0x0068CCBF $SG64824 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CCC0 0x0068CCD6 $SG64829 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CCD8 0x0068CCEF $SG64834 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CCF0 0x0068CD05 $SG64839 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CD08 0x0068CD1C $SG64841 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CD1C 0x0068CD3B $SG64843 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CD3C 0x0068CD59 $SG64847 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CD5C 0x0068CD7A $SG64849 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CD7C 0x0068CD92 $SG64851 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CD94 0x0068CDAA $SG64855 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CDAC 0x0068CDC4 $SG64857 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CDC4 0x0068CDD7 $SG64860 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CDD8 0x0068CDEC $SG64861 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CDEC 0x0068CDFE $SG64864 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CE00 0x0068CE13 $SG64865 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CE14 0x0068CE2E $SG64867 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CE30 0x0068CE4A $SG64869 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CE4C 0x0068CE6A $SG64871 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CE6C 0x0068CE9C $SG64872 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CE9C 0x0068CEBB $SG64873 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CEBC 0x0068CED6 $SG64875 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CED8 0x0068CEF3 $SG64876 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CEF4 0x0068CF0B $SG64879 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CF0C 0x0068CF13 $SG64880 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CF14 0x0068CF2D $SG64882 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CF30 0x0068CF39 $SG64884 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CF3C 0x0068CF5A $SG64886 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CF5C 0x0068CF6A $SG64889 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CF6C 0x0068CF7A $SG64890 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CF7C 0x0068CF88 $SG64891 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CF88 0x0068CFA7 $SG64893 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CFA8 0x0068CFB8 $SG64894 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CFB8 0x0068CFD6 $SG64899 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CFD8 0x0068CFF6 $SG64933 0x00534400
-// RECOVERY_LITERAL: v1 0x0068CFF8 0x0068D015 $SG64935 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D018 0x0068D02F $SG64937 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D030 0x0068D04A $SG64939 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D04C 0x0068D05F $SG64941 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D060 0x0068D06F $SG64947 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D070 0x0068D07C $SG64950 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D07C 0x0068D087 $SG64954 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D088 0x0068D091 $SG64957 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D094 0x0068D0A8 $SG64959 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D0A8 0x0068D0BC $SG64961 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D0BC 0x0068D0CF $SG64963 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D0D0 0x0068D0E4 $SG64965 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D0E4 0x0068D0F8 $SG64967 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D0F8 0x0068D108 $SG64969 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D108 0x0068D116 $SG64973 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D118 0x0068D12C $SG64975 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D12C 0x0068D13F $SG64977 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D140 0x0068D154 $SG64979 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D154 0x0068D166 $SG64981 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D168 0x0068D172 $SG64983 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D174 0x0068D187 $SG64985 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D188 0x0068D19B $SG64987 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D19C 0x0068D1AB $SG64989 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D1AC 0x0068D1BA $SG64990 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D1BC 0x0068D1D5 $SG64992 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D1D8 0x0068D1EE $SG64994 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D1F0 0x0068D208 $SG64996 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D208 0x0068D224 $SG64998 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D224 0x0068D237 $SG65000 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D238 0x0068D242 $SG65012 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D244 0x0068D258 $SG65019 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D258 0x0068D263 $SG65022 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D264 0x0068D27E $SG65024 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D280 0x0068D295 $SG65028 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D298 0x0068D2A4 $SG65034 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D2A4 0x0068D2B1 $SG65036 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D2B4 0x0068D2C7 $SG65038 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D2C8 0x0068D2D2 $SG65044 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D2D4 0x0068D2DF $SG65046 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D2E0 0x0068D2F4 $SG65048 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D2F4 0x0068D308 $SG65050 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D308 0x0068D31D $SG65052 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D320 0x0068D338 $SG65054 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D338 0x0068D34C $SG65056 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D34C 0x0068D35D $SG65060 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D360 0x0068D372 $SG65062 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D374 0x0068D387 $SG65064 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D388 0x0068D3A3 $SG65066 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D3A4 0x0068D3BE $SG65068 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D3C0 0x0068D3D0 $SG65069 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D3D0 0x0068D3E2 $SG65071 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D3E4 0x0068D3FB $SG65074 0x00534400
-// RECOVERY_LITERAL: v1 0x0068D3FC 0x0068D415 $SG65077 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C730 0x0068C73E $SG64577 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C740 0x0068C74E $SG64587 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C750 0x0068C761 $SG64601 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C764 0x0068C770 $SG64610 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C770 0x0068C77D $SG64612 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C780 0x0068C78E $SG64615 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C790 0x0068C7A5 $SG64617 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C7A8 0x0068C7C4 $SG64619 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C7C4 0x0068C7DD $SG64621 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C7E0 0x0068C800 $SG64623 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C800 0x0068C820 $SG64625 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C820 0x0068C83F $SG64627 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C840 0x0068C857 $SG64629 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C858 0x0068C869 $SG64631 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C86C 0x0068C87E $SG64634 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C880 0x0068C8A1 $SG64637 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C8A4 0x0068C8C5 $SG64639 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C8C8 0x0068C8DF $SG64643 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C8E0 0x0068C8F3 $SG64644 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C8F4 0x0068C90D $SG64650 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C910 0x0068C92D $SG64653 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C930 0x0068C949 $SG64655 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C94C 0x0068C961 $SG64666 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C964 0x0068C978 $SG64668 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C978 0x0068C999 $SG64672 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C99C 0x0068C9B2 $SG64674 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C9B4 0x0068C9CA $SG64676 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C9CC 0x0068C9DE $SG64678 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C9E0 0x0068C9FB $SG64680 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C9FC 0x0068CA15 $SG64682 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CA18 0x0068CA36 $SG64685 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CA38 0x0068CA41 $SG64688 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CA44 0x0068CA4F $SG64690 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CA50 0x0068CA67 $SG64699 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CA68 0x0068CA71 $SG64720 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CA74 0x0068CA8B $SG64722 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CA8C 0x0068CA95 $SG64737 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CA98 0x0068CAAF $SG64740 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CAB0 0x0068CADA $SG64744 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CADC 0x0068CAF9 $SG64747 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CAFC 0x0068CB15 $SG64754 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CB18 0x0068CB31 $SG64756 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CB34 0x0068CB4D $SG64759 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CB50 0x0068CB76 $SG64761 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CB78 0x0068CB9D $SG64764 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CBA0 0x0068CBB9 $SG64766 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CBBC 0x0068CBD4 $SG64768 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CBD4 0x0068CBF0 $SG64772 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CBF0 0x0068CBFA $SG64777 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CBFC 0x0068CC06 $SG64778 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CC08 0x0068CC23 $SG64786 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CC24 0x0068CC46 $SG64801 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CC48 0x0068CC67 $SG64808 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CC68 0x0068CC7E $SG64813 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CC80 0x0068CC97 $SG64819 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CC98 0x0068CCAA $SG64822 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CCAC 0x0068CCBF $SG64823 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CCC0 0x0068CCD6 $SG64828 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CCD8 0x0068CCEF $SG64833 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CCF0 0x0068CD05 $SG64838 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CD08 0x0068CD1C $SG64840 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CD1C 0x0068CD3B $SG64842 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CD3C 0x0068CD59 $SG64846 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CD5C 0x0068CD7A $SG64848 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CD7C 0x0068CD92 $SG64850 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CD94 0x0068CDAA $SG64854 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CDAC 0x0068CDC4 $SG64856 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CDC4 0x0068CDD7 $SG64859 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CDD8 0x0068CDEC $SG64860 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CDEC 0x0068CDFE $SG64863 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CE00 0x0068CE13 $SG64864 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CE14 0x0068CE2E $SG64866 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CE30 0x0068CE4A $SG64868 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CE4C 0x0068CE6A $SG64870 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CE6C 0x0068CE9C $SG64871 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CE9C 0x0068CEBB $SG64872 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CEBC 0x0068CED6 $SG64874 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CED8 0x0068CEF3 $SG64875 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CEF4 0x0068CF0B $SG64878 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CF0C 0x0068CF13 $SG64879 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CF14 0x0068CF2D $SG64881 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CF30 0x0068CF39 $SG64883 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CF3C 0x0068CF5A $SG64885 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CF5C 0x0068CF6A $SG64888 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CF6C 0x0068CF7A $SG64889 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CF7C 0x0068CF88 $SG64890 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CF88 0x0068CFA7 $SG64892 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CFA8 0x0068CFB8 $SG64893 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CFB8 0x0068CFD6 $SG64898 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CFD8 0x0068CFF6 $SG64932 0x00534400
+// RECOVERY_LITERAL: v1 0x0068CFF8 0x0068D015 $SG64934 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D018 0x0068D02F $SG64936 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D030 0x0068D04A $SG64938 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D04C 0x0068D05F $SG64940 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D060 0x0068D06F $SG64946 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D070 0x0068D07C $SG64949 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D07C 0x0068D087 $SG64953 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D088 0x0068D091 $SG64956 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D094 0x0068D0A8 $SG64958 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D0A8 0x0068D0BC $SG64960 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D0BC 0x0068D0CF $SG64962 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D0D0 0x0068D0E4 $SG64964 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D0E4 0x0068D0F8 $SG64966 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D0F8 0x0068D108 $SG64968 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D108 0x0068D116 $SG64972 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D118 0x0068D12C $SG64974 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D12C 0x0068D13F $SG64976 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D140 0x0068D154 $SG64978 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D154 0x0068D166 $SG64980 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D168 0x0068D172 $SG64982 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D174 0x0068D187 $SG64984 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D188 0x0068D19B $SG64986 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D19C 0x0068D1AB $SG64988 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D1AC 0x0068D1BA $SG64989 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D1BC 0x0068D1D5 $SG64991 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D1D8 0x0068D1EE $SG64993 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D1F0 0x0068D208 $SG64995 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D208 0x0068D224 $SG64997 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D224 0x0068D237 $SG64999 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D238 0x0068D242 $SG65011 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D244 0x0068D258 $SG65018 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D258 0x0068D263 $SG65021 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D264 0x0068D27E $SG65023 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D280 0x0068D295 $SG65027 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D298 0x0068D2A4 $SG65033 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D2A4 0x0068D2B1 $SG65035 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D2B4 0x0068D2C7 $SG65037 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D2C8 0x0068D2D2 $SG65043 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D2D4 0x0068D2DF $SG65045 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D2E0 0x0068D2F4 $SG65047 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D2F4 0x0068D308 $SG65049 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D308 0x0068D31D $SG65051 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D320 0x0068D338 $SG65053 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D338 0x0068D34C $SG65055 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D34C 0x0068D35D $SG65059 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D360 0x0068D372 $SG65061 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D374 0x0068D387 $SG65063 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D388 0x0068D3A3 $SG65065 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D3A4 0x0068D3BE $SG65067 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D3C0 0x0068D3D0 $SG65068 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D3D0 0x0068D3E2 $SG65070 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D3E4 0x0068D3FB $SG65073 0x00534400
+// RECOVERY_LITERAL: v1 0x0068D3FC 0x0068D415 $SG65076 0x00534400
 // ORIGINAL: 0x00534400 ?process_message@NetDaemon@@QAEXPADKH@Z 0x00534400-0x005388B9;0x0065E0C2-0x0065E442 FILE BYTE_EXACT
 // Historical seed status: the following TRIED describes the superseded
 // first-band-only body, not the dispatch arms now implemented below.
