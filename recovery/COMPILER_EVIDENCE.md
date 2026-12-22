@@ -606,6 +606,30 @@ These are separate discontinuities. The displacement at the end of one
 object can disappear at the next alignment boundary. Check the first
 reference on each side before changing the ownership of a later global.
 
+### Enemy movement and the project-base loop
+
+The RTM compiler numbers globals and literals together in groups of 32.
+In the last exact object before restoring the AI diagnostic, symcreate
+observed 72 kind-7 records and 21 literals during the initial read.
+Expanding map_loc then assigned MapLongitude the last slot, 0x153F.
+With the diagnostic in a named local at c92f75183, the same expansion
+assigned it 0x3380, the first slot of a new group. The trace also shows
+one extra local but the same 13,017 temporary allocations. At d342cb974,
+the sunspot query and discarded literal expression put MapLongitude
+at 0x153E. The diagnostic remains present and the live call still
+selects the shorter string.
+
+For the project-base scan, compare the relocation addend at 0x0056D2A0
+and all four field accesses through EBX together. Starting at Bases.x
+gives displacements 4, 2, 0 and 80. The image starts at Bases.y and
+uses 2, 0, -2 and 78 for the same fields. Reading y into coord, x into
+ax and passing ax and a fresh Bases[search.base_id].y to region_at
+restores that pointer but changes the multiply. On this variant the
+second lowering pass at object offset 0xC7EC ranks the y value number
+0x5EB9 (key 0x1AE40) ahead of MapLongitude (0x1A7C2). With the latter
+fixed, the nearest reversal requires decreasing the value number by 26.
+Recheck both keys after changing earlier expressions or inline bodies.
+
 ## Operational lessons retained
 
 Global initialization/atexit dependencies matter alongside entry-point reachability.
