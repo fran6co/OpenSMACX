@@ -329,8 +329,8 @@ uint32_t BasePopDefaultButtonColors[4][3] = {
 // Original object at 0x00696F54: button color byte, unresolved bytes, then
 // upper/lower bevel and bevel-thickness dwords. popups_normal rewrites only
 // the button color; the shipped value is 0xf7.
-// RECOVERY_OBJECT: v2 0x00696F54 0x00696F64 ?BasePopButtonDefaults@@3UBasePopButtonStyle@@A 0x00600860
-BasePopButtonStyle BasePopButtonDefaults = {247, {0, 0, 0}, 7, 248, 2};
+// RECOVERY_OBJECT: v4 0x00696F54 0x00696F64 ?BasePopButtonDefaults@@3UBasePopButtonStyle@@A 0x00600860 target ?BasePopButtonDefaults@@3PATBasePopButtonSetting@@A
+BasePopButtonSetting BasePopButtonDefaults[4] = {{247}, {7}, {248}, {2}};
 
 // The two 0x118-byte default blocks the ctor copies to +0x2e64 and +0x2f7c,
 // into text_block_[0] / text_block_[1]. All zero until popups_normal and the
@@ -523,10 +523,10 @@ BasePop::BasePop() {
     button_color_3b_ = static_cast<int>(BasePopDefaultButtonColors[1][2]);
     button_color_3c_ = static_cast<int>(BasePopDefaultButtonColors[2][2]);
     button_color_3d_ = static_cast<int>(BasePopDefaultButtonColors[3][2]);
-    field_31A0_ = BasePopButtonDefaults.button_color;
-    field_31A4_ = BasePopButtonDefaults.bevel_upper;
-    field_31A8_ = BasePopButtonDefaults.bevel_lower;
-    field_31AC_ = BasePopButtonDefaults.bevel_thickness;
+    field_31A0_ = BasePopButtonDefaults[BasePopButtonSetting::Color].color;
+    field_31A4_ = BasePopButtonDefaults[BasePopButtonSetting::Upper].value;
+    field_31A8_ = BasePopButtonDefaults[BasePopButtonSetting::Lower].value;
+    field_31AC_ = BasePopButtonDefaults[BasePopButtonSetting::Thickness].value;
     field_31B0_ = BasePopDefaultField31B0[0];
     field_31B4_ = BasePopDefaultField31B0[1];
     fallback_parent_window_ = 0;
@@ -712,16 +712,16 @@ void BasePop::close() {
     button_color_3b_ = BasePopDefaultButtonColors[1][2];
     button_color_3c_ = BasePopDefaultButtonColors[2][2];
     button_color_3d_ = BasePopDefaultButtonColors[3][2];
-    field_31A4_ = BasePopButtonDefaults.bevel_upper;
-    field_31A8_ = BasePopButtonDefaults.bevel_lower;
-    field_31AC_ = BasePopButtonDefaults.bevel_thickness;
+    field_31A4_ = BasePopButtonDefaults[BasePopButtonSetting::Upper].value;
+    field_31A8_ = BasePopButtonDefaults[BasePopButtonSetting::Lower].value;
+    field_31AC_ = BasePopButtonDefaults[BasePopButtonSetting::Thickness].value;
     field_31B0_ = BasePopDefaultField31B0[0];
     field_31B4_ = BasePopDefaultField31B0[1];
     field_214C_ = BasePopDefaultField2148[1];
     field_2148_ = BasePopDefaultField2148[0];
     fallback_parent_window_ = 0;
     fallback_parent_window_ = BasePopDefaultField322C;
-    field_31A0_ = BasePopButtonDefaults.button_color;
+    field_31A0_ = BasePopButtonDefaults[BasePopButtonSetting::Color].color;
 
     external_window_ = BasePopDefaultLayout.external_window;
     default_loc_a_ = BasePopDefaultLayout.loc_x;
@@ -2838,8 +2838,8 @@ int __cdecl BasePop::init_class() {
     BasePopDefaultStringFonts[0] = FontDefault;
     BasePopDefaultButtonFonts[0] = FontDefault;
 
-    // RECOVERY_OBJECT: v6 0x00697008 _BasePopInitialCancelCaption target local $SG45505
-    // RECOVERY_OBJECT: v6 0x00697010 _BasePopInitialOkCaption target local $SG45506
+    // RECOVERY_OBJECT: v6 0x00697008 _BasePopInitialCancelCaption target local $SG45496
+    // RECOVERY_OBJECT: v6 0x00697010 _BasePopInitialOkCaption target local $SG45497
     set_def_cancel_text("Cancel");
     set_def_ok_text("OK");
 

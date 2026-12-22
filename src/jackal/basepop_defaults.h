@@ -17,27 +17,15 @@
  */
 #pragma once
 
-#include <stddef.h>
 #include <stdint.h>
 
 // Shared implementation defaults used by BasePop and the Popup producer.
-struct BasePopButtonStyle {
-  uint8_t button_color;
-  uint8_t unresolved_31A1_[3];
-  uint32_t bevel_upper;
-  uint32_t bevel_lower;
-  uint32_t bevel_thickness;
+// The four slots follow the button palette at dword alignment. Only the
+// low byte of the first slot is read or written, including in popups_normal.
+union BasePopButtonSetting {
+    uint32_t value;
+    uint8_t color;
+    enum Slot { Color, Upper, Lower, Thickness };
 };
-static_assert(sizeof(BasePopButtonStyle) == 0x10,
-              "BasePop button-style defaults size");
-static_assert(offsetof(BasePopButtonStyle, button_color) == 0x00,
-              "BasePop button color offset");
-static_assert(offsetof(BasePopButtonStyle, unresolved_31A1_) == 0x01,
-              "BasePop unresolved bytes offset");
-static_assert(offsetof(BasePopButtonStyle, bevel_upper) == 0x04,
-              "BasePop upper bevel offset");
-static_assert(offsetof(BasePopButtonStyle, bevel_lower) == 0x08,
-              "BasePop lower bevel offset");
-static_assert(offsetof(BasePopButtonStyle, bevel_thickness) == 0x0C,
-              "BasePop bevel thickness offset");
-extern BasePopButtonStyle BasePopButtonDefaults;
+extern BasePopButtonSetting BasePopButtonDefaults[4];
+static_assert(sizeof(BasePopButtonDefaults) == 0x10, "BasePop button defaults size");
