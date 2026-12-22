@@ -178,11 +178,6 @@ inline int VideoSoundState::get_game_hwnd() {
   return 0;
 }
 
-// RECOVERY_SHARED: v1 0x4c93e0 0x4c93e8 ?set_attrib@VideoSoundState@@UAEHK@Z 0x4c8620
-inline int VideoSoundState::set_attrib(unsigned long) {
-  return 0x0B;
-}
-
 // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?get_attrib@VideoSoundState@@UAEHXZ 0x4c8620
 inline int VideoSoundState::get_attrib() {
   return 0;
@@ -1051,13 +1046,13 @@ Status: Complete
 */
 int Sound::set_fade(unsigned long fade) {
     if (!fade) {
-        return 0xA;
+        return SoundInvalidArgument;
     }
     fade_38_ = fade;
     if (device_) {
         sound_device(device_)->set_fade(fade);
     }
-    return 0;
+    return SoundSuccess;
 }
 
 
@@ -1079,13 +1074,13 @@ Status: Complete
 */
 int Sound::set_fade_in(unsigned int fade_in) {
     if (!fade_in) {
-        return 0xA;
+        return SoundInvalidArgument;
     }
     fade_38_ = fade_in;
     if (device_) {
         sound_device(device_)->set_fade_in(fade_in);
     }
-    return 0;
+    return SoundSuccess;
 }
 
 /*
@@ -4704,7 +4699,7 @@ inline int VoiceRx::get_nbuffers() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63095 0x004C8960
+// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63091 0x004C8960
 // ORIGINAL: 0x004C8960 ??0VoiceRx@@QAE@XZ 0x004C8960-0x004C8A43;0x00659F8A-0x00659FA4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 4C8960/4C8CC0 constructors, 4C8A50/4C8DB0 destructors and 66E82C/66E8C4 tables; native VC6 emits Sound base at0, Rx extent54, Tx extent58 and own flag54.", "631A60 consumes record18/20 and returns the same record; soundx.dll kind7 slots34/35 allocate MMIOINFO48 and enforce pointer identity. Shared cleanup/EH spans remain historical obligations."], "reason": "Voice Rx and Tx genuinely derive from Sound; natural lifecycle stages and typed DLL device contracts replace raw wrappers. Tx returns and consumes the exact borrowed SDK MMIOINFO pointer, not an integer handle."}
 // symbol    ??0VoiceRx@@QAE@XZ
@@ -4889,6 +4884,19 @@ int VoiceRx::get_buffer_size() {
     return 0;
 }
 
+// Sound slot 27 is pure. These four concrete classes reject attribute
+// changes with the same SoundX error and share one linked implementation.
+// RECOVERY_SHARED: v1 0x4c93e0 0x4c93e8 ?set_attrib@VideoSoundState@@UAEHK@Z 0x4c8620
+inline int VideoSoundState::set_attrib(unsigned long) {
+  return SoundUnsupported;
+}
+
+// RECOVERY_SHARED: v1 0x4c93e0 0x4c93e8 ?set_attrib@VoiceRx@@UAEHK@Z 0x4c8960
+inline int VoiceRx::set_attrib(unsigned long) { return SoundUnsupported; }
+
+// RECOVERY_SHARED: v1 0x4c93e0 0x4c93e8 ?set_attrib@VoiceTx@@UAEHK@Z 0x4c8cc0
+inline int VoiceTx::set_attrib(unsigned long) { return SoundUnsupported; }
+
 // ORIGINAL: 0x004C93E0 sub_4c93e0 0x004C93E0-0x004C93E8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:Sound table 0x0066E3C0 slot 27 at 0x0066E42C selects 0x00645844, the pure-call path", "pinned:Midi table 0x0066E538 slot 27 at 0x0066E5A4 selects 0x004C93E0", "pinned:Ambience table 0x0066E664 preserves the Midi slot-27 selection at 0x004C93E0", "pinned:0x004C93E0 is mov eax,0x0b; ret 4; the source method has the observed one-dword thiscall stack cleanup and integer result", "source:Midi derives from Sound; Ambience derives from Midi; global Ambience g_AMBIENCE and faction ambience objects require a concrete Midi contract", "history:the complete existing 0x004C93E0 identity, original span, claim and adapter-origin note are transferred from retired src/field_accessors.cpp; no new claim is granted"], "reason": "Transfer the existing constant-return identity to Midi's real inherited virtual override. Sound's original table is pure; Midi and Ambience tables select this ABI-compatible method. The source API name is the current genuine owner, not a claim about the original undecorated catalog spelling."}
 // symbol    ?set_attrib@Midi@@UAEHK@Z
@@ -4898,9 +4906,9 @@ int VoiceRx::get_buffer_size() {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-inline int Midi::set_attrib(unsigned long) { return 0x0B; }
+inline int Midi::set_attrib(unsigned long) { return SoundUnsupported; }
 
-// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63167 0x004C8CC0
+// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63175 0x004C8CC0
 /*
 Purpose: Build a VoiceTx: full volume, centred pan, cleared regions, a
          1000ms default fade, the "Voice Tx" name on the CRT heap, and

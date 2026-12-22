@@ -4,6 +4,14 @@
 #include "sound.h"
 struct _MMIOINFO;
 
+// SoundX returns zero on success. A zero fade interval is rejected with
+// 10, while unsupported operations such as voice attribute changes return 11.
+enum SoundDeviceResult {
+  SoundSuccess = 0,
+  SoundInvalidArgument = 10,
+  SoundUnsupported = 11
+};
+
 // The create_sound mode-1 wave provider exposes the same 33-slot Sound
 // prefix followed by Wave's observed extension. This is an external call
 // view only: application Wave objects are not instances of this interface.
@@ -69,8 +77,7 @@ class VoiceRx : public Sound {
   // Shared dependency contracts; root owns the original shared identities.
   // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?get_game_hwnd@VoiceRx@@UAEHXZ 0x4c8960
   virtual int get_game_hwnd() { return 0; }
-  // RECOVERY_SHARED: v1 0x4c93e0 0x4c93e8 ?set_attrib@VoiceRx@@UAEHK@Z 0x4c8960
-  virtual int set_attrib(unsigned long) { return 11; }
+  virtual int set_attrib(unsigned long);
   // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?get_attrib@VoiceRx@@UAEHXZ 0x4c8960
   virtual int get_attrib() { return 0; }
   virtual int init(unsigned long, void *, unsigned long); // 33
@@ -90,8 +97,7 @@ class VoiceTx : public Sound {
   virtual int release();
   // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?get_game_hwnd@VoiceTx@@UAEHXZ 0x4c8cc0
   virtual int get_game_hwnd() { return 0; }
-  // RECOVERY_SHARED: v1 0x4c93e0 0x4c93e8 ?set_attrib@VoiceTx@@UAEHK@Z 0x4c8cc0
-  virtual int set_attrib(unsigned long) { return 11; }
+  virtual int set_attrib(unsigned long);
   // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?get_attrib@VoiceTx@@UAEHXZ 0x4c8cc0
   virtual int get_attrib() { return 0; }
   virtual int init(unsigned long, void *, unsigned long); // 33
