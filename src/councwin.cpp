@@ -22,10 +22,10 @@
 // ORIGINAL: 0x00428740 ??_ECouncWin@@WEEE@AEPAXI@Z 0x00428740-0x0042874B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor at 0x00428620 installs Buffer table 0x0066AAE0 at this+0x444; its first slot points to 0x00428740.", "Pinned entry 0x00428740 has exactly eleven bytes: SUB ECX,0x444 then JMP to already mapped primary deleting destructor 0x00428710, followed by INT3 padding.", "Owner councwin.cpp physical COFF emits eleven-byte COMDAT ??_ECouncWin@@WEEE@AEPAXI@Z; Buffer table ??_7CouncWin@@6BBuffer@@@ selects it, and its REL32 targets weak ??_ECouncWin@@UAEPAXI@Z with scalar ??_GCouncWin@@UAEPAXI@Z fallback.", "The genuine GraphicWin:Win,Buffer hierarchy provides the receiver adjustment. Independent original constructor/table/body and physical COFF review supports this binding; local equality does not prove full linked table selection or runtime acceptance."], "reason": "Bind the original Buffer-view deleting receiver adjustment to the genuine CouncWin compiler-emitted operation. The symbol names this tree emits, not an original debug name; no adapter body is authored."}
 // ORIGINAL: 0x004243A0 _$E21 0x004243A0-0x004243B6 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68206c selects initializer0x4243a0..0x4243b6, registering exit0x4243c0..0x4243ca. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6fec80 bound to?CouncilWindow@@3VCouncWin@@A.", "Original startup instruction evidence: [[\"0x4243a0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243a5\", \"call\", \"0x428620\"], [\"0x4243aa\", \"push\", \"0x4243c0\"], [\"0x4243af\", \"call\", \"0x645398\"], [\"0x4243b4\", \"pop\", \"ecx\"], [\"0x4243b5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4243c0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243c5\", \"jmp\", \"0x428550\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/councwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?CouncilWindow@@3VCouncWin@@A\", \"??0CouncWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?CouncilWindow@@3VCouncWin@@A\", \"??1CouncWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f360; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?CouncilWindow@@3VCouncWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68206c selects initializer0x4243a0..0x4243b6, registering exit0x4243c0..0x4243ca. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6fec80 bound to?CouncilScreen@@3VCouncWin@@A.", "Original startup instruction evidence: [[\"0x4243a0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243a5\", \"call\", \"0x428620\"], [\"0x4243aa\", \"push\", \"0x4243c0\"], [\"0x4243af\", \"call\", \"0x645398\"], [\"0x4243b4\", \"pop\", \"ecx\"], [\"0x4243b5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4243c0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243c5\", \"jmp\", \"0x428550\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/councwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?CouncilScreen@@3VCouncWin@@A\", \"??0CouncWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?CouncilScreen@@3VCouncWin@@A\", \"??1CouncWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f360; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?CouncilScreen@@3VCouncWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E16
 // ORIGINAL: 0x004243C0 _$E19 0x004243C0-0x004243CA FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68206c selects initializer0x4243a0..0x4243b6, registering exit0x4243c0..0x4243ca. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6fec80 bound to?CouncilWindow@@3VCouncWin@@A.", "Original startup instruction evidence: [[\"0x4243a0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243a5\", \"call\", \"0x428620\"], [\"0x4243aa\", \"push\", \"0x4243c0\"], [\"0x4243af\", \"call\", \"0x645398\"], [\"0x4243b4\", \"pop\", \"ecx\"], [\"0x4243b5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4243c0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243c5\", \"jmp\", \"0x428550\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/councwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?CouncilWindow@@3VCouncWin@@A\", \"??0CouncWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?CouncilWindow@@3VCouncWin@@A\", \"??1CouncWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f360; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?CouncilWindow@@3VCouncWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68206c selects initializer0x4243a0..0x4243b6, registering exit0x4243c0..0x4243ca. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6fec80 bound to?CouncilScreen@@3VCouncWin@@A.", "Original startup instruction evidence: [[\"0x4243a0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243a5\", \"call\", \"0x428620\"], [\"0x4243aa\", \"push\", \"0x4243c0\"], [\"0x4243af\", \"call\", \"0x645398\"], [\"0x4243b4\", \"pop\", \"ecx\"], [\"0x4243b5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4243c0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243c5\", \"jmp\", \"0x428550\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/councwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?CouncilScreen@@3VCouncWin@@A\", \"??0CouncWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?CouncilScreen@@3VCouncWin@@A\", \"??1CouncWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f360; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?CouncilScreen@@3VCouncWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E14
 #include "stdafx.h"
 #include "font_metrics.h"
@@ -57,8 +57,8 @@
 // its identity, not a runtime-initializer proof. Its 0x515C-byte bound: the
 // ctor/dtor (4286C4, 42856F) iterate buttons_ as 6 x 0xB4C from +0xD94, ending
 // at +0x515C; the next referenced storage is 0x00703DE0.
-// RECOVERY_OBJECT: v2 0x006FEC80 0x00703DDC ?CouncilWindow@@3VCouncWin@@A 0x00428550
-CouncWin CouncilWindow;
+// RECOVERY_OBJECT: v4 0x006FEC80 0x00703DDC ?CouncilWindow@@3VCouncWin@@A 0x00428550 target ?CouncilScreen@@3VCouncWin@@A
+CouncWin CouncilScreen;
 #include "strings.h"     // StringTemp
 #include "console.h"     // ConsoleGlobal's local faction id
 #include "netmsg.h"      // NetMsgPrimary
@@ -66,28 +66,20 @@ CouncWin CouncilWindow;
 // RECOVERY_OBJECT: v2 0x00703DE0 0x00703DE4 ?TurnRedrawPending@@3HA 0x00404C3B
 int TurnRedrawPending;  // 0x00703DE0
 // init raises this modal-council flag; key/button teardown clears it.
-// RECOVERY_OBJECT: v2 0x00703DE4 0x00703DE8 ?CouncilDialogActive@@3HA 0x00427230
-int CouncilDialogActive;
-// council_action increments a proposal's resolution count and records the
-// current turn before dispatching its effect. setup_game's native paired
-// reset loop (005B3A7A..3A90) independently establishes eleven signed entries
-// in each table; its owning implementation remains unfinished.
-// Historical object identity moved to GameDataStateStorage; see the transport manifest.
+// RECOVERY_OBJECT: v4 0x00703DE4 0x00703DE8 ?CouncilDialogActive@@3HA 0x00427230 target ?CouncilActive@@3HA
+int CouncilActive;
 
-// Historical object identity moved to GameDataStateStorage; see the transport manifest.
-
-
-// make_resolution publishes per-faction notifications; both overloads of
-// clear_council_notify clear these same eight signed cells per table.
-// RECOVERY_OBJECT: v2 0x00703DE8 0x00703DEC ?CouncilPbemGate@@3HA 0x0052C670
+// RECOVERY_OBJECT: v4 0x00703DE8 0x00703DEC ?CouncilPbemGate@@3HA 0x0052C670 target ?PbemCouncilCaller@@3HA
 // PBEM resolution stores the calling faction ID here, not a boolean.
-int CouncilPbemGate;
+int PbemCouncilCaller;
 
-// RECOVERY_OBJECT: v2 0x00703DEC 0x00703E0C ?CouncilNotifyFormSlots@@3PAHA 0x004243F0
-int CouncilNotifyFormSlots[8];
+// make_resolution publishes a proposal and its result for each faction.
+// The two arrays are serialized separately in this order.
+// RECOVERY_OBJECT: v4 0x00703DEC 0x00703E0C ?CouncilNotifyFormSlots@@3PAHA 0x004243F0 target ?CouncilNotifyProposalId@@3PAHA
+int CouncilNotifyProposalId[8];
 
-// RECOVERY_OBJECT: v2 0x00703E0C 0x00703E2C ?CouncilNotifyPluralSlots@@3PAHA 0x004243F0
-int CouncilNotifyPluralSlots[8];
+// RECOVERY_OBJECT: v4 0x00703E0C 0x00703E2C ?CouncilNotifyPluralSlots@@3PAHA 0x004243F0 target ?CouncilNotifyResolutionResult@@3PAHA
+int CouncilNotifyResolutionResult[8];
 
 
 
@@ -118,8 +110,8 @@ int CouncilInsetY[7] = {144, 154, 154, 184, 184, 230, 230};
 
 
 void __cdecl clear_council_notify(int a1) {
-    CouncilNotifyFormSlots[a1] = 0;
-    CouncilNotifyPluralSlots[a1] = 0;
+    CouncilNotifyProposalId[a1] = 0;
+    CouncilNotifyResolutionResult[a1] = 0;
 }
 
 // ORIGINAL: 0x004243F0 ?clear_council_notify@@YAXXZ 0x004243F0-0x0042440D FILE BYTE_EXACT
@@ -166,8 +158,8 @@ void __cdecl clear_council_notify(int a1) {
 
 void __cdecl clear_council_notify() {
     for (int i = 0; i < 8; i++) {
-        CouncilNotifyFormSlots[i] = 0;
-        CouncilNotifyPluralSlots[i] = 0;
+        CouncilNotifyProposalId[i] = 0;
+        CouncilNotifyResolutionResult[i] = 0;
     }
 }
 
@@ -248,7 +240,7 @@ int CouncWin::make_resolution(int resolve) {
             resolution_result_ = 1;
         }
 
-        CouncilPbemGate = 0;
+        PbemCouncilCaller = 0;
         if (IsMultiplayerPBEM) {
             const int human_factions = GameDataStateStorage.fields_.lock_masks_.human_mask_;
             const int console_faction = ConsoleGlobal.faction_id_;
@@ -256,8 +248,8 @@ int CouncWin::make_resolution(int resolve) {
                 if ((human_factions & (1 << faction)) != 0 &&
                     faction != console_faction) {
                     // Native 0x42462F indexes the slot by faction itself.
-                    CouncilNotifyFormSlots[faction] = static_cast<int>(proposal_id_);
-                    CouncilNotifyPluralSlots[faction] = static_cast<int>(resolution_result_);
+                    CouncilNotifyProposalId[faction] = static_cast<int>(proposal_id_);
+                    CouncilNotifyResolutionResult[faction] = static_cast<int>(resolution_result_);
                 }
             }
         }
@@ -514,7 +506,7 @@ void CouncWin::on_button_clicked(int button_id) {
         } else {
             release_modal();
             TurnRedrawPending = 0;
-            CouncilDialogActive = 0;
+            CouncilActive = 0;
             for (int button = 0; button < 6; ++button) {
                 buttons_[button].close();
             }
@@ -711,11 +703,11 @@ int CouncWin::on_key_click(int, int key) {
     if (!can_close) {
         // Original 425C1F..425C98 completes the PBEM vote without the
         // council_action test reached by the other close paths.
-        if (IsMultiplayerPBEM && CouncilPbemGate != 0 &&
+        if (IsMultiplayerPBEM && PbemCouncilCaller != 0 &&
             leader_label_kind_[local_faction] != 0) {
             release_modal();
             TurnRedrawPending = 0;
-            CouncilDialogActive = 0;
+            CouncilActive = 0;
             for (int button = 0; button < 6; ++button) buttons_[button].close();
             font1_.close();
             font2_.close();
@@ -736,7 +728,7 @@ int CouncWin::on_key_click(int, int key) {
     }
     release_modal();
     TurnRedrawPending = 0;
-    CouncilDialogActive = 0;
+    CouncilActive = 0;
     for (int button = 0; button < 6; ++button) buttons_[button].close(); // Original: vtable offset0x168.
     font1_.close();
     font2_.close();
@@ -1703,17 +1695,17 @@ void CouncWin::init(int proposal, int faction_id) {
     governor_at_open_ = GameDataStateStorage.fields_.governor_faction_;
     if (IsMultiplayerPBEM) {
         arrived_mask_ = 0xff;
-        CouncilDialogActive = 1;
+        CouncilActive = 1;
         open_time_ = timeGetTime();
     } else {
         arrived_mask_ = ~GameDataStateStorage.fields_.lock_masks_.human_mask_;
-        CouncilDialogActive = 1;
+        CouncilActive = 1;
         open_time_ = timeGetTime();
     }
     vote_time_left_ = bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) * 60000;
     click_settled_ = 1;
 
-    if (!IsMultiplayerPBEM || !CouncilPbemGate) {
+    if (!IsMultiplayerPBEM || !PbemCouncilCaller) {
         resolution_result_ = 0;
         for (proposal = 0; proposal < MaxPlayerNum; proposal++) {
             leader_tech_[proposal] = council_votes(proposal);
@@ -1729,7 +1721,7 @@ void CouncWin::init(int proposal, int faction_id) {
             }
         }
         if (IsMultiplayerPBEM) {
-            CouncilPbemGate = ConsoleGlobal.faction_id_;
+            PbemCouncilCaller = ConsoleGlobal.faction_id_;
         }
     }
 
@@ -1937,7 +1929,7 @@ void __cdecl council(int faction_id, int proposal, int target_faction) {
         }
     }
 
-    if (!IsMultiplayerPBEM || CouncilPbemGate == 0) {
+    if (!IsMultiplayerPBEM || PbemCouncilCaller == 0) {
         if (proposal != 0) {
             PlayersData[target_faction].council_call_turn =
                 GameDataStateStorage.fields_.turn_current_num_;
@@ -1946,9 +1938,9 @@ void __cdecl council(int faction_id, int proposal, int target_faction) {
             GameDataStateStorage.fields_.turn_current_num_;
     } else {
         // PBEM resumes the stored council call in place of the arguments.
-        faction_id = CouncilPbemGate;
-        proposal = static_cast<int>(CouncilWindow.proposal_id_);
-        target_faction = static_cast<int>(CouncilWindow.proposal_target_);
+        faction_id = PbemCouncilCaller;
+        proposal = static_cast<int>(CouncilScreen.proposal_id_);
+        target_faction = static_cast<int>(CouncilScreen.proposal_target_);
     }
 
     if (faction_id != ConsoleGlobal.faction_id_ ||
@@ -1965,13 +1957,13 @@ void __cdecl council(int faction_id, int proposal, int target_faction) {
     }
 
     GameDataStateStorage.fields_.game_state_ |= 0x10000u;
-    CouncilWindow.init(proposal, target_faction);
+    CouncilScreen.init(proposal, target_faction);
 
     if (proposal == 0 &&
         GameDataStateStorage.fields_.governor_faction_ == ConsoleGlobal.faction_id_ &&
         original_governor != ConsoleGlobal.faction_id_ &&
         IsMultiplayerNet == 0 &&
-        (!IsMultiplayerPBEM || CouncilPbemGate == 0)) {
+        (!IsMultiplayerPBEM || PbemCouncilCaller == 0)) {
         if ((PlayersData[ConsoleGlobal.faction_id_].flags &
              PFLAG_BEEN_ELECTED_GOVERNOR) == 0) {
             PlayersData[ConsoleGlobal.faction_id_].flags |=

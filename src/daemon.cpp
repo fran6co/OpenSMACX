@@ -5846,17 +5846,17 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case 0x4601:
         log_say("Received COUNCIL VOTE", packet->payload_10_, packet->payload_14_, 0);
         my_srand(packet->timestamp_);
-        CouncilWindow.set_vote(packet->payload_10_, packet->payload_14_);
+        CouncilScreen.set_vote(packet->payload_10_, packet->payload_14_);
         break;
 
     case 0x4602:
         log_say("Received COUNCIL ARRIVE", packet->payload_10_, 0, 0);
-        CouncilWindow.arrived(packet->payload_10_);
+        CouncilScreen.arrived(packet->payload_10_);
         break;
 
     case 0x4603:
         log_say("Received COUNCIL RESOLUTION", 0, 0, 0);
-        CouncilWindow.make_resolution(1);
+        CouncilScreen.make_resolution(1);
         break;
 
     case 0x1501: {

@@ -185,7 +185,7 @@ inline BOOL wants_prop_built(int bits, int queue_count) {
 // Score council proposal alternatives through the native ten-case dispatch.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0052AEB0 0x0052BE34 0x0052BE60 0x0052AECA
 // ORIGINAL: 0x0052AEB0 ?wants_prop@@YAHHHH@Z 0x0052AEB0-0x0052BE32 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0052aeb0.cpp original entry and complete span; pinned instruction review of all proposal blocks and common leader tail", "Native actor-row offset plus 96CA14 resolves to the low bytes of diplo_treaties[7..0], with an early break at the first unmarked rank; altitude threshold belongs to AltNatural[3]", "recovery/tests/test_wants_prop_behavior.py actual-source proposal controls; original seed preserved", "pinned original 0x52AEB0..0x52BE31 full dispatch and common leader tail; preserve case grouping and selector >10 behavior", "Pinned 0x52AEBC zeroes EDX; 0x52AEC1 stores it in the return local; unsigned 0x52AEC4 branches selectors >10 to 0x52BE28, whose common epilogue returns that local. Jump-table selector 10 alone targets 0x52BE21, stores -9, then joins the epilogue.", "At 0x52BA12 the climate loop cursor is 0x0097D042 (Bases+2, the y member); bitmask(26) supplies offset 3/mask 4, and 0x52BAAB reads cursor+0x8A+3 = record+0x8F, matching Base.facilities_built[3] at +0x8C plus index 3; current `(facilities_built[3] & 4)` is equivalent.", "source:src/council.cpp owns council vote, proposal, base, faction and map dependencies; councwin.h declares CouncilWindow", "the four static wants_prop_signed_* helpers move unchanged with their sole consumer", "retained TRIED text is historical and remains intact; fresh pinned clarification and original default/case-10 behavior are recorded here"], "reason": "source-owned council proposal evaluator with the original ten-case dispatch, shared scoring helpers and selector default"}
+// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0052aeb0.cpp original entry and complete span; pinned instruction review of all proposal blocks and common leader tail", "Native actor-row offset plus 96CA14 resolves to the low bytes of diplo_treaties[7..0], with an early break at the first unmarked rank; altitude threshold belongs to AltNatural[3]", "recovery/tests/test_wants_prop_behavior.py actual-source proposal controls; original seed preserved", "pinned original 0x52AEB0..0x52BE31 full dispatch and common leader tail; preserve case grouping and selector >10 behavior", "Pinned 0x52AEBC zeroes EDX; 0x52AEC1 stores it in the return local; unsigned 0x52AEC4 branches selectors >10 to 0x52BE28, whose common epilogue returns that local. Jump-table selector 10 alone targets 0x52BE21, stores -9, then joins the epilogue.", "At 0x52BA12 the climate loop cursor is 0x0097D042 (Bases+2, the y member); bitmask(26) supplies offset 3/mask 4, and 0x52BAAB reads cursor+0x8A+3 = record+0x8F, matching Base.facilities_built[3] at +0x8C plus index 3; current `(facilities_built[3] & 4)` is equivalent.", "source:src/council.cpp owns council vote, proposal, base, faction and map dependencies; councwin.h declares CouncilScreen", "the four static wants_prop_signed_* helpers move unchanged with their sole consumer", "retained TRIED text is historical and remains intact; fresh pinned clarification and original default/case-10 behavior are recorded here"], "reason": "source-owned council proposal evaluator with the original ten-case dispatch, shared scoring helpers and selector default"}
 // TRIED: only case 0 (propose alliance) is transcribed with real fidelity, and only through the point the original reaches a shared continuation at 0x52B3C2 that this body does not chase further - the remaining ~2/3 of that case (great_satan rivalry, per-faction relationship-table gating via the `esi*65+esi`-stride tables seen in propose_treaty) is not modelled. Cases 1/2/3-4/5-7/8/9 are short plausible stand-ins using the same six callees (council_votes/wants_to_attack/great_satan/has_tech/bit_count/ bitmask) with invented scoring, not transcriptions - each real case is itself a dense multi-hundred-instruction block this pass did not read in full. Jump-table case grouping (3/4 and 5/6/7 share a target; case 10 and >10 both fall to the -9 default) is read from the image and correct. MISMATCH #2 (prologue, sub vs push - the SEH/frame shape here isn't modelled either).
 int __cdecl wants_prop(int faction, int proposal, int option) {
     int score = 0;
@@ -240,7 +240,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                     if (i != faction &&
                         (PlayersData[faction].diplo_treaties[i] & DTREATY_PACT) != 0 &&
                         (PlayersData[faction].diplo_treaties[i] & DTREATY_HAVE_SURRENDERED) != 0 &&
-                        CouncilWindow.leader_label_kind_[i] == static_cast<uint32_t>(option)) {
+                        CouncilScreen.leader_label_kind_[i] == static_cast<uint32_t>(option)) {
                         score = 999;
                     }
                 }
@@ -371,8 +371,8 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
         // The `option != faction` term jumps straight to 0x52B492 (threaded into the
         // next test). If that does not reproduce, try the nested form
         // `if (option == faction) { if (score < 1) score = 1; break; }` inside.
-        if (static_cast<int>(CouncilWindow.leader_label_kind_[option]) > 0 &&  // signed jle at 0x52B3CB
-            CouncilWindow.leader_label_kind_[option] != static_cast<uint32_t>(option) &&
+        if (static_cast<int>(CouncilScreen.leader_label_kind_[option]) > 0 &&  // signed jle at 0x52B3CB
+            CouncilScreen.leader_label_kind_[option] != static_cast<uint32_t>(option) &&
             option != faction) {
             score--;
             if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & option_bit) == 0) {
@@ -1000,7 +1000,7 @@ Purpose: Say whether a faction may call the planetary council this turn:
          treaty-or-vendetta status bit with the caller.
 
 // ORIGINAL: 0x0052C670 ?can_call_council@@YAHHH@Z 0x0052C670-0x0052C87D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned 0x52C670..0x52C87D council caller and message paths", "source:src/council.h already declares can_call_council and src/council.cpp owns CouncilPbemGate", "0x009A64E9 is GameDataStateStorage.fields_.lock_masks_.alive_mask_ (byte 1 of the two status bytes)", "0x00939284 is ConsoleGlobal.faction_id_ at member offset 0x23BD4", "pinned PE .data bounded literals including NUL: 0x68C020 solar_sm.pcx through 0x68C02D; 0x68C030 SUNSPOTSNO2 through 0x68C03B; 0x68C03C COUNCILHOT through 0x68C046; 0x68C048 council_sm.pcx through 0x68C056; 0x68C058 COUNCILNEEDALL through 0x68C066. No emitted C++ data symbol is asserted before root's fresh physical-symbol observation."], "reason": "council admission query in the existing council owner"}
+// RECOVERY_BINDING: v1 {"evidence": ["pinned 0x52C670..0x52C87D council caller and message paths", "source:src/council.h already declares can_call_council and src/council.cpp owns PbemCouncilCaller", "0x009A64E9 is GameDataStateStorage.fields_.lock_masks_.alive_mask_ (byte 1 of the two status bytes)", "0x00939284 is ConsoleGlobal.faction_id_ at member offset 0x23BD4", "pinned PE .data bounded literals including NUL: 0x68C020 solar_sm.pcx through 0x68C02D; 0x68C030 SUNSPOTSNO2 through 0x68C03B; 0x68C03C COUNCILHOT through 0x68C046; 0x68C048 council_sm.pcx through 0x68C056; 0x68C058 COUNCILNEEDALL through 0x68C066. No emitted C++ data symbol is asserted before root's fresh physical-symbol observation."], "reason": "council admission query in the existing council owner"}
 // TRIED: MISMATCH #41 'mov' vs 'and', not chased further. The loop's triple early-exit (0x93f660==0 / two bit-mask misses) is a `goto blocked;` out of the for-loop rather than a `continue`, matching that all three targets jump clean out of the scan (not to its per-iteration increment).
 // size      525 bytes
 // prototype int (__cdecl ?can_call_council@@YAHHH@Z)(int32 factionID, int32 announce)
@@ -1038,7 +1038,7 @@ int __cdecl can_call_council(int faction_id, int announce) {
         return 0;
     }
 
-    if (IsMultiplayerPBEM != 0 && CouncilPbemGate != 0) {
+    if (IsMultiplayerPBEM != 0 && PbemCouncilCaller != 0) {
         if (announce != 0 && faction_id == ConsoleGlobal.faction_id_ &&
             ((1 << faction_id) &
              GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {

@@ -203,7 +203,7 @@ class CouncWin : public GraphicWin, public SubInterface {
 
 // council(00428350) passes the process-wide object at006FEC80 to init;
 // its +A54 member is the faction-indexed006FF6D4 table seen by vote buyers.
-extern CouncWin CouncilWindow;
+extern CouncWin CouncilScreen;
 
 
 // ?draw_leader@CouncWin@@QAEXH@Z at 0x00425DB0 - public, __thiscall,

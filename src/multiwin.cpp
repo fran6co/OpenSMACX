@@ -22,7 +22,7 @@
 #include "wave.h"
 #include "base.h"
 #include "council.h"
-#include "councwin.h"  // CouncilWindow's existing +0xA24/+0xA3C/+0xA54 storage
+#include "councwin.h"  // CouncilScreen's existing +0xA24/+0xA3C/+0xA54 storage
 #include "lock.h"
 #include "strings.h"
 #include "alpha.h"
@@ -79,7 +79,7 @@ MultiWin MultiWindow;  // 0x007FD648
 // RECOVERY_OBJECT: v1 0x007FFF00 ?g_MULTIWIN_WAVE@@3VWave@@A
 Wave g_MULTIWIN_WAVE;  // 0x007FFF00
 
-extern int CouncilDialogActive;  // councwin.cpp
+extern int CouncilActive;  // councwin.cpp
 extern int NetLocalTurnDone;
 extern int MultiWinState7FFF78;
 extern uint32_t MultiWinState7FFF7C;
@@ -487,7 +487,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
 }
 
 // ORIGINAL: 0x00478BE0 ?draw_time@MultiWin@@QAEXPAURECT@@H@Z 0x00478BE0-0x00479269 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["historical rationale retained verbatim: Recover the clock region's owned hotspot, font and visible turn-state label; the countdown value and timer side effects await binding of the original shared time-control globals. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations.", "pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: draw_time performs the timer, council, multiplayer-label, warning, timeout, wave and FX paths over 0x00478BE0..0x00479269.", "source owners: existing NetDaemonWaitTicks, TurnRedrawPending, CouncilWindow fields +0xA24/+0xA3C/+0xA54, NetDaemonProgressInterval, NetDaemonNet lock-state words, Console, GameDataStateStorage, NetMsg and FX APIs.", "the 0x007FFF78 and 0x007FFF7C source objects retain separate original dword spans; no larger allocation or semantic-name claim."], "reason": "Recover the original clock, turn-control, countdown and timeout paths through existing typed state plus the shared NetDaemonProgressInterval and two original-span MultiWin state words. This updates the superseded scaffold rationale only; it grants no BYTE_EXACT or SEMANTIC claim, matching/restoration result, native build result or whole-project acceptance."}
+// RECOVERY_BINDING: v1 {"evidence": ["historical rationale retained verbatim: Recover the clock region's owned hotspot, font and visible turn-state label; the countdown value and timer side effects await binding of the original shared time-control globals. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations.", "pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: draw_time performs the timer, council, multiplayer-label, warning, timeout, wave and FX paths over 0x00478BE0..0x00479269.", "source owners: existing NetDaemonWaitTicks, TurnRedrawPending, CouncilScreen fields +0xA24/+0xA3C/+0xA54, NetDaemonProgressInterval, NetDaemonNet lock-state words, Console, GameDataStateStorage, NetMsg and FX APIs.", "the 0x007FFF78 and 0x007FFF7C source objects retain separate original dword spans; no larger allocation or semantic-name claim."], "reason": "Recover the original clock, turn-control, countdown and timeout paths through existing typed state plus the shared NetDaemonProgressInterval and two original-span MultiWin state words. This updates the superseded scaffold rationale only; it grants no BYTE_EXACT or SEMANTIC claim, matching/restoration result, native build result or whole-project acceptance."}
 // kind      game
 // TRIED: transcribed from Ghidra's decompilation (which resolved the dataflow cleanly) with member calls fixed up (Spot::add, Buffer::set_font/set_text_color/write_cent_l, Strings::get, AlphaNet::who_2_pid, Net::get_player_name, NetMsg::pop, FX::play, message_data, wave_it) and the two `(x<0)?0:x` clamp bit-tricks written as plain clamps rather than neg/sbb/and. Compiles; diverges at instruction #3 (prologue - local frame size/shape, not chased further).
 // symbol    ?draw_time@MultiWin@@QAEXPAUtagRECT@@H@Z
@@ -521,15 +521,15 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
         after_tick.bits = static_cast<uint32_t>(NetDaemonWaitTicks) - 500u;
         NetDaemonWaitTicks = after_tick.value < 0 ? 0 : after_tick.value;
       } else {
-        const int council_time = CouncilWindow.vote_time_left_;
+        const int council_time = CouncilScreen.vote_time_left_;
         local_10 = council_time > 0 ? 1u : 0u;
         local_14 = 0;
         union SignedDword {
           uint32_t bits;
           int32_t value;
         } after_tick;
-        after_tick.bits = CouncilWindow.vote_time_left_ - 500u;
-        CouncilWindow.vote_time_left_ = static_cast<uint32_t>(
+        after_tick.bits = CouncilScreen.vote_time_left_ - 500u;
+        CouncilScreen.vote_time_left_ = static_cast<uint32_t>(
             after_tick.value < 0 ? 0 : after_tick.value);
       }
     } else {
@@ -542,7 +542,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
 
   int signed_time = NetDaemonWaitTicks < 0 ? 0 : NetDaemonWaitTicks;
   if (council != 0) {
-    const int council_time = CouncilWindow.vote_time_left_;
+    const int council_time = CouncilScreen.vote_time_left_;
     signed_time = council_time < 0 ? 0 : council_time;
   }
   countdown_ms = static_cast<uint32_t>(signed_time);
@@ -569,13 +569,13 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     if (countdown_ms != 0) {
       goto done;
     }
-    if (CouncilWindow.resolution_result_ != 0) {
+    if (CouncilScreen.resolution_result_ != 0) {
       goto done;
     }
-    if (CouncilDialogActive == 0) {
+    if (CouncilActive == 0) {
       goto done;
     }
-    if (CouncilWindow.leader_label_kind_[ConsoleGlobal.faction_id_] != 0) {
+    if (CouncilScreen.leader_label_kind_[ConsoleGlobal.faction_id_] != 0) {
       goto done;
     }
     message_data(0x2601, 0, ConsoleGlobal.faction_id_, -3, 0, 0);

@@ -98,7 +98,7 @@
 #include "alpha.h"  // DefaultPrefs.ini - the toggles mirror the prefs into it
 #include "terraforming.h"  // Terraforming rules drive the scenario terrain picker
 #include "planwin.h"
-#include "councwin.h"  // CouncilWindow - turn_timer redraws it
+#include "councwin.h"  // CouncilScreen - turn_timer redraws it
 #include <cstdlib>
 #include <cstring>
 
@@ -680,7 +680,7 @@ void __cdecl turn_timer(int a1) {
     if (IsMultiplayerNet != 0) {
         if (BattleStateWords[BattleTimerHold] == 0) {
             if (TurnRedrawPending != 0) {
-                CouncilWindow.GraphicWin::redraw();
+                CouncilScreen.GraphicWin::redraw();
             }
             MultiWindow.draw(1);
         }

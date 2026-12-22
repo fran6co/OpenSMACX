@@ -1297,28 +1297,28 @@ int __cdecl game_data(FILE *file, int write_mode) {
         }
 
         if (game_data_candidate_transfer(
-                file, &CouncilWindow.proposal_id_, 4) == 0)
+                file, &CouncilScreen.proposal_id_, 4) == 0)
             return 1;
         if (game_data_candidate_transfer(
-                file, &CouncilWindow.proposal_target_, 4) == 0)
+                file, &CouncilScreen.proposal_target_, 4) == 0)
             return 1;
         if (game_data_candidate_transfer(
-                file, &CouncilWindow.resolution_result_, 4) == 0)
+                file, &CouncilScreen.resolution_result_, 4) == 0)
             return 1;
         if (game_data_candidate_transfer(
-                file, &CouncilWindow.governor_at_open_, 4) == 0)
+                file, &CouncilScreen.governor_at_open_, 4) == 0)
             return 1;
         if (game_data_candidate_transfer(
-                file, CouncilWindow.leader_label_kind_, 0x20) == 0)
+                file, CouncilScreen.leader_label_kind_, 0x20) == 0)
             return 1;
         if (game_data_candidate_transfer(
-                file, CouncilWindow.leader_tech_, 0x20) == 0)
+                file, CouncilScreen.leader_tech_, 0x20) == 0)
             return 1;
-        if (game_data_candidate_transfer(file, &CouncilPbemGate, 4) == 0)
+        if (game_data_candidate_transfer(file, &PbemCouncilCaller, 4) == 0)
             return 1;
-        if (game_data_candidate_transfer(file, CouncilNotifyFormSlots, 0x20) == 0)
+        if (game_data_candidate_transfer(file, CouncilNotifyProposalId, 0x20) == 0)
             return 1;
-        if (game_data_candidate_transfer(file, CouncilNotifyPluralSlots, 0x20) == 0)
+        if (game_data_candidate_transfer(file, CouncilNotifyResolutionResult, 0x20) == 0)
             return 1;
         if (game_data_candidate_transfer(file, &TamperGameId, 4) == 0)
             return 1;

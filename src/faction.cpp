@@ -3110,7 +3110,7 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
     }
 
     if (TurnRedrawPending &&
-        choice == static_cast<int>(CouncilWindow.leader_label_kind_[other])) {
+        choice == static_cast<int>(CouncilScreen.leader_label_kind_[other])) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         X_pop("BUYALREADY", pop_wait);
@@ -3182,7 +3182,7 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
         votes = votes * 3 / 4;
     }
     if (proposal == 0 && count == 0 &&
-        static_cast<int>(CouncilWindow.leader_label_kind_[other]) == other) {
+        static_cast<int>(CouncilScreen.leader_label_kind_[other]) == other) {
         votes *= 2;
     }
 
@@ -3360,7 +3360,7 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
             message_data(0x2601, 0, other, choice, 0, 0);
         }
     } else if (TurnRedrawPending) {
-        CouncilWindow.set_vote(other, choice);
+        CouncilScreen.set_vote(other, choice);
     }
 }                                                       // state 0x2E
 

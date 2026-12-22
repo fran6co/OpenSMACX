@@ -4443,14 +4443,14 @@ void __cdecl control_turn() {
                             }
                         }
 
-                        if (CouncilPbemGate != 0) {
+                        if (PbemCouncilCaller != 0) {
                             council(ConsoleGlobal.faction_id_, 0, 0);
-                        } else if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] != 0) {
-                            parse_say(0, Proposal[CouncilNotifyFormSlots[ConsoleGlobal.faction_id_]].name, -1, -1);
-                            if (CouncilNotifyFormSlots[ConsoleGlobal.faction_id_] != 0) {
-                                if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == 1) {
+                        } else if (CouncilNotifyResolutionResult[ConsoleGlobal.faction_id_] != 0) {
+                            parse_say(0, Proposal[CouncilNotifyProposalId[ConsoleGlobal.faction_id_]].name, -1, -1);
+                            if (CouncilNotifyProposalId[ConsoleGlobal.faction_id_] != 0) {
+                                if (CouncilNotifyResolutionResult[ConsoleGlobal.faction_id_] == 1) {
                                     popp(ScriptPopupFile, "COUNCILHOTPASS", 0, "council_sm.pcx", 0);
-                                } else if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == -2) {
+                                } else if (CouncilNotifyResolutionResult[ConsoleGlobal.faction_id_] == -2) {
                                     popp(ScriptPopupFile, "COUNCILHOTVETO", 0, "council_sm.pcx", 0);
                                 } else {
                                     popp(ScriptPopupFile, "COUNCILHOTFAIL", 0, "council_sm.pcx", 0);
@@ -4465,7 +4465,7 @@ void __cdecl control_turn() {
                                               Players[GameDataStateStorage.fields_.governor_faction_].is_noun_plural);
                                     parse_says(3, Players[GameDataStateStorage.fields_.governor_faction_].noun_faction, -1, -1);
                                 }
-                                if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == 1) {
+                                if (CouncilNotifyResolutionResult[ConsoleGlobal.faction_id_] == 1) {
                                     popp(ScriptPopupFile, "COUNCILHOTGOVWIN", 0, "council_sm.pcx", 0);
                                 } else if (GameDataStateStorage.fields_.governor_faction_ > 0) {
                                     popp(ScriptPopupFile, "COUNCILHOTGOVLOSE", 0, "council_sm.pcx", 0);
