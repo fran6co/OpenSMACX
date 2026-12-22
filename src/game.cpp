@@ -21,6 +21,7 @@
 #include <ctype.h> // yearmotize preserves the original signed-byte CRT arguments.
 #include <stddef.h>
 #include <mmsystem.h>
+#include "alpha.h"
 #include "win.h"
 #include "xpops.h"  // X_pop
 #include "popup.h"  // Existing POP2 owner interface.
@@ -29,7 +30,6 @@
 #include "interface_palette.h"
 #include "sound.h"
 #include "netmsg.h"
-#include "alpha.h"
 #include "base.h"
 #include "basepop.h"  // BasePopDefaultField322C
 #include "buffer.h"  // g_PCX_PARSE_TEMP_BUFFER1
