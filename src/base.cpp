@@ -15,36 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-// base_energy 0x004EB560 (one reload-order row at 0x004EB7DE) follows the front-end position of the globals
-// faction.h declares (bisected to its extern block, Players/PlayersData): everything declared BEFORE that
-// block moves it with period 112 (an in-class inline member with one parameter counts 7, without parameters
-// 5, a one-member struct 16; exact for 38..100), declarations after it (the usual pad place behind the
-// includes, any kind, 0..63) do not. Whole-unit fe sweep of this block: 3..6 structs give base_energy and
-// change no other marker of the unit (MATCHING_GUIDE 2.5 "Declaration position of a referenced global").
-// Re-tuned 2026-11-19 against the sprite.h/popup.h headers (declpad.py padfree, prototypes before the first
-// line): exact at 55..5 and 7..24, so the pad block is empty.
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
-// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
-// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: base_energy 0x004EB560 exact at 6-23 and
-// 25-41 (2 rows elsewhere), no other marker moves, so 15.
-// After header H12 (74c245c22c), whole-unit fe sweep of this block: base_energy 0x004EB560 exact at 0-12, 16-19 and
-// 21-63 (2 rows elsewhere), no other marker moves, so 42.
-// Canary re-tune after the header batches (wip ba02b9c16a), whole-unit fe sweep of this block: base_energy
-// 0x004EB560 exact at all but 37-39 and 53; base_production 0x004F07E0 152 rows (not 154) at 1-2, 8, 10-11, 21-22,
-// 28, 31-32, 46, 48, 57, 59, 62-63; 21 checked unit-wide (every exact marker kept), so 21.
-// After the set_specialist/say_num header batch (w4 r78), whole-unit fe sweep of this block: base_kill
-// 0x004E5250 and every fe-exact marker exact at 0-2, 8-9, 35-38 and 63, so 9.
-// HEADER-PADS: function BaseTopPad
-void BaseTopPad0();
-void BaseTopPad1();
-void BaseTopPad2();
-void BaseTopPad3();
-void BaseTopPad4();
-void BaseTopPad5();
-void BaseTopPad6();
-void BaseTopPad7();
-void BaseTopPad8();
 #include "stdafx.h"
 #include "popup.h"
 #include "base.h"
@@ -85,22 +56,6 @@ void __cdecl amovie_project(int project_id);
 #include <stdlib.h>
 
 
-
-// WORKAROUND(inline): has_project() spelled through base_project(), as the
-// header's comment says makes base_minerals (0x004E9CB0) exact; the header
-// keeps the operator[] read for allocate_energy (0x005267B0). Only
-// base_minerals uses this twin. Measured 2026-11-20: with header has_project
-// the only difference is the eco_damage product's operand order (imul
-// [esi+0x48] before diff_factor, 2 rows), unmoved by four respellings of the
-// product; header has_project through base_project() costs call/EH rungs in
-// base_build, order_veh, enemies_treaty and probe.
-static inline BOOL has_project_via_base_project(int project_id, int faction_id) {
-    int base_id = base_project(project_id);
-    if (base_id < 0) {
-        return false;
-    }
-    return Bases[base_id].faction_id_current == faction_id;
-}
 
 // RECOVERY_OBJECT: v2 0x00689370 0x00689374 ?BaseIDCurrentSelected@@3HA 0x004E68B0
 int BaseIDCurrentSelected = -1;  // 0x00689370
@@ -303,7 +258,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61547 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61532 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -318,7 +273,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61551 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61536 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -1255,31 +1210,6 @@ int __cdecl base_init(int faction_id, int x, int y) {
     return base_id;
 }
 
-// WORKAROUND(decl): base_kill 0x004E5250 counter alignment after header H14 (map.h wrap_x_in_place):
-// fe sweep of declarations before this marker: every fe-exact marker of the unit and base_kill exact at
-// 9-12, 15 and 24 (base_kill 2-5 rows elsewhere), so 11.
-// After 1c8dc191ac (map.h), the same sweep: every fe-exact marker and base_kill exact at 35 only (2-5 rows
-// elsewhere), so 35.
-// After 316f67f4ce (map.h/dialog.h batch), the same sweep: every fe-exact marker and base_kill exact at
-// 10-12, 15-18 and 21 (2-5 rows elsewhere), so 21.
-// After batch 161 (GraphicWin::client_to_screen_fwd), the same sweep: every fe-exact marker and base_kill exact
-// at 15 only (2-5 rows elsewhere), so 15.
-// CANARY-PADS: function BaseKillDeclFnPad
-void BaseKillDeclFnPad0();
-void BaseKillDeclFnPad1();
-void BaseKillDeclFnPad2();
-void BaseKillDeclFnPad3();
-void BaseKillDeclFnPad4();
-void BaseKillDeclFnPad5();
-void BaseKillDeclFnPad6();
-void BaseKillDeclFnPad7();
-void BaseKillDeclFnPad8();
-void BaseKillDeclFnPad9();
-void BaseKillDeclFnPad10();
-void BaseKillDeclFnPad11();
-void BaseKillDeclFnPad12();
-void BaseKillDeclFnPad13();
-void BaseKillDeclFnPad14();
 // ORIGINAL: 0x004E5250 ?base_kill@@YAXH@Z 0x004E5250-0x004E5A58 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e5250.cpp: canonical identity, original spans and retained seed history", "source:src/base.h: real Base storage and lifecycle contracts", "source:recovery/tasks/base-lifecycle-owner-closure.json: bounded coordinator authorization"], "reason": "The original base destruction operation belongs to the Base owner and repairs real faction/project/base/vehicle references and count/selection state rather than forwarding into the original executable."}
 // TRIED: full line-by-line transcription landed (MISMATCH #3, prologue push/mov divergence); stack-slot reuse across phases not replicated (used per-phase named locals instead), and the two adjustor-thunk virtual calls (vtable[1] read as delta, then slot0 on the adjusted `this`) route through VCall with a manually computed adjusted receiver rather than the shim alone.
@@ -3352,7 +3282,7 @@ void __cdecl base_minerals() {
     uint32_t faction_id = BaseCurrent->faction_id_current;
     BaseCurrent->intake_2[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] + (int)BaseCurrentConvoyTo[RSC_MINERALS]);
     int mineral_bonus = 0;
-    if (has_fac_built(FAC_QUANTUM_CONVERTER) || has_project_via_base_project(SP_SINGULARITY_INDUCTOR, faction_id)) {
+    if (has_fac_built(FAC_QUANTUM_CONVERTER) || has_project(SP_SINGULARITY_INDUCTOR, faction_id)) {
         mineral_bonus = 1;
     }
     if (has_fac_built(FAC_ROBOTIC_ASSEMBLY_PLANT)) {
@@ -3364,7 +3294,7 @@ void __cdecl base_minerals() {
     if (has_fac_built(FAC_NANOREPLICATOR)) {
         mineral_bonus++;
     }
-    if (has_project_via_base_project(SP_BULK_MATTER_TRANSMITTER, faction_id)) {
+    if (has_project(SP_BULK_MATTER_TRANSMITTER, faction_id)) {
         mineral_bonus++;
     }
     BaseCurrent->intake_2[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] * (mineral_bonus + 2)) / 2;
@@ -3385,7 +3315,7 @@ void __cdecl base_minerals() {
         BaseCurrent->eco_damage = (BaseCurrent->eco_damage - planet_modifier);
     }
     int eco_dmg_reduction = 1;
-    if (has_fac_built(FAC_NANOREPLICATOR) || has_project_via_base_project(SP_SINGULARITY_INDUCTOR, faction_id)) {
+    if (has_fac_built(FAC_NANOREPLICATOR) || has_project(SP_SINGULARITY_INDUCTOR, faction_id)) {
         eco_dmg_reduction = 2;
     }
     if (has_fac(FAC_CENTAURI_PRESERVE, BaseIDCurrentSelected, 0)) {
@@ -3394,7 +3324,7 @@ void __cdecl base_minerals() {
     if (has_fac(FAC_TEMPLE_OF_PLANET, BaseIDCurrentSelected, 0)) {
         eco_dmg_reduction++;
     }
-    if (has_project_via_base_project(SP_PHOLUS_MUTAGEN, faction_id)) {
+    if (has_project(SP_PHOLUS_MUTAGEN, faction_id)) {
         eco_dmg_reduction++;
     }
     BaseCurrent->eco_damage = (BaseCurrent->eco_damage + ((((BaseCurrent->intake_2[RSC_MINERALS] - planet_eco_factor)) - (range(PlayersData[faction_id].satellites_[1],
@@ -3438,7 +3368,7 @@ void __cdecl base_minerals() {
         * (MapNativeLifeForms + 1) * BaseCurrent->eco_damage * diff_factor / 6;
     BaseCurrent->eco_damage = (BaseCurrent->eco_damage + 50) / 100;
     int queue_id;
-    if (has_project_via_base_project(SP_SPACE_ELEVATOR, faction_id) // orbital facilities double mineral prod rate
+    if (has_project(SP_SPACE_ELEVATOR, faction_id) // orbital facilities double mineral prod rate
         && (queue_id = BaseCurrent->queue_production_id[0], queue_id == -FAC_SKY_HYDRO_LAB
             || queue_id == -FAC_NESSUS_MINING_STATION || queue_id == -FAC_ORBITAL_POWER_TRANS
             || queue_id == -FAC_ORBITAL_DEFENSE_POD)) {
@@ -8580,7 +8510,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65029 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG64999 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         itoa(collisions + 1, digits, 10);
