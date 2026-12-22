@@ -1014,7 +1014,7 @@ int Net::join_service(ServiceStruct *service) {
     if (memcmp(provider, &KeptServiceProviderGuid, 0x10) == 0) {
         // The internet service: hand off to the Zone launcher. SW_SHOW, and
         // anything under a successful-process answer reports "failed".
-// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54419 0x0062E2A0
+// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54418 0x0062E2A0
         unsigned int started = WinExec("mplaynow.exe", SW_SHOW);
         return started < 0x15 ? 1 : 0x16;
     }
