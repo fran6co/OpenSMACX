@@ -82,26 +82,18 @@ static char vox_msg_unsupported_pixel[] = "Unsupported pixel size"; // 0x00698AC
 // RECOVERY_OBJECT: v2 0x00698A9C 0x00698AA0 _vox_msg_unsupported_pixel_slot 0x006393C0
 static const char *vox_msg_unsupported_pixel_slot = vox_msg_unsupported_pixel; // 0x00698A9C
 
-// Three more of the same pool, named 2026-09-04 by reading the image's own
-// pointer table: 0x006989CC..0x006989E0 is ONE run of six message slots -
-// "File seeking", "Bad file format", "Reading file", "No room", "Invalid
-// color buffer depth", "Error reading user data chunk" - and the CVR loader
-// (0x00638620..0x00638DE0) hands the last five of them to VOX_SetErrorMessage.
-// The parser retains these message pointers; the exact-reader and allocator
-// messages sit between them, beside their shared callback operations below.
-// The eight engine messages above stay literals because their callers push
-// the address straight out.
+// The base game and expansion retain six writable message pointers in
+// this order. The seek and depth slots survive even without a live reader.
+// RECOVERY_OBJECT: v1 0x006989CC _vox_msg_file_seeking
+static const char *vox_msg_file_seeking = "File seeking";
 // RECOVERY_OBJECT: v1 0x006989D0 _vox_msg_bad_file_format
 static const char *vox_msg_bad_file_format = "Bad file format";  // 0x006989D0
-// Historical spelling evidence: the image loads the No-room pointer slot
-// before pushing it (`mov edx,[0x6989d8] / push edx`); a literal array changed
-// that instruction shape. These retain the existing pointer declarations.
-// These descriptive pointer names bind only the independently observed starts.
-// Original containing allocation, string extents and lifetime stay unknown.
 // RECOVERY_OBJECT: v1 0x006989D4 _vox_msg_reading_file
 static const char *vox_msg_reading_file = "Reading file";        // 0x006989D4
 // RECOVERY_OBJECT: v1 0x006989D8 _vox_msg_no_room
 static const char *vox_msg_no_room = "No room";                  // 0x006989D8
+// RECOVERY_OBJECT: v1 0x006989DC _vox_msg_invalid_depth
+static const char *vox_msg_invalid_depth = "Invalid color buffer depth";
 // RECOVERY_OBJECT: v1 0x006989E0 _vox_msg_user_chunk
 static const char *vox_msg_user_chunk = "Error reading user data chunk"; // 0x006989E0
 
