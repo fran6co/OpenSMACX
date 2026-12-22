@@ -41,12 +41,12 @@
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
 #include "sprite.h"
-#include "wave.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "mapwin.h"
-#include "popmenu.h"
+#include "wave.h"
 #include "prodpicker.h"
 #include "font_metrics.h"
+#include "popmenu.h"
 #include "reportwin.h"
 #include "interface_fonts.h"
 #include "basewin.h"
@@ -81,7 +81,6 @@
 #include "interface_palette.h"
 #include "random.h"
 #include "log.h"
-#include "popmenu.h"
 #include "infowin.h"
 #include "interlude.h"
 #include "strings.h"
