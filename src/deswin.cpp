@@ -102,13 +102,13 @@ extern int DesignGridButtonIndex;
 DesignWin *DesignWindowSelf = 0;
 
 // Shared with the automatic design pass in veh.cpp.
-extern uint32_t DesignConsiderAbilities;
-extern int DesignConsiderPrototype;
-extern int DesignConsiderWeapon;
-extern int DesignConsiderChassis;
-extern int DesignConsiderReactor;
-extern int DesignConsiderArmor;
-extern int DesignConsiderOverride;
+extern uint32_t AutoDesignAbilityBits;
+extern int AutoDesignCategory;
+extern int AutoDesignWeapon;
+extern int AutoDesignChassisIndex;
+extern int AutoDesignReactor;
+extern int AutoDesignArmor;
+extern int AutoDesignOverride;
 
 // The vehicle chassis animation queries this same window's Win base at
 // 0x004C2BE9; the original receiver is the complete object at 0x0071F2B0.
@@ -2823,19 +2823,19 @@ void DesignWin::on_button_clicked(int button_id) {
         case 22: selected_component = 0x0C; break;
         }
 
-        DesignConsiderOverride = 1;
-        DesignConsiderPrototype = selected_component;
-        DesignConsiderWeapon = protoWeaponType_;
-        DesignConsiderArmor = protoArmorType_;
-        DesignConsiderChassis = protoChassisType_;
-        DesignConsiderAbilities = protoAbilityFlags_;
-        DesignConsiderReactor = protoReactorType_;
+        AutoDesignOverride = 1;
+        AutoDesignCategory = selected_component;
+        AutoDesignWeapon = protoWeaponType_;
+        AutoDesignArmor = protoArmorType_;
+        AutoDesignChassisIndex = protoChassisType_;
+        AutoDesignAbilityBits = protoAbilityFlags_;
+        AutoDesignReactor = protoReactorType_;
         consider_designs(factionID_);
-        protoWeaponType_ = DesignConsiderWeapon;
-        protoArmorType_ = DesignConsiderArmor;
-        protoAbilityFlags_ = DesignConsiderAbilities;
-        protoChassisType_ = DesignConsiderChassis;
-        protoReactorType_ = DesignConsiderReactor;
+        protoWeaponType_ = AutoDesignWeapon;
+        protoArmorType_ = AutoDesignArmor;
+        protoAbilityFlags_ = AutoDesignAbilityBits;
+        protoChassisType_ = AutoDesignChassisIndex;
+        protoReactorType_ = AutoDesignReactor;
         for (int clear = 0; clear < 2; ++clear) {
             protoAbilityIDs_[clear] = -1;
         }
@@ -2849,7 +2849,7 @@ void DesignWin::on_button_clicked(int button_id) {
                 }
             }
         }
-        if (DesignConsiderOverride > 1) {
+        if (AutoDesignOverride > 1) {
             GlobalSoundBank.play(0x2B);
         } else {
             if (Players[factionID_].rule_flags & 0x80) {
@@ -2861,7 +2861,7 @@ void DesignWin::on_button_clicked(int button_id) {
             }
             GlobalSoundBank.play(0x27);
         }
-        DesignConsiderOverride = 0;
+        AutoDesignOverride = 0;
         on_redraw();
         on_update();
         break;
@@ -5297,17 +5297,17 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
         }
         protoArmorType_ = best;
         strcpy(prototype_name_, "");
-        DesignConsiderWeapon = protoWeaponType_;
-        DesignConsiderArmor = protoArmorType_;
-        DesignConsiderChassis = protoChassisType_;
-        DesignConsiderAbilities = protoAbilityFlags_;
-        DesignConsiderOverride = 1;
-        DesignConsiderPrototype = -1;
+        AutoDesignWeapon = protoWeaponType_;
+        AutoDesignArmor = protoArmorType_;
+        AutoDesignChassisIndex = protoChassisType_;
+        AutoDesignAbilityBits = protoAbilityFlags_;
+        AutoDesignOverride = 1;
+        AutoDesignCategory = -1;
         consider_designs(factionID_);
-        protoWeaponType_ = DesignConsiderWeapon;
-        protoArmorType_ = DesignConsiderArmor;
-        protoChassisType_ = DesignConsiderChassis;
-        protoAbilityFlags_ = DesignConsiderAbilities;
+        protoWeaponType_ = AutoDesignWeapon;
+        protoArmorType_ = AutoDesignArmor;
+        protoChassisType_ = AutoDesignChassisIndex;
+        protoAbilityFlags_ = AutoDesignAbilityBits;
         for (int clear = 0; clear < 2; ++clear) {
             protoAbilityIDs_[clear] = -1;
         }
@@ -5320,7 +5320,7 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
                 }
             }
         }
-        DesignConsiderOverride = 0;
+        AutoDesignOverride = 0;
         VehPrototypes[proto_id].flags &= ~0x80;
         field_14210_ = 0;
         return;

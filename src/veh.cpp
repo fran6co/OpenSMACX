@@ -75,23 +75,23 @@ int __cdecl popp(const char *title, const char *label, int channel,
 
 // The automatic-design editor exchanges these fields with consider_designs
 // (0x00581260). setup_veh writes them, enables the override, then reloads
-// the resulting component choices. Their shared consumer remains unfinished.
-// RECOVERY_OBJECT: v2 0x0093FC34 0x0093FC38 ?DesignConsiderAbilities@@3IA 0x0043E490
-uint32_t DesignConsiderAbilities;
-// RECOVERY_OBJECT: v2 0x0093FC38 0x0093FC3C ?DesignConsiderPrototype@@3HA 0x0043E490
-int DesignConsiderPrototype;
-// RECOVERY_OBJECT: v2 0x0093FC3C 0x0093FC40 ?DesignConsiderWeapon@@3HA 0x0043E490
-int DesignConsiderWeapon;
-// RECOVERY_OBJECT: v2 0x0093FC40 0x0093FC44 ?DesignConsiderChassis@@3HA 0x0043E490
-int DesignConsiderChassis;
+// the resulting component choices. A negative category allows any design category.
+// RECOVERY_OBJECT: v4 0x0093FC34 0x0093FC38 ?DesignConsiderAbilities@@3IA 0x0043E490 target ?AutoDesignAbilityBits@@3IA
+uint32_t AutoDesignAbilityBits;
+// RECOVERY_OBJECT: v4 0x0093FC38 0x0093FC3C ?DesignConsiderPrototype@@3HA 0x0043E490 target ?AutoDesignCategory@@3HA
+int AutoDesignCategory;
+// RECOVERY_OBJECT: v4 0x0093FC3C 0x0093FC40 ?DesignConsiderWeapon@@3HA 0x0043E490 target ?AutoDesignWeapon@@3HA
+int AutoDesignWeapon;
+// RECOVERY_OBJECT: v4 0x0093FC40 0x0093FC44 ?DesignConsiderChassis@@3HA 0x0043E490 target ?AutoDesignChassisIndex@@3HA
+int AutoDesignChassisIndex;
 // propose_proto exchanges its sixth (reactor) argument with the editor at
 // 0x580F07; both original writes use this independent four-byte scalar.
-// RECOVERY_OBJECT: v2 0x0093FC44 0x0093FC48 ?DesignConsiderReactor@@3HA 0x00580860
-int DesignConsiderReactor;
-// RECOVERY_OBJECT: v2 0x0093FC50 0x0093FC54 ?DesignConsiderArmor@@3HA 0x0043E490
-int DesignConsiderArmor;
-// RECOVERY_OBJECT: v2 0x0093FC54 0x0093FC58 ?DesignConsiderOverride@@3HA 0x0043E490
-int DesignConsiderOverride;
+// RECOVERY_OBJECT: v4 0x0093FC44 0x0093FC48 ?DesignConsiderReactor@@3HA 0x00580860 target ?AutoDesignReactor@@3HA
+int AutoDesignReactor;
+// RECOVERY_OBJECT: v4 0x0093FC50 0x0093FC54 ?DesignConsiderArmor@@3HA 0x0043E490 target ?AutoDesignArmor@@3HA
+int AutoDesignArmor = 0;
+// RECOVERY_OBJECT: v4 0x0093FC54 0x0093FC58 ?DesignConsiderOverride@@3HA 0x0043E490 target ?AutoDesignOverride@@3HA
+int AutoDesignOverride = 0;
 
 // Native580B51/580BF7 test immediate ability masks, not executable globals.
 // The compatibility test is two masked equalities (the Mac twin 0x10E3D8..
@@ -1811,11 +1811,11 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
     int best_score = 0;
 
     // Two guards, as the Mac twin (0x10E048) tests the override twice.
-    if (DesignConsiderOverride && DesignConsiderPrototype >= 0
-        && DesignConsiderPrototype != design_category) {
+    if (AutoDesignOverride && AutoDesignCategory >= 0
+        && AutoDesignCategory != design_category) {
         return -1;
     }
-    if (!DesignConsiderOverride && is_bunged(faction_id, chassis_id, weapon_id, armor_id,
+    if (!AutoDesignOverride && is_bunged(faction_id, chassis_id, weapon_id, armor_id,
                                              ability_flags, reactor_id)) {
         return -1;
     }
@@ -1823,7 +1823,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
     if (Chassis[chassis_id].speed == 1
         && Armor[armor_id].defense_rating == 1
         && Weapon[weapon_id].offense_rating == 1
-        && !DesignConsiderOverride) {
+        && !AutoDesignOverride) {
         return 2;
     }
 
@@ -1856,7 +1856,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                 && VehPrototypes[slot].armor_id == armor_id
                 && VehPrototypes[slot].ability_flags == ability_flags
                 && VehPrototypes[slot].reactor_id == reactor_id
-                && !DesignConsiderOverride
+                && !AutoDesignOverride
                 && GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) {
                 return -1;
             }
@@ -1873,13 +1873,13 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                 if (design_category == -2) {
                     VehPrototypes[slot].flags |= PROTO_TYPED_COMPLETE;
                 }
-                if (DesignConsiderOverride && DesignConsiderOverride <= 2) {
-                    DesignConsiderWeapon = weapon_id;
-                    DesignConsiderArmor = armor_id;
-                    DesignConsiderChassis = chassis_id;
-                    DesignConsiderAbilities = ability_flags;
-                    DesignConsiderReactor = reactor_id;
-                    DesignConsiderOverride = 2;
+                if (AutoDesignOverride && AutoDesignOverride <= 2) {
+                    AutoDesignWeapon = weapon_id;
+                    AutoDesignArmor = armor_id;
+                    AutoDesignChassisIndex = chassis_id;
+                    AutoDesignAbilityBits = ability_flags;
+                    AutoDesignReactor = reactor_id;
+                    AutoDesignOverride = 2;
                 }
                 VehPrototypes[slot].obsolete_factions &= ~(1 << faction_id);
                 return slot;
@@ -1946,15 +1946,15 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
     if (best_prototype < 0) {
         return -1;
     }
-    if (DesignConsiderOverride) {
-        if (DesignConsiderOverride <= 2) {
-            DesignConsiderWeapon = weapon_id;
-            DesignConsiderArmor = armor_id;
-            DesignConsiderChassis = chassis_id;
-            DesignConsiderAbilities = ability_flags;
-            DesignConsiderReactor = reactor_id;
-            DesignConsiderPrototype = design_category;
-            DesignConsiderOverride = 3;
+    if (AutoDesignOverride) {
+        if (AutoDesignOverride <= 2) {
+            AutoDesignWeapon = weapon_id;
+            AutoDesignArmor = armor_id;
+            AutoDesignChassisIndex = chassis_id;
+            AutoDesignAbilityBits = ability_flags;
+            AutoDesignReactor = reactor_id;
+            AutoDesignCategory = design_category;
+            AutoDesignOverride = 3;
         }
         return -1;
     }
@@ -2449,7 +2449,7 @@ void __cdecl consider_designs(int faction_id) {
                 more = true;
             }
         } while (more);
-        if (Armor[land_armor].defense_rating > 1 || DesignConsiderOverride) {
+        if (Armor[land_armor].defense_rating > 1 || AutoDesignOverride) {
             propose_proto(faction_id, chassis, choice, land_armor, ability, reactor, CATEGORY_DEFENSE, 0);
         }
         if (has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
@@ -2546,7 +2546,7 @@ void __cdecl consider_designs(int faction_id) {
             ability |= ABL_ANTIGRAV_STRUTS;
         }
         if ((Weapon[weapon].offense_rating > 1 && Armor[armor].defense_rating > 1)
-            || Weapon[weapon].offense_rating > 2 || DesignConsiderOverride) {
+            || Weapon[weapon].offense_rating > 2 || AutoDesignOverride) {
             propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 3, 0);
             ability &= ~ABL_ANTIGRAV_STRUTS;
             if (!has_tech(Rules.tech_two_spec_abilities, faction_id)) {
@@ -2610,7 +2610,7 @@ void __cdecl consider_designs(int faction_id) {
         }
         if (Weapon[new_weapon].offense_rating >= Armor[armor].defense_rating * 3
             || has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)
-            || DesignConsiderOverride) {
+            || AutoDesignOverride) {
             propose_proto(faction_id, chassis, new_weapon, armor, ability, reactor, CATEGORY_ARTILLERY, 0);
         }
     }
@@ -2685,7 +2685,7 @@ void __cdecl consider_designs(int faction_id) {
     }
     if (chassis >= 0) {
         if (Weapon[weapon_budget(faction_id, 2, 0)].offense_rating >= 2
-            || DesignConsiderOverride
+            || AutoDesignOverride
             || (has_tech(Ability[abil_bit(ABL_EMPATHIC)].preq_tech, faction_id)
                 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)))) {
             // The empath design's weapon is `weapon` (image home [ebp-0xC], 0x582A38, the
@@ -2960,8 +2960,8 @@ void __cdecl consider_designs(int faction_id) {
 
 // Workshop583FA2 publishes its faction here; preview583DB5/583DC1 reloads
 // it around veh_fake. This is distinct from the preceding reactor scalar.
-// RECOVERY_OBJECT: v2 0x0093FC48 0x0093FC4C ?WorkshopFaction@@3HA 0x00583E30
-int WorkshopFaction;
+// RECOVERY_OBJECT: v4 0x0093FC48 0x0093FC4C ?WorkshopFaction@@3HA 0x00583E30 target ?WorkshopDesignFaction@@3HA
+int WorkshopDesignFaction;
 
 // Preview583CD7 and workshop583F9A read this signed zoom, initially -6.
 // Its four-byte initializer is independently backed by the pinned image;
@@ -2993,8 +2993,8 @@ void __cdecl hq_list_draw(GraphicWin *window, int prototype, int flags,
     } else {
         Sprite::set_global_scale(WorkshopPreviewZoom + 16, 16);
     }
-    const int vehicle = veh_fake(prototype, WorkshopFaction);
-    if (VehPrototypes[prototype].obsolete_factions & (1 << WorkshopFaction))
+    const int vehicle = veh_fake(prototype, WorkshopDesignFaction);
+    if (VehPrototypes[prototype].obsolete_factions & (1 << WorkshopDesignFaction))
         Vehs[vehicle].order = 1;
     veh_draw(window ? static_cast<Buffer *>(window) : 0,
              vehicle, x, y, zoom, 0x2044, 0);
@@ -3058,7 +3058,7 @@ again:
     proto_sort(faction_id);
     popups_medium();
     popup.start("DESIGNSHOP", 2);
-    WorkshopFaction = faction_id;
+    WorkshopDesignFaction = faction_id;
     PopupStylePreset = 5;
     popup.dialogs().set_draw_callback(&hq_list_draw);
     const int zoom = WorkshopPreviewZoom;
