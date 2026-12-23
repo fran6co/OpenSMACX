@@ -289,12 +289,12 @@ create_tables:
                         shade.peGreen * static_cast<float>(tint.peGreen) * (1.0f / 255.0f)));
                     shade.peBlue = static_cast<unsigned char>(static_cast<int>(
                         shade.peBlue * static_cast<float>(tint.peBlue) * (1.0f / 255.0f)));
-                    BodyTintColorTables[faction_id][row][color] = static_cast<unsigned char>(
+                    FactionBodyColorRows[faction_id][row][color] = static_cast<unsigned char>(
                         g_PALETTE1.get_nearest_palette_index(
                             shade.peRed, shade.peGreen, shade.peBlue, 0));
                 }
             }
-            memcpy(view, BodyTintColorTables[faction_id], 0xC000);
+            memcpy(view, FactionBodyColorRows[faction_id], 0xC000);
         }
         cache_file.close();
     } else {
@@ -304,7 +304,7 @@ create_tables:
         }
         memcpy(TerritoryRemapTables[faction_id], view, 0x100);
         view += 0x100;
-        memcpy(BodyTintColorTables[faction_id], view, 0x100);
+        memcpy(FactionBodyColorRows[faction_id], view, 0x100);
         cache_file.close();
     }
 }
@@ -541,16 +541,16 @@ make_territory:
                     entry.peRed = (unsigned char)(int)((float)entry.peRed * tint.peRed * (1.0f / 255.0f));
                     entry.peGreen = (unsigned char)(int)((float)entry.peGreen * tint.peGreen * (1.0f / 255.0f));
                     entry.peBlue = (unsigned char)(int)((float)entry.peBlue * tint.peBlue * (1.0f / 255.0f));
-                    BodyTintColorTables[i][row][color] = (unsigned char)g_PALETTE1.get_nearest_palette_index(entry.peRed, entry.peGreen, entry.peBlue, 0);
+                    FactionBodyColorRows[i][row][color] = (unsigned char)g_PALETTE1.get_nearest_palette_index(entry.peRed, entry.peGreen, entry.peBlue, 0);
                 }
             }
         }
-        cache = file.create("bodygrads.tmp", sizeof(BodyTintColorTables), 1);
-        memcpy(cache, BodyTintColorTables, sizeof(BodyTintColorTables));
+        cache = file.create("bodygrads.tmp", sizeof(FactionBodyColorRows), 1);
+        memcpy(cache, FactionBodyColorRows, sizeof(FactionBodyColorRows));
         file.close();
     } else {
         cache = file.open("bodygrads.tmp", 1);
-        memcpy(BodyTintColorTables, cache, sizeof(BodyTintColorTables));
+        memcpy(FactionBodyColorRows, cache, sizeof(FactionBodyColorRows));
         file.close();
     }
 
@@ -567,15 +567,15 @@ make_armor:
                     entry.peRed = (unsigned char)(int)((float)entry.peRed * tint.peRed * (1.0f / 255.0f));
                     entry.peGreen = (unsigned char)(int)((float)entry.peGreen * tint.peGreen * (1.0f / 255.0f));
                     entry.peBlue = (unsigned char)(int)((float)entry.peBlue * tint.peBlue * (1.0f / 255.0f));
-                    ArmorTintColorTables[i][row][color] = (unsigned char)g_PALETTE1.get_nearest_palette_index(entry.peRed, entry.peGreen, entry.peBlue, 0);
+                    VehicleArmorPaletteRows[i][row][color] = (unsigned char)g_PALETTE1.get_nearest_palette_index(entry.peRed, entry.peGreen, entry.peBlue, 0);
                 }
             }
         }
-        cache = file.create("armorgrads.tmp", sizeof(ArmorTintColorTables), 1);
-        memcpy(cache, ArmorTintColorTables, sizeof(ArmorTintColorTables));
+        cache = file.create("armorgrads.tmp", sizeof(VehicleArmorPaletteRows), 1);
+        memcpy(cache, VehicleArmorPaletteRows, sizeof(VehicleArmorPaletteRows));
     } else {
         if ((cache = file.open("armorgrads.tmp", 1)) == 0) { regenerate = 1; goto make_armor; }
-        memcpy(ArmorTintColorTables, cache, sizeof(ArmorTintColorTables));
+        memcpy(VehicleArmorPaletteRows, cache, sizeof(VehicleArmorPaletteRows));
     }
     file.close();
 

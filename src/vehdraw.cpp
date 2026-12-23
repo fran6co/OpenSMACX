@@ -949,23 +949,23 @@ void __cdecl vehdraw_construct_chassis(int faction_id, int chassis, int weapon,
     // default / case 1 tails, and armor_grade then loses ebx to faction_id).
     unsigned char *armor_colors = 0;
     if (faction_id < 0 || faction_id > 7) faction_id = 0;
-    unsigned char *body_colors = &BodyTintColorTables[faction_id][0][0];
+    unsigned char *body_colors = &FactionBodyColorRows[faction_id][0][0];
     int armor_grade;
     switch (armor) {
     case 0: armor_grade = 0; armor_colors = 0; break;
     case 9: armor_grade = 0; armor_colors = 0; break;
     case 1: armor_grade = 1; armor_colors = 0; break;
-    case 2: armor_grade = 1; armor_colors = &ArmorTintColorTables[0][0][0]; break;
-    case 3: armor_grade = 1; armor_colors = &ArmorTintColorTables[1][0][0]; break;
+    case 2: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[0][0][0]; break;
+    case 3: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[1][0][0]; break;
     case 5: armor_grade = 1; break;
-    case 6: armor_grade = 1; armor_colors = &ArmorTintColorTables[2][0][0]; break;
-    case 7: armor_grade = 1; armor_colors = &ArmorTintColorTables[3][0][0]; break;
+    case 6: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[2][0][0]; break;
+    case 7: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[3][0][0]; break;
     case 4: armor_grade = 2; armor_colors = 0; break;
     case 8: armor_grade = 2; armor_colors = 0; break;
-    case 10: armor_grade = 1; armor_colors = &ArmorTintColorTables[0][0][0]; break;
-    case 11: armor_grade = 1; armor_colors = &ArmorTintColorTables[0][0][0]; break;
-    case 12: armor_grade = 1; armor_colors = &ArmorTintColorTables[2][0][0]; break;
-    case 13: armor_grade = 1; armor_colors = &ArmorTintColorTables[2][0][0]; break;
+    case 10: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[0][0][0]; break;
+    case 11: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[0][0][0]; break;
+    case 12: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[2][0][0]; break;
+    case 13: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[2][0][0]; break;
     default: armor_grade = 0; armor_colors = 0; break;
     }
     if (armor == 10 || armor == 12) renderer->add_object(&g_SCJ_CAVIARDATA, 0);
@@ -985,7 +985,7 @@ void __cdecl vehdraw_construct_chassis(int faction_id, int chassis, int weapon,
             }
         } else if (weapon == 21) {
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                renderer->add_object(&g_AX_CAVIARDATA, &ArmorTintColorTables[3][0][0],
+                renderer->add_object(&g_AX_CAVIARDATA, &VehicleArmorPaletteRows[3][0][0],
                                      &VehInfantryOffset, VehDrawAnimationStep % 15);
             } else {
                 renderer->add_object(&g_VPT_CAVIARDATA, &VehInfantryOffset,
@@ -1121,7 +1121,7 @@ void __cdecl vehdraw_construct_weapon(int faction_id, int chassis, int weapon, C
     }
     int offense = Weapon[weapon].offense_rating;
     if (faction_id < 0 || faction_id > 7) faction_id = 0;
-    unsigned char *body_colors = &BodyTintColorTables[faction_id][0][0];
+    unsigned char *body_colors = &FactionBodyColorRows[faction_id][0][0];
     if (Weapon[weapon].mode < 3) {
         int model;
         if (offense == -1) model = 11;
@@ -1222,7 +1222,7 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
         break;
     case 3:
         ordinary = 1;
-        colors = &ArmorTintColorTables[1][0][0];
+        colors = &VehicleArmorPaletteRows[1][0][0];
         break;
     case 4:
         special = 1;
@@ -1243,7 +1243,7 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
         break;
     case 7:
         ordinary = 1;
-        colors = &ArmorTintColorTables[3][0][0];
+        colors = &VehicleArmorPaletteRows[3][0][0];
         break;
     case 8:
         special = 1;
@@ -1267,13 +1267,13 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
     case 10:
     case 11:
         ordinary = 1;
-        colors = &ArmorTintColorTables[0][0][0];
+        colors = &VehicleArmorPaletteRows[0][0][0];
         break;
     case 6:
     case 12:
     case 13:
         ordinary = 1;
-        colors = &ArmorTintColorTables[2][0][0];
+        colors = &VehicleArmorPaletteRows[2][0][0];
         break;
     case 0:
         ordinary = 0;

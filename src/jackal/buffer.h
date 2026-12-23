@@ -930,7 +930,7 @@ static const size_t BufferSurfaceUnlockSlot = 0x80;
 // maininterface body that reads it back can name it instead of binding the
 // address. Wave-3 handoff, 2026-09-05.
 extern Buffer g_PCX_PARSE_TEMP_BUFFER1;  // 0x00798668
-extern Buffer g_IFACE_BOX_SPRITE_BUFFERS[51];
+extern Buffer InterfaceBorderMaskBuffers[51];
 // The 51 interface box styles whose sprites those buffers hold.
 extern BoxSpriteParams InterfaceBoxStyles[51];
 extern Buffer g_IFACE_STD_POPUPS_MIDDLE_BUFFER;

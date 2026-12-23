@@ -104,8 +104,11 @@ Sprite g_IFACE_BOX_SPRITES7[51];
 // RECOVERY_OBJECT: v2 0x0075B950 0x0075C214 ?g_IFACE_BOX_SPRITES8@@3PAVSprite@@A 0x00453A70
 Sprite g_IFACE_BOX_SPRITES8[51];
 
-// RECOVERY_OBJECT: v2 0x0075C218 0x0076DC30 ?g_IFACE_BOX_SPRITE_BUFFERS@@3PAVBuffer@@A 0x00453A70
-Buffer g_IFACE_BOX_SPRITE_BUFFERS[51];
+// This mask bank and the six large color-table banks below are interleaved
+// with individual artwork in the image. Their inferred names reflect usage
+// and the order VC6 gives uninitialized globals, not original spellings.
+// RECOVERY_OBJECT: v4 0x0075C218 0x0076DC30 ?g_IFACE_BOX_SPRITE_BUFFERS@@3PAVBuffer@@A 0x00453A70 target ?InterfaceBorderMaskBuffers@@3PAVBuffer@@A
+Buffer InterfaceBorderMaskBuffers[51];
 
 // RECOVERY_OBJECT: v2 0x007921E8 0x00792214 ?g_IFACE_STD_POPUPS_TOP_LEFT_SPRITE@@3VSprite@@A 0x00453A70
 Sprite g_IFACE_STD_POPUPS_TOP_LEFT_SPRITE;
@@ -2282,14 +2285,14 @@ short IconFalloff[16] = {
 unsigned char ConstantColorTables[24][256];
 // RECOVERY_OBJECT: v2 0x00789B48 0x00789B54 ?VehHoverLightsOffset@@3UVOX_Vect@@A 0x00451030
 VOX_Vect VehHoverLightsOffset; // 0x00789B48
-// RECOVERY_OBJECT: v2 0x00792664 0x00798664 ?ArmorTintColorTables@@3PAY1BI@BAA@EA 0x00423570
-unsigned char ArmorTintColorTables[4][24][256];
+// RECOVERY_OBJECT: v4 0x00792664 0x00798664 ?ArmorTintColorTables@@3PAY1BI@BAA@EA 0x00423570 target ?VehicleArmorPaletteRows@@3PAY1BI@BAA@EA
+unsigned char VehicleArmorPaletteRows[4][24][256];
 // RECOVERY_OBJECT: v2 0x00798C30 0x00798C3C ?VehHoverGunOffset@@3UVOX_Vect@@A 0x00451030
 VOX_Vect VehHoverGunOffset;    // 0x00798C30
 // RECOVERY_OBJECT: v2 0x0079A618 0x0079A624 ?VehDropOffset@@3UVOX_Vect@@A 0x00451030
 VOX_Vect VehDropOffset;        // 0x0079A618
-// RECOVERY_OBJECT: v2 0x0079A7EC 0x007A67EC ?BodyTintColorTables@@3PAY1BI@BAA@EA 0x00423570
-unsigned char BodyTintColorTables[8][24][256];
+// RECOVERY_OBJECT: v4 0x0079A7EC 0x007A67EC ?BodyTintColorTables@@3PAY1BI@BAA@EA 0x00423570 target ?FactionBodyColorRows@@3PAY1BI@BAA@EA
+unsigned char FactionBodyColorRows[8][24][256];
 // load_voxels derives these offsets from the first part's two step vectors:
 // AVGMTGUN, adroper, AVHT-GunReposition, and AVHT-LightsReposition.
 // RECOVERY_OBJECT: v2 0x007AC1B0 0x007AC1BC ?VehGunMountOffset@@3UVOX_Vect@@A 0x00451030
@@ -3825,9 +3828,9 @@ void __cdecl load_voxels() {
     }
     // The original signed divide-by-24 advances its numerator by 24 per row.
     int num = 0;
-    VoxelRow *const end = VoxelRowColorTables + 24;
+    VoxelRow *const end = VoxelIndexMaps + 24;
     // WORKAROUND(type): 0x4519E8 compares row addresses with a signed jl.
-    for (VoxelRow *row = VoxelRowColorTables;
+    for (VoxelRow *row = VoxelIndexMaps;
          reinterpret_cast<intptr_t>(row) < reinterpret_cast<intptr_t>(end);
          ++row, num += 24) {
         for (int color = 0; color < 256; ++color) {
@@ -3836,8 +3839,8 @@ void __cdecl load_voxels() {
     }
 }
 
-// RECOVERY_OBJECT: v2 0x007A81A0 0x007A99A0 ?VoxelRowColorTables@@3PAY0BAA@EA 0x00451030
-VoxelRow VoxelRowColorTables[24];
+// RECOVERY_OBJECT: v4 0x007A81A0 0x007A99A0 ?VoxelRowColorTables@@3PAY0BAA@EA 0x00451030 target ?VoxelIndexMaps@@3PAY0BAA@EA
+VoxelRow VoxelIndexMaps[24];
 
 
 
@@ -4227,8 +4230,8 @@ void __cdecl load_box_sprites() {
         extract_interface_box_sprite(g_IFACE_BOX_SPRITES7[style], col * 39 + 1, y + 7, 6, 24);
         extract_interface_box_sprite(g_IFACE_BOX_SPRITES8[style], col * 39 + 33, y + 7, 6, 24);
 
-        g_IFACE_BOX_SPRITE_BUFFERS[style].init(24, 24, 0, nullptr);
-        canvas.copy(&g_IFACE_BOX_SPRITE_BUFFERS[style], col * 39 + 8, y + 7, 0, 0, 24, 24);
+        InterfaceBorderMaskBuffers[style].init(24, 24, 0, nullptr);
+        canvas.copy(&InterfaceBorderMaskBuffers[style], col * 39 + 8, y + 7, 0, 0, 24, 24);
         InterfaceBoxStyles[style].corner0_ = &g_IFACE_BOX_SPRITES1[style];
         InterfaceBoxStyles[style].corner1_ = &g_IFACE_BOX_SPRITES2[style];
         InterfaceBoxStyles[style].corner2_ = &g_IFACE_BOX_SPRITES3[style];
@@ -4239,11 +4242,11 @@ void __cdecl load_box_sprites() {
         InterfaceBoxStyles[style].edge3_ = &g_IFACE_BOX_SPRITES8[style];
         // This style's Buffer, not canvas. Pointer publication precedes the
         // pixel test; a transparent mask is cleared before close can observe it.
-        if (g_IFACE_BOX_SPRITE_BUFFERS[style].get_pixel(0, 0) == 9) {
+        if (InterfaceBorderMaskBuffers[style].get_pixel(0, 0) == 9) {
             InterfaceBoxStyles[style].mask_ = nullptr;
-            g_IFACE_BOX_SPRITE_BUFFERS[style].close();
+            InterfaceBorderMaskBuffers[style].close();
         } else {
-            InterfaceBoxStyles[style].mask_ = &g_IFACE_BOX_SPRITE_BUFFERS[style];
+            InterfaceBoxStyles[style].mask_ = &InterfaceBorderMaskBuffers[style];
         }
         InterfaceBoxStyles[style].mask_color_ = 7;
     }
@@ -5117,7 +5120,7 @@ inline void GraphicWin::set_frame_top_right(Sprite *sprite) { frame_top_right_ =
 // two extents survive separately among the expansion's icon objects.
 // Neither build reads them directly. The subdivision into 24-row palettes
 // follows the neighboring live tables. Their original roles are unknown.
-// RECOVERY_OBJECT: v1 0x0076EBF0 ?UnusedVoxelColorTables@@3PAY1BI@BAA@EA
-VoxelRow UnusedVoxelColorTables[5][24];
-// RECOVERY_OBJECT: v1 0x0077B100 ?UnusedBodyColorTables@@3PAY1BI@BAA@EA
-VoxelRow UnusedBodyColorTables[8][24];
+// RECOVERY_OBJECT: v4 0x0076EBF0 ?UnusedVoxelColorTables@@3PAY1BI@BAA@EA target ?UnusedVoxelPaletteBanks@@3PAY1BI@BAA@EA
+VoxelRow UnusedVoxelPaletteBanks[5][24];
+// RECOVERY_OBJECT: v4 0x0077B100 ?UnusedBodyColorTables@@3PAY1BI@BAA@EA target ?SpareBodyColorBanks@@3PAY1BI@BAA@EA
+VoxelRow SpareBodyColorBanks[8][24];
