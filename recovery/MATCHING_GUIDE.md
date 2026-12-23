@@ -14737,9 +14737,16 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
   Of 189 root lengths, 68 orders 12 of the 13 affected units like the image.
   That is a search hit, not evidence about the original path: do not build it
   in. Treat a moved thunk as unresolved until the headers are final.
-- **No count of dead functions from 0 to 127 places everything**, with the
-  list units split or merged, at the normal root or at length 68. At least six
-  functions stay moved.
+- **The dead function count does not identify the original's function set.**
+  Scratch links with 0 to 2,099 extra unreferenced functions: the runtime's
+  `ArrayUnwindFilter` copy is kept as in the image (98.78% instead of 94.69%
+  equal) over wide ranges, such as 318-380, 717-765, 1198-1277, 1485-1533 and
+  1845-1913, so many counts fit. None puts every function in place; at least
+  seven stay moved, and no count beats zero extra (5,471 in place). Do not
+  repeat this search. Of 117 folded groups in the game's code, five keep
+  another copy than the image: `BasePop::on_exec`, the `StringList` and
+  `Dialogs` deleting destructors, `~Ambience` and Ambience's deleting
+  destructor (the image keeps the copy in sound.cpp's range, 0x004C9330).
 - **Balance a header change where it sits.** The front-end counter wraps at 64
   (64 extra declarations of any plain kind lose nothing), and a change
   renumbers only what is declared after it. A removal in `game.h` therefore
