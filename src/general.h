@@ -49,11 +49,11 @@ extern Filefind FilefindPath;  // 0x009B8198
 typedef struct char256 { char str[256]; } char256;
 // Ten-entry parse tables in observed order: plurality 0x009BB570,
 // numbers 0x009BB598, gender 0x009BB5C0, text 0x009BB5E8. The original
-// family guards id > 9; its text storage ends at GenderDefault 0x009BBFEC.
-extern int ParseStrPlurality[10];
-extern int ParseNumTable[10];
-extern int ParseStrGender[10];
-extern char256 ParseStrBuffer[10];
+// family guards id > 9; the gender table is private to the parser.
+const int MaxParseSlots = 10;
+extern int ParseStrPlurality[MaxParseSlots];
+extern int ParseNumTable[MaxParseSlots];
+extern char256 ParseStrBuffer[MaxParseSlots];
 
 extern int ScenEditorUndoPosition;
 

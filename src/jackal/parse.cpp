@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 #include "general.h"
+#include <vfw.h>
 #include "strings.h"
 #include "graphics_language.h"  // Language
 
@@ -27,23 +28,23 @@
 
 // Extent: compiled sizeof 0x28; next mapped object at 0x009BB598.
 // RECOVERY_OBJECT: v2 0x009BB570 0x009BB598 ?ParseStrPlurality@@3PAHA 0x00625B42
-int ParseStrPlurality[10];  // 0x009BB570; parse-family table, zero-initialized.
+int ParseStrPlurality[MaxParseSlots];  // 0x009BB570; parse-family table, zero-initialized.
 // RECOVERY_OBJECT: v2 0x009BB598 0x009BB5C0 ?ParseNumTable@@3PAHA 0x00625E30
-int ParseNumTable[10];      // 0x009BB598
+int ParseNumTable[MaxParseSlots];      // 0x009BB598
 // Extent: compiled sizeof 0x28; next mapped object at 0x009BB5E8.
-// RECOVERY_OBJECT: v2 0x009BB5C0 0x009BB5E8 ?ParseStrGender@@3PAHA 0x00625B3B
-int ParseStrGender[10];     // 0x009BB5C0
+// RECOVERY_OBJECT: v4 0x009BB5C0 0x009BB5E8 ?ParseStrGender@@3PAHA 0x00625B3B target _TextGender
+static int TextGender[MaxParseSlots];     // 0x009BB5C0
 // Extent: compiled sizeof 0xa00; next mapped object 0x009BBFEC, gap unreferenced.
 // RECOVERY_OBJECT: v2 0x009BB5E8 0x009BBFE8 ?ParseStrBuffer@@3PAUchar256@@A 0x00409B5E
-char256 ParseStrBuffer[10]; // 0x009BB5E8
+char256 ParseStrBuffer[MaxParseSlots]; // 0x009BB5E8
 // The default noun forms parse_set/parse_say/parse_says/get_noun fall back to,
 // at 0x009BBFEC and 0x009BBFF0 in the shipped image - REAL OBJECTS (zero at
 // load there, as here; see general.h for the conversion from the `static
 // T *const` bindings and the measurement behind it).
 // RECOVERY_OBJECT: v2 0x009BBFEC 0x009BBFF0 ?GenderDefault@@3HA 0x0055D190
-int GenderDefault;       // 0x009BBFEC
+int GenderDefault = 0;       // 0x009BBFEC
 // RECOVERY_OBJECT: v2 0x009BBFF0 0x009BBFF4 ?PluralityDefault@@3HA 0x0055D190
-BOOL PluralityDefault;   // 0x009BBFF0
+BOOL PluralityDefault = FALSE;   // 0x009BBFF0
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00625880 0x00625DE0 0x00625DF8 0x006258E3
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00625880 0x00625DF8 0x00625E23 0x006258DD
@@ -97,7 +98,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
     char num_text[80];
     char hex_text[80];
     while (1) {
-        // RECOVERY_LITERAL: v1 0x0069734C 0x0069734E $SG18215 0x00625880
+        // RECOVERY_LITERAL: v1 0x0069734C 0x0069734E $SG41641 0x00625880
         var = strstr(input, "$");
         if (!var) {
             break;
@@ -105,7 +106,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
         LPSTR next = var + 1;
         switch (*next) {
           case 'N':
-            // RECOVERY_LITERAL: v1 0x00697350 0x00697358 $SG18224 0x00625880
+            // RECOVERY_LITERAL: v1 0x00697350 0x00697358 $SG41650 0x00625880
             if (!strncmp(var, "$NUMBER", 7)) {
                 number = var[7] - '0';
                 if (number > 9) {
@@ -120,7 +121,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 strcat(output, number_text);
                 output += strlen(output);
                 continue;
-            // RECOVERY_LITERAL: v1 0x00697358 0x0069735D $SG18228 0x00625880
+            // RECOVERY_LITERAL: v1 0x00697358 0x0069735D $SG41654 0x00625880
             } else if (!strncmp(var, "$NUM", 4)) {
                 number = var[4] - '0';
                 if (number > 9) {
@@ -156,7 +157,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
             break;
 
           case 'H':
-            // RECOVERY_LITERAL: v1 0x00697360 0x00697365 $SG18235 0x00625880
+            // RECOVERY_LITERAL: v1 0x00697360 0x00697365 $SG41661 0x00625880
             if (!strncmp(var, "$HEX", 4)) {
                 // The image formats $HEX in decimal, like $NUM.
                 number = var[4] - '0';
@@ -206,7 +207,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
             memcpy(output, input, len);
             output += len;
             *output = 0;
-            // RECOVERY_LITERAL: v1 0x00697368 0x0069736A $SG18243 0x00625880
+            // RECOVERY_LITERAL: v1 0x00697368 0x0069736A $SG41669 0x00625880
             LPSTR end_bracket = strstr(var, ">");
             if (!end_bracket) {
                 input = next;
@@ -234,10 +235,10 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 plurality = ParseNumTable[number] != 1;
             } else {
                 number = *p - '0';
-                if (number >= 10) {
+                if (number >= MaxParseSlots) {
                     continue;
                 }
-                gender = ParseStrGender[number];
+                gender = TextGender[number];
                 plurality = ParseStrPlurality[number];
             }
             ++p;
@@ -260,7 +261,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
             }
             if (!count && findnum(p)) {
                 const int index = *findnum(p) - '0';
-                if (index >= 10) {
+                if (index >= MaxParseSlots) {
                     continue;
                 }
                 p = ParseStrBuffer[index].str;
@@ -293,7 +294,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
           }
 
           case 'L':
-            // RECOVERY_LITERAL: v1 0x0069736C 0x00697373 $SG18298 0x00625880
+            // RECOVERY_LITERAL: v1 0x0069736C 0x00697373 $SG41724 0x00625880
             if (!strncmp(var, "$LINK<", 6)) {
                 len = var - input;
                 memcpy(output, input, len + 1);
@@ -386,7 +387,7 @@ Status: Complete
 */
 int __cdecl parse_num(int id, int value) {
     // Preserve the pinned signed guard: negative IDs pass and index before slot 0.
-    if (id > 9) {
+    if (id > MaxParseSlots - 1) {
         return 3;
     }
     ParseNumTable[id] = value;
@@ -424,13 +425,13 @@ Return Value: No errors (0); Error (3)
 Status: Complete
 */
 int __cdecl parse_say(int id, LPSTR input, int gender, int pluralality) {
-    if (id > 9) {
+    if (id > MaxParseSlots - 1) {
         return 3;
     }
     if (gender < 0) {
         gender = GenderDefault;
     }
-    ParseStrGender[id] = gender;
+    TextGender[id] = gender;
     if (pluralality < 0) {
         pluralality = PluralityDefault;
     }
@@ -462,13 +463,13 @@ Return Value: No errors (0); Error (3)
 Status: Complete
 */
 int __cdecl parse_says(int id, LPCSTR input, int gender, int pluralality) {
-    if (!input || id > 9) {
+    if (!input || id > MaxParseSlots - 1) {
         return 3;
     }
     if (gender < 0) {
         gender = GenderDefault;
     }
-    ParseStrGender[id] = gender;
+    TextGender[id] = gender;
     if (pluralality < 0) {
         pluralality = PluralityDefault;
     }
@@ -488,7 +489,7 @@ int __cdecl parse_says(int id, LPCSTR input, int gender, int pluralality) {
     // Pure instruction-selection (add vs lea) for an in-place pointer add,
     // not a source-shape difference found so far.
     // TRIED (2026-08-29): declaring ParseStrBuffer as a real array object
-    // (`extern char256 ParseStrBuffer[10]` defined in temp.cpp) - the
+    // (`extern char256 ParseStrBuffer[MaxParseSlots]` defined in temp.cpp) - the
     // address-constant form still lowers to `add` here and in parse_say
     // (both unchanged). LANDED anyway that same day: the pointer form wrote
     // through unmapped image memory at runtime, and parse_num's BYTE_EXACT
