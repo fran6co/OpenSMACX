@@ -559,6 +559,27 @@ ordinary calls. This is inconclusive about the original movie helpers' register
 contracts. Neither register-only entry patterns nor a current analysis-generated
 symbol establish original C++ parameter types, linkage or compiler provenance.
 
+## Read-only data between DiploWin and the CRT
+
+The original DiploWin table ends at 0x0066B79C. Effect starts at
+0x0066B7A4. The intervening little-endian words are 0 and 6. No absolute
+pointer to any of these eight bytes was found in the pinned image.
+The corresponding tables in terran.exe are adjacent. The Mac Alien
+Crossfire PEF's only aligned pair of those big-endian words occurs inside
+the map offsets, which already have a separate Windows counterpart at
+0x0066F070. The owner of the intervening words remains unknown.
+
+Use the following boundaries to evaluate a candidate definition against
+06fa5057b. The recovered range [0x0066B79C, 0x00671188) is eight bytes
+early throughout. The CRT's alignment before the double at 0x00671190
+absorbs the difference. The 1,546 shared code relocation sites targeting
+the original interval all point eight bytes early, across 252 targets.
+Compare the intervals on either side at their actual addresses. In the
+ordinary read-only region [0x006693A0, 0x00671810), all 6,989 HIGHLOW
+sites correspond under this mapping and every other byte outside the two
+gaps agrees. Check the pointer values separately, including the shared
+popup callbacks and all eight Ambience deleting destructor slots.
+
 ## Probe allocation and the nine following inline bodies
 
 At e53c6e714 all 14 scoped comparisons pass. Check two sites together
