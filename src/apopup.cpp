@@ -81,8 +81,8 @@
 #include <vfw.h>
 
 // Queues StringTemp with an id on a deferred message list.
-// WORKAROUND(inline): POP2 writes this out at its two single-faction sites
-// and keeps it in its faction loop; with the helper at all three (or at none)
+// WORKAROUND(inline): POP2 calls this at its last single-faction site and
+// writes it out at the other two; with the helper at all three (or at none)
 // its first `return 0` calls ~Scroll where the image expands it (0x004053BF).
 // Any two of the three written out match. The original's spelling of the
 // spend is not known.
@@ -880,7 +880,11 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
         if (a3 == -1) {
             for (int idx = 1; idx < MaxPlayerNum; ++idx) {
                 if (is_human(idx) && is_alive(idx)) {
-                    queue_message(MessageWinDeferredBaseMessages[idx], 0x10000000);
+                    StringList *queue = &MessageWinDeferredBaseMessages[idx];
+                    queue->pending_text_ = StringTemp;
+                    queue->field_20_ = 0;
+                    queue->field_24_ = 0;
+                    queue->ClassList<StringStruct>::add(0x10000000);
                 }
             }
         } else if (a3 >= 0) {
@@ -895,11 +899,7 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
         } else if (a3 < -1) {
             int neg = ABS(a3) - 1;
             if (is_human(neg) && is_alive(neg)) {
-                StringList *queue = &MessageWinDeferredBaseMessages[neg];
-                queue->pending_text_ = StringTemp;
-                queue->field_20_ = 0;
-                queue->field_24_ = 0;
-                queue->ClassList<StringStruct>::add(0x10000000);
+                queue_message(MessageWinDeferredBaseMessages[neg], 0x10000000);
             }
         }
         return 0;
