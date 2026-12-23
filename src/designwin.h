@@ -26,27 +26,11 @@
 #include "graphicwin.h"
 #include "subinterface.h"
 
-// Original 0x00583E30; production workshop and preview owner in deswin.cpp.
+// Vehicle workshop entry at 0x00583E30 in veh.cpp.
 int __cdecl design_workshop(int faction_id, int mode);
 
- /*
-  * DesignWin class
-  *
-  * Derives from GraphicWin in the original by ordinary single inheritance -
-  * its constructor calls GraphicWin's on an unadjusted `this` - so unlike the
-  * virtually-derived windows this one is written as the original wrote it and
-  * needs no ABI workaround.
-  *
-  * The constructor's own fields begin at 0xA14, immediately after the base.
-  * "the fields between are not modelled" was true when this was written and is
-  * not now - the hole sweeps declared every dword from 0xA1C to the trailing
-  * fonts, and the VC6 probe behind tools/verify_member_offsets.py measures the
-  * class this header compiles to at sizeof == 0x145B8. What is still true is
-  * that nothing PINS that: there is no size assertion, and 0x14210 (the
-  * highest offset the image's own methods reach) is a floor, not the end. The
-  * methods recovered here touch no field, which is why they could be replaced
-  * ahead of the mapping.
-  */
+// The constructor installs GraphicWin at offset zero and SubInterface
+// immediately after it. The last constructed member is the third font.
 // RECOVERY_BASE: v1 DesignWin SubInterface 0xA14 0x00434480
 // Constructor installs this SubInterface view at this+0xA14.
 // Its nineteen observed slots do not independently establish its end bound.
@@ -67,14 +51,16 @@ class DesignWin : public GraphicWin, public SubInterface {
     component_panel_armor = 2,
     component_panel_reactor = 3,
     component_panel_special_one = 4,
-    component_panel_special_two = 5
+    component_panel_special_two = 5,
+    component_panel_count
   };
   enum LowerPanelActionIndex {
     lower_panel_done = 0,
     lower_panel_rename = 1,
     lower_panel_obsolete = 2,
     lower_panel_upgrade = 3,
-    lower_panel_cancel = 4
+    lower_panel_cancel = 4,
+    lower_panel_count
   };
 
   // homed from 0043e960.cpp
@@ -227,9 +213,6 @@ class DesignWin : public GraphicWin, public SubInterface {
   void draw_vehicle(int redraw);
   void draw_info();
 
-  // Storage the image proves is here: its own methods reach 0x14210.
-  // Extent only - this class carries no size assertion, and the bound is a floor.
-  // 259 member(s) from the IDA database, 14 named; it starts a member at 0xA14, which is where src/ ends.
 
   // PROVED, and now a real type rather than eight opaque bytes:
   // The SubInterface that used to sit here as a member is now the SECOND
@@ -251,10 +234,9 @@ class DesignWin : public GraphicWin, public SubInterface {
   // RECT (0x004346DB..0x004346F1).
   // RECOVERY_MEMBER: v2 DesignWin info_panel_rect_ tagRECT 0xA4C 0x004346A0
   RECT info_panel_rect_;  // 0xA4C
-  uint32_t field_A5C_;  // 0xA5C
-  uint32_t field_A60_;  // 0xA60
-  uint32_t field_A64_;  // 0xA64
-  uint32_t field_A68_;  // 0xA68
+  // One rectangle-sized interval between the info and caption rectangles.
+  // Its contents are unknown.
+  unsigned char field_A5C_[0x10];
   // Original on_redraw copies this rectangle before shrinking its caption.
   // RECOVERY_MEMBER: v2 DesignWin caption_rect_ tagRECT 0xA6C 0x004379A0
   RECT caption_rect_;  // 0xA6C
@@ -270,7 +252,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   // RECOVERY_MEMBER: v2 DesignWin vehicle_panel_rect_ tagRECT 0xA9C 0x00436090
   RECT vehicle_panel_rect_;  // 0xA9C
   // RECOVERY_MEMBER: v4 DesignWin component_panel_rects_ tagRECT[6] 0xAAC 0x60 0x0043C270
-  RECT component_panel_rects_[6];  // 0xAAC..0xB0B
+  RECT component_panel_rects_[component_panel_count];  // 0xAAC..0xB0B
   // Each four-word group is passed by address as RECT in TutWin::tour7:
   // 0x71FDBC to iface_rect (0x4BB17D), and draw_stack consumes the same
   // rectangle as its clipped/tiled panel.
@@ -308,7 +290,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   // init fills these five adjacent action rows and button setup consumes them
   // in the order grounded by the Done/Rename/Obsolete/Upgrade/Cancel labels.
   // RECOVERY_MEMBER: v4 DesignWin lower_panel_rows_ tagRECT[5] 0xB8C 0x50 0x0043C270
-  RECT lower_panel_rows_[5];  // 0xB8C..0xBDB
+  RECT lower_panel_rows_[lower_panel_count];  // 0xB8C..0xBDB
   // Apply and Retire use separate copied rectangles, outside lower_panel_rows_.
   uint32_t field_BDC_;  // 0xBDC
   uint32_t field_BE0_;  // 0xBE0
@@ -403,7 +385,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   //
   // Spelled `uint32_t` until the x87 load above was measured; those four
   // instructions are every reference to this offset in the image. float and
-  // uint32_t are both 4/4 to VC6, so sizeof(DesignWin) stays 0x145B8.
+  // uint32_t have the same size and alignment under VC6.
   float scene_rotation_;  // 0x12770
   Time time_;  // 0x12774
   Caviar caviar_;  // 0x1279C, ends at 0x13C6C
@@ -416,9 +398,6 @@ class DesignWin : public GraphicWin, public SubInterface {
   uint32_t protoAbilityFlags_;  // 0x14208
   int protoReactorType_;  // 0x1420C
 
-  // Storage the image proves is here: its own methods reach 0x145A4.
-  // Extent only - this class carries no size assertion, and the bound is a floor.
-  // 28 member(s) from the IDA database, 6 named; it starts a member at 0x14210, which is where src/ ends.
 
   uint32_t field_14210_;  // 0x14210
   uint32_t mineralCostFactor_;  // 0x14214
@@ -446,7 +425,13 @@ class DesignWin : public GraphicWin, public SubInterface {
   char preset_names_[16][45];  // 0x14270
   Font font1_;  // 0x14540
   Font font2_;  // 0x14568
-  Font font3_;  // 0x14590, the IDB's third font; the class grows by 0x14
+  Font font3_;  // 0x14590
+
+  // Inferred extent. In both classic Mac and both Carbon builds the final
+  // Font ends at +0x14FE0. DESWIN_CPP registers the destructor with its
+  // record at +0x150E0. The same 0x100 bytes follow the fonts in terran.exe
+  // (window 0x73E238, tutor state 0x7528F0). No access identifies the type.
+  unsigned char field_145B8_[0x100];
 };
 
 

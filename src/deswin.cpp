@@ -112,10 +112,9 @@ extern int DesignConsiderOverride;
 
 // The vehicle chassis animation queries this same window's Win base at
 // 0x004C2BE9; the original receiver is the complete object at 0x0071F2B0.
-// After font3_ the base Windows game leaves 0x100 bytes before the
-// tutor state. Both Carbon builds leave 0x100 before the destructor record.
-// The expansion leaves 0x104. No observed access identifies the owner.
-// RECOVERY_OBJECT: v2 0x0071F2B0 0x00733868 ?TutWinDesWindow@@3VDesignWin@@A 0x00417DFC
+// The inferred window extent ends at 0x733968. The next four bytes
+// before DesignTutorState are outside that cross-build extent.
+// RECOVERY_OBJECT: v2 0x0071F2B0 0x00733968 ?TutWinDesWindow@@3VDesignWin@@A 0x00417DFC
 DesignWin TutWinDesWindow;  // 0x0071F2B0
 // Original CRT slots 0x00682078/0x0068207C construct DesignWin before Wave;
 // their registered destructors run in reverse order.
@@ -4236,9 +4235,9 @@ int DesignWin::init() {
     auto_design_rect_ = edge;
     auto_design_rect_.top = caption_bottom + 3;
 
-    spot2_.init(6);
+    spot2_.init(component_panel_count);
     int i;
-    for (i = 0; i < 6; ++i) {
+    for (i = 0; i < component_panel_count; ++i) {
         spot2_.add(i, i, component_panel_rects_[i].left,
                    component_panel_rects_[i].top,
                    component_panel_rects_[i].right - component_panel_rects_[i].left,
@@ -4320,8 +4319,8 @@ int DesignWin::init() {
     r.right -= 0x20;
     r.left += 0x1B;
     r.right -= 0x1B;
-    r.right = r.left + (r.right - r.left + 3) / 5 - 3;
-    for (row = 0; row < 5; ++row) {
+    r.right = r.left + (r.right - r.left + 3) / lower_panel_count - 3;
+    for (row = 0; row < lower_panel_count; ++row) {
         lower_panel_rows_[row] = r;
         offset_rect(&r, r.right - r.left + 3, 0);
     }
