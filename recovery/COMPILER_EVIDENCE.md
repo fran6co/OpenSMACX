@@ -770,6 +770,23 @@ the shared return at 0x00406840 between StringList and Sprite. Check both
 folds together when reconstructing these inline definitions. The partition
 indices depend on the complete candidate sequence.
 
+Exact candidate rule (2026-12-23), replayed by `recovery/tools/icfsim.py`:
+objects in the order LINK reads them, then sections in object order. Every
+code COMDAT counts, including functions /OPT:REF drops later; a name counts
+once, at its first object, except file-local ones (`_fix_grouping`,
+`_strncnt`), which count per object; an associative section (`$L...` EH code)
+counts only when its parent's copy was the first. After the sort the first
+member of each identical group is kept. The replay gave LINK's 1,374
+(size, relocations) keys in order and every comparable kept copy (18 of 18).
+
+Consequences. An explicitly instantiated template counts each member once per
+type even when nothing uses it. The first pivot is the middle candidate, so
+the total count matters: two extra functions late in the link move it by one.
+Many different additions can satisfy the image's kept copies, so a fit is not
+evidence. Separately sectioned caviar.cpp and sound.cpp both fit, yet the
+image keeps unreferenced functions of both (0x00616B20, 0x004C8140), which
+/Gy with /OPT:REF would have dropped.
+
 For a shadow link, compare the unchanged apopup.cpp object byte for byte
 against the CMake object before interpreting ICF. Keep src/apopup.cpp,
 src/vc6_compat.h, cmake/vc6-include and build/recovery/preparation/terrain-data

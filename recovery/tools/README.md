@@ -1917,3 +1917,8 @@ an explicit `--pfx` is only needed to pick another lane.
   Run lists and outputs of the w3 round: `.opensmacx/work/w3/r2/` (`sites.txt`, `run.sh <lane>`).
 
 - `target.py`: equal bytes of the patched build against the pinned image, for the whole file and for the part the linker made.
+
+`icfsim.py` replays which copy of identical functions LINK keeps. It reads a
+`/verbose` link log (`build/recovery/lnk/verbose.txt`) and the link command
+(`build/recovery/link.txt`), and compares its prediction with the log. See
+`recovery/COMPILER_EVIDENCE.md`, "Host runtime for VC6 LINK".
