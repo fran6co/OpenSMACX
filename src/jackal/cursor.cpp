@@ -235,10 +235,13 @@ Cursor::~Cursor() {
 }
 
 
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BE6C8 ?UnusedCursorValues@@3PAHA
+int UnusedCursorValues[2];
 // RECOVERY_OBJECT: v1 0x009BE6D4 ?CursorWidth@@3HA
-int CursorWidth;   // 0x009BE6D4
+int CursorWidth = 0;   // 0x009BE6D4
 // RECOVERY_OBJECT: v1 0x009BE6D8 ?CursorHeight@@3HA
-int CursorHeight;  // 0x009BE6D8
+int CursorHeight = 0;  // 0x009BE6D8
 
 /*
 Purpose: Cache the system cursor's width and height.

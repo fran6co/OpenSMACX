@@ -59,7 +59,7 @@
 #include <vfw.h>
 // DWORD loaded by the SpriteBox constructor and written by popups_normal.
 // RECOVERY_OBJECT: v1 0x009B8FC4 ?SpriteBoxDefaultField8@@3IA
-uint32_t SpriteBoxDefaultField8; // 0x009B8FC4, initially zero-filled
+uint32_t SpriteBoxDefaultField8 = 0; // 0x009B8FC4, initially zero-filled
 
 // The original event posts through the SDK's USER32 import. The framework
 // derives its IAT slot from the pinned image; no executable address is C++.

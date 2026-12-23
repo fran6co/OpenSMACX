@@ -8,7 +8,6 @@
 #include "texture.h"
 #include "general.h"
 #include <float.h>
-#include <vfw.h>
 
 // These three row slots change interpretation during Gouraud setup. A
 // numeric address avoids forming pointers outside the acquired allocation
@@ -82,6 +81,9 @@ static int PolygonPitch = 0;
 static int PolygonClipRight = 0;
 // RECOVERY_OBJECT: v2 0x009BC048 0x009BC04C _PolygonClipBottom 0x00626620
 static PolygonRowPosition PolygonClipBottom = {0};
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BC04C ?UnusedPolygonValue@@3HA
+int UnusedPolygonValue = 0;
 
 // ORIGINAL: 0x00626470 sub_626470 0x00626470-0x00626540 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["626470..62653F reads two stack arguments, wraps by9BC038, skips horizontal edges and initializes direction-dependent quotient/remainder stepping."], "reason": "The original cdecl edge initializer takes a pointer to nine signed DWORDs and a vertex index, traversing the shared vertex array toward the maximum-y vertex."}

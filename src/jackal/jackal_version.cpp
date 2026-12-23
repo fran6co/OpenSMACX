@@ -19,12 +19,16 @@
 #include "jackal.h"
 #include <cstring>
 
+// Storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x00697474 ?UnusedVersionValue@@3HA
+int UnusedVersionValue = 8;
+
 // The game checks the header version independently of Jackal startup.
 // A separate archive member is inferred. Its three strings stay together,
 // and the first reference extracts it between jackal_close and Net.
-// RECOVERY_LITERAL: v1 0x00697478 0x0069747E $SG17709 0x0062D570
-// RECOVERY_LITERAL: v1 0x00697480 0x006974AD $SG17710 0x0062D570
-// RECOVERY_LITERAL: v1 0x006974B0 0x00697547 $SG17711 0x0062D570
+// RECOVERY_LITERAL: v1 0x00697478 0x0069747E $SG17710 0x0062D570
+// RECOVERY_LITERAL: v1 0x00697480 0x006974AD $SG17711 0x0062D570
+// RECOVERY_LITERAL: v1 0x006974B0 0x00697547 $SG17712 0x0062D570
 // ORIGINAL: 0x0062D570 ?jackal_version_check@@YAHPAD@Z 0x0062D570-0x0062D5A3 BYTE_EXACT
 // symbol    ?jackal_version_check@@YAHPBD@Z
 BOOL __cdecl jackal_version_check(LPCSTR version) {

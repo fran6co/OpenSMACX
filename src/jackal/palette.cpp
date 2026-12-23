@@ -72,6 +72,9 @@ const uint8_t SystemColours[80] = {
 // `mov edx, [0x9B8174]` (0x0062A017) between Buffer::init and
 // Buffer::sync_to_palette, the same global reference order this tree's
 // init spells. PaletteActive below carries the matching V-keyed binding.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B816C ?UnusedPaletteState@@3PAHA
+int UnusedPaletteState[2];
 Palette *PaletteCurrent;  // 0x009B8174
 
 

@@ -23,7 +23,7 @@
 // like these helpers. In Windows both text and storage fall between
 // Filefind and BasePop. The Windows extent reaches PopupStartCaption.
 // RECOVERY_OBJECT: v2 0x009B86A0 0x009B8AA8 ?StringTemp@@3PADA 0x00500120
-char StringTemp[1032];   // 0x009B86A0
+char StringTemp[1032] = {0};   // 0x009B86A0
 
 /*
 Purpose: Trim the leading spaces in-line from the start of the string.

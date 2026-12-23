@@ -211,6 +211,9 @@ extern MediaCoefficientTableStorage movie_media_coefficient_tables;
 
 // VC6 aligns a combined struct to eight bytes. The two output buffers
 // start on odd DWORDs and their fill widths end at the next object.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B2D60 ?UnusedDecoderValue@@3IA
+unsigned int UnusedDecoderValue = 0;
 // RECOVERY_OBJECT: v4 0x009B2D64 ?movie_media_decoder_process_storage@@3UMediaDecoderProcessStorage@@A target ?ChromaBlockOutput@@3PAEA
 BYTE ChromaBlockOutput[ChromaBlockBytes] = {0};
 // RECOVERY_OBJECT: v1 0x009B2F64 ?LumaBlockOutput@@3PAEA

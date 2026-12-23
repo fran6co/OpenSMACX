@@ -230,6 +230,9 @@ int MenuDefaultColor2 = 255;         // 0x00696E34, text palette index
 int MenuDefaultColor3 = 7;           // 0x00696E38, text palette index
 // RECOVERY_OBJECT: v2 0x00696E3C 0x00696E40 ?MenuSelection@@3HA 0x005FB830
 int MenuSelection = -1;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B7B88 ?UnusedMenuValue@@3HA
+int UnusedMenuValue = 0;
 // RECOVERY_OBJECT: v1 0x009B7B8C ?MenuDefaultSelectionColor@@3HA
 int MenuDefaultSelectionColor = 0;       // 0x009B7B8C
 // RECOVERY_OBJECT: v1 0x009B7B90 ?MenuDefaultSelectionTextColor@@3HA
@@ -1075,7 +1078,7 @@ search_menu_mnemonics:
         field_A24_ = index;
         // The image pushes this function's own unpooled " " (0x696E58, after
         // on_left_down's 0x696E50 and mouse_move's 0x696E54) at 0x5FC18A.
-        // RECOVERY_LITERAL: v1 0x00696E58 0x00696E5A $SG48714 0x005FBF00
+        // RECOVERY_LITERAL: v1 0x00696E58 0x00696E5A $SG48715 0x005FBF00
         point.x = spot_.get_rect_at(field_A24_).left - text_width(" ");
         point.y = pixel_height();  // 5FC1B8: neg of the raw height field
         ClientToScreen(HandleMain, &point);

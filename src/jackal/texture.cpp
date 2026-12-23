@@ -23,7 +23,6 @@
 #include <new>
 #include <stdlib.h>
 #include <float.h>
-#include <vfw.h>
 
 // ===== FIXED-POINT AND BYTE-PACKING HELPERS, shared by the blitters =====
 //
@@ -336,6 +335,9 @@ static unsigned char TextureRasterScratch494 = 0;
 static int TextureRasterScratch498 = 0;
 // RECOVERY_OBJECT: v1 0x009BB49C _TextureRasterBufferStride
 static int TextureRasterBufferStride = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BB4A0 ?UnusedTextureValue1@@3HA
+int UnusedTextureValue1 = 0;
 // RECOVERY_OBJECT: v1 0x009BB4A4 _TextureRasterScratch4A4
 static int TextureRasterScratch4A4 = 0;
 // RECOVERY_OBJECT: v1 0x009BB4A8 _TextureRasterTextureWidth
@@ -349,6 +351,9 @@ static int TextureRasterVertexCount = 0;
 static int TextureRasterMaxYIndex = 0;
 // RECOVERY_OBJECT: v1 0x009BB4B8 _TextureRasterScratch4B8
 static int TextureRasterScratch4B8 = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BB4BC ?UnusedTextureValue2@@3HA
+int UnusedTextureValue2 = 0;
 // RECOVERY_OBJECT: v1 0x009BB4C0 _TextureRasterTextureHeight
 static int TextureRasterTextureHeight = 0;
 // RECOVERY_OBJECT: v1 0x009BB4C4 _TextureRasterScratch4C4
@@ -359,6 +364,9 @@ static TextureRasterDwordHighWordView TextureRasterScratch4C8 = {0};
 static int TextureRasterSpanRight = 0; // Legacy spelling; original LEFT x.
 // RECOVERY_OBJECT: v1 0x009BB4D0 _TextureRasterDither
 static int TextureRasterDither = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BB4D4 ?UnusedTextureValue3@@3HA
+int UnusedTextureValue3 = 0;
 // RECOVERY_OBJECT: v1 0x009BB4D8 _TextureRasterScratch4D8
 static int TextureRasterScratch4D8 = 0;
 // RECOVERY_OBJECT: v1 0x009BB4DC _TextureRasterClipLeft
@@ -380,6 +388,9 @@ static TextureRasterDwordHighWordView TextureRasterUAccumulator = {0};
 // RECOVERY_OBJECT: v1 0x009BB4FC _TextureRasterZValues
 static int *TextureRasterZValues = 0;
 // The pinned renderers reload this cell as the source base for byte loads.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BB500 ?UnusedTextureValue4@@3HA
+int UnusedTextureValue4 = 0;
 // RECOVERY_OBJECT: v1 0x009BB504 _TextureRasterScratch504
 static unsigned char *TextureRasterScratch504 = 0;
 // RECOVERY_OBJECT: v1 0x009BB508 _TextureRasterRowOffset
@@ -412,6 +423,9 @@ static int TextureRasterClipRight = 0;
 static int TextureRasterClipBottom = 0;
 // RECOVERY_OBJECT: v1 0x009BB53C _TextureRasterVAccumulator
 static TextureRasterDwordHighWordView TextureRasterVAccumulator = {0};
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BB540 ?UnusedTextureValue5@@3HA
+int UnusedTextureValue5 = 0;
 // RECOVERY_OBJECT: v1 0x009BB544 _TextureRasterScratch544
 static void *TextureRasterScratch544 = 0;
 // load_terrain at 0x00451CD2 and gen_terrain_poly at 0x00464EA9 write
@@ -425,6 +439,9 @@ unsigned int TextureRasterKey = 0;
 // 0x6204F9/0x6204FC/0x620502 reads four-byte entries from the same cell. The
 // pointer is generic because these consumers use different table element
 // widths; this does not assert a capacity for every producer.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BB54C ?UnusedTextureValue6@@3HA
+int UnusedTextureValue6 = 0;
 // RECOVERY_OBJECT: v1 0x009BB550 _TextureRasterScratch550
 static const void *TextureRasterScratch550 = 0;
 // RECOVERY_OBJECT: v1 0x009BB554 _TextureRasterScratch554
