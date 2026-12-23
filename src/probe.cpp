@@ -16,23 +16,10 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "labels.h"
-#include "strings.h"
-#include <mmsystem.h>
-// 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
-// only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
-// the two early random_reseed sites (import-slot calls in the image) and
-// calls the copy at the four late `& 1` coin flips (0x5A31B8, 0x5A3231,
-// 0x5A4434, 0x5A4466). Its original name and header are unknown.
-// ORIGINAL: 0x005A58D0 timeGetTime 0x005A58D0-0x005A58D6 FILE BYTE_EXACT
-// symbol    ?probe_time@@YAKXZ
-inline DWORD probe_time() { return timeGetTime(); }
-
-#include "base.h"
-#include "apopup.h"
 #include "faction.h"
 #include "basepop.h"
 #include "map.h"
+#include "strings.h"
 #include "probe.h"
 
 #include "tutwin.h"
@@ -51,9 +38,20 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "text.h"
 
 #include "alpha.h"
+#include "base.h"
 #include "game.h"
 #include "general.h"
 #include "technology.h"
+
+#include <mmsystem.h>
+// 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
+// only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
+// the two early random_reseed sites (import-slot calls in the image) and
+// calls the copy at the four late `& 1` coin flips (0x5A31B8, 0x5A3231,
+// 0x5A4434, 0x5A4466). Its original name and header are unknown.
+// ORIGINAL: 0x005A58D0 timeGetTime 0x005A58D0-0x005A58D6 FILE BYTE_EXACT
+// symbol    ?probe_time@@YAKXZ
+inline DWORD probe_time() { return timeGetTime(); }
 
 #include "veh.h"
 #include "base_port.h"
