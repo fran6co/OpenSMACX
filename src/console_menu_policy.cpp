@@ -175,10 +175,10 @@ int AlphaMenu::menu_init() {
     add_menu(9, text_get(), 0);
     {
         for (int i = 0; i < 19; ++i) {
-            StringTemp[0] = 0;
-            strcat(StringTemp, table_text(Order[i + 4].order[0]));
-            strcat(StringTemp, "|");
-            strcat(StringTemp, table_text(Terraforming[i].shortcuts));
+            clear();
+            says(table_text(Order[i + 4].order[0]));
+            says("|");
+            says(table_text(Terraforming[i].shortcuts));
             add_menu_item(9, 0x900 + i, StringTemp);
             if (i == 4 || i == 11 || i == 14) {
                 add_separator(9, i == 14);
@@ -554,10 +554,10 @@ expansion_gate:
                 sea = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA ||
                       (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR &&
                        is_ocean(Vehs[veh_id].x, Vehs[veh_id].y));
-                StringTemp[0] = '\0';
-                strcat(StringTemp, table_text(Order[i + 4].order[sea]));
-                strcat(StringTemp, "|");
-                strcat(StringTemp, table_text(Terraforming[i].shortcuts));
+                clear();
+                says(table_text(Order[i + 4].order[sea]));
+                says("|");
+                says(table_text(Terraforming[i].shortcuts));
                 rename_menu_item(9, i + 0x900, StringTemp);
                 if (!terrain_avail(i, sea, ConsoleGlobal.faction_id_)) {
                     hide_menu_item(9, i + 0x900);
@@ -599,22 +599,22 @@ expansion_gate:
                     avail = terrain_avail(i, sea, ConsoleGlobal.faction_id_);
                 }
                 if (avail) {
-                    StringTemp[0] = '\0';
-                    strcat(StringTemp, table_text(Order[i + 4].order[sea]));
+                    clear();
+                    says(table_text(Order[i + 4].order[sea]));
                     turns = action_terraform(veh_id, i, 0);
                     space();
                     paren_on();
                     itoa(turns + 1, turn_text, 10);
-                    strcat(StringTemp, turn_text);
+                    says(turn_text);
                     space();
                     if (turns == 1) {
-                        strcat(StringTemp, label_get(0x30));
+                        say_label(0x30);
                     } else {
-                        strcat(StringTemp, label_get(0x31));
+                        say_label(0x31);
                     }
                     paren_off();
-                    strcat(StringTemp, "|");
-                    strcat(StringTemp, table_text(Terraforming[i].shortcuts));
+                    says("|");
+                    says(table_text(Terraforming[i].shortcuts));
                     rename_menu_item(9, i + 0x900, StringTemp);
                     show_menu_item(9, i + 0x900);
                     if ((i != 1 || (map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->bit & BIT_FARM)) &&
@@ -627,10 +627,10 @@ expansion_gate:
                         show_menu_item(9, 1);
                     }
                 } else {
-                    StringTemp[0] = '\0';
-                    strcat(StringTemp, table_text(Order[i + 4].order[0]));
-                    strcat(StringTemp, "|");
-                    strcat(StringTemp, table_text(Terraforming[i].shortcuts));
+                    clear();
+                    says(table_text(Order[i + 4].order[0]));
+                    says("|");
+                    says(table_text(Terraforming[i].shortcuts));
                     rename_menu_item(9, i + 0x900, StringTemp);
                     disable_menu_item(9, i + 0x900);
                     hide_menu_item(9, i + 0x900);

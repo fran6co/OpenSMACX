@@ -208,8 +208,8 @@ int AlphaMovie::exec(char *movie_name) {
         retry_name[0] = 0;
         // RECOVERY_LITERAL: v1 0x006827AC 0x006827B5 $SG56128 0x00404070
         // The retry appends to StringTemp but loads the empty local path.
-        strcat(StringTemp, "k:\\game\\");
-        strcat(StringTemp, movie_name);
+        says("k:\\game\\");
+        says(movie_name);
         result = mciVideo_.load(retry_name, this, 0, 0);
         if (result != 0) {
             return result;

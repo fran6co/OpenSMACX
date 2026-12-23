@@ -166,9 +166,9 @@ int MonuWin::init() {
   offset_rect(&rects_366C_[4], client_rect_.left, client_rect_.top);
   offset_rect(&rects_366C_[5], client_rect_.left, client_rect_.top);
   for (i = 1; i < MaxPlayerNum; i++) {
-    StringTemp[0] = '\0';
-    strcat(StringTemp, Players[i].filename);
-    strcat(StringTemp, "3.pcx");
+    clear();
+    says(Players[i].filename);
+    says("3.pcx");
     if (temporary.load_pcx(StringTemp, 0, 0xA, 0xEC)) {
       return 1;
     }
@@ -237,8 +237,8 @@ int MonuWin::init() {
   offset_rect(&icon_rects_[3], client_rect_.left, client_rect_.top);
   offset_rect(&icon_rects_[4], client_rect_.left, client_rect_.top);
   offset_rect(&icon_rects_[5], client_rect_.left, client_rect_.top);
-  StringTemp[0] = '\0';
-  strcat(StringTemp, label_get(0xA64 / 4));
+  clear();
+  say_label(0xA64 / 4);
   if (monitor_mode_) {
     scratch_rect_.left = 0x338;
     scratch_rect_.top = 0x2EB;
@@ -253,8 +253,8 @@ int MonuWin::init() {
                                   &BoxKinds[45]);
   button_first_.set_font_redraw(&TutWinBaseWindow.font1_);
   button_first_.hide();
-  StringTemp[0] = '\0';
-  strcat(StringTemp, label_get(0xB60 / 4));
+  clear();
+  say_label(0xB60 / 4);
   if (monitor_mode_) {
     scratch_rect_.left = 0x338;
     scratch_rect_.top = 0x2EB;
@@ -298,7 +298,7 @@ void MonuWin::on_redraw() {
     } else {
       buffer_second_.copy(this, 0x70, 0x54, 0, 0, 0x320, 0x258);
     }
-    StringTemp[0] = '\0';
+    clear();
     int faction = preview_faction_or_page_;
     type = FactionMonuments[faction].latest_type_;
     rec = &FactionMonuments[faction].records_[type];
@@ -725,7 +725,7 @@ void MonuWin::on_redraw() {
     Buffer::write_strings(&description, rects_3134_[1].left, rects_3134_[1].top,
                   rect_width(&rects_3134_[1]), 0);
     Buffer::restore_clip();
-    StringTemp[0] = '\0';
+    clear();
     if (type == 0xD) {
       says(Players[preview_faction_or_page_].filename);
       says("3.pcx");
@@ -733,8 +733,7 @@ void MonuWin::on_redraw() {
       panel.copy(this, 0x155, 0xB, rects_3134_[2].left, rects_3134_[2].top,
                  0x258, 0x168);
     } else if (type >= 0xF) {
-      strcat(StringTemp,
-             Players[FactionMonuments[faction].records_[type].word_8_]
+      says(Players[FactionMonuments[faction].records_[type].word_8_]
                  .filename);
       says("3.pcx");
       panel.load_pcx(StringTemp, 0, 0xA, 0xEC);

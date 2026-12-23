@@ -924,11 +924,11 @@ void __cdecl tech_secret(int tech_id, int faction_id) {
     // ordinal.
     parse_say(0, Technology[tech_id].name, -1, -1);
     parse_says(1, Players[faction_id].adj_name_faction, -1, -1);
-    StringTemp[0] = '\0';
+    clear();
     // The independent tech_achieved announcement at 5BC490 appends the
     // same caption prefix from 6916F0; retain that shared literal identity.
     // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG63097 0x005BB000
-    strcat(StringTemp, "THESECRET");
+    says("THESECRET");
     say_num(faction_id != ConsoleGlobal.faction_id_);
     X_pop(StringTemp, 0);
 }
@@ -1188,7 +1188,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
     TechnologyHelpEntryKind = -1;
 
     if (faction_id == ConsoleGlobal.faction_id_ || (GameDataStateStorage.fields_.game_state_ & 0x80)) {
-        StringTemp[0] = 0;
+        clear();
         say_tech(tech_id, FALSE);
         parse_says(0, StringTemp, -1, -1);
         parse_says(1, get_noun(faction_id), -1, -1);
@@ -1206,7 +1206,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             // Block scope: the image reuses this buffer's slot for the
             // expanded tech_secret's own buffer ([ebp-0x84]).
             char num_text[80];
-            StringTemp[0] = 0;
+            clear();
             says("TECH");
             itoa(tech_id, num_text, 10);
             says(num_text);
@@ -1218,7 +1218,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             popup.string("^");
             blurb_mode = 0x80;
         }
-        StringTemp[0] = 0;
+        clear();
         if (faction_id == ConsoleGlobal.faction_id_) {
             says("WE");
         } else {
@@ -1230,7 +1230,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             says("DEVELOP");
         }
         if (give_freebie) {
-            StringTemp[0] = 0;
+            clear();
             says("WEGETSHARETECH");
         }
         popup.set_picture(&WorldTechnologySymbols[tech_id], tech_id, nullptr);
@@ -1357,7 +1357,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                     do {
                         parse_say(0, Technology[tech_id].name, -1, -1);
                         parse_say(1, SocialCategories[category].name[model], -1, -1);
-                        StringTemp[0] = 0;
+                        clear();
                         says("SOCIETY");
                         selection = X_pop(TutorialPopupCaption, StringTemp, nullptr);
                         if (selection) {
@@ -1956,7 +1956,7 @@ int __cdecl tech_colonize(int tech_id) {
 static inline void tech_wizard_append_number(int value) {
     char number[0x50];
     itoa(value, number, 10);
-    strcat(StringTemp, number);
+    says(number);
 }
 
 // The seed scaffold says int 0; the negative edge only restores
@@ -1981,11 +1981,11 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
         return;
     }
 
-    StringTemp[0] = '\0';
+    clear();
     say_tech(StringTemp, first_tech, 0);
     parse_says(0, StringTemp, -1, -1);
 
-    StringTemp[0] = '\0';
+    clear();
     say_tech(StringTemp, second_tech, 0);
     parse_says(1, StringTemp, -1, -1);
 
@@ -2004,8 +2004,8 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
         first_popup->dialogs().sprite(icon, 0, 0);
     }
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, "MIL");
+    clear();
+    says("MIL");
     const int roll = force_roll != 0 ? 3 : static_cast<int>(random(0, 3));
     tech_wizard_append_number(roll);
     first_popup->start(TechWizardPopupFile, StringTemp, -1, 0, 0x80, 0);
@@ -2022,8 +2022,8 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
         second_popup->dialogs().sprite(icon, 0, 0);
     }
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, "INF");
+    clear();
+    says("INF");
 
     if (lookup_a / 2 + lookup_b + lookup_mid < 1 || second_tech == first_tech) {
         tech_wizard_append_number(9);

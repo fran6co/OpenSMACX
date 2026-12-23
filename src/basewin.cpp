@@ -384,33 +384,33 @@ void BaseWin::draw_psych() {
             }
         }
         if (stage < 5) {
-            StringTemp[0] = 0;
+            clear();
             const int half_width = panel_width / 2 - 4;
             const int caption_x = panel.right - half_width - 2;
             switch (stage) {
             case 0:
                 if (BaseCurrent->assimilation_turns_left > 0
                     && BaseCurrent->faction_id_former != BaseCurrent->faction_id_current) {
-                    strcat(StringTemp, label_get(970));
+                    say_label(970);
                 } else if (BaseCurrent->nerve_staple_turns_left != 0) {
-                    strcat(StringTemp, label_get(971));
+                    say_label(971);
                 } else {
-                    strcat(StringTemp, label_get(322));
+                    say_label(322);
                 }
                 break;
             case 1:
-                strcat(StringTemp, label_get(323));
+                say_label(323);
                 break;
             case 2:
-                strcat(StringTemp, label_get(324));
+                say_label(324);
                 break;
             case 3:
-                strcat(StringTemp, label_get(325
+                say_label(325
                     + (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-                        + has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2 <= -2)));
+                        + has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2 <= -2));
                 break;
             case 4:
-                strcat(StringTemp, label_get(327));
+                say_label(327);
                 break;
             }
             Buffer::set_text_color(TextColourTable[114], TextColourTable[115], 1, 1);
@@ -1288,12 +1288,12 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                     parse_say(0, Facility[facility].name, -1, -1);
                     parse_num(0, proceeds);
                 }
-                StringTemp[0] = 0;
-                strcat(StringTemp, "RECYCLEME");
-                if (selection == 3) strcat(StringTemp, "ALL");
+                clear();
+                says("RECYCLEME");
+                if (selection == 3) says("ALL");
                 else if (facility == 8 && (BaseCurrent->state & BSTATE_ARTIFACT_LINKED)) {
                     proceeds = 0;
-                    strcat(StringTemp, "0");
+                    says("0");
                 }
                 if (Players[faction].rule_flags & 0x80) {
                     if (!popp(ScriptPopupFile, StringTemp, 0, "alfacblt_sm.pcx", 0)) {
@@ -1354,7 +1354,7 @@ void BaseWin::draw_supported(int update_mode) {
     expand_rect(&content, -3, -3);
     MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
-    StringTemp[0] = 0; strcat(StringTemp, label_get(0x100 / 4)); CharUpperA(StringTemp);
+    clear(); say_label(0x100 / 4); CharUpperA(StringTemp);
     MainInterfaceGlobal.write_cent_l(StringTemp, &content);
     MainInterfaceGlobal.set_font(&font, 0, 0, 0);
     content = supported_content_rect_;
@@ -1569,9 +1569,9 @@ void BaseWin::draw_flash(int redraw_mode) {
     MapWinCaptionScale = -1;
     MapWinCaptionDivisor = -1;
     area.top += 65;
-    StringTemp[0] = 0;
+    clear();
     char *name = VehPrototypes[Vehs[vehicle_id].proto_id].veh_name;
-    strcat(StringTemp, name);
+    says(name);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     MainInterfaceGlobal.set_font(&title, 0, 0, 0);
@@ -1583,7 +1583,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     const int x = area.left;
     int y = area.top;
     const int line = font_line_advance(normal);
-    StringTemp[0] = 0;
+    clear();
     paren_on();
     say_stats_3(Vehs[vehicle_id].proto_id);
     for (int ability = 0; ability < 29; ++ability) {
@@ -1598,7 +1598,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     if ((Vehs[vehicle_id].faction_id && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
         || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 11
             && morale_veh(vehicle_id, 1, 0) > 1)) {
-        StringTemp[0] = 0;
+        clear();
         say_morale(vehicle_id, 0);
         if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_
             && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
@@ -1609,27 +1609,27 @@ void BaseWin::draw_flash(int redraw_mode) {
     }
     if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
         || (GameDataStateStorage.fields_.game_state_ & 0x80)) {
-        StringTemp[0] = 0;
+        clear();
         // 0x0040D885: `movsx eax, word; test eax, eax` - the home base is tested and indexed as an int.
         // 0x0040D885: `movsx eax, word; test eax, eax` - the home base is tested and indexed as an int.
         // 0x0040D8AD: each arm pushes its own argument (`push eax; jmp` into the other arm's
         // `push StringTemp; call strcat`): two strcat statements, cross-jumped, not one ternary argument.
         int home = Vehs[vehicle_id].home_base_id;
         if (home < 0) {
-            strcat(StringTemp, label_get(0x308 / 4));
+            say_label(0x308 / 4);
         } else {
-            strcat(StringTemp, Bases[home].name_string);
+            says(Bases[home].name_string);
         }
         y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
         if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_) {
             if (veh_moves(vehicle_id) == 0) {
-                StringTemp[0] = 0;
-                strcat(StringTemp, label_get(0x9E4 / 4));
+                clear();
+                say_label(0x9E4 / 4);
                 MainInterfaceGlobal.set_text_color(0xF9, -1, 1, 1);
                 y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
             } else {
-                StringTemp[0] = 0;
-                strcat(StringTemp, label_get(0x1C / 4));
+                clear();
+                say_label(0x1C / 4);
                 say_colon();
                 const int moves = veh_moves(vehicle_id);
                 const int whole = moves / Rules.move_rate_roads;
@@ -1638,7 +1638,7 @@ void BaseWin::draw_flash(int redraw_mode) {
                 if (fraction) {
                     space();
                     say_num(fraction);
-                    strcat(StringTemp, "/");
+                    says("/");
                     say_num(Rules.move_rate_roads);
                 }
                 y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
@@ -1647,17 +1647,17 @@ void BaseWin::draw_flash(int redraw_mode) {
         // Chassis range (+0x4A), not missile, at all five reads
         // (0x0040DAD3/0x0040DBAB/0x0040DC2F/0x0040DC9D/0x0040DCDA).
         if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range) {
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0x30C / 4));
+            clear();
+            say_label(0x30C / 4);
             say_colon();
             const int next_x = MainInterfaceGlobal.write_l(StringTemp, x, y);
-            StringTemp[0] = 0;
+            clear();
             const int remaining = veh_moves(vehicle_id);
             say_num((speed(vehicle_id, 0)
                        * (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range
                           + (remaining == 0) - Vehs[vehicle_id].terraforming_turns)
                    - Vehs[vehicle_id].moves_expended) / Rules.move_rate_roads);
-            strcat(StringTemp, "/");
+            says("/");
             say_num(speed(vehicle_id, 0)
                       * Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range
                       / Rules.move_rate_roads);
@@ -1676,12 +1676,12 @@ void BaseWin::draw_flash(int redraw_mode) {
         }
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         if (veh_cargo(vehicle_id)) {
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0x360 / 4));
+            clear();
+            say_label(0x360 / 4);
             say_colon();
             int cargo = veh_cargo(vehicle_id) - stack_veh(vehicle_id, 0);
             say_num(cargo);
-            strcat(StringTemp, "/");
+            says("/");
             cargo = veh_cargo(vehicle_id);
             say_num(cargo);
             MainInterfaceGlobal.write_l(StringTemp, x, y);
@@ -1689,8 +1689,8 @@ void BaseWin::draw_flash(int redraw_mode) {
         }
     }
     if (Vehs[vehicle_id].dmg_incurred) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x628 / 4));
+        clear();
+        say_label(0x628 / 4);
         say_colon();
         const int next_x = MainInterfaceGlobal.write_l(StringTemp, x, y);
         MainInterfaceGlobal.set_text_color(0xFA, -1, 1, 1);
@@ -1698,11 +1698,11 @@ void BaseWin::draw_flash(int redraw_mode) {
             MainInterfaceGlobal.set_text_color(0xFB, -1, 1, 1);
         if (Vehs[vehicle_id].dmg_incurred >= proto_power(vehicle_id) * 2 / 3)
             MainInterfaceGlobal.set_text_color(0xF9, -1, 1, 1);
-        StringTemp[0] = 0;
+        clear();
         say_num((proto_power(vehicle_id)
                - range(proto_power(vehicle_id) - Vehs[vehicle_id].dmg_incurred, 0, 9999))
                   * 100 / proto_power(vehicle_id));
-        strcat(StringTemp, "%");
+        says("%");
         MainInterfaceGlobal.write_l(StringTemp, next_x, y);
         MainInterfaceGlobal.set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
         y += line;
@@ -1711,17 +1711,17 @@ void BaseWin::draw_flash(int redraw_mode) {
     if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
         || (GameDataStateStorage.fields_.game_state_ & 0x80)
         || (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[Vehs[vehicle_id].faction_id] & 1)) {
-        StringTemp[0] = 0;
+        clear();
         say_orders(vehicle_id);
         y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
         if (Vehs[vehicle_id].order >= 4 && Vehs[vehicle_id].order < 24) {
             const int turns = action_terraform(vehicle_id, Vehs[vehicle_id].order - 4, 0);
-            StringTemp[0] = 0;
-            strcat(StringTemp, "[");
-            strcat(StringTemp, label_get(0x71C / 4));
+            clear();
+            says("[");
+            say_label(0x71C / 4);
             say_colon();
             say_num(turns + 1);
-            strcat(StringTemp, "]");
+            says("]");
             MainInterfaceGlobal.set_text_color(0xFB, -1, 1, 1);
             MainInterfaceGlobal.write_l(StringTemp, x, y);
         }
@@ -1841,8 +1841,8 @@ void BaseWin::draw_production(int update_mode) {
         MapWinCaptionScale = -1;
         MapWinCaptionDivisor = -1;
         content.top += 0x41;
-        StringTemp[0] = 0;
-        strcat(StringTemp, VehPrototypes[vehicle_id].veh_name);
+        clear();
+        says(VehPrototypes[vehicle_id].veh_name);
         CharUpperA(StringTemp);
         MainInterfaceGlobal.set_text_color(TextColourTable[82],
                                            TextColourTable[83], 1, 1);
@@ -1851,11 +1851,11 @@ void BaseWin::draw_production(int update_mode) {
         if (has_proto_cost != 0) {
             MainInterfaceGlobal.set_text_color(TextColourTable[118],
                                                TextColourTable[119], 1, 1);
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(185));
+            clear();
+            say_label(185);
             MainInterfaceGlobal.set_font(&unit_font, 0, 0, 0);
             space();
-            strcat(StringTemp, "+");
+            says("+");
             const int factor = prototype_factor(vehicle_id);
             say_num(factor);
             say_percent();
@@ -1881,8 +1881,8 @@ void BaseWin::draw_production(int update_mode) {
                 SecretProjMapShapes[0].width());
         }
         content.top += 0x41;
-        StringTemp[0] = 0;
-        strcat(StringTemp, table_text(Facility[facility_id].name));
+        clear();
+        says(table_text(Facility[facility_id].name));
         CharUpperA(StringTemp);
         MainInterfaceGlobal.set_text_color(TextColourTable[116],
                                            TextColourTable[117], 1, 1);
@@ -2008,13 +2008,13 @@ void BaseWin::draw_production(int update_mode) {
             && (has_fac(facility_id, BaseIDCurrentSelected, 0)
                 || (facility_id >= 0x46
                     && base_project(facility_id - FacilitySPStart) == BaseIDCurrentSelected))) {
-            StringTemp[0] = 0;
+            clear();
             strcat(StringTemp, label_get(489));
             MainInterfaceGlobal.set_text_color(TextColourTable[120],
                                                TextColourTable[121], 1, 1);
             MainInterfaceGlobal.write_cent_l(&detail_font, StringTemp, &content);
         } else {
-            StringTemp[0] = 0;
+            clear();
             if (BaseCurrent->surplus[RSC_MINERALS] > 0) {
                 strcat(StringTemp, label_get(49));
                 CharUpperA(StringTemp);
@@ -2247,41 +2247,41 @@ draw_map:
         half_tile = rect1_.right - 2;
         const int text_top = rect1_.top + 2;
         Buffer::set_font(font, 0, 0, 0);
-        StringTemp[0] = 0;
+        clear();
         if (BaseCurrent->event & 0x200) {
-            strcat(StringTemp, label_get(760));
+            say_label(760);
             say_colon();
-            strcat(StringTemp, label_get(758));
+            say_label(758);
             Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
         } else if (BaseCurrent->event & 0x400) {
-            strcat(StringTemp, label_get(761));
+            say_label(761);
             say_colon();
-            strcat(StringTemp, label_get(759));
+            say_label(759);
             Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
         } else if (BaseCurrent->event & 0x800) {
-            strcat(StringTemp, label_get(762));
+            say_label(762);
             say_colon();
-            strcat(StringTemp, label_get(758));
+            say_label(758);
             Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
         } else if (BaseCurrent->event & 0x1000) {
-            strcat(StringTemp, label_get(763));
+            say_label(763);
             say_colon();
-            strcat(StringTemp, label_get(759));
+            say_label(759);
             Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
         } else if (BaseCurrent->event & 0x2000) {
-            strcat(StringTemp, label_get(764));
+            say_label(764);
             say_colon();
-            strcat(StringTemp, label_get(758));
+            say_label(758);
             Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
         } else if (BaseCurrent->event & 0x4000) {
-            strcat(StringTemp, label_get(765));
+            say_label(765);
             say_colon();
-            strcat(StringTemp, label_get(759));
+            say_label(759);
             Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
         } else if (GameDataStateStorage.fields_.dust_cloud_duration_ > 0) {
-            strcat(StringTemp, label_get(766));
+            say_label(766);
             say_colon();
-            strcat(StringTemp, label_get(759));
+            say_label(759);
             Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
         }
         Buffer::write_right_l(StringTemp, half_tile, text_top);
@@ -2304,12 +2304,12 @@ void BaseWin::draw_facilities(int update_mode) {
     Buffer::set_clip(&outer); spot2_.kill_type(2);
     font.init(DefaultFontFace, WinScreenWidth != 800 ? 12 : 10, 0);
     Buffer::box_sprite(&facilities_help_rect_, &BoxKinds[3]);
-    StringTemp[0] = 0;
+    clear();
     // One RECT local serves the title and then the content panel (EBP-20).
     RECT content = facilities_title_rect_;
     Buffer::box_sprite(&content, &BoxKinds[6]); expand_rect(&content, -3, -3);
     Buffer::set_font(&font1_, 0, 0, 0);
-    strcat(StringTemp, label_get(0x110 / 4));
+    say_label(0x110 / 4);
     Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &content);
@@ -2345,15 +2345,15 @@ void BaseWin::draw_facilities(int update_mode) {
         ++ordinal;
         if (ordinal < facility_scroll_pos_
             || ordinal >= facility_scroll_pos_ + capacity) continue;
-        StringTemp[0] = 0;
+        clear();
         if (redundant(facility, BaseCurrent->faction_id_current)) {
-            if (has_fac(facility, BaseIDCurrentSelected, 0)) strcat(StringTemp, "*");
+            if (has_fac(facility, BaseIDCurrentSelected, 0)) says("*");
             Buffer::set_text_color(TextColourTable[124], TextColourTable[125], 1, 1);
         } else Buffer::set_text_color(TextColourTable[122], TextColourTable[123], 1, 1);
-        strcat(StringTemp, table_text(Facility[facility].name));
+        says(table_text(Facility[facility].name));
         if (facility == 8 && (BaseCurrent->state & 0x400u)) {
             space(); paren_on();
-            strcat(StringTemp, label_get(0x3A0 / 4)); paren_off();
+            say_label(0x3A0 / 4); paren_off();
         }
         const int width = content.right - content.left;
         while (font.width(StringTemp) > width) {
@@ -2461,7 +2461,7 @@ void BaseWin::draw_garrison(int update_mode) {
             veh_draw(&MainInterfaceGlobal, vehicle, column_left, top, -7, 72, 0);
             veh_draw(&MainInterfaceGlobal, vehicle, column_left, top, 0, 0x1800, 0);
 
-            StringTemp[0] = 0;
+            clear();
             const int proto = Vehs[vehicle].proto_id;
             say_stats_3(StringTemp, proto);
             if ((GameDataStateStorage.fields_.game_state_ & 0x40)
@@ -2470,7 +2470,7 @@ void BaseWin::draw_garrison(int update_mode) {
                 space();
                 paren_on();
                 itoa(vehicle, number, 10);
-                strcat(StringTemp, number);
+                says(number);
                 paren_off();
             }
             MainInterfaceGlobal.set_font(&font, nullptr, nullptr, nullptr);
@@ -2537,11 +2537,11 @@ void BaseWin::draw_commerce(int update_mode) {
     expand_rect(&report, -3, -3);
     Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
     Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     if ((Players[Bases[focusedBaseID_].faction_id_current].rule_flags & RFLAG_ALIEN) != 0) {
-        strcat(StringTemp, label_get(1107));
+        say_label(1107);
     } else {
-        strcat(StringTemp, label_get(313));
+        say_label(313);
         CharUpperA(StringTemp);
     }
     Buffer::write_cent_l(StringTemp, &report);
@@ -2571,21 +2571,21 @@ void BaseWin::draw_commerce(int update_mode) {
         }
         score /= 2;
         if (PlayersData[faction].sanction_turns == 0 && score != 0) {
-            StringTemp[0] = 0;
+            clear();
             Buffer::set_text_color(0xFF, -1, 1, 1);
-            strcat(StringTemp, "+");
+            says("+");
             itoa(score, amount, 10);
-            strcat(StringTemp, amount);
+            says(amount);
             space();
-            strcat(StringTemp, label_get(36));
+            say_label(36);
             CharUpperA(StringTemp);
             Buffer::write_cent_l(StringTemp, &report);
             Buffer::set_font(&font, nullptr, nullptr, nullptr);
             wrote_row = 1;
         } else if (PlayersData[faction].sanction_turns != 0) {
             Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(1125));
+            clear();
+            say_label(1125);
             Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
             Buffer::write_cent_l(StringTemp, &report);
             Buffer::set_font(&font, nullptr, nullptr, nullptr);
@@ -2603,50 +2603,49 @@ void BaseWin::draw_commerce(int update_mode) {
             }
             wrote_row = 1;
             const int row_y = y + row * row_pitch;
-            StringTemp[0] = 0;
+            clear();
             parse_set(Players[partner].noun_gender, Players[partner].is_noun_plural);
-            strcat(StringTemp, Players[partner].noun_faction);
+            says(Players[partner].noun_faction);
             Buffer::set_text_color(commerce_color(partner), -1, 1, 1);  // WORKAROUND(inline): see commerce_color
             CharUpperA(StringTemp);
             if (PlayersData[faction].sanction_turns == 0
                 && PlayersData[partner].sanction_turns == 0) {
                 say_colon();
-                strcat(StringTemp, "+");
+                says("+");
                 int receipts = BaseCommerceReceipts[partner];
                 itoa(receipts, amount, 10);
-                strcat(StringTemp, amount);
+                says(amount);
             }
             Buffer::write_l(StringTemp, x, row_y);
 
-            StringTemp[0] = 0;
+            clear();
             int detail_y = row_y + font.pixel_height() + 1;
             int detail_x = x + 5;
             if (PlayersData[faction].sanction_turns == 0
                 && PlayersData[partner].sanction_turns == 0) {
                 // 0x410EE3: the pact test rereads BaseCurrent's faction.
-                strcat(StringTemp,
-                       (PlayersData[BaseCurrent->faction_id_current].diplo_treaties[partner]
+                says((PlayersData[BaseCurrent->faction_id_current].diplo_treaties[partner]
                         & DTREATY_PACT) != 0 ? label_get(645) : label_get(644));
                 detail_x = Buffer::write_l(StringTemp, detail_x, detail_y);
                 if (BaseCommercePartnerReceipts[partner] != BaseCommerceReceipts[partner]) {
                     const int partner_color = ChatItemIdTable[partner];
                     Buffer::set_text_color(partner_color, -1, 1, 1);
-                    StringTemp[0] = 0;
+                    clear();
                     space();
-                    strcat(StringTemp, "(");
-                    strcat(StringTemp, label_get(648));
+                    says("(");
+                    say_label(648);
                     space();
-                    strcat(StringTemp, "+");
+                    says("+");
                     char partner_amount[80];
                     int partner_receipts = BaseCommercePartnerReceipts[partner];
                     itoa(partner_receipts, partner_amount, 10);
-                    strcat(StringTemp, partner_amount);
-                    strcat(StringTemp, ")");
+                    says(partner_amount);
+                    says(")");
                     Buffer::write_l(StringTemp, detail_x, detail_y);
                 }
             } else {
                 Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
-                strcat(StringTemp, label_get(450));
+                say_label(450);
                 space();
                 paren_on();
                 char turns[80];
@@ -2654,7 +2653,7 @@ void BaseWin::draw_commerce(int update_mode) {
                           ? PlayersData[faction].sanction_turns
                           : PlayersData[partner].sanction_turns,
                       turns, 10);
-                strcat(StringTemp, turns);
+                says(turns);
                 paren_off();
                 CharUpperA(StringTemp);
                 Buffer::write_l(StringTemp, detail_x, detail_y);
@@ -2665,8 +2664,8 @@ void BaseWin::draw_commerce(int update_mode) {
     if (!wrote_row) {
         Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
         Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(25));
+        clear();
+        say_label(25);
         Buffer::write_cent_l(StringTemp, &commerce_report_rect_);
     }
     if (update_mode) GraphicWin::update(&commerce_outer_rect_, 0);
@@ -2693,8 +2692,8 @@ void BaseWin::draw_nutrients(int update_mode) {
     expand_rect(&content, -3, -3);
     Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
     Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(520));
+    clear();
+    say_label(520);
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &content);
 
@@ -2814,25 +2813,25 @@ void BaseWin::draw_nutrients(int update_mode) {
         // Bug-for-bug: a stalled base reports the update-mode argument.
         turns = update_mode;
     }
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(BaseCurrent->surplus[RSC_NUTRIENTS] < 0 ? 51 : 47));
+    clear();
+    say_label(BaseCurrent->surplus[RSC_NUTRIENTS] < 0 ? 51 : 47);
     if (BaseCurrent->surplus[RSC_NUTRIENTS] <= 0 && remaining > 0) {
         if (BaseCurrent->surplus[RSC_NUTRIENTS] == 0) {
             say_colon();
-            strcat(StringTemp, "-");
-            strcat(StringTemp, label_get(50));
-            strcat(StringTemp, "-");
+            says("-");
+            say_label(50);
+            says("-");
         } else {
-            strcat(StringTemp, "!");
+            says("!");
         }
     } else {
         char number[80];
         turns = range(turns, 0, 9999);
         say_colon();
         itoa(turns, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         space();
-        strcat(StringTemp, turns != 1 ? label_get(49) : label_get(48));
+        says(turns != 1 ? label_get(49) : label_get(48));
     }
     Buffer::write_cent_text(StringTemp, content.left,
                             content.bottom - font_line_advance(font) - 2,
@@ -2924,10 +2923,10 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Buffer::box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
     Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(36));
+    clear();
+    say_label(36);
     space();
-    strcat(StringTemp, label_get(654));
+    say_label(654);
     CharUpperA(StringTemp);
     if (!wide) {
         Buffer::write_l(StringTemp, &text);
@@ -2945,8 +2944,8 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = 297;
     Buffer::box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(366));
+    clear();
+    say_label(366);
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &text);
     text = row;
@@ -2954,47 +2953,47 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = 344;
     Buffer::box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
-    StringTemp[0] = 0;
+    clear();
     itoa(econ_pct * 10, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     say_percent();
     Buffer::write_right_l(StringTemp, &text);
     text.right = 376;
-    StringTemp[0] = 0;
+    clear();
     itoa(econ, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
-    StringTemp[0] = 0;
+    clear();
     space();
-    strcat(StringTemp, label_get(36));
+    say_label(36);
     CharUpperA(StringTemp);
-    strcat(StringTemp, "  +");
+    says("  +");
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
     row.left = Buffer::write_l(StringTemp, &row);
     text.right = row.left + 26;
     Buffer::set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     itoa(econ_extra, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     if (BaseCurrent->queue_production_id[0] == -69 && BaseCurrent->surplus[RSC_MINERALS] > 0) {
-        strcat(StringTemp, "*");
+        says("*");
     }
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     space();
-    strcat(StringTemp, label_get(95));
+    say_label(95);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, "=");
+    says("=");
     row.left = Buffer::write_l(StringTemp, &row);
     text.right = row.left + 29;
     Buffer::set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     itoa(econ_total, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_right_l(StringTemp, &text);
 
     // Labs row (help rectangle 4).
@@ -3007,8 +3006,8 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = 297;
     Buffer::box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(60));
+    clear();
+    say_label(60);
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &text);
     text = row;
@@ -3016,44 +3015,44 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = 344;
     Buffer::box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
-    StringTemp[0] = 0;
+    clear();
     itoa(labs_pct * 10, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     say_percent();
     Buffer::write_right_l(StringTemp, &text);
     text.right = 376;
-    StringTemp[0] = 0;
+    clear();
     itoa(labs, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
-    StringTemp[0] = 0;
+    clear();
     space();
-    strcat(StringTemp, label_get(36));
+    say_label(36);
     CharUpperA(StringTemp);
-    strcat(StringTemp, "  +");
+    says("  +");
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
     row.left = Buffer::write_l(StringTemp, &row);
     text.right = row.left + 26;
     Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     itoa(labs_extra, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     space();
-    strcat(StringTemp, label_get(95));
+    say_label(95);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, "=");
+    says("=");
     row.left = Buffer::write_l(StringTemp, &row);
     text.right = row.left + 29;
     Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     itoa(labs_total, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_right_l(StringTemp, &text);
 
     // Psych row (help rectangle 3).
@@ -3066,8 +3065,8 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = 297;
     Buffer::box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(318));
+    clear();
+    say_label(318);
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &text);
     text = row;
@@ -3075,44 +3074,44 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = 344;
     Buffer::box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
-    StringTemp[0] = 0;
+    clear();
     itoa(psych_pct * 10, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     say_percent();
     Buffer::write_right_l(StringTemp, &text);
     text.right = 376;
-    StringTemp[0] = 0;
+    clear();
     itoa(psych, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
-    StringTemp[0] = 0;
+    clear();
     space();
-    strcat(StringTemp, label_get(36));
+    say_label(36);
     CharUpperA(StringTemp);
-    strcat(StringTemp, "  +");
+    says("  +");
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
     row.left = Buffer::write_l(StringTemp, &row);
     text.right = row.left + 26;
     Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     itoa(psych_extra, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     space();
-    strcat(StringTemp, label_get(95));
+    say_label(95);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, "=");
+    says("=");
     row.left = Buffer::write_l(StringTemp, &row);
     text.right = row.left + 29;
     Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     itoa(psych_total, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_right_l(StringTemp, &text);
 
     if (update_mode) GraphicWin::update(content, 0);
@@ -3223,8 +3222,8 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::box_sprite(&title, &BoxKinds[6]);
     expand_rect(&title, -3, -3);
     Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(520));
+    clear();
+    say_label(520);
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &title);
 
@@ -3233,55 +3232,55 @@ void BaseWin::draw_expenses(int update_mode) {
     // top += 3, bottom -= 3: the expand_rect expansion. VC6 folds the left store to 307.
     line.left = 304;
     expand_rect(&line, -3, -3);
-    StringTemp[0] = 0;
+    clear();
     if (v >= 0) {
         Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
     } else {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
     }
     if (v < 0) {
-        strcat(StringTemp, "-");
+        says("-");
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (ABS(v) < 100 && v >= 0) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (ABS(v) < 10) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     itoa(ABS(v), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     line.left = Buffer::write_l(StringTemp, &line);
-    StringTemp[0] = 0;
-    strcat(StringTemp, " - ");
+    clear();
+    says(" - ");
     line.left = Buffer::write_l(StringTemp, &line);
-    StringTemp[0] = 0;
+    clear();
     v = nutrient_cost;
     if (v < 100) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (v < 10) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     itoa(ABS(v), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     space();
     space();
     line.left = Buffer::write_l(StringTemp, &line);
-    StringTemp[0] = 0;
+    clear();
     const int nutrient_width = max(1, (int)unit - 1);
     set_rectangle_dimensions(&tile, line.left,
         (rect_height(&line) - font.pixel_height()) / 2 + line.top, nutrient_width, font.pixel_height());
@@ -3329,8 +3328,8 @@ void BaseWin::draw_expenses(int update_mode) {
         tile.right += (int)unit;
     }
     line.left += total;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "  =  ");
+    clear();
+    says("  =  ");
     v = nutrient;
     if (v < 0) {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
@@ -3338,28 +3337,28 @@ void BaseWin::draw_expenses(int update_mode) {
         Buffer::set_text_color(TextColourTable[92], TextColourTable[93], 1, 1);
     }
     if (v >= 0) {
-        strcat(StringTemp, "+");
+        says("+");
         line.left = Buffer::write_l(StringTemp, &line);
     } else {
         deficit = 1;
-        strcat(StringTemp, "-");
+        says("-");
         line.left = Buffer::write_l(StringTemp, &line);
     }
-    StringTemp[0] = 0;
+    clear();
     if (ABS(v) < 100) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (ABS(v) < 10) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     itoa(ABS(v), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_l(StringTemp, &line);
 
     // ---- Minerals (help rectangle 2) ----
@@ -3372,65 +3371,65 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::box_sprite(&title, &BoxKinds[6]);
     expand_rect(&title, -3, -3);
     Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(40));
+    clear();
+    say_label(40);
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &title);
 
     v = BaseCurrent->intake_2[RSC_MINERALS];
     line.left = 304;
     expand_rect(&line, -3, -3);
-    StringTemp[0] = 0;
+    clear();
     if (v >= 0) {
         Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     } else {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
     }
     if (v < 0) {
-        strcat(StringTemp, "-");
+        says("-");
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (ABS(v) < 100 && v >= 0) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (ABS(v) < 10) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     itoa(ABS(v), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     line.left = Buffer::write_l(StringTemp, &line);
-    StringTemp[0] = 0;
-    strcat(StringTemp, " - ");
+    clear();
+    says(" - ");
     left = line.left;
     line.left = Buffer::write_l(StringTemp, &line);
-    StringTemp[0] = 0;
+    clear();
     v = mineral_cost;
     if (v < 100) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (v < 10) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     itoa(ABS(v), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     space();
     space();
     Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     line.left = Buffer::write_l(StringTemp, &line);
-    StringTemp[0] = 0;
+    clear();
     const int mineral_width = max(1, (int)unit - 1);
     set_rectangle_dimensions(&tile, line.left,
         (rect_height(&line) - font.pixel_height()) / 2 + line.top, mineral_width, font.pixel_height());
@@ -3481,8 +3480,8 @@ void BaseWin::draw_expenses(int update_mode) {
         tile.right += (int)unit;
     }
     line.left += total;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "  =  ");
+    clear();
+    says("  =  ");
     v = mineral;
     if (v < 0) {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
@@ -3492,29 +3491,29 @@ void BaseWin::draw_expenses(int update_mode) {
         Buffer::set_text_color(TextColourTable[96], TextColourTable[97], 1, 1);
     }
     if (v >= 0) {
-        strcat(StringTemp, "+");
+        says("+");
         line.left = Buffer::write_l(StringTemp, &line);
     } else {
-        strcat(StringTemp, "-");
+        says("-");
         line.left = Buffer::write_l(StringTemp, &line);
     }
-    StringTemp[0] = 0;
+    clear();
     if (ABS(v) < 100) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (ABS(v) < 10) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     itoa(ABS(v), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     if (v >= 0 && BaseCurrent->queue_production_id[0] == -FAC_STOCKPILE_ENERGY) {
-        strcat(StringTemp, "*");
+        says("*");
     }
     Buffer::write_l(StringTemp, &line);
 
@@ -3529,8 +3528,8 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::box_sprite(&title, &BoxKinds[6]);
     expand_rect(&title, -3, -3);
     Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(36));
+    clear();
+    say_label(36);
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &title);
 
@@ -3540,55 +3539,55 @@ void BaseWin::draw_expenses(int update_mode) {
     v = BaseCurrent->intake_2[RSC_ENERGY];
     line.left = 304;
     expand_rect(&line, -3, -3);
-    StringTemp[0] = 0;
+    clear();
     if (v >= 0) {
         Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
     } else {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
     }
     if (v < 0) {
-        strcat(StringTemp, "-");
+        says("-");
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (ABS(v) < 100 && v >= 0) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (ABS(v) < 10) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     itoa(ABS(v), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     line.left = Buffer::write_l(StringTemp, &line);
-    StringTemp[0] = 0;
-    strcat(StringTemp, " - ");
+    clear();
+    says(" - ");
     line.left = Buffer::write_l(StringTemp, &line);
-    StringTemp[0] = 0;
+    clear();
     v = energy_cost;
     if (v < 100) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (v < 10) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     itoa(ABS(v), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     space();
     space();
     line.left = Buffer::write_l(StringTemp, &line);
-    StringTemp[0] = 0;
+    clear();
     const int energy_width = max(1, (int)unit - 1);
     set_rectangle_dimensions(&tile, line.left,
         (rect_height(&line) - font.pixel_height()) / 2 + line.top, energy_width, font.pixel_height());
@@ -3638,8 +3637,8 @@ void BaseWin::draw_expenses(int update_mode) {
     }
     line.left += total;
     eq_x = line.left;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "  =  ");
+    clear();
+    says("  =  ");
     v = energy;
     if (v < 0) {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
@@ -3647,27 +3646,27 @@ void BaseWin::draw_expenses(int update_mode) {
         Buffer::set_text_color(TextColourTable[88], TextColourTable[89], 1, 1);
     }
     if (v >= 0) {
-        strcat(StringTemp, "+");
+        says("+");
         line.left = Buffer::write_l(StringTemp, &line);
     } else {
-        strcat(StringTemp, "-");
+        says("-");
         line.left = Buffer::write_l(StringTemp, &line);
     }
-    StringTemp[0] = 0;
+    clear();
     if (ABS(v) < 100) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     if (ABS(v) < 10) {
         itoa(0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         line.left = Buffer::write_l(StringTemp, &line);
-        StringTemp[0] = 0;
+        clear();
     }
     itoa(ABS(v), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     line.left = Buffer::write_l(StringTemp, &line);
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
 
@@ -3677,40 +3676,40 @@ void BaseWin::draw_expenses(int update_mode) {
     line = row;
     Buffer::box_sprite(&line, &BoxKinds[6]);
     line.left = eq_x;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "  =  ");
+    clear();
+    says("  =  ");
     if (deficit) {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
-        strcat(StringTemp, label_get(697));
+        say_label(697);
     } else {
-        strcat(StringTemp, label_get(52));
+        say_label(52);
         CharUpperA(StringTemp);
     }
     Buffer::write_l(StringTemp, &line);
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
     line.left = left;
     line.right = left;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(655));
+    clear();
+    say_label(655);
     CharUpperA(StringTemp);
     Buffer::write_right_l(StringTemp, &line);
-    StringTemp[0] = 0;
-    strcat(StringTemp, " - ");
+    clear();
+    says(" - ");
     line.left = Buffer::write_l(StringTemp, &line) + 5;
-    StringTemp[0] = 0;
+    clear();
     if (energy_ineff) {
-        strcat(StringTemp, "(");
+        says("(");
     }
-    strcat(StringTemp, label_get(656));
+    say_label(656);
     if (energy_ineff) {
-        strcat(StringTemp, " + ");
+        says(" + ");
     }
     CharUpperA(StringTemp);
     v = Buffer::write_l(StringTemp, &line);
     if (energy_ineff) {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(56));
+        clear();
+        say_label(56);
         CharUpperA(StringTemp);
         line.left = v;
         line.left = Buffer::write_l(StringTemp, &line);
@@ -3872,8 +3871,8 @@ void BaseWin::draw_queue(int update_mode) {
         content.bottom -= 3;
         MainInterfaceGlobal.set_font(&font1_, nullptr, nullptr, nullptr);
         MainInterfaceGlobal.set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(479));
+        clear();
+        say_label(479);
         CharUpperA(StringTemp);
         MainInterfaceGlobal.write_cent_l(StringTemp, &content);
 
@@ -3913,11 +3912,11 @@ void BaseWin::draw_queue(int update_mode) {
                              row.right - row.left, row.bottom - row.top);
             }
 
-            StringTemp[0] = 0;
+            clear();
             char number[80];
             itoa(queue_index, number, 10);
-            strcat(StringTemp, number);
-            strcat(StringTemp, ". ");
+            says(number);
+            says(". ");
 
             RECT text_rect = row;
             char item_name[256];
@@ -3946,7 +3945,7 @@ void BaseWin::draw_queue(int update_mode) {
             if (Language == 0 && strncmp(item_name, "The ", 4) == 0) {
                 display_name = item_name + 4;
             }
-            strcat(StringTemp, display_name);
+            says(display_name);
 
             const int text_width = text_rect.right - text_rect.left;
             if (row_font.width(StringTemp) <= text_width) {
@@ -4004,11 +4003,11 @@ void BaseWin::draw_misc(int update_mode) {
     int y = (panel.bottom - height - panel.top) / 2 + panel.top;
 
     Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(730));
+    clear();
+    say_label(730);
     x = Buffer::write_l(StringTemp, x, y);
 
-    StringTemp[0] = 0;
+    clear();
     Buffer::set_text_color(TextColourTable[106], TextColourTable[107], 1, 1);
     space();
     say_year(StringTemp);
@@ -4017,28 +4016,28 @@ void BaseWin::draw_misc(int update_mode) {
     y += font_line_advance(*font);
     x = panel.left;
     const int faction = BaseCurrent->faction_id_current;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(36));
+    clear();
+    say_label(36);
     say_colon();
     Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
     x = Buffer::write_l(StringTemp, x, y);
 
-    StringTemp[0] = 0;
+    clear();
     char number[80];
     itoa(PlayersData[faction].energy_reserves - PlayersData[faction].hurry_cost_total,
         number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::set_text_color(TextColourTable[106], TextColourTable[107], 1, 1);
     Buffer::write_l(StringTemp, x, y);
 
     y += font_line_advance(*font);
     x = panel.left;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(958));
+    clear();
+    say_label(958);
     say_colon();
     space();
     itoa(BaseCurrent->eco_damage, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     if (BaseCurrent->eco_damage == 0) {
         Buffer::set_text_color(TextColourTable[98], TextColourTable[99], 1, 1);
     } else {
@@ -4082,14 +4081,14 @@ void BaseWin::draw_info(int update_mode) {
     panel.top += 3;
     panel.bottom -= 3;
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, BaseCurrent->name_string);
+    clear();
+    says(BaseCurrent->name_string);
     if (BaseCurrent->faction_id_current != ConsoleGlobal.faction_id_) {
         space();
         paren_on();
         const int faction = BaseCurrent->faction_id_current;
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        strcat(StringTemp, Players[faction].noun_faction);
+        says(Players[faction].noun_faction);
         paren_off();
     }
     CharUpperA(StringTemp);
@@ -4545,7 +4544,7 @@ setup:
     // overload's /Ob2 spend the closing ??_DDialogs teardown (0x418A7C) is
     // refused without it (budget left 32 < 57). Position-independent; the
     // original spelling that carries this size is not identified.
-    if (0) { StringTemp[0] = 0; }
+    if (0) { clear(); }
     picker_preview.init(0x17, 0, pixel_width() - 0x2E, pixel_height(),
                         0x01000020, this);
     buffer1_.copy(&picker_preview, 0x17, 0, 0, 0,
@@ -4676,12 +4675,12 @@ setup:
                     parse_num(1, Rules.retool_exemption);
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
-                    StringTemp[0] = 0;
+                    clear();
                     // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66586 0x00417040
-                    strcat(StringTemp, "RETOOLPENALTY");
+                    says("RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
                     // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66588 0x00417040
-                    if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
+                    if (Rules.retool_exemption != 0) says("A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
                     if (BaseCurrent->queue_size == 0)
@@ -4800,7 +4799,7 @@ setup:
 // Reads the next text line and expands it into StringTemp.
 static char *hurry_next_item() {
     text_get();
-    StringTemp[0] = 0;
+    clear();
     parse_string(TextBufferGetPtr, StringTemp);
     return StringTemp;
 }
@@ -5767,7 +5766,7 @@ again:
         popup.set_cancel_text(StringTable.get(Labels.strings_ptr[0x438 / 4]));
         popup.set_ok_text(StringTable.get(Labels.strings_ptr[0xFC0 / 4]));
         for (int facility = 1; facility < 65; ++facility) {
-            StringTemp[0] = 0;
+            clear();
             char *name = Facility[facility].name;
             strcat(StringTemp, StringTable.get(name));
             strcat(StringTemp, "|");
@@ -5785,7 +5784,7 @@ again:
             } else if (facility_avail(facility, BaseCurrent->faction_id_current,
                                       BaseIDCurrentSelected, 0)) {
                 // This clear and rebuild are in both original branches.
-                StringTemp[0] = 0;
+                clear();
                 char *again = Facility[facility].name;
                 strcat(StringTemp, StringTable.get(again));
                 strcat(StringTemp, "|");
@@ -5794,11 +5793,11 @@ again:
                 // push/get/strcat tail (0x41B8A6 and 0x41B907 jump to 0x41B937).
                 strcat(StringTemp, table_text(Labels.strings_ptr[0x3DC / 4]));
             } else {
-                StringTemp[0] = 0;
+                clear();
                 char *again = Facility[facility].name;
                 strcat(StringTemp, StringTable.get(again));
                 strcat(StringTemp, "|");
-                strcat(StringTemp, table_text(Labels.strings_ptr[0x4D8 / 4]));
+                says(table_text(Labels.strings_ptr[0x4D8 / 4]));
             }
             popup.item(StringTemp, facility);
         }
@@ -6213,14 +6212,14 @@ void BaseWin::on_button_clicked(int button_id) {
         // dword clears that makes four zero stores, the count at which it
         // keeps zero in ebx for the whole function (0x41D524).
         if (flatButtons_[17].selected_state()) {
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0xA4C / 4));
+            clear();
+            say_label(0xA4C / 4);
             CharUpperA(StringTemp);
             flatButtons_[17].set_name(StringTemp);
             flatButtons_[17].set(0);
         } else {
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0xA50 / 4));
+            clear();
+            say_label(0xA50 / 4);
             CharUpperA(StringTemp);
             flatButtons_[17].set_name(StringTemp);
             flatButtons_[17].set(1);
@@ -7226,8 +7225,8 @@ void BaseWin::init() {
     sprite4_.extract(&assets, WinFillColour, 397, 64, 20, 20, 0);
     sprite5_.extract(&assets, WinFillColour, 418, 64, 20, 20, 0);
     sprite6_.extract(&assets, WinFillColour, 439, 64, 20, 20, 0);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x77C / 4));
+    clear();
+    say_label(0x77C / 4);
     CharUpperA(StringTemp);
     // The buttons are placed through BaseButton's RECT overload (its reads go
     // through the parameter, not through `this`). That keeps the later `this`
@@ -7239,8 +7238,8 @@ void BaseWin::init() {
     // flash_rect_a_ measures the same as rect6_.
     flatButtons_[20].init(StringTemp, 20, &queue_button_rect_, &MainInterfaceGlobal, 0);
     flatButtons_[20].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC30 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x108 / 4));
+    clear();
+    say_label(0x108 / 4);
     r = info_title_rect_;
     r.left += 3;
     r.top += 3;
@@ -7252,8 +7251,8 @@ void BaseWin::init() {
         prev->right - prev->left, prev->bottom - prev->top, &MainInterfaceGlobal, 0);
     flatButtons_[2].set_report_icons(&sprites8_[6], &sprites8_[7], &sprites8_[8]);
     flatButtons_[2].set_bubble_text(StringTemp);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x104 / 4));
+    clear();
+    say_label(0x104 / 4);
     r.right = info_title_rect_.right - 3;
     r.left = r.right - sprites8_[6].width();
     RECT *next = &next_button_rect_;
@@ -7263,45 +7262,45 @@ void BaseWin::init() {
     flatButtons_[3].set_report_icons(&sprites8_[9], &sprites8_[10], &sprites8_[11]);
     flatButtons_[3].set_field_A14(1);
     flatButtons_[3].set_bubble_text(StringTemp);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x194 / 4));
+    clear();
+    say_label(0x194 / 4);
     CharUpperA(StringTemp);
     flatButtons_[0].init(StringTemp, 0, rect6_.left, rect6_.top,
         rect6_.right - rect6_.left, rect6_.bottom - rect6_.top, this, 0);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x1F4 / 4));
+    clear();
+    say_label(0x1F4 / 4);
     CharUpperA(StringTemp);
     flatButtons_[1].init(StringTemp, 1, &rect7_, this, 0);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x814 / 4));
+    clear();
+    say_label(0x814 / 4);
     CharUpperA(StringTemp);
     flatButtons_[12].init(StringTemp, 12, &flash_rect_a_, &MainInterfaceGlobal, 0);
     flatButtons_[12].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC28 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xAC / 4));
+    clear();
+    say_label(0xAC / 4);
     CharUpperA(StringTemp);
     flatButtons_[13].init(StringTemp, 13, &flash_rect_b_, &MainInterfaceGlobal, 0);
     flatButtons_[13].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC2C / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x4FC / 4));
+    clear();
+    say_label(0x4FC / 4);
     CharUpperA(StringTemp);
     set_rect(&rect10_, 169, 234, 297, 254);
     flatButtons_[10].init(StringTemp, 10, &rect10_, this, 0);
     flatButtons_[10].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC1C / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xD4 / 4));
+    clear();
+    say_label(0xD4 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect9_, 299, 234, 427, 254);
     flatButtons_[9].init(StringTemp, 9, &rect9_, this, 0);
     flatButtons_[9].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC20 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x4F8 / 4));
+    clear();
+    say_label(0x4F8 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect11_, 429, 234, 557, 254);
     flatButtons_[11].init(StringTemp, 11, &rect11_, this, 0);
     flatButtons_[11].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC24 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x824 / 4));
+    clear();
+    say_label(0x824 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect14_, 30, 7, 142, 27);
     flatButtons_[4].init(StringTemp, 4, &rect14_, this, 0);
@@ -7312,8 +7311,8 @@ void BaseWin::init() {
     flatButtons_[4].field_ABC_[1] = TextColourTable[63];
     flatButtons_[4].field_ABC_[2] = TextColourTable[64];
     flatButtons_[4].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC08 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x828 / 4));
+    clear();
+    say_label(0x828 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect15_, 144, 7, 256, 27);
     flatButtons_[5].init(StringTemp, 5, &rect15_, this, 0);
@@ -7324,8 +7323,8 @@ void BaseWin::init() {
     flatButtons_[5].field_ABC_[1] = TextColourTable[63];
     flatButtons_[5].field_ABC_[2] = TextColourTable[64];
     flatButtons_[5].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC0C / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xA54 / 4));
+    clear();
+    say_label(0xA54 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect16_, 258, 7, 258 + sprites8_[0].width(), 7 + sprites8_[0].height());
     flatButtons_[18].init(0, 18, &rect16_, this, 0);
@@ -7334,8 +7333,8 @@ void BaseWin::init() {
     flatButtons_[18].field_ABC_[0] = TextColourTable[65];
     flatButtons_[18].field_ABC_[1] = TextColourTable[66];
     flatButtons_[18].field_ABC_[2] = TextColourTable[67];
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x724 / 4));
+    clear();
+    say_label(0x724 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect8_, 280, 7, 446, 27);
     flatButtons_[8].init(StringTemp, 8, &rect8_, this, 0);
@@ -7346,8 +7345,8 @@ void BaseWin::init() {
     flatButtons_[8].field_ABC_[1] = TextColourTable[66];
     flatButtons_[8].field_ABC_[2] = TextColourTable[67];
     flatButtons_[8].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC18 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xA54 / 4));
+    clear();
+    say_label(0xA54 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect17_, 448, 7, 448 + sprites8_[0].width(), 7 + sprites8_[0].height());
     flatButtons_[19].init(0, 19, &rect17_, this, 0);
@@ -7356,8 +7355,8 @@ void BaseWin::init() {
     flatButtons_[19].field_ABC_[0] = TextColourTable[65];
     flatButtons_[19].field_ABC_[1] = TextColourTable[66];
     flatButtons_[19].field_ABC_[2] = TextColourTable[67];
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x82C / 4));
+    clear();
+    say_label(0x82C / 4);
     CharUpperA(StringTemp);
     set_rect(&rect18_, 470, 7, 582, 27);
     flatButtons_[6].init(StringTemp, 6, &rect18_, this, 0);
@@ -7368,8 +7367,8 @@ void BaseWin::init() {
     flatButtons_[6].field_ABC_[1] = TextColourTable[63];
     flatButtons_[6].field_ABC_[2] = TextColourTable[64];
     flatButtons_[6].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC10 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x830 / 4));
+    clear();
+    say_label(0x830 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect19_, 584, 7, 696, 27);
     flatButtons_[7].init(StringTemp, 7, &rect19_, this, 0);
@@ -7380,26 +7379,26 @@ void BaseWin::init() {
     flatButtons_[7].field_ABC_[1] = TextColourTable[63];
     flatButtons_[7].field_ABC_[2] = TextColourTable[64];
     flatButtons_[7].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC14 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xA58 / 4));
+    clear();
+    say_label(0xA58 / 4);
     CharUpperA(StringTemp);
     flatButtons_[16].init(0, 16, &rect12_, &MainInterfaceGlobal, 0);
     flatButtons_[16].set_report_icons(&sprites8_[12], &sprites8_[13], &sprites8_[14]);
     flatButtons_[16].set_bubble_text(StringTemp);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xA58 / 4));
+    clear();
+    say_label(0xA58 / 4);
     CharUpperA(StringTemp);
     flatButton_.init(0, 16, &rect12_, &MainInterfaceGlobal, 0);
     flatButton_.set_report_icons(&sprites7_[0], &sprites7_[1], &sprites7_[2]);
     flatButton_.set_bubble_text(StringTemp);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xD38 / 4));
+    clear();
+    say_label(0xD38 / 4);
     CharUpperA(StringTemp);
     flatButtons_[21].init(StringTemp, 21, &rect20_, this, 0);
     flatButtons_[21].set_bubble_text(StringTable.get(Labels.strings_ptr[0xD3C / 4]));
     if (!expanded) {
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xA4C / 4));
+    clear();
+    say_label(0xA4C / 4);
     CharUpperA(StringTemp);
     set_rect(&rect13_, 169, 263, 169 + sprites8_[3].width(), 263 + sprites8_[3].height());
     flatButtons_[17].init(0, 17, &rect13_, this, 0);

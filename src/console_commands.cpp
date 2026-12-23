@@ -241,7 +241,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
                 parse_says(3, Players[faction_id].adj_leader, -1, -1);
                 parse_says(4, get_phrase(other_id, 13), -1, -1);
                 parse_says(5, get_noun_phrase(faction_id, 10), -1, -1);
-                strcat(StringTemp, "BULLY");
+                says("BULLY");
                 say_num(random(0, 7));
                 x_pops_minimal(StringTemp, FactionDiplomacyPortraits[other_id],
                                nullptr);
@@ -666,13 +666,13 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
             }
             paren_off();
             strcat(StringTemp, "|");
-            strcat(StringTemp, label_get(88));
+            say_label(88);
             say_colon();
             char cost_text[80];
             itoa(choice, cost_text, 10);
-            strcat(StringTemp, cost_text);
+            says(cost_text);
             if (!(VehPrototypes[proto_id].flags & 4)) {
-                strcat(StringTemp, "*");
+                says("*");
             }
             count++;
             popup.item(StringTemp, proto_id);
@@ -717,7 +717,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
     parse_says(0, StringTemp, -1, -1);
 
     StringTemp[0] = '\0';
-    strcat(StringTemp, VehPrototypes[choice].veh_name);
+    says(VehPrototypes[choice].veh_name);
     space();
     paren_on();
     say_stats_2(StringTemp, choice);
@@ -1064,8 +1064,8 @@ void Console::disband(int veh_id) {
     const int base_id = base_at(veh_x, veh_y);
     parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
     StringTemp[0] = 0;
-    strcat(StringTemp, "DISBAND");
-    if (base_id < 0) strcat(StringTemp, "2");
+    says("DISBAND");
+    if (base_id < 0) says("2");
 
     int answer;
     if (Players[faction_id_].rule_flags & 0x80u) {
@@ -1198,10 +1198,10 @@ void Console::activate(int x, int y, int current_selection) {
                 say_orders(vehicle);
                 parse_says(1, StringTemp, -1, -1);
                 StringTemp[0] = 0;
-                strcat(StringTemp, "VEHORDERS");
+                says("VEHORDERS");
                 if (Vehs[vehicle].order >= 4 && Vehs[vehicle].order < 24) {
                     parse_num(0, action_terraform(vehicle, Vehs[vehicle].order - 4, 0) + 1);
-                    strcat(StringTemp, "1");
+                    says("1");
                 }
                 const int answer = X_pop(StringTemp, nullptr);
                 if (!answer) return;
@@ -1429,9 +1429,9 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         ((Terraforming[terraform_id].bit & 0x208000u) != 0 ||
          (volcano_state & 0xFF000000u) == 0)) {
         StringTemp[0] = 0;
-        strcat(StringTemp, "NOTONVOLCANO");
+        says("NOTONVOLCANO");
         if ((Terraforming[terraform_id].bit & 0x208000u) == 0) {
-            strcat(StringTemp, "1");
+            says("1");
         }
         veh_battle_msg(StringTemp, nullptr);
         return;
@@ -3902,10 +3902,10 @@ void DipEdit::init(int faction_index) {
 
     // The window title: "<label 866> <faction noun>", upper-cased in place.
     StringTemp[0] = 0;
-    strcat(StringTemp, label_get(866));
+    say_label(866);
     space();
     const int faction = faction_index_;
-    strcat(StringTemp, get_noun(faction));
+    says(get_noun(faction));
     CharUpperA(StringTemp);
 
     rect.left += 4;
@@ -3943,7 +3943,7 @@ void DipEdit::init(int faction_index) {
             continue;
         }
         StringTemp[0] = 0;
-        strcat(StringTemp, get_noun(i));
+        says(get_noun(i));
         list_box_.item(StringTemp, i);
         if (selected_target_ == static_cast<int>(faction_index_)) {
             selected_target_ = i;
@@ -4635,7 +4635,7 @@ void Console::editor_diff() {
     popup.start(PopupStartCaption, "EDITORDIFF", -1, nullptr, 0x40);
     for (int i = 0; i < MaxDiffNum; ++i) {
         StringTemp[0] = 0;
-        strcat(StringTemp, table_text(Difficulty[i]));
+        says(table_text(Difficulty[i]));
         popup.item(StringTemp, i);
     }
     popup.set_value(GameDataStateStorage.fields_.diff_level_current_);
@@ -4760,9 +4760,9 @@ void Console::editor_edit_veh(int vehicle_id) {
             if (Vehs[vehicle_id].proto_id < 0x40
                     && (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating < 0
                         || Vehs[vehicle_id].proto_id == 0x0F)) {
-                strcat(StringTemp, table_text(Morale[morale_id].name_lifecycle));
+                says(table_text(Morale[morale_id].name_lifecycle));
             } else {
-                strcat(StringTemp, table_text(Morale[morale_id].name));
+                says(table_text(Morale[morale_id].name));
             }
             popup.item(StringTemp, morale_id);
             if (morale_id == morale_veh(vehicle_id, 1, 0)) {
@@ -4841,7 +4841,7 @@ void Console::editor_edit_veh(int vehicle_id) {
         for (int faction_id = 0; faction_id < MaxPlayerNum; ++faction_id) {
             StringTemp[0] = '\0';
             parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-            strcat(StringTemp, Players[faction_id].noun_faction);
+            says(Players[faction_id].noun_faction);
             popup.item(StringTemp, faction_id);
         }
         popup.set_value(Vehs[vehicle_id].faction_id);
@@ -4928,7 +4928,7 @@ again:
             if (ScenarioVehicleMode || veh_avail(proto_idx, ScenarioVehicleFaction, -1) ||
                 proto_idx < MaxVehProtoFactionNum) {
                 StringTemp[0] = 0;
-                strcat(StringTemp, VehPrototypes[proto_idx].veh_name);
+                says(VehPrototypes[proto_idx].veh_name);
                 popup.item(StringTemp, proto_idx);
                 if (proto_idx == ScenarioPreviousPrototype) popup.set_value(proto_idx);
             }
@@ -4954,7 +4954,7 @@ again:
             popup.init(0, 0);
             for (int morale = 0; morale <= MORALE_ELITE; ++morale) {
                 ::clear();
-                strcat(StringTemp, table_text(Morale[morale].name));
+                says(table_text(Morale[morale].name));
                 popup.item(StringTemp, morale);
                 if (morale == ScenarioVehicleMorale) popup.set_value(morale);
             }
@@ -5246,7 +5246,7 @@ again:
             }
             StringTemp[0] = 0;
             say_tech(StringTemp, tech_id, 0);
-            strcat(StringTemp, "|");
+            says("|");
             append_editor_tech_status(tech_id);
             popup.dialogs().item(StringTemp, tech_id);
         }
@@ -5633,15 +5633,15 @@ void Console::editor_terrain() {
             continue;
         }
         StringTemp[0] = 0;
-        strcat(StringTemp, StringTable.get(Terraforming[index].name[0]));
+        says(StringTable.get(Terraforming[index].name[0]));
         // stand-in: named local keeps name_sea's load in eax ahead of `mov ecx, StringTable` (pattern 133).
         char *name_sea = Terraforming[index].name[1];
         if (strcmp(StringTable.get(Terraforming[index].name[0]),
                    StringTable.get(name_sea)) != 0) {
-            strcat(StringTemp, "/");
+            says("/");
             // stand-in: a second named local, as above; reusing name_sea keeps it in a register.
             char *sea_label = Terraforming[index].name[1];
-            strcat(StringTemp, StringTable.get(sea_label));
+            says(StringTable.get(sea_label));
         }
         popup.dialogs().item(StringTemp, index);
         if (index == MapEditorPaintId - 6) {

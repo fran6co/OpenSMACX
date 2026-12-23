@@ -181,9 +181,9 @@ void __cdecl colortables_init_faction(int faction_id) {
     // weight block (0x423176); territory/body stay frame-indexed. Residue:
     // that CSE takes edi and faction_id ebx (the image swaps them).
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, filename);
-    strcat(StringTemp, ".pcx");
+    clear();
+    says(filename);
+    says(".pcx");
     if (source_buffer.load_pcx(StringTemp, 0, 10, 0xEC) != 0) {
         return;
     }
@@ -206,9 +206,9 @@ void __cdecl colortables_init_faction(int faction_id) {
         body_tint_index_by_faction[faction_id] = body_sample;
     }
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, filename);
-    strcat(StringTemp, "vals.tmp");
+    clear();
+    says(filename);
+    says("vals.tmp");
     refresh_tables = 0;
     view = static_cast<unsigned char *>(cache_file.open(StringTemp, 1));
     start_time = timeGetTime();
@@ -255,9 +255,9 @@ check_values:
     }
     refresh_tables = 1;
 open_tables:
-    StringTemp[0] = '\0';
-    strcat(StringTemp, filename);
-    strcat(StringTemp, ".tmp");
+    clear();
+    says(filename);
+    says(".tmp");
     // Mac witness: the cached-tables arm jumps back into the refresh arm's
     // create, which retries the values check on timeout and then tests the
     // view again before building the tables.
@@ -385,8 +385,8 @@ make_basic:
         }
     }
     for (i = 0; i < 13; ++i) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "explosions");
+        clear();
+        says("explosions");
         say_num(i);
         if (text_open("system", StringTemp) == 0) {
             for (j = 0; j < 16; ++j) {
@@ -487,11 +487,11 @@ make_explosions:
         }
         // The function-scope number buffer (image [ebp-0x188], its own 80
         // bytes beside the say_num expansions' shared [ebp-0x138]).
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "explosions");
+        clear();
+        says("explosions");
         itoa(i, number, 10);
-        strcat(StringTemp, number);
-        strcat(StringTemp, ".tmp");
+        says(number);
+        says(".tmp");
         cache = file.create(StringTemp, sizeof(ExplosionRemaps[i]), 1);
         memcpy(cache, ExplosionRemaps[i], sizeof(ExplosionRemaps[i]));
         file.close();
@@ -500,10 +500,10 @@ make_explosions:
     i = 0;
     while (1) {
         if (i >= 13) break;
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "explosions");
+        clear();
+        says("explosions");
         say_num(i);
-        strcat(StringTemp, ".tmp");
+        says(".tmp");
         if ((cache = file.open(StringTemp, 1)) == 0) { regenerate = 1; goto make_explosions; }
         memcpy(ExplosionRemaps[i], cache, sizeof(ExplosionRemaps[i]));
         file.close();

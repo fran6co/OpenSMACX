@@ -5782,8 +5782,8 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
     } else if (faction_id == ConsoleGlobal.faction_id_) {
         if (cost) {
             int i;
-            StringTemp[0] = '\0';
-            strcat(StringTemp, VehPrototypes[proto_id_old].veh_name);
+            clear();
+            says(VehPrototypes[proto_id_old].veh_name);
             space();
             paren_on();
             say_stats_2(StringTemp, proto_id_old);
@@ -5791,15 +5791,15 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                 space();
                 for (i = 0; i < MaxAbilityNum; i++) {
                     if (has_abil(proto_id_old, 1 << i)) {
-                        strcat(StringTemp, table_text(Ability[i].abbreviation));
+                        says(table_text(Ability[i].abbreviation));
                     }
                 }
             }
             paren_off();
             parse_says(0, StringTemp, -1, -1);
 
-            StringTemp[0] = '\0';
-            strcat(StringTemp, VehPrototypes[proto_id_new].veh_name);
+            clear();
+            says(VehPrototypes[proto_id_new].veh_name);
             space();
             paren_on();
             say_stats_2(StringTemp, proto_id_new);
@@ -5807,7 +5807,7 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                 space();
                 for (i = 0; i < MaxAbilityNum; i++) {
                     if (has_abil(proto_id_new, 1 << i)) {
-                        strcat(StringTemp, table_text(Ability[i].abbreviation));
+                        says(table_text(Ability[i].abbreviation));
                     }
                 }
             }

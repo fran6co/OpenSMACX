@@ -241,16 +241,16 @@ void MultiWin::on_right_click(int x, int y) {
     Win::client_to_screen(&x, &y);
     menu.init(0);
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x9F0 / 4));
+    clear();
+    say_label(0x9F0 / 4);
     space();
     parse_set(Players[faction].is_leader_female, 0);
     char *const title = Players[faction].title_leader;
-    strcat(StringTemp, title);
+    says(title);
     space();
     parse_set(Players[faction].is_leader_female, 0);
     char *const name = Players[faction].name_leader;
-    strcat(StringTemp, name);
+    says(name);
     menu.add_item(1, StringTemp);
     menu.add_item(2, StringTable.get(Labels.strings_ptr[0x9F4 / 4]));
 
@@ -386,36 +386,36 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
   }
   set_text_color(ChatItemIdTable[faction_id], ChatShadowColors[faction_id], 1, 1);
 
-  StringTemp[0] = 0;
+  clear();
   itoa(row, number, 10);
-  strcat(StringTemp, number);
+  says(number);
   say_period();
   parse_set(Players[faction_id].is_leader_female, 0);
-  strcat(StringTemp, Players[faction_id].name_leader);
+  says(Players[faction_id].name_leader);
   write_l(StringTemp, &text_rect);
 
-  StringTemp[0] = 0;
+  clear();
   if (!IsMultiplayerNet) {
     uint32_t treaties = PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id];
     if (treaties & 1) {
-      strcat(StringTemp, label_get(0x34C / 4));
+      say_label(0x34C / 4);
     } else if (treaties & 2) {
-      strcat(StringTemp, label_get(0x350 / 4));
+      say_label(0x350 / 4);
     } else if (treaties & 4) {
-      strcat(StringTemp, label_get(0x354 / 4));
+      say_label(0x354 / 4);
     } else if (treaties & 0x10) {
       if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
-        strcat(StringTemp, label_get(0xA1C / 4));
+        say_label(0xA1C / 4);
         CharUpperA(StringTemp);
       } else {
-        strcat(StringTemp, label_get(0x358 / 4));
+        say_label(0x358 / 4);
       }
     }
   } else {
     uint32_t turn_flags = GameDataStateStorage.fields_.net_turn_flags_ & 0x10;
     if (!turn_flags &&
         (NetDaemonNet.primary_state_.trailing_words_[3] & (1 << faction_id))) {
-      strcat(StringTemp, label_get(0x444 / 4));
+      say_label(0x444 / 4);
     } else {
       uint32_t faction_bit = 1 << faction_id;
       uint32_t in_turn = faction_bit & selected_turn_word;
@@ -427,39 +427,39 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
                       (GameDataStateStorage.fields_.game_state_ & 0x80) ||
                       (selected_turn_word & (1 << ConsoleGlobal.faction_id_)))) {
         if (ConsoleControlTurnActive) {
-          strcat(StringTemp, label_get(0x42C / 4));
+          say_label(0x42C / 4);
           space();
           itoa(NetUpkeepPhase, number, 10);
-          strcat(StringTemp, number);
+          says(number);
         }
       } else if (ConsoleControlTurnActive) {
-        strcat(StringTemp, "*");
-        strcat(StringTemp, label_get(0x42C / 4));
+        says("*");
+        say_label(0x42C / 4);
         space();
         itoa(NetUpkeepPhase, number, 10);
-        strcat(StringTemp, number);
+        says(number);
       } else if (turn_flags) {
         int net_turn_faction = GameDataStateStorage.fields_.net_turn_faction_;
         if (net_turn_faction == faction_id) {
-          strcat(StringTemp, "(*)");
+          says("(*)");
         } else if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
           if (faction_id > net_turn_faction) {
-            strcat(StringTemp, "(+)");
+            says("(+)");
           } else {
-            strcat(StringTemp, "(-)");
+            says("(-)");
           }
         }
       } else if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
         if ((selected_turn_word & (1 << ConsoleGlobal.faction_id_)) ||
             (GameDataStateStorage.fields_.game_state_ & 0x80)) {
           if (!in_turn) {
-            strcat(StringTemp, "(*)");
+            says("(*)");
           } else if (NetDaemonNet.primary_state_.leading_words_[0]) {
             if (NetDaemonNet.locks_.records_[faction_id].active()) {
-              strcat(StringTemp, "(?)");
+              says("(?)");
             } else if (NetDaemonNet.primary_state_.leading_words_[0] &&
                        NetDaemonNet.field_1B7C_ && faction_bit) {
-              strcat(StringTemp, "(@)");
+              says("(@)");
             }
           }
         }
@@ -468,13 +468,13 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
     if (!ConsoleControlTurnActive) {
       uint32_t treaties = PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id];
       if (treaties & 1) {
-        strcat(StringTemp, label_get(0xA14 / 4));
+        say_label(0xA14 / 4);
       } else if (treaties & 2) {
-        strcat(StringTemp, label_get(0xA10 / 4));
+        say_label(0xA10 / 4);
       } else if (treaties & 4) {
-        strcat(StringTemp, label_get(0xA0C / 4));
+        say_label(0xA0C / 4);
       } else if (treaties & 0x10) {
-        strcat(StringTemp, label_get(0xA1C / 4));
+        say_label(0xA1C / 4);
       }
     }
   }
@@ -549,16 +549,16 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
   local_c -= minutes * 60;
 
   if (council != 0) {
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x7e8 / 4));
+    clear();
+    say_label(0x7e8 / 4);
     CharUpperA(StringTemp);
     say_colon();
     itoa(minutes, number, 10);
-    strcat(StringTemp, number);
-    strcat(StringTemp, ":");
-    if (local_c <= 9) strcat(StringTemp, "0");
+    says(number);
+    says(":");
+    if (local_c <= 9) says("0");
     itoa(local_c, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::set_text_color(0xe4, -1, 1, 1);
     Buffer::write_cent_l(StringTemp, bounds);
     if (local_10 == 0) {
@@ -581,12 +581,12 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
   }
 
   if (ConsoleControlTurnActive != 0) {
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x410 / 4));
+    clear();
+    say_label(0x410 / 4);
     CharUpperA(StringTemp);
     space();
     itoa(NetUpkeepPhase, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_cent_l(StringTemp, bounds);
     goto done;
   }
@@ -598,10 +598,10 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
          (1 << GameDataStateStorage.fields_.net_turn_faction_)) == 0) {
       goto done;
     }
-    StringTemp[0] = 0;
+    clear();
     const int player_id = NetDaemonNet.who_2_pid(
         GameDataStateStorage.fields_.net_turn_faction_);
-    strcat(StringTemp, NetDaemonNet.get_player_name(player_id));
+    says(NetDaemonNet.get_player_name(player_id));
     Buffer::set_text_color(0xe4, -1, 1, 1);
     Buffer::write_cent_l(StringTemp, bounds);
     goto done;
@@ -628,30 +628,30 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     }
   }
 
-  StringTemp[0] = 0;
-  strcat(StringTemp, label_get(0x40c / 4));
+  clear();
+  say_label(0x40c / 4);
   say_colon();
   if (NetDaemonNet.primary_state_.trailing_words_[3] != 0) {
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x988 / 4));
+    clear();
+    say_label(0x988 / 4);
     say_colon();
-    strcat(StringTemp, label_get(0x444 / 4));
+    say_label(0x444 / 4);
   } else {
     if (ConsoleControlTurnActive != 0) {
-      StringTemp[0] = 0;
-      strcat(StringTemp, label_get(0x988 / 4));
+      clear();
+      say_label(0x988 / 4);
       say_colon();
-      strcat(StringTemp, label_get(0x410 / 4));
+      say_label(0x410 / 4);
     } else if (GameDataStateStorage.fields_.time_controls_selection_ == 0) {
-      StringTemp[0] = 0;
-      strcat(StringTemp, label_get(0xa04 / 4));
+      clear();
+      say_label(0xa04 / 4);
     } else {
       itoa(minutes, number, 10);
-      strcat(StringTemp, number);
-      strcat(StringTemp, ":");
-      if (local_c <= 9) strcat(StringTemp, "0");
+      says(number);
+      says(":");
+      if (local_c <= 9) says("0");
       itoa(local_c, number, 10);
-      strcat(StringTemp, number);
+      says(number);
     }
   }
 
@@ -667,10 +667,10 @@ done:
 
 // RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG61137 0x00479270
 static inline void format_time_bonus(int carets) {
-    StringTemp[0] = 0;
+    clear();
     space();
     for (; carets > 0; --carets) {
-        strcat(StringTemp, "^");
+        says("^");
     }
 }
 
@@ -793,14 +793,14 @@ void MultiWin::draw(int draw_type) {
     set_font(&font1_, 0, 0, 0);
     y += sprites1_[0].height() - sprite5_.height();
     sprite5_.draw(this, 0, y);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x80c / 4));
+    clear();
+    say_label(0x80c / 4);
     say_colon();
     space();
     char votes_text[80];
     const int votes = council_votes(ConsoleGlobal.faction_id_);
     itoa(votes, votes_text, 10);
-    strcat(StringTemp, votes_text);
+    says(votes_text);
     set_text_color(0xff, -1, 1, 1);
     if (!(Players[ConsoleGlobal.faction_id_].rule_flags & 0x80)) {
       write_cent_text(StringTemp, 0, y + 10, 0x8a);
@@ -814,8 +814,8 @@ void MultiWin::draw(int draw_type) {
   }
 
   if (!drew_player) {
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x9d0 / 4));
+    clear();
+    say_label(0x9d0 / 4);
     set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
     rect = saved;
     set_font(find_font(12, 1), 0, 0, 0);

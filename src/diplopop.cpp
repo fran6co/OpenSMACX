@@ -231,19 +231,19 @@ void DiploPop::start(int faction_id) {
         landscape_sprite_ = &FactionsImagesTable[faction_id].diplomacy_landscape;
         set_iface_mode();
 
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "dip_");
+        clear();
+        says("dip_");
         if (ExpansionEnabled && (Players[faction_id].rule_flags & RFLAG_ALIEN)) {
-            strcat(StringTemp, "a_");
+            says("a_");
         } else {
-            strcat(StringTemp, Players[faction_id].is_leader_female ? "f_" : "m_");
+            says(Players[faction_id].is_leader_female ? "f_" : "m_");
         }
         const int mood = range(
             static_cast<int32_t>(static_cast<uint32_t>(DiploFriction) * 3) / 20, 0, 2);
         char number[80];
         itoa(mood, number, 10);
-        strcat(StringTemp, number);
-        strcat(StringTemp, ".flc");
+        says(number);
+        says(".flc");
         // The Mac build keeps the unfolded `(alt ? 31 : 27) - 5` and
         // `(alt ? 100 : 90) - 10`; the folded constants move VC6's
         // faction_id/alternate_size register choice.
@@ -254,9 +254,9 @@ void DiploPop::start(int faction_id) {
         flic2_.set_transparent_index(9);
         const int x = portrait_text_rect_.left + 1;
         const int y = portrait_text_rect_.top + 1 + rect_height(&portrait_text_rect_) / 4;
-        StringTemp[0] = '\0';
-        strcat(StringTemp, Players[faction_id].filename);
-        strcat(StringTemp, ".flc");
+        clear();
+        says(Players[faction_id].filename);
+        says(".flc");
         if (flic1_.init(static_cast<Buffer *>(&MainInterfaceGlobal), StringTemp, x, y, 0)) {
             if (flic1_.init(static_cast<Buffer *>(&MainInterfaceGlobal), "faction.flc", x, y, 0)) {
                 return;
@@ -305,8 +305,8 @@ void DiploPop::draw_bioscan() {
 
     MainInterfaceGlobal.set_font(&font3_, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(0xA0, -1, 1, 1);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0xE8C / 4));
+    clear();
+    say_label(0xE8C / 4);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.write_cent_l(StringTemp, &rect);
 
@@ -351,15 +351,15 @@ void DiploPop::draw_portrait() {
     text.top += 4;
     text.bottom -= 4;
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, Players[counterpart_faction_].name_leader);
+    clear();
+    says(Players[counterpart_faction_].name_leader);
     CharUpperA(StringTemp);
     write_l_text(MainInterfaceGlobal, StringTemp, text.left, text.top);
     text.top += font_line_advance(font3_);
 
     MainInterfaceGlobal.set_font(&font2_, 0, 0, 0);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0xE90 / 4));
+    clear();
+    say_label(0xE90 / 4);
     say_colon();
     int faction = counterpart_faction_;
     char *repute = Repute[range(PlayersData[faction].integrity_blemishes, 0, 7)];
@@ -367,8 +367,8 @@ void DiploPop::draw_portrait() {
     write_l_text(MainInterfaceGlobal, StringTemp, text.left, text.top);
     text.top += font_line_advance(font2_);
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0xE94 / 4));
+    clear();
+    say_label(0xE94 / 4);
     say_colon();
     faction = counterpart_faction_;
     char *mood =
@@ -437,8 +437,8 @@ void DiploPop::draw_info() {
 
         MainInterfaceGlobal.set_text_color(ChatItemIdTable[faction], -1, 1, 1);
         MainInterfaceGlobal.set_font(&font3_, nullptr, nullptr, nullptr);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, Players[faction].formal_name_faction);
+        clear();
+        says(Players[faction].formal_name_faction);
         CharUpperA(StringTemp);
 
         RECT name_area = r;
@@ -457,8 +457,8 @@ void DiploPop::draw_info() {
         MainInterfaceGlobal.set_font(body_font, nullptr, nullptr, nullptr);
 
         if (panel == 0) {
-            StringTemp[0] = '\0';
-            strcat(StringTemp, label_get(0xE98 / 4));
+            clear();
+            say_label(0xE98 / 4);
             say_colon();
             const uint32_t relation =
                 PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction];
@@ -474,21 +474,21 @@ void DiploPop::draw_info() {
             } else {
                 relation_label = Labels.strings_ptr[0x64 / 4];
             }
-            strcat(StringTemp, table_text(relation_label));
+            says(table_text(relation_label));
             CharUpperA(StringTemp);
             y = MainInterfaceGlobal.wrap(StringTemp, x, y, r.right - x);
         }
 
-        StringTemp[0] = '\0';
-        strcat(StringTemp, label_get(0xE9C / 4));
+        clear();
+        say_label(0xE9C / 4);
         say_colon();
         strcat(StringTemp, table_text(spying(faction) ? Labels.strings_ptr[0x614 / 4]
                                                            : Labels.strings_ptr[0xEA0 / 4]));
         y = MainInterfaceGlobal.wrap(StringTemp, x, y, r.right - x);
 
         if (faction == ConsoleGlobal.faction_id_ || spying(faction)) {
-            StringTemp[0] = '\0';
-            strcat(StringTemp, label_get(0x90 / 4));
+            clear();
+            say_label(0x90 / 4);
             say_colon();
             say_num(PlayersData[faction].energy_reserves
                     - PlayersData[faction].hurry_cost_total);
@@ -496,12 +496,12 @@ void DiploPop::draw_info() {
             y += font_line_advance(*body_font);
         }
 
-        StringTemp[0] = '\0';
-        strcat(StringTemp, label_get(0x37C / 4));
+        clear();
+        say_label(0x37C / 4);
         say_colon();
         x = MainInterfaceGlobal.write_l(StringTemp, x, y);
 
-        StringTemp[0] = '\0';
+        clear();
         say_special(StringTemp,
                     table_text(Might[range(7 - PlayersData[faction].ranking, 0, 6)].adj_start),
                     faction);
@@ -534,7 +534,7 @@ void DiploPop::draw_hq() {
     RECT text = area;
     text.bottom = text.top + 0x14;
 
-    StringTemp[0] = 0;
+    clear();
     int base_id;
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
          ++base_id) {
@@ -542,9 +542,9 @@ void DiploPop::draw_hq() {
             && has_fac(FAC_HEADQUARTERS, base_id, 0)) break;
     }
     if (base_id == GameDataStateStorage.fields_.base_current_count_) {
-        strcat(StringTemp, label_get(0x3A9));
+        say_label(0x3A9);
     } else {
-        strcat(StringTemp, Bases[base_id].name_string);
+        says(Bases[base_id].name_string);
     }
     CharUpperA(StringTemp);
 
@@ -999,8 +999,8 @@ void DiploPop::init() {
                          rect_height((&right_panel_button_rect_)),
                          &MainInterfaceGlobal, 0);
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0x774 / 4));
+    clear();
+    say_label(0x774 / 4);
     CharUpperA(StringTemp);
     flatButtons_[1].init(StringTemp, 1,
                          button_right_rect_.left, button_right_rect_.top,

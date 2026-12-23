@@ -1180,7 +1180,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                 if (terrain_def > 2) {
                     // NO C++ LIBRARY: the image's callees here are strcat only,
                     // after clearing the shared buffer; add_bat copies the text.
-                    StringTemp[0] = '\0';
+                    clear();
                     says(label_get(331)); // "Terrain"
                     space();
                     paren_on();
@@ -3126,12 +3126,12 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         // 0x507F36: inlined say_num(). "." is a direct strcat call, not says()
         clear();
         say_num(att_strength >> 8);
-        strcat(StringTemp, ".");
+        says(".");
         say_num(((att_strength & 0xFF) * 10) >> 8);
         parse_says(2, StringTemp, -1, -1);
         clear();
         say_num(def_strength >> 8);
-        strcat(StringTemp, ".");
+        says(".");
         say_num(((def_strength & 0xFF) * 10) >> 8);
         parse_says(3, StringTemp, -1, -1);
 

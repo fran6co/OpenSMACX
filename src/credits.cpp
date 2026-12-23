@@ -134,8 +134,8 @@ void Credits::exec() {
   close();
   GraphicWin::init(0, 0, WinScreenWidth, WinScreenHeight, 0, 0);
 
-  StringTemp[0] = 0;
-  strcat(StringTemp, WinScreenWidth == 800 ? "credits.pcx" : "credits2.pcx");
+  clear();
+  says(WinScreenWidth == 800 ? "credits.pcx" : "credits2.pcx");
   GraphicWin::load_pcx(StringTemp, 0, 10, 0xEC);
 
   // Two calls, merged by VC6 into one with a branch per pushed top edge

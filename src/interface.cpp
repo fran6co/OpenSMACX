@@ -498,18 +498,18 @@ int MainInterface::init(int) {
     button_group_[3].init(3, 1);
     // Scroll-down, scroll-up and editor-tab buttons: a one-character caption
     // cut from their labels.
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xABC / 4));
+    clear();
+    say_label(0xABC / 4);
     StringTemp[1] = 0;
     flat_button_[1].init(StringTemp, 1001, &scroll_down_rect_, this, 0);
     flat_button_[1].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC48 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xAC0 / 4));
+    clear();
+    say_label(0xAC0 / 4);
     StringTemp[1] = 0;
     flat_button_[0].init(StringTemp, 1000, &scroll_up_rect_, this, 0);
     flat_button_[0].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC44 / 4]));
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xDBC / 4));
+    clear();
+    say_label(0xDBC / 4);
     StringTemp[1] = 0;
     flat_button_[2].init(StringTemp, 1002, &editor_tab_rect_, this, 0);
     flat_button_[2].set_border_styles(&BoxKinds[27], &BoxKinds[28],
@@ -618,37 +618,37 @@ int MainInterface::init(int) {
             }
             flat_button_[k].set_bubble_text(StringTable.get(Terraforming[tool].name[0]));
         } else {
-            StringTemp[0] = 0;
+            clear();
             switch (k - 11) {
               case 0:
-                strcat(StringTemp, label_get(0xEBC / 4));
+                say_label(0xEBC / 4);
                 break;
               case 1:
-                strcat(StringTemp, label_get(0xEC0 / 4));
+                say_label(0xEC0 / 4);
                 break;
               case 2:
-                strcat(StringTemp, label_get(0xEC4 / 4));
+                say_label(0xEC4 / 4);
                 break;
               case 3:
-                strcat(StringTemp, label_get(0xEC8 / 4));
+                say_label(0xEC8 / 4);
                 break;
               case 4:
-                strcat(StringTemp, label_get(0xECC / 4));
+                say_label(0xECC / 4);
                 break;
               case 5:
-                strcat(StringTemp, label_get(0xED0 / 4));
+                say_label(0xED0 / 4);
                 break;
               case 21:
-                strcat(StringTemp, table_text(Natural[2].name_short));
+                says(table_text(Natural[2].name_short));
                 break;
               case 22:
-                strcat(StringTemp, table_text(Natural[6].name_short));
+                says(table_text(Natural[6].name_short));
                 break;
               case 23:
-                strcat(StringTemp, table_text(Natural[3].name_short));
+                says(table_text(Natural[3].name_short));
                 break;
               case 24:
-                strcat(StringTemp, table_text(Natural[10].name_short));
+                says(table_text(Natural[10].name_short));
                 break;
             }
             flat_button_[k].set_bubble_text(StringTemp);
@@ -872,20 +872,20 @@ void MainInterface::set_date(char *) {
     expand_rect(&rect, -3, -3);
     const int x = rect.left;
     int y = rect.top;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0));
+    clear();
+    say_label(0);
     space();
     say_year(StringTemp);
     // The image keeps a null test of the StringTemp address before strlen.
     if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
     y += text_line_height();
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x90 / 4));
+    clear();
+    say_label(0x90 / 4);
     say_colon();
     char number[80];
     itoa(static_cast<int>(static_cast<uint32_t>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
           - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total), number, 10);
-    strcat(StringTemp, number);
+    says(number);
     if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
     soft_update(&outline);
 }

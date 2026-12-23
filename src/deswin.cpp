@@ -256,7 +256,7 @@ int SelectPartWin::draw_chassis(int a1, RECT *a2, int a3) {
         Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
         RECT rect = *a2;
         rect.bottom = rect.top + font_line_advance(font1_);
-        StringTemp[0] = 0;
+        clear();
         char *name = Chassis[slot].offsv_1_name;
         strcat(StringTemp, StringTable.get(name));
         CharUpperA(StringTemp);
@@ -265,16 +265,16 @@ int SelectPartWin::draw_chassis(int a1, RECT *a2, int a3) {
         Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
         rect = *a2;
         rect.top = rect.bottom - font_line_advance(font1_);
-        StringTemp[0] = 0;
+        clear();
         char *triad = Triad[Chassis[slot].triad];
-        strcat(StringTemp, StringTable.get(triad));
+        says(StringTable.get(triad));
         Buffer::set_font(&font1_, 0, 0, 0);
         Buffer::write_l(StringTemp, &rect);
 
         char itoa_buf[80];
-        StringTemp[0] = 0;
+        clear();
         itoa(Chassis[slot].speed, itoa_buf, 10);
-        strcat(StringTemp, itoa_buf);
+        says(itoa_buf);
         Buffer::set_font(&font2_, 0, 0, 0);
         Buffer::write_right_l(StringTemp, &rect);
     }
@@ -395,9 +395,9 @@ int SelectPartWin::draw_weapon(int a1, RECT *a2, int a3) {
         Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
         RECT rect = *a2;
         rect.bottom = rect.top + font_line_advance(font1_);
-        StringTemp[0] = 0;
+        clear();
         char *name = Weapon[slot].name;
-        strcat(StringTemp, StringTable.get(name));
+        says(StringTable.get(name));
         Buffer::set_font(&font1_, 0, 0, 0);
         CharUpperA(StringTemp);
         Buffer::wrap_cent(StringTemp, &rect);
@@ -406,22 +406,22 @@ int SelectPartWin::draw_weapon(int a1, RECT *a2, int a3) {
         rect = *a2;
         rect.top = rect.bottom - font_line_advance(font1_);
         int mode = Weapon[slot].mode;
-        StringTemp[0] = 0;
-        strcat(StringTemp, StringTable.get(
+        clear();
+        says(StringTable.get(
             mode < 3 ? Labels.strings_ptr[0x204 / 4]
                      : Labels.strings_ptr[0x200 / 4]));
         Buffer::write_l(StringTemp, &rect);
 
         Buffer::set_font(&font2_, 0, 0, 0);
-        StringTemp[0] = 0;
+        clear();
         if (Weapon[slot].offense_rating == -1) {
-            strcat(StringTemp, label_get(0x310 / 4));
+            say_label(0x310 / 4);
         } else {
             char num_buf[80];
             itoa(mode < 3 ? (unsigned char)Weapon[slot].offense_rating
                            : Weapon[slot].cost,
                   num_buf, 10);
-            strcat(StringTemp, num_buf);
+            says(num_buf);
         }
         Buffer::write_right_l(StringTemp, &rect);
     }
@@ -504,7 +504,7 @@ int SelectPartWin::draw_armor(int a1, RECT *a2, int a3) {
         RECT rect = *a2;
         rect.bottom = rect.top + font_line_advance(font1_);
         Buffer::set_font(&font1_, 0, 0, 0);
-        StringTemp[0] = 0;
+        clear();
         char *name = Armor[slot].name;
         strcat(StringTemp, StringTable.get(name));
         CharUpperA(StringTemp);
@@ -513,19 +513,19 @@ int SelectPartWin::draw_armor(int a1, RECT *a2, int a3) {
         Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
         rect = *a2;
         rect.top = rect.bottom - font_line_advance(font1_);
-        StringTemp[0] = 0;
+        clear();
         if (Armor[slot].mode < 3) {
-            strcat(StringTemp, label_get(0x1F8 / 4));
+            say_label(0x1F8 / 4);
         }
         Buffer::write_l(StringTemp, &rect);
 
-        StringTemp[0] = 0;
+        clear();
         if (Armor[slot].defense_rating < 0) {
-            strcat(StringTemp, label_get(0x310 / 4));
+            say_label(0x310 / 4);
         } else {
             char itoa_buf[80];
             itoa(Armor[slot].defense_rating, itoa_buf, 10);
-            strcat(StringTemp, itoa_buf);
+            says(itoa_buf);
         }
         Buffer::set_font(&font2_, 0, 0, 0);
         Buffer::write_right_l(StringTemp, &rect);
@@ -595,24 +595,24 @@ int SelectPartWin::draw_reactor(int a1, RECT *a2, int a3) {
         RECT rect = *a2;
         rect.bottom = rect.top + font_line_advance(font1_);
         Buffer::set_font(&font1_, 0, 0, 0);
-        StringTemp[0] = 0;
+        clear();
         char *name = Reactor[slot - 1].name;
-        strcat(StringTemp, StringTable.get(name));
+        says(StringTable.get(name));
         CharUpperA(StringTemp);
         Buffer::wrap_cent(StringTemp, &rect);
 
         Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
         rect = *a2;
         rect.top = rect.bottom - font_line_advance(font1_);
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x1E4 / 4));
+        clear();
+        say_label(0x1E4 / 4);
         Buffer::write_l(StringTemp, &rect);
 
         Buffer::set_font(&font2_, 0, 0, 0);
         char itoa_buf[80];
-        StringTemp[0] = 0;
+        clear();
         itoa(slot, itoa_buf, 10);
-        strcat(StringTemp, itoa_buf);
+        says(itoa_buf);
         Buffer::write_right_l(StringTemp, &rect);
     }
     return !has_tech_failed;
@@ -1315,22 +1315,22 @@ void DesignWin::draw_info() {
 
     RECT text = panel;
     text.bottom = text.top + font_line_advance(font);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xE4C / 4));
+    clear();
+    say_label(0xE4C / 4);
     MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &text);
 
-    StringTemp[0] = 0;
+    clear();
     if (protoID_ < 0x40) {
         if (UNK2(protoID_)) {
-            strcat(StringTemp, label_get(0xE44 / 4));
+            say_label(0xE44 / 4);
         } else {
-            strcat(StringTemp, label_get(0xE54 / 4));
+            say_label(0xE54 / 4);
         }
     } else if ((VehPrototypes[protoID_].flags & PROTO_ACTIVE)
                && !(VehPrototypes[protoID_].obsolete_factions
                     & (1 << factionID_))) {
         if (UNK2(protoID_)) {
-            strcat(StringTemp, label_get(0xE50 / 4));
+            say_label(0xE50 / 4);
         } else {
             // Look for a replacement prototype in the faction's own block.
             int found = 0;
@@ -1364,21 +1364,21 @@ void DesignWin::draw_info() {
                 }
             }
             if (found) {
-                strcat(StringTemp, label_get(0xE54 / 4));
+                say_label(0xE54 / 4);
             } else {
-                strcat(StringTemp, label_get(0xC38 / 4));
+                say_label(0xC38 / 4);
             }
         }
     } else {
-        strcat(StringTemp, label_get(0xC34 / 4));
+        say_label(0xC34 / 4);
         space();
         paren_on();
-        strcat(StringTemp, label_get(0xE48 / 4));
-        strcat(StringTemp, " #");
+        say_label(0xE48 / 4);
+        says(" #");
         char number[80];
         int slot = protoID_ % 64 + 1;
         itoa(slot, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         paren_off();
         CharUpperA(StringTemp);
     }
@@ -1405,8 +1405,8 @@ void DesignWin::draw_chassis(int redraw) {
     RECT title = area;
     title.bottom = area.top + font_line_advance(font2_);
     area.top = title.bottom;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x140 / 4));
+    clear();
+    say_label(0x140 / 4);
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
@@ -1429,9 +1429,9 @@ void DesignWin::draw_chassis(int redraw) {
     area.top = area.bottom;
     area.bottom = area.top + font1_.pixel_height();
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     char *name = Chassis[protoChassisType_].offsv_1_name;
-    strcat(StringTemp, StringTable.get(name));
+    says(StringTable.get(name));
     CharUpperA(StringTemp);
     width = area.right - area.left;
     if (font1_.width(StringTemp) > width) {
@@ -1450,13 +1450,13 @@ void DesignWin::draw_chassis(int redraw) {
     area.top += advance;
     area.bottom += advance;
     Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     name = Triad[Chassis[protoChassisType_].triad];
-    strcat(StringTemp, StringTable.get(name));
+    says(StringTable.get(name));
     space();
     char number[80];
     itoa(Chassis[protoChassisType_].speed, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_cent_l(StringTemp, &area);
 }
 
@@ -1480,8 +1480,8 @@ void DesignWin::draw_weapon(int redraw) {
     RECT title = area;
     title.bottom = area.top + font_line_advance(font2_);
     area.top = title.bottom;
-    StringTemp[0] = 0;
-    strcat(StringTemp, StringTable.get(Weapon[protoWeaponType_].offense_rating
+    clear();
+    says(StringTable.get(Weapon[protoWeaponType_].offense_rating
         ? Labels.strings_ptr[0x204 / 4] : Labels.strings_ptr[0x200 / 4]));
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1524,9 +1524,9 @@ void DesignWin::draw_weapon(int redraw) {
     area.top = area.bottom;
     area.bottom = area.top + font1_.pixel_height();
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     char *name = Weapon[protoWeaponType_].name;
-    strcat(StringTemp, StringTable.get(name));
+    says(StringTable.get(name));
     CharUpperA(StringTemp);
     width = area.right - area.left;
     if (font1_.width(StringTemp) > width) {
@@ -1546,23 +1546,23 @@ void DesignWin::draw_weapon(int redraw) {
     area.bottom += advance;
     Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     int mode = Weapon[protoWeaponType_].mode;
-    StringTemp[0] = 0;
+    clear();
     char number[80];
     if (mode >= 3) {
-        strcat(StringTemp, label_get(0x200 / 4));
+        say_label(0x200 / 4);
         space();
         itoa(Weapon[protoWeaponType_].cost, number, 10);
-        strcat(StringTemp, number);
+        says(number);
     } else {
-        strcat(StringTemp, label_get(0x204 / 4));
+        say_label(0x204 / 4);
         space();
         if (Weapon[protoWeaponType_].offense_rating < 0) {
-            strcat(StringTemp, label_get(0x310 / 4));
+            say_label(0x310 / 4);
         } else if (Weapon[protoWeaponType_].offense_rating >= 0x63) {
-            strcat(StringTemp, "*");
+            says("*");
         } else {
             itoa(Weapon[protoWeaponType_].offense_rating, number, 10);
-            strcat(StringTemp, number);
+            says(number);
         }
     }
     Buffer::write_cent_l(StringTemp, &area);
@@ -1659,8 +1659,8 @@ void DesignWin::draw_reactor(int redraw) {
     RECT title = area;
     title.bottom = area.top + font_line_advance(font2_);
     area.top = title.bottom;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x13C / 4));
+    clear();
+    say_label(0x13C / 4);
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
@@ -1669,13 +1669,13 @@ void DesignWin::draw_reactor(int redraw) {
     }
 
     Buffer::set_font(&font1_, 0, 0, 0);
-    StringTemp[0] = 0;
+    clear();
     if (protoAbilityFlags_ & 0x8000) {
-        strcat(StringTemp, label_get(0x584 / 4));
+        say_label(0x584 / 4);
         space();
     }
     char *name = Reactor[protoReactorType_ - 1].name;
-    strcat(StringTemp, StringTable.get(name));
+    says(StringTable.get(name));
     CharUpperA(StringTemp);
     // stand-in: operand order flips the render midpoint's left/right loads.
     int height = Buffer::wrap_height(StringTemp, -area.left + area.right);
@@ -1697,12 +1697,12 @@ void DesignWin::draw_reactor(int redraw) {
     area.top = Buffer::wrap_cent(StringTemp, &area);
     area.bottom = area.top + font1_.pixel_height();
     Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x1E4 / 4));
+    clear();
+    say_label(0x1E4 / 4);
     space();
     char number[80];
     itoa(protoReactorType_, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     Buffer::write_cent_l(StringTemp, &area);
 }
 
@@ -1720,11 +1720,11 @@ void DesignWin::draw_special_1(int redraw) {
     title.top += 2;
     title.left += 5;
     title.right -= 5;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x228 / 4));
+    clear();
+    say_label(0x228 / 4);
     space();
 // RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63820 0x00435B30
-    strcat(StringTemp, "1"); // Original first special-ability title numeral.
+    says("1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     area.top = Buffer::wrap_cent(&font2_, StringTemp, &title);
@@ -1732,22 +1732,22 @@ void DesignWin::draw_special_1(int redraw) {
     Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
 
     if (protoAbilityIDs_[0] < 0) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x64 / 4));
+        clear();
+        say_label(0x64 / 4);
         Buffer::write_cent_l(StringTemp, &area);
         return;
     }
 
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
+    clear();
+    says("{");
     char *name = Ability[protoAbilityIDs_[0]].name;
-    strcat(StringTemp, StringTable.get(name));
+    says(StringTable.get(name));
     say_colon();
     space();
-    strcat(StringTemp, "}");
+    says("}");
     char *description = Ability[protoAbilityIDs_[0]].description;
-    strcat(StringTemp, StringTable.get(description));
+    says(StringTable.get(description));
     area.top = area.bottom - Buffer::wrap_height(StringTemp, area.right - area.left);
     Buffer::wrap_cent(StringTemp, &area);
 }
@@ -1766,11 +1766,11 @@ void DesignWin::draw_special_2(int redraw) {
     title.top += 2;
     title.left += 5;
     title.right -= 5;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x228 / 4));
+    clear();
+    say_label(0x228 / 4);
     space();
 // RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63833 0x00435DE0
-    strcat(StringTemp, "2"); // Original second special-ability title numeral.
+    says("2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     area.top = Buffer::wrap_cent(&font2_, StringTemp, &title);
@@ -1778,22 +1778,22 @@ void DesignWin::draw_special_2(int redraw) {
     Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
 
     if (protoAbilityIDs_[1] < 0) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x64 / 4));
+        clear();
+        say_label(0x64 / 4);
         Buffer::write_cent_l(StringTemp, &area);
         return;
     }
 
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
+    clear();
+    says("{");
     char *name = Ability[protoAbilityIDs_[1]].name;
-    strcat(StringTemp, StringTable.get(name));
+    says(StringTable.get(name));
     say_colon();
     space();
-    strcat(StringTemp, "}");
+    says("}");
     char *description = Ability[protoAbilityIDs_[1]].description;
-    strcat(StringTemp, StringTable.get(description));
+    says(StringTable.get(description));
     area.top = area.bottom - Buffer::wrap_height(StringTemp, area.right - area.left);
     Buffer::wrap_cent(StringTemp, &area);
 }
@@ -1865,21 +1865,21 @@ void DesignWin::draw_vehicle(int redraw) {
     n = font_line_advance(font3_) * 2;                    // add eax,eax
     dest.top += n;                                        // dest.top reloaded from memory
     dest.bottom += n;
-    StringTemp[0] = 0;
+    clear();
     dest.left += 0x2d;                                    // image: mov eax,0x2d; add/sub
     dest.right -= 0x2d;
 
     if (protoID_ < 0x40 && UNK2(protoID_)) {
-        strcat(StringTemp, VehPrototypes[protoID_].veh_name);
+        says(VehPrototypes[protoID_].veh_name);
     } else if (strlen(prototype_name_) != 0
                && (VehPrototypes[protoID_].flags & 2) != 0) {
-        strcat(StringTemp, prototype_name_);
+        says(prototype_name_);
     } else {
         // 0x4364c3
         name_proto(ability_names, protoID_, factionID_, protoChassisType_,
                    protoWeaponType_, protoArmorType_, protoAbilityFlags_,
                    protoReactorType_);
-        strcat(StringTemp, ability_names);
+        says(ability_names);
         VehPrototypes[protoID_].flags &= ~2;              // and byte ptr [..+0x30], -3
     }
     // 0x436528
@@ -1894,7 +1894,7 @@ void DesignWin::draw_vehicle(int redraw) {
     dest.top += n;
     dest.bottom += n;
 
-    StringTemp[0] = 0;
+    clear();
     say_stats_3(StringTemp, PreviewPrototype);
     ability_names[0] = 0;
     for (i = 0; i < MaxAbilityNum; ++i) {
@@ -1908,7 +1908,7 @@ void DesignWin::draw_vehicle(int redraw) {
         }
     }
     space();                              // 0x682820
-    strcat(StringTemp, ability_names);
+    says(ability_names);
     Buffer::write_cent_l(StringTemp, &dest);              // inline null-check wrapper
     stats_rect_ = dest;                                   // lea ecx,[esi+0xb3c] struct copy
 
@@ -1917,8 +1917,8 @@ void DesignWin::draw_vehicle(int redraw) {
         dest.top += n;                                    // Mac order: top, bottom
         dest.bottom += n;
         Buffer::set_font(&font2_, 0, 0, 0);
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x360 / 4));
+        clear();
+        say_label(0x360 / 4);
         say_colon();                         // 0x682e94
         const int capacity = transport_val(protoChassisType_, protoAbilityFlags_,
                                            protoReactorType_);
@@ -1935,11 +1935,11 @@ void DesignWin::draw_vehicle(int redraw) {
         dest.top += n;
         dest.bottom += n;
         Buffer::set_font(&font2_, 0, 0, 0);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "+");                          // 0x68356c
+        clear();
+        says("+");                          // 0x68356c
         say_num(Rules.combat_pct_infantry_vs_base);
-        strcat(StringTemp, "% ");                         // 0x683570
-        strcat(StringTemp, label_get(0x88c / 4));
+        says("% ");                         // 0x683570
+        say_label(0x88c / 4);
         Buffer::write_cent_l(StringTemp, &dest);
     }
     // 0x436912
@@ -1952,11 +1952,11 @@ void DesignWin::draw_vehicle(int redraw) {
         dest.top += n;
         dest.bottom += n;
         Buffer::set_font(&font2_, 0, 0, 0);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "+");                          // 0x683574
+        clear();
+        says("+");                          // 0x683574
         say_num(Rules.combat_pct_mobile_open_ground);
-        strcat(StringTemp, "% ");                         // 0x683578
-        strcat(StringTemp, label_get(0x98c / 4));
+        says("% ");                         // 0x683578
+        say_label(0x98c / 4);
         Buffer::write_cent_l(StringTemp, &dest);
     }
 
@@ -1969,15 +1969,15 @@ void DesignWin::draw_vehicle(int redraw) {
 
     int cost = proto_cost(protoChassisType_, protoWeaponType_, protoArmorType_,
                           protoAbilityFlags_, protoReactorType_);   // edi
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");                              // 0x68357c
-    strcat(StringTemp, label_get(0x160 / 4));
+    clear();
+    says("{");                              // 0x68357c
+    say_label(0x160 / 4);
     say_colon();                             // 0x682e94
     space();                              // 0x682820
-    strcat(StringTemp, "}");                              // 0x683580
+    says("}");                              // 0x683580
     if (cost < protoReactorType_) {
         paren_on();                          // 0x682e9c
-        strcat(StringTemp, label_get(0x1e8 / 4));
+        say_label(0x1e8 / 4);
         say_colon();                         // 0x682e94
         total_cost = protoReactorType_ * mineralCostFactor_;   // mov reactor; imul [factor]
         say_num(total_cost);
@@ -1991,7 +1991,7 @@ void DesignWin::draw_vehicle(int redraw) {
         && Chassis[protoChassisType_].triad == 0
         && Armor[protoArmorType_].defense_rating > 1
         && Weapon[protoWeaponType_].cost > 1) {
-        strcat(StringTemp, "!");                          // 0x683584
+        says("!");                          // 0x683584
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
         Buffer::set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
     }
@@ -2059,8 +2059,8 @@ void DesignWin::draw_vehicle(int redraw) {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
         Buffer::set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
         if ((static_cast<int>(anim_tick_) / 12) % 3) {        // signed: imul 0x2aaaaaab; sar 1
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0xe40 / 4));
+            clear();
+            say_label(0xe40 / 4);
             CharUpperA(StringTemp);
             Buffer::write_cent_l(&font2_, StringTemp, &dest);         // guarded; tail-merged at 0x4371af
         }
@@ -2077,17 +2077,17 @@ void DesignWin::draw_vehicle(int redraw) {
             total_cost += (proto_cost(protoChassisType_, protoWeaponType_, protoArmorType_,
                                       0, protoReactorType_) * prototype_factor(protoID_) + 50)
                           / 100 * mineralCostFactor_;
-            StringTemp[0] = 0;
-            strcat(StringTemp, "{");                          // 0x683588
+            clear();
+            says("{");                          // 0x683588
             says(label_get(0x2fc / 4));
             say_colon();                         // 0x682e94
             space();                          // 0x682820
-            strcat(StringTemp, "}");                          // 0x68358c
+            says("}");                          // 0x68358c
             say_num(total_cost);
             if (Chassis[protoChassisType_].speed > 1          // unsigned (jbe)
                 && Armor[protoArmorType_].defense_rating > 1  // signed (jle)
                 && Weapon[protoWeaponType_].cost > 1) {       // unsigned (jbe)
-                strcat(StringTemp, "!");                      // 0x683590
+                says("!");                      // 0x683590
                 Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
                 Buffer::set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
             }
@@ -2097,8 +2097,8 @@ void DesignWin::draw_vehicle(int redraw) {
             src.top += adv;
             src.bottom += adv;
         } else if (protoID_ >= 0x40) {      // 0x4371d6: cmp; jl 0x43723a
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0x3a4 / 4));
+            clear();
+            say_label(0x3a4 / 4);
             CharUpperA(StringTemp);
             Buffer::write_cent_l(&font2_, StringTemp, &dest);         // guarded; jumps into 0x43719d
             adv = font_line_advance(font2_);
@@ -2128,38 +2128,38 @@ void DesignWin::draw_vehicle(int redraw) {
 
     Buffer::set_text_color2(TextColourTable[152], TextColourTable[153], 1, 1);
     Buffer::set_text_color(TextColourTable[154], TextColourTable[155], 1, 1);
-    StringTemp[0] = 0;
+    clear();
     if (Weapon[protoWeaponType_].mode < 3) {                  // unsigned (jae)
-        strcat(StringTemp, "{");                              // 0x683594
-        strcat(StringTemp, preset_names_[8]);                 // +0x143d8
-        strcat(StringTemp, "}");                              // 0x683598
+        says("{");                              // 0x683594
+        says(preset_names_[8]);                 // +0x143d8
+        says("}");                              // 0x683598
         space();
         if (Weapon[protoWeaponType_].offense_rating < 0) {
-            strcat(StringTemp, label_get(0x310 / 4));
+            say_label(0x310 / 4);
         } else if (Weapon[protoWeaponType_].offense_rating >= 0x63) {
-            strcat(StringTemp, "*");                          // 0x68359c
+            says("*");                          // 0x68359c
         } else {
             say_num(Weapon[protoWeaponType_].offense_rating);
         }
         Buffer::write_l(StringTemp, x, y);                            // guarded; tail -> 0x4374a8
     } else {
-        strcat(StringTemp, "{");                              // 0x6835a0
-        strcat(StringTemp, preset_names_[14]);                // +0x144e6
-        strcat(StringTemp, "}");                              // 0x6835a4
+        says("{");                              // 0x6835a0
+        says(preset_names_[14]);                // +0x144e6
+        says("}");                              // 0x6835a4
         space();
         say_num(Weapon[protoWeaponType_].cost);
         Buffer::write_l(StringTemp, x, y);                            // guarded, 0x5dcea0
     }
 
     y += font_line_advance(font2_);                           // 0x4374b4
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");                                  // 0x6835a8
-    strcat(StringTemp, preset_names_[9]);                     // +0x14405
-    strcat(StringTemp, "}");                                  // 0x6835ac
+    clear();
+    says("{");                                  // 0x6835a8
+    says(preset_names_[9]);                     // +0x14405
+    says("}");                                  // 0x6835ac
     space();
     if (Armor[protoArmorType_].mode < 3) {                    // unsigned (jae)
         if (Armor[protoArmorType_].defense_rating < 0) {
-            strcat(StringTemp, label_get(0x310 / 4));
+            say_label(0x310 / 4);
         } else {
             say_num(Armor[protoArmorType_].defense_rating);
         }
@@ -2167,12 +2167,12 @@ void DesignWin::draw_vehicle(int redraw) {
     }
 
     y += font_line_advance(font2_);                           // 0x4375a4
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");                                  // 0x6835b0
-    strcat(StringTemp, preset_names_[10]);                    // +0x14432
-    strcat(StringTemp, "}");                                  // 0x6835b4
+    clear();
+    says("{");                                  // 0x6835b0
+    says(preset_names_[10]);                    // +0x14432
+    says("}");                                  // 0x6835b4
     space();
-    strcat(StringTemp, table_text(Triad[Chassis[protoChassisType_].triad]));
+    says(table_text(Triad[Chassis[protoChassisType_].triad]));
     StringTemp[4] = 0;                                        // bug-for-bug truncation
     space();
     const int speed = speed_proto(PreviewPrototype) / Rules.move_rate_roads;      // idiv [0x949738]
@@ -2180,51 +2180,51 @@ void DesignWin::draw_vehicle(int redraw) {
     Buffer::write_l(StringTemp, x, y);
 
     y += font_line_advance(font2_);                           // 0x4376a4
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");                                  // 0x6835b8
-    strcat(StringTemp, preset_names_[11]);                    // +0x1445f
-    strcat(StringTemp, "}");                                  // 0x6835bc
+    clear();
+    says("{");                                  // 0x6835b8
+    says(preset_names_[11]);                    // +0x1445f
+    says("}");                                  // 0x6835bc
     space();
     say_num(protoReactorType_);
     Buffer::write_l(StringTemp, x, y);
 
     y += font_line_advance(font2_);                           // 0x437752
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");                                  // 0x6835c0
-    strcat(StringTemp, preset_names_[12]);                    // +0x1448c
-    strcat(StringTemp, "}");                                  // 0x6835c4
+    clear();
+    says("{");                                  // 0x6835c0
+    says(preset_names_[12]);                    // +0x1448c
+    says("}");                                  // 0x6835c4
     space();
     if (protoAbilityIDs_[0] < 0) {
-        strcat(StringTemp, "-");                              // 0x6835c8
+        says("-");                              // 0x6835c8
     } else {
         ability_names[0] = 0;                                 // [ebp-0x190]
         strcat(ability_names, table_text(Ability[protoAbilityIDs_[0]].name));
-        strcat(StringTemp, ability_names);
+        says(ability_names);
         StringTemp[6] = 0;                                    // stored after strchr's pushes
         char *word = strchr(ability_names, ' ');
         if (word && *++word) {                                // mov cl,[eax+1]; inc eax; test cl
-            strcat(StringTemp, word);
+            says(word);
             StringTemp[7] = 0;
         }
     }
     Buffer::write_l(StringTemp, x, y);
 
     y += font_line_advance(font2_);                           // 0x437871
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");                                  // 0x6835cc
-    strcat(StringTemp, preset_names_[13]);                    // +0x144b9
-    strcat(StringTemp, "}");                                  // 0x6835d0
+    clear();
+    says("{");                                  // 0x6835cc
+    says(preset_names_[13]);                    // +0x144b9
+    says("}");                                  // 0x6835d0
     space();
     if (protoAbilityIDs_[1] < 0) {                            // loaded into esi (this dead)
-        strcat(StringTemp, "-");                              // 0x6835d4
+        says("-");                              // 0x6835d4
     } else {
         ability_names[0] = 0;
         strcat(ability_names, table_text(Ability[protoAbilityIDs_[1]].name));
-        strcat(StringTemp, ability_names);
+        says(ability_names);
         StringTemp[6] = 0;
         char *word = strchr(ability_names, ' ');
         if (word && *++word) {
-            strcat(StringTemp, word);
+            says(word);
             StringTemp[7] = 0;
         }
     }
@@ -2242,9 +2242,9 @@ void DesignWin::on_redraw() {
     RECT caption = caption_rect_;
     MainInterfaceGlobal.Buffer::box_sprite(&caption, &BoxKinds[6]);
     expand_rect(&caption, -3, -3);
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
-    strcat(StringTemp, label_get(0xA70 / 4));
+    say_label(0xA70 / 4);
     MainInterfaceGlobal.Buffer::set_text_color(0xF0, -1, 1, 1);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &caption);
@@ -2735,13 +2735,13 @@ void DesignWin::on_button_clicked(int button_id) {
                 }
             }
             ++match_count;
-            StringTemp[0] = '\0';
-            ::strcat(StringTemp, VehPrototypes[id].veh_name);
-            ::strcat(StringTemp, "|");
+            clear();
+            ::says(VehPrototypes[id].veh_name);
+            ::says("|");
             say_stats_3(StringTemp, id);
             if (!(VehPrototypes[id].flags & 4)
                 && (VehPrototypes[protoID_].flags & 4)) {
-                ::strcat(StringTemp, " *");
+                ::says(" *");
             }
             popup.item(StringTemp, id);
             selected = id;
@@ -4335,36 +4335,36 @@ int DesignWin::init() {
     retire_all_rect_ = retire_rect_;
     offset_rect(&retire_all_rect_, r.left - r.right - 3, 0);
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xE58 / 4));
+    clear();
+    say_label(0xE58 / 4);
     CharUpperA(StringTemp);
     flatButtons_[1].init(StringTemp, 1, &apply_rect_, static_cast<Win *>(this), 0);
     flatButtons_[1].set_bubble_text(StringTable.get(Labels.strings_ptr[0xE7C / 4]));
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x1024 / 4));
+    clear();
+    say_label(0x1024 / 4);
     CharUpperA(StringTemp);
     flatButtons_[2].init(StringTemp, 2, proto_rect_.left, proto_rect_.top,
         proto_rect_.right - proto_rect_.left,
         proto_rect_.bottom - proto_rect_.top, static_cast<Win *>(this), 0);
     flatButtons_[2].set_bubble_text(StringTable.get(Labels.strings_ptr[0x1028 / 4]));
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xE74 / 4));
+    clear();
+    say_label(0xE74 / 4);
     CharUpperA(StringTemp);
     flatButtons_[0].init(StringTemp, 0, &retire_rect_, static_cast<Win *>(this), 0);
     flatButtons_[0].set_bubble_text(StringTable.get(Labels.strings_ptr[0xE78 / 4]));
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x1034 / 4));
+    clear();
+    say_label(0x1034 / 4);
     CharUpperA(StringTemp);
     flatButtons_[3].init(StringTemp, 3, retire_all_rect_.left, retire_all_rect_.top,
         retire_all_rect_.right - retire_all_rect_.left,
         retire_all_rect_.bottom - retire_all_rect_.top, static_cast<Win *>(this), 0);
     flatButtons_[3].set_bubble_text(StringTable.get(Labels.strings_ptr[0x1038 / 4]));
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xBD0 / 4));
+    clear();
+    say_label(0xBD0 / 4);
     CharUpperA(StringTemp);
     flatButtons_[6].init(StringTemp, 6,
         lower_panel_rows_[lower_panel_obsolete].left,
@@ -4376,8 +4376,8 @@ int DesignWin::init() {
         static_cast<Win *>(this), 0);
     flatButtons_[6].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC58 / 4]));
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xBD4 / 4));
+    clear();
+    say_label(0xBD4 / 4);
     CharUpperA(StringTemp);
     flatButtons_[7].init(StringTemp, 7,
         lower_panel_rows_[lower_panel_upgrade].left,
@@ -4390,9 +4390,9 @@ int DesignWin::init() {
     flatButtons_[7].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC5C / 4]));
 
     // Index select (and/neg/sbb) for the label, but a branch per bubble arm.
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get((VehPrototypes[protoID_].flags & 0x80)
-                                 ? 0x864 / 4 : 0x198 / 4));
+    clear();
+    say_label((VehPrototypes[protoID_].flags & 0x80)
+                                 ? 0x864 / 4 : 0x198 / 4);
     if (Language != 2) {
         CharUpperA(StringTemp);
     }
@@ -4408,8 +4408,8 @@ int DesignWin::init() {
                                     ? StringTable.get(Labels.strings_ptr[0xC64 / 4])
                                     : StringTable.get(Labels.strings_ptr[0xC60 / 4]));
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x438 / 4));
+    clear();
+    say_label(0x438 / 4);
     CharUpperA(StringTemp);
     flatButtons_[4].init(StringTemp, 4,
         lower_panel_rows_[lower_panel_done].left,
@@ -4422,8 +4422,8 @@ int DesignWin::init() {
     flatButtons_[4].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC50 / 4]));
 
     // Rename has its own label (0x0043CEBF..CF0), not Done's StringTemp.
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x1F4 / 4));
+    clear();
+    say_label(0x1F4 / 4);
     CharUpperA(StringTemp);
     flatButtons_[5].init(StringTemp, 5,
         lower_panel_rows_[lower_panel_rename].left,
@@ -4948,11 +4948,11 @@ void DesignWin::draw_stack() {
         MainInterfaceGlobal.Buffer::set_clip(&rc);
 
         if (!(VehPrototypes[proto_id].flags & PROTO_ACTIVE)) {
-            StringTemp[0] = '\0';
+            clear();
             // The "undesigned" caption and the slot number.
-            strcat(StringTemp, label_get(0x1B8 / 4));
+            say_label(0x1B8 / 4);
             space();
-            strcat(StringTemp, "#");
+            says("#");
             say_num(proto_id % 64 + 1);
             MainInterfaceGlobal.Buffer::set_text_color(0x9F, -1, 1, 1);
             MainInterfaceGlobal.Buffer::set_font(&font, 0, 0, 0);
@@ -4971,28 +4971,28 @@ void DesignWin::draw_stack() {
 
             RECT label = rc;
             MainInterfaceGlobal.Buffer::set_text_color(0x9F, -1, 1, 1);
-            StringTemp[0] = '\0';
+            clear();
             if (proto_id < 0x40) {
-                strcat(StringTemp, "* ");
+                says("* ");
                 if (VehPrototypes[proto_id].obsolete_factions & (1 << factionID_)) {
                     MainInterfaceGlobal.Buffer::set_text_color(0xF8, -1, 1, 1);
-                    strcat(StringTemp, label_get(0xE40 / 4));
+                    say_label(0xE40 / 4);
                 } else {
-                    strcat(StringTemp, VehPrototypes[proto_id].veh_name);
+                    says(VehPrototypes[proto_id].veh_name);
                 }
             } else if (VehPrototypes[proto_id].obsolete_factions & (1 << factionID_)) {
                 MainInterfaceGlobal.Buffer::set_text_color(
                     0xF8 + (PlayersData[factionID_].proto_id_active[proto_id] ? 7 : 0),
                     -1, 1, 1);
-                strcat(StringTemp, label_get(0xE40 / 4));
+                say_label(0xE40 / 4);
                 space();
                 paren_on();
                 say_num(proto_id % 64 + 1);
                 paren_off();
             } else {
                 say_num(proto_id % 64 + 1);
-                strcat(StringTemp, ". ");
-                strcat(StringTemp, VehPrototypes[proto_id].veh_name);
+                says(". ");
+                says(VehPrototypes[proto_id].veh_name);
             }
             label.left += 3;
             label.right -= 3;
@@ -5019,7 +5019,7 @@ void DesignWin::draw_stack() {
 
             label = rc;
             label.top = label.bottom - font_line_advance(font);
-            StringTemp[0] = '\0';
+            clear();
             // A named local as in BaseWin::draw_garrison's identical stats
             // line; the inline expression shifts the debug suffix's scratch
             // registers (0x0043DC3B onward) by one.
@@ -5110,7 +5110,7 @@ void DesignWin::draw_flash() {
             box.left += step;
             box.right += step;
             rc = box;
-            StringTemp[0] = '\0';
+            clear();
             rc.top += 3;
             if (shown == 0x3F) {
                 if (strlen(prototype_name_) != 0) {
@@ -5145,7 +5145,7 @@ void DesignWin::draw_flash() {
 
             y = rc.top;
             const int line_left = rc.left;
-            StringTemp[0] = '\0';
+            clear();
             paren_on();
             say_stats_3(Vehs[unit_id].proto_id);
             for (int i = 0; i < MaxAbilityNum; ++i) {
@@ -5161,14 +5161,14 @@ void DesignWin::draw_flash() {
                 StringTemp, line_left, y, rc.right - rc.left) + 3;
 
             if (shown != 0x3F) {
-                StringTemp[0] = '\0';
+                clear();
                 say_num(PlayersData[factionID_].proto_id_active[shown]);
                 space();
                 says(label_get(0xE80 / 4));
                 y = MainInterfaceGlobal.Buffer::wrap_cent(
                     StringTemp, line_left, y, rc.right - rc.left);
 
-                StringTemp[0] = '\0';
+                clear();
                 say_num(PlayersData[factionID_].proto_id_queue[shown]);
                 space();
                 says(label_get(0xE84 / 4));
@@ -5176,7 +5176,7 @@ void DesignWin::draw_flash() {
                     StringTemp, line_left, y, rc.right - rc.left);
 
                 if (VehPrototypes[shown].obsolete_factions & (1 << factionID_)) {
-                    StringTemp[0] = '\0';
+                    clear();
                     says(label_get(0xE40 / 4));
                     CharUpperA(StringTemp);
                     MainInterfaceGlobal.Buffer::wrap_cent(

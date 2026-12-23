@@ -1171,7 +1171,7 @@ void NetWin::pick_map() {
                 faction_records_->records_[player_slot].leader_female_ =
                     static_cast<uint8_t>(Players[player_slot].is_leader_female);
 
-                StringTemp[0] = 0;
+                clear();
                 says(faction_records_->records_[player_slot].filename_);
                 says(".pcx");
                 if (faction_art.load_pcx(StringTemp, 0, 0x0A, 0xEC) != 0) {
@@ -1273,9 +1273,9 @@ void NetWin::pick_num_players() {
         first = 2;
     }
     for (int count = first; count < 8; ++count) {
-        StringTemp[0] = 0;
+        clear();
         itoa(count, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         dialogs.item(StringTemp, count);
     }
     // WORKAROUND(type): native 47E0E0..47E0FE keeps x at EBP-10 and y at
@@ -1644,8 +1644,8 @@ void NetWin::draw_custom_rules() {
     Buffer::box_sprite(&setup_rects_[47], &BoxKinds[3]);
     Buffer::box_sprite(&setup_rects_[46], &BoxKinds[0]);
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xF9C / 4));
+    clear();
+    say_label(0xF9C / 4);
     CharUpperA(StringTemp);
     Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
     Buffer::set_text_color(0xE1, -1, 1, 1);
@@ -1879,7 +1879,7 @@ void NetWin::draw_factions() {
         field.right -= 7;
         Buffer::set_clip(&field);
 
-        StringTemp[0] = 0;
+        clear();
         // Native 47FFF3/480043: each name branch writes its own ": <noun>"
         // append; VC6 cross-jumps the two copies after allocation (one 0x18
         // pop, the then arm's `jmp` into the else copy), and the removed copy
@@ -1887,20 +1887,20 @@ void NetWin::draw_factions() {
         // steps). The else arm's two label reads are an anonymous temporary
         // (label_text) and the direct table read, as the cursor requires.
         if (mode != -1) {
-            strcat(StringTemp, faction_records_->records_[mode].noun_faction_);
+            says(faction_records_->records_[mode].noun_faction_);
             if (strcmp(faction_records_->records_[mode].noun_faction_,
                        NetWinLobbyRows.rows_[index + 1].noun_faction_) != 0) {
                 say_colon();
                 space();
-                strcat(StringTemp, NetWinLobbyRows.rows_[index + 1].noun_faction_);
+                says(NetWinLobbyRows.rows_[index + 1].noun_faction_);
             }
         } else {
-            strcat(StringTemp, label_text(0xFE4 / 4));
+            says(label_text(0xFE4 / 4));
             if (strcmp(StringTable.get(Labels.strings_ptr[0xFE4 / 4]),
                        NetWinLobbyRows.rows_[index + 1].noun_faction_) != 0) {
                 say_colon();
                 space();
-                strcat(StringTemp, NetWinLobbyRows.rows_[index + 1].noun_faction_);
+                says(NetWinLobbyRows.rows_[index + 1].noun_faction_);
             }
         }
         Buffer::write_l(StringTemp, &field);
@@ -2016,8 +2016,8 @@ void NetWin::draw_player_names() {
     RECT *title_rect = &setup_rects_[4];
     Buffer::box_sprite(title_rect, &BoxKinds[6]);
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x414 / 4));
+    clear();
+    say_label(0x414 / 4);
     CharUpperA(StringTemp);
     Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
     Buffer::set_text_color(0xE1, -1, 1, 1);
@@ -2087,17 +2087,16 @@ void NetWin::draw_player_names() {
         field.right -= 4;
         Buffer::set_clip(&field);
 
-        StringTemp[0] = 0;
+        clear();
         if (NetWinLobbyRows.rows_[row + 1].prefix_ == -1) {
-            strcat(StringTemp, "Computer");
+            says("Computer");
         } else {
-            strcat(StringTemp,
-                   NetDaemonNet.get_player_name(NetDaemonNet.process_slots_[row + 1].pid_));
+            says(NetDaemonNet.get_player_name(NetDaemonNet.process_slots_[row + 1].pid_));
         }
         if (NetWinLobbyRows.rows_[row + 1].faction_or_color_ != -1) {
             say_colon();
             space();
-            strcat(StringTemp, NetWinLobbyRows.rows_[row + 1].leader_name_);
+            says(NetWinLobbyRows.rows_[row + 1].leader_name_);
             // Count the earlier rows whose name text matches, and append
             // the tally when there is one.
             int matches = 0;
@@ -2110,7 +2109,7 @@ void NetWin::draw_player_names() {
             if (matches != 0) {
                 char tally[0x50];
                 itoa(matches, tally, 10);
-                strcat(StringTemp, tally);
+                says(tally);
             }
         }
         Buffer::write_l(StringTemp, &field);
@@ -2176,7 +2175,7 @@ void NetWin::draw_session_info() {
     Buffer::box_sprite(&setup_rects_[3], &BoxKinds[3]);
     Buffer::box_sprite(&setup_rects_[2], &BoxKinds[6]);
 
-    StringTemp[0] = 0;
+    clear();
     if (NetDaemonNet.allocation_node().session_name_ != 0) {
         says(NetDaemonNet.allocation_node().session_name_);
     }
@@ -2206,7 +2205,7 @@ void NetWin::draw_session_info() {
     Buffer::set_wrap_width(0x14);
 
     // Difficulty: {label: } <difficulty name>.
-    StringTemp[0] = 0;
+    clear();
     says("{");
     says(label_get(0xFA4 / 4));
     say_colon();
@@ -2224,7 +2223,7 @@ void NetWin::draw_session_info() {
     row += Buffer::text_line_height();
 
     // Time controls.
-    StringTemp[0] = 0;
+    clear();
     says("{");
     says(label_get(0x100C / 4));
     say_colon();
@@ -2242,7 +2241,7 @@ void NetWin::draw_session_info() {
     row += Buffer::text_line_height() * 2;
 
     // Rules or scenario, with the game mode in parentheses.
-    StringTemp[0] = 0;
+    clear();
     says("{");
     says(label_get(0x1078 / 4));
     say_colon();
@@ -2286,7 +2285,7 @@ void NetWin::draw_session_info() {
     // `next` (image: bottom homed at [ebp-0x14], row's [ebp-0x1C] dead and
     // reused by avail until row = next after the cloud-cover line).
     // Planet size, or the scenario map's dimensions.
-    StringTemp[0] = 0;
+    clear();
     says("{");
     says(label_get(0xFAC / 4));
     say_colon();
@@ -2323,7 +2322,7 @@ void NetWin::draw_session_info() {
         spot_.add(4, 0, col, bottom, written - col + 0x1E, next - bottom);
     }
 
-    StringTemp[0] = 0;
+    clear();
     says("{");
     says(label_get(0xFB0 / 4));
     say_colon();
@@ -2356,7 +2355,7 @@ void NetWin::draw_session_info() {
         spot_.add(5, 0, col, bottom, written - col + 0x1E, next - bottom);
     }
 
-    StringTemp[0] = 0;
+    clear();
     says("{");
     says(label_get(0xFB4 / 4));
     say_colon();
@@ -2389,7 +2388,7 @@ void NetWin::draw_session_info() {
         spot_.add(6, 0, col, bottom, written - col + 0x1E, next - bottom);
     }
 
-    StringTemp[0] = 0;
+    clear();
     says("{");
     says(label_get(0xFB8 / 4));
     say_colon();
@@ -2422,7 +2421,7 @@ void NetWin::draw_session_info() {
         spot_.add(7, 0, col, bottom, written - col + 0x1E, next - bottom);
     }
 
-    StringTemp[0] = 0;
+    clear();
     says("{");
     says(label_get(0xFBC / 4));
     say_colon();
@@ -2477,7 +2476,7 @@ void NetWin::draw_session_info() {
             }
         }
         Buffer::set_text_color(next != 0 ? 0xF9 : 0xF1, -1, 1, 1);
-        StringTemp[0] = 0;
+        clear();
         says("{");
         says(label_get(0x113C / 4));
         say_colon();
@@ -2533,9 +2532,8 @@ void NetWin::on_redraw() {
     expand_rect(&banner, -3, -3);
     Buffer::box_sprite(&banner, &BoxKinds[6]);
 
-    StringTemp[0] = 0;
-    strcat(StringTemp,
-           label_get(0x3F0 / 4));
+    clear();
+    say_label(0x3F0 / 4);
     CharUpperA(StringTemp);
     Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
     Buffer::set_text_color(0xE1, -1, 1, 1);
@@ -2772,8 +2770,8 @@ void NetWin::config_players() {
 // The faction's pcx path: an inline helper boundary the image's register
 // choice shows (the leading clear stays at the call site).
 static void netwin_art_name(const char *name, const char *suffix) {
-    strcat(StringTemp, name);
-    strcat(StringTemp, suffix);
+    says(name);
+    says(suffix);
 }
 
 /*
@@ -2917,7 +2915,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         strncpy(faction_records_->records_[record_index].leader_name_, text_item(), 0x18);
         faction_records_->records_[record_index].leader_name_[0x17] = 0;
 
-        StringTemp[0] = 0;
+        clear();
 // RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG60405 0x00481FD0
         netwin_art_name(faction_records_->records_[record_index].filename_, ".pcx");
 
@@ -3130,8 +3128,8 @@ int NetWin::exec() {
     flatButton1_.set_font_redraw(find_font(0xE, 1));
     flatButton1_.set_text_color(0x41, -1, 1, 1);
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0x198 / 4));
+    clear();
+    say_label(0x198 / 4);
     if (Language != 2) {
         CharUpperA(StringTemp);
     }

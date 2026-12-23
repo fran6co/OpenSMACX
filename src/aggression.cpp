@@ -318,7 +318,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         GenderDefault = Players[faction_id].noun_gender;
         PluralityDefault = Players[faction_id].is_noun_plural;
         parse_says(0, Players[faction_id].noun_faction, -1, -1);
-        StringTemp[0] = '\0';
+        clear();
         say_tech(StringTemp, cost, 0);
         parse_says(1, StringTemp, -1, -1);
 // RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62401 0x0050C340

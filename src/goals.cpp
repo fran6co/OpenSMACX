@@ -544,7 +544,7 @@ void __cdecl monolith(int veh_id) {
         Vehs[veh_id].state |= VSTATE_MONOLITH_UPGRADED;
         Vehs[veh_id].morale = static_cast<uint8_t>(range(Vehs[veh_id].morale + 1, 0, 6));
         veh_skip(veh_id);
-        StringTemp[0] = '\0';
+        clear();
         say_morale(veh_id, 0);
         parse_says(0, StringTemp, -1, -1);
         CharLowerA(ParseStrBuffer[0].str);
@@ -557,11 +557,11 @@ void __cdecl monolith(int veh_id) {
         draw_tile(x, y, 2);
         if (faction == ConsoleGlobal.faction_id_) {
             SoundFX.play(0x22);
-            StringTemp[0] = '\0';
-            strcat(StringTemp, "MONOLITH");
+            clear();
+            says("MONOLITH");
             char decimal[0x50];
             itoa(value != 0, decimal, 10);
-            strcat(StringTemp, decimal);
+            says(decimal);
             if (GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
                 veh_battle_msg(StringTemp, "monolith_sm.pcx");
             } else {
@@ -1216,10 +1216,10 @@ reroll:
             PlayersData[faction_id].goody_techs++;
         }
         if (is_local) {
-            StringTemp[0] = '\0';
-            strcat(StringTemp, "GOODYDATA");
+            clear();
+            says("GOODYDATA");
             if (IsMultiplayerNet) {
-                strcat(StringTemp, "1");
+                says("1");
                 parse_say(0, Technology[tech_id].name, -1, -1);
             }
             if (is_sea) {

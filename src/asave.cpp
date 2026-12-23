@@ -207,8 +207,8 @@ char *AlphaSave::save() {
     Buffer::box_sprite(&caption, &BoxKinds[6]);
     Buffer::set_text_color(0xA0, -1, 1, 1);
     Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(674));
+    clear();
+    say_label(674);
     CharUpperA(StringTemp);
     char *text = StringTemp;
     if (text != 0) {
@@ -252,8 +252,8 @@ char *AlphaSave::load() {
     Buffer::box_sprite(&caption, &BoxKinds[6]);
     Buffer::set_text_color(0xA0, -1, 1, 1);
     Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(673));
+    clear();
+    say_label(673);
     CharUpperA(StringTemp);
     char *text = StringTemp;
     if (text != 0) {

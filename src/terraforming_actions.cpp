@@ -1143,7 +1143,7 @@ void __cdecl action_road_to(int veh_id) {
                 NetDaemonNet.unlock_veh();
             }
             if (!(Vehs[veh_id].state & VSTATE_AUTOMATED) && faction_id == ConsoleGlobal.faction_id_) {
-                StringTemp[0] = 0;
+                clear();
                 say_loc(StringTemp, x_goal, y_goal, 0, 2, 0);
                 parse_says(0, StringTemp, -1, -1);
                 if (order == ORDER_ROAD_TO) {

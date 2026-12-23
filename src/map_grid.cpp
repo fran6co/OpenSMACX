@@ -231,10 +231,10 @@ Status: Complete
 */
 BOOL __cdecl map_init() {
     BOOL result = true;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "maps\\");
-    strcat(StringTemp, label_get(676));
-    strcat(StringTemp, ".");
+    clear();
+    says("maps\\");
+    say_label(676);
+    says(".");
     strcpy((LPSTR)MapFilePath, StringTemp);
     strcat((LPSTR)MapFilePath, MapFileExtension);
     MapLongitude = MapLongitudeBounds / 2;
@@ -1389,7 +1389,7 @@ trailer:
             space();
             Map *tile = map_loc(x, y);
             itoa(tile->region, number, 10);
-            strcat(StringTemp, number);
+            says(number);
         }
     }
 }

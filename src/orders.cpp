@@ -514,7 +514,7 @@ L_5949b3:
                     cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
                 parse_num(1, cost);
                 if (!X_text_open(ScriptPopupFile, "ARTIFACTMENU")) {
-                    StringTemp[0] = 0;
+                    clear();
                     // The image calls text_get before pushing StringTemp (0x594BD0).
                     LPSTR text = text_get();
                     parse_string(text, StringTemp);

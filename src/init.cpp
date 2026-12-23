@@ -978,8 +978,8 @@ void __cdecl read_faction(Player *player, int toggle) {
         ideology[2] = 0;
         ideology[4] = -1;
         text_get();
-        StringTemp[0] = 0;
-        strcat(StringTemp, text_item());
+        clear();
+        says(text_item());
         for (int j = 0; j < MaxSocialCatNum; j++) {
             if (!Language) {
                 if (!stricmp(StringTemp, StringTable.get(SocialCategories[j].type))) {
@@ -993,8 +993,8 @@ void __cdecl read_faction(Player *player, int toggle) {
             ideology[0] = j;
             break;
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, text_item());
+        clear();
+        says(text_item());
         int category = ideology[0];
         if (category >= 0) {
             for (int k = 0; k < MaxSocialModelNum; k++) {
@@ -1007,8 +1007,8 @@ void __cdecl read_faction(Player *player, int toggle) {
                 }
             }
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, text_item());
+        clear();
+        says(text_item());
         for (int e = 0; e < MaxSocialEffectNum; e++) {
             if (!stricmp(StringTemp, SocialEffects[e].set1)) {
                 ideology[4] = -1;
@@ -1433,7 +1433,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         strcpy(order_buf, text_item());
         for (j = 0; j < 2; j++) {
             parse_say(0, Terraforming[i].name[j], -1, -1);
-            StringTemp[0] = 0;
+            clear();
             parse_string(order_buf, StringTemp);
             Order[order_id].order[j] = StringTable.put(StringTemp);
         }
@@ -2062,9 +2062,9 @@ void __cdecl popups_interlude_medium() {
 void __cdecl config_popups() {
     MainScreenWidth = WinScreenWidth;
     IfaceScreenHeight = WinScreenHeight;
-    StringTemp[0] = 0;
-    strcat(StringTemp, ScriptPopupFile);
-    strcat(StringTemp, ".txt");
+    clear();
+    says(ScriptPopupFile);
+    says(".txt");
     BasePop::set_def_file(StringTemp);
     int main_size = prefs_get("MainFontSize", 16, FALSE);
     int interlude_size = prefs_get("InterludeFontSize", 16, FALSE);
@@ -2130,8 +2130,8 @@ void __cdecl alien_start() {
         return;
     }
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, Players[local_faction].filename);
+    clear();
+    says(Players[local_faction].filename);
     CharUpperA(StringTemp);
     if (strcmp(StringTemp, "FUNGBOY") == 0) {
         return;
@@ -2143,8 +2143,8 @@ void __cdecl alien_start() {
             continue;
         }
 
-        StringTemp[0] = 0;
-        strcat(StringTemp, Players[faction_id].filename);
+        clear();
+        says(Players[faction_id].filename);
         CharUpperA(StringTemp);
         if ((Players[faction_id].rule_flags & RFLAG_ALIEN) == 0 &&
             strcmp(StringTemp, "FUNGBOY") != 0) {
@@ -2213,19 +2213,19 @@ void __cdecl planetfall(int faction_id) {
     PluralityDefault = Players[faction_id].is_noun_plural;
     parse_says(1, Players[faction_id].noun_faction, -1, -1);
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, Players[faction_id].filename);
+    clear();
+    says(Players[faction_id].filename);
     CharUpperA(StringTemp);
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0
         && strcmp(StringTemp, "USURPER") == 0) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "PLANETFALLX");
+        clear();
+        says("PLANETFALLX");
     } else if (strcmp(StringTemp, "FUNGBOY") == 0) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "PLANETFALLF");
+        clear();
+        says("PLANETFALLF");
     } else {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "PLANETFALL");
+        clear();
+        says("PLANETFALL");
     }
 
     const int turn = GameDataStateStorage.fields_.turn_current_num_;
@@ -2245,7 +2245,7 @@ void __cdecl planetfall(int faction_id) {
                           -1, -1);
             }
         }
-        strcat(StringTemp, "2");
+        says("2");
     }
 
     X_pop(StringTemp, 0);
@@ -2257,29 +2257,29 @@ void __cdecl planetfall(int faction_id) {
 void __cdecl time_controls_dialog(Popup *popup) {
     popup->start(PopupStartCaption, "TIMECONTROLS", -1, nullptr, 0x40, nullptr);
     for (int index = 0; index < MaxTimeControlNum; ++index) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, table_text(TimeControl[index].name));
-        strcat(StringTemp, "|");
+        clear();
+        says(table_text(TimeControl[index].name));
+        says("|");
         paren_on();
 
         if (index != 0) {
             say_num(TimeControl[index].turn);
             space();
-            strcat(StringTemp, label_get(0x468 / 4));
+            say_label(0x468 / 4);
             space();
-            strcat(StringTemp, label_get(0x1094 / 4));
+            say_label(0x1094 / 4);
             space();
 
             say_num(TimeControl[index].base);
             space();
-            strcat(StringTemp, label_get(0x46C / 4));
-            strcat(StringTemp, " + ");
+            say_label(0x46C / 4);
+            says(" + ");
 
             say_num(TimeControl[index].unit);
             space();
-            strcat(StringTemp, label_get(0x470 / 4));
+            say_label(0x470 / 4);
         } else {
-            strcat(StringTemp, label_get(0x474 / 4));
+            say_label(0x474 / 4);
         }
         paren_off();
         popup->dialogs().item(StringTemp, index);
@@ -2345,11 +2345,11 @@ void FactionProfileWin::show_profile() {
   box_sprite(&local_bounds, &BoxKinds[9]);
 
   set_caption(Players[faction_id_].formal_name_faction);
-  StringTemp[0] = 0;
+  clear();
   if (profile_mode_ != 0) {
-    strcat(StringTemp, "DATALINKS1");
+    says("DATALINKS1");
   } else {
-    strcat(StringTemp, "BLURB");
+    says("BLURB");
   }
   FactionDiplomacyPortraits[faction_id_]->draw(
       static_cast<Buffer *>(this),
@@ -2359,8 +2359,8 @@ void FactionProfileWin::show_profile() {
   popup_.start(Players[faction_id_].filename, StringTemp, -1, 0, 0x400,
                static_cast<GraphicWin *>(this));
   if (profile_mode_ != 0) {
-    StringTemp[0] = 0;
-    strcat(StringTemp, "DATALINKS2");
+    clear();
+    says("DATALINKS2");
     popup_.start(Players[faction_id_].filename, StringTemp, -1, 0, 0x80,
                  static_cast<GraphicWin *>(this));
   }
@@ -2461,15 +2461,15 @@ void __cdecl thumb_routine(int faction) {
             return;
         }
     }
-    StringTemp[0] = 0;
+    clear();
     if (ConfigFactionDetailMode)
-        strcat(StringTemp, "DATALINKS1");
+        says("DATALINKS1");
     else
-        strcat(StringTemp, "BLURB");
+        says("BLURB");
     ConfigFactionPreview.start(Players[faction].filename, StringTemp, -1, 0, 0x10500, 0);
     if (ConfigFactionDetailMode) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "DATALINKS2");
+        clear();
+        says("DATALINKS2");
         ConfigFactionPreview.start(Players[faction].filename, StringTemp, -1, 0, 0x80, 0);
     }
     Sprite *const diplomacy = &FactionsImagesTable[faction].diplomacy;
@@ -2673,17 +2673,17 @@ difficulty_menu:
         popup.start("DIFFICULTY", 0x40);
         {
             for (int i = 0; i < 6; ++i) {
-                StringTemp[0] = 0;
-                strcat(StringTemp, table_text(Difficulty[i]));
+                clear();
+                says(table_text(Difficulty[i]));
                 if (i == 0) {
                     space();
                     paren_on();
-                    strcat(StringTemp, label_get(113));
+                    say_label(113);
                     paren_off();
                 } else if (i == 5) {
                     space();
                     paren_on();
-                    strcat(StringTemp, label_get(114));
+                    say_label(114);
                     paren_off();
                 }
                 popup.item(StringTemp, i);
@@ -2812,11 +2812,11 @@ select_faction:
                 for (int i = 1; i < 8; ++i) {
                     if (mode == 2 &&
                         !(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i))) continue;
-                    StringTemp[0] = 0;
-                    strcat(StringTemp, Players[i].formal_name_faction);
-                    strcat(StringTemp, "|");
+                    clear();
+                    says(Players[i].formal_name_faction);
+                    says("|");
                     paren_on();
-                    strcat(StringTemp, Players[i].desc_name_faction);
+                    says(Players[i].desc_name_faction);
                     paren_off();
                     popup.item(StringTemp, i);
                 }
@@ -2865,10 +2865,10 @@ select_faction:
                     goto select_faction;
                 }
                 if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000) {
-                    StringTemp[0] = 0;
-                    strcat(StringTemp, "voices\\");
-                    strcat(StringTemp, Players[faction].filename);
-                    strcat(StringTemp, ".mp3");
+                    clear();
+                    says("voices\\");
+                    says(Players[faction].filename);
+                    says(".mp3");
                     g_WAVE_GENERAL.unload();
                     g_WAVE_GENERAL.load(StringTemp, 0x100);
                     g_WAVE_GENERAL.play();
@@ -2930,9 +2930,9 @@ edit_names:
                     strcpy(leader_adjective, ParseStrBuffer[5].str);
                     current_player->is_leader_female = !strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
                 } else {
-                    StringTemp[0] = 0;
-                    strcat(StringTemp, "NAME");
-                    if (Players[faction].is_leader_female) strcat(StringTemp, "2");
+                    clear();
+                    says("NAME");
+                    if (Players[faction].is_leader_female) says("2");
                     int answer = X_pop_ask(StringTemp, 0x17, Players[faction].name_leader, 0, 0);
                     ConfigFactionPreview.close();
                     if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000)
@@ -2949,15 +2949,15 @@ edit_names:
                 for (int i = 1; i < 8; ++i) {
                     if (mode == 2 &&
                         !(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i))) continue;
-                    StringTemp[0] = 0;
+                    clear();
                     if (strcmp(Players[i].filename, "JENN282")) {
-                        strcat(StringTemp, Players[i].formal_name_faction);
-                        strcat(StringTemp, "|");
+                        says(Players[i].formal_name_faction);
+                        says("|");
                         paren_on();
-                        strcat(StringTemp, Players[i].desc_name_faction);
+                        says(Players[i].desc_name_faction);
                         paren_off();
                     } else {
-                        strcat(StringTemp, "RANDOM");
+                        says("RANDOM");
                     }
                     PickWinGlobal.listBox_.item(StringTemp, i);
                 }
@@ -3006,10 +3006,10 @@ edit_names:
                 goto select_faction;
             }
             if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000) {
-                StringTemp[0] = 0;
-                strcat(StringTemp, "voices\\");
-                strcat(StringTemp, Players[picked].filename);
-                strcat(StringTemp, ".mp3");
+                clear();
+                says("voices\\");
+                says(Players[picked].filename);
+                says(".mp3");
                 g_WAVE_GENERAL.unload();
                 g_WAVE_GENERAL.load(StringTemp);
                 g_WAVE_GENERAL.play();
@@ -3081,11 +3081,11 @@ edit_names_expansion:
             }
 random_name:
             while (strcmp(Players[picked].filename, "JENN282")) {
-                StringTemp[0] = 0;
-                strcat(StringTemp, "NAME");
+                clear();
+                says("NAME");
                 if (Players[picked].is_leader_female && PickWinGlobal.random_pick_ != 0x105)
-                    strcat(StringTemp, "2");
-                if (PickWinGlobal.random_pick_ == 0x105) strcat(StringTemp, "3");
+                    says("2");
+                if (PickWinGlobal.random_pick_ == 0x105) says("3");
                 int answer;
                 if (PickWinGlobal.random_pick_ == 0x105)
                     answer = X_pop_ask(StringTemp, 0x17, "", 0, 0);
@@ -3269,7 +3269,7 @@ pbem_selection:
                         parse_says(0, get_title(i), -1, -1);
                         parse_says(1, get_name(i), -1, -1);
                         parse_says(2, get_noun(i), -1, -1);
-                        StringTemp[0] = 0;
+                        clear();
                         parse_string(TextBufferGetPtr, StringTemp);
                         popup.string(StringTemp);
                     }
@@ -3908,8 +3908,8 @@ int __cdecl multiplayer_init(int startup_mode) {
             parse_set(Players[ConsoleGlobal.faction_id_].noun_gender,
                       Players[ConsoleGlobal.faction_id_].is_noun_plural);
             parse_says(3, Players[ConsoleGlobal.faction_id_].noun_faction, -1, -1);
-            StringTemp[0] = '\0';
-            strcat(StringTemp, label_get(0));
+            clear();
+            say_label(0);
             space();
             say_year(StringTemp);
             parse_says(4, StringTemp, -1, -1);
@@ -4099,7 +4099,7 @@ int __cdecl top_menu(int mode) {
                 parse_says(2, get_name(ConsoleGlobal.faction_id_), -1, -1);
                 parse_says(3, get_noun(ConsoleGlobal.faction_id_), -1, -1);
                 StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0));
+                say_label(0);
                 space();
                 say_year(StringTemp);
                 parse_says(4, StringTemp, -1, -1);
@@ -4332,8 +4332,8 @@ int __cdecl system_init() {
 
     // The Cancel caption, label 102: upper-cased unless the language is 2.
     LPSTR *labels = Labels.strings_ptr;
-    StringTemp[0] = '\0';
-    strcat(StringTemp, StringTable.get(labels[102]));
+    clear();
+    says(StringTable.get(labels[102]));
     LPSTR (WINAPI *string_upper)(LPSTR) = CharUpperA;
     if (Language != 2) {
         string_upper(StringTemp);
@@ -4341,8 +4341,8 @@ int __cdecl system_init() {
     BasePop::set_def_cancel_text(StringTemp);
 
     // The OK caption, label 101: upper-cased whatever the language.
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(101));
+    clear();
+    say_label(101);
     string_upper(StringTemp);
     BasePop::set_def_ok_text(StringTemp);
 
@@ -4450,16 +4450,16 @@ int __cdecl game_init(int mode, int reload) {
             return 1;
         }
         // The same two captions system_init builds, for the same two buttons.
-        StringTemp[0] = '\0';
-        strcat(StringTemp, label_get(102));
+        clear();
+        say_label(102);
         LPSTR (WINAPI *string_upper)(LPSTR) = CharUpperA;
         if (Language != 2) {
             string_upper(StringTemp);
         }
         BasePop::set_def_cancel_text(StringTemp);
 
-        StringTemp[0] = '\0';
-        strcat(StringTemp, label_get(101));
+        clear();
+        say_label(101);
         string_upper(StringTemp);
         BasePop::set_def_ok_text(StringTemp);
     }

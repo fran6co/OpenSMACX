@@ -629,8 +629,8 @@ void TutWin::tour5() {
         "SOCTOUREFFECTS", x, y, 0, 2, -1, -1) == 0) goto tour5_cleanup;
     }
     for (i = 0; i < 10; ++i) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "SOCTOUR");
+        clear();
+        says("SOCTOUR");
         say_num(i);
         int x;
         int y;
@@ -1174,15 +1174,15 @@ void TutWin::tour() {
     }
 
     if (tour_stage_ == 0) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "TOUR1");
+        clear();
+        says("TOUR1");
         if (!ConsoleGlobal.cursor_active_ || ConsoleGlobal.selected_vehicle_ < 0) {
-            strcat(StringTemp, "B");
+            says("B");
         } else {
             short proto_id = Vehs[ConsoleGlobal.selected_vehicle_].proto_id;
             if (proto_id != 2) {
                 parse_says(0, VehPrototypes[proto_id].veh_name, -1, -1);
-                strcat(StringTemp, "A");
+                says("A");
             } else {
                 parse_says(0, VehPrototypes[2].veh_name, -1, -1);
             }
@@ -1475,17 +1475,17 @@ void TutWin::tour() {
         }
         for (index = 2; index >= 0; index--) {
             if (rain_kind[index] >= 0) {
-                StringTemp[0] = 0;
-                strcat(StringTemp, "TOURRAIN");
+                clear();
+                says("TOURRAIN");
                 switch (index) {
                 case 0:
-                    strcat(StringTemp, wettest ? "DRY" : "DRY2");
+                    says(wettest ? "DRY" : "DRY2");
                     break;
                 case 1:
-                    strcat(StringTemp, "MOD");
+                    says("MOD");
                     break;
                 case 2:
-                    strcat(StringTemp, "WET");
+                    says("WET");
                     break;
                 }
                 if (!tut_map(StringTemp, rain_x[index], rain_y[index], -1, 0, 2, -1, -1)) {

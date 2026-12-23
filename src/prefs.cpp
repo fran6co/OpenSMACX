@@ -315,8 +315,8 @@ void __cdecl prefs_fac_load() {
         if (!ExpansionEnabled) {
             continue;
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, "Faction");
+        clear();
+        says("Faction");
         space();
         say_num(i);
         prefs_get(StringTemp, Players[i].filename, false);
@@ -353,7 +353,7 @@ void __cdecl prefs_load(BOOL use_default) {
     // Laptop query, whose int prefs_get leaves "0" there; the bits append.
     // `non_pad` is zeroed first: the image keeps it in ebx and pushes that
     // zero for the Laptop query's two zero arguments.
-    StringTemp[0] = 0;
+    clear();
     int non_pad = 0;
     uint32_t prefs = default_prefs_impl(true);
     // Pinned 0x0059DF21 compares the difficulty signed (`cmp eax, 2; jge`).
@@ -363,9 +363,9 @@ void __cdecl prefs_load(BOOL use_default) {
     for (int shift = 31; shift >= 0; shift--) {
         if ((1 << shift) & prefs) {
             non_pad = 1;
-            strcat(StringTemp, "1");
+            says("1");
         } else if (non_pad || shift < 8) {
-            strcat(StringTemp, "0");
+            says("0");
         }
     }
     prefs_get("Preferences", StringTemp, use_default);
@@ -389,12 +389,12 @@ void __cdecl prefs_load(BOOL use_default) {
     // The image builds this directly into the global StringTemp: `mov byte
     // ptr [0x9b86a0], 0` at 0x0059E405, a `strcat` per entry, `cmp esi, 7;
     // jl` (SIGNED) at 0x0059E42C. The "2, " arm falls through first.
-    StringTemp[0] = 0;
+    clear();
     for (int i = 0; i < 7; i++) {
         if (!i) {
-            strcat(StringTemp, "2, ");
+            says("2, ");
         } else {
-            strcat(StringTemp, "1, ");
+            says("1, ");
         }
     }
     prefs_get("Custom World", StringTemp, use_default);
@@ -434,7 +434,7 @@ static __forceinline void prefs_put_inline(LPCSTR key_name, int value, BOOL tgl_
     // to WritePrivateProfileStringA, not a copy. The binary loop is the
     // same shape as `prefs_get_binary`, hand-inlined here rather than
     // called (no third call target besides strcat/itoa in the image).
-    StringTemp[0] = 0;
+    clear();
     // PLAIN `strcat`, never `strcat_s`: the shim is defined in
     // vc6_compat.h, which /FI force-includes BEFORE stdafx.h's
     // `#pragma function(strcat, ...)` takes effect, so inside the shim
@@ -445,15 +445,15 @@ static __forceinline void prefs_put_inline(LPCSTR key_name, int value, BOOL tgl_
         for (int non_pad = 0, shift = 31; shift >= 0; shift--) {
             if ((1 << shift) & value) {
                 non_pad = 1;
-                strcat(StringTemp, "1");
+                says("1");
             } else if (non_pad || shift < 8) {
-                strcat(StringTemp, "0");
+                says("0");
             }
         }
     } else {
         char num_buf[80];
         itoa(value, num_buf, 10);
-        strcat(StringTemp, num_buf);
+        says(num_buf);
     }
     WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);
 }
@@ -535,7 +535,7 @@ void __cdecl prefs_save(BOOL save_factions) {
     // THE IMAGE HAS NO C++ LIBRARY: no stringstream, no sprintf - the
     // call list is just `strcat`/`_itoa` (say_num's own idiom) into the
     // global StringTemp buffer.
-    StringTemp[0] = 0;
+    clear();
     for (uint32_t i = 0; i < 7; i++) {
         say_num(DefaultPrefs.ini.custom_world[i]);
         say_comma();
@@ -545,8 +545,8 @@ void __cdecl prefs_save(BOOL save_factions) {
     if (save_factions) {
         for (uint32_t i = 1; i < MaxPlayerNum; i++) {
             if (ExpansionEnabled) {
-                StringTemp[0] = 0;
-                strcat(StringTemp, "Faction");
+                clear();
+                says("Faction");
                 space();
                 say_num(i);
                 prefs_put(StringTemp, Players[i].filename);

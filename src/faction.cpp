@@ -385,7 +385,7 @@ BOOL __cdecl auto_contact() {
 void __cdecl read_and_parse_text_line() {
   text_get();
   char *input = TextBufferGetPtr;
-  StringTemp[0] = 0;
+  clear();
   parse_string(input, StringTemp);
 }
 
@@ -1380,21 +1380,21 @@ void __cdecl mention_prototypes(int faction_id, int faction_id_with) {
     const int selected_proto = BestProtoToMention;
     parse_says(0, VehPrototypes[selected_proto].veh_name, -1, -1);
 
-    StringTemp[0] = 0;
+    clear();
     say_stats_2(StringTemp, selected_proto);
     parse_says(1, StringTemp, -1, -1);
 
     VehPrototypes[selected_proto].flags |= PROTO_UNK_10;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "PROTO");
+    clear();
+    says("PROTO");
 
     if (PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT) {
         VehPrototypes[selected_proto].flags |= PROTO_UNK_20;
-        strcat(StringTemp, "PACT");
+        says("PACT");
         return;
     }
 
-    strcat(StringTemp, "RIVAL");
+    says("RIVAL");
     if (!X_pops(StringTemp, 0x100000,
                       FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
         BestProtoForTrade = -1;
@@ -2542,15 +2542,15 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     parse_says(6, get_noun_phrase(faction_id, 9), -1, -1);
     parse_says(7, get_noun_phrase(faction_id_with, 9), -1, -1);
 
-    StringTemp[0] = 0;
+    clear();
 // Treaty, commerce and withdrawal notifications retain their script-topic identities.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
 // RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG62844 0x0053CE10
-    strcat(StringTemp, "MAKETREATY");
+    says("MAKETREATY");
     char number[80];
     const int choice = static_cast<int>(random(0, 2));
     itoa(choice, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     X_pops(StringTemp, 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -2642,14 +2642,14 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
     parse_says(8, Players[other_faction_id].adj_name_faction, -1, -1);
     parse_says(9, Players[faction_id].adj_leader, -1, -1);
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, "INTRO");
+    clear();
+    says("INTRO");
     const int treaty = PlayersData[faction_id].diplo_treaties[other_faction_id];
     unsigned int choice;
     if (!(treaty & 0x08000000) ||
         ((IsMultiplayerNet || IsMultiplayerPBEM) &&
          (FactionDiplomacyFlags[other_faction_id] & 2))) {
-        strcat(StringTemp, "NEW");
+        says("NEW");
         choice = random(0, 6);
         parse_says(6, get_phrase(other_faction_id, 1), -1, -1);
         switch (choice) {
@@ -2679,7 +2679,7 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
         }
     } else {
         if (treaty & 0x20) {
-            strcat(StringTemp, "MAD");
+            says("MAD");
             choice = random(0, 5);
             // Cases 2 and 3 repeat the tails of cases 0 and 4; VC6 cross-jumps
             // their identical calls into those bodies.
@@ -2733,7 +2733,7 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
     }
     char number[80];
     itoa(choice, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
     if (PlayersData[other_faction_id].planet_busters) {
         X_pops("PLANETBUSTER0", 0x100000,
@@ -2741,11 +2741,11 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
     }
     if (PlayersData[faction_id].planet_busters &&
         !(PlayersData[faction_id].diplo_treaties[other_faction_id] & 0x4000)) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "PLANETBUSTER");
+        clear();
+        says("PLANETBUSTER");
         int busters = (PlayersData[other_faction_id].planet_busters != 0) + 1;
         itoa(busters, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         if (IsMultiplayerNet) {
             log_say(DiploLabelSendingSETTREATY, faction_id, other_faction_id, 0x4000);
@@ -3424,26 +3424,26 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
         action != 5 && mode != 5) return 0;
 
     char prompt_number[80];
-    StringTemp[0] = '\0';
+    clear();
     say_tech(StringTemp, DiploScratchF800, 1);
     parse_says(0, StringTemp, -1, -1);
     parse_num(0, cost);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, "BUY");
+    clear();
+    says("BUY");
     if (mode == 5) {
-        strcat(StringTemp, "PROTO");
+        says("PROTO");
     } else if (mode == 0xD) {
-        strcat(StringTemp, "COMMLINK");
+        says("COMMLINK");
         parse_says(0, Players[DiploScratchFA5C].adj_name_faction, -1, -1);
     } else {
-        strcat(StringTemp, "TECH");
+        says("TECH");
     }
 
     if (PlayersData[faction_id].energy_reserves < cost) {
-        strcat(StringTemp, "HIGH");
+        says("HIGH");
         const int prompt = (mode == 5 || mode == 0xD) ? 0 : random(0, 2);
         itoa(prompt, prompt_number, 10);
-        strcat(StringTemp, prompt_number);
+        says(prompt_number);
         X_pops(StringTemp, 0x100000,
                      FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return 1;
@@ -3451,7 +3451,7 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
 
     const int prompt = (mode == 5 || mode == 0xD) ? 0 : random(0, 2);
     itoa(prompt, prompt_number, 10);
-    strcat(StringTemp, prompt_number);
+    says(prompt_number);
     const int answer = X_pops(
         StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
     if (answer != 1) return 1;
@@ -3527,11 +3527,11 @@ int __cdecl energy_trade(int faction, int other) {
         net_energy(other, -amount, faction, amount, 1);
         PlayersData[other].diplo_patience[faction] = static_cast<char>(
             static_cast<unsigned char>(PlayersData[other].diplo_patience[faction]) + 2u);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "ENERGYFREEBIE");
+        clear();
+        says("ENERGYFREEBIE");
         int pick = random(0, 2);
         itoa(pick, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
         return 0;
     }
@@ -3577,22 +3577,22 @@ int __cdecl energy_trade(int faction, int other) {
         }
         int answer;
         for (;;) {
-            StringTemp[0] = 0;
+            clear();
             say_tech(StringTemp, DiploScratchFAA8, 1);
             parse_says(0, StringTemp, -1, -1);
             if (DiploScratchFA18 >= 0) {
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, DiploScratchFA18, 1);
                 parse_says(1, StringTemp, -1, -1);
             }
             parse_num(0, amount);
-            StringTemp[0] = 0;
-            strcat(StringTemp, "ENERGYTECH");
-            if (DiploScratchFA18 >= 0) strcat(StringTemp, "2");
+            clear();
+            says("ENERGYTECH");
+            if (DiploScratchFA18 >= 0) says("2");
             else {
                 int pick = random(0, 2);
                 itoa(pick, number, 10);
-                strcat(StringTemp, number);
+                says(number);
             }
             answer = X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             if (!answer) return 0;
@@ -3649,11 +3649,11 @@ int __cdecl energy_trade(int faction, int other) {
     if (payment < 20) payment = 20;
     if (!principal) {
 reject_energy:
-        StringTemp[0] = 0;
-        strcat(StringTemp, reject_key);
+        clear();
+        says(reject_key);
         int pick = random(0, 2);
         itoa(pick, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
         return 0;
     }
@@ -3670,10 +3670,10 @@ reject_energy:
         parse_says(0, Players[faction].title_leader, -1, -1);
         parse_set(Players[faction].is_leader_female, FALSE);
         parse_says(1, Players[faction].name_leader, -1, -1);
-        StringTemp[0] = 0;
-        strcat(StringTemp, loan_key);
+        clear();
+        says(loan_key);
         itoa((periods != 1) + 1, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         if (X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait)) {
             // Native541067..54106D stores the rounded balance and the
             // period count, not the per-period amount displayed in slot2.
@@ -4429,7 +4429,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         if (great_satan(myFac, 0) || DiploScratchFA3C) {
             parse_says(3, get_phrase(myFac, 3), -1, -1);
             clear();
-            strcat(StringTemp, "REJPACTAHEAD");
+            says("REJPACTAHEAD");
             say_num(random(0, 2));
             X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
             return 1;
@@ -4511,7 +4511,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
                 say_tech(StringTemp, DiploScratchFA18, 1);
             }
             clear();
-            strcat(StringTemp, "GIMMETECH");
+            says("GIMMETECH");
             say_num(DiploScratchFA18 >= 0 ? 2 : random(0, 2));
             response = X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
             if (response <= 1) {
@@ -4539,7 +4539,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         parse_set(Players[otherFac].is_leader_female, 0);
         parse_says(1, Players[otherFac].title_leader, -1, -1);
         clear();
-        strcat(StringTemp, "GIMMEENERGY");
+        says("GIMMEENERGY");
         say_num(random(0, 2));
         if (X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait)) {
             // Image 0x5449F4: net_energy expanded (log_say(myFac, otherFac,
@@ -4746,15 +4746,15 @@ int __cdecl propose_treaty(int actor, int other)
         for (;;) {
             parse_set(Players[other].is_leader_female, 0);
             parse_says(1, Players[other].title_leader, -1, -1);
-            StringTemp[0] = '\0';
+            clear();
             say_tech(StringTemp, DiploScratchFAA8, 1);
             parse_says(2, StringTemp, -1, -1);
             parse_says(3, get_noun_phrase(other, 9), -1, -1);
-            StringTemp[0] = '\0';
-            strcat(StringTemp, "GIMMETECH");
+            clear();
+            says("GIMMETECH");
             int pick = random(0, 2);
             itoa(pick, number, 10);
-            strcat(StringTemp, number);
+            says(number);
             response = X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             if (response <= 1) {
                 break;
@@ -4781,11 +4781,11 @@ int __cdecl propose_treaty(int actor, int other)
         parse_num(0, treaty_score);
         parse_set(Players[other].is_leader_female, 0);
         parse_says(1, Players[other].title_leader, -1, -1);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "GIMMEENERGY");
+        clear();
+        says("GIMMEENERGY");
         int pick = random(0, 2);
         itoa(pick, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         if (!X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait)) {
             accepted = 0;
         } else {
@@ -5257,7 +5257,7 @@ void __cdecl make_gift(int giver, int receiver) {
                 }
             }
         } else {
-            StringTemp[0] = 0;
+            clear();
             say_tech(StringTemp, DiploScratchFAA8, 1);
             parse_says(0, StringTemp, -1, -1);
             parse_says(2, get_noun_phrase(receiver, 9), -1, -1);
@@ -5267,7 +5267,7 @@ void __cdecl make_gift(int giver, int receiver) {
                 response = X_pops("OFFERTECH", 0x100000,
                                         FactionDiplomacyPortraits[receiver], pop_wait);
             } else {
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, DiploScratchFA18, 1);
                 parse_says(1, StringTemp, -1, -1);
                 response = X_pops("OFFERTECH2", 0x100000,
@@ -5336,10 +5336,10 @@ void __cdecl make_gift(int giver, int receiver) {
         int offered_energy = PlayersData[giver].energy_reserves * 2;
         do {
             offered_energy = offered_energy / 2 / 25 * 25;
-            StringTemp[0] = 0;
+            clear();
             char amount_text[80];
             itoa(offered_energy, amount_text, 10);
-            strcat(StringTemp, amount_text);
+            says(amount_text);
             popup.item(StringTemp, offered_energy);
         } while (offered_energy != 0);
 
@@ -5381,14 +5381,14 @@ void __cdecl make_gift(int giver, int receiver) {
         int friction = (accumulated + 4) / -5 * 3 / 2;
         cause_friction(receiver, giver, friction);
 
-        StringTemp[0] = 0;
-        strcat(StringTemp, "GAVEENERGY");
+        clear();
+        says("GAVEENERGY");
         if (favored) {
             if (has_treaty(receiver, giver, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT)
                 || great_satan(giver, 0)) {
-                strcat(StringTemp, "2");
+                says("2");
             } else {
-                strcat(StringTemp, "1");
+                says("1");
             }
             net_treaty_off(giver, receiver, 0x60, 1);
             if (PlayersData[giver].diplo_favors[receiver] < PlayersData[giver].integrity_blemishes) {
@@ -5651,8 +5651,8 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
         parse_says(0, Players[faction_id].title_leader, -1, -1);
         parse_set(Players[faction_id].is_leader_female, 0);
         parse_says(1, Players[faction_id].name_leader, -1, -1);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "NEVER");
+        clear();
+        says("NEVER");
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[against_id], pop_wait);
         return 2;
     }
@@ -5786,11 +5786,11 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         parse_set(Players[faction_id].is_leader_female, 0);
         parse_says(1, Players[faction_id].name_leader, -1, -1);
         parse_says(2, get_noun_phrase(faction_id, 8), -1, -1);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "PROVOKED");
+        clear();
+        says("PROVOKED");
         int pick = random(0, 2);
         itoa(pick, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return;
     }
@@ -5930,7 +5930,7 @@ offers:
     if (DiploScratchF800 >= 0 && DiploScratchFA98 && DiploScratchFA34 == 4) {
         parse_set(Players[faction_id].is_leader_female, 0);
         parse_says(0, Players[faction_id].title_leader, -1, -1);
-        StringTemp[0] = '\0';
+        clear();
         say_tech(StringTemp, DiploScratchF800, 1);
         parse_says(1, StringTemp, -1, -1);
         X_pops("EXTORTTECH", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
@@ -6059,11 +6059,11 @@ truce:
         }
         PlayersData[faction_id].diplo_spoke[other_faction_id] = GameDataStateStorage.fields_.turn_current_num_;
         diplomacy_caption(faction_id, other_faction_id);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "PROVOKED");
+        clear();
+        says("PROVOKED");
         int pick = random(0, 2);
         itoa(pick, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         parse_set(Players[faction_id].is_leader_female, 0);
         parse_says(0, Players[faction_id].title_leader, -1, -1);
         parse_set(Players[faction_id].is_leader_female, 0);
@@ -6415,7 +6415,7 @@ done:
 // Every source line is consumed even when its menu item is suppressed.
 static void read_diplomacy_menu_line() {
     text_get();
-    StringTemp[0] = 0;
+    clear();
     parse_string(TextBufferGetPtr, StringTemp);
 }
 
@@ -6440,7 +6440,7 @@ void __cdecl call_off_vendetta(int faction_id, int faction_id_with) {
         if (X_text_open(ScriptPopupFile, "ATTACKSTRING") != 0) break;
         text_get();
         faction_parse_leader_fields(candidate, 0, 1, 2, -1);
-        StringTemp[0] = 0;
+        clear();
         parse_string(TextBufferGetPtr, StringTemp);
         ++available;
         popup.item(StringTemp, candidate);
@@ -7177,7 +7177,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     parse_says(2, get_pact_hood(faction_id, faction_id_with), -1, -1);
     diplomacy_caption(faction_id, faction_id_with);
     clear();
-    strcat(StringTemp, "COUNTER");
+    says("COUNTER");
     say_num(DiploScratchFA34 == 1);
     popup.start(StringTemp, 0x100000);
     popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);

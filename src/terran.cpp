@@ -494,8 +494,8 @@ int __cdecl do_unity_crash(int x, int y, int faction_id) {
     }
     case 0x13: {
         for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-            StringTemp[0] = 0;
-            strcat(StringTemp, Players[Bases[base_id].faction_id_current].filename);
+            clear();
+            says(Players[Bases[base_id].faction_id_current].filename);
             CharUpperA(StringTemp);
             if (has_fac(1, base_id, 0)
                 && (Players[Bases[base_id].faction_id_current].rule_flags & RFLAG_ALIEN) == 0

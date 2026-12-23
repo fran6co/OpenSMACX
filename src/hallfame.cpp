@@ -113,8 +113,8 @@ int FameWin::init() {
   origin_y_ = (rect_height(&awards_rect_) - 0x4F) / 2 + awards_rect_.top;
 
   for (int award = 0; award < 6; ++award) {
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(974 + award));
+    clear();
+    say_label(974 + award);
     flatButtons2_[award].init(0, award + 0x8AE, award * static_cast<int>(window_width_) + origin_x_,
                 origin_y_, 0x4F, 0x4F, this, 0);
     flatButtons2_[award].set_report_icons(&sprites_[award][1], &sprites_[award][0],
@@ -134,17 +134,17 @@ int FameWin::init() {
 
   for (int i = 0; i < MaxPlayerNum - 1; ++i) {
     const int faction = i + 1;
-    StringTemp[0] = '\0';
+    clear();
     parse_set(Players[faction].is_leader_female, FALSE);
-    strcat(StringTemp, Players[faction].title_leader);
+    says(Players[faction].title_leader);
     space();
     parse_set(Players[faction].is_leader_female, FALSE);
-    strcat(StringTemp, Players[faction].name_leader);
+    says(Players[faction].name_leader);
     space();
-    strcat(StringTemp, label_get(180));
+    say_label(180);
     space();
     parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-    strcat(StringTemp, Players[faction].noun_faction);
+    says(Players[faction].noun_faction);
 
     FlatButton &button = flatButtons1_[i];
     set_rectangle_dimensions(&cell_rect_,
@@ -163,8 +163,8 @@ int FameWin::init() {
     buttonGroup_.add(&button);
   }
 
-  StringTemp[0] = '\0';
-  strcat(StringTemp, label_get(665));
+  clear();
+  say_label(665);
   set_rectangle_dimensions(&cell_rect_,
                 frame_rect_.left + 0x22A, frame_rect_.top + 0x22C, 0xCE, 0x16);
   {
@@ -217,12 +217,12 @@ void FameWin::on_redraw() {
 
   int faction = buttonGroup_.field_84_;
   i = static_cast<int>(selectedRecord_);
-  StringTemp[0] = '\0';
-  strcat(StringTemp, "hof_");
+  clear();
+  says("hof_");
   say_num(faction);
-  strcat(StringTemp, "_");
+  says("_");
   say_num(i + 1);
-  strcat(StringTemp, ".pcx");
+  says(".pcx");
   HallOfFameRecord *record = &HallOfFameRecords[faction * 5 - 5 + i];
 
   if ((record->present & 1) != 0) {
@@ -249,169 +249,168 @@ void FameWin::on_redraw() {
     window_height_ = details->bottom - details->top - 6;
 
     if ((record->award_flags & 1) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(974));
+      clear();
+      say_label(974);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 2) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(975));
+      clear();
+      say_label(975);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 4) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(976));
+      clear();
+      say_label(976);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 8) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(977));
+      clear();
+      say_label(977);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 0x10) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(978));
+      clear();
+      say_label(978);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 0x20) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(979));
+      clear();
+      say_label(979);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     }
 
     if ((record->present & 4) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp,
-             table_text(Facility[FAC_ASCENT_TO_TRANSCENDENCE].name));
+      clear();
+      says(table_text(Facility[FAC_ASCENT_TO_TRANSCENDENCE].name));
       CharUpperA(StringTemp);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     } else if ((record->present & 8) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(524));
+      clear();
+      say_label(524);
       space();
-      strcat(StringTemp, label_get(900));
+      say_label(900);
       CharUpperA(StringTemp);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     } else if ((record->present & 0x10) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(930));
+      clear();
+      say_label(930);
       CharUpperA(StringTemp);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     } else if ((record->present & 0x20) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(924));
+      clear();
+      say_label(924);
       CharUpperA(StringTemp);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     } else if ((record->present & 0x40) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(1029));
+      clear();
+      say_label(1029);
       space();
-      strcat(StringTemp, label_get(900));
+      say_label(900);
       CharUpperA(StringTemp);
       wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += wrap_height(StringTemp, window_width_);
     }
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(327));
+    clear();
+    say_label(327);
     CharUpperA(StringTemp);
     write_l(StringTemp, origin_x_, origin_y_);
-    StringTemp[0] = '\0';
+    clear();
     say_num(record->secret_projects);
     write_right(StringTemp, origin_x_, origin_y_, window_width_);
     origin_y_ += line_advance_;
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(76));
+    clear();
+    say_label(76);
     CharUpperA(StringTemp);
     write_l(StringTemp, origin_x_, origin_y_);
-    StringTemp[0] = '\0';
+    clear();
     say_num(record->technologies);
     write_right(StringTemp, origin_x_, origin_y_, window_width_);
     origin_y_ += line_advance_;
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(57));
+    clear();
+    say_label(57);
     write_l(StringTemp, origin_x_, origin_y_);
-    StringTemp[0] = '\0';
+    clear();
     say_num(record->leader_two);
     write_right(StringTemp, origin_x_, origin_y_, window_width_);
     origin_y_ += line_advance_;
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(685));
+    clear();
+    say_label(685);
     write_l(StringTemp, origin_x_, origin_y_);
-    StringTemp[0] = '\0';
+    clear();
     say_num(record->population);
     write_right(StringTemp, origin_x_, origin_y_, window_width_);
     origin_y_ += line_advance_;
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(1064));
+    clear();
+    say_label(1064);
     write_l(StringTemp, origin_x_, origin_y_);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, table_text(Difficulty[record->difficulty]));
+    clear();
+    says(table_text(Difficulty[record->difficulty]));
     CharUpperA(StringTemp);
     write_right(StringTemp, origin_x_, origin_y_, window_width_);
     origin_y_ += line_advance_;
 
     if (record->native_life != 0) {
-      StringTemp[0] = '\0';
+      clear();
       if (record->native_life == 2) {
-        strcat(StringTemp, label_get(578));
+        say_label(578);
         CharUpperA(StringTemp);
         write_l(StringTemp, origin_x_, origin_y_);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "+25%");
+        clear();
+        says("+25%");
         write_right(StringTemp, origin_x_, origin_y_, window_width_);
       } else {
-        strcat(StringTemp, label_get(577));
+        say_label(577);
         CharUpperA(StringTemp);
         write_l(StringTemp, origin_x_, origin_y_);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "-25%");
+        clear();
+        says("-25%");
         write_right(StringTemp, origin_x_, origin_y_, window_width_);
       }
       origin_y_ += line_advance_;
     }
 
     if ((record->present & 2) != 0) {
-      StringTemp[0] = '\0';
-      strcat(StringTemp, label_get(1041));
+      clear();
+      say_label(1041);
       CharUpperA(StringTemp);
       write_l(StringTemp, origin_x_, origin_y_);
-      StringTemp[0] = '\0';
-      strcat(StringTemp, "+100%");
+      clear();
+      says("+100%");
       write_right_l(StringTemp, origin_x_ + window_width_, origin_y_);
       origin_y_ += line_advance_;
     }
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(432));
+    clear();
+    say_label(432);
     CharUpperA(StringTemp);
     write_l(StringTemp, origin_x_, origin_y_);
-    StringTemp[0] = '\0';
+    clear();
     say_num(record->leader_one);
     write_right(StringTemp, origin_x_, origin_y_, window_width_);
     origin_y_ += line_advance_;
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(1060));
+    clear();
+    say_label(1060);
     CharUpperA(StringTemp);
     write_l(StringTemp, origin_x_, origin_y_);
-    StringTemp[0] = '\0';
+    clear();
     say_num(record->rating);
-    strcat(StringTemp, "%");
+    says("%");
     write_right(StringTemp, origin_x_, origin_y_, window_width_);
     origin_y_ += line_advance_;
 
@@ -420,8 +419,8 @@ void FameWin::on_redraw() {
     set_text_color(0xF4, -1, 1, 1);
     for (i = 0; i < 6; ++i) {
       if (banner_drawn == 0 && (record->award_flags & (1 << i)) != 0) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, label_get(974 + i));
+        clear();
+        say_label(974 + i);
         fill(frame_rect_.left - text_width(StringTemp) / 2 + 0x186, frame_rect_.top + 0xF,
              text_width(StringTemp) + 0x14, 0x15, 0x41);
         write_cent_text(StringTemp, frame_rect_.left, frame_rect_.top + 0x10, 0x320);
@@ -439,15 +438,15 @@ void FameWin::on_redraw() {
 
   set_font(ReportIfGlobal.font16_, 0, 0, 0);
   set_text_color(0xF4, -1, 1, 1);
-  StringTemp[0] = '\0';
-  strcat(StringTemp, label_get(1063));
+  clear();
+  say_label(1063);
   write_cent_text(StringTemp, frame_rect_.left + 0x1C, frame_rect_.top + 0xF7, 0x109);
-  StringTemp[0] = '\0';
-  strcat(StringTemp, label_get(306));
+  clear();
+  say_label(306);
   CharUpperA(StringTemp);
   write_cent_text(StringTemp, frame_rect_.left + 0x12E, frame_rect_.top + 0xF7, 0xF0);
-  StringTemp[0] = '\0';
-  strcat(StringTemp, label_get(964));
+  clear();
+  say_label(964);
   write_cent_text(StringTemp, frame_rect_.left + 0x227, frame_rect_.top + 0xF7, 0xD4);
 
   set_font(ReportIfGlobal.font14_, 0, 0, 0);
@@ -463,22 +462,22 @@ void FameWin::on_redraw() {
     if ((entry->present & 1) != 0) {
       if (i == static_cast<int>(selectedRecord_)) set_text_color(0x9B, -1, 1, 1);
       else set_text_color(0xE6, -1, 1, 1);
-      StringTemp[0] = '\0';
-      strcat(StringTemp, entry->leader_title);
+      clear();
+      says(entry->leader_title);
       space();
-      strcat(StringTemp, entry->leader_name);
+      says(entry->leader_name);
       write_cent_text(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += line_advance_;
-      StringTemp[0] = '\0';
-      strcat(StringTemp, entry->faction_noun);
+      clear();
+      says(entry->faction_noun);
       write_cent_text(StringTemp, origin_x_, origin_y_, window_width_);
       origin_y_ += line_advance_;
-      StringTemp[0] = '\0';
+      clear();
       say_num(entry->rating);
-      strcat(StringTemp, "%");
+      says("%");
       space();
       space();
-      strcat(StringTemp, label_get(730));
+      say_label(730);
       say_num(entry->year);
       write_cent_text(StringTemp, origin_x_, origin_y_, window_width_);
       spot_.add(i, 0, cell->left, cell->top, cell->right - cell->left,
@@ -697,12 +696,12 @@ void FameWin::try_to_add_me() {
   }
   if (count == 0 && (record.present & 4) != 0) record.award_flags |= 0x20;
 
-  StringTemp[0] = '\0';
-  strcat(StringTemp, "hof_");
+  clear();
+  says("hof_");
   say_num(factionID_);
-  strcat(StringTemp, "_");
+  says("_");
   say_num(rank + 1);
-  strcat(StringTemp, ".pcx");
+  says(".pcx");
   WorldClimateWorldWin.write_pcx(StringTemp);
 }
 
@@ -713,20 +712,20 @@ void FameWin::demote(int rank) {
   Buffer buffer;
   if (rank >= 4) return;
 
-  StringTemp[0] = '\0';
-  strcat(StringTemp, "hof_");
+  clear();
+  says("hof_");
   say_num(factionID_);
-  strcat(StringTemp, "_");
+  says("_");
   say_num(rank + 1);
-  strcat(StringTemp, ".pcx");
+  says(".pcx");
   buffer.load_pcx(StringTemp, 0, 0, 0xEC);
 
-  StringTemp[0] = '\0';
-  strcat(StringTemp, "hof_");
+  clear();
+  says("hof_");
   say_num(factionID_);
-  strcat(StringTemp, "_");
+  says("_");
   say_num(rank + 2);
-  strcat(StringTemp, ".pcx");
+  says(".pcx");
   buffer.write_pcx(StringTemp);
 
   const HallOfFameRecord &source =

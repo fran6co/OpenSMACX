@@ -4498,7 +4498,7 @@ void Console::show_movies() { // 0x00515F70
             ::clear();
             const int facility_id = FacilitySPStart + project_id;
             char *name = Facility[facility_id].name;
-            strcat(StringTemp, StringTable.get(name));
+            says(StringTable.get(name));
             popup.dialogs().item(StringTemp, project_id);
         }
         popup.dialogs().item_list_.sort(0);
@@ -4942,7 +4942,7 @@ void Console::governor_directives() { // 0x00516DA0
             case 0:
                 BaseCurrent->governor &= 0x7FFFFFFFu;
                 BaseCurrent->governor &= 0xF0FFFFFFu;
-                strcat(StringTemp, label_get(0xAF8 / 4));
+                say_label(0xAF8 / 4);
                 break;
             case 1:
             case 2:
@@ -4953,26 +4953,26 @@ void Console::governor_directives() { // 0x00516DA0
                 switch (directive) {
                 case 1:
                     BaseCurrent->governor |= 0x01000000u;
-                    strcat(StringTemp, label_get(0x824 / 4));
+                    say_label(0x824 / 4);
                     break;
                 case 2:
                     BaseCurrent->governor |= 0x02000000u;
-                    strcat(StringTemp, label_get(0x828 / 4));
+                    say_label(0x828 / 4);
                     break;
                 case 3:
                     BaseCurrent->governor |= 0x04000000u;
-                    strcat(StringTemp, label_get(0x82C / 4));
+                    say_label(0x82C / 4);
                     break;
                 case 4:
                     BaseCurrent->governor |= 0x08000000u;
-                    strcat(StringTemp, label_get(0x830 / 4));
+                    say_label(0x830 / 4);
                     break;
                 }
                 break;
             case 5:
                 BaseCurrent->governor = static_cast<uint32_t>(
                     PlayersData[faction_id_].base_governor_adv);
-                strcat(StringTemp, label_get(0xAFC / 4));
+                say_label(0xAFC / 4);
                 break;
             }
         }
@@ -5859,11 +5859,11 @@ int Console::on_key_click(int a1, int a2) {
                     space();
                     says(VehPrototypes[Vehs[selected_vehicle_].proto_id].veh_name);
                     space();
-                    strcat(StringTemp, "(");
+                    says("(");
                     say_num(Vehs[selected_vehicle_].x);
                     says(",");
                     say_num(Vehs[selected_vehicle_].y);
-                    strcat(StringTemp, ")");
+                    says(")");
                     danger("Funny Unit", StringTemp, selected_vehicle_,
                            Vehs[selected_vehicle_].prev_veh_id_stack,
                            Vehs[selected_vehicle_].next_veh_id_stack);
@@ -6029,7 +6029,7 @@ int Console::on_key_click(int a1, int a2) {
                         say_num(x);
                         says(",");
                         say_num(y);
-                        strcat(StringTemp, ")");
+                        says(")");
                         report_log.say(StringTemp, 0, value, 0, 0);
                         ++tile;
                     }

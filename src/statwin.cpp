@@ -393,42 +393,41 @@ void StatusWin::UNK1() {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004b4a20.cpp", "StringTemp, label_get and vehicle/console declarations in src/", "StatusWin tile members in src/statuswin.h"], "reason": "Recover title assembly using source-owned string, label, console and vehicle state."}
 void StatusWin::set_title(int title_id) {
     const unsigned int flags = static_cast<unsigned int>(title_id);
-    StringTemp[0] = '\0';
+    clear();
 
     if (flags != 0) {
         if (flags & 1) {
-            strcat(StringTemp, label_get(0x6B4 / 4));
+            say_label(0x6B4 / 4);
         } else if (flags & 0x10) {
-            strcat(StringTemp, label_get(0x6F8 / 4));
+            say_label(0x6F8 / 4);
         } else if (flags & 8) {
-            strcat(StringTemp, label_get(0x6FC / 4));
+            say_label(0x6FC / 4);
         } else if (flags & 2) {
-            strcat(StringTemp, label_get(0x6B8 / 4));
+            say_label(0x6B8 / 4);
         } else {
-            strcat(StringTemp, label_get(0x250 / 4));
+            say_label(0x250 / 4);
         }
         return;
     }
 
-    strcat(StringTemp, label_get(0x8C / 4));
+    say_label(0x8C / 4);
     if (GameDataStateStorage.fields_.turn_current_num_ != 0) {
         say_colon();
         int x;
         int y;
         if (ConsoleGlobal.cursor_active_ == 0) {
-            strcat(StringTemp, label_get(0xC / 4));
+            say_label(0xC / 4);
             x = iTileX_;
             y = iTileY_;
         } else {
-            strcat(StringTemp, label_get(8 / 4));
+            say_label(8 / 4);
             if (ConsoleGlobal.selected_vehicle_ < 0) {
                 return;
             }
             space();
             x = Vehs[ConsoleGlobal.selected_vehicle_].x;
             y = Vehs[ConsoleGlobal.selected_vehicle_].y;
-            strcat(StringTemp,
-                   VehPrototypes[Vehs[ConsoleGlobal.selected_vehicle_].proto_id].veh_name);
+            says(VehPrototypes[Vehs[ConsoleGlobal.selected_vehicle_].proto_id].veh_name);
             space();
         }
         space();
@@ -524,8 +523,8 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                  0x1800, 0);
         MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
         line_y = by_zoom(75, -4) + content_y + 8;
-        StringTemp[0] = '\0';
-        strcat(StringTemp, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name);
+        clear();
+        says(VehPrototypes[Vehs[vehicle_id].proto_id].veh_name);
         if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) &&
             (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
             paren_on();
@@ -538,7 +537,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         if (Vehs[vehicle_id].faction_id != 0 &&
             Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_) {
-            StringTemp[0] = '\0';
+            clear();
             if (Language == 0) {
                 strcat(StringTemp,
                        Players[Vehs[vehicle_id].faction_id].adj_name_faction);
@@ -1051,8 +1050,8 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
         && !(PlayersData[ConsoleGlobal.faction_id_].flags & 0x200)
         && !(map_loc(x, y)->visibility & (1 << ConsoleGlobal.faction_id_))) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, label_get(0x300 / 4));
+        clear();
+        say_label(0x300 / 4);
         MainInterfaceGlobal.write_cent_l(StringTemp, &area);
     } else {
         MapWinCaptionScale = area.right - area.left - 4;
@@ -1068,13 +1067,13 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         if (alt_display_) {
             line_y -= 4;
             MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
-            StringTemp[0] = '\0';
-            strcat(StringTemp, table_text(Resource[0].name_plural));
+            clear();
+            says(table_text(Resource[0].name_plural));
             say_colon();
             space();
             int crop = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
             itoa(crop, digits, 10);
-            strcat(StringTemp, digits);
+            says(digits);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if ((map_loc(x, y)->val3 & ~0x3F) < 0x80
@@ -1085,24 +1084,24 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     || has_tech(Rules.tech_three_nutrients_sqr, ConsoleGlobal.faction_id_)
                     || bonus_at(x, y, 0) == 1
                     || (map_loc(x, y)->bit & BIT_CONDENSER))) {
-                StringTemp[0] = '\0';
+                clear();
                 space();
                 space();
-                strcat(StringTemp, label_get(0xfc4 / 4));
+                say_label(0xfc4 / 4);
                 say_colon();
                 space();
                 itoa(crop + 1, digits, 10);
-                strcat(StringTemp, digits);
+                says(digits);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             }
             line_y += row_pitch;
-            StringTemp[0] = '\0';
-            strcat(StringTemp, table_text(Resource[1].name_plural));
+            clear();
+            says(table_text(Resource[1].name_plural));
             say_colon();
             space();
             int minerals = mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
             itoa(minerals, digits, 10);
-            strcat(StringTemp, digits);
+            says(digits);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if (!(map_loc(x, y)->bit & (BIT_THERMAL_BORE | BIT_MONOLITH))
@@ -1110,40 +1109,40 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 && (!(map_loc(x, y)->bit & BIT_FUNGUS)
                     || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)
                 && mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 1) > minerals) {
-                StringTemp[0] = '\0';
+                clear();
                 space();
                 space();
-                strcat(StringTemp, label_get(0xfc8 / 4));
+                say_label(0xfc8 / 4);
                 say_colon();
                 space();
                 int mine_bonus = mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 1);
                 itoa(mine_bonus, digits, 10);
-                strcat(StringTemp, digits);
+                says(digits);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             }
             line_y += row_pitch;
-            StringTemp[0] = '\0';
-            strcat(StringTemp, table_text(Resource[2].name_plural));
+            clear();
+            says(table_text(Resource[2].name_plural));
             say_colon();
             space();
             int energy = energy_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
             itoa(energy, digits, 10);
-            strcat(StringTemp, digits);
+            says(digits);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if (!(map_loc(x, y)->bit & (BIT_THERMAL_BORE | BIT_MONOLITH))
                 && !(map_loc(x, y)->bit & BIT_SOLAR_TIDAL)
                 && (!(map_loc(x, y)->bit & BIT_FUNGUS)
                     || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)) {
-                StringTemp[0] = '\0';
+                clear();
                 space();
                 space();
-                strcat(StringTemp, label_get(0xfcc / 4));
+                say_label(0xfcc / 4);
                 say_colon();
                 space();
                 int energy_bonus = energy_yield(ConsoleGlobal.faction_id_, -1, x, y, 1);
                 itoa(energy_bonus, digits, 10);
-                strcat(StringTemp, digits);
+                says(digits);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             }
             line_y += row_pitch;
@@ -1151,7 +1150,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             alt = alt_at(x, y) - 3;
             MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
             if (alt < 0) {
-                StringTemp[0] = '\0';
+                clear();
                 // The three depth cases load the label offset into EAX
                 // and share the push and lookup at 0x4B721E.
                 LPSTR label;
@@ -1168,7 +1167,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 default:
                     goto ocean_width_line;
                 }
-                strcat(StringTemp, StringTable.get(label));
+                says(StringTable.get(label));
             ocean_width_line:
                 int ocean_width = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                 if (max_width <= ocean_width) max_width = ocean_width;
@@ -1177,19 +1176,19 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             // The Mac twin (0x1D2C38..0x1D2C94) appends the colon in
             // each arm. VC6 merges the tails and pops both strcat calls
             // at 0x4B72BB before pushing the coordinates for elev_at.
-            StringTemp[0] = '\0';
+            clear();
             if (alt >= 0) {
-                strcat(StringTemp, table_text(Labels.strings_ptr[0x2c / 4]));
+                says(table_text(Labels.strings_ptr[0x2c / 4]));
                 say_colon();
             } else {
-                strcat(StringTemp, table_text(Labels.strings_ptr[0x30 / 4]));
+                says(table_text(Labels.strings_ptr[0x30 / 4]));
                 say_colon();
             }
             int elevation = elev_at(x, y);
             elevation = ABS(elevation);
             itoa(elevation, digits, 10);
-            strcat(StringTemp, digits);
-            strcat(StringTemp, label_get(0x34 / 4));
+            says(digits);
+            say_label(0x34 / 4);
             col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if (alt < 0) {
@@ -1197,8 +1196,8 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     && alt_detail_at(x, y) - MapSeaLevel
                         >= (int)AltNatural[3]
                             + GameDataStateStorage.fields_.climate_sea_level_delta_) {
-                    StringTemp[0] = '\0';
-                    strcat(StringTemp, label_get(0x7fc / 4));
+                    clear();
+                    say_label(0x7fc / 4);
                     MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                     MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                     line_y += row_pitch;
@@ -1207,8 +1206,8 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                        && alt_detail_at(x, y) - MapSeaLevel
                            < (int)AltNatural[3]
                                + GameDataStateStorage.fields_.climate_sea_level_delta_) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0x7fc / 4));
+                clear();
+                say_label(0x7fc / 4);
                 MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                 line_y += row_pitch;
@@ -1216,44 +1215,43 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
             int rocky = map_loc(x, y)->val3 >> 6;
             if (alt >= 0) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0x164 / 4 + rocky));
+                clear();
+                say_label(0x164 / 4 + rocky);
                 space();
-                strcat(StringTemp, "&");
+                says("&");
                 space();
             }
             if (max_width <= col) max_width = col;
             if (alt >= 0) {
-                strcat(StringTemp,
-                       label_get(0x50 / 4 + ((map_loc(x, y)->climate >> 3) & 3)));
+                say_label(0x50 / 4 + ((map_loc(x, y)->climate >> 3) & 3));
                 col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                 if (max_width <= col) max_width = col;
                 line_y += row_pitch;
-                StringTemp[0] = '\0';
+                clear();
                 if ((bit2_at(x, y) & 0x80000002) == BIT2_VOLCANO) {
-                    strcat(StringTemp, StringTable.get(Natural[1].name_short));
+                    says(StringTable.get(Natural[1].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000001) == BIT2_CRATER) {
-                    strcat(StringTemp, StringTable.get(Natural[0].name_short));
+                    says(StringTable.get(Natural[0].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000004) == BIT2_JUNGLE
                     && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
-                    strcat(StringTemp, StringTable.get(Natural[2].name_short));
+                    says(StringTable.get(Natural[2].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000008) == BIT2_URANIUM) {
-                    strcat(StringTemp, StringTable.get(Natural[3].name_short));
+                    says(StringTable.get(Natural[3].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000040) == BIT2_DUNES) {
-                    strcat(StringTemp, StringTable.get(Natural[6].name_short));
+                    says(StringTable.get(Natural[6].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000100) == BIT2_MESA) {
-                    strcat(StringTemp, StringTable.get(Natural[8].name_short));
+                    says(StringTable.get(Natural[8].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000200) == BIT2_CANYON) {
-                    strcat(StringTemp, StringTable.get(Natural[9].name_short));
+                    says(StringTable.get(Natural[9].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000800) == BIT2_RIDGE) {
-                    strcat(StringTemp, StringTable.get(Natural[11].name_short));
+                    says(StringTable.get(Natural[11].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80002000) == BIT2_NEXUS) {
                     strcat(StringTemp, StringTable.get(Natural[13].name_short));
@@ -1266,21 +1264,21 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                     line_y += row_pitch;
                 }
-                StringTemp[0] = '\0';
+                clear();
                 if (map_loc(x, y)->bit & BIT_RIVER) {
-                    strcat(StringTemp, label_get(0x3a8 / 4));
+                    say_label(0x3a8 / 4);
                 }
                 if ((map_loc(x, y)->bit & BIT_FUNGUS)
                     && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
-                    strcat(StringTemp, label_get(0x21c / 4));
+                    say_label(0x21c / 4);
                 } else if (map_loc(x, y)->bit & BIT_FOREST) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
-                    strcat(StringTemp, label_get(0x48c / 4));
+                    say_label(0x48c / 4);
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
@@ -1288,7 +1286,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     line_y += row_pitch;
                 }
             } else {
-                StringTemp[0] = '\0';
+                clear();
                 if (ExpansionEnabled
                     && (bit2_at(x, y) & 0x80008000) == BIT2_FOSSIL) {
                     strcat(StringTemp, StringTable.get(Natural[15].name_short));
@@ -1305,7 +1303,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
-                    strcat(StringTemp, label_get(0x398 / 4));
+                    say_label(0x398 / 4);
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
@@ -1315,15 +1313,15 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             }
             int bonus = bonus_at(x, y, 0);
             if (bonus > 0) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0x16c / 4 + bonus));
+                clear();
+                say_label(0x16c / 4 + bonus);
                 space();
-                strcat(StringTemp, label_get(0x17c / 4));
+                say_label(0x17c / 4);
                 col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                 if (max_width <= col) max_width = col;
                 line_y += row_pitch;
             }
-            StringTemp[0] = '\0';
+            clear();
             uint32_t bits = map_loc(x, y)->bit;
             for (int i = 0; i < 19; i++) {
                 if (Terraforming[i].bit && (bits & Terraforming[i].bit)
@@ -1336,15 +1334,14 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     }
                     // The image indexes the name pair by the is_ocean result
                     // (lea [ocean + 8*i]).
-                    strcat(StringTemp,
-                           table_text(Terraforming[i].name[is_ocean(x, y)]));
+                    says(table_text(Terraforming[i].name[is_ocean(x, y)]));
                 }
             }
             if (map_loc(x, y)->bit & BIT_MONOLITH) {
                 if (strlen(StringTemp)) {
                     say_comma();
                 }
-                strcat(StringTemp, label_get(0x238 / 4));
+                say_label(0x238 / 4);
             }
             if (strlen(StringTemp)) {
                 area.top = line_y;
@@ -1355,10 +1352,10 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
 
     if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
         && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
-        StringTemp[0] = '\0';
+        clear();
         paren_on();
         itoa(region_at(x, y), digits, 10);
-        strcat(StringTemp, digits);
+        says(digits);
         paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
         // WORKAROUND(decl): a seventh compare-select site of the dead
@@ -1377,14 +1374,14 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     if (((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
          && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE))
         || line_y < area.bottom - row_pitch) {
-        StringTemp[0] = '\0';
+        clear();
         paren_on();
         itoa(x, digits, 10);
-        strcat(StringTemp, digits);
+        says(digits);
         space();
         say_comma();
         itoa(y, digits, 10);
-        strcat(StringTemp, digits);
+        says(digits);
         paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
         MainInterfaceGlobal.write_right_l(StringTemp, area.right - 2,
@@ -1491,7 +1488,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         veh_draw(&MainInterfaceGlobal, v, item_x + 11, vehicle_y - 1, -8, 0x400, 0);
         veh_draw(&MainInterfaceGlobal, v, item_x, vehicle_y - 1, 0, 0x1800, 0);
         MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
-        StringTemp[0] = '\0';
+        clear();
         if (Vehs[v].order >= 4 && Vehs[v].order < 0x18
             && (Vehs[v].faction_id == ConsoleGlobal.faction_id_
                 || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
@@ -1499,16 +1496,16 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                         .diplo_treaties[Vehs[v].faction_id] & 1))) {
             int turns = action_terraform(v, Vehs[v].order - 4, 0);
             itoa(turns + 1, digits, 10);
-            strcat(StringTemp, digits);
+            says(digits);
             space();
             // 0x004B85E5: two branch loads joined before one get call.
-            strcat(StringTemp, table_text(turns != 1 ? Labels.strings_ptr[0xc4 / 4]
+            says(table_text(turns != 1 ? Labels.strings_ptr[0xc4 / 4]
                                                           : Labels.strings_ptr[0xc0 / 4]));
             MainInterfaceGlobal.set_text_color(0xfb, 3, 1, 1);
         } else {
             say_stats_3(StringTemp, Vehs[v].proto_id);
             if (Vehs[v].state & VSTATE_DESIGNATE_DEFENDER) {
-                strcat(StringTemp, "#");
+                says("#");
             }
             if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
                 && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -1516,7 +1513,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 space();
                 paren_on();
                 itoa(v, id_digits, 10);
-                strcat(StringTemp, id_digits);
+                says(id_digits);
                 paren_off();
             }
             MainInterfaceGlobal.set_text_color(TextColourTable[20], TextColourTable[21], 1, 1);
@@ -1854,35 +1851,35 @@ void StatusWin::on_right_click(int x, int y, int) {
                     || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
                 ::clear();
                 space();
-                strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x898 / 4]));
+                says(StringTable.get(Labels.strings_ptr[0x898 / 4]));
                 menu.add_item(51, StringTemp);
                 ::clear();
                 space();
-                strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x89C / 4]));
+                says(StringTable.get(Labels.strings_ptr[0x89C / 4]));
                 space();
                 // This caller passes the facility name through Strings::get.
                 // RulesFacility still types its stored string offset as LPSTR;
                 // that shared type/loader disagreement needs coupled recovery.
                 const int production = Bases[base_id].queue_production_id[0];
-                strcat(StringTemp, production < 0
+                says(production < 0
                     ? facility_name(ABS(production))  // WORKAROUND(inline): see facility_name
                     : VehPrototypes[production].veh_name);
                 menu.add_item(52, StringTemp);
                 ::clear();
                 space();
-                strcat(StringTemp, label_get(0x8A0 / 4));
+                say_label(0x8A0 / 4);
                 menu.add_item(53, StringTemp);
                 ::clear();
                 space();
-                strcat(StringTemp, label_get(0x8A4 / 4));
+                say_label(0x8A4 / 4);
                 menu.add_item(54, StringTemp);
                 ::clear();
                 space();
-                strcat(StringTemp, label_get(0x8A8 / 4));
+                say_label(0x8A8 / 4);
                 menu.add_item(55, StringTemp);
                 ::clear();
                 space();
-                strcat(StringTemp, label_get(0x8AC / 4));
+                say_label(0x8AC / 4);
                 menu.add_item(56, StringTemp);
                 menu.add_separator(99);
                 }

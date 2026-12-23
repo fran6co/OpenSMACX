@@ -141,8 +141,8 @@ void NewTechWin::on_redraw() {
 
     this->box_sprite(&title_rect_, &BoxKinds[0]);
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, StringTable.get(static_cast<int>(field_B28_) <= 0
+    clear();
+    says(StringTable.get(static_cast<int>(field_B28_) <= 0
                                            ? Labels.strings_ptr[541]
                                            : Labels.strings_ptr[542]));
     CharUpperA(StringTemp);
@@ -152,8 +152,8 @@ void NewTechWin::on_redraw() {
     }
 
     this->box_sprite(&label_rects_[0], &BoxKinds[6]);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0x110 / 4));
+    clear();
+    say_label(0x110 / 4);
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[0],
@@ -161,8 +161,8 @@ void NewTechWin::on_redraw() {
     }
 
     this->box_sprite(&label_rects_[1], &BoxKinds[6]);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0x130 / 4));
+    clear();
+    say_label(0x130 / 4);
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[1],
@@ -170,8 +170,8 @@ void NewTechWin::on_redraw() {
     }
 
     this->box_sprite(&label_rects_[2], &BoxKinds[6]);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0xEF0 / 4));
+    clear();
+    say_label(0xEF0 / 4);
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[2],
@@ -179,8 +179,8 @@ void NewTechWin::on_redraw() {
     }
 
     this->box_sprite(&label_rects_[3], &BoxKinds[6]);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0xEF4 / 4));
+    clear();
+    say_label(0xEF4 / 4);
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[3],
@@ -203,7 +203,7 @@ void NewTechWin::on_redraw() {
     expand_rect(&scratch, -3, -3);
     scratch.bottom = this->text_line_height() + scratch.top;
 
-    StringTemp[0] = '\0';
+    clear();
     say_tech(StringTemp, static_cast<int>(field_B24_), 0);
     if (static_cast<int>(field_B24_) == TECH_TRANT) {
         // PlayersData+0x368 is theory_of_everything; the neutral member name
@@ -213,7 +213,7 @@ void NewTechWin::on_redraw() {
         char number[80];
         itoa(PlayersData[faction_snapshot].theory_of_everything,
               number, 10);
-        strcat(StringTemp, number);
+        says(number);
     }
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &scratch,
@@ -306,20 +306,20 @@ void NewTechWin::on_group_clicked(int, int group) {
     char number[80];
     switch (group) {
     case 1:
-        StringTemp[0] = '\0';
+        clear();
 // RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59038 0x00483EB0
-        strcat(StringTemp, "TECH");
+        says("TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
-        strcat(StringTemp, number);
+        says(number);
         stringBox2_.clear();
         stringBox2_.strings().load(DatalinkBlurbFile, StringTemp, 1, 0);
         break;
     case 2:
-        StringTemp[0] = '\0';
+        clear();
 // RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59041 0x00483EB0
-        strcat(StringTemp, "TECH");
+        says("TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
-        strcat(StringTemp, number);
+        says(number);
         stringBox2_.clear();
 // RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59043 0x00483EB0
         stringBox2_.strings().load("techlongs", StringTemp, 1, 0);
@@ -448,8 +448,8 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     stringBox2_.Buffer::set_font(find_font(0xc, 0), find_font(0xc, 1),
                                  find_font(0xc, 2), 0);
     stringBox2_.Buffer::set_text_color(0x98, -1, 1, 1);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, "TECH");
+    clear();
+    says("TECH");
     say_num(static_cast<int>(field_B24_));
     stringBox2_.strings().load(DatalinkBlurbFile, StringTemp, 1, 0);
     stringBox2_.add_fixup();
@@ -483,10 +483,10 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     show(0);
     do_all_draws();
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, "voices\\tech");
+    clear();
+    says("voices\\tech");
     say_num(static_cast<int>(field_B24_));
-    strcat(StringTemp, ".mp3");
+    says(".mp3");
     if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_VOICEOVER_TECH_FAC) != 0 &&
         is_human(ConsoleGlobal.faction_id_)) {
         g_WAVE_GENERAL.unload();

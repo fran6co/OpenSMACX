@@ -260,16 +260,16 @@ LPVOID Heap::get(int req_size) {
             // and the disassembly's `_itoa` calls write into a stack buffer
             // then strcat that onto StringTemp - exactly say_num()
             // (strings.h). Same idiom as name_base() in base.cpp.
-            StringTemp[0] = 0;
-            strcat(StringTemp, "Aborting due to a heap shortage!");
+            clear();
+            says("Aborting due to a heap shortage!");
             add_lf(StringTemp);
-            strcat(StringTemp, "Base size: ");
+            says("Base size: ");
             say_num((int)base_size_);
             add_lf(StringTemp);
-            strcat(StringTemp, "Free size: ");
+            says("Free size: ");
             say_num(free_size_);
             add_lf(StringTemp);
-            strcat(StringTemp, "Requested size: ");
+            says("Requested size: ");
             say_num(req_size);
             MessageBoxA(NULL, StringTemp, "Heap Notice!!", MB_OK);
             exit(3);

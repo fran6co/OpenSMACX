@@ -686,8 +686,8 @@ void PrefWin::init() {
   Buffer::set_text_color(IfaceColorTable[1], IfaceColorTable[4], 1, 1);
 
   // ---- page tabs: label copied into StringTemp, then BaseButton::init ----
-  StringTemp[0] = 0;                                          // 48D9AA
-  strcat(StringTemp, label_get(750));   /* 0xBB8 */           // 48D9C7
+  clear();                                          // 48D9AA
+  say_label(750);   /* 0xBB8 */           // 48D9C7
   FlatButton *button = &bscPrefButton_;
   button->init(StringTemp, 0, PrefWinCategoryX,
                       PrefsCategoryTop,
@@ -696,48 +696,48 @@ void PrefWin::init() {
   button->Buffer::set_font(&TutWinBaseWindow.font1_ /* 0x6E84B4 */, 0, 0, 0); // 48DA10
   button->redraw();              // ? 48DA19 virtual slot +0xF8 // 48DA19
 
-  StringTemp[0] = 0;                                          // 48DA24
-  strcat(StringTemp, label_get(751));   /* 0xBBC */           // 48DA41
+  clear();                                          // 48DA24
+  say_label(751);   /* 0xBBC */           // 48DA41
   advPrefButton_.init(StringTemp, 1, PrefWinCategoryX,
                       PrefsCategoryTop + 0x16,
                       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                       preference_window(), 0);                // 48DA79
   advPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
 
-  StringTemp[0] = 0;                                          // 48DAA8
-  strcat(StringTemp, label_get(752));   /* 0xBC0 */           // 48DAC5
+  clear();                                          // 48DAA8
+  say_label(752);   /* 0xBC0 */           // 48DAC5
   warnPrefButton_.init(StringTemp, 2, PrefWinCategoryX,
                        PrefsCategoryTop + 0x2C,
                        PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                        preference_window(), 0);               // 48DAFD
   warnPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
 
-  StringTemp[0] = 0;                                          // 48DB2C
-  strcat(StringTemp, label_get(753));   /* 0xBC4 */           // 48DB49
+  clear();                                          // 48DB2C
+  say_label(753);   /* 0xBC4 */           // 48DB49
   autoPrefButton_.init(StringTemp, 3, PrefWinCategoryX,
                        PrefsCategoryTop + 0x42,
                        PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                        preference_window(), 0);               // 48DB81
   autoPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
 
-  StringTemp[0] = 0;                                          // 48DBB0
-  strcat(StringTemp, label_get(754));   /* 0xBC8 */           // 48DBCD
+  clear();                                          // 48DBB0
+  say_label(754);   /* 0xBC8 */           // 48DBCD
   audioVisPrefButton_.init(StringTemp, 4, PrefWinCategoryX,
                            PrefsCategoryTop + 0x58,
                            PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                            preference_window(), 0);           // 48DC05
   audioVisPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
 
-  StringTemp[0] = 0;                                          // 48DC34
-  strcat(StringTemp, label_get(1077));  /* 0x10D4 */          // 48DC51
+  clear();                                          // 48DC34
+  say_label(1077);  /* 0x10D4 */          // 48DC51
   mapPrefButton_.init(StringTemp, 5, PrefWinCategoryX,
                       PrefsCategoryTop + 0x6E,
                       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                       preference_window(), 0);                // 48DC89
   mapPrefButton_.set_font_redraw(&TutWinBaseWindow.font1_);
 
-  StringTemp[0] = 0;                                          // 48DCB8
-  strcat(StringTemp, label_get(1078));  /* 0x10D8 */          // 48DCD5
+  clear();                                          // 48DCB8
+  say_label(1078);  /* 0x10D8 */          // 48DCD5
   gammaButton_.init(StringTemp, 6, PrefWinCategoryX,
                     PrefsCategoryTop + 0x9A,
                     PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
@@ -764,37 +764,37 @@ void PrefWin::init() {
                         PrefWinOptionsWidth, PrefWinOptionPanelExtentY,
                         0);                                   // 48DE09 / 48DE26
   bscPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
-  StringTemp[0] = 0;  text_get();                             // 48DE39
-  strcat(StringTemp, " " /* 0x686BA4 */);
-  strcat(StringTemp, TextBufferGetPtr /* [9B7D00] */);
+  clear();  text_get();                             // 48DE39
+  says(" " /* 0x686BA4 */);
+  says(TextBufferGetPtr /* [9B7D00] */);
   bscPrefCheckBox_.item(StringTemp, 7, 0);                    // 48DE71
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BA8 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BA8 */);
+  says(TextBufferGetPtr);
   bscPrefCheckBox_.item(StringTemp, 8, 0);                    // 48DEAE
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BAC */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BAC */);
+  says(TextBufferGetPtr);
   bscPrefCheckBox_.item(StringTemp, 9, 0);                    // 48DEEA
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BB0 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BB0 */);
+  says(TextBufferGetPtr);
   bscPrefCheckBox_.item(StringTemp, 10, 0);                   // 48DF27
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BB4 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BB4 */);
+  says(TextBufferGetPtr);
   bscPrefCheckBox_.item(StringTemp, 11, 0);                   // 48DF64
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BB8 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BB8 */);
+  says(TextBufferGetPtr);
   bscPrefCheckBox_.item(StringTemp, 12, 0);                   // 48DFA0
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BBC */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BBC */);
+  says(TextBufferGetPtr);
   bscPrefCheckBox_.item(StringTemp, 13, 0);                   // 48DFDD
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BC0 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BC0 */);
+  says(TextBufferGetPtr);
   bscPrefCheckBox_.item(StringTemp, 14, 0);                   // 48E01A
   // Virtual attach via the Dialog vbase vtable slot 1 (+4).
   bscPrefCheckBox_.attach(&ConsolePrefWin, PrefWinOptionLeft,
@@ -810,53 +810,53 @@ void PrefWin::init() {
                         PrefWinOptionsWidth, PrefWinOptionPanelExtentY,
                         0);                                   // 48E0A6 / 48E0C3
   advPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BD4 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BD4 */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 15, 0);                   // 48E10E
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BD8 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BD8 */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 16, 0);                   // 48E14A
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BDC */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BDC */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 17, 0);                   // 48E187
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BE0 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BE0 */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 18, 0);                   // 48E1C4
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BE4 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BE4 */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 19, 0);                   // 48E200
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BE8 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BE8 */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 28, 0);                   // 48E23D
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BEC */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BEC */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 20, 0);                   // 48E27A
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BF0 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BF0 */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 21, 0);                   // 48E2B6
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BF4 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BF4 */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 23, 0);  // ? 48E2E9 pushes before mov ecx,edi (scheduling only) // 48E2F3
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BF8 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BF8 */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 24, 0);                   // 48E330
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686BFC */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686BFC */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 25, 0);                   // 48E36C
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C00 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C00 */);
+  says(TextBufferGetPtr);
   advPrefCheckBox_.item(StringTemp, 26, 0);                   // 48E3A9
   advPrefCheckBox_.attach(&ConsolePrefWin, PrefWinOptionLeft,
                           PreferencesOptionsTopEdge, 0x1000120); // 48E3D7
@@ -871,61 +871,61 @@ void PrefWin::init() {
                          PrefWinOptionsWidth, PrefWinOptionPanelExtentY,
                          0);                                  // 48E435 / 48E452
   autoPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C14 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C14 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x1D, 0);                // 48E49D
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C18 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C18 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x1E, 0);                // 48E4D9
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C1C */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C1C */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x1F, 0);                // 48E516
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C20 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C20 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x20, 0);                // 48E553
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C24 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C24 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x21, 0);                // 48E58F
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C28 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C28 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x22, 0);                // 48E5CC
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C2C */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C2C */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x2A, 0);                // 48E609
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C30 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C30 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x23, 0);                // 48E645
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C34 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C34 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x24, 0);  // ? 48E678 pushes before mov ecx,edi (scheduling only) // 48E682
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C38 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C38 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x25, 0);                // 48E6BF
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C3C */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C3C */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x26, 0);                // 48E6FB
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C40 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C40 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x27, 0);                // 48E738
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C44 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C44 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x28, 0);                // 48E775
-  StringTemp[0] = 0;  text_get();
-  strcat(StringTemp, " " /* 0x686C48 */);
-  strcat(StringTemp, TextBufferGetPtr);
+  clear();  text_get();
+  says(" " /* 0x686C48 */);
+  says(TextBufferGetPtr);
   autoPrefCheckBox_.item(StringTemp, 0x29, 0);                // 48E7B1
   autoPrefCheckBox_.attach(&ConsolePrefWin, PrefWinOptionLeft,
                            PreferencesOptionsTopEdge, 0x1000120); // 48E7E1
@@ -943,45 +943,45 @@ void PrefWin::init() {
   audioVisPrefCheckBox_.init(PrefWinOptionLeft, PreferencesOptionsTopEdge, PrefWinOptionsWidth,
       PrefWinOptionPanelExtentY - PrefVolumePanelHeight - PrefWinGeometryConstant_686B78 - frame_adjustment, 0);
   audioVisPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C60
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C60
+  says(TextBufferGetPtr);
   audioVisPrefCheckBox_.item(StringTemp, 0x40, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C64
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C64
+  says(TextBufferGetPtr);
   audioVisPrefCheckBox_.item(StringTemp, 0x41, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C68
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C68
+  says(TextBufferGetPtr);
   audioVisPrefCheckBox_.item(StringTemp, 0x42, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C6C
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C6C
+  says(TextBufferGetPtr);
   audioVisPrefCheckBox_.item(StringTemp, 0x47, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C70
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C70
+  says(TextBufferGetPtr);
   audioVisPrefCheckBox_.item(StringTemp, 0x43, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C74
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C74
+  says(TextBufferGetPtr);
   audioVisPrefCheckBox_.item(StringTemp, 0x44, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C78
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C78
+  says(TextBufferGetPtr);
   audioVisPrefCheckBox_.item(StringTemp, 0x45, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C7C
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C7C
+  says(TextBufferGetPtr);
   audioVisPrefCheckBox_.item(StringTemp, 0x16, 0);
   audioVisPrefCheckBox_.attach(&ConsolePrefWin, PrefWinOptionLeft, PreferencesOptionsTopEdge, 0x1000120);
   text_close();
@@ -995,70 +995,70 @@ void PrefWin::init() {
   warnPrefCheckBox_.init(PrefWinOptionLeft, PreferencesOptionsTopEdge, PrefWinOptionsWidth,
       PrefWinOptionPanelExtentY - PrefVolumePanelHeight - PrefWinGeometryConstant_686B78 + 0x28, 0);
   warnPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C90
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C90
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x2B, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C94
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C94
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x2C, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C98
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C98
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x2D, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686C9C
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686C9C
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x2E, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CA0
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CA0
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x2F, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CA4
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CA4
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x30, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CA8
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CA8
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x31, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CAC
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CAC
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x32, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CB0
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CB0
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x33, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CB4
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CB4
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x34, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CB8
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CB8
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x36, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CBC
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CBC
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x37, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CC0
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CC0
+  says(TextBufferGetPtr);
   warnPrefCheckBox_.item(StringTemp, 0x38, 0);
   warnPrefCheckBox_.attach(&ConsolePrefWin, PrefWinOptionLeft, PreferencesOptionsTopEdge, 0x1000120);
   // No text_close/X_text_open: the continuation reads on in BASEWARNINGS, and
@@ -1066,25 +1066,25 @@ void PrefWin::init() {
   warnContPrefCheckBox_.init(PrefWinOptionLeft, PreferencesOptionsTopEdge, PrefWinOptionsWidth,
       PrefWinOptionPanelExtentY - PrefVolumePanelHeight - PrefWinGeometryConstant_686B78, 0);
   warnContPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CC4
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CC4
+  says(TextBufferGetPtr);
   warnContPrefCheckBox_.item(StringTemp, 0x39, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CC8
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CC8
+  says(TextBufferGetPtr);
   warnContPrefCheckBox_.item(StringTemp, 0x3A, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CCC
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CCC
+  says(TextBufferGetPtr);
   warnContPrefCheckBox_.item(StringTemp, 0x3B, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CD0
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CD0
+  says(TextBufferGetPtr);
   warnContPrefCheckBox_.item(StringTemp, 0x3C, 0);
   warnContPrefCheckBox_.attach(&ConsolePrefWin, PrefWinOptionLeft, PreferencesOptionsTopEdge, 0x1000120);
   text_close();
@@ -1097,45 +1097,45 @@ void PrefWin::init() {
   text_get();
   mapPrefCheckBox_.init(PrefWinOptionLeft, PreferencesOptionsTopEdge, PrefWinOptionsWidth, PrefWinOptionPanelExtentY, 0);
   mapPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CE0
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CE0
+  says(TextBufferGetPtr);
   mapPrefCheckBox_.item(StringTemp, 0x48, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CE4
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CE4
+  says(TextBufferGetPtr);
   mapPrefCheckBox_.item(StringTemp, 0x49, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CE8
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CE8
+  says(TextBufferGetPtr);
   mapPrefCheckBox_.item(StringTemp, 0x4E, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CEC
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CEC
+  says(TextBufferGetPtr);
   mapPrefCheckBox_.item(StringTemp, 0x4A, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CF0
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CF0
+  says(TextBufferGetPtr);
   mapPrefCheckBox_.item(StringTemp, 0x4B, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CF4
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CF4
+  says(TextBufferGetPtr);
   mapPrefCheckBox_.item(StringTemp, 0x4C, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CF8
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CF8
+  says(TextBufferGetPtr);
   mapPrefCheckBox_.item(StringTemp, 0x4D, 0);
-  StringTemp[0] = 0;
+  clear();
   text_get();
-  strcat(StringTemp, " ");  // 0x686CFC
-  strcat(StringTemp, TextBufferGetPtr);
+  says(" ");  // 0x686CFC
+  says(TextBufferGetPtr);
   mapPrefCheckBox_.item(StringTemp, 0x4F, 0);
   mapPrefCheckBox_.attach(&ConsolePrefWin, PrefWinOptionLeft, PreferencesOptionsTopEdge, 0x1000120);
   text_close();
@@ -1216,13 +1216,13 @@ void PrefWin::init() {
   restoreDefaultButton_.init(StringTable.get(Labels.strings_ptr[0x10DC / 4]), 0x5A, PrefWinCategoryX,
       PrefsButtonAreaTop - PrefWinNarrowDisplayVerticalOffset + PrefCategoryPanelHeight - 0x45,  // ? 0x48F7E6 lea [eax+ecx-0x45]
       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight, preference_window(), 0);
-  StringTemp[0] = 0;
-  strcat(StringTemp, label_get(0x194 / 4));
+  clear();
+  say_label(0x194 / 4);
   okButton_.init(StringTemp, 0x5C, PrefWinCategoryX,
       PrefsButtonAreaTop - PrefWinNarrowDisplayVerticalOffset + PrefCategoryPanelHeight - 0x2E,
       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight, preference_window(), 0);
-  StringTemp[0] = 0;
-  strcat(StringTemp, label_get(0x198 / 4));
+  clear();
+  say_label(0x198 / 4);
   cancelButton_.init(StringTemp, 0x5B, PrefWinCategoryX,
       PrefsButtonAreaTop - PrefWinNarrowDisplayVerticalOffset + PrefCategoryPanelHeight - 0x17,
       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight, preference_window(), 0);
@@ -1439,9 +1439,9 @@ void PrefWin::update_pref_buttons() {
     }
     case 6: {
       warnContPrefCheckBox_.show(0);
-      StringTemp[0] = '\0';
+      clear();
       LPSTR label_value = Labels.strings_ptr[label_index(0xA60)];
-      strcat(StringTemp, StringTable.get(label_value));
+      says(StringTable.get(label_value));
       moreButton_.set_name(StringTemp);
       moreButton_.show(0);
       break;

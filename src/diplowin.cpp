@@ -545,11 +545,11 @@ void DiploWin::on_button_clicked(int button_id) {
           continue;
 
         const int counterpart_lacks_tech = !has_tech(tech, faction_id_with_);
-        StringTemp[0] = 0;
-        if (!counterpart_lacks_tech) strcat(StringTemp, "*");
+        clear();
+        if (!counterpart_lacks_tech) says("*");
         say_tech(StringTemp, tech, 1);
         if (Language == 0 && !counterpart_lacks_tech)
-          strcat(StringTemp, " (already has)");
+          says(" (already has)");
         popup.item(StringTemp, tech);
         ++line_count;
       }
@@ -567,7 +567,7 @@ void DiploWin::on_button_clicked(int button_id) {
                                tech_id))
           continue;
 
-        StringTemp[0] = 0;
+        clear();
         say_tech(StringTemp, tech_id, 1);
         popup.item(StringTemp, tech_id);
         ++line_count;
@@ -575,7 +575,7 @@ void DiploWin::on_button_clicked(int button_id) {
 
       if (!diplo_tech_offered(offer_type_[0], offer_value_[0], offer_count_[0],
                               0x270F)) {
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x132));
         popup.item(StringTemp, 0x270F);
         ++line_count;
@@ -654,7 +654,7 @@ void DiploWin::on_button_clicked(int button_id) {
           continue;
 
         ++line_count;
-        StringTemp[0] = 0;
+        clear();
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
@@ -922,19 +922,19 @@ void DiploWin::UNK5() {
 void DiploWin::draw_who() {
     if (faction_id_ > 0) {
         set_font(find_font(14, 1), 0, 0, 0);
-        StringTemp[0] = 0;
+        clear();
         {
             int f = faction_id_;
             PluralityDefault = 0;
             GenderDefault = Players[f].is_leader_female;
-            strcat(StringTemp, Players[f].title_leader);
+            says(Players[f].title_leader);
         }
         space();
         {
             int f = faction_id_;
             PluralityDefault = 0;
             GenderDefault = Players[f].is_leader_female;
-            strcat(StringTemp, Players[f].name_leader);
+            says(Players[f].name_leader);
         }
         set_text_color(ChatItemIdTable[faction_id_], ChatShadowColors[faction_id_], 1, 1);
         RECT area = leader_rect_[0];
@@ -953,32 +953,32 @@ void DiploWin::draw_who() {
         area.bottom -= 4;
         area.top = area.bottom - 20;
         set_font(find_font(14, 1), 0, 0, 0);
-        StringTemp[0] = 0;
+        clear();
         switch (offer_state_[0]) {
         case 0:
-            strcat(StringTemp, label_get(0x73C / 4));
+            say_label(0x73C / 4);
             break;
         case 1:
-            strcat(StringTemp, label_get(0x740 / 4));
+            say_label(0x740 / 4);
             break;
         case 2:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            strcat(StringTemp, label_get(0x744 / 4));
+            say_label(0x744 / 4);
             break;
         case 3:
-            strcat(StringTemp, label_get(0x780 / 4));
+            say_label(0x780 / 4);
             break;
         case 4:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            strcat(StringTemp, label_get(0x968 / 4));
+            say_label(0x968 / 4);
             break;
         case 5:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            strcat(StringTemp, label_get(0x95C / 4));
+            say_label(0x95C / 4);
             break;
         case 6:
             set_text_color(251, 0, 1, 1);
-            strcat(StringTemp, label_get(0x960 / 4));
+            say_label(0x960 / 4);
             break;
         }
         CharUpperA(StringTemp);
@@ -994,19 +994,19 @@ void DiploWin::draw_who() {
 void DiploWin::draw_whom() {
     if (faction_id_ > 0) {
         set_font(find_font(14, 1), 0, 0, 0);
-        StringTemp[0] = 0;
+        clear();
         {
             int f = faction_id_with_;
             PluralityDefault = 0;
             GenderDefault = Players[f].is_leader_female;
-            strcat(StringTemp, Players[f].title_leader);
+            says(Players[f].title_leader);
         }
         space();
         {
             int f = faction_id_with_;
             PluralityDefault = 0;
             GenderDefault = Players[f].is_leader_female;
-            strcat(StringTemp, Players[f].name_leader);
+            says(Players[f].name_leader);
         }
         set_text_color(ChatItemIdTable[faction_id_with_], ChatShadowColors[faction_id_with_], 1, 1);
         RECT area = leader_rect_[1];
@@ -1025,32 +1025,32 @@ void DiploWin::draw_whom() {
         area.bottom -= 4;
         area.top = area.bottom - 20;
         set_font(find_font(14, 1), 0, 0, 0);
-        StringTemp[0] = 0;
+        clear();
         switch (offer_state_[1]) {
         case 0:
-            strcat(StringTemp, label_get(0x73C / 4));
+            say_label(0x73C / 4);
             break;
         case 1:
-            strcat(StringTemp, label_get(0x740 / 4));
+            say_label(0x740 / 4);
             break;
         case 2:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            strcat(StringTemp, label_get(0x744 / 4));
+            say_label(0x744 / 4);
             break;
         case 3:
-            strcat(StringTemp, label_get(0x780 / 4));
+            say_label(0x780 / 4);
             break;
         case 4:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            strcat(StringTemp, label_get(0x968 / 4));
+            say_label(0x968 / 4);
             break;
         case 5:
             set_text_color(ChatItemIdTable[0], ChatShadowColors[0], 1, 1);
-            strcat(StringTemp, label_get(0x95C / 4));
+            say_label(0x95C / 4);
             break;
         case 6:
             set_text_color(251, 0, 1, 1);
-            strcat(StringTemp, label_get(0x960 / 4));
+            say_label(0x960 / 4);
             break;
         }
         CharUpperA(StringTemp);
@@ -1094,33 +1094,33 @@ void DiploWin::draw_offers() {
         int width = panel.right - panel.left;
         set_text_color(ChatItemIdTable[side ? faction_id_with_ : faction_id_],
                        ChatShadowColors[side ? faction_id_with_ : faction_id_], 1, 1);
-        StringTemp[0] = 0;
+        clear();
         {
             int f = side ? faction_id_with_ : faction_id_;
             PluralityDefault = 0;
             GenderDefault = Players[f].is_leader_female;
-            strcat(StringTemp, Players[f].title_leader);
+            says(Players[f].title_leader);
         }
         space();
         {
             int f = side ? faction_id_with_ : faction_id_;
             PluralityDefault = 0;
             GenderDefault = Players[f].is_leader_female;
-            strcat(StringTemp, Players[f].name_leader);
+            says(Players[f].name_leader);
         }
         space();
         int count = offer_count_[side];
-        StringTemp[0] = 0;
+        clear();
         if (count == 0) {
-            strcat(StringTemp, label_get(0x734 / 4));
+            say_label(0x734 / 4);
             write_cent_text(StringTemp, panel.left, panel.top, width);
         } else {
-            strcat(StringTemp, label_get(0x738 / 4));
+            say_label(0x738 / 4);
             write_cent_text(StringTemp, panel.left, panel.top, width);
         }
         int top = panel.top + line_height;
         for (int i = 0; i < offer_count_[side]; ++i) {
-            StringTemp[0] = 0;
+            clear();
             set_text_color(ChatItemIdTable[side ? faction_id_with_ : faction_id_],
                            ChatShadowColors[side ? faction_id_with_ : faction_id_], 1, 1);
             switch (offer_type_[side][i]) {
@@ -1133,10 +1133,10 @@ void DiploWin::draw_offers() {
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
                     // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG59848 0x00443170
-                    strcat(StringTemp, "(");
+                    says("(");
                     say_tech(StringTemp, offer_value_[1][i], side);
                     // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG59849 0x00443170
-                    strcat(StringTemp, ")");
+                    says(")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
                 }
@@ -1144,27 +1144,27 @@ void DiploWin::draw_offers() {
             case 1: {
                 char text[80];
                 itoa(offer_value_[side][i], text, 10);
-                strcat(StringTemp, text);
+                says(text);
                 space();
-                strcat(StringTemp, label_get(0x90 / 4));
+                say_label(0x90 / 4);
                 break;
             }
             case 2:
-                strcat(StringTemp, label_get(0x34C / 4));
+                say_label(0x34C / 4);
                 break;
             case 3:
-                strcat(StringTemp, label_get(0x350 / 4));
+                say_label(0x350 / 4);
                 break;
             case 4:
-                strcat(StringTemp, label_get(0x354 / 4));
+                say_label(0x354 / 4);
                 break;
             case 5: {
-                strcat(StringTemp, label_get(0x980 / 4));
+                say_label(0x980 / 4);
                 space();
                 int f = offer_value_[side][i];
                 GenderDefault = Players[f].noun_gender;
                 PluralityDefault = Players[f].is_noun_plural;
-                strcat(StringTemp, Players[f].noun_faction);
+                says(Players[f].noun_faction);
                 break;
             }
             }
@@ -1239,37 +1239,37 @@ void DiploWin::on_redraw() {
   Buffer::box_sprite(&area, &BoxKinds[6]);
   expand_rect(&area, -3, -3);
 
-  StringTemp[0] = 0;
+  clear();
   // A named, written-out label: the image loads it before `mov ecx` and
   // rotates the scratch registers of the label_get site after it.
   title = StringTable.get(Labels.strings_ptr[0x748 / 4]);
-  strcat(StringTemp, title);
+  says(title);
   space();
   space();
   paren_on();
-  strcat(StringTemp, label_get(0x788 / 4));
+  say_label(0x788 / 4);
   say_colon();
-  strcat(StringTemp, "{");
+  says("{");
 
   const uint32_t treaties =
       PlayersData[faction_id_].diplo_treaties[faction_id_with_];
   if ((treaties & 1) != 0) {
-    strcat(StringTemp, label_get(0x34C / 4));
+    say_label(0x34C / 4);
     Buffer::set_text_color2(0xFA, -1, 1, 1);
   } else if ((treaties & 2) != 0) {
-    strcat(StringTemp, label_get(0x350 / 4));
+    say_label(0x350 / 4);
     Buffer::set_text_color2(0xFA, -1, 1, 1);
   } else if ((treaties & 4) != 0) {
-    strcat(StringTemp, label_get(0x354 / 4));
+    say_label(0x354 / 4);
     Buffer::set_text_color2(0xFA, -1, 1, 1);
   } else if ((treaties & 0x10) != 0) {
-    strcat(StringTemp, label_get(0x358 / 4));
+    say_label(0x358 / 4);
     Buffer::set_text_color2(0xF9, -1, 1, 1);
   } else {
-    strcat(StringTemp, label_get(0x784 / 4));
+    say_label(0x784 / 4);
     Buffer::set_text_color2(0xFB, -1, 1, 1);
   }
-  strcat(StringTemp, "}");
+  says("}");
   paren_off();
   Buffer::write_cent_l(StringTemp, &area);
 

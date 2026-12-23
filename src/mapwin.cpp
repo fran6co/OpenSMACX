@@ -3832,7 +3832,7 @@ void MapWin::gen_overlays(int x, int y) {
         StringTemp[0] = '\0';
         if (omniscient) {
             parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-            strcat(StringTemp, Players[faction].noun_faction);
+            says(Players[faction].noun_faction);
             StringTemp[1] = '\0';
         }
 
@@ -3848,37 +3848,37 @@ void MapWin::gen_overlays(int x, int y) {
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
 // RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG64420 0x004688E0
-            strcat(StringTemp, "a");
+            says("a");
             color = 0xF9;
             break;
         case 2:
 // RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG64422 0x004688E0
-            strcat(StringTemp, "d");
+            says("d");
             color = 0xFB;
             break;
         case 9:
 // RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG64424 0x004688E0
-            strcat(StringTemp, "f");
+            says("f");
             color = 0xFA;
             break;
         case 8:
 // RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG64426 0x004688E0
-            strcat(StringTemp, "c");
+            says("c");
             color = 0xFE;
             break;
         case 6:
 // RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG64428 0x004688E0
-            strcat(StringTemp, "n");
+            says("n");
             color = 0xFC;
             break;
         case 41:
 // RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG64430 0x004688E0
-            strcat(StringTemp, "^");
+            says("^");
             color = 0xFF;
             break;
         case 3:
 // RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG64432 0x004688E0
-            strcat(StringTemp, "s");
+            says("s");
             color = 0xFD;
             break;
         }
@@ -3886,7 +3886,7 @@ void MapWin::gen_overlays(int x, int y) {
         const int16_t priority = PlayersData[faction].goals[goal_index].priority;
         char number[80];
         itoa(ABS(priority), number, 10);
-        strcat(StringTemp, number);
+        says(number);
 
         Buffer::set_text_color(color, 0, 1, 1);
         Buffer::set_font(&font_b_, 0, 0, 0);
@@ -4225,7 +4225,7 @@ void MapWin::draw_legend() {
         StringTemp[0] = '\0';
         const int label = MapDirectionPermutation[direction];
         itoa(label, direction_text, 10);
-        strcat(StringTemp, direction_text);
+        says(direction_text);
         Buffer::set_text_color(0xFF, 0, 1, 1);
         Buffer::write_cent(&legend_font, StringTemp, pixel_x, pixel_y,
                            tile_pixel_width_, tile_pixel_height_);
@@ -4249,7 +4249,7 @@ void MapWin::draw_wars() {
         int width = character_width;
         StringTemp[0] = '\0';
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        strcat(StringTemp, Players[faction].noun_faction);
+        says(Players[faction].noun_faction);
         say_colon();
         Buffer::set_text_color(InfoFactionTextColors[faction], 0, 1, 1);
         width = Buffer::write_l(StringTemp, width, y);
@@ -5753,30 +5753,30 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
             // the shared space literal; production also includes the label before the name.
             ::clear();
             space();
-            strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x898 / 4]));
+            says(StringTable.get(Labels.strings_ptr[0x898 / 4]));
             menu.add_item(0x33, StringTemp);
 
             ::clear();
             space();
-            strcat(StringTemp, label_get(0x89C / 4));
+            say_label(0x89C / 4);
             space();
             const int production = Bases[base_id].queue_production_id[0];
             if (production < 0) {
                 const int fac = ABS(production);
-                strcat(StringTemp, StringTable.get(Facility[fac].name));
+                says(StringTable.get(Facility[fac].name));
             } else {
-                strcat(StringTemp, VehPrototypes[production].veh_name);
+                says(VehPrototypes[production].veh_name);
             }
             menu.add_item(0x34, StringTemp);
 
             ::clear();
             space();
-            strcat(StringTemp, label_get(0x8A0 / 4));
+            say_label(0x8A0 / 4);
             menu.add_item(0x35, StringTemp);
 
             ::clear();
             space();
-            strcat(StringTemp, label_get(0x8A4 / 4));
+            say_label(0x8A4 / 4);
             menu.add_item(0x36, StringTemp);
 
             ::clear();
@@ -6837,27 +6837,27 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                 // on their own (add esp, 8) before the next call, which only
                 // happens when the call ends an arm; the arms then cross-jump.
                 if (ConsoleGlobal.cursor_mode_ == 8) {
-                    strcat(StringTemp, label_get(410));
+                    say_label(410);
                 } else if (group_move_ != 0) {
-                    strcat(StringTemp, label_get(433));
+                    say_label(433);
                 } else {
-                    strcat(StringTemp, label_get(411));
+                    say_label(411);
                 }
                 space();
                 say_loc(StringTemp, tile_x, tile_y, 0, 2, 0);
                 say_colon();
-                strcat(StringTemp, label_get(412));
-                strcat(StringTemp, " = ");
+                say_label(412);
+                says(" = ");
                 char number[80];
                 itoa(MapMovementCost / Rules.move_rate_roads, number, 10);
-                strcat(StringTemp, number);
+                says(number);
                 if (MapMovementCost % Rules.move_rate_roads != 0) {
                     space();
                     itoa(MapMovementCost % Rules.move_rate_roads, number, 10);
-                    strcat(StringTemp, number);
-                    strcat(StringTemp, "/");
+                    says(number);
+                    says("/");
                     itoa(Rules.move_rate_roads, number, 10);
-                    strcat(StringTemp, number);
+                    says(number);
                 }
 
                 ConsoleGlobal.cover_window_.set_text_color(0x9f, 0x41, 1, 1);
@@ -7125,7 +7125,7 @@ void MapWin::standard_caption() {
     } else {
         text = Labels.strings_ptr[0x101];
     }
-    strcat(StringTemp, StringTable.get(text));
+    says(StringTable.get(text));
 
     Win::set_caption(StringTemp);
 }
@@ -7732,24 +7732,24 @@ void MapWin::init(int mode, int update) {
     StringTemp[0] = '\0';
     if (mode != 0) {
         if (mode != 3) {
-            strcat(StringTemp, label_get(0x1E));
+            say_label(0x1E);
         } else {
-            strcat(StringTemp, label_get(0x204));
+            say_label(0x204);
         }
     } else {
-        strcat(StringTemp, label_get(0x1D));
+        say_label(0x1D);
         if (map_view_index_ != 0) {
             space();
-            strcat(StringTemp, "#");
+            says("#");
             char number[80];
             itoa(map_view_index_ + 1, number, 10);
-            strcat(StringTemp, number);
+            says(number);
         } else {
             StringTemp[0] = '\0';
             parse_set(Players[ConsoleGlobal.faction_id_].noun_gender, Players[ConsoleGlobal.faction_id_].is_noun_plural);
-            strcat(StringTemp, Players[ConsoleGlobal.faction_id_].formal_name_faction);
+            says(Players[ConsoleGlobal.faction_id_].formal_name_faction);
             say_colon();
-            strcat(StringTemp, label_get(0));
+            say_label(0);
             space();
             say_year(StringTemp);
         }

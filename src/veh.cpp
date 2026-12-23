@@ -1367,8 +1367,8 @@ void __cdecl retire_proto(int prototype_id, int faction_id) {
 }
 
 static inline void format_prototype(int proto_id, int slot) {
-    StringTemp[0] = '\0';
-    ::strcat(StringTemp, VehPrototypes[proto_id].veh_name);
+    clear();
+    ::says(VehPrototypes[proto_id].veh_name);
     space();
     paren_on();
     say_stats_2(StringTemp, proto_id);
@@ -1377,7 +1377,7 @@ static inline void format_prototype(int proto_id, int slot) {
         for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
             if ((VehPrototypes[proto_id].ability_flags
                  & (1u << ability_id)) == 0) continue;
-            ::strcat(StringTemp, table_text(
+            ::says(table_text(
                 Ability[ability_id].abbreviation));
         }
     }
@@ -3075,7 +3075,7 @@ again:
         if (!(VehPrototypes[prototype_id].flags & PROTO_ACTIVE)) {
             if (prototype_faction == 0)
                 continue;
-            StringTemp[0] = 0;
+            clear();
             says("- ");
             says(label_get(0x1b8 / 4));
             says(" -");
@@ -3084,7 +3084,7 @@ again:
             if (prototype_faction == 0
                 && !has_tech(VehPrototypes[prototype_id].preq_tech, faction_id))
                 continue;
-            StringTemp[0] = 0;
+            clear();
             if (VehPrototypes[prototype_id].obsolete_factions & (1 << faction_id))
                 says("-");
             says(VehPrototypes[prototype_id].veh_name);

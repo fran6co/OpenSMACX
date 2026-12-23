@@ -1654,8 +1654,8 @@ void ReportWin::draw_labs() {
         x = header.left + 3;
         y = header.top + 5;
         Buffer::set_text_color3(0xE1, -1, 1, 1);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
+        clear();
+        says("[");
         Buffer::box_sprite(&frame, &BoxKinds[3]);
 
         // 0x498DA0: blind research hides the current technology unless the
@@ -1673,13 +1673,13 @@ void ReportWin::draw_labs() {
                     WorldTechnologySymbols[PlayersData[faction].tech_id_researching].width());
             }
             Buffer::box_sprite(&header, &BoxKinds[1]);
-            strcat(StringTemp, label_get(0x254 / 4));
+            say_label(0x254 / 4);
             space();
             space();
-            strcat(StringTemp, "]");
+            says("]");
             x = Buffer::write_l(StringTemp, x, y);
-            StringTemp[0] = 0;
-            strcat(StringTemp, "[");
+            clear();
+            says("[");
             say_tech(StringTemp, PlayersData[faction].tech_id_researching, 0);
             CharUpperA(StringTemp);
             if (PlayersData[faction].tech_id_researching
@@ -1690,14 +1690,14 @@ void ReportWin::draw_labs() {
                 say_num(
                     PlayersData[faction].theory_of_everything + 1);
             } else if (PlayersData[faction].tech_id_researching >= 0) {
-                strcat(StringTemp, "]");
+                says("]");
                 CharUpperA(StringTemp);
                 x = Buffer::write_l(StringTemp, x, y) + 0xF;
-                StringTemp[0] = 0;
+                clear();
                 Buffer::set_text_color3(mandate_color(tech_category(
                     PlayersData[faction].tech_id_researching)), -1, 1, 1);
-                strcat(StringTemp, "[");
-                strcat(StringTemp, table_text(Mandate[tech_category(
+                says("[");
+                says(table_text(Mandate[tech_category(
                     PlayersData[faction].tech_id_researching)].name_caps));
                 space();
                 say_num(tech_recurse(
@@ -1712,7 +1712,7 @@ void ReportWin::draw_labs() {
             header.left = frame.left + 3;
             x = header.left + 5;
             Buffer::box_sprite(&header, &BoxKinds[1]);
-            strcat(StringTemp, label_get(0xAC4 / 4));
+            say_label(0xAC4 / 4);
         }
 
         // 0x4990AF: the image re-reads both globals for a second test.
@@ -1720,13 +1720,13 @@ void ReportWin::draw_labs() {
             || (GameDataStateStorage.fields_.game_rules_
                 & RULES_BLIND_RESEARCH) == 0) {
             // 0x499124..0x499175
-            strcat(StringTemp, "]");
+            says("]");
             Buffer::write_l(StringTemp, x, y);
             x = header.left + 3;
             y = header.top + 5;
         } else {
             // 0x4990C2..0x499122
-            strcat(StringTemp, "]");
+            says("]");
             Buffer::write_cent_text(StringTemp, x, y,
                                     header.right - header.left);
             // Genuine original: only the hidden branch moves the bar's left
@@ -1902,7 +1902,7 @@ void ReportWin::draw_labs() {
                 // 0x49972B..0x499862
                 labs_line(labs_box_left_, lab_y_[0], lab_x_[0],
                           lab_y_[0], lab_width_, lab_height_, 0);
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, ids[1], 0);
                 CharUpperA(StringTemp);
                 FlatButton *button = &flatButtons1_[1];
@@ -1923,7 +1923,7 @@ void ReportWin::draw_labs() {
             // 0x499867..0x499ADD
             labs_line(labs_box_left_, lab_y_[0], lab_x_[0],
                       lab_y_[4], lab_width_, lab_height_, 0);
-            StringTemp[0] = 0;
+            clear();
             say_tech(StringTemp, ids[1], 0);
             CharUpperA(StringTemp);
             FlatButton *button = &flatButtons1_[1];
@@ -1944,7 +1944,7 @@ void ReportWin::draw_labs() {
             // (0x5950), the first from labs_box_left_; both hold the same value.
             labs_line(lab_x_[1], lab_y_[0], lab_x_[0],
                       lab_y_[5], lab_width_, lab_height_, 0);
-            StringTemp[0] = 0;
+            clear();
             say_tech(StringTemp, ids[2], 0);
             CharUpperA(StringTemp);
             button = &flatButtons1_[2];
@@ -1972,7 +1972,7 @@ void ReportWin::draw_labs() {
                 labs_line(lab_x_[2], lab_y_[count - 1 + i],
                           lab_x_[1], lab_y_[0], lab_width_,
                           lab_height_, 0);
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, ids[3 + i], 0);
                 CharUpperA(StringTemp);
                 FlatButton *button = &flatButtons1_[3 + i];
@@ -2000,7 +2000,7 @@ void ReportWin::draw_labs() {
                           lab_y_[(i - 1) * 2 * (i - 1) - (i == 0)],
                           lab_x_[1], lab_y_[0], lab_width_,
                           lab_height_, 0);
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, ids[3 + i], 0);
                 CharUpperA(StringTemp);
                 FlatButton *button = &flatButtons1_[3 + i];
@@ -2026,7 +2026,7 @@ void ReportWin::draw_labs() {
                 labs_line(lab_x_[2], lab_y_[i + 4],
                           lab_x_[1], lab_y_[0], lab_width_,
                           lab_height_, 0);
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, ids[3 + i], 0);
                 CharUpperA(StringTemp);
                 FlatButton *button = &flatButtons1_[3 + i];
@@ -2058,11 +2058,11 @@ void ReportWin::draw_labs() {
                                ReportIfGlobal.font16_, 0);
         host->Buffer::set_text_color3(has_tech(ids[0], faction) ? 0xFF : 0xE1,
                                       -1, 1, 1);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
+        clear();
+        says("[");
         say_tech(StringTemp, ids[0], 0);
         CharUpperA(StringTemp);
-        strcat(StringTemp, "]");
+        says("]");
         if (pass) {
             // WORKAROUND(decl): the edge references keep bottom in EAX and
             // top in ECX until their sum at 0x49A087. The left edge then
@@ -2091,12 +2091,12 @@ void ReportWin::draw_labs() {
                                ReportIfGlobal.font14_, 0);
         host->Buffer::set_text_color3(mandate_color(tech_category(ids[0])),
                                       -1, 1, 1);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
-        strcat(StringTemp, label_get(0x209 + tech_category(tech)));
+        clear();
+        says("[");
+        say_label(0x209 + tech_category(tech));
         space();
         say_num(tech_recurse(tech, 0));
-        strcat(StringTemp, "]");
+        says("]");
         // Genuine original: report_line_height_ is added to the row result and then
         // taken back off y on both passes (0x49A235/0x49A268).
         if (pass) {
@@ -2137,17 +2137,17 @@ void ReportWin::draw_labs() {
             }
 
             // 0x49A37B..0x49A4E2: reactors.
-            StringTemp[0] = 0;
+            clear();
             for (v_4_L1788 = 0; v_4_L1788 < 4; v_4_L1788++) {
                 if (Reactor[v_4_L1788].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        strcat(StringTemp, label_get(0x234 / 4));
+                        say_label(0x234 / 4);
                         say_colon();
                     } else {
                         say_comma();
                     }
                     if (!datalink) {
-                        strcat(StringTemp, table_text(Reactor[v_4_L1788].name));
+                        says(table_text(Reactor[v_4_L1788].name));
                     } else {
                         // Reactor link ids are one-based.
                         DatalinkMain.construct_id(id, 5, v_4_L1788 + 1);
@@ -2167,18 +2167,17 @@ void ReportWin::draw_labs() {
             }
 
             // 0x49A4E8..0x49A6B6: chassis.
-            StringTemp[0] = 0;
+            clear();
             for (v_4 = 0; v_4 < 9; v_4++) {
                 if (Chassis[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        strcat(StringTemp, label_get(0x120 / 4));
+                        say_label(0x120 / 4);
                         say_colon();
                     } else {
                         say_comma();
                     }
                     if (!datalink) {
-                        strcat(StringTemp,
-                               table_text(Chassis[v_4].offsv_1_name));
+                        says(table_text(Chassis[v_4].offsv_1_name));
                     } else {
                         DatalinkMain.construct_id(id, 4, v_4);
                         LPSTR name = StringTable.get(Chassis[v_4].offsv_1_name);
@@ -2205,17 +2204,17 @@ void ReportWin::draw_labs() {
             }
 
             // 0x49A6BC..0x49A8CA: weapons.
-            StringTemp[0] = 0;
+            clear();
             for (v_4 = 0; v_4 < 26; v_4++) {
                 if (Weapon[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        strcat(StringTemp, label_get(0x124 / 4));
+                        say_label(0x124 / 4);
                         say_colon();
                     } else {
                         say_comma();
                     }
                     if (!datalink) {
-                        strcat(StringTemp, table_text(Weapon[v_4].name));
+                        says(table_text(Weapon[v_4].name));
                     } else {
                         DatalinkMain.construct_id(id, 6, v_4);
                         LPSTR name = StringTable.get(Weapon[v_4].name);
@@ -2229,12 +2228,12 @@ void ReportWin::draw_labs() {
                     paren_on();
                     // The two label arms share their get/strcat tail.
                     if (Weapon[v_4].offense_rating < 0) {
-                        strcat(StringTemp, label_get(0x310 / 4));
+                        say_label(0x310 / 4);
                     } else if (Weapon[v_4].mode < 3) {
                         say_num(
                                                 Weapon[v_4].offense_rating);
                     } else {
-                        strcat(StringTemp, label_get(0x200 / 4));
+                        say_label(0x200 / 4);
                     }
                     paren_off();
                 }
@@ -2250,17 +2249,17 @@ void ReportWin::draw_labs() {
             }
 
             // 0x49A8D0..0x49AACA: armor.
-            StringTemp[0] = 0;
+            clear();
             for (v_4 = 0; v_4 < 14; v_4++) {
                 if (Armor[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        strcat(StringTemp, label_get(0x128 / 4));
+                        say_label(0x128 / 4);
                         say_colon();
                     } else {
                         say_comma();
                     }
                     if (!datalink) {
-                        strcat(StringTemp, table_text(Armor[v_4].name));
+                        says(table_text(Armor[v_4].name));
                     } else {
                         DatalinkMain.construct_id(id, 7, v_4);
                         LPSTR name = StringTable.get(Armor[v_4].name);
@@ -2271,7 +2270,7 @@ void ReportWin::draw_labs() {
                     space();
                     paren_on();
                     if (Armor[v_4].defense_rating < 0) {
-                        strcat(StringTemp, label_get(0x310 / 4));
+                        say_label(0x310 / 4);
                     } else {
                         say_num(
                                                 Armor[v_4].defense_rating);
@@ -2290,17 +2289,17 @@ void ReportWin::draw_labs() {
             }
 
             // 0x49AAD0..0x49AC35: abilities.
-            StringTemp[0] = 0;
+            clear();
             for (v_4 = 0; v_4 < 29; v_4++) {
                 if (Ability[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        strcat(StringTemp, label_get(0x12C / 4));
+                        say_label(0x12C / 4);
                         say_colon();
                     } else {
                         say_comma();
                     }
                     if (!datalink) {
-                        strcat(StringTemp, table_text(Ability[v_4].name));
+                        says(table_text(Ability[v_4].name));
                     } else {
                         DatalinkMain.construct_id(id, 8, v_4);
                         LPSTR name = StringTable.get(Ability[v_4].name);
@@ -2320,18 +2319,18 @@ void ReportWin::draw_labs() {
 
             // 0x49AC3B..0x49AD80: predefined prototypes. Genuine original:
             // all 64 prototype rows are scanned (0x9AB868..0x9AC568).
-            StringTemp[0] = 0;
+            clear();
             for (v_4_L2454 = 0; v_4_L2454 < 64; v_4_L2454++) {
                 if ((VehPrototypes[v_4_L2454].flags & 1)
                     && VehPrototypes[v_4_L2454].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        strcat(StringTemp, label_get(0x318 / 4));
+                        say_label(0x318 / 4);
                         say_colon();
                     } else {
                         say_comma();
                     }
                     if (!datalink) {
-                        strcat(StringTemp, VehPrototypes[v_4_L2454].veh_name);
+                        says(VehPrototypes[v_4_L2454].veh_name);
                     } else {
                         DatalinkMain.construct_id(id, 3, v_4_L2454);
                         help_create_link(StringTemp, VehPrototypes[v_4_L2454].veh_name, id);
@@ -2349,13 +2348,13 @@ void ReportWin::draw_labs() {
             }
 
             // 0x49AD86..0x49AF76: facilities 1..133.
-            StringTemp[0] = 0;
+            clear();
             for (v_4_L2454 = 1; v_4_L2454 < 134; v_4_L2454++) {
                 const RulesFacility &facility = Facility[v_4_L2454];
                 if (LAB_TECH_ID(facility.preq_tech) == tech
                     || LAB_TECH_ID(facility.free_tech) == tech) {
                     if (!StringTemp[0]) {
-                        strcat(StringTemp, label_get(0x110 / 4));
+                        say_label(0x110 / 4);
                         say_colon();
                     } else {
                         say_comma();
@@ -2366,7 +2365,7 @@ void ReportWin::draw_labs() {
                         paren_on();
                     }
                     if (!datalink) {
-                        strcat(StringTemp, table_text(facility.name));
+                        says(table_text(facility.name));
                     } else {
                         if (v_4_L2454 < 70) {
                             DatalinkMain.construct_id(id, 0xA, v_4_L2454);
@@ -2378,7 +2377,7 @@ void ReportWin::draw_labs() {
                     }
                     if (LAB_TECH_ID(facility.free_tech) == tech) {
                         space();
-                        strcat(StringTemp, label_get(0x4DC / 4));
+                        say_label(0x4DC / 4);
                         paren_off();
                     }
                 }
@@ -2398,7 +2397,7 @@ void ReportWin::draw_labs() {
             // 0x49AF7B..0x49B07D: social models. Genuine original: the
             // section is flushed after every match without clearing
             // StringTemp, so the accumulated text is wrapped again each time.
-            StringTemp[0] = 0;
+            clear();
             for (v_4 = 0; v_4 < 4; v_4++) {
                 for (int j = 0; j < 4; j++) {
                     // WORKAROUND(volatile): reload the selected tech before the model
@@ -2406,7 +2405,7 @@ void ReportWin::draw_labs() {
                     if (SocialCategories[v_4].preq_tech[j]
                         == static_cast<const volatile int &>(tech)) {
                         if (!StringTemp[0]) {
-                            strcat(StringTemp, label_get(0x118 / 4));
+                            say_label(0x118 / 4);
                             say_colon();
                         } else {
                             say_comma();
@@ -2417,7 +2416,7 @@ void ReportWin::draw_labs() {
                         // keeps its branches. An if/else assigning a named
                         // local compiles identically; an empty if (datalink)
                         // folds the test away.
-                        strcat(StringTemp, StringTable.get(
+                        says(StringTable.get(
                             datalink ? SocialCategories[v_4].name[j]
                                      : SocialCategories[v_4].name[j]));
                         if (StringTemp[0]) {
@@ -2434,17 +2433,16 @@ void ReportWin::draw_labs() {
             }
 
             // 0x49B083..0x49B162: citizens. Same per-match flush; no link.
-            StringTemp[0] = 0;
+            clear();
             for (v_4 = 0; v_4 < 7; v_4++) {
                 if (Citizen[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
-                        strcat(StringTemp, label_get(0x4CC / 4));
+                        say_label(0x4CC / 4);
                         say_colon();
                     } else {
                         say_comma();
                     }
-                    strcat(StringTemp,
-                           table_text(Citizen[v_4].singular_name));
+                    says(table_text(Citizen[v_4].singular_name));
                     if (StringTemp[0]) {
                         if (pass) {
                             y = host->Buffer::wrap(StringTemp, x + 3, y,
@@ -2851,25 +2849,25 @@ void ReportWin::draw_energy() {
     Buffer::set_text_color3(0xE1, -1, 1, 1);
     energy_compute(faction, 0);
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
+    clear();
+    says("[");
     GenderDefault = Players[faction].noun_gender;
     PluralityDefault = Players[faction].is_noun_plural;
-    strcat(StringTemp, Players[faction].formal_name_faction);
+    says(Players[faction].formal_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0xA98 / 4));
-    strcat(StringTemp, "]");
+    say_label(0xA98 / 4);
+    says("]");
     --title.top;
     --title.bottom;
     Buffer::write_cent_l(StringTemp, &title);
     ++title.top;
     ++title.bottom;
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0xB9C / 4));
-    strcat(StringTemp, "]");
+    clear();
+    says("[");
+    say_label(0xB9C / 4);
+    says("]");
     --account_head.top;
     --account_head.bottom;
     Buffer::write_cent_l(StringTemp, &account_head);
@@ -2881,88 +2879,88 @@ void ReportWin::draw_energy() {
     rect1_.right = account_body.right - account_body.left - 12;
 
     // Reserves.
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
-    strcat(StringTemp, label_get(0xE4 / 4));
+    clear();
+    says("{");
+    say_label(0xE4 / 4);
     say_colon();
     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-    strcat(StringTemp, "}");
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
+    says("}");
+    clear();
+    says("{");
     say_num(PlayersData[faction].energy_reserves);
-    strcat(StringTemp, "}");
+    says("}");
     Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Economy.
     rect1_.top += report_line_height_;
     rect1_.top += report_line_height_;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
-    strcat(StringTemp, label_get(0x5F4 / 4));
+    clear();
+    says("{");
+    say_label(0x5F4 / 4);
     say_colon();
     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-    strcat(StringTemp, "}");
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
+    says("}");
+    clear();
+    says("{");
     say_num(EnergyEconomyTotal);
-    strcat(StringTemp, "}");
+    says("}");
     Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Maintenance.
     rect1_.top += report_line_height_;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
-    strcat(StringTemp, label_get(0x5F8 / 4));
+    clear();
+    says("{");
+    say_label(0x5F8 / 4);
     say_colon();
     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-    strcat(StringTemp, "}");
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
-    strcat(StringTemp, "-");
+    says("}");
+    clear();
+    says("{");
+    says("-");
     say_num(EnergyMaintenanceTotal);
-    strcat(StringTemp, "}");
+    says("}");
     Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Commerce.
     rect1_.top += report_line_height_;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
-    strcat(StringTemp, label_get(0x5FC / 4));
+    clear();
+    says("{");
+    say_label(0x5FC / 4);
     say_colon();
     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-    strcat(StringTemp, "}");
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
+    says("}");
+    clear();
+    says("{");
     if (LoanPaymentDelta > 0) {
-        strcat(StringTemp, "+");
+        says("+");
     }
     say_num(LoanPaymentDelta);
-    strcat(StringTemp, "}");
+    says("}");
     Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Economic sanctions.
     if (PlayersData[faction].sanction_turns != 0) {
         rect1_.top += report_line_height_;
         rect1_.top += report_line_height_;
-        StringTemp[0] = 0;
-        strcat(StringTemp, "{");
+        clear();
+        says("{");
         // 0x0049C571: each arm makes its own label append (the image flushes
         // its pop at the join before say_colon, dupscan.py OURS-MERGED); a
         // conditional expression keeps the unit's symbol counter (an if/else
         // costs the ReportIF::on_iface_button_clicked/sat_attack canaries).
         (Players[faction].rule_flags & 0x80)
             ? strcat(StringTemp, label_get(0x1194 / 4))
-            : strcat(StringTemp, label_get(0x708 / 4));
+            : say_label(0x708 / 4);
         say_colon();
-        strcat(StringTemp, "}");
+        says("}");
         CharUpperA(StringTemp);
         Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "{");
+        clear();
+        says("{");
         say_num(PlayersData[faction].sanction_turns);
         space();
-        strcat(StringTemp, label_get(0x71C / 4));
-        strcat(StringTemp, "}");
+        say_label(0x71C / 4);
+        says("}");
         Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
     }
 
@@ -2973,15 +2971,15 @@ void ReportWin::draw_energy() {
         have_heading = 1;
         const int interest = Players[faction].rule_interest;
         parse_num(0, interest);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "FACTENERGY");
+        clear();
+        says("FACTENERGY");
         if (interest >= 0) {
-            strcat(StringTemp, "BON");
+            says("BON");
             if (interest == 0) {
-                strcat(StringTemp, "2");
+                says("2");
             }
         } else {
-            strcat(StringTemp, "PEN");
+            says("PEN");
         }
         parse_it(ScriptPopupFile, StringTemp);
         Buffer::wrap_flying(StringTemp, rect1_.left, rect1_.top, rect1_.right);
@@ -3004,21 +3002,21 @@ void ReportWin::draw_energy() {
         }
         rect1_.top += report_line_height_;
         rect1_.top += report_line_height_;
-        StringTemp[0] = 0;
+        clear();
         if (PlayersData[faction].diplo_treaties[other] & 0x10) {
-            strcat(StringTemp, "*");
-            strcat(StringTemp, label_get(0x604 / 4));
+            says("*");
+            say_label(0x604 / 4);
             space();
         } else if ((PlayersData[faction].loan_balance[other] != 0
                     && PlayersData[other].sanction_turns != 0)
                    || (PlayersData[other].loan_balance[faction] != 0
                        && PlayersData[faction].sanction_turns != 0)) {
-            strcat(StringTemp, "*");
+            says("*");
             // label_get, as at 0x604 (w3 r97): the offset is the inline's
             // parameter, an allocator candidate, so it makes no round-robin
             // pick and get_title/get_name/get_noun below take eax/edx/ecx as
             // in the image (BACKEND 83; Mac twin: both arms Strings::get).
-            strcat(StringTemp, label_get(0x708 / 4));
+            say_label(0x708 / 4);
             space();
         }
         parse_says(3, StringTemp, -1, -1);
@@ -3050,20 +3048,20 @@ void ReportWin::draw_energy() {
     // Net income.
     rect1_.top += report_line_height_;
     rect1_.top += report_line_height_;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
-    strcat(StringTemp, label_get(0xEFC / 4));
+    clear();
+    says("{");
+    say_label(0xEFC / 4);
     say_colon();
     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-    strcat(StringTemp, "}");
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
+    says("}");
+    clear();
+    says("{");
     if (NetIncomeGlobal > 0) {
-        strcat(StringTemp, "+");
+        says("+");
     }
     say_num(NetIncomeGlobal);
-    strcat(StringTemp, label_get(0x5EC / 4));
-    strcat(StringTemp, "}");
+    say_label(0x5EC / 4);
+    says("}");
     Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Default selection: the first owned base. Both tests are `x + 1 == 0`:
@@ -3101,13 +3099,13 @@ void ReportWin::draw_energy() {
     if (field_59B0_) {
         // Base mode: the selected base's facilities.
         base_id = report_selection_;
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
+        clear();
+        says("[");
         say_base(StringTemp, base_id);
         CharUpperA(StringTemp);
         space();
-        strcat(StringTemp, label_get(0xA98 / 4));
-        strcat(StringTemp, "]");
+        say_label(0xA98 / 4);
+        says("]");
         --list_head.top;
         --list_head.bottom;
         Buffer::write_cent_l(StringTemp, &list_head);
@@ -3116,10 +3114,10 @@ void ReportWin::draw_energy() {
         for (facility = 0; facility < 0x41; ++facility) {
             if (Bases[base_id].faction_id_current == ReportIfGlobal.report_faction_id_
                 && has_fac(facility, base_id, 0)) {
-                StringTemp[0] = 0;
+                clear();
                 say_facility(StringTemp, facility, 0);
-                strcat(StringTemp, "|");
-                strcat(StringTemp, "{");
+                says("|");
+                says("{");
                 const int maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
                 if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
                     total += maint;
@@ -3149,41 +3147,41 @@ void ReportWin::draw_energy() {
                         StringTemp[1] = 0;
                     }
                     if (odd) {
-                        strcat(StringTemp, ".5");
+                        says(".5");
                     }
                 } else {
                     say_num(maint);
                     total += maint;
                 }
-                strcat(StringTemp, "}");
+                says("}");
                 list->item(StringTemp, facility);
             }
         }
         list->item(" | ", 99999998);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "{");
-        strcat(StringTemp, label_get(0xA9C / 4));
+        clear();
+        says("{");
+        say_label(0xA9C / 4);
         say_colon();
-        strcat(StringTemp, "|");
+        says("|");
         if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
             say_num(total / 2);
             if (total & 1) {
-                strcat(StringTemp, ".5");
+                says(".5");
             }
         } else {
             say_num(total);
         }
-        strcat(StringTemp, "}");
+        says("}");
     } else {
         // Facility mode: every owned base with the selected facility.
         facility = report_selection_;
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
+        clear();
+        says("[");
         say_facility(StringTemp, facility, 0);
         CharUpperA(StringTemp);
         space();
-        strcat(StringTemp, label_get(0x160 / 4));
-        strcat(StringTemp, "]");
+        say_label(0x160 / 4);
+        says("]");
         CharUpperA(StringTemp);
         --list_head.top;
         --list_head.bottom;
@@ -3193,10 +3191,10 @@ void ReportWin::draw_energy() {
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
             if (Bases[base_id].faction_id_current == ReportIfGlobal.report_faction_id_
                 && has_fac(facility, base_id, 0)) {
-                StringTemp[0] = 0;
+                clear();
                 say_base(StringTemp, base_id);
-                strcat(StringTemp, "|");
-                strcat(StringTemp, "{");
+                says("|");
+                says("{");
                 const int maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
                 if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
                     total += maint;
@@ -3207,31 +3205,31 @@ void ReportWin::draw_energy() {
                         StringTemp[1] = 0;
                     }
                     if (odd) {
-                        strcat(StringTemp, ".5");
+                        says(".5");
                     }
                 } else {
                     say_num(maint);
                     total += maint;
                 }
-                strcat(StringTemp, "}");
+                says("}");
                 list->item(StringTemp, base_id + 0x400);
             }
         }
         list->item(" | ", 99999998);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "{");
-        strcat(StringTemp, label_get(0xA9C / 4));
+        clear();
+        says("{");
+        say_label(0xA9C / 4);
         say_colon();
-        strcat(StringTemp, "|");
+        says("|");
         if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
             say_num(total / 2);
             if (total & 1) {
-                strcat(StringTemp, ".5");
+                says(".5");
             }
         } else {
             say_num(total);
         }
-        strcat(StringTemp, "}");
+        says("}");
     }
     list->item(StringTemp, 99999999);
     listBox_.field_2C_ = 0;
@@ -3359,17 +3357,17 @@ void ReportWin::draw_ops() {
     }
     spot_.kill_type(0);
     spot_.reset_count();
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
+    clear();
+    says("[");
     // Players[faction] offset (faction * 0x5A4) is CSE'd into [ebp-0x70] and
     // reused by is_alien_faction(faction) in the 0x8B4 page below.
-    strcat(StringTemp, get_adjective(faction));
+    says(get_adjective(faction));
     space();
     strcat(StringTemp, label_get(0xACC / 4));
     if (field_5A08_) {
         // Image: three separate strcats, not one " - " literal.
         space();
-        strcat(StringTemp, "-");
+        says("-");
         space();
         // Jump table 0x0049EAEC (8 entries); the shared Strings::get+strcat
         // tail is VC6 cross-jumping.
@@ -3401,7 +3399,7 @@ void ReportWin::draw_ops() {
         }
     }
     CharUpperA(StringTemp);
-    strcat(StringTemp, "]");
+    says("]");
     --title.top;
     --title.bottom;
     Buffer::write_cent_l(StringTemp, &title);
@@ -3481,7 +3479,7 @@ void ReportWin::draw_ops() {
             ReportIfGlobal.font12_s1_, 0);
         draw_ops_set_base(ReportIfGlobal.sort_entries_[list_index].base_id);
         base_compute(0);
-        StringTemp[0] = 0;
+        clear();
         say_base(StringTemp, ReportIfGlobal.sort_entries_[list_index].base_id);
         // Image reads project_base[30] (0x009A658C) inline: has_project.
         if (BaseCurrent->drone_total > BaseCurrent->talent_total
@@ -3489,13 +3487,13 @@ void ReportWin::draw_ops() {
             Buffer::set_text_color(0xF9, -1, 1, 1);
         } else if (!BaseCurrent->drone_total && BaseCurrent->population_size > 2
             && BaseCurrent->talent_total >= (BaseCurrent->population_size + 1) / 2) {
-            strcat(StringTemp, "(!)");
+            says("(!)");
             Buffer::set_text_color(0xFF, -1, 1, 1);
         }
         rect1_.left = text.left + 5;
         CharUpperA(StringTemp);
         Buffer::write_l(StringTemp, rect1_.left, text.top + 5);
-        StringTemp[0] = 0;
+        clear();
         if (is_objective(ReportIfGlobal.sort_entries_[list_index].base_id)
             && !(GameDataStateStorage.fields_.game_rules_ & 0x20000000)) {
             // Genuine original: colour indexed by list position, not by the
@@ -3537,11 +3535,11 @@ void ReportWin::draw_ops() {
                         text.bottom - text.top - 2, SecretProjMapShapes[0].height());
                 }
             }
-            StringTemp[0] = 0;
+            clear();
             Buffer::set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_s1_,
                 ReportIfGlobal.font12_s1_, 0);
             if (production >= 0) {
-                strcat(StringTemp, VehPrototypes[production].veh_name);
+                says(VehPrototypes[production].veh_name);
                 BOOL has_proto_cost;                             // [ebp-0x98]
                 v_10 = veh_cost(production, BaseIDCurrentSelected, &has_proto_cost);
                 Buffer::set_text_color(
@@ -3549,14 +3547,14 @@ void ReportWin::draw_ops() {
             } else {
                 facility = -production;
                 v_10 = Facility[facility].cost;
-                strcat(StringTemp, table_text(Facility[facility].name));
+                says(table_text(Facility[facility].name));
                 Buffer::set_text_color(
                     mandate_color(TutWinBaseWindow.prodPicker_.edbc_fac(facility)), -1, 1, 1);
             }
             rect1_.left += 60;
             Buffer::write_l(StringTemp, rect1_.left, text_y);
             Buffer::set_text_color(0xF2, -1, 1, 1);
-            StringTemp[0] = 0;
+            clear();
             paren_on();
             // Five separate _itoa buffers in the image ([ebp-0xe8], -0x1d8,
             // -0x138, -0x188, -0x228) = five inline expansions.
@@ -3565,7 +3563,7 @@ void ReportWin::draw_ops() {
             } else {
                 say_num(BaseCurrent->minerals_accumulated);
             }
-            strcat(StringTemp, "/");
+            says("/");
             int cost = cost_factor(BaseCurrent->faction_id_current, 1, -1) * v_10;  // edi
             say_num(cost);
             paren_off();
@@ -3576,9 +3574,9 @@ void ReportWin::draw_ops() {
             // 0x0049E26D/0x0049E2F2 read Base+0xD4 (mineral_surplus), not
             // mineral_surplus_final (+0x98).
             if (BaseCurrent->surplus[RSC_MINERALS] <= 0) {
-                strcat(StringTemp, label_get(0x10C / 4));
+                say_label(0x10C / 4);
             } else {
-                strcat(StringTemp, label_get(0xC4 / 4));
+                say_label(0xC4 / 4);
                 say_colon();
                 space();
                 if (cost > BaseCurrent->minerals_accumulated) {
@@ -3702,13 +3700,13 @@ void ReportWin::draw_projects() {
     spot_.reset_count();
     Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
     Buffer::box_sprite(&title, &BoxKinds[1]);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, Players[viewer].adj_name_faction);
+    clear();
+    says("[");
+    says(Players[viewer].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0xAD0 / 4));
-    strcat(StringTemp, "]");
+    say_label(0xAD0 / 4);
+    says("]");
     --title.top;
     --title.bottom;
     Buffer::write_cent_l(StringTemp, &title);
@@ -3799,14 +3797,14 @@ void ReportWin::draw_projects() {
                     // A destroyed project (-2) reads Bases[-2] as the image does.
                     Buffer::set_text_color(ChatItemIdTable[Bases[base_id].faction_id_current], -1, 1, 1);
                     Buffer::set_text_color3(ChatItemIdTable[Bases[base_id].faction_id_current], -1, 1, 1);
-                    StringTemp[0] = 0;
-                    if (mode == 2) strcat(StringTemp, "[");
-                    strcat(StringTemp, table_text(Facility[facility].name));
-                    if (mode == 2) strcat(StringTemp, "]");
+                    clear();
+                    if (mode == 2) says("[");
+                    says(table_text(Facility[facility].name));
+                    if (mode == 2) says("]");
                     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                     rect1_.top += report_line_height_;
-                    StringTemp[0] = 0;
-                    if (mode == 2) strcat(StringTemp, "[");
+                    clear();
+                    if (mode == 2) says("[");
                     // The Mac tests project == 32; VC6 rewrites it onto the
                     // negated-facility induction slot (`cmp [ebp-0x18], -0x66`,
                     // 0x0049F124).
@@ -3815,20 +3813,20 @@ void ReportWin::draw_projects() {
                         || project == 32 || mode == 2) {
                         say_base(StringTemp, base_id);
                     } else {
-                        strcat(StringTemp, get_noun(Bases[base_id].faction_id_current));
+                        says(get_noun(Bases[base_id].faction_id_current));
                     }
-                    if (mode == 2) strcat(StringTemp, "]");
+                    if (mode == 2) says("]");
                     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-                    StringTemp[0] = 0;
-                    if (mode != 0) strcat(StringTemp, "[");
+                    clear();
+                    if (mode != 0) says("[");
                     if (mode < 2) {
                         Buffer::set_text_color(0xF9, -1, 1, 1);
                         Buffer::set_text_color3(0xF9, -1, 1, 1);
-                        strcat(StringTemp, label_get(0x6BC / 4));
+                        say_label(0x6BC / 4);
                     } else {
-                        strcat(StringTemp, get_noun(Bases[base_id].faction_id_current));
+                        says(get_noun(Bases[base_id].faction_id_current));
                     }
-                    if (mode != 0) strcat(StringTemp, "]");
+                    if (mode != 0) says("]");
                     rect1_.top += report_line_height_;
                     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                 }
@@ -3867,13 +3865,13 @@ void ReportWin::draw_sat() {
                   energy_panel_rect_.right - 3, energy_panel_rect_.top + report_line_height_ + 9};
     Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
     Buffer::box_sprite(&title, &BoxKinds[1]);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, Players[faction_id].adj_name_faction);
+    clear();
+    says("[");
+    says(Players[faction_id].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0xAD4 / 4));
-    strcat(StringTemp, "]");
+    say_label(0xAD4 / 4);
+    says("]");
     --title.top;
     --title.bottom;
     Buffer::write_cent_l(StringTemp, &title);
@@ -3905,8 +3903,8 @@ void ReportWin::draw_sat() {
                 spot_.kill_type(other);
                 rect1_.left = energy_panel_rect_.left + 2;
                 if (other) {
-                    StringTemp[0] = 0;
-                    strcat(StringTemp, get_noun(other));
+                    clear();
+                    says(get_noun(other));
                     Buffer::set_text_color(ChatItemIdTable[other], ChatShadowColors[other], 1, 1);
                     set_rectangle_dimensions(work, rect1_.left, rect1_.top, heading_width, row_height);
                     Buffer::write_l(StringTemp, work);
@@ -3947,11 +3945,11 @@ void ReportWin::draw_sat() {
                         } else {
                             Buffer::set_text_color(0xF8, -1, 1, 1);
                         }
-                        StringTemp[0] = 0;
+                        clear();
                         if (satellite_index_ == 3) {
                             say_num(PlayersData[other].satellites_[satellite_index_]
                                               - PlayersData[other].sat_odp_deployed);
-                            strcat(StringTemp, "/");
+                            says("/");
                         }
                         if (satellite_index_ == 4) {
                             say_num(elevators);
@@ -3965,8 +3963,8 @@ void ReportWin::draw_sat() {
                                   work->bottom - work->top);
                     } else {
                         Buffer::set_text_color(0xFF, -1, 1, 1);
-                        StringTemp[0] = 0;
-                        strcat(StringTemp, StringTable.get(
+                        clear();
+                        says(StringTable.get(
                             ExpansionEnabled && satellite_index_ == 4
                                 ? Facility[41].name : Facility[65 + satellite_index_].name));
                         Buffer::wrap_cent(StringTemp, work);
@@ -3979,8 +3977,8 @@ void ReportWin::draw_sat() {
         } else {
             Buffer::set_font(ReportIfGlobal.font14_s1_, 0, 0, 0);
             Buffer::set_text_color(0xE1, -1, 1, 1);
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0xCC4 / 4));
+            clear();
+            say_label(0xCC4 / 4);
             // Genuine original: passes right/bottom as width/height.
             Buffer::write_cent(StringTemp, rect1_.left, rect1_.top,
                                      rect1_.right, rect1_.bottom);
@@ -4329,13 +4327,13 @@ void ReportWin::draw_security() {
     Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
     Buffer::box_sprite(&title, &BoxKinds[1]);
     const int rows = (energy_panel_rect_.bottom - row.top) / 43;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, Players[faction_id].adj_name_faction);
+    clear();
+    says("[");
+    says(Players[faction_id].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0xAD8 / 4));
-    strcat(StringTemp, "]");
+    say_label(0xAD8 / 4);
+    says("]");
     --title.top;
     --title.bottom;
     Buffer::write_cent_l(StringTemp, &title);
@@ -4413,32 +4411,32 @@ void ReportWin::draw_security() {
         Buffer::set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_s1_,
                          ReportIfGlobal.font12_s1_, 0);
         rect1_.left = 102;
-        StringTemp[0] = 0;
-        if (VehPrototypes[id].obsolete_factions & (1 << faction_id)) strcat(StringTemp, "-");
-        strcat(StringTemp, VehPrototypes[id].veh_name);
+        clear();
+        if (VehPrototypes[id].obsolete_factions & (1 << faction_id)) says("-");
+        says(VehPrototypes[id].veh_name);
         Buffer::write_l(StringTemp, rect1_.left, text_y);
         rect1_.left = (rect1_.right >> 1) + 40;
-        StringTemp[0] = 0;
+        clear();
         say_stats(StringTemp, id, 0);
         Buffer::write_l(StringTemp, rect1_.left, text_y);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "{");
+        clear();
+        says("{");
         say_num(PlayersData[faction_id].proto_id_active[id] > 250
             ? 0 : PlayersData[faction_id].proto_id_active[id]);
         space();
-        strcat(StringTemp, label_get(0x614 / 4));
+        say_label(0x614 / 4);
         say_comma();
-        strcat(StringTemp, "}");
+        says("}");
         say_num(PlayersData[faction_id].proto_id_queue[id] > 250
             ? 0 : PlayersData[faction_id].proto_id_queue[id]);
         space();
-        strcat(StringTemp, label_get(0x618 / 4));
+        say_label(0x618 / 4);
         say_comma();
-        strcat(StringTemp, "[");
+        says("[");
         say_num(PlayersData[faction_id].proto_id_lost[id]);
         space();
-        strcat(StringTemp, label_get(0x61C / 4));
-        strcat(StringTemp, "]");
+        say_label(0x61C / 4);
+        says("]");
         Buffer::write_right_l(StringTemp, rect1_.right - 2, text_y);
         rect1_.top += 43;
     }
@@ -4460,13 +4458,13 @@ void ReportWin::draw_score() {
     Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
     Buffer::box_sprite(&title, &BoxKinds[1]);
     Buffer::box_sprite(&body, &BoxKinds[1]);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, Players[faction].adj_name_faction);
+    clear();
+    says("[");
+    says(Players[faction].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0xADC / 4));
-    strcat(StringTemp, "]");
+    say_label(0xADC / 4);
+    says("]");
     --title.top;
     --title.bottom;
     Buffer::write_cent_l(StringTemp, &title);
@@ -4486,42 +4484,42 @@ void ReportWin::draw_score() {
         if (item == 6) {
             const int own = num_objectives(faction, 0);
             const int total = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000);
-            StringTemp[0] = 0;
+            clear();
             if (total > own) {
                 say_num(own);
                 space();
-                strcat(StringTemp, label_get(0xE0C / 4));
+                say_label(0xE0C / 4);
                 Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_;
-                StringTemp[0] = 0;
+                clear();
                 say_num(total - own);
                 space();
-                strcat(StringTemp, label_get(0x1030 / 4));
+                say_label(0x1030 / 4);
                 Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_ * 3 / 2;
-                StringTemp[0] = 0;
+                clear();
             } else {
                 say_num(own);
                 space();
             }
         } else {
-            StringTemp[0] = 0;
+            clear();
         }
         // Mac witness (draw_score__9ReportWinFv +0x3d4): the item-7 test
         // follows the item-6 block, and every arm makes its own strcat.
         if (item == 7) {
-            if (GameDataStateStorage.fields_.game_state_ & 0x200000) strcat(StringTemp, label_get(0xE70 / 4));
-            else if (GameDataStateStorage.fields_.game_state_ & 0x400000) strcat(StringTemp, label_get(0xE88 / 4));
-            else if (PlayersData[faction].flags & 0x100000) strcat(StringTemp, label_get(0x1198 / 4));
-            else if (!(GameDataStateStorage.fields_.game_state_ & 0x2000)) strcat(StringTemp, label_get(0xE10 / 4));
-            else strcat(StringTemp, TextBufferGetPtr);
+            if (GameDataStateStorage.fields_.game_state_ & 0x200000) say_label(0xE70 / 4);
+            else if (GameDataStateStorage.fields_.game_state_ & 0x400000) say_label(0xE88 / 4);
+            else if (PlayersData[faction].flags & 0x100000) say_label(0x1198 / 4);
+            else if (!(GameDataStateStorage.fields_.game_state_ & 0x2000)) say_label(0xE10 / 4);
+            else says(TextBufferGetPtr);
         } else {
-            strcat(StringTemp, TextBufferGetPtr);
+            says(TextBufferGetPtr);
         }
         Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-        StringTemp[0] = 0;
-        if (PlayersData[faction].score_items_[item] >= 0) strcat(StringTemp, "+ ");
-        else strcat(StringTemp, "- ");
+        clear();
+        if (PlayersData[faction].score_items_[item] >= 0) says("+ ");
+        else says("- ");
         say_num(abs(PlayersData[faction].score_items_[item]));
         Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
         rect1_.top += report_line_height_;
@@ -4532,20 +4530,20 @@ void ReportWin::draw_score() {
         // Mac witness (draw_score__9ReportWinFv +0x58c): the block reuses the
         // item counter set to 5; its reads index with it (0x004A17BF).
         item = 5;
-        StringTemp[0] = 0;
+        clear();
         if (MapNativeLifeForms) {
-            strcat(StringTemp, label_get(0x908 / 4));
+            say_label(0x908 / 4);
             space();
-            strcat(StringTemp, "+25%");
+            says("+25%");
         } else {
-            strcat(StringTemp, label_get(0x904 / 4));
+            say_label(0x904 / 4);
             space();
-            strcat(StringTemp, "-25%");
+            says("-25%");
         }
         Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-        StringTemp[0] = 0;
-        if (PlayersData[faction].score_items_[item] >= 0) strcat(StringTemp, "+ ");
-        else strcat(StringTemp, "- ");
+        clear();
+        if (PlayersData[faction].score_items_[item] >= 0) says("+ ");
+        else says("- ");
         say_num(abs(PlayersData[faction].score_items_[item]));
         Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
         rect1_.top += report_line_height_;
@@ -4554,95 +4552,95 @@ void ReportWin::draw_score() {
         && !(GameDataStateStorage.fields_.game_state_ & 0x20)
         && PlayersData[faction].score_total > 0) {
         rect1_.top += report_line_height_;
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x1044 / 4));
+        clear();
+        say_label(0x1044 / 4);
         CharUpperA(StringTemp);
         Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "+100%");
+        clear();
+        says("+100%");
         Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
         rect1_.top += report_line_height_;
     }
     rect1_.top += report_line_height_;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
-    strcat(StringTemp, label_get(0x6C0 / 4));
-    strcat(StringTemp, "}");
+    clear();
+    says("{");
+    say_label(0x6C0 / 4);
+    says("}");
     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "{");
-    if (PlayersData[faction].score_total < 0) strcat(StringTemp, "- ");
+    clear();
+    says("{");
+    if (PlayersData[faction].score_total < 0) says("- ");
     say_num(abs(PlayersData[faction].extension_words_[PD_SCORE]));
-    strcat(StringTemp, "}");
+    says("}");
     Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
     rect1_.top += report_line_height_;
     rect1_.top += report_line_height_;
     if (GameDataStateStorage.fields_.game_state_ & 1) {
         if (GameDataStateStorage.fields_.game_state_ & 0x80000) {
-            StringTemp[0] = 0;
+            clear();
             if (PlayersData[faction].score_items_[7]) {
                 // Genuine original: this label is built but never drawn.
-                strcat(StringTemp, label_get(0xE10 / 4));
+                say_label(0xE10 / 4);
             } else {
-                strcat(StringTemp, label_get(0xE14 / 4));
+                say_label(0xE14 / 4);
                 for (int other = 1; other < 8; ++other) {
                     if (other == faction) continue;
                     compute_score(other, 0, 0, 0);
                     if (PlayersData[other].score_items_[7]) {
                         space();
                         paren_on();
-                        strcat(StringTemp, get_name(other));
+                        says(get_name(other));
                         space();
-                        strcat(StringTemp, label_get(0x101C / 4));
+                        say_label(0x101C / 4);
                         paren_off();
                         break;
                     }
                 }
                 CharUpperA(StringTemp);
-                strcat(StringTemp, "!");
+                says("!");
                 Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_;
                 rect1_.top += report_line_height_;
             }
         } else if (!(GameDataStateStorage.fields_.game_state_ & 0x602000)
                    && ScenarioSave.objective_req_victory <= 9000) {
-            StringTemp[0] = 0;
+            clear();
             int most;  // Genuine original: only set when objective_req_victory == 0.
             if (ScenarioSave.objective_req_victory == 0) {
                 const int objectives = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000);
                 most = most_objectives(&leader, &pacts);
                 if (objectives >= (most < 0 ? 0 : most)) {
                     if (pacts) {
-                        strcat(StringTemp, label_get(0x102C / 4));
+                        say_label(0x102C / 4);
                         outcome = 2;
                     } else {
-                        strcat(StringTemp, label_get(0xE10 / 4));
+                        say_label(0xE10 / 4);
                         outcome = 1;
                     }
                 } else {
-                    strcat(StringTemp, label_get(0xE14 / 4));
+                    say_label(0xE14 / 4);
                     if (leader > 0) {
                         space();
                         paren_on();
-                        strcat(StringTemp, get_name(leader));
+                        says(get_name(leader));
                         space();
-                        strcat(StringTemp, label_get(0x101C / 4));
+                        say_label(0x101C / 4);
                         paren_off();
                     }
                     outcome = 0;
                 }
             } else if (num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000)
                        >= ScenarioSave.objective_req_victory) {
-                strcat(StringTemp, label_get(0xE10 / 4));
+                say_label(0xE10 / 4);
                 outcome = 1;
             } else if (PlayersData[faction].score_items_[8] == 0) {
-                strcat(StringTemp, label_get(0xE14 / 4));
+                say_label(0xE14 / 4);
                 outcome = 0;
             }
             // Genuine original: a nonzero item 8 here leaves `outcome` as the
             // PlayerData byte offset, selecting DRAWSTRING below.
             CharUpperA(StringTemp);
-            strcat(StringTemp, "!");
+            says("!");
             Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
             rect1_.top += report_line_height_;
             rect1_.top += report_line_height_;
@@ -4660,7 +4658,7 @@ void ReportWin::draw_score() {
                 parse_says(0, get_title(other), -1, -1);
                 parse_says(1, get_name(other), -1, -1);
                 parse_says(2, get_noun(other), -1, -1);
-                StringTemp[0] = 0;
+                clear();
                 say_num(num_objectives(other, 0));
                 if (num_objectives(other, GameDataStateStorage.fields_.game_rules_ & 0x1000)
                     > num_objectives(other, 0)) {
@@ -4669,7 +4667,7 @@ void ReportWin::draw_score() {
                     paren_off();
                 }
                 parse_says(3, StringTemp, -1, -1);
-                StringTemp[0] = 0;
+                clear();
                 parse_string(TextBufferGetPtr, StringTemp);
                 Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_;
@@ -4679,9 +4677,9 @@ void ReportWin::draw_score() {
     if (GameDataStateStorage.fields_.game_state_ & 0x20) {
         Buffer::set_text_color(0xF9, -1, 1, 1);
         Buffer::set_font(ReportIfGlobal.font32_, 0, 0, 0);
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x1060 / 4));
-        strcat(StringTemp, "!");
+        clear();
+        say_label(0x1060 / 4);
+        says("!");
         Buffer::write_cent(StringTemp, rect1_.left, energy_panel_rect_.bottom - 50,
                                  rect1_.right, 50);
     }
@@ -4700,13 +4698,13 @@ void ReportWin::draw_intel() {
     Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
     Buffer::box_sprite(&title, &BoxKinds[1]);
     Buffer::box_sprite(&body, &BoxKinds[1]);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, Players[viewer].adj_name_faction);
+    clear();
+    says("[");
+    says(Players[viewer].adj_name_faction);
     CharUpperA(StringTemp);
     space();
     says(label_get(0xAE0 / 4));
-    strcat(StringTemp, "]");
+    says("]");
     --title.top;
     --title.bottom;
     Buffer::write_cent_l(StringTemp, &title);
@@ -4721,16 +4719,16 @@ void ReportWin::draw_intel() {
         (PlayersData[viewer].diplo_treaties[subject] & 1);
     FactionDiplomacyPortraits[subject]->draw(this, rect1_.left, rect1_.top);
     const int text_x = rect1_.left + 158;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, get_title(subject));
+    clear();
+    says("[");
+    says(get_title(subject));
     space();
-    strcat(StringTemp, get_name(subject));
+    says(get_name(subject));
     space();
-    strcat(StringTemp, label_get(0x2D0 / 4));
+    say_label(0x2D0 / 4);
     space();
-    strcat(StringTemp, get_noun(subject));
-    strcat(StringTemp, "]");
+    says(get_noun(subject));
+    says("]");
     CharUpperA(StringTemp);
     Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
@@ -4739,10 +4737,10 @@ void ReportWin::draw_intel() {
     report_intel_label(0xE98 / 4);
     const unsigned int relation = PlayersData[viewer].diplo_treaties[subject];
     if (relation & 0x17) {
-        if (relation & 0x10) strcat(StringTemp, label_get(0x358 / 4));
-        else if (relation & 1) strcat(StringTemp, label_get(0x34C / 4));
-        else if (relation & 2) strcat(StringTemp, label_get(0x350 / 4));
-        else if (relation & 4) strcat(StringTemp, label_get(0x354 / 4));
+        if (relation & 0x10) say_label(0x358 / 4);
+        else if (relation & 1) say_label(0x34C / 4);
+        else if (relation & 2) say_label(0x350 / 4);
+        else if (relation & 4) say_label(0x354 / 4);
     }
     Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
@@ -4753,38 +4751,38 @@ void ReportWin::draw_intel() {
     Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     report_intel_label(0x5A0 / 4);
-    if (PlayersData[subject].ai_fight > 0) strcat(StringTemp, label_get(0x5A4 / 4));
-    else if (PlayersData[subject].ai_fight < 0) strcat(StringTemp, label_get(0x5AC / 4));
-    else strcat(StringTemp, label_get(0x5A8 / 4));
+    if (PlayersData[subject].ai_fight > 0) say_label(0x5A4 / 4);
+    else if (PlayersData[subject].ai_fight < 0) say_label(0x5AC / 4);
+    else say_label(0x5A8 / 4);
     CharUpperA(StringTemp);
     Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x5B0 / 4));
+    clear();
+    says("[");
+    say_label(0x5B0 / 4);
     CharUpperA(StringTemp);
     say_colon();
     space();
     space();
-    strcat(StringTemp, "]");
+    says("]");
     int priorities = 0;
     if (PlayersData[subject].ai_growth) {
-        strcat(StringTemp, label_get(0x824 / 4));
+        say_label(0x824 / 4);
         priorities = 1;
     }
     if (PlayersData[subject].ai_tech) {
         if (priorities) say_comma();
-        strcat(StringTemp, label_get(0x828 / 4));
+        say_label(0x828 / 4);
         ++priorities;
     }
     if (PlayersData[subject].ai_wealth) {
         if (priorities) say_comma();
-        strcat(StringTemp, label_get(0x82C / 4));
+        say_label(0x82C / 4);
         ++priorities;
     }
     if (PlayersData[subject].ai_power) {
         if (priorities) say_comma();
-        strcat(StringTemp, label_get(0x830 / 4));
+        say_label(0x830 / 4);
     }
     Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
@@ -4798,9 +4796,9 @@ void ReportWin::draw_intel() {
         if (category >= 0) {
             const int model = Players[subject].soc_ideology_model[ideology];
             if (model != 0) {
-                strcat(StringTemp, table_text(SocialCategories[category].type));
+                says(table_text(SocialCategories[category].type));
                 say_colon();
-                strcat(StringTemp, table_text(SocialCategories[category].name[model]));
+                says(table_text(SocialCategories[category].name[model]));
                 shown = 1;
             }
         }
@@ -4829,11 +4827,11 @@ void ReportWin::draw_intel() {
         rect1_.top += report_line_height_;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 0x80) || !(GameDataStateStorage.fields_.game_rules_ & 0x200)) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
-        strcat(StringTemp, label_get(0x254 / 4));
+        clear();
+        says("[");
+        say_label(0x254 / 4);
         say_colon();
-        strcat(StringTemp, "]");
+        says("]");
         say_tech(StringTemp, PlayersData[subject].tech_id_researching, 0);
         if (informed) {
             Buffer::write_l(StringTemp, text_x, rect1_.top);
@@ -4841,27 +4839,27 @@ void ReportWin::draw_intel() {
         }
     }
     if (!(Players[subject].rule_flags & RFLAG_ALIEN)) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
-        strcat(StringTemp, label_get(0xF00 / 4));
+        clear();
+        says("[");
+        say_label(0xF00 / 4);
         CharUpperA(StringTemp);
         say_colon();
         space();
         space();
-        strcat(StringTemp, "]");
+        says("]");
         say_num(council_votes(subject));
         Buffer::write_l(StringTemp, text_x, rect1_.top);
     }
     rect1_.top += report_line_height_ + 20;
     for (shown = 0; shown < 4; ++shown) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
-        strcat(StringTemp, table_text(SocialCategories[shown].type));
+        clear();
+        says("[");
+        says(table_text(SocialCategories[shown].type));
         say_colon();
         space();
         space();
-        strcat(StringTemp, "]");
-        strcat(StringTemp, table_text(SocialCategories[shown].name[
+        says("]");
+        says(table_text(SocialCategories[shown].name[
             PlayersData[subject].soc_category_pending.models_[shown]]));
         CharUpperA(StringTemp);
         Buffer::write_l(StringTemp, rect1_.left + 20,
@@ -4871,30 +4869,30 @@ void ReportWin::draw_intel() {
         if (faction == subject || !(PlayersData[subject].diplo_treaties[faction] & 8) ||
             !(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction)) ||
             (!informed && faction != viewer && !(PlayersData[viewer].diplo_treaties[faction] & 1))) continue;
-        StringTemp[0] = 0;
+        clear();
         if (PlayersData[subject].diplo_treaties[faction] & 0x10) {
-            strcat(StringTemp, label_get(0x358 / 4)); space();
-            strcat(StringTemp, label_get(0x5C8 / 4));
+            say_label(0x358 / 4); space();
+            say_label(0x5C8 / 4);
         } else if (PlayersData[subject].diplo_treaties[faction] & 1) {
-            strcat(StringTemp, get_pact(subject)); space();
-            strcat(StringTemp, label_get(0x43C / 4));
+            says(get_pact(subject)); space();
+            say_label(0x43C / 4);
         } else if (PlayersData[subject].diplo_treaties[faction] & 2) {
             // Mac twin: each arm writes its own 0x5CC tail (VC6 cross-jumps them).
-            strcat(StringTemp, label_get(0x350 / 4)); space();
-            strcat(StringTemp, label_get(0x5CC / 4));
+            say_label(0x350 / 4); space();
+            say_label(0x5CC / 4);
         } else {
-            if (PlayersData[subject].diplo_treaties[faction] & 0x10000) { strcat(StringTemp, label_get(0x5D0 / 4)); space(); }
-            strcat(StringTemp, label_get(0x354 / 4)); space();
-            strcat(StringTemp, label_get(0x5CC / 4));
+            if (PlayersData[subject].diplo_treaties[faction] & 0x10000) { say_label(0x5D0 / 4); space(); }
+            say_label(0x354 / 4); space();
+            say_label(0x5CC / 4);
         }
         space();
-        strcat(StringTemp, get_title(faction));
+        says(get_title(faction));
         space();
-        strcat(StringTemp, get_name(faction));
+        says(get_name(faction));
         space();
-        strcat(StringTemp, label_get(0x2D0 / 4));
+        say_label(0x2D0 / 4);
         space();
-        strcat(StringTemp, get_noun(faction));
+        says(get_noun(faction));
         Buffer::write_l(StringTemp, text_x + 125, rect1_.top);
         rect1_.top += report_line_height_;
     }
@@ -4920,11 +4918,11 @@ void ReportIF::init() {
     ReportWinGlobal.field_5A08_ = 0;
     for (int dot = 0; dot < 4; ++dot) {
         char number[80];
-        StringTemp[0] = 0;
-        strcat(StringTemp, "dot");
+        clear();
+        says("dot");
         itoa(dot, number, 10);
-        strcat(StringTemp, number);
-        strcat(StringTemp, ".pcx");
+        says(number);
+        says(".pcx");
         image.load_pcx(StringTemp, 0, 10, 0xEC);
         spritesB_[dot].extract(&image, WinFillColour, 0, 0, 12, 12, 0);
     }
@@ -5676,8 +5674,8 @@ void ReportIF::on_status(int mode) {
                            // WORKAROUND(volatile): reload the pod count before satellites_[2] (0x4A5840).
                            + static_cast<volatile int &>(survey_pods)
                     || has_tech(Facility[FAC_GEOSYNC_SURVEY_POD].preq_tech, other)) {
-                    StringTemp[0] = 0;
-                    strcat(StringTemp, get_noun(other));
+                    clear();
+                    says(get_noun(other));
                     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_,
                                              draw_width_, 20);
                     FlatButton *owner = &flatButtonsC_[other - 1];
@@ -5706,14 +5704,14 @@ void ReportIF::on_status(int mode) {
         for (int slot = 0; slot < 7; ++slot) {
             if (visible[slot]) {
                 int leader = slot + 1;
-                StringTemp[0] = 0;
-                strcat(StringTemp, get_title(leader));
+                clear();
+                says(get_title(leader));
                 space();
-                strcat(StringTemp, get_name(leader));
+                says(get_name(leader));
                 space();
-                strcat(StringTemp, label_get(0xB4));
+                say_label(0xB4);
                 space();
-                strcat(StringTemp, get_noun(leader));
+                says(get_noun(leader));
                 if (leader < ConsoleGlobal.faction_id_) {
                     set_rectangle_dimensions(&draw_workspace_rect_, report_button_positions_[slot],
                                              report_button_positions_[7],
@@ -6417,15 +6415,15 @@ void ReportIF::draw_labs() {
                 }
             }
             if (best < MaxTechnologyNum) {
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, best, 0);
-                strcat(StringTemp, "|");
-                strcat(StringTemp, "[");
-                strcat(StringTemp, label_get(0x275 + (levels[best] & 3)));
+                says("|");
+                says("[");
+                say_label(0x275 + (levels[best] & 3));
                 space();
                 itoa(levels[best] >> 2, lab_text, 10);
-                strcat(StringTemp, lab_text);
-                strcat(StringTemp, "]");
+                says(lab_text);
+                says("]");
                 list->item(StringTemp, best);
                 levels[best] = 0;
             } else {
@@ -6436,26 +6434,26 @@ void ReportIF::draw_labs() {
         for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
             if (Bases[base].faction_id_current == report_faction_id_) {
                 char whole_text[80];   // [ebp-0x118]
-                StringTemp[0] = 0;
+                clear();
                 say_base(StringTemp, base);
-                strcat(StringTemp, "|");
-                strcat(StringTemp, "+");
+                says("|");
+                says("+");
                 itoa(Bases[base].energy_total_[2], lab_text, 10);
-                strcat(StringTemp, lab_text);
+                says(lab_text);
                 space();
                 paren_on();
                 int scaled = (range(PlayersData[report_faction_id_].soc_effect_pending
                                         .values_[SocialEffect::RESEARCH], -5, 5) + 10)
                              * Bases[base].energy_total_[2] * 10;
                 itoa(scaled / 100, whole_text, 10);
-                strcat(StringTemp, whole_text);
+                says(whole_text);
                 if (scaled % 100) {
-                    strcat(StringTemp, ".");
+                    says(".");
                     itoa(scaled % 100 / 10, text, 10);
-                    strcat(StringTemp, text);
+                    says(text);
                 }
                 paren_off();
-                strcat(StringTemp, label_get(0x17B));
+                say_label(0x17B);
                 list->item(StringTemp, base + 0x400);
             }
         }
@@ -6479,17 +6477,17 @@ void ReportIF::draw_labs() {
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - inset;
     draw_height_ = rect_height(&info_panel_rect_);
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    strcat(StringTemp, Players[report_faction_id_].adj_name_faction);
+    says(Players[report_faction_id_].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0x2B1));
+    say_label(0x2B1);
     if (monitor_mode_) {
         say_comma();
         space();
-        strcat(StringTemp, label_get(0x2DA));
+        say_label(0x2DA);
         space();
         say_year(StringTemp);
     }
@@ -6497,20 +6495,20 @@ void ReportIF::draw_labs() {
     MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x178));
+    clear();
+    say_label(0x178);
     say_colon();
     int rate = tech_rate(report_faction_id_);
     itoa(rate, text, 10);
-    strcat(StringTemp, text);
+    says(text);
     space();
     space();
     space();
     space();
-    strcat(StringTemp, label_get(0x179));
+    say_label(0x179);
     say_colon();
     itoa(PlayersData[report_faction_id_].tech_accumulated, text, 10);
-    strcat(StringTemp, text);
+    says(text);
     if (monitor_mode_) {
         space();
         space();
@@ -6519,17 +6517,17 @@ void ReportIF::draw_labs() {
     } else {
         MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
         draw_y_ += line_advance_;
-        StringTemp[0] = 0;
+        clear();
     }
-    strcat(StringTemp, label_get(0x17A));
+    say_label(0x17A);
     say_colon();
     energy_compute(report_faction_id_, 0);
     itoa(EnergyLabsTotal / 100, text, 10);
-    strcat(StringTemp, text);
+    says(text);
     if (EnergyLabsTotal % 100) {
-        strcat(StringTemp, ".");
+        says(".");
         itoa(EnergyLabsTotal % 100 / 10, text, 10);
-        strcat(StringTemp, text);
+        says(text);
     }
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
@@ -6545,20 +6543,20 @@ void ReportIF::draw_labs() {
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = right_frame_rect_.bottom - 6;
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
+    clear();
+    says("[");
     if (PlayersData[report_faction_id_].theory_of_everything) {
         MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(1), -1, 1, 1);
         say_tech(StringTemp, PlayersData[report_faction_id_].tech_id_researching, 0);
         CharUpperA(StringTemp);
         space();
         itoa(PlayersData[report_faction_id_].theory_of_everything, text, 10);
-        strcat(StringTemp, text);
+        says(text);
     } else {
         MainInterfaceGlobal.Buffer::set_text_color3(0xE1, -1, 1, 1);
-        strcat(StringTemp, label_get(0x2C0));
+        say_label(0x2C0);
     }
-    strcat(StringTemp, "]");
+    says("]");
     draw_y_ += 4;
     draw_height_ -= 4;
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
@@ -6602,7 +6600,7 @@ void ReportIF::draw_labs() {
     }
     // No zero-denominator guard exists in the original technology bars.
     draw_y_ += 8;
-    StringTemp[0] = 0;
+    clear();
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[38]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * explore_owned / explore_total + draw_x_;
@@ -6612,20 +6610,20 @@ void ReportIF::draw_labs() {
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
     MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(0), -1, 1, 1);
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x209));
+    says("[");
+    say_label(0x209);
     space();
     space();
     space();
     itoa(explore_owned * 100 / explore_total, text, 10);
-    strcat(StringTemp, text);
-    strcat(StringTemp, "%");
-    strcat(StringTemp, "]");
+    says(text);
+    says("%");
+    says("]");
     MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_ + 2,
         (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
 
     draw_y_ += bar_height;
-    StringTemp[0] = 0;
+    clear();
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[41]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * discover_owned / discover_total + draw_x_;
@@ -6635,20 +6633,20 @@ void ReportIF::draw_labs() {
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
     MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(1), -1, 1, 1);
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x20A));
+    says("[");
+    say_label(0x20A);
     space();
     space();
     space();
     itoa(discover_owned * 100 / discover_total, text, 10);
-    strcat(StringTemp, text);
-    strcat(StringTemp, "%");
-    strcat(StringTemp, "]");
+    says(text);
+    says("%");
+    says("]");
     MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_ + 2,
         (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
 
     draw_y_ += bar_height;
-    StringTemp[0] = 0;
+    clear();
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[44]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * build_owned / build_total + draw_x_;
@@ -6658,20 +6656,20 @@ void ReportIF::draw_labs() {
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
     MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(2), -1, 1, 1);
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x20B));
+    says("[");
+    say_label(0x20B);
     space();
     space();
     space();
     itoa(build_owned * 100 / build_total, text, 10);
-    strcat(StringTemp, text);
-    strcat(StringTemp, "%");
-    strcat(StringTemp, "]");
+    says(text);
+    says("%");
+    says("]");
     MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_ + 2,
         (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
 
     draw_y_ += bar_height;
-    StringTemp[0] = 0;
+    clear();
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[47]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * conquer_owned / conquer_total + draw_x_;
@@ -6681,15 +6679,15 @@ void ReportIF::draw_labs() {
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
     MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(3), -1, 1, 1);
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x20C));
+    says("[");
+    say_label(0x20C);
     space();
     space();
     space();
     itoa(conquer_owned * 100 / conquer_total, text, 10);
-    strcat(StringTemp, text);
-    strcat(StringTemp, "%");
-    strcat(StringTemp, "]");
+    says(text);
+    says("%");
+    says("]");
     MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_ + 2,
         (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
 }
@@ -6728,12 +6726,12 @@ void ReportIF::draw_energy() {
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0xBE));
+    clear();
+    says("[");
+    say_label(0xBE);
     space();
-    strcat(StringTemp, label_get(0x2E6));
-    strcat(StringTemp, "]");
+    say_label(0x2E6);
+    says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
@@ -6753,21 +6751,21 @@ void ReportIF::draw_energy() {
         if (Bases[base].faction_id_current == report_faction_id_) {
             char text_b[80];
             char text_c[80];
-            StringTemp[0] = 0;
+            clear();
             say_base(StringTemp, base);
-            strcat(StringTemp, "|");
-            strcat(StringTemp, "+");
+            says("|");
+            says("+");
             itoa(Bases[base].energy_total_[0], text_c, 10);
-            strcat(StringTemp, text_c);
-            strcat(StringTemp, "/");
-            strcat(StringTemp, "-");
+            says(text_c);
+            says("/");
+            says("-");
             itoa(BaseFacilityMaintenance[base], text_b, 10);
-            strcat(StringTemp, text_b);
-            strcat(StringTemp, " = ");
-            if (Bases[base].energy_total_[0] >= BaseFacilityMaintenance[base]) strcat(StringTemp, "+");
+            says(text_b);
+            says(" = ");
+            if (Bases[base].energy_total_[0] >= BaseFacilityMaintenance[base]) says("+");
             itoa(Bases[base].energy_total_[0] - BaseFacilityMaintenance[base], text_a, 10);
-            strcat(StringTemp, text_a);
-            strcat(StringTemp, label_get(0x17B));
+            says(text_a);
+            say_label(0x17B);
             bases->item(StringTemp, base + 0x400);
         }
     }
@@ -6792,17 +6790,17 @@ void ReportIF::draw_energy() {
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - (monitor_mode_ ? 0x4C : 0);
     draw_height_ = rect_height(&info_panel_rect_);
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    strcat(StringTemp, Players[report_faction_id_].adj_name_faction);
+    says(Players[report_faction_id_].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0x2B2));
+    say_label(0x2B2);
     if (monitor_mode_) {
         say_comma();
         space();
-        strcat(StringTemp, label_get(0x2DA));
+        say_label(0x2DA);
         space();
         say_year(StringTemp);
     }
@@ -6810,11 +6808,11 @@ void ReportIF::draw_energy() {
     MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x39));
+    clear();
+    say_label(0x39);
     say_colon();
     itoa(PlayersData[report_faction_id_].energy_reserves, text_a, 10);
-    strcat(StringTemp, text_a);
+    says(text_a);
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
@@ -6826,10 +6824,10 @@ void ReportIF::draw_energy() {
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x3C2));
-    strcat(StringTemp, "]");
+    clear();
+    says("[");
+    say_label(0x3C2);
+    says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
@@ -6850,26 +6848,26 @@ void ReportIF::draw_energy() {
         if (EnergyFacilityInventory[facility]) {
             char text_b[80];
             char text_c[80];
-            StringTemp[0] = 0;
+            clear();
             itoa(EnergyFacilityInventory[facility], text_a, 10);
-            strcat(StringTemp, text_a);
+            says(text_a);
             space();
             char *name = Facility[facility].name;
-            strcat(StringTemp, StringTable.get(name));
-            strcat(StringTemp, "|");
-            strcat(StringTemp, "-");
+            says(StringTable.get(name));
+            says("|");
+            says("-");
             if (has_project(SP_SELF_AWARE_COLONY, report_faction_id_)) {
                 int odd = fac_maint(facility, report_faction_id_) * EnergyFacilityInventory[facility] & 1;
                 int cost = fac_maint(facility, report_faction_id_) * EnergyFacilityInventory[facility] / 2;
                 itoa(cost, text_b, 10);
-                strcat(StringTemp, text_b);
-                if (odd) strcat(StringTemp, ".5");
+                says(text_b);
+                if (odd) says(".5");
             } else {
                 int cost = fac_maint(facility, report_faction_id_) * EnergyFacilityInventory[facility];
                 itoa(cost, text_c, 10);
-                strcat(StringTemp, text_c);
+                says(text_c);
             }
-            strcat(StringTemp, label_get(0x17B));
+            say_label(0x17B);
             facilities->item(StringTemp, facility);
         }
     }
@@ -6966,8 +6964,8 @@ void ReportIF::draw_ops() {
         int best;
         int base;
         int count;
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0xA0/4));
+        clear();
+        say_label(0xA0/4);
         CharUpperA(StringTemp);
         say_colon();
         {
@@ -6983,12 +6981,12 @@ void ReportIF::draw_ops() {
                     }
                 }
             }
-            strcat(StringTemp, "|");
+            says("|");
             say_base(StringTemp, winner);
             list->item(StringTemp, 1);
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0xA4/4));
+        clear();
+        say_label(0xA4/4);
         CharUpperA(StringTemp);
         say_colon();
         {
@@ -7004,12 +7002,12 @@ void ReportIF::draw_ops() {
                     }
                 }
             }
-            strcat(StringTemp, "|");
+            says("|");
             say_base(StringTemp, winner);
             list->item(StringTemp, 2);
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0xE4/4));
+        clear();
+        say_label(0xE4/4);
         say_colon();
         {
             winner = -1;
@@ -7024,12 +7022,12 @@ void ReportIF::draw_ops() {
                     }
                 }
             }
-            strcat(StringTemp, "|");
+            says("|");
             say_base(StringTemp, winner);
             list->item(StringTemp, 3);
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0xAAC/4));
+        clear();
+        say_label(0xAAC/4);
         say_colon();
         {
             winner = -1;
@@ -7044,12 +7042,12 @@ void ReportIF::draw_ops() {
                     }
                 }
             }
-            strcat(StringTemp, "|");
+            says("|");
             say_base(StringTemp, winner);
             list->item(StringTemp, 4);
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0xAB0/4));
+        clear();
+        say_label(0xAB0/4);
         say_colon();
         {
             winner = -1;
@@ -7064,12 +7062,12 @@ void ReportIF::draw_ops() {
                     }
                 }
             }
-            strcat(StringTemp, "|");
+            says("|");
             say_base(StringTemp, winner);
             list->item(StringTemp, 5);
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0xAB4/4));
+        clear();
+        say_label(0xAB4/4);
         say_colon();
         {
             winner = -1;
@@ -7084,12 +7082,12 @@ void ReportIF::draw_ops() {
                     }
                 }
             }
-            strcat(StringTemp, "|");
+            says("|");
             say_base(StringTemp, winner);
             list->item(StringTemp, 6);
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0xFC/4));
+        clear();
+        say_label(0xFC/4);
         say_colon();
         {
             winner = -1;
@@ -7109,12 +7107,12 @@ void ReportIF::draw_ops() {
                     }
                 }
             }
-            strcat(StringTemp, "|");
+            says("|");
             say_base(StringTemp, winner);
             list->item(StringTemp, 7);
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0xAB8/4));
+        clear();
+        say_label(0xAB8/4);
         say_colon();
         {
             winner = -1;
@@ -7140,7 +7138,7 @@ void ReportIF::draw_ops() {
                 }
             }
             // Original calls say_base even when winner == -1.
-            strcat(StringTemp, "|");
+            says("|");
             say_base(StringTemp, winner);
             list->item(StringTemp, 8);
         }
@@ -7168,17 +7166,17 @@ void ReportIF::draw_ops() {
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - (monitor_mode_ ? 0x4C : 0);
     draw_height_ = rect_height(&info_panel_rect_);
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    strcat(StringTemp, Players[report_faction_id_].adj_name_faction);
+    says(Players[report_faction_id_].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0xACC/4));
+    say_label(0xACC/4);
     if (monitor_mode_) {
         say_comma();
         space();
-        strcat(StringTemp, label_get(0xB68/4));
+        say_label(0xB68/4);
         space();
         say_year(StringTemp);
     }
@@ -7186,12 +7184,12 @@ void ReportIF::draw_ops() {
     MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0xE4/4));
+    clear();
+    say_label(0xE4/4);
     say_colon();
     char number[80];
     itoa(PlayersData[report_faction_id_].energy_reserves, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
@@ -7206,13 +7204,13 @@ void ReportIF::draw_ops() {
     expand_rect(workspace, -3, -3);
     MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[0]);
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0xF0C/4));
-    strcat(StringTemp, "]");
+    clear();
+    says("[");
+    say_label(0xF0C/4);
+    says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.set_date(StringTemp);
 }
 
@@ -7272,10 +7270,10 @@ void ReportIF::draw_projects() {
 
     expand_rect(&draw_workspace_rect_, -3, -3);
     MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, nullptr);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x32A));
-    strcat(StringTemp, "]");
+    clear();
+    says("[");
+    say_label(0x32A);
+    says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
 
     int project;
@@ -7291,10 +7289,10 @@ void ReportIF::draw_projects() {
         strcpy(copied_small, "");
         strcpy(copied_large, "");
         char number[80];
-        StringTemp[0] = 0;
-        strcat(StringTemp, "HELPPROJ");
+        clear();
+        says("HELPPROJ");
         itoa(project, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         if (description.load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
             if (rect_height(&draw_workspace_rect_)
                 < MainInterfaceGlobal.Buffer::write_strings_height(
@@ -7308,8 +7306,8 @@ void ReportIF::draw_projects() {
                 rect_width(&draw_workspace_rect_), 0);
         }
     } else if (ReportWinGlobal.shared_report_selection() + 1 == 0) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x32B));
+        clear();
+        say_label(0x32B);
         MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
         MainInterfaceGlobal.Buffer::wrap(StringTemp, draw_workspace_rect_.left,
             draw_workspace_rect_.top,
@@ -7322,22 +7320,22 @@ void ReportIF::draw_projects() {
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - (monitor_mode_ ? 0x4C : 0);
     draw_height_ = rect_height(&info_panel_rect_);
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
     {
         // Named pointer: the image forms the field address in one lea and
         // reuses eax (0x004AA4F7); a Player * or get_adjective() does not.
         char *name = Players[report_faction_id_].adj_name_faction;
-        strcat(StringTemp, name);
+        says(name);
     }
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0x2B4));
+    say_label(0x2B4);
     if (monitor_mode_) {
         say_comma();
         space();
-        strcat(StringTemp, label_get(0x2DA));
+        say_label(0x2DA);
         space();
         say_year(StringTemp);
     }
@@ -7359,13 +7357,13 @@ void ReportIF::draw_projects() {
     expand_rect(&draw_workspace_rect_, -3, -3);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x3C3));
-    strcat(StringTemp, "]");
+    clear();
+    says("[");
+    say_label(0x3C3);
+    says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.set_date(StringTemp);
 }
 
@@ -7418,8 +7416,8 @@ void ReportIF::draw_sat() {
         }
         strcpy(paragraph, "");
         strcpy(line, "");
-        StringTemp[0] = 0;
-        strcat(StringTemp, "SAT0");
+        clear();
+        says("SAT0");
         if (X_text_open(ScriptPopupFile, StringTemp)) {
             text_close();
         } else {
@@ -7457,10 +7455,10 @@ void ReportIF::draw_sat() {
         MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         expand_rect(&draw_workspace_rect_, -3, -3);
         MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, 0);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
-        strcat(StringTemp, label_get(0x3C6));
-        strcat(StringTemp, "]");
+        clear();
+        says("[");
+        say_label(0x3C6);
+        says("]");
         MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
         for (i = 1; i < 8; ++i) {
             if (i != ConsoleGlobal.faction_id_) {
@@ -7485,22 +7483,22 @@ void ReportIF::draw_sat() {
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - inset;
     draw_height_ = rect_height(&info_panel_rect_);
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
     {
         // Named pointer as in draw_projects: the field address in one lea;
         // the image's instruction count (900) needs it.
         char *name = Players[report_faction_id_].adj_name_faction;
-        strcat(StringTemp, name);
+        says(name);
     }
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0x2B5));
+    say_label(0x2B5);
     if (monitor_mode_) {
         say_comma();
         space();
-        strcat(StringTemp, label_get(0x2DA));
+        say_label(0x2DA);
         space();
         say_year(StringTemp);
     }
@@ -7524,8 +7522,8 @@ void ReportIF::draw_sat() {
         for (i = 0; i < 5; ++i) flatButtonsD_[i].hide();
         strcpy(paragraph, "");
         strcpy(line, "");
-        StringTemp[0] = 0;
-        strcat(StringTemp, "SAT1");
+        clear();
+        says("SAT1");
         if (X_text_open(ScriptPopupFile, StringTemp)) {
             text_close();
         } else {
@@ -7564,10 +7562,10 @@ void ReportIF::draw_sat() {
         MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         expand_rect(&draw_workspace_rect_, -3, -3);
         MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, 0);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "[");
-        strcat(StringTemp, label_get(0x3C7));
-        strcat(StringTemp, "]");
+        clear();
+        says("[");
+        say_label(0x3C7);
+        says("]");
         MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
         draw_x_ = right_frame_rect_.left + 9;
         draw_y_ = right_frame_rect_.top + 32;
@@ -7581,7 +7579,7 @@ void ReportIF::draw_sat() {
             buttonGroup4_.init(0xCE, 0);
             for (i = 0; i < 5; ++i) {
                 char *name;
-                StringTemp[0] = 0;
+                clear();
                 if (i == 4) {
                     if (!ExpansionEnabled) {
                         flatButtonsD_[4].hide();
@@ -7726,10 +7724,10 @@ void ReportIF::draw_security() {
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, nullptr);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x38A));
-    strcat(StringTemp, "]");
+    clear();
+    says("[");
+    say_label(0x38A);
+    says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
 
     MainInterfaceGlobal.Buffer::set_font(font12_s1_, 0, 0, 0);
@@ -7761,21 +7759,21 @@ void ReportIF::draw_security() {
                 queued += PlayersData[report_faction_id_].proto_id_queue[prototype_id];
             lost += PlayersData[report_faction_id_].proto_id_lost[prototype_id];
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x38B + filter));
+        clear();
+        say_label(0x38B + filter);
         MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_, draw_y_);
         char active_text[80];
         char queued_text[80];
         char lost_text[80];
-        StringTemp[0] = 0;
+        clear();
         itoa(active, active_text, 10);
-        strcat(StringTemp, active_text);
-        strcat(StringTemp, "-");
+        says(active_text);
+        says("-");
         itoa(queued, queued_text, 10);
-        strcat(StringTemp, queued_text);
-        strcat(StringTemp, "-");
+        says(queued_text);
+        says("-");
         itoa(lost, lost_text, 10);
-        strcat(StringTemp, lost_text);
+        says(lost_text);
         MainInterfaceGlobal.Buffer::write_right_l(StringTemp, draw_x_ + draw_width_, draw_y_);
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_);
         spot_.add(filter, 0, &draw_workspace_rect_);
@@ -7796,17 +7794,17 @@ void ReportIF::draw_security() {
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(rect) - inset;
     draw_height_ = rect_height(rect);
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    strcat(StringTemp, Players[report_faction_id_].adj_name_faction);
+    says(Players[report_faction_id_].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0x2B6));
+    say_label(0x2B6);
     if (monitor_mode_) {
         say_comma();
         space();
-        strcat(StringTemp, label_get(0x2DA));
+        say_label(0x2DA);
         space();
         say_year(StringTemp);
     }
@@ -7829,10 +7827,10 @@ void ReportIF::draw_security() {
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, nullptr);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x3BB));
-    strcat(StringTemp, "]");
+    clear();
+    says("[");
+    say_label(0x3BB);
+    says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     flatButton12_.show(0);
     flatButton14_.show(0);
@@ -7872,20 +7870,20 @@ void ReportIF::draw_score() {
     draw_width_ = rect_width(&info_panel_rect_) - (monitor_mode_ != 0 ? 0x4C : 0);
     draw_height_ = rect_height(&info_panel_rect_);
 
-    StringTemp[0] = 0;
+    clear();
 
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
 
-    strcat(StringTemp, Players[report_faction_id_].adj_name_faction);
+    says(Players[report_faction_id_].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0x2B7));
+    say_label(0x2B7);
 
     if (monitor_mode_ != 0) {
         say_comma();
         space();
-        strcat(StringTemp, label_get(0x2DA));
+        say_label(0x2DA);
         space();
         say_year(StringTemp);
     }
@@ -7945,10 +7943,10 @@ void ReportIF::draw_intel() {
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x175));
-    strcat(StringTemp, "]");
+    clear();
+    says("[");
+    say_label(0x175);
+    says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
@@ -7967,9 +7965,9 @@ void ReportIF::draw_intel() {
     if (informed) {
         for (i = 0; i < 89; ++i) {
             if (has_tech(i, target)) {
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, i, 0);
-                if (!has_tech(i, report_faction_id_)) strcat(StringTemp, " (*)");
+                if (!has_tech(i, report_faction_id_)) says(" (*)");
                 listBox1_.item(StringTemp, i);
             }
         }
@@ -7988,17 +7986,17 @@ void ReportIF::draw_intel() {
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - inset;
     draw_height_ = rect_height(&info_panel_rect_);
-    StringTemp[0] = 0;
+    clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    strcat(StringTemp, Players[report_faction_id_].adj_name_faction);
+    says(Players[report_faction_id_].adj_name_faction);
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, label_get(0x2B8));
+    say_label(0x2B8);
     if (monitor_mode_) {
         say_comma();
         space();
-        strcat(StringTemp, label_get(0x2DA));
+        say_label(0x2DA);
         space();
         say_year(StringTemp);
     }
@@ -8012,10 +8010,10 @@ void ReportIF::draw_intel() {
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
-    StringTemp[0] = 0;
-    strcat(StringTemp, "[");
-    strcat(StringTemp, label_get(0x176));
-    strcat(StringTemp, "]");
+    clear();
+    says("[");
+    say_label(0x176);
+    says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
@@ -8036,13 +8034,13 @@ void ReportIF::draw_intel() {
             && (informed || Bases[i].faction_id_current == report_faction_id_
                 || (Bases[i].visibility & (1 << report_faction_id_)))) {
             char number[80];
-            StringTemp[0] = 0;
+            clear();
             say_base(StringTemp, i);
-            strcat(StringTemp, "|");
+            says("|");
             // Original movzx intentionally treats current population as unsigned.
             itoa(informed ? static_cast<uint8_t>(Bases[i].population_size)
                 : Bases[i].faction_pop_size_intel[report_faction_id_], number, 10);
-            strcat(StringTemp, number);
+            says(number);
             listBox2_.item(StringTemp, i);
         }
     }

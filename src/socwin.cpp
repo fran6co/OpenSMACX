@@ -346,8 +346,8 @@ void SocialWin::draw_presets() {
     title.bottom = title.top + 0x14;
     Buffer::box_sprite(&title, &BoxKinds[6]);
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(69));
+    clear();
+    say_label(69);
     CharUpperA(StringTemp);
 
     Buffer::set_font(&font1_, 0, 0, 0);
@@ -414,9 +414,9 @@ void SocialWin::draw_social(int a1) {
     title.bottom = title.top + 20;
     Buffer::box_sprite(&title, &BoxKinds[6]);
 
-    StringTemp[0] = 0;
+    clear();
     char *name = SocialCategories[a1].type;
-    strcat(StringTemp, StringTable.get(name));
+    says(StringTable.get(name));
     Buffer::set_text_color(0x9f, -1, 1, 1);
     Buffer::set_font(&font1_, 0, 0, 0);
     CharUpperA(StringTemp);
@@ -539,10 +539,10 @@ void SocialWin::draw_faction_basal() {
     title.bottom = title.top + 0x14;
     Buffer::box_sprite(&title, &BoxKinds[6]);
 
-    StringTemp[0] = '\0';
+    clear();
     const int faction = factionID_;
     parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-    strcat(StringTemp, Players[faction].noun_faction);
+    says(Players[faction].noun_faction);
     CharUpperA(StringTemp);
     Buffer::set_font(&font1_, 0, 0, 0);
     Buffer::set_text_color(0x9f, -1, 1, 1);
@@ -622,8 +622,8 @@ void SocialWin::draw_info() {
     title.bottom = rect.top + 20;
     MainInterfaceGlobal.Buffer::box_sprite(&title, &BoxKinds[6]);
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x2BB));
+    clear();
+    say_label(0x2BB);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0x9c, -1, 1, 1);
@@ -646,23 +646,23 @@ void SocialWin::draw_info() {
         y = ((rect.bottom - font_line_advance(font5_) * 2) - rect.top) / 2 + rect.top;
     }
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x3BF));
+    clear();
+    say_label(0x3BF);
     say_colon();
     char number[80];
     itoa(NetIncomeGlobal, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     MainInterfaceGlobal.Buffer::set_text_color(0xa0, -1, 1, 1);
     MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
 
     y += font_line_advance(font5_);
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(150));
+    clear();
+    say_label(150);
     say_colon();
     itoa(TurnsToNextTech, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     space();
-    strcat(StringTemp, label_get(49));
+    say_label(49);
     MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
 
     if (WinScreenWidth == 800) {
@@ -682,36 +682,36 @@ void SocialWin::draw_info() {
     const int shift = ABS(range(socEffect_.values_[1], -4, 4) - 4) * 2;
 
     if (imbalance != 0 && shift != 0) {
-        StringTemp[0] = 0;
+        clear();
         if (PlayersData[factionID_].se_alloc_labs
             > 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs) {
             itoa(-range(shift * imbalance, 0, 0x28), number, 10);
-            strcat(StringTemp, number);
+            says(number);
 // RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG61320 0x004AFB60
-            strcat(StringTemp, "% ");
-            strcat(StringTemp, label_get(60));
+            says("% ");
+            say_label(60);
             if (10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs != 0) {
                 say_comma();
                 itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
-                strcat(StringTemp, number);
+                says(number);
 // RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG61322 0x004AFB60
-                strcat(StringTemp, "% ");
-                strcat(StringTemp, label_get(169));
+                says("% ");
+                say_label(169);
             }
         } else {
             if (PlayersData[factionID_].se_alloc_labs != 0) {
                 itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
-                strcat(StringTemp, number);
+                says(number);
 // RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG61325 0x004AFB60
-                strcat(StringTemp, "% ");
-                strcat(StringTemp, label_get(60));
+                says("% ");
+                say_label(60);
                 say_comma();
             }
             itoa(-range(shift * imbalance, 0, 0x28), number, 10);
-            strcat(StringTemp, number);
+            says(number);
 // RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG61326 0x004AFB60
-            strcat(StringTemp, "% ");
-            strcat(StringTemp, label_get(169));
+            says("% ");
+            say_label(169);
         }
         MainInterfaceGlobal.Buffer::set_text_color(0xf9, -1, 1, 1);
         MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
@@ -719,26 +719,26 @@ void SocialWin::draw_info() {
     }
 
     if (upheaval < 0) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(350));
+        clear();
+        say_label(350);
         say_colon();
 // RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG61328 0x004AFB60
-        strcat(StringTemp, "+");
+        says("+");
         itoa(upheaval_magnitude(upheaval), number, 10);
-        strcat(StringTemp, number);
+        says(number);
         space();
-        strcat(StringTemp, label_get(351));
+        say_label(351);
         MainInterfaceGlobal.Buffer::set_text_color(0xa0, -1, 1, 1);
         MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
     } else if (upheaval > 0) {
         MainInterfaceGlobal.Buffer::set_text_color(0xf9, -1, 1, 1);
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(349));
+        clear();
+        say_label(349);
         say_colon();
         itoa(upheaval, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         space();
-        strcat(StringTemp, label_get(351));
+        say_label(351);
         MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
     }
 
@@ -800,10 +800,10 @@ void SocialWin::draw_overview() {
             continue;
         }
 
-        StringTemp[0] = 0;
+        clear();
 // RECOVERY_LITERAL: v1 0x0068749C 0x006874A0 $SG61353 0x004B0410
-        strcat(StringTemp, "SOC");
-        strcat(StringTemp, SocialEffects[effect].set1);
+        says("SOC");
+        says(SocialEffects[effect].set1);
         if (text_open(0, StringTemp) != 0) {
             text_close();
             return;
@@ -846,14 +846,14 @@ void SocialWin::draw_overview() {
             MainInterfaceGlobal.Buffer::set_text_color(0xf9, -1, 1, 1);
         }
 
-        StringTemp[0] = 0;
+        clear();
         if (socEffect_.values_[effect] > 0) {
 // RECOVERY_LITERAL: v1 0x006874A0 0x006874A2 $SG61373 0x004B0410
-            strcat(StringTemp, "+");
+            says("+");
         }
         char number[80];
         itoa(socEffect_.values_[effect], number, 10);
-        strcat(StringTemp, number);
+        says(number);
         MainInterfaceGlobal.Buffer::set_font(&font7_, 0, 0, 0);
         MainInterfaceGlobal.Buffer::write_right_l(StringTemp, number_x, panel.top);
         socEffectOrig_.values_[effect] =
@@ -890,12 +890,12 @@ void SocialWin::draw_economy_alloc() {
     MainInterfaceGlobal.Buffer::box(&title, 0xbc, 0xbc);
 
     const int remaining = 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs;
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(366));
+    clear();
+    say_label(366);
     space();
     char number[80];
     itoa(remaining * 10, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     say_percent();
     CharUpperA(StringTemp);
 
@@ -941,12 +941,12 @@ void SocialWin::draw_labs_alloc() {
     MainInterfaceGlobal.Buffer::box(&title, 0xbc, 0xbc);
 
     const int allocation = PlayersData[factionID_].se_alloc_labs;
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(60));
+    clear();
+    say_label(60);
     space();
     char number[80];
     itoa(allocation * 10, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     say_percent();
     CharUpperA(StringTemp);
 
@@ -1046,12 +1046,12 @@ void SocialWin::draw_psych_alloc() {
     MainInterfaceGlobal.Buffer::box(&box_rect, 0xbc, 0xbc);
 
     const int allocation = PlayersData[factionID_].se_alloc_psych;
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(318));
+    clear();
+    say_label(318);
     space();
     char number[80];
     itoa(allocation * 10, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     say_percent();
     CharUpperA(StringTemp);
 
@@ -1174,8 +1174,8 @@ void SocialWin::draw_mouseover() {
     int model;
     if (hover_selection_ != -1) {
         if (hover_selection_ == -2) {
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0xB94 / 4));
+            clear();
+            say_label(0xB94 / 4);
             CharUpperA(StringTemp);
             MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
             MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
@@ -1183,9 +1183,9 @@ void SocialWin::draw_mouseover() {
         } else {
             category = hover_selection_ / 4;
             model = hover_selection_ % 4;
-            StringTemp[0] = 0;
+            clear();
             char *name = SocialCategories[category].name[model];
-            strcat(StringTemp, StringTable.get(name));
+            says(StringTable.get(name));
             CharUpperA(StringTemp);
             MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
             MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
@@ -1262,19 +1262,19 @@ void SocialWin::draw_mouseover() {
                     continue;
                 }
 
-                StringTemp[0] = 0;
+                clear();
                 if (value < 0) {
 // RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG61478 0x004B1080
-                    strcat(StringTemp, "-");
+                    says("-");
                     MainInterfaceGlobal.Buffer::set_text_color(0x67, -1, 1, 1);
                 } else {
 // RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG61480 0x004B1080
-                    strcat(StringTemp, "+");
+                    says("+");
                     MainInterfaceGlobal.Buffer::set_text_color(0x98, -1, 1, 1);
                 }
                 char number[80];
                 itoa(ABS(value), number, 10);
-                strcat(StringTemp, number);
+                says(number);
                 MainInterfaceGlobal.Buffer::write_l(StringTemp, &rect);
 
                 effectIcons_[(effect < 3 ? effect * 9 : (effect - 1) * 9) + 6
@@ -1282,8 +1282,8 @@ void SocialWin::draw_mouseover() {
                                  &MainInterfaceGlobal, rect.left + 0x10, rect.top, 1, 1);
 
                 rect.left = rect.left + 0x10 + effectIcons_[0].width();
-                StringTemp[0] = 0;
-                strcat(StringTemp, SocialEffects[effect].set2);
+                clear();
+                says(SocialEffects[effect].set2);
                 MainInterfaceGlobal.Buffer::write_l(StringTemp, &rect);
                 rect.left = rect.left - 0x10 - effectIcons_[0].width();
                 rect.top += line_height;
@@ -1381,14 +1381,14 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
         window->set_text_color(0xf9, -1, 1, 1);
     }
 
-    StringTemp[0] = 0;
+    clear();
     if (socEffect_.values_[effect] > 0) {
 // RECOVERY_LITERAL: v1 0x006874AC 0x006874AE $SG61513 0x004B17A0
-        strcat(StringTemp, "+");
+        says("+");
     }
     char number[80];
     itoa(socEffect_.values_[effect], number, 10);
-    strcat(StringTemp, number);
+    says(number);
 
     rect.right -= 3;
     if (StringTemp != 0) {
@@ -2435,9 +2435,9 @@ void SocialWin::init(int faction_id) {
             if (society_avail(faction_id, j, factionID_) == 0) {
                 continue;
             }
-            StringTemp[0] = 0;
+            clear();
             LPSTR name = SocialCategories[faction_id].name[j];
-            strcat(StringTemp, StringTable.get(name));
+            says(StringTable.get(name));
             CharUpperA(StringTemp);
             // The rectangle's index is written out (lea eax, [edi + ebx*4 +
             // 0x1f15]); the button index is a named local, so it is formed
@@ -2483,12 +2483,12 @@ void SocialWin::init(int faction_id) {
         int index;
         if (faction_id < 3) {
             index = faction_id;
-            StringTemp[0] = 0;
-            strcat(StringTemp, SocialEffects[faction_id].set2);
+            clear();
+            says(SocialEffects[faction_id].set2);
         } else {
             index = faction_id - 1;
-            StringTemp[0] = 0;
-            strcat(StringTemp, SocialEffects[faction_id].set2);
+            clear();
+            says(SocialEffects[faction_id].set2);
         }
         CharUpperA(StringTemp);
         RECT *cell = &tutRects2_[index];
@@ -2508,8 +2508,8 @@ void SocialWin::init(int faction_id) {
     }
 
     {
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x198 / 4));
+        clear();
+        say_label(0x198 / 4);
         if (Language != 2) {
             CharUpperA(StringTemp);
         }
@@ -2535,8 +2535,8 @@ void SocialWin::init(int faction_id) {
 
     // Initialize SocialWin flat buttons 27 and 28 from their separate labels.
     {
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x4F4 / 4));
+        clear();
+        say_label(0x4F4 / 4);
         CharUpperA(StringTemp);
         FlatButton *button = &flatButtons_[27];
         BaseButton *base_button = static_cast<BaseButton *>(button);
@@ -2550,7 +2550,7 @@ void SocialWin::init(int faction_id) {
     }
 
     {
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x194 / 4]));
         CharUpperA(StringTemp);
         FlatButton *button = &flatButtons_[28];

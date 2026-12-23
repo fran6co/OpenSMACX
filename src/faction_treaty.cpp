@@ -1094,13 +1094,13 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
                     parse_says(0, get_noun(faction_id), -1, -1);
                     parse_says(1, get_noun(faction_id_with), -1, -1);
                     parse_says(2, get_noun(candidate), -1, -1);
-                    StringTemp[0] = 0;
-                    strcat(StringTemp, "ENEMIESTEAMUP");
+                    clear();
+                    says("ENEMIESTEAMUP");
                     if (candidate != ConsoleGlobal.faction_id_) {
-                        strcat(StringTemp, "1");
+                        says("1");
                     } else if (!(has_treaty(faction_id, candidate, DTREATY_VENDETTA))
                         && !(has_treaty(faction_id_with, candidate, DTREATY_VENDETTA))) {
-                        strcat(StringTemp, "0");
+                        says("0");
                     }
                     NetMsgPrimary.pop(StringTemp, 5000, 0, nullptr);
                 }
@@ -1134,8 +1134,8 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
             x >= 0 && x < MapLongitudeBounds)
             treaty_on(faction_id, faction_id_with, 0x40000000u);
 
-        StringTemp[0] = '\0';
-        strcat(StringTemp, Players[faction_id].search_key);
+        clear();
+        says(Players[faction_id].search_key);
         CharUpperA(StringTemp);
         if (strcmp(StringTemp, "CARETAKE") != 0) {
             if (faction_id == ConsoleGlobal.faction_id_) interlude(0x28, nullptr, 1, 0);
@@ -1552,12 +1552,12 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
     PluralityDefault = FALSE;
     parse_says(3, Players[victim_id].name_leader, -1, -1);
     parse_num(0, PlayersData[actor_id].atrocities * 10);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, "ATROCITY");
+    clear();
+    says("ATROCITY");
     if (actor_id == ConsoleGlobal.faction_id_) {
-        strcat(StringTemp, "2");
+        says("2");
     } else if (victim_id == actor_id) {
-        strcat(StringTemp, "1");
+        says("1");
     }
     if (!(Players[actor_id].rule_flags & RFLAG_ALIEN)) {
         NetMsgPrimary.pop(StringTemp, 5000, 0, 0);
@@ -1623,10 +1623,10 @@ void __cdecl major_atrocity(int faction_id, int victim_id) {
         PluralityDefault = Players[faction_id].is_noun_plural;
         parse_says(5, Players[faction_id].noun_faction, -1, -1);
         char faction_text[80];
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "MAJORATROCITY");
+        clear();
+        says("MAJORATROCITY");
         itoa(faction_id != ConsoleGlobal.faction_id_, faction_text, 10);
-        strcat(StringTemp, faction_text);
+        says(faction_text);
         popp(ScriptPopupFile, StringTemp, 0, "council_sm.pcx", 0);
     }
 }

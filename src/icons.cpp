@@ -4105,9 +4105,9 @@ void __cdecl load_faction_art(int faction_id) {
     colortables_init_faction(faction_id);
 
     Buffer &canvas = PcxParseTemp1Surface;
-    StringTemp[0] = '\0';
-    strcat(StringTemp, Players[faction_id].filename);
-    strcat(StringTemp, ".pcx");
+    clear();
+    says(Players[faction_id].filename);
+    says(".pcx");
     // The native test branches around the fallback on zero; a nonzero status
     // is the one path that attempts the stock faction sheet.
     if (canvas.load_pcx(StringTemp, nullptr, 10, 0xEC) != 0) {
@@ -4586,34 +4586,34 @@ void __cdecl load_misc() {
     char second_number[80];
 
     for (index = 0; index < 89; ++index) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "techs\\tech0");
+        clear();
+        says("techs\\tech0");
         if (index < 10) {
-            strcat(StringTemp, "0");
+            says("0");
         }
         itoa(index, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         WorldTechnologySymbols[index].init(StringTemp, 0, 0);
         WorldTechnologySymbols[index].iWidth_ = 0xD7;
         WorldTechnologySymbols[index].iHeight_ = 0xD7;
     }
 
     for (index = 0; index < 70; ++index) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "facs\\");
+        clear();
+        says("facs\\");
         if (index >= 34 && index <= 64) {
-            strcat(StringTemp, "x");
+            says("x");
         }
-        strcat(StringTemp, "fac0");
+        says("fac0");
         if (index < 10) {
-            strcat(StringTemp, "0");
+            says("0");
         }
         if (index > 64) {
             itoa(index - 0x1F, number, 10);
-            strcat(StringTemp, number);
+            says(number);
         } else {
             itoa(index, second_number, 10);
-            strcat(StringTemp, second_number);
+            says(second_number);
         }
         FacilityTerGraphics[index].init(StringTemp, 0, 0);
         FacilityTerGraphics[index].iWidth_ = 0xD7;
@@ -4621,13 +4621,13 @@ void __cdecl load_misc() {
     }
 
     for (index = 0; index < 64; ++index) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "projs\\proj0");
+        clear();
+        says("projs\\proj0");
         if (index < 10) {
-            strcat(StringTemp, "0");
+            says("0");
         }
         itoa(index, second_number, 10);
-        strcat(StringTemp, second_number);
+        says(second_number);
         SecretProjMapShapes[index].init(StringTemp, 0, 0);
         SecretProjMapShapes[index].iWidth_ = 0xD7;
         SecretProjMapShapes[index].iHeight_ = 0xD7;

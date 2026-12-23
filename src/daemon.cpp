@@ -4805,16 +4805,16 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             DiplomacyWindow.new_chat(message + 0x10, packet->faction_);
             break;
         }
-        StringTemp[0] = '\0';
+        clear();
         if (primary_state_.session_phase_ < 2) {
             strcat(StringTemp, get_player_name(sender_id));
         } else {
-            strcat(StringTemp, get_title(packet->faction_));
+            says(get_title(packet->faction_));
             space();
-            strcat(StringTemp, get_name(packet->faction_));
+            says(get_name(packet->faction_));
         }
         say_colon();
-        strcat(StringTemp, message + 0x10);
+        says(message + 0x10);
         MainInterfaceGlobal.chat(StringTemp, packet->faction_);
         break;
 
@@ -5551,8 +5551,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         parse_num(3, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].extra);
         parse_num(4, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].refresh);
         parse_num(5, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].accumulated);
-        StringTemp[0] = 0;
-        strcat(StringTemp, "HECHANGEDTIME");
+        clear();
+        says("HECHANGEDTIME");
         say_num(GameDataStateStorage.fields_.time_controls_selection_ != 0);
         log_say("He Changed:", StringTemp, 0, 0, 0);
         NetMsgPrimary.pop(StringTemp, 5000, 0, 0);
@@ -5779,7 +5779,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         if (packet->opcode_ == 0x444C
             && ConsoleGlobal.faction_id_ == packet->payload_18_) {
             parse_says(0, get_noun(packet->payload_10_), -1, -1);
-            StringTemp[0] = 0;
+            clear();
             say_tech(packet->payload_14_, 0);
             parse_says(1, StringTemp, -1, -1);
             NetMsgPrimary.pop("STOLETECH", 0, 0, 0);

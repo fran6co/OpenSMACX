@@ -870,7 +870,7 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
         // StringList::next_text: next_entry sits at depth 2 there, where
         // /Ob2 refuses it (0x0040523B calls 0x00402500); the image reads
         // payload+4 even when the current entry exists without a list head.
-        strcat(StringTemp, pop.unit_ids_.next_text());
+        says(pop.unit_ids_.next_text());
     }
 
     if (IsMultiplayerPBEM != 0) {
@@ -925,13 +925,13 @@ int __cdecl POP3(const char *section, const char *unused, int recipient,
     popup.start(section);
 
     const int total = popup.unit_ids_.num();
-    StringTemp[0] = 0;
+    clear();
     popup.unit_ids_.seek_pos(-1);
     for (int i = 0; i < total; i++) {
         if (i != 0) {
             space();
         }
-        strcat(StringTemp, popup.unit_ids_.next_text());
+        says(popup.unit_ids_.next_text());
     }
 
     if (IsMultiplayerPBEM != 0) {
@@ -990,7 +990,7 @@ int Popup::on_exec() {
     const int code = value % 10000;
 
     const int total = unit_ids_.num();
-    StringTemp[0] = 0;
+    clear();
 
     unit_ids_.seek_pos(-1);
 
@@ -999,7 +999,7 @@ int Popup::on_exec() {
             space();
         }
 
-        strcat(StringTemp, unit_ids_.next_text());
+        says(unit_ids_.next_text());
     }
 
     switch (code) {

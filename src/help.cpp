@@ -229,12 +229,12 @@ void __cdecl tech_heck(void (__cdecl *a1)(char *), int a2) {
     {
         for (int proposal = 2; proposal < MaxProposalNum; ++proposal) {
             if (a2 == Proposal[proposal].preq_tech) {
-                StringTemp[0] = 0;
-                strcat(StringTemp, TechnologyHelpSeparatorText);
-                strcat(StringTemp, label_get(0x7C8 / 4));
+                clear();
+                says(TechnologyHelpSeparatorText);
+                say_label(0x7C8 / 4);
                 say_colon();
                 LPSTR name = Proposal[proposal].name;
-                strcat(StringTemp, StringTable.get(name));
+                says(StringTable.get(name));
                 strcpy(TextBufferGetPtr, StringTemp);
                 sub_44b340(a1);
             }

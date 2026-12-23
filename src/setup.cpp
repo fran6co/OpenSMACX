@@ -1153,11 +1153,11 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         for (int queue = 0; queue < 8; ++queue) {
             PlayersData[faction].saved_queue_size[queue] = 0;
             char number[80];
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0x984 / 4));
+            clear();
+            say_label(0x984 / 4);
             space();
             itoa(queue + 1, number, 10);  // 5B116D: the shared number slot.
-            strcat(StringTemp, number);
+            says(number);
             strcpy(PlayersData[faction].saved_queue_name[queue], StringTemp);
         }
         for (int category = 0; category < 4; ++category)
@@ -1513,8 +1513,8 @@ search:
     if ((!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) && GameDataStateStorage.fields_.diff_level_current_ >= 2) {
         if ((PlayersData[faction].ai_wealth || PlayersData[faction].ai_tech) && rand() % 4 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 8;
         // 5B2643: clear-and-append, not strcpy.
-        StringTemp[0] = 0;
-        strcat(StringTemp, Players[faction].filename);
+        clear();
+        says(Players[faction].filename);
         CharUpperA(StringTemp);
         if (!strcmp(StringTemp, "ANGELS")) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 8;
         if (Players[faction].rule_flags & 0x100) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4; PlayersData[faction].flags |= 0x8000000; }
@@ -1603,8 +1603,8 @@ search:
             else veh_init(0, faction, x, y);
         } else {
             int base = base_init(faction, x, y);
-            StringTemp[0] = 0;
-            strcat(StringTemp, Players[faction].filename);
+            clear();
+            says(Players[faction].filename);
             CharUpperA(StringTemp);
             // Two independent tests (5B2BFA, 5B2C18), each with its own store.
             if (!strcmp(StringTemp, "FUNGBOY") && conqueror == -282) Bases[base].population_size = 3;
@@ -1782,17 +1782,17 @@ int __cdecl eliminate_player(int faction, int conqueror) {
     parse_says(2, get_title(faction), -1, -1);
     parse_says(3, get_name(faction), -1, -1);
     parse_says(4, get_his_her(faction, 0), -1, -1);
-    StringTemp[0] = '\0';
-    strcat(StringTemp, "WIPEOUT");
+    clear();
+    says("WIPEOUT");
     if (!conqueror) {
         char number[80];
         itoa(2, number, 10);
-        strcat(StringTemp, number);
+        says(number);
     } else {
-        if (conqueror == ConsoleGlobal.faction_id_) strcat(StringTemp, "YOU");
+        if (conqueror == ConsoleGlobal.faction_id_) says("YOU");
         char number[80];
         itoa(restored != 0, number, 10);
-        strcat(StringTemp, number);
+        says(number);
     }
     char portrait[80];
     portrait[0] = '\0';

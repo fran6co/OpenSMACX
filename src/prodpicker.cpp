@@ -264,7 +264,7 @@ void ProdPicker::draw_item(int item, int update) {
     int id = prod_a_.current_id();
     const uint32_t flags = prod_a_.current_flags();
     if (!(flags & 0x20)) id = -id;
-    StringTemp[0] = 0;
+    clear();
     color = mandate_color(flags & 0xF);
     StringTemp[1] = 0;
     set_text_color(color, -1, 1, 1);
@@ -1174,37 +1174,37 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
         footer.bottom = yFixed + 0x14;
         footer.right = static_cast<int>(button_width_) + x;
 
-        StringTemp[0] = 0;
-        strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x198 / 4]));
+        clear();
+        says(StringTable.get(Labels.strings_ptr[0x198 / 4]));
         if (Language != 2) CharUpperA(StringTemp);
         flatButtons_[0].init(StringTemp, -2, x, yFixed,
                              static_cast<int>(button_width_), 0x14, this, 0);
         x += -3 - static_cast<int>(button_width_);
 
         if (queue_slot_ != 0) {
-            StringTemp[0] = 0;
-            strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x728 / 4]));
+            clear();
+            says(StringTable.get(Labels.strings_ptr[0x728 / 4]));
             CharUpperA(StringTemp);
             flatButtons_[3].init(StringTemp, 4, x, yFixed,
                                  static_cast<int>(button_width_), 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
-            StringTemp[0] = 0;
-            strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x72C / 4]));
+            clear();
+            says(StringTable.get(Labels.strings_ptr[0x72C / 4]));
             CharUpperA(StringTemp);
             flatButtons_[2].init(StringTemp, 5, x, yFixed,
                                  static_cast<int>(button_width_), 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
-            StringTemp[0] = 0;
-            strcat(StringTemp, label_get(0xFE8 / 4));
+            clear();
+            say_label(0xFE8 / 4);
             CharUpperA(StringTemp);
             flatButtons_[1].init(StringTemp, 7, x, yFixed,
                                  static_cast<int>(button_width_), 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
-            StringTemp[0] = 0;
-            strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x194 / 4]));
+            clear();
+            says(StringTable.get(Labels.strings_ptr[0x194 / 4]));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, -1, x, yFixed,
                                  static_cast<int>(button_width_), 0x14,
@@ -1216,8 +1216,8 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                 || (BaseCurrent->governor & 1U
                     && BaseCurrent->governor & 0x80000000U
                     && GameDataStateStorage.fields_.game_state_ & 0x40)) {
-                StringTemp[0] = 0;
-                strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x4F4 / 4]));
+                clear();
+                says(StringTable.get(Labels.strings_ptr[0x4F4 / 4]));
                 CharUpperA(StringTemp);
                 flatButtons_[6].init(StringTemp, 6, x, yFixed,
                                      static_cast<int>(button_width_), 0x14,
@@ -1225,15 +1225,15 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                 x += -3 - static_cast<int>(button_width_);
             }
 
-            StringTemp[0] = 0;
-            strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x194 / 4]));
+            clear();
+            says(StringTable.get(Labels.strings_ptr[0x194 / 4]));
             CharUpperA(StringTemp);
             flatButtons_[2].init(StringTemp, -1, x, yFixed,
                                  static_cast<int>(button_width_), 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
-            StringTemp[0] = 0;
-            strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x9B4 / 4]));
+            clear();
+            says(StringTable.get(Labels.strings_ptr[0x9B4 / 4]));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, 1, x, yFixed,
                                  static_cast<int>(button_width_), 0x14,
@@ -1243,8 +1243,8 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
 
         footer.left = x;
         footer.top = yFixed;
-        StringTemp[0] = 0;
-        strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x19C / 4]));
+        clear();
+        says(StringTable.get(Labels.strings_ptr[0x19C / 4]));
         CharUpperA(StringTemp);
         flatButtons_[5].init(StringTemp, 0, x, yFixed,
                              static_cast<int>(button_width_), 0x14, this, 0);

@@ -621,11 +621,11 @@ void __cdecl do_checksums(int type) {
     int *value;
     for (i = 0, value = &checksums[5]; i < 16; ++i) {
         char number[80];
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "Map SECTION ");
+        clear();
+        says("Map SECTION ");
         itoa(i, number, 10);
-        strcat(StringTemp, number);
-        strcat(StringTemp, " = ");
+        says(number);
+        says(" = ");
         sub_51e6f0(StringTemp, *value++);
     }
 
@@ -635,9 +635,9 @@ void __cdecl do_checksums(int type) {
 
     value = &checksums[24];
     for (i = 1; i < MaxPlayerNum; ++i) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, Players[i].adj_name_faction);
-        strcat(StringTemp, " checksum = ");
+        clear();
+        says(Players[i].adj_name_faction);
+        says(" checksum = ");
         sub_51e6f0(StringTemp, *value++);
     }
 
@@ -651,9 +651,9 @@ void __cdecl do_checksums(int type) {
 
     value = &checksums[38];
     for (i = 0; i < MaxPlayerNum; ++i) {
-        StringTemp[0] = '\0';
-        strcat(StringTemp, Players[i].adj_name_faction);
-        strcat(StringTemp, " Vehicles checksum = ");
+        clear();
+        says(Players[i].adj_name_faction);
+        says(" Vehicles checksum = ");
         sub_51e6f0(StringTemp, *value++);
     }
 
@@ -960,7 +960,7 @@ void __cdecl random_events(int mode) {
     const int y = base.y;
     parse_num(0, 10);
     parse_says(0, base.name_string, -1, -1);
-    StringTemp[0] = '\0';
+    clear();
     switch (event) {
     case 0:
         if (GameDataStateStorage.fields_.faction_rankings_[7] == (uint32_t)faction
@@ -969,7 +969,7 @@ void __cdecl random_events(int mode) {
             return;
         }
         base.event |= BEVENT_BUMPER;
-        strcat(StringTemp, "BUMPER");
+        says("BUMPER");
         if (!strlen(StringTemp)) {
             return;
         }
@@ -985,7 +985,7 @@ void __cdecl random_events(int mode) {
             return;
         }
         base.event |= BEVENT_FAMINE;
-        strcat(StringTemp, "FAMINE");
+        says("FAMINE");
         if (!strlen(StringTemp)) {
             return;
         }
@@ -1007,7 +1007,7 @@ void __cdecl random_events(int mode) {
             return;
         }
         base.event |= BEVENT_INDUSTRY;
-        strcat(StringTemp, "INDUSTRY");
+        says("INDUSTRY");
         if (!strlen(StringTemp)) {
             return;
         }
@@ -1023,7 +1023,7 @@ void __cdecl random_events(int mode) {
             return;
         }
         base.event |= BEVENT_BUST;
-        strcat(StringTemp, "BUST");
+        says("BUST");
         if (!strlen(StringTemp)) {
             return;
         }
@@ -1041,7 +1041,7 @@ void __cdecl random_events(int mode) {
             return;
         }
         base.event |= BEVENT_HEAT_WAVE;
-        strcat(StringTemp, "HEATWAVE");
+        says("HEATWAVE");
         if (!strlen(StringTemp)) {
             return;
         }
@@ -1057,7 +1057,7 @@ void __cdecl random_events(int mode) {
             return;
         }
         base.event |= BEVENT_CLOUD_COVER;
-        strcat(StringTemp, "CLOUDCOVER");
+        says("CLOUDCOVER");
         if (!strlen(StringTemp)) {
             return;
         }
@@ -3174,9 +3174,9 @@ int __cdecl end_of_game(int check_victory) {
             GameDataStateStorage.fields_.mission_year_current_ ==
                 ScenarioSave.ending_mission_year - 20) {
             parse_num(0, ScenarioSave.ending_mission_year);
-            StringTemp[0] = 0;
+            clear();
             itoa(ScenarioSave.ending_mission_year, year_text, 10);
-            strcat(StringTemp, year_text);
+            says(year_text);
             parse_says(0, StringTemp, -1, -1);
             X_pop("RETIREWARNING", 0);
         } else if ((GameDataStateStorage.fields_.game_state_ & STATE_IS_SCENARIO) != 0 &&
@@ -3186,9 +3186,9 @@ int __cdecl end_of_game(int check_victory) {
                     GameDataStateStorage.fields_.mission_year_current_ ==
                         ScenarioSave.ending_mission_year - 10)) {
             parse_num(0, ScenarioSave.ending_mission_year);
-            StringTemp[0] = 0;
+            clear();
             itoa(ScenarioSave.ending_mission_year, year_text, 10);
-            strcat(StringTemp, year_text);
+            says(year_text);
             parse_says(0, StringTemp, -1, -1);
             X_pop("SCENARIO", "SCENARIOWARNING", 0);
         }
@@ -3234,7 +3234,7 @@ int __cdecl end_of_game(int check_victory) {
         break;
     case EndgameReason8:
         parse_num(0, GameDataStateStorage.fields_.mission_year_current_);
-        StringTemp[0] = 0;
+        clear();
         say_year(StringTemp);
         parse_says(0, StringTemp, -1, -1);
         if ((GameDataStateStorage.fields_.game_state_ & EndgameNetResults) != 0) {
@@ -3313,8 +3313,8 @@ int __cdecl end_of_game(int check_victory) {
         parse_player_identity(winner);
         popp(ScriptPopupFile, "ENDBEACON", 0, "beacon_sm.pcx", 0);
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SECRET_PROJECT_MOVIES) != 0) {
-            StringTemp[0] = 0;
-            strcat(StringTemp, Players[ConsoleGlobal.faction_id_].search_key);
+            clear();
+            says(Players[ConsoleGlobal.faction_id_].search_key);
             CharUpperA(StringTemp);
             if (strcmp(StringTemp, "CARETAKE") != 0) {
                 amovie_project("close_us");
@@ -3438,7 +3438,7 @@ void __cdecl turn_upkeep() {
         || (GameDataStateStorage.fields_.turn_current_num_ == 6 && !(rand() % 2))
         || GameDataStateStorage.fields_.turn_current_num_ >= 7) {
         for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-            StringTemp[0] = 0;
+            clear();
             strcat(StringTemp, Players[faction].filename);
             CharUpperA(StringTemp);
             if (((Players[faction].rule_flags & RFLAG_ALIEN) || !strcmp(StringTemp, "FUNGBOY"))
@@ -4594,10 +4594,10 @@ int __cdecl net_upkeep_phase(int phase) {
             if (sent_upkeep == 0) {
                 parse_num(0, ack_mask);
                 parse_num(1, GameDataStateStorage.fields_.lock_masks_.human_mask_);
-                StringTemp[0] = 0;
-                strcat(StringTemp, "UPKEEP");
+                clear();
+                says("UPKEEP");
                 itoa(phase, number_buffer, 10);
-                strcat(StringTemp, number_buffer);
+                says(number_buffer);
                 NetMsgPrimary.pop(StringTemp, 0, 1,
                                   static_cast<const char *>(0));
                 sent_upkeep = 1;
@@ -4823,14 +4823,14 @@ void __cdecl net_upkeep() {
 
     if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0) {
         if (BaseAtDebugPopupFlag != 0) {
-            StringTemp[0] = 0;
+            clear();
 // RECOVERY_LITERAL: v1 0x0068BC70 0x0068BC89 $SG69764 0x005290A0
-            strcat(StringTemp, "k:\\breynolds\\multisaves\\");
+            says("k:\\breynolds\\multisaves\\");
 // RECOVERY_LITERAL: v1 0x0068BC8C 0x0068BC8F $SG69765 0x005290A0
-            strcat(StringTemp, "AC");
+            says("AC");
             say_num(ConsoleGlobal.faction_id_);
 // RECOVERY_LITERAL: v1 0x0068BC90 0x0068BC96 $SG69766 0x005290A0
-            strcat(StringTemp, "multi");
+            says("multi");
             say_num(GameDataStateStorage.fields_.turn_current_num_);
 // RECOVERY_LITERAL: v1 0x0068BC98 0x0068BCAA $SG69767 0x005290A0
             log_say("Writing save file", StringTemp, 0, 0, 0);
@@ -5171,18 +5171,18 @@ proceed_next_turn:
     do_checksums(0);
 
     if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0 && BaseAtDebugPopupFlag != 0) {
-        StringTemp[0] = 0;
+        clear();
 // RECOVERY_LITERAL: v1 0x0068BDFC 0x0068BE15 $SG69941 0x00529F30
-        strcat(StringTemp, "k:\\breynolds\\multisaves\\");
+        says("k:\\breynolds\\multisaves\\");
 // RECOVERY_LITERAL: v1 0x0068BE18 0x0068BE1B $SG69942 0x00529F30
-        strcat(StringTemp, "AC");
+        says("AC");
         char number[80];
         itoa(ConsoleGlobal.faction_id_, number, 10);
-        strcat(StringTemp, number);
+        says(number);
 // RECOVERY_LITERAL: v1 0x0068BE1C 0x0068BE20 $SG69944 0x00529F30
-        strcat(StringTemp, "end");
+        says("end");
         itoa(GameDataStateStorage.fields_.turn_current_num_, number, 10);
-        strcat(StringTemp, number);
+        says(number);
 // RECOVERY_LITERAL: v1 0x0068BE20 0x0068BE32 $SG69945 0x00529F30
         log_say("Writing save file", StringTemp, 0, 0, 0);
         save_daemon(StringTemp);
@@ -5206,25 +5206,25 @@ void __cdecl net_control_turn() {
     if (prefs_get("Multi Debug", 0, 0) != 0 &&
 // RECOVERY_LITERAL: v1 0x0068BE40 0x0068BE4B $SG69951 0x0052A2E0
         X_pop("MULTIDEBUG", 0) != 0) {
-        StringTemp[0] = 0;
+        clear();
 // RECOVERY_LITERAL: v1 0x0068BE4C 0x0068BE5D $SG69952 0x0052A2E0
-        strcat(StringTemp, "k:\\breynolds\\log");
+        says("k:\\breynolds\\log");
         itoa(ConsoleGlobal.faction_id_, log_path, 10);
-        strcat(StringTemp, log_path);
+        says(log_path);
 // RECOVERY_LITERAL: v1 0x0068BE60 0x0068BE65 $SG69953 0x0052A2E0
-        strcat(StringTemp, ".txt");
+        says(".txt");
 // RECOVERY_LITERAL: v1 0x0068BE68 0x0068BE6B $SG69955 0x0052A2E0
         FILE *file = fopen(StringTemp, "wt");
         if (file != 0) {
             fclose(file);
         } else {
-            StringTemp[0] = 0;
+            clear();
 // RECOVERY_LITERAL: v1 0x0068BE6C 0x0068BE70 $SG69958 0x0052A2E0
-            strcat(StringTemp, "log");
+            says("log");
             itoa(ConsoleGlobal.faction_id_, log_path, 10);
-            strcat(StringTemp, log_path);
+            says(log_path);
 // RECOVERY_LITERAL: v1 0x0068BE70 0x0068BE75 $SG69959 0x0052A2E0
-            strcat(StringTemp, ".txt");
+            says(".txt");
         }
         Logging.init(StringTemp);
         Logging.reset();

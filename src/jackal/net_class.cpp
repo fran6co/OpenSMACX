@@ -1818,7 +1818,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
             }
 
             // Timeout notification uses the canonical shared StringTemp.
-            StringTemp[0] = 0;
+            clear();
             int first_name = 1;
             for (index = 0; index < 16; ++index) {
                 if (players_[index].sending_ == 0) continue;
@@ -1828,7 +1828,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
                         break;
                 }
                 // The native not-found path passes null to strcat.
-                strcat(StringTemp, name_index == 16
+                says(name_index == 16
                     ? 0 : players_[name_index].name_and_tail_);
                 if (!first_name) {
                     say_comma();
@@ -1836,7 +1836,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
                 }
                 first_name = 0;
             }
-            strcat(StringTemp, ".");
+            says(".");
             parse_says(0, StringTemp, -1, -1);
             switch (pop_caption("jackal",
                                 "NET_SENDTIMEDOUT", 0)) {
@@ -2012,7 +2012,7 @@ int Net::send_group_flagged(void *data, int size, long target,
             }
 
             // Timeout notification uses the canonical shared StringTemp.
-            StringTemp[0] = 0;
+            clear();
             int first_name = 1;
             for (index = 0; index < 16; ++index) {
                 if (players_[index].sending_ == 0) continue;
@@ -2022,7 +2022,7 @@ int Net::send_group_flagged(void *data, int size, long target,
                         break;
                 }
                 // The native not-found path passes null to strcat.
-                strcat(StringTemp, name_index == 16
+                says(name_index == 16
                     ? 0 : players_[name_index].name_and_tail_);
                 if (!first_name) {
                     say_comma();
@@ -2030,7 +2030,7 @@ int Net::send_group_flagged(void *data, int size, long target,
                 }
                 first_name = 0;
             }
-            strcat(StringTemp, ".");
+            says(".");
             parse_says(0, StringTemp, -1, -1);
             switch (pop_caption("jackal",
                                 "NET_SENDTIMEDOUT", 0)) {
@@ -2205,16 +2205,16 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                     }
                 }
 
-                StringTemp[0] = 0;
+                clear();
                 int name_index;
                 for (name_index = 0; name_index < 16; ++name_index) {
                     if (players_[name_index].player_id_ == players_[selected].player_id_)
                         break;
                 }
                 // The native failed lookup passes null to strcat.
-                strcat(StringTemp, name_index == 16
+                says(name_index == 16
                     ? 0 : players_[name_index].name_and_tail_);
-                strcat(StringTemp, ".");
+                says(".");
                 parse_says(0, StringTemp, -1, -1);
                 switch (pop_caption("jackal",
                                     "NET_SENDTIMEDOUT", 0)) {
@@ -2302,7 +2302,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                 if (still_pending == 0) goto done;
             }
 
-            StringTemp[0] = 0;
+            clear();
             int first_name = 1;
             for (index = 0; index < 16; ++index) {
                 if (players_[index].sending_ == 0) continue;
@@ -2311,7 +2311,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                     if (players_[name_index].player_id_ == players_[index].player_id_)
                         break;
                 }
-                strcat(StringTemp, name_index == 16
+                says(name_index == 16
                     ? 0 : players_[name_index].name_and_tail_);
                 if (!first_name) {
                     say_comma();
@@ -2319,7 +2319,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                 }
                 first_name = 0;
             }
-            strcat(StringTemp, ".");
+            says(".");
             parse_says(0, StringTemp, -1, -1);
             switch (pop_caption("jackal",
                                 "NET_SENDTIMEDOUT", 0)) {
@@ -2488,16 +2488,16 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                     }
                 }
 
-                StringTemp[0] = 0;
+                clear();
                 int name_index;
                 for (name_index = 0; name_index < 16; ++name_index) {
                     if (players_[name_index].player_id_ == players_[selected].player_id_)
                         break;
                 }
                 // The native failed lookup passes null to strcat.
-                strcat(StringTemp, name_index == 16
+                says(name_index == 16
                     ? 0 : players_[name_index].name_and_tail_);
-                strcat(StringTemp, ".");
+                says(".");
                 parse_says(0, StringTemp, -1, -1);
                 switch (pop_caption("jackal",
                                     "NET_SENDTIMEDOUT", 0)) {
@@ -2592,7 +2592,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                 }
             }
 
-            StringTemp[0] = 0;
+            clear();
             int first_name = 1;
             for (index = 0; index < 16; ++index) {
                 if (players_[index].sending_ == 0) continue;
@@ -2601,7 +2601,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                     if (players_[name_index].player_id_ == players_[index].player_id_)
                         break;
                 }
-                strcat(StringTemp, name_index == 16
+                says(name_index == 16
                     ? 0 : players_[name_index].name_and_tail_);
                 if (!first_name) {
                     say_comma();
@@ -2609,7 +2609,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                 }
                 first_name = 0;
             }
-            strcat(StringTemp, ".");
+            says(".");
             parse_says(0, StringTemp, -1, -1);
             switch (pop_caption("jackal",
                                 "NET_SENDTIMEDOUT", 0)) {

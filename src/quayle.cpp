@@ -91,8 +91,8 @@ int QuayleWin::init() {
   offset_rect(&title_rect_, window_rect_.left, window_rect_.top);
   offset_rect(&introduction_rect_, window_rect_.left, window_rect_.top);
 
-  StringTemp[0] = 0;
-  strcat(StringTemp, label_get(0xA64 / 4));
+  clear();
+  say_label(0xA64 / 4);
   FlatButton *button = &chapter_button_;
   button->init(StringTemp, 999, navigation_button_rect_.left, navigation_button_rect_.top,
                        navigation_button_rect_.right - navigation_button_rect_.left,
@@ -105,8 +105,8 @@ int QuayleWin::init() {
   button->redraw();
   button->hide();
 
-  StringTemp[0] = 0;
-  strcat(StringTemp, label_get(0xB60 / 4));
+  clear();
+  say_label(0xB60 / 4);
   button = &pages_button_;
   button->init(StringTemp, 999, navigation_button_rect_.left, navigation_button_rect_.top,
                      navigation_button_rect_.right - navigation_button_rect_.left,
@@ -171,24 +171,24 @@ void QuayleWin::on_redraw() {
                 rect_width(&introduction_rect_));
     }
     restore_clip();
-    StringTemp[0] = 0;
-    strcat(StringTemp, "artbox");
+    clear();
+    says("artbox");
     // WORKAROUND(inline): as in the BOOKLIST arm, the image loads the chapter
     // into eax outside the round-robin cursor (MATCHING_GUIDE S7: a named value).
     const int artbox = chapter_;
     itoa(artbox, number, 10);
-    strcat(StringTemp, number);
-    strcat(StringTemp, ".pcx");
+    says(number);
+    says(".pcx");
     local_buffer.load_pcx(StringTemp, 0, 10, 0xEC);
     local_buffer.draw(this, 9, illustration_rect_.left, illustration_rect_.top);
     if (chapter_ == 1) {
       set_clip(&illustration_rect_);
       set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x15B,
                         window_rect_.top + 0x1F6, 0x187, 0x26);
-      StringTemp[0] = 0;
-      strcat(StringTemp, get_title(faction));
+      clear();
+      says(get_title(faction));
       space();
-      strcat(StringTemp, get_name(faction));
+      says(get_name(faction));
       set_font(ReportIfGlobal.font26_, 0, 0, 0);
       set_text_color(0x45, -1, 1, 1);
       write_cent_l(StringTemp, &text_scratch_rect_);
@@ -197,10 +197,10 @@ void QuayleWin::on_redraw() {
       set_clip(&illustration_rect_);
       set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x136,
                         window_rect_.top + 0x1A5, 0x1CB, 0x32);
-      StringTemp[0] = 0;
-      strcat(StringTemp, get_title(faction));
+      clear();
+      says(get_title(faction));
       space();
-      strcat(StringTemp, get_name(faction));
+      says(get_name(faction));
       set_font(ReportIfGlobal.font32_, 0, 0, 0);
       set_text_color(0x45, -1, 1, 1);
       write_cent_l(StringTemp, &text_scratch_rect_);
@@ -209,10 +209,10 @@ void QuayleWin::on_redraw() {
       set_clip(&illustration_rect_);
       set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x13C,
                         window_rect_.top + 0x1DF, 0x1C1, 0x54);
-      StringTemp[0] = 0;
-      strcat(StringTemp, get_title(faction));
+      clear();
+      says(get_title(faction));
       space();
-      strcat(StringTemp, get_name(faction));
+      says(get_name(faction));
       set_font(ReportIfGlobal.font32_, 0, 0, 0);
       set_text_color(0x5E, -1, 1, 1);
       wrap_cent(StringTemp, &text_scratch_rect_);
@@ -245,10 +245,10 @@ void QuayleWin::on_redraw() {
         if (page == page_) {
           temporary[0] = 0;
           strcpy(temporary, StringTemp);
-          StringTemp[0] = 0;
-          strcat(StringTemp, "[");
-          strcat(StringTemp, temporary);
-          strcat(StringTemp, "]");
+          clear();
+          says("[");
+          says(temporary);
+          says("]");
         }
         origin_x_ = chapter_list_rect_.left;
         origin_y_ = text_scratch_rect_.top;
@@ -285,16 +285,16 @@ void QuayleWin::on_redraw() {
       list_box_.show(0);
     }
     chapter_ = -1;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x424));
-    strcat(StringTemp, ":");
+    clear();
+    say_label(0x424);
+    says(":");
     space();
     space();
     const int rating = get_rating(ConsoleGlobal.faction_id_,
                                   PlayersData[ConsoleGlobal.faction_id_].extension_words_[PD_SCORE]);
     itoa(rating, number, 10);
-    strcat(StringTemp, number);
-    strcat(StringTemp, "%");
+    says(number);
+    says("%");
     set_font(ReportIfGlobal.font18_s2_, 0, 0, 0);
     set_text_color(0x9B, -1, 1, 1);
     restore_clip();

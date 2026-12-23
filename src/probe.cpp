@@ -234,7 +234,7 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
     // `mov byte ptr [StringTemp], 0` is scheduled ahead of the `cmp ebx, 1`
     // that guards `morale = 1` - both are unconditional, but the image
     // hoists the string clear first.
-    StringTemp[0] = '\0';
+    clear();
     int morale_level;
     if (morale < 1) {
         morale_level = 1;
@@ -247,7 +247,7 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
     // homes it in diff_modifier's slot, so the image returns diff_modifier.
     int success_rate;
     if (diff_modifier < 0) {
-        strcat(StringTemp, "100%");
+        says("100%");
     } else {
         // The image evaluates prb_defense twice, once for failure_rate and again
         // for loss_rate - it never caches it in a shared local, and each use
@@ -266,7 +266,7 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
             success_rate /= 2; // Chance of success is half what the chance would have been w/o HSA
         }
         say_num(success_rate);
-        strcat(StringTemp, "%");
+        says("%");
 
         int prb_defense_2 = ((base_id + 1) != 0)
             ? (has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0) : 0;
@@ -286,9 +286,9 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
             success_rate /= 2;
         }
         if (survival_rate != success_rate) {
-            strcat(StringTemp, ", ");
+            says(", ");
             say_num(survival_rate);
-            strcat(StringTemp, "%");
+            says("%");
         }
     }
     parse_says(id, StringTemp, -1, -1);

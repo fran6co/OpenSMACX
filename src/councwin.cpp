@@ -466,9 +466,9 @@ void CouncWin::on_button_clicked(int button_id) {
                     if ((Players[faction].rule_flags & RFLAG_ALIEN) == 0
                         && is_alive(faction)
                         && eligible(faction) != 0) {
-                        StringTemp[0] = '\0';
+                        clear();
                         parse_set(Players[faction].is_leader_female, 0);
-                        strcat(StringTemp, Players[faction].name_leader);
+                        says(Players[faction].name_leader);
                         popup.item(StringTemp, faction);
                     }
                 }
@@ -578,10 +578,10 @@ void CouncWin::on_left_click(int x, int y) {
         for (int faction = 1; faction < MaxPlayerNum; ++faction) {
             if (is_alive(faction) &&
                 eligible(faction)) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, get_title(faction));
+                clear();
+                says(get_title(faction));
                 space();
-                strcat(StringTemp, get_name(faction));
+                says(get_name(faction));
                 popup.item(StringTemp, faction);
                 // Native 0x425324 preselects the local faction's own entry.
                 if (faction == ConsoleGlobal.faction_id_) {
@@ -822,15 +822,15 @@ void CouncWin::draw_leader(int factionID) {
     Buffer::set_text_color(0xA0, -1, 1, 1);
     Buffer::set_font(&font3_, 0, 0, 0);
 
-    StringTemp[0] = '\0';
+    clear();
     parse_set(Players[factionID].is_leader_female, 0);
-    strcat(StringTemp, Players[factionID].title_leader);
+    says(Players[factionID].title_leader);
     Buffer::write_cent_l(StringTemp, centerX, textY);
 
     textY += font_line_advance(font3_);
-    StringTemp[0] = '\0';
+    clear();
     parse_set(Players[factionID].is_leader_female, 0);
-    strcat(StringTemp, Players[factionID].name_leader);
+    says(Players[factionID].name_leader);
     Buffer::write_cent_l(StringTemp, centerX, textY);
 
     RECT badgeRect = rect;
@@ -853,27 +853,27 @@ void CouncWin::draw_leader(int factionID) {
              GameDataStateStorage.fields_.lock_masks_.human_mask_) ==
                 GameDataStateStorage.fields_.lock_masks_.human_mask_) {
             Buffer::set_text_color(0x41, -1, 1, 1);
-            StringTemp[0] = '\0';
+            clear();
             switch (static_cast<int>(leader_label_kind_[factionID])) {
             case -1:
                 Buffer::box_sprite(&badgeRect, &BoxKinds[31]);
-                strcat(StringTemp, label_get(0x7BC / 4));
+                say_label(0x7BC / 4);
                 break;
             case -2:
                 Buffer::box_sprite(&badgeRect, &BoxKinds[30]);
-                strcat(StringTemp, label_get(0x7C0 / 4));
+                say_label(0x7C0 / 4);
                 break;
             case -3:
                 Buffer::box_sprite(&badgeRect, &BoxKinds[32]);
-                strcat(StringTemp, label_get(0x7C4 / 4));
+                say_label(0x7C4 / 4);
                 break;
             case -4:
                 Buffer::box_sprite(&badgeRect, &BoxKinds[32]);
-                strcat(StringTemp, label_get(0x7D4 / 4));
+                say_label(0x7D4 / 4);
                 break;
             case -5:
                 Buffer::box_sprite(&badgeRect, &BoxKinds[32]);
-                strcat(StringTemp, label_get(0x7D8 / 4));
+                say_label(0x7D8 / 4);
                 break;
             default:
                 // A vote for a faction: its colour and its leader's name.
@@ -882,7 +882,7 @@ void CouncWin::draw_leader(int factionID) {
                 {
                     const int voted = static_cast<int>(leader_label_kind_[factionID]);
                     parse_set(Players[voted].is_leader_female, 0);
-                    strcat(StringTemp, Players[voted].name_leader);
+                    says(Players[voted].name_leader);
                 }
                 break;
             }
@@ -896,16 +896,16 @@ void CouncWin::draw_leader(int factionID) {
         is_alive(factionID) &&
         PlayersData[factionID].major_atrocities == 0) {
         char number[80];
-        StringTemp[0] = '\0';
+        clear();
         badgeRect.top -= 0x14;
         badgeRect.bottom -= 0x14;
         itoa(leader_tech_[factionID], number, 10);
-        strcat(StringTemp, number);
+        says(number);
         // space()'s " " is the shared COMDAT literal apopup.cpp keeps
         // (strings.h); the image pushes 0x00682820 here (0x004263B5).
         // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00425DB0
         space();
-        strcat(StringTemp, StringTable.get(leader_tech_[factionID] != 1 ? Labels.strings_ptr[0x80C / 4]
+        says(StringTable.get(leader_tech_[factionID] != 1 ? Labels.strings_ptr[0x80C / 4]
                                                                   : Labels.strings_ptr[0x808 / 4]));
         CharUpperA(StringTemp);
         Buffer::set_text_color(0xA0, -1, 1, 1);
@@ -933,17 +933,17 @@ redraw:
         MainInterfaceGlobal.Buffer::set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
     }
 
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0x7c8 / 4));
+    clear();
+    say_label(0x7c8 / 4);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &line);
 
     inner.top = line.bottom + 2;
     MainInterfaceGlobal.Buffer::box_sprite(&inner, &BoxKinds[0]);
     expand_rect(&inner, -3, -3);
-    StringTemp[0] = '\0';
+    clear();
     char *name = Proposal[proposal_id_].name;
-    strcat(StringTemp, StringTable.get(name));
+    says(StringTable.get(name));
     CharUpperA(StringTemp);
     const int height = MainInterfaceGlobal.Buffer::wrap_height(StringTemp, inner.right - inner.left);
     MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &inner);
@@ -951,16 +951,16 @@ redraw:
     inner.bottom += height;
 
     if (proposal_id_ != 0) {
-        StringTemp[0] = '\0';
+        clear();
         if (proposal_id_ == 1) {
-            strcat(StringTemp, label_get(0xe10 / 4));
+            say_label(0xe10 / 4);
             say_colon();
             const int leader = static_cast<int>(proposal_target_);
             parse_set(Players[leader].is_leader_female, 0);
-            strcat(StringTemp, Players[leader].name_leader);
+            says(Players[leader].name_leader);
         } else {
             char *description = Proposal[proposal_id_].description;
-            strcat(StringTemp, StringTable.get(description));
+            says(StringTable.get(description));
         }
         MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &inner);
     }
@@ -977,9 +977,9 @@ redraw:
             if (!eligible(faction)) {
                 continue;
             }
-            StringTemp[0] = '\0';
+            clear();
             parse_set(Players[faction].is_leader_female, 0);
-            strcat(StringTemp, Players[faction].name_leader);
+            says(Players[faction].name_leader);
             say_colon();
             int votes = 0;
             for (int voter = 1; voter < MaxPlayerNum; ++voter) {
@@ -1018,8 +1018,8 @@ redraw:
             }
         }
         MainInterfaceGlobal.Buffer::set_text_color(0xfa, -1, 1, 1);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, label_get(0x7bc / 4));
+        clear();
+        say_label(0x7bc / 4);
         say_colon();
         say_num(votes);
         MainInterfaceGlobal.Buffer::write_l(StringTemp, &line);
@@ -1032,8 +1032,8 @@ redraw:
             }
         }
         MainInterfaceGlobal.Buffer::set_text_color(0xf9, -1, 1, 1);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, label_get(0x7c0 / 4));
+        clear();
+        say_label(0x7c0 / 4);
         say_colon();
         say_num(votes);
         MainInterfaceGlobal.Buffer::write_right_l(StringTemp, &line);
@@ -1092,7 +1092,7 @@ void CouncWin::on_redraw() {
 
     rect = result_rect_;
     Buffer::box_sprite(&rect, &BoxKinds[0]);
-    StringTemp[0] = '\0';
+    clear();
     expand_rect(&rect, -3, -3);
     ++rect.top;
     ++rect.bottom;
@@ -1106,43 +1106,43 @@ void CouncWin::on_redraw() {
         }
         if (proposal_id_ != 0) {
             if (proposal_id_ == 1) {
-                strcat(StringTemp, label_get(0xe10 / 4));
+                say_label(0xe10 / 4);
                 say_colon();
                 const int faction = proposal_target_;
                 parse_set(Players[faction].is_leader_female, 0);
-                strcat(StringTemp, Players[faction].name_leader);
-                strcat(StringTemp, "!!!");
+                says(Players[faction].name_leader);
+                says("!!!");
                 Buffer::set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
             } else {
-                strcat(StringTemp, label_get(0x7dc / 4));
+                say_label(0x7dc / 4);
             }
         } else {
             const int faction = proposal_target_;
             parse_set(Players[faction].is_leader_female, 0);
-            strcat(StringTemp, Players[faction].name_leader);
+            says(Players[faction].name_leader);
             space();
-            strcat(StringTemp, label_get(
+            say_label(
                 GameDataStateStorage.fields_.governor_faction_ == static_cast<int>(governor_at_open_)
-                    ? 0x200 : 0x1fd));
+                    ? 0x200 : 0x1fd);
         }
         break;
     case -1:
         Buffer::set_text_color(0xf9, -1, 1, 1);
         if (proposal_id_ != 0) {
-            strcat(StringTemp, label_get(0x7e0 / 4));
+            say_label(0x7e0 / 4);
             if (proposal_id_ == 1) {
                 space();
                 paren_on();
-                strcat(StringTemp, label_get(0xe6c / 4));
+                say_label(0xe6c / 4);
                 paren_off();
             }
         } else {
-            strcat(StringTemp, label_get(0x804 / 4));
+            say_label(0x804 / 4);
         }
         break;
     case -2:
         Buffer::set_text_color(0xf9, -1, 1, 1);
-        strcat(StringTemp, label_get(0x7e4 / 4));
+        say_label(0x7e4 / 4);
         break;
     }
 
@@ -1746,24 +1746,24 @@ void CouncWin::init(int proposal, int faction_id) {
                      faction_id, 0x1000000, &ConsoleGlobal);
     fill(9);
 
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(495));
+    clear();
+    say_label(495);
     CharUpperA(StringTemp);
     buttons_[1].init(StringTemp, 1, first->left, first->top,
                      first->right - first->left,
                      first->bottom - first->top,
                      &MainInterfaceGlobal, 0);
     if (!proposal_id_) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(507));
+        clear();
+        say_label(507);
         CharUpperA(StringTemp);
         buttons_[4].init(StringTemp, 4, bottom_row->left, bottom_row->top,
                          bottom_row->right - bottom_row->left,
                          bottom_row->bottom - bottom_row->top,
                          &MainInterfaceGlobal, 0);
     } else {
-        StringTemp[0] = 0;
-        strcat(StringTemp, StringTable.get(
+        clear();
+        says(StringTable.get(
             GameDataStateStorage.fields_.governor_faction_ == ConsoleGlobal.faction_id_
                 ? Labels.strings_ptr[500] : Labels.strings_ptr[496]));
         CharUpperA(StringTemp);
@@ -1771,23 +1771,23 @@ void CouncWin::init(int proposal, int faction_id) {
                          leader_rects_[17].right - leader_rects_[17].left,
                          leader_rects_[17].bottom - leader_rects_[17].top,
                          &MainInterfaceGlobal, 0);
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(497));
+        clear();
+        say_label(497);
         CharUpperA(StringTemp);
         buttons_[3].init(StringTemp, 3, leader_rects_[18].left, leader_rects_[18].top,
                          leader_rects_[18].right - leader_rects_[18].left,
                          leader_rects_[18].bottom - leader_rects_[18].top,
                          &MainInterfaceGlobal, 0);
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(495));
+        clear();
+        say_label(495);
         CharUpperA(StringTemp);
         buttons_[1].init(StringTemp, 1, first->left, first->top,
                          first->right - first->left,
                          first->bottom - first->top,
                          &MainInterfaceGlobal, 0);
     }
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(101));
+    clear();
+    say_label(101);
     CharUpperA(StringTemp);
     buttons_[5].init(StringTemp, 5, bottom_row->left, bottom_row->top,
                      bottom_row->right - bottom_row->left,
@@ -1879,10 +1879,10 @@ void CouncWin::init(int proposal, int faction_id) {
                 tech_analysis(local, candidate);
                 if (DiploScratchF800 < 0) continue;
                 if (DiploScratchF80C < 0) continue;
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, DiploScratchF800, 0);
                 parse_says(4, StringTemp, -1, -1);
-                StringTemp[0] = 0;
+                clear();
                 say_tech(StringTemp, DiploScratchF80C, 0);
                 parse_says(5, StringTemp, -1, -1);
                 diplomacy_caption(local, candidate);

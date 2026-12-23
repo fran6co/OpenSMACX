@@ -2197,13 +2197,13 @@ int __cdecl load_map() {
     } else if (result != 0) {
         parse_says(0, selected_path, -1, -1);
         parse_num(0, result);
-        StringTemp[0] = '\0';
-        strcat(StringTemp, "LOAD");
+        clear();
+        says("LOAD");
         switch (result) {
-        case 1: strcat(StringTemp, "NONE"); break;
-        case 2: strcat(StringTemp, "NOT"); break;
-        case 3: strcat(StringTemp, "OLD"); break;
-        default: strcat(StringTemp, "ERROR"); break;
+        case 1: says("NONE"); break;
+        case 2: says("NOT"); break;
+        case 3: says("OLD"); break;
+        default: says("ERROR"); break;
         }
         X_pop(StringTemp, 0);
         do_all_draws();
@@ -2374,11 +2374,11 @@ void __cdecl load_undo(int type) {
     // below: `strcat`/`_itoa`/`strcat` into StringTemp, no ".SAV" extension
     // appended, and no `draw_map` call - the image's own call targets are
     // just strcat x2, _itoa and load_daemon.
-    StringTemp[0] = 0;
-    strcat(StringTemp, "saves\\auto\\Scenario Editor Undo ");
+    clear();
+    says("saves\\auto\\Scenario Editor Undo ");
     char number[80];
     itoa(ScenEditorUndoPosition, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     if (type > 0 && ScenEditorUndoPosition < 9) {
         ScenEditorUndoPosition++;
     }
@@ -2401,11 +2401,11 @@ Status: Complete
 */
 void __cdecl wipe_undo() {
     for (int i = 9; i >= 1; i--) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, "saves\\auto\\Scenario Editor Undo ");
+        clear();
+        says("saves\\auto\\Scenario Editor Undo ");
         char number[80];
         itoa(i, number, 10);
-        strcat(StringTemp, number);
+        says(number);
         remove(StringTemp);
     }
 }
