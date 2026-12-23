@@ -215,52 +215,52 @@ typedef unsigned int (__cdecl *SoundXVersionProc)();
 // ordinal in one indexed loop (0x004C5E50), and every other reader calls one
 // slot by role with its own signature. The accessors below return the
 // current slot value on every call; they do not cache provider objects.
-union SoundDllProcsTable {
-  FARPROC by_ordinal[11];
-  struct {
-    SoundXCreateSoundProc create_sound;                  // ordinal 1
-    SoundXDeleteSoundProc delete_sound;                  // ordinal 2
-    SoundXInitTimerProc init_timer;                      // ordinal 3
-    SoundXReleaseSoundProc release_sound;                // ordinal 4
-    SoundXWaveDeviceCreateProc wave_device_create;       // ordinal 5
-    SoundXWaveDeviceDeleteProc wave_device_delete;       // ordinal 6
-    SoundXMidiDeviceCreateProc midi_device_create;       // ordinal 7
-    SoundXMidiDeviceDeleteProc midi_device_delete;       // ordinal 8
-    SoundXWaveInDeviceCreateProc wave_in_device_create;  // ordinal 9
-    SoundXWaveInDeviceDeleteProc wave_in_device_delete;  // ordinal 10
-    SoundXVersionProc version;                           // ordinal 11
-  } proc;
+struct SoundDllEntries {
+  SoundXCreateSoundProc create_sound;  // ordinal 1
+  SoundXDeleteSoundProc delete_sound;  // ordinal 2
+  SoundXInitTimerProc init_timer;  // ordinal 3
+  SoundXReleaseSoundProc release_sound;  // ordinal 4
+  SoundXWaveDeviceCreateProc wave_device_create;  // ordinal 5
+  SoundXWaveDeviceDeleteProc wave_device_delete;  // ordinal 6
+  SoundXMidiDeviceCreateProc midi_device_create;  // ordinal 7
+  SoundXMidiDeviceDeleteProc midi_device_delete;  // ordinal 8
+  SoundXWaveInDeviceCreateProc wave_in_device_create;  // ordinal 9
+  SoundXWaveInDeviceDeleteProc wave_in_device_delete;  // ordinal 10
+  SoundXVersionProc version;  // ordinal 11
 };
-extern SoundDllProcsTable SoundDllProcs;
+// VC6 aligns a class or union object to eight bytes; the image places the table
+// at a four-byte boundary, so the object is a plain array of eleven pointers.
+extern FARPROC SoundDllProcs[11];
 extern HMODULE SoundDllModule;
 
 inline SoundXCreateSoundProc SoundXOrdinal1CreateSound() {
-  return SoundDllProcs.proc.create_sound;
+  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->create_sound;
 }
 inline SoundXDeleteSoundProc SoundXOrdinal2DeleteSound() {
-  return SoundDllProcs.proc.delete_sound;
+  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->delete_sound;
 }
 inline SoundXWaveDeviceCreateProc SoundXOrdinal5WaveDeviceCreate() {
-  return SoundDllProcs.proc.wave_device_create;
+  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->wave_device_create;
 }
 inline SoundXWaveDeviceDeleteProc SoundXOrdinal6WaveDeviceDelete() {
-  return SoundDllProcs.proc.wave_device_delete;
+  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->wave_device_delete;
 }
 inline SoundXMidiDeviceCreateProc SoundXOrdinal7MidiDeviceCreate() {
-  return SoundDllProcs.proc.midi_device_create;
+  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->midi_device_create;
 }
 inline SoundXMidiDeviceDeleteProc SoundXOrdinal8MidiDeviceDelete() {
-  return SoundDllProcs.proc.midi_device_delete;
+  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->midi_device_delete;
 }
 inline SoundXWaveInDeviceCreateProc SoundXOrdinal9WaveInDeviceCreate() {
-  return SoundDllProcs.proc.wave_in_device_create;
+  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->wave_in_device_create;
 }
 inline SoundXWaveInDeviceDeleteProc SoundXOrdinal10WaveInDeviceDelete() {
-  return SoundDllProcs.proc.wave_in_device_delete;
+  return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->wave_in_device_delete;
 }
 
 // Product wrappers around the loader-owned module/export table.
 void __cdecl unload_sound_dll();
+int __cdecl init_sound_timer(unsigned long timer, unsigned long resolution);
 int __cdecl get_sound_version();
 int __cdecl sound_header_version();
 // Every accessor invocation reloads the current table cell; the loader's
@@ -268,7 +268,6 @@ int __cdecl sound_header_version();
 
 int __cdecl release_sound();
 
-int __cdecl unload_active_sound_chain();
 
 extern int WaveDeviceReleaseGuard;
 

@@ -101,6 +101,9 @@
 // Device names are provisional. Keep CRT construction order independent
 // of the storage order (MIDI, wave output, chain, DLL table, wave input).
 // The 0x1A4-byte device ends where SoundChainTail begins at 0x0090DB1C.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x0090D970 ?UnusedSoundHandle@@3HA
+int UnusedSoundHandle;
 // RECOVERY_OBJECT: v4 0x0090D978 0x0090DB1C ?WaveDeviceGlobal@@3VWave_Device@@A 0x00491380 target ?WaveOutput@@3VWave_Device@@A
 Wave_Device WaveOutput;  // 0x0090D978
 
@@ -213,7 +216,7 @@ int __cdecl init_sound(void *window, unsigned long backends) {
         return loadResult;
     }
     if (SoundDllModule != 0) {
-        SoundDllProcs.proc.init_timer(0, 0);
+        reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->init_timer(0, 0);
     }
     int result = WaveOutput.init(window, backends);
     if (result != 0) {
@@ -242,7 +245,7 @@ int __cdecl release_sound() {
         return 1;
     }
 
-    SoundDllProcs.proc.release_sound();
+    reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->release_sound();
 
     while (SoundChainHead != 0) {
         Sound *sound = SoundChainHead;
@@ -301,6 +304,9 @@ void __cdecl sound_version_warning(const char *text, const char *caption);
 // The pinned loader stores LoadLibraryA's result at 0x004C5E6D and the
 // timer wrapper reads it at 0x004C5FB3. This identifies the handle's start,
 // not a recovered allocation boundary or a separate initialization proof.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x0090DB74 ?UnusedSoundDllFlag@@3HA
+int UnusedSoundDllFlag = 0;
 // RECOVERY_OBJECT: v1 0x0090DB78 ?SoundDllModule@@3PAUHINSTANCE__@@A
 HMODULE SoundDllModule = 0;
 // The release-hook guard, 0x0090DB7C in the image: init_sound zeroes it when
@@ -314,8 +320,8 @@ int WaveDeviceReleaseGuard = 0;  // 0x0090DB7C
 // through ordinal 11, and stops at 0x0090DB50 (0x004C5EA8). Its failure
 // path clears the same eleven words. This is pre-loader storage, not a
 // claim that the DLL exports or their ABI have been verified.
-// RECOVERY_OBJECT: v2 0x0090DB24 0x0090DB50 ?SoundDllProcs@@3TSoundDllProcsTable@@A 0x004C5E50
-SoundDllProcsTable SoundDllProcs;
+// RECOVERY_OBJECT: v4 0x0090DB24 0x0090DB50 ?SoundDllProcs@@3TSoundDllProcsTable@@A 0x004C5E50 target ?SoundDllProcs@@3PAP6GHXZA
+FARPROC SoundDllProcs[11];
 
 // The version warnings are named read-only objects, not unit literals: the
 // image pushes .rdata 0x0066E258/0x0066E2F0/0x0066E370 and one shared caption
@@ -347,9 +353,9 @@ int __cdecl load_sound_dll() {
             return 1;
         }
         for (int index = 0; index < 11; ++index) {
-            SoundDllProcs.by_ordinal[index] = GetProcAddress(
+            SoundDllProcs[index] = GetProcAddress(
                 SoundDllModule, MAKEINTRESOURCEA(index + 1));
-            if (SoundDllProcs.by_ordinal[index] == 0) {
+            if (SoundDllProcs[index] == 0) {
                 unload_sound_dll();
                 WaveDeviceReleaseGuard = 0;
                 return 1;
@@ -384,7 +390,7 @@ void __cdecl unload_sound_dll() {
         SoundDllModule = 0;
     }
     for (int ordinal = 0; ordinal < 11; ordinal++) {
-        SoundDllProcs.by_ordinal[ordinal] = 0;
+        SoundDllProcs[ordinal] = 0;
     }
 }
 
@@ -395,7 +401,7 @@ int __cdecl init_sound_timer(unsigned long timer, unsigned long resolution) {
     if (SoundDllModule == 0) {
         return 4;
     }
-    return SoundDllProcs.proc.init_timer(timer, resolution);
+    return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->init_timer(timer, resolution);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -405,7 +411,7 @@ int __cdecl get_sound_version() {
     if (SoundDllModule == 0) {
         return 0;
     }
-    return static_cast<int>(SoundDllProcs.proc.version());
+    return static_cast<int>(reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->version());
 }
 
 // Ordinal 1 is the device-creation callback already typed by
@@ -443,7 +449,7 @@ int __cdecl sub_4c6030(void *device) {
 // symbol    ?sub_4c6060@@YAXXZ
 void __cdecl sub_4c6060() {
     for (int ordinal = 0; ordinal < 11; ordinal++) {
-        SoundDllProcs.by_ordinal[ordinal] = 0;
+        SoundDllProcs[ordinal] = 0;
     }
 }
 
@@ -4693,7 +4699,7 @@ inline int VoiceRx::get_nbuffers() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63091 0x004C8960
+// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63095 0x004C8960
 // ORIGINAL: 0x004C8960 ??0VoiceRx@@QAE@XZ 0x004C8960-0x004C8A43;0x00659F8A-0x00659FA4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 4C8960/4C8CC0 constructors, 4C8A50/4C8DB0 destructors and 66E82C/66E8C4 tables; native VC6 emits Sound base at0, Rx extent54, Tx extent58 and own flag54.", "631A60 consumes record18/20 and returns the same record; soundx.dll kind7 slots34/35 allocate MMIOINFO48 and enforce pointer identity. Shared cleanup/EH spans remain historical obligations."], "reason": "Voice Rx and Tx genuinely derive from Sound; natural lifecycle stages and typed DLL device contracts replace raw wrappers. Tx returns and consumes the exact borrowed SDK MMIOINFO pointer, not an integer handle."}
 // symbol    ??0VoiceRx@@QAE@XZ
@@ -4902,7 +4908,7 @@ inline int VoiceTx::set_attrib(unsigned long) { return SoundUnsupported; }
 // calls     (none)
 inline int Midi::set_attrib(unsigned long) { return SoundUnsupported; }
 
-// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63175 0x004C8CC0
+// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63179 0x004C8CC0
 /*
 Purpose: Build a VoiceTx: full volume, centred pan, cleared regions, a
          1000ms default fade, the "Voice Tx" name on the CRT heap, and
