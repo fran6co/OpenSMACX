@@ -43,7 +43,6 @@
 #include "map.h"
 #include "palette.h"  // Reactor-zero naming observes the existing palette slot.
 #include "technology.h"
-#include "terraforming.h"
 #include "deletionlist.h"  // NetDaemonNet owns the embedded deletion queue
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "mapwin.h"  // draw_tile - the free single-tile redraw the removals end on
@@ -1562,6 +1561,9 @@ int __cdecl best_defender(int veh_id_def, int veh_id_atk, BOOL check_artillery) 
 // WORKAROUND(decl): These inferred display and boom buffer names recover
 // the VC6 storage order. The animation ends four bytes before the original
 // terrain pointer. The two screen banks follow the local initialization guard.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x0090F54C ?UnusedBattleMode@@3HA
+int UnusedBattleMode;
 // RECOVERY_OBJECT: v4 0x0090F550 ?VehBattleDisplayTerrain@@3PADA target ?BattleTerrainLabel@@3PADA
 LPSTR BattleTerrainLabel;
 
@@ -2301,10 +2303,10 @@ void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
     }
 }
 
-// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG65134 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG65135 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG65136 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG65137 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG65133 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG65134 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG65135 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG65136 0x005062B0
 /*
 Purpose: Bump a vehicle up a morale step, and say so.
 // ORIGINAL: 0x005062B0 ?promote@@YAXH@Z 0x005062B0-0x0050648B BYTE_EXACT
