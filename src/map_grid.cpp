@@ -490,7 +490,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                     int faction_id = Bases[base_id].faction_id_current;
                     // Neutral PlayerData flag; no semantic name is established.
                     PlayersData[faction_id].flags |= 0x00080000u;
-                    MapBaseSubmergedCount[faction_id]++;
+                    FloodedBaseCount[faction_id]++;
                     if (is_objective(base_id)) {
                         Bases[base_id].population_size = static_cast<int8_t>(
                             Bases[base_id].population_size < 1

@@ -225,8 +225,8 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
         veh_id = pick_top_veh(veh_id);
     }
     VehicleTurnIndex = veh_id;
-    const int x = VehLiftX;
-    const int y = VehLiftY;
+    const int x = LiftedVehXCoord;
+    const int y = LiftedVehYCoord;
     int old_facing = Vehs[veh_id].facing;
     if (old_facing == -1) {
         old_facing = 0;
@@ -340,8 +340,8 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     int h1[9], h2[9], h3[9], h4[9];
     int x, y;
     for (int cell = 0; cell < 9; ++cell) {
-        x = wrap_map_x(VehMoveDeltaX[cell] + VehLiftX);
-        y = VehMoveDeltaY[cell] + VehLiftY;
+        x = wrap_map_x(VehMoveDeltaX[cell] + LiftedVehXCoord);
+        y = VehMoveDeltaY[cell] + LiftedVehYCoord;
         h1[cell] = ConsoleGlobal.get_relative_alt(x, y, 1);
         h2[cell] = ConsoleGlobal.get_relative_alt(x, y, 2);
         h3[cell] = ConsoleGlobal.get_relative_alt(x, y, 3);
@@ -367,8 +367,8 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
         midpoint.values[2] = 1.0f;
     }
     VehDrawAnimationStep = 1;
-    x = wrap_map_x(VehMoveDeltaX[direction] + VehLiftX);
-    y = VehMoveDeltaY[direction] + VehLiftY;
+    x = wrap_map_x(VehMoveDeltaX[direction] + LiftedVehXCoord);
+    y = VehMoveDeltaY[direction] + LiftedVehYCoord;
     if (vehdraw_uses_terrain(veh_id, x, y)) {
         a = VehicleFacetNormals[0][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
         b = VehicleFacetNormals[1][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];

@@ -209,7 +209,7 @@ Status: Complete - testing
 void __cdecl world_alt_set(int x, int y, int altitude, BOOL is_set_both) {
     for (int faction = 0; faction < MaxPlayerNum; faction++) {
         MapBaseIdClosestSubmergedVeh[faction] = -1;
-        MapBaseSubmergedCount[faction] = 0;
+        FloodedBaseCount[faction] = 0;
     }
     if (on_map(x, y)) {
         is_set_both ? alt_set_both(x, y, altitude) : alt_set(x, y, altitude);
@@ -325,7 +325,7 @@ Purpose: Set up the brush for creating world terrain.
 //   the image's induction shows.
 // LEVER: the centre and both diagonal-neighbour wraps reread MapLongitudeBounds
 //   per arm (world_wrap_x); the land-bridge test is the is_ocean-style
-//   `climate & ~0x1F` compare; BrushVal2 is bumped before BrushVal1.
+//   `climate & ~0x1F` compare; BrushCount is bumped before WorldLandBrushCount.
 // size      929 bytes
 // prototype void (__cdecl ?brush@@YAXHHH@Z)(int xCoord, int yCoord, int altitude)
 // callers   1   call targets   3
@@ -392,8 +392,8 @@ void __cdecl brush(int x, int y, int altitude) {
         if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW && altitude > 3) {
             temp_set(x_radius, y_radius, 1);
         }
-        BrushVal2 += 1;
-        BrushVal1 += 1;
+        BrushCount += 1;
+        WorldLandBrushCount += 1;
     }
     if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW && use_draw_radius) {
         draw_radius(x, y, 2, 2);
@@ -428,7 +428,7 @@ Status: Complete - testing
 */
 void __cdecl paint_land(int x, int y, int altitude, int radius) {
     int i = 0;
-    BrushVal2 = 0;
+    BrushCount = 0;
     do {
         int x_rad_base = x;
         int y_rad_base = y;
@@ -448,9 +448,9 @@ void __cdecl paint_land(int x, int y, int altitude, int radius) {
             x_rad_base = wrap_map_x(x_rad_base + VehMoveDeltaX[offset]);
             y_rad_base += VehMoveDeltaY[offset];
             i++;
-        } while (i < 2000 && on_map(x_rad_base, y_rad_base) && BrushVal2 < radius);
+        } while (i < 2000 && on_map(x_rad_base, y_rad_base) && BrushCount < radius);
         i++;
-    } while (i < 2000 && BrushVal2 < radius);
+    } while (i < 2000 && BrushCount < radius);
 }
 
 /*
@@ -484,7 +484,7 @@ void __cdecl build_continent(int size) {
         tile++;
     }
     int coverage = MapLandCoverage;
-    if (coverage && BrushVal1 >= WorldBuildVal1) {
+    if (coverage && WorldLandBrushCount >= WorldLandTarget) {
         coverage--;
     }
     int radius = WorldBuilder.continent_mod * coverage * coverage + WorldBuilder.continent_base;
@@ -504,9 +504,9 @@ void __cdecl build_continent(int size) {
     } while (++count < 100 && !is_ocean(x, y));
     if (alt_at(x, y) < ALT_SHORE_LINE) {
         int ratio = (size * 3200) / MapArea;
-        if (ratio > WorldBuilder.cont_size_ratio[4] || BrushVal1 >= WorldBuildVal1) {
+        if (ratio > WorldBuilder.cont_size_ratio[4] || WorldLandBrushCount >= WorldLandTarget) {
             radius /= 4;
-            if (BrushVal1 >= WorldBuildVal1 && ratio > WorldBuilder.cont_size_ratio[4]) {
+            if (WorldLandBrushCount >= WorldLandTarget && ratio > WorldBuilder.cont_size_ratio[4]) {
                 radius = rand() % 3 + 1;
             }
         } else if (ratio > WorldBuilder.cont_size_ratio[3]) {
@@ -521,7 +521,7 @@ void __cdecl build_continent(int size) {
         } else if (ratio < WorldBuilder.cont_size_ratio[0] && MapLandCoverage > 1) {
             radius += radius / 2;
         }
-        if (BrushVal1 < WorldBuildVal1 && radius < 4) {
+        if (WorldLandBrushCount < WorldLandTarget && radius < 4) {
             radius = 4;
         }
         paint_land(x, y, ALT_SHORE_LINE, radius);
@@ -1482,7 +1482,7 @@ void __cdecl world_rainfall() {
     int x;
     int saved_faction = ConsoleGlobal.faction_id_;
     TerraformDrownedBaseId = -1;
-    TerraformTileFaction = -1;
+    TerraformAffectedFaction = -1;
     Map *tile = MapTiles;
     for (int i = 0; i < MapArea; i++, tile++) {
         tile->work_flags = 0;
@@ -1711,10 +1711,10 @@ void __cdecl world_rainfall() {
                     int old_class = (cursor->climate >> 3) & 3;
                     if (old_class != rainfall_class && TerraformDrownedBaseId < 0) {
                         if (old_class > rainfall_class
-                            && (TerraformTileFaction < 0 || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << TerraformTileFaction)))) {
+                            && (TerraformAffectedFaction < 0 || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << TerraformAffectedFaction)))) {
                             int base_id = base_find(x, y);
                             if (base_id >= 0) {
-                                TerraformTileFaction = Bases[base_id].faction_id_current;
+                                TerraformAffectedFaction = Bases[base_id].faction_id_current;
                             }
                         }
                         int base_id = base_find(x, y, saved_faction);
@@ -3491,11 +3491,11 @@ void __cdecl world_build() {
 
         int builds = 0;
         MapIsFlat = 0;
-        // Clearing BrushVal1 first makes the loop test load WorldBuildVal1
+        // Clearing WorldLandBrushCount first makes the loop test load WorldLandTarget
         // first, as the image does.
-        BrushVal1 = 0;
+        WorldLandBrushCount = 0;
         // Unsigned builder rules wrap; the quotients are signed.
-        WorldBuildVal1 = static_cast<int>(((2 - MapOceanCoverage) * WorldBuilder.land_mod
+        WorldLandTarget = static_cast<int>(((2 - MapOceanCoverage) * WorldBuilder.land_mod
             + WorldBuilder.land_base) * MapArea) / 3200;
         int island_target = WorldBuilder.islands * MapArea / 3200;
 
@@ -3504,7 +3504,7 @@ void __cdecl world_build() {
             draw_map(1);
         }
 
-        while (BrushVal1 < WorldBuildVal1 || continent_count < island_target) {
+        while (WorldLandBrushCount < WorldLandTarget || continent_count < island_target) {
             // The original increments and checks this before calling build_continent;
             // attempt 100 exits, so at most 99 builds are issued.
             if (++builds >= 100) {
@@ -3577,22 +3577,20 @@ int WorldProfileValues[20] = {
 // alt_set (0x00591432/0x00591453) reads and increments the faction's count.
 // These bindings retain starts; the observed 32-byte windows do not prove
 // the boundaries of any enclosing original allocation.
-// RECOVERY_OBJECT: v1 0x009B2290 ?MapBaseSubmergedCount@@3PAHA
-int MapBaseSubmergedCount[8];
+// RECOVERY_OBJECT: v4 0x009B2290 ?MapBaseSubmergedCount@@3PAHA target ?FloodedBaseCount@@3PAHA
+int FloodedBaseCount[8];
 // world_alt_set (0x005C2042/0x005C2049) fills eight DWORDs with -1.
 // alt_set writes at 0x00591632; action_terraform reads at 0x004CA46C and
 // 0x004CA47E with distinct Console-faction and vehicle-faction indices.
 // Bound: `mov ecx, 8; rep stosd` resets the eight faction slots (0x005C2049); 0x009B22DC is a separate dword.
 // RECOVERY_OBJECT: v2 0x009B22BC 0x009B22DC ?MapBaseIdClosestSubmergedVeh@@3PAHA 0x005C2049
 int MapBaseIdClosestSubmergedVeh[8];
-// RECOVERY_OBJECT: v2 0x009B22B0 0x009B22B4 ?BrushVal1@@3HA 0x005C2793
-int BrushVal1;  // 0x009B22B0
-// RECOVERY_OBJECT: v4 0x009B22B8 ?BrushVal2@@3IA target ?BrushVal2@@3HA
-int BrushVal2;  // 0x009B22B8
-// RECOVERY_OBJECT: v2 0x009B22B4 0x009B22B8 ?WorldBuildVal1@@3HA 0x005C292E
-int WorldBuildVal1;  // 0x009B22B4
-// RECOVERY_OBJECT: v1 0x009B22EC ?WorldClimateSkipTerritoryReset@@3IA
-uint32_t WorldClimateSkipTerritoryReset;  // 0x009B22EC
+// RECOVERY_OBJECT: v4 0x009B22B0 0x009B22B4 ?BrushVal1@@3HA 0x005C2793 target ?WorldLandBrushCount@@3HA
+int WorldLandBrushCount;  // 0x009B22B0
+// RECOVERY_OBJECT: v4 0x009B22B8 ?BrushVal2@@3IA target ?BrushCount@@3HA
+int BrushCount;  // 0x009B22B8
+// RECOVERY_OBJECT: v4 0x009B22B4 0x009B22B8 ?WorldBuildVal1@@3HA 0x005C292E target ?WorldLandTarget@@3HA
+int WorldLandTarget;  // 0x009B22B4
 // The map-refresh request the regeneration steps honour. world_build raises
 // it alongside WorldClimateSkipTerritoryReset while it is regenerating the
 // terrain and clears it again immediately before world_climate; every
@@ -3601,15 +3599,17 @@ uint32_t WorldClimateSkipTerritoryReset;  // 0x009B22EC
 // `if ((GameState & 0x80) != 0 && WorldClimateRedrawRequest != 0)
 //      console_map_win()->clear_terrain(), draw_map(1);`
 // RECOVERY_OBJECT: v2 0x009B22E8 0x009B22EC ?WorldClimateRedrawRequest@@3IA 0x005C3FEF
-uint32_t WorldClimateRedrawRequest;  // 0x009B22E8
+uint32_t WorldClimateRedrawRequest = 0;  // 0x009B22E8
+// RECOVERY_OBJECT: v1 0x009B22EC ?WorldClimateSkipTerritoryReset@@3IA
+uint32_t WorldClimateSkipTerritoryReset = 0;  // 0x009B22EC
 
 // 0x009B22DC and 0x009B22E0 close the storage following
 // MapBaseIdClosestSubmergedVeh[8] (0x009B22BC) and hold two ids the terraform
 // epilogue reads: the faction whose territory the tile sits in, and the base
 // that lost land to the raise/lower. Both are -1 when nobody is involved.
 // Extent: compiled sizeof 0x4; read as a dword at 0x004CA371.
-// RECOVERY_OBJECT: v2 0x009B22DC 0x009B22E0 ?TerraformTileFaction@@3HA 0x004CA371
-int TerraformTileFaction;    // 0x009B22DC
+// RECOVERY_OBJECT: v4 0x009B22DC 0x009B22E0 ?TerraformTileFaction@@3HA 0x004CA371 target ?TerraformAffectedFaction@@3HA
+int TerraformAffectedFaction;    // 0x009B22DC
 // Extent: compiled sizeof 0x4; read as a dword at 0x004CA3F8.
 // RECOVERY_OBJECT: v2 0x009B22E0 0x009B22E4 ?TerraformDrownedBaseId@@3HA 0x004CA3F8
 int TerraformDrownedBaseId;  // 0x009B22E0

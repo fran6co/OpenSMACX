@@ -576,14 +576,14 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
     }
 
     if (action == TERRA_RAISE_LAND || action == TERRA_LOWER_LAND || action == TERRA_CONDENSER) {
-        if (TerraformTileFaction >= 0
-            && !((1 << TerraformTileFaction) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+        if (TerraformAffectedFaction >= 0
+            && !((1 << TerraformAffectedFaction) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_
-            && !(PlayersData[faction].diplo_treaties[TerraformTileFaction] & 0x11)) {
-            if (PlayersData[TerraformTileFaction].diplo_treaties[faction] & 0x20) {
-                set_treaty(TerraformTileFaction, faction, 0x400, 1);
+            && !(PlayersData[faction].diplo_treaties[TerraformAffectedFaction] & 0x11)) {
+            if (PlayersData[TerraformAffectedFaction].diplo_treaties[faction] & 0x20) {
+                set_treaty(TerraformAffectedFaction, faction, 0x400, 1);
             } else {
-                cause_friction(TerraformTileFaction, faction, 5);
+                cause_friction(TerraformAffectedFaction, faction, 5);
             }
         }
         if (TerraformDrownedBaseId >= 0) {

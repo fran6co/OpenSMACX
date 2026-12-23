@@ -30,13 +30,13 @@
 #include "video.h"
 
 // Extent: compiled sizeof 0x4; next mapped object at 0x009B227C.
-// RECOVERY_OBJECT: v2 0x009B2278 0x009B227C ?VehLiftX@@3HA 0x004BF928
-int VehLiftX;  // 0x009B2278
+// RECOVERY_OBJECT: v4 0x009B2278 0x009B227C ?VehLiftX@@3HA 0x004BF928 target ?LiftedVehXCoord@@3HA
+int LiftedVehXCoord;  // 0x009B2278
 // Extent: compiled sizeof 0x4; 0x9B2288 unreferenced; VehBitError is 0x9B228C.
-// RECOVERY_OBJECT: v2 0x009B2284 0x009B2288 ?VehLiftY@@3HA 0x004BF932
-int VehLiftY;  // 0x009B2284
+// RECOVERY_OBJECT: v4 0x009B2284 0x009B2288 ?VehLiftY@@3HA 0x004BF932 target ?LiftedVehYCoord@@3HA
+int LiftedVehYCoord;  // 0x009B2284
 // RECOVERY_OBJECT: v2 0x009B228C 0x009B2290 ?VehBitError@@3HA 0x005BFF1C
-BOOL VehBitError;
+BOOL VehBitError = 0;
 
 
 // WORKAROUND(inline): the image keeps two literals no instruction references
@@ -114,9 +114,9 @@ Purpose: Temporarily remove the specified unit from its current square and stack
 // TRIED 2026-09-03: `VehDropLiftVehID = veh_id;` hoisted ABOVE the x/y reads (so VC6 sees the global store early) - regressed to 49/60, matching the original note's finding that the image assigns it between reading y and zeroing the fields.
 // TRIED: were cached into locals BEFORE the prev/next stack-pointer fixup and the on_map/bit_set branch; the image re-reads `Vehs[veh_id].x`/`.y` fresh at each site (inside the branch, and again at the join point for VehLiftX/Y) instead of hoisting one read to the top. Also `VehDropLiftVehID = veh_id;` moved to AFTER the x/y reads (image assigns it between reading y and zeroing the fields, not before). 4/60 -> 49/60 (0.829 -> 0.983 similar).
 // Faithful order: after the optional bit_set call, native 005C003A/0041
-// captures the then-current signed coordinates; it stores VehDropLiftVehID
+// captures the then-current signed coordinates; it stores LiftedVehID
 // at 005C004B, clears the record at 005C0051..0066, then publishes the saved
-// coordinates to VehLiftX/Y at 005C0070/0076. The old matching candidate read
+// coordinates to LiftedVehXCoord and LiftedVehYCoord at 005C0070/0076. The old matching candidate read
 // those fields only after clearing them and therefore published -1/-1.
 // symbol    ?veh_lift@@YAHH@Z
 // size      223 bytes
@@ -141,9 +141,9 @@ int __cdecl veh_lift(int veh_id) {
     } else if (!prev_stack_exists && on_map(Vehs[veh_id].x, Vehs[veh_id].y)) {
         bit_set(Vehs[veh_id].x, Vehs[veh_id].y, BIT_VEH_IN_TILE, false);
     }
-    VehLiftX = Vehs[veh_id].x;
-    VehLiftY = Vehs[veh_id].y;
-    VehDropLiftVehID = veh_id;
+    LiftedVehXCoord = Vehs[veh_id].x;
+    LiftedVehYCoord = Vehs[veh_id].y;
+    LiftedVehID = veh_id;
     Vehs[veh_id].x = -1;
     Vehs[veh_id].y = -1;
     Vehs[veh_id].next_veh_id_stack = -1;
@@ -173,7 +173,7 @@ int __cdecl veh_drop(int veh_id, int x, int y) {
     Vehs[veh_id].prev_veh_id_stack = -1;
     Vehs[veh_id].x = (int16_t)x;
     Vehs[veh_id].y = (int16_t)y;
-    VehDropLiftVehID = -1;
+    LiftedVehID = -1;
     if (veh_id_dest >= 0) {
         Vehs[veh_id_dest].prev_veh_id_stack = (int16_t)veh_id;
     } else {
@@ -497,10 +497,10 @@ done:
 // pinned reference scan identifies those two writes, while indirect readers,
 // aliases and the full allocation / lifetime remain unproved. Neighboring
 // storage is not part of this binding.
-// RECOVERY_OBJECT: v1 0x009B2280 ?VehDropLiftVehID@@3HA
-int VehDropLiftVehID;  // 0x009B2280
-// RECOVERY_OBJECT: v2 0x009B227C 0x009B2280 ?VehFindBestDist@@3HA 0x005C0CB0
-int VehFindBestDist = 0;
+// RECOVERY_OBJECT: v4 0x009B2280 ?VehDropLiftVehID@@3HA target ?LiftedVehID@@3HA
+int LiftedVehID;  // 0x009B2280
+// RECOVERY_OBJECT: v4 0x009B227C 0x009B2280 ?VehFindBestDist@@3HA 0x005C0CB0 target ?NearestVehicleDistance@@3HA
+int NearestVehicleDistance;
 
 // PlayersData owns both faction counters: total_mil_veh is the dword at +0x1058,
 // and proto_id_active is the byte row at +0x0858. veh_kill's native index
@@ -698,7 +698,7 @@ Status: MISMATCH.
 int __cdecl veh_find(int x, int y, int faction_id, int skip_veh_id) {
     int best_idx = -1;
     int best_dist = 9999;
-    VehFindBestDist = best_dist;
+    NearestVehicleDistance = best_dist;
     int i = 0;
     if (GameDataStateStorage.fields_.vehicle_current_count_ > 0) {
         do {
@@ -714,7 +714,7 @@ int __cdecl veh_find(int x, int y, int faction_id, int skip_veh_id) {
             ++i;
         } while (i < GameDataStateStorage.fields_.vehicle_current_count_);
         if (best_idx >= 0) {
-            VehFindBestDist = best_dist;
+            NearestVehicleDistance = best_dist;
         }
     }
     return best_idx;

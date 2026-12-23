@@ -396,13 +396,15 @@ static_assert(sizeof(void *) != 4 || offsetof(MapStorageWindow, abstract_tiles_)
               "native abstract pointer cell");
 static_assert(sizeof(void *) != 4 || sizeof(MapStorageWindow) == 0xAA4,
               "native map file storage extent");
-extern int TerraformTileFaction;
+extern int TerraformAffectedFaction;
 void __cdecl map_resample(int width, int height);
-extern int MapBaseSubmergedCount[8];
+extern int FloodedBaseCount[8];
 extern int MapBaseIdClosestSubmergedVeh[8];
-extern int BrushVal1; // TODO: more descriptive variable name
-extern int BrushVal2; // TODO: more descriptive variable name
-extern int WorldBuildVal1; // TODO: more descriptive variable name
+// World generation accumulates brush hits across continents. BrushCount
+// resets in paint_land. WorldLandTarget is the land goal for world_build.
+extern int WorldLandBrushCount;
+extern int BrushCount;
+extern int WorldLandTarget;
 
 extern Continent Continents[MaxContinentNum];  // 0x009AA730
 extern RulesNatural Natural[MaxNaturalNum];    // 0x0094ADE0
