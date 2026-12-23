@@ -448,9 +448,9 @@ extern float SpriteScalingRatio;          // 0x009B6624
 extern int SpriteMinimumScaledWidth;     // 0x009B661C
 extern int SpriteMinimumScaledHeight;    // 0x009B6620
 enum { SpriteScalingTableCount = 800 };
-extern int SpriteScalingSteps[SpriteScalingTableCount];   // 0x009B3AD8
-extern int SpriteClippedXSteps[SpriteScalingTableCount];  // 0x009B53EC
-extern int SpriteClippedYSteps[SpriteScalingTableCount];  // 0x009B4760
+extern int SpriteScalingDeltas[SpriteScalingTableCount];   // 0x009B3AD8
+extern int SpriteRasterXDeltas[SpriteScalingTableCount];  // 0x009B53EC
+extern int SpriteRasterYDeltas[SpriteScalingTableCount];  // 0x009B4760
 
 // Original draw callback and shared PCX scratch-buffer extraction helpers.
 void __cdecl sprite_draw_func(Sprite *sprite, GraphicWin *owner, int unused, int x, int y);

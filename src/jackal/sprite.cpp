@@ -38,8 +38,8 @@
 // the ones documented individually live beside their definitions.
 // File-backed Sprite draw stages through this Buffer: original 0x005E4BC3,
 // 0x005E4BFC and 0x005E4C09 use it for load_pcx, drawing and close.
-// RECOVERY_OBJECT: v1 0x009B6080 ?g_BUFFER@@3VBuffer@@A
-Buffer g_BUFFER;
+// RECOVERY_OBJECT: v4 0x009B6080 ?g_BUFFER@@3VBuffer@@A target ?PcxWork@@3VBuffer@@A
+Buffer PcxWork;
 
 // ORIGINAL: 0x005E37B0 _$E51 0x005E37B0-0x005E37C6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682674 selects startup 0x005E37B0..0x005E37C6, which constructs the ordinary namespace-global Buffer at 0x009B6080 and registers finalizer 0x005E37D0..0x005E37DA. This separate lifetime has no cleanup guard.", "The existing g_BUFFER object and its source ownership remain unchanged. Its generated constructor registration and destructor references identify these compiler callbacks independently of private compiler label numbering.", "Original identities, full spans and historical claims remain unchanged. Static members add no instance fields. Current compiler symbols are binding facts, not historical debug names; complete original TU boundaries, linked storage placement and game fidelity remain unproved. Fresh strict measurement is required; this binding grants no claim."], "reason": "Bind the original lifetime to ordinary typed storage and its compiler-generated initialization/destruction, preserving guard, order and restoration obligations."}
@@ -438,6 +438,9 @@ int SpriteCachedScaleDenominator = -1;
 // with the sprite defaults are inferred. SpriteScalingRatio lives in BSS.
 // RECOVERY_OBJECT: v1 0x00696D28 ?SpriteUnreferencedDefault@@3MA
 float SpriteUnreferencedDefault = 10.0f;
+// These TU globals use implicit static zero initialization. VC6 puts explicitly
+// zeroed tables after the constructed file buffer, but the image places them
+// before it. Names describe inferred roles, not recovered symbol spellings.
 // Scaling ratios, clipping tables, and renderer clip state are distinct shared
 // cells. The eight renderers share these counts, returned-table cursors and
 // pitches. For example, 5E4DC6/4DD2 publish unit-clipped dimensions; 5E503C
@@ -445,8 +448,8 @@ float SpriteUnreferencedDefault = 10.0f;
 // 5E580D consumes the expansion source-row count. Early returns do not clear
 // prior state. These cells start in the image's zero-filled data tail, not
 // per-call zeroed storage. Other row-tail/dispatch scratch remains unresolved.
-// RECOVERY_OBJECT: v1 0x009B3AB8 ?SpriteRasterYTable@@3PAHA
-int *SpriteRasterYTable = 0;
+// RECOVERY_OBJECT: v4 0x009B3AB8 ?SpriteRasterYTable@@3PAHA target ?SpriteRasterYStepsCursor@@3PAHA
+int *SpriteRasterYStepsCursor;
 // Successful unit clipping publishes source then destination row tails
 // (5E40AD/40BF); successful scaled helpers publish destination then source
 // (5E436E/437F). Rejected paths retain prior values. Scaled source tails
@@ -454,8 +457,8 @@ int *SpriteRasterYTable = 0;
 // step, including the final X-table entry, contributes before the tail.
 // Byte-offset arithmetic below preserves the 32-bit row displacement, not
 // the original shrink selector-zero loop's 2^32-1 repeated pitch additions.
-// RECOVERY_OBJECT: v1 0x009B3ABC ?SpriteRasterSourceRowTail@@3HA
-int SpriteRasterSourceRowTail = 0;
+// RECOVERY_OBJECT: v4 0x009B3ABC ?SpriteRasterSourceRowTail@@3HA target ?SpriteRasterSrcRowTail@@3HA
+int SpriteRasterSrcRowTail;
 // The six later workers publish this cell only after both clipping helpers
 // succeed (for example 5E5FEC and 5EA499); rejected, unit and shrink paths
 // leave its prior value stale. The multi-table worker's [source][destination]
@@ -466,41 +469,41 @@ union SpriteRasterRemapPointer {
     unsigned char (*multi)[256];
 };
 // RECOVERY_OBJECT: v1 0x009B3AC0 ?SpriteRasterRemapTable@@3TSpriteRasterRemapPointer@@A
-SpriteRasterRemapPointer SpriteRasterRemapTable = {0};
+SpriteRasterRemapPointer SpriteRasterRemapTable;
 // Saved computed-jump entry of the shrinking remap worker.
-// RECOVERY_OBJECT: v1 0x009B3AC4 ?SpriteRasterShrinkEntry@@3HA
-int SpriteRasterShrinkEntry = 0;
-// RECOVERY_OBJECT: v1 0x009B3AC8 ?SpriteRasterDestinationPitch@@3HA
-int SpriteRasterDestinationPitch = 0;
-// RECOVERY_OBJECT: v1 0x009B3ACC ?SpriteRasterDestinationRowTail@@3HA
-int SpriteRasterDestinationRowTail = 0;
-// RECOVERY_OBJECT: v1 0x009B3AD4 ?SpriteRasterDestinationColumnCount@@3HA
-int SpriteRasterDestinationColumnCount = 0;
-// RECOVERY_OBJECT: v2 0x009B3AD8 0x009B4758 ?SpriteScalingSteps@@3PAHA 0x005EB20F
-int SpriteScalingSteps[SpriteScalingTableCount] = {0};
-// RECOVERY_OBJECT: v1 0x009B4758 ?SpriteRasterGroupRemainder@@3HA
-int SpriteRasterGroupRemainder = 0;
-// RECOVERY_OBJECT: v1 0x009B475C ?SpriteRasterSourceColumnCount@@3HA
-int SpriteRasterSourceColumnCount = 0;
-// RECOVERY_OBJECT: v2 0x009B4760 0x009B53E0 ?SpriteClippedYSteps@@3PAHA 0x005EABBF
-int SpriteClippedYSteps[SpriteScalingTableCount] = {0};
-// RECOVERY_OBJECT: v1 0x009B53E0 ?SpriteRasterMonoColor@@3HA
-int SpriteRasterMonoColor = 0;
+// RECOVERY_OBJECT: v4 0x009B3AC4 ?SpriteRasterShrinkEntry@@3HA target ?SpriteRasterShrinkStart@@3HA
+int SpriteRasterShrinkStart;
+// RECOVERY_OBJECT: v4 0x009B3AC8 ?SpriteRasterDestinationPitch@@3HA target ?SpriteRasterDestinationRowPitch@@3HA
+int SpriteRasterDestinationRowPitch;
+// RECOVERY_OBJECT: v4 0x009B3ACC ?SpriteRasterDestinationRowTail@@3HA target ?SpriteRasterDestinationRowSkip@@3HA
+int SpriteRasterDestinationRowSkip;
+// RECOVERY_OBJECT: v4 0x009B3AD4 ?SpriteRasterDestinationColumnCount@@3HA target ?SpriteRasterDestinationWidth@@3HA
+int SpriteRasterDestinationWidth;
+// RECOVERY_OBJECT: v4 0x009B3AD8 0x009B4758 ?SpriteScalingSteps@@3PAHA 0x005EB20F target ?SpriteScalingDeltas@@3PAHA
+int SpriteScalingDeltas[SpriteScalingTableCount];
+// RECOVERY_OBJECT: v4 0x009B4758 ?SpriteRasterGroupRemainder@@3HA target ?SpriteRasterTailCount@@3HA
+int SpriteRasterTailCount;
+// RECOVERY_OBJECT: v4 0x009B475C ?SpriteRasterSourceColumnCount@@3HA target ?SpriteRasterSourceColumns@@3HA
+int SpriteRasterSourceColumns;
+// RECOVERY_OBJECT: v4 0x009B4760 0x009B53E0 ?SpriteClippedYSteps@@3PAHA 0x005EABBF target ?SpriteRasterYDeltas@@3PAHA
+int SpriteRasterYDeltas[SpriteScalingTableCount];
+// RECOVERY_OBJECT: v4 0x009B53E0 ?SpriteRasterMonoColor@@3HA target ?SpriteRasterColorIndex@@3HA
+int SpriteRasterColorIndex;
 // Column countdown for expansion.
-// RECOVERY_OBJECT: v1 0x009B53E4 ?SpriteRasterColumnCountdown@@3HA
-int SpriteRasterColumnCountdown = 0;
-// RECOVERY_OBJECT: v1 0x009B53E8 ?SpriteRasterDestinationRowCount@@3HA
-int SpriteRasterDestinationRowCount = 0;
-// RECOVERY_OBJECT: v2 0x009B53EC 0x009B606C ?SpriteClippedXSteps@@3PAHA 0x005EAB0F
-int SpriteClippedXSteps[SpriteScalingTableCount] = {0};
-// RECOVERY_OBJECT: v1 0x009B606C ?SpriteRasterXTable@@3PAHA
-int *SpriteRasterXTable = 0;
-// RECOVERY_OBJECT: v1 0x009B6070 ?SpriteRasterSourcePitch@@3HA
-int SpriteRasterSourcePitch = 0;
-// RECOVERY_OBJECT: v1 0x009B6074 ?SpriteRasterSourceRowCount@@3HA
-int SpriteRasterSourceRowCount = 0;
-// RECOVERY_OBJECT: v1 0x009B6078 ?SpriteRasterGroupCount@@3HA
-int SpriteRasterGroupCount = 0;
+// RECOVERY_OBJECT: v4 0x009B53E4 ?SpriteRasterColumnCountdown@@3HA target ?SpriteRasterRemainingColumns@@3HA
+int SpriteRasterRemainingColumns;
+// RECOVERY_OBJECT: v4 0x009B53E8 ?SpriteRasterDestinationRowCount@@3HA target ?SpriteRasterOutputRowCount@@3HA
+int SpriteRasterOutputRowCount;
+// RECOVERY_OBJECT: v4 0x009B53EC 0x009B606C ?SpriteClippedXSteps@@3PAHA 0x005EAB0F target ?SpriteRasterXDeltas@@3PAHA
+int SpriteRasterXDeltas[SpriteScalingTableCount];
+// RECOVERY_OBJECT: v4 0x009B606C ?SpriteRasterXTable@@3PAHA target ?SpriteRasterColumnCursor@@3PAHA
+int *SpriteRasterColumnCursor;
+// RECOVERY_OBJECT: v4 0x009B6070 ?SpriteRasterSourcePitch@@3HA target ?SpriteRasterSrcRowBytes@@3HA
+int SpriteRasterSrcRowBytes;
+// RECOVERY_OBJECT: v4 0x009B6074 ?SpriteRasterSourceRowCount@@3HA target ?SpriteRasterSourceHeight@@3HA
+int SpriteRasterSourceHeight;
+// RECOVERY_OBJECT: v4 0x009B6078 ?SpriteRasterGroupCount@@3HA target ?SpriteRasterWholeGroups@@3HA
+int SpriteRasterWholeGroups;
 
 // Shared four-byte sprite-memory counter: the constructor at 0x005E37E6/
 // 0x005E37EF reads/writes it, and close at 0x005E3833/0x005E383F updates
@@ -562,13 +565,13 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
     int h;
     if (ppszFileName_ != 0) {
         pcx_name = ppszFileName_;
-        result = g_BUFFER.load_pcx(pcx_name, 0, 10, 236);
+        result = PcxWork.load_pcx(pcx_name, 0, 10, 236);
         if (result != 0) {
             return result;
         }
-        result = g_BUFFER.draw_mono(destination, transparent, x, y, color,
+        result = PcxWork.draw_mono(destination, transparent, x, y, color,
                                     SpriteScaleNumerator, SpriteScaleDenominator);
-        g_BUFFER.close();
+        PcxWork.close();
         return result;
     }
     if (pcBits_ == 0 || destination == 0 || destination->get_data() == 0) {
@@ -586,9 +589,9 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
         SpriteCachedScaleNumerator = SpriteScaleNumerator;
         SpriteCachedScaleDenominator = SpriteScaleDenominator;
     }
-    SpriteRasterMonoColor = static_cast<unsigned char>(color);
-    SpriteRasterSourcePitch = iSpriteWidth2_;
-    SpriteRasterDestinationPitch = destination->stride_;
+    SpriteRasterColorIndex = static_cast<unsigned char>(color);
+    SpriteRasterSrcRowBytes = iSpriteWidth2_;
+    SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
     if (SpriteScaleNumerator == SpriteScaleDenominator) {
         h = iSpriteHeight_;
@@ -609,12 +612,12 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
         source = pcBits_ + (rc_clip.left - original.left)
             + (rc_clip.top - original.top) * iSpriteWidth_;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
-        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
-        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterOutputRowCount = rc_clip.bottom - rc_clip.top;
+        SpriteRasterDestinationWidth = rc_clip.right - rc_clip.left;
+        SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+        SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterDestinationWidth;
+        SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
         // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
         // into an unrolled four-pixel keyed fill.
         __asm {
@@ -622,11 +625,11 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                 push edi
                 mov esi, dword ptr [source]
                 mov edi, dword ptr [dest_ptr]
-                mov ecx, dword ptr [SpriteRasterGroupCount]
-                mov ebx, dword ptr [SpriteRasterDestinationRowCount]
+                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                mov ebx, dword ptr [SpriteRasterOutputRowCount]
                 mov al, byte ptr [transparent]
                 mov ah, byte ptr [color]
-                mov edx, dword ptr [SpriteRasterDestinationColumnCount]
+                mov edx, dword ptr [SpriteRasterDestinationWidth]
                 and edx, 0x3
                 je A_2e
                 dec edx
@@ -641,17 +644,17 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
             A_36:
                 lea edx, A_9c
                 inc ecx
-                mov dword ptr [SpriteRasterGroupCount], ecx
+                mov dword ptr [SpriteRasterWholeGroups], ecx
                 jmp A_9c
             A_45:
                 lea edx, A_96
                 inc ecx
-                mov dword ptr [SpriteRasterGroupCount], ecx
+                mov dword ptr [SpriteRasterWholeGroups], ecx
                 jmp A_96
             A_54:
                 lea edx, A_90
                 inc ecx
-                mov dword ptr [SpriteRasterGroupCount], ecx
+                mov dword ptr [SpriteRasterWholeGroups], ecx
                 jmp A_90
             A_63:
                 jmp edx
@@ -710,9 +713,9 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                 dec ecx
                 jne A_8a
             A_a5:
-                mov ecx, dword ptr [SpriteRasterGroupCount]
-                add esi, dword ptr [SpriteRasterSourceRowTail]
-                add edi, dword ptr [SpriteRasterDestinationRowTail]
+                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                add esi, dword ptr [SpriteRasterSrcRowTail]
+                add edi, dword ptr [SpriteRasterDestinationRowSkip]
                 dec ebx
                 jne A_63
                 pop edi
@@ -734,8 +737,8 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
         }
         rc_clip = original;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationPitch = destination->stride_;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterDestinationRowPitch = destination->stride_;
         if (SpriteScaleNumerator < SpriteScaleDenominator) {
             if (original.right - original.left < SpriteMinimumScaledWidth
                 || original.bottom - original.top < SpriteMinimumScaledHeight) {
@@ -743,40 +746,40 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                 return 0;
             }
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
-                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
-                &SpriteRasterSourceColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_shrink(&original, &rc_clip,
+                &dest_col_ofs, &source_col, &SpriteRasterDestinationWidth,
+                &SpriteRasterSourceColumns);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
-                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
-                &SpriteRasterSourceRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_shrink(&original, &rc_clip,
+                &dest_y, &source_y, &SpriteRasterOutputRowCount,
+                &SpriteRasterSourceHeight);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
             // Hand-written assembly: one-operand MUL row offset and computed
             // `jmp ebx` entry into an X-table stepped keyed fill.
             __asm {
                     push esi
                     push edi
-                    mov eax, dword ptr [SpriteRasterSourcePitch]
+                    mov eax, dword ptr [SpriteRasterSrcRowBytes]
                     mul dword ptr [source_y]
                     mov esi, eax
                     add esi, dword ptr [source_col]
                     add esi, dword ptr [source]
                     mov edi, dword ptr [dest_ptr]
-                    mov edx, dword ptr [SpriteRasterXTable]
-                    mov ecx, dword ptr [SpriteRasterGroupCount]
+                    mov edx, dword ptr [SpriteRasterColumnCursor]
+                    mov ecx, dword ptr [SpriteRasterWholeGroups]
                     mov al, byte ptr [transparent]
-                    mov ah, byte ptr [SpriteRasterMonoColor]
-                    mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
+                    mov ah, byte ptr [SpriteRasterColorIndex]
+                    mov ebx, dword ptr [SpriteRasterDestinationWidth]
                     and ebx, 0x3
                     je B_3e
                     dec ebx
@@ -791,17 +794,17 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                 B_46:
                     lea ebx, B_c8
                     inc ecx
-                    mov dword ptr [SpriteRasterGroupCount], ecx
+                    mov dword ptr [SpriteRasterWholeGroups], ecx
                     jmp B_c8
                 B_55:
                     lea ebx, B_be
                     inc ecx
-                    mov dword ptr [SpriteRasterGroupCount], ecx
+                    mov dword ptr [SpriteRasterWholeGroups], ecx
                     jmp B_be
                 B_64:
                     lea ebx, B_b4
                     inc ecx
-                    mov dword ptr [SpriteRasterGroupCount], ecx
+                    mov dword ptr [SpriteRasterWholeGroups], ecx
                     jmp B_b4
                 B_73:
                     jmp ebx
@@ -868,51 +871,51 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     dec ecx
                     jne B_aa
                 B_d5:
-                    mov ecx, dword ptr [SpriteRasterYTable]
+                    mov ecx, dword ptr [SpriteRasterYStepsCursor]
                     mov dl, byte ptr [ecx]
                     add ecx, 0x4
-                    mov dword ptr [SpriteRasterYTable], ecx
+                    mov dword ptr [SpriteRasterYStepsCursor], ecx
                     xor ecx, ecx
                     mov cl, dl
                     dec ecx
                     je B_f6
                 B_ed:
-                    add esi, dword ptr [SpriteRasterSourcePitch]
+                    add esi, dword ptr [SpriteRasterSrcRowBytes]
                     dec ecx
                     jne B_ed
                 B_f6:
-                    add esi, dword ptr [SpriteRasterSourceRowTail]
-                    add edi, dword ptr [SpriteRasterDestinationRowTail]
-                    mov edx, dword ptr [SpriteRasterXTable]
-                    mov ecx, dword ptr [SpriteRasterDestinationRowCount]
+                    add esi, dword ptr [SpriteRasterSrcRowTail]
+                    add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                    mov edx, dword ptr [SpriteRasterColumnCursor]
+                    mov ecx, dword ptr [SpriteRasterOutputRowCount]
                     dec ecx
-                    mov dword ptr [SpriteRasterDestinationRowCount], ecx
-                    mov ecx, dword ptr [SpriteRasterGroupCount]
+                    mov dword ptr [SpriteRasterOutputRowCount], ecx
+                    mov ecx, dword ptr [SpriteRasterWholeGroups]
                     jne B_73
                     pop edi
                     pop esi
             }
         } else {
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
-                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
-                &SpriteRasterDestinationColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_expand(&original, &rc_clip,
+                &source_col, &dest_col_ofs, &SpriteRasterSourceColumns,
+                &SpriteRasterDestinationWidth);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
-                &source_y, &dest_y, &SpriteRasterSourceRowCount,
-                &SpriteRasterDestinationRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_expand(&original, &rc_clip,
+                &source_y, &dest_y, &SpriteRasterSourceHeight,
+                &SpriteRasterOutputRowCount);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
-            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterWholeGroups = SpriteRasterSourceColumns >> 2;
+            SpriteRasterTailCount = SpriteRasterSourceColumns - (SpriteRasterWholeGroups << 2);
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
             // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
             // row counter, and replicated expansion rows.
             __asm {
@@ -920,36 +923,36 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     push esi
                     pushf
                     cld
-                    mov eax, dword ptr [SpriteRasterSourcePitch]
+                    mov eax, dword ptr [SpriteRasterSrcRowBytes]
                     mul dword ptr [source_y]
                     mov esi, eax
                     add esi, dword ptr [source_col]
                     add esi, dword ptr [source]
                     mov edi, dword ptr [dest_ptr]
-                    mov edx, dword ptr [SpriteRasterXTable]
+                    mov edx, dword ptr [SpriteRasterColumnCursor]
                     mov ah, byte ptr [transparent]
                     push ebp
-                    mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                    mov ebx, dword ptr [SpriteRasterSourceColumns]
                     and ebx, 0x3
                     je C_3a
-                    mov ecx, dword ptr [SpriteRasterGroupCount]
+                    mov ecx, dword ptr [SpriteRasterWholeGroups]
                     inc ecx
-                    mov dword ptr [SpriteRasterGroupCount], ecx
+                    mov dword ptr [SpriteRasterWholeGroups], ecx
                 C_3a:
-                    mov ecx, dword ptr [SpriteRasterYTable]
+                    mov ecx, dword ptr [SpriteRasterYStepsCursor]
                     mov al, byte ptr [ecx]
                     add ecx, 0x4
-                    mov dword ptr [SpriteRasterYTable], ecx
-                    mov ebp, dword ptr [SpriteRasterGroupCount]
-                    mov edx, dword ptr [SpriteRasterXTable]
+                    mov dword ptr [SpriteRasterYStepsCursor], ecx
+                    mov ebp, dword ptr [SpriteRasterWholeGroups]
+                    mov edx, dword ptr [SpriteRasterColumnCursor]
                     cmp al, 0x1
                     je C_43f
                     cmp al, 0x2
                     je C_341
                     cmp al, 0x3
                     je C_1f7
-                    mov al, byte ptr [SpriteRasterMonoColor]
-                    mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                    mov al, byte ptr [SpriteRasterColorIndex]
+                    mov ebx, dword ptr [SpriteRasterSourceColumns]
                     and ebx, 0x3
                     je C_a9
                     dec ebx
@@ -959,16 +962,16 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     dec ebx
                     je C_9e
                 C_88:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_1df
                 C_93:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_1d1
                 C_9e:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_1c3
                 C_a9:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                 C_af:
                     cmp byte ptr [esi], ah
                     je C_1bd
@@ -1161,8 +1164,8 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     lea edi, [edi+ebx]
                     jmp C_4e6
                 C_1f7:
-                    mov al, byte ptr [SpriteRasterMonoColor]
-                    mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                    mov al, byte ptr [SpriteRasterColorIndex]
+                    mov ebx, dword ptr [SpriteRasterSourceColumns]
                     and ebx, 0x3
                     je C_231
                     dec ebx
@@ -1172,16 +1175,16 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     dec ebx
                     je C_226
                 C_210:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_32c
                 C_21b:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_31e
                 C_226:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_310
                 C_231:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                 C_237:
                     cmp byte ptr [esi], ah
                     je C_30a
@@ -1336,8 +1339,8 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     lea edi, [edi+2*ebx]
                     jmp C_4e6
                 C_341:
-                    mov al, byte ptr [SpriteRasterMonoColor]
-                    mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                    mov al, byte ptr [SpriteRasterColorIndex]
+                    mov ebx, dword ptr [SpriteRasterSourceColumns]
                     and ebx, 0x3
                     je C_37b
                     dec ebx
@@ -1347,16 +1350,16 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     dec ebx
                     je C_370
                 C_35a:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_42a
                 C_365:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_420
                 C_370:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_416
                 C_37b:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                 C_381:
                     cmp byte ptr [esi], ah
                     je C_410
@@ -1475,8 +1478,8 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     lea edi, [edi+ebx]
                     jmp C_4e6
                 C_43f:
-                    mov al, byte ptr [SpriteRasterMonoColor]
-                    mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                    mov al, byte ptr [SpriteRasterColorIndex]
+                    mov ebx, dword ptr [SpriteRasterSourceColumns]
                     and ebx, 0x3
                     je C_470
                     dec ebx
@@ -1486,16 +1489,16 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     dec ebx
                     je C_468
                 C_458:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_4d9
                 C_460:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_4cf
                 C_468:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     jmp C_4c5
                 C_470:
-                    mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                    mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                 C_476:
                     cmp byte ptr [esi], ah
                     je C_4bf
@@ -1575,11 +1578,11 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                     dec ebp
                     jne C_4bb
                 C_4e6:
-                    add esi, dword ptr [SpriteRasterSourceRowTail]
-                    add edi, dword ptr [SpriteRasterDestinationRowTail]
-                    mov ecx, dword ptr [SpriteRasterSourceRowCount]
+                    add esi, dword ptr [SpriteRasterSrcRowTail]
+                    add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                    mov ecx, dword ptr [SpriteRasterSourceHeight]
                     dec ecx
-                    mov dword ptr [SpriteRasterSourceRowCount], ecx
+                    mov dword ptr [SpriteRasterSourceHeight], ecx
                     jne C_3a
                     pop ebp
                     popf
@@ -1690,13 +1693,13 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
     int h;
     if (ppszFileName_ != 0) {
         pcx_name = ppszFileName_;
-        result = g_BUFFER.load_pcx(pcx_name, 0, 10, 236);
+        result = PcxWork.load_pcx(pcx_name, 0, 10, 236);
         if (result != 0) {
             return result;
         }
-        result = g_BUFFER.draw(destination, transparent, x, y,
+        result = PcxWork.draw(destination, transparent, x, y,
                                SpriteScaleNumerator, SpriteScaleDenominator);
-        g_BUFFER.close();
+        PcxWork.close();
         return result;
     }
     if (pcBits_ == 0 || destination == 0 || destination->get_data() == 0) {
@@ -1715,8 +1718,8 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
         SpriteCachedScaleDenominator = SpriteScaleDenominator;
     }
     transparent = static_cast<unsigned char>(transparent);
-    SpriteRasterSourcePitch = iSpriteWidth2_;
-    SpriteRasterDestinationPitch = destination->stride_;
+    SpriteRasterSrcRowBytes = iSpriteWidth2_;
+    SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
     if (SpriteScaleNumerator == SpriteScaleDenominator) {
         h = iSpriteHeight_;
@@ -1733,14 +1736,14 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
             return 0;
         }
         source = pcBits_ + (rc_clip.left - original.left)
-            + (rc_clip.top - original.top) * SpriteRasterSourcePitch;
+            + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
-        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
-        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterOutputRowCount = rc_clip.bottom - rc_clip.top;
+        SpriteRasterDestinationWidth = rc_clip.right - rc_clip.left;
+        SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+        SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterDestinationWidth;
+        SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
         // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
         // into an unrolled four-pixel keyed fill.
         __asm {
@@ -1748,10 +1751,10 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                     push edi
                     mov esi, dword ptr [source]
                     mov edi, dword ptr [dest_ptr]
-                    mov ecx, dword ptr [SpriteRasterGroupCount]
-                    mov ebx, dword ptr [SpriteRasterDestinationRowCount]
+                    mov ecx, dword ptr [SpriteRasterWholeGroups]
+                    mov ebx, dword ptr [SpriteRasterOutputRowCount]
                     mov al, byte ptr [transparent]
-                    mov edx, dword ptr [SpriteRasterDestinationColumnCount]
+                    mov edx, dword ptr [SpriteRasterDestinationWidth]
                     and edx, 0x3
                     je D1_2b
                     dec edx
@@ -1766,17 +1769,17 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                 D1_33:
                     lea edx, D1_a1
                     inc ecx
-                    mov dword ptr [SpriteRasterGroupCount], ecx
+                    mov dword ptr [SpriteRasterWholeGroups], ecx
                     jmp D1_a1
                 D1_42:
                     lea edx, D1_9b
                     inc ecx
-                    mov dword ptr [SpriteRasterGroupCount], ecx
+                    mov dword ptr [SpriteRasterWholeGroups], ecx
                     jmp D1_9b
                 D1_51:
                     lea edx, D1_95
                     inc ecx
-                    mov dword ptr [SpriteRasterGroupCount], ecx
+                    mov dword ptr [SpriteRasterWholeGroups], ecx
                     jmp D1_95
                 D1_60:
                     jmp edx
@@ -1839,9 +1842,9 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                     dec ecx
                     jne D1_8f
                 D1_aa:
-                    mov ecx, dword ptr [SpriteRasterGroupCount]
-                    add esi, dword ptr [SpriteRasterSourceRowTail]
-                    add edi, dword ptr [SpriteRasterDestinationRowTail]
+                    mov ecx, dword ptr [SpriteRasterWholeGroups]
+                    add esi, dword ptr [SpriteRasterSrcRowTail]
+                    add edi, dword ptr [SpriteRasterDestinationRowSkip]
                     dec ebx
                     jne D1_60
                     pop edi
@@ -1863,8 +1866,8 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
         }
         rc_clip = original;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationPitch = destination->stride_;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterDestinationRowPitch = destination->stride_;
         if (SpriteScaleNumerator < SpriteScaleDenominator) {
             if (original.right - original.left < SpriteMinimumScaledWidth
                 || original.bottom - original.top < SpriteMinimumScaledHeight) {
@@ -1872,39 +1875,39 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                 return 0;
             }
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
-                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
-                &SpriteRasterSourceColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_shrink(&original, &rc_clip,
+                &dest_col_ofs, &source_col, &SpriteRasterDestinationWidth,
+                &SpriteRasterSourceColumns);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
-                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
-                &SpriteRasterSourceRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_shrink(&original, &rc_clip,
+                &dest_y, &source_y, &SpriteRasterOutputRowCount,
+                &SpriteRasterSourceHeight);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
             // Hand-written assembly: one-operand MUL row offset and computed
             // `jmp ebx` entry into an X-table stepped keyed fill.
             __asm {
                         push esi
                         push edi
-                        mov eax, dword ptr [SpriteRasterSourcePitch]
+                        mov eax, dword ptr [SpriteRasterSrcRowBytes]
                         mul dword ptr [source_y]
                         mov esi, eax
                         add esi, dword ptr [source_col]
                         add esi, dword ptr [source]
                         mov edi, dword ptr [dest_ptr]
-                        mov edx, dword ptr [SpriteRasterXTable]
-                        mov ecx, dword ptr [SpriteRasterGroupCount]
+                        mov edx, dword ptr [SpriteRasterColumnCursor]
+                        mov ecx, dword ptr [SpriteRasterWholeGroups]
                         mov ah, byte ptr [transparent]
-                        mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
+                        mov ebx, dword ptr [SpriteRasterDestinationWidth]
                         and ebx, 0x3
                         je D2_38
                         dec ebx
@@ -1919,17 +1922,17 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                     D2_40:
                         lea ebx, D2_ca
                         inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        mov dword ptr [SpriteRasterWholeGroups], ecx
                         jmp D2_ca
                     D2_4f:
                         lea ebx, D2_c0
                         inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        mov dword ptr [SpriteRasterWholeGroups], ecx
                         jmp D2_c0
                     D2_5e:
                         lea ebx, D2_b6
                         inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        mov dword ptr [SpriteRasterWholeGroups], ecx
                         jmp D2_b6
                     D2_6d:
                         jmp ebx
@@ -2000,51 +2003,51 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         dec ecx
                         jne D2_ac
                     D2_d7:
-                        mov ecx, dword ptr [SpriteRasterYTable]
+                        mov ecx, dword ptr [SpriteRasterYStepsCursor]
                         mov al, byte ptr [ecx]
                         add ecx, 0x4
-                        mov dword ptr [SpriteRasterYTable], ecx
+                        mov dword ptr [SpriteRasterYStepsCursor], ecx
                         xor ecx, ecx
                         mov cl, al
                         dec ecx
                         je D2_f8
                     D2_ef:
-                        add esi, dword ptr [SpriteRasterSourcePitch]
+                        add esi, dword ptr [SpriteRasterSrcRowBytes]
                         dec ecx
                         jne D2_ef
                     D2_f8:
-                        add esi, dword ptr [SpriteRasterSourceRowTail]
-                        add edi, dword ptr [SpriteRasterDestinationRowTail]
-                        mov edx, dword ptr [SpriteRasterXTable]
-                        mov ecx, dword ptr [SpriteRasterDestinationRowCount]
+                        add esi, dword ptr [SpriteRasterSrcRowTail]
+                        add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                        mov edx, dword ptr [SpriteRasterColumnCursor]
+                        mov ecx, dword ptr [SpriteRasterOutputRowCount]
                         dec ecx
-                        mov dword ptr [SpriteRasterDestinationRowCount], ecx
-                        mov ecx, dword ptr [SpriteRasterGroupCount]
+                        mov dword ptr [SpriteRasterOutputRowCount], ecx
+                        mov ecx, dword ptr [SpriteRasterWholeGroups]
                         jne D2_6d
                         pop edi
                         pop esi
             }
         } else {
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
-                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
-                &SpriteRasterDestinationColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_expand(&original, &rc_clip,
+                &source_col, &dest_col_ofs, &SpriteRasterSourceColumns,
+                &SpriteRasterDestinationWidth);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
-                &source_y, &dest_y, &SpriteRasterSourceRowCount,
-                &SpriteRasterDestinationRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_expand(&original, &rc_clip,
+                &source_y, &dest_y, &SpriteRasterSourceHeight,
+                &SpriteRasterOutputRowCount);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
-            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterWholeGroups = SpriteRasterSourceColumns >> 2;
+            SpriteRasterTailCount = SpriteRasterSourceColumns - (SpriteRasterWholeGroups << 2);
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
             // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
             // row counter, and replicated expansion rows.
             __asm {
@@ -2052,35 +2055,35 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         push esi
                         pushf
                         cld
-                        mov eax, dword ptr [SpriteRasterSourcePitch]
+                        mov eax, dword ptr [SpriteRasterSrcRowBytes]
                         mul dword ptr [source_y]
                         mov esi, eax
                         add esi, dword ptr [source_col]
                         add esi, dword ptr [source]
                         mov edi, dword ptr [dest_ptr]
-                        mov edx, dword ptr [SpriteRasterXTable]
+                        mov edx, dword ptr [SpriteRasterColumnCursor]
                         mov ah, byte ptr [transparent]
-                        mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                        mov ebx, dword ptr [SpriteRasterSourceColumns]
                         and ebx, 0x3
                         push ebp
                         je D3_3a
-                        mov ecx, dword ptr [SpriteRasterGroupCount]
+                        mov ecx, dword ptr [SpriteRasterWholeGroups]
                         inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        mov dword ptr [SpriteRasterWholeGroups], ecx
                     D3_3a:
-                        mov ecx, dword ptr [SpriteRasterYTable]
+                        mov ecx, dword ptr [SpriteRasterYStepsCursor]
                         mov al, byte ptr [ecx]
                         add ecx, 0x4
-                        mov dword ptr [SpriteRasterYTable], ecx
-                        mov ebp, dword ptr [SpriteRasterGroupCount]
-                        mov edx, dword ptr [SpriteRasterXTable]
+                        mov dword ptr [SpriteRasterYStepsCursor], ecx
+                        mov ebp, dword ptr [SpriteRasterWholeGroups]
+                        mov edx, dword ptr [SpriteRasterColumnCursor]
                         cmp al, 0x1
                         je D3_44c
                         cmp al, 0x2
                         je D3_347
                         cmp al, 0x3
                         je D3_1fa
-                        mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                        mov ebx, dword ptr [SpriteRasterSourceColumns]
                         and ebx, 0x3
                         je D3_a4
                         dec ebx
@@ -2090,16 +2093,16 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         dec ebx
                         je D3_99
                     D3_83:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_1e2
                     D3_8e:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_1d4
                     D3_99:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_1c6
                     D3_a4:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     D3_aa:
                         cmp byte ptr [esi], ah
                         je D3_1c0
@@ -2296,7 +2299,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         lea edi, [edi+ebx]
                         jmp D3_4f9
                     D3_1fa:
-                        mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                        mov ebx, dword ptr [SpriteRasterSourceColumns]
                         and ebx, 0x3
                         je D3_22f
                         dec ebx
@@ -2306,16 +2309,16 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         dec ebx
                         je D3_224
                     D3_20e:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_332
                     D3_219:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_324
                     D3_224:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_316
                     D3_22f:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     D3_235:
                         cmp byte ptr [esi], ah
                         je D3_310
@@ -2474,7 +2477,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         lea edi, [edi+2*ebx]
                         jmp D3_4f9
                     D3_347:
-                        mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                        mov ebx, dword ptr [SpriteRasterSourceColumns]
                         and ebx, 0x3
                         je D3_37c
                         dec ebx
@@ -2484,16 +2487,16 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         dec ebx
                         je D3_371
                     D3_35b:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_437
                     D3_366:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_42d
                     D3_371:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_423
                     D3_37c:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     D3_382:
                         cmp byte ptr [esi], ah
                         je D3_41d
@@ -2616,7 +2619,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         lea edi, [edi+ebx]
                         jmp D3_4f9
                     D3_44c:
-                        mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                        mov ebx, dword ptr [SpriteRasterSourceColumns]
                         and ebx, 0x3
                         je D3_47b
                         dec ebx
@@ -2626,16 +2629,16 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         dec ebx
                         je D3_473
                     D3_460:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_4ec
                     D3_46b:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_4e2
                     D3_473:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                         jmp D3_4d8
                     D3_47b:
-                        mov ebx, dword ptr [SpriteRasterDestinationPitch]
+                        mov ebx, dword ptr [SpriteRasterDestinationRowPitch]
                     D3_481:
                         cmp byte ptr [esi], ah
                         je D3_4d2
@@ -2719,11 +2722,11 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                         dec ebp
                         jne D3_4ce
                     D3_4f9:
-                        add esi, dword ptr [SpriteRasterSourceRowTail]
-                        add edi, dword ptr [SpriteRasterDestinationRowTail]
-                        mov ecx, dword ptr [SpriteRasterSourceRowCount]
+                        add esi, dword ptr [SpriteRasterSrcRowTail]
+                        add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                        mov ecx, dword ptr [SpriteRasterSourceHeight]
                         dec ecx
-                        mov dword ptr [SpriteRasterSourceRowCount], ecx
+                        mov dword ptr [SpriteRasterSourceHeight], ecx
                         jne D3_3a
                         pop ebp
                         popf
@@ -2773,8 +2776,8 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
         SpriteCachedScaleDenominator = SpriteScaleDenominator;
     }
     transparent = static_cast<unsigned char>(transparent);
-    SpriteRasterSourcePitch = iSpriteWidth2_;
-    SpriteRasterDestinationPitch = destination->stride_;
+    SpriteRasterSrcRowBytes = iSpriteWidth2_;
+    SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
     if (SpriteScaleNumerator == SpriteScaleDenominator) {
         h = iSpriteHeight_;
@@ -2791,14 +2794,14 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
             return 0;
         }
         source = pcBits_ + (rc_clip.left - original.left)
-            + (rc_clip.top - original.top) * SpriteRasterSourcePitch;
+            + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
-        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
-        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterOutputRowCount = rc_clip.bottom - rc_clip.top;
+        SpriteRasterDestinationWidth = rc_clip.right - rc_clip.left;
+        SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+        SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterDestinationWidth;
+        SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
         // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
         // into an unrolled four-pixel keyed fill.
         __asm {
@@ -2806,13 +2809,13 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                             push edi
                             mov esi, dword ptr [source]
                             mov edi, dword ptr [dest_ptr]
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
                             mov al, byte ptr [transparent]
                             mov edx, dword ptr [table]
                             xor ebx, ebx
                             push ebp
                             mov ebp, edx
-                            mov edx, dword ptr [SpriteRasterDestinationColumnCount]
+                            mov edx, dword ptr [SpriteRasterDestinationWidth]
                             and edx, 0x3
                             je E1_2d
                             dec edx
@@ -2827,17 +2830,17 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                         E1_38:
                             lea edx, E1_e8
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp E1_e8
                         E1_4a:
                             lea edx, E1_e2
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp E1_e2
                         E1_5c:
                             lea edx, E1_dc
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp E1_dc
                         E1_6b:
                             jmp edx
@@ -2932,10 +2935,10 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                             dec ecx
                             jne E1_d6
                         E1_f1:
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            add esi, dword ptr [SpriteRasterSourceRowTail]
-                            add edi, dword ptr [SpriteRasterDestinationRowTail]
-                            dec dword ptr [SpriteRasterDestinationRowCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
+                            add esi, dword ptr [SpriteRasterSrcRowTail]
+                            add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                            dec dword ptr [SpriteRasterOutputRowCount]
                             jne E1_6b
                             pop ebp
                             pop edi
@@ -2957,8 +2960,8 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
         }
         rc_clip = original;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationPitch = destination->stride_;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterDestinationRowPitch = destination->stride_;
         if (SpriteScaleNumerator < SpriteScaleDenominator) {
             if (original.right - original.left < SpriteMinimumScaledWidth
                 || original.bottom - original.top < SpriteMinimumScaledHeight) {
@@ -2966,42 +2969,42 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                 return 0;
             }
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
-                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
-                &SpriteRasterSourceColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_shrink(&original, &rc_clip,
+                &dest_col_ofs, &source_col, &SpriteRasterDestinationWidth,
+                &SpriteRasterSourceColumns);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
-                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
-                &SpriteRasterSourceRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_shrink(&original, &rc_clip,
+                &dest_y, &source_y, &SpriteRasterOutputRowCount,
+                &SpriteRasterSourceHeight);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
             // Hand-written assembly: one-operand MUL row offset and computed
             // `jmp ebx` entry into an X-table stepped keyed fill.
             __asm {
                                 push esi
                                 push edi
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 mov ah, byte ptr [transparent]
                                 mov ebx, dword ptr [table]
                                 push ebp
                                 mov ebp, ebx
-                                mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
+                                mov ebx, dword ptr [SpriteRasterDestinationWidth]
                                 and ebx, 0x3
                                 je E2_3e
                                 dec ebx
@@ -3012,32 +3015,32 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 je E2_85
                             E2_3e:
                                 lea ebx, E2_11e
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 jmp E2_11e
                             E2_51:
                                 lea ebx, E2_13c
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp E2_13c
                             E2_6b:
                                 lea ebx, E2_132
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp E2_132
                             E2_85:
                                 lea ebx, E2_128
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp E2_128
                             E2_9f:
-                                jmp dword ptr [SpriteRasterShrinkEntry]
+                                jmp dword ptr [SpriteRasterShrinkStart]
                             E2_a5:
                                 cmp byte ptr [esi], ah
                                 je E2_122
@@ -3137,24 +3140,24 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 dec ecx
                                 jne E2_11e
                             E2_149:
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
                                 xor ecx, ecx
                                 mov cl, al
                                 dec ecx
                                 je E2_16a
                             E2_161:
-                                add esi, dword ptr [SpriteRasterSourcePitch]
+                                add esi, dword ptr [SpriteRasterSrcRowBytes]
                                 dec ecx
                                 jne E2_161
                             E2_16a:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                dec dword ptr [SpriteRasterDestinationRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                dec dword ptr [SpriteRasterOutputRowCount]
                                 jne E2_9f
                                 pop ebp
                                 pop edi
@@ -3162,25 +3165,25 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
             }
         } else {
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
-                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
-                &SpriteRasterDestinationColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_expand(&original, &rc_clip,
+                &source_col, &dest_col_ofs, &SpriteRasterSourceColumns,
+                &SpriteRasterDestinationWidth);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
-                &source_y, &dest_y, &SpriteRasterSourceRowCount,
-                &SpriteRasterDestinationRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_expand(&original, &rc_clip,
+                &source_y, &dest_y, &SpriteRasterSourceHeight,
+                &SpriteRasterOutputRowCount);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
-            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterWholeGroups = SpriteRasterSourceColumns >> 2;
+            SpriteRasterTailCount = SpriteRasterSourceColumns - (SpriteRasterWholeGroups << 2);
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
             SpriteRasterRemapTable.single = table;
             // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
             // row counter, and replicated expansion rows.
@@ -3189,37 +3192,37 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 push esi
                                 pushf
                                 cld
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
                                 mov ah, byte ptr [transparent]
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 push ebp
-                                mov ebp, dword ptr [SpriteRasterDestinationPitch]
+                                mov ebp, dword ptr [SpriteRasterDestinationRowPitch]
                                 je E3_40
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                             E3_40:
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                mov dword ptr [SpriteRasterColumnCountdown], ecx
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                mov dword ptr [SpriteRasterRemainingColumns], ecx
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
-                                mov edx, dword ptr [SpriteRasterXTable]
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
                                 cmp al, 0x1
                                 je E3_52a
                                 cmp al, 0x2
                                 je E3_3d7
                                 cmp al, 0x3
                                 je E3_24c
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je E3_9e
                                 dec ebx
@@ -3427,7 +3430,7 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne E3_9e
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
@@ -3460,13 +3463,13 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne E3_201
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
                                 jmp E3_62f
                             E3_24c:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je E3_26f
                                 dec ebx
@@ -3638,7 +3641,7 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne E3_26f
                                 lea edi, [edi+2*ebp]
                                 jmp E3_62f
@@ -3670,12 +3673,12 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne E3_393
                                 lea edi, [edi+2*ebp]
                                 jmp E3_62f
                             E3_3d7:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je E3_3fa
                                 dec ebx
@@ -3811,7 +3814,7 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne E3_3fa
                                 lea edi, [edi+ebp]
                                 jmp E3_62f
@@ -3843,12 +3846,12 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne E3_4e6
                                 lea edi, [edi+ebp]
                                 jmp E3_62f
                             E3_52a:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je E3_54d
                                 dec ebx
@@ -3948,7 +3951,7 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 jne E3_5df
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne E3_54d
                                 jmp E3_62f
                             E3_5f7:
@@ -3979,12 +3982,12 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne E3_5f7
                             E3_62f:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                dec dword ptr [SpriteRasterSourceRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                dec dword ptr [SpriteRasterSourceHeight]
                                 jne E3_40
                                 pop ebp
                                 popf
@@ -4062,8 +4065,8 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
         SpriteCachedScaleNumerator = SpriteScaleNumerator;
         SpriteCachedScaleDenominator = SpriteScaleDenominator;
     }
-    SpriteRasterSourcePitch = iSpriteWidth2_;
-    SpriteRasterDestinationPitch = destination->stride_;
+    SpriteRasterSrcRowBytes = iSpriteWidth2_;
+    SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
     if (SpriteScaleNumerator == SpriteScaleDenominator) {
         h = iSpriteHeight_;
@@ -4080,14 +4083,14 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
             return 0;
         }
         source = pcBits_ + (rc_clip.left - original.left)
-            + (rc_clip.top - original.top) * SpriteRasterSourcePitch;
+            + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
-        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
-        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterOutputRowCount = rc_clip.bottom - rc_clip.top;
+        SpriteRasterDestinationWidth = rc_clip.right - rc_clip.left;
+        SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+        SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterDestinationWidth;
+        SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
         // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
         // into an unrolled four-pixel keyed fill.
         __asm {
@@ -4095,12 +4098,12 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                             push edi
                             mov esi, dword ptr [source]
                             mov edi, dword ptr [dest_ptr]
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
                             mov edx, dword ptr [table]
                             xor ebx, ebx
                             push ebp
                             mov ebp, edx
-                            mov edx, dword ptr [SpriteRasterDestinationColumnCount]
+                            mov edx, dword ptr [SpriteRasterDestinationWidth]
                             and edx, 0x3
                             je K1_2a
                             dec edx
@@ -4115,17 +4118,17 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                         K1_32:
                             lea edx, K1_b7
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp K1_b7
                         K1_41:
                             lea edx, K1_b0
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp K1_b0
                         K1_50:
                             lea edx, K1_a9
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp K1_a9
                         K1_5f:
                             jmp edx
@@ -4192,10 +4195,10 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                             dec ecx
                             jne K1_a2
                         K1_c1:
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            add esi, dword ptr [SpriteRasterSourceRowTail]
-                            add edi, dword ptr [SpriteRasterDestinationRowTail]
-                            dec dword ptr [SpriteRasterDestinationRowCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
+                            add esi, dword ptr [SpriteRasterSrcRowTail]
+                            add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                            dec dword ptr [SpriteRasterOutputRowCount]
                             jne K1_5f
                             pop ebp
                             pop edi
@@ -4217,8 +4220,8 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
         }
         rc_clip = original;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationPitch = destination->stride_;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterDestinationRowPitch = destination->stride_;
         if (SpriteScaleNumerator < SpriteScaleDenominator) {
             if (original.right - original.left < SpriteMinimumScaledWidth
                 || original.bottom - original.top < SpriteMinimumScaledHeight) {
@@ -4226,41 +4229,41 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                 return 0;
             }
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
-                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
-                &SpriteRasterSourceColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_shrink(&original, &rc_clip,
+                &dest_col_ofs, &source_col, &SpriteRasterDestinationWidth,
+                &SpriteRasterSourceColumns);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
-                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
-                &SpriteRasterSourceRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_shrink(&original, &rc_clip,
+                &dest_y, &source_y, &SpriteRasterOutputRowCount,
+                &SpriteRasterSourceHeight);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
             // Hand-written assembly: one-operand MUL row offset and computed
             // `jmp ebx` entry into an X-table stepped keyed fill.
             __asm {
                                 push esi
                                 push edi
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 mov ebx, dword ptr [table]
                                 push ebp
                                 mov ebp, ebx
-                                mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
+                                mov ebx, dword ptr [SpriteRasterDestinationWidth]
                                 and ebx, 0x3
                                 je K2_3b
                                 dec ebx
@@ -4271,32 +4274,32 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 je K2_82
                             K2_3b:
                                 lea ebx, K2_f0
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 jmp K2_f0
                             K2_4e:
                                 lea ebx, K2_111
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp K2_111
                             K2_68:
                                 lea ebx, K2_106
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp K2_106
                             K2_82:
                                 lea ebx, K2_fb
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp K2_fb
                             K2_99:
-                                jmp dword ptr [SpriteRasterShrinkEntry]
+                                jmp dword ptr [SpriteRasterShrinkStart]
                             K2_9f:
                                 cmp byte ptr [esi], 0x0
                                 jne K2_f5
@@ -4368,24 +4371,24 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 dec ecx
                                 jne K2_f0
                             K2_11f:
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
                                 xor ecx, ecx
                                 mov cl, al
                                 dec ecx
                                 je K2_140
                             K2_137:
-                                add esi, dword ptr [SpriteRasterSourcePitch]
+                                add esi, dword ptr [SpriteRasterSrcRowBytes]
                                 dec ecx
                                 jne K2_137
                             K2_140:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                dec dword ptr [SpriteRasterDestinationRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                dec dword ptr [SpriteRasterOutputRowCount]
                                 jne K2_99
                                 pop ebp
                                 pop edi
@@ -4393,25 +4396,25 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
             }
         } else {
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
-                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
-                &SpriteRasterDestinationColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_expand(&original, &rc_clip,
+                &source_col, &dest_col_ofs, &SpriteRasterSourceColumns,
+                &SpriteRasterDestinationWidth);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
-                &source_y, &dest_y, &SpriteRasterSourceRowCount,
-                &SpriteRasterDestinationRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_expand(&original, &rc_clip,
+                &source_y, &dest_y, &SpriteRasterSourceHeight,
+                &SpriteRasterOutputRowCount);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
-            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterWholeGroups = SpriteRasterSourceColumns >> 2;
+            SpriteRasterTailCount = SpriteRasterSourceColumns - (SpriteRasterWholeGroups << 2);
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
             SpriteRasterRemapTable.single = table;
             // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
             // row counter, and replicated expansion rows.
@@ -4420,36 +4423,36 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 push esi
                                 pushf
                                 cld
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 push ebp
-                                mov ebp, dword ptr [SpriteRasterDestinationPitch]
+                                mov ebp, dword ptr [SpriteRasterDestinationRowPitch]
                                 je K3_3d
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                             K3_3d:
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                mov dword ptr [SpriteRasterColumnCountdown], ecx
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                mov dword ptr [SpriteRasterRemainingColumns], ecx
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
-                                mov edx, dword ptr [SpriteRasterXTable]
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
                                 cmp al, 0x1
                                 je K3_4d3
                                 cmp al, 0x2
                                 je K3_39c
                                 cmp al, 0x3
                                 je K3_22d
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je K3_9b
                                 dec ebx
@@ -4633,7 +4636,7 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne K3_9b
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
@@ -4666,13 +4669,13 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne K3_1de
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
                                 jmp K3_5a8
                             K3_22d:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je K3_250
                                 dec ebx
@@ -4820,7 +4823,7 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne K3_250
                                 lea edi, [edi+2*ebp]
                                 jmp K3_5a8
@@ -4852,12 +4855,12 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne K3_354
                                 lea edi, [edi+2*ebp]
                                 jmp K3_5a8
                             K3_39c:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je K3_3bf
                                 dec ebx
@@ -4969,7 +4972,7 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne K3_3bf
                                 lea edi, [edi+ebp]
                                 jmp K3_5a8
@@ -5001,12 +5004,12 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne K3_48b
                                 lea edi, [edi+ebp]
                                 jmp K3_5a8
                             K3_4d3:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je K3_4f6
                                 dec ebx
@@ -5082,7 +5085,7 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 jne K3_560
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne K3_4f6
                                 jmp K3_5a8
                             K3_574:
@@ -5113,12 +5116,12 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne K3_574
                             K3_5a8:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                dec dword ptr [SpriteRasterSourceRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                dec dword ptr [SpriteRasterSourceHeight]
                                 jne K3_3d
                                 pop ebp
                                 popf
@@ -5190,8 +5193,8 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
         SpriteCachedScaleNumerator = SpriteScaleNumerator;
         SpriteCachedScaleDenominator = SpriteScaleDenominator;
     }
-    SpriteRasterSourcePitch = iSpriteWidth2_;
-    SpriteRasterDestinationPitch = destination->stride_;
+    SpriteRasterSrcRowBytes = iSpriteWidth2_;
+    SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
     if (SpriteScaleNumerator == SpriteScaleDenominator) {
         h = iSpriteHeight_;
@@ -5208,14 +5211,14 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
             return 0;
         }
         source = pcBits_ + (rc_clip.left - original.left)
-            + (rc_clip.top - original.top) * SpriteRasterSourcePitch;
+            + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
-        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
-        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterOutputRowCount = rc_clip.bottom - rc_clip.top;
+        SpriteRasterDestinationWidth = rc_clip.right - rc_clip.left;
+        SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+        SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterDestinationWidth;
+        SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
         // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
         // into an unrolled four-pixel keyed fill.
         __asm {
@@ -5223,13 +5226,13 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                             push edi
                             mov esi, dword ptr [source]
                             mov edi, dword ptr [dest_ptr]
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
                             mov edx, dword ptr [table]
                             xor ebx, ebx
                             mov ah, byte ptr [transparent]
                             push ebp
                             mov ebp, edx
-                            mov edx, dword ptr [SpriteRasterDestinationColumnCount]
+                            mov edx, dword ptr [SpriteRasterDestinationWidth]
                             and edx, 0x3
                             je H1_2d
                             dec edx
@@ -5244,17 +5247,17 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                         H1_35:
                             lea edx, H1_b3
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp H1_b3
                         H1_44:
                             lea edx, H1_ad
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp H1_ad
                         H1_53:
                             lea edx, H1_a7
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp H1_a7
                         H1_62:
                             jmp edx
@@ -5321,10 +5324,10 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                             dec ecx
                             jne H1_a1
                         H1_bc:
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            add esi, dword ptr [SpriteRasterSourceRowTail]
-                            add edi, dword ptr [SpriteRasterDestinationRowTail]
-                            dec dword ptr [SpriteRasterDestinationRowCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
+                            add esi, dword ptr [SpriteRasterSrcRowTail]
+                            add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                            dec dword ptr [SpriteRasterOutputRowCount]
                             jne H1_62
                             pop ebp
                             pop edi
@@ -5346,8 +5349,8 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
         }
         rc_clip = original;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationPitch = destination->stride_;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterDestinationRowPitch = destination->stride_;
         if (SpriteScaleNumerator < SpriteScaleDenominator) {
             if (original.right - original.left < SpriteMinimumScaledWidth
                 || original.bottom - original.top < SpriteMinimumScaledHeight) {
@@ -5355,42 +5358,42 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                 return 0;
             }
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
-                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
-                &SpriteRasterSourceColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_shrink(&original, &rc_clip,
+                &dest_col_ofs, &source_col, &SpriteRasterDestinationWidth,
+                &SpriteRasterSourceColumns);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
-                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
-                &SpriteRasterSourceRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_shrink(&original, &rc_clip,
+                &dest_y, &source_y, &SpriteRasterOutputRowCount,
+                &SpriteRasterSourceHeight);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
             // Hand-written assembly: one-operand MUL row offset and computed
             // `jmp ebx` entry into an X-table stepped keyed fill.
             __asm {
                                 push esi
                                 push edi
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 mov ah, byte ptr [transparent]
                                 mov ebx, dword ptr [table]
                                 push ebp
                                 mov ebp, ebx
-                                mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
+                                mov ebx, dword ptr [SpriteRasterDestinationWidth]
                                 and ebx, 0x3
                                 je H2_3e
                                 dec ebx
@@ -5401,32 +5404,32 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 je H2_82
                             H2_3e:
                                 lea ebx, H2_ec
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 jmp H2_ec
                             H2_51:
                                 lea ebx, H2_10a
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp H2_10a
                             H2_6b:
                                 lea ebx, H2_100
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp H2_100
                             H2_82:
                                 lea ebx, H2_f6
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp H2_f6
                             H2_99:
-                                jmp dword ptr [SpriteRasterShrinkEntry]
+                                jmp dword ptr [SpriteRasterShrinkStart]
                             H2_9f:
                                 cmp byte ptr [esi], ah
                                 je H2_f0
@@ -5498,24 +5501,24 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 dec ecx
                                 jne H2_ec
                             H2_117:
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
                                 xor ecx, ecx
                                 mov cl, al
                                 dec ecx
                                 je H2_138
                             H2_12f:
-                                add esi, dword ptr [SpriteRasterSourcePitch]
+                                add esi, dword ptr [SpriteRasterSrcRowBytes]
                                 dec ecx
                                 jne H2_12f
                             H2_138:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                dec dword ptr [SpriteRasterDestinationRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                dec dword ptr [SpriteRasterOutputRowCount]
                                 jne H2_99
                                 pop ebp
                                 pop edi
@@ -5523,25 +5526,25 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
             }
         } else {
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
-                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
-                &SpriteRasterDestinationColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_expand(&original, &rc_clip,
+                &source_col, &dest_col_ofs, &SpriteRasterSourceColumns,
+                &SpriteRasterDestinationWidth);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
-                &source_y, &dest_y, &SpriteRasterSourceRowCount,
-                &SpriteRasterDestinationRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_expand(&original, &rc_clip,
+                &source_y, &dest_y, &SpriteRasterSourceHeight,
+                &SpriteRasterOutputRowCount);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
-            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterWholeGroups = SpriteRasterSourceColumns >> 2;
+            SpriteRasterTailCount = SpriteRasterSourceColumns - (SpriteRasterWholeGroups << 2);
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
             SpriteRasterRemapTable.single = table;
             // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
             // row counter, and replicated expansion rows.
@@ -5550,37 +5553,37 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 push esi
                                 pushf
                                 cld
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 mov ah, byte ptr [transparent]
                                 push ebp
-                                mov ebp, dword ptr [SpriteRasterDestinationPitch]
+                                mov ebp, dword ptr [SpriteRasterDestinationRowPitch]
                                 je H3_40
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                             H3_40:
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                mov dword ptr [SpriteRasterColumnCountdown], ecx
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                mov dword ptr [SpriteRasterRemainingColumns], ecx
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
-                                mov edx, dword ptr [SpriteRasterXTable]
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
                                 cmp al, 0x1
                                 je H3_4be
                                 cmp al, 0x2
                                 je H3_38f
                                 cmp al, 0x3
                                 je H3_228
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je H3_9e
                                 dec ebx
@@ -5764,7 +5767,7 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne H3_9e
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
@@ -5797,13 +5800,13 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne H3_1dd
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
                                 jmp H3_58b
                             H3_228:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je H3_24b
                                 dec ebx
@@ -5951,7 +5954,7 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne H3_24b
                                 lea edi, [edi+2*ebp]
                                 jmp H3_58b
@@ -5983,12 +5986,12 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne H3_34b
                                 lea edi, [edi+2*ebp]
                                 jmp H3_58b
                             H3_38f:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je H3_3b2
                                 dec ebx
@@ -6100,7 +6103,7 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne H3_3b2
                                 lea edi, [edi+ebp]
                                 jmp H3_58b
@@ -6132,12 +6135,12 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne H3_47a
                                 lea edi, [edi+ebp]
                                 jmp H3_58b
                             H3_4be:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je H3_4e1
                                 dec ebx
@@ -6213,7 +6216,7 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 jne H3_547
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne H3_4e1
                                 jmp H3_58b
                             H3_55b:
@@ -6244,12 +6247,12 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne H3_55b
                             H3_58b:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                dec dword ptr [SpriteRasterSourceRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                dec dword ptr [SpriteRasterSourceHeight]
                                 jne H3_40
                                 pop ebp
                                 popf
@@ -6355,8 +6358,8 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
         SpriteCachedScaleDenominator = SpriteScaleDenominator;
     }
     transparent = static_cast<unsigned char>(transparent);
-    SpriteRasterSourcePitch = iSpriteWidth2_;
-    SpriteRasterDestinationPitch = destination->stride_;
+    SpriteRasterSrcRowBytes = iSpriteWidth2_;
+    SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
     if (SpriteScaleNumerator == SpriteScaleDenominator) {
         h = iSpriteHeight_;
@@ -6373,14 +6376,14 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
             return 0;
         }
         source = pcBits_ + (rc_clip.left - original.left)
-            + (rc_clip.top - original.top) * SpriteRasterSourcePitch;
+            + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
-        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
-        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterOutputRowCount = rc_clip.bottom - rc_clip.top;
+        SpriteRasterDestinationWidth = rc_clip.right - rc_clip.left;
+        SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+        SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterDestinationWidth;
+        SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
         // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
         // into an unrolled four-pixel keyed fill.
         __asm {
@@ -6388,13 +6391,13 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                             push edi
                             mov esi, dword ptr [source]
                             mov edi, dword ptr [dest_ptr]
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
                             mov al, byte ptr [transparent]
                             mov edx, dword ptr [table]
                             xor ebx, ebx
                             push ebp
                             mov ebp, edx
-                            mov edx, dword ptr [SpriteRasterDestinationColumnCount]
+                            mov edx, dword ptr [SpriteRasterDestinationWidth]
                             and edx, 0x3
                             je F1_2d
                             dec edx
@@ -6409,17 +6412,17 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                         F1_38:
                             lea edx, F1_cd
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp F1_cd
                         F1_4a:
                             lea edx, F1_c7
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp F1_c7
                         F1_59:
                             lea edx, F1_c1
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp F1_c1
                         F1_68:
                             jmp edx
@@ -6498,10 +6501,10 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                             dec ecx
                             jne F1_bb
                         F1_d6:
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            add esi, dword ptr [SpriteRasterSourceRowTail]
-                            add edi, dword ptr [SpriteRasterDestinationRowTail]
-                            dec dword ptr [SpriteRasterDestinationRowCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
+                            add esi, dword ptr [SpriteRasterSrcRowTail]
+                            add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                            dec dword ptr [SpriteRasterOutputRowCount]
                             jne F1_68
                             pop ebp
                             pop edi
@@ -6523,8 +6526,8 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
         }
         rc_clip = original;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationPitch = destination->stride_;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterDestinationRowPitch = destination->stride_;
         if (SpriteScaleNumerator < SpriteScaleDenominator) {
             if (original.right - original.left < SpriteMinimumScaledWidth
                 || original.bottom - original.top < SpriteMinimumScaledHeight) {
@@ -6532,42 +6535,42 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                 return 0;
             }
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
-                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
-                &SpriteRasterSourceColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_shrink(&original, &rc_clip,
+                &dest_col_ofs, &source_col, &SpriteRasterDestinationWidth,
+                &SpriteRasterSourceColumns);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
-                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
-                &SpriteRasterSourceRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_shrink(&original, &rc_clip,
+                &dest_y, &source_y, &SpriteRasterOutputRowCount,
+                &SpriteRasterSourceHeight);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
             // Hand-written assembly: one-operand MUL row offset and computed
             // `jmp ebx` entry into an X-table stepped keyed fill.
             __asm {
                                 push esi
                                 push edi
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 mov ah, byte ptr [transparent]
                                 mov ebx, dword ptr [table]
                                 push ebp
                                 mov ebp, ebx
-                                mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
+                                mov ebx, dword ptr [SpriteRasterDestinationWidth]
                                 and ebx, 0x3
                                 je F2_3e
                                 dec ebx
@@ -6578,32 +6581,32 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                                 je F2_85
                             F2_3e:
                                 lea ebx, F2_103
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 jmp F2_103
                             F2_51:
                                 lea ebx, F2_121
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp F2_121
                             F2_6b:
                                 lea ebx, F2_117
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp F2_117
                             F2_85:
                                 lea ebx, F2_10d
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp F2_10d
                             F2_9c:
-                                jmp dword ptr [SpriteRasterShrinkEntry]
+                                jmp dword ptr [SpriteRasterShrinkStart]
                             F2_a2:
                                 cmp byte ptr [esi], ah
                                 je F2_107
@@ -6687,24 +6690,24 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                                 dec ecx
                                 jne F2_103
                             F2_12e:
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
                                 xor ecx, ecx
                                 mov cl, al
                                 dec ecx
                                 je F2_14f
                             F2_146:
-                                add esi, dword ptr [SpriteRasterSourcePitch]
+                                add esi, dword ptr [SpriteRasterSrcRowBytes]
                                 dec ecx
                                 jne F2_146
                             F2_14f:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                dec dword ptr [SpriteRasterDestinationRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                dec dword ptr [SpriteRasterOutputRowCount]
                                 jne F2_9c
                                 pop ebp
                                 pop edi
@@ -6712,25 +6715,25 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
             }
         } else {
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
-                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
-                &SpriteRasterDestinationColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_expand(&original, &rc_clip,
+                &source_col, &dest_col_ofs, &SpriteRasterSourceColumns,
+                &SpriteRasterDestinationWidth);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
-                &source_y, &dest_y, &SpriteRasterSourceRowCount,
-                &SpriteRasterDestinationRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_expand(&original, &rc_clip,
+                &source_y, &dest_y, &SpriteRasterSourceHeight,
+                &SpriteRasterOutputRowCount);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
-            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterWholeGroups = SpriteRasterSourceColumns >> 2;
+            SpriteRasterTailCount = SpriteRasterSourceColumns - (SpriteRasterWholeGroups << 2);
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
             SpriteRasterRemapTable.single = table;
             // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
             // row counter, and replicated expansion rows.
@@ -6739,37 +6742,37 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                                 push esi
                                 pushf
                                 cld
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
                                 mov ah, byte ptr [transparent]
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 push ebp
-                                mov ebp, dword ptr [SpriteRasterDestinationPitch]
+                                mov ebp, dword ptr [SpriteRasterDestinationRowPitch]
                                 je F3_40
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                             F3_40:
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                mov dword ptr [SpriteRasterColumnCountdown], ecx
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                mov dword ptr [SpriteRasterRemainingColumns], ecx
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
-                                mov edx, dword ptr [SpriteRasterXTable]
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
                                 cmp al, 0x1
                                 je F3_52a
                                 cmp al, 0x2
                                 je F3_3d7
                                 cmp al, 0x3
                                 je F3_24c
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je F3_9e
                                 dec ebx
@@ -6977,7 +6980,7 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                             F3_1e6:
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne F3_9e
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
@@ -7010,13 +7013,13 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne F3_201
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
                                 jmp F3_62f
                             F3_24c:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je F3_26f
                                 dec ebx
@@ -7188,7 +7191,7 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                             F3_37b:
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne F3_26f
                                 lea edi, [edi+2*ebp]
                                 jmp F3_62f
@@ -7220,12 +7223,12 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne F3_393
                                 lea edi, [edi+2*ebp]
                                 jmp F3_62f
                             F3_3d7:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je F3_3fa
                                 dec ebx
@@ -7361,7 +7364,7 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                             F3_4ce:
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne F3_3fa
                                 lea edi, [edi+ebp]
                                 jmp F3_62f
@@ -7393,12 +7396,12 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne F3_4e6
                                 lea edi, [edi+ebp]
                                 jmp F3_62f
                             F3_52a:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je F3_54d
                                 dec ebx
@@ -7498,7 +7501,7 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                             F3_5e5:
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne F3_54d
                                 jmp F3_62f
                             F3_5f7:
@@ -7529,12 +7532,12 @@ int Sprite::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne F3_5f7
                             F3_62f:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                dec dword ptr [SpriteRasterSourceRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                dec dword ptr [SpriteRasterSourceHeight]
                                 jne F3_40
                                 pop ebp
                                 popf
@@ -7623,8 +7626,8 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
         SpriteCachedScaleDenominator = SpriteScaleDenominator;
     }
     transparent = static_cast<unsigned char>(transparent);
-    SpriteRasterSourcePitch = iSpriteWidth2_;
-    SpriteRasterDestinationPitch = destination->stride_;
+    SpriteRasterSrcRowBytes = iSpriteWidth2_;
+    SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
     if (SpriteScaleNumerator == SpriteScaleDenominator) {
         h = iSpriteHeight_;
@@ -7641,14 +7644,14 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
             return 0;
         }
         source = pcBits_ + (rc_clip.left - original.left)
-            + (rc_clip.top - original.top) * SpriteRasterSourcePitch;
+            + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
-        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
-        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterOutputRowCount = rc_clip.bottom - rc_clip.top;
+        SpriteRasterDestinationWidth = rc_clip.right - rc_clip.left;
+        SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+        SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterDestinationWidth;
+        SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
         // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
         // into an unrolled four-pixel keyed fill.
         __asm {
@@ -7656,13 +7659,13 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                             push edi
                             mov esi, dword ptr [source]
                             mov edi, dword ptr [dest_ptr]
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
                             mov al, byte ptr [transparent]
                             mov edx, dword ptr [multi_table]
                             xor ebx, ebx
                             push ebp
                             mov ebp, edx
-                            mov edx, dword ptr [SpriteRasterDestinationColumnCount]
+                            mov edx, dword ptr [SpriteRasterDestinationWidth]
                             and edx, 0x3
                             je G1_2d
                             dec edx
@@ -7677,17 +7680,17 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                         G1_35:
                             lea edx, G1_bb
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp G1_bb
                         G1_44:
                             lea edx, G1_b5
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp G1_b5
                         G1_53:
                             lea edx, G1_af
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp G1_af
                         G1_62:
                             jmp edx
@@ -7758,10 +7761,10 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                             dec ecx
                             jne G1_a9
                         G1_c4:
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            add esi, dword ptr [SpriteRasterSourceRowTail]
-                            add edi, dword ptr [SpriteRasterDestinationRowTail]
-                            dec dword ptr [SpriteRasterDestinationRowCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
+                            add esi, dword ptr [SpriteRasterSrcRowTail]
+                            add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                            dec dword ptr [SpriteRasterOutputRowCount]
                             jne G1_62
                             pop ebp
                             pop edi
@@ -7783,8 +7786,8 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
         }
         rc_clip = original;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationPitch = destination->stride_;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterDestinationRowPitch = destination->stride_;
         if (SpriteScaleNumerator < SpriteScaleDenominator) {
             if (original.right - original.left < SpriteMinimumScaledWidth
                 || original.bottom - original.top < SpriteMinimumScaledHeight) {
@@ -7792,42 +7795,42 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                 return 0;
             }
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
-                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
-                &SpriteRasterSourceColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_shrink(&original, &rc_clip,
+                &dest_col_ofs, &source_col, &SpriteRasterDestinationWidth,
+                &SpriteRasterSourceColumns);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
-                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
-                &SpriteRasterSourceRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_shrink(&original, &rc_clip,
+                &dest_y, &source_y, &SpriteRasterOutputRowCount,
+                &SpriteRasterSourceHeight);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
             // Hand-written assembly: one-operand MUL row offset and computed
             // `jmp ebx` entry into an X-table stepped keyed fill.
             __asm {
                                 push esi
                                 push edi
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 mov ah, byte ptr [transparent]
                                 mov ebx, dword ptr [multi_table]
                                 push ebp
                                 mov ebp, ebx
-                                mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
+                                mov ebx, dword ptr [SpriteRasterDestinationWidth]
                                 and ebx, 0x3
                                 je G2_3e
                                 dec ebx
@@ -7838,32 +7841,32 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 je G2_85
                             G2_3e:
                                 lea ebx, G2_f7
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 jmp G2_f7
                             G2_51:
                                 lea ebx, G2_115
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp G2_115
                             G2_6b:
                                 lea ebx, G2_10b
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp G2_10b
                             G2_85:
                                 lea ebx, G2_101
-                                mov dword ptr [SpriteRasterShrinkEntry], ebx
+                                mov dword ptr [SpriteRasterShrinkStart], ebx
                                 xor ebx, ebx
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                                 jmp G2_101
                             G2_9c:
-                                jmp dword ptr [SpriteRasterShrinkEntry]
+                                jmp dword ptr [SpriteRasterShrinkStart]
                             G2_a2:
                                 cmp byte ptr [esi], ah
                                 je G2_fb
@@ -7939,24 +7942,24 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 dec ecx
                                 jne G2_f7
                             G2_122:
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
                                 xor ecx, ecx
                                 mov cl, al
                                 dec ecx
                                 je G2_143
                             G2_13a:
-                                add esi, dword ptr [SpriteRasterSourcePitch]
+                                add esi, dword ptr [SpriteRasterSrcRowBytes]
                                 dec ecx
                                 jne G2_13a
                             G2_143:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                mov edx, dword ptr [SpriteRasterXTable]
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                dec dword ptr [SpriteRasterDestinationRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                dec dword ptr [SpriteRasterOutputRowCount]
                                 jne G2_9c
                                 pop ebp
                                 pop edi
@@ -7964,25 +7967,25 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
             }
         } else {
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
-                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
-                &SpriteRasterDestinationColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_expand(&original, &rc_clip,
+                &source_col, &dest_col_ofs, &SpriteRasterSourceColumns,
+                &SpriteRasterDestinationWidth);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
-                &source_y, &dest_y, &SpriteRasterSourceRowCount,
-                &SpriteRasterDestinationRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_expand(&original, &rc_clip,
+                &source_y, &dest_y, &SpriteRasterSourceHeight,
+                &SpriteRasterOutputRowCount);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
-            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterWholeGroups = SpriteRasterSourceColumns >> 2;
+            SpriteRasterTailCount = SpriteRasterSourceColumns - (SpriteRasterWholeGroups << 2);
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
             SpriteRasterRemapTable.multi = multi_table;
             // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
             // row counter, and replicated expansion rows.
@@ -7991,37 +7994,37 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 push esi
                                 pushf
                                 cld
-                                mov eax, dword ptr [SpriteRasterSourcePitch]
+                                mov eax, dword ptr [SpriteRasterSrcRowBytes]
                                 mul dword ptr [source_y]
                                 mov esi, eax
                                 add esi, dword ptr [source_col]
                                 add esi, dword ptr [source]
                                 mov edi, dword ptr [dest_ptr]
-                                mov edx, dword ptr [SpriteRasterXTable]
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
                                 mov ah, byte ptr [transparent]
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 push ebp
-                                mov ebp, dword ptr [SpriteRasterDestinationPitch]
+                                mov ebp, dword ptr [SpriteRasterDestinationRowPitch]
                                 je G3_40
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
                                 inc ecx
-                                mov dword ptr [SpriteRasterGroupCount], ecx
+                                mov dword ptr [SpriteRasterWholeGroups], ecx
                             G3_40:
-                                mov ecx, dword ptr [SpriteRasterGroupCount]
-                                mov dword ptr [SpriteRasterColumnCountdown], ecx
-                                mov ecx, dword ptr [SpriteRasterYTable]
+                                mov ecx, dword ptr [SpriteRasterWholeGroups]
+                                mov dword ptr [SpriteRasterRemainingColumns], ecx
+                                mov ecx, dword ptr [SpriteRasterYStepsCursor]
                                 mov al, byte ptr [ecx]
                                 add ecx, 0x4
-                                mov dword ptr [SpriteRasterYTable], ecx
-                                mov edx, dword ptr [SpriteRasterXTable]
+                                mov dword ptr [SpriteRasterYStepsCursor], ecx
+                                mov edx, dword ptr [SpriteRasterColumnCursor]
                                 cmp al, 0x1
                                 je G3_4d6
                                 cmp al, 0x2
                                 je G3_39f
                                 cmp al, 0x3
                                 je G3_230
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je G3_9e
                                 dec ebx
@@ -8209,7 +8212,7 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne G3_9e
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
@@ -8242,13 +8245,13 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne G3_1e5
                                 lea edi, [edi+2*ebp]
                                 lea edi, [edi+ebp]
                                 jmp G3_5b7
                             G3_230:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je G3_253
                                 dec ebx
@@ -8400,7 +8403,7 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne G3_253
                                 lea edi, [edi+2*ebp]
                                 jmp G3_5b7
@@ -8432,12 +8435,12 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne G3_35b
                                 lea edi, [edi+2*ebp]
                                 jmp G3_5b7
                             G3_39f:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je G3_3c2
                                 dec ebx
@@ -8553,7 +8556,7 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 sub edi, ebp
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne G3_3c2
                                 lea edi, [edi+ebp]
                                 jmp G3_5b7
@@ -8585,12 +8588,12 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne G3_492
                                 lea edi, [edi+ebp]
                                 jmp G3_5b7
                             G3_4d6:
-                                mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                                mov ebx, dword ptr [SpriteRasterSourceColumns]
                                 and ebx, 0x3
                                 je G3_4f9
                                 dec ebx
@@ -8670,7 +8673,7 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 jne G3_56b
                                 inc esi
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne G3_4f9
                                 jmp G3_5b7
                             G3_583:
@@ -8701,12 +8704,12 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
                                 inc esi
                                 add edi, dword ptr [edx]
                                 add edx, 0x4
-                                dec dword ptr [SpriteRasterColumnCountdown]
+                                dec dword ptr [SpriteRasterRemainingColumns]
                                 jne G3_583
                             G3_5b7:
-                                add esi, dword ptr [SpriteRasterSourceRowTail]
-                                add edi, dword ptr [SpriteRasterDestinationRowTail]
-                                dec dword ptr [SpriteRasterSourceRowCount]
+                                add esi, dword ptr [SpriteRasterSrcRowTail]
+                                add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                                dec dword ptr [SpriteRasterSourceHeight]
                                 jne G3_40
                                 pop ebp
                                 popf
@@ -8756,8 +8759,8 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
         SpriteCachedScaleDenominator = SpriteScaleDenominator;
     }
     transparent = static_cast<unsigned char>(transparent);
-    SpriteRasterSourcePitch = iSpriteWidth2_;
-    SpriteRasterDestinationPitch = destination->stride_;
+    SpriteRasterSrcRowBytes = iSpriteWidth2_;
+    SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
     if (SpriteScaleNumerator == SpriteScaleDenominator) {
         h = iSpriteHeight_;
@@ -8774,14 +8777,14 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
             return 0;
         }
         source = pcBits_ + (rc_clip.left - original.left)
-            + (rc_clip.top - original.top) * SpriteRasterSourcePitch;
+            + (rc_clip.top - original.top) * SpriteRasterSrcRowBytes;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
-        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
-        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterOutputRowCount = rc_clip.bottom - rc_clip.top;
+        SpriteRasterDestinationWidth = rc_clip.right - rc_clip.left;
+        SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+        SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterDestinationWidth;
+        SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
         // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
         // into an unrolled four-pixel keyed fill.
         __asm {
@@ -8789,13 +8792,13 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                         push edi
                         mov esi, dword ptr [source]
                         mov edi, dword ptr [dest_ptr]
-                        mov ecx, dword ptr [SpriteRasterGroupCount]
+                        mov ecx, dword ptr [SpriteRasterWholeGroups]
                         mov al, byte ptr [transparent]
                         mov edx, dword ptr [table]
                         xor ebx, ebx
                         push ebp
                         mov ebp, edx
-                        mov edx, dword ptr [SpriteRasterDestinationColumnCount]
+                        mov edx, dword ptr [SpriteRasterDestinationWidth]
                         and edx, 0x3
                         je T1_2d
                         dec edx
@@ -8810,17 +8813,17 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                     T1_35:
                         lea edx, T1_b3
                         inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        mov dword ptr [SpriteRasterWholeGroups], ecx
                         jmp T1_b3
                     T1_44:
                         lea edx, T1_ad
                         inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        mov dword ptr [SpriteRasterWholeGroups], ecx
                         jmp T1_ad
                     T1_53:
                         lea edx, T1_a7
                         inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        mov dword ptr [SpriteRasterWholeGroups], ecx
                         jmp T1_a7
                     T1_62:
                         jmp edx
@@ -8887,10 +8890,10 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                         dec ecx
                         jne T1_a1
                     T1_bc:
-                        mov ecx, dword ptr [SpriteRasterGroupCount]
-                        add esi, dword ptr [SpriteRasterSourceRowTail]
-                        add edi, dword ptr [SpriteRasterDestinationRowTail]
-                        dec dword ptr [SpriteRasterDestinationRowCount]
+                        mov ecx, dword ptr [SpriteRasterWholeGroups]
+                        add esi, dword ptr [SpriteRasterSrcRowTail]
+                        add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                        dec dword ptr [SpriteRasterOutputRowCount]
                         jne T1_62
                         pop ebp
                         pop edi
@@ -8912,8 +8915,8 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
         }
         rc_clip = original;
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationPitch = destination->stride_;
+            + rc_clip.top * SpriteRasterDestinationRowPitch;
+        SpriteRasterDestinationRowPitch = destination->stride_;
         if (SpriteScaleNumerator < SpriteScaleDenominator) {
             if (original.right - original.left < SpriteMinimumScaledWidth
                 || original.bottom - original.top < SpriteMinimumScaledHeight) {
@@ -8921,42 +8924,42 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                 return 0;
             }
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
-                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
-                &SpriteRasterSourceColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_shrink(&original, &rc_clip,
+                &dest_col_ofs, &source_col, &SpriteRasterDestinationWidth,
+                &SpriteRasterSourceColumns);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
-                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
-                &SpriteRasterSourceRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_shrink(&original, &rc_clip,
+                &dest_y, &source_y, &SpriteRasterOutputRowCount,
+                &SpriteRasterSourceHeight);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            SpriteRasterWholeGroups = SpriteRasterDestinationWidth >> 2;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
             // Hand-written assembly: one-operand MUL row offset and computed
             // `jmp ebx` entry into an X-table stepped keyed fill.
             __asm {
                             push esi
                             push edi
-                            mov eax, dword ptr [SpriteRasterSourcePitch]
+                            mov eax, dword ptr [SpriteRasterSrcRowBytes]
                             mul dword ptr [source_y]
                             mov esi, eax
                             add esi, dword ptr [source_col]
                             add esi, dword ptr [source]
                             mov edi, dword ptr [dest_ptr]
-                            mov edx, dword ptr [SpriteRasterXTable]
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov edx, dword ptr [SpriteRasterColumnCursor]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
                             mov ebx, dword ptr [table]
                             mov ah, byte ptr [transparent]
                             push ebp
                             mov ebp, ebx
-                            mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
+                            mov ebx, dword ptr [SpriteRasterDestinationWidth]
                             and ebx, 0x3
                             je T2_3e
                             dec ebx
@@ -8967,32 +8970,32 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                             je T2_82
                         T2_3e:
                             lea ebx, T2_ec
-                            mov dword ptr [SpriteRasterShrinkEntry], ebx
+                            mov dword ptr [SpriteRasterShrinkStart], ebx
                             xor ebx, ebx
                             jmp T2_ec
                         T2_51:
                             lea ebx, T2_10a
-                            mov dword ptr [SpriteRasterShrinkEntry], ebx
+                            mov dword ptr [SpriteRasterShrinkStart], ebx
                             xor ebx, ebx
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp T2_10a
                         T2_6b:
                             lea ebx, T2_100
-                            mov dword ptr [SpriteRasterShrinkEntry], ebx
+                            mov dword ptr [SpriteRasterShrinkStart], ebx
                             xor ebx, ebx
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp T2_100
                         T2_82:
                             lea ebx, T2_f6
-                            mov dword ptr [SpriteRasterShrinkEntry], ebx
+                            mov dword ptr [SpriteRasterShrinkStart], ebx
                             xor ebx, ebx
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                             jmp T2_f6
                         T2_99:
-                            jmp dword ptr [SpriteRasterShrinkEntry]
+                            jmp dword ptr [SpriteRasterShrinkStart]
                         T2_9f:
                             cmp byte ptr [esi], ah
                             je T2_f0
@@ -9064,26 +9067,26 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                             dec ecx
                             jne T2_ec
                         T2_117:
-                            mov ecx, dword ptr [SpriteRasterYTable]
+                            mov ecx, dword ptr [SpriteRasterYStepsCursor]
                             mov al, byte ptr [ecx]
                             add ecx, 0x4
-                            mov dword ptr [SpriteRasterYTable], ecx
+                            mov dword ptr [SpriteRasterYStepsCursor], ecx
                             xor ecx, ecx
                             mov cl, al
                             dec ecx
                             je T2_138
                         T2_12f:
-                            add esi, dword ptr [SpriteRasterSourcePitch]
+                            add esi, dword ptr [SpriteRasterSrcRowBytes]
                             dec ecx
                             jne T2_12f
                         T2_138:
-                            add esi, dword ptr [SpriteRasterSourceRowTail]
-                            add edi, dword ptr [SpriteRasterDestinationRowTail]
-                            mov edx, dword ptr [SpriteRasterXTable]
-                            mov ecx, dword ptr [SpriteRasterDestinationRowCount]
+                            add esi, dword ptr [SpriteRasterSrcRowTail]
+                            add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                            mov edx, dword ptr [SpriteRasterColumnCursor]
+                            mov ecx, dword ptr [SpriteRasterOutputRowCount]
                             dec ecx
-                            mov dword ptr [SpriteRasterDestinationRowCount], ecx
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov dword ptr [SpriteRasterOutputRowCount], ecx
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
                             jne T2_99
                             pop ebp
                             pop edi
@@ -9091,25 +9094,25 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
             }
         } else {
             IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
-                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
-                &SpriteRasterDestinationColumnCount);
-            if (SpriteRasterXTable == 0) {
+            SpriteRasterColumnCursor = get_clipped_x_table_expand(&original, &rc_clip,
+                &source_col, &dest_col_ofs, &SpriteRasterSourceColumns,
+                &SpriteRasterDestinationWidth);
+            if (SpriteRasterColumnCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
-                &source_y, &dest_y, &SpriteRasterSourceRowCount,
-                &SpriteRasterDestinationRowCount);
-            if (SpriteRasterYTable == 0) {
+            SpriteRasterYStepsCursor = get_clipped_y_table_expand(&original, &rc_clip,
+                &source_y, &dest_y, &SpriteRasterSourceHeight,
+                &SpriteRasterOutputRowCount);
+            if (SpriteRasterYStepsCursor == 0) {
                 destination->free_data(1);
                 return 0;
             }
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
-            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationRowPitch * dest_y;
+            SpriteRasterDestinationRowSkip = SpriteRasterDestinationRowPitch - SpriteRasterDestinationWidth;
+            SpriteRasterWholeGroups = SpriteRasterSourceColumns >> 2;
+            SpriteRasterTailCount = SpriteRasterSourceColumns - (SpriteRasterWholeGroups << 2);
+            SpriteRasterSrcRowTail = SpriteRasterSrcRowBytes - SpriteRasterSourceColumns;
             SpriteRasterRemapTable.single = table;
             // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
             // row counter, and replicated expansion rows.
@@ -9118,37 +9121,37 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                             push esi
                             pushf
                             cld
-                            mov eax, dword ptr [SpriteRasterSourcePitch]
+                            mov eax, dword ptr [SpriteRasterSrcRowBytes]
                             mul dword ptr [source_y]
                             mov esi, eax
                             add esi, dword ptr [source_col]
                             add esi, dword ptr [source]
                             mov edi, dword ptr [dest_ptr]
-                            mov edx, dword ptr [SpriteRasterXTable]
+                            mov edx, dword ptr [SpriteRasterColumnCursor]
                             mov ah, byte ptr [transparent]
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            mov ebx, dword ptr [SpriteRasterSourceColumns]
                             and ebx, 0x3
                             push ebp
-                            mov ebp, dword ptr [SpriteRasterDestinationPitch]
+                            mov ebp, dword ptr [SpriteRasterDestinationRowPitch]
                             je T3_40
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
                             inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            mov dword ptr [SpriteRasterWholeGroups], ecx
                         T3_40:
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            mov dword ptr [SpriteRasterColumnCountdown], ecx
-                            mov ecx, dword ptr [SpriteRasterYTable]
+                            mov ecx, dword ptr [SpriteRasterWholeGroups]
+                            mov dword ptr [SpriteRasterRemainingColumns], ecx
+                            mov ecx, dword ptr [SpriteRasterYStepsCursor]
                             mov al, byte ptr [ecx]
                             add ecx, 0x4
-                            mov dword ptr [SpriteRasterYTable], ecx
-                            mov edx, dword ptr [SpriteRasterXTable]
+                            mov dword ptr [SpriteRasterYStepsCursor], ecx
+                            mov edx, dword ptr [SpriteRasterColumnCursor]
                             cmp al, 0x1
                             je T3_52a
                             cmp al, 0x2
                             je T3_3d7
                             cmp al, 0x3
                             je T3_24c
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            mov ebx, dword ptr [SpriteRasterSourceColumns]
                             and ebx, 0x3
                             je T3_9e
                             dec ebx
@@ -9356,7 +9359,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                         T3_1e6:
                             inc esi
                             add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
+                            dec dword ptr [SpriteRasterRemainingColumns]
                             jne T3_9e
                             lea edi, [edi+2*ebp]
                             lea edi, [edi+ebp]
@@ -9389,13 +9392,13 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                             inc esi
                             add edi, dword ptr [edx]
                             add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
+                            dec dword ptr [SpriteRasterRemainingColumns]
                             jne T3_201
                             lea edi, [edi+2*ebp]
                             lea edi, [edi+ebp]
                             jmp T3_62f
                         T3_24c:
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            mov ebx, dword ptr [SpriteRasterSourceColumns]
                             and ebx, 0x3
                             je T3_26f
                             dec ebx
@@ -9567,7 +9570,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                         T3_37b:
                             inc esi
                             add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
+                            dec dword ptr [SpriteRasterRemainingColumns]
                             jne T3_26f
                             lea edi, [edi+2*ebp]
                             jmp T3_62f
@@ -9599,12 +9602,12 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                             inc esi
                             add edi, dword ptr [edx]
                             add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
+                            dec dword ptr [SpriteRasterRemainingColumns]
                             jne T3_393
                             lea edi, [edi+2*ebp]
                             jmp T3_62f
                         T3_3d7:
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            mov ebx, dword ptr [SpriteRasterSourceColumns]
                             and ebx, 0x3
                             je T3_3fa
                             dec ebx
@@ -9740,7 +9743,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                         T3_4ce:
                             inc esi
                             add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
+                            dec dword ptr [SpriteRasterRemainingColumns]
                             jne T3_3fa
                             lea edi, [edi+ebp]
                             jmp T3_62f
@@ -9772,12 +9775,12 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                             inc esi
                             add edi, dword ptr [edx]
                             add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
+                            dec dword ptr [SpriteRasterRemainingColumns]
                             jne T3_4e6
                             lea edi, [edi+ebp]
                             jmp T3_62f
                         T3_52a:
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            mov ebx, dword ptr [SpriteRasterSourceColumns]
                             and ebx, 0x3
                             je T3_54d
                             dec ebx
@@ -9877,7 +9880,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                         T3_5e5:
                             inc esi
                             add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
+                            dec dword ptr [SpriteRasterRemainingColumns]
                             jne T3_54d
                             jmp T3_62f
                         T3_5f7:
@@ -9908,12 +9911,12 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                             inc esi
                             add edi, dword ptr [edx]
                             add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
+                            dec dword ptr [SpriteRasterRemainingColumns]
                             jne T3_5f7
                         T3_62f:
-                            add esi, dword ptr [SpriteRasterSourceRowTail]
-                            add edi, dword ptr [SpriteRasterDestinationRowTail]
-                            dec dword ptr [SpriteRasterSourceRowCount]
+                            add esi, dword ptr [SpriteRasterSrcRowTail]
+                            add edi, dword ptr [SpriteRasterDestinationRowSkip]
+                            dec dword ptr [SpriteRasterSourceHeight]
                             jne T3_40
                             pop ebp
                             popf
@@ -9955,19 +9958,19 @@ int *Sprite::get_clipped_x_table_expand(RECT *full, RECT *clipped, int *source_s
     *destination_skip = skip;
     int index = 0;
     int adjusted_skip = skip;
-    while (adjusted_skip > 0) { adjusted_skip -= SpriteScalingSteps[index]; ++index; }
-    const int *input = SpriteScalingSteps + index;
+    while (adjusted_skip > 0) { adjusted_skip -= SpriteScalingDeltas[index]; ++index; }
+    const int *input = SpriteScalingDeltas + index;
     int count;
     int *output;
     if (adjusted_skip < 0) {
         const int remaining = -adjusted_skip;
         extent -= remaining;
-        SpriteClippedXSteps[0] = remaining;
-        output = SpriteClippedXSteps + 1;
+        SpriteRasterXDeltas[0] = remaining;
+        output = SpriteRasterXDeltas + 1;
         *source_skip = index - 1;
         count = 1;
     } else {
-        output = SpriteClippedXSteps;
+        output = SpriteRasterXDeltas;
         *source_skip = index;
         count = 0;
     }
@@ -9982,7 +9985,7 @@ int *Sprite::get_clipped_x_table_expand(RECT *full, RECT *clipped, int *source_s
         *output = *output + extent;
     }
     *source_count = count;
-    return SpriteClippedXSteps;
+    return SpriteRasterXDeltas;
 }
 
 // ---------------------------------------------------------------------------
@@ -10014,19 +10017,19 @@ int *Sprite::get_clipped_y_table_expand(RECT *full, RECT *clipped, int *source_s
     *destination_skip = skip;
     int index = 0;
     int adjusted_skip = skip;
-    while (adjusted_skip > 0) { adjusted_skip -= SpriteScalingSteps[index]; ++index; }
-    const int *input = SpriteScalingSteps + index;
+    while (adjusted_skip > 0) { adjusted_skip -= SpriteScalingDeltas[index]; ++index; }
+    const int *input = SpriteScalingDeltas + index;
     int count;
     int *output;
     if (adjusted_skip < 0) {
         const int remaining = -adjusted_skip;
         extent -= remaining;
-        SpriteClippedYSteps[0] = remaining;
-        output = SpriteClippedYSteps + 1;
+        SpriteRasterYDeltas[0] = remaining;
+        output = SpriteRasterYDeltas + 1;
         *source_skip = index - 1;
         count = 1;
     } else {
-        output = SpriteClippedYSteps;
+        output = SpriteRasterYDeltas;
         *source_skip = index;
         count = 0;
     }
@@ -10041,7 +10044,7 @@ int *Sprite::get_clipped_y_table_expand(RECT *full, RECT *clipped, int *source_s
         *output = *output + extent;
     }
     *source_count = count;
-    return SpriteClippedYSteps;
+    return SpriteRasterYDeltas;
 }
 
 // ORIGINAL: 0x005EAC6F ?get_clipped_x_table_shrink@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EAC6F-0x005EACFB BYTE_EXACT
@@ -10059,15 +10062,15 @@ int *Sprite::get_clipped_x_table_shrink(RECT *full, RECT *clipped, int *destinat
     *source_skip = 0;
     int index = 0;
     while (index < skip) {
-        *source_skip += SpriteScalingSteps[index];
+        *source_skip += SpriteScalingDeltas[index];
         ++index;
     }
     *source_count = 0;
     for (int i = 0; i < extent; ++i) {
-        SpriteClippedXSteps[i] = SpriteScalingSteps[i + index];
-        *source_count += SpriteScalingSteps[i + index];
+        SpriteRasterXDeltas[i] = SpriteScalingDeltas[i + index];
+        *source_count += SpriteScalingDeltas[i + index];
     }
-    return SpriteClippedXSteps;
+    return SpriteRasterXDeltas;
 }
 
 // SpriteList's entry virtuals close this unit: 0x005EB29F and 0x005EB32F keep
@@ -10089,15 +10092,15 @@ int *Sprite::get_clipped_y_table_shrink(RECT *full, RECT *clipped, int *destinat
     *source_skip = 0;
     int index = 0;
     while (index < skip) {
-        *source_skip += SpriteScalingSteps[index];
+        *source_skip += SpriteScalingDeltas[index];
         ++index;
     }
     *source_count = 0;
     for (int i = 0; i < extent; ++i) {
-        SpriteClippedYSteps[i] = SpriteScalingSteps[i + index];
-        *source_count += SpriteScalingSteps[i + index];
+        SpriteRasterYDeltas[i] = SpriteScalingDeltas[i + index];
+        *source_count += SpriteScalingDeltas[i + index];
     }
-    return SpriteClippedYSteps;
+    return SpriteRasterYDeltas;
 }
 
 /*
@@ -10420,15 +10423,15 @@ void Sprite::fill_scaling_table() {
     int i = 0;
     if (smaller == 1) {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
-            SpriteScalingSteps[i] = quotient;
+            SpriteScalingDeltas[i] = quotient;
         }
     } else {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
             error = static_cast<int>(static_cast<uint32_t>(error) + static_cast<uint32_t>(twice_remainder));
-            SpriteScalingSteps[i] = quotient;
+            SpriteScalingDeltas[i] = quotient;
             if (error > 0) {
                 error = static_cast<int>(static_cast<uint32_t>(error) - static_cast<uint32_t>(twice_divisor));
-                SpriteScalingSteps[i] = static_cast<int>(static_cast<uint32_t>(quotient) + 1u);
+                SpriteScalingDeltas[i] = static_cast<int>(static_cast<uint32_t>(quotient) + 1u);
             }
         }
     }

@@ -952,7 +952,7 @@ extern Buffer g_VEHDRAW_BUFFER;  // 0x008CC298
 extern IDirectDraw2 *BufferDirectDraw;
 
 // Shared file-backed sprite staging surface (original 0x009B6080).
-extern Buffer g_BUFFER;
+extern Buffer PcxWork;
 
 // Value the close reset writes at offset 0x520; its meaning is unconfirmed.
 extern uint32_t BufferField520Default;
