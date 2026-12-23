@@ -85,9 +85,9 @@ class FileWin {
   static void __cdecl close_class();
 
  private:
-  static Sprite shared_sprite0_;
-  static Sprite shared_sprite1_;
-  static Sprite shared_sprite2_;
+  static Sprite regular_file_glyph_;
+  static Sprite s_folder_glyph_;
+  static Sprite up_glyph_;
   // Not a base class: the constructor builds a FlatButton at +0x660 on an
   // offset `this`. The constructor reaches 0x33C0, so the object is at least
   // that large; nothing else about it is established.

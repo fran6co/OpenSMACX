@@ -54,9 +54,9 @@ static void __fastcall stop_edit_timer(Time *timer) {
 // RECOVERY_OBJECT: v2 0x006971DC 0x006971E0 ?EditBoxDefaultB1C@@3IA 0x00614E50
 uint32_t EditBoxDefaultB1C = 255;
 // RECOVERY_OBJECT: v2 0x009B90B8 0x009B90BC ?EditBoxDefaultB28@@3IA 0x00614E50
-uint32_t EditBoxDefaultB28;
+uint32_t EditBoxDefaultB28 = 0;
 // RECOVERY_OBJECT: v2 0x009B90BC 0x009B90C0 ?EditBoxDefaultB2C@@3IA 0x00614E50
-uint32_t EditBoxDefaultB2C;
+uint32_t EditBoxDefaultB2C = 0;
 // RECOVERY_OBJECT: v2 0x006971E0 0x006971E4 ?EditBoxDefaultB30@@3IA 0x00614E50
 uint32_t EditBoxDefaultB30 = 1;
 // RECOVERY_OBJECT: v2 0x006971E4 0x006971E8 ?EditBoxDefaultB34@@3IA 0x00614E50
@@ -65,7 +65,7 @@ uint32_t EditBoxDefaultB34 = 4;
 // The initializer reads these four consecutive colour defaults. The first
 // occupies zero-filled storage; the others are initialized image data.
 // RECOVERY_OBJECT: v2 0x009B90C0 0x009B90C4 ?EditBoxTextColor1@@3HA 0x00614FE0
-int EditBoxTextColor1;
+int EditBoxTextColor1 = 0;
 // RECOVERY_OBJECT: v2 0x006971E8 0x006971EC ?EditBoxTextColor2@@3HA 0x00614FE0
 int EditBoxTextColor2 = -1;
 // RECOVERY_OBJECT: v2 0x006971EC 0x006971F0 ?EditBoxTextColor3@@3HA 0x00614FE0
