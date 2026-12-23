@@ -1915,3 +1915,5 @@ an explicit `--pfx` is only needed to pick another lane.
   our reload) with their 3.2 weight terms per block (reference weights, live-through penalties). Global reloads
   (`mov r,[<r>]`) are not slot-identified and are skipped; SP3/VC5 units run without `--trace`.
   Run lists and outputs of the w3 round: `.opensmacx/work/w3/r2/` (`sites.txt`, `run.sh <lane>`).
+
+- `target.py`: equal bytes of the patched build against the pinned image, for the whole file and for the part the linker made.

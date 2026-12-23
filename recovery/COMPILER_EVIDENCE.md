@@ -834,17 +834,25 @@ dereferencing it. No other HIGHLOW relocation in the original code points
 into [0x007AD260, 0x007AD2A0). Keep this interval unassigned until there is
 independent ownership evidence.
 
-## The pinned image was rewritten after linking (2026-12-23)
+## The pinned image is a patched copy (2026-12-23)
 
-The last 8,192 bytes of the file (`.reloc` + 0x3A000, address 0x60A000) are not
-linker output. They hold a second import directory with its names, padded with
-`SUNT`, and the header's import directory points there instead of at the
-linker's own table in `.rdata`. The same tool rounded `.reloc` up to 0x3C000,
-wrote `SUN/CLS` after the last section header and left the SafeDisc marker
-`BoG_ *90.0&!!  Yy>` at file offset 0xFD4.
+No unmodified original executable is at hand. The pinned image is the program
+as it was linked, with its copy protection patched out afterwards (user
+statement, 2026-12-23), so the target is our linked build plus a patch step.
 
-A linker cannot produce this, so the linked executable stays 8,192 bytes short
-(0.27% of the file) however good the source is. The linker's relocation table
-in front of it is intact: 108,122 entries in 652 blocks, against our 108,118 in
-652. Whether the final target includes the rewritten tail is a scope decision;
-no bytes of it are copied here.
+What was changed after linking, read from the file:
+
+- the last 8,192 bytes (`.reloc` + 0x3A000, address 0x60A000) hold a rebuilt
+  import directory with its names, padded with `SUNT`; `.reloc` was rounded up
+  to 0x3C000 for it and `SUN/CLS` follows the last section header;
+- the header's import directory points there, and the import address table at
+  0x669000 points at the rebuilt names. The linker's own descriptors are still
+  at 0x680528, with the KERNEL32 and USER32 lookup tables and names zeroed;
+- the marker `BoG_ *90.0&!!  Yy>` at file offset 0xFD4 is left from SafeDisc;
+- the code patches declared as `RECOVERY_IMAGE_PATCH` in the source.
+
+The linker cannot produce these, so `OpenSMACX.exe` stays 8,192 bytes short.
+`OpenSMACX.patched.exe` is the file to compare. Its patch step reproduces the
+code patches but not yet the import changes. `recovery/tools/target.py`
+reports both the whole file and the part the linker made. The linker's
+relocation table is intact: 108,122 entries in 652 blocks, ours 108,118 in 652.
