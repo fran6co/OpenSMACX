@@ -102,7 +102,7 @@ class Text {
 
 // global
 // `*const`, so VC6 can prove the placement in `??__ETxt` is not null.
-// Through a plain `Text *` the placement `new (Txt) Text(512)` there emits a
+// Through a plain `Text *` the placement `new (SharedTextReader) Text(512)` there emits a
 // `cmp`/`je` guard the image does not have - 98 bytes against 86 - because
 // the pointer is a variable it cannot fold. Nothing assigns to it.
 // THE OBJECT, at 0x009B7BA0 in the shipped image.
@@ -113,7 +113,7 @@ class Text {
 // the recovered executable faults, and the program cannot reach its first
 // line of text. A recovery that cannot run is not the goal.
 //
-// `Text Txt(512);` in text.cpp is what the image has, and declaring it is
+// `Text SharedTextReader(512);` in text.cpp is what the image has, and declaring it is
 // what produces BOTH catalogued initialisers: MSVC emits the constructor
 // call and the `atexit` registration for any namespace-scope object with a
 // non-trivial constructor and destructor. `??__ETxt` (0x005FD400) and
@@ -122,7 +122,7 @@ class Text {
 //
 // Measurement uses explicit current emitted-symbol facts on the object in
 // text.cpp. VC6 registers its startup root through `.CRT$XCU` and its shutdown
-// through `atexit`; identify that graph and its accesses to Txt, not a guessed
+// through `atexit`; identify that graph and its accesses to SharedTextReader, not a guessed
 // `_$E<n>` counter. Counters can change after TU edits. Compiler profiles may
 // inline the operations or emit separate constructor/registration helpers;
 // measuring the startup root does not grant its helpers the original span.
@@ -130,13 +130,13 @@ class Text {
 // stand-ins that used to sit in text.cpp could be scored - one reached 97.8%
 // - and were deleted with this change, because a hand-written copy of a
 // function the compiler emits anyway is two definitions of one thing.
-extern Text Txt;
+extern Text SharedTextReader;
 // AN OBJECT, not a pointer to 0x009B7D00. That address is above the end
 // of stored `.data` (0x006A8000), so it is zero-fill and the pointer form
 // carried no information the object form does not - it only cost a load
 // at each of its 26 uses, and dangles in an executable that is not the
 // shipped image. text.cpp initializes both pointer globals directly from
-// Txt's fields; their generated CRT callbacks follow Txt construction in the
+// SharedTextReader's fields; their generated CRT callbacks follow SharedTextReader construction in the
 // pinned initialization table, so no callable setter is needed.
 extern LPSTR TextBufferGetPtr;
 extern LPSTR TextBufferItemPtr;

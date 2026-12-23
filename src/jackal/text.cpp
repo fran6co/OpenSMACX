@@ -24,12 +24,12 @@
 #include <vfw.h>
 
 // Both images retain two relocated addresses immediately before ".txt".
-// The first also coincides with Txt itself. No surviving reader distinguishes
+// The first also coincides with SharedTextReader itself. No surviving reader distinguishes
 // a file-name pointer from a pointer to the object.
 // RECOVERY_OBJECT: v1 0x00696E60 ?TextFileNamePtr@@3PADA
-LPSTR TextFileNamePtr = Txt.file_name_;
+LPSTR TextFileNamePtr = SharedTextReader.file_name_;
 // RECOVERY_OBJECT: v1 0x00696E64 ?TextCurrentPosPtr@@3PAPADA
-LPSTR *TextCurrentPosPtr = &Txt.current_pos_;
+LPSTR *TextCurrentPosPtr = &SharedTextReader.current_pos_;
 
 // The next string starts 20 bytes later in both images. Capacity inferred.
 // RECOVERY_OBJECT: v1 0x00696E68 ?TextFileExtension@@3PADA
@@ -40,7 +40,7 @@ char TextFileExtension[20] = ".txt";
 Purpose: The reader every `.txt` the game parses goes through, and the two
          initialisers MSVC emits for it.
 // ORIGINAL: 0x005FD400 ??__ETxt@@YAXXZ 0x005FD400-0x005FD456 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682680 selects original 0x5FD400; the fresh physical initializer probe resolves the selected callback to the actual Text global Txt.", "src/text.cpp declares Text Txt(512) as the real storage owner; the compiler-generated callback performs its dynamic construction, rather than a hand-written function body.", "The adjacent original finalizer identity 0x5FD460 is the paired generated atexit cleanup for Txt; the source retains both historical identities and spans."], "reason": "Bind the original Text startup identity to the compiler-generated dynamic initializer for the real namespace-scope Text object."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682680 selects original 0x5FD400; the fresh physical initializer probe resolves the selected callback to the actual Text global SharedTextReader.", "src/text.cpp declares Text SharedTextReader(512) as the real storage owner; the compiler-generated callback performs its dynamic construction, rather than a hand-written function body.", "The adjacent original finalizer identity 0x5FD460 is the paired generated atexit cleanup for SharedTextReader; the source retains both historical identities and spans."], "reason": "Bind the original Text startup identity to the compiler-generated dynamic initializer for the real namespace-scope Text object."}
 // symbol    _$E4
 // size      86 bytes
 // prototype 
@@ -49,7 +49,7 @@ Purpose: The reader every `.txt` the game parses goes through, and the two
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005D4510 0x00645398
 // ORIGINAL: 0x005FD460 ??__FTxt@@YAXXZ 0x005FD460-0x005FD4B5 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned PE/CRT evidence pairs original 0x5FD460 with Txt initialization rooted at 0x5FD400; the fresh physical initializer probe resolves the callback to the actual Text global Txt.", "src/text.cpp owns the namespace-scope Text Txt(512); its compiler-generated lifetime callback is the current source provider, with the original identity and span retained."], "reason": "Bind the original Text finalizer identity to the compiler-generated atexit cleanup for the real namespace-scope Text object."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned PE/CRT evidence pairs original 0x5FD460 with SharedTextReader initialization rooted at 0x5FD400; the fresh physical initializer probe resolves the callback to the actual Text global SharedTextReader.", "src/text.cpp owns the namespace-scope Text SharedTextReader(512); its compiler-generated lifetime callback is the current source provider, with the original identity and span retained."], "reason": "Bind the original Text finalizer identity to the compiler-generated atexit cleanup for the real namespace-scope Text object."}
 // symbol    _$E2
 // size      85 bytes
 // prototype 
@@ -64,7 +64,7 @@ TWO ADDRESSES AND ONE DEFINITION, with no function to hang either on. MSVC
 emits a dynamic initialiser and an atexit thunk for every namespace-scope
 object with a non-trivial constructor and destructor: `??__ETxt` inlines
 `Text::Text(512)` and registers `??__FTxt`, which inlines `~Text()`. The
-constructor definition is above `Txt` in this translation unit; the destructor
+constructor definition is above `SharedTextReader` in this translation unit; the destructor
 remains defined in text.h. This line is the only source either comes from.
 
 TRIED: hand-writing them over `Text *const Txt = (Text *)0x009B7BA0`,
@@ -82,19 +82,19 @@ TRIED: a measurement of either. VC6 names a generated initialiser
                change and had never been scored, so no claim is lost.
 */
 
-// RECOVERY_OBJECT: v1 0x009B7BA0 ?Txt@@3VText@@A
-Text Txt(TextLineBufferSize);  // 0x009B7BA0
-// These real pointer globals are initialized directly from Txt, in declaration
-// order. The pinned CRT table selects Txt construction at 0x00682680, then
+// RECOVERY_OBJECT: v4 0x009B7BA0 ?Txt@@3VText@@A target ?SharedTextReader@@3VText@@A
+Text SharedTextReader(TextLineBufferSize);  // 0x009B7BA0
+// These real pointer globals are initialized directly from SharedTextReader, in declaration
+// order. The pinned CRT table selects SharedTextReader construction at 0x00682680, then
 // the get/item pointer initializers at 0x00682684/0x00682688; the source
 // declarations below preserve that dependency without hand-written wrappers.
 // RECOVERY_OBJECT: v2 0x009B7D00 0x009B7D04 ?TextBufferGetPtr@@3PADA 0x0059F911
-LPSTR TextBufferGetPtr = Txt.get_buffer_get();    // 0x009B7D00
+LPSTR TextBufferGetPtr = SharedTextReader.get_buffer_get();    // 0x009B7D00
 // RECOVERY_OBJECT: v1 0x009B7D04 ?TextBufferItemPtr@@3PADA
-LPSTR TextBufferItemPtr = Txt.get_buffer_item();  // 0x009B7D04
+LPSTR TextBufferItemPtr = SharedTextReader.get_buffer_item();  // 0x009B7D04
 
 // ORIGINAL: 0x005FD4C0 ?text_set_get_ptr@@YAXXZ 0x005FD4C0-0x005FD4CB FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682684 selects original 0x5FD4C0; the fresh physical initializer probe resolves its callback to the actual TextBufferGetPtr global and its Txt member read.", "src/text.cpp initializes TextBufferGetPtr directly from Txt.get_buffer_get(); this namespace-scope initializer owns the pointer value and runs after Txt construction.", "A whole-repository caller search found no calls to the former explicit text_set_get_ptr wrapper; its original marker, name, span and BYTE_EXACT claim remain on this FILE mapping."], "reason": "Bind the original get-buffer pointer initializer identity to the compiler-generated initialization of the real TextBufferGetPtr global from Txt."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682684 selects original 0x5FD4C0; the fresh physical initializer probe resolves its callback to the actual TextBufferGetPtr global and its SharedTextReader member read.", "src/text.cpp initializes TextBufferGetPtr directly from SharedTextReader.get_buffer_get(); this namespace-scope initializer owns the pointer value and runs after SharedTextReader construction.", "A whole-repository caller search found no calls to the former explicit text_set_get_ptr wrapper; its original marker, name, span and BYTE_EXACT claim remain on this FILE mapping."], "reason": "Bind the original get-buffer pointer initializer identity to the compiler-generated initialization of the real TextBufferGetPtr global from SharedTextReader."}
 // symbol    _$E7
 // size      11 bytes
 // prototype 
@@ -105,7 +105,7 @@ LPSTR TextBufferItemPtr = Txt.get_buffer_item();  // 0x009B7D04
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 
 // ORIGINAL: 0x005FD4D0 ?text_set_item_ptr@@YAXXZ 0x005FD4D0-0x005FD4DB FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682688 selects original 0x5FD4D0; the fresh physical initializer probe resolves its callback to the actual TextBufferItemPtr global and its Txt member read.", "src/text.cpp initializes TextBufferItemPtr directly from Txt.get_buffer_item(); this namespace-scope initializer owns the pointer value and runs after Txt construction.", "A whole-repository caller search found no calls to the former explicit text_set_item_ptr wrapper; its original marker, name, span and BYTE_EXACT claim remain on this FILE mapping."], "reason": "Bind the original item-buffer pointer initializer identity to the compiler-generated initialization of the real TextBufferItemPtr global from Txt."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682688 selects original 0x5FD4D0; the fresh physical initializer probe resolves its callback to the actual TextBufferItemPtr global and its SharedTextReader member read.", "src/text.cpp initializes TextBufferItemPtr directly from SharedTextReader.get_buffer_item(); this namespace-scope initializer owns the pointer value and runs after SharedTextReader construction.", "A whole-repository caller search found no calls to the former explicit text_set_item_ptr wrapper; its original marker, name, span and BYTE_EXACT claim remain on this FILE mapping."], "reason": "Bind the original item-buffer pointer initializer identity to the compiler-generated initialization of the real TextBufferItemPtr global from SharedTextReader."}
 // symbol    _$E10
 // size      11 bytes
 // prototype 
@@ -161,7 +161,7 @@ TextIndex TxtIndex[MaxTextIndexNum];  // 0x009B7D08, 0x118 stride
 // flags     sp_ready;purged_ok
 // calls     0x00645598
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-void __cdecl text_close() { text_close_source(&Txt); }
+void __cdecl text_close() { text_close_source(&SharedTextReader); }
 
 
 // ORIGINAL: 0x005FD550 ?text_open@@YAHPADPAD@Z 0x005FD550-0x005FD565 BYTE_EXACT
@@ -174,7 +174,7 @@ void __cdecl text_close() { text_close_source(&Txt); }
 // calls     0x005FDA00
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 BOOL __cdecl text_open(LPCSTR src_id, LPCSTR section_id) {
-    return Txt.open(src_id, section_id);
+    return SharedTextReader.open(src_id, section_id);
 }
 
 // ORIGINAL: 0x005FD570 ?text_get@@YAPADXZ 0x005FD570-0x005FD5D2 BYTE_EXACT
@@ -185,7 +185,7 @@ BOOL __cdecl text_open(LPCSTR src_id, LPCSTR section_id) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x006007B0 0x00600820 0x0064726A
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-LPSTR __cdecl text_get() { return text_get_source(&Txt); }
+LPSTR __cdecl text_get() { return text_get_source(&SharedTextReader); }
 
 // ORIGINAL: 0x005FD5E0 ?text_string@@YAPADXZ 0x005FD5E0-0x005FD663 BYTE_EXACT
 // size      131 bytes
@@ -195,7 +195,7 @@ LPSTR __cdecl text_get() { return text_get_source(&Txt); }
 // flags     hidden;sp_ready;purged_ok
 // calls     0x006007B0 0x00600820 0x00616970 0x0064726A
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-LPSTR __cdecl text_string() { return text_string_source(&Txt, &StringTable); }
+LPSTR __cdecl text_string() { return text_string_source(&SharedTextReader, &StringTable); }
 
 // ORIGINAL: 0x005FD670 ?text_item@@YAPADXZ 0x005FD670-0x005FD6C7 BYTE_EXACT
 // size      87 bytes
@@ -205,7 +205,7 @@ LPSTR __cdecl text_string() { return text_string_source(&Txt, &StringTable); }
 // flags     sp_ready;purged_ok
 // calls     0x006007B0
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-LPSTR __cdecl text_item() { return text_item_source(&Txt); }
+LPSTR __cdecl text_item() { return text_item_source(&SharedTextReader); }
 
 // ORIGINAL: 0x005FD6D0 ?text_item_string@@YAPADXZ 0x005FD6D0-0x005FD732 BYTE_EXACT
 // size      98 bytes
@@ -216,7 +216,7 @@ LPSTR __cdecl text_item() { return text_item_source(&Txt); }
 // calls     0x006007B0 0x00616970
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 LPSTR __cdecl text_item_string() {
-    return text_item_string_source(&Txt, &StringTable);
+    return text_item_string_source(&SharedTextReader, &StringTable);
 }
 
 // ORIGINAL: 0x005FD740 ?text_item_number@@YAHXZ 0x005FD740-0x005FD79D BYTE_EXACT
@@ -227,7 +227,7 @@ LPSTR __cdecl text_item_string() {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x006007B0 0x00628950
 // notes     Staged hybrid export redirect calls the source-owned wrapper
-int __cdecl text_item_number() { return text_item_number_source(&Txt); }
+int __cdecl text_item_number() { return text_item_number_source(&SharedTextReader); }
 
 // ORIGINAL: 0x005FD7A0 ?text_item_binary@@YAHXZ 0x005FD7A0-0x005FD7FD BYTE_EXACT
 // LEVER: `btoi(text_item_source(&Txt))` inlines BOTH - two inlines stacked
@@ -239,14 +239,14 @@ int __cdecl text_item_number() { return text_item_number_source(&Txt); }
 // calls     0x006007B0 0x006288D0
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 // on this call site folded the second `buffer_item_` read to an absolute
-// `[0x15c]` rather than `Txt`'s real address (25/30, plateaued across every
+// `[0x15c]` rather than `SharedTextReader`'s real address (25/30, plateaued across every
 // /O flag set). A function pointer through `btoi` forces the real
 // `call 0x6288d0` the image has, while `text_item_source` still inlines -
 // 30/30.
 int __cdecl text_item_binary() {
     // btoi is an out-of-line function in general.h (no longer a header
     // inline), so the former local function-pointer stand-in is gone.
-    return btoi(text_item_source(&Txt));
+    return btoi(text_item_source(&SharedTextReader));
 }
 
 // ORIGINAL: 0x005FD800 ?text_item_hex@@YAHXZ 0x005FD800-0x005FD85D BYTE_EXACT
@@ -261,7 +261,7 @@ int __cdecl text_item_binary() {
 int __cdecl text_item_hex() {
     // htoi is an out-of-line function in general.h (no longer a header
     // inline), so the former local function-pointer stand-in is gone.
-    return htoi(text_item_source(&Txt));
+    return htoi(text_item_source(&SharedTextReader));
 }
 
 

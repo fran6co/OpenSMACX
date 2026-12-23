@@ -32,12 +32,12 @@
 // the same slot is consumed by the video-window handlers. The dword write in
 // play at 0x006001E0 independently bounds this initial storage to four bytes.
 // RECOVERY_OBJECT: v2 0x009B8190 0x009B8194 ?ActiveVideoPlayer@@3PAVMCIVideo@@A 0x006001E0
-MCIVideo *ActiveVideoPlayer;
+MCIVideo *ActiveVideoPlayer = 0;
 
 // MCI video window procedure fallback, set to the application's main HWND by
 // MCIVideo::load before installing the window hook.
 // RECOVERY_OBJECT: v2 0x009B8194 0x009B8198 ?MciVideoCallbackWindow@@3PAUHWND__@@A 0x005FFF90
-HWND MciVideoCallbackWindow;
+HWND MciVideoCallbackWindow = 0;
 
 // palette_ is an in-object member, so its one Palette constructor call occurs
 // before this body, matching the pinned call at 0x005FFD86.

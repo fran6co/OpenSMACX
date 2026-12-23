@@ -31,12 +31,12 @@
 // DeleteObject consumes that handle at 5FECFA.
 // RECOVERY_OBJECT: v2 0x009B8178 0x009B817C ?PaletteInitialized@@3PAUHPALETTE__@@A 0x005FEBB0
 HPALETTE PaletteInitialized;  // 0x009B8178
-// RECOVERY_OBJECT: v1 0x009B8188 ?PaletteUsesSystemColours@@3HA
-int PaletteUsesSystemColours;  // 0x009B8188
 // RECOVERY_OBJECT: v2 0x009B8180 0x009B8184 ?PaletteActive@@3PAVPalette@@A 0x00636960
-Palette *PaletteActive;                 // 0x009B8180
+Palette *PaletteActive = 0;  // 0x009B8180
 // RECOVERY_OBJECT: v1 0x009B8184 ?PaletteSeedCache@@3HA
-int PaletteSeedCache;                   // 0x009B8184
+int PaletteSeedCache = 0;  // 0x009B8184
+// RECOVERY_OBJECT: v1 0x009B8188 ?PaletteUsesSystemColours@@3HA
+int PaletteUsesSystemColours = 0;  // 0x009B8188
 
 // The percentage factor in create_table is pooled with the game and gamma code.
 // RECOVERY_OBJECT: v1 0x00670280 _hsv_deg_to_rad

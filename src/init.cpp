@@ -231,7 +231,7 @@ int __cdecl tech_name(LPSTR name) {
             return tech_id;
         }
     }
-    parse_says(0, Txt.get_file_path(), -1, -1);
+    parse_says(0, SharedTextReader.get_file_path(), -1, -1);
     parse_says(1, name, -1, -1);
     parse_says(2, TextBufferGetPtr, -1, -1);
     X_pop("BADTECHKEY", NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
@@ -293,7 +293,7 @@ int __cdecl chas_name(LPSTR name) {
             return chas_id;
         }
     }
-    parse_says(0, Txt.get_file_path(), -1, -1);
+    parse_says(0, SharedTextReader.get_file_path(), -1, -1);
     parse_says(1, name, -1, -1);
     parse_says(2, TextBufferGetPtr, -1, -1);
     X_pop("BADCHASKEY", NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
@@ -342,7 +342,7 @@ int __cdecl weap_name(LPSTR name) {
             return weap_id;
         }
     }
-    parse_says(0, Txt.get_file_path(), -1, -1);
+    parse_says(0, SharedTextReader.get_file_path(), -1, -1);
     parse_says(1, name, -1, -1);
     parse_says(2, TextBufferGetPtr, -1, -1);
     X_pop("BADWEAPKEY", NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
@@ -395,7 +395,7 @@ int __cdecl arm_name(LPSTR name) {
             return arm_id;
         }
     }
-    parse_says(0, Txt.get_file_path(), -1, -1);
+    parse_says(0, SharedTextReader.get_file_path(), -1, -1);
     parse_says(1, name, -1, -1);
     parse_says(2, TextBufferGetPtr, -1, -1);
     X_pop("BADARMKEY", NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
@@ -431,7 +431,7 @@ int __cdecl text_get_number(int min, int max) {
 }
 
 /*
-Purpose: Parse the current tech name inside the Txt item buffer into a tech id.
+Purpose: Parse the current tech name inside the SharedTextReader item buffer into a tech id.
 // ORIGINAL: 0x00585150 ?tech_item@@YAHXZ 0x00585150-0x00585164 BYTE_EXACT
 // read_basic_rules expands all ten sites as text_get, text_item, tech_name.
 // size      20 bytes
@@ -1244,7 +1244,7 @@ failed:
 }
 
 /*
-Purpose: Parse and set the noun item's gender and plurality from the Txt buffer.
+Purpose: Parse and set the noun item's gender and plurality from the SharedTextReader buffer.
 // ORIGINAL: 0x005871D0 ?noun_item@@YAXPAHPAH@Z 0x005871D0-0x0058723E BYTE_EXACT
 // symbol    ?noun_item@@YAXPAH0@Z
 // size      110 bytes

@@ -67,7 +67,7 @@ inline int __cdecl prefs_get_inline(LPCSTR key_name, int default_value, BOOL use
         GetPrivateProfileStringA(PrefsSection, key_name, StringTemp,
             TextBufferGetPtr, 256, PrefsFile);
     }
-    return atoi(Txt.update());
+    return atoi(SharedTextReader.update());
 }
 
 // Each binary preference default in pinned prefs_load 0x0059DCF0 has its own
@@ -126,7 +126,7 @@ LPSTR __cdecl prefs_get(LPCSTR key_name, LPCSTR default_value, BOOL use_default)
                 TextBufferGetPtr, 256, PrefsFile);
         }
     }
-    return Txt.update();
+    return SharedTextReader.update();
 }
 
 // WORKAROUND(noinline): the standalone defaults expand the integer
@@ -270,8 +270,8 @@ Purpose: Read the faction filenames and search for keys from the ini file (SMACX
 //        re-tested every iteration and a toggle-off pass costs nothing but the increment; the
 //        "Faction" + " " + say_num(i) build sits inside it; the "Prefs Format" query uses the
 //        GLOBAL TextBufferGetPtr (0x9b7d00) as its buffer rather than a local
-//        `returned_string[256]`; and `Txt.update()` - which is only
-//        `mov ecx,[Txt.buffer_get_]; mov [Txt.current_pos_],ecx` - sits at the branch join
+//        `returned_string[256]`; and `SharedTextReader.update()` - which is only
+//        `mov ecx,[SharedTextReader.buffer_get_]; mov [SharedTextReader.current_pos_],ecx` - sits at the branch join
 //        before the two strcpy's. Everything the old two-loop spelling needed was therefore
 //        the wrong control flow, not a detail. 8/83 -> 83/83.
 // LEVER: THE STRCPY IS REVERSED, and the polarity is load-bearing twice. `atoi != 12` pushes
@@ -309,8 +309,8 @@ void __cdecl prefs_fac_load() {
     // The image keeps ONE loop and re-runs both the ExpansionEnabled test and
     // the "Prefs Format" query inside it (`je` straight to the increment when
     // the toggle is off), and it uses the global TextBufferGetPtr as the query
-    // buffer - not a local `returned_string[256]`. The `Txt.update()` at the
-    // join is `mov ecx,[Txt.buffer_get_]; mov [Txt.current_pos_],ecx`.
+    // buffer - not a local `returned_string[256]`. The `SharedTextReader.update()` at the
+    // join is `mov ecx,[SharedTextReader.buffer_get_]; mov [SharedTextReader.current_pos_],ecx`.
     for (int i = 1; i < MaxPlayerNum; i++) {
         if (!ExpansionEnabled) {
             continue;
