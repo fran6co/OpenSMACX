@@ -2877,9 +2877,20 @@ BOOL __stdcall enumerate_provider_callback(LPGUID provider, LPSTR name,
 BOOL __stdcall enumerate_session_callback(LPCDPSESSIONDESC2 descriptor,
                                           LPDWORD, DWORD, LPVOID) {
     if (descriptor == 0) return FALSE;
-    SessionEnumTarget->add(descriptor->lpszSessionNameA, &descriptor->guidInstance,
-                           descriptor->dwFlags, descriptor->dwMaxPlayers,
-                           descriptor->dwCurrentPlayers, descriptor->lpszPasswordA);
+    // The image reads every descriptor field before it stores the first one.
+    const char *password = descriptor->lpszPasswordA;
+    const DWORD current = descriptor->dwCurrentPlayers;
+    const char *name = descriptor->lpszSessionNameA;
+    const DWORD maximum = descriptor->dwMaxPlayers;
+    const DWORD flags = descriptor->dwFlags;
+    SessionList *ledger = SessionEnumTarget;
+    ledger->session_name_ = name;
+    ledger->instance_guid_ = &descriptor->guidInstance;
+    ledger->session_flags_ = flags;
+    ledger->max_players_ = maximum;
+    ledger->current_players_ = current;
+    ledger->password_ = password;
+    ledger->add(0);
     return TRUE;
 }
 

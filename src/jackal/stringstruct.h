@@ -159,7 +159,6 @@ struct LinkListEntry : public virtual HeapNew {
   // RECOVERY_MEMBER: v1 LinkListEntry payload 0x08 0x00402550
   void *payload;  // 0x08
   StringStruct *string_payload();
-  const StringStruct *string_payload() const;
   SpriteStruct *sprite_payload();
   const SpriteStruct *sprite_payload() const;
   // RECOVERY_MEMBER: v3 LinkListEntry next LinkListEntry* 0x0C 0x00402550
@@ -167,17 +166,7 @@ struct LinkListEntry : public virtual HeapNew {
   // RECOVERY_MEMBER: v3 LinkListEntry previous LinkListEntry* 0x10 0x00402550
   LinkListEntry *previous;   // 0x10
 
-  // Original deleting destructor 0x00402C20 releases the complete allocation,
-  // not the virtual-base address at +0x14. The compiler owns that adjustment;
-  // the base destructor publishes ownership before this deallocator runs.
-  static void operator delete(void *memory) {
-    if (memory != 0) {
-      if (StringAllocationHeap == 0) {
-        free(memory);
-      }
-      StringAllocationHeap = 0;
-    }
-  }
+  // Deallocation is HeapNew's operator delete.
 };
 
 
@@ -207,16 +196,7 @@ class StringStruct : public virtual HeapNew {
   uint32_t field_8_;  // 0x08 - role-dependent metadata, not universally a line count
   uint32_t field_C_;  // 0x0C
 
-  // 0x00402C70 has the same ownership rule for the payload's virtual base
-  // at +0x10. Heap-backed blocks belong to the Heap, not individual nodes.
-  static void operator delete(void *memory) {
-    if (memory != 0) {
-      if (StringAllocationHeap == 0) {
-        free(memory);
-      }
-      StringAllocationHeap = 0;
-    }
-  }
+  // Deallocation is HeapNew's operator delete.
 };
 
 static_assert(sizeof(StringStruct) == 0x18,
@@ -224,9 +204,6 @@ static_assert(sizeof(StringStruct) == 0x18,
 
 inline StringStruct *LinkListEntry::string_payload() {
   return static_cast<StringStruct *>(payload);
-}
-inline const StringStruct *LinkListEntry::string_payload() const {
-  return static_cast<const StringStruct *>(payload);
 }
 
 // THE LIST IS A TEMPLATE: ClassList<T>, T the element (payload) type. The
@@ -681,6 +658,17 @@ class StringList : public ClassList<StringStruct> {
     next_entry();
     return current_ ? current_entry()->text : 0;
   }
+  // The Mac's StringBox::add_fixup calls prev_entry, then open-codes the
+  // current_ test and current_entry (0x15C-0x180). Provisional name.
+  char *prev_text() {
+    prev_entry();
+    return current_ ? current_entry()->text : 0;
+  }
+  // The new entry's height in lines. Provisional name.
+  int next_lines() {
+    next_entry();
+    return current_ ? static_cast<int>(current_entry()->field_C_) : 0;
+  }
 
   // Sort the circular list by payload text, retaining each ID with its
   // payload. The int argument is unused by the original implementation.
@@ -853,7 +841,6 @@ static_assert(sizeof(PathRecord) == 0x28, "Original path record footprint");
 // receivers. No direct source caller is currently proven; this typed
 // declaration records the proposed source API without claiming caller ABI
 // provenance beyond the pinned argument count/convention.
-void __cdecl tech_wizard_unk1(Popup *, Popup *, int, int, int);
 
 // Original StringList virtual-base offsets: the vbptr is at +4; its
 // second word places HeapNew at complete-object +0x28.

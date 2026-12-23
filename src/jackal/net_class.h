@@ -301,21 +301,8 @@ class SessionList : public ClassList<SessionStruct> {
   }
   const GUID *next_guid() {
     next_entry();
-    return current_ ? &current_entry()->instance_guid_ : 0;
-  }
-  // session_picker_dialog sees this body: /Ob2 expands it only at its
-  // no-password exit (0x00631997); its other exits call 0x004E3350 or the
-  // complete-object copy 0x004E34B0.
-  // Append one entry from borrowed enumeration input: fill_entry copies the
-  // fields set here. Expanded at its only caller; no build keeps a copy.
-  int add(const char *name, const GUID *instance, uint32_t flags, uint32_t max_players, uint32_t current, const char *password) {
-    session_name_ = name;
-    instance_guid_ = instance;
-    session_flags_ = flags;
-    max_players_ = max_players;
-    current_players_ = current;
-    password_ = password;
-    return ClassList<SessionStruct>::add(0);
+    if (current_) return &current_entry()->instance_guid_;
+    return 0;
   }
   ~SessionList() { close(); }
 
@@ -373,18 +360,18 @@ class Net {
   // Shared no-op code addresses do not make these AlphaMovie methods.
   // RECOVERY_GENERATED: v1 vtable 0x0066EB04 0x0066EB1C ??_7Net@@6B@ 0x0062D6A0
   // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_send_failed@Net@@UAEXHH@Z 0x0062D6A0
-  virtual void on_send_failed(int, int);
+  virtual void on_send_failed(int, int) {}
   // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_player_added@Net@@UAEXPADK@Z 0x0062D6A0
-  virtual void on_player_added(char *, unsigned long);
+  virtual void on_player_added(char *, unsigned long) {}
   // 0x0062E420 is the non-virtual session enumeration operation. The former
   // on_player_added(char *, unsigned int) interpretation is superseded:
   // its actual arguments are the session ledger and optional password.
   // The distinct inherited virtual slot above and six-slot table remain.
   int enumerate_sessions(SessionList *ledger, const char *password);
   // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_player_deleted@Net@@UAEXPADK@Z 0x0062D6A0
-  virtual void on_player_deleted(char *, unsigned long);
+  virtual void on_player_deleted(char *, unsigned long) {}
   // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_name_changed@Net@@UAEXPADK@Z 0x0062D6A0
-  virtual void on_name_changed(char *, unsigned long);
+  virtual void on_name_changed(char *, unsigned long) {}
   // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_session_lost@Net@@UAEXXZ 0x0062D6A0
   virtual void on_session_lost() {}
   // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_host_inherited@Net@@UAEXXZ 0x0062D6A0
@@ -622,7 +609,3 @@ class Net {
 
 static_assert(sizeof(Net) == 0x768, "Net ends before AlphaNet's player count");
 
-inline void Net::on_send_failed(int, int) {}
-inline void Net::on_player_added(char *, unsigned long) {}
-inline void Net::on_player_deleted(char *, unsigned long) {}
-inline void Net::on_name_changed(char *, unsigned long) {}

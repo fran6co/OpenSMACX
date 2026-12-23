@@ -63,13 +63,6 @@
 #include "rectangle_operations.h"
 #include <vfw.h>
 
-// Step the list and return the new entry's height in lines. Provisional name;
-// only this file walks the heights.
-static inline int next_lines(StringList *list) {
-    list->next_entry();
-    return list->current_ ? static_cast<int>(list->current_entry()->field_C_) : 0;
-}
-
 // SDK import identity; the original IAT slot is derived from the pinned image.
 // RECOVERY_IMPORT: v1 __imp__MapVirtualKeyA@8 USER32.dll name:MapVirtualKeyA
 
@@ -700,7 +693,7 @@ void ListBox::on_left_down(int x, int y) {
         for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
             y -= (Dialog::item_height_ + Dialog::cell_spacing_)
-                 * next_lines(&this->Dialog::item_list_);
+                 * this->Dialog::item_list_.next_lines();
         }
         if (position == 0) return;
         --position;
@@ -961,13 +954,13 @@ void ListBox::draw_item(int index) {
         this->Dialog::item_list_.seek_pos(field_18_ - 1);
         const int steps = index - field_18_;
         for (int i = 0; i < steps; ++i) {
-            occupied += next_lines(&this->Dialog::item_list_);
+            occupied += this->Dialog::item_list_.next_lines();
         }
         const int offset = (static_cast<int>(Dialog::item_height_)
                             + Dialog::cell_spacing_) * occupied;
         row.top += offset;
         row.bottom += offset;
-        const int span = next_lines(&this->Dialog::item_list_);
+        const int span = this->Dialog::item_list_.next_lines();
         row.bottom = (static_cast<int>(Dialog::item_height_) + Dialog::cell_spacing_) * span
             - Dialog::cell_spacing_ + row.top;
     } else {
@@ -1683,7 +1676,7 @@ void ListBox::on_mouse_move(int x, int y) {
         position = 0;
         for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
-            const int span = next_lines(&this->Dialog::item_list_);
+            const int span = this->Dialog::item_list_.next_lines();
             y -= (Dialog::item_height_ + Dialog::cell_spacing_) * span;
         }
         if (position == 0) return;

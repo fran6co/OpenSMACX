@@ -1054,7 +1054,6 @@ inline int rect_height(const RECT *rect) { return rect->bottom - rect->top; }
 // and 0x009B3AB0 / 0x009B7B2C / 0x009BC498 are all past `.data`'s stored
 // bytes, so there is no initialiser to preserve.
 extern int WinHdcRefCount;      // 0x009B3AB0
-extern HDC WinSharedHdc;        // 0x009B7B2C
 
 // 0x009BC498. An IDirectDrawSurface, eight bytes below the
 // IDirectDrawPalette `palette.h` binds at 0x009BC4A0. It was a `void *`
@@ -1067,13 +1066,6 @@ struct IDirectDrawSurface;  // Buffer's SDK ABI-prefix view
 struct IDirectDrawSurface2; // Shared display QueryInterface output66FC28
 extern IDirectDrawSurface2 *DirectDrawSurface;
 
-// 0x009B6EF8. The modal-window stack, indexed by the depth at 0x009B7AE4:
-// `Win::release_modal` reads `[edx*4 + 0x9b6ef8]` and shuffles entries down
-// through `[eax*4 + 0x9b6efc]`, so this is an array of `Win *`.
-// `Win::init_class` clears the first four entries. Nothing proves the array
-// is only four long - that is simply as far as the one function that clears
-// it goes.
-extern Win *WinModalHistory[4];
 
 // 0x009B7B14. The module handle the window class is registered under:
 // `Win::close_class` unregisters with it and `FileWin::init` passes it on.
@@ -1154,7 +1146,6 @@ static const uint32_t WinFlagNoRaise = 0x2000000;          // iFlags_
 // no original restore-icon writer was found. These do not own Sprite lifetime.
 extern Sprite *WinCloseIcon;        // 0x009B7B00
 extern Sprite *WinMaximizeIcon;     // 0x009B7B04
-extern Sprite *WinRestoreIcon;      // 0x009B7B08
 extern Sprite *WinMinimizeIcon;     // 0x009B7B0C
 extern int WinSizingFlag;           // 0x009B7AD4
 
@@ -1325,14 +1316,12 @@ void __cdecl do_all_sounds();
 void __cdecl flip_active_bubble_text();
 
 // Original window message adapters; source-owned mappings and evidence in window.cpp.
-void __cdecl win_window_sized(HWND hwnd, unsigned int flags, int width, int height);
 void __cdecl win_window_nonclient_sized(HWND hwnd, unsigned int flags, int width, int height);
 
 // Source-owned Win adapters; each mapping stays beside its owner TU.
 void __cdecl win_forward_size(HWND hwnd, unsigned int flags, int width, int height);
 void __cdecl win_forward_mouse_move(HWND hwnd, int x, int y, unsigned int keys);
 int __cdecl win_forward_set_cursor(HWND hwnd, void *cursor, unsigned int hit, unsigned int message);
-void __cdecl win_window_moved(HWND hwnd, int x, int y);
 
 
 // Win message-pump API and state. Original mappings and historical lessons are in window.cpp.

@@ -89,6 +89,19 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include <windowsx.h>  // HANDLE_MSG, the crackers window_proc dispatches through
 #include <vfw.h>
 
+// Used only by this unit.
+extern HDC WinSharedHdc;        // 0x009B7B2C
+// 0x009B6EF8. The modal-window stack, indexed by the depth at 0x009B7AE4:
+// `Win::release_modal` reads `[edx*4 + 0x9b6ef8]` and shuffles entries down
+// through `[eax*4 + 0x9b6efc]`, so this is an array of `Win *`.
+// `Win::init_class` clears the first four entries. Nothing proves the array
+// is only four long - that is simply as far as the one function that clears
+// it goes.
+extern Win *WinModalHistory[4];
+extern Sprite *WinRestoreIcon;      // 0x009B7B08
+void __cdecl win_window_sized(HWND hwnd, unsigned int flags, int width, int height);
+void __cdecl win_window_moved(HWND hwnd, int x, int y);
+
 // 0x009B7ADC. The modal window, and this one IS established: `Win::set_modal`
 // and `Win::release_modal` are its only writers, and they are also what
 // maintains `WinModalHistory` and its depth at 0x009B7AE4.
