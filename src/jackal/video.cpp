@@ -14,23 +14,23 @@
 
 // Real source-owned storage; original allocation extents beyond the observed
 // API spans are unknown. No executable-address aliases or pointer stand-ins.
-// RECOVERY_OBJECT: v2 0x9be640 0x9be668 ?VideoRegistry@@3PAPAVVideo@@A 0x636850
-Video *VideoRegistry[10];
-// RECOVERY_OBJECT: v2 0x9be68c 0x9be690 ?VideoRegistryCount@@3HA 0x636850
-int VideoRegistryCount;
+// RECOVERY_OBJECT: v4 0x9be640 0x9be668 ?VideoRegistry@@3PAPAVVideo@@A 0x636850 target ?VideoList@@3PAPAVVideo@@A
+Video *VideoList[10];
 // RECOVERY_OBJECT: v2 0x9be668 0x9be678 ?VideoViewportCodec@@3UVideoViewportCodecParameters@@A 0x637530
 VideoViewportCodecParameters VideoViewportCodec;
-// RECOVERY_OBJECT: v2 0x9be678 0x9be688 ?VideoDirtyRect@@3UtagRECT@@A 0x637910
-RECT VideoDirtyRect;
+// RECOVERY_OBJECT: v4 0x9be678 0x9be688 ?VideoDirtyRect@@3UtagRECT@@A 0x637910 target ?VideoRedrawRect@@3UtagRECT@@A
+RECT VideoRedrawRect;
+// RECOVERY_OBJECT: v2 0x9be68c 0x9be690 ?VideoRegistryCount@@3HA 0x636850
+int VideoRegistryCount = 0;
 // Native log calls pass immediate C-string addresses, not loaded pointers.
 // Only each initial NUL byte is evidenced; complete object extents are unknown.
 // These minimum consumed spans do not infer ownership from four-byte spacing.
 // RECOVERY_OBJECT: v2 0x9be690 0x9be691 ?VideoAdvanceEntryLogContext@@3PADA 0x6373a0
-char VideoAdvanceEntryLogContext[1];
-// RECOVERY_OBJECT: v2 0x9be698 0x9be699 ?VideoAdvanceVideoLogContext@@3PADA 0x6373a0
-char VideoAdvanceVideoLogContext[1];
+char VideoAdvanceEntryLogContext[1] = "";
 // RECOVERY_OBJECT: v2 0x9be694 0x9be695 ?VideoAudioBufferLogContext@@3PADA 0x6373a0
-char VideoAudioBufferLogContext[1];
+char VideoAudioBufferLogContext[1] = "";
+// RECOVERY_OBJECT: v2 0x9be698 0x9be699 ?VideoAdvanceVideoLogContext@@3PADA 0x6373a0
+char VideoAdvanceVideoLogContext[1] = "";
 
 // ORIGINAL: 0x00636300 ?do_video@@YAXXZ 0x00636300-0x006363EE FILE BYTE_EXACT
 // symbol    ?do_video@@YAXXZ
@@ -41,7 +41,7 @@ void __cdecl do_video() {
   // Reload the count after each iteration; callbacks can rethread the registry.
   for (int index = 0; index < VideoRegistryCount; ++index) {
     // Count 11 reads past the ten-entry registry, as the original does.
-    VideoRegistry[index]->process();
+    VideoList[index]->process();
   }
 }
 // ORIGINAL: 0x006381E0 Video_unk16 0x006381E0-0x006381E5 FILE BYTE_EXACT
@@ -103,13 +103,13 @@ Video::~Video() {
 // symbol    ?close@Video@@QAEXXZ
 void Video::close() {
   int registry_index = 0;
-  while (registry_index < 10 && VideoRegistry[registry_index] != this)
+  while (registry_index < 10 && VideoList[registry_index] != this)
     ++registry_index;
   if (registry_index < 10) {
     if (registry_index < 9) {
       int shift_index = registry_index;
       while (shift_index < 9) {
-        VideoRegistry[shift_index] = VideoRegistry[shift_index + 1];
+        VideoList[shift_index] = VideoList[shift_index + 1];
         ++shift_index;
       }
     }
@@ -211,7 +211,7 @@ int Video::register_window(int x, int y, GraphicWin *window,
   if ((flags_ & 0x20) != 0) flags_ |= 4;
   const int count = VideoRegistryCount;
   if (count > 10) return 1;
-  VideoRegistry[count] = this;
+  VideoList[count] = this;
   VideoRegistryCount = count + 1;
   return 0;
 }
@@ -230,7 +230,7 @@ int Video::register_window_buffer(int x, int y, GraphicWin *window,
   if ((flags_ & 0x20) != 0) flags_ |= 4;
   const int count = VideoRegistryCount;
   if (count > 10) return 1;
-  VideoRegistry[count] = this;
+  VideoList[count] = this;
   VideoRegistryCount = count + 1;
   return 0;
 }
@@ -616,8 +616,8 @@ int Video::configure_codec() {
   return ICDecompressExBegin(codec_, 0, &source_dib_.bmiHeader, 0, 0, 0,
                              source_dib_.bmiHeader.biWidth,
                              source_dib_.bmiHeader.biHeight,
-                             &destination.bmiHeader, 0, VideoDirtyRect.left,
-                             VideoDirtyRect.top, width, height) != 0;
+                             &destination.bmiHeader, 0, VideoRedrawRect.left,
+                             VideoRedrawRect.top, width, height) != 0;
 }
 
 // ORIGINAL: 0x00637870 ?decode_frame_process@Video@@QAEXXZ 0x00637870-0x006378B0 FILE BYTE_EXACT
@@ -744,7 +744,7 @@ int Video::decode_frame(int destination_index) {
                                    VideoViewportCodec.origin_y + viewport_y_,
                                    width, height_out);
           }
-      UnionRect(&VideoDirtyRect, &previous, &source_rect_);
+      UnionRect(&VideoRedrawRect, &previous, &source_rect_);
     }
     frame_queue_.discard_head();
     flags_ |= 0x1000;

@@ -126,11 +126,11 @@ static_assert(sizeof(VideoViewportCodecParameters) == 0x10,
               "codec viewport parameter span");
 #endif
 extern VideoViewportCodecParameters VideoViewportCodec;
-extern RECT VideoDirtyRect;
+extern RECT VideoRedrawRect;
 extern char VideoAdvanceEntryLogContext[];
 extern char VideoAdvanceVideoLogContext[];
 extern char VideoAudioBufferLogContext[];
-extern Video *VideoRegistry[10];
+extern Video *VideoList[10];
 extern int VideoRegistryCount;
 
 class Video {

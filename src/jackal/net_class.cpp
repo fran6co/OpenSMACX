@@ -134,10 +134,80 @@ static GUID NetLobbyAppGuid = {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
 
+// The player-table write seam, 0x009BC4B8 - the dword just below NetGetScratch
+// - and the table base it indexes, 0x009BE4BC just above the scratch's end.
+// enum_players appends one 0x58-byte NetPlayer record per DirectPlay player
+// callback through this pair; init neither reads nor writes either slot in its
+// recovered body, so they stay independent bindings, not Net member aliases.
+// Source-owned callback selection cells, not pointers into the old image.
+// 630C80 loads/reloads both around GetPlayerData; its increment is a DWORD
+// at 9BC4B8, immediately before the independently owned NetGetScratch bank.
+// RECOVERY_OBJECT: v2 0x009BC4B8 0x009BC4BC ?NetPlayerWriteIndex@@3IA 0x00630C80
+unsigned int NetPlayerWriteIndex;
+
+// Original 0x00630BA1..0x00630BD4 passes this storage and Net+0x6E4's
+// capacity to IDirectPlay2::Receive; 0x0062D8F5 sets that capacity to 0x2000.
+// Queue readers also copy payload bytes here, and return this buffer's address.
+// This bounds the advertised storage independently of the candidate's size;
+// the separate global at 0x009BE4BC corroborates, but does not supply, the bound.
+// RECOVERY_OBJECT: v2 0x009BC4BC 0x009BE4BC ?NetGetScratch@@3PAEA 0x00630A00
+unsigned char NetGetScratch[0x2000];
+
+// RECOVERY_OBJECT: v2 0x009BE4BC 0x009BE4C0 ?NetPlayerTable@@3PAVNetPlayer@@A 0x00630C80
+NetPlayer *NetPlayerTable;
+
+// 0x009BE4C0 - the DPCAPS the service join reads the provider's latency out
+// of. GetCaps refuses a zero dwSize, so join_service sizes it to the full
+// 0x28 before the call. Real storage beside NetGetScratch's end and the
+// player-table pointer above, not a Net member.
+// RECOVERY_OBJECT: v2 0x009BE4C0 0x009BE4E8 _NetServiceCaps 0x0062E2A0
+static DPCAPS NetServiceCaps;  // 0x009BE4C0
+
 // RECOVERY_OBJECT: v2 0x009BE4E8 0x009BE4EC ?SessionEnumTarget@@3PAVSessionList@@A 0x00630C30
 // Pinned630C3E reads the DWORD published/cleared at62E4B8/62E4CB.
 // This binding covers that observed four-byte pointer cell only.
-SessionList *SessionEnumTarget;
+SessionList *SessionEnumTarget = 0;
+
+// GetPlayerName at 632EDB receives original 9BE4EC with capacity 0x100;
+// 632EF1 reads the resulting DPNAME::lpszLongNameA at +0xC. The response
+// includes provider-written trailing text, not just the sixteen-byte header.
+// This is the observed API capacity, not a claim of the complete original
+// allocation extent. Failed calls leave the previous response visible.
+union NetPlayerNameBuffer {
+    DPNAME name_;
+    unsigned char bytes_[0x100];
+};
+// RECOVERY_OBJECT: v1 0x009BE4EC _NetPlayerNameRecord
+static NetPlayerNameBuffer NetPlayerNameRecord = {0};
+
+// 0x009BE5F0: poll_services parks the ServiceStruct
+// the enumeration callback fills there for the length of the call, and the
+// callback reads it back out - a hand-off, not a second list.
+// Original 0x0062E279/0x0062E285 publish/clear the list pointer loaded by callback at 0x00630C09; cell only.
+// RECOVERY_OBJECT: v1 0x009BE5F0 ?ServiceEnumTarget@@3PAUServiceList@@A
+ServiceList *ServiceEnumTarget = 0;  // 0x009BE5F0
+
+// 0x009BE5FC, three dwords below ActiveNet: the outgoing host_player_id_ the host
+// change publishes before the new host's id overwrites it.
+// RECOVERY_OBJECT: v2 0x009BE5FC 0x009BE600 ?NetHostChangeSlot@@3IA 0x00632350
+uint32_t NetHostChangeSlot = 0;
+
+// QueryInterface in 0x0062D9E0 writes this slot with IID_IDirectPlay2A
+// (original GUID at 0x006717C0); Net initialization/close clear the same
+// four-byte slot. The former NetEnabled literal pointed outside this object.
+// RECOVERY_OBJECT: v2 0x009BE600 0x009BE604 ?NetDirectPlay@@3PAUIDirectPlay2@@A 0x00630A00
+IDirectPlay2 *NetDirectPlay = 0;
+
+// Original Net construction publishes this at 0x0062D828; do_net,
+// check_net and Win::on_key load the same four-byte pointer object.
+// RECOVERY_OBJECT: v2 0x009BE608 0x009BE60C ?ActiveNet@@3PAVNet@@A 0x0062D5B0
+Net *ActiveNet = 0;
+
+// RECOVERY_OBJECT: v2 0x009BE60C 0x009BE610 ?NetReapBusy@@3IA 0x006320E0
+uint32_t NetReapBusy = 0;
+// RECOVERY_OBJECT: v2 0x009BE610 0x009BE614 ?NetKeepAliveBusy@@3IA 0x006320E0
+uint32_t NetKeepAliveBusy = 0;
+
 BOOL __stdcall enumerate_provider_callback(LPGUID, LPSTR, DWORD, DWORD, LPVOID);
 BOOL __stdcall enumerate_session_callback(LPCDPSESSIONDESC2, LPDWORD, DWORD, LPVOID);
 static void __cdecl net_receive_thread(void *argument);
@@ -198,23 +268,7 @@ construction and exception-cleanup stages. Scalar initialization and shared
 no-op target bindings remain unfinished; the primary table bound follows the
 original derived-table boundary and slot-5 dispatch documented in Net.
 */
-// QueryInterface in 0x0062D9E0 writes this slot with IID_IDirectPlay2A
-// (original GUID at 0x006717C0); Net initialization/close clear the same
-// four-byte slot. The former NetEnabled literal pointed outside this object.
-// RECOVERY_OBJECT: v2 0x009BE600 0x009BE604 ?NetDirectPlay@@3PAUIDirectPlay2@@A 0x00630A00
-IDirectPlay2 *NetDirectPlay;
 
-// Original Net construction publishes this at 0x0062D828; do_net,
-// check_net and Win::on_key load the same four-byte pointer object.
-// RECOVERY_OBJECT: v2 0x009BE608 0x009BE60C ?ActiveNet@@3PAVNet@@A 0x0062D5B0
-Net *ActiveNet;
-
-// 0x009BE5F0, the dword just below it: poll_services parks the ServiceStruct
-// the enumeration callback fills there for the length of the call, and the
-// callback reads it back out - a hand-off, not a second list.
-// Original 0x0062E279/0x0062E285 publish/clear the list pointer loaded by callback at 0x00630C09; cell only.
-// RECOVERY_OBJECT: v1 0x009BE5F0 ?ServiceEnumTarget@@3PAUServiceList@@A
-ServiceList *ServiceEnumTarget;  // 0x009BE5F0
 
 // The service-provider GUID the enumeration keeps: DirectPlayEnumerateA hands
 // each provider's GUID to sub_630bf0, which compares these 16 bytes against it
@@ -970,12 +1024,6 @@ int Net::poll_services(ServiceList *list) {
     return 0;
 }
 
-// 0x009BE4C0 - the DPCAPS the service join reads the provider's latency out
-// of. GetCaps refuses a zero dwSize, so join_service sizes it to the full
-// 0x28 before the call. Real storage beside NetGetScratch's end and the
-// player-table pointer above, not a Net member.
-// RECOVERY_OBJECT: v2 0x009BE4C0 0x009BE4E8 _NetServiceCaps 0x0062E2A0
-static DPCAPS NetServiceCaps;  // 0x009BE4C0
 
 
 
@@ -1015,7 +1063,7 @@ int Net::join_service(ServiceStruct *service) {
     if (memcmp(provider, &KeptServiceProviderGuid, 0x10) == 0) {
         // The internet service: hand off to the Zone launcher. SW_SHOW, and
         // anything under a successful-process answer reports "failed".
-// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG57055 0x0062E2A0
+// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG57067 0x0062E2A0
         unsigned int started = WinExec("mplaynow.exe", SW_SHOW);
         return started < 0x15 ? 1 : 0x16;
     }
@@ -1822,13 +1870,6 @@ finish:
     return static_cast<int>(field_E4_);
 }
 
-// Original 0x00630BA1..0x00630BD4 passes this storage and Net+0x6E4's
-// capacity to IDirectPlay2::Receive; 0x0062D8F5 sets that capacity to 0x2000.
-// Queue readers also copy payload bytes here, and return this buffer's address.
-// This bounds the advertised storage independently of the candidate's size;
-// the separate global at 0x009BE4BC corroborates, but does not supply, the bound.
-// RECOVERY_OBJECT: v2 0x009BC4BC 0x009BE4BC ?NetGetScratch@@3PAEA 0x00630A00
-unsigned char NetGetScratch[0x2000];
 
 
 
@@ -2023,14 +2064,6 @@ finish:
     return static_cast<int>(field_E4_);
 }
 
-// 0x009BE5FC, four dwords below ActiveNet: the outgoing host_player_id_ the host
-// change publishes before the new host's id overwrites it.
-// RECOVERY_OBJECT: v2 0x009BE5FC 0x009BE600 ?NetHostChangeSlot@@3IA 0x00632350
-uint32_t NetHostChangeSlot;
-// RECOVERY_OBJECT: v2 0x009BE60C 0x009BE610 ?NetReapBusy@@3IA 0x006320E0
-uint32_t NetReapBusy;
-// RECOVERY_OBJECT: v2 0x009BE610 0x009BE614 ?NetKeepAliveBusy@@3IA 0x006320E0
-uint32_t NetKeepAliveBusy;
 
 /*
 Purpose: The this-8 teardown one StringStruct-shaped container owner runs:
@@ -2804,18 +2837,6 @@ void Net::receive_directplay_messages(int player_id) {
 }
 
 
-// The player-table write seam, 0x009BC4B8 - the dword just below NetGetScratch
-// - and the table base it indexes, 0x009BE4BC just above the scratch's end.
-// enum_players appends one 0x58-byte NetPlayer record per DirectPlay player
-// callback through this pair; init neither reads nor writes either slot in its
-// recovered body, so they stay independent bindings, not Net member aliases.
-// Source-owned callback selection cells, not pointers into the old image.
-// 630C80 loads/reloads both around GetPlayerData; its increment is a DWORD
-// at 9BC4B8, immediately before the independently owned NetGetScratch bank.
-// RECOVERY_OBJECT: v2 0x009BC4B8 0x009BC4BC ?NetPlayerWriteIndex@@3IA 0x00630C80
-unsigned int NetPlayerWriteIndex;
-// RECOVERY_OBJECT: v2 0x009BE4BC 0x009BE4C0 ?NetPlayerTable@@3PAVNetPlayer@@A 0x00630C80
-NetPlayer *NetPlayerTable;
 
 // ORIGINAL: 0x00630BF0 sub_630bf0 0x00630BF0-0x00630C29 BYTE_EXACT
 // symbol    ?enumerate_provider_callback@@YGHPAU_GUID@@PADKKPAX@Z
@@ -3319,47 +3340,47 @@ void Net::close_game() {
 // these parse_says token literals; its common popup binds jackal/DPLAYERROR.
 // Each target/selector pair belongs to the indicated guarded dispatch.
 // These are source interpretations; code spans and historical claims stay intact.
-// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG58159 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG58165 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG58171 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG58177 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG58183 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG58189 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG58195 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG58201 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG58207 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG58213 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG58216 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG58222 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG58228 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG58231 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG58237 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG58243 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG58249 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG58252 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG58258 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG58264 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG58270 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG58276 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG58282 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG58288 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG58294 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG58297 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG58303 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG58309 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG58312 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG58318 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG58324 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG58330 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG58336 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG58342 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG58348 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG58354 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG58360 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG58366 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG58372 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG58375 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG58376 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG58170 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG58176 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG58182 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG58188 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG58194 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG58200 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG58206 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG58212 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG58218 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG58224 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG58227 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG58233 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG58239 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG58242 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG58248 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG58254 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG58260 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG58263 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG58269 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG58275 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG58281 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG58287 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG58293 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG58299 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG58305 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG58308 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG58314 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG58320 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG58323 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG58329 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG58335 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG58341 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG58347 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG58353 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG58359 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG58365 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG58371 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG58377 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG58383 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG58386 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG58387 0x00631BA0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631EDC 0x00631EF0 0x00631C51
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00631BA0 0x00631EF0 0x00631F0A 0x00631C4B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631F0C 0x00631F34 0x00631CB4
@@ -3655,15 +3676,15 @@ void Net::set_polling(int flag) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00632350 0x00632728 0x00632738 0x00632528
 // Net::drop_player's popup script literals: the two-host ask, the tolerance
 // menu (twice) and the client/host captions, each bound at its image operand.
-// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG58456 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG58457 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG58469 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG58470 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG58476 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG58477 0x00632350
-// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG58479 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG58490 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG58491 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG58467 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG58468 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG58480 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG58481 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG58487 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG58488 0x00632350
+// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG58490 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG58501 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG58502 0x00632350
 /*
 Purpose: Cut one player out of the session by id, or everyone when the caller
          hands 0xFFFFFFFF. The interactive half (reason 0) asks first: the
@@ -3978,17 +3999,6 @@ done:
     return receive_result == DP_OK;
 }
 
-// GetPlayerName at 632EDB receives original 9BE4EC with capacity 0x100;
-// 632EF1 reads the resulting DPNAME::lpszLongNameA at +0xC. The response
-// includes provider-written trailing text, not just the sixteen-byte header.
-// This is the observed API capacity, not a claim of the complete original
-// allocation extent. Failed calls leave the previous response visible.
-union NetPlayerNameBuffer {
-    DPNAME name_;
-    unsigned char bytes_[0x100];
-};
-// RECOVERY_OBJECT: v1 0x009BE4EC _NetPlayerNameRecord
-static NetPlayerNameBuffer NetPlayerNameRecord;
 
 // Original player insertion is bound by the coordinator's native writer.
 // ORIGINAL: 0x00632CC0 sub_632cc0 0x00632CC0-0x00632DAA BYTE_EXACT
