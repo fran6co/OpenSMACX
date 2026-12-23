@@ -1077,23 +1077,6 @@
           "-c"
         ]
       },
-      "src/string_formatting.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
       "src/netwin.cpp": {
         "flags": [
           "/nologo",
@@ -3640,6 +3623,22 @@
           "/Gy",
           "/Ob2",
           "/Oy-",
+          "-c"
+        ]
+      },
+      "src/rules_state.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "-MT",
+          "/W4",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Ob2",
           "-c"
         ]
       },

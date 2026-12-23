@@ -217,7 +217,6 @@ set(OPENSMACX_SOURCES
     src/alphanet.cpp
     src/base.cpp
     src/base_build.cpp
-    src/string_formatting.cpp
     src/battle.cpp
     src/bitmask.cpp
     src/aggression.cpp
@@ -260,6 +259,7 @@ set(OPENSMACX_SOURCES
     src/sort.cpp
     src/stack.cpp
     src/tech.cpp
+    src/rules_state.cpp
     src/terran.cpp
     src/veh_queries.cpp
     src/world.cpp
@@ -454,9 +454,6 @@ set_source_files_properties(
 set_source_files_properties(
     src/popmenu.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
-# Application formatters retain calls into the separately compiled string table.
-# The Strings implementation keeps its independently measured default recipe.
-set_source_files_properties(src/string_formatting.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve measured frame-based accesses across the application owner batch.
 # AlphaNet record/lifecycle code has its own default-profile owner below.
 set_source_files_properties(
