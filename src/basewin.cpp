@@ -2593,12 +2593,11 @@ void BaseWin::draw_commerce(int update_mode) {
         }
     } else {
         for (int partner = 1, row = 0; partner < MaxPlayerNum; ++partner) {
-            const int slot = partner - 1;
             if (faction == partner
                 || (PlayersData[faction].diplo_treaties[partner]
                     & (DTREATY_PACT | DTREATY_TREATY)) == 0
-                || (BaseCommerceReceipts[slot] == 0
-                    && BaseCommercePartnerReceipts[slot] == 0)
+                || (BaseCommerceReceipts[partner] == 0
+                    && BaseCommercePartnerReceipts[partner] == 0)
                 || (Players[partner].rule_flags & RFLAG_ALIEN) != 0) {
                 continue;
             }
@@ -2613,7 +2612,7 @@ void BaseWin::draw_commerce(int update_mode) {
                 && PlayersData[partner].sanction_turns == 0) {
                 say_colon();
                 strcat(StringTemp, "+");
-                int receipts = BaseCommerceReceipts[slot];
+                int receipts = BaseCommerceReceipts[partner];
                 itoa(receipts, amount, 10);
                 strcat(StringTemp, amount);
             }
@@ -2629,7 +2628,7 @@ void BaseWin::draw_commerce(int update_mode) {
                        (PlayersData[BaseCurrent->faction_id_current].diplo_treaties[partner]
                         & DTREATY_PACT) != 0 ? label_get(645) : label_get(644));
                 detail_x = Buffer::write_l(StringTemp, detail_x, detail_y);
-                if (BaseCommercePartnerReceipts[slot] != BaseCommerceReceipts[slot]) {
+                if (BaseCommercePartnerReceipts[partner] != BaseCommerceReceipts[partner]) {
                     const int partner_color = ChatItemIdTable[partner];
                     Buffer::set_text_color(partner_color, -1, 1, 1);
                     StringTemp[0] = 0;
@@ -2639,7 +2638,7 @@ void BaseWin::draw_commerce(int update_mode) {
                     space();
                     strcat(StringTemp, "+");
                     char partner_amount[80];
-                    int partner_receipts = BaseCommercePartnerReceipts[slot];
+                    int partner_receipts = BaseCommercePartnerReceipts[partner];
                     itoa(partner_receipts, partner_amount, 10);
                     strcat(StringTemp, partner_amount);
                     strcat(StringTemp, ")");

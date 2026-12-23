@@ -765,11 +765,11 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             items[0] += Bases[base].population_size;
             set_base(base);
             base_compute(0);
-            for (int other = 0; other < 7; ++other) {
+            for (int other = 1; other < MaxPlayerNum; ++other) {
                 // Original tests raw rule flags, not ExpansionEnabled.
-                if (!(Players[faction].rule_flags & 0x80) && !(Players[other + 1].rule_flags & 0x80)) {
+                if (!(Players[faction].rule_flags & 0x80) && !(Players[other].rule_flags & 0x80)) {
                     items[1] += (!PlayersData[faction].sanction_turns
-                                 && !PlayersData[other + 1].sanction_turns)
+                                 && !PlayersData[other].sanction_turns)
                         ? BaseCommerceReceipts[other] : 0;
                 }
             }

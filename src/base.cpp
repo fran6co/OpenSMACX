@@ -54,7 +54,6 @@
 #include "win.h"
 #include <string.h>
 #include <stdlib.h>
-#include "video.h"
 
 
 
@@ -109,11 +108,10 @@ uint32_t BaseCurrentConvoyTo[4] = {0};
 // RECOVERY_OBJECT: v2 0x0090E94C 0x0090E960 ?BasePsychSuperDrones@@3PAHA 0x004EA540
 int BasePsychSuperDrones[5] = {0};
 
-// Original base_energy writes one entry for each partner faction 1..7 and
-// draw_commerce reads those same 4-byte slots. The adjacent known objects at
-// 0x0090E980 and 0x0090EA30 bound each seven-entry publication.
-// RECOVERY_OBJECT: v2 0x0090E964 0x0090E980 ?BaseCommercePartnerReceipts@@3PAHA 0x004EB560
-int BaseCommercePartnerReceipts[7] = {0};
+// Commerce receipts, indexed by partner faction. Factions 1..7 are used; the
+// image reserves the entry of faction 0 and never references it.
+// RECOVERY_OBJECT: v2 0x0090E960 0x0090E980 ?BaseCommercePartnerReceipts@@3PAHA 0x004EB560
+int BaseCommercePartnerReceipts[MaxPlayerNum] = {0};
 // RECOVERY_OBJECT: v2 0x0090E980 0x0090E984 ?BaseCurrentVehPacifismCount@@3HA 0x004E9550
 int BaseCurrentVehPacifismCount = 0;  // 0x0090E980
 // RECOVERY_OBJECT: v2 0x0090E984 0x0090E998 ?BasePsychTalents@@3PAHA 0x004EA540
@@ -160,8 +158,10 @@ int BaseFindDist = 0;  // 0x0090EA04
 // Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
 // RECOVERY_OBJECT: v2 0x0090EA08 0x0090EA0C ?BaseCurrentForcesMaintCount@@3IA 0x004E95A5
 uint32_t BaseCurrentForcesMaintCount = 0;  // 0x0090EA08
-// RECOVERY_OBJECT: v2 0x0090EA10 0x0090EA2C ?BaseCommerceReceipts@@3PAHA 0x004EB560
-int BaseCommerceReceipts[7] = {0};
+// RECOVERY_OBJECT: v2 0x0090EA0C 0x0090EA2C ?BaseCommerceReceipts@@3PAHA 0x004EB560
+int BaseCommerceReceipts[MaxPlayerNum] = {0};
+// The image leaves four bytes at 0x0090EA2C that nothing references. A separate
+// variable here breaks base_kill and base_production, so their owner is open.
 
 // set_base publishes the pointer itself; resource computations and the popup
 // sound callback load it before accessing the selected Base's members.
@@ -333,7 +333,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG64556 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61613 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -348,7 +348,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG64560 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61617 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -3972,8 +3972,8 @@ void __cdecl base_energy() {
         }
     }
     for (int partner = 1; partner < MaxPlayerNum; partner++) {
-        BaseCommerceReceipts[partner - 1] = 0;
-        BaseCommercePartnerReceipts[partner - 1] = 0;
+        BaseCommerceReceipts[partner] = 0;
+        BaseCommercePartnerReceipts[partner] = 0;
         if (partner == faction) {
             continue;
         }
@@ -4014,9 +4014,9 @@ void __cdecl base_energy() {
             partner_receipt = 0;
             value = 0;
         }
-        BaseCommerceReceipts[partner - 1] = value;
-        BaseCommercePartnerReceipts[partner - 1] = partner_receipt;
-        BaseCurrent->intake_2[RSC_ENERGY] += value;
+        BaseCommerceReceipts[partner] = value;
+        BaseCommercePartnerReceipts[partner] = partner_receipt;
+        BaseCurrent->intake_2[RSC_ENERGY] += BaseCommerceReceipts[partner];
     }
     if (is_alien_faction(faction)) {
         for (int fac = 0; fac < 70; fac++) {
@@ -4148,10 +4148,10 @@ void __cdecl base_energy() {
         if (Players[faction].rule_flags & RFLAG_ALIEN) {
             BaseCurrent->energy_total_[2] += value;
         }
-        for (int partner = 0; partner < MaxPlayerNum - 1; partner++) {
-            if (!PlayersData[faction].sanction_turns && !PlayersData[partner + 1].sanction_turns
+        for (int partner = 1; partner < MaxPlayerNum; partner++) {
+            if (!PlayersData[faction].sanction_turns && !PlayersData[partner].sanction_turns
                 && !(Players[faction].rule_flags & RFLAG_ALIEN)
-                && !(Players[partner + 1].rule_flags & RFLAG_ALIEN)) {
+                && !(Players[partner].rule_flags & RFLAG_ALIEN)) {
                 BaseCurrent->energy_total_[2] += BaseCommerceReceipts[partner];
             }
         }
@@ -8317,15 +8317,13 @@ int __cdecl base_upkeep(int base_id) {
     PlayersData[faction_id].energy_reserves += BaseCurrent->energy_total_[0];
 
     // Actor and partner rule flags use distinct faction indexes.
-    // A walked receipts pointer orders the loop's three pointer inductions.
-    int *receipts = BaseCommerceReceipts;
-    for (int other_faction = 1; other_faction < MaxPlayerNum; ++other_faction, ++receipts) {
+    for (int other_faction = 1; other_faction < MaxPlayerNum; ++other_faction) {
         if (other_faction != faction_id && !(Players[faction_id].rule_flags & 0x80)
             && !(Players[other_faction].rule_flags & 0x80)) {
             PlayersData[faction_id].turn_commerce_income +=
                 (PlayersData[faction_id].sanction_turns == 0
                  && PlayersData[other_faction].sanction_turns == 0)
-                ? *receipts : 0;
+                ? BaseCommerceReceipts[other_faction] : 0;
         }
     }
 
@@ -8450,7 +8448,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG67985 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65042 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         itoa(collisions + 1, digits, 10);
