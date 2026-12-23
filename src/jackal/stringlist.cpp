@@ -15,23 +15,6 @@
 
 #include <cstring>
 
-// The Mac's ClassList<T>::swap (0x26A68C): both seeks are guarded, the ids
-// are exchanged by XOR and the payload pointers through a temporary.
-template <class T>
-static inline int swap_entries(ClassList<T> *list, int position_a, int position_b) {
-    if (!list->seek_pos(position_a)) return 0;
-    LinkListEntry *entry = list->current_;
-    if (!list->seek_pos(position_b)) return 0;
-    LinkListEntry *other = list->current_;
-    entry->id ^= other->id;
-    other->id ^= entry->id;
-    entry->id ^= other->id;
-    void *payload = entry->payload;
-    entry->payload = other->payload;
-    other->payload = payload;
-    return 1;
-}
-
 static inline void release_text(char *text) {
     if (text != 0) {
         free(text);
@@ -122,7 +105,7 @@ void StringList::sort(int) {
         }
 
         if (smallest_position != position) {
-            swap_entries(this, smallest_position, position);
+            swap(smallest_position, position);
         }
     }
 }

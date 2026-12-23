@@ -23,23 +23,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// The Mac's ClassList<T>::swap (0x26A68C): both seeks are guarded, the ids
-// are exchanged by XOR and the payload pointers through a temporary.
-template <class T>
-static inline int swap_entries(ClassList<T> *list, int position_a, int position_b) {
-    if (!list->seek_pos(position_a)) return 0;
-    LinkListEntry *entry = list->current_;
-    if (!list->seek_pos(position_b)) return 0;
-    LinkListEntry *other = list->current_;
-    entry->id ^= other->id;
-    other->id ^= entry->id;
-    entry->id ^= other->id;
-    void *payload = entry->payload;
-    entry->payload = other->payload;
-    other->payload = payload;
-    return 1;
-}
-
 // Inferred original member: the allocation-list virtuals at
 // 0x005D47D0..0x005D4CE7, directly after Heap's member and before
 // GraphicWin's. Nothing calls them directly; their classes' tables (built by
@@ -177,7 +160,7 @@ void SessionList::sort_sessions() {
             }
         }
         if (best_index != i) {
-            swap_entries(this, best_index, i);
+            swap(best_index, i);
         }
     }
 }

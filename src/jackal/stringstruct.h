@@ -503,6 +503,51 @@ class ClassList : public virtual HeapNew {
         entry_count_ = 0;
     }
   }
+  // The Mac's clip_ids__ClassList<12StringStruct>FUl (0x269C88): entries at or
+  // below count go, later ones are rebased by it. Returns whether any went.
+  int clip_ids(unsigned long count) {
+    if (head_ == 0) return 0;
+    int removed = 0;
+    for (int i = 0; i < entry_count_; i++) {
+        if ((unsigned long)current_->id > count) {
+            current_->id = (int)(current_->id - count);
+            current_ = current_->next;
+        } else {
+            removed = 1;
+            current_->next->previous = current_->previous;
+            current_->previous->next = current_->next;
+            LinkListEntry *const entry = current_;
+            if (entry == head_) {
+                head_ = entry->next;
+            }
+            current_ = entry->next;
+            T *payload = (T *)entry->payload;
+            kill_entry(payload);
+            delete payload;
+            entry->payload = 0;
+            delete entry;
+            --entry_count_;
+        }
+    }
+    if (entry_count_ == 0) head_ = 0;
+    current_position_ = entry_count_ - 1;
+    return removed;
+  }
+  // The Mac's swap__ClassList<12StringStruct>Fii (0x26A68C): exchange two
+  // entries' ids (by XOR) and payloads.
+  int swap(int position_a, int position_b) {
+    if (!seek_pos(position_a)) return 0;
+    LinkListEntry *entry = current_;
+    if (!seek_pos(position_b)) return 0;
+    LinkListEntry *other = current_;
+    entry->id ^= other->id;
+    other->id ^= entry->id;
+    entry->id ^= other->id;
+    void *payload = entry->payload;
+    entry->payload = other->payload;
+    other->payload = payload;
+    return 1;
+  }
   // The list owners instantiate the shared constructor in their own units.
 
   // The compiler stages the base tables before this cleanup. StringList's

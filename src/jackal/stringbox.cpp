@@ -417,42 +417,8 @@ void StringBox::UNK2(int first_bound, int second_bound) {
 // ORIGINAL: 0x00629A70 ?clip_ids@StringBox@@QAEXK@Z 0x00629A70-0x00629B69 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/unrecovered/00629a70.cpp", "src/stringbox.h", "src/stringstruct.h", "src/recovered/units/00629490.cpp"], "reason": "Remove list IDs at or below the clipping count and rebase larger IDs while preserving list cursor and fit behavior."}
 void StringBox::clip_ids(unsigned long count) {
-    StringList &list = stringList_;
-    if (list.head_ != 0) {
-        int removed = 0;
-        int visited = 0;
-        if (list.entry_count_ > 0) {
-            do {
-                const uint32_t id = static_cast<uint32_t>(list.current_->id);
-                if (id > count) {
-                    list.current_->id = static_cast<int>(id - count);
-                    list.current_ = list.current_->next;
-                } else {
-                    removed = 1;
-                    list.current_->next->previous = list.current_->previous;
-                    list.current_->previous->next = list.current_->next;
-                    LinkListEntry *const entry = list.current_;
-                    if (entry == list.head_) {
-                        list.head_ = entry->next;
-                    }
-                    list.current_ = entry->next;
-                    StringStruct *const payload = entry->string_payload();
-                    list.kill_entry(payload);
-                    delete payload;
-                    entry->payload = 0;
-                    delete entry;
-                    --list.entry_count_;
-                }
-                ++visited;
-            } while (visited < list.entry_count_);
-        }
-        if (list.entry_count_ == 0) {
-            list.head_ = 0;
-        }
-        list.current_position_ = list.entry_count_ - 1;
-        if (removed) {
-            add_fixup();
-        }
+    if (stringList_.clip_ids(count)) {
+        add_fixup();
     }
 }
 
