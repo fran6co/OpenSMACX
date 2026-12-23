@@ -121,7 +121,7 @@ ListBox::~ListBox() {
 
 // Independent DWORD reads at 609E6F and 609F55 feed ListBox+28.
 // RECOVERY_OBJECT: v2 0x009B8EE0 0x009B8EE4 ?ListBoxCloseDynamicDefault@@3IA 0x00609DB0
-uint32_t ListBoxCloseDynamicDefault;
+uint32_t ListBoxCloseDynamicDefault = 0;
 // RECOVERY_OBJECT: v2 0x009B8EE4 0x009B8EE8 ?CurrentListBoxDraw@@3PAVListBox@@A 0x004072D0
 ListBox *CurrentListBoxDraw = 0;
 // RECOVERY_OBJECT: v2 0x009B8EE8 0x009B8EEC ?ListBoxDrawOffset@@3HA 0x0060B530
@@ -138,7 +138,7 @@ uint32_t ListBoxDefault10 = -1;
 uint32_t ListBoxDefault14 = -1;
 // Original 0x0060AA20/0x0060AA45 and 0x0060C6D0/0x0060C6F5 bracket callbacks with 1/0; start only.
 // RECOVERY_OBJECT: v1 0x009B8EEC ?ListBoxClickGuard@@3HA
-int ListBoxClickGuard;                // 0x009B8EEC
+int ListBoxClickGuard = 0;                // 0x009B8EEC
 
 // The three subobject vtables the teardown re-staged (0x0067041C/0x00670414/
 // 0x00670408) left with the re-stores, same as the Dialogs stage tables.
@@ -321,7 +321,7 @@ Purpose: Recompute the list's layout metrics from the Dialog entry list: the
          follow, and the two overflow bits in field_C_ report a column or row
          shortfall the caller reacts to.
 // ORIGINAL: 0x0060A1E0 ?calculate_dimensions@ListBox@@QAEHXZ 0x0060A1E0-0x0060A66B FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/listbox.h", "source:src/dialog.h", "source:src/stringstruct.h", "source:src/scroll.cpp:ScrollDefaultThickness", "Pinned 0x0060A2A6..0x0060A2AD loads Dialog fonts at +0x78/+0x74/+0x70; 0x0060A650..0x0060A659 divides the signed shared thickness by Dialog +0x54."], "reason": "Recover layout through real ListBox virtual bases, Buffer, Dialog metrics and circular StringList storage. Correct the old font-offset transcription and use the source-owned shared thickness; preserve dword wraparound, signed comparisons/division, count reloads and the malformed absolute address-4 read."}
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/listbox.h", "source:src/dialog.h", "source:src/stringstruct.h", "source:src/scroll.cpp:ScrollBarThickness", "Pinned 0x0060A2A6..0x0060A2AD loads Dialog fonts at +0x78/+0x74/+0x70; 0x0060A650..0x0060A659 divides the signed shared thickness by Dialog +0x54."], "reason": "Recover layout through real ListBox virtual bases, Buffer, Dialog metrics and circular StringList storage. Correct the old font-offset transcription and use the source-owned shared thickness; preserve dword wraparound, signed comparisons/division, count reloads and the malformed absolute address-4 read."}
 // TRIED: direct named-member access on dialog_/virtual_base_ instead of the
 //        original's dynamic vbtable-index lookup (vtable[8]=dialog_
 //        displacement, vtable[4]=GraphicWin displacement, confirmed by
@@ -423,12 +423,12 @@ int ListBox::calculate_dimensions() {
             if (static_cast<int32_t>(product) < static_cast<int32_t>(field_20_)) {
                 if (columns > 1) {
                     Dialog::laid_out_height_ = static_cast<uint32_t>(Dialog::requested_height_)
-                                     - static_cast<uint32_t>(ScrollDefaultThickness);
+                                     - static_cast<uint32_t>(ScrollBarThickness);
                     Dialog::row_count_ = static_cast<int32_t>(Dialog::laid_out_height_)
                                       / static_cast<int32_t>(Dialog::item_height_);
                 } else {
                     Dialog::laid_out_width_ = static_cast<uint32_t>(Dialog::requested_width_)
-                                     - static_cast<uint32_t>(ScrollDefaultThickness);
+                                     - static_cast<uint32_t>(ScrollBarThickness);
                     Dialog::column_count_ = 1;
                 }
             }
@@ -463,13 +463,13 @@ int ListBox::calculate_dimensions() {
     if (static_cast<int32_t>(field_20_) > total) {
         if (1 < Dialog::column_count_) {
             if ((iFlags_ & 0x40) == 0)
-                Dialog::laid_out_height_ += ScrollDefaultThickness;
+                Dialog::laid_out_height_ += ScrollBarThickness;
             field_C_ |= 1;
         } else {
             if ((iFlags_ & 0x40) == 0)
-                Dialog::laid_out_width_ += ScrollDefaultThickness;
+                Dialog::laid_out_width_ += ScrollBarThickness;
             if (Dialog::style_bits(2) != 0)
-                Dialog::item_width_ -= ScrollDefaultThickness / Dialog::column_count_;
+                Dialog::item_width_ -= ScrollBarThickness / Dialog::column_count_;
             field_C_ |= 2;
         }
     }
@@ -1486,7 +1486,7 @@ Purpose: Add one entry: measure the string at the current width, grow the
          list height, remember the string in the entry table and append the
          id. Returns whatever the entry append reports.
 // ORIGINAL: 0x0060C920 ?item@ListBox@@QAEHPADH@Z 0x0060C920-0x0060C9A9 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0060c920.cpp", "source:src/listbox.h", "source:src/buffer.h", "source:src/stringstruct.h", "source:src/scroll.cpp:ScrollDefaultThickness", "Pinned 0x0060C920..0x0060C9A9 measures positive available width, reads Buffer +0x18, updates ListBox +0x20, then publishes StringList text/metadata before add."], "reason": "Recover item insertion through the real Dialog list and GraphicWin Buffer base, including the shared Scroll thickness. The measured height is Buffer state, not wrap_height's return or ListBox's same-offset scroll state; preserve modulo-word accumulation and insertion result."}
+// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0060c920.cpp", "source:src/listbox.h", "source:src/buffer.h", "source:src/stringstruct.h", "source:src/scroll.cpp:ScrollBarThickness", "Pinned 0x0060C920..0x0060C9A9 measures positive available width, reads Buffer +0x18, updates ListBox +0x20, then publishes StringList text/metadata before add."], "reason": "Recover item insertion through the real Dialog list and GraphicWin Buffer base, including the shared Scroll thickness. The measured height is Buffer state, not wrap_height's return or ListBox's same-offset scroll state; preserve modulo-word accumulation and insertion result."}
 // size      137 bytes
 // prototype int (__thiscall ?item@ListBox@@QAEHPADH@Z)(ListBox* this, int8* lpString, int)
 // calls     0x00401100 0x005DC360
@@ -1497,7 +1497,7 @@ int ListBox::item(char *text, int id) {
     }
 
     int count = static_cast<int32_t>(
-        Dialog::requested_width_ - static_cast<uint32_t>(ScrollDefaultThickness));
+        Dialog::requested_width_ - static_cast<uint32_t>(ScrollBarThickness));
 
     if (count > 0) {
         Buffer::wrap_height(text, count);

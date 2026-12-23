@@ -127,7 +127,7 @@ class Scroll : public GraphicWin {
 static_assert(sizeof(Scroll) == 0x214C,
               "Scroll layout must match the legacy ABI");
 
-extern int ScrollDefaultThickness;
+extern int ScrollBarThickness;
 extern int ScrollNonClientInit;
 // Defaults copied by construction and close(). These named fields represent
 // only the eleven observed words at 0x697020..0x69704B; they do not claim the

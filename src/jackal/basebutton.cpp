@@ -33,10 +33,10 @@
 // (0x009B8E2C/0x009B8E30), rebindable like CheckBoxDefault1/2.
 // Original 0x00606FC9/0x006070FE copy this default cell into the matching field; start only.
 // RECOVERY_OBJECT: v1 0x009B8E2C ?BaseButtonA94Default@@3IA
-uint32_t BaseButtonA94Default;  // 0x009B8E2C
+uint32_t BaseButtonA94Default = 0;  // 0x009B8E2C
 // Original 0x00607003/0x00607138 copy this separate default cell; no pointee or extent claim.
 // RECOVERY_OBJECT: v1 0x009B8E30 ?BaseButtonA98Default@@3IA
-uint32_t BaseButtonA98Default;  // 0x009B8E30
+uint32_t BaseButtonA98Default = 0;  // 0x009B8E30
 
 #include <new>
 #include "win_pointer.h"
@@ -382,7 +382,7 @@ void BaseButton::set_text_color3(int color1, int color2, int color3, int color4)
 // set_def_font6074B0 writes all three slots; init607210 reads them after
 // setting colors. The existing owner is shared by producer and consumer.
 // RECOVERY_OBJECT: v2 0x009B8E34 0x009B8E40 ?BaseButtonDefaultFonts@@3PAPAVFont@@A 0x00607210
-Font *BaseButtonDefaultFonts[3];
+Font *BaseButtonDefaultFonts[3] = {0};
 
 /*
 Purpose: Set the primary default text colours shared by every button.

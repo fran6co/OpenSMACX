@@ -1861,7 +1861,7 @@ static inline void set_scroll_icon_defaults(Sprite *arrows,
     ScrollDefaultSpriteRight[1] = &arrows[10];
     ScrollDefaultSpriteRight[2] = &arrows[11];
     ScrollDefaultThumb = filler;
-    ScrollDefaultThickness = thickness;
+    ScrollBarThickness = thickness;
 }
 
 // ORIGINAL: 0x00588340 ?scroll_normal@@YAXXZ 0x00588340-0x005883CD BYTE_EXACT
@@ -1973,7 +1973,7 @@ void __cdecl popups_normal() {
     ScrollDefaultSpriteRight[1] = &g_SCROLL_BAR_ARROW_ICON_SPRITES[10];
     ScrollDefaultSpriteRight[2] = &g_SCROLL_BAR_ARROW_ICON_SPRITES[11];
     ScrollDefaultThumb = &g_SCROLL_BAR_FILLER_ICON_SPRITES;
-    ScrollDefaultThickness = 20;
+    ScrollBarThickness = 20;
     SpriteBoxDefaultField8 = PopupThemeWindowColor;
     EditBoxDefaultB28 = PopupThemeWindowColor;
     EditBoxDefaultB2C = PopupThemeTextShadow;

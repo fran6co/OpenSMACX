@@ -135,7 +135,7 @@ int StringBox::init(int x, int y, int width, int height, Win *parent,
         owned_list.current_position_ = 0;
         owned_list.allocator_ = 0;
     }
-    scroll_.init_vert(width - ScrollDefaultThickness, 0,
+    scroll_.init_vert(width - ScrollBarThickness, 0,
                       -dib_.bmiHeader.biHeight, this, 0);
     scroll_.hide();
     scroll_.range_minimum_ = 0;

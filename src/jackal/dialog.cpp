@@ -91,19 +91,21 @@ survives as the republished global.
 // from (0x009B8EB4..0x009B8ED8): rebindable, same idiom as
 // ListBoxCloseDynamicDefault.
 // RECOVERY_OBJECT: v1 0x009B8EB4 ?DialogField30Default@@3IA
-uint32_t DialogField30Default;  // 0x009B8EB4
+uint32_t DialogField30Default = 0;  // 0x009B8EB4
 // RECOVERY_OBJECT: v1 0x009B8EB8 ?DialogField34Default@@3IA
-uint32_t DialogField34Default;  // 0x009B8EB8
+uint32_t DialogField34Default = 0;  // 0x009B8EB8
 // RECOVERY_OBJECT: v1 0x009B8EBC ?DialogField40Default@@3IA
-uint32_t DialogField40Default;  // 0x009B8EBC
+uint32_t DialogField40Default = 0;  // 0x009B8EBC
+// RECOVERY_OBJECT: v1 0x009B8EC0 ?DialogDefaultFonts@@3PAPAVFont@@A
+Font *DialogDefaultFonts[3] = {0};  // 0x009B8EC0
 // RECOVERY_OBJECT: v1 0x009B8ECC ?DialogFieldACDefault@@3IA
-uint32_t DialogFieldACDefault;  // 0x009B8ECC
+uint32_t DialogFieldACDefault = 0;  // 0x009B8ECC
 // RECOVERY_OBJECT: v1 0x009B8ED0 ?DialogFieldB0Default@@3IA
-uint32_t DialogFieldB0Default;  // 0x009B8ED0
+uint32_t DialogFieldB0Default = 0;  // 0x009B8ED0
 // RECOVERY_OBJECT: v1 0x009B8ED4 ?DialogFieldB4Default@@3IA
-uint32_t DialogFieldB4Default;  // 0x009B8ED4
+uint32_t DialogFieldB4Default = 0;  // 0x009B8ED4
 // RECOVERY_OBJECT: v1 0x009B8ED8 ?DialogFieldB8Default@@3IA
-uint32_t DialogFieldB8Default;  // 0x009B8ED8
+uint32_t DialogFieldB8Default = 0;  // 0x009B8ED8
 
 /*
 Purpose: Construct a Dialog: construct the embedded Heap and the item list,
@@ -999,13 +1001,6 @@ void Dialog::set_dialog_text_color3(int color1, int color2, int color3, int colo
 
 
 
-
-
-
-
-
-// RECOVERY_OBJECT: v1 0x009B8EC0 ?DialogDefaultFonts@@3PAPAVFont@@A
-Font *DialogDefaultFonts[3];  // 0x009B8EC0
 
 /*
 Purpose: Set the default fonts shared by every dialog.

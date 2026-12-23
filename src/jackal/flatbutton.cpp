@@ -43,23 +43,23 @@
 // ?FlatButtonDefaultsTable@@3PAIA; redraw proves these are borrowed Sprite
 // pointers. Those names/forms are historical and no longer describe storage.
 // RECOVERY_OBJECT: v4 0x009B8E44 ?FlatButtonDefaultsTable@@3PAPAVSprite@@A target ?FlatButtonDefaultLeftTiles@@3PAPAVSprite@@A
-Sprite *FlatButtonDefaultLeftTiles[3];
+Sprite *FlatButtonDefaultLeftTiles[3] = {0};
 // RECOVERY_OBJECT: v1 0x009B8E50 ?FlatButtonDefaultRightTiles@@3PAPAVSprite@@A
-Sprite *FlatButtonDefaultRightTiles[3];
+Sprite *FlatButtonDefaultRightTiles[3] = {0};
 // RECOVERY_OBJECT: v1 0x009B8E5C ?FlatButtonDefaultTopTiles@@3PAPAVSprite@@A
-Sprite *FlatButtonDefaultTopTiles[3];
+Sprite *FlatButtonDefaultTopTiles[3] = {0};
 // RECOVERY_OBJECT: v1 0x009B8E68 ?FlatButtonDefaultBottomTiles@@3PAPAVSprite@@A
-Sprite *FlatButtonDefaultBottomTiles[3];
+Sprite *FlatButtonDefaultBottomTiles[3] = {0};
 // RECOVERY_OBJECT: v1 0x009B8E74 ?FlatButtonDefaultTopLeft@@3PAPAVSprite@@A
-Sprite *FlatButtonDefaultTopLeft[3];
+Sprite *FlatButtonDefaultTopLeft[3] = {0};
 // RECOVERY_OBJECT: v1 0x009B8E80 ?FlatButtonDefaultTopRight@@3PAPAVSprite@@A
-Sprite *FlatButtonDefaultTopRight[3];
+Sprite *FlatButtonDefaultTopRight[3] = {0};
 // RECOVERY_OBJECT: v1 0x009B8E8C ?FlatButtonDefaultBottomLeft@@3PAPAVSprite@@A
-Sprite *FlatButtonDefaultBottomLeft[3];
+Sprite *FlatButtonDefaultBottomLeft[3] = {0};
 // RECOVERY_OBJECT: v1 0x009B8E98 ?FlatButtonDefaultBottomRight@@3PAPAVSprite@@A
-Sprite *FlatButtonDefaultBottomRight[3];
+Sprite *FlatButtonDefaultBottomRight[3] = {0};
 // RECOVERY_OBJECT: v1 0x009B8EA4 ?FlatButtonDefaultCenterTiles@@3PAPAVSprite@@A
-Sprite *FlatButtonDefaultCenterTiles[3];
+Sprite *FlatButtonDefaultCenterTiles[3] = {0};
 
 
 /*

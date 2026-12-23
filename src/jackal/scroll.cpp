@@ -34,7 +34,7 @@
 // notifying their parent; the ListBox scrolled path reads it before changing
 // selection.
 // RECOVERY_OBJECT: v1 0x009B8DDC ?ListBoxGlobalDDC@@3HA
-int ListBoxGlobalDDC;
+int ListBoxGlobalDDC = 0;
 
 
 
@@ -113,14 +113,11 @@ Status: Complete
 Return Value: n/a
 Status: Complete
 */
-// RECOVERY_OBJECT: v1 0x009B8DD4 ?ScrollDefaultThickness@@3HA
-int ScrollDefaultThickness = GetSystemMetrics(SM_CYHSCROLL);  // 0x009B8DD4
+// RECOVERY_OBJECT: v4 0x009B8DD4 ?ScrollDefaultThickness@@3HA target ?ScrollBarThickness@@3HA
+int ScrollBarThickness = GetSystemMetrics(SM_CYHSCROLL);  // 0x009B8DD4
 // The imported GetSystemMetrics call is load-bearing: without
 // __declspec(dllimport), VC6 emits a direct call instead of the pinned
 // indirect call through import slot 0x00669334.
-// Original 0x00605914/0x00605964 set this shared mode before common Scroll setup; start only.
-// RECOVERY_OBJECT: v1 0x009B8E24 ?ScrollNonClientInit@@3HA
-int ScrollNonClientInit;  // 0x009B8E24
 // The constructor/close bodies observe eleven words from 0x697020 through
 // 0x69704B. This bounded record does not claim an original aggregate type or
 // complete allocation boundary.
@@ -132,21 +129,25 @@ ScrollCloseStaticDefaultsData ScrollCloseStaticDefaults = {
 // array from zero with that array's absolute address as displacement, so the
 // window was separate globals; +0x38 (0x009B8E18) is never read here.
 // RECOVERY_OBJECT: v4 0x009B8DE0 ?ScrollCloseDynamicDefaults@@3PAIA target ?ScrollDefaultFlags@@3IA
-uint32_t ScrollDefaultFlags;  // 0x009B8DE0
+uint32_t ScrollDefaultFlags = 0;  // 0x009B8DE0
 // RECOVERY_OBJECT: v1 0x009B8DE4 ?ScrollDefaultPosition@@3IA
-uint32_t ScrollDefaultPosition;  // 0x009B8DE4
+uint32_t ScrollDefaultPosition = 0;  // 0x009B8DE4
 // RECOVERY_OBJECT: v1 0x009B8DE8 ?ScrollDefaultSpriteLeft@@3PAPAVSprite@@A
-Sprite *ScrollDefaultSpriteLeft[3];  // 0x009B8DE8
+Sprite *ScrollDefaultSpriteLeft[3] = {0};  // 0x009B8DE8
 // RECOVERY_OBJECT: v1 0x009B8DF4 ?ScrollDefaultSpriteUp@@3PAPAVSprite@@A
-Sprite *ScrollDefaultSpriteUp[3];  // 0x009B8DF4
+Sprite *ScrollDefaultSpriteUp[3] = {0};  // 0x009B8DF4
 // RECOVERY_OBJECT: v1 0x009B8E00 ?ScrollDefaultSpriteRight@@3PAPAVSprite@@A
-Sprite *ScrollDefaultSpriteRight[3];  // 0x009B8E00
+Sprite *ScrollDefaultSpriteRight[3] = {0};  // 0x009B8E00
 // RECOVERY_OBJECT: v1 0x009B8E0C ?ScrollDefaultSpriteDown@@3PAPAVSprite@@A
-Sprite *ScrollDefaultSpriteDown[3];  // 0x009B8E0C
+Sprite *ScrollDefaultSpriteDown[3] = {0};  // 0x009B8E0C
 // RECOVERY_OBJECT: v1 0x009B8E1C ?ScrollDefaultThumb@@3PAVSprite@@A
-Sprite *ScrollDefaultThumb;  // 0x009B8E1C
+Sprite *ScrollDefaultThumb = 0;  // 0x009B8E1C
 // RECOVERY_OBJECT: v1 0x009B8E20 ?ScrollDefaultBackground@@3PAVSprite@@A
-Sprite *ScrollDefaultBackground;  // 0x009B8E20
+Sprite *ScrollDefaultBackground = 0;  // 0x009B8E20
+
+// Original 0x00605914/0x00605964 set this shared mode before common Scroll setup; start only.
+// RECOVERY_OBJECT: v1 0x009B8E24 ?ScrollNonClientInit@@3HA
+int ScrollNonClientInit = 0;  // 0x009B8E24
 
 // The older LEVER/TRIED notes below describe experiments against the former
 // single-record spellings; the induction "wall" they record was the record
@@ -628,7 +629,7 @@ int Scroll::init_vert(
     if (!parent || length == 0) {
         return 3;
     }
-    return init(x, y, ScrollDefaultThickness, length, parent, setting, 0);
+    return init(x, y, ScrollBarThickness, length, parent, setting, 0);
 }
 
 /*
@@ -649,7 +650,7 @@ int Scroll::init_horz(
     if (!parent || length == 0) {
         return 3;
     }
-    return init(x, y, length, ScrollDefaultThickness, parent, setting, 0);
+    return init(x, y, length, ScrollBarThickness, parent, setting, 0);
 }
 
 /*
@@ -672,7 +673,7 @@ int Scroll::init_vert_nc(
     if (!parent || length == 0) {
         return 3;
     }
-    return init(x, y, ScrollDefaultThickness, length, parent, setting, 0);
+    return init(x, y, ScrollBarThickness, length, parent, setting, 0);
 }
 
 /*
@@ -695,7 +696,7 @@ int Scroll::init_horz_nc(
     if (!parent || length == 0) {
         return 3;
     }
-    return init(x, y, length, ScrollDefaultThickness, parent, setting, 0);
+    return init(x, y, length, ScrollBarThickness, parent, setting, 0);
 }
 
 /*

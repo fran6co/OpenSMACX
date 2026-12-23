@@ -753,11 +753,11 @@ no_top:
             this->scroll_horz_ = new Scroll();
             if (this->scroll_horz_ == 0) return 4;
             Scroll *sc = this->scroll_horz_;
-            int nc = this->outer_rect_.bottom - ScrollDefaultThickness;
+            int nc = this->outer_rect_.bottom - ScrollBarThickness;
             // The Mac's written-out width: right is read through `this`
             // (0x005EC353), not through the rect_width pointer.
             int arg2 = ((this->iFlags_ & 8) != 0)
-                           ? this->outer_rect_.right - this->outer_rect_.left - ScrollDefaultThickness
+                           ? this->outer_rect_.right - this->outer_rect_.left - ScrollBarThickness
                            : this->outer_rect_.right - this->outer_rect_.left;
             sc->init_horz_nc(0, nc, arg2, this, -2);
             this->scroll_horz_->show(0);
@@ -772,9 +772,9 @@ no_top:
             this->scroll_vert_ = new Scroll();
             if (this->scroll_vert_ == 0) return 4;
             Scroll *sc = this->scroll_vert_;
-            int nc = this->outer_rect_.right - ScrollDefaultThickness;
+            int nc = this->outer_rect_.right - ScrollBarThickness;
             int arg2 = ((this->iFlags_ & 4) != 0)
-                           ? (this->outer_rect_.bottom - this->outer_rect_.top) - ScrollDefaultThickness
+                           ? (this->outer_rect_.bottom - this->outer_rect_.top) - ScrollBarThickness
                            : (this->outer_rect_.bottom - this->outer_rect_.top);
             sc->init_vert_nc(nc, 0, arg2, this, -1);
             this->scroll_vert_->show(0);
@@ -3673,10 +3673,10 @@ void Win::client_to_nonclient(int * points, int * count) {
         return;
     }
     if (iFlags_ & 4) {
-        *count += ScrollDefaultThickness;
+        *count += ScrollBarThickness;
     }
     if (iFlags_ & 8) {
-        *points += ScrollDefaultThickness;
+        *points += ScrollBarThickness;
     }
     uint32_t flags = iFlags_;
     if (flags & 0x400) {
@@ -3719,10 +3719,10 @@ void Win::nonclient_to_client(int * x, int * y) {
         return;
     }
     if ((iFlags_ & 4) != 0) {
-        *y -= ScrollDefaultThickness;
+        *y -= ScrollBarThickness;
     }
     if ((iFlags_ & 8) != 0) {
-        *x -= ScrollDefaultThickness;
+        *x -= ScrollBarThickness;
     }
     if ((iFlags_ & 0x400) != 0) {
         *x += -border_thickness_ * 2;
@@ -3754,10 +3754,10 @@ void Win::nonclient_to_client(int * x, int * y) {
 void Win::client_to_nonclient(RECT * rect) {
     if (rect != 0) {
         if ((iFlags_ & 4) != 0) {
-            rect->bottom += ScrollDefaultThickness;
+            rect->bottom += ScrollBarThickness;
         }
         if ((iFlags_ & 8) != 0) {
-            rect->right += ScrollDefaultThickness;
+            rect->right += ScrollBarThickness;
         }
         if ((iFlags_ & 0x400) != 0 || (iFlags_ & 0x11) != 0) {
             int adj = border_thickness_;
@@ -3796,14 +3796,14 @@ void Win::client_to_nonclient(RECT * rect) {
 // working copy - scaffold materialised by --work
 // TRIED and NOT recovered (2026-08-25): BYTE_EXACT while 0x009B8DD4 was
 // read through the `WinTitleBarHeight` fixed-address binding, 26 of 60
-// once that merged onto `ScrollDefaultThickness`. The divergence is a
+// once that merged onto `ScrollBarThickness`. The divergence is a
 // register cascade in the border block - the image keeps the rect edges in
 // edi (`push edi` at instruction 17, `mov edi,[esi]`, `sub edi,eax`) where
 // this build uses edx and emits one instruction fewer. Dropping the
 // redundant `border` local did not move it (26 of 60 either way).
 // THE MERGE IS STILL RIGHT, and this is the point worth keeping: the two
 // names were not a naming quibble, they were TWO STORAGES. The binding
-// reads image address 0x009B8DD4 while ScrollDefaultThickness is storage
+// reads image address 0x009B8DD4 while ScrollBarThickness is storage
 // this binary allocates elsewhere, so Win and Scroll disagreed at run time
 // about the same variable and no byte comparison could see it.
 // Unresolved and recorded rather than guessed: window.cpp reads it as a title
@@ -3813,7 +3813,7 @@ void Win::nonclient_to_client(RECT * rect) {
     // stand-in: reading 0x009B8DD4 through a pointer local reproduces the
     // image's border-block registers (it matched with the old fixed-address
     // binding); plain reads of the global do not.
-    int *thickness = &ScrollDefaultThickness;
+    int *thickness = &ScrollBarThickness;
     if (rect != 0) {
         if ((iFlags_ & 4) != 0) {
             rect->bottom -= *thickness;
