@@ -820,22 +820,22 @@ proposal values themselves match CouncilProposals.
 // ORIGINAL: 0x0052BF60 ?council_action@@YAXHH@Z 0x0052BF60-0x0052C650 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0052bf60.cpp", "src/council.h", "src/game.cpp", "recovery/tests/test_council_action_behavior.py"], "reason": "Recovered complete proposal dispatch in its Council owner with genuine shared resolution arrays, Player and PlayerData members, Console lifetime references and shared climate state; preserves callback-sensitive faction reloads. Existing seed retains original extent/provenance."}
 // TRIED: literal Ghidra transcription of the switch(a1){1,2,5,6,7} body, using the already-declared g_ADDR globals with pointer arithmetic scaled to match each DAT_ symbol's Ghidra-inferred width (uint*/byte* casts per site) compiles and preserves the case order and every call, but several popp() call sites show 4 explicit pushes in the raw disassembly against a 5-arg cdecl cleanup (`add esp,0x14`) - trusted Ghidra's resolved 5-arg call form over the raw push count, which is an unreconciled discrepancy. Diverges from the framed-prologue build around #2.
-// RECOVERY_LITERAL: v1 0x0068BF44 0x0068BF52 $SG57610 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF54 0x0068BF62 $SG57611 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF64 0x0068BF72 $SG57612 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF74 0x0068BF7D $SG57613 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF80 0x0068BF8E $SG57617 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF90 0x0068BF9E $SG57618 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFA0 0x0068BFAE $SG57619 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFB0 0x0068BFB9 $SG57620 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFBC 0x0068BFCA $SG57632 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFCC 0x0068BFD3 $SG57633 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068C008 0x0068C017 $SG57653 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068C018 0x0068C01D $SG57654 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFD4 0x0068BFE2 $SG57644 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFE4 0x0068BFEF $SG57645 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFF0 0x0068BFFE $SG57649 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068C000 0x0068C007 $SG57650 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF44 0x0068BF52 $SG57612 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF54 0x0068BF62 $SG57613 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF64 0x0068BF72 $SG57614 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF74 0x0068BF7D $SG57615 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF80 0x0068BF8E $SG57619 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF90 0x0068BF9E $SG57620 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFA0 0x0068BFAE $SG57621 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFB0 0x0068BFB9 $SG57622 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFBC 0x0068BFCA $SG57634 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFCC 0x0068BFD3 $SG57635 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068C008 0x0068C017 $SG57655 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068C018 0x0068C01D $SG57656 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFD4 0x0068BFE2 $SG57646 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFE4 0x0068BFEF $SG57647 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFF0 0x0068BFFE $SG57651 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068C000 0x0068C007 $SG57652 0x0052BF60
 void __cdecl council_action(int proposal, int faction_id) {
     // Preserve the native proposal index before dispatch. Unsupported proposal
     // values still update their in-range resolution records, then fall through.
@@ -1108,18 +1108,18 @@ int __cdecl can_call_council(int faction_id, int announce) {
 // ORIGINAL: 0x0052C880 ?call_council@@YAXH@Z 0x0052C880-0x0052DA98;0x0065DB70-0x0065DF45 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete faction-taking council dialog in its existing owner with genuine automatic Popup and Sprite lifetimes, typed game/faction storage and live post-modal reads.","evidence":["Pinned52C880 and its65DB70 lifetime tail establish the proposal selection, cooldown and network dispatch paths.","Existing Rules.min_turns_councils and Players/PlayersData members account for the observed storage; no executable-address aliases or manual vtable writes.","The original s14 local is initialized only on eligible proposal1 paths; alternate_selection retains that unresolved stack-residue obligation rather than inventing a default."]}
 // TRIED: literal register/goto transcription of all ~85 branches and the 10-entry switch resolved from the image; Popup+embedded Scroll+ 2 embedded FlatButton locals (BasePop+0x3230=Scroll start, Scroll+0xAAC/0x15F8=flat_button_left_/right_, matching the SEH thunks at 0x65DB99/0x65DBA7); vtable-reassert writes before every close() and the per-site EH state bytes are compiler artifacts, not transcribed. #18 first divergence still open.
-// RECOVERY_LITERAL: v1 0x0068C068 0x0068C070 $SG57744 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C070 0x0068C07E $SG57755 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C080 0x0068C08F $SG57759 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C090 0x0068C09F $SG57760 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0A0 0x0068C0A2 $SG57810 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0A4 0x0068C0B3 $SG57831 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0B4 0x0068C0C7 $SG57832 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0C8 0x0068C0D7 $SG57839 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0D8 0x0068C0EA $SG57840 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0EC 0x0068C0FB $SG57845 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0FC 0x0068C10E $SG57846 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C110 0x0068C11A $SG57849 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C068 0x0068C070 $SG57746 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C070 0x0068C07E $SG57757 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C080 0x0068C08F $SG57761 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C090 0x0068C09F $SG57762 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0A0 0x0068C0A2 $SG57812 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0A4 0x0068C0B3 $SG57833 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0B4 0x0068C0C7 $SG57834 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0C8 0x0068C0D7 $SG57841 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0D8 0x0068C0EA $SG57842 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0EC 0x0068C0FB $SG57847 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0FC 0x0068C10E $SG57848 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C110 0x0068C11A $SG57851 0x0052C880
 // WORKAROUND(inline): free inline sites standing in for three unidentified
 // inline sites after call_council's closing ~Popup teardown (dead code or a
 // scope end; the bytes cannot show which). MATCHING_GUIDE 2.8 rule 8: each one
