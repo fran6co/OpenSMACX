@@ -4564,7 +4564,7 @@ setup:
             draw_production(0);
         }
         focus();
-        GlobalSoundBank.play(0x0F);
+        SoundFX.play(0x0F);
 
         if (sel <= -9999
             || (GameDataStateStorage.fields_.game_state_ & 0x800u) != 0) {
@@ -4865,7 +4865,7 @@ void BaseWin::hurry() {
     }
 
     const int choice = popup.exec(ConsoleControlTurnActive ? 0 : pop_expire);
-    GlobalSoundBank.play(0x0F);
+    SoundFX.play(0x0F);
     focus();
     if (choice < 1 || (GameDataStateStorage.fields_.game_state_ & 0x800u) != 0) {
         if (lock_held) NetDaemonNet.unlock_base(BaseIDCurrentSelected);
@@ -5174,7 +5174,7 @@ void BaseWin::zoom(int base_id, int wait) {
     field_40B18_ = 1;
     displayed_production_id_ = BaseCurrent->queue_production_id[0];
 
-    GlobalSoundBank.play(15);
+    SoundFX.play(15);
     ambience(30);
     if (!Win::is_visible()) {
         show(0);

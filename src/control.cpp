@@ -55,7 +55,7 @@
 #include "console.h"  // ConsoleGlobal, ConsoleStatusWin
 #include "designwin.h"  // DesignWin::close
 #include "faction.h"
-#include "fx.h"  // GlobalSoundBank
+#include "fx.h"  // SoundFX
 #include "general.h"
 #include "filebox.h"
 #include "prefwin.h"  // ConsolePrefWin.init needs the complete owner declaration.
@@ -5063,7 +5063,7 @@ void __cdecl net_end_of_turn() {
             static_cast<int>(NetDaemonNet.factions_waiting_mask()),
             NetDaemonNet.field_1B68_,
             GameDataStateStorage.fields_.game_state_ & 2u);
-    GlobalSoundBank.play(0x22);
+    SoundFX.play(0x22);
     GameDataStateStorage.fields_.game_state_ |= 2u;
     ConsoleGlobal.field_23BE4_ = 0;
     ConsoleGlobal.set_view(0);
@@ -5565,7 +5565,7 @@ void __cdecl control_game() {
             }
 
             if ((GetAsyncKeyState(VK_SHIFT) & 0x8000) == 0) {
-                GlobalSoundBank.init();
+                SoundFX.init();
             }
             do {
                 if (GameRestartQueued != 0) {

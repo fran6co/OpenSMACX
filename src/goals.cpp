@@ -482,9 +482,9 @@ void __cdecl monolith(int veh_id) {
         if (IsMultiplayerNet || GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
             value = 1;
         } else {
-            GlobalSoundBank.play(6);
+            SoundFX.play(6);
             value = popp(ScriptPopupFile, "MONOLITH", 0, "monolith_sm.pcx", 0);
-            GlobalSoundBank.stop(6);
+            SoundFX.stop(6);
             if (value == 2) {
                 GameDataStateStorage.fields_.game_more_preferences_ |= 0x800u;
                 prefs_save(0);
@@ -556,7 +556,7 @@ void __cdecl monolith(int veh_id) {
         }
         draw_tile(x, y, 2);
         if (faction == ConsoleGlobal.faction_id_) {
-            GlobalSoundBank.play(0x22);
+            SoundFX.play(0x22);
             StringTemp[0] = '\0';
             strcat(StringTemp, "MONOLITH");
             char decimal[0x50];
@@ -748,10 +748,10 @@ reroll:
         PlayersData[faction_id].energy_reserves += amount;
         if (is_local) {
             parse_num(0, amount);
-            GlobalSoundBank.play(0x16);
+            SoundFX.play(0x16);
             NetMsg::pop(is_sea ? "GOODYHYDROGEN" : "GOODYURANIUM",
                         is_sea ? 0 : "supply_sm.pcx");
-            GlobalSoundBank.fade(0x16);
+            SoundFX.fade(0x16);
             ConsoleInfoWin.on_redraw();
         }
         break;
@@ -767,7 +767,7 @@ reroll:
             }
         }
         if (is_local) {
-            GlobalSoundBank.play(0x26);
+            SoundFX.play(0x26);
             veh_battle_msg("GOODYRIVER", "supply_sm.pcx");
         }
         bit_set(x, y, 0x100, 1);
@@ -787,9 +787,9 @@ reroll:
                 }
             }
             if (is_local) {
-                GlobalSoundBank.play(0x16);
+                SoundFX.play(0x16);
                 veh_battle_msg(is_sea ? "GOODYSONAR" : "GOODYVIEW", "supply_sm.pcx");
-                GlobalSoundBank.fade(0x16);
+                SoundFX.fade(0x16);
                 draw_map(1);
             }
             break;
@@ -808,7 +808,7 @@ reroll:
         if (IsMultiplayerNet) goto reroll;
         if (rnd(PlayersData[faction_id].goody_quakes * 2 + 2, "GAHOODY1")) goto reroll;
         PlayersData[faction_id].goody_quakes++;
-        GlobalSoundBank.play(8);
+        SoundFX.play(8);
         world_raise_alt(x, y);
         world_raise_alt(x, y);
         for (int i = 0; i < 25; i++) {
@@ -988,7 +988,7 @@ reroll:
             } else {
                 NetMsg::pop("GOODYARTIFACT", "art_dis_sm.pcx");
             }
-            GlobalSoundBank.fade(0x1B);
+            SoundFX.fade(0x1B);
         }
         break;
     }
@@ -1015,7 +1015,7 @@ reroll:
             spawn_ok = 1;
         }
         if (is_local) {
-            GlobalSoundBank.play(9);
+            SoundFX.play(9);
             NetMsg::pop("GOODYFUNGUS", "fung_sm.pcx");
         }
         site_radius(x, y, 0);
@@ -1414,7 +1414,7 @@ reroll:
         }
         if (!found) goto reroll;
         if (is_local) {
-            GlobalSoundBank.play(0x11);
+            SoundFX.play(0x11);
             if (spore) {
                 NetMsg::pop(is_sea ? "GOODYISLE" : "GOODYWORMS",
                             is_sea ? "isle_sm.pcx" : "sporlnch_sm.pcx");
@@ -1422,7 +1422,7 @@ reroll:
                 NetMsg::pop(is_sea ? "GOODYISLE" : "GOODYWORMS",
                             is_sea ? "isle_sm.pcx" : "mindworm_sm.pcx");
             }
-            GlobalSoundBank.fade(0x11);
+            SoundFX.fade(0x11);
         }
         break;
     }
@@ -1602,7 +1602,7 @@ int __cdecl study_artifact(int veh_id) {
     veh_kill(veh_id);
     draw_tile(x, y, 2);
     if (faction_id == ConsoleGlobal.faction_id_) {
-        GlobalSoundBank.play(0x23);
+        SoundFX.play(0x23);
         popp(ScriptPopupFile, message, 0, "art_dis_sm.pcx", 0);
     }
     PlayersData[faction_id].flags = (PlayersData[faction_id].flags & 0x10)

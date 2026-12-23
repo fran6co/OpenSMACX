@@ -66,6 +66,9 @@ uint32_t EditBoxDefaultB34 = 4;
 // occupies zero-filled storage; the others are initialized image data.
 // RECOVERY_OBJECT: v2 0x009B90C0 0x009B90C4 ?EditBoxTextColor1@@3HA 0x00614FE0
 int EditBoxTextColor1 = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B90C4 ?UnusedEditBoxValue@@3HA
+int UnusedEditBoxValue = 0;
 // RECOVERY_OBJECT: v2 0x006971E8 0x006971EC ?EditBoxTextColor2@@3HA 0x00614FE0
 int EditBoxTextColor2 = -1;
 // RECOVERY_OBJECT: v2 0x006971EC 0x006971F0 ?EditBoxTextColor3@@3HA 0x00614FE0

@@ -756,7 +756,7 @@ void NetDaemon::on_player_deleted(char *, unsigned long id) {
         if (process_slots_[slot].pid_ == id) {
             if (primary_state_.trailing_words_[3] != 0) {
                 primary_state_.trailing_words_[3] &= ~(1 << slot);
-                if (primary_state_.trailing_words_[3] == 0) GlobalSoundBank.play(0x15);
+                if (primary_state_.trailing_words_[3] == 0) SoundFX.play(0x15);
             }
             parse_says(0, process_slots_[slot].name_, -1, -1);
             if (NetDaemonNet.primary_state_.session_phase_ == 2) {
@@ -5510,7 +5510,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case 0x4C00:
         if (!primary_state_.trailing_words_[3]) {
             primary_state_.trailing_words_[4] = timeGetTime() - NetDaemonWaitTicks;
-            GlobalSoundBank.play(21);
+            SoundFX.play(21);
         }
         primary_state_.trailing_words_[3] |= 1 << who;
         log_say("Received PAUSE message", who, primary_state_.trailing_words_[3], 0);
@@ -5522,7 +5522,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         primary_state_.trailing_words_[3] &= ~(1 << who);
         log_say("Received UNPAUSE message", who, primary_state_.trailing_words_[3], 0);
         if (!primary_state_.trailing_words_[3]) {
-            GlobalSoundBank.play(21);
+            SoundFX.play(21);
         }
         parse_says(0, get_player_name(sender_id), -1, -1);
         NetMsgPrimary.pop("UNPAUSED", 0, 2, 0);

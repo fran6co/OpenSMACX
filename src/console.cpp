@@ -2027,27 +2027,27 @@ void Console::ready() {
         switch (Chassis[VehPrototypes[prototype].chassis_id].triad) {
         case 0:
             if (VehPrototypes[prototype].chassis_id == 0 && Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
-                GlobalSoundBank.play(0x40, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(0x40, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
-                GlobalSoundBank.play(0x41, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(0x41, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else {
-                GlobalSoundBank.play(0x42, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(0x42, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             }
             break;
         case 1:
             if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
-                GlobalSoundBank.play(0x45, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(0x45, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else {
-                GlobalSoundBank.play(0x46, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(0x46, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             }
             break;
         case 2:
             if (!Chassis[VehPrototypes[prototype].chassis_id].range) {
-                GlobalSoundBank.play(0x43, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(0x43, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else if (Chassis[VehPrototypes[prototype].chassis_id].range == 1) {
-                GlobalSoundBank.play(0x44, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(0x44, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             } else {
-                GlobalSoundBank.play(0x47, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                SoundFX.play(0x47, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
             }
             break;
         }
@@ -3265,7 +3265,7 @@ void Console::human_turn() {
     }
 
     if (IsMultiplayerNet != 0) {
-        GlobalSoundBank.play(0x21);
+        SoundFX.play(0x21);
     }
     ControlTurnPhase = 0;
 
@@ -3368,11 +3368,11 @@ void Console::human_turn() {
             GameDataStateStorage.fields_.game_state_ &= ~2u;
             flush_cache |= static_cast<unsigned int>(veh_turn());
         } else {
-            // 0x0074B504 is GlobalSoundBank.effects_[57] (GlobalSoundBank + 57 * 0x6C).
+            // 0x0074B504 is SoundFX.effects_[57] (SoundFX + 57 * 0x6C).
             // Native reaches it only on the negative-selection wait branch,
             // after turn_hints and the nonnegative-selection dispatch. Keep
             // these calls virtual on the typed Effect/Wave receiver.
-            Effect &cpu_turn_complete = GlobalSoundBank.effect(57);
+            Effect &cpu_turn_complete = SoundFX.effect(57);
             if (!cpu_turn_complete.is_playing()) {
                 cpu_turn_complete.load();
                 cpu_turn_complete.set_reverb_mix(0.0f);
@@ -4813,7 +4813,7 @@ void Console::end_my_turn() {
     ConsoleInfoWin.clear_pending_timer();
     TutorialWindow.reset();
     ConsoleStatusWin.reset();
-    GlobalSoundBank.play(0xF);
+    SoundFX.play(0xF);
 
     if (ConsoleControlTurnActive != 0) return;
     if (edit_lock() != 0) {

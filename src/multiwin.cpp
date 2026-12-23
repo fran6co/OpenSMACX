@@ -624,7 +624,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
       if (local_c == 0x0f) {
         NetMsgPrimary.pop("TIMEWARNING", -5000, 0, 0);
       }
-      GlobalSoundBank.play(0x23);
+      SoundFX.play(0x23);
     }
   }
 

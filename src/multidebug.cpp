@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "video.h"
+#include <vfw.h>
 
 // The ". " (0x006867E0) is strings.h's strcat_period literal, kept by multiwin.cpp.
 
@@ -59,7 +60,7 @@ MultiDebug::MultiDebug() {
     net_ = 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG48999 0x005C9860
+// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG49001 0x005C9860
 /*
 Purpose: Bring the standing debug window up on its GraphicWin base, then
          arm the pieces that make it a debug window: the face it draws with,

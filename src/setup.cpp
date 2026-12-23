@@ -44,7 +44,7 @@
 #include "console.h"  // ConsoleGlobal, ConsoleStatusWin
 #include "designwin.h"  // DesignWin::close
 #include "faction.h"
-#include "fx.h"  // GlobalSoundBank
+#include "fx.h"  // SoundFX
 #include "general.h"
 #include "filebox.h"
 #include "prefwin.h"  // ConsolePrefWin.init needs the complete owner declaration.
@@ -1883,8 +1883,8 @@ void __cdecl clear_scenario() {
 // address CSE that pulls `reload` into one cached piece across both
 // setup_player loops. The two "formal"/"noun" label reads are written out
 // (argument before `this`, as 0x005B3C71).
-// RECOVERY_LITERAL: v1 0x00945E78 0x00945E79 $SG68580 0x005B3920
-// RECOVERY_LITERAL: v1 0x00945E7C 0x00945E7D $SG68582 0x005B3920
+// RECOVERY_LITERAL: v1 0x00945E78 0x00945E79 $SG68582 0x005B3920
+// RECOVERY_LITERAL: v1 0x00945E7C 0x00945E7D $SG68584 0x005B3920
 
 void __cdecl setup_game(int reload) {
     int rejected;

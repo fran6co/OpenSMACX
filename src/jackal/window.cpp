@@ -27,7 +27,7 @@
 // ORIGINAL: 0x005EB3B0 sub_5eb3b0 0x005EB3B0-0x005EB3CF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::frame_image_ storage starts at 0x9B7490; startup 0x5EB390 constructs the complete Buffer and registers finalizer 0x5EB3B0. The finalizer tests and publishes mask 2 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Original0x009B74C0 is screen Buffer+0x30 rect2_, established by pinned0x005EFED9/0x005EFEDE/0x005EFEE3; rendering accesses the real member. The original complete allocation bound remains unproved.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
 // symbol    _$E20
-// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG52980 0x005F04E0
+// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG52986 0x005F04E0
 #include "stdafx.h"
 // Drawing imports resolve by SDK export identity in the pinned PE directory.
 // RECOVERY_IMPORT: v1 __imp__CreateSolidBrush@4 GDI32.dll name:CreateSolidBrush
@@ -665,8 +665,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
             this->close();
             // Per-site literals in the image (the caption, pushed first,
             // was allocated first): 0x00696D60 and 0x00696D80.
-            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG51998 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG51997 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG52000 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG51999 0x005EBD80
             MessageBoxA(0, "Too many children", "Increase #define MAX_CHILDREN", 0);
             // MEASURED at 0x005EBFC4: `push 4; call 0x644dff` - the CRT's exit with
             // status 4, not a member call.
@@ -678,8 +678,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
     } else {
         if (WinRootCount == 0x28) {
             this->close();
-            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG52002 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG52001 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG52004 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG52003 0x005EBD80
             MessageBoxA(0, "Too many parents", "Increase #define MAX_PARENTS", 0);
             exit(4);
         }
@@ -950,6 +950,9 @@ char *WinBubbleActive = 0;       // 0x009B7A50, borrowed; never freed by Win
 // last two are in `.data` and both hold 255.
 // RECOVERY_OBJECT: v2 0x009B7A54 0x009B7A58 ?WinBubbleFont@@3PAVFont@@A 0x00588F44
 Font *WinBubbleFont = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B7A58 ?UnusedWindowBubbleValues@@3PAHA
+int UnusedWindowBubbleValues[3] = {0};
 // RECOVERY_OBJECT: v2 0x009B7A64 0x009B7A68 ?WinBubbleFillColour@@3HA 0x005EFD87
 int WinBubbleFillColour = 0;
 int WinBubbleTextColour = 255;         // 0x00696D2C
@@ -975,6 +978,9 @@ int WinZOrderFlag = 0;
 Win *WinHoverWindow = 0;      // 0x009B7A7C
 
 // Original 0x00445BC1 installs the callback; 0x005F255B reloads this cell, not a callback target binding.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B7A80 ?UnusedWindowHoverValues@@3PAHA
+int UnusedWindowHoverValues[2] = {0};
 // RECOVERY_OBJECT: v2 0x009B7A88 0x009B7A8C ?WinMessageHook@@3P6AXXZA 0x00445BC1
 void(__cdecl *WinMessageHook)() = 0;                            // 0x009B7A88
 // RECOVERY_OBJECT: v2 0x009B7A8C 0x009B7A90 ?WinKeyHook@@3P6AXI@ZA 0x005F07D8
@@ -1057,6 +1063,9 @@ Win *WinFocusWindow = 0;       // 0x009B7AE0
 // Original 0x005EE280/0x005EE290 updates modal depth; auto_play at 0x0050E8A0 tests the value; start only.
 // RECOVERY_OBJECT: v1 0x009B7AE4 ?WinModalDepth@@3HA
 int WinModalDepth = 0;           // 0x009B7AE4
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B7AE8 ?UnusedWindowModalValue@@3HA
+int UnusedWindowModalValue = 0;
 // RECOVERY_OBJECT: v2 0x009B7AEC 0x009B7AF0 ?WinDefaultFocus@@3PAVWin@@A 0x005F15E0
 Win *WinDefaultFocus = 0;      // 0x009B7AEC
 // Semantic defaults record: ctor 5EB485/4A9/4FD/515 and close
@@ -1093,6 +1102,9 @@ int WinScreenHeight = 0;       // 0x009B7B20
 
 // The process window handle is produced by Win::open's CreateWindowExA
 // and consumed by the window/message-pump and DirectDraw owners.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B7B24 ?UnusedWindowScreenValue@@3HA
+int UnusedWindowScreenValue = 0;
 // RECOVERY_OBJECT: v2 0x009B7B28 0x009B7B2C ?HandleMain@@3PAUHWND__@@A 0x005FBF00
 HWND HandleMain = 0;  // 0x009B7B28
 // RECOVERY_OBJECT: v2 0x009B7B2C 0x009B7B30 ?WinSharedHdc@@3PAUHDC__@@A 0x005EB9A0
@@ -4388,7 +4400,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
     wndclass.lpszMenuName = nullptr;
     // `JackalClass` is at 0x00696DC8 and again at 0x00696DD4: one per-site
     // literal for the registration and one for the creation (unpooled).
-    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG52967 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG52973 0x005F01F0
     wndclass.lpszClassName = "JackalClass";
 
     if (RegisterClassA(&wndclass) == 0) {
@@ -4397,7 +4409,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
 
     WinScreenWidth = GetSystemMetrics(SM_CXSCREEN);
     WinScreenHeight = GetSystemMetrics(SM_CYSCREEN);
-    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG52970 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG52976 0x005F01F0
     HandleMain = CreateWindowExA(
         WS_EX_APPWINDOW, "JackalClass", window_name, WS_POPUP,
         0, 0, WinScreenWidth, WinScreenHeight,
@@ -7954,7 +7966,7 @@ int __cdecl typed_keys_differ(char *code, int length) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG54297 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG54303 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -9131,7 +9143,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54689 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54695 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

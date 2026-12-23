@@ -65,6 +65,9 @@ unsigned int GraphicWinBlitPolynomialWords[31] = {
 // or address escape was found. That is not proof against computed indirect
 // writes; retain mutable storage and the optional remapping path. No allocation
 // or destruction of the pointed-to table is evidenced here.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B3378 ?UnusedFrameValues@@3PAHA
+int UnusedFrameValues[5];
 // RECOVERY_OBJECT: v2 0x009B3390 0x009B3394 ?GraphicWinColorMapTable@@3PAEA 0x005D5350
 unsigned char *GraphicWinColorMapTable = nullptr;
 

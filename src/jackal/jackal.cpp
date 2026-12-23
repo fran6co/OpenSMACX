@@ -80,7 +80,7 @@ int __cdecl sound_header_version() {
 
 // Original 0x0062D4DB loads flags; 0x0062D4E1 sets bit 0; 0x0062D4E4 stores them; start only.
 // RECOVERY_OBJECT: v1 0x009BC4B0 ?JackalInitFlags@@3HA
-int JackalInitFlags;      // 0x009BC4B0
+int JackalInitFlags = 0;      // 0x009BC4B0
 
 /*
 Purpose: Bring up every drawing subsystem the game needs, in order, and stop

@@ -477,6 +477,9 @@ int SpriteRasterShrinkStart;
 int SpriteRasterDestinationRowPitch;
 // RECOVERY_OBJECT: v4 0x009B3ACC ?SpriteRasterDestinationRowTail@@3HA target ?SpriteRasterDestinationRowSkip@@3HA
 int SpriteRasterDestinationRowSkip;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B3AD0 ?UnusedSpriteState@@3HA
+int UnusedSpriteState;
 // RECOVERY_OBJECT: v4 0x009B3AD4 ?SpriteRasterDestinationColumnCount@@3HA target ?SpriteRasterDestinationWidth@@3HA
 int SpriteRasterDestinationWidth;
 // RECOVERY_OBJECT: v4 0x009B3AD8 0x009B4758 ?SpriteScalingSteps@@3PAHA 0x005EB20F target ?SpriteScalingDeltas@@3PAHA
@@ -505,6 +508,9 @@ int SpriteRasterSourceHeight;
 // RECOVERY_OBJECT: v4 0x009B6078 ?SpriteRasterGroupCount@@3HA target ?SpriteRasterWholeGroups@@3HA
 int SpriteRasterWholeGroups;
 
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B6608 ?UnusedSpriteMemoryValues@@3PAHA
+int UnusedSpriteMemoryValues[4] = {0};
 // Shared four-byte sprite-memory counter: the constructor at 0x005E37E6/
 // 0x005E37EF reads/writes it, and close at 0x005E3833/0x005E383F updates
 // the same scalar. Its original storage is in .data's loader-zero-filled

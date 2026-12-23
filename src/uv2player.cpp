@@ -210,6 +210,10 @@ int UV2Player::write_timed(LPSTR text, int x, int y, int length) {
     return x;
 }
 
+// The movie input loop and timed writer share these original four-byte slots.
+// RECOVERY_OBJECT: v2 0x008CC250 0x008CC254 ?UV2PlayerQuitRequested@@3HA 0x004BF390
+int UV2PlayerQuitRequested = 0;
+
 // The one player instance the movie writer serves: 0x008CC254 holds the
 // UV2Player whose embedded Buffer the __cdecl writer below walks when it is
 // invoked as the buffer's output hook - the writer member's QAA convention
@@ -217,7 +221,7 @@ int UV2Player::write_timed(LPSTR text, int x, int y, int length) {
 // Modelled as real storage beside its only recovered reader, the
 // WorldClimateWorldWin idiom.
 // RECOVERY_OBJECT: v2 0x008CC254 0x008CC258 ?UV2PlayerActive@@3PAVUV2Player@@A 0x004BF400
-UV2Player *UV2PlayerActive;  // 0x008CC254
+UV2Player *UV2PlayerActive = 0;  // 0x008CC254
 
 /*
 Purpose: The buffered writer's re-entry half, run as the embedded Buffer's
@@ -380,9 +384,6 @@ int UV2Player::UNK4() {
     return 0;
 }
 
-// The movie input loop and timed writer share these original four-byte slots.
-// RECOVERY_OBJECT: v2 0x008CC250 0x008CC254 ?UV2PlayerQuitRequested@@3HA 0x004BF390
-int UV2PlayerQuitRequested;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004BF390 ?on_key@UV2Player@@QAAHXZ 0x004BF390-0x004BF3FE BYTE_EXACT

@@ -66,13 +66,13 @@ static int CurrentTechnologyBoxIndex = -1;
 // Native initializer483850 and technology caller5BBA1D use receiver811E40.
 // The final embedded StringBox at+DC24 ends+107C4; lifetime is ordinary C++.
 // Initial storage binding does not establish complete CRT registration order.
-// RECOVERY_OBJECT: v2 0x00811E40 0x00822604 ?NewTechWindow@@3VNewTechWin@@A 0x004849D0
-NewTechWin NewTechWindow;
+// RECOVERY_OBJECT: v4 0x00811E40 0x00822604 ?NewTechWindow@@3VNewTechWin@@A 0x004849D0 target ?TechDiscoveryDialog@@3VNewTechWin@@A
+NewTechWin TechDiscoveryDialog;
 
 // Original initializer 0x483880 constructs six Sprites at stride 0x2C;
 // initial storage is zero. Registered teardown 0x4838B0 tests/sets mask0x01 of
 // the separate byte0x822604 before reverse array destruction. Keep that byte
-// outside both the NewTechWindow singleton and the array's bounded storage.
+// outside both the TechDiscoveryDialog singleton and the array's bounded storage.
 // ORIGINAL: 0x004838B0 ??__Fg_NEWTECHWIN_SPRITES@@YAXXZ 0x004838B0-0x004838D8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned0x00483880..0x004838A4 constructs six stride0x2C Sprites at0x00822610..0x00822718 using forward construction with prefix unwind, then registers0x004838B0..0x004838D8. Cleanup publishes mask1 of byte0x00822604 before reverse vector destruction; constructors do not reset it.", "NewTechWin::technology_sprites_[6] is ordinary class-static storage, defined after the existing NewTechWin singleton. Physical compiler output supplies the vector constructor/destructor iterators, matching guard, and registration edge. Runtime consumers access the same six elements directly; no value initialization or authored lifetime wrapper is introduced.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
 // symbol    _$E18
@@ -107,7 +107,7 @@ int NewTechWin::on_link_clicked(int, char *link) {
 // RECOVERY_BINDING: v1 {"evidence": ["Original callback reads686964 and addresses811E40+2DA4+index*2BA0; exec484434 publishes the index before help dispatch"], "reason": "Genuine cdecl callback appends text to the current embedded technology box in the source-owned NewTech singleton."}
 // symbol    ?info@NewTechWin@@SAXPAD@Z
 void __cdecl NewTechWin::info(char *text) {
-    NewTechWindow.stringBoxes_[CurrentTechnologyBoxIndex].add_special(text);
+    TechDiscoveryDialog.stringBoxes_[CurrentTechnologyBoxIndex].add_special(text);
 }
 
 // Include in the real owner: game.h, alpha.h, strings.h, technology.h,
@@ -307,7 +307,7 @@ void NewTechWin::on_group_clicked(int, int group) {
     switch (group) {
     case 1:
         StringTemp[0] = '\0';
-// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59036 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59038 0x00483EB0
         strcat(StringTemp, "TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
@@ -316,12 +316,12 @@ void NewTechWin::on_group_clicked(int, int group) {
         break;
     case 2:
         StringTemp[0] = '\0';
-// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59039 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59041 0x00483EB0
         strcat(StringTemp, "TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
         stringBox2_.clear();
-// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59041 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59043 0x00483EB0
         stringBox2_.strings().load("techlongs", StringTemp, 1, 0);
         break;
     default:

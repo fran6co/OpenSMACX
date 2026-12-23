@@ -75,8 +75,8 @@ FileWin *ActiveFileWin = 0;
 
 // The native 0x6139B0 init snapshots exactly 0x44 bytes here; the directory
 // body consumes its first DWORD as ListBox attach style flags.
-// RECOVERY_OBJECT: v1 0x009B8FD0 ?FileWinInitSharedParameters@@3UFileWinConstructPrefix@@A
-FileWinConstructPrefix FileWinInitSharedParameters;
+// RECOVERY_OBJECT: v4 0x009B8FD0 ?FileWinInitSharedParameters@@3UFileWinConstructPrefix@@A target ?FileWinCreateParameters@@3UFileWinConstructPrefix@@A
+FileWinConstructPrefix FileWinCreateParameters;
 
 // Native init passes the empty string at 0x9B90B0 to CreateWindowExA. The
 // loader-zero byte and its first-byte use are established; no larger capacity
@@ -184,7 +184,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
 
   // WORKAROUND(type): a structure assignment of the leading prefix (rep
   // movsd); the parameter is declared as the larger FileWinConstruct.
-  FileWinInitSharedParameters =
+  FileWinCreateParameters =
       *reinterpret_cast<const FileWinConstructPrefix *>(parameters);
 
   modal_window_ = parent;
@@ -608,8 +608,8 @@ int FileWin::populate_directory(char *directory) {
 
     const int attach_or_refresh_result = !list_box_.has_dib_bits()
         ? filewin_attach_list(list, modal_window_,
-              FileWinInitSharedParameters.field_00_ != 0
-                  ? FileWinInitSharedParameters.field_00_
+              FileWinCreateParameters.field_00_ != 0
+                  ? FileWinCreateParameters.field_00_
                   : 0x80060)
         : list->update_changes();
     if (attach_or_refresh_result != 0) {

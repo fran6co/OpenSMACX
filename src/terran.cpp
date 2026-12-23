@@ -44,7 +44,7 @@
 #include "texture.h" // Terrain-sheet texture assets.
 #include "basewin.h"  // BaseWin::close
 #include "designwin.h"  // DesignWin::close
-#include "fx.h"  // GlobalSoundBank
+#include "fx.h"  // SoundFX
 #include "filebox.h"
 #include "prefwin.h"  // ConsolePrefWin.init needs the complete owner declaration.
 #include "lock.h"
@@ -465,16 +465,16 @@ int __cdecl do_unity_crash(int x, int y, int faction_id) {
         if (event_kind) {
             prototype = 0x0C;
             if (faction_id == ConsoleGlobal.faction_id_) {
-                GlobalSoundBank.play(0x16);
+                SoundFX.play(0x16);
                 NetMsgPrimary.pop("UNITYCHOPPER", -5000, 0, "unitfound_sm.pcx");
-                GlobalSoundBank.fade(0x16);
+                SoundFX.fade(0x16);
             }
         } else {
             prototype = 0x14;
             if (faction_id == ConsoleGlobal.faction_id_) {
-                GlobalSoundBank.play(0x16);
+                SoundFX.play(0x16);
                 NetMsgPrimary.pop("UNITYMINER", -5000, 0, "unitfound_sm.pcx");
-                GlobalSoundBank.fade(0x16);
+                SoundFX.fade(0x16);
             }
         }
         Vehs[veh_init(prototype, faction_id, x, y)].morale = 2;
@@ -486,9 +486,9 @@ int __cdecl do_unity_crash(int x, int y, int faction_id) {
         parse_num(0, (GameDataStateStorage.fields_.turn_current_num_ < 0x32) ? 150 : 300);
         ConsoleInfoWin.on_redraw();
         if (faction_id == ConsoleGlobal.faction_id_) {
-            GlobalSoundBank.play(0x16);
+            SoundFX.play(0x16);
             NetMsgPrimary.pop("UNITYENGINE", -5000, 0, "foundeng_sm.pcx");
-            GlobalSoundBank.fade(0x16);
+            SoundFX.fade(0x16);
         }
         return 1;
     }
@@ -507,9 +507,9 @@ int __cdecl do_unity_crash(int x, int y, int faction_id) {
             draw_map(1);
             WorldClimateWorldWin.redraw_flags_ |= 4;
             WorldClimateWorldWin.GraphicWin::redraw();
-            GlobalSoundBank.play(0x16);
+            SoundFX.play(0x16);
             NetMsgPrimary.pop("UNITYRADAR", -5000, 0, "foundradar_sm.pcx");
-            GlobalSoundBank.fade(0x16);
+            SoundFX.fade(0x16);
         }
         return 1;
     }

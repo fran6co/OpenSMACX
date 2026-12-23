@@ -140,6 +140,9 @@ Sprite *ScrollDefaultSpriteUp[3] = {0};  // 0x009B8DF4
 Sprite *ScrollDefaultSpriteRight[3] = {0};  // 0x009B8E00
 // RECOVERY_OBJECT: v1 0x009B8E0C ?ScrollDefaultSpriteDown@@3PAPAVSprite@@A
 Sprite *ScrollDefaultSpriteDown[3] = {0};  // 0x009B8E0C
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009B8E18 ?UnusedScrollValue@@3HA
+int UnusedScrollValue = 0;
 // RECOVERY_OBJECT: v1 0x009B8E1C ?ScrollDefaultThumb@@3PAVSprite@@A
 Sprite *ScrollDefaultThumb = 0;  // 0x009B8E1C
 // RECOVERY_OBJECT: v1 0x009B8E20 ?ScrollDefaultBackground@@3PAVSprite@@A

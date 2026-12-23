@@ -1,6 +1,6 @@
 
-// RECOVERY_LITERAL: v1 0x0075919C 0x0075919D $SG58502 0x00448400
-// RECOVERY_LITERAL: v1 0x007591A0 0x007591A1 $SG58506 0x00448400
+// RECOVERY_LITERAL: v1 0x0075919C 0x0075919D $SG58504 0x00448400
+// RECOVERY_LITERAL: v1 0x007591A0 0x007591A1 $SG58508 0x00448400
 
 // ORIGINAL: 0x0044B330 ??_GFameWin@@WEEE@AEPAXI@Z 0x0044B330-0x0044B33B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original ??_GFameWin@@WEEE@AEPAXI@Z at 0x0044b330 is an 11-byte secondary scalar deleting adjustor; it subtracts 0x444 from ECX and tail-jumps to the complete-object FameWin scalar deleting entry without touching stack or flags.", "Historical seed correction: the earlier `??3` deallocation interpretation was refuted; the original is a `??_G` scalar-deleting adjustor. `WEEE` demangles to adjustor{1092}, equal to 0x444.", "Pinned FameWin constructor at 0x0044b2db stores Buffer-view vftable 0x0066c260 at this+0x444; the source owner is the typed FameWin GraphicWin/Buffer multiple-inheritance view.", "Current src/famewin.cpp COFF Buffer-view vftable first slot selects generated ??_EFameWin@@WEEE@AEPAXI@Z; its body performs the same 0x444 adjustment and preserves the flag argument.", "Current FameWin COFF weak external ??_EFameWin@@UAEPAXI@Z records search mode 2 (library search) and fallback target ??_GFameWin@@UAEPAXI@Z; this linked image resolves both primary labels to the same physical class deleting body. The object fallback and linked address are per-build evidence, not a general E/G equivalence or owner-selection rule.", "That measured current primary body calls FameWin::~FameWin, tests flags bit 0, calls operator delete only when bit 0 is set, returns the saved object pointer, and uses ret 4; this is the per-class measured E-to-G scalar path, not a general vector/scalar equivalence.", "The removed transitional C++ names were ?adjust_this_fame_win@@YIPAXPAX0I@Z and ?scalar_delete_fame_win@@YIPAXPAX0I@Z; no callers exist outside deleting_thunks.cpp/.h, and the current generated Buffer vftable uses the class-owned E adjustor instead.", "Historical seed metadata noted flags hidden;sp_ready;purged_ok, zero direct callers, and no direct call targets. These remain historical observations only; they do not establish virtual-dispatch completeness or acceptance.", "The old secondary record had no BYTE_EXACT or SEMANTIC claim. Its original identity, full span, kind and parsed history are moved unchanged; no matching claim is granted."], "reason": "Bind the pinned secondary scalar deleting identity for FameWin to its measured genuine Buffer-view generated adjustor. Keep the original G identity and point its current symbol fact at the owner-emitted E adjustor; the per-object weak fallback and bit-0 path above establish why this exact current implementation preserves the original operation."}
@@ -861,8 +861,8 @@ int __cdecl hof_save() {
     // The pinned hall_of_fame and hof_save fopen calls both reference the
     // initial "wb\0" bytes at 0x68460C; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG58797 0x44AE50
-    // RECOVERY_LITERAL: v1 0x684610 0x68461D $SG58798 0x44AE50
+    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG58799 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684610 0x68461D $SG58800 0x44AE50
     FILE *file = fopen("hallfame.jhh", "wb");
     if (file == 0) {
         return 1;
@@ -890,8 +890,8 @@ int __cdecl hof_load() {
     // The pinned hall_of_fame and hof_load fopen calls both reference the
     // initial "rb\0" bytes at 0x684620; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG58803 0x44AE50
-    // RECOVERY_LITERAL: v1 0x684624 0x684631 $SG58804 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG58805 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684624 0x684631 $SG58806 0x44AE50
     FILE *f = fopen("hallfame.jhh", "rb");
     if (f == 0) {
         clear_hall_of_fame();

@@ -20,7 +20,6 @@
 #include "basepop.h"
 #include "win.h"
 #include <math.h>
-#include <vfw.h>
 
 
 

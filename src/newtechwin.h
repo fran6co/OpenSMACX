@@ -42,7 +42,7 @@ class NewTechWin : public GraphicWin {
   // teardown, which a user-declared destructor (even an empty one) does.
   virtual int on_link_clicked(int id, char *link);
   // help_tech_info's cdecl text callback (Mac NewTechWin::info): static, it
-  // appends to the current technology box of the NewTechWindow singleton.
+  // appends to the current technology box of the TechDiscoveryDialog singleton.
   static void __cdecl info(char *text);
   virtual void on_redraw();  // original vtable slot 12, 0x00483950
   void on_left_click(int a1, int a2) override;
@@ -91,4 +91,4 @@ static_assert(sizeof(NewTechWin::tech_sprites_) == 6 * sizeof(Sprite),
               "technology popup storage is six contiguous Sprites");
 
 // Original technology-popup singleton, owned by newtechwin.cpp.
-extern NewTechWin NewTechWindow;
+extern NewTechWin TechDiscoveryDialog;

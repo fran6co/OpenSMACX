@@ -41,7 +41,7 @@
 // a rebindable seam so tests can observe/control it, the same idiom
 // CheckBoxDefault1/2 use.
 // RECOVERY_OBJECT: v1 0x009B8FCC ?EditGroupDefault@@3IA
-uint32_t EditGroupDefault;
+uint32_t EditGroupDefault = 0;
 
 /*
 Purpose: Construct the shared GraphicWin and Dialog virtual bases, initialize

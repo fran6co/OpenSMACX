@@ -34,7 +34,7 @@
 // The Win message-status word shares the owner of its message-pump consumers.
 // Original dword: task setup clears it and flush_timer ORs in message flags.
 // RECOVERY_OBJECT: v2 0x009B7B9C 0x009B7BA0 ?MsgStatus@@3IA 0x005F0CC0
-uint32_t MsgStatus;  // 0x009B7B9C
+uint32_t MsgStatus = 0;  // 0x009B7B9C
 
 int __cdecl do_char();
 void __cdecl do_all_chars();

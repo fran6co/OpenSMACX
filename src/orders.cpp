@@ -751,7 +751,7 @@ L_5949b3:
             if (faction != ConsoleGlobal.faction_id_ || automated
                     || (NetDaemonNet.action_mode_ & 1) == 0)
                 goto done;
-            GlobalSoundBank.play(13);
+            SoundFX.play(13);
             if (faction == ConsoleGlobal.faction_id_ && !IsMultiplayerNet
                     && ((GameDataStateStorage.fields_.game_preferences_ & 0x20) != 0
                         || (PlayersData[faction].diff_level <= 1
@@ -867,7 +867,7 @@ L_5949b3:
                         draw_tile(dest_x, dest_y, 2);
                         bit_set(dest_x, dest_y, 0x100000, 1);
                         if (faction == ConsoleGlobal.faction_id_) {
-                            GlobalSoundBank.play(13);
+                            SoundFX.play(13);
                             parse_says(0, get_adjective(owner), -1, -1);
                             parse_veh_name(1, target_veh);
                             NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
@@ -895,7 +895,7 @@ check_combat:
                 spot_stack(target_veh, faction);
                 draw_tile(dest_x, dest_y, 2);
                 if (faction == ConsoleGlobal.faction_id_) {
-                    GlobalSoundBank.play(13);
+                    SoundFX.play(13);
                     parse_says(0, get_adjective(owner), -1, -1);
                     parse_veh_name(1, target_veh);
                     NetMsgPrimary.pop(owner ? "SPOTTED" : "SPOTTED0", 5000, 0, NULL);
@@ -912,7 +912,7 @@ check_combat:
                 Vehs[veh_id].order = ORDER_NONE;
                 spot_stack(target_veh, faction);
                 draw_tile(dest_x, dest_y, 2);
-                GlobalSoundBank.play(13);
+                SoundFX.play(13);
                 parse_says(0, get_adjective(owner), -1, -1);
                 parse_veh_name(1, target_veh);
                 NetMsgPrimary.pop(owner ? "SPOTTED" : "SPOTTED0", 5000, 0, NULL);
@@ -965,7 +965,7 @@ check_combat:
                 if (get_offense_rating(veh_id) == 0) {
                     if ((NetDaemonNet.action_mode_ & 1) != 0
                             && faction == ConsoleGlobal.faction_id_) {
-                        GlobalSoundBank.play(0x33);
+                        SoundFX.play(0x33);
                         NetMsgPrimary.pop("NONCOMBATANT", 5000, 0, NULL);
                     }
                     goto end_combat;
@@ -1354,7 +1354,7 @@ check_terrain:
                                 && (NetDaemonNet.action_mode_ & 1)) {
                             if (tut_check(0x1000)) {
                                 ++terrain_delay_count;
-                                GlobalSoundBank.play(9);
+                                SoundFX.play(9);
                                 TutorialWindow.tut_map("SLOWFUNGUS", dest_x, dest_y, -1,
                                                        NULL, 0, -1, -1);
                                 Vehs[veh_id].order = ORDER_NONE;
@@ -1496,12 +1496,12 @@ check_terrain:
             stack_veh(veh_id, 1);
             if (animate) {
                 if (faction == ConsoleGlobal.faction_id_) {
-                    GlobalSoundBank.engine_pitch((map_loc(dest_x, dest_y)->climate & ~0x1F)
+                    SoundFX.engine_pitch((map_loc(dest_x, dest_y)->climate & ~0x1F)
                                       > (map_loc(src_x, src_y)->climate & ~0x1F) ? 300 : 200);
                 }
                 veh_scoot(veh_id, src_x, src_y, direction, 0);
                 if (faction == ConsoleGlobal.faction_id_) {
-                    GlobalSoundBank.engine_pitch(0);
+                    SoundFX.engine_pitch(0);
                 }
             } else if (spotted) {
                 veh_scoot(veh_id, src_x, src_y, direction, 0x4000);

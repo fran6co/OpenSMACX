@@ -54,11 +54,20 @@ GUID *DirectDrawDriverGUIDs[10];
 DDCAPS DirectDrawDriverCaps;
 // RECOVERY_OBJECT: v2 0x009BC478 0x009BC47C ?DDActive@@3HA 0x0062CD50
 int DDActive = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BC47C ?UnusedDirectDrawValues@@3PAHA
+int UnusedDirectDrawValues[2] = {0};
 // RECOVERY_OBJECT: v2 0x009BC484 0x009BC488 ?DirectDrawDensityLimit@@3KA 0x0062CD10
 DWORD DirectDrawDensityLimit = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BC488 ?UnusedDirectDrawDensity@@3HA
+int UnusedDirectDrawDensity = 0;
 // Separate from WinSharedHdc9B7B2C despite sharing WinHdcRefCount9B3AB0.
 // RECOVERY_OBJECT: v2 0x009BC48C 0x009BC490 ?DirectDrawHdc@@3PAUHDC__@@A 0x0062D160
 HDC DirectDrawHdc = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x009BC490 ?UnusedDirectDrawHdc@@3HA
+int UnusedDirectDrawHdc = 0;
 // The DirectDraw interface Buffer's surfaces are created from; game code
 // (load_cursors, 0x00454FC0) reads it too, but the cell is in DirectDraw's .bss.
 // RECOVERY_OBJECT: v2 0x009BC494 0x009BC498 ?BufferDirectDraw@@3PAUIDirectDraw2@@A 0x00454FC0
