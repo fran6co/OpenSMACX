@@ -105,7 +105,7 @@
 // literals. The loader-zero tables preceding the first palette are in
 // rules_state.cpp. The two palette initializers occur in this order at
 // 0x005BEC40 and 0x005BEC70. Their storage starts at 0x0094C590 and
-// 0x009523A0 respectively, with another group of tables between them.
+// 0x009523A0 respectively, with interface_palette.cpp owning the intervening tables.
 // The unit's leading pointer globals are initialised with literals: the image
 // holds the pointer cells among the globals (0x00691870..0x00691B3C) and
 // their texts as one block behind the last global, in the same order
@@ -260,57 +260,12 @@ LPCSTR ScenarioFileExtension = "SC";
 // RECOVERY_OBJECT: v1 0x00691B3C ?MapFileExtension@@3PBDB
 // RECOVERY_LITERAL: v1 0x00691BF4 0x00691BF7 $SG67751 0x00590ED0
 LPCSTR MapFileExtension = "MP";
-// ORIGINAL: 0x005BEC40 _$E21 0x005BEC40-0x005BEC56 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682660 selects initializer0x5bec40..0x5bec56, registering exit0x5bec60..0x5bec6a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x94c590 bound to?g_PALETTE1@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec40\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec45\", \"call\", \"0x5fe2a0\"], [\"0x5bec4a\", \"push\", \"0x5bec60\"], [\"0x5bec4f\", \"call\", \"0x645398\"], [\"0x5bec54\", \"pop\", \"ecx\"], [\"0x5bec55\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec60\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec65\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f53c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE1@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E20
-// ORIGINAL: 0x005BEC60 _$E19 0x005BEC60-0x005BEC6A FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682660 selects initializer0x5bec40..0x5bec56, registering exit0x5bec60..0x5bec6a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x94c590 bound to?g_PALETTE1@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec40\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec45\", \"call\", \"0x5fe2a0\"], [\"0x5bec4a\", \"push\", \"0x5bec60\"], [\"0x5bec4f\", \"call\", \"0x645398\"], [\"0x5bec54\", \"pop\", \"ecx\"], [\"0x5bec55\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec60\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec65\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f53c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE1@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E18
-// RECOVERY_OBJECT: v2 0x0094C590 0x0094C9E4 ?g_PALETTE1@@3VPalette@@A 0x0058E360
-Palette g_PALETTE1;
-// setup_text operand field for Mood[] at 0x00456E07 (9 pointers, between g_PALETTE1 and FactionMonuments).
-// RECOVERY_OBJECT: v2 0x0094C9E4 0x0094CA08 ?Mood@@3PAPADA 0x00456300
-LPSTR Mood[MaxMoodNum] = {0};                                     // 0x0094C9E4
-// Eight faction blocks begin at94CA08, with21records at38 stride and
-// latest-type at+498. Founding/secrets/victory consumers establish the
-// natural container; reset's previous94CA18 view began inside record0.
-// RECOVERY_OBJECT: v2 0x0094CA08 0x0094F1A8 ?FactionMonuments@@3PAUMonumentFaction@@A 0x00476DA0
-MonumentFaction FactionMonuments[MaxPlayerNum] = {0};
-// RECOVERY_OBJECT: v2 0x0094F1A8 0x0094F1B4 ?Triad@@3PAPADA 0x0046D5D0
-LPSTR Triad[MaxTriadNum] = {0};  // 0x0094F1A8
-// RECOVERY_OBJECT: v2 0x0094F1B8 0x0094F278 ?TimeControl@@3PAURulesTimeControl@@A 0x00533841
-RulesTimeControl TimeControl[MaxTimeControlNum] = {0};    // 0x0094F1B8
-// Bound: 14 x 0x10 records; loop ends at `cmp esi, 0x94f358` (0x0044BFE0), Technology's start.
-// RECOVERY_OBJECT: v2 0x0094F278 0x0094F358 ?Armor@@3PAURulesArmor@@A 0x0044BFE0
-RulesArmor Armor[MaxArmorNum] = {0};  // 0x0094F278
-// MapFilePath at 0x0094A2BC is MapStorage.metadata_.file_path_ (map.cpp).
-// read_tech walks the array from `mov esi, 0x94F360` (&Technology[0].id,
-// base+8 over flags/name) with the 0x2C stride declared in technology.h.
-// Bound: 89 x 0x2C records; loops end at `cmp esi, 0x9502a4` (0x0059F7C0).
-// RECOVERY_OBJECT: v2 0x0094F358 0x009502A4 ?Technology@@3PAURulesTechnology@@A 0x0059F7C0
-RulesTechnology Technology[MaxTechnologyNum] = {0};       // 0x0094F358
-// The parser walks the five ratio words at +0x64..+0x74. NetDaemon::synch
-// opcode 0x82 transfers 0x7C bytes from this start (0x00533230/0x00533A63).
-// That transfer size bounds the object; ReplayEvents starts at its end.
-// RECOVERY_OBJECT: v2 0x009502A8 0x00950324 ?WorldBuilder@@3URulesWorldbuilder@@A 0x00533230
-RulesWorldbuilder WorldBuilder = {0};
-// setup_game clears 0x800 dwords at 0x00950324 and timer_callback reads
-// eight-byte records from the same interval. The counter advances in bytes.
-// RECOVERY_OBJECT: v2 0x00950324 0x00952324 ?ReplayEvents@@3PADA 0x005ADE80
-char ReplayEvents[0x2000] = {0};
-// Seven records end at PlansFullName (0x00952360), which say_stats 0x0057DC76
-// and read_rules 0x00587CE8 index as a separate pointer table.
-// RECOVERY_OBJECT: v2 0x00952328 0x00952360 ?Morale@@3PAURulesMorale@@A 0x005A46D3
-RulesMorale Morale[MaxMoraleNum] = {0};  // 0x00952328
-// RECOVERY_OBJECT: v2 0x00952360 0x0095239C ?PlansFullName@@3PAPADA 0x0057DC76
-LPSTR PlansFullName[MaxPlanNum] = {0};  // 0x00952360
-
 // ORIGINAL: 0x005BEC70 _$E26 0x005BEC70-0x005BEC86 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682664 selects initializer0x5bec70..0x5bec86, registering exit0x5bec90..0x5bec9a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x9523a0 bound to?g_PALETTE2@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec70\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec75\", \"call\", \"0x5fe2a0\"], [\"0x5bec7a\", \"push\", \"0x5bec90\"], [\"0x5bec7f\", \"call\", \"0x645398\"], [\"0x5bec84\", \"pop\", \"ecx\"], [\"0x5bec85\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec90\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec95\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E26 via .CRT$XCU, registering _$E24. Startup relocation targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E24\", \"_atexit\"]; exit targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f540; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE2@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E25
+// symbol    _$E20
 // ORIGINAL: 0x005BEC90 _$E24 0x005BEC90-0x005BEC9A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682664 selects initializer0x5bec70..0x5bec86, registering exit0x5bec90..0x5bec9a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x9523a0 bound to?g_PALETTE2@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec70\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec75\", \"call\", \"0x5fe2a0\"], [\"0x5bec7a\", \"push\", \"0x5bec90\"], [\"0x5bec7f\", \"call\", \"0x645398\"], [\"0x5bec84\", \"pop\", \"ecx\"], [\"0x5bec85\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec90\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec95\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E26 via .CRT$XCU, registering _$E24. Startup relocation targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E24\", \"_atexit\"]; exit targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f540; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE2@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E23
+// symbol    _$E18
 // RECOVERY_OBJECT: v2 0x009523A0 0x009527F4 ?g_PALETTE2@@3VPalette@@A 0x00491400
 Palette g_PALETTE2;  // 0x009523A0, the preferences gamma working palette
 // The original four 0xC-byte reactor records directly precede the 0x34-byte
@@ -482,15 +437,15 @@ int __cdecl X_text_open(char *src_file_id, const char *section_id) {
 // NOTE: code bytes match the image with relocations masked; recover measure
 //       refuses it while ConsoleInfoWin/WorldClimateWorldWin lack bounded
 //       object spans. The image keeps two "unitfound_sm.pcx" literals (unpooled).
-// RECOVERY_LITERAL: v1 0x00691BF8 0x00691C09 $SG67801 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C0C 0x00691C19 $SG67802 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C1C 0x00691C2D $SG67805 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C30 0x00691C3B $SG67806 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C3C 0x00691C4C $SG67809 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C4C 0x00691C58 $SG67810 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C58 0x00691C60 $SG67817 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C60 0x00691C72 $SG67819 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C74 0x00691C7F $SG67820 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691BF8 0x00691C09 $SG67792 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C0C 0x00691C19 $SG67793 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C1C 0x00691C2D $SG67796 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C30 0x00691C3B $SG67797 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C3C 0x00691C4C $SG67800 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C4C 0x00691C58 $SG67801 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C58 0x00691C60 $SG67808 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C60 0x00691C72 $SG67810 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C74 0x00691C7F $SG67811 0x005BED20
 int __cdecl do_unity_crash(int x, int y, int faction_id) {
     const uint32_t event = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].visible[0];
     if ((event & 0x80004000u) != 0x4000u) {
@@ -892,12 +847,12 @@ int __cdecl X_pop(char *caption, const char *label, int a3, char *a4, int a5,
     // alienuscript.txt: only an expansion alien faction redirects these
     // two captions.
     if (strcmp(caption, XPopModCheckString1()) == 0 ||
-// RECOVERY_LITERAL: v1 0x00691C80 0x00691C8B $SG67929 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691C80 0x00691C8B $SG67920 0x005BF480
         strcmp(caption, "SCRIPT.txt") == 0) {
         if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
             if (ExpansionEnabled != 0) {
-// RECOVERY_LITERAL: v1 0x00691C90 0x00691CA1 $SG67934 0x005BF480
-// RECOVERY_LITERAL: v1 0x00691C8C 0x00691C8F $SG67933 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691C90 0x00691CA1 $SG67925 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691C8C 0x00691C8F $SG67924 0x005BF480
                 FILE *const fp = fopen("alienIscript.txt", "rb");
                 if (fp != nullptr) {
                     fclose(fp);
@@ -911,8 +866,8 @@ int __cdecl X_pop(char *caption, const char *label, int a3, char *a4, int a5,
                   PopupDialogFactionID < 8 &&
                   (Players[PopupDialogFactionID].rule_flags &
                    RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00691CA8 0x00691CB9 $SG67943 0x005BF480
-// RECOVERY_LITERAL: v1 0x00691CA4 0x00691CA7 $SG67942 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691CA8 0x00691CB9 $SG67934 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691CA4 0x00691CA7 $SG67933 0x005BF480
             FILE *const fp = fopen("alienuscript.txt", "rb");
             if (fp != nullptr) {
                 fclose(fp);
@@ -1308,7 +1263,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
 
     char *const mutable_label = const_cast<char *>(label);
     if (strcmp(caption, XPopModCheckString1()) != 0 &&
-// RECOVERY_LITERAL: v1 0x00691CBC 0x00691CC7 $SG68114 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CBC 0x00691CC7 $SG68105 0x005BF930
         strcmp(caption, "SCRIPT.txt") != 0) {
         return pops(caption, mutable_label, text_length, text, value,
                     sprite, flag_a, flag_b, callback);
@@ -1316,9 +1271,9 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled != 0) {
-// RECOVERY_LITERAL: v1 0x00691CCC 0x00691CDD $SG68119 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CCC 0x00691CDD $SG68110 0x005BF930
             FILE *const file = fopen("alienIscript.txt",
-// RECOVERY_LITERAL: v1 0x00691CC8 0x00691CCB $SG68118 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CC8 0x00691CCB $SG68109 0x005BF930
                                           "rb");
             if (file != 0) {
                 fclose(file);
@@ -1333,9 +1288,9 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
     } else if (ExpansionEnabled != 0 && PopupDialogFactionID > 0 &&
                PopupDialogFactionID < 8 &&
                (Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00691CE4 0x00691CF5 $SG68128 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CE4 0x00691CF5 $SG68119 0x005BF930
         FILE *const file = fopen("alienuscript.txt",
-// RECOVERY_LITERAL: v1 0x00691CE0 0x00691CE3 $SG68127 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CE0 0x00691CE3 $SG68118 0x005BF930
                                       "rb");
         if (file != 0) {
             fclose(file);
@@ -1411,16 +1366,16 @@ int __cdecl X_pop_ask(char *caption, const char *label, int value,
 
     char *const section = const_cast<char *>(label);
     if (strcmp(caption, XPopModCheckString1()) != 0 &&
-// RECOVERY_LITERAL: v1 0x00691CF8 0x00691D03 $SG68183 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691CF8 0x00691D03 $SG68174 0x005BFBC0
         strcmp(caption, "SCRIPT.txt") != 0) {
         return pop_ask(caption, section, value, text, callback, flags);
     }
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled != 0) {
-// RECOVERY_LITERAL: v1 0x00691D08 0x00691D19 $SG68188 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691D08 0x00691D19 $SG68179 0x005BFBC0
             FILE *const file = fopen("alienIscript.txt",
-// RECOVERY_LITERAL: v1 0x00691D04 0x00691D07 $SG68187 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691D04 0x00691D07 $SG68178 0x005BFBC0
                                           "rb");
             if (file != nullptr) {
                 fclose(file);
@@ -1432,9 +1387,9 @@ int __cdecl X_pop_ask(char *caption, const char *label, int value,
     } else if (ExpansionEnabled != 0 && PopupDialogFactionID > 0 &&
                PopupDialogFactionID < 8 &&
                (Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00691D20 0x00691D31 $SG68196 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691D20 0x00691D31 $SG68187 0x005BFBC0
         FILE *const file = fopen("alienuscript.txt",
-// RECOVERY_LITERAL: v1 0x00691D1C 0x00691D1F $SG68195 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691D1C 0x00691D1F $SG68186 0x005BFBC0
                                       "rb");
         if (file != nullptr) {
             fclose(file);
@@ -1500,16 +1455,16 @@ int __cdecl X_pop_ask_number(char *caption, const char *label, int value,
 
     char *const section = const_cast<char *>(label);
     if (strcmp(caption, XPopModCheckString1()) != 0 &&
-// RECOVERY_LITERAL: v1 0x00691D34 0x00691D3F $SG68223 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D34 0x00691D3F $SG68214 0x005BFD70
         strcmp(caption, "SCRIPT.txt") != 0) {
         return pop_ask_number(caption, section, value, callback);
     }
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled != 0) {
-// RECOVERY_LITERAL: v1 0x00691D44 0x00691D55 $SG68228 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D44 0x00691D55 $SG68219 0x005BFD70
             FILE *const file = fopen("alienIscript.txt",
-// RECOVERY_LITERAL: v1 0x00691D40 0x00691D43 $SG68227 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D40 0x00691D43 $SG68218 0x005BFD70
                                           "rb");
             if (file != nullptr) {
                 fclose(file);
@@ -1521,9 +1476,9 @@ int __cdecl X_pop_ask_number(char *caption, const char *label, int value,
     } else if (ExpansionEnabled != 0 && PopupDialogFactionID > 0 &&
                PopupDialogFactionID < 8 &&
                (Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00691D5C 0x00691D6D $SG68236 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D5C 0x00691D6D $SG68227 0x005BFD70
         FILE *const file = fopen("alienuscript.txt",
-// RECOVERY_LITERAL: v1 0x00691D58 0x00691D5B $SG68235 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D58 0x00691D5B $SG68226 0x005BFD70
                                       "rb");
         if (file != nullptr) {
             fclose(file);

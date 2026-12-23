@@ -249,7 +249,6 @@ set(OPENSMACX_SOURCES
     src/prefs.cpp
     src/probe.cpp
     src/vehicle_cost.cpp
-    src/winnodelist.cpp
     src/radius.cpp
     src/game.cpp
     src/score.cpp
@@ -260,6 +259,7 @@ set(OPENSMACX_SOURCES
     src/stack.cpp
     src/tech.cpp
     src/rules_state.cpp
+    src/interface_palette.cpp
     src/terran.cpp
     src/veh_queries.cpp
     src/world.cpp
@@ -374,6 +374,7 @@ set_source_files_properties(
     src/deswin.cpp
     src/textcolor.cpp
     src/tutor.cpp
+    src/interface_palette.cpp
     src/terran.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # The co-located Sound-family lifetimes retain the original frame-based

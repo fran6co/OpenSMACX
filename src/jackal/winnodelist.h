@@ -22,6 +22,10 @@
 
 class Heap; // allocator borrowed by the list
 
+// The Mac build identifies PointerList<P3Win>. In the Windows image the
+// destructor at 0x005F86F0 and deleting destructor at 0x005F8770 are
+// emitted by window.cpp, the first user of this header-only template.
+//
 // One node of a PointerList ring. The list allocates exactly 0x1C bytes raw
 // (mem_get or Heap::get, no constructor); only the four fields below are
 // observed. Keep the leading and trailing storage opaque and untouched.

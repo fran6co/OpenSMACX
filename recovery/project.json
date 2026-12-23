@@ -3592,23 +3592,6 @@
           "-c"
         ]
       },
-      "src/winnodelist.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "-MT",
-          "/W4",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-c"
-        ]
-      },
       "src/worldwin.cpp": {
         "flags": [
           "/nologo",
@@ -3639,6 +3622,23 @@
           "/Oy",
           "/Gs",
           "/Ob2",
+          "-c"
+        ]
+      },
+      "src/interface_palette.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "-MT",
+          "/W4",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "/Oy-",
           "-c"
         ]
       },
