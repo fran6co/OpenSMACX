@@ -78,6 +78,8 @@ def compile_ob0(unit, pfx):
         elif t.startswith('/Ob'):
             t = '/Ob0'
         out.append(t)
+    if '/Gy' not in out:  # one COMDAT per function, as fe.py
+        out.insert(len(out) - 1, '/Gy')
     env = dict(os.environ, VC6_PREFIX=f'{fe.MAIN}/.opensmacx/wine/worker-{pfx}')
     if os.path.exists(obj):
         os.remove(obj)

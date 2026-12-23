@@ -255,6 +255,8 @@ def compile_unit(unit,srcpath,pfx,addr=None,*,batch_seen=None):
         elif t==R+'/'+unit: t=srcpath
         out.append(t)
     out[1:1]=xtra
+    # The build groups functions into one section per unit; evaluation needs one COMDAT per function.
+    if '/Gy' not in out: out.insert(len(out)-1,'/Gy')
     env=dict(os.environ, VC6_PREFIX=f'{MAIN}/.opensmacx/wine/worker-{pfx}')
     if os.path.exists(obj): os.remove(obj)
     p=subprocess.run(out,cwd=SCR,env=env,capture_output=True,text=True)
