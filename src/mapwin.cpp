@@ -971,7 +971,7 @@ MapWin::MapWin() {
 // ConsoleGlobal's cursor_history_x_/cursor_history_y_/cursor_history_index_
 // members (console.h) and the tree's
 // MapLongitudeBounds / MapLatitudeBounds (map.h), and `g_00939e5c` is the new
-// IfaceScreenWidth binding above. Measured in the tree: 8/65.
+// MainScreenWidth binding above. Measured in the tree: 8/65.
 // Exact with the `? 0 : -6` ternary, zoom before view_flags_, and the
 // cursor index read directly.
 // working copy - scaffold materialised by --work
@@ -984,7 +984,7 @@ MapWin::MapWin() {
 
 void MapWin::clear(int index) {
     map_view_index_ = index;
-    zoom_offset_ = IfaceScreenWidth >= 1000 ? 0 : -6;
+    zoom_offset_ = MainScreenWidth >= 1000 ? 0 : -6;
     view_flags_ = 0;
     view_active_ = (index == 0);
 
@@ -6575,7 +6575,7 @@ void MapWin::on_left_down(int x_coord, int y_coord) {
         go_timer(3);
         return;
     }
-    GoTimer.start(go_timer, 3, ConsoleGlobal.cursor_active_ != 0 ? 0x14D : 0x3E8, 5);
+    UiGotoTimer.start(go_timer, 3, ConsoleGlobal.cursor_active_ != 0 ? 0x14D : 0x3E8, 5);
 }
 
 // ====================
@@ -6591,7 +6591,7 @@ void MapWin::on_left_down(int x_coord, int y_coord) {
 // below, 704x384 at and above (0x00589760), 200x180 / 250x212 in
 // InfoWin::UNK4 - which is 0.6875 of 800 and of 1024 alike, so the threshold
 // is "is the desktop the wide one". config_popups now publishes the genuine
-// IfaceScreenWidth storage declared in game.h.
+// MainScreenWidth storage declared in game.h.
 
 // 0x00685684 and the five tables behind it - THE ALTITUDE BONUS LOOKUP
 // `get_alt` walks. 0x00685684 is the direction table (five bytes a direction,

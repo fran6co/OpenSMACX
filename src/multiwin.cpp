@@ -845,7 +845,7 @@ void MultiWin::UNK2() {
     bounds_.top = 0;
     bounds_.right = 0x8A;
     bounds_.bottom = total;
-    StatusFlags |= 0x40;
+    PanelInitState |= 0x40;
 }
 
 // 0x00479970. The panel is redrawn into its owned buffer and optionally
@@ -1020,7 +1020,7 @@ void MultiWin::init() {
     bounds->top = 0;
     bounds->right = 0x8A;
     bounds->bottom = height;
-    StatusFlags |= 0x40;
+    PanelInitState |= 0x40;
     GraphicWin::init(bounds, 0, 0x01000000, &MainInterfaceGlobal, 0, 0);
     GraphicWin::fill(9);
 

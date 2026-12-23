@@ -2055,7 +2055,7 @@ void __cdecl popups_interlude_medium() {
 // Current reconstructed ownership keeps this ordinary body beside find_font.
 // Shared visibility is a compiler-context hypothesis, not historical TU proof.
 void __cdecl config_popups() {
-    IfaceScreenWidth = WinScreenWidth;
+    MainScreenWidth = WinScreenWidth;
     IfaceScreenHeight = WinScreenHeight;
     StringTemp[0] = 0;
     strcat(StringTemp, ScriptPopupFile);
@@ -2398,7 +2398,7 @@ void FactionProfileWin::initialize(int faction_id, int profile_mode) {
   field_A18_ = 0x2D;
   width_ = 0x226;
   height_ = 0x12C;
-  if (IfaceScreenWidth >= 1000) {
+  if (MainScreenWidth >= 1000) {
     width_ = 0x2C0;
     height_ = 0x180;
   }

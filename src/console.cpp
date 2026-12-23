@@ -136,42 +136,56 @@ int __cdecl veh_pick(int veh_id, const char *label, int flags);
 int IfaceColorTable[10] = {0x62, 0xE7, 0xE8, 0xE9, 0x91, 0x94, 0x24, 0x1E, 0x56, 50};
 // RECOVERY_OBJECT: v2 0x00939EDC 0x00939EE0 ?MapPanelDirtyMask@@3IA 0x0046FA20
 uint32_t MapPanelDirtyMask;
+
+// Shared four-field rectangle written by original Console51D760/51D890.
+// Start binding only: no complete original allocation/lifetime claim.
+// RECOVERY_OBJECT: v1 0x00939EE8 ?ConsoleMenuBounds@@3UtagRECT@@A
+RECT ConsoleMenuBounds = {0};
+
 // Shared information-panel extent, immediately preceding WorldMapBounds in
 // the original zero-filled layout block. The four stores at 0x00458D8A-DA9
 // establish RECT field order, and InfoWin::init consumes the same extent.
 // RECOVERY_OBJECT: v2 0x00939EF8 0x00939F08 ?InfoPanelBounds@@3UtagRECT@@A 0x00458D60
-RECT InfoPanelBounds;
+RECT InfoPanelBounds = {0};
 // Four consecutive original dwords at 0x00939F08..14 are written by
 // WorldWin::UNK1 and read as one RECT by MapWin::init. This interval lies in
 // the pinned image's zero-fill data tail; the original starts all zero.
 // RECOVERY_OBJECT: v2 0x00939F08 0x00939F18 ?WorldMapBounds@@3UtagRECT@@A 0x004C3A70
 
-RECT WorldMapBounds;
+RECT WorldMapBounds = {0};
 // MapWin::init uses only the first two slots in mode zero. The base game's
 // corresponding array spans 0x0091F480..0x0091F500, eight RECTs indexed by
 // map window. In the expansion the next reference is at 0x00939FCC.
 // RECOVERY_OBJECT: v2 0x00939F48 0x00939FC8 ?MapPanelRects@@3PAUtagRECT@@A 0x0046FA20
-RECT MapPanelRects[MapWinTableSlots];
+RECT MapPanelRects[MapWinTableSlots] = {0};
 
-// RECOVERY_OBJECT: v2 0x00915650 0x00915654 ?GoToSourceY@@3HA 0x004D6E0D
-int GoToSourceY = 0;
+// Interlude selection dword read/written at 0x518871/0x5188AB, initially zero, bounded by its DWORD width; its lifetime remains unverified.
+// RECOVERY_OBJECT: v2 0x00939FCC 0x00939FD0 ?ConsoleInterludeSelection@@3HA 0x00518871
+int ConsoleInterludeSelection = 0;
+
+
+// WORKAROUND(decl): VC6 orders the uninitialized timers and coordinates
+// by name. These inferred names preserve the image layout through the
+// world map rectangle without changing the order of timer construction.
+// RECOVERY_OBJECT: v4 0x00915650 0x00915654 ?GoToSourceY@@3HA 0x004D6E0D target ?RouteFromY@@3HA
+int RouteFromY;
 // Original go_to stores source X/Y at 4D6E01/4D6E0D; goto_routine
 // loads the independent dwords at 915680/915650 (4D60C2/4D60A8,
 // 4D6103/4D60FC). Both starts are initially zero-filled storage.
-// RECOVERY_OBJECT: v2 0x00915680 0x00915684 ?GoToSourceX@@3HA 0x004D6E01
-int GoToSourceX = 0;
+// RECOVERY_OBJECT: v4 0x00915680 0x00915684 ?GoToSourceX@@3HA 0x004D6E01 target ?GotoSourceColumn@@3HA
+int GotoSourceColumn;
 // 0x009A64D8
 // 0x009A6800
 // config_popups copies the live screen dimensions to these independent
 // dwords; both are beyond Console's proven end, not Console members.
 // RECOVERY_OBJECT: v1 0x00939E58 ?IfaceScreenHeight@@3HA
 int IfaceScreenHeight; // 0x00939E58
-// RECOVERY_OBJECT: v1 0x00939E5C ?IfaceScreenWidth@@3HA
-int IfaceScreenWidth;  // 0x00939E5C
+// RECOVERY_OBJECT: v4 0x00939E5C ?IfaceScreenWidth@@3HA target ?MainScreenWidth@@3HA
+int MainScreenWidth;  // 0x00939E5C
 // The status and information-panel initialization latch is shared across
 // three window owners. The pinned image places this zero-filled word here.
-// RECOVERY_OBJECT: v2 0x00939ED8 0x00939EDC ?StatusFlags@@3IA 0x00458D60
-uint32_t StatusFlags;
+// RECOVERY_OBJECT: v4 0x00939ED8 0x00939EDC ?StatusFlags@@3IA 0x00458D60 target ?PanelInitState@@3IA
+uint32_t PanelInitState;
 
 
 void __cdecl ambience_veh(int vehicle);
@@ -213,6 +227,10 @@ void __cdecl quayle(int base_id);                              // 0x00496670 ?qu
 // which registers the callback - starts it.
 // RECOVERY_OBJECT: v1 0x00939FD0 ?AutoPlayCounter@@3HA
 int AutoPlayCounter = 0;  // 0x00939FD0, defined here
+
+// RECOVERY_OBJECT: v1 0x00939FD4 ?PlanLineCounter@@3HA
+int PlanLineCounter = 0;    // 0x00939FD4
+
 // The splitter-drag line's last drawn position, the pair the nc handlers
 // draw over with window_line_raw before the next move repaints it.
 // 0x00939FD8 (vertical line x) and 0x00939FDC (horizontal line y).
@@ -220,6 +238,15 @@ int AutoPlayCounter = 0;  // 0x00939FD0, defined here
 int ConsoleDragLineX = 0;  // 0x00939FD8, defined here
 // RECOVERY_OBJECT: v2 0x00939FDC 0x00939FE0 ?ConsoleDragLineY@@3HA 0x0050FFCD
 int ConsoleDragLineY = 0;  // 0x00939FDC, defined here
+
+// Provisional original storage identities: access widths and initial values
+// are observed, but no complete allocation/lifetime interpretation is claimed.
+// The six byte stores at 0x517930, 39, 42, 4B, 54 and 5D address
+// consecutive cells in the PE zero-fill region. This span covers those
+// cells only. No terminator or surrounding allocation is inferred.
+// RECOVERY_OBJECT: v2 0x00939FE0 0x00939FE6 ?ConsoleKeyByteRegion@@3PAEA 0x00517930
+unsigned char ConsoleKeyByteRegion[6] = {0};
+
 
 // HANDOFF: the process-wide WorldWin at 0x008E9F60 is map.cpp's
 // WorldClimateWorldWin - that file defines it and world_climate clears its
@@ -236,8 +263,6 @@ extern WorldWin WorldClimateWorldWin;  // 0x008E9F60
 // The timer hold word shares battle_init's four-word clear in battle.cpp.
 // Blink2's counter at 0x009392B4 is ConsoleGlobal.blink2_counter_; its
 // historical object identity is retained beside ConsoleGlobal in console.cpp.
-// RECOVERY_OBJECT: v1 0x00939FD4 ?PlanLineCounter@@3HA
-int PlanLineCounter;    // 0x00939FD4
 
 // 0x009156B0 - the bare declaration is what the image has: its ??__E
 // dynamic initialiser pushes the hidden most-derived flag (push 1 at
@@ -357,7 +382,7 @@ char CursorNextDangerMsg1[16] = "Bad Cursor Move";
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
 // constructed before WinMain by the CRT's dynamic-initializer walk
-// (image bytes: ??__E at 0x0050E980 builds the ConsoleTimer object at
+// (image bytes: ??__E at 0x0050E980 builds the PlayTimer object at
 // 0x00939E88, the one at 0x0050E9B0 builds the other five - Blink 0x915688,
 // Blink2 0x939EB0, Line 0x915658, Go 0x939E60, Turn 0x915628, each
 // `mov ecx, <addr>; call Time::Time` - and registers their teardowns;
@@ -366,20 +391,20 @@ char CursorNextDangerMsg1[16] = "Bad Cursor Move";
 // and the matching destructors close them at exit. Declarations in time.h
 // beside their users.
 // Keep the Console timer lifecycles in their original domain order.
-// RECOVERY_OBJECT: v2 0x00939E88 0x00939EB0 ?ConsoleTimer@@3VTime@@A 0x0051796E
-Time ConsoleTimer; // 0x00939E88
-// RECOVERY_OBJECT: v2 0x00915658 0x00915680 ?LineTimer@@3VTime@@A 0x0050F440
-// RECOVERY_OBJECT: v2 0x00915688 0x009156B0 ?BlinkTimer@@3VTime@@A 0x0050F440
+// RECOVERY_OBJECT: v4 0x00939E88 0x00939EB0 ?ConsoleTimer@@3VTime@@A 0x0051796E target ?PlayTimer@@3VTime@@A
+Time PlayTimer; // 0x00939E88
+// RECOVERY_OBJECT: v4 0x00915658 0x00915680 ?LineTimer@@3VTime@@A 0x0050F440 target ?UiLineTimer@@3VTime@@A
+// RECOVERY_OBJECT: v4 0x00915688 0x009156B0 ?BlinkTimer@@3VTime@@A 0x0050F440 target ?BlinkTick@@3VTime@@A
 // RECOVERY_OBJECT: v2 0x00939EB0 0x00939ED8 ?Blink2Timer@@3VTime@@A 0x0050F440
 // Original grouped ctor at 0x0050E9CE and cleanup at 0x0050E9FA use the distinct Go timer receiver; start only.
-// RECOVERY_OBJECT: v1 0x00939E60 ?GoTimer@@3VTime@@A
+// RECOVERY_OBJECT: v4 0x00939E60 ?GoTimer@@3VTime@@A target ?UiGotoTimer@@3VTime@@A
 // Original 0x0050E9D8/0x0050E9F0 and start_timers at 0x0050F426 use this timer receiver; no extent/lifetime claim.
-// RECOVERY_OBJECT: v1 0x00915628 ?TurnTimer@@3VTime@@A
-Time BlinkTimer,   // 0x00915688
+// RECOVERY_OBJECT: v4 0x00915628 ?TurnTimer@@3VTime@@A target ?TurnsTimer@@3VTime@@A
+Time BlinkTick,   // 0x00915688
      Blink2Timer,  // 0x00939EB0
-     LineTimer,    // 0x00915658
-     GoTimer,      // 0x00939E60
-     TurnTimer;    // 0x00915628
+     UiLineTimer,    // 0x00915658
+     UiGotoTimer,      // 0x00939E60
+     TurnsTimer;    // 0x00915628
 
 // Compiler-generated source-owned lifecycle entry; no handwritten wrapper.
 /*
@@ -389,7 +414,7 @@ Time BlinkTimer,   // 0x00915688
 */
 
 // Historical seed finding: Native construction order: Blink, Blink2, Line, Go, Turn; registers the aggregate reverse teardown.
-// Historical seed finding: ConsoleTimer startup50E980 is a separate original group and is not annexed by this binding.
+// Historical seed finding: PlayTimer startup50E980 is a separate original group and is not annexed by this binding.
 
 // Compiler-generated source-owned lifecycle entry; no handwritten wrapper.
 /*
@@ -704,7 +729,7 @@ Purpose: Cancel the go mode: hide the cover window, stop the go timer, then
 // MEASURED 2026-08-29: /O2 best at 10/137 (0.842 similar). Image
 //   instructions 0..7 agree - prologue, the cover window and
 //   its direct `call Win::hide`. The counted divergence is the catalogued
-//   MEASURED-inline ceiling: `GoTimer->close()` is inlined here in full
+//   MEASURED-inline ceiling: `UiGotoTimer->close()` is inlined here in full
 //   (stop()'s two kill branches plus the nine field clears, writing
 //   0x939E60..0x939E84 directly) where the image makes one plain
 //   `call 0x616780`. time.h keeps close() in-class BECAUSE ~Time must
@@ -747,7 +772,7 @@ Status: Complete
 */
 void __cdecl go_reset() {
     ConsoleGlobal.cover_window_.Win::hide();
-    GoTimer.close();
+    UiGotoTimer.close();
 
     for (int index = 0; index < static_cast<int>(MapWinTableSlots); ++index) {
         MapWin **const slot = &MapWinTable[index];
@@ -809,7 +834,7 @@ void __cdecl go_reset() {
 // ORIGINAL: 0x0050F170 ?go_timer@@YAXH@Z 0x0050F170-0x0050F3C4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0050f170.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
 void __cdecl go_timer(int selection_mode) {
-    GoTimer.close();
+    UiGotoTimer.close();
     if (MapWinSelectedSlot < 0 || BattleStateWords[BattleTimerHold] != 0) return;
 
     int mouse_y;
@@ -881,7 +906,7 @@ Purpose: Start global timers.
 // LEVER (2026-08-29, timer conversion): the six timers are real `Time`
 // objects (time.h/time.cpp) instead of `Time *const` bindings into their
 // image addresses - the image's own receivers are the objects' ADDRESSES
-// (`mov ecx, 0x915688` here), which `BlinkTimer.start(...)` on a real
+// (`mov ecx, 0x915688` here), which `BlinkTick.start(...)` on a real
 // object reproduces; the claim re-measured BYTE_EXACT after, as did
 // stop_timers, the three timer callbacks and game.cpp's inlined stop
 // expansions.
@@ -889,10 +914,10 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl start_timers() {
-    BlinkTimer.start(blink_timer, 1, 150, 150);
+    BlinkTick.start(blink_timer, 1, 150, 150);
     Blink2Timer.start(blink2_timer, 2, 100, 100);
-    LineTimer.start(line_timer, 3, 100, 100);
-    TurnTimer.start(turn_timer, 4, 500, 500);
+    UiLineTimer.start(line_timer, 3, 100, 100);
+    TurnsTimer.start(turn_timer, 4, 500, 500);
 }
 
 /*
@@ -926,9 +951,9 @@ Status: Complete
 //   BYTE_EXACT.
 void __cdecl stop_timers() {
     Blink2Timer.close();
-    BlinkTimer.close();
-    LineTimer.close();
-    // missing MP TurnTimer. TODO: In future determine if timer should be closed on stop
+    BlinkTick.close();
+    UiLineTimer.close();
+    // missing MP TurnsTimer. TODO: In future determine if timer should be closed on stop
 }
 
 /*
@@ -1017,11 +1042,6 @@ void __stdcall nullsub_185(int) {
 }
 
 
-
-
-
-
-
 /*
 Purpose: Clear the console's active-group field and drop the highlight bit
          (0x08000000) from every entry of the group table, at its 0x34 stride.
@@ -1049,14 +1069,6 @@ void Console::clear_group() {
         Vehs[index].state &= 0xF7FFFFFFu;
     }
 }
-
-
-
-
-
-
-
-
 
 
 // True while any of the four splitter slots is armed (-1) for a drag. The
@@ -1813,10 +1825,6 @@ void Console::prev_cursor() {
 // Historical seed finding: Native destruction order: Turn, Go, Line, Blink2, Blink.
 // Historical seed finding: The former separate per-object declarations did not own the complete original aggregate.
 
-// Shared four-field rectangle written by original Console51D760/51D890.
-// Start binding only: no complete original allocation/lifetime claim.
-// RECOVERY_OBJECT: v1 0x00939EE8 ?ConsoleMenuBounds@@3UtagRECT@@A
-RECT ConsoleMenuBounds;
 
 // Advance the view history after clearing the transient survey overlay.
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -3513,11 +3521,11 @@ void Console::move_cursor(int direction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x0068A7D4 0x0068A7E2 $SG66886 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7D4 0x0068A7E2 $SG66888 0x00514990
 // ORIGINAL: 0x00514990 ?quit_game@Console@@QAEXXZ 0x00514990-0x00514B2C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00514990.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::quit_game() {
-// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG66887 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG66889 0x00514990
     if (!X_pop((IsMultiplayerNet || IsMultiplayerPBEM) &&
                bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 1
                    ? "REALLYWIMPOUT" : "REALLYQUIT", nullptr)) return;
@@ -3530,14 +3538,14 @@ void Console::quit_game() {
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !IsMultiplayerPBEM) auto_save();
     net_hang_up_if_net();
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG66891 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG66893 0x00514990
     log_say("Quit***********************************", 0, 0, 0);
 }
 
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x0068A818 0x0068A826 $SG66899 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A818 0x0068A826 $SG66901 0x00514B30
 // ORIGINAL: 0x00514B30 ?retire_game@Console@@QAEXXZ 0x00514B30-0x00514D2B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 00514B30; retained seed src/recovered/units/00514b30.cpp", "Native514B55..64 passes the low-byte greater-than-one boolean into bit_count. Native514D10 writes closed-network==0 to93A948 GameRestartQueued,514D16 sets9B2068 ExitTurnLoop. Existing typed close-network helper reproduces lock clear/transport close; scenario, PBEM, ironman and replay branches remain distinct.", "recovery/tasks/console-scenario-owner-wave.json; native scope decisions preserve the original baseline"], "reason": "Recover the complete Console command in its genuine owner, retaining original spans and seed evidence. Typed state and lifecycle/network APIs replace seed address arithmetic; this source binding is not byte, reference, structure or runtime acceptance."}
 void Console::retire_game() { // 0x00514B30
@@ -3550,8 +3558,8 @@ void Console::retire_game() { // 0x00514B30
         (IsMultiplayerNet || IsMultiplayerPBEM) &&
         bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_ > 1) != 0;
     const char *const prompt = multiple_players ? "REALLYWIMPOUT" :
-// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG66900 0x00514B30
-// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG66901 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG66902 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG66903 0x00514B30
         (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) ? "REALLYRETIRE2" : "REALLYRETIRE";
     if (!X_pop(prompt, nullptr)) {
         return;
@@ -3583,7 +3591,7 @@ void Console::retire_game() { // 0x00514B30
     }
     GameRestartQueued = !closed_network;
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG66909 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG66911 0x00514B30
     log_say("Retire*****************************", 0, 0, 0);
 }
 
@@ -3612,7 +3620,7 @@ static inline void display_preferences(int page) {
 
 /*
 Purpose: Open the shared preferences window to the preferences page.
-// RECOVERY_LITERAL: v1 0x0068A86C 0x0068A877 $SG66923 0x00514EF0
+// RECOVERY_LITERAL: v1 0x0068A86C 0x0068A877 $SG66925 0x00514EF0
 // ORIGINAL: 0x00514EF0 ?set_preferences@Console@@QAEXXZ 0x00514EF0-0x00514EFD BYTE_EXACT
 // size      13 bytes
 // prototype void (__thiscall ?set_preferences@Console@@QAEXXZ)(Console* this)
@@ -3632,7 +3640,7 @@ void Console::set_preferences() {
 
 /*
 Purpose: Open the shared preferences window to the advanced page.
-// RECOVERY_LITERAL: v1 0x0068A878 0x0068A886 $SG66925 0x00514F00
+// RECOVERY_LITERAL: v1 0x0068A878 0x0068A886 $SG66927 0x00514F00
 // ORIGINAL: 0x00514F00 ?set_adv_preferences@Console@@QAEXXZ 0x00514F00-0x00514F0D BYTE_EXACT
 // size      13 bytes
 // prototype void (__thiscall ?set_adv_preferences@Console@@QAEXXZ)(Console* this)
@@ -3649,7 +3657,7 @@ void Console::set_adv_preferences() {
 
 /*
 Purpose: Open the shared preferences window to the automation page.
-// RECOVERY_LITERAL: v1 0x0068A888 0x0068A898 $SG66927 0x00514F10
+// RECOVERY_LITERAL: v1 0x0068A888 0x0068A898 $SG66929 0x00514F10
 // ORIGINAL: 0x00514F10 ?set_auto_preferences@Console@@QAEXXZ 0x00514F10-0x00514F1D BYTE_EXACT
 // size      13 bytes
 // prototype void (__thiscall ?set_auto_preferences@Console@@QAEXXZ)(Console* this)
@@ -3666,7 +3674,7 @@ void Console::set_auto_preferences() {
 
 /*
 Purpose: Open the shared preferences window to the base page.
-// RECOVERY_LITERAL: v1 0x0068A898 0x0068A8A5 $SG66929 0x00514F20
+// RECOVERY_LITERAL: v1 0x0068A898 0x0068A8A5 $SG66931 0x00514F20
 // ORIGINAL: 0x00514F20 ?set_base_preferences@Console@@QAEXXZ 0x00514F20-0x00514F2D BYTE_EXACT
 // size      13 bytes
 // prototype void (__thiscall ?set_base_preferences@Console@@QAEXXZ)(Console* this)
@@ -3683,7 +3691,7 @@ void Console::set_base_preferences() {
 
 /*
 Purpose: Open the shared preferences window to the audiovisual page.
-// RECOVERY_LITERAL: v1 0x0068A8A8 0x0068A8B9 $SG66931 0x00514F30
+// RECOVERY_LITERAL: v1 0x0068A8A8 0x0068A8B9 $SG66933 0x00514F30
 // ORIGINAL: 0x00514F30 ?set_audiovisual@Console@@QAEXXZ 0x00514F30-0x00514F3D BYTE_EXACT
 // size      13 bytes
 // prototype void (__thiscall ?set_audiovisual@Console@@QAEXXZ)(Console* this)
@@ -3700,7 +3708,7 @@ void Console::set_audiovisual() {
 
 /*
 Purpose: Open the shared preferences window to the map-display page.
-// RECOVERY_LITERAL: v1 0x0068A8BC 0x0068A8C5 $SG66933 0x00514F40
+// RECOVERY_LITERAL: v1 0x0068A8BC 0x0068A8C5 $SG66935 0x00514F40
 // ORIGINAL: 0x00514F40 ?set_map_display@Console@@QAEXXZ 0x00514F40-0x00514F4D BYTE_EXACT
 // size      13 bytes
 // prototype void (__thiscall ?set_map_display@Console@@QAEXXZ)(Console* this)
@@ -3751,7 +3759,7 @@ static inline void edit_ai_priorities(int faction_id) {
 /*
 Purpose: Edit one faction's four AI priority toggles through the checkbox
          popup, store the answer back and resync that faction's AI.
-// RECOVERY_LITERAL: v1 0x0068A8C8 0x0068A8D3 $SG66957 0x00514F50
+// RECOVERY_LITERAL: v1 0x0068A8C8 0x0068A8D3 $SG66959 0x00514F50
 // ORIGINAL: 0x00514F50 ?set_ai@Console@@QAEXH@Z 0x00514F50-0x0051500F FILE BYTE_EXACT
 // TRIED (seed history): closest at 171/191 bytes (mnemonic similarity 0.80) -
 //        VC6 folds each field access into a `[eax*4+CONST]` SIB scale instead
@@ -3768,7 +3776,7 @@ void Console::set_ai(int faction_id) {
     edit_ai_priorities(faction_id);
 }
 
-// RECOVERY_LITERAL: v1 0x0068A8D4 0x0068A8DF $SG66984 0x00515010
+// RECOVERY_LITERAL: v1 0x0068A8D4 0x0068A8DF $SG66986 0x00515010
 // ORIGINAL: 0x00515010 ?set_tech@Console@@QAEXH@Z 0x00515010-0x005150C2 FILE BYTE_EXACT
 // size      178 bytes
 // prototype void (__thiscall ?set_tech@Console@@QAEXH@Z)(Console* this, int factionID)
@@ -3945,7 +3953,7 @@ void Console::center() {
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/00515430.cpp", "task:owned-helper-coverage-batch", "StatusFlags939ED8 is already owned by statuswin.cpp; native515430 clears it before desktop_init(1)."], "reason": "Recover a complete native helper through genuine source owners and SDK calls, preserving original identity, extent and historical obligations. Source home is not proof of original TU or complete-game acceptance."}
 // symbol    ?reset_status_and_initialize_desktop@@YAXXZ
 void __cdecl reset_status_and_initialize_desktop() {
-    StatusFlags = 0;
+    PanelInitState = 0;
     desktop_init(1);
 }
 
@@ -3992,7 +4000,7 @@ void Console::survey() {
     MapWinTable[0]->view_flags_ = saved;
 }
 
-// RECOVERY_LITERAL: v1 0x0068A8E0 0x0068A8ED $SG67057 0x00515530
+// RECOVERY_LITERAL: v1 0x0068A8E0 0x0068A8ED $SG67059 0x00515530
 // ORIGINAL: 0x00515530 ?survey2@Console@@QAEXXZ 0x00515530-0x005155F5 FILE BYTE_EXACT
 // size      197 bytes
 // prototype void (__thiscall ?survey2@Console@@QAEXXZ)(Console* this)
@@ -4331,8 +4339,6 @@ void Console::chat(int target_faction) {
 }
 
 
-
-
 // The CUSTOMTIME accept path clamps every re-parsed field to 0..9999.
 // stand-in: early-return spelling; its smaller /Ob2 cost leaves the
 // budget the image spends on the final Popup teardown.
@@ -4348,13 +4354,11 @@ static int parse_turn_time_clamped(int value) {
 }
 
 
-
-
 /*
 Purpose: Open the multiplayer time-controls dialog, and on a CUSTOMTIME accept
          re-parse and clamp the seven per-faction turn times and resync.
-// RECOVERY_LITERAL: v1 0x0068A93C 0x0068A945 $SG67129 0x00515900
-// RECOVERY_LITERAL: v1 0x0068A948 0x0068A953 $SG67134 0x00515900
+// RECOVERY_LITERAL: v1 0x0068A93C 0x0068A945 $SG67131 0x00515900
+// RECOVERY_LITERAL: v1 0x0068A948 0x0068A953 $SG67136 0x00515900
 // ORIGINAL: 0x00515900 ?time_controls@Console@@QAEXXZ 0x00515900-0x00515EE6;0x0065D2EF-0x0065D3F3 FILE BYTE_EXACT
 // TRIED (seed history): a single automatic `Popup popup;` local standing in
 //        for the ~20 individual unwind funclets of the original's Popup
@@ -4552,7 +4556,7 @@ void Console::name_landmark(int x, int y) {
 // cursor-history coordinate when either supplied coordinate is outside the
 // map, then asks for confirmation before deleting the named landmark.
 // The three popup keys are the strings at 0x0068A994/0x0068A9A4/0x0068A9B0.
-// RECOVERY_LITERAL: v1 0x0068A9A4 0x0068A9AF $SG67206 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9A4 0x0068A9AF $SG67208 0x00516490
 // ORIGINAL: 0x00516490 ?erase_landmark@Console@@QAEXHH@Z 0x00516490-0x005165A6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The original 0x00516490..0x005165A6 seed searches a landmark, checks editor permission, confirms LANDMARKKILL, then either sends a multiplayer message or deletes and redraws locally.", "src/map.h owns MapLandmark, MapLandmarkCount, map bounds and landmark helpers; src/console.h owns cursor-history coordinates and faction_id_; src/game.h owns GameState and IsMultiplayerNet.", "The pinned image stores popup keys LANDMARKNONE, LANDMARKNO and LANDMARKKILL at 0x0068A994, 0x0068A9A4 and 0x0068A9B0.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/00516490.cpp"], "reason": "Recover the Console landmark removal command through typed map, game and cursor owners while preserving its historical byte claim in the separate seed until remeasurement. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
@@ -4566,7 +4570,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG67204 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG67206 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
@@ -4577,7 +4581,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG67208 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG67210 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -4659,7 +4663,7 @@ void Console::cursor_key(int, int character, int) {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x0068A9C0 0x0068A9CB $SG67255 0x00516930
+// RECOVERY_LITERAL: v1 0x0068A9C0 0x0068A9CB $SG67257 0x00516930
 // ORIGINAL: 0x00516930 ?menu_detail@Console@@QAEXXZ 0x00516930-0x00516961 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The 0x00516930 seed sets GameMorePreferences bit 0x200000, calls the Console member at +0x22A2C using its current vehicle, and passes the image string at 0x0068A9C0 to X_pop.", "src/console.h identifies alpha_menu_ at Console +0x22A2C and selected_vehicle_; src/console.cpp binds the MENUDETAIL literal, and alpha.h names GameMorePreferences."], "reason": "Express menu detail activation through the existing preference flag, typed AlphaMenu member, Console selection state and established string binding."}
 void Console::menu_detail() {
@@ -4668,7 +4672,7 @@ void Console::menu_detail() {
     X_pop("MENUDETAIL", 0);
 }
 
-// RECOVERY_LITERAL: v1 0x0068A9CC 0x0068A9D7 $SG67259 0x00516970
+// RECOVERY_LITERAL: v1 0x0068A9CC 0x0068A9D7 $SG67261 0x00516970
 // ORIGINAL: 0x00516970 ?menu_simple@Console@@QAEXXZ 0x00516970-0x005169A1 FILE BYTE_EXACT
 // size      49 bytes
 // prototype void (__thiscall ?menu_simple@Console@@QAEXXZ)(Console* this)
@@ -4861,8 +4865,8 @@ void Console::end_my_turn() {
     focus_vehicle_ = current_selection;
 }
 
-// RECOVERY_LITERAL: v1 0x0068AA0C 0x0068AA17 $SG67291 0x00516C50
-// RECOVERY_LITERAL: v1 0x0068AA18 0x0068AA21 $SG67292 0x00516C50
+// RECOVERY_LITERAL: v1 0x0068AA0C 0x0068AA17 $SG67293 0x00516C50
+// RECOVERY_LITERAL: v1 0x0068AA18 0x0068AA21 $SG67294 0x00516C50
 // ORIGINAL: 0x00516C50 ?show_scen_objectives@Console@@QAEXXZ 0x00516C50-0x00516D98 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The 0x00516C50 seed parses ObjectiveReqVictory, ObjectivesSuddenDeathVictory and EndingMissionYear before processing faction-specific names.", "src/faction.h defines Players as 0x59C Player records: the seed's 0x00946A50, 0x00946A9C, 0x00946A84, 0x00946D4C, 0x00946D50 and 0x00946D34 references correspond to Player::is_leader_female, title_leader, name_leader, noun_gender, is_noun_plural and noun_faction.", "src/game.h owns GameRules and victory settings; general.h owns GenderDefault, PluralityDefault, parse_num, parse_says and say_year; strings.h owns StringTemp. The original popup keys at 0x0068AA0C and 0x0068AA18 are OBJECTIVES and SCENARIO, respectively.", "The seed's 0x005BF330 caption/label/callback call is represented by xpops.h's x_pop_caption_label, whose implementation forwards with the defaults (-1, no override, flags 0) to the typed full popup."], "reason": "Render scenario objectives through the existing faction, game-state, parser, scratch-buffer and popup owners, preserving the pinned OBJECTIVES and SCENARIO key values."}
 void Console::show_scen_objectives() {
@@ -4984,33 +4988,33 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG67340 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG67342 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG67343 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG67345 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG67345 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG67347 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG67347 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG67349 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }
     message_data(0x2306, 0, 0, 0, 0, 0);
 }
 
-// RECOVERY_LITERAL: v1 0x0068AA7C 0x0068AA8B $SG67352 0x00517180
-// RECOVERY_LITERAL: v1 0x0068AA8C 0x0068AA9C $SG67353 0x00517180
+// RECOVERY_LITERAL: v1 0x0068AA7C 0x0068AA8B $SG67354 0x00517180
+// RECOVERY_LITERAL: v1 0x0068AA8C 0x0068AA9C $SG67355 0x00517180
 // ORIGINAL: 0x00517180 ?show_version@Console@@QAEXXZ 0x00517180-0x005171C1 FILE BYTE_EXACT
 // size      65 bytes
 // prototype void (__thiscall ?show_version@Console@@QAEXXZ)(Console* this)
@@ -5144,18 +5148,6 @@ void Console::veh_key(int key, int character, int command) {
     case 0x30055: give_veh(selected_vehicle_); break;
     }
 }
-
-// Provisional original storage identities: access widths and initial values
-// are observed, but no complete allocation/lifetime interpretation is claimed.
-// The six byte stores at 0x517930, 39, 42, 4B, 54 and 5D address
-// consecutive cells in the PE zero-fill region. This span covers those
-// cells only. No terminator or surrounding allocation is inferred.
-// RECOVERY_OBJECT: v2 0x00939FE0 0x00939FE6 ?ConsoleKeyByteRegion@@3PAEA 0x00517930
-unsigned char ConsoleKeyByteRegion[6] = {0};
-
-// Interlude selection dword read/written at 0x518871/0x5188AB, initially zero, bounded by its DWORD width; its lifetime remains unverified.
-// RECOVERY_OBJECT: v2 0x00939FCC 0x00939FD0 ?ConsoleInterludeSelection@@3HA 0x00518871
-int ConsoleInterludeSelection = 0;
 
 
 // RECOVERY_LITERAL: v1 0x0068AA9C 0x0068AAA2 $SG67502 0x005178C0
@@ -5294,12 +5286,12 @@ int Console::on_key_click(int a1, int a2) {
     case 0x30054: ConsoleKeyByteRegion[4] = 't'; break;
     case 0x30045: ConsoleKeyByteRegion[5] = 'e'; break;
     case 0x3007A:
-        if (ConsoleTimer.has_timer()) {
-            ConsoleTimer.stop();
+        if (PlayTimer.has_timer()) {
+            PlayTimer.stop();
             GameDataStateStorage.fields_.lock_masks_.human_mask_ = 0x10;
         } else {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ = 0;
-            ConsoleTimer.start(auto_play_callback, 0, 100, 5);
+            PlayTimer.start(auto_play_callback, 0, 100, 5);
         }
         break;
     }
@@ -7041,15 +7033,15 @@ void Console::menu_update() {
 // symbol    ?set_screen_geometry@Console@@QAEXXZ
 void Console::set_screen_geometry() {
     iface_width_ = WinScreenWidth;
-    IfaceScreenWidth = iface_width_;
+    MainScreenWidth = iface_width_;
     const int height = WinScreenHeight - MainInterfaceGlobal.field_D7C_;
     iface_height_ = height;
     IfaceScreenHeight = height;
     ConsoleMenuBounds.left = 0;
     ConsoleMenuBounds.top = 0;
-    ConsoleMenuBounds.right = IfaceScreenWidth;
+    ConsoleMenuBounds.right = MainScreenWidth;
     ConsoleMenuBounds.bottom = height;
-    StatusFlags |= 1u;
+    PanelInitState |= 1u;
 }
 
 
@@ -7138,17 +7130,17 @@ void Console::init(int) {
     focus_vehicle_ = -1;
     garrison_selection_marked_ = 0;
 
-    if ((~StatusFlags & 1u) != 0) {
+    if ((~PanelInitState & 1u) != 0) {
         iface_width_ = WinScreenWidth;
-        IfaceScreenWidth = iface_width_;
+        MainScreenWidth = iface_width_;
         iface_height_ = WinScreenHeight - MainInterfaceGlobal.field_D7C_;
         IfaceScreenHeight = iface_height_;
 
         ConsoleMenuBounds.left = 0;
         ConsoleMenuBounds.top = 0;
-        ConsoleMenuBounds.right = IfaceScreenWidth;
+        ConsoleMenuBounds.right = MainScreenWidth;
         ConsoleMenuBounds.bottom = IfaceScreenHeight;
-        StatusFlags |= 1u;
+        PanelInitState |= 1u;
     }
 
     char *const menu_caption = StringTable.get(Labels.strings_ptr[0x1C]);

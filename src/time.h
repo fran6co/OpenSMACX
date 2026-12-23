@@ -155,7 +155,7 @@ static_assert(sizeof(Time) == 0x28, "Time layout must match the legacy ABI");
 // GLOBAL TIMER OBJECTS - real storage, defined in console.cpp with the Console-domain lifecycle. In the shipped
 // image these are Time objects at fixed .bss addresses, constructed before
 // WinMain by the CRT's dynamic-initializer walk: the ??__E at 0x0050E980
-// constructs the ConsoleTimer object at 0x00939E88, and the one at
+// constructs the PlayTimer object at 0x00939E88, and the one at
 // 0x0050E9B0 constructs the other five (`mov ecx, <addr>; call Time::Time`
 // each - Blink 0x00915688, Blink2 0x00939EB0, Line 0x00915658, Go
 // 0x00939E60, Turn 0x00915628) and registers their teardowns. Here the same
@@ -165,12 +165,12 @@ static_assert(sizeof(Time) == 0x28, "Time layout must match the legacy ABI");
 // the old `Time *const X = (Time *)0x...` bindings loaded and stored through
 // those addresses as if they held pointers, which is unmapped memory in the
 // standalone build.
-extern Time TurnTimer;    // 0x00915628
-extern Time LineTimer;    // 0x00915658
-extern Time BlinkTimer;   // 0x00915688
+extern Time TurnsTimer;    // 0x00915628
+extern Time UiLineTimer;    // 0x00915658
+extern Time BlinkTick;   // 0x00915688
 extern Time Blink2Timer;  // 0x00939EB0
-extern Time GoTimer;      // 0x00939E60
-extern Time ConsoleTimer; // 0x00939E88
+extern Time UiGotoTimer;      // 0x00939E60
+extern Time PlayTimer; // 0x00939E88
 
 void __cdecl start_timers();
 void __cdecl flush_timer();
@@ -186,7 +186,7 @@ static const int BattleTimerHold = 3;
 // Blink2's counter at 0x009392B4 is ConsoleGlobal.blink2_counter_.
 extern int PlanLineCounter;    // 0x00939FD4
 extern int TurnRedrawPending;  // 0x00703DE0
-// 0x0050EF50, homed into console.cpp - it closes GoTimer and sits in the same
+// 0x0050EF50, homed into console.cpp - it closes UiGotoTimer and sits in the same
 // original address run as the timer family (0x50EE30 blink2_timer,
 // 0x50EE80 line_timer, 0x50EF10 turn_timer, then this, then start_timers
 // at 0x50F3D0 and stop_timers at 0x50F440). Declared here because

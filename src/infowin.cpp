@@ -1022,7 +1022,7 @@ extern RECT InfoPanelBounds;
 void InfoWin::configure_panel_bounds() {
     int panel_width;
     int panel_height;
-    if (IfaceScreenWidth >= 1000) {
+    if (MainScreenWidth >= 1000) {
         panel_width = 250;
         panel_height = 212;
     } else {
@@ -1034,7 +1034,7 @@ void InfoWin::configure_panel_bounds() {
     InfoPanelBounds.right = panel_width;
     InfoPanelBounds.top = top;
     InfoPanelBounds.bottom = top + panel_height;
-    StatusFlags |= 4;
+    PanelInitState |= 4;
 }
 
 // State numbers are presentation modes; their display names remain unknown.
@@ -1235,7 +1235,7 @@ void InfoWin::init() {
     field_84_ = 1;
     active_pane_ = 1;
 
-    if ((StatusFlags & 4) == 0) configure_panel_bounds();
+    if ((PanelInitState & 4) == 0) configure_panel_bounds();
 
     if (WinScreenWidth == 800) {
         font_.init(const_cast<char *>(DefaultFontFace), 10, 0);

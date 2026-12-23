@@ -121,7 +121,7 @@ void __cdecl clear_dirty();
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004c3a70.cpp and original disassembly 0x004C3A70-0x004C3AA9; MainInterfaceGlobal + 0xCFC is 0x007AF51C."], "reason": "Move the existing seed into the WorldWin owner using the MainInterface tutorial RECT and active map bounds, preserving the status bit operation."}
 void WorldWin::UNK1() {
     WorldMapBounds = MainInterfaceGlobal.tutorial_bounds_;
-    StatusFlags |= 8;
+    PanelInitState |= 8;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -602,7 +602,7 @@ void WorldWin::draw_viewport_outline() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004c49a0.cpp retains the complete historical seed for0x004C49A0-0x004C4A66.", "Pinned0x004C4A11 stores1 at WorldWin+0x1F2A4: embedded MapWin+0x152C plus slot/index+0x1DD78, distinct from its active flag+0x1DD74. Existing MapWin::clear0x00462870 and MapWin::init0x00470A90 establish the separate slot and activity roles.", "Pinned directCALL0x004C4A53 targets GraphicWin::init(RECT*,...)0x005D50A0 with the WorldWin receiver, tutorial bounds,flags0x20 and MainInterface parent; it does not target Win::init(RECT*,...)0x005EC630. WorldWin derives GraphicWin; keep graphical/Buffer initialization and the original ignored result before virtualshow(0)."], "reason": "Recover WorldWin startup through its embedded map slot, tutorial bounds and GraphicWin initialization, preserving optional reset and inherited virtual show."}
 // TRIED: custom VCallW(int) shim for slot001 (scaffold's slot001 is nullary); byte-read/dword-write split for g_00939ed8's flag bit. MISMATCH from #4: register push scheduling around the four af51c/af520/af524/af528 locals differs
 void WorldWin::init(int reset_map) {
-    if ((StatusFlags & 8) == 0) {
+    if ((PanelInitState & 8) == 0) {
         UNK1();
     }
     MapInputEnabled = 1;

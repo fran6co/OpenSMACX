@@ -129,8 +129,8 @@ int ScenarioVehicleMode = 0;
 
 // RECOVERY_OBJECT: v2 0x0090DB90 0x0090DB94 ?ScenarioPreviousPrototype@@3HA 0x004DED00
 int ScenarioPreviousPrototype = 0;
-extern int GoToSourceX;
-extern int GoToSourceY;
+extern int GotoSourceColumn;
+extern int RouteFromY;
 
 // THE PER-FACTION DWORD RUN at 0x00946138 - game.h binds that address as
 // TectonicDetonationCount, and editor_reset_faction is the reader that shows
@@ -1999,10 +1999,10 @@ void __cdecl Console::goto_routine(int base_id) {
     PlanWindow.clear_lines();
     if (base_id >= 0 && base_id < GameDataStateStorage.fields_.base_current_count_) {
         if (GoToPreviewActive) {
-            PlanWindow.opticenter(GoToSourceX, GoToSourceY,
+            PlanWindow.opticenter(GotoSourceColumn, RouteFromY,
                              Bases[base_id].x, Bases[base_id].y, 0);
             if (base_id < GameDataStateStorage.fields_.base_current_count_) {
-                PlanWindow.add_line(GoToSourceX, GoToSourceY,
+                PlanWindow.add_line(GotoSourceColumn, RouteFromY,
                                 Bases[base_id].x, Bases[base_id].y,
                                 InfoFactionTextColors[ConsoleGlobal.faction_id_]);
                 PlanWindow.on_redraw();
@@ -2193,9 +2193,9 @@ void Console::go_to(int subject, int order, int grouped) {
     const int region = region_at(source_x, source_y);
     const int ocean = is_ocean(source_x, source_y);
     PlanWindow.init(label_text(0x21A));
-    GoToSourceX = source_x;
+    GotoSourceColumn = source_x;
     PlanWindow.center_x_ = source_x;
-    GoToSourceY = source_y;
+    RouteFromY = source_y;
     PlanWindow.center_y_ = source_y;
     PlanWindow.GraphicWin::show(0);
     for (;;) {

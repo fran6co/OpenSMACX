@@ -1990,7 +1990,7 @@ void StatusWin::on_right_click(int x, int y, int) {
 // ORIGINAL: 0x004B9E90 ?UNK4@StatusWin@@QAEXXZ 0x004B9E90-0x004B9E9D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Include the StatusFlags writeback and return in the complete original body; preserve existing behavior and historical matching notes without granting a claim.","evidence":["pinned:0x004B9E90 reads0x00939ED8, ORs bit0x20, writes back at0x004B9E97 and returns at0x004B9E9C; padding starts0x004B9E9D","source:StatusWin::UNK4 updates the source-owned StatusFlags object"]}
 // TRIED: the scaffold bound the word as `static int *const g_00939ed8`, which
-//        hid its meaning. It is now the source-owned StatusFlags object.
+//        hid its meaning. It is now the source-owned PanelInitState object.
 // TRIED: 2026-09-03 homing pass, 4 spellings (declared `int` storage, inline
 //        pointer accessor, inline reference accessor, named const-pointer
 //        binding). All four agree with the image on every mnemonic and
@@ -2004,7 +2004,7 @@ void StatusWin::on_right_click(int x, int y, int) {
 //        faithful 3 instructions.
 */
 void StatusWin::UNK4() {
-    StatusFlags |= 0x20;
+    PanelInitState |= 0x20;
 }
 
 /*
@@ -2093,8 +2093,8 @@ void StatusWin::init() {
     font_size_ = -1;
     field_15D4_ = 0;
 
-    if ((StatusFlags & 0x20u) == 0) {
-        StatusFlags |= 0x20u;
+    if ((PanelInitState & 0x20u) == 0) {
+        PanelInitState |= 0x20u;
     }
 
     spot_.init(0x18);

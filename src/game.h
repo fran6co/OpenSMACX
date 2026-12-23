@@ -231,7 +231,7 @@ extern ScenarioSaveState ScenarioSave;
 
 extern int TectonicDetonationCount[8];  // 0x00946138, logical faction slots
 extern int IfaceScreenHeight;
-extern int IfaceScreenWidth;
+extern int MainScreenWidth;
 // load_interface samples ten colours from iface.pcx into one int[10] table at
 // 0x0068A5A0 (its walk ends `cmp reg, 0x68a5c8; jl`). Owned by
 // icons.cpp; the names below are its elements.

@@ -1337,7 +1337,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
     int saved_width;
     int saved_height;
     if (write_mode != 0) {
-        if (fwrite(&IfaceScreenWidth, 4, 1, file) == 0)
+        if (fwrite(&MainScreenWidth, 4, 1, file) == 0)
             return 1;
         if (fwrite(&IfaceScreenHeight, 4, 1, file) == 0)
             return 1;
@@ -1346,7 +1346,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
             return 1;
         if (fread(&saved_height, 4, 1, file) == 0)
             return 1;
-        if (saved_width != IfaceScreenWidth || saved_height != IfaceScreenHeight) {
+        if (saved_width != MainScreenWidth || saved_height != IfaceScreenHeight) {
             for (int map_slot = 1; map_slot < 8; ++map_slot) {
                 if (MapWinTable[map_slot] != 0)
                     MapWinTable[map_slot]->view_active_ = 0;

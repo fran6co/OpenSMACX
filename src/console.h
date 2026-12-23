@@ -568,7 +568,7 @@ class Console : public MapWin {
   AlphaMenu alpha_menu_;    // 0x22A2C - menu_+buffer_+sprite1_+sprites_[3]
   uint32_t field_23BC8_;  // 0x23BC8
   // Provisional name: init stores WinScreenWidth and publishes it as
-  // IfaceScreenWidth (0x0051D760, 0x0051D890)
+  // MainScreenWidth (0x0051D760, 0x0051D890)
   uint32_t iface_width_;  // 0x23BCC
   // Provisional name: init stores the interface height and publishes it as
   // IfaceScreenHeight (0x0051D760, init 0x0051D890)
