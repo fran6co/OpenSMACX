@@ -98,22 +98,33 @@ def test_direct_target_alias_needs_the_unique_external_current_definition(target
     assert "validated external" in row["reason"]
 
 
-@pytest.mark.parametrize("damage", ["function_type", "code_section", "undefined", "common", "duplicate"])
+@pytest.mark.parametrize("damage", ["function_type", "code_section", "undefined", "shared_common", "duplicate"])
 def test_alias_target_requires_one_external_ordinary_data_definition(damage):
     obj = Coff(data_fixture(definition=b"_actual"))
     current = obj.symbols[0]
+    objects = {"src/global.cpp": obj}
     if damage == "function_type":
         obj.symbols[0] = replace(current, type=0x20)
     elif damage == "code_section":
         obj.sections = (replace(obj.sections[0], flags=obj.sections[0].flags | 0x20), *obj.sections[1:])
     elif damage == "undefined":
         obj.symbols[0] = replace(current, section=0, value=0)
-    elif damage == "common":
+    elif damage == "shared_common":
         obj.symbols[0] = replace(current, section=0, value=4)
+        objects["src/other.c"] = obj
     elif damage == "duplicate":
         obj.symbols[2] = replace(current)
     origin = Origin(PIN, "pe:va", 0x401000)
     binding = ObjectBinding(origin, "_legacy", "src/global.cpp", 1,
                             target_symbol="_actual")
-    targets, rows = object_targets((binding,), {binding.unit: obj})
+    targets, rows = object_targets((binding,), objects)
     assert targets == {} and rows[0]["definition"] == "unknown"
+
+
+def test_alias_target_accepts_a_common_allocation_of_one_unit():
+    obj = Coff(data_fixture(definition=b"_actual"))
+    obj.symbols[0] = replace(obj.symbols[0], section=0, value=4)
+    binding = ObjectBinding(Origin(PIN, "pe:va", 0x401000), "_legacy", "src/global.c", 1,
+                            target_symbol="_actual")
+    targets, rows = object_targets((binding,), {binding.unit: obj})
+    assert targets["_actual"] == 0x401000 and rows[0]["definition"] == "pass"

@@ -459,7 +459,7 @@ L66553C:  add edi, 3
           mov dword ptr [L665055 + 3], eax
           mov dword ptr [L6653DF + 3], eax
           mov dword ptr [L665518 + 3], eax
-          mov eax, dword ptr [vox_setup_copy]
+          mov eax, dword ptr [vox_setup_depth_buffer]
           mov dword ptr [L66506D + 4], eax
           mov dword ptr [L665077 + 4], eax
           mov dword ptr [L6652FA + 4], eax
@@ -473,8 +473,8 @@ L66553C:  add edi, 3
           mov dword ptr [L66508F + 4], eax
           mov dword ptr [L665400 + 4], eax
           mov dword ptr [L66540A + 4], eax
-          add eax, dword ptr [vox_setup_copy + 10h]
-          add eax, dword ptr [vox_setup_copy + 10h]
+          add eax, dword ptr [vox_setup_depth_row_step]
+          add eax, dword ptr [vox_setup_depth_row_step]
           mov dword ptr [L6650B5 + 4], eax
           mov dword ptr [L6650BF + 4], eax
           mov dword ptr [L665430 + 4], eax
@@ -484,7 +484,7 @@ L66553C:  add edi, 3
           mov dword ptr [L6650A7 + 4], eax
           mov dword ptr [L665418 + 4], eax
           mov dword ptr [L665422 + 4], eax
-          mov eax, dword ptr [vox_setup_copy + 4h]
+          mov eax, dword ptr [vox_setup_colour_buffer]
           mov dword ptr [L66507F + 2], eax
           mov dword ptr [L66530C + 2], eax
           mov dword ptr [L6653FA + 2], eax
@@ -492,7 +492,7 @@ L66553C:  add edi, 3
           inc eax
           mov dword ptr [L665097 + 2], eax
           mov dword ptr [L665412 + 2], eax
-          add eax, dword ptr [vox_setup_copy + 0Ch]
+          add eax, dword ptr [vox_setup_colour_row_step]
           mov dword ptr [L6650C7 + 2], eax
           mov dword ptr [L665442 + 2], eax
           dec eax

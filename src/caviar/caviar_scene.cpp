@@ -10,8 +10,8 @@
 // The scene unit appears to start at callback setup (0x006392E0).
 // The error literals share one pool and the record count immediately
 // precedes the projection state. The original source boundary is inferred.
-struct CaviarSceneProjectionScratchCandidate;
-extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
+struct VoxRenderState;
+extern "C" VoxRenderState vox_render_state;
 #include <math.h>
 #include "caviar.h"
 #include "caviar_cpu.h"
@@ -26,7 +26,7 @@ extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 // these, so they have external linkage: an assembler cannot name a symbol in
 // an anonymous namespace.
 
-extern uint32_t vox_unk_9c0b78;
+extern "C" uint32_t caviar_cpu_status;
 // Original 6395EC/6395F2 increments and 639680/63968D decrements this counter.
 // Bind its observed start; an exclusive original allocation is not established.
 // Extent: compiled sizeof 0x4; next mapped object at 0x009BE6A0.
@@ -40,8 +40,18 @@ const uint8_t *vox_projection_selected_angle_ = 0;
 
 // The draw currently accesses the 24-byte x86 window at 0x009BE6A4
 // (CaviarDrawSetupPointerStorageCandidate, src/caviar/vox_engine.h).
-// RECOVERY_OBJECT: v1 0x009BE6A4 ?vox_setup_copy_@@3UCaviarDrawSetupPointerStorageCandidate@@A
-CaviarDrawSetupPointerStorageCandidate vox_setup_copy_ = {0};
+// RECOVERY_OBJECT: v4 0x009BE6A4 ?vox_setup_copy_@@3UCaviarDrawSetupPointerStorageCandidate@@A target ?vox_setup_depth_buffer_@@3PAXA
+void *vox_setup_depth_buffer_ = 0;
+// RECOVERY_OBJECT: v1 0x009BE6A8 ?vox_setup_colour_buffer_@@3PAXA
+void *vox_setup_colour_buffer_ = 0;
+// RECOVERY_OBJECT: v1 0x009BE6AC ?vox_setup_shadow_buffer_@@3PAXA
+void *vox_setup_shadow_buffer_ = 0;
+// RECOVERY_OBJECT: v1 0x009BE6B0 ?vox_setup_colour_row_step_@@3IA
+uint32_t vox_setup_colour_row_step_ = 0;
+// RECOVERY_OBJECT: v1 0x009BE6B4 ?vox_setup_depth_row_step_@@3IA
+uint32_t vox_setup_depth_row_step_ = 0;
+// RECOVERY_OBJECT: v1 0x009BE6B8 ?vox_setup_shadow_row_step_@@3IA
+uint32_t vox_setup_shadow_row_step_ = 0;
 
 // 0x009BE6BC. The render record's colour table, copied to where the helpers
 // read it. 0x639EB2 stores it; every _SELFMOD patcher entry (0x6646FC,
@@ -131,7 +141,7 @@ Purpose: Install the six vx_* file-IO callbacks and vet the machine's CPU rank.
 //        (listing_diff, /O2 /GX). Macros, not const variables, for the slots.
 // TRIED: `algo_flag == 0 || 5 < algo_flag` compiles `test al,al; je` against
 //        the image's `test al,al; jbe` - SOLVED 2026-09-03: the test is the
-//        RANGE form `CaviarVoxelAlgoFlag <= 0 || 5 < CaviarVoxelAlgoFlag` on
+//        RANGE form `g_vox_renderer_rank <= 0 || 5 < g_vox_renderer_rank` on
 //        the global directly (init_class's copy of the same check reads
 //        `cmp al,bl; jbe`, also an unsigned `<= 0`). With the old
 //        `const uint8_t algo_flag` local the front end folded `<= 0` back to
@@ -158,18 +168,18 @@ char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag) {
     if (callbacks->allocate != 0 && callbacks->release != 0 &&
         callbacks->read != 0 && callbacks->write != 0 &&
         callbacks->seek != 0 && callbacks->tell != 0) {
-        memcpy(&CaviarOutputMessageWindow, callbacks, sizeof(*callbacks));
+        memcpy(&caviar_callbacks, callbacks, sizeof(*callbacks));
         vox_detect_cpu();
         // The RANGE form, not `== 0`: the image branches `test al,al; jbe`
         // here and `cmp al,bl; jbe` in init_class - an unsigned `<= 0`
         // comparison, not an equality test. Spelled `== 0`, VC6 emits `je`
         // and the byte differs.
-        if (CaviarVoxelAlgoFlag <= 0 || 5 < CaviarVoxelAlgoFlag) {
+        if (g_vox_renderer_rank <= 0 || 5 < g_vox_renderer_rank) {
             VOX_SetErrorMessage("CPU not supported");
             return 1;
         }
-        vox_user_chunk = 0;
-        vox_unk_9c0b78 = 0;
+        g_vox_chunk_handler_ = 0;
+        caviar_cpu_status = 0;
         return 0;
     }
     VOX_SetErrorMessage("Setup is empty");
@@ -237,7 +247,7 @@ Return Value: n/a
 // is unpinned, 0x100 is comfortable).
 
 extern "C" void __cdecl VOX_SetErrorMessage(const char *message) {
-    strcpy(CaviarOutputMessageWindow.message_, message);
+    strcpy(caviar_callbacks.message_, message);
 }
 // Restore stdafx.h's out-of-line strcpy for the bodies that follow.
 #if defined(_MSC_VER) && _MSC_VER <= 1200
@@ -263,7 +273,7 @@ Purpose: Create the scene render record: allocate it, copy the colour and
 //        and 3/5 reproduce the image's dec/je/dec/je chain (an if/else-if
 //        chain compiles cmp/jne; 0x0063AE20's marker says the same), and the
 //        algo switch's five-entry jump table with one range check falls out
-//        of the same spelling on *CaviarVoxelAlgoFlag.
+//        of the same spelling on *g_vox_renderer_rank.
 // TRIED: the image keeps `xor ebp, ebp` live for EVERY null test and zero
 //        store (cmp reg,ebp / mov [ebx+N],ebp); every spelling tried emits
 //        test/imm forms instead - the persistent zero register is the main
@@ -370,7 +380,7 @@ VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
         record->draw_.height_ = 0;
     }
 
-    switch (CaviarVoxelAlgoFlag) {
+    switch (g_vox_renderer_rank) {
     case 1:
     case 2:
     case 4:
@@ -417,18 +427,18 @@ Status: Complete
 */
 void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *record) {
     if (record->colour_table_ != 0) {
-        CaviarOutputMessageWindow.io_release_(record->colour_table_);
+        caviar_callbacks.io_release_(record->colour_table_);
     }
     if (record->shadow_table_ != 0) {
-        CaviarOutputMessageWindow.io_release_(record->shadow_table_);
+        caviar_callbacks.io_release_(record->shadow_table_);
     }
     if (record->ramp_a_ptr_ != 0) {
-        CaviarOutputMessageWindow.io_release_(record->ramp_a_ptr_);
+        caviar_callbacks.io_release_(record->ramp_a_ptr_);
     }
     if (record->ramp_b_ptr_ != 0) {
-        CaviarOutputMessageWindow.io_release_(record->ramp_b_ptr_);
+        caviar_callbacks.io_release_(record->ramp_b_ptr_);
     }
-    CaviarOutputMessageWindow.io_release_(record);
+    caviar_callbacks.io_release_(record);
     if (vox_record_count != 0) {
         --vox_record_count;
     }
@@ -446,7 +456,6 @@ void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *record) {
 // Callee return is the final x87 value; the caller discards it.  Its two
 // output pointers are intentionally independent formals because native code
 // writes both even though the mapped caller passes the same address.
-extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 
 
 
@@ -468,91 +477,91 @@ float __cdecl VOX_SetSceneTransform(
     // 0x639B08, 0x639B31), which named const objects would not give.
     VOX_MatMult(camera->camera_.rotation.values,
                           context->state_.scene_rotation_.values,
-                          CaviarSceneProjectionScratch.view_scene_matrix_.values);
+                          vox_render_state.scene_.view_scene_matrix_.values);
     // 0x6396C1: the nine cells, unrolled, each re-reading the scene scale.
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0] =
-        context->state_.scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0];
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[0][1] =
-        context->state_.scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[0][1];
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[0][2] =
-        context->state_.scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[0][2];
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[1][0] =
-        context->state_.scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[1][0];
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[1][1] =
-        context->state_.scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[1][1];
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[1][2] =
-        context->state_.scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[1][2];
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[2][0] =
-        context->state_.scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[2][0];
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[2][1] =
-        context->state_.scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[2][1];
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[2][2] =
-        context->state_.scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[2][2];
+    vox_render_state.scene_.view_scene_matrix_.values[0][0] =
+        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[0][0];
+    vox_render_state.scene_.view_scene_matrix_.values[0][1] =
+        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[0][1];
+    vox_render_state.scene_.view_scene_matrix_.values[0][2] =
+        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[0][2];
+    vox_render_state.scene_.view_scene_matrix_.values[1][0] =
+        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[1][0];
+    vox_render_state.scene_.view_scene_matrix_.values[1][1] =
+        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[1][1];
+    vox_render_state.scene_.view_scene_matrix_.values[1][2] =
+        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[1][2];
+    vox_render_state.scene_.view_scene_matrix_.values[2][0] =
+        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[2][0];
+    vox_render_state.scene_.view_scene_matrix_.values[2][1] =
+        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[2][1];
+    vox_render_state.scene_.view_scene_matrix_.values[2][2] =
+        context->state_.scale_ * vox_render_state.scene_.view_scene_matrix_.values[2][2];
 
     VOX_Vect relative;
     vec3_subtract(context->state_.scene_offset_.values,
                   camera->camera_.position.values, relative.values);
     VOX_MatVect(camera->camera_.rotation.values, relative.values,
-                          CaviarSceneProjectionScratch.camera_offset_.values);
+                          vox_render_state.scene_.camera_offset_.values);
 
     // Native accesses the first instance's vector stream without an empty
     // table guard. Preserve that precondition and the selected step.
     VOX_Vect projected;
-    VOX_MatVect(CaviarSceneProjectionScratch.view_scene_matrix_.values,
+    VOX_MatVect(vox_render_state.scene_.view_scene_matrix_.values,
                           context->state_.instances_[0].instance_vector_[step].values,
                           projected.values);
-    VOX_VectAdd(projected.values, CaviarSceneProjectionScratch.camera_offset_.values,
+    VOX_VectAdd(projected.values, vox_render_state.scene_.camera_offset_.values,
                projected.values);
 
     // 0x6397BB: the perspective term is the camera block's first lead float
     // (+0x34), not its scaling (+0x30), which only enters the scale below.
     if (projected.values[2] > 0.0f && camera->bounds_.lead_[0] > 0.0f) {
-        CaviarSceneProjectionScratch.perspective_factor_ =
+        vox_render_state.scene_.perspective_factor_ =
             1.0f / (projected.values[2] * camera->bounds_.lead_[0] - -1.0f);
     } else {
-        CaviarSceneProjectionScratch.perspective_factor_ = 1.0f;
+        vox_render_state.scene_.perspective_factor_ = 1.0f;
     }
-    CaviarSceneProjectionScratch.projected_scale_ =
+    vox_render_state.scene_.projected_scale_ =
         camera->camera_.scaling * context->projection_scale_ *
-        CaviarSceneProjectionScratch.perspective_factor_;
-    CaviarSceneProjectionScratch.viewport_aspect_ =
+        vox_render_state.scene_.perspective_factor_;
+    vox_render_state.scene_.viewport_aspect_ =
         (camera->bounds_.lead_[4] - camera->bounds_.lead_[3]) /
         (camera->bounds_.lead_[2] - camera->bounds_.lead_[1]);
 
     // The first two rows and the first two offset components take the
     // projected scale (each written `cell * scale`, as the SMAC 1.5.2 Mac
     // twin multiplies); the third row is handled with the aspect below.
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0] =
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0] * CaviarSceneProjectionScratch.projected_scale_;
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[0][1] =
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[0][1] * CaviarSceneProjectionScratch.projected_scale_;
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[0][2] =
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[0][2] * CaviarSceneProjectionScratch.projected_scale_;
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[1][0] =
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[1][0] * CaviarSceneProjectionScratch.projected_scale_;
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[1][1] =
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[1][1] * CaviarSceneProjectionScratch.projected_scale_;
-    CaviarSceneProjectionScratch.view_scene_matrix_.values[1][2] =
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[1][2] * CaviarSceneProjectionScratch.projected_scale_;
-    CaviarSceneProjectionScratch.camera_offset_.values[0] =
-        CaviarSceneProjectionScratch.camera_offset_.values[0] * CaviarSceneProjectionScratch.projected_scale_;
-    CaviarSceneProjectionScratch.camera_offset_.values[1] =
-        CaviarSceneProjectionScratch.camera_offset_.values[1] * CaviarSceneProjectionScratch.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[0][0] =
+        vox_render_state.scene_.view_scene_matrix_.values[0][0] * vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[0][1] =
+        vox_render_state.scene_.view_scene_matrix_.values[0][1] * vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[0][2] =
+        vox_render_state.scene_.view_scene_matrix_.values[0][2] * vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[1][0] =
+        vox_render_state.scene_.view_scene_matrix_.values[1][0] * vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[1][1] =
+        vox_render_state.scene_.view_scene_matrix_.values[1][1] * vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.view_scene_matrix_.values[1][2] =
+        vox_render_state.scene_.view_scene_matrix_.values[1][2] * vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.camera_offset_.values[0] =
+        vox_render_state.scene_.camera_offset_.values[0] * vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.camera_offset_.values[1] =
+        vox_render_state.scene_.camera_offset_.values[1] * vox_render_state.scene_.projected_scale_;
 
     const float half_width =
         static_cast<float>(record->setup_block_->colour_width_ >> 1) - -0.5f;
     const float half_height =
         static_cast<float>(record->setup_block_->height_ >> 1) - -0.5f;
-    CaviarSceneProjectionScratch.camera_offset_.values[0] =
+    vox_render_state.scene_.camera_offset_.values[0] =
         context->projection_offset_x_ * context->projection_scale_ +
         context->screen_offset_x_ + half_width +
-        CaviarSceneProjectionScratch.camera_offset_.values[0];
-    CaviarSceneProjectionScratch.camera_offset_.values[1] =
+        vox_render_state.scene_.camera_offset_.values[0];
+    vox_render_state.scene_.camera_offset_.values[1] =
         context->projection_offset_y_ * context->projection_scale_ +
         context->screen_offset_y_ + half_height +
-        CaviarSceneProjectionScratch.camera_offset_.values[1];
-    CaviarSceneProjectionScratch.camera_offset_.values[2] =
-        CaviarSceneProjectionScratch.camera_offset_.values[2] - camera->bounds_.lead_[1];
+        vox_render_state.scene_.camera_offset_.values[1];
+    vox_render_state.scene_.camera_offset_.values[2] =
+        vox_render_state.scene_.camera_offset_.values[2] - camera->bounds_.lead_[1];
 
     // 0x639972 tests the record's orientation bit. Both arms scale the third
     // row and the depth offset by the aspect, the odd arm by its negation (the
@@ -560,49 +569,49 @@ float __cdecl VOX_SetSceneTransform(
     // instead: 34 -> 23 fe rows the other way), then each arm adds its own
     // depth bound.
     if ((record->setup_id_ & 1) != 0) {
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[2][0] =
-            CaviarSceneProjectionScratch.view_scene_matrix_.values[2][0] * -CaviarSceneProjectionScratch.viewport_aspect_;
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[2][1] =
-            CaviarSceneProjectionScratch.view_scene_matrix_.values[2][1] * -CaviarSceneProjectionScratch.viewport_aspect_;
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[2][2] =
-            CaviarSceneProjectionScratch.view_scene_matrix_.values[2][2] * -CaviarSceneProjectionScratch.viewport_aspect_;
-        CaviarSceneProjectionScratch.camera_offset_.values[2] =
-            CaviarSceneProjectionScratch.camera_offset_.values[2] * -CaviarSceneProjectionScratch.viewport_aspect_;
-        CaviarSceneProjectionScratch.camera_offset_.values[2] =
+        vox_render_state.scene_.view_scene_matrix_.values[2][0] =
+            vox_render_state.scene_.view_scene_matrix_.values[2][0] * -vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][1] =
+            vox_render_state.scene_.view_scene_matrix_.values[2][1] * -vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][2] =
+            vox_render_state.scene_.view_scene_matrix_.values[2][2] * -vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.camera_offset_.values[2] =
+            vox_render_state.scene_.camera_offset_.values[2] * -vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.camera_offset_.values[2] =
             context->projection_offset_z_ + camera->bounds_.lead_[4] +
-            CaviarSceneProjectionScratch.camera_offset_.values[2];
+            vox_render_state.scene_.camera_offset_.values[2];
     } else {
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[2][0] =
-            CaviarSceneProjectionScratch.view_scene_matrix_.values[2][0] * CaviarSceneProjectionScratch.viewport_aspect_;
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[2][1] =
-            CaviarSceneProjectionScratch.view_scene_matrix_.values[2][1] * CaviarSceneProjectionScratch.viewport_aspect_;
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[2][2] =
-            CaviarSceneProjectionScratch.view_scene_matrix_.values[2][2] * CaviarSceneProjectionScratch.viewport_aspect_;
-        CaviarSceneProjectionScratch.camera_offset_.values[2] =
-            CaviarSceneProjectionScratch.camera_offset_.values[2] * CaviarSceneProjectionScratch.viewport_aspect_;
-        CaviarSceneProjectionScratch.camera_offset_.values[2] =
+        vox_render_state.scene_.view_scene_matrix_.values[2][0] =
+            vox_render_state.scene_.view_scene_matrix_.values[2][0] * vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][1] =
+            vox_render_state.scene_.view_scene_matrix_.values[2][1] * vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.view_scene_matrix_.values[2][2] =
+            vox_render_state.scene_.view_scene_matrix_.values[2][2] * vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.camera_offset_.values[2] =
+            vox_render_state.scene_.camera_offset_.values[2] * vox_render_state.scene_.viewport_aspect_;
+        vox_render_state.scene_.camera_offset_.values[2] =
             context->projection_offset_z_ + camera->bounds_.lead_[3] +
-            CaviarSceneProjectionScratch.camera_offset_.values[2];
+            vox_render_state.scene_.camera_offset_.values[2];
     }
 
-    CaviarSceneProjectionScratch.projected_scale_ =
-        context->state_.scale_ * CaviarSceneProjectionScratch.projected_scale_;
-    CaviarSceneProjectionScratch.viewport_aspect_ =
-        context->state_.scale_ * CaviarSceneProjectionScratch.viewport_aspect_;
-    CaviarSceneProjectionScratch.part_clip_.left_ =
+    vox_render_state.scene_.projected_scale_ =
+        context->state_.scale_ * vox_render_state.scene_.projected_scale_;
+    vox_render_state.scene_.viewport_aspect_ =
+        context->state_.scale_ * vox_render_state.scene_.viewport_aspect_;
+    vox_render_state.scene_.part_clip_.left_ =
         (int)floor(camera->bounds_.values_[0] * context->projection_scale_);
-    CaviarSceneProjectionScratch.part_clip_.top_ =
+    vox_render_state.scene_.part_clip_.top_ =
         (int)floor(camera->bounds_.values_[1] * context->projection_scale_);
-    CaviarSceneProjectionScratch.part_clip_.width_ =
+    vox_render_state.scene_.part_clip_.width_ =
         (int)floor((camera->bounds_.values_[4] + 1) * context->projection_scale_) + 1;
-    CaviarSceneProjectionScratch.part_clip_.height_ =
+    vox_render_state.scene_.part_clip_.height_ =
         (int)floor((camera->bounds_.values_[5] + 1) * context->projection_scale_) + 1;
-    CaviarSceneProjectionScratch.part_clip_.right_ =
-        CaviarSceneProjectionScratch.part_clip_.left_ +
-        CaviarSceneProjectionScratch.part_clip_.width_ - 1;
-    CaviarSceneProjectionScratch.part_clip_.bottom_ =
-        CaviarSceneProjectionScratch.part_clip_.top_ +
-        CaviarSceneProjectionScratch.part_clip_.height_ - 1;
+    vox_render_state.scene_.part_clip_.right_ =
+        vox_render_state.scene_.part_clip_.left_ +
+        vox_render_state.scene_.part_clip_.width_ - 1;
+    vox_render_state.scene_.part_clip_.bottom_ =
+        vox_render_state.scene_.part_clip_.top_ +
+        vox_render_state.scene_.part_clip_.height_ - 1;
 
     if (context->shadow_enabled_ != 0 && record->setup_block_->shadow_buffer_ != 0) {
         if (-0.000001f < context->shadow_vector_.values[2] &&
@@ -621,21 +630,21 @@ float __cdecl VOX_SetSceneTransform(
         CaviarProjectionShadowBasis.values[1][2] = -shadow_y;
         VOX_MatVect(CaviarProjectionShadowBasis.values,
                               context->state_.scene_offset_.values,
-                              CaviarSceneProjectionScratch.shadow_centre_.values);
-        CaviarSceneProjectionScratch.shadow_centre_.values[0] =
+                              vox_render_state.scene_.shadow_centre_.values);
+        vox_render_state.scene_.shadow_centre_.values[0] =
             shadow_x * context->shadow_origin_adjustment_ +
-            CaviarSceneProjectionScratch.shadow_centre_.values[0];
-        CaviarSceneProjectionScratch.shadow_centre_.values[1] =
+            vox_render_state.scene_.shadow_centre_.values[0];
+        vox_render_state.scene_.shadow_centre_.values[1] =
             shadow_y * context->shadow_origin_adjustment_ +
-            CaviarSceneProjectionScratch.shadow_centre_.values[1];
-        CaviarSceneProjectionScratch.shadow_centre_.values[2] =
+            vox_render_state.scene_.shadow_centre_.values[1];
+        vox_render_state.scene_.shadow_centre_.values[2] =
             context->shadow_origin_adjustment_ +
-            CaviarSceneProjectionScratch.shadow_centre_.values[2];
+            vox_render_state.scene_.shadow_centre_.values[2];
 
-        vec3_subtract(CaviarSceneProjectionScratch.shadow_centre_.values,
+        vec3_subtract(vox_render_state.scene_.shadow_centre_.values,
                       camera->camera_.position.values, relative.values);
         VOX_MatVect(camera->camera_.rotation.values, relative.values,
-                              CaviarSceneProjectionScratch.shadow_centre_.values);
+                              vox_render_state.scene_.shadow_centre_.values);
 
         VOX_Matrix shadow_axes;
         VOX_MatMult(camera->camera_.rotation.values,
@@ -643,66 +652,66 @@ float __cdecl VOX_SetSceneTransform(
                               shadow_axes.values);
         VOX_MatMult(shadow_axes.values,
                               context->state_.scene_rotation_.values,
-                              CaviarSceneProjectionScratch.shadow_matrix_.values);
+                              vox_render_state.scene_.shadow_matrix_.values);
         const float shadow_scale = context->state_.scale_ * camera->camera_.scaling *
-                                   CaviarSceneProjectionScratch.perspective_factor_;
+                                   vox_render_state.scene_.perspective_factor_;
         const float scale_x = shadow_scale * context->shadow_scale_x_;
-        CaviarSceneProjectionScratch.shadow_centre_.values[0] =
-            scale_x * CaviarSceneProjectionScratch.shadow_centre_.values[0];
-        CaviarSceneProjectionScratch.shadow_matrix_.values[0][0] =
-            scale_x * CaviarSceneProjectionScratch.shadow_matrix_.values[0][0];
-        CaviarSceneProjectionScratch.shadow_matrix_.values[0][1] =
-            scale_x * CaviarSceneProjectionScratch.shadow_matrix_.values[0][1];
-        CaviarSceneProjectionScratch.shadow_matrix_.values[0][2] =
-            scale_x * CaviarSceneProjectionScratch.shadow_matrix_.values[0][2];
+        vox_render_state.scene_.shadow_centre_.values[0] =
+            scale_x * vox_render_state.scene_.shadow_centre_.values[0];
+        vox_render_state.scene_.shadow_matrix_.values[0][0] =
+            scale_x * vox_render_state.scene_.shadow_matrix_.values[0][0];
+        vox_render_state.scene_.shadow_matrix_.values[0][1] =
+            scale_x * vox_render_state.scene_.shadow_matrix_.values[0][1];
+        vox_render_state.scene_.shadow_matrix_.values[0][2] =
+            scale_x * vox_render_state.scene_.shadow_matrix_.values[0][2];
         const float scale_y = shadow_scale * context->shadow_scale_y_;
-        CaviarSceneProjectionScratch.shadow_centre_.values[1] =
-            scale_y * CaviarSceneProjectionScratch.shadow_centre_.values[1];
-        CaviarSceneProjectionScratch.shadow_matrix_.values[1][0] =
-            scale_y * CaviarSceneProjectionScratch.shadow_matrix_.values[1][0];
-        CaviarSceneProjectionScratch.shadow_matrix_.values[1][1] =
-            scale_y * CaviarSceneProjectionScratch.shadow_matrix_.values[1][1];
-        CaviarSceneProjectionScratch.shadow_matrix_.values[1][2] =
-            scale_y * CaviarSceneProjectionScratch.shadow_matrix_.values[1][2];
-        CaviarSceneProjectionScratch.shadow_centre_.values[0] =
+        vox_render_state.scene_.shadow_centre_.values[1] =
+            scale_y * vox_render_state.scene_.shadow_centre_.values[1];
+        vox_render_state.scene_.shadow_matrix_.values[1][0] =
+            scale_y * vox_render_state.scene_.shadow_matrix_.values[1][0];
+        vox_render_state.scene_.shadow_matrix_.values[1][1] =
+            scale_y * vox_render_state.scene_.shadow_matrix_.values[1][1];
+        vox_render_state.scene_.shadow_matrix_.values[1][2] =
+            scale_y * vox_render_state.scene_.shadow_matrix_.values[1][2];
+        vox_render_state.scene_.shadow_centre_.values[0] =
             context->projection_offset_x_ * context->shadow_scale_x_ +
             context->shadow_screen_offset_x_ + half_width +
-            CaviarSceneProjectionScratch.shadow_centre_.values[0];
-        CaviarSceneProjectionScratch.shadow_centre_.values[1] =
+            vox_render_state.scene_.shadow_centre_.values[0];
+        vox_render_state.scene_.shadow_centre_.values[1] =
             context->projection_offset_y_ * context->shadow_scale_y_ +
             context->shadow_screen_offset_y_ + half_height +
-            CaviarSceneProjectionScratch.shadow_centre_.values[1];
+            vox_render_state.scene_.shadow_centre_.values[1];
 
-        CaviarSceneProjectionScratch.shadow_radius_x_ = static_cast<float>(hypot(
-            CaviarSceneProjectionScratch.shadow_matrix_.values[0][0],
-            CaviarSceneProjectionScratch.shadow_matrix_.values[0][2]));
+        vox_render_state.scene_.shadow_radius_x_ = static_cast<float>(hypot(
+            vox_render_state.scene_.shadow_matrix_.values[0][0],
+            vox_render_state.scene_.shadow_matrix_.values[0][2]));
         // Native 0x639D0B: the second radius reads [1][1] and [1][2].
-        CaviarSceneProjectionScratch.shadow_radius_y_ = static_cast<float>(hypot(
-            CaviarSceneProjectionScratch.shadow_matrix_.values[1][1],
-            CaviarSceneProjectionScratch.shadow_matrix_.values[1][2]));
-        if (CaviarSceneProjectionScratch.shadow_radius_x_ < 0.000001f)
-            CaviarSceneProjectionScratch.shadow_radius_x_ = 0.000001f;
-        if (CaviarSceneProjectionScratch.shadow_radius_y_ < 0.000001f)
-            CaviarSceneProjectionScratch.shadow_radius_y_ = 0.000001f;
-        *output_a = CaviarSceneProjectionScratch.shadow_radius_x_;
-        *output_b = CaviarSceneProjectionScratch.shadow_radius_y_;
+        vox_render_state.scene_.shadow_radius_y_ = static_cast<float>(hypot(
+            vox_render_state.scene_.shadow_matrix_.values[1][1],
+            vox_render_state.scene_.shadow_matrix_.values[1][2]));
+        if (vox_render_state.scene_.shadow_radius_x_ < 0.000001f)
+            vox_render_state.scene_.shadow_radius_x_ = 0.000001f;
+        if (vox_render_state.scene_.shadow_radius_y_ < 0.000001f)
+            vox_render_state.scene_.shadow_radius_y_ = 0.000001f;
+        *output_a = vox_render_state.scene_.shadow_radius_x_;
+        *output_b = vox_render_state.scene_.shadow_radius_y_;
 
-        CaviarSceneProjectionScratch.shadow_clip_.left_ =
+        vox_render_state.scene_.shadow_clip_.left_ =
             (int)floor(camera->bounds_.values_[0] * context->shadow_scale_x_);
-        CaviarSceneProjectionScratch.shadow_clip_.top_ =
+        vox_render_state.scene_.shadow_clip_.top_ =
             (int)floor(camera->bounds_.values_[1] * context->shadow_scale_y_);
-        CaviarSceneProjectionScratch.shadow_clip_.width_ =
+        vox_render_state.scene_.shadow_clip_.width_ =
             (int)floor((camera->bounds_.values_[4] + 1) * context->shadow_scale_x_) + 1;
-        CaviarSceneProjectionScratch.shadow_clip_.height_ =
+        vox_render_state.scene_.shadow_clip_.height_ =
             (int)floor((camera->bounds_.values_[5] + 1) * context->shadow_scale_y_) + 1;
-        CaviarSceneProjectionScratch.shadow_clip_.right_ =
-            CaviarSceneProjectionScratch.shadow_clip_.left_ +
-            CaviarSceneProjectionScratch.shadow_clip_.width_ - 1;
-        CaviarSceneProjectionScratch.shadow_clip_.bottom_ =
-            CaviarSceneProjectionScratch.shadow_clip_.top_ +
-            CaviarSceneProjectionScratch.shadow_clip_.height_ - 1;
+        vox_render_state.scene_.shadow_clip_.right_ =
+            vox_render_state.scene_.shadow_clip_.left_ +
+            vox_render_state.scene_.shadow_clip_.width_ - 1;
+        vox_render_state.scene_.shadow_clip_.bottom_ =
+            vox_render_state.scene_.shadow_clip_.top_ +
+            vox_render_state.scene_.shadow_clip_.height_ - 1;
     }
-    return CaviarSceneProjectionScratch.projected_scale_;
+    return vox_render_state.scene_.projected_scale_;
 }
 
 /*
@@ -764,23 +773,23 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
     VOX_GetSceneDirtyRect(record, context, view, step);
 
     vox_active_colour_table_ = record->colour_table_;
-    CaviarKernelProjectionWindow.current_views_.tail_.active_ramp_a_ = record->ramp_a_ptr_;
-    vox_active_ramp_b_ = record->ramp_b_ptr_;
-    CaviarKernelProjectionWindow.current_views_.tail_.active_size_code_ = record->setup_size_code_;
-    CaviarKernelProjectionWindow.current_views_.tail_.vox_scene_extent_ =
+    kernel_window.current_views_.tail_.active_ramp_a_ = record->ramp_a_ptr_;
+    active_ramp_b = record->ramp_b_ptr_;
+    kernel_window.current_views_.tail_.active_size_code_ = record->setup_size_code_;
+    kernel_window.current_views_.tail_.vox_scene_extent_ =
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(
             record->setup_block_->colour_buffer_)) -
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(
             record->setup_block_->depth_buffer_));
-    vox_setup_copy_.colour_row_step_ = static_cast<uint32_t>(
+    vox_setup_colour_row_step_ = static_cast<uint32_t>(
         record->setup_block_->colour_row_step_);
-    vox_setup_copy_.depth_row_step_ = static_cast<uint32_t>(
+    vox_setup_depth_row_step_ = static_cast<uint32_t>(
         record->setup_block_->depth_row_step_);
-    vox_setup_copy_.shadow_row_step_ = static_cast<uint32_t>(
+    vox_setup_shadow_row_step_ = static_cast<uint32_t>(
         record->setup_block_->shadow_row_step_);
-    vox_setup_copy_.colour_buffer_ = record->setup_block_->colour_buffer_;
-    vox_setup_copy_.depth_buffer_ = record->setup_block_->depth_buffer_;
-    vox_setup_copy_.shadow_buffer_ = record->setup_block_->shadow_buffer_;
+    vox_setup_colour_buffer_ = record->setup_block_->colour_buffer_;
+    vox_setup_depth_buffer_ = record->setup_block_->depth_buffer_;
+    vox_setup_shadow_buffer_ = record->setup_block_->shadow_buffer_;
 
     // The record's own setup hook, called once before the walk.
     record->setup_callback_();
@@ -795,14 +804,14 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
         // The part's world position: its own vector through the view's
         // rotation, plus the view's offset.
         VOX_Vect position;
-        VOX_MatVect(CaviarSceneProjectionScratch.view_scene_matrix_.values,
+        VOX_MatVect(vox_render_state.scene_.view_scene_matrix_.values,
                               instance.instance_vector_[step].values,
                               position.values);
-        VOX_VectAdd(position.values, CaviarSceneProjectionScratch.camera_offset_.values, position.values);
+        VOX_VectAdd(position.values, vox_render_state.scene_.camera_offset_.values, position.values);
 
         // 0x639F99 walks the level-of-detail chain after the position.
         node = vox_walk_scaled_chain(
-            node, CaviarSceneProjectionScratch.projected_scale_);
+            node, vox_render_state.scene_.projected_scale_);
 
         // The level-of-detail cut decides whether the part is drawn at all:
         // the image seeds the flag with 1 and clears it when the walked
@@ -810,7 +819,7 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
         const float extent = node->scale_;
         int visible = 1;
         // 0x639F9E loads the scale before the extent is spilled.
-        const float cut = CaviarSceneProjectionScratch.projected_scale_;
+        const float cut = vox_render_state.scene_.projected_scale_;
         if (cut * extent > 0.5f) {
             visible = 0;
         }
@@ -821,7 +830,7 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
         if (VOX_ObjectOutView(&position, extent, view) == 0) {
             // The part's rotation is the view's rotation times its own, scaled
             // by the walked node's extent.
-            VOX_MatMult(CaviarSceneProjectionScratch.view_scene_matrix_.values,
+            VOX_MatMult(vox_render_state.scene_.view_scene_matrix_.values,
                                   instance.instance_matrix_[step].values,
                                   part.values);
             // 0x63A00E re-reads the node's extent for each of the nine
@@ -862,25 +871,25 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
         if (context->shadow_enabled_ != 0 &&
             record->setup_block_->shadow_buffer_ != 0) {
             VOX_Vect &shadow = position;
-            VOX_MatVect(caviar_scene_shadow_matrix_view(CaviarSceneProjectionScratch).values,
+            VOX_MatVect(vox_render_state.scene_.shadow_matrix_.values,
                                   instance.instance_vector_[step].values,
                                   shadow.values);
-            VOX_VectAdd(shadow.values, CaviarSceneProjectionScratch.shadow_centre_.values, shadow.values);
+            VOX_VectAdd(shadow.values, vox_render_state.scene_.shadow_centre_.values, shadow.values);
 
             const float radius = node->scale_ * 128.0f;
-            const float span_x = radius * CaviarSceneProjectionScratch.shadow_radius_x_;
+            const float span_x = radius * vox_render_state.scene_.shadow_radius_x_;
             // Preserve the original unordered-X acceptance and ordered lower-Y
             // test rather than normalizing all four comparisons to <=. The
             // image forms the Y span only once X has passed (0x63A188).
             if (!(-span_x > shadow.values[0]) &&
                 !(shadow.values[0] >
                     static_cast<float>(view->bounds_.values_[4]) + span_x)) {
-            const float span_y = radius * CaviarSceneProjectionScratch.shadow_radius_y_;
+            const float span_y = radius * vox_render_state.scene_.shadow_radius_y_;
             if (shadow.values[1] >= -span_y &&
                 !(shadow.values[1] >
                     static_cast<float>(view->bounds_.values_[5]) + span_y)) {
                 VOX_Matrix &shadow_part = part;
-                VOX_MatMult(caviar_scene_shadow_matrix_view(CaviarSceneProjectionScratch).values,
+                VOX_MatMult(vox_render_state.scene_.shadow_matrix_.values,
                                       instance.instance_matrix_[step].values,
                                       shadow_part.values);
                 // The shadow renderer scales only the first two rows.
@@ -926,18 +935,18 @@ void __cdecl VOX_GetSceneDirtyRect(
 
         // The image reuses the position and part buffers for the shadow.
         VOX_Vect position;
-        VOX_MatVect(CaviarSceneProjectionScratch.view_scene_matrix_.values,
+        VOX_MatVect(vox_render_state.scene_.view_scene_matrix_.values,
                               instance.instance_vector_[step].values,
                               position.values);
-        VOX_VectAdd(position.values, CaviarSceneProjectionScratch.camera_offset_.values,
+        VOX_VectAdd(position.values, vox_render_state.scene_.camera_offset_.values,
                    position.values);
 
         // 0x63A335 walks the level-of-detail chain after the position.
-        shape = vox_walk_scaled_chain(shape, CaviarSceneProjectionScratch.projected_scale_);
+        shape = vox_walk_scaled_chain(shape, vox_render_state.scene_.projected_scale_);
 
         VOX_Matrix part;
         if (!VOX_ObjectOutView(&position, shape->scale_, camera)) {
-            VOX_MatMult(CaviarSceneProjectionScratch.view_scene_matrix_.values,
+            VOX_MatMult(vox_render_state.scene_.view_scene_matrix_.values,
                                   instance.instance_matrix_[step].values,
                                   part.values);
             part.values[0][0] = part.values[0][0] * shape->scale_;
@@ -951,7 +960,7 @@ void __cdecl VOX_GetSceneDirtyRect(
             part.values[2][2] = part.values[2][2] * shape->scale_;
 
             VXR_GetObjectDirtyRect(record, shape, &position, &part,
-                              &CaviarSceneProjectionScratch.part_clip_, &box.left_);
+                              &vox_render_state.scene_.part_clip_, &box.left_);
             if (box.width_ != 0 && box.height_ != 0) {
                 if (primary.left_ > box.left_) primary.left_ = box.left_;
                 if (primary.top_ > box.top_) primary.top_ = box.top_;
@@ -963,24 +972,24 @@ void __cdecl VOX_GetSceneDirtyRect(
         if (context->shadow_enabled_ != 0 &&
             record->setup_block_->shadow_buffer_ != 0) {
             VOX_Vect &shadow = position;
-            VOX_MatVect(caviar_scene_shadow_matrix_view(CaviarSceneProjectionScratch).values,
+            VOX_MatVect(vox_render_state.scene_.shadow_matrix_.values,
                                   instance.instance_vector_[step].values,
                                   shadow.values);
-            VOX_VectAdd(shadow.values, CaviarSceneProjectionScratch.shadow_centre_.values,
+            VOX_VectAdd(shadow.values, vox_render_state.scene_.shadow_centre_.values,
                        shadow.values);
             const float radius = shape->scale_ * 128.0f;
-            const float span_x = radius * CaviarSceneProjectionScratch.shadow_radius_x_;
+            const float span_x = radius * vox_render_state.scene_.shadow_radius_x_;
             // The x87 branches reject ordered X overflow, but admit unordered
             // X comparisons. The lower Y test alone rejects unordered values.
             if (!(-span_x > shadow.values[0]) &&
                 !(shadow.values[0] >
                     static_cast<float>(camera->bounds_.values_[4]) + span_x)) {
-                const float span_y = radius * CaviarSceneProjectionScratch.shadow_radius_y_;
+                const float span_y = radius * vox_render_state.scene_.shadow_radius_y_;
                 if (shadow.values[1] >= -span_y &&
                     !(shadow.values[1] >
                         static_cast<float>(camera->bounds_.values_[5]) + span_y)) {
                     VOX_Matrix &shadow_part = part;
-                    VOX_MatMult(caviar_scene_shadow_matrix_view(CaviarSceneProjectionScratch).values,
+                    VOX_MatMult(vox_render_state.scene_.shadow_matrix_.values,
                                           instance.instance_matrix_[step].values,
                                           shadow_part.values);
                     // The shadow renderer scales only the first two rows.
@@ -992,7 +1001,7 @@ void __cdecl VOX_GetSceneDirtyRect(
                     shadow_part.values[1][2] = shadow_part.values[1][2] * shape->scale_;
 
                     VXR_GetObjectDirtyRect(record, shape, &shadow, &shadow_part,
-                                      &CaviarSceneProjectionScratch.shadow_clip_, &box.left_);
+                                      &vox_render_state.scene_.shadow_clip_, &box.left_);
                     if (box.width_ != 0 && box.height_ != 0) {
                         if (secondary.left_ > box.left_) secondary.left_ = box.left_;
                         if (secondary.top_ > box.top_) secondary.top_ = box.top_;

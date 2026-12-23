@@ -2,8 +2,8 @@
 
 #include "caviar_render_types.h"
 
-#define vox_alloc_slot (CaviarOutputMessageWindow.io_allocate_)
-#define vox_free_slot (CaviarOutputMessageWindow.io_release_)
+#define vox_alloc_slot (caviar_callbacks.io_allocate_)
+#define vox_free_slot (caviar_callbacks.io_release_)
 
 // Raster callbacks provided by the self-modifying assembly modules.
 void __cdecl caviar_original_6647f0(
@@ -56,21 +56,14 @@ void __cdecl caviar_original_666f68();
 void __cdecl caviar_shadow_contained_patch();
 
 extern void *vox_active_colour_table_;
-extern const int32_t *vox_active_ramp_b_;
-extern int32_t vox_clip_right_doubled_;
-extern int32_t vox_clip_bottom_;
-extern int32_t vox_clip_left_minus_one_;
+extern "C" const int32_t *active_ramp_b;
+extern "C" int32_t vox_right_bound_doubled;
+extern "C" int32_t clip_bottom_;
+extern "C" int32_t vox_clip_left;
 
-extern VOX_Matrix vox_projection_matrix_;
-extern int32_t vox_projection_component_[3];
-extern int32_t vox_projection_render_stage_;
-extern int32_t vox_projection_prepared_;
-extern int32_t vox_projection_octant_mask_;
-extern VOX_Vect CaviarProjectionDirectionCandidate;
-extern CaviarKernelProjectionWindowCandidate CaviarKernelProjectionWindow;
-extern CaviarOutputMessageWindowCandidate CaviarOutputMessageWindow;
-extern CaviarFixedPointProjectionMatrix CaviarFixedPointProjection;
-extern float CaviarProjectionScaledMatrix[9];
+extern "C" int32_t vox_octant_mask_;
+extern "C" CaviarKernelProjectionWindowCandidate kernel_window;
+extern "C" CaviarOutputMessageWindowCandidate caviar_callbacks;
 extern const float CaviarProjectionDirectionScale;
 extern const float CaviarProjectionRoundThreshold;
 extern const float CaviarProjectionRoundBelow;

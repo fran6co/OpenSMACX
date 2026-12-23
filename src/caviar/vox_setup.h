@@ -11,15 +11,11 @@
 // the same point (see caviar_projection.h). Expects uint32_t.
 #pragma once
 
-struct CaviarDrawSetupPointerStorageCandidate {
-    void *depth_buffer_;
-    void *colour_buffer_;
-    void *shadow_buffer_;
-    uint32_t colour_row_step_;
-    uint32_t depth_row_step_;
-    uint32_t shadow_row_step_;
-};
-typedef char CaviarDrawSetupPointerStorageCandidate_x86_size[
-    sizeof(void *) != 4 || sizeof(CaviarDrawSetupPointerStorageCandidate) == 0x18
-        ? 1 : -1];
-extern CaviarDrawSetupPointerStorageCandidate vox_setup_copy_;
+// Six separate cells: a structure would be aligned to eight bytes, and the
+// image starts these at 0x009BE6A4.
+extern void *vox_setup_depth_buffer_;
+extern void *vox_setup_colour_buffer_;
+extern void *vox_setup_shadow_buffer_;
+extern uint32_t vox_setup_colour_row_step_;
+extern uint32_t vox_setup_depth_row_step_;
+extern uint32_t vox_setup_shadow_row_step_;

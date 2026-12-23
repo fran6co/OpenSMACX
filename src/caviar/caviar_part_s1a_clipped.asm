@@ -12,6 +12,11 @@
         option casemap:none
         include caviar_selfmod.inc
 
+; Reserved, never referenced; C would put this zero in BSS. Module inferred.
+_DATA SEGMENT DWORD PUBLIC 'DATA'
+        DD 0
+_DATA ENDS
+
 _SELFMOD SEGMENT PARA PUBLIC 'CODE'
 
 ; SEED HISTORY (prior excluded record): 0x00664000 sub_664000 0x00664000-0x006646FB EXCLUDED S2d; hidden;sp_ready;purged_ok
@@ -459,7 +464,7 @@ L6646EC:  add edi, 3
           mov dword ptr [L664205 + 3], eax
           mov dword ptr [L66458F + 3], eax
           mov dword ptr [L6646C8 + 3], eax
-          mov eax, dword ptr [vox_setup_copy]
+          mov eax, dword ptr [vox_setup_depth_buffer]
           mov dword ptr [L66421D + 4], eax
           mov dword ptr [L664227 + 4], eax
           mov dword ptr [L6644AA + 4], eax
@@ -473,8 +478,8 @@ L6646EC:  add edi, 3
           mov dword ptr [L66423F + 4], eax
           mov dword ptr [L6645B0 + 4], eax
           mov dword ptr [L6645BA + 4], eax
-          add eax, dword ptr [vox_setup_copy + 10h]
-          add eax, dword ptr [vox_setup_copy + 10h]
+          add eax, dword ptr [vox_setup_depth_row_step]
+          add eax, dword ptr [vox_setup_depth_row_step]
           mov dword ptr [L664265 + 4], eax
           mov dword ptr [L66426F + 4], eax
           mov dword ptr [L6645E0 + 4], eax
@@ -484,7 +489,7 @@ L6646EC:  add edi, 3
           mov dword ptr [L664257 + 4], eax
           mov dword ptr [L6645C8 + 4], eax
           mov dword ptr [L6645D2 + 4], eax
-          mov eax, dword ptr [vox_setup_copy + 4h]
+          mov eax, dword ptr [vox_setup_colour_buffer]
           mov dword ptr [L66422F + 2], eax
           mov dword ptr [L6644BC + 2], eax
           mov dword ptr [L6645AA + 2], eax
@@ -492,7 +497,7 @@ L6646EC:  add edi, 3
           inc eax
           mov dword ptr [L664247 + 2], eax
           mov dword ptr [L6645C2 + 2], eax
-          add eax, dword ptr [vox_setup_copy + 0Ch]
+          add eax, dword ptr [vox_setup_colour_row_step]
           mov dword ptr [L664277 + 2], eax
           mov dword ptr [L6645F2 + 2], eax
           dec eax

@@ -473,7 +473,7 @@ L667A60:  add edi, 3
           add eax, 2
           mov dword ptr [L6675CE + 3], eax
           mov dword ptr [L667937 + 3], eax
-          mov eax, dword ptr [vox_setup_copy + 0Ch]
+          mov eax, dword ptr [vox_setup_colour_row_step]
           shl eax, 1
           mov dword ptr [L6675D5 + 3], eax
           mov dword ptr [L6675DE + 3], eax

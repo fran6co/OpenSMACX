@@ -76,6 +76,8 @@ def _object_reference_span(binding, obj):
     if observed["size"] != expected:
         raise ValueError("selected object dependency lacks a matching COFF extent")
     start, end = observed["offset"], observed["offset"] + observed["size"]
+    if not observed["section"]:
+        return 0, (start, end), None  # common allocation: its size is already exact
     section = obj.sections[observed["section"] - 1]
     if not 0 <= start < end <= obj.section_sizes[observed["section"] - 1]:
         raise ValueError("selected object dependency exceeds its COFF section")
@@ -84,7 +86,7 @@ def _object_reference_span(binding, obj):
 
 def _object_references(binding, obj):
     number, span, _section = _object_reference_span(binding, obj)
-    return _relocation_names(binding.unit, obj, (number,), span=span)
+    return _relocation_names(binding.unit, obj, (number,), span=span) if number else set()
 
 
 def _generated_references(binding, objects):

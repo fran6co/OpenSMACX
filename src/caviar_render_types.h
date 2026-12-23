@@ -4,8 +4,19 @@
 
 #include <stddef.h>
 #include "caviar_projection.h"
-extern CaviarFixedPointProjectionMatrix CaviarFixedPointProjection;
+struct VoxRenderState;
+#ifdef __cplusplus
+extern "C"
+#endif
+extern struct VoxRenderState vox_render_state;
 
+typedef struct CvrRasterItemHeaderCandidate CvrRasterItemHeaderCandidate;
+typedef struct CaviarRenderClipWindowCandidate CaviarRenderClipWindowCandidate;
+typedef struct VOX_Vect VOX_Vect;
+typedef struct VOX_Matrix VOX_Matrix;
+typedef struct CvrShape CvrShape;
+typedef struct CaviarSceneSetupDescriptorCandidate CaviarSceneSetupDescriptorCandidate;
+typedef struct VoxRenderRecord VoxRenderRecord;
 // One variable record in the raster stream. The first twelve shorts provide
 // low/high endpoints, extent and base vectors used by 63F5E0; the dword at
 // +0x18 is the record's item count, and bit 0 of the byte at +0x1C selects
@@ -105,6 +116,7 @@ struct CaviarSceneSetupDescriptorCandidate {
 // 0x0063A280) and the draw rectangle the part drawers copy out whole
 // (rep movsd, ecx=6, from +0x38: 0x0063E994, 0x0063F029, 0x0063F61E).
 
+#ifdef __cplusplus  // its callback types are nested in the record
 struct VoxRenderRecord {
     uint32_t setup_id_;        // 0x00 - first argument, stored verbatim
     CaviarSceneSetupDescriptorCandidate *setup_block_; // 0x04 borrowed scene view
@@ -151,6 +163,7 @@ struct VoxRenderRecord {
     ShadowClippedCallback shadow_clipped_;     // +0x78
     SetupCallback setup_callback_;            // +0x7c
 };
+#endif
 
 // Shared voxel geometry uses the matrices' real three-float row bounds.
 void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix);

@@ -32,12 +32,12 @@ __declspec(naked) void vox_detect_cpu() {
         pushfd
         pop eax
         xor eax, ecx
-        mov byte ptr [CaviarVoxelAlgoFlag], 0
-        mov byte ptr [vox_cpu_vendor], 0
+        mov byte ptr [g_vox_renderer_rank], 0
+        mov byte ptr [cpu_maker_], 0
         je cpu_63e946
         push ecx
         popfd
-        mov byte ptr [CaviarVoxelAlgoFlag], 1
+        mov byte ptr [g_vox_renderer_rank], 1
         mov eax, ecx
         xor eax, 0x200000
         push eax
@@ -54,7 +54,7 @@ __declspec(naked) void vox_detect_cpu() {
         jne cpu_63e8d0
         cmp dword ptr [vox_vendor_intel+8], ecx
         jne cpu_63e8d0
-        mov byte ptr [vox_cpu_vendor], 1
+        mov byte ptr [cpu_maker_], 1
         jmp cpu_63e8ef
 cpu_63e8d0:
         cmp dword ptr [vox_vendor_amd], ebx
@@ -63,7 +63,7 @@ cpu_63e8d0:
         jne cpu_63e8ef
         cmp dword ptr [vox_vendor_amd+8], ecx
         jne cpu_63e8ef
-        mov byte ptr [vox_cpu_vendor], 2
+        mov byte ptr [cpu_maker_], 2
 cpu_63e8ef:
         cmp eax, 1
         jl cpu_63e946
@@ -75,23 +75,23 @@ cpu_63e8ef:
         je cpu_63e914
         cmp eax, 6
         je cpu_63e92e
-        mov byte ptr [CaviarVoxelAlgoFlag], 0
+        mov byte ptr [g_vox_renderer_rank], 0
         jmp cpu_63e946
 cpu_63e914:
         test edx, 0x800000
         jne cpu_63e925
-        mov byte ptr [CaviarVoxelAlgoFlag], 2
+        mov byte ptr [g_vox_renderer_rank], 2
         jmp cpu_63e946
 cpu_63e925:
-        mov byte ptr [CaviarVoxelAlgoFlag], 3
+        mov byte ptr [g_vox_renderer_rank], 3
         jmp cpu_63e946
 cpu_63e92e:
         test edx, 0x800000
         jne cpu_63e93f
-        mov byte ptr [CaviarVoxelAlgoFlag], 4
+        mov byte ptr [g_vox_renderer_rank], 4
         jmp cpu_63e946
 cpu_63e93f:
-        mov byte ptr [CaviarVoxelAlgoFlag], 5
+        mov byte ptr [g_vox_renderer_rank], 5
 cpu_63e946:
         pop edi
         pop esi

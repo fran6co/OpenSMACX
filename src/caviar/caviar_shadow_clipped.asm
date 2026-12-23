@@ -358,7 +358,7 @@ L666F5D:  add edi, 3
           mov dword ptr [L666C0B + 3], eax
           mov dword ptr [L666F4E + 3], eax
           mov dword ptr [L666E8F + 3], eax
-          mov eax, dword ptr [vox_setup_copy + 8h]
+          mov eax, dword ptr [vox_setup_shadow_buffer]
           mov dword ptr [L666DFA + 2], eax
           mov dword ptr [L666C1D + 2], eax
           mov dword ptr [L666F57 + 2], eax
@@ -366,7 +366,7 @@ L666F5D:  add edi, 3
           inc eax
           mov dword ptr [L666C23 + 2], eax
           mov dword ptr [L666E9E + 2], eax
-          add eax, dword ptr [vox_setup_copy + 14h]
+          add eax, dword ptr [vox_setup_shadow_row_step]
           mov dword ptr [L666C2F + 2], eax
           mov dword ptr [L666EAA + 2], eax
           dec eax

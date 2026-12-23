@@ -62,7 +62,8 @@
       "DWORD"
     ],
     "unit_extensions": [
-      ".cpp"
+      ".cpp",
+      ".c"
     ],
     "exclude_roots": [
       "src/vendor",
@@ -2700,10 +2701,10 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_state.cpp": {
+      "src/caviar/caviar_state.c": {
         "flags": [
           "/nologo",
-          "/TP",
+          "/TC",
           "/Zm200",
           "/GX",
           "/O2",

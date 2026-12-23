@@ -60,20 +60,13 @@
 // separate objects with address starts 0x9C0AA0 (matrix), 0x9C0A70 (three
 // rounded coordinates), 0x9C0AC4 (stage word), 0x9C0AC8 (prepared word), and
 // 0x9C0B74 (octant mask). Wider ownership/lifetime is not inferred here.
-extern VOX_Matrix vox_projection_matrix_;
-extern int32_t vox_projection_component_[3];
-extern int32_t vox_projection_render_stage_;
-extern int32_t vox_projection_prepared_;
-extern int32_t vox_projection_octant_mask_;
+extern "C" int32_t vox_octant_mask_;
 
 // Pinned read-only scalar values consumed by these direction helpers.
 extern const float CaviarProjectionDirectionScale;
 extern const float CaviarProjectionRoundThreshold;
 extern const float CaviarProjectionRoundBelow;
 extern const float CaviarProjectionRoundAbove;
-extern const float CaviarProjectionAngleWrap;
-extern const float CaviarProjectionPolarScale;
-extern const float CaviarProjectionAzimuthScale;
 
 struct CaviarSceneRecord;
 
@@ -92,7 +85,7 @@ struct CaviarSceneBuffers {
 
 // The two exit handlers at 0x616AC0 and 0x616B00 share a guard byte.
 // VC6 emits masks 1 and 2 for the two static members in definition order.
-// RECOVERY_OBJECT: v6 0x009B9104 ?CaviarSceneBuffersCleanupGuard@?%src/caviar.cpp@@3EA target local _$S20
+// RECOVERY_OBJECT: v6 0x009B9104 ?CaviarSceneBuffersCleanupGuard@?%src/caviar.cpp@@3EA target local _$S119
 // RECOVERY_OBJECT: v4 0x009B9108 ?CaviarSceneBufferA@?%src/caviar.cpp@@3VBuffer@@A target ?s_colour_layer_@CaviarSceneBuffers@@2VBuffer@@A
 Buffer CaviarSceneBuffers::s_colour_layer_;
 // RECOVERY_OBJECT: v4 0x009B96B0 ?CaviarSceneBufferB@?%src/caviar.cpp@@3VBuffer@@A target ?shared_shadow_@CaviarSceneBuffers@@2VBuffer@@A
@@ -112,8 +105,8 @@ namespace {
 // The colour table contains 0x10000 16-bit entries (0x20000 bytes), filled
 // with 0xffff and shared with the render record. Ramp A advances 0x80 words
 // per shade level; viewport clearing advances 0x100 words per scene row.
-// RECOVERY_OBJECT: v1 0x009B9100 ?CaviarSceneMemory@?%src/caviar.cpp@@3PAGA
-uint16_t *CaviarSceneMemory;
+// RECOVERY_OBJECT: v4 0x009B9100 ?CaviarSceneMemory@?%src/caviar.cpp@@3PAGA target ?CaviarSceneMemoryWords@@3PAGA
+uint16_t *CaviarSceneMemoryWords;
 
 } // namespace
 
@@ -1755,7 +1748,7 @@ Purpose: Clear the two scene surfaces and the shared colour table over the
 // calls     0x005D8240 0x005DFB50 0x0063AF60
 //
 // Every global it touches is one this file already models: the shared 0x20000
-// -byte table (CaviarSceneMemory, 0x009B9100), the two scene surfaces
+// -byte table (CaviarSceneMemoryWords, 0x009B9100), the two scene surfaces
 // (CaviarSceneBuffers::s_colour_layer_ / shared_shadow_), the viewport rectangle
 // (CaviarSceneBuffers::scene_update_bounds_, 0x009B9690 with left, top, right, bottom coordinates) and
 // the shared scene record. The rows it fills are the table's own 0x200
@@ -1766,12 +1759,12 @@ Status: Complete
 */
 void Caviar::clear_buffers(int fill) {
     CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
-    if (CaviarSceneMemory != 0) {
+    if (CaviarSceneMemoryWords != 0) {
         int height = CaviarSceneBuffers::scene_update_bounds_.top;
         int width = CaviarSceneBuffers::scene_update_bounds_.left;
         int bottom = CaviarSceneBuffers::scene_update_bounds_.bottom;
         int row_span = bottom - height;
-        uint16_t *row = CaviarSceneMemory +
+        uint16_t *row = CaviarSceneMemoryWords +
                         height * 0x100 + width;
         int col_span = CaviarSceneBuffers::scene_update_bounds_.right - width;
         CaviarSceneBuffers::colour().fill(width, height, col_span, row_span, 9);
@@ -1972,7 +1965,7 @@ Purpose: Boot the CAVIAR voxel renderer. Hands the vx_* file-IO callbacks to
 //        image's `test al, al`; the forwarder now returns char and the test
 //        agrees (18 -> 19 of 392 at /O2 /GX).
 // LEVER  2026-09-03: the CAVIAR_INVALIDCPU guard is the RANGE form on the
-//        global DIRECTLY - `CaviarVoxelAlgoFlag <= 0 || 5 < CaviarVoxelAlgoFlag`,
+//        global DIRECTLY - `g_vox_renderer_rank <= 0 || 5 < g_vox_renderer_rank`,
 //        no local. The image reads `mov al, byte ptr [0x9c0830]` straight from
 //        storage and branches `76 08` (jbe) - an unsigned `<= 0`. The old
 //        `const uint8_t algo_flag` local both forced a register copy the image
@@ -2032,7 +2025,7 @@ int Caviar::init_class() {
         // `const uint8_t algo_flag` local makes the front end fold `<= 0`
         // back to `== 0` and the branch becomes `je`. Same rule as
         // vox_init_callbacks' copy of this check.
-        if (CaviarVoxelAlgoFlag <= 0 || 5 < CaviarVoxelAlgoFlag) {
+        if (g_vox_renderer_rank <= 0 || 5 < g_vox_renderer_rank) {
             pop.start("jackal", "CAVIAR_INVALIDCPU", -1, 0, 0, 0);
 
             // The popup's unit-name list, which start() filled.
@@ -2056,7 +2049,7 @@ int Caviar::init_class() {
 
     if (GetPrivateProfileIntA("PREFERENCES", "ForceOldVoxelAlgorithm", 0,
                               ".\\Alpha Centauri.ini") != 0) {
-        CaviarVoxelAlgoFlag = 1;
+        g_vox_renderer_rank = 1;
     } else {
         WritePrivateProfileStringA("PREFERENCES", "ForceOldVoxelAlgorithm",
                                    "0", ".\\Alpha Centauri.ini");
@@ -2069,14 +2062,14 @@ int Caviar::init_class() {
         return 4;
     }
 
-    CaviarSceneMemory = static_cast<uint16_t *>(mem_get(0x10000 * sizeof(*CaviarSceneMemory)));
-    if (CaviarSceneMemory == 0) {
+    CaviarSceneMemoryWords = static_cast<uint16_t *>(mem_get(0x10000 * sizeof(*CaviarSceneMemoryWords)));
+    if (CaviarSceneMemoryWords == 0) {
         return 4;
     }
 
     CaviarSceneBuffers::colour().fill(9);
     CaviarSceneBuffers::shadow().fill(0);
-    vox_fill_colour_table(CaviarSceneMemory, 0xffff, 0x10000);
+    vox_fill_colour_table(CaviarSceneMemoryWords, 0xffff, 0x10000);
 
     // The descriptor block, in the image's store order. The two pitches go
     // through Buffer::stride(): as named values they take the lowest free
@@ -2086,7 +2079,7 @@ int Caviar::init_class() {
     // depth_buffer_ first the masked bytes are identical but eax/edx carry
     // the stride and the depth buffer (relchk, 0x618BB9..0x618BF3).
     state.setup_.colour_buffer_ = CaviarSceneBuffers::colour().dib_bits_;
-    state.setup_.depth_buffer_ = CaviarSceneMemory;
+    state.setup_.depth_buffer_ = CaviarSceneMemoryWords;
     state.setup_.colour_row_step_ = CaviarSceneBuffers::s_colour_layer_.stride();
     state.setup_.colour_width_ = 0x100;
     state.setup_.height_ = 0x100;
@@ -2119,7 +2112,7 @@ int Caviar::init_class() {
     // own ramp granularity. Table B holds the same rows ADDRESSED FROM
     // ZERO; the engine adds the scene base when it renders.
     int row_offset = 0;
-    uint16_t *shade_row = CaviarSceneMemory;
+    uint16_t *shade_row = CaviarSceneMemoryWords;
     for (int index = 0; index < 0x100; ++index) {
         state.created_->ramp_a_ptr_[index] = shade_row;
         shade_row += 0x80;
@@ -2175,9 +2168,9 @@ void Caviar::close_class() {
     if (state.created_ != 0) {
         CaviarSceneBuffers::colour().close();
         CaviarSceneBuffers::shadow().close();
-        if (CaviarSceneMemory != 0) {
-            free_if_set(CaviarSceneMemory);
-            CaviarSceneMemory = 0;
+        if (CaviarSceneMemoryWords != 0) {
+            free_if_set(CaviarSceneMemoryWords);
+            CaviarSceneMemoryWords = 0;
         }
         state.created_->setup_block_->colour_buffer_ = 0;
         state.created_->setup_block_->depth_buffer_ = 0;

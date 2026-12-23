@@ -255,7 +255,7 @@ L66730B:: mov byte ptr [ecx + 1020304h], dl
           mov dword ptr [L66710B + 3], eax
           mov dword ptr [L667302 + 3], eax
           mov dword ptr [L6672AD + 3], eax
-          mov eax, dword ptr [vox_setup_copy + 8h]
+          mov eax, dword ptr [vox_setup_shadow_buffer]
           mov dword ptr [L66725A + 2], eax
           mov dword ptr [L66711D + 2], eax
           mov dword ptr [L66730B + 2], eax
@@ -263,7 +263,7 @@ L66730B:: mov byte ptr [ecx + 1020304h], dl
           inc eax
           mov dword ptr [L667123 + 2], eax
           mov dword ptr [L6672BC + 2], eax
-          add eax, dword ptr [vox_setup_copy + 14h]
+          add eax, dword ptr [vox_setup_shadow_row_step]
           mov dword ptr [L66712F + 2], eax
           mov dword ptr [L6672C8 + 2], eax
           dec eax

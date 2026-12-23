@@ -17,6 +17,7 @@ add_library(caviar OBJECT
     caviar_loader.cpp
     caviar_scene.cpp
     caviar_dispatch.cpp
+    caviar_state.c
     caviar_blit.asm
     caviar_cpu.cpp
     caviar_angles.cpp
@@ -31,13 +32,10 @@ add_library(caviar OBJECT
     caviar_shadow_contained.asm
     caviar_part_s2o_clipped.asm
     caviar_part_s2o_contained.asm)
-# The shared state follows CRT BSS and precedes common allocations.
-add_library(caviar_state STATIC caviar_state.cpp)
-target_compile_options(caviar_state PRIVATE /W4 "--repro-root=${PROJECT_SOURCE_DIR}")
 target_include_directories(caviar PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_definitions(caviar PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
 target_compile_options(caviar PRIVATE
-    "$<$<COMPILE_LANGUAGE:CXX>:/W4;--repro-root=${PROJECT_SOURCE_DIR}>"
+    "$<$<COMPILE_LANGUAGE:C,CXX>:/W4;--repro-root=${PROJECT_SOURCE_DIR}>"
     "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo;-coff>")
 
 # The raster unit uses only the VOX headers. The other C++ units include
@@ -51,7 +49,7 @@ set_property(TARGET caviar PROPERTY COMPILE_OPTIONS ${_caviar_options})
 
 # Measured per unit (2026-11-07); see recovery/COMPILER_EVIDENCE.md.
 set(CAVIAR_VC5_SOURCES
-    caviar_state.cpp
+    caviar_state.c
     caviar_geometry.cpp
     caviar_loader.cpp
     caviar_angles.cpp
@@ -69,3 +67,9 @@ set_property(SOURCE caviar_geometry.cpp caviar_loader.cpp caviar_scene.cpp APPEN
 # Native member-reference verification needs these owners' CodeView types.
 set_property(SOURCE caviar_angles.cpp caviar_scene.cpp caviar_dispatch.cpp caviar_raster.cpp caviar_loader.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")
+
+# MASM reports no include dependencies.
+get_target_property(_caviar_asm_sources caviar SOURCES)
+list(FILTER _caviar_asm_sources INCLUDE REGEX "\\.asm$")
+set_property(SOURCE ${_caviar_asm_sources} APPEND PROPERTY OBJECT_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/caviar_selfmod.inc")

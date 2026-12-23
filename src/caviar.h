@@ -356,16 +356,15 @@ struct VoxCameraBlock {
 };
 #pragma pack(pop)
 
-extern float CaviarProjectionScaledMatrix[9];
-extern int32_t vox_projection_render_stage_;
-extern int32_t vox_projection_prepared_;
-extern int32_t vox_projection_octant_mask_;
-extern int32_t vox_projection_component_[3];
-extern VOX_Matrix vox_projection_matrix_;
+extern "C" int32_t vox_octant_mask_;
 extern const float CaviarProjectionDirectionScale;
 extern const float CaviarProjectionRoundThreshold;
 extern const float CaviarProjectionRoundBelow;
 extern const float CaviarProjectionRoundAbove;
+extern const float CaviarProjectionAngleLimit;
+extern const float CaviarProjectionAngleWrap;
+extern const float CaviarProjectionPolarScale;
+extern const float CaviarProjectionAzimuthScale;
 extern const float CaviarBoundsRadiusScale;
 
 bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,

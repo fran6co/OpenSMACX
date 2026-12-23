@@ -536,6 +536,7 @@ def local_object_targets(bindings: tuple[ObjectBinding, ...], objects: dict) -> 
 
 def object_targets(bindings: tuple[ObjectBinding, ...], objects: dict) -> tuple[dict, list]:
     """Require the owner's compiled definition before resolving object references."""
+    from .codeview_data import is_common
     validate_object_symbol_ownership(bindings)
     targets, reports = {}, []
     emitted = {}
@@ -595,8 +596,13 @@ def object_targets(bindings: tuple[ObjectBinding, ...], objects: dict) -> tuple[
         if obj is None:
             continue  # The task does not prove objects owned by uncompiled TUs.
         matches = [symbol for symbol in obj.symbols.values() if symbol.name == target_symbol
-                   and symbol.storage == 2 and symbol.section > 0 and not symbol.type & 0x20]
-        valid = len(matches) == 1 and not obj.sections[matches[0].section - 1].flags & 0x20
+                   and symbol.storage == 2 and (symbol.section > 0 or is_common(symbol)) and not symbol.type & 0x20]
+        if matches and is_common(matches[0]) and any(
+                other.name == target_symbol and other.storage == 2 and (other.section > 0 or is_common(other))
+                for unit, peer in objects.items() if unit != binding.unit for other in peer.symbols.values()):
+            matches = []  # The linker may take another unit's definition or larger size.
+        valid = len(matches) == 1 and (is_common(matches[0])
+                                       or not obj.sections[matches[0].section - 1].flags & 0x20)
         address = binding.origin.address
         if binding.parent_symbol is not None:
             group = (binding.unit, binding.parent_symbol)

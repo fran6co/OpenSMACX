@@ -45,10 +45,10 @@ static_assert(offsetof(VoxIoCallbacks, allocate) == 0 &&
               offsetof(VoxIoCallbacks, tell) == 5 * sizeof(void *),
               "host callback view follows host pointer width");
 #endif
-#define vox_read_slot (CaviarOutputMessageWindow.io_read_)
-#define vox_write_slot (CaviarOutputMessageWindow.io_write_)
-#define vox_seek_slot (CaviarOutputMessageWindow.io_seek_)
-#define vox_tell_slot (CaviarOutputMessageWindow.io_tell_)
+#define vox_read_slot (caviar_callbacks.io_read_)
+#define vox_write_slot (caviar_callbacks.io_write_)
+#define vox_seek_slot (caviar_callbacks.io_seek_)
+#define vox_tell_slot (caviar_callbacks.io_tell_)
 
 // The engine's fixed-address data bindings live at FILE SCOPE, below, as
 // plain static consts rather than inside this anonymous namespace: the
@@ -96,8 +96,6 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record);
 #include "vox_setup.h"
 void vox_engine_close();
 void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *);
-struct CaviarSceneProjectionScratchCandidate;
-extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 extern uint32_t vox_clip_bounds[4];
 
 // Scene/raster entry points called across the library's units and by

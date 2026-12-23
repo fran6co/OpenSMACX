@@ -318,7 +318,7 @@ bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
                              const VoxCameraBlock *view) {
     if (position->values[2] < view->bounds_.lead_[3]) return true;
     if (position->values[2] > view->bounds_.lead_[4]) return true;
-    float delta = extent * CaviarSceneProjectionScratch.projected_scale_;
+    float delta = extent * vox_render_state.scene_.projected_scale_;
     delta *= 128.0f;
     if (position->values[0] < -delta) return true;
     if (position->values[0] >

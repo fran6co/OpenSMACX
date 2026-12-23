@@ -1211,6 +1211,23 @@ raw field access where the original used inline accessors.
 
 ### 2.6 Other confirmed rules
 
+**Global storage order (measured 2026-12-23; `.bss` and `.data` are fully placed by these rules).**
+
+- VC6 emits implicit-zero globals by `bucket = (h ^ (h >> 16)) & 1023`, `h = h*4 + (h >> 4) + c` over the
+  plain name; equal buckets come out in reverse order of first appearance. Static class members hash their
+  full decorated name. Explicit `= 0` objects follow, in definition order.
+- Cleanup guards hash as `$S<n>` (function-local ones as `?$S<n>@?1??function...`). Each static data member
+  declared in any class, headers included, adds one to `n`; plain externs add none.
+- `vfw.h` adds an unnamed 4-byte `dwICValue` at bucket 1005, so its presence shows in the layout.
+- VC6 aligns class, struct and union objects to 8, arrays and scalars to 4. VC5 also aligns arrays of
+  8 bytes or more to 8.
+- Uninitialised globals of a C unit are linker commons: they follow every `.bss` contribution, are aligned
+  to their size rounded up to a power of two (at most 32), and keep the name-hash order.
+- A literal in an inline header function is a pooled COMDAT even in units compiled without pooling.
+- Literals are numbered in source order, so `.data` shows the order of branches the code layout moved.
+- VC5 orders commutative operands by where a global is first declared.
+- Inline assembly cannot name static class members.
+
 - **.bss order is a hash of the source name** (exact rule, 2026-12-23, read
   from C1XX.DLL 0x1040684B and checked on 1,500 random names and icons.cpp's
   314 objects). VC6 orders a unit's uninitialised globals by bucket, not by

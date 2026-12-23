@@ -28,6 +28,11 @@ typedef unsigned char uint8_t;
 #include "vox_setup.h"
 #include "vox_raster.h"
 #include "caviar_projection_state.h"
+// The sizes of the state this unit and the scene unit share, checked once here.
+typedef char caviar_scene_scratch_extent_candidate[
+    sizeof(CaviarSceneProjectionScratchCandidate) == 0xA4 ? 1 : -1];
+typedef char vox_render_state_must_be_0x130[
+    sizeof(VoxRenderState) == 0x130 ? 1 : -1];
 
 #include <float.h>
 #include <limits.h>
@@ -46,8 +51,7 @@ extern "C" void *memcpy(void *, const void *, unsigned int);
 #include <string.h>
 #endif
 
-// Three-component voxel array addition, not a gameplay Vector lifetime.
-// Inputs are reloaded between stores, preserving overlapping-array behavior.
+// Three-component voxel array operations of the geometry unit.
 void __cdecl VOX_VectAdd(const float *left, const float *right, float *output);
 void __cdecl vec3_subtract(const float *left, const float *right, float *result);
 void __cdecl vec3_scale(const float *source, float scale, float *result);
@@ -84,7 +88,6 @@ void __cdecl VXR_RenderPartDirect(
     const VOX_Vect *position, VOX_Matrix *part_matrix,
     VOX_Matrix *camera_rotation, const VOX_Vect *state_direction,
     float shape_scale, int visible) {
-    CaviarSceneProjectionScratchCandidate &scratch = CaviarSceneProjectionScratch;
     int16_t delta[3];
     float point[3];
     float transformed[3];
@@ -100,11 +103,11 @@ void __cdecl VXR_RenderPartDirect(
 
     // 63E994: the record's draw rectangle and extents, six dwords from +0x38.
     memcpy(clip, &record->draw_, sizeof(clip));
-    if (scratch.part_clip_.width_ != 0 && scratch.part_clip_.height_ != 0) {
-        if (clip[0] < scratch.part_clip_.left_) clip[0] = scratch.part_clip_.left_;
-        if (clip[1] < scratch.part_clip_.top_) clip[1] = scratch.part_clip_.top_;
-        if (clip[2] > scratch.part_clip_.right_) clip[2] = scratch.part_clip_.right_;
-        if (clip[3] > scratch.part_clip_.bottom_) clip[3] = scratch.part_clip_.bottom_;
+    if (vox_render_state.scene_.part_clip_.width_ != 0 && vox_render_state.scene_.part_clip_.height_ != 0) {
+        if (clip[0] < vox_render_state.scene_.part_clip_.left_) clip[0] = vox_render_state.scene_.part_clip_.left_;
+        if (clip[1] < vox_render_state.scene_.part_clip_.top_) clip[1] = vox_render_state.scene_.part_clip_.top_;
+        if (clip[2] > vox_render_state.scene_.part_clip_.right_) clip[2] = vox_render_state.scene_.part_clip_.right_;
+        if (clip[3] > vox_render_state.scene_.part_clip_.bottom_) clip[3] = vox_render_state.scene_.part_clip_.bottom_;
     }
     if (clip[2] >= 0 && clip[3] >= 0) {
         clip[4] = clip[2] - clip[0] + 1;
@@ -116,7 +119,7 @@ void __cdecl VXR_RenderPartDirect(
 
     fill_delta_tab_ex();
     flags = visible != 0;
-    vox_projection_prepared_ = 0;
+    vox_render_state.prepared_ = 0;
 
     if (shape->field_0_ & 2) {
         const CvrRasterItemHeaderCandidate *item;
@@ -152,7 +155,7 @@ void __cdecl VXR_RenderPartDirect(
                 box[3] += oy;
             }
             if (item->flags_ & 1) {
-                if (vox_projection_prepared_ == 0) set_dir(record);
+                if (vox_render_state.prepared_ == 0) set_dir(record);
                 flags |= 0x10;
             } else {
                 flags &= ~0x10;
@@ -262,16 +265,16 @@ void __cdecl VXR_RenderShadowDirect(
 
     set_transform(part_matrix);
     clip = record->draw_;
-    if (CaviarSceneProjectionScratch.shadow_clip_.width_ != 0 &&
-        CaviarSceneProjectionScratch.shadow_clip_.height_ != 0) {
-        if (clip.left_ < CaviarSceneProjectionScratch.shadow_clip_.left_)
-            clip.left_ = CaviarSceneProjectionScratch.shadow_clip_.left_;
-        if (clip.top_ < CaviarSceneProjectionScratch.shadow_clip_.top_)
-            clip.top_ = CaviarSceneProjectionScratch.shadow_clip_.top_;
-        if (clip.right_ > CaviarSceneProjectionScratch.shadow_clip_.right_)
-            clip.right_ = CaviarSceneProjectionScratch.shadow_clip_.right_;
-        if (clip.bottom_ > CaviarSceneProjectionScratch.shadow_clip_.bottom_)
-            clip.bottom_ = CaviarSceneProjectionScratch.shadow_clip_.bottom_;
+    if (vox_render_state.scene_.shadow_clip_.width_ != 0 &&
+        vox_render_state.scene_.shadow_clip_.height_ != 0) {
+        if (clip.left_ < vox_render_state.scene_.shadow_clip_.left_)
+            clip.left_ = vox_render_state.scene_.shadow_clip_.left_;
+        if (clip.top_ < vox_render_state.scene_.shadow_clip_.top_)
+            clip.top_ = vox_render_state.scene_.shadow_clip_.top_;
+        if (clip.right_ > vox_render_state.scene_.shadow_clip_.right_)
+            clip.right_ = vox_render_state.scene_.shadow_clip_.right_;
+        if (clip.bottom_ > vox_render_state.scene_.shadow_clip_.bottom_)
+            clip.bottom_ = vox_render_state.scene_.shadow_clip_.bottom_;
     }
     if (clip.right_ >= 0 && clip.bottom_ >= 0) {
         clip.width_ = clip.right_ - clip.left_ + 1;
@@ -283,7 +286,7 @@ void __cdecl VXR_RenderShadowDirect(
     vox_active_shadow_table_ = record->shadow_table_;
     fill_delta_tab_ex();
     flags = visible != 0;
-    vox_projection_prepared_ = 0;
+    vox_render_state.prepared_ = 0;
 
     if (shape->field_0_ & 2) {
         box[0] = 0x7fff;
@@ -315,7 +318,7 @@ void __cdecl VXR_RenderShadowDirect(
                 box[3] += oy;
             }
             if (item->flags_ & 1) {
-                if (vox_projection_prepared_ == 0)
+                if (vox_render_state.prepared_ == 0)
                     set_dir_shadow(part_matrix);
                 flags |= 0x10;
             } else {
@@ -611,7 +614,7 @@ extern "C" char __cdecl VOX_MakeBufStrAddrTab(VoxRenderRecord *record) {
         }
         return 0;
     }
-    memcpy(CaviarOutputMessageWindow.message_,
+    memcpy(caviar_callbacks.message_,
            vox_msg_no_address_tables, 27);
     return 1;
 }
@@ -650,23 +653,23 @@ extern "C" void __cdecl set_transform(const VOX_Matrix *sources) {
     // Two walking pointers; VC5 itself forms the image's one moving pointer
     // plus fixed delta.
     const float *cursor = &sources->values[0][0];
-    float *out = CaviarProjectionScaledMatrix;
+    float *out = vox_render_state.scaled_matrix_;
     for (int i = 0; i < 9; ++i) {
         *out++ = *cursor++ * CaviarProjectionDirectionScale;
     }
 
-    CaviarFixedPointProjection.word_00_ = (short)ROUND_VIEW_SCALED(CaviarProjectionScaledMatrix[0]);
-    CaviarFixedPointProjection.word_02_ = (short)ROUND_VIEW_SCALED(CaviarProjectionScaledMatrix[1]);
-    CaviarFixedPointProjection.word_04_ = (short)ROUND_VIEW_SCALED(CaviarProjectionScaledMatrix[2]);
-    CaviarFixedPointProjection.word_06_ = (short)ROUND_VIEW_SCALED(CaviarProjectionScaledMatrix[3]);
-    CaviarFixedPointProjection.word_08_ = (short)ROUND_VIEW_SCALED(CaviarProjectionScaledMatrix[4]);
-    CaviarFixedPointProjection.word_0A_ = (short)ROUND_VIEW_SCALED(CaviarProjectionScaledMatrix[5]);
-    CaviarFixedPointProjection.dword_0C_ = ROUND_VIEW_SCALED(CaviarProjectionScaledMatrix[6]);
-    CaviarFixedPointProjection.dword_10_ = ROUND_VIEW_SCALED(CaviarProjectionScaledMatrix[7]);
-    CaviarFixedPointProjection.dword_14_ = ROUND_VIEW_SCALED(CaviarProjectionScaledMatrix[8]);
+    vox_render_state.fixed_.word_00_ = (short)ROUND_VIEW_SCALED(vox_render_state.scaled_matrix_[0]);
+    vox_render_state.fixed_.word_02_ = (short)ROUND_VIEW_SCALED(vox_render_state.scaled_matrix_[1]);
+    vox_render_state.fixed_.word_04_ = (short)ROUND_VIEW_SCALED(vox_render_state.scaled_matrix_[2]);
+    vox_render_state.fixed_.word_06_ = (short)ROUND_VIEW_SCALED(vox_render_state.scaled_matrix_[3]);
+    vox_render_state.fixed_.word_08_ = (short)ROUND_VIEW_SCALED(vox_render_state.scaled_matrix_[4]);
+    vox_render_state.fixed_.word_0A_ = (short)ROUND_VIEW_SCALED(vox_render_state.scaled_matrix_[5]);
+    vox_render_state.fixed_.dword_0C_ = ROUND_VIEW_SCALED(vox_render_state.scaled_matrix_[6]);
+    vox_render_state.fixed_.dword_10_ = ROUND_VIEW_SCALED(vox_render_state.scaled_matrix_[7]);
+    vox_render_state.fixed_.dword_14_ = ROUND_VIEW_SCALED(vox_render_state.scaled_matrix_[8]);
 
-    vox_projection_render_stage_ = 0;
-    vox_projection_prepared_ = 0;
+    vox_render_state.render_stage_ = 0;
+    vox_render_state.prepared_ = 0;
 }
 #undef ROUND_VIEW_SCALED
 
@@ -685,11 +688,11 @@ void __cdecl set_light(
     const VOX_Matrix *part_matrix, const VOX_Vect *direction,
     float shape_scale, const VOX_Matrix *camera_rotation) {
     VOX_Vect camera_direction;
-    const float xy_scale = shape_scale * CaviarSceneProjectionScratch.projected_scale_;
-    const float z_scale = shape_scale * CaviarSceneProjectionScratch.viewport_aspect_;
+    const float xy_scale = shape_scale * vox_render_state.scene_.projected_scale_;
+    const float z_scale = shape_scale * vox_render_state.scene_.viewport_aspect_;
 
-    vox_matrix_inverse(part_matrix->values, vox_projection_matrix_.values);
-    vox_projection_render_stage_ = 1;
+    vox_matrix_inverse(part_matrix->values, vox_render_state.matrix_.values);
+    vox_render_state.render_stage_ = 1;
 
     VOX_MatVect(camera_rotation->values, direction->values,
                           camera_direction.values);
@@ -697,27 +700,27 @@ void __cdecl set_light(
     camera_direction.values[1] *= xy_scale;
     camera_direction.values[2] *= z_scale;
 
-    VOX_MatVect(vox_projection_matrix_.values, camera_direction.values,
-                          CaviarProjectionDirectionCandidate.values);
-    if (!(CaviarProjectionDirectionCandidate.values[2] >=
+    VOX_MatVect(vox_render_state.matrix_.values, camera_direction.values,
+                          vox_render_state.direction_.values);
+    if (!(vox_render_state.direction_.values[2] >=
           CaviarProjectionRoundThreshold)) {
-        CaviarProjectionDirectionCandidate.values[0] =
-            -CaviarProjectionDirectionCandidate.values[0];
-        CaviarProjectionDirectionCandidate.values[1] =
-            -CaviarProjectionDirectionCandidate.values[1];
-        CaviarProjectionDirectionCandidate.values[2] =
-            -CaviarProjectionDirectionCandidate.values[2];
+        vox_render_state.direction_.values[0] =
+            -vox_render_state.direction_.values[0];
+        vox_render_state.direction_.values[1] =
+            -vox_render_state.direction_.values[1];
+        vox_render_state.direction_.values[2] =
+            -vox_render_state.direction_.values[2];
     }
 
     float polar_angle;
-    if (CaviarProjectionDirectionCandidate.values[2] >= CaviarProjectionAngleLimit) {
+    if (vox_render_state.direction_.values[2] >= CaviarProjectionAngleLimit) {
         polar_angle = CaviarProjectionRoundThreshold;
     } else {
-        polar_angle = acos(CaviarProjectionDirectionCandidate.values[2]);
+        polar_angle = acos(vox_render_state.direction_.values[2]);
     }
 
-    const float raw_azimuth = atan2(CaviarProjectionDirectionCandidate.values[1],
-                                    CaviarProjectionDirectionCandidate.values[0]);
+    const float raw_azimuth = atan2(vox_render_state.direction_.values[1],
+                                    vox_render_state.direction_.values[0]);
     const float azimuth_angle = raw_azimuth < CaviarProjectionRoundThreshold
         ? raw_azimuth - CaviarProjectionAngleWrap
         : raw_azimuth;
@@ -751,7 +754,7 @@ void __cdecl set_light(
 #pragma intrinsic(abs)
 #endif
 void __cdecl set_dir(const VoxRenderRecord *render_record) {
-    const VOX_Matrix &matrix = vox_projection_matrix_;
+    const VOX_Matrix &matrix = vox_render_state.matrix_;
     float vector[3];
     if ((render_record->setup_id_ & 1) != 0) {
         vector[0] = -matrix.values[0][2];
@@ -769,19 +772,19 @@ void __cdecl set_dir(const VoxRenderRecord *render_record) {
 
     // The original tests x87 C0: unordered follows the below branch too.
     // Store the globals first and read them back (VC5 register choice).
-    vox_projection_component_[0] = static_cast<int>(vector[0] + (vector[0] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[0] = static_cast<int>(vector[0] + (vector[0] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
-    vox_projection_component_[1] = static_cast<int>(vector[1] + (vector[1] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[1] = static_cast<int>(vector[1] + (vector[1] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
-    vox_projection_component_[2] = static_cast<int>(vector[2] + (vector[2] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[2] = static_cast<int>(vector[2] + (vector[2] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
 
-    const int x = vox_projection_component_[0];
-    const int y = vox_projection_component_[1];
-    const int z = vox_projection_component_[2];
+    const int x = vox_render_state.component_[0];
+    const int y = vox_render_state.component_[1];
+    const int z = vox_render_state.component_[2];
     const int abs_x = abs(x);
     const int abs_y = abs(y);
     const int abs_z = abs(z);
@@ -810,8 +813,8 @@ void __cdecl set_dir(const VoxRenderRecord *render_record) {
         bits = fy <= 0x80 - fx;
     }
 
-    vox_projection_prepared_ = 1;
-    vox_projection_octant_mask_ = 1 << (octant * 4 | bits);
+    vox_render_state.prepared_ = 1;
+    vox_octant_mask_ = 1 << (octant * 4 | bits);
 }
 
 // Historical seed proposal; current ABI/field interpretation is stated below.
@@ -826,31 +829,31 @@ void __cdecl set_dir(const VoxRenderRecord *render_record) {
 // symbol    ?set_dir_shadow@@YAXPBUVOX_Matrix@@@Z
 // TRIED: the three callees (sub_627f50/sub_628220/sub_6281b0) are catalogued nullary, so they are reached through explicit cdecl function-pointer casts rather than by name. The first round-to-nearest computation tests the sign of localC[0] (the sub_628220 output) but rounds local18 (the sub_6281b0 output) - an asymmetry the disassembly shows plainly and this keeps, even though axes 1 and 2 are self-referential. A shared `round_nearest` free-function helper ahead of the definition compiled to zero external .text symbols (body-mode extraction only special-cases a helper CLASS, not a helper free function) - inlined the three round computations instead. Landing the closest control-flow-faithful form (divergence starts at instruction #12, inside the float-copy preamble).
 void __cdecl set_dir_shadow(const VOX_Matrix *source) {
-    vox_matrix_inverse(source->values, vox_projection_matrix_.values);
+    vox_matrix_inverse(source->values, vox_render_state.matrix_.values);
     float vector[3];
-    vector[0] = vox_projection_matrix_.values[0][2];
-    vector[1] = vox_projection_matrix_.values[1][2];
-    vox_projection_render_stage_ = 1;
-    vector[2] = vox_projection_matrix_.values[2][2];
+    vector[0] = vox_render_state.matrix_.values[0][2];
+    vector[1] = vox_render_state.matrix_.values[1][2];
+    vox_render_state.render_stage_ = 1;
+    vector[2] = vox_render_state.matrix_.values[2][2];
     float unit[3];
     vox_normalise_vector(vector, unit);
     vec3_scale(unit, 256.0f, vector);
 
     // The original tests x87 C0: unordered follows the below branch too.
     // Store the globals first and read them back (VC5 register choice).
-    vox_projection_component_[0] = static_cast<int>(vector[0] + (vector[0] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[0] = static_cast<int>(vector[0] + (vector[0] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
-    vox_projection_component_[1] = static_cast<int>(vector[1] + (vector[1] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[1] = static_cast<int>(vector[1] + (vector[1] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
-    vox_projection_component_[2] = static_cast<int>(vector[2] + (vector[2] < CaviarProjectionRoundThreshold
+    vox_render_state.component_[2] = static_cast<int>(vector[2] + (vector[2] < CaviarProjectionRoundThreshold
                                                     ? CaviarProjectionRoundBelow
                                                     : CaviarProjectionRoundAbove));
 
-    const int x = vox_projection_component_[0];
-    const int y = vox_projection_component_[1];
-    const int z = vox_projection_component_[2];
+    const int x = vox_render_state.component_[0];
+    const int y = vox_render_state.component_[1];
+    const int z = vox_render_state.component_[2];
     const int abs_x = abs(x);
     const int abs_y = abs(y);
     const int abs_z = abs(z);
@@ -879,8 +882,8 @@ void __cdecl set_dir_shadow(const VOX_Matrix *source) {
         bits = fy <= 0x80 - fx;
     }
 
-    vox_projection_prepared_ = 1;
-    vox_projection_octant_mask_ = 1 << (octant * 4 | bits);
+    vox_render_state.prepared_ = 1;
+    vox_octant_mask_ = 1 << (octant * 4 | bits);
 }
 #if defined(_MSC_VER) && _MSC_VER <= 1200
 // Restore the shared CRT policy for all following renderer definitions.
@@ -915,7 +918,7 @@ Status: Coverage transcription of the retained seed (src/unrecovered/006401b0.cp
         args at 0x006401B3), which separates the streams from the prologue
         on. The
         parameter reading is the seed's (three short/short/int pointers,
-        Ghidra's own), the matrix words are the CaviarFixedPointProjection binding
+        Ghidra's own), the matrix words are the vox_render_state.fixed_ binding
         beside set_transform, and the corner walk is the seed's incremental
         add/subtract order. Matrix row 0 lands on the rect's x axis and
         row 1 on its y axis, so the extent products are named per axis
@@ -935,25 +938,25 @@ extern "C" void __cdecl find_box_ex(const short *centre, const short *extent,
     int x, y, t;
     short a[3], b[3], c[3];
 
-    t = CaviarFixedPointProjection.word_00_ * centre[0] +
-        CaviarFixedPointProjection.word_04_ * centre[2] +
-        CaviarFixedPointProjection.word_02_ * centre[1];
+    t = vox_render_state.fixed_.word_00_ * centre[0] +
+        vox_render_state.fixed_.word_04_ * centre[2] +
+        vox_render_state.fixed_.word_02_ * centre[1];
     x = VOX_FIX8(t);
-    t = CaviarFixedPointProjection.word_06_ * centre[0] +
-        CaviarFixedPointProjection.word_0A_ * centre[2] +
-        CaviarFixedPointProjection.word_08_ * centre[1];
+    t = vox_render_state.fixed_.word_06_ * centre[0] +
+        vox_render_state.fixed_.word_0A_ * centre[2] +
+        vox_render_state.fixed_.word_08_ * centre[1];
     y = VOX_FIX8(t);
-    t = extent[0] * CaviarFixedPointProjection.word_00_;
+    t = extent[0] * vox_render_state.fixed_.word_00_;
     a[0] = (short)VOX_FIX8(t);
-    t = extent[0] * CaviarFixedPointProjection.word_06_;
+    t = extent[0] * vox_render_state.fixed_.word_06_;
     a[1] = (short)VOX_FIX8(t);
-    t = extent[1] * CaviarFixedPointProjection.word_02_;
+    t = extent[1] * vox_render_state.fixed_.word_02_;
     b[0] = (short)VOX_FIX8(t);
-    t = extent[1] * CaviarFixedPointProjection.word_08_;
+    t = extent[1] * vox_render_state.fixed_.word_08_;
     b[1] = (short)VOX_FIX8(t);
-    t = extent[2] * CaviarFixedPointProjection.word_04_;
+    t = extent[2] * vox_render_state.fixed_.word_04_;
     c[0] = (short)VOX_FIX8(t);
-    t = extent[2] * CaviarFixedPointProjection.word_0A_;
+    t = extent[2] * vox_render_state.fixed_.word_0A_;
     c[1] = (short)VOX_FIX8(t);
 
     out_rect[0] = 0x7fff;
@@ -1019,16 +1022,16 @@ const float CaviarProjectionPolarScale = -14.64225482940673828125f; // 0x0067105
 // RECOVERY_OBJECT: v1 0x00671054 ?CaviarProjectionAzimuthScale@@3MB
 const float CaviarProjectionAzimuthScale = -14.1647891998291015625f; // 0x00671054
 
-#define PROJ_X0 ((int)CaviarFixedPointProjection.word_00_)
-#define PROJ_X1 ((int)CaviarFixedPointProjection.word_02_)
-#define PROJ_X2 ((int)CaviarFixedPointProjection.word_04_)
-#define PROJ_Y0 ((int)CaviarFixedPointProjection.word_06_)
-#define PROJ_Y1 ((int)CaviarFixedPointProjection.word_08_)
-#define PROJ_Y2 ((int)CaviarFixedPointProjection.word_0A_)
-#define PROJ_Z0 (CaviarFixedPointProjection.dword_0C_)
-#define PROJ_Z1 (CaviarFixedPointProjection.dword_10_)
-#define PROJ_Z2 (CaviarFixedPointProjection.dword_14_)
-#define PROJ_CELL(i) (CaviarKernelProjectionWindow.current_views_.cells_[i])
+#define PROJ_X0 ((int)vox_render_state.fixed_.word_00_)
+#define PROJ_X1 ((int)vox_render_state.fixed_.word_02_)
+#define PROJ_X2 ((int)vox_render_state.fixed_.word_04_)
+#define PROJ_Y0 ((int)vox_render_state.fixed_.word_06_)
+#define PROJ_Y1 ((int)vox_render_state.fixed_.word_08_)
+#define PROJ_Y2 ((int)vox_render_state.fixed_.word_0A_)
+#define PROJ_Z0 (vox_render_state.fixed_.dword_0C_)
+#define PROJ_Z1 (vox_render_state.fixed_.dword_10_)
+#define PROJ_Z2 (vox_render_state.fixed_.dword_14_)
+#define PROJ_CELL(i) (kernel_window.current_views_.cells_[i])
 
 // ORIGINAL: 0x006404F0 sub_6404f0 0x006404F0-0x00640A42 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry and seed span transported by the native source writer; current symbol observed from the VC6 source overlay.", "The four-helper closure uses real shared Caviar projection storage and existing vector/matrix owners, not executable-address aliases.", "The projection builder at 0x640A27 advances its cursor before storing: packed rows begin at 0x9C0BA0, with fields at offsets0/4/8 and stride16, disjoint from callbacks at 0x9C0B80..0x9C0B94. This supersedes the earlier overlapping-output interpretation.", "Source arrays describe accessed windows, not proven original allocation bounds or original class names; remaining draw/setup callers are still unfinished."], "reason": "Complete typed Caviar helper in the existing renderer owner; preserve native branch/store order and historical restoration obligations."}
@@ -1091,20 +1094,20 @@ void __cdecl fill_delta_tab_ex() {
     PROJ_CELL(12).y_ = -PROJ_Y2;
     PROJ_CELL(12).z_ = -PROJ_Z2 << 8;
     PROJ_CELL(13).x_ = PROJ_X2;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_ec_ = (float)PROJ_CELL(13).x_;
+    kernel_window.current_views_.tail_.scratch_ec_ = (float)PROJ_CELL(13).x_;
     PROJ_CELL(13).y_ = PROJ_Y2;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e0_ = (float)PROJ_CELL(13).y_;
+    kernel_window.current_views_.tail_.scratch_e0_ = (float)PROJ_CELL(13).y_;
     PROJ_CELL(13).z_ = PROJ_Z2 << 8;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_fc_ = (float)PROJ_CELL(13).z_;
+    kernel_window.current_views_.tail_.scratch_fc_ = (float)PROJ_CELL(13).z_;
     PROJ_CELL(14).x_ = PROJ_X1 - PROJ_X2;
     PROJ_CELL(14).y_ = PROJ_Y1 - PROJ_Y2;
     PROJ_CELL(14).z_ = (PROJ_Z1 - PROJ_Z2) << 8;
     PROJ_CELL(15).x_ = PROJ_X1;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f0_ = (float)PROJ_CELL(15).x_;
+    kernel_window.current_views_.tail_.scratch_f0_ = (float)PROJ_CELL(15).x_;
     PROJ_CELL(15).y_ = PROJ_Y1;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e4_ = (float)PROJ_CELL(15).y_;
+    kernel_window.current_views_.tail_.scratch_e4_ = (float)PROJ_CELL(15).y_;
     PROJ_CELL(15).z_ = PROJ_Z1 << 8;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a00_ = (float)PROJ_CELL(15).z_;
+    kernel_window.current_views_.tail_.scratch_a00_ = (float)PROJ_CELL(15).z_;
     PROJ_CELL(16).x_ = PROJ_X1 + PROJ_X2;
     PROJ_CELL(16).y_ = PROJ_Y1 + PROJ_Y2;
     PROJ_CELL(16).z_ = (PROJ_Z1 + PROJ_Z2) << 8;
@@ -1121,11 +1124,11 @@ void __cdecl fill_delta_tab_ex() {
     PROJ_CELL(20).y_ = PROJ_Y0 - PROJ_Y2;
     PROJ_CELL(20).z_ = (PROJ_Z0 - PROJ_Z2) << 8;
     PROJ_CELL(21).x_ = PROJ_X0;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f4_ = (float)PROJ_CELL(21).x_;
+    kernel_window.current_views_.tail_.scratch_f4_ = (float)PROJ_CELL(21).x_;
     PROJ_CELL(21).y_ = PROJ_Y0;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e8_ = (float)PROJ_CELL(21).y_;
+    kernel_window.current_views_.tail_.scratch_e8_ = (float)PROJ_CELL(21).y_;
     PROJ_CELL(21).z_ = PROJ_Z0 << 8;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a04_ = (float)PROJ_CELL(21).z_;
+    kernel_window.current_views_.tail_.scratch_a04_ = (float)PROJ_CELL(21).z_;
     PROJ_CELL(22).x_ = PROJ_X0 + PROJ_X2;
     PROJ_CELL(22).y_ = PROJ_Y0 + PROJ_Y2;
     PROJ_CELL(22).z_ = (PROJ_Z0 + PROJ_Z2) << 8;
@@ -1147,12 +1150,12 @@ void __cdecl fill_delta_tab_ex() {
     // follow the row's field order, packed_x, depth, packed_z, as in the Mac
     // twin (stw 0/4/8(r23)).
     CaviarProjectionCell *cell = &PROJ_CELL(0);
-    CaviarProjectionOutputRowCandidate *row = CaviarOutputMessageWindow.projection_rows_;
+    CaviarProjectionOutputRowCandidate *row = caviar_callbacks.projection_rows_;
     for (i = 0; i < 0x1A; i++, cell++, row++) {
         (*row).packed_x_ =
             ((*cell).x_ << 24) + ((*cell).y_ & 0xff);
         (*row).depth_offset_ =
-            ((*cell).y_ >> 8) * (int32_t)vox_setup_copy_.depth_row_step_ +
+            ((*cell).y_ >> 8) * (int32_t)vox_setup_depth_row_step_ +
             ((*cell).x_ >> 8);
         (*row).packed_z_ =
             (((uint32_t)(*cell).z_ >> 16) + ((*cell).z_ << 16)) & 0xff00ffff;

@@ -115,7 +115,7 @@ L6664D0:  movsx eax, byte ptr [edi + 5]
           mov cl, al
           sar ebp, 8
           sar esi, 8
-          imul ebp, dword ptr [vox_setup_copy + 10h]
+          imul ebp, dword ptr [vox_setup_depth_row_step]
           add ebp, esi
           rol edx, 10h
           and edx, 0FF00FFFFh
@@ -372,7 +372,7 @@ L66697B:  rol edx, 10h
           mov dword ptr [L666974 + 3], eax
           add eax, 2
           mov dword ptr [L6668CD + 3], eax
-          mov eax, dword ptr [vox_setup_copy + 0Ch]
+          mov eax, dword ptr [vox_setup_colour_row_step]
           shl eax, 1
           mov dword ptr [L6668D4 + 3], eax
           mov dword ptr [L6668DD + 3], eax
@@ -383,29 +383,29 @@ L66697B:  rol edx, 10h
           mov dword ptr [L6668FB + 3], eax
           sub eax, 2
           mov dword ptr [L6668E4 + 3], eax
-          mov eax, dword ptr [vox_setup_copy]
+          mov eax, dword ptr [vox_setup_depth_buffer]
           mov dword ptr [L66660A + 4], eax
           mov dword ptr [L666614 + 4], eax
           add eax, 2
           mov dword ptr [L666637 + 4], eax
           mov dword ptr [L666641 + 4], eax
-          add eax, dword ptr [vox_setup_copy + 10h]
-          add eax, dword ptr [vox_setup_copy + 10h]
+          add eax, dword ptr [vox_setup_depth_row_step]
+          add eax, dword ptr [vox_setup_depth_row_step]
           mov dword ptr [L66666B + 4], eax
           mov dword ptr [L666675 + 4], eax
           sub eax, 2
           mov dword ptr [L666651 + 4], eax
           mov dword ptr [L66665B + 4], eax
-          mov eax, dword ptr [vox_setup_copy + 4h]
+          mov eax, dword ptr [vox_setup_colour_buffer]
           mov dword ptr [L666624 + 4], eax
           add eax, 2
           mov dword ptr [L666649 + 4], eax
-          add eax, dword ptr [vox_setup_copy + 0Ch]
-          add eax, dword ptr [vox_setup_copy + 0Ch]
+          add eax, dword ptr [vox_setup_colour_row_step]
+          add eax, dword ptr [vox_setup_colour_row_step]
           mov dword ptr [L66667D + 4], eax
           sub eax, 2
           mov dword ptr [L666663 + 4], eax
-          mov eax, dword ptr [vox_setup_copy + 10h]
+          mov eax, dword ptr [vox_setup_depth_row_step]
           mov dword ptr [L6665EC + 2], eax
           ret
 ?caviar_original_666989@@YAXXZ ENDP

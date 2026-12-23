@@ -11,6 +11,14 @@
 // Expects int16_t, int32_t, uint32_t and uint8_t.
 #pragma once
 
+typedef struct CaviarProjectionCell CaviarProjectionCell;
+typedef struct CaviarFixedPointProjectionMatrix CaviarFixedPointProjectionMatrix;
+typedef struct CaviarKernelStepRowCandidate CaviarKernelStepRowCandidate;
+typedef struct CaviarKernelAliasTailCandidate CaviarKernelAliasTailCandidate;
+typedef struct CaviarKernelKnownProjectionViewsCandidate CaviarKernelKnownProjectionViewsCandidate;
+typedef union CaviarKernelProjectionWindowCandidate CaviarKernelProjectionWindowCandidate;
+typedef struct CaviarProjectionOutputRowCandidate CaviarProjectionOutputRowCandidate;
+typedef struct CaviarOutputMessageWindowCandidate CaviarOutputMessageWindowCandidate;
 // Independently measured isometric projection views. The row structures keep
 // the observed 16-byte strides; the fourth word remains uninterpreted.
 struct CaviarProjectionCell {

@@ -137,6 +137,14 @@ def _data_records(data, relocations, root):
     return MappingProxyType({key: tuple(rows) for key, rows in index.items()})
 
 
+def is_common(symbol):
+    """An uninitialised C global: no section, and its value is its byte size.
+
+    The linker zero-fills it, so it has no contents or relocations of its own.
+    """
+    return symbol.storage == 2 and symbol.section == 0 and symbol.value > 0
+
+
 def data_layout(obj, name):
     """Measure one TU's external or static definition through its debug identity.
 
@@ -150,15 +158,16 @@ def data_layout(obj, name):
         return witness.remap(data_layout(witness.twin, name))
     definitions = [s for s in obj.symbols.values() if s.storage in (2, 3)
                    and static_name_matches(s.name, s.storage, name)
-                   and s.section > 0 and not s.type & 0x20]
+                   and (s.section > 0 or is_common(s)) and not s.type & 0x20]
     if len(definitions) != 1:
         raise ValueError("requires one defined external or static COFF data symbol")
     symbol = definitions[0]
-    section = obj.sections[symbol.section - 1]
-    section_name = obj.resolved_section_name(symbol.section)
+    common = is_common(symbol)
+    section = None if common else obj.sections[symbol.section - 1]
+    section_name = None if common else obj.resolved_section_name(symbol.section)
     if symbol.storage == 3 and (symbol.name == section_name or symbol.index in obj.auxiliary):
         raise ValueError("static data requires an ordinary definition, not section/auxiliary metadata")
-    if section.flags & 0x20 or not section.flags & (0x40 | 0x80) or section_name.startswith(".tls"):
+    if not common and (section.flags & 0x20 or not section.flags & (0x40 | 0x80) or section_name.startswith(".tls")):
         raise ValueError("unsupported COFF data storage section")
     records = _type_records(obj)
     debug_sections = [(i + 1, s) for i, s in enumerate(obj.sections) if s.name == ".debug$S"]
@@ -189,6 +198,12 @@ def data_layout(obj, name):
             if offset or segment or any(record.take(len(record.data) - record.at)):
                 raise ValueError("unsupported data debug addends or record tail")
             extent = storage_size(type_index, records)
+            if common:
+                if symbol.value != extent:
+                    raise ValueError("data type disagrees with its COFF common allocation size")
+                matches.append({"symbol": name, "source_name": source_name, "section": 0,
+                                "offset": 0, "size": extent, "type_index": type_index})
+                continue
             if symbol.value + extent > obj.section_sizes[symbol.section - 1]:
                 raise ValueError("data type extends beyond its COFF section")
             if any(s.index != symbol.index and s.section == symbol.section and s.storage in (2, 3)
@@ -198,7 +213,7 @@ def data_layout(obj, name):
                 raise ValueError("data type overlaps another COFF definition")
             matches.append({"symbol": name, "source_name": source_name, "section": symbol.section,
                             "offset": symbol.value, "size": extent, "type_index": type_index})
-    if not matches and not any(index == symbol.index for _, debug in debug_sections
+    if not common and not matches and not any(index == symbol.index for _, debug in debug_sections
                                for _, index, _ in debug.relocations):
         local = _local_static_layout(obj, symbol, section)
         if local is not None:

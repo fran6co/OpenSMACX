@@ -95,8 +95,8 @@ CvrRecord *__cdecl vox_load_record(int fd) {
             if (vox_read_parts(fd, record, header.length) != 0) return 0;
             break;
         case 0x0F000000: {
-            vox_user_chunk_fn callback = vox_user_chunk;
-            CaviarOutputMessageWindow.message_[0] = 0;
+            vox_user_chunk_fn callback = g_vox_chunk_handler_;
+            caviar_callbacks.message_[0] = 0;
             if (callback == 0) {
                 if (vox_seek_slot((unsigned long)fd, header.length - 8, 1) < 0) {
                     VOX_SetErrorMessage(vox_msg_bad_file_format);
@@ -104,7 +104,7 @@ CvrRecord *__cdecl vox_load_record(int fd) {
                 }
             } else {
                 if (callback(fd, record, &header) != 0) {
-                    if (strlen(CaviarOutputMessageWindow.message_) == 0) VOX_SetErrorMessage(vox_msg_user_chunk);
+                    if (strlen(caviar_callbacks.message_) == 0) VOX_SetErrorMessage(vox_msg_user_chunk);
                     return 0;
                 }
                 // The callback may rewrite the header; remaining was already
@@ -314,7 +314,7 @@ extern "C" CvrShape *__cdecl vox_walk_scaled_chain(CvrShape *node, float scale) 
     return cursor;
 }
 
-#define vox_read_slot (CaviarOutputMessageWindow.io_read_)
+#define vox_read_slot (caviar_callbacks.io_read_)
 
 /*
 Purpose: Allocate through the engine's alloc slot into *out, staging "No room"
@@ -336,7 +336,7 @@ Purpose: Allocate through the engine's alloc slot into *out, staging "No room"
 Return Value: 0 with *out filled, or -1 with the message staged.
 */
 extern "C" int __cdecl vox_alloc_block(int size, void *out_storage) {
-    void *block = CaviarOutputMessageWindow.io_allocate_((unsigned long)size);
+    void *block = caviar_callbacks.io_allocate_((unsigned long)size);
     // The callback API publishes one native pointer representation into a
     // caller-owned pointer slot. Byte copying avoids treating T** as void**.
     // Publish before staging failure, exactly like the original entry point.

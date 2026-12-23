@@ -319,3 +319,22 @@ def test_long_data_section_name_only_exempts_valid_section_metadata():
     raw[20:28] = b"/999".ljust(8, b"\0")
     with pytest.raises(ValueError, match="section string offset"):
         Coff(bytes(raw))
+
+
+def common_object(size, type_index=0x74):
+    raw = bytearray(data_fixture(type_index=type_index))
+    at = struct.unpack_from("<I", raw, 8)[0]
+    struct.pack_into("<Ih", raw, at + 8, size, 0)
+    return Coff(bytes(raw))
+
+
+def test_common_allocation_is_a_zero_filled_definition():
+    obj = common_object(4)
+    assert (data_layout(obj, "_g")["section"], data_layout(obj, "_g")["size"]) == (0, 4)
+    assert proof(bytes(4), obj)["content"] == "pass"
+    assert proof(b"\1\0\0\0", obj)["content"] == "fail"
+
+
+def test_common_allocation_size_must_match_its_type():
+    with pytest.raises(ValueError, match="common allocation size"):
+        data_layout(common_object(8), "_g")

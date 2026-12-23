@@ -54,6 +54,8 @@ def referenced_initial_object_units(selected, bindings, objects):
             continue
         if observed["size"] != binding.span.end - binding.span.start:
             continue
+        if not observed["section"]:
+            continue  # A common allocation has no relocations.
         start, end = observed["offset"], observed["offset"] + observed["size"]
         for offset, index, kind in obj.sections[observed["section"] - 1].relocations:
             symbol = obj.symbols[index]
@@ -141,8 +143,10 @@ def check_initial_data(bindings, objects, image, targets, *, literal_targets=Non
             if size > MAX_OBJECT_BYTES:
                 raise ValueError("object exceeds the bounded initial-data comparison limit")
             start, end = observed["offset"], observed["offset"] + size
-            section = obj.sections[observed["section"] - 1]
-            if section.flags & 0x80:
+            section = obj.sections[observed["section"] - 1] if observed["section"] else None
+            if section is None:
+                candidate = bytes(size)  # common allocation, zero-filled by the linker
+            elif section.flags & 0x80:
                 if section.flags & 0x40 or section.data or section.relocations:
                     raise ValueError("unsupported initialized or relocated COFF zero-fill section")
                 candidate = bytes(size)
@@ -151,7 +155,7 @@ def check_initial_data(bindings, objects, image, targets, *, literal_targets=Non
                     raise ValueError("truncated compiled object initialization")
                 candidate = section.data[start:end]
             relocations, resolved = [], {}
-            for offset, index, kind in section.relocations:
+            for offset, index, kind in section.relocations if section is not None else ():
                 if kind == 0:
                     continue
                 if kind not in (6, 20):
