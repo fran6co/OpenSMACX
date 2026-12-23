@@ -14711,3 +14711,22 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
     at the epoch-46 re-split, and the image's two edge blocks (0x562B11, 0x562B5B) hold the same loads as ours.
 - **Tool.** `VC6TRACE_LANE=N reloadmodel.py trace SCRATCH UNIT 0xADDR --slim` (2-4 MB log), then
   `reloadmodel.py tuples LOG --name _x` and `reloadmodel.py phantoms LOG _x`.
+
+## Link-level effects (2026-12-23)
+
+- **ICF winners depend on the number of functions in the link.** `/OPT:ICF`
+  keeps one copy of identical functions, and which copy it keeps changes with
+  the total set of COMDATs, including those `/OPT:REF` later drops. Measured
+  with scratch links: 38 extra dead functions took the equal bytes from 94.68%
+  to 98.84% with no source change; 1 to 48 give anything from 26% to 98.84%.
+  The 22 bytes missing from libcmt's `ehvecdtr.obj` (0x006457C2), which shift
+  most of 0x006458C0..0x00663000 by 16, are this and not another libcmt: the
+  SP3 LIBCMT.LIB is byte-identical to RTM's.
+- Dead functions are not a fix. The original's own unused functions (named by
+  the Mac build) are; every helper added or removed moves the winners, so judge
+  equal bytes only after the function set is settled.
+- **Per-step check.** `check-matches --since` widens to a full pass when any
+  annotation line changes. Rebind string literals first, then pass the affected
+  units with `--unit`; run the full pass once per batch.
+- Members defined inside a class template are emitted before its deleting
+  destructor, members defined outside after it.
