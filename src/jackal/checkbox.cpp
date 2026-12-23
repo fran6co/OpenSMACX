@@ -57,6 +57,12 @@
 #include "rectangle_operations.h"
 #include <vfw.h>
 
+// Step the list and return the new entry's flags. Provisional name.
+static inline int next_flags(StringList *list) {
+    list->next_entry();
+    return list->current_ ? static_cast<int>(list->current_entry()->field_8_) : 0;
+}
+
 
 // ====================
 // Original receivers of Sprite::extract at 0x0060FCFE / 0x0060FD1C.
@@ -523,7 +529,7 @@ void CheckBox::draw_item(int position, int state, int) {
     int extra_height = 0;
     Dialog::item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
-        if (Dialog::item_list_.next_flags() > 1) {
+        if (next_flags(&(Dialog::item_list_)) > 1) {
             extra_height += max(Dialog::item_height_,
                                 Buffer::text_line_height() *
                                     Dialog::item_list_.current_flags())

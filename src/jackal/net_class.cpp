@@ -1132,14 +1132,13 @@ int Net::join_service(ServiceStruct *service) {
 // head_/entry_count_ reads force the image's load order (0x0062E4F4/F7) and
 // keep the count in EDI across abs(); the header body reloads it after.
 static inline int seek_ledger_pos(ClassList<SessionStruct> *list, int position) {
-    AbsFnT abs_fn = &abs;
     if (position > list->entry_count_ - 1) return 0;
     LinkListEntry *head = *(LinkListEntry *volatile *)&list->head_;
     const int count = *(volatile int *)&list->entry_count_;
     list->current_ = head;
     if (position < 0) {
-        if (abs_fn(position) > count) return 0;
-        int remaining = abs_fn(position);
+        if (abs(position) > count) return 0;
+        int remaining = abs(position);
         while (remaining > 0) {
             --remaining;
             list->current_ = list->current_->previous;
@@ -2858,10 +2857,7 @@ void Net::receive_directplay_messages(int player_id) {
 BOOL __stdcall enumerate_provider_callback(LPGUID provider, LPSTR name,
                                             DWORD, DWORD, LPVOID) {
     if (memcmp(provider, &KeptServiceProviderGuid, sizeof(GUID)) != 0) {
-        ServiceList *const list = ServiceEnumTarget;
-        list->name_ = name;
-        list->provider_guid_ = provider;
-        list->add(0);
+        ServiceEnumTarget->add(name, provider);
     }
     return TRUE;
 }
@@ -2869,21 +2865,9 @@ BOOL __stdcall enumerate_provider_callback(LPGUID provider, LPSTR name,
 BOOL __stdcall enumerate_session_callback(LPCDPSESSIONDESC2 descriptor,
                                           LPDWORD, DWORD, LPVOID) {
     if (descriptor == 0) return FALSE;
-    // Native captures these descriptor inputs before publishing any into the
-    // borrowed ledger, then calls insertion and ignores its status entirely.
-    const char *password = descriptor->lpszPasswordA;
-    const DWORD current = descriptor->dwCurrentPlayers;
-    const char *name = descriptor->lpszSessionNameA;
-    const DWORD maximum = descriptor->dwMaxPlayers;
-    const DWORD flags = descriptor->dwFlags;
-    SessionList *ledger = SessionEnumTarget;
-    ledger->session_name_ = name;
-    ledger->instance_guid_ = &descriptor->guidInstance;
-    ledger->session_flags_ = flags;
-    ledger->max_players_ = maximum;
-    ledger->current_players_ = current;
-    ledger->password_ = password;
-    ledger->add(0);
+    SessionEnumTarget->add(descriptor->lpszSessionNameA, &descriptor->guidInstance,
+                           descriptor->dwFlags, descriptor->dwMaxPlayers,
+                           descriptor->dwCurrentPlayers, descriptor->lpszPasswordA, 0);
     return TRUE;
 }
 

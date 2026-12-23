@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include "heap.h"
 #include <windows.h>
-LPVOID __cdecl mem_get(int size);
+#include "general.h"  // mem_get
 #if !defined(_MSC_VER) || _MSC_VER > 1200
 #include <cstddef>
 #include <cstdint>
@@ -413,17 +413,16 @@ class ClassList : public virtual HeapNew {
     return 0;
   }
   int seek_pos(int a1) {
-    AbsFnT abs_fn = reinterpret_cast<AbsFnT>(&abs);
     if (a1 > entry_count_ - 1) {
         return 0;
     }
     current_ = head_;
     int i;
     if (a1 < 0) {
-        if (abs_fn(a1) > entry_count_) {
+        if (abs(a1) > entry_count_) {
             return 0;
         }
-        i = abs_fn(a1);
+        i = abs(a1);
         while (i > 0) {
             --i;
             current_ = current_->previous;
@@ -637,10 +636,6 @@ class StringList : public ClassList<StringStruct> {
     next_entry();
     return current_ ? current_entry()->text : 0;
   }
-  int next_flags() {
-    next_entry();
-    return current_ ? static_cast<int>(current_entry()->field_8_) : 0;
-  }
 
   // Sort the circular list by payload text, retaining each ID with its
   // payload. The int argument is unused by the original implementation.
@@ -711,7 +706,6 @@ static_assert(sizeof(StringList) == 0x30,
 // CheckBox/RadioButton::draw_item expansions still differ in operand order
 // (image `mov ecx,[count]; mov eax,ebx; add eax,ecx`, 4 rows each).
 
-typedef int (__cdecl *AbsFnT)(int);
 
 
 // 0x00402970 is both called and expanded inline (StringList's destructor

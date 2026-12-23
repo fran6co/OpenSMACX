@@ -103,6 +103,13 @@ struct ServiceList : public ClassList<ServiceStruct> {
     // The Mac's ServiceList::fill_entry/kill_entry (0x24AD60/0x24AE68).
     virtual int fill_entry(ServiceStruct *);
     virtual void kill_entry(ServiceStruct *);
+    // Append one entry from borrowed enumeration input: fill_entry copies the
+    // fields set here. Expanded at its only caller; no build keeps a copy.
+    int add(const char *name, const GUID *provider) {
+        name_ = name;
+        provider_guid_ = provider;
+        return ClassList<ServiceStruct>::add(0);
+    }
     virtual ~ServiceList();
     // Provisional name: StringList::next_text's twin over name_ (the Mac
     // expands it in AlphaNet::pick_service: next_entry, then `current_ ?
@@ -305,6 +312,17 @@ class SessionList : public ClassList<SessionStruct> {
   // session_picker_dialog sees this body: /Ob2 expands it only at its
   // no-password exit (0x00631997); its other exits call 0x004E3350 or the
   // complete-object copy 0x004E34B0.
+  // Append one entry from borrowed enumeration input: fill_entry copies the
+  // fields set here. Expanded at its only caller; no build keeps a copy.
+  int add(const char *name, const GUID *instance, uint32_t flags, uint32_t max_players, uint32_t current, const char *password, int id) {
+    session_name_ = name;
+    instance_guid_ = instance;
+    session_flags_ = flags;
+    max_players_ = max_players;
+    current_players_ = current;
+    password_ = password;
+    return ClassList<SessionStruct>::add(id);
+  }
   ~SessionList() { close(); }
 
   // Original enumeration 0x00630C30 passes DPSESSIONDESC2's name, instance

@@ -3822,7 +3822,6 @@ Purpose: Measure the widest string the popup will draw.
 */
 // `abs` of a constant folds away under /O2, so seek_pos's two calls can only
 // be reached through a pointer - the same spelling stringstruct.cpp uses.
-typedef int (__cdecl *AbsFnT)(int);
 
 int BasePop::UNK2() {
     if (field_30B0_ == 0) {
