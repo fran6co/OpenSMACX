@@ -77,6 +77,16 @@
 #include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include <vfw.h>
 
+// Queues StringTemp with an id on a deferred message list.
+// WORKAROUND(inline): POP2 writes this out at its two single-faction sites
+// and keeps it in its faction loop; with the helper at all three (or at none)
+// its first `return 0` calls ~Scroll where the image expands it (0x004053BF).
+// Any two of the three written out match. The original's spelling of the
+// spend is not known.
+static inline void queue_message(StringList &pending, int id) {
+    pending.add(StringTemp, id);
+}
+
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
 // constructed before WinMain by the CRT's dynamic-initializer walk
@@ -813,13 +823,13 @@ int Popup::on_link_clicked(int id, char *link) {
     if (link == 0) {
         return 1;
     }
-// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG62627 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG62631 0x004050A0
     if (stricmp(link, "homelink") == 0) {
         ExitTurnLoop = 1;
         fallout();
         ShowWindow(HandleMain, 0);
-// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG62629 0x004050A0
-// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG62628 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG62633 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG62632 0x004050A0
         ::ShellExecuteA(0, "open", "http:\\\\www.firaxis.com", 0, 0, 1);
         return 1;
     }
@@ -841,18 +851,6 @@ int Popup::on_link_clicked(int id, char *link) {
 // symbol    ?POP2@@YAHPBD0H@Z
 // historical Status: Coverage transcription - unclaimed body; the BasePop member walks
 // TRIED: a real `Popup pop;` local forces the compiler to synthesise and EMIT its own ~Popup() (Scroll has a declared, non-trivial dtor), which fails the one-external-symbol check; split into `BasePop pop; Scroll scroll;` locals instead (both already declare their own ctor/dtor) and call Popup::start() through a `(Popup*)&pop` cast. Reaches MISMATCH #19 in the construction/frame-setup area; did not chase the exact stack-slot layout (BasePop's true size vs. the scaffold's estimate) further.
-// Queues StringTemp with an id on a deferred message list.
-// WORKAROUND(inline): POP2 writes this out at its two single-faction sites
-// and keeps it in its faction loop; with the helper at all three (or at none)
-// its first `return 0` calls ~Scroll where the image expands it (0x004053BF;
-// fe 2026-11-23, any two of the three written out match). The original's
-// spelling of the spend is not known.
-static inline void queue_message(StringList &pending, int id) {
-    pending.pending_text_ = StringTemp;
-    pending.field_20_ = 0;
-    pending.field_24_ = 0;
-    pending.add(id);
-}
 
 int __cdecl POP2(const char *a1, const char *a2, int a3) {
     // Popup's real base/member lifetime is the native local object.
@@ -877,13 +875,11 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
 
     if (IsMultiplayerPBEM != 0) {
         if (a3 == -1) {
-            int idx = 1;
-            do {
+            for (int idx = 1; idx < MaxPlayerNum; ++idx) {
                 if (is_human(idx) && is_alive(idx)) {
                     queue_message(MessageWinDeferredBaseMessages[idx], 0x10000000);
                 }
-                ++idx;
-            } while (idx < 8);
+            }
         } else if (a3 >= 0) {
             const int idx2 = Bases[a3].faction_id_current;
             if (is_human(idx2)) {
@@ -891,7 +887,7 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
                 queue->pending_text_ = StringTemp;
                 queue->field_20_ = 0;
                 queue->field_24_ = 0;
-                queue->add(a3 | 0x40000000);
+                queue->ClassList<StringStruct>::add(a3 | 0x40000000);
             }
         } else if (a3 < -1) {
             int neg = ABS(a3) - 1;
@@ -900,7 +896,7 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
                 queue->pending_text_ = StringTemp;
                 queue->field_20_ = 0;
                 queue->field_24_ = 0;
-                queue->add(0x10000000);
+                queue->ClassList<StringStruct>::add(0x10000000);
             }
         }
         return 0;
@@ -941,12 +937,12 @@ int __cdecl POP3(const char *section, const char *unused, int recipient,
     if (IsMultiplayerPBEM != 0) {
         if (recipient > 0) {
             if (on_map(x, y)) {
-                queue_message(MessageWinDeferredBaseMessages[recipient], (MapLongitudeBounds * y + x) | 0x80000000);
+                MessageWinDeferredBaseMessages[recipient].add(StringTemp, (MapLongitudeBounds * y + x) | 0x80000000);
             }
         } else {
             for (int faction = 1; faction < 8; ++faction) {
                 if (is_alive(faction) && is_human(faction) && on_map(x, y)) {
-                    queue_message(MessageWinDeferredBaseMessages[faction], (MapLongitudeBounds * y + x) | 0x80000000);
+                    MessageWinDeferredBaseMessages[faction].add(StringTemp, (MapLongitudeBounds * y + x) | 0x80000000);
                 }
             }
         }

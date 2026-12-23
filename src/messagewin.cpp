@@ -96,10 +96,7 @@ void MessageWin::add_base(int base_id, char *text, Sprite *source) {
         const int faction = Bases[base_id].faction_id_current;
         if (faction != ConsoleGlobal.faction_id_) {
             StringList &pending = MessageWinDeferredBaseMessages[faction];
-            pending.pending_text_ = text;
-            pending.field_20_ = 0;
-            pending.field_24_ = 0;
-            pending.add(base_id | 0x40000000);
+            pending.add(text, base_id | 0x40000000);
             return;
         }
     }

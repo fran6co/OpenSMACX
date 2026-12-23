@@ -206,12 +206,7 @@ int StringList::load(LPSTR file_name, LPSTR section_id, int clear_existing,
             }
         }
 
-        pending_text_ = value;
-        field_20_ = static_cast<uint32_t>(kind);
-        field_24_ = 0;
-        // on_insert copies the text into its payload, but the original keeps
-        // this borrowed stack slice, including its expired value after return.
-        if (add(0) != 0) {
+        if ( add(value, 0, kind) != 0) {
             text.close();
             return 1;
         }
@@ -241,10 +236,7 @@ int StringList::add_special(char *text) {
             ++text;
         }
     }
-    pending_text_ = text;
-    field_20_ = static_cast<uint32_t>(kind);
-    field_24_ = 0;
-    return add(0) != 0;
+    return add(text, 0, kind) != 0;
 }
 
 /*

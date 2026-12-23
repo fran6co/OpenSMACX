@@ -304,10 +304,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
                 const int position = row_count_;
                 seen_blank = 1;
                 ++row_count_;
-                entries->pending_text_ = line;
-                entries->field_20_ = 0;
-                entries->field_24_ = 0;
-                entries->add(position);
+                entries->add(line, position);
             }
         }
         item_texts_ = entries;

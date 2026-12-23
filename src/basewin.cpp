@@ -5851,22 +5851,22 @@ void BaseWin::base_editor_proj() {
     int *owner = &GameDataStateStorage.fields_.secret_project_.project_base[0];
     for (int project_index = 0; project_index < MaxSecretProjectNum; ++project_index, ++owner) {
         StringTemp[0] = 0;
-        strcat(StringTemp, table_text(Facility[FacilitySPStart + project_index].name));
-        strcat(StringTemp, "|");
+        says(table_text(Facility[FacilitySPStart + project_index].name));
+        says("|");
         const int owner_base = *owner;
         if (owner_base == -2) {
-            say_label(0xD54 / 4);
+            strcat(StringTemp, label_get((0xD54 / 4)));
         } else if (owner_base == -1) {
             if (has_tech(Facility[FacilitySPStart + project_index].preq_tech,
                          BaseCurrent->faction_id_current)) {
                 say_label(0x3DC / 4);
             } else {
-                strcat(StringTemp, label_text(0x4D8 / 4));
+                says(label_text(0x4D8 / 4));
             }
         } else {
             // Original41BCCD..41BCDD computes Base's0x134 stride, not
             // the seed's incorrect Player0x59C stride. No new index guard.
-            strcat(StringTemp, Bases[owner_base].name_string);
+            says(Bases[owner_base].name_string);
         }
         // The item id is the project index (original 0x0041BCF5 pushes the
         // loop counter), which the selection below indexes by.
@@ -5894,9 +5894,9 @@ void BaseWin::base_editor_proj() {
                 continue;
             }
             clear();
-            strcat(StringTemp, Bases[base].name_string);
-            strcat(StringTemp, "|");
-            strcat(StringTemp, get_noun(Bases[base].faction_id_current));
+            says(Bases[base].name_string);
+            says("|");
+            says(get_noun(Bases[base].faction_id_current));
             popup.item(StringTemp, base);
         }
     }

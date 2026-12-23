@@ -2182,7 +2182,7 @@ void Datalink::draw_unit() {
             say_num(Weapon[VehPrototypes[id].weapon_id].offense_rating);
         }
         strcat(StringTemp, "}");
-        description.pending_text_ = StringTemp;
+        description.add(StringTemp, 0, 4);
     } else {
         strcat(StringTemp, label_get(0x200 / 4));
         say_colon();
@@ -2204,11 +2204,8 @@ void Datalink::draw_unit() {
             }
             strcat(StringTemp, "}");
         }
-        description.pending_text_ = StringTemp;
+        description.add(StringTemp, 0, 4);
     }
-    description.field_20_ = 4;
-    description.field_24_ = 0;
-    description.add(0);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x154 / 4));
     say_colon();
@@ -2220,10 +2217,7 @@ void Datalink::draw_unit() {
         say_num(Armor[VehPrototypes[id].armor_id].defense_rating);
     }
     strcat(StringTemp, "}");
-    description.pending_text_ = StringTemp;
-    description.field_20_ = 4;
-    description.field_24_ = 0;
-    description.add(0);
+    description.add(StringTemp, 0, 4);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x1C / 4));
     say_colon();
@@ -2233,10 +2227,7 @@ void Datalink::draw_unit() {
     space();
     say_num(Chassis[VehPrototypes[id].chassis_id].speed);
     strcat(StringTemp, "}");
-    description.pending_text_ = StringTemp;
-    description.field_20_ = 4;
-    description.field_24_ = 0;
-    description.add(0);
+    description.add(StringTemp, 0, 4);
     if (VehPrototypes[id].carry_capacity) {
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(0x360 / 4));
@@ -2245,10 +2236,7 @@ void Datalink::draw_unit() {
         strcat(StringTemp, "{");
         say_num(VehPrototypes[id].carry_capacity);
         strcat(StringTemp, "}");
-        description.pending_text_ = StringTemp;
-        description.field_20_ = 4;
-        description.field_24_ = 0;
-        description.add(0);
+        description.add(StringTemp, 0, 4);
     }
     if (Chassis[VehPrototypes[id].chassis_id].triad == 2
         && Chassis[VehPrototypes[id].chassis_id].range) {
@@ -2265,10 +2253,7 @@ void Datalink::draw_unit() {
             strcat(StringTemp, label_get(0xC4 / 4));
         }
         strcat(StringTemp, "}");
-        description.pending_text_ = StringTemp;
-        description.field_20_ = 4;
-        description.field_24_ = 0;
-        description.add(0);
+        description.add(StringTemp, 0, 4);
     }
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x160 / 4));
@@ -2278,10 +2263,7 @@ void Datalink::draw_unit() {
     const int cost = cost_factor(ConsoleGlobal.faction_id_, 1, -1) * VehPrototypes[id].cost;
     say_num(cost);
     strcat(StringTemp, "}");
-    description.pending_text_ = StringTemp;
-    description.field_20_ = 4;
-    description.field_24_ = 0;
-    description.add(0);
+    description.add(StringTemp, 0, 4);
     const int tech = VehPrototypes[id].preq_tech;
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xF24 / 4));
@@ -2303,10 +2285,7 @@ void Datalink::draw_unit() {
         strcat(StringTemp, name);
     }
     strcat(StringTemp, "}");
-    description.pending_text_ = StringTemp;
-    description.field_20_ = 4;
-    description.field_24_ = 0;
-    description.add(0);
+    description.add(StringTemp, 0, 4);
     set_font(&body_font_, 0, 0, &link_font_);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
@@ -2359,10 +2338,7 @@ void Datalink::draw_chassis() {
     itoa(speed, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, "}");
-    description.pending_text_ = StringTemp;
-    description.field_20_ = 4;
-    description.field_24_ = 0;
-    description.add(0);
+    description.add(StringTemp, 0, 4);
     if (Chassis[id].cargo) {
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(0x360 / 4));
@@ -2377,10 +2353,7 @@ void Datalink::draw_chassis() {
             strcat(StringTemp, label_get(0xF34 / 4));
         }
         strcat(StringTemp, "}");
-        description.pending_text_ = StringTemp;
-        description.field_20_ = 4;
-        description.field_24_ = 0;
-        description.add(0);
+        description.add(StringTemp, 0, 4);
     }
     if (Chassis[id].triad == 2) {
         StringTemp[0] = 0;
@@ -2399,10 +2372,7 @@ void Datalink::draw_chassis() {
             strcat(StringTemp, label_get(0xF30 / 4));
         }
         strcat(StringTemp, "}");
-        description.pending_text_ = StringTemp;
-        description.field_20_ = 4;
-        description.field_24_ = 0;
-        description.add(0);
+        description.add(StringTemp, 0, 4);
     }
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x160 / 4));
@@ -2413,10 +2383,7 @@ void Datalink::draw_chassis() {
     itoa(cost, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, "}");
-    description.pending_text_ = StringTemp;
-    description.field_20_ = 4;
-    description.field_24_ = 0;
-    description.add(0);
+    description.add(StringTemp, 0, 4);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xF24 / 4));
     say_colon();
@@ -2439,10 +2406,7 @@ void Datalink::draw_chassis() {
         strcat(StringTemp, name);
     }
     strcat(StringTemp, "}");
-    description.pending_text_ = StringTemp;
-    description.field_20_ = 4;
-    description.field_24_ = 0;
-    description.add(0);
+    description.add(StringTemp, 0, 4);
     set_font(&body_font_, 0, 0, &link_font_);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);

@@ -31,6 +31,15 @@
 #include "stringbox.h"
 #include <cstring>
 
+// Step back and return that entry's text. The Mac's StringBox::add_fixup
+// calls prev_entry, then open-codes the current_ test and current_entry
+// (0x15C-0x180); the image expands prev_entry and calls current_entry one
+// level down. Provisional name.
+static inline char *prev_text(StringList *list) {
+    list->prev_entry();
+    return list->current_ ? list->current_entry()->text : 0;
+}
+
 /*
 Purpose: Construct a StringBox: run the GraphicWin base construction, build
          the Scroll at 0xA20 and the StringList at 0x2B70, install this
@@ -240,7 +249,7 @@ void StringBox::add_fixup() {
             while (measured <= pixel_height() - text_line_height()) {
                 // pixel_width(): the image loads the width before the cursor
                 // step and spills it across the current_entry call.
-                measured += wrap_height(list->prev_text(),
+                measured += wrap_height(prev_text(list),
                                         pixel_width());
             }
             // The Mac's next_entry, current_ test and dead current_entry.
@@ -276,10 +285,7 @@ int StringBox::add(char *text, int index, int flag) {
     // its inherited StringStruct insertion. Dialog::item uses the same
     // declared fields; StringList's real base supplies the receiver.
     StringList &list = stringList_;
-    list.pending_text_ = text;
-    list.field_20_ = static_cast<uint32_t>(flag);
-    list.field_24_ = 0;
-    const int result = list.add(index);
+    const int result = list.add(text, index, flag);
     if (result != 0) {
         return result;
     }

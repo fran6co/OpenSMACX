@@ -400,10 +400,7 @@ int SpriteBox::sprite(Sprite *row_sprite, char *text, int id) {
     if (list->add(id) != 0) return 4;
     if (text != 0) {
         StringList &items = Dialog::item_list_;
-        items.pending_text_ = text;
-        items.field_20_ = 0;
-        items.field_24_ = 0;
-        if (items.add(id) != 0) return 4;
+        if ( items.add(text, id) != 0) return 4;
     }
     return 0;
 }

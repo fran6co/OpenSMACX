@@ -14740,6 +14740,15 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
 - **No count of dead functions from 0 to 127 places everything**, with the
   list units split or merged, at the normal root or at length 68. At least six
   functions stay moved.
+- **Balance a header change where it sits.** The front-end counter wraps at 64
+  (64 extra declarations of any plain kind lose nothing), and a change
+  renumbers only what is declared after it. A removal in `game.h` therefore
+  cannot offset an addition in `stringstruct.h`; the offset must come from the
+  same place. Weigh a piece by adding `extern int` lines right beside it until
+  nothing is lost. A `ClassList` member counts once per list type the unit
+  uses. Only 20 units react to the counter at all.
+  Example: `StringList::add` weighs +7 and replaced `next_lines` (4) and
+  `prev_text` (3), which one file each uses and which moved there.
 - **Per-step check.** `check-matches --since` widens to a full pass when any
   annotation line changes. Rebind string literals first, then pass the affected
   units with `--unit`; run the full pass once per batch.

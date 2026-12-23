@@ -655,10 +655,7 @@ int Dialog::item(char *text, int index) {
     // spelled through the member; TRIED: direct `item_list_.field_1C_`
     // selects made VC6 drop the `add` and store at [ecx+0xd8..e0], 7 of 13.
     StringList *const list = &item_list_;
-    list->pending_text_ = text;
-    list->field_20_ = 0;
-    list->field_24_ = 1;
-    return list->add(index);
+    return list->add(text, index, 0, 1);
 }
 
 /*

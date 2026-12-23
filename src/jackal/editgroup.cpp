@@ -259,10 +259,7 @@ int EditGroup::edit(char *label_text, char *initial_text, int limit_value) {
         strcat(text_buffers_[index], initial_text);
     }
     StringList &items = item_list_;
-    items.pending_text_ = label_text;
-    items.field_20_ = 0;
-    items.field_24_ = 0;
-    if (items.add(index) != 0) {
+    if ( items.add(label_text, index) != 0) {
         return 4;
     }
     limits_[index] = limit_value;

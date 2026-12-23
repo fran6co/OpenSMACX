@@ -377,6 +377,15 @@ class StringList : public ClassList<StringStruct> {
   ~StringList() {
     close();
   }
+  // Append one line: on_insert copies the text, flags and height set here.
+  // Every caller in the image stores the three fields and calls
+  // ClassList::add; no build keeps an out-of-line copy.
+  int add(char *text, int id, int flags = 0, int lines = 0) {
+    pending_text_ = text;
+    field_20_ = flags;
+    field_24_ = lines;
+    return ClassList<StringStruct>::add(id);
+  }
   // remove_all() is inherited: the image has one body, ClassList's
   // 0x00402970, which every StringList caller reaches (called or expanded).
   // Original primary slots name 0x006086F0 and 0x00608770. BasePop's
@@ -402,8 +411,8 @@ class StringList : public ClassList<StringStruct> {
   int current_flags() {
     return head_ != 0 ? static_cast<int>(current_entry()->field_8_) : 0;
   }
-  // Advance the cursor and return the new entry's text / field_8_ /
-  // field_C_. Provisional names: no build keeps a copy (the Mac 2000 and
+  // Advance the cursor and return the new entry's text /
+  // field_8_. Provisional names: no build keeps a copy (the Mac 2000 and
   // 1.5.2 builds and Carbon show the pair `next_entry(); current_ ?
   // current_entry()->F : 0` open-coded, CodeWarrior having inlined it). The
   // VC6 image shows one inline level over the pair: POP2/POP3, AlphaNet::
@@ -420,20 +429,9 @@ class StringList : public ClassList<StringStruct> {
     next_entry();
     return current_ ? current_entry()->text : 0;
   }
-  // The mirror of next_text: the Mac's StringBox::add_fixup calls prev_entry,
-  // then open-codes the current_ test and current_entry (0x15C-0x180); the
-  // image expands prev_entry and calls current_entry one level down.
-  char *prev_text() {
-    prev_entry();
-    return current_ ? current_entry()->text : 0;
-  }
   int next_flags() {
     next_entry();
     return current_ ? static_cast<int>(current_entry()->field_8_) : 0;
-  }
-  int next_lines() {
-    next_entry();
-    return current_ ? static_cast<int>(current_entry()->field_C_) : 0;
   }
 
   // Sort the circular list by payload text, retaining each ID with its

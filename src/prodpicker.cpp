@@ -369,8 +369,8 @@ void ProdPicker::draw_item(int item, int update) {
 // RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG62391 0x00492FA0
 // RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG62392 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG62425 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG62426 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG62422 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG62423 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;
@@ -479,25 +479,13 @@ void ProdPicker::calculate() {
         if (has_proto_cost) flags = 0x80;
         {
             const int kind = edbc_unit(id) | flags | 0x20;
-            StringList *list = &prod_a_;
-            list->pending_text_ = name;
-            list->field_20_ = kind;
-            list->field_24_ = 0;
-            list->add(id);
+            prod_a_.add(name, id, kind);
         }
         {
-            StringList *list = &prod_b_;
-            list->pending_text_ = stats;
-            list->field_20_ = 0;
-            list->field_24_ = 0;
-            list->add(0);
+            prod_b_.add(stats, 0);
         }
         {
-            StringList *list = &prod_c_;
-            list->pending_text_ = effect;
-            list->field_20_ = 0;
-            list->field_24_ = 0;
-            list->add(0);
+            prod_c_.add(effect, 0);
         }
         if (id == queued_id) selected_item_ = production_count_;
         production_count_++;
@@ -554,25 +542,13 @@ void ProdPicker::calculate() {
         }
         {
             const int kind = edbc_fac(i) | 0x10;
-            StringList *list = &prod_a_;
-            list->pending_text_ = name;
-            list->field_20_ = kind;
-            list->field_24_ = 0;
-            list->add(i);
+            prod_a_.add(name, i, kind);
         }
         {
-            StringList *list = &prod_b_;
-            list->pending_text_ = stats;
-            list->field_20_ = 0;
-            list->field_24_ = 0;
-            list->add(0);
+            prod_b_.add(stats, 0);
         }
         {
-            StringList *list = &prod_c_;
-            list->pending_text_ = effect;
-            list->field_20_ = 0;
-            list->field_24_ = 0;
-            list->add(0);
+            prod_c_.add(effect, 0);
         }
         if (-i == queued_id) selected_item_ = production_count_;
         production_count_++;

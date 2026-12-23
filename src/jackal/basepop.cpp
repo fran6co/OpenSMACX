@@ -1025,10 +1025,7 @@ int BasePop::string(char *text) {
     }
     read_color_prefix(text, count);
     StringList *list = &unit_ids_;
-    list->pending_text_ = text;
-    list->field_20_ = count;
-    list->field_24_ = 0;
-    return list->add(0) != 0;
+    return list->add(text, 0, count) != 0;
 }
 
 // ORIGINAL: 0x006019F0 ?button@BasePop@@QAEHPAD@Z 0x006019F0-0x00601A3B FILE BYTE_EXACT
@@ -1052,10 +1049,7 @@ int BasePop::button(char *text) {
     // the null test, the two stores and the push. Member access folds the
     // offset into each store and needs a second zero register instead.
     StringList *list = &item_ids_;
-    list->pending_text_ = text;
-    list->field_20_ = 0;
-    list->field_24_ = 0;
-    if (list->add(0) != 0) {
+    if ( list->add(text, 0) != 0) {
         return 1;
     }
     ++field_20F4_;
