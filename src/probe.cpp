@@ -42,6 +42,17 @@
 #include "game.h"
 #include "general.h"
 #include "technology.h"
+
+#include <mmsystem.h>
+// 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
+// only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
+// the two early random_reseed sites (import-slot calls in the image) and
+// calls the copy at the four late `& 1` coin flips (0x5A31B8, 0x5A3231,
+// 0x5A4434, 0x5A4466). Its original name and header are unknown.
+// ORIGINAL: 0x005A58D0 timeGetTime 0x005A58D0-0x005A58D6 FILE BYTE_EXACT
+// symbol    ?probe_time@@YAKXZ
+inline DWORD probe_time() { return timeGetTime(); }
+
 #include "veh.h"
 #include "base_port.h"
 
@@ -49,11 +60,11 @@
 #include <cstring>
 
 // RECOVERY_OBJECT: v2 0x00945B30 0x00945B34 ?ProbeHasAlgoEnhancement@@3HA 0x0059F3B7
-BOOL ProbeHasAlgoEnhancement;
+BOOL ProbeHasAlgoEnhancement = 0;
 // RECOVERY_OBJECT: v2 0x00945B34 0x00945B38 ?ProbeTargetFactionID@@3IA 0x0059F1AD
-uint32_t ProbeTargetFactionID;
+uint32_t ProbeTargetFactionID = 0;
 // RECOVERY_OBJECT: v2 0x00945B38 0x00945B3C ?ProbeTargetHasHSA@@3HA 0x0059F3A9
-BOOL ProbeTargetHasHSA;
+BOOL ProbeTargetHasHSA = 0;
 
 /*
 Purpose: Calculate how vulnerable the coordinates are for the specified faction based on how far
@@ -290,15 +301,6 @@ enum SabotageTarget {
 };
 
 static inline unsigned faction_bit(int faction) { return 1u << faction; }
-
-// 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
-// only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
-// the two early random_reseed sites (import-slot calls in the image) and
-// calls the copy at the four late `& 1` coin flips (0x5A31B8, 0x5A3231,
-// 0x5A4434, 0x5A4466). Its original name and header are unknown.
-// ORIGINAL: 0x005A58D0 timeGetTime 0x005A58D0-0x005A58D6 FILE BYTE_EXACT
-// symbol    ?probe_time@@YAKXZ
-inline DWORD probe_time() { return timeGetTime(); }
 
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0059F120
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0059F120
