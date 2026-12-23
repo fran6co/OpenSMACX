@@ -14725,17 +14725,21 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
 - Dead functions are not a fix. The original's own unused functions (named by
   the Mac build) are; every helper added or removed moves the winners, so judge
   equal bytes only after the function set is settled.
-- **Thunk order depends on the length of the source path.** The order in which
-  VC6 emits adjustor thunks (`??_E...@@WEEE@`, `$4PPPPPPPM@`) changes with the
-  number of characters in the path it compiles from, and with nothing in the
-  source that was tried (declarations, variables, types). Equal lengths give
-  equal orders. Of 189 root lengths, 68 orders the thunks of 12 of the 13
-  affected units like the image; none orders all 13. The same checkout in
-  another folder therefore links differently: do not chase a moved thunk in
-  the source.
-- **No single count of dead functions places everything.** 0 to 127 extra, with
-  the list units split or merged, always leave at least ten moved functions;
-  those are the thunks above.
+- **Thunk order follows everything read before the classes.** The order in
+  which VC6 emits adjustor thunks (`??_E...@@WEEE@`, `$4PPPPPPPM@`) changes
+  with any declaration, type or `#define` placed before the headers that
+  define the classes, and with the spelling of the paths it compiles from.
+  Comments, and declarations placed after those headers, have no effect
+  (deswin.cpp and apopup.cpp, 1 to 16 additions of seven kinds). So header
+  edits do move thunks, and the same checkout links differently in another
+  folder. Folder names of equal length gave equal orders, but padding a path
+  to the same length with extra separators did not.
+  Of 189 root lengths, 68 orders 12 of the 13 affected units like the image.
+  That is a search hit, not evidence about the original path: do not build it
+  in. Treat a moved thunk as unresolved until the headers are final.
+- **No count of dead functions from 0 to 127 places everything**, with the
+  list units split or merged, at the normal root or at length 68. At least six
+  functions stay moved.
 - **Per-step check.** `check-matches --since` widens to a full pass when any
   annotation line changes. Rebind string literals first, then pass the affected
   units with `--unit`; run the full pass once per batch.
