@@ -66,6 +66,18 @@
 #include <cstring>
 #include "video.h"
 
+// Step the list and return the new entry's name. Provisional name. One
+// inline level puts next_entry at depth 2, where /Ob2 calls it as the image
+// does (0x00402500).
+static inline char *next_name(ServiceList *list) {
+    list->next_entry();
+    return list->current_ ? list->current_entry()->name_ : 0;
+}
+static inline char *next_name(SessionList *list) {
+    list->next_entry();
+    return list->current_ ? list->current_entry()->session_name_ : 0;
+}
+
 // 0x00689218 - the DirectPlay application GUID the lobby check registers the
 // session under, bytes read off the image. The trailing words spell "DEST".
 // RECOVERY_OBJECT: v2 0x00689218 0x00689228 ?LobbyAppGuid@@3U_GUID@@A 0x004E31E0
@@ -287,7 +299,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
         if (result == 0) {
             providers.seek_pos(-1);
             for (int row = 0; row < providers.num(); ++row) {
-                popup->item(providers.next_name(), row);
+                popup->item(next_name(&providers), row);
             }
             if (allow_pbem != 0) popup->item(StringTable.get(Labels.strings_ptr[0x1128 / 4]), 9999);
             const int selected = popup->exec();
@@ -367,7 +379,7 @@ again:
     popup.start("jackal", "NETCONNECT_SESSIONS", -1, 0, 0x42);
     ledger_.seek_pos(-1);
     for (int row = 0; row < ledger_.num(); ++row) {
-        popup.item(ledger_.next_name(), row);
+        popup.item(next_name(&ledger_), row);
     }
     selected = popup.exec();
     // Original 4E3006 branches negative cancellation directly to 4E311C;

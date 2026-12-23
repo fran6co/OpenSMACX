@@ -15,6 +15,23 @@
 
 #include <cstring>
 
+// The Mac's ClassList<T>::swap (0x26A68C): both seeks are guarded, the ids
+// are exchanged by XOR and the payload pointers through a temporary.
+template <class T>
+static inline int swap_entries(ClassList<T> *list, int position_a, int position_b) {
+    if (!list->seek_pos(position_a)) return 0;
+    LinkListEntry *entry = list->current_;
+    if (!list->seek_pos(position_b)) return 0;
+    LinkListEntry *other = list->current_;
+    entry->id ^= other->id;
+    other->id ^= entry->id;
+    entry->id ^= other->id;
+    void *payload = entry->payload;
+    entry->payload = other->payload;
+    other->payload = payload;
+    return 1;
+}
+
 static inline void release_text(char *text) {
     if (text != 0) {
         free(text);
@@ -92,21 +109,12 @@ Status: Product behavior; historical seed remains an unclaimed measurement.
 void StringList::sort(int) {
     for (int position = 0; position < num() - 1; ++position) {
         seek_pos(position);
-        // WORKAROUND(inline): see stringlist_sort_budget_probe.
-        stringlist_sort_budget_probe(0);
-        stringlist_sort_budget_probe(0);
-        stringlist_sort_budget_probe(0);
-        // The guarded current_entry() chase (StringList::current_text's
-        // body): its repeated head test keeps every link in eax.
         char *smallest_text = current_text();
         int smallest_position = position;
 
         for (int candidate = position + 1; candidate < num();
              ++candidate) {
-            next_entry();
-            // A null head with a live cursor reads text through a null
-            // payload (608877), as current_entry() would.
-            char *candidate_text = current_ ? current_entry()->text : 0;
+            char *candidate_text = next_text();
             if (strcmp(candidate_text, smallest_text) < 0) {
                 smallest_text = current_text();
                 smallest_position = current_position_;
@@ -114,18 +122,7 @@ void StringList::sort(int) {
         }
 
         if (smallest_position != position) {
-            if (seek_pos(smallest_position) != 0) {
-                LinkListEntry *const selected = current_;
-                if (seek_pos(position) != 0) {
-                    LinkListEntry *const selected_position = current_;
-                    selected->id ^= selected_position->id;
-                    selected_position->id ^= selected->id;
-                    selected->id ^= selected_position->id;
-                    void *const payload = selected->payload;
-                    selected->payload = selected_position->payload;
-                    selected_position->payload = payload;
-                }
-            }
+            swap_entries(this, smallest_position, position);
         }
     }
 }

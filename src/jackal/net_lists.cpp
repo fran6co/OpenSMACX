@@ -23,6 +23,23 @@
 #include <cstdlib>
 #include <cstring>
 
+// The Mac's ClassList<T>::swap (0x26A68C): both seeks are guarded, the ids
+// are exchanged by XOR and the payload pointers through a temporary.
+template <class T>
+static inline int swap_entries(ClassList<T> *list, int position_a, int position_b) {
+    if (!list->seek_pos(position_a)) return 0;
+    LinkListEntry *entry = list->current_;
+    if (!list->seek_pos(position_b)) return 0;
+    LinkListEntry *other = list->current_;
+    entry->id ^= other->id;
+    other->id ^= entry->id;
+    entry->id ^= other->id;
+    void *payload = entry->payload;
+    entry->payload = other->payload;
+    other->payload = payload;
+    return 1;
+}
+
 // Inferred original member: the allocation-list virtuals at
 // 0x005D47D0..0x005D4CE7, directly after Heap's member and before
 // GraphicWin's. Nothing calls them directly; their classes' tables (built by
@@ -145,64 +162,22 @@ Purpose: Sort one pass of the string list: walk the ring from the current
 // symbol    ?sort_sessions@SessionList@@QAEXXZ
 Status: Coverage transcription - unclaimed body
 */
-// WORKAROUND(inline): dead /Ob2 spend; with it sort_sessions keeps the image's
-// out-of-line seek_pos(walk_index) call (0x005D4B50) and its block layout.
-// The original spelling that spent this budget is unknown. 2026-11-25: exact
-// with 14..27 tests (13 or fewer, 28 or more lose it); kept at 14.
-static int sort_sessions_budget_probe(int x)
-{
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    return x;
-}
 
 
 void SessionList::sort_sessions() {
-    for (int walk_index = 0; walk_index < entry_count_ - 1; walk_index++) {
-        // Native inlines this same signed circular seek, including its abs
-        // behavior; the callback-free scan starts only from valid list state.
-        sort_sessions_budget_probe(2); // WORKAROUND(inline): see above
-        seek_pos(walk_index);
-        const GUID *best = head_ ? &current_entry()->instance_guid_ : 0;
-        int best_index = walk_index;
-        for (int scan_index = walk_index + 1; scan_index < entry_count_; scan_index++) {
-            next_entry();
-            // If count/head/current disagree, native may pass null+C to the
-            // comparator. This named-member expression retains that
-            // invalid-domain UB; it does not clamp or repair it.
-            const GUID *candidate = current_
-                ? &current_entry()->instance_guid_ : 0;
-            if (compare_session_guid(candidate, best) < 0) {
-                best = head_ ? &current_entry()->instance_guid_ : 0;
+    // The same selection pass as StringList::sort, over the instance GUIDs.
+    for (int i = 0; i < num() - 1; ++i) {
+        seek_pos(i);
+        const GUID *best = current_guid();
+        int best_index = i;
+        for (int j = i + 1; j < num(); ++j) {
+            if (compare_session_guid(next_guid(), best) < 0) {
+                best = current_guid();
                 best_index = current_position_;
             }
         }
-        if (best_index != walk_index) {
-            if (seek_pos(best_index)) {
-                LinkListEntry *winner = current_;
-                if (seek_pos(walk_index)) {
-                    LinkListEntry *walked = current_;
-                    // The image exchanges the ids with three XORs.
-                    winner->id ^= walked->id;
-                    walked->id ^= winner->id;
-                    winner->id ^= walked->id;
-                    void *saved_payload = winner->payload;
-                    winner->payload = walked->payload;
-                    walked->payload = saved_payload;
-                }
-            }
+        if (best_index != i) {
+            swap_entries(this, best_index, i);
         }
     }
 }

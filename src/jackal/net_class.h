@@ -111,15 +111,6 @@ struct ServiceList : public ClassList<ServiceStruct> {
         return ClassList<ServiceStruct>::add(0);
     }
     virtual ~ServiceList();
-    // Provisional name: StringList::next_text's twin over name_ (the Mac
-    // expands it in AlphaNet::pick_service: next_entry, then `current_ ?
-    // current_entry()->name_ : 0`). As an inline it puts next_entry at
-    // depth 2, where /Ob2 refuses it as the image does (0x004E285B and
-    // 0x00630F2A call 0x00402500).
-    char *next_name() {
-        next_entry();
-        return current_ ? current_entry()->name_ : 0;
-    }
     const char *name_;          // +1C, borrowed enumeration input
     const GUID *provider_guid_;  // +20, borrowed enumeration input
 };
@@ -301,27 +292,30 @@ class SessionList : public ClassList<SessionStruct> {
   virtual void kill_entry(SessionStruct *payload);
   // 0x005D49D0, between the hooks and PlayerList's in the image.
   void sort_sessions();
-  // Provisional name: ServiceList::next_name's twin over session_name_.
-  // As an inline it puts next_entry at depth 2, where /Ob2 calls it
-  // (0x004E2FB7 and the session chooser call 0x00402500) and expands
-  // current_entry, as the image does.
-  char *next_name() {
+  // Provisional names: current_text/next_text's twins over the instance GUID.
+  // Only as members do they leave the sort its budget: seek_pos(i) stays a
+  // call (0x005D4B50), as in the image.
+  const GUID *current_guid() {
+    if (head_) return &current_entry()->instance_guid_;
+    return 0;
+  }
+  const GUID *next_guid() {
     next_entry();
-    return current_ ? current_entry()->session_name_ : 0;
+    return current_ ? &current_entry()->instance_guid_ : 0;
   }
   // session_picker_dialog sees this body: /Ob2 expands it only at its
   // no-password exit (0x00631997); its other exits call 0x004E3350 or the
   // complete-object copy 0x004E34B0.
   // Append one entry from borrowed enumeration input: fill_entry copies the
   // fields set here. Expanded at its only caller; no build keeps a copy.
-  int add(const char *name, const GUID *instance, uint32_t flags, uint32_t max_players, uint32_t current, const char *password, int id) {
+  int add(const char *name, const GUID *instance, uint32_t flags, uint32_t max_players, uint32_t current, const char *password) {
     session_name_ = name;
     instance_guid_ = instance;
     session_flags_ = flags;
     max_players_ = max_players;
     current_players_ = current;
     password_ = password;
-    return ClassList<SessionStruct>::add(id);
+    return ClassList<SessionStruct>::add(0);
   }
   ~SessionList() { close(); }
 
