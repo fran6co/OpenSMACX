@@ -8,6 +8,7 @@
 #include "texture.h"
 #include "general.h"
 #include <float.h>
+#include <vfw.h>
 
 // These three row slots change interpretation during Gouraud setup. A
 // numeric address avoids forming pointers outside the acquired allocation

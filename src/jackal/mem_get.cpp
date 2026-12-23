@@ -18,6 +18,7 @@
 #include "stdafx.h"
 #include "general.h"
 #include <stdlib.h>
+#include <vfw.h>
 
 // Inferred original member: mem_get alone at 0x005D4510..0x005D453C, the first
 // JACKAL.LIB contribution (int3 fill before it, after ddraw.lib's
@@ -27,8 +28,8 @@
 
 // Original mem_get at 0x005D4510 reports failure through this USER32 export; no function alias.
 // RECOVERY_IMPORT: v1 __imp__MessageBoxA@16 USER32.dll name:MessageBoxA
-// RECOVERY_LITERAL: v1 0x00696A38 0x00696A44 $SG18032 0x005D4510
-// RECOVERY_LITERAL: v1 0x00696A44 0x00696B14 $SG18033 0x005D4510
+// RECOVERY_LITERAL: v1 0x00696A38 0x00696A44 $SG41457 0x005D4510
+// RECOVERY_LITERAL: v1 0x00696A44 0x00696B14 $SG41458 0x005D4510
 /*
 Purpose: Allocate memory with error checking.
 // ORIGINAL: 0x005D4510 ?mem_get@@YAPAXH@Z 0x005D4510-0x005D453C BYTE_EXACT

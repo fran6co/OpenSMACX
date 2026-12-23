@@ -27,6 +27,7 @@
 #include "filewin.h"
 #include "spritebox.h"
 #include <stdlib.h>
+#include <vfw.h>
 
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are

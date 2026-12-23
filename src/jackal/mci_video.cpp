@@ -20,6 +20,7 @@
 #include "jackal_game.h"  // WaveOutput
 #include <mmsystem.h>
 #include <digitalv.h>
+#include <vfw.h>
 
 // RECOVERY_IMPORT: v1 __imp__mciSendCommandA@16 WINMM.dll name:mciSendCommandA
 

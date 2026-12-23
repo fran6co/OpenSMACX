@@ -34,6 +34,7 @@
 #include "editgroup.h"
 #include "editbox.h"
 #include "general.h"  // mem_get, for the two coverage bodies below
+#include <vfw.h>
 
 
 // EditGroupDefault - 0x009B8FCC. Read at construction time into field_84_;

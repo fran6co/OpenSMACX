@@ -21,6 +21,7 @@
 #include "win.h"
 #include "stringstruct.h"
 #include "classlist_constructor.h"
+#include <vfw.h>
 
 // RECOVERY_OBJECT: v2 0x00697098 0x006970E0 ?DialogStyleDefaults@@3PAIA 0x00608C10
 uint32_t DialogStyleDefaults[18] = {

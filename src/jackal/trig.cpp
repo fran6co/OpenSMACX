@@ -18,6 +18,7 @@
 #include "stdafx.h"
 #include <math.h> // sin(double), lowered to the CRT's _sin
 #include "general.h"
+#include <vfw.h>
 
 // The game's fixed-point sine, defined below in image order.
 int __cdecl sin(int angle, int scale);

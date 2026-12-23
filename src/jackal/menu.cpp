@@ -29,6 +29,7 @@
 #include "win.h"
 
 #include "general.h"  // mem_get for Menu's owned label copies
+#include <vfw.h>
 
 // The entry padding and text-width margins are per-site literals: the image
 // pushes eight distinct objects 0x00696E40 "  ", 0x00696E44 "  ", then
@@ -1074,7 +1075,7 @@ search_menu_mnemonics:
         field_A24_ = index;
         // The image pushes this function's own unpooled " " (0x696E58, after
         // on_left_down's 0x696E50 and mouse_move's 0x696E54) at 0x5FC18A.
-        // RECOVERY_LITERAL: v1 0x00696E58 0x00696E5A $SG44524 0x005FBF00
+        // RECOVERY_LITERAL: v1 0x00696E58 0x00696E5A $SG48714 0x005FBF00
         point.x = spot_.get_rect_at(field_A24_).left - text_width(" ");
         point.y = pixel_height();  // 5FC1B8: neg of the raw height field
         ClientToScreen(HandleMain, &point);

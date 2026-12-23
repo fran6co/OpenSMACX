@@ -31,6 +31,7 @@
 #include "radiobutton.h"
 #include "win.h"  // WinCallbackWindow
 #include "rectangle_operations.h"
+#include <vfw.h>
 
 
 // ====================
@@ -848,4 +849,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 0x00669A64 ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 0x00669A6C ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C 0x00669BD4 ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42956 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG47146 0x0060E4D0

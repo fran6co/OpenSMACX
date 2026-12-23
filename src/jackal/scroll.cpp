@@ -25,6 +25,7 @@
 #include "general.h"
 #include "listbox.h"
 #include "win_pointer.h"
+#include <vfw.h>
 
 // Scroll owns the shared thickness at 0x009B8DD4. List layout and item
 // measurement use that source-owned default, not the old executable's data.

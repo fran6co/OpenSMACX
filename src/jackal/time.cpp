@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 #include "time.h"
+#include <vfw.h>
 
 // Timer SDK dependencies; original import slots are derived from the pinned PE.
 // RECOVERY_IMPORT: v1 __imp__SetTimer@16 USER32.dll name:SetTimer

@@ -29,6 +29,7 @@
 
 #include "sprite.h"
 #include <cstring>
+#include <vfw.h>
 
 // The nine source-owned groups consumed by FlatButton's constructor, close
 // and redraw. The original starts run from 0x009B8E44 through 0x009B8EA4 at
@@ -486,13 +487,13 @@ void FlatButton::on_redraw() {
         return;
       }
       expand_rect(&rectangle, -3, 0);
-      // RECOVERY_LITERAL: v1 0x00697090 0x00697094 $SG42419 0x00607E50
+      // RECOVERY_LITERAL: v1 0x00697090 0x00697094 $SG46609 0x00607E50
       rectangle.right -= text_width("...");
       set_clip(&rectangle);
       write_l(name_, &rectangle);
       restore_clip();
       offset_rect(&rectangle, rect_width(&rectangle), 0);
-      // RECOVERY_LITERAL: v1 0x00697094 0x00697098 $SG42420 0x00607E50
+      // RECOVERY_LITERAL: v1 0x00697094 0x00697098 $SG46610 0x00607E50
       write_l("...", &rectangle);
     }
   }

@@ -19,6 +19,7 @@
 #include "random.h"
 
 #include <cstring>
+#include <vfw.h>
 
 
 

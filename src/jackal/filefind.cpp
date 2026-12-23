@@ -18,6 +18,7 @@
 #include "stdafx.h"
 #include "general.h"
 #include "basepop.h"
+#include <vfw.h>
 
 // FilefindPath follows MCIVideo's storage. The next code and data
 // contributions are the string helpers and StringTemp.

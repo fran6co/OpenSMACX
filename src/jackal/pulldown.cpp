@@ -24,6 +24,7 @@
 #include "font.h"
 #include <stdlib.h>
 #include <ctype.h>
+#include <vfw.h>
 
 // RECOVERY_IMPORT: v1 __imp__PtInRect@12 USER32.dll name:PtInRect
 

@@ -55,6 +55,7 @@
 #include "checkbox.h"
 #include "win.h"  // WinCallbackWindow
 #include "rectangle_operations.h"
+#include <vfw.h>
 
 
 // ====================
@@ -1010,4 +1011,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C 0x006705A8 ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 0x006705B0 ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 0x00670718 ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG43159 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG47349 0x0060FC60

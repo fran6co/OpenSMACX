@@ -43,6 +43,7 @@
 #include "rectangle_operations.h"
 
 #include <cstring>
+#include <vfw.h>
 
 // The first mask is for two-bit row numbers. The displacement at
 // 0x5D5BF3 is biased by two words into the end of Heap's "Heap Notice!!"

@@ -21,6 +21,7 @@
 #include "palette.h"
 #include <new>
 #include "sprite.h"   // the Sprite ~Cursor owns
+#include <vfw.h>
 
 // RECOVERY_IMPORT: v1 __imp__DestroyCursor@4 USER32.dll name:DestroyCursor
 

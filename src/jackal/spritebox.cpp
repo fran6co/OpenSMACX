@@ -56,6 +56,7 @@
 #include "spot.h"
 
 #include "buffer.h"
+#include <vfw.h>
 // DWORD loaded by the SpriteBox constructor and written by popups_normal.
 // RECOVERY_OBJECT: v1 0x009B8FC4 ?SpriteBoxDefaultField8@@3IA
 uint32_t SpriteBoxDefaultField8; // 0x009B8FC4, initially zero-filled

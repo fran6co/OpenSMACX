@@ -25,6 +25,7 @@
 #include "buffer.h"   // Buffer::sync_to_palette in set()
 #include "win.h"      // screen Buffer's shared-guard lifetime owner
 #include "random.h"   // random in init()
+#include <vfw.h>
 
 // One four-byte HPALETTE: CreatePalette stores its result at 5FECDD;
 // DeleteObject consumes that handle at 5FECFA.

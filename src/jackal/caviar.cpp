@@ -54,6 +54,7 @@
 #pragma once
 
 #include "caviar.h"
+#include <vfw.h>
 
 // The exact observed C++ view windows used by 63FE00/63FFE0. These are
 // separate objects with address starts 0x9C0AA0 (matrix), 0x9C0A70 (three

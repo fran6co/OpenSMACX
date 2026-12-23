@@ -19,6 +19,7 @@
 #include "general.h"
 #include "log.h"
 #include "buffer.h"
+#include <vfw.h>
 
 // Keep the five Log-owned string storage identities distinct as in the
 // original image; its writable data does not establish the original source
@@ -191,10 +192,10 @@ int Log::init(LPCSTR input) {
 
 // The five named arrays above preserve distinct filename/write/reset/append/
 // hex-append storage targets; the four format literals below remain separate.
-// RECOVERY_LITERAL: v1 0x0069738C 0x0069739C $SG37879 0x006260F0
-// RECOVERY_LITERAL: v1 0x0069739C 0x006973A9 $SG37880 0x006260F0
-// RECOVERY_LITERAL: v1 0x006973B0 0x006973C6 $SG37893 0x00626190
-// RECOVERY_LITERAL: v1 0x006973C8 0x006973DB $SG37894 0x00626190
+// RECOVERY_LITERAL: v1 0x0069738C 0x0069739C $SG43988 0x006260F0
+// RECOVERY_LITERAL: v1 0x0069739C 0x006973A9 $SG43989 0x006260F0
+// RECOVERY_LITERAL: v1 0x006973B0 0x006973C6 $SG44002 0x00626190
+// RECOVERY_LITERAL: v1 0x006973C8 0x006973DB $SG44003 0x00626190
 
 /*
 Purpose: Reset the log file.

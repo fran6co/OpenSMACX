@@ -23,6 +23,7 @@
 #include <new>
 #include <stdlib.h>
 #include <float.h>
+#include <vfw.h>
 
 // ===== FIXED-POINT AND BYTE-PACKING HELPERS, shared by the blitters =====
 //

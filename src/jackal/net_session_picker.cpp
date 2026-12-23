@@ -16,6 +16,7 @@
 
 #include "win.h"
 #include "xpops.h"
+#include <vfw.h>
 
 // The blank cell's exit callback tests and sets bit 0 of the byte at
 // 0x009BEAE0 before Sprite::~Sprite; the byte is the compiler's cleanup guard
@@ -697,7 +698,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49624 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG52276 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

@@ -40,6 +40,7 @@ uint32_t BaseButtonA98Default;  // 0x009B8E30
 
 #include <new>
 #include "win_pointer.h"
+#include <vfw.h>
 
 // The former 0x0069704C..0x006970E0 run includes two FlatButton literals
 // at 0x00697090 and 0x00697094, followed by Dialog's own defaults.

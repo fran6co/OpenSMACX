@@ -61,6 +61,7 @@
 #include "scroll.h"
 #include "spritebox.h"
 #include "rectangle_operations.h"
+#include <vfw.h>
 
 // SDK import identity; the original IAT slot is derived from the pinned image.
 // RECOVERY_IMPORT: v1 __imp__MapVirtualKeyA@8 USER32.dll name:MapVirtualKeyA

@@ -34,6 +34,7 @@
 #include "time.h"
 #include "strings.h"
 #include <cstring>
+#include <vfw.h>
 
 // sound_header_version (0x0062D390) directly precedes jackal_init_real in the
 // image, with no int3 edge between them: the version checks that pair the game,

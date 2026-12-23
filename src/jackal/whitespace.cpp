@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 #include "general.h"
+#include <vfw.h>
 
 // Shared text scratch. The Mac buffer follows Random and precedes Scroll,
 // like these helpers. In Windows both text and storage fall between

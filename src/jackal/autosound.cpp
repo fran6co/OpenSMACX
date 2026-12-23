@@ -18,6 +18,7 @@
 #include "stdafx.h"
 #include "autosound.h"
 #include "autosound_defaults.h"
+#include <vfw.h>
 
 // Constructor, close and close2 read typed defaults occupying
 // [9BC080,9BC114) in the original 37-word global order.

@@ -26,6 +26,7 @@
 #include "strings.h"
 #include "lock.h"
 #include "palette.h"
+#include <vfw.h>
 
 // The moved text overload calls the CRT length routine in the original,
 // rather than expanding the compiler intrinsic. Keep the ordinary C API spelling.

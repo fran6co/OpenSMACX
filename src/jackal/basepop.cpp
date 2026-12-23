@@ -30,6 +30,7 @@
 #include "stringstruct.h"  // StringAllocationHeap - the 0x009B3374 hand-off
 #include "text.h"  // text_open / text_get / text_close - start's script reader
 #include <cstring>
+#include <vfw.h>
 
 // RECOVERY_OBJECT: v2 0x009B8D7C 0x009B8D80 ?WinModalFocus@@3PAVWin@@A 0x0043F293
 Win *WinModalFocus;         // 0x009B8D7C

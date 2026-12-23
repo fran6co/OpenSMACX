@@ -24,6 +24,7 @@
 #include "jackal/palette.h"
 #include "popup.h"
 #include "win.h"
+#include <vfw.h>
 
 // 0x009BC2D0. The rectangle a clipped flip intersects against.
 // RECOVERY_OBJECT: v1 0x009BC2D0 ?DirectDrawClipRect@@3UtagRECT@@A
