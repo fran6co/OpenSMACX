@@ -71,8 +71,8 @@ struct VOX_Matrix;
 class Caviar;
 class Buffer;
 
-extern VOX_Vect VehDrawFacetNormals[4][7][7][7][7];
-extern VOX_Vect VehDrawCameraAngles;
+extern VOX_Vect VehicleFacetNormals[4][7][7][7][7];
+extern VOX_Vect VehDrawCameraOrientation;
 extern VOX_Vect VehLightDirMap;
 extern VOX_Vect VehGunMountOffset;
 extern VOX_Vect VehDropOffset;
@@ -93,7 +93,7 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
 void __cdecl vehdraw_construct_reactor(int faction_id, int chassis, int weapon,
                                       int reactor, uint32_t abilities, Caviar *renderer);
 void __cdecl vehdraw_setup();
-extern int VehDrawTurnVehicle;
+extern int VehicleTurnIndex;
 int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags);
 void __cdecl vehdraw_turn(Buffer *buffer, int x, int y, int frame, int zoom);
 void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags);
@@ -104,10 +104,10 @@ extern int VehDrawPositionX;
 extern int VehDrawPositionY;
 extern int VehDrawPositionVehicle;
 extern int VehDrawScootFacing;
-extern int VehDrawScootSteps;
-extern VOX_Vect VehDrawScootNormalStart;
-extern VOX_Vect VehDrawScootNormalMid;
-extern VOX_Vect VehDrawScootFirstIncrement;
+extern int VehicleScootSteps;
+extern VOX_Vect VehicleDrawMovementInitialNormal;
+extern VOX_Vect VehicleMoveMidNormal;
+extern VOX_Vect VehicleMovementInitialNormalStep;
 extern VOX_Vect VehDrawScootSecondIncrement;
 void __cdecl compute_camera(VOX_Vect *normal, VOX_Matrix *matrix);
 void __cdecl vehdraw_compute_facet_normals();

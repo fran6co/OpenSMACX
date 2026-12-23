@@ -715,7 +715,7 @@ VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
 void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
                                   VOX_Vect *position, VOX_Vect *extent);
 
-extern Caviar g_VEHDRAW_CAVIAR;
+extern Caviar VehCaviarModel;
 
 static_assert(sizeof(VOX_ScnRenderHnd) == 0x80,
               "the callback handle is the same 0x80-byte renderer record");

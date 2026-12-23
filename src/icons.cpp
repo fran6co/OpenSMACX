@@ -3632,7 +3632,7 @@ int __cdecl extract_sheet_icon(Sprite *sprite, int sheet_x, int sheet_y,
 // TRIED: real `CaviarData scratch;` local (constructor + init()/ close() reused for the four embedded-record loads, real `.record_` member instead of raw ebp-relative offsets), all ~130 CaviarData::init(str) calls generated from the (ecx-target, pushed-string) pairs in the raw disasm, the table-fill loop rewritten as plain `base / 3` (0x2AAAAAAB is the textbook divide-by-3 magic constant, so /O2 should regenerate the same imul/sar/shr sequence); compiles, MISMATCH #2 (this early is almost certainly frame size - not chased further given the ~130-call body).
 void __cdecl load_voxels() {
     CaviarData scratch;
-    g_VEHDRAW_CAVIAR.init();
+    VehCaviarModel.init();
     vehdraw_setup();
     g_SSF_CAVIARDATA.init("ssf.cvr");
     g_SDP_CAVIARDATA.init("sdp.cvr");

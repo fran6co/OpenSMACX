@@ -44,8 +44,11 @@
 // lifetime order here; this does not establish whole-game startup ordering.
 // turn_start addresses this renderer at 0x008CC828 and its light/shadow
 // vectors at +0x60/+0x6C. It is the existing C++ static owner, not an alias.
-// RECOVERY_OBJECT: v2 0x008CC828 0x008CDCF8 ?g_VEHDRAW_CAVIAR@@3VCaviar@@A 0x004BF6E0
-Caviar g_VEHDRAW_CAVIAR;
+// WORKAROUND(decl): The vehicle rendering names are inferred. VC6 orders
+// the uninitialized objects by name and puts the explicitly zeroed animation
+// step last, reproducing the relative offsets of all 14 mapped objects.
+// RECOVERY_OBJECT: v4 0x008CC828 0x008CDCF8 ?g_VEHDRAW_CAVIAR@@3VCaviar@@A 0x004BF6E0 target ?VehCaviarModel@@3VCaviar@@A
+Caviar VehCaviarModel;
 
 // ORIGINAL: 0x004BF710 sub_4bf710 0x004BF710-0x004BF726 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682600 selects initializer 0x004BF710..0x004BF726 for Buffer at 0x008CC298 and registers finalizer 0x004BF730..0x004BF73A. Cleanup unconditionally tail-calls Buffer::~Buffer; resource-state checks belong to Buffer::close, not an added global teardown guard.", "Physical constructor, atexit-registration and destructor relocation graphs identify g_VEHDRAW_BUFFER independently of private label numbering. The ordinary g_BUFFER at 0x009B6080 is a separate lifetime; same-shaped code does not establish receiver identity.", "Original identities, complete spans and historical claims remain unchanged. Vehicle-rendering ownership is supported by its consumers and adjacent renderer state; complete historical TU boundaries, linked placement and game acceptance remain unproved. This binding grants no claim."], "reason": "Bind the original vehicle-rendering Buffer lifetime to its actual typed global and compiler-generated callbacks."}
@@ -70,13 +73,13 @@ Buffer g_VEHDRAW_BUFFER;  // 0x008CC298
 // One object: the initializer walks all four rows from one pointer
 // (-0x708C, +0x708C, +0xE118), and readers fold the -1 subscripts into
 // displacements (row 1 at [0][0][0][0] - 400 is 0x008D3ADC).
-// RECOVERY_OBJECT: v2 0x008CDD10 0x008E9F40 ?VehDrawFacetNormals@@3PAY36666UVOX_Vect@@A 0x004C1B10
-VOX_Vect VehDrawFacetNormals[4][7][7][7][7];
+// RECOVERY_OBJECT: v4 0x008CDD10 0x008E9F40 ?VehDrawFacetNormals@@3PAY36666UVOX_Vect@@A 0x004C1B10 target ?VehicleFacetNormals@@3PAY36666UVOX_Vect@@A
+VOX_Vect VehicleFacetNormals[4][7][7][7][7];
 
 // compute_camera publishes the first rotation here; vehicle rendering reads
 // its first component when converting facing angles into camera coordinates.
-// RECOVERY_OBJECT: v2 0x008E9F40 0x008E9F4C ?VehDrawCameraAngles@@3UVOX_Vect@@A 0x004BF740
-VOX_Vect VehDrawCameraAngles;
+// RECOVERY_OBJECT: v4 0x008E9F40 0x008E9F4C ?VehDrawCameraAngles@@3UVOX_Vect@@A 0x004BF740 target ?VehDrawCameraOrientation@@3UVOX_Vect@@A
+VOX_Vect VehDrawCameraOrientation;
 
 // load_voxels reads VEH_LIGHT_DIR_MAP, converts its three integer settings
 // to floats and normalizes this vector. These are the image's defaults.
@@ -99,15 +102,15 @@ VOX_Vect VehFormationOffsetLeft = {{-700.0f, 350.0f, 0.0f}};
 // Animation frame read by model assembly. Original 8E9F50 starts at zero;
 // scoot_start sets it to one, and visible crawler assembly advances it.
 // RECOVERY_OBJECT: v2 0x008E9F50 0x008E9F54 ?VehDrawAnimationStep@@3HA 0x004C2470
-int VehDrawAnimationStep;
+int VehDrawAnimationStep = 0;
 
 
 // Turn setup publishes these for the subsequent animation frames.
-// RECOVERY_OBJECT: v2 0x008CC820 0x008CC824 ?VehDrawTurnVehicle@@3HA 0x004BF8D0
-int VehDrawTurnVehicle;
+// RECOVERY_OBJECT: v4 0x008CC820 0x008CC824 ?VehDrawTurnVehicle@@3HA 0x004BF8D0 target ?VehicleTurnIndex@@3HA
+int VehicleTurnIndex;
 
-// RECOVERY_OBJECT: v2 0x008CC260 0x008CC264 ?VehDrawTurnAngle@@3MA 0x004BF8D0
-float VehDrawTurnAngle;
+// RECOVERY_OBJECT: v4 0x008CC260 0x008CC264 ?VehDrawTurnAngle@@3MA 0x004BF8D0 target ?VehicleDrawTurnHeading@@3MA
+float VehicleDrawTurnHeading;
 
 // RECOVERY_OBJECT: v2 0x008CC258 0x008CC25C ?VehDrawTurnIncrement@@3MA 0x004BF8D0
 float VehDrawTurnIncrement;
@@ -117,16 +120,16 @@ float VehDrawTurnIncrement;
 // their respective origins; each frame interpolates only its selected half.
 // RECOVERY_OBJECT: v2 0x008CC25C 0x008CC260 ?VehDrawScootFacing@@3HA 0x004BFE00
 int VehDrawScootFacing;
-// RECOVERY_OBJECT: v2 0x008CDCF8 0x008CDCFC ?VehDrawScootSteps@@3HA 0x004BFE00
-int VehDrawScootSteps;
-// RECOVERY_OBJECT: v2 0x008CC268 0x008CC274 ?VehDrawScootFirstIncrement@@3UVOX_Vect@@A 0x004BFE00
-VOX_Vect VehDrawScootFirstIncrement;
+// RECOVERY_OBJECT: v4 0x008CDCF8 0x008CDCFC ?VehDrawScootSteps@@3HA 0x004BFE00 target ?VehicleScootSteps@@3HA
+int VehicleScootSteps;
+// RECOVERY_OBJECT: v4 0x008CC268 0x008CC274 ?VehDrawScootFirstIncrement@@3UVOX_Vect@@A 0x004BFE00 target ?VehicleMovementInitialNormalStep@@3UVOX_Vect@@A
+VOX_Vect VehicleMovementInitialNormalStep;
 // RECOVERY_OBJECT: v2 0x008CC278 0x008CC284 ?VehDrawScootSecondIncrement@@3UVOX_Vect@@A 0x004BFE00
 VOX_Vect VehDrawScootSecondIncrement;
-// RECOVERY_OBJECT: v2 0x008CC288 0x008CC294 ?VehDrawScootNormalMid@@3UVOX_Vect@@A 0x004BFE00
-VOX_Vect VehDrawScootNormalMid;
-// RECOVERY_OBJECT: v2 0x008CDD00 0x008CDD0C ?VehDrawScootNormalStart@@3UVOX_Vect@@A 0x004BFE00
-VOX_Vect VehDrawScootNormalStart;
+// RECOVERY_OBJECT: v4 0x008CC288 0x008CC294 ?VehDrawScootNormalMid@@3UVOX_Vect@@A 0x004BFE00 target ?VehicleMoveMidNormal@@3UVOX_Vect@@A
+VOX_Vect VehicleMoveMidNormal;
+// RECOVERY_OBJECT: v4 0x008CDD00 0x008CDD0C ?VehDrawScootNormalStart@@3UVOX_Vect@@A 0x004BFE00 target ?VehicleDrawMovementInitialNormal@@3UVOX_Vect@@A
+VOX_Vect VehicleDrawMovementInitialNormal;
 
 static float vehdraw_scale(int zoom) {
     if (MapWinCaptionScale > 0) {
@@ -152,15 +155,15 @@ static bool vehdraw_uses_terrain(int veh_id, int x, int y) {
 static void vehdraw_finish_frame(Buffer *buffer, int veh_id, int x, int y, int flags) {
     // Rendering can change the selected prototype; fetch it after render.
     if (VehPrototypes[Vehs[veh_id].proto_id].armor_id == 5) {
-        g_VEHDRAW_CAVIAR.reset_objects();
+        VehCaviarModel.reset_objects();
         vehdraw_construct_armor(Vehs[veh_id].faction_id,
                                VehPrototypes[Vehs[veh_id].proto_id].chassis_id,
                                VehPrototypes[Vehs[veh_id].proto_id].weapon_id,
-                               5, 1, &g_VEHDRAW_CAVIAR);
-        g_VEHDRAW_CAVIAR.render_multi_table_dest(buffer, x, y, 24,
+                               5, 1, &VehCaviarModel);
+        VehCaviarModel.render_multi_table_dest(buffer, x, y, 24,
             ArmorTransparentRemaps, flags);
     } else {
-        g_VEHDRAW_CAVIAR.clear_buffers(0);
+        VehCaviarModel.clear_buffers(0);
     }
 }
 
@@ -189,7 +192,7 @@ void __cdecl compute_camera(VOX_Vect *normal, VOX_Matrix *matrix) {
     }
     angles.values[1] = 0.0f;
     angles.values[2] = 0.0f;
-    VehDrawCameraAngles = angles;
+    VehDrawCameraOrientation = angles;
     caviar_apply_rotation(angles.values, &first_rotation);
 
     projected.values[0] = rotated.values[0];
@@ -221,7 +224,7 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
     if (flags & 1) {
         veh_id = pick_top_veh(veh_id);
     }
-    VehDrawTurnVehicle = veh_id;
+    VehicleTurnIndex = veh_id;
     const int x = VehLiftX;
     const int y = VehLiftY;
     int old_facing = Vehs[veh_id].facing;
@@ -240,10 +243,10 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
         const int h2 = ConsoleGlobal.get_relative_alt(x, y, 2);
         const int h3 = ConsoleGlobal.get_relative_alt(x, y, 3);
         const int h4 = ConsoleGlobal.get_relative_alt(x, y, 4);
-        vector = VehDrawFacetNormals[0][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
-        const VOX_Vect n1 = VehDrawFacetNormals[1][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
-        const VOX_Vect n2 = VehDrawFacetNormals[2][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
-        const VOX_Vect n3 = VehDrawFacetNormals[3][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        vector = VehicleFacetNormals[0][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n1 = VehicleFacetNormals[1][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n2 = VehicleFacetNormals[2][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n3 = VehicleFacetNormals[3][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
         VOX_VectAdd(vector.values, n1.values, normal.values);
         VOX_VectAdd(normal.values, n2.values, normal.values);
         VOX_VectAdd(normal.values, n3.values, normal.values);
@@ -256,29 +259,29 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
 
     VOX_Matrix camera;
     compute_camera(&normal, &camera);
-    g_VEHDRAW_CAVIAR.light_vector() = light;
+    VehCaviarModel.light_vector() = light;
     VOX_Matrix inverse;
     vox_matrix_inverse(camera.values, inverse.values);
     VOX_MatVect(inverse.values, shadow_direction.values, vector.values);
-    g_VEHDRAW_CAVIAR.shadow_vector() = vector;
-    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorMap);
+    VehCaviarModel.shadow_vector() = vector;
+    VehCaviarModel.set_shadow_table(ShadowColorMap);
     vector.values[0] = camera.values[2][0] * -10000.0f;
     vector.values[1] = camera.values[2][1] * -10000.0f;
     vector.values[2] = camera.values[2][2] * -10000.0f;
-    g_VEHDRAW_CAVIAR.set_camera_direct(&vector, &camera);
+    VehCaviarModel.set_camera_direct(&vector, &camera);
 
-    VehDrawTurnAngle = ((old_facing - 3) & 7) * 0.785375f;
+    VehicleDrawTurnHeading = ((old_facing - 3) & 7) * 0.785375f;
     const float target = ((direction - 3) & 7) * 0.785375f;
     float negative_distance;
     // VC6 rounds the negative arc to memory but keeps the positive arc in
     // an x87 register (extended precision) through the comparison.
     float positive_distance;
-    if (VehDrawTurnAngle > target) {
-        negative_distance = VehDrawTurnAngle - target;
-        positive_distance = target + 6.283f - VehDrawTurnAngle;
+    if (VehicleDrawTurnHeading > target) {
+        negative_distance = VehicleDrawTurnHeading - target;
+        positive_distance = target + 6.283f - VehicleDrawTurnHeading;
     } else {
-        positive_distance = target - VehDrawTurnAngle;
-        negative_distance = VehDrawTurnAngle + 6.283f - target;
+        positive_distance = target - VehicleDrawTurnHeading;
+        negative_distance = VehicleDrawTurnHeading + 6.283f - target;
     }
     if (negative_distance < positive_distance) {
         const int steps = (int)(speed * negative_distance * 0.15915963f);
@@ -296,16 +299,16 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
 // RECOVERY_BINDING: v1 {"evidence": ["Original selects scale, rotates scene from frame/turn increment, computes caption-centred coordinates, resets and assembles the actual vehicle, renders, then reloads its prototype for transparent-armor overlay or buffer clearing.", "Original mapped extent is preserved from the existing unclaimed seed and checked against the pinned executable; catalogue return/type names remain provenance until observed compiler-symbol facts are published."], "reason": "Recover a vehicle turn frame through the real renderer and shared turn state."}
 // symbol    ?vehdraw_turn@@YAXPAVBuffer@@HHHH@Z
 void __cdecl vehdraw_turn(Buffer *buffer, int x, int y, int frame, int zoom) {
-    const int veh_id = VehDrawTurnVehicle;
-    g_VEHDRAW_CAVIAR.set_scaling(vehdraw_scale(zoom));
-    g_VEHDRAW_CAVIAR.set_scene_rotation(
-        frame * VehDrawTurnIncrement + VehDrawTurnAngle - VehDrawCameraAngles.values[0],
+    const int veh_id = VehicleTurnIndex;
+    VehCaviarModel.set_scaling(vehdraw_scale(zoom));
+    VehCaviarModel.set_scene_rotation(
+        frame * VehDrawTurnIncrement + VehicleDrawTurnHeading - VehDrawCameraOrientation.values[0],
         0.0f, 0.0f);
     const int draw_x = x + by_zoom(50, zoom);
     const int draw_y = y + by_zoom(50, zoom);
-    g_VEHDRAW_CAVIAR.reset_objects();
-    vehdraw_construct_vehicle(veh_id, &g_VEHDRAW_CAVIAR);
-    g_VEHDRAW_CAVIAR.render(buffer, draw_x, draw_y, 1);
+    VehCaviarModel.reset_objects();
+    vehdraw_construct_vehicle(veh_id, &VehCaviarModel);
+    VehCaviarModel.render(buffer, draw_x, draw_y, 1);
     vehdraw_finish_frame(buffer, veh_id, draw_x, draw_y, 0);
 }
 
@@ -328,8 +331,8 @@ static inline int scoot_centre_height(const int &height) { return height; }
 // symbol    ?vehdraw_scoot_start@@YAXHHHH@Z
 void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags) {
     if (flags & 1) veh_id = pick_top_veh(veh_id);
-    VehDrawScootSteps = steps;
-    VehDrawTurnVehicle = veh_id;
+    VehicleScootSteps = steps;
+    VehicleTurnIndex = veh_id;
     VehDrawScootFacing = (direction - 3) & 7;
 
     // The ninth sample is the centre. The four original stack runs each
@@ -347,10 +350,10 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     VOX_Vect start, end, midpoint;
     VOX_Vect a, b, c, d, e, f, g, h;
     if (vehdraw_uses_terrain(veh_id, x, y)) {
-        a = VehDrawFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-        b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-        c = VehDrawFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-        d = VehDrawFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+        a = VehicleFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+        b = VehicleFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+        c = VehicleFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+        d = VehicleFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
         VOX_VectAdd(a.values, b.values, start.values);
         VOX_VectAdd(start.values, c.values, start.values);
         VOX_VectAdd(start.values, d.values, start.values);
@@ -367,10 +370,10 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     x = wrap_map_x(VehMoveDeltaX[direction] + VehLiftX);
     y = VehMoveDeltaY[direction] + VehLiftY;
     if (vehdraw_uses_terrain(veh_id, x, y)) {
-        a = VehDrawFacetNormals[0][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
-        b = VehDrawFacetNormals[1][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
-        c = VehDrawFacetNormals[2][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
-        d = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+        a = VehicleFacetNormals[0][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+        b = VehicleFacetNormals[1][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+        c = VehicleFacetNormals[2][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+        d = VehicleFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
         VOX_VectAdd(a.values, b.values, end.values);
         VOX_VectAdd(end.values, c.values, end.values);
         VOX_VectAdd(end.values, d.values, end.values);
@@ -392,19 +395,19 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     if (vehdraw_uses_terrain(veh_id, x, y)) {
         switch (direction) {
         case 0:
-            a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
-            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            a = VehicleFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+            b = VehicleFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
             VOX_VectAdd(a.values, b.values, midpoint.values);
             break;
         case 1:
-            a = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            b = VehDrawFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            c = VehDrawFacetNormals[2][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
-            d = VehDrawFacetNormals[3][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
-            e = VehDrawFacetNormals[3][h1[1] - 1][h2[1] - 1][h3[1] - 1][h4[1] - 1];
-            f = VehDrawFacetNormals[0][h1[1] - 1][h2[1] - 1][h3[1] - 1][h4[1] - 1];
-            g = VehDrawFacetNormals[0][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
-            h = VehDrawFacetNormals[1][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
+            a = VehicleFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            b = VehicleFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            c = VehicleFacetNormals[2][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
+            d = VehicleFacetNormals[3][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
+            e = VehicleFacetNormals[3][h1[1] - 1][h2[1] - 1][h3[1] - 1][h4[1] - 1];
+            f = VehicleFacetNormals[0][h1[1] - 1][h2[1] - 1][h3[1] - 1][h4[1] - 1];
+            g = VehicleFacetNormals[0][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
+            h = VehicleFacetNormals[1][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
             VOX_VectAdd(a.values, b.values, midpoint.values);
             VOX_VectAdd(midpoint.values, c.values, midpoint.values);
             VOX_VectAdd(midpoint.values, d.values, midpoint.values);
@@ -414,19 +417,19 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             VOX_VectAdd(midpoint.values, h.values, midpoint.values);
             break;
         case 2:
-            a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
-            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            a = VehicleFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+            b = VehicleFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
             VOX_VectAdd(a.values, b.values, midpoint.values);
             break;
         case 3:
-            a = VehDrawFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            b = VehDrawFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            c = VehDrawFacetNormals[3][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
-            d = VehDrawFacetNormals[0][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
-            e = VehDrawFacetNormals[0][h1[3] - 1][h2[3] - 1][h3[3] - 1][h4[3] - 1];
-            f = VehDrawFacetNormals[1][h1[3] - 1][h2[3] - 1][h3[3] - 1][h4[3] - 1];
-            g = VehDrawFacetNormals[1][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
-            h = VehDrawFacetNormals[2][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
+            a = VehicleFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            b = VehicleFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            c = VehicleFacetNormals[3][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
+            d = VehicleFacetNormals[0][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
+            e = VehicleFacetNormals[0][h1[3] - 1][h2[3] - 1][h3[3] - 1][h4[3] - 1];
+            f = VehicleFacetNormals[1][h1[3] - 1][h2[3] - 1][h3[3] - 1][h4[3] - 1];
+            g = VehicleFacetNormals[1][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
+            h = VehicleFacetNormals[2][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
             VOX_VectAdd(a.values, b.values, midpoint.values);
             VOX_VectAdd(midpoint.values, c.values, midpoint.values);
             VOX_VectAdd(midpoint.values, d.values, midpoint.values);
@@ -436,19 +439,19 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             VOX_VectAdd(midpoint.values, h.values, midpoint.values);
             break;
         case 4:
-            a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
-            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            a = VehicleFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+            b = VehicleFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
             VOX_VectAdd(a.values, b.values, midpoint.values);
             break;
         case 5:
-            a = VehDrawFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            b = VehDrawFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            c = VehDrawFacetNormals[0][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
-            d = VehDrawFacetNormals[1][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
-            e = VehDrawFacetNormals[1][h1[5] - 1][h2[5] - 1][h3[5] - 1][h4[5] - 1];
-            f = VehDrawFacetNormals[2][h1[5] - 1][h2[5] - 1][h3[5] - 1][h4[5] - 1];
-            g = VehDrawFacetNormals[2][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
-            h = VehDrawFacetNormals[3][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
+            a = VehicleFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            b = VehicleFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            c = VehicleFacetNormals[0][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
+            d = VehicleFacetNormals[1][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
+            e = VehicleFacetNormals[1][h1[5] - 1][h2[5] - 1][h3[5] - 1][h4[5] - 1];
+            f = VehicleFacetNormals[2][h1[5] - 1][h2[5] - 1][h3[5] - 1][h4[5] - 1];
+            g = VehicleFacetNormals[2][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
+            h = VehicleFacetNormals[3][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
             VOX_VectAdd(a.values, b.values, midpoint.values);
             VOX_VectAdd(midpoint.values, c.values, midpoint.values);
             VOX_VectAdd(midpoint.values, d.values, midpoint.values);
@@ -458,19 +461,19 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             VOX_VectAdd(midpoint.values, h.values, midpoint.values);
             break;
         case 6:
-            a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
-            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][scoot_centre_height(h4[8]) - 1];  // WORKAROUND(inline): see scoot_centre_height
+            a = VehicleFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+            b = VehicleFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][scoot_centre_height(h4[8]) - 1];  // WORKAROUND(inline): see scoot_centre_height
             VOX_VectAdd(a.values, b.values, midpoint.values);
             break;
         case 7:
-            a = VehDrawFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            c = VehDrawFacetNormals[1][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
-            d = VehDrawFacetNormals[2][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
-            e = VehDrawFacetNormals[2][h1[7] - 1][h2[7] - 1][h3[7] - 1][h4[7] - 1];
-            f = VehDrawFacetNormals[3][h1[7] - 1][h2[7] - 1][h3[7] - 1][h4[7] - 1];
-            g = VehDrawFacetNormals[3][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
-            h = VehDrawFacetNormals[0][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
+            a = VehicleFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            b = VehicleFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            c = VehicleFacetNormals[1][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
+            d = VehicleFacetNormals[2][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
+            e = VehicleFacetNormals[2][h1[7] - 1][h2[7] - 1][h3[7] - 1][h4[7] - 1];
+            f = VehicleFacetNormals[3][h1[7] - 1][h2[7] - 1][h3[7] - 1][h4[7] - 1];
+            g = VehicleFacetNormals[3][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
+            h = VehicleFacetNormals[0][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
             VOX_VectAdd(a.values, b.values, midpoint.values);
             VOX_VectAdd(midpoint.values, c.values, midpoint.values);
             VOX_VectAdd(midpoint.values, d.values, midpoint.values);
@@ -481,14 +484,14 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             break;
         }
         vox_normalise_vector(midpoint.values, midpoint.values);
-        vec3_subtract(midpoint.values, start.values, VehDrawScootFirstIncrement.values);
+        vec3_subtract(midpoint.values, start.values, VehicleMovementInitialNormalStep.values);
         vec3_subtract(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
     } else {
         midpoint.values[0] = 0.0f;
         midpoint.values[1] = 0.0f;
         midpoint.values[2] = 1.0f;
         vox_normalise_vector(midpoint.values, midpoint.values);
-        vec3_subtract(midpoint.values, start.values, VehDrawScootFirstIncrement.values);
+        vec3_subtract(midpoint.values, start.values, VehicleMovementInitialNormalStep.values);
         vec3_subtract(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
     }
     // Both reciprocals divide the float 1.0 at 0x0066AA34 (`fdivr dword ptr`
@@ -496,12 +499,12 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     // copies (0x00412D76, 0x0055A868, 0x00634571 read the same address), so
     // this unit declares it merged.
 // RECOVERY_LITERAL: v2 merged 0x0066AA34 0x0066AA38 __real@4@3fff8000000000000000 0x004BFE00
-    vec3_scale(VehDrawScootFirstIncrement.values, 1.0f / (steps >> 1),
-                          VehDrawScootFirstIncrement.values);
+    vec3_scale(VehicleMovementInitialNormalStep.values, 1.0f / (steps >> 1),
+                          VehicleMovementInitialNormalStep.values);
     vec3_scale(VehDrawScootSecondIncrement.values, 1.0f / (steps - (steps >> 1)),
                           VehDrawScootSecondIncrement.values);
-    VehDrawScootNormalStart = start;
-    VehDrawScootNormalMid = midpoint;
+    VehicleDrawMovementInitialNormal = start;
+    VehicleMoveMidNormal = midpoint;
 }
 
 
@@ -510,7 +513,7 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
 // RECOVERY_BINDING: v1 {"evidence": ["Original chooses first or second normal increment at a strict greater-than half-frame boundary, snapshots light, computes camera and shadow, sets scaling both before and after camera publication, assembles vehicle, increments animation, renders, and reloads armor state.", "Original mapped extent is preserved from the existing unclaimed seed and checked against the pinned executable; catalogue return/type names remain provenance until observed compiler-symbol facts are published."], "reason": "Recover an interpolated vehicle movement frame using real camera, normal, shadow and renderer ownership."}
 // symbol    ?vehdraw_scoot@@YAXPAVBuffer@@HHHH@Z
 void __cdecl vehdraw_scoot(Buffer *buffer, int x, int y, int frame, int zoom) {
-    const int half = VehDrawScootSteps >> 1;
+    const int half = VehicleScootSteps >> 1;
     const VOX_Vect light = VehLightDirMap;
     const VOX_Vect shadow_direction = {{-0.57735f, 0.57735f, 0.57735f}};
     // One scratch vector holds the base, then the shadow, then the position.
@@ -518,36 +521,36 @@ void __cdecl vehdraw_scoot(Buffer *buffer, int x, int y, int frame, int zoom) {
     VOX_Matrix camera, inverse;
     if (frame > half) {
         frame -= half;
-        scratch = VehDrawScootNormalMid;
+        scratch = VehicleMoveMidNormal;
         increment = VehDrawScootSecondIncrement;
     } else {
-        scratch = VehDrawScootNormalStart;
-        increment = VehDrawScootFirstIncrement;
+        scratch = VehicleDrawMovementInitialNormal;
+        increment = VehicleMovementInitialNormalStep;
     }
     vec3_scale(increment.values, (float)frame, increment.values);
     VOX_VectAdd(increment.values, scratch.values, normal.values);
     vox_normalise_vector(normal.values, normal.values);
     compute_camera(&normal, &camera);
-    g_VEHDRAW_CAVIAR.light_vector() = light;
+    VehCaviarModel.light_vector() = light;
     vox_matrix_inverse(camera.values, inverse.values);
     VOX_MatVect(inverse.values, shadow_direction.values, scratch.values);
-    g_VEHDRAW_CAVIAR.shadow_vector() = scratch;
-    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorMap);
+    VehCaviarModel.shadow_vector() = scratch;
+    VehCaviarModel.set_shadow_table(ShadowColorMap);
     scratch.values[0] = camera.values[2][0] * -10000.0f;
     scratch.values[1] = camera.values[2][1] * -10000.0f;
     scratch.values[2] = camera.values[2][2] * -10000.0f;
-    g_VEHDRAW_CAVIAR.set_scaling(vehdraw_scale(zoom));
-    g_VEHDRAW_CAVIAR.set_camera_direct(&scratch, &camera);
+    VehCaviarModel.set_scaling(vehdraw_scale(zoom));
+    VehCaviarModel.set_camera_direct(&scratch, &camera);
     // This second scale operation and fresh global reads occur in the image.
-    g_VEHDRAW_CAVIAR.set_scaling(vehdraw_scale(zoom));
-    g_VEHDRAW_CAVIAR.set_scene_rotation(
-        VehDrawScootFacing * 0.785375f - VehDrawCameraAngles.values[0], 0.0f, 0.0f);
-    const int veh_id = VehDrawTurnVehicle;
-    vehdraw_construct_vehicle(veh_id, &g_VEHDRAW_CAVIAR);
+    VehCaviarModel.set_scaling(vehdraw_scale(zoom));
+    VehCaviarModel.set_scene_rotation(
+        VehDrawScootFacing * 0.785375f - VehDrawCameraOrientation.values[0], 0.0f, 0.0f);
+    const int veh_id = VehicleTurnIndex;
+    vehdraw_construct_vehicle(veh_id, &VehCaviarModel);
     ++VehDrawAnimationStep;
     const int draw_x = x + by_zoom(50, zoom);
     const int draw_y = y + by_zoom(50, zoom);
-    g_VEHDRAW_CAVIAR.render(buffer, draw_x, draw_y, 1);
+    VehCaviarModel.render(buffer, draw_x, draw_y, 1);
     vehdraw_finish_frame(buffer, veh_id, draw_x, draw_y, 0);
 }
 
@@ -585,10 +588,10 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
         const int h2 = ConsoleGlobal.get_relative_alt(tile_x, tile_y, 2);
         const int h3 = ConsoleGlobal.get_relative_alt(tile_x, tile_y, 3);
         const int h4 = ConsoleGlobal.get_relative_alt(tile_x, tile_y, 4);
-        vector = VehDrawFacetNormals[0][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
-        const VOX_Vect n1 = VehDrawFacetNormals[1][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
-        const VOX_Vect n2 = VehDrawFacetNormals[2][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
-        const VOX_Vect n3 = VehDrawFacetNormals[3][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        vector = VehicleFacetNormals[0][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n1 = VehicleFacetNormals[1][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n2 = VehicleFacetNormals[2][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n3 = VehicleFacetNormals[3][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
         VOX_VectAdd(vector.values, n1.values, normal.values);
         VOX_VectAdd(normal.values, n2.values, normal.values);
         VOX_VectAdd(normal.values, n3.values, normal.values);
@@ -600,22 +603,22 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
     }
     VOX_Matrix camera, inverse;
     compute_camera(&normal, &camera);
-    g_VEHDRAW_CAVIAR.light_vector() = light;
+    VehCaviarModel.light_vector() = light;
     vox_matrix_inverse(camera.values, inverse.values);
     VOX_MatVect(inverse.values, shadow_direction.values, vector.values);
-    g_VEHDRAW_CAVIAR.shadow_vector() = vector;
-    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorMap);
+    VehCaviarModel.shadow_vector() = vector;
+    VehCaviarModel.set_shadow_table(ShadowColorMap);
     vector.values[0] = camera.values[2][0] * -10000.0f;
     vector.values[1] = camera.values[2][1] * -10000.0f;
     vector.values[2] = camera.values[2][2] * -10000.0f;
-    g_VEHDRAW_CAVIAR.set_scaling(vehdraw_scale(zoom));
-    g_VEHDRAW_CAVIAR.set_camera_direct(&vector, &camera);
-    vehdraw_construct_vehicle(veh_id, &g_VEHDRAW_CAVIAR);
-    g_VEHDRAW_CAVIAR.set_scene_rotation(
-        ((facing - 3) & 7) * 0.785375f - VehDrawCameraAngles.values[0], 0.0f, 0.0f);
+    VehCaviarModel.set_scaling(vehdraw_scale(zoom));
+    VehCaviarModel.set_camera_direct(&vector, &camera);
+    vehdraw_construct_vehicle(veh_id, &VehCaviarModel);
+    VehCaviarModel.set_scene_rotation(
+        ((facing - 3) & 7) * 0.785375f - VehDrawCameraOrientation.values[0], 0.0f, 0.0f);
     const int draw_x = x + by_zoom(50, zoom);
     const int draw_y = y + by_zoom(50, zoom);
-    g_VEHDRAW_CAVIAR.render(buffer, draw_x, draw_y,
+    VehCaviarModel.render(buffer, draw_x, draw_y,
         ((static_cast<unsigned int>(flags) >> 12) & 2) | 1);
     vehdraw_finish_frame(buffer, veh_id, draw_x, draw_y,
         (static_cast<unsigned int>(flags) >> 12) & 2);
@@ -657,10 +660,10 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
         const int r2 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 2);
         const int r3 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 3);
         const int r4 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 4);
-        vector = VehDrawFacetNormals[0][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
-        const VOX_Vect n1 = VehDrawFacetNormals[1][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
-        const VOX_Vect n2 = VehDrawFacetNormals[2][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
-        const VOX_Vect n3 = VehDrawFacetNormals[3][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
+        vector = VehicleFacetNormals[0][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
+        const VOX_Vect n1 = VehicleFacetNormals[1][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
+        const VOX_Vect n2 = VehicleFacetNormals[2][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
+        const VOX_Vect n3 = VehicleFacetNormals[3][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
         VOX_VectAdd(vector.values, n1.values, light.values);
         VOX_VectAdd(light.values, n2.values, light.values);
         VOX_VectAdd(light.values, n3.values, light.values);
@@ -673,26 +676,26 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
 
     VOX_Matrix camera;
     compute_camera(&light, &camera);
-    g_VEHDRAW_CAVIAR.light_vector() = camera_position;
+    VehCaviarModel.light_vector() = camera_position;
 
     VOX_Matrix inverse_camera;
     vox_matrix_inverse(camera.values, inverse_camera.values);
     VOX_MatVect(inverse_camera.values, camera_position.values,
                           vector.values);
-    g_VEHDRAW_CAVIAR.shadow_vector() = vector;
-    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorMap);
+    VehCaviarModel.shadow_vector() = vector;
+    VehCaviarModel.set_shadow_table(ShadowColorMap);
 
     vector.values[0] = camera.values[2][0] * -10000.0f;
     vector.values[1] = camera.values[2][1] * -10000.0f;
     vector.values[2] = camera.values[2][2] * -10000.0f;
-    g_VEHDRAW_CAVIAR.set_scaling(scale_numerator * 0.07f / scale_denominator);
-    g_VEHDRAW_CAVIAR.set_camera_direct(&vector, &camera);
+    VehCaviarModel.set_scaling(scale_numerator * 0.07f / scale_denominator);
+    VehCaviarModel.set_camera_direct(&vector, &camera);
 
-    vehdraw_construct_vehicle(vehicle_id, &g_VEHDRAW_CAVIAR);
+    vehdraw_construct_vehicle(vehicle_id, &VehCaviarModel);
     const int rotation = (frame - 3) & 7;
-    g_VEHDRAW_CAVIAR.set_scene_rotation(
+    VehCaviarModel.set_scene_rotation(
         static_cast<float>(rotation) * 0.785375f
-            - VehDrawCameraAngles.values[0],
+            - VehDrawCameraOrientation.values[0],
         0.0f, 0.0f);
 
     // The old test is Buffer+0x50 == 0. Expose that already-typed state by
@@ -704,25 +707,25 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
 
     const unsigned int render_flags =
         ((original_flags & 0x2000) | 0x1000) >> 12;
-    g_VEHDRAW_CAVIAR.render(buffer, x, y, render_flags);
+    VehCaviarModel.render(buffer, x, y, render_flags);
 
     // Rendering may mutate the selected vehicle's prototype; reload it after
     // the render, matching the original order.
     const int proto_id = Vehs[vehicle_id].proto_id;
     if (VehPrototypes[proto_id].armor_id == 5) {
-        g_VEHDRAW_CAVIAR.reset_objects();
+        VehCaviarModel.reset_objects();
         vehdraw_construct_armor(Vehs[vehicle_id].faction_id,
                                 VehPrototypes[proto_id].chassis_id,
                                 VehPrototypes[proto_id].weapon_id,
-                                5, 1, &g_VEHDRAW_CAVIAR);
+                                5, 1, &VehCaviarModel);
         const unsigned int destination_flags = (original_flags >> 12) & 2;
-        g_VEHDRAW_CAVIAR.render_multi_table_dest(
+        VehCaviarModel.render_multi_table_dest(
             buffer, x, y, 0x18,
             ArmorTransparentRemaps,
             destination_flags);
         return;
     }
-    g_VEHDRAW_CAVIAR.clear_buffers(0);
+    VehCaviarModel.clear_buffers(0);
 }
 
 
@@ -754,10 +757,10 @@ void __cdecl vehdraw_compute_facet_normals() {
                     vox_normalise_vector(n1.values, n1.values);
                     vox_normalise_vector(n2.values, n2.values);
                     vox_normalise_vector(n3.values, n3.values);
-                    VehDrawFacetNormals[0][i - 1][j - 1][k - 1][l - 1] = n0;
-                    VehDrawFacetNormals[1][i - 1][j - 1][k - 1][l - 1] = n1;
-                    VehDrawFacetNormals[2][i - 1][j - 1][k - 1][l - 1] = n2;
-                    VehDrawFacetNormals[3][i - 1][j - 1][k - 1][l - 1] = n3;
+                    VehicleFacetNormals[0][i - 1][j - 1][k - 1][l - 1] = n0;
+                    VehicleFacetNormals[1][i - 1][j - 1][k - 1][l - 1] = n1;
+                    VehicleFacetNormals[2][i - 1][j - 1][k - 1][l - 1] = n2;
+                    VehicleFacetNormals[3][i - 1][j - 1][k - 1][l - 1] = n3;
                 }
             }
         }
