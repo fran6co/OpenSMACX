@@ -807,3 +807,29 @@ moved original-address agreement from 3,205 to 5,301 of 5,666 functions.
 With /Gy on main.cpp the corresponding counts were 3,783 and 3,293.
 This supports the runtime choice without proving the original workstation
 configuration. The game itself has no new DLL dependency.
+
+## Separating icon storage order from missing storage
+
+At 059613de4, the 314 mapped uninitialized objects in icons.cpp start at
+0x007592B0 in the release MAP. The COFF .bss contribution is 0x53F88 bytes.
+To reproduce its layout, resolve each RECOVERY_OBJECT to its current target,
+sort by MAP address, and accumulate the declared extents. Round each start
+to eight bytes for class objects and arrays of them, four for the scalar,
+pointer-array and byte-table storage in this group. This reproduces all 314
+starts and the exclusive end 0x007AD238. These are empirical rules for this
+group, not a general VC6 alignment rule.
+
+Repeat with the original ordering from 0x007592D0. The only start that
+disagrees is the inferred unused voxel bank. The preceding CaviarData ends
+at 0x0076EBEC, four bytes before its provisional start 0x0076EBF0. The next
+eight-byte alignment absorbs the difference. The resulting exclusive end
+is 0x007AD260, eight bytes more storage than the current order uses.
+
+ConsoleInfoWin starts at offset zero in infowin.cpp.obj's .bss and belongs
+at 0x007AD2A0. Its 104-byte displacement thus comprises 32 bytes before
+icons, eight from ordering, and 64 still unexplained. The original operand
+at 0x00455387 is the limit of a loop advancing EDI by sizeof(Sprite) (44)
+through four alien citizen cursors. It compares against 0x007AD260 without
+dereferencing it. No other HIGHLOW relocation in the original code points
+into [0x007AD260, 0x007AD2A0). Keep this interval unassigned until there is
+independent ownership evidence.
