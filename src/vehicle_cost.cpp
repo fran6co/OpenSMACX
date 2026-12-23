@@ -361,6 +361,9 @@ int ProtoSortCount = 0;
 
 // RECOVERY_OBJECT: v2 0x00945B44 0x00945D44 ?ProtoSortIds@@3PAHA 0x005A63D0
 int ProtoSortIds[128] = {0};
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x00945D44 ?UnusedProtoSortFlag@@3HA
+int UnusedProtoSortFlag = 0;
 
 void __cdecl proto_sort(int faction_id) {
     int sort_keys[128];

@@ -166,6 +166,11 @@ GraphicWin *OpeningWindow = 0;
 // Tutorial tour's original 0x945830 gate controls WorldClimateWorldWin's
 // restoration. It is source-owned, writable state with loader-zero initial
 // storage; no writer or larger object owner is established.
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x00945828 ?UnusedStartupFlag@@3HA
+int UnusedStartupFlag = 0;
+// RECOVERY_OBJECT: v1 0x0094582C ?UnusedStartupValue@@3HA
+int UnusedStartupValue = 0;
 // RECOVERY_OBJECT: v2 0x00945830 0x00945834 ?TutWinClimateGate945830@@3HA 0x004BD365
 int TutWinClimateGate945830 = 0;
 
@@ -195,9 +200,9 @@ char *__cdecl sub_584d30(char *dest, char *src, unsigned int count) {
 // 0x009A64EC
 /*
 Purpose: Convert the tech name string to a numeric tech id.
-// RECOVERY_LITERAL: v1 0x0068F268 0x0068F26D $SG66848 0x00584D60
-// RECOVERY_LITERAL: v1 0x0068F270 0x0068F278 $SG66850 0x00584D60
-// RECOVERY_LITERAL: v1 0x0068F278 0x0068F283 $SG66856 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F268 0x0068F26D $SG66850 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F270 0x0068F278 $SG66852 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F278 0x0068F283 $SG66858 0x00584D60
 // ORIGINAL: 0x00584D60 ?tech_name@@YAHPAD@Z 0x00584D60-0x00584E3B BYTE_EXACT
 // LEVER: same defect as chas_name/weap_name/arm_name (0x00584E40 etc.) - `purge_trailing` is not in this function's own call list either; the image hand-inlines the naive recomputed-`strlen` trim loop. 8/88 -> 27/88.
 // size      219 bytes
@@ -240,9 +245,9 @@ int __cdecl tech_name(LPSTR name) {
 
 /*
 Purpose: Convert the chassis name string to a numeric chassis id.
-// RECOVERY_LITERAL: v1 0x0068F284 0x0068F289 $SG66865 0x00584E40
-// RECOVERY_LITERAL: v1 0x0068F28C 0x0068F294 $SG66867 0x00584E40
-// RECOVERY_LITERAL: v1 0x0068F294 0x0068F29F $SG66873 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F284 0x0068F289 $SG66867 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F28C 0x0068F294 $SG66869 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F294 0x0068F29F $SG66875 0x00584E40
 // ORIGINAL: 0x00584E40 ?chas_name@@YAHPAD@Z 0x00584E40-0x00584F33 BYTE_EXACT
 // LEVER: THE COMPARISON STRING GOES THROUGH StringTable.get - the image's lookup loop is
 //   `_stricmp(name, StringTable.get(int(Chassis[chas_id].offsv_1_name)))`: `mov edi,<&Chassis>
@@ -302,9 +307,9 @@ int __cdecl chas_name(LPSTR name) {
 
 /*
 Purpose: Convert the weapon name string to a numeric weapon id.
-// RECOVERY_LITERAL: v1 0x0068F2A0 0x0068F2A5 $SG66882 0x00584F40
-// RECOVERY_LITERAL: v1 0x0068F2A8 0x0068F2B0 $SG66884 0x00584F40
-// RECOVERY_LITERAL: v1 0x0068F2B0 0x0068F2BB $SG66890 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2A0 0x0068F2A5 $SG66884 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2A8 0x0068F2B0 $SG66886 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2B0 0x0068F2BB $SG66892 0x00584F40
 // ORIGINAL: 0x00584F40 ?weap_name@@YAHPAD@Z 0x00584F40-0x00585030 BYTE_EXACT
 // LEVER: same one-line fix as chas_name - the comparison string goes through
 //   `StringTable.get(int(Weapon[weap_id].name_short))`, not the raw field. 55/98 -> 98/98.
@@ -351,9 +356,9 @@ int __cdecl weap_name(LPSTR name) {
 
 /*
 Purpose: Convert the armor name string to a numeric armor id.
-// RECOVERY_LITERAL: v1 0x0068F2BC 0x0068F2C1 $SG66899 0x00585030
-// RECOVERY_LITERAL: v1 0x0068F2C4 0x0068F2CC $SG66901 0x00585030
-// RECOVERY_LITERAL: v1 0x0068F2CC 0x0068F2D6 $SG66907 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2BC 0x0068F2C1 $SG66901 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2C4 0x0068F2CC $SG66903 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2CC 0x0068F2D6 $SG66909 0x00585030
 // ORIGINAL: 0x00585030 ?arm_name@@YAHPAD@Z 0x00585030-0x00585120 BYTE_EXACT
 // LEVER: same one-line fix as chas_name - the comparison string goes through
 //   `StringTable.get(int(Armor[arm_id].name_short))`, not the raw field. 55/98 -> 98/98.
@@ -586,11 +591,11 @@ BOOL __cdecl read_basic_rules() {
     return false;
 }
 
-// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG66941 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG66943 0x00585E30
 /*
 Purpose: Parse the #TECHNOLOGY section inside the alpha(x).txt with a duplicate entry check.
-// RECOVERY_LITERAL: v1 0x0068F2F0 0x0068F2FB $SG66931 0x00585E30
-// RECOVERY_LITERAL: v1 0x0068F30C 0x0068F317 $SG66943 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F2F0 0x0068F2FB $SG66933 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F30C 0x0068F317 $SG66945 0x00585E30
 // ORIGINAL: 0x00585E30 ?read_tech@@YAHXZ 0x00585E30-0x00585FDB BYTE_EXACT
 // LEVER: the `id` copy is `strncpy(dest, TextBufferItemPtr, 8)` at 0x00585E78 (3 args, no `strlen` call in the image's own call list) - the tree had `strncpy_s(Technology[i].id, 8, TextBufferItemPtr, strlen(TextBufferItemPtr))`, an extra call and a wrong count. Fixed to a literal 8; 13/139 -> 20/139 (best across every flag set).
 // LEVER: the TechValidCount guard was `preq_tech[0] != DisabledValue && preq_tech[1] != DisabledValue`

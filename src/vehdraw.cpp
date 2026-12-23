@@ -103,6 +103,11 @@ VOX_Vect VehFormationOffsetLeft = {{-700.0f, 350.0f, 0.0f}};
 // scoot_start sets it to one, and visible crawler assembly advances it.
 // RECOVERY_OBJECT: v2 0x008E9F50 0x008E9F54 ?VehDrawAnimationStep@@3HA 0x004C2470
 int VehDrawAnimationStep = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x008E9F54 ?UnusedVehDrawFlag@@3HA
+int UnusedVehDrawFlag = 0;
+// RECOVERY_OBJECT: v1 0x008E9F58 ?UnusedVehDrawStep@@3HA
+int UnusedVehDrawStep = 0;
 
 
 // Turn setup publishes these for the subsequent animation frames.

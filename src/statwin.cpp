@@ -2141,7 +2141,7 @@ void StatusWin::init() {
 // (the last ends `cmp esi, 0x8c6e68`), so the run is bounded at 195 ints.
 // RECOVERY_OBJECT: v2 0x008C6B5C 0x008C6E68 ?TextColourTable@@3PAHA 0x004BA220
 // RECOVERY_OBJECT: v5 0x008C6BB4 0x008C6BD4 ?InfoTextColors@@3PAY01HA 0x00458420 member ?TextColourTable@@3PAHA [22:30]
-int TextColourTable[195];
+int TextColourTable[195] = {0};
 
 /*
 Purpose: Tear down a StatusWin. All five subobjects are ordinary typed

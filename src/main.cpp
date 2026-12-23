@@ -119,7 +119,7 @@ Font JackalDefaultFont;
  */
 
 // RECOVERY_OBJECT: v1 0x007D3970 ?CommandLineText@@3PADA
-char CommandLineText[0x108];  // 0x007D3970
+char CommandLineText[0x104];  // 0x007D3970
 
 // WinMain's version check and engine bring-up are one inline wrapper around
 // jackal_init_real: its "10.10" literal (0x00685418) follows every WinMain

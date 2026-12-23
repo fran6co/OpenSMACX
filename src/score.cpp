@@ -64,6 +64,10 @@
 #include "interlude.h"
 #include "video.h"
 
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x00945D8C ?UnusedRankingValues@@3PAHA
+int UnusedRankingValues[19];
+
 // Score/ranking state: allocated in this TU's .bss, beside ReplayWin's.
 // rankings' max scans (5AC8F1..5AC904) walk 0x00945DDC up to the 0x00945DF8 end.
 // RECOVERY_OBJECT: v4 0x00945DD8 0x00945DF8 ?FactionRankingsUnk@@3PAIA 0x005AC690 target ?FactionRankingScores@@3PAHA

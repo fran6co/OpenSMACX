@@ -90,13 +90,7 @@ char TechName[80];
 // the image's unreferenced dword at 0x00945F3C is not a Wave member.
 // RECOVERY_OBJECT: v2 0x00945ED0 0x00945F3C ?g_WAVE_GENERAL@@3VWave@@A 0x0058A8C3
 Wave g_WAVE_GENERAL;  // 0x00945ED0
-// The image's dword at 0x00945F3C is zero and has no reference. It sits
-// between g_WAVE_GENERAL and TechAchievedGate, which only a zero-initialised
-// definition ahead of TechAchievedGate reproduces:
-// VC6 lays out a unit's .bss as its uninitialised globals (name-hash order)
-// followed by its explicitly zero-initialised ones in definition order.
-// RECOVERY_OBJECT: v1 0x00945F3C ?TechUnreferenced945F3C@@3HA
-int TechUnreferenced945F3C = 0;
+// The image's dword at 0x00945F3C is vfw.h's file-local dwICValue.
 
 
 // Native tech_achieved5BB496 and tech_advance5BE673 read this shared
@@ -933,7 +927,7 @@ void __cdecl tech_secret(int tech_id, int faction_id) {
     StringTemp[0] = '\0';
     // The independent tech_achieved announcement at 5BC490 appends the
     // same caption prefix from 6916F0; retain that shared literal identity.
-    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG63098 0x005BB000
+    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG63095 0x005BB000
     strcat(StringTemp, "THESECRET");
     say_num(faction_id != ConsoleGlobal.faction_id_);
     X_pop(StringTemp, 0);
@@ -1297,7 +1291,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         tech_id == Terraforming[TERRA_FOREST].prerequisite_tech[0] && !IsMultiplayerNet) {
         parse_say(0, Technology[tech_id].name, -1, -1);
         // Original TREETIME argument at 0x005BBC5E; independent literal storage.
-        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG63265 0x005BB000
+        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG63262 0x005BB000
         X_pop(TutorialPopupCaption, "TREETIME", nullptr);
     }
 
@@ -2207,7 +2201,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG63619 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG63616 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2226,8 +2220,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG63648 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG63634 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG63645 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG63631 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit

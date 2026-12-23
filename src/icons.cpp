@@ -4282,7 +4282,7 @@ void __cdecl load_box_sprites() {
          tech_x += 29, ++tech_column, tech_y = 566) {
         for (tech_row = 0; tech_row < 3; tech_y += 35, ++tech_row) {
             extract_interface_box_sprite(
-                NewTechWin::technology_sprites_[tech_column * 3 + tech_row],
+                NewTechWin::tech_sprites_[tech_column * 3 + tech_row],
                 tech_x, tech_y, 28, 34);
         }
     }

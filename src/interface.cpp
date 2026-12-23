@@ -123,6 +123,11 @@ int MainInterfaceTileFlag = 0;
 int MainInterfaceStatusRedrawFlag = 0;
 // RECOVERY_OBJECT: v2 0x007D3938 0x007D393C ?MainInterfaceRedrawCount@@3HA 0x0045C3A0
 int MainInterfaceRedrawCount = 0;
+// Zero words the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x007D393C ?UnusedInterfaceFlag@@3HA
+int UnusedInterfaceFlag = 0;
+// RECOVERY_OBJECT: v1 0x007D3940 ?UnusedInterfaceCount@@3HA
+int UnusedInterfaceCount = 0;
 // RECOVERY_OBJECT: v2 0x007D3944 0x007D3948 ?MainInterfaceTimersStopped@@3HA 0x0045CA40
 int MainInterfaceTimersStopped = 0;
 

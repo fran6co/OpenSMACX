@@ -626,6 +626,9 @@ void WorldWin::init(int reset_map) {
 // Its address is adjacent to, but distinct from, MapInputEnabled at 0x0090D938.
 // RECOVERY_OBJECT: v2 0x0090D93C 0x0090D940 ?WorldWinRebuildBusy@@3HA 0x004C4230
 int WorldWinRebuildBusy = 0;
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x0090D940 ?UnusedWorldWinFlag@@3HA
+int UnusedWorldWinFlag = 0;
 
 // ORIGINAL: 0x004C4A70 ??1WorldWin@@QAE@XZ 0x004C4A70-0x004C4BEC;0x00659D60-0x00659E44 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["Original destruction at 0x004C4A70 clears and destroys mapWin_ at +0x152C, including its virtual GraphicWin at +0x22F98, then buffer2_ at +0xFA4, buffer1_ at +0xA1C and the direct GraphicWin base. Both original body and cleanup spans belong to this complete destruction.","Original FuncInfo and unwind map at 0x00678F88 and 0x00678FA8 describe 13 predecessor-linked cleanup states: the outer GraphicWin and Buffers, then the embedded MapWin TextureStore arrays/member, Buffers, Fonts and ImageButton array. There is no separate MapWin virtual-base cleanup state. These are member/base lifetime obligations, not hand-written destructor operations.","Original initializer 0x004C38B0 constructs WorldClimateWorldWin and registers teardown 0x004C38D0, which destroys the same receiver at 0x008E9F60. Natural C++ construction and implicit destruction express this ownership; bounded structural agreement does not establish throw-path runtime behavior, runtime-component equivalence, complete global extent or whole-image preservation."],"reason":"Recover complete destruction through genuine declared ownership, replacing the original-address forwarder that caused duplicate teardown. Preserve the canonical identity and both original spans while binding the naturally emitted implicit destructor."}

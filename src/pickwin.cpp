@@ -51,13 +51,7 @@ extern int TextColourTable[195];
 // RECOVERY_OBJECT: v1 0x00822718 ?PickWinGlobal@@3VPickWin@@A
 PickWin PickWinGlobal;
 
-// The image's dword at 0x00834D68 is zero and has no reference. It sits between
-// PickWinGlobal and PickWinCaptionBuffer, which only a zero-initialised
-// definition ahead of PickWinCaptionBuffer reproduces:
-// VC6 lays out a unit's .bss as its uninitialised globals (name-hash order)
-// followed by its explicitly zero-initialised ones in definition order.
-// RECOVERY_OBJECT: v1 0x00834D68 ?PickWinUnreferenced834D68@@3HA
-int PickWinUnreferenced834D68 = 0;
+// The image's dword at 0x00834D68 is vfw.h's file-local dwICValue.
 
 // Original caption834D6C is passed synchronously to Win::init, which
 // copies it. The pinned PE virtual zero-fill tail proves its initial NUL.
@@ -522,16 +516,16 @@ void PickWin::on_group_clicked(int a1, int, int mode) {
 // operand at the relocation site and checked against the literal text in
 // the body; the repeated "JENN282" and "|" are separate unpooled copies at
 // distinct addresses, in source order.
-// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG55208 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG55212 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG55222 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG55223 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG55231 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG55232 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG55263 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG55264 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG55273 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG55274 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG55207 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG55211 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG55221 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG55222 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG55230 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG55231 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG55262 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG55263 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG55272 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG55273 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00489BA0
 // ORIGINAL: 0x00489BA0 ?on_button_clicked@PickWin@@QAEXH@Z 0x00489BA0-0x0048A798;0x00657F85-0x006581C9 BYTE_EXACT

@@ -34,7 +34,7 @@ class NewTechWin : public GraphicWin {
  public:
   // The six technology-popup icons are process-start storage owned with the
   // technology window's source contribution, not instance data.
-  static Sprite technology_sprites_[6];
+  static Sprite tech_sprites_[6];
 
   void exec(int technology_id, int other_faction_id);
   // No destructor is declared: the image's ??1NewTechWin (0x00484810) is
@@ -87,7 +87,7 @@ class NewTechWin : public GraphicWin {
 
 static_assert(sizeof(NewTechWin) == 0x107C4,
               "NewTechWin layout must match the original executable");
-static_assert(sizeof(NewTechWin::technology_sprites_) == 6 * sizeof(Sprite),
+static_assert(sizeof(NewTechWin::tech_sprites_) == 6 * sizeof(Sprite),
               "technology popup storage is six contiguous Sprites");
 
 // Original technology-popup singleton, owned by newtechwin.cpp.

@@ -153,11 +153,16 @@ RECT InfoPanelBounds = {0};
 // RECOVERY_OBJECT: v2 0x00939F08 0x00939F18 ?WorldMapBounds@@3UtagRECT@@A 0x004C3A70
 
 RECT WorldMapBounds = {0};
+// Zero storage the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x00939F18 ?UnusedConsoleBounds@@3PAUtagRECT@@A
+RECT UnusedConsoleBounds[3] = {0};
 // MapWin::init uses only the first two slots in mode zero. The base game's
 // corresponding array spans 0x0091F480..0x0091F500, eight RECTs indexed by
 // map window. In the expansion the next reference is at 0x00939FCC.
 // RECOVERY_OBJECT: v2 0x00939F48 0x00939FC8 ?MapPanelRects@@3PAUtagRECT@@A 0x0046FA20
 RECT MapPanelRects[MapWinTableSlots] = {0};
+// RECOVERY_OBJECT: v1 0x00939FC8 ?UnusedConsoleFlag@@3HA
+int UnusedConsoleFlag = 0;
 
 // Interlude selection dword read/written at 0x518871/0x5188AB, initially zero, bounded by its DWORD width; its lifetime remains unverified.
 // RECOVERY_OBJECT: v2 0x00939FCC 0x00939FD0 ?ConsoleInterludeSelection@@3HA 0x00518871

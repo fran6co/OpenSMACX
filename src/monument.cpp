@@ -47,8 +47,8 @@ MonuWin MonumentWindowGlobal;
 // RECOVERY_OBJECT: v2 0x007FD634 0x007FD638 ?MonumentWindowCount@@3HA 0x00476A50
 int MonumentWindowCount;
 
-// RECOVERY_LITERAL: v1 0x007FD63C 0x007FD63D $SG61238 0x00472230
-// RECOVERY_LITERAL: v1 0x007FD640 0x007FD641 $SG61246 0x00472230
+// RECOVERY_LITERAL: v1 0x007FD63C 0x007FD63D $SG61236 0x00472230
+// RECOVERY_LITERAL: v1 0x007FD640 0x007FD641 $SG61244 0x00472230
 
 // Main initialization pass.  The coordinate tables and sprite source
 // rectangles below are the observed constructor-owned UI data; all storage

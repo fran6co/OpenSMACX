@@ -60,6 +60,11 @@ int DatalinkEntrySelection = 0;
 // RECOVERY_OBJECT: v2 0x007591B0 0x007591B4 ?TechnologyHelpPopup@@3PAVPopup@@A 0x0044C7F0
 Popup *TechnologyHelpPopup = 0;
 
+// Zero words the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x007591B4 ?UnusedHelpSection@@3HA
+int UnusedHelpSection = 0;
+// RECOVERY_OBJECT: v1 0x007591B8 ?UnusedHelpEntry@@3HA
+int UnusedHelpEntry = 0;
 // RECOVERY_OBJECT: v1 0x007591BC ?TechnologyHelpPrefixEmitted@@3HA
 int TechnologyHelpPrefixEmitted = 0;
 
@@ -721,6 +726,9 @@ void __cdecl nullsub_191() {
 
 // The original word's semantic domain is unknown; retain only its
 // independently evidenced storage identity and operations.
+// Zero words the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x007591C0 ?UnusedHelpFlag@@3HA
+int UnusedHelpFlag = 0;
 // RECOVERY_OBJECT: v1 0x007591C4 ?SharedWordValue@@3HA
 int32_t SharedWordValue = 0;
 
@@ -1063,7 +1071,7 @@ void __cdecl help_faction(int id) {
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG58837 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG58840 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }

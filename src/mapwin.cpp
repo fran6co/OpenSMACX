@@ -134,6 +134,9 @@ int MapFocusY = -99;
 // RECOVERY_OBJECT: v1 0x00685480 ?MapFocusSetting@@3HA
 int MapFocusSetting = 1;
 
+// Zero words the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x007F64E4 ?UnusedMapWinFlag@@3HA
+int UnusedMapWinFlag = 0;
 // RECOVERY_OBJECT: v1 0x007F64E8 ?AltBonusOcean@@3PADA
 
 // These zero-initialized tables follow the farm map in the original.
@@ -154,8 +157,12 @@ static int OceanCornerShades[16] = {0};
 // [k*49 + v*7 + w - 8] for altitude-detail nibbles v, w, unchecked, so a zero
 // nibble reads in front of the run (for run 0, the ocean-shade tail and the
 // alignment gap before this table) and nibbles above 7 read past it.
+// RECOVERY_OBJECT: v1 0x007F6684 ?UnusedOceanShade@@3HA
+int UnusedOceanShade = 0;
 // RECOVERY_OBJECT: v2 0x007F6688 0x007F674C ?MapLightingTable@@3PACA 0x00470420
 signed char MapLightingTable[4 * 49] = {0};
+// RECOVERY_OBJECT: v1 0x007F674C ?UnusedMapLight@@3HA
+int UnusedMapLight = 0;
 
 // Keep loader-zero storage mutable: absence of observed direct writers is
 // not proof that computed or indirect writes never occur.
@@ -543,6 +550,11 @@ char FlatAltBonus[113];
 unsigned char AridAltBonus[113];
 // Eight pointer slots, initially zero; startup publishes slot0 at0x0058F1C1
 // after constructing slots1..7. draw_tile bounds its walk at0x007D3C5C.
+// Zero words the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x007D3C38 ?UnusedMapViewOffset@@3HA
+int UnusedMapViewOffset;
+// RECOVERY_OBJECT: v1 0x007D3C5C ?SpareWorldSetting@@3HA
+int SpareWorldSetting;
 // RECOVERY_OBJECT: v2 0x007D3C3C 0x007D3C5C ?MapWinTable@@3PAPAVMapWin@@A 0x0058F040
 MapWinSlots MapWinTable;
 
@@ -3835,37 +3847,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG64415 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG64418 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG64417 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG64420 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG64419 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG64422 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG64421 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG64424 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG64423 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG64426 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG64425 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG64428 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG64427 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG64430 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -6063,11 +6075,11 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG65400 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG65403 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG65419 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG65422 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {

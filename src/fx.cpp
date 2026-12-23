@@ -46,6 +46,9 @@
 #include <vfw.h>
 
 // The diplomacy flag word at 0x0074DA9C.
+// Zero words the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x0074DA98 ?UnusedSoundFlag@@3HA
+int UnusedSoundFlag = 0;
 // RECOVERY_OBJECT: v2 0x0074DA9C 0x0074DAA0 ?DiploRedrawFlag@@3HA 0x0055B870
 int DiploRedrawFlag = 0;  // 0x0074DA9C
 
@@ -139,6 +142,9 @@ static int UAmbienceStepBase = 3; // Original 0x00683C04, independently read ini
 static int UAmbienceStepEvery = 10; // Original 0x00683C08, independently read initial bytes.
 // RECOVERY_OBJECT: v1 0x00683C0C _UAmbienceTrackset
 static int UAmbienceTrackset = 5; // Original 0x00683C0C, independently read initial bytes.
+// The image stores this 1 here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x00683C10 ?UnusedUAmbienceStep@@3HA
+int UnusedUAmbienceStep = 1;
 // RECOVERY_OBJECT: v1 0x0074DAB4 _UAmbiencePass0
 static int UAmbiencePass0 = 0; // Original 0x0074DAB4, independently read initial bytes.
 // RECOVERY_OBJECT: v1 0x0074DAB8 _UAmbiencePass1
@@ -164,8 +170,15 @@ static int BAmbienceMusicPass = 0;        //74DAD8
 // RECOVERY_OBJECT: v1 0x0074DADC _BAmbienceTrackPass
 static int BAmbienceTrackPass = 0;        //74DADC
 
+// Zero words the image reserves here without any reference; name inferred.
+// RECOVERY_OBJECT: v1 0x0074DAE0 ?UnusedBAmbiencePass@@3HA
+int UnusedBAmbiencePass = 0;
+// RECOVERY_OBJECT: v1 0x0074DAE4 ?UnusedAAmbiencePass@@3HA
+int UnusedAAmbiencePass = 0;
 // RECOVERY_OBJECT: v1 0x0074DAE8 _AAmbiencePhase3Cents
 static int AAmbiencePhase3Cents = 0;      //74DAE8
+// RECOVERY_OBJECT: v1 0x0074DAEC ?UnusedAAmbiencePhase@@3HA
+int UnusedAAmbiencePhase = 0;
 // RECOVERY_OBJECT: v1 0x0074DAF0 _AAmbienceAlternate
 static int AAmbienceAlternate = 0;        //74DAF0
 
@@ -539,14 +552,14 @@ void Effect::init(char *fname, long flags) {
     path[0] = '\0';
     // Original path arguments use four distinct writable objects.
     // Equal .wav contents do not identify one shared original object.
-    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG53553 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG57746 0x00445BB0
     strcat(path, "fx\\");
     strcat(path, fname);
     if (!strchr(path, '.')) {
-        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG53555 0x00445BB0
+        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG57748 0x00445BB0
         strcat(path, ".wav");
     }
-    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG53557 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG57750 0x00445BB0
     FILE *const file = fopen(path, "rb");
     if (!file) {
         // No such file under fx\\: rebuild the path from the raw argument,
@@ -554,7 +567,7 @@ void Effect::init(char *fname, long flags) {
         path[0] = '\0';
         strcat(path, fname);
         if (!strchr(path, '.')) {
-            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG53560 0x00445BB0
+            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG57753 0x00445BB0
             strcat(path, ".wav");
         }
     } else {

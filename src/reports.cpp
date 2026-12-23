@@ -635,8 +635,8 @@ int __cdecl most_objectives(int *, int *);
 
 
 
-// RECOVERY_LITERAL: v1 0x008A6244 0x008A6245 $SG63637 0x00496960
-// RECOVERY_LITERAL: v1 0x008A6248 0x008A6249 $SG63640 0x00496960
+// RECOVERY_LITERAL: v1 0x008A6244 0x008A6245 $SG63635 0x00496960
+// RECOVERY_LITERAL: v1 0x008A6248 0x008A6249 $SG63638 0x00496960
 // ORIGINAL: 0x00496960 ?init@ReportWin@@QAEXXZ 0x00496960-0x00496BA5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: git:649230f6:src/recovered/units/00496960.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 void ReportWin::init() {
@@ -809,7 +809,7 @@ void ReportWin::on_left_click(int x, int y) {
                     if (base_id >= 1024 && (base_id -= 1024,
                             Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_)) {
                         // The log_say string operand at on_left_click + 0x1DD points here.
-                        // RECOVERY_LITERAL: v1 0x00686ED0 0x00686EE5 $SG63705 0x00496E10
+                        // RECOVERY_LITERAL: v1 0x00686ED0 0x00686EE5 $SG63703 0x00496E10
                         log_say("Global EDBC base set", 0, 0, 0);
                         if (!NetDaemonNet.lock_base(base_id, 0, -1, -1)) {
                             TutWinBaseWindow.soft_zoom(base_id);
@@ -841,7 +841,7 @@ void ReportWin::on_left_click(int x, int y) {
                         // across log_say instead of reloading it.
                         const int slot = payload;
                         // The log_say string operand at on_left_click + 0x311 points here.
-                        // RECOVERY_LITERAL: v1 0x00686EE8 0x00686F04 $SG63726 0x00496E10
+                        // RECOVERY_LITERAL: v1 0x00686EE8 0x00686F04 $SG63724 0x00496E10
                         log_say("Reports left_click garrison", base_id, slot, 0);
                         TutWinBaseWindow.soft_zoom(base_id);
                         TutWinBaseWindow.garrison_click(slot, x, y, 0);
@@ -893,7 +893,7 @@ void ReportWin::on_left_click(int x, int y) {
             } else {
                 TutWinBaseWindow.soft_zoom(base_id);
                 // The log_say string operand at on_left_click + 0x51B points here.
-                // RECOVERY_LITERAL: v1 0x00686F04 0x00686F1C $SG63770 0x00496E10
+                // RECOVERY_LITERAL: v1 0x00686F04 0x00686F1C $SG63768 0x00496E10
                 log_say("Base report psych click", 0, 0, 0);
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
                 int i;
@@ -1480,19 +1480,19 @@ static inline void set_lab_button_border(FlatButton *button) {
 // RECOVERY_LITERAL: v2 merged 0x0068353C 0x0068353E ??_C@_01FAFK@?$DO?$AA@ 0x00498B30
 // RECOVERY_LITERAL: v2 merged 0x00683540 0x00683542 ??_C@_01KPOD@?$DN?$AA@ 0x00498B30
 // RECOVERY_LITERAL: v2 merged 0x00683544 0x0068354B ??_C@_06OJDK@$LINK?$DM?$AA@ 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F5C 0x00686F5E $SG64130 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F60 0x00686F62 $SG64134 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F64 0x00686F66 $SG64135 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F68 0x00686F6A $SG64139 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F6C 0x00686F6E $SG64140 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F70 0x00686F72 $SG64144 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F74 0x00686F76 $SG64146 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F78 0x00686F7F $SG64183 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F80 0x00686F8B $SG64187 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F8C 0x00686F8E $SG64237 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F90 0x00686F92 $SG64238 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F94 0x00686F96 $SG64244 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F98 0x00686F9A $SG64245 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F5C 0x00686F5E $SG64128 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F60 0x00686F62 $SG64132 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F64 0x00686F66 $SG64133 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F68 0x00686F6A $SG64137 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F6C 0x00686F6E $SG64138 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F70 0x00686F72 $SG64142 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F74 0x00686F76 $SG64144 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F78 0x00686F7F $SG64181 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F80 0x00686F8B $SG64185 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F8C 0x00686F8E $SG64235 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F90 0x00686F92 $SG64236 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F94 0x00686F96 $SG64242 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F98 0x00686F9A $SG64243 0x00498B30
 // ORIGINAL: 0x00498B30 ?draw_labs@ReportWin@@QAEXXZ 0x00498B30-0x0049B1DC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00498B30-0x0049B1DC", "git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00498b30.cpp", "Retired recovered seed provenance: source:src/recovered/units/00430b30.cpp", "pinned:0x0049A5FC stores kind0x62 then0x0049A606 stores the chassis name value after the link text and before chassis detail formatting", "pinned:0x0049A7CD stores kind0x63 then0x0049A7D7 stores the weapon name value after the link text and before weapon detail formatting", "pinned:0x0049A9E1 stores kind0x64 then0x0049A9EB stores the armor name value after the link text and before armor detail formatting", "source:src/datalink.h TechnologyHelpEntryName/Kind are the independently observed 4-byte shared objects; Datalink help and tech_achieved reset use the same pair", "source:src/reportif.cpp reportwin_draw_lab_unlock_sections already traverses these same typed Chassis/Weapon/Armor rows and preserves its original lab detail and callback paths"], "reason": "The ReportWin laboratory page is shared by the ordinary report and Datalink entry renderer. Recover its real Buffer hosts, FlatButton members, technology Sprite array and ReportIf fonts; original chart geometry, status rows and unlock-list scans identify these owners. Retain the historical seed for further matching and runtime verification. Preserve the shared technology-help entry name/kind pair at the original chassis, weapon and armor emission points while keeping ReportWin's real two-pass lab/unlock rendering, existing table bounds, section order and link/detail ordering."}
 // TRIED: full pixel-geometry reconstruction of the lab-tier bar chart (labs_line/FUN_0049b450/vtable-slot draw calls with exact coordinate math across up to 15 rows and 4 switch-selected sprite tables) - this pass preserves top-level branch shape and call order, not the per-row layout arithmetic.
@@ -3301,11 +3301,11 @@ static inline int draw_ops_value(int v) { return v; }
 // The page's own literals, read from the push operands at the same offsets of
 // the pinned body (masked exact): "[" +0x27C, "-" +0x312, "]" +0x3D9,
 // "(!)" +0x7E8, "/" +0xC8D.
-// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG64682 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG64684 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG64697 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG64721 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG64744 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG64680 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG64682 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG64695 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG64719 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG64742 0x0049D540
 void ReportWin::draw_ops() {
     // [ebp-0x10] (imgmerge.py, par-6): the image keeps the queue item cost and both citizen loop indexes in one home
     int v_10;
@@ -3844,11 +3844,11 @@ void ReportWin::draw_projects() {
 // ORIGINAL: 0x0049F350 ?draw_sat@ReportWin@@QAEXXZ 0x0049F350-0x0049FE1E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0049f350.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 // The image calls sqrt out of line here (0x49FC32, 0x49FC69).
-// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG64889 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG64890 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG64932 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG64941 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG64942 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG64887 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG64888 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG64930 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG64939 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG64940 0x0049F350
 // draw_sat's floating constants are the linker-folded VC6 __real COMDATs
 // 0x0066D8BC..0x0066D8E0 (6.28f, -0.125, 0.125, 0.0625f, 700.0f, 1.0), read
 // from the operands at the same offsets of the pinned body (masked exact) and
@@ -6088,9 +6088,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG65768 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG65783 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG65794 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG65766 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG65781 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG65792 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6345,27 +6345,27 @@ void __cdecl scroll_small();
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG65917 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG65918 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG65919 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG65928 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG65929 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG65932 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG65941 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG65942 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG65945 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG65973 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG65974 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG65975 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG65978 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG65979 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG65980 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG65983 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG65984 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG65985 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG65988 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG65989 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG65990 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG65915 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG65916 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG65917 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG65926 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG65927 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG65930 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG65939 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG65940 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG65943 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG65971 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG65972 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG65973 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG65976 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG65977 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG65978 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG65981 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG65982 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG65983 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG65986 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG65987 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG65988 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -7242,8 +7242,8 @@ void ReportIF::close_ops() {
     close_projects();
 }
 
-// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66165 0x004AA0B0
-// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66166 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66163 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66164 0x004AA0B0
 // ORIGINAL: 0x004AA0B0 ?draw_projects@ReportIf@@QAEXXZ 0x004AA0B0-0x004AA921;0x00659595-0x006595C9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa0b0.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/stringlist.h"], "reason": "Retained spans identify ReportIf's project renderer and its cleanup code. A real local StringList owns the selected-project description; source-owned project/base records, member rectangles and controls express the original panel relationships. Empty scratch-string starts do not establish their original bounds."}
 // symbol    ?draw_projects@ReportIF@@QAEXXZ
@@ -7386,10 +7386,10 @@ void ReportIF::close_projects() {
 // (cw_gt probe); the original helper at this site is unknown.
 template <class A, class B> inline int cw_gt(A a, B b) { return a > b; }
 
-// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66206 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66207 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66245 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66246 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66204 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66205 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66243 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66244 0x004AA970
 // ORIGINAL: 0x004AA970 ?draw_sat@ReportIf@@QAEXXZ 0x004AA970-0x004AB54B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa970.cpp", "source:src/reportif.h", "source:src/reportwin.h"], "reason": "Retained original identity maps to ReportIf's satellite panel, including its member rectangles and ReportWin help-selection control. Original scratch addresses are empty-string source starts, not writable destination arrays with inferred bounds."}
 // symbol    ?draw_sat@ReportIF@@QAEXXZ

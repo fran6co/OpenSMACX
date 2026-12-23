@@ -77,8 +77,8 @@ NewTechWin NewTechWindow;
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned0x00483880..0x004838A4 constructs six stride0x2C Sprites at0x00822610..0x00822718 using forward construction with prefix unwind, then registers0x004838B0..0x004838D8. Cleanup publishes mask1 of byte0x00822604 before reverse vector destruction; constructors do not reset it.", "NewTechWin::technology_sprites_[6] is ordinary class-static storage, defined after the existing NewTechWin singleton. Physical compiler output supplies the vector constructor/destructor iterators, matching guard, and registration edge. Runtime consumers access the same six elements directly; no value initialization or authored lifetime wrapper is introduced.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
 // symbol    _$E18
 // RECOVERY_OBJECT: v4 0x00822604 ?NewTechSpritesCleanupGuard@@3EA target _$S19
-// RECOVERY_OBJECT: v4 0x00822610 0x00822718 ?g_NEWTECHWIN_SPRITES@@3PAVSprite@@A 0x00453A70 target ?technology_sprites_@NewTechWin@@2PAVSprite@@A
-Sprite NewTechWin::technology_sprites_[6];
+// RECOVERY_OBJECT: v4 0x00822610 0x00822718 ?g_NEWTECHWIN_SPRITES@@3PAVSprite@@A 0x00453A70 target ?tech_sprites_@NewTechWin@@2PAVSprite@@A
+Sprite NewTechWin::tech_sprites_[6];
 
 void __cdecl help_tech_info(void (__cdecl *append)(char *), int technology,
                             int faction, int box_index);
@@ -307,7 +307,7 @@ void NewTechWin::on_group_clicked(int, int group) {
     switch (group) {
     case 1:
         StringTemp[0] = '\0';
-// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59038 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59036 0x00483EB0
         strcat(StringTemp, "TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
@@ -316,12 +316,12 @@ void NewTechWin::on_group_clicked(int, int group) {
         break;
     case 2:
         StringTemp[0] = '\0';
-// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59041 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59039 0x00483EB0
         strcat(StringTemp, "TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
         stringBox2_.clear();
-// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59043 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59041 0x00483EB0
         stringBox2_.strings().load("techlongs", StringTemp, 1, 0);
         break;
     default:
@@ -469,12 +469,12 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
 
     buttonGroup_.init(0, 0);
     flatButtons_[1].init(0, 1, &prev_button_rect_, this, 0);
-    flatButtons_[1].set_report_icons(&technology_sprites_[0],
-        &technology_sprites_[1], &technology_sprites_[2]);
+    flatButtons_[1].set_report_icons(&tech_sprites_[0],
+        &tech_sprites_[1], &tech_sprites_[2]);
     flatButtons_[1].redraw();
     flatButtons_[2].init(0, 2, &next_button_rect_, this, 0);
-    flatButtons_[2].set_report_icons(&technology_sprites_[3],
-        &technology_sprites_[4], &technology_sprites_[5]);
+    flatButtons_[2].set_report_icons(&tech_sprites_[3],
+        &tech_sprites_[4], &tech_sprites_[5]);
     flatButtons_[2].redraw();
     buttonGroup_.add(&flatButtons_[1]);
     buttonGroup_.add(&flatButtons_[2]);

@@ -64,7 +64,7 @@ extern Font JackalDefaultFont;
 // the recovered corpus references, which caps the array at 0x108 and does not
 // establish that it is that large - an unreferenced neighbour would sit
 // inside this range and never show.
-extern char CommandLineText[0x108];
+extern char CommandLineText[0x104];
 
 // 0x009469FC. Non-zero while a modal `BasePop::exec` is on the stack;
 // `Popup::calculate_dimensions` (0x00404B10) and `thumb_routine` (0x005898A0)
