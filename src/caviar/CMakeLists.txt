@@ -59,9 +59,11 @@ set(CAVIAR_VC5_SOURCES
 # spells out the VC5 optimizations so ordinary routines share a code section.
 set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc5sp3" "$<$<CONFIG:Release,RelWithDebInfo>:/Ob1>")
 
-# The expansion retains the inverse rotation, palette search and shadow
-# quality constants while dropping the routines. VC5 /O2 enables /Gy.
-set_property(SOURCE caviar_geometry.cpp caviar_loader.cpp caviar_scene.cpp APPEND PROPERTY COMPILE_OPTIONS
+# The library was built with VC5's /O2, which enables /Gy: the image retains
+# the inverse rotation, palette search and shadow quality constants while
+# dropping the routines. Every unit's functions therefore enter LINK's
+# /OPT:ICF candidate list, which decides the copies kept program-wide.
+set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS
     "$<$<CONFIG:Release,RelWithDebInfo>:/Gy>")
 
 # The image pads behind vox_detect_cpu with the linker's int3 bytes, so its
