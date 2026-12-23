@@ -15,6 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
+#include "stdafx.h"
+#include <vfw.h>
 #include "graphics_language.h"
 
 // AN OBJECT, NOT A POINTER TO A FIXED ADDRESS: the pointer form costs a
@@ -24,7 +26,7 @@
 // mov dword ptr [0x9BC054], eax; ret`.
 // Extent: compiled sizeof 0x4; dword-only; 0x9BC058 is a separate object stored by 0x006277BA.
 // RECOVERY_OBJECT: v2 0x009BC054 0x009BC058 ?Language@@3IA 0x00415535
-uint32_t Language;  // 0x009BC054
+uint32_t Language = 0;  // 0x009BC054
 
 /*
 Purpose: Set the game's language.
