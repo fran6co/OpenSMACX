@@ -298,28 +298,28 @@ static_assert(sizeof(Texture) == 0x70,
  * companion read: a Texture carries no transparent index, so the renderer
  * passes the address of the object itself to every draw_* variant.
  */
-extern Texture g_RAINFALL_SINGLE_TILE_TEXTURES[2];  // 0x0076E8A0
-extern Texture g_ROCKY_TEXTURES[4];                 // 0x0076E9E0
-extern Texture g_FUNGUS_TEXTURES[30];               // 0x00776A80
+extern Texture RainfallSingleSquareMaterials[2];  // 0x0076E8A0
+extern Texture PlanetRockySurfaces[4];                 // 0x0076E9E0
+extern Texture FungusMaterials[30];               // 0x00776A80
 extern Texture g_SUNNY_MESA_TEXTURES[8];            // 0x007797F8
-extern Texture g_GARLAND_CRATER_TEXTURES[3];        // 0x00788100
-extern Texture g_JUNGLE_LAND_TEXTURES[15];          // 0x00789C28
-extern Texture g_MOUNT_PLANET_TEXTURES[3];          // 0x0078A340
-extern Texture g_FOREST_TEXTURES[16];               // 0x0078A758
-extern Texture g_RAINFALL_SINGLE_TILE_TEXTURE;      // 0x0078DD80
-extern Texture g_ROAD_TEXTURES[9];                  // 0x00792218
-extern Texture g_MAGTUBE_TEXTURES[9];               // 0x00798E08
-extern Texture g_FARM_TEXTURES[9];                  // 0x00799238
-extern Texture g_RAINY_LAND_TEXTURES[16];           // 0x00799738
-extern Texture g_FLAT_ARID_LAND_TEXTURE;            // 0x00799E48
-extern Texture g_MOIST_LAND_TEXTURES[16];           // 0x00799EB8
-extern Texture g_OCEAN_TEXTURES[2];                 // 0x007A7820
-extern Texture g_RIVER_TEXTURES[16];                // 0x007A7AA0
-extern Texture g_DUNE_LAND_TEXTURE;                 // 0x007AC220
+extern Texture GarlandCraterPlanetTileTextures[3];        // 0x00788100
+extern Texture JungleLandMapSkins[15];          // 0x00789C28
+extern Texture TerrainMountPlanetTexs[3];          // 0x0078A340
+extern Texture ForestTexs[16];               // 0x0078A758
+extern Texture OverlayRainfallSingleTileTileTexture;      // 0x0078DD80
+extern Texture RoadLandscapeTexs[9];                  // 0x00792218
+extern Texture MagtubeMaterials[9];               // 0x00798E08
+extern Texture FarmLandscapeTextures[9];                  // 0x00799238
+extern Texture RainyLandMaterials[16];           // 0x00799738
+extern Texture MaterialLandscapeFlatAridLand;            // 0x00799E48
+extern Texture MoistLandLandscapeGround[16];           // 0x00799EB8
+extern Texture OceanGroundTextures[2];                 // 0x007A7820
+extern Texture RiverLandscapeTerrains[16];                // 0x007A7AA0
+extern Texture TileTextureDuneLandOverlay;                 // 0x007AC220
 
 // Shared radius overlays, selected by the signed map-window zoom.
-extern Texture g_RADIUS1_TEXTURE;
-extern Texture g_RADIUS2_TEXTURE;
+extern Texture Radius1Surface;
+extern Texture GroundRadius2Texture;
 
  /*
   * TextureStore class

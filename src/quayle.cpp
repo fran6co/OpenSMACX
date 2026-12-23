@@ -98,9 +98,9 @@ int QuayleWin::init() {
                        navigation_button_rect_.right - navigation_button_rect_.left,
                        navigation_button_rect_.bottom - navigation_button_rect_.top,
                        this, 0);
-  button->set_border_styles(&InterfaceBoxStyles[47],
-                                    &InterfaceBoxStyles[46],
-                                    &InterfaceBoxStyles[45]);
+  button->set_border_styles(&BoxKinds[47],
+                                    &BoxKinds[46],
+                                    &BoxKinds[45]);
   button->Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
   button->redraw();
   button->hide();
@@ -111,9 +111,9 @@ int QuayleWin::init() {
   button->init(StringTemp, 999, navigation_button_rect_.left, navigation_button_rect_.top,
                      navigation_button_rect_.right - navigation_button_rect_.left,
                      navigation_button_rect_.bottom - navigation_button_rect_.top, this, 0);
-  button->set_border_styles(&InterfaceBoxStyles[47],
-                                 &InterfaceBoxStyles[46],
-                                 &InterfaceBoxStyles[45]);
+  button->set_border_styles(&BoxKinds[47],
+                                 &BoxKinds[46],
+                                 &BoxKinds[45]);
   button->Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
   button->redraw();
   button->hide();

@@ -1384,7 +1384,7 @@ Purpose: Render one map tile's terrain polygon stack - the base land or
          record through owned_, and its font_b_ for the readouts.
 
          THE EXTENT CAVEAT, RESOLVED (journal 56's mandatory pre-work):
-         g_ROCKY_TEXTURES stays [4] and g_FARM_TEXTURES stays [9].
+         PlanetRockySurfaces stays [4] and FarmLandscapeTextures stays [9].
          load_terrain fills the rocky band with exactly four extracts -
          bases 0x76E9E0 and 0x76EA50 (outer bound `cmp edi, 0x76EAC0` at
          0x451D67), each extracting two slots 0xE0 apart - and the farm
@@ -1406,9 +1406,9 @@ Purpose: Render one map tile's terrain polygon stack - the base land or
          the EARLIER 8-neighbour base mask at 0x464EB6, so the a5 mask is
          dead from 0x464EA4 on; the loop stays because its reads are the
          image's own behaviour. 0x464F5B-0x464FD6 collects the four-corner
-         fungus mask that selects g_FOREST_TEXTURES[mask], and
+         fungus mask that selects ForestTexs[mask], and
          0x4654EC-0x46555F the four-corner river mask (neighbour
-         tile->bit & BIT_RIVER) that selects g_RIVER_TEXTURES[mask].
+         tile->bit & BIT_RIVER) that selects RiverLandscapeTerrains[mask].
 // ORIGINAL: 0x004632D0 ?gen_terrain_poly@MapWin@@QAAHPAUBuffer@@PAUMapWin@@HHHHHHHH@Z 0x004632D0-0x00466C92;0x00655920-0x00655932 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original4632D0..466C92 and unwind655920..655932; the retired seed git:3e36a6a4:src/unrecovered/004632d0.cpp records the same identity and spans, including historical missing-receiver analysis (its durable facts live in the TRIED note below; the seed file's deletion and this body's landing are one change).", "Original4712D0..471316 explicitly converts its nullable MapWin argument to Buffer before forwarding ten arguments to this renderer. Original469190..469718 and40F0F0..40FCB3 also supply explicit buffer/window arguments.", "Original texture/sprite call sites require genuine object receivers; declaring Random local_rand gives the compiler ownership of constructor, destructor and exception cleanup. Original464D12..464D21 copies four shared corner vertices for the map-radius and scroll consumers."], "reason": "The source-owned terrain renderer is a cdecl free function with explicit Buffer and nullable MapWin arguments, not the catalogue member spelling. It owns the compiled candidate while the original seed remains provenance; storage, lifecycle and dependent-renderer discoveries remain unfinished recovery obligations."}
 // symbol    ?gen_terrain_poly@MapWin@@SAHPAVBuffer@@PAV1@HHHHHHHH@Z
@@ -1955,19 +1955,19 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         if (local_18 == 0 && (local_80 == 0 || territory_faction <= 0) &&
             local_20 == 0) {
             if ((tile_improvements & 0x8000) != 0 && (a6 & 1) != 0) {
-                g_FARM_TEXTURES[tile_rainfall + 3 * local_c4].draw(
+                FarmLandscapeTextures[tile_rainfall + 3 * local_c4].draw(
                     buffer, land_vertices + tri * 3, triangle_light, 3,
                     land_uv + tri * 3,
                     local_1c != 0 ? -1 : 0x41);
                 if (rockiness != 0) {
-                    g_ROCKY_TEXTURES[local_c4 + 2 * rockiness - 2].draw_trans_3(
+                    PlanetRockySurfaces[local_c4 + 2 * rockiness - 2].draw_trans_3(
                         buffer, land_vertices + tri * 3, triangle_light, 3,
                         rocky_uv + tri * 3,
                         local_1c != 0 ? -1 : 0x41);
                 }
             } else {
                 if ((local_34c & 0x40) != 0) {
-                    g_DUNE_LAND_TEXTURE.draw(
+                    TileTextureDuneLandOverlay.draw(
                         buffer, land_vertices + tri * 3, triangle_light, 3,
                         LandCornerUVs + tri * 3,
                         local_1c != 0 ? -1 : 0x41);
@@ -1976,19 +1976,19 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                     // the bodies laid out rainy, moist, flat.
                     switch (tile_rainfall) {
                     case 2:
-                        g_RAINY_LAND_TEXTURES[moisture_texture].draw(
+                        RainyLandMaterials[moisture_texture].draw(
                             buffer, land_vertices + tri * 3, triangle_light, 3,
                             land_uv + tri * 3,
                             local_1c != 0 ? -1 : 0x41);
                         break;
                     case 1:
-                        g_MOIST_LAND_TEXTURES[moisture_texture].draw(
+                        MoistLandLandscapeGround[moisture_texture].draw(
                             buffer, land_vertices + tri * 3, triangle_light, 3,
                             land_uv + tri * 3,
                             local_1c != 0 ? -1 : 0x41);
                         break;
                     case 0:
-                        g_FLAT_ARID_LAND_TEXTURE.draw(
+                        MaterialLandscapeFlatAridLand.draw(
                             buffer, land_vertices + tri * 3, triangle_light, 3,
                             land_uv + tri * 3,
                             local_1c != 0 ? -1 : 0x41);
@@ -1996,7 +1996,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                     }
                 }
                 if (rockiness != 0) {
-                    g_ROCKY_TEXTURES[local_c4 + 2 * rockiness - 2].draw_trans_3(
+                    PlanetRockySurfaces[local_c4 + 2 * rockiness - 2].draw_trans_3(
                         buffer, land_vertices + tri * 3, triangle_light, 3,
                         rocky_uv + tri * 3,
                         local_1c != 0 ? -1 : 0x41);
@@ -2108,16 +2108,16 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                         // 0x46468B pushes the literal 0x41: no shade select
                         // on this path.
                         if (local_1c != 0) {
-                            g_OCEAN_TEXTURES[1].draw(
+                            OceanGroundTextures[1].draw(
                                 buffer, OceanCornerVerts + iVar5 * 4,
                                 ocean_zvals, 4, ocean_uv + iVar5 * 4);
                         } else {
-                            g_OCEAN_TEXTURES[1].draw(
+                            OceanGroundTextures[1].draw(
                                 buffer, OceanCornerVerts + iVar5 * 4,
                                 ocean_zvals, 4, ocean_uv + iVar5 * 4, 0x41);
                         }
                     }
-                    g_OCEAN_TEXTURES[0].draw2(
+                    OceanGroundTextures[0].draw2(
                         buffer, OceanCornerVerts + iVar5 * 4,
                         OceanCornerShades + iVar5 * 4, 4,
                         ocean_uv + iVar5 * 4, 0x10,
@@ -2170,10 +2170,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         overlay_uv[3].y = 0x37;
         // 0x464888: the draw_trans call is the fall-through block.
         if (landmark_index != 0) {
-            g_MOUNT_PLANET_TEXTURES[choice.texture]
+            TerrainMountPlanetTexs[choice.texture]
                 .draw_trans(buffer, quad, quad_z, 4, overlay_uv);
         } else {
-            g_MOUNT_PLANET_TEXTURES[choice.texture]
+            TerrainMountPlanetTexs[choice.texture]
                 .draw_color_key(buffer, quad, 4, overlay_uv);
         }
     }
@@ -2239,7 +2239,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             overlay_uv[3].y = 0x37;
             overlay_uv[0].x = 0;
             overlay_uv[0].y = 0x37;
-            g_GARLAND_CRATER_TEXTURES[texture].draw_trans(
+            GarlandCraterPlanetTileTextures[texture].draw_trans(
                 buffer, quad, quad_z, 4, overlay_uv);
         }
     }
@@ -2309,10 +2309,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     if ((a6 & 0x200) != 0 && local_70 == 0) {
         uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
         if ((uVar12 & 0x80000008) == 8) {
-            g_TER1_LANDMARK_RESOURCE_SPRITES[4].draw(
+            GraphicsTerrainLandmarkResource[4].draw(
                 buffer, a9, a10);
         } else if ((uVar12 & 0x80000400) == 0x400) {
-            g_TER1_LANDMARK_RESOURCE_SPRITES[5].draw(
+            GraphicsTerrainLandmarkResource[5].draw(
                 buffer, a9, a10);
         }
     }
@@ -2343,7 +2343,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             overlay_uv[e].y = LandCornerUVs[(uVar12 & 3) * 3 + 1].y;
             uVar12++;
         }
-        g_JUNGLE_LAND_TEXTURES[LandMoistureTable[jungle_mask][0]].draw_color_key(
+        JungleLandMapSkins[LandMoistureTable[jungle_mask][0]].draw_color_key(
             buffer, TileVertices, 4, overlay_uv);
     }
 
@@ -2374,7 +2374,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             overlay_uv[1].y = 0;
             overlay_uv[3].x = 0;
             TextureRasterKey = 9;
-            g_FOREST_TEXTURES[uVar12].draw_trans(buffer, TileVertices,
+            ForestTexs[uVar12].draw_trans(buffer, TileVertices,
                                                  local_b8, 4, overlay_uv);
         }
 
@@ -2389,7 +2389,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 overlay_uv[e].y = LandCornerUVs[(uVar12 & 3) * 3 + 1].y;
                 uVar12++;
             }
-            g_FUNGUS_TEXTURES[LandMoistureTable[fungus_mask][0] +
+            FungusMaterials[LandMoistureTable[fungus_mask][0] +
                               15 * (local_18 != 0)]
                 .draw_color_key(buffer, TileVertices, 4, overlay_uv,
                                 local_1c != 0 ? -1 : 0x41);
@@ -2459,7 +2459,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 overlay_uv[0].y = 0;
                 overlay_uv[1].y = 0;
                 overlay_uv[3].x = 0;
-                g_RAINFALL_SINGLE_TILE_TEXTURE.draw_mask_dest(
+                OverlayRainfallSingleTileTileTexture.draw_mask_dest(
                     buffer, TileVertices, territory_mask,
                     reinterpret_cast<uint8_t *>(TerritoryRemapTables), 4,
                     overlay_uv);
@@ -2476,7 +2476,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 for (int i = 0; i < 0x35; i++) {
                     coast_remap[i] = CoastMaskTable[i][uVar12];
                     if (coast_remap[i] > 1) {
-                        coast_remap[i] = TerrainCoastPalette[coast_remap[i] + 2];
+                        coast_remap[i] = CoastPaletteValues[coast_remap[i] + 2];
                     }
                 }
                 if (uVar12 == 7 && ((a8 - a7) & 2) != 0) {
@@ -2487,13 +2487,13 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                     // each reading the four published colors backward.
                     int shade;
                     for (shade = 0x12; shade <= 0x15; ++shade) {
-                        coast_remap[shade] = TerrainCoastPalette[0x19 - shade];
+                        coast_remap[shade] = CoastPaletteValues[0x19 - shade];
                     }
                     for (shade = 0x16; shade <= 0x19; ++shade) {
-                        coast_remap[shade] = TerrainCoastPalette[0x1d - shade];
+                        coast_remap[shade] = CoastPaletteValues[0x1d - shade];
                     }
                     for (shade = 0x1a; shade <= 0x1d; ++shade) {
-                        coast_remap[shade] = TerrainCoastPalette[0x21 - shade];
+                        coast_remap[shade] = CoastPaletteValues[0x21 - shade];
                     }
                 }
                 // The image copies the mid-UV run for this corner field by
@@ -2503,10 +2503,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                     ocean_uv[corner * 4 + e].x = edge_uv[corner * 4 + e].x;
                     ocean_uv[corner * 4 + e].y = edge_uv[corner * 4 + e].y;
                 }
-                g_OCEAN_TEXTURES[0].draw_coast(
+                OceanGroundTextures[0].draw_coast(
                     buffer, edge_vertices + corner * 4,
                     OceanCornerShades + corner * 4,
-                    &g_RAINFALL_SINGLE_TILE_TEXTURES[0], coast_remap, 4,
+                    &RainfallSingleSquareMaterials[0], coast_remap, 4,
                     ocean_uv + corner * 4, local_1c != 0 ? -1 : 0x41);
             }
         }
@@ -2537,11 +2537,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         overlay_uv[1].y = 0;
         overlay_uv[3].x = 0;
         TextureRasterKey = 9;
-        g_RIVER_TEXTURES[uVar12].draw_trans_3(buffer, TileVertices,
+        RiverLandscapeTerrains[uVar12].draw_trans_3(buffer, TileVertices,
                                               local_b8, 4, overlay_uv,
                                               local_1c != 0 ? -1 : 0x41);
         if ((MapTiles[MapLongitude * a8 + local_14].bit & 0x200) != 0) {
-            g_RIVER_TEXTURES[0].draw_trans_3(buffer, TileVertices,
+            RiverLandscapeTerrains[0].draw_trans_3(buffer, TileVertices,
                                              local_b8, 4, overlay_uv,
                                              local_1c != 0 ? -1 : 0x41);
         }
@@ -2614,7 +2614,7 @@ LAB_00465605:;
 
     // THE KELP FARM SPRITE (site 22).
     if ((a6 & 1) != 0 && (tile_improvements & 0x8000) != 0 && local_18 != 0) {
-        g_TER1_KELP_FARM_SPRITE.draw(
+        InterfaceTerrainKelpFarmPicture.draw(
             buffer, a9, a10);
     }
 
@@ -2677,12 +2677,12 @@ LAB_00465605:;
                                 overlay_uv[3].y = 0x37;
                                 if (local_a0 != 0 &&
                                     (((road_bits & 8) != 0) || neighbor_base >= 0)) {
-                                    g_MAGTUBE_TEXTURES[iVar13 + 1].draw_trans(
+                                    MagtubeMaterials[iVar13 + 1].draw_trans(
                                         buffer, TileVertices, local_b8, 4,
                                         overlay_uv);
                                     magtube_drawn = 1;
                                 } else {
-                                    g_ROAD_TEXTURES[iVar13 + 1].draw_trans(
+                                    RoadLandscapeTexs[iVar13 + 1].draw_trans(
                                         buffer, TileVertices, local_b8, 4,
                                         overlay_uv);
                                 }
@@ -2704,10 +2704,10 @@ LAB_00465605:;
                 overlay_uv[3].y = 0x37;
                 // 0x465D62: the receiver test repeats both halves.
                 if (local_a0 != 0 && magtube_drawn == 0) {
-                    g_MAGTUBE_TEXTURES[0].draw_trans(
+                    MagtubeMaterials[0].draw_trans(
                         buffer, TileVertices, local_b8, 4, overlay_uv);
                 } else {
-                    g_ROAD_TEXTURES[0].draw_trans(
+                    RoadLandscapeTexs[0].draw_trans(
                         buffer, TileVertices, local_b8, 4, overlay_uv);
                 }
             }
@@ -2725,7 +2725,7 @@ LAB_00465605:;
         iVar5 = bonus_at(a7, a8, 0);
         if (iVar5 != 0 && -8 < a3) {
             if (iVar5 == 4) {
-                g_TER1_LANDMARK_RESOURCE_SPRITES
+                GraphicsTerrainLandmarkResource
                     [4 + (local_18 != 0)]
                         .draw(buffer, a9, a10);
             } else {
@@ -2733,7 +2733,7 @@ LAB_00465605:;
                 // and the receiver, as the keyed Sprite::draw inline gives;
                 // no keyed draw_dest overload is known, so the receiver is
                 // named once.
-                Sprite *const resource = &g_TER1_SEA_LAND_RESOURCE_SPRITES
+                Sprite *const resource = &LandSeaLandResourceSymbols
                     [(((local_14 + a8 & 1U) - 4) +
                       ((uint32_t)(local_18 != 0) + iVar5 * 2) * 2)];
                 resource->draw_dest(buffer, resource->transparent_index(),
@@ -2746,17 +2746,17 @@ LAB_00465605:;
     // re-tests the flag at 0x465F14.
     if ((a6 & 0x20) != 0) {
         if ((tile_improvements & 0x800) != 0 && -8 < a3 && local_18 == 0) {
-            g_TER1_BUNKER_SPRITE.draw(
+            BunkerAnimSprite.draw(
                 buffer, a9, a10);
         }
         if ((tile_improvements & 0x40000) != 0 && -8 < a3 && local_18 == 0) {
-            g_TER1_AIRBASE_SPRITE.draw(
+            WorldAirbaseSprite.draw(
                 buffer, a9,
                 a10);
         }
         if ((tile_improvements & 0x80000000) != 0 && -8 < a3) {
-            g_TER1_SENSOR_ARRAY_SPRITE.draw_dest(
-                buffer, g_TER1_SENSOR_ARRAY_SPRITE.transparent_index(),
+            MapSensorArrayTile.draw_dest(
+                buffer, MapSensorArrayTile.transparent_index(),
                 a9, a10, ShadowColorMap);
         }
     }
@@ -2767,25 +2767,25 @@ LAB_00465605:;
         if (local_9c != 0 && -8 < a3 && local_18 == 0) {
             if ((tile_improvements & 0x80000) != 0) {
                 iVar5 = range(crop_diff - 1, 0, 3);
-                g_TER1_SOIL_ENRICHER_SPRITES[iVar5].draw(
+                PicturesUiTerrainSoilEnricher[iVar5].draw(
                     buffer,
                     a9, a10);
             } else {
                 iVar5 = range(crop_diff - 1, 0, 3);
-                g_TER1_FARM_SPRITES[iVar5].draw(
+                IfaceTerrainFarmPictures[iVar5].draw(
                     buffer, a9, a10);
             }
         }
         if ((tile_improvements & 0x10) != 0 && -8 < a3) {
             if (local_18 != 0) {
                 if (ExpansionEnabled != 0 || tile_altitude == 2) {
-                    g_TER1_MINING_PLATFORM_SPRITE.draw(
+                    TerrainMiningPlatformShape.draw(
                         buffer,
                         a9,
                         a10);
                 }
             } else {
-                g_TER1_MINE_SPRITE.draw(
+                IfaceTerrainMineCel.draw(
                     buffer, a9,
                     a10);
             }
@@ -2793,41 +2793,41 @@ LAB_00465605:;
         if ((tile_improvements & 0x40) != 0 && -8 < a3) {
             if (local_18 != 0) {
                 if (ExpansionEnabled != 0 || tile_altitude == 2) {
-                    g_TER1_TIDAL_HARNESS_SPRITE.draw(
+                    WorldTerrainTidalHarnessSprite.draw(
                         buffer,
                         a9,
                         a10);
                 }
             } else {
-                g_TER1_SOLAR_COLLECTOR_SPRITE.draw(
+                TerSolarCollectorImage.draw(
                     buffer,
                     a9,
                     a10);
             }
         }
         if ((tile_improvements & 0x400000) != 0 && -8 < a3) {
-            g_TER1_CONDENSER_SPRITE.draw(
+            CondenserIfaceSymbol.draw(
                 buffer, a9,
                 a10);
         }
         if ((tile_improvements & 0x800000) != 0 && -8 < a3) {
-            g_TER1_ECHELON_MIRROR_SPRITE.draw(
+            UiLandEchelonMirrorSprite.draw(
                 buffer, a9, a10);
         }
         if ((tile_improvements & 0x1000000) != 0 && -8 < a3) {
             if ((MapTiles[MapLongitude * a8 + local_14].visible[0] & 0x80001000) ==
                 0x1000) {
-                g_TER1_BOREHOLE_CLUSTER_SPRITE.draw(
+                TerrainBoreholeClusterSprite.draw(
                     buffer, a9, a10);
             } else {
-                g_TER1_BOREHOLE_SPRITE.draw(
+                TerrainBoreholeBitmap.draw(
                     buffer, a9,
                     a10);
             }
         }
         if (local_9c != 0 && -8 < a3 && local_18 == 0 && crop_diff >= 5 &&
             (tile_improvements & 0x80000) != 0) {
-            g_TER1_SOIL_ENRICHER_SPRITES[0].draw(
+            PicturesUiTerrainSoilEnricher[0].draw(
                 buffer, a9, a10);
         }
         uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
@@ -2836,10 +2836,10 @@ LAB_00465605:;
             // (0x142048..0x1420A0): the shifted code is compared and each
             // arm draws its own sprite (no shared draw).
             if (((int)uVar12 >> 0x18) < 2) {
-                g_TER1_MANIFOLD_NEXUS_SPRITES[(int)uVar12 >> 0x18].draw(
+                SmTerrainManifoldNexusIcons[(int)uVar12 >> 0x18].draw(
                     buffer, a9, a10);
             } else if (((int)uVar12 >> 0x18) > 4) {
-                g_TER1_MANIFOLD_NEXUS_SPRITES[((int)uVar12 >> 0x18) - 3].draw(
+                SmTerrainManifoldNexusIcons[((int)uVar12 >> 0x18) - 3].draw(
                     buffer, a9, a10);
             }
         }
@@ -2850,62 +2850,62 @@ LAB_00465605:;
             uVar16b = uVar12 & 0xff000000;
             if (uVar16b == 0) {
                 if (goody_at(a7, a8) != 0) {
-                    g_TER1WRECK_UNITY_WRECKAGE_SPRITES[0].draw(
+                    WreckUnityDebrisUiImages[0].draw(
                         buffer,
                         a9, a10);
                 } else {
-                    g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[0].draw(
+                    MarkerWreckUnityWreckageAltSprites[0].draw(
                         buffer,
                         a9, a10);
                 }
             } else if ((int)uVar16b < 0x8000000) {
-                g_TER1WRECK_UNITY_WRECKAGE_SPRITES[(int)uVar12 >> 0x18].draw(
+                WreckUnityDebrisUiImages[(int)uVar12 >> 0x18].draw(
                     buffer,
                     a9, a10);
             } else if (uVar16b == 0x8000000) {
                 if (goody_at(a7, a8) != 0) {
-                    g_TER1WRECK_UNITY_WRECKAGE_SPRITES[8].draw(
+                    WreckUnityDebrisUiImages[8].draw(
                         buffer,
                         a9, a10);
                 } else {
-                    g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[1].draw(
+                    MarkerWreckUnityWreckageAltSprites[1].draw(
                         buffer,
                         a9, a10);
                 }
             } else if (uVar16b == 0xa000000) {
                 if (goody_at(a7, a8) != 0) {
-                    g_TER1WRECK_UNITY_WRECKAGE_SPRITES[9].draw(
+                    WreckUnityDebrisUiImages[9].draw(
                         buffer,
                         a9, a10);
                 } else {
-                    g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[2].draw(
+                    MarkerWreckUnityWreckageAltSprites[2].draw(
                         buffer,
                         a9, a10);
                 }
             } else if (uVar16b == 0xc000000) {
-                g_TER1WRECK_UNITY_WRECKAGE_SPRITES[10].draw(
+                WreckUnityDebrisUiImages[10].draw(
                     buffer,
                     a9, a10);
             } else if (uVar16b == 0xf000000) {
-                g_TER1WRECK_UNITY_WRECKAGE_SPRITES[11].draw(
+                WreckUnityDebrisUiImages[11].draw(
                     buffer,
                     a9, a10);
             } else if (uVar16b == 0x10000000) {
-                g_TER1WRECK_UNITY_WRECKAGE_SPRITES[12].draw(
+                WreckUnityDebrisUiImages[12].draw(
                     buffer,
                     a9, a10);
             } else if (uVar16b == 0x13000000) {
                 if (goody_at(a7, a8) != 0) {
-                    g_TER1WRECK_UNITY_WRECKAGE_SPRITES[13].draw(
+                    WreckUnityDebrisUiImages[13].draw(
                         buffer,
                         a9, a10);
                 } else {
-                    g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[3].draw(
+                    MarkerWreckUnityWreckageAltSprites[3].draw(
                         buffer,
                         a9, a10);
                 }
             } else if (uVar16b == 0x14000000) {
-                g_TER1WRECK_UNITY_WRECKAGE_SPRITES[14].draw(
+                WreckUnityDebrisUiImages[14].draw(
                     buffer,
                     a9, a10);
             }
@@ -2913,7 +2913,7 @@ LAB_00465605:;
         uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
         if ((uVar12 & 0x80008000) == 0x8000 && ExpansionEnabled != 0 &&
             (int)(uVar12 & 0xff000000) < 0x6000000) {
-            g_FOSSIL_FIELD_RIDGE_SPRITES[(int)uVar12 >> 0x18].draw(
+            FossilFieldRidgeDrawings[(int)uVar12 >> 0x18].draw(
                 buffer, a9, a10);
         }
     }
@@ -2926,14 +2926,14 @@ LAB_00465605:;
                 ((uVar12 = uVar12 & 0xff000000, uVar12 != 0 &&
                   uVar12 != 0x8000000) &&
                  (uVar12 != 0xa000000 && uVar12 != 0x13000000))) {
-                g_TER1_UNITY_POD_SPRITES
+                TerrainUnityPodInterfaceGraphics
                     [local_18 + ((int)(a7 * 7 + a8 * 5) % 3) * 2]
                         .draw(buffer, a9, a10);
             }
         }
         if ((MapTiles[MapLongitude * a8 + local_14].bit & 0x2000) != 0) {
-            g_TER1_MONOLITH_SPRITE.draw_dest(
-                buffer, g_TER1_MONOLITH_SPRITE.transparent_index(), a9,
+            AnimTerrainMonolithSprite.draw_dest(
+                buffer, AnimTerrainMonolithSprite.transparent_index(), a9,
                 a10, ShadowColorMap);
         }
     }
@@ -2942,7 +2942,7 @@ LAB_00465605:;
         local_a4 = a6 & 8;
         if (local_a4 != 0) {
             const int climate = MapTiles[MapLongitude * a8 + local_14].climate & 7;
-            g_TER1_WHITE_ORG_YEL_TILE_SPRITES[tile_value + climate * 2].draw(
+            TerrainWhiteOrangeYellowCellTiles[tile_value + climate * 2].draw(
                 buffer, a9, a10);
         }
         if (local_20 == 0 && (a6 & 0x10) != 0) {
@@ -2951,7 +2951,7 @@ LAB_00465605:;
             if (tile_value != 0 && local_a4 != 0) {
                 tile_value = tile_value + 1;
             }
-            g_TER1_BOTTOM_LEFT_TILE_SPRITES[tile_value + iVar5 * 3].draw(
+            MapBottomLeftTileImages[tile_value + iVar5 * 3].draw(
                 buffer,
                 a9, a10);
         }
@@ -4507,9 +4507,9 @@ void MapWin::draw_radius(int x, int y, int radius, int draw_type) {
                 ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
             if (tile_in_view(cursor_x, cursor_y, 0)) {
                 if (zoom_offset_ <= -8) {
-                    g_RADIUS2_TEXTURE.draw_trans(this, TileCornerCopy, 0);
+                    GroundRadius2Texture.draw_trans(this, TileCornerCopy, 0);
                 } else {
-                    g_RADIUS1_TEXTURE.draw_trans(this, TileCornerCopy, 0);
+                    Radius1Surface.draw_trans(this, TileCornerCopy, 0);
                 }
             }
         }

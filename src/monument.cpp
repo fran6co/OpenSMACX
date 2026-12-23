@@ -249,8 +249,8 @@ int MonuWin::init() {
   }
   button_first_.init(StringTemp, 0x3E7, scratch_rect_.left, scratch_rect_.top, scratch_rect_.right - scratch_rect_.left,
                      scratch_rect_.bottom - scratch_rect_.top, this, 0);
-  button_first_.set_border_styles(&InterfaceBoxStyles[47], &InterfaceBoxStyles[46],
-                                  &InterfaceBoxStyles[45]);
+  button_first_.set_border_styles(&BoxKinds[47], &BoxKinds[46],
+                                  &BoxKinds[45]);
   button_first_.set_font_redraw(&TutWinBaseWindow.font1_);
   button_first_.hide();
   StringTemp[0] = '\0';
@@ -265,8 +265,8 @@ int MonuWin::init() {
   }
   button_second_.init(StringTemp, 0x3E7, scratch_rect_.left, scratch_rect_.top, scratch_rect_.right - scratch_rect_.left,
                       scratch_rect_.bottom - scratch_rect_.top, this, 0);
-  button_second_.set_border_styles(&InterfaceBoxStyles[47], &InterfaceBoxStyles[46],
-                                   &InterfaceBoxStyles[45]);
+  button_second_.set_border_styles(&BoxKinds[47], &BoxKinds[46],
+                                   &BoxKinds[45]);
   button_second_.set_font_redraw(&TutWinBaseWindow.font1_);
   button_second_.hide();
   fill(0);

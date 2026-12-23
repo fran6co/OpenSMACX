@@ -282,8 +282,8 @@ inline int Sprite::draw_mono(Buffer *destination, int x, int y, int color,
 
 // Vehicle and project icon tables used by ProdPicker. Definitions and their
 // bounded extents are owned by sprite.cpp.
-extern Sprite g_FACILITY_ICON_SPRITES[70];
-extern Sprite g_SECRET_PROJECT_ICON_SPRITES[64];
+extern Sprite FacilityTerGraphics[70];
+extern Sprite SecretProjMapShapes[64];
 
 /*
  * THE TERRAIN-ART SHEET, the band of Sprite storage 0x0075B098..0x007AD1B0
@@ -308,110 +308,110 @@ extern Sprite g_SECRET_PROJECT_ICON_SPRITES[64];
  * `&name[k].cTransparentIndex_` in source - no new name is needed for the
  * +8 address, which is why the list below is of OBJECTS only.
  */
-extern Sprite g_TER1_WHITE_ORG_YEL_TILE_SPRITES[6];   // 0x00791C58
-extern Sprite g_TER1_BOTTOM_LEFT_TILE_SPRITES[9];     // 0x007A99A0
-extern Sprite g_TER1_MINE_SPRITE;                     // 0x00776A50
-extern Sprite g_TER1_SOLAR_COLLECTOR_SPRITE;          // 0x007991F8
-extern Sprite g_TER1_TIDAL_HARNESS_SPRITE;            // 0x0078A5B0
-extern Sprite g_TER1_MINING_PLATFORM_SPRITE;          // 0x00789B68
-extern Sprite g_TER1_KELP_FARM_SPRITE;                // 0x007A6860
-extern Sprite g_TER1_CONDENSER_SPRITE;                // 0x00779390
-extern Sprite g_TER1_ECHELON_MIRROR_SPRITE;           // 0x007ABF60
-extern Sprite g_TER1_BOREHOLE_SPRITE;                 // 0x0078DD20
-extern Sprite g_TER1_BOREHOLE_CLUSTER_SPRITE;         // 0x007ACB88
-extern Sprite g_TER1_MANIFOLD_NEXUS_SPRITES[6];       // 0x007AC098
-extern Sprite g_TER1WRECK_UNITY_WRECKAGE_SPRITES[15];  // 0x00776758
-extern Sprite g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[4];  // 0x00799658
-extern Sprite g_FOSSIL_FIELD_RIDGE_SPRITES[6];        // 0x007ACD70
-extern Sprite g_TER1_FARM_SPRITES[5];                 // 0x00791FC8
-extern Sprite g_TER1_SOIL_ENRICHER_SPRITES[5];        // 0x0079A710
-extern Sprite g_TER1_SEA_LAND_RESOURCE_SPRITES[12];   // 0x0075B230
-extern Sprite g_TER1_LANDMARK_RESOURCE_SPRITES[6];    // 0x0078A650
-extern Sprite g_TER1_UNITY_POD_SPRITES[6];            // 0x0077AFF8
-extern Sprite g_TER1_MONOLITH_SPRITE;                 // 0x0075B098
-extern Sprite g_TER1_BUNKER_SPRITE;                   // 0x007AD010
-extern Sprite g_TER1_AIRBASE_SPRITE;                  // 0x007ACC60
-extern Sprite g_TER1_SENSOR_ARRAY_SPRITE;             // 0x007A6830
-extern Sprite g_RAINFALL_DOUBLE_TILE_SPRITES[2];
-extern Sprite g_GLOW_SPRITES[2];
-extern Sprite g_TER1_UNUSED_SPRITES2[2];
-extern Sprite g_TER1_TUT_BLANK_SPRITE;
-extern Sprite g_TER1_UNUSED_SPRITES1[5];
+extern Sprite TerrainWhiteOrangeYellowCellTiles[6];   // 0x00791C58
+extern Sprite MapBottomLeftTileImages[9];     // 0x007A99A0
+extern Sprite IfaceTerrainMineCel;                     // 0x00776A50
+extern Sprite TerSolarCollectorImage;          // 0x007991F8
+extern Sprite WorldTerrainTidalHarnessSprite;            // 0x0078A5B0
+extern Sprite TerrainMiningPlatformShape;          // 0x00789B68
+extern Sprite InterfaceTerrainKelpFarmPicture;                // 0x007A6860
+extern Sprite CondenserIfaceSymbol;                // 0x00779390
+extern Sprite UiLandEchelonMirrorSprite;           // 0x007ABF60
+extern Sprite TerrainBoreholeBitmap;                 // 0x0078DD20
+extern Sprite TerrainBoreholeClusterSprite;         // 0x007ACB88
+extern Sprite SmTerrainManifoldNexusIcons[6];       // 0x007AC098
+extern Sprite WreckUnityDebrisUiImages[15];  // 0x00776758
+extern Sprite MarkerWreckUnityWreckageAltSprites[4];  // 0x00799658
+extern Sprite FossilFieldRidgeDrawings[6];        // 0x007ACD70
+extern Sprite IfaceTerrainFarmPictures[5];                 // 0x00791FC8
+extern Sprite PicturesUiTerrainSoilEnricher[5];        // 0x0079A710
+extern Sprite LandSeaLandResourceSymbols[12];   // 0x0075B230
+extern Sprite GraphicsTerrainLandmarkResource[6];    // 0x0078A650
+extern Sprite TerrainUnityPodInterfaceGraphics[6];            // 0x0077AFF8
+extern Sprite AnimTerrainMonolithSprite;                 // 0x0075B098
+extern Sprite BunkerAnimSprite;                   // 0x007AD010
+extern Sprite WorldAirbaseSprite;                  // 0x007ACC60
+extern Sprite MapSensorArrayTile;             // 0x007A6830
+extern Sprite RainDoubleTileSymbols[2];
+extern Sprite UiGlowImages[2];
+extern Sprite TerrainUnusedAnimatedPictures2[2];
+extern Sprite SpriteTerrainTutorialBlank;
+extern Sprite TerrainUnusedMapSprites1[5];
 
 // Shared interface choices: DipEdit uses elements 1 and 2 for its checkboxes.
-extern Sprite g_IFACE_CLOSE_X_SPRITES[3];
+extern Sprite UiCloseXSprites[3];
 
 // Existing resource/control assets populated by load_icons. No second
 // storage or per-consumer copies: original counts are owned in sprite.cpp.
-extern Sprite g_ICONS_GENERAL_SPRITES[16];
-extern Sprite g_RESOURCE_ICON_SPRITES[32];
-extern Sprite g_RED_ALIEN_HEAD_ICON_SPRITE;
-extern Sprite g_SILVER_MENU_ICON_SPRITES[4];
-extern Sprite g_SILVER_CHECKBOX_ICON_SPRITES[2];
-extern Sprite g_RED_MALE_HEAD_ICON_SPRITE;
-extern Sprite g_NULL_RESOURCE_ICON_SPRITE;
-extern Sprite g_PEACE_SIGN_SPRITES[2];
-extern Sprite g_ICON_TILE_SQUARE_SPRITE;
+extern Sprite TerIconSprites[16];
+extern Sprite ResourceIfaceImages[32];
+extern Sprite RedAlFacePic;
+extern Sprite SilverMenuTiles[4];
+extern Sprite SilverCheckboxAnimatedPictures[2];
+extern Sprite SmallRedMaleHeadTile;
+extern Sprite NullYieldTerSprite;
+extern Sprite UiPeaceSignIcons[2];
+extern Sprite TileSquareUiIcon;
 extern Sprite g_SCROLL_BAR_ARROW_ICON_SPRITES[12];
-extern Sprite g_SCROLL_BAR_SMALL_ARROW_ICON_SPRITES[12];
-extern Sprite g_SCROLL_BAR_FILLER_ICON_SPRITES;
-extern int InterfaceCaptionHeight;
-extern int InterfaceBorderThickness;
-extern int InterfaceBottomBorderThickness;
-extern int InterfaceAltCaptionHeight;
-extern int InterfaceAltBorderThickness;
-extern int InterfaceAltBottomBorderThickness;
-extern int InterfaceThirdCaptionHeight;
-extern int InterfaceThirdBottomBorderThickness;
-extern int InterfaceFourthBorderThickness;
-extern int InterfaceFourthBottomBorderThickness;
-extern int InterfaceDefaultMetric;
-extern int InterfaceTopLeftMetric;
-extern int InterfaceMidRightMetric;
-extern Sprite g_IFACE_GENERAL_WINDOWS_TOP_LEFT_SPRITE;
-extern Sprite g_IFACE_GENERAL_WINDOWS_TOP_RIGHT_SPRITE;
-extern Sprite g_IFACE_GENERAL_WINDOWS_BOT_LEFT_SPRITE;
-extern Sprite g_IFACE_GENERAL_WINDOWS_BOT_RIGHT_SPRITE;
-extern Sprite g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE;
-extern Sprite g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE;
-extern Sprite g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE;
-extern Sprite g_IFACE_GENERAL_WINDOWS_MID_RIGHT_SPRITE;
+extern Sprite UiScrollBarSmallArrowsIcons[12];
+extern Sprite ScrollBarFillerCels;
+extern int CaptionSize;
+extern int GuiRimThickness;
+extern int BottomFrameThickness;
+extern int InterfaceTitleAltHeight;
+extern int InterfaceAltThicknessEdge;
+extern int InterfaceAlternateLowerWidthBorder;
+extern int ThirdInterfaceCaptionSize;
+extern int InterfaceThirdLowerBorderThickness;
+extern int FourthInterfaceRimThickness;
+extern int InterfaceQuaternaryBottomBorderSize;
+extern int WindowDefaultMetric;
+extern int TopLeftMeasure;
+extern int MidRightExtentValues;
+extern Sprite InterfaceGeneralWindowTopLeftGlyph;
+extern Sprite IfaceMainWindowTopRightSprite;
+extern Sprite InterfaceCommonWindowBottomLeftTile;
+extern Sprite InterfaceGeneralWindowsLowerRightSprite;
+extern Sprite InterfaceGeneralWindowUpperMiddleImage;
+extern Sprite InterfaceCommonWindowLowerMiddleSprite;
+extern Sprite IfaceGeneralPanelMiddleLeftPicture;
+extern Sprite InterfaceGeneralWindowMiddleRightCel;
 extern Sprite g_IFACE_GENERAL_WINDOWS_NONCAP_LEFT_SPRITE;
 extern Sprite g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE;
-extern Sprite g_IFACE_GENERAL_WINDOWS_NONCAP_RIGHT_SPRITE;
-extern Sprite g_BASEWIN_SPRITES[27];
+extern Sprite IfaceGeneralWindowsUncaptionedRightIcon;
+extern Sprite IfaceBasewinGraphics[27];
 extern Sprite PopupFrameThirdBottom;
 extern Sprite PopupFrameThirdTopEdge;
 extern Sprite PopupFourthBottomBorder;
 extern Sprite PopupWindowFourthSideFrame;
-extern Sprite g_UNUSED_SPRITE_VAR27;
-extern Sprite g_UNUSED_SPRITE_VAR29;
-extern Sprite g_UNUSED_SPRITE_VAR30;
-extern Sprite g_UNUSED_SPRITE_VAR31;
-extern Sprite g_SCROLL_BAR_SMALL_FILLER_ICON_SPRITE;
+extern Sprite SpareFrame27;
+extern Sprite ReservedIcon29;
+extern Sprite UnusedIcon30;
+extern Sprite SpareButtonSprite31;
+extern Sprite ScrollBarSmFillerDrawing;
 
 // Existing interface assets populated by load_box_sprites. Each
 // array supplies the corresponding corner/edge of all 51 panel styles.
-extern Sprite TopLeftBoxBorderImages[51];
-extern Sprite TopRightBoxBorderImages[51];
+extern Sprite TopLeftPanelRimImages[51];
+extern Sprite TopRightFrameBorderImages[51];
 extern Sprite BottomLeftBoxBorderImages[51];
-extern Sprite BottomRightBoxBorderImages[51];
-extern Sprite TopBoxBorderImages[51];
-extern Sprite BottomBoxBorderImages[51];
-extern Sprite LeftBoxBorderImages[51];
-extern Sprite RightBoxBorderImages[51];
-extern Sprite g_IFACE_LOCK_SPRITES[2];
+extern Sprite BottomBoxRightBorderImages[51];
+extern Sprite TopBoxFrameArt[51];
+extern Sprite LowerFrameBorderPieces[51];
+extern Sprite BoxLeftBorderImages[51];
+extern Sprite RightBoxRimPictures[51];
+extern Sprite AnimatedInterfaceLockSprites[2];
 extern Sprite g_IFACE_GREEN_RIGHT_ARROW_SPRITE[1];
-extern Sprite g_IFACE_MP_COMBO_ARROW_SPRITES[3];
-extern Sprite g_IFACE_TECH_TREE_ARROW_SPRITES[3];
-extern Sprite g_IFACE_STD_POPUPS_TOP_LEFT_SPRITE;
-extern Sprite g_IFACE_STD_POPUPS_TOP_MID_SPRITE;
-extern Sprite g_IFACE_STD_POPUPS_TOP_RIGHT_SPRITE;
-extern Sprite g_IFACE_STD_POPUPS_MID_LEFT_SPRITE;
-extern Sprite g_IFACE_STD_POPUPS_MID_RIGHT_SPRITE;
-extern Sprite g_IFACE_STD_POPUPS_BOT_LEFT_SPRITE;
-extern Sprite g_IFACE_STD_POPUPS_BOT_MID_SPRITE;
-extern Sprite g_IFACE_STD_POPUPS_BOT_RIGHT_SPRITE;
+extern Sprite MultiplayerComboArrowShapes[3];
+extern Sprite TechTreeArrowsIcons[3];
+extern Sprite StdPopupsTopLeftIcon;
+extern Sprite IfaceStandardPopupTopMiddleImage;
+extern Sprite PopupTopRightPicture;
+extern Sprite WindowStandardDialogMiddleLeftImage;
+extern Sprite PopupCentreRightSprite;
+extern Sprite IfaceStandardDialogBottomLeftTile;
+extern Sprite PopupBottomMiddleSprite;
+extern Sprite PopupBottomRightSprite;
 
 // Running total of Sprite-owned bytes. The constructor adds one object; the
 // release paths subtract the object plus its pixel buffer. The image holds
@@ -422,10 +422,10 @@ extern int SpriteMemoryUsed;
 // Uniform scaling ratio, temporarily substituted by the wider draw overloads.
 // These are not independent horizontal/vertical origins: both axes use N / D.
 extern int SpriteScaleNumerator;    // 0x00696D18, initially 1
-extern Sprite g_VEH_SPRITES[152];        // 0x007777A0
-extern Sprite g_FLAGS_VEH_SPRITES[112];  // 0x0078B778
-extern Sprite g_XI_BOOM_VEH_SPRITES[144];
-extern Sprite g_XF_BOOM_VEH_SPRITES[64];
+extern Sprite WorldVehicleTiles[152];        // 0x007777A0
+extern Sprite MarkerFlagsVehicleArt[112];  // 0x0078B778
+extern Sprite LargeBoomVehicleSmallImages[144];
+extern Sprite SmallBoomUnitTerSprites[64];
 extern int SpriteScaleDenominator;  // 0x00696D1C, initially 1
 inline void Sprite::set_global_scale(int numerator, int denominator) {
   SpriteScaleNumerator = numerator;
@@ -435,14 +435,14 @@ extern int SpriteCachedScaleNumerator;    // 0x00696D20, initially -1
 extern int SpriteCachedScaleDenominator;  // 0x00696D24, initially -1
 // load_cursors populates these existing sprite objects. Human citizens have
 // four moods in each of two variants; alien citizens have one four-mood set.
-extern Sprite g_CITIZEN_LG_CURSOR_SPRITES[8];
-extern Sprite g_SPECIALIST_LG_CURSOR_SPRITES[7];
-extern Sprite g_CITIZEN_SM_CURSOR_SPRITES[8];
-extern Sprite g_SPECIALIST_SM_CURSOR_SPRITES[7];
-extern Sprite g_AL_CITIZEN_LG_CURSOR_SPRITES[4];
-extern Sprite g_AL_SPECIALIST_LG_CURSOR_SPRITES[7];
-extern Sprite g_AL_CITIZEN_SM_CURSOR_SPRITES[4];
-extern Sprite g_AL_SPECIALIST_SM_CURSOR_SPRITES[7];
+extern Sprite CitizenLargeCursorSprites[8];
+extern Sprite SpecialistLargeCursorAnimatedSprites[7];
+extern Sprite CitizenSmallPointerSprites[8];
+extern Sprite SpecialistMiniCursorGraphics[7];
+extern Sprite AlienCitizenLargePointerPictures[4];
+extern Sprite MapAlienSpecialistBigCursorPictures[7];
+extern Sprite AlienPopSmallCursorSymbols[4];
+extern Sprite MapAlienSpecialistSmallCursorGraphics[7];
 
 extern float SpriteScalingRatio;          // 0x009B6624
 extern int SpriteMinimumScaledWidth;     // 0x009B661C

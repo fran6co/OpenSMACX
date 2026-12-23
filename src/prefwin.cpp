@@ -763,7 +763,7 @@ void PrefWin::init() {
   bscPrefCheckBox_.init(PrefWinGeometryValue_8578C8, PrefWinGeometryValue_8578C4,
                         PrefWinGeometryValue_8578A0, PrefWinGeometryValue_8578A4,
                         0);                                   // 48DE09 / 48DE26
-  bscPrefCheckBox_.set_sprites(&g_IFACE_CLOSE_X_SPRITES[1], &g_IFACE_CLOSE_X_SPRITES[2]);
+  bscPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
   StringTemp[0] = 0;  text_get();                             // 48DE39
   strcat(StringTemp, " " /* 0x686BA4 */);
   strcat(StringTemp, TextBufferGetPtr /* [9B7D00] */);
@@ -809,7 +809,7 @@ void PrefWin::init() {
   advPrefCheckBox_.init(PrefWinGeometryValue_8578C8, PrefWinGeometryValue_8578C4,
                         PrefWinGeometryValue_8578A0, PrefWinGeometryValue_8578A4,
                         0);                                   // 48E0A6 / 48E0C3
-  advPrefCheckBox_.set_sprites(&g_IFACE_CLOSE_X_SPRITES[1], &g_IFACE_CLOSE_X_SPRITES[2]);
+  advPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
   StringTemp[0] = 0;  text_get();
   strcat(StringTemp, " " /* 0x686BD4 */);
   strcat(StringTemp, TextBufferGetPtr);
@@ -870,7 +870,7 @@ void PrefWin::init() {
   autoPrefCheckBox_.init(PrefWinGeometryValue_8578C8, PrefWinGeometryValue_8578C4,
                          PrefWinGeometryValue_8578A0, PrefWinGeometryValue_8578A4,
                          0);                                  // 48E435 / 48E452
-  autoPrefCheckBox_.set_sprites(&g_IFACE_CLOSE_X_SPRITES[1], &g_IFACE_CLOSE_X_SPRITES[2]);
+  autoPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
   StringTemp[0] = 0;  text_get();
   strcat(StringTemp, " " /* 0x686C14 */);
   strcat(StringTemp, TextBufferGetPtr);
@@ -942,7 +942,7 @@ void PrefWin::init() {
   text_get();
   audioVisPrefCheckBox_.init(PrefWinGeometryValue_8578C8, PrefWinGeometryValue_8578C4, PrefWinGeometryValue_8578A0,
       PrefWinGeometryValue_8578A4 - PrefWinGeometryValue_8577E0 - PrefWinGeometryConstant_686B78 - frame_adjustment, 0);
-  audioVisPrefCheckBox_.set_sprites(&g_IFACE_CLOSE_X_SPRITES[1], &g_IFACE_CLOSE_X_SPRITES[2]);
+  audioVisPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
   StringTemp[0] = 0;
   text_get();
   strcat(StringTemp, " ");  // 0x686C60
@@ -994,7 +994,7 @@ void PrefWin::init() {
   text_get();
   warnPrefCheckBox_.init(PrefWinGeometryValue_8578C8, PrefWinGeometryValue_8578C4, PrefWinGeometryValue_8578A0,
       PrefWinGeometryValue_8578A4 - PrefWinGeometryValue_8577E0 - PrefWinGeometryConstant_686B78 + 0x28, 0);
-  warnPrefCheckBox_.set_sprites(&g_IFACE_CLOSE_X_SPRITES[1], &g_IFACE_CLOSE_X_SPRITES[2]);
+  warnPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
   StringTemp[0] = 0;
   text_get();
   strcat(StringTemp, " ");  // 0x686C90
@@ -1065,7 +1065,7 @@ void PrefWin::init() {
   // takes no leading text_get() before its init (0x48EE85).
   warnContPrefCheckBox_.init(PrefWinGeometryValue_8578C8, PrefWinGeometryValue_8578C4, PrefWinGeometryValue_8578A0,
       PrefWinGeometryValue_8578A4 - PrefWinGeometryValue_8577E0 - PrefWinGeometryConstant_686B78, 0);
-  warnContPrefCheckBox_.set_sprites(&g_IFACE_CLOSE_X_SPRITES[1], &g_IFACE_CLOSE_X_SPRITES[2]);
+  warnContPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
   StringTemp[0] = 0;
   text_get();
   strcat(StringTemp, " ");  // 0x686CC4
@@ -1096,7 +1096,7 @@ void PrefWin::init() {
   text_get();
   text_get();
   mapPrefCheckBox_.init(PrefWinGeometryValue_8578C8, PrefWinGeometryValue_8578C4, PrefWinGeometryValue_8578A0, PrefWinGeometryValue_8578A4, 0);
-  mapPrefCheckBox_.set_sprites(&g_IFACE_CLOSE_X_SPRITES[1], &g_IFACE_CLOSE_X_SPRITES[2]);
+  mapPrefCheckBox_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
   StringTemp[0] = 0;
   text_get();
   strcat(StringTemp, " ");  // 0x686CE0
@@ -1272,9 +1272,9 @@ void PrefWin::display(int page) {
   RECT buttons;
   set_rectangle_dimensions(&buttons, PrefWinGeometryValue_857888, PrefWinGeometryValue_857884,
       PrefWinButtonWidth, PrefWinGeometryValue_8578C0);
-  Buffer::box_sprite(&outer, &InterfaceBoxStyles[9]);
-  Buffer::box_sprite(&inner, &InterfaceBoxStyles[9]);
-  Buffer::box_sprite(&buttons, &InterfaceBoxStyles[18]);
+  Buffer::box_sprite(&outer, &BoxKinds[9]);
+  Buffer::box_sprite(&inner, &BoxKinds[9]);
+  Buffer::box_sprite(&buttons, &BoxKinds[18]);
   get_preferences();
   volumeMainToggle_.field_A18_ = 0;
   if (volumeMusicToggle_.field_A18_) volumeMainToggle_.field_A18_ = 1;
@@ -1938,7 +1938,7 @@ void PrefWin::redraw_option() {
   RECT rect = {left, top,
       PrefWinGeometryValue_8578A8 + left,
       PrefWinGeometryValue_8578A4 + top};
-  Buffer::box_sprite(&rect, &InterfaceBoxStyles[18]);
+  Buffer::box_sprite(&rect, &BoxKinds[18]);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1948,7 +1948,7 @@ void PrefWin::redraw_volume() {
   const int top = PrefWinGeometryValue_8577DC - PrefWinNarrowDisplayVerticalOffset;
   RECT rect = {PrefWinGeometryValue_8577D8, top, PrefWinGeometryValue_8577E4 + PrefWinGeometryValue_8577D8, PrefWinGeometryValue_8577E0 + top};
   if (current_page_ == 4)
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[9]);
+    Buffer::box_sprite(&rect, &BoxKinds[9]);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.

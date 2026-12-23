@@ -306,7 +306,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     const int no_sprite = flags & 0x800;
     if (!no_sprite) {
         if (category >= 9) {
-            Sprite *sprite = &g_VEH_SPRITES[category * 8 + variation];
+            Sprite *sprite = &WorldVehicleTiles[category * 8 + variation];
             sprite->draw_dest(buffer, sprite->cTransparentIndex_, screen_x, screen_y, ShadowColorMap);
         }
         Sprite::set_global_scale(1, 1);
@@ -356,12 +356,12 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
             if (Chassis[category].sprite_flag_x_off[variation] > 50) {
                 x -= by_zoom(6, zoom);
             }
-            Sprite *stack_flag = &g_FLAGS_VEH_SPRITES[(faction * 7 + morale) * 2 + exhausted];
+            Sprite *stack_flag = &MarkerFlagsVehicleArt[(faction * 7 + morale) * 2 + exhausted];
             veh_draw_mono(stack_flag, buffer, stack_flag->cTransparentIndex_, x, y,
                           InfoFactionShadowColors[faction]);
             x += by_zoom(6, zoom);
         }
-        Sprite *flag = &g_FLAGS_VEH_SPRITES[(faction * 7 + morale) * 2 + exhausted];
+        Sprite *flag = &MarkerFlagsVehicleArt[(faction * 7 + morale) * 2 + exhausted];
         flag->draw(buffer, flag->cTransparentIndex_, x, y);
 
         set_rectangle_dimensions(&rect, x + by_zoom(6, zoom), y + by_zoom(6, zoom),
@@ -766,7 +766,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
     }
 
     if (!(flags & 0x800)) {
-        Sprite *sprite = FactionBaseSprites[Bases[base_id].faction_id_former]
+        Sprite *sprite = FactionBaseSpritesSet[Bases[base_id].faction_id_former]
                                            [is_ocean(x, y)][mode][danger];
         sprite->draw_dest(target, sprite->transparent_index(), pixel_x, pixel_y,
                           ShadowColorMap);
@@ -843,12 +843,12 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
             pixel_x += rect.right - rect.left + 2;
             if (Players[Bases[base_id].faction_id_current].rule_flags & RFLAG_ALIEN) {
-                g_RED_ALIEN_HEAD_ICON_SPRITE.draw(
-                    target, g_RED_ALIEN_HEAD_ICON_SPRITE.transparent_index(),
+                RedAlFacePic.draw(
+                    target, RedAlFacePic.transparent_index(),
                     pixel_x + 2, pixel_y - 6);
             } else {
-                g_RED_MALE_HEAD_ICON_SPRITE.draw(
-                    target, g_RED_MALE_HEAD_ICON_SPRITE.transparent_index(),
+                SmallRedMaleHeadTile.draw(
+                    target, SmallRedMaleHeadTile.transparent_index(),
                     pixel_x, pixel_y);
             }
         }

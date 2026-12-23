@@ -810,7 +810,7 @@ void CouncWin::draw_leader(int factionID) {
     spot_.kill_type(rank);
     spot_.add(factionID, rank, &rect);
 
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&rect, &BoxKinds[0]);
     expand_rect(&rect, -1, -1);
 
     Buffer *buffer = this;
@@ -856,28 +856,28 @@ void CouncWin::draw_leader(int factionID) {
             StringTemp[0] = '\0';
             switch (static_cast<int>(leader_label_kind_[factionID])) {
             case -1:
-                Buffer::box_sprite(&badgeRect, &InterfaceBoxStyles[31]);
+                Buffer::box_sprite(&badgeRect, &BoxKinds[31]);
                 strcat(StringTemp, label_get(0x7BC / 4));
                 break;
             case -2:
-                Buffer::box_sprite(&badgeRect, &InterfaceBoxStyles[30]);
+                Buffer::box_sprite(&badgeRect, &BoxKinds[30]);
                 strcat(StringTemp, label_get(0x7C0 / 4));
                 break;
             case -3:
-                Buffer::box_sprite(&badgeRect, &InterfaceBoxStyles[32]);
+                Buffer::box_sprite(&badgeRect, &BoxKinds[32]);
                 strcat(StringTemp, label_get(0x7C4 / 4));
                 break;
             case -4:
-                Buffer::box_sprite(&badgeRect, &InterfaceBoxStyles[32]);
+                Buffer::box_sprite(&badgeRect, &BoxKinds[32]);
                 strcat(StringTemp, label_get(0x7D4 / 4));
                 break;
             case -5:
-                Buffer::box_sprite(&badgeRect, &InterfaceBoxStyles[32]);
+                Buffer::box_sprite(&badgeRect, &BoxKinds[32]);
                 strcat(StringTemp, label_get(0x7D8 / 4));
                 break;
             default:
                 // A vote for a faction: its colour and its leader's name.
-                Buffer::box_sprite(&badgeRect, &InterfaceBoxStyles[0]);
+                Buffer::box_sprite(&badgeRect, &BoxKinds[0]);
                 Buffer::set_text_color(ChatItemIdTable[leader_label_kind_[factionID]], -1, 1, 1);
                 {
                     const int voted = static_cast<int>(leader_label_kind_[factionID]);
@@ -926,7 +926,7 @@ redraw:
     RECT inner = panel_rect_;
     RECT line = panel_rect_;
     line.bottom = line.top + 20;
-    MainInterfaceGlobal.Buffer::box_sprite(&line, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.Buffer::box_sprite(&line, &BoxKinds[6]);
     MainInterfaceGlobal.Buffer::set_font(&font2_, 0, 0, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xa0, -1, 1, 1);
     if (proposal_id_ == 1) {
@@ -939,7 +939,7 @@ redraw:
     MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &line);
 
     inner.top = line.bottom + 2;
-    MainInterfaceGlobal.Buffer::box_sprite(&inner, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&inner, &BoxKinds[0]);
     expand_rect(&inner, -3, -3);
     StringTemp[0] = '\0';
     char *name = Proposal[proposal_id_].name;
@@ -1068,18 +1068,18 @@ void CouncWin::on_redraw() {
     // the main interface, the rest on this window.
     RECT rect = MainInterfaceGlobal.info_frame_rect();
     expand_rect(&rect, -4, -4);
-    MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[3]);
 
     rect.left = 0x17;
     rect.top = 0;
     rect.right = static_cast<int>(dib_.bmiHeader.biWidth) - 0x37;
     rect.bottom = 1 - static_cast<int>(dib_.bmiHeader.biHeight);
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[9]);
+    Buffer::box_sprite(&rect, &BoxKinds[9]);
     // The image insets only left, top and right here; bottom is untouched.
     rect.left += 4;
     rect.right -= 4;
     rect.top += 4;
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&rect, &BoxKinds[3]);
 
     draw_info();
     for (int faction = 1; faction < MaxPlayerNum; ++faction) {
@@ -1091,7 +1091,7 @@ void CouncWin::on_redraw() {
     }
 
     rect = result_rect_;
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&rect, &BoxKinds[0]);
     StringTemp[0] = '\0';
     expand_rect(&rect, -3, -3);
     ++rect.top;
@@ -1728,10 +1728,10 @@ void CouncWin::init(int proposal, int faction_id) {
 
     int i;
     for (i = 0; i < MaxPlayerNum; i++) {
-        leader_backing_[i][0] = &FactionsArt[i].council_logo[0];
-        leader_backing_[i][1] = &FactionsArt[i].council_logo[1];
-        leader_portraits_[i][0] = &FactionsArt[i].council_small;
-        leader_portraits_[i][1] = &FactionsArt[i].council_big;
+        leader_backing_[i][0] = &FactionsImagesTable[i].council_logo[0];
+        leader_backing_[i][1] = &FactionsImagesTable[i].council_logo[1];
+        leader_portraits_[i][0] = &FactionsImagesTable[i].council_small;
+        leader_portraits_[i][1] = &FactionsImagesTable[i].council_big;
     }
 
     const int height = WinScreenHeight - MainInterfaceGlobal.field_D7C_;

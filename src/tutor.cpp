@@ -1839,13 +1839,13 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     if (picture != 0) {
         set_picture(picture, 0, 0);
     } else if (picture_subject_ >= 0) {
-        set_picture(&g_VEH_SPRITES[0], 0, 0);
+        set_picture(&WorldVehicleTiles[0], 0, 0);
         set_redraw_callback(veh_draw);
     } else if (picture_subject_ < -1) {
-        set_picture(&g_VEH_SPRITES[0], 0, 0);
+        set_picture(&WorldVehicleTiles[0], 0, 0);
         set_redraw_callback(TutWin::base_draw);
     } else if (map_tile_x_ >= 0) {
-        set_picture(&g_TER1_TUT_BLANK_SPRITE, 0, 0);
+        set_picture(&SpriteTerrainTutorialBlank, 0, 0);
         set_redraw_callback(terrain_draw);
     }
 

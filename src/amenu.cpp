@@ -407,7 +407,7 @@ int __cdecl AlphaMenu::fill_func(GraphicWin *target, int mode, RECT *clip) {
   draw_clip.left = 1;
   draw_clip.right = target->buffer_working_rect()->right - 1;
   target->Buffer::set_clip(&draw_clip);
-  BoxSpriteParams *styles = &InterfaceBoxStyles[27];
+  BoxSpriteParams *styles = &BoxKinds[27];
   target->Buffer::box_sprite(target->buffer_working_rect(),
                              styles + (mode != 0 ? 2 : 0));
   target->Buffer::restore_clip();
@@ -418,7 +418,7 @@ int __cdecl AlphaMenu::fill_func(GraphicWin *target, int mode, RECT *clip) {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned image 0x00403B70 calls Buffer::box_sprite at 0x005E2DD3 with the target Buffer::rect2_ at target+0x474 and style record 0x0078D960, which is InterfaceBoxStyles[27]."], "reason": "Recover AlphaMenu static backfill callback using the supplied GraphicWin and its typed Buffer subobject."}
 // symbol    ?backfill_func@AlphaMenu@@SAHPAVGraphicWin@@@Z
 int AlphaMenu::backfill_func(GraphicWin *target) {
-    target->Buffer::box_sprite(target->buffer_working_rect(), &InterfaceBoxStyles[27]);
+    target->Buffer::box_sprite(target->buffer_working_rect(), &BoxKinds[27]);
     return 1;
 }
 

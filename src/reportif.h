@@ -160,7 +160,7 @@ class ReportIF : public SubInterface {
   // the adjacent draws pass the complete 16-byte regions to Buffer::set_clip.
   // RECOVERY_MEMBER: v2 ReportIF main_panel_rect_ tagRECT 0x20 0x004A35F6
   // Provisional name: init 0x004A3460 copies MainInterfaceGlobal.rect4_; reset
-  // boxes it with InterfaceBoxStyles[33]
+  // boxes it with BoxKinds[33]
   RECT main_panel_rect_;  // 0x20
   // RECOVERY_MEMBER: v2 ReportIF right_frame_rect_ tagRECT 0x30 0x004A361B
   // Provisional name: init 0x004A3460 copies

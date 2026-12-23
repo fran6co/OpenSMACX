@@ -142,12 +142,12 @@ inline int BattleWin::on_iface_dialog_item_back_draw(GraphicWin *, int, int, REC
 
 // These six objects are already defined in sprite.cpp at the observed image
 // addresses. sprite.h does not currently expose declarations for the family.
-extern Sprite g_BATTLE_MIND_WORM_SPRITE;
-extern Sprite g_BATTLE_ISLE_DEEP_SPRITE;
-extern Sprite g_BATTLE_LOCUSTS_CHIRON_SPRITE;
-extern Sprite g_BATTLE_FUNGAL_TOWER_SPRITE;
-extern Sprite g_BATTLE_SPORE_LAUNCHER_SPRITE;
-extern Sprite g_BATTLE_SEALURK_SPRITE;
+extern Sprite SmallBattleMindWormSprite;
+extern Sprite WorldBattleIsleDeepTile;
+extern Sprite BattleLocustsChironWorldPicture;
+extern Sprite CombatFungalTowerFrame;
+extern Sprite BattleSporeLauncherIfaceImage;
+extern Sprite AttackSealurkSmallIcon;
 
 
 
@@ -235,15 +235,15 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     // Portrait of the first vehicle's faction (or native) in rect 2.
     Sprite *portrait;
     if (first_faction) {
-        portrait = &FactionsArt[first_faction].council_small;
+        portrait = &FactionsImagesTable[first_faction].council_small;
     } else {
         switch (Vehs[first_vehicle_id].proto_id) {
-        case 9: portrait = &g_BATTLE_ISLE_DEEP_SPRITE; break;
-        case 10: portrait = &g_BATTLE_LOCUSTS_CHIRON_SPRITE; break;
-        case 19: portrait = &g_BATTLE_FUNGAL_TOWER_SPRITE; break;
-        case 15: portrait = &g_BATTLE_SPORE_LAUNCHER_SPRITE; break;
-        case 14: portrait = &g_BATTLE_SEALURK_SPRITE; break;
-        default: portrait = &g_BATTLE_MIND_WORM_SPRITE; break;
+        case 9: portrait = &WorldBattleIsleDeepTile; break;
+        case 10: portrait = &BattleLocustsChironWorldPicture; break;
+        case 19: portrait = &CombatFungalTowerFrame; break;
+        case 15: portrait = &BattleSporeLauncherIfaceImage; break;
+        case 14: portrait = &AttackSealurkSmallIcon; break;
+        default: portrait = &SmallBattleMindWormSprite; break;
         }
     }
     int x = battle_rects_[2].left
@@ -263,15 +263,15 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
 
     // Portrait of the second vehicle's faction in rect 3.
     if (second_faction) {
-        portrait = &FactionsArt[second_faction].council_small;
+        portrait = &FactionsImagesTable[second_faction].council_small;
     } else {
         switch (Vehs[second_vehicle_id].proto_id) {
-        case 9: portrait = &g_BATTLE_ISLE_DEEP_SPRITE; break;
-        case 10: portrait = &g_BATTLE_LOCUSTS_CHIRON_SPRITE; break;
-        case 19: portrait = &g_BATTLE_FUNGAL_TOWER_SPRITE; break;
-        case 15: portrait = &g_BATTLE_SPORE_LAUNCHER_SPRITE; break;
-        case 14: portrait = &g_BATTLE_SEALURK_SPRITE; break;
-        default: portrait = &g_BATTLE_MIND_WORM_SPRITE; break;
+        case 9: portrait = &WorldBattleIsleDeepTile; break;
+        case 10: portrait = &BattleLocustsChironWorldPicture; break;
+        case 19: portrait = &CombatFungalTowerFrame; break;
+        case 15: portrait = &BattleSporeLauncherIfaceImage; break;
+        case 14: portrait = &AttackSealurkSmallIcon; break;
+        default: portrait = &SmallBattleMindWormSprite; break;
         }
     }
     x = battle_rects_[3].left
@@ -508,10 +508,10 @@ again:
 // ORIGINAL: 0x00422C50 ?clear@BattleWin@@QAEXXZ 0x00422C50-0x00422CB5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:terranx_original.exe:0x422C50-0x422CB5;src/recovered/units/00422c50.cpp:historical exact seed;src/battlewin.h:four contiguous native RECT arguments at30/40/50/60"], "reason": "Recover the original four-rectangle clear operation through the genuine BattleWin rectangle members and shared MainInterfaceGlobal canvas; preserve source and seed obligations."}
 void BattleWin::clear() {
-    MainInterfaceGlobal.box_sprite(&battle_rects_[0], &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.box_sprite(&battle_rects_[1], &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.box_sprite(&battle_rects_[2], &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.box_sprite(&battle_rects_[3], &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.box_sprite(&battle_rects_[0], &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&battle_rects_[1], &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&battle_rects_[2], &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&battle_rects_[3], &BoxKinds[0]);
     MainInterfaceGlobal.redraw_complete();
     MainInterfaceGlobal.soft_update();
 }

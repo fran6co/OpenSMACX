@@ -346,13 +346,13 @@ void ReplayWin::make_bases() {
 void ReplayWin::on_redraw() {
     GraphicWin::fill(9);
     RECT title = *buffer_working_rect();
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[9]);
+    Buffer::box_sprite(&title, &BoxKinds[9]);
 
     title.left += 4;
     title.right -= 4;
     title.top += 4;
     title.bottom = title.top + 0x14;
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&title, &BoxKinds[6]);
 
     expand_rect(&title, -3, -3);
     Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
@@ -409,9 +409,9 @@ void ReplayWin::init() {
                                   rect.right - rect.left,
                                   rect.bottom - rect.top, this, 0);
     flat_button_.set_text_color(0x41, -1, 1, 1);
-    flat_button_.set_border_styles(&InterfaceBoxStyles[27],
-                                    &InterfaceBoxStyles[29],
-                                    &InterfaceBoxStyles[29]);
+    flat_button_.set_border_styles(&BoxKinds[27],
+                                    &BoxKinds[29],
+                                    &BoxKinds[29]);
     FlatButton *button = &flat_button_;
     button->Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
     button->redraw();

@@ -404,10 +404,10 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
 // symbol    ?on_redraw@PickWin@@UAEXXZ
 void PickWin::on_redraw() {
   GraphicWin::fill(9);
-  Buffer::box_sprite(&frame_rect_, &InterfaceBoxStyles[9]);
-  Buffer::box_sprite(&header_panel_rect_, &InterfaceBoxStyles[3]);
+  Buffer::box_sprite(&frame_rect_, &BoxKinds[9]);
+  Buffer::box_sprite(&header_panel_rect_, &BoxKinds[3]);
   expand_rect(&header_panel_rect_, -3, -3);
-  Buffer::box_sprite(&header_panel_rect_, &InterfaceBoxStyles[6]);
+  Buffer::box_sprite(&header_panel_rect_, &BoxKinds[6]);
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0x45A));
   Buffer::write_cent_l(StringTemp, &header_panel_rect_);
@@ -419,7 +419,7 @@ void PickWin::on_redraw() {
   group.right = list_area_rect_.right + 0x12;
   group.bottom = list_area_rect_.bottom;
   expand_rect(&group, 3, 3);
-  Buffer::box_sprite(&group, &InterfaceBoxStyles[3]);
+  Buffer::box_sprite(&group, &BoxKinds[3]);
 
   int selected = listBox_.Dialog::get_selected_id();
   int row_y = play_selected_rect_.top + 10;
@@ -747,7 +747,7 @@ int PickWin::on_dialog_item_back_draw(GraphicWin *window, int, int index,
   Buffer &canvas = static_cast<Buffer &>(*window);
   canvas.restore_clip();
   RECT local = *area;
-  canvas.box_sprite(&local, &InterfaceBoxStyles[27 + index]);
+  canvas.box_sprite(&local, &BoxKinds[27 + index]);
   canvas.set_text_color(TextColourTable[80 - 2 * index],
                         TextColourTable[81 - 2 * index], 1, 1);
   return 1;

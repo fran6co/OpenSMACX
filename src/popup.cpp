@@ -364,7 +364,7 @@ void __cdecl veh_sprite_draw(Sprite *, GraphicWin *owner, int vehicle,
 // callers, one direct target 0x006108E0; SpriteBox is the real +0x2240
 // subobject and the redraw callback slot is BasePop +0x3168.
 int __cdecl sub_48cf00(BasePop *owner, int vehicle) {
-    Sprite *const first_vehicle_sprite = &g_VEH_SPRITES[0];
+    Sprite *const first_vehicle_sprite = &WorldVehicleTiles[0];
     if (!owner->picture_enabled()) {
         owner->set_caller_picture(first_vehicle_sprite);
     } else {

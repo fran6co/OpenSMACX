@@ -210,7 +210,7 @@ void InfoWin::setup_text() {
 
     for (pane = active_pane_; pane < active_pane_ + 1; pane++) {
         rect = pane_rects_[pane];
-        MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[18]);
+        MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[18]);
         expand_rect(&rect, -3, -3);
         k = 0;
 
@@ -860,7 +860,7 @@ void InfoWin::draw_text(int pane) {
 }
 
 // Refresh the active pane's border and contents. The sprite parameters at
-// 0x0078D7F8 are InterfaceBoxStyles[18] (game.cpp's table begins at
+// 0x0078D7F8 are BoxKinds[18] (game.cpp's table begins at
 // 0x0078D528 and each BoxSpriteParams occupies 0x28 bytes). The seed's
 // `if (this + 0x88)` tests the address of pane state, so its body is
 // unconditional for every valid InfoWin object.
@@ -868,7 +868,7 @@ void InfoWin::draw_text(int pane) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004588b0.cpp", "source:src/infowin.h", "source:src/game.cpp:InterfaceBoxStyles", "source:src/buffer.h:BoxSpriteParams"], "reason": "Home the active-pane refresh with its embedded rectangle, shared buffer, and source-owned box style; preserve the measured legacy claim while replacing opaque offsets with InfoWin members."}
 void InfoWin::UNK2() {
     MainInterfaceGlobal.box_sprite(&pane_rects_[active_pane_],
-                                   &InterfaceBoxStyles[18]);
+                                   &BoxKinds[18]);
     // The original tests the pane-state array address, not its contents.
     if (pane_states_ != 0) {
         visible_characters_[0] = 0;
@@ -981,7 +981,7 @@ void InfoWin::right_menu(int x, int y) {
                 visible_characters_[1] = text_lengths_[1] + 1;
                 timer_pending_ = 0;
                 MainInterfaceGlobal.box_sprite(&pane_rects_[active_pane_],
-                                               &InterfaceBoxStyles[18]);
+                                               &BoxKinds[18]);
                 // The original tests the pane-state array address, not contents.
                 if (pane_states_ != 0) {
                     visible_characters_[0] = 0;

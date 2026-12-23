@@ -34,7 +34,7 @@
 #include "alpha.h"
 #include "base.h"
 #include "basepop.h"  // BasePopDefaultField322C
-#include "buffer.h"  // g_PCX_PARSE_TEMP_BUFFER1
+#include "buffer.h"  // PcxParseTemp1Surface
 #include "graphicwin.h"  // opening window's Buffer base and virtual update
 #include "sprite.h"  // Sprite::extract
 #include "texture.h" // Terrain-sheet texture assets.
@@ -280,7 +280,7 @@ create_tables:
             tint = g_PALETTE1.entries()[tint_index];
             RGB_to_HSV(&tint, &hsv);
             for (row = 0; row < 24; ++row) {
-                source_palette = g_VBP_CAVIARDATA.record_->palette_ + row * 256 + 0x302;
+                source_palette = VbpCaviarData.record_->palette_ + row * 256 + 0x302;
                 for (color = 0; color < 256; ++color) {
                     shade = g_PALETTE1.entries()[source_palette[color]];
                     shade.peRed = static_cast<unsigned char>(static_cast<int>(
@@ -289,12 +289,12 @@ create_tables:
                         shade.peGreen * static_cast<float>(tint.peGreen) * (1.0f / 255.0f)));
                     shade.peBlue = static_cast<unsigned char>(static_cast<int>(
                         shade.peBlue * static_cast<float>(tint.peBlue) * (1.0f / 255.0f)));
-                    FactionBodyColorRows[faction_id][row][color] = static_cast<unsigned char>(
+                    BodySideColourTables[faction_id][row][color] = static_cast<unsigned char>(
                         g_PALETTE1.get_nearest_palette_index(
                             shade.peRed, shade.peGreen, shade.peBlue, 0));
                 }
             }
-            memcpy(view, FactionBodyColorRows[faction_id], 0xC000);
+            memcpy(view, BodySideColourTables[faction_id], 0xC000);
         }
         cache_file.close();
     } else {
@@ -304,7 +304,7 @@ create_tables:
         }
         memcpy(TerritoryRemapTables[faction_id], view, 0x100);
         view += 0x100;
-        memcpy(FactionBodyColorRows[faction_id], view, 0x100);
+        memcpy(BodySideColourTables[faction_id], view, 0x100);
         cache_file.close();
     }
 }
@@ -535,22 +535,22 @@ make_territory:
             tint = g_PALETTE1.entries()[body];
             RGB_to_HSV(&tint, &hsv);
             for (int row = 0; row < 24; ++row) {
-                const unsigned char *source = g_VBP_CAVIARDATA.record_->palette_ + 0x302 + row * 256;
+                const unsigned char *source = VbpCaviarData.record_->palette_ + 0x302 + row * 256;
                 for (int color = 0; color < 256; ++color) {
                     entry = g_PALETTE1.entries()[source[color]];
                     entry.peRed = (unsigned char)(int)((float)entry.peRed * tint.peRed * (1.0f / 255.0f));
                     entry.peGreen = (unsigned char)(int)((float)entry.peGreen * tint.peGreen * (1.0f / 255.0f));
                     entry.peBlue = (unsigned char)(int)((float)entry.peBlue * tint.peBlue * (1.0f / 255.0f));
-                    FactionBodyColorRows[i][row][color] = (unsigned char)g_PALETTE1.get_nearest_palette_index(entry.peRed, entry.peGreen, entry.peBlue, 0);
+                    BodySideColourTables[i][row][color] = (unsigned char)g_PALETTE1.get_nearest_palette_index(entry.peRed, entry.peGreen, entry.peBlue, 0);
                 }
             }
         }
-        cache = file.create("bodygrads.tmp", sizeof(FactionBodyColorRows), 1);
-        memcpy(cache, FactionBodyColorRows, sizeof(FactionBodyColorRows));
+        cache = file.create("bodygrads.tmp", sizeof(BodySideColourTables), 1);
+        memcpy(cache, BodySideColourTables, sizeof(BodySideColourTables));
         file.close();
     } else {
         cache = file.open("bodygrads.tmp", 1);
-        memcpy(FactionBodyColorRows, cache, sizeof(FactionBodyColorRows));
+        memcpy(BodySideColourTables, cache, sizeof(BodySideColourTables));
         file.close();
     }
 
@@ -561,27 +561,27 @@ make_armor:
             tint = g_PALETTE1.entries()[armor];
             RGB_to_HSV(&tint, &hsv);
             for (int row = 0; row < 24; ++row) {
-                const unsigned char *source = g_VBP_CAVIARDATA.record_->palette_ + 0x302 + row * 256;
+                const unsigned char *source = VbpCaviarData.record_->palette_ + 0x302 + row * 256;
                 for (int color = 0; color < 256; ++color) {
                     entry = g_PALETTE1.entries()[source[color]];
                     entry.peRed = (unsigned char)(int)((float)entry.peRed * tint.peRed * (1.0f / 255.0f));
                     entry.peGreen = (unsigned char)(int)((float)entry.peGreen * tint.peGreen * (1.0f / 255.0f));
                     entry.peBlue = (unsigned char)(int)((float)entry.peBlue * tint.peBlue * (1.0f / 255.0f));
-                    VehicleArmorPaletteRows[i][row][color] = (unsigned char)g_PALETTE1.get_nearest_palette_index(entry.peRed, entry.peGreen, entry.peBlue, 0);
+                    UnitArmorPaletteRamps[i][row][color] = (unsigned char)g_PALETTE1.get_nearest_palette_index(entry.peRed, entry.peGreen, entry.peBlue, 0);
                 }
             }
         }
-        cache = file.create("armorgrads.tmp", sizeof(VehicleArmorPaletteRows), 1);
-        memcpy(cache, VehicleArmorPaletteRows, sizeof(VehicleArmorPaletteRows));
+        cache = file.create("armorgrads.tmp", sizeof(UnitArmorPaletteRamps), 1);
+        memcpy(cache, UnitArmorPaletteRamps, sizeof(UnitArmorPaletteRamps));
     } else {
         if ((cache = file.open("armorgrads.tmp", 1)) == 0) { regenerate = 1; goto make_armor; }
-        memcpy(VehicleArmorPaletteRows, cache, sizeof(VehicleArmorPaletteRows));
+        memcpy(UnitArmorPaletteRamps, cache, sizeof(UnitArmorPaletteRamps));
     }
     file.close();
 
     for (i = 0; i < 24; ++i) {
         for (int entry = 0; entry < 256; ++entry) {
-            ConstantColorTables[i][entry] = static_cast<unsigned char>(i);
+            UniformColorTablesSet[i][entry] = static_cast<unsigned char>(i);
         }
     }
 

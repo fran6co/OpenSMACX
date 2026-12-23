@@ -3856,7 +3856,7 @@ and the four FlatButtons that get BaseButton::init. flat_button2_ is the one
 control init does NOT touch.
 
 The title text colours at 0x008C6E2C/0x008C6E30 are TextColourTable[180]/[181],
-initialized by textcolor_init; shared InterfaceBoxStyles[9]/[0] supply the frame and title-field
+initialized by textcolor_init; shared BoxKinds[9]/[0] supply the frame and title-field
 records originally at 0x78D690/0x78D528.
 
 // LEVER: `list_box_.init(&rect, 0)` / `check_box_.init(&rect, 0)` are the
@@ -3898,7 +3898,7 @@ void DipEdit::init(int faction_index) {
     fill(9);
 
     RECT rect = rect2_;
-    box_sprite(&rect, &InterfaceBoxStyles[9]);
+    box_sprite(&rect, &BoxKinds[9]);
 
     // The window title: "<label 866> <faction noun>", upper-cased in place.
     StringTemp[0] = 0;
@@ -3912,7 +3912,7 @@ void DipEdit::init(int faction_index) {
     rect.right -= 4;
     rect.top += 4;
     rect.bottom = rect.top + 0x14;
-    box_sprite(&rect, &InterfaceBoxStyles[0]);
+    box_sprite(&rect, &BoxKinds[0]);
     expand_rect(&rect, -3, -3);
 
     set_font(find_font(0x10, 0), 0, 0, 0);
@@ -3928,7 +3928,7 @@ void DipEdit::init(int faction_index) {
     rect.right -= 4;
     rect.bottom = 0x172;
     rect.top = 0x1F;
-    box_sprite(&rect, &InterfaceBoxStyles[0]);
+    box_sprite(&rect, &BoxKinds[0]);
 
     // The item area is the box just drawn, inset by the 3-pixel bevel.
     expand_rect(&rect, -3, -3);
@@ -3972,7 +3972,7 @@ void DipEdit::init(int faction_index) {
     rect.left += 4;
     rect.right -= 4;
     check_box_.init(&rect, 0);
-    check_box_.set_sprites(&g_IFACE_CLOSE_X_SPRITES[1], &g_IFACE_CLOSE_X_SPRITES[2]);
+    check_box_.set_sprites(&UiCloseXSprites[1], &UiCloseXSprites[2]);
     check_box_.item(StringTable.get(Labels.strings_ptr[875]), DTREATY_COMMLINK, 0);
     check_box_.item(StringTable.get(Labels.strings_ptr[646]), DTREATY_VENDETTA, 0);
     check_box_.item(StringTable.get(Labels.strings_ptr[643]), DTREATY_TRUCE, 0);

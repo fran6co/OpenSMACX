@@ -814,7 +814,7 @@ void __cdecl vehdraw_construct_vehicle(int veh_id, Caviar *renderer) {
             morale = 0;
         }
         renderer->set_scaling(renderer->get_scaling() * (morale + 12) * 0.125f);
-        renderer->add_object(&g_NW_CAVIARDATA, VehDrawAnimationStep % 5 + 30);
+        renderer->add_object(&CvrNW, VehDrawAnimationStep % 5 + 30);
         return;
     case 9:
         if (morale >= 0) {
@@ -823,7 +823,7 @@ void __cdecl vehdraw_construct_vehicle(int veh_id, Caviar *renderer) {
             morale = 0;
         }
         renderer->set_scaling(renderer->get_scaling() * (morale + 6) * 0.125f);
-        renderer->add_object(&g_NI_CAVIARDATA, VehDrawAnimationStep % 5 + 30);
+        renderer->add_object(&NICaviar, VehDrawAnimationStep % 5 + 30);
         return;
     case 10:
         if (morale >= 0) {
@@ -832,7 +832,7 @@ void __cdecl vehdraw_construct_vehicle(int veh_id, Caviar *renderer) {
             morale = 0;
         }
         renderer->set_scaling(renderer->get_scaling() * (morale + 5) * 0.125f);
-        renderer->add_object(&g_NLC_CAVIARDATA, VehDrawAnimationStep);
+        renderer->add_object(&CaviarModelNlc, VehDrawAnimationStep);
         return;
     }
     const uint32_t abilities = VehPrototypes[proto_id].ability_flags;
@@ -862,46 +862,46 @@ void __cdecl vehdraw_construct_abil(uint32_t abilities, Caviar *renderer, int fa
         // has_tech precedes the second read of the bonus index in the image.
         const uint32_t bonus = abilities &
             (1u << (Players[faction_id].faction_bonus_val1[i]));
-        if (bonus & 0x1000000u) renderer->add_object(&g_SP_SOPORIFIC_CAVIARDATA, 0);
-        if (bonus & 0x2000000u) renderer->add_object(&g_SP_DISSWAVE_CAVIARDATA, 0);
-        if (bonus & 0x8000000u) renderer->add_object(&g_SP_NANOO_CAVIARDATA, 0);
-        if (bonus & 0x4000000u) renderer->add_object(&g_SP_MARINED_CAVIARDATA, 0);
+        if (bonus & 0x1000000u) renderer->add_object(&UnitSpSoporificCaviar, 0);
+        if (bonus & 0x2000000u) renderer->add_object(&SpDisswaveModelData, 0);
+        if (bonus & 0x8000000u) renderer->add_object(&UnitSPNANOOVoxelModel, 0);
+        if (bonus & 0x4000000u) renderer->add_object(&SpMarinedModelData, 0);
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            if (bonus & 1u) renderer->add_object(&g_SSFA_CAVIARDATA, 0);
-            if (bonus & 0x2000u) renderer->add_object(&g_SFTA_CAVIARDATA, 0);
+            if (bonus & 1u) renderer->add_object(&CvrDataSSFA, 0);
+            if (bonus & 0x2000u) renderer->add_object(&VoxelVehSfta, 0);
         } else {
-            if (bonus & 1u) renderer->add_object(&g_SSF_CAVIARDATA, 0);
-            if (bonus & 0x2000u) renderer->add_object(&g_SFT_CAVIARDATA, 0);
+            if (bonus & 1u) renderer->add_object(&SsfVoxelPart, 0);
+            if (bonus & 0x2000u) renderer->add_object(&SftVoxelObject, 0);
         }
-        if (bonus & 0x20u) renderer->add_object(&g_SAS_CAVIARDATA, 0);
-        if (bonus & 0x80u) renderer->add_object(&g_SCD_CAVIARDATA, 0);
+        if (bonus & 0x20u) renderer->add_object(&CaviarObjectSas, 0);
+        if (bonus & 0x80u) renderer->add_object(&UnitSCDVoxelModel, 0);
         if (bonus & 0x400u) renderer->add_object(&g_SAGS_CAVIARDATA, 0);
-        if (bonus & 0x8000u) renderer->add_object(&g_VHR_CAVIARDATA1, 0);
-        if (bonus & 0x200000u) renderer->add_object(&g_SRB_CAVIARDATA, 0);
-        if (bonus & 0x10u) renderer->add_object(&g_SDP_CAVIARDATA, 0);
-        if (bonus & 0x200u) renderer->add_object(&g_SCJ_CAVIARDATA, 0);
-        if (bonus & 0x40000u) renderer->add_object(&g_SHT_CAVIARDATA, 0);
+        if (bonus & 0x8000u) renderer->add_object(&UnitVhrCaviar1, 0);
+        if (bonus & 0x200000u) renderer->add_object(&SrbVoxelObject, 0);
+        if (bonus & 0x10u) renderer->add_object(&UnitSdpPart, 0);
+        if (bonus & 0x200u) renderer->add_object(&UnitScjVoxelObject, 0);
+        if (bonus & 0x40000u) renderer->add_object(&ShtCvr, 0);
     }
     // Bonus parts and explicitly selected parts are not deduplicated.
-    if (abilities & 0x1000000u) renderer->add_object(&g_SP_SOPORIFIC_CAVIARDATA, 0);
-    if (abilities & 0x2000000u) renderer->add_object(&g_SP_DISSWAVE_CAVIARDATA, 0);
-    if (abilities & 0x8000000u) renderer->add_object(&g_SP_NANOO_CAVIARDATA, 0);
-    if (abilities & 0x4000000u) renderer->add_object(&g_SP_MARINED_CAVIARDATA, 0);
+    if (abilities & 0x1000000u) renderer->add_object(&UnitSpSoporificCaviar, 0);
+    if (abilities & 0x2000000u) renderer->add_object(&SpDisswaveModelData, 0);
+    if (abilities & 0x8000000u) renderer->add_object(&UnitSPNANOOVoxelModel, 0);
+    if (abilities & 0x4000000u) renderer->add_object(&SpMarinedModelData, 0);
     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-        if (abilities & 1u) renderer->add_object(&g_SSFA_CAVIARDATA, 0);
-        if (abilities & 0x2000u) renderer->add_object(&g_SFTA_CAVIARDATA, 0);
+        if (abilities & 1u) renderer->add_object(&CvrDataSSFA, 0);
+        if (abilities & 0x2000u) renderer->add_object(&VoxelVehSfta, 0);
     } else {
-        if (abilities & 1u) renderer->add_object(&g_SSF_CAVIARDATA, 0);
-        if (abilities & 0x2000u) renderer->add_object(&g_SFT_CAVIARDATA, 0);
+        if (abilities & 1u) renderer->add_object(&SsfVoxelPart, 0);
+        if (abilities & 0x2000u) renderer->add_object(&SftVoxelObject, 0);
     }
-    if (abilities & 0x20u) renderer->add_object(&g_SAS_CAVIARDATA, 0);
-    if (abilities & 0x80u) renderer->add_object(&g_SCD_CAVIARDATA, 0);
+    if (abilities & 0x20u) renderer->add_object(&CaviarObjectSas, 0);
+    if (abilities & 0x80u) renderer->add_object(&UnitSCDVoxelModel, 0);
     if (abilities & 0x400u) renderer->add_object(&g_SAGS_CAVIARDATA, 0);
-    if (abilities & 0x8000u) renderer->add_object(&g_VHR_CAVIARDATA1, 0);
-    if (abilities & 0x200000u) renderer->add_object(&g_SRB_CAVIARDATA, 0);
-    if (abilities & 0x10u) renderer->add_object(&g_SDP_CAVIARDATA, 0);
-    if (abilities & 0x200u) renderer->add_object(&g_SCJ_CAVIARDATA, 0);
-    if (abilities & 0x40000u) renderer->add_object(&g_SHT_CAVIARDATA, 0);
+    if (abilities & 0x8000u) renderer->add_object(&UnitVhrCaviar1, 0);
+    if (abilities & 0x200000u) renderer->add_object(&SrbVoxelObject, 0);
+    if (abilities & 0x10u) renderer->add_object(&UnitSdpPart, 0);
+    if (abilities & 0x200u) renderer->add_object(&UnitScjVoxelObject, 0);
+    if (abilities & 0x40000u) renderer->add_object(&ShtCvr, 0);
 }
 
 
@@ -927,12 +927,12 @@ static void vehdraw_add_reactor(int faction_id, int reactor,
     if (reactor) {
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             if (armor_colors) {
-                renderer->add_object(&g_ACP_CAVIARDATA[reactor - 1], armor_colors, 0);
+                renderer->add_object(&CaviarModelAcp[reactor - 1], armor_colors, 0);
             } else {
-                renderer->add_object(&g_ACP_CAVIARDATA[reactor - 1], 0);
+                renderer->add_object(&CaviarModelAcp[reactor - 1], 0);
             }
         } else {
-            renderer->add_object(&g_VRC_CAVIARDATA[reactor - 1], 0);
+            renderer->add_object(&VehVrcModel[reactor - 1], 0);
         }
     }
 }
@@ -952,27 +952,27 @@ void __cdecl vehdraw_construct_chassis(int faction_id, int chassis, int weapon,
     // default / case 1 tails, and armor_grade then loses ebx to faction_id).
     unsigned char *armor_colors = 0;
     if (faction_id < 0 || faction_id > 7) faction_id = 0;
-    unsigned char *body_colors = &FactionBodyColorRows[faction_id][0][0];
+    unsigned char *body_colors = &BodySideColourTables[faction_id][0][0];
     int armor_grade;
     switch (armor) {
     case 0: armor_grade = 0; armor_colors = 0; break;
     case 9: armor_grade = 0; armor_colors = 0; break;
     case 1: armor_grade = 1; armor_colors = 0; break;
-    case 2: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[0][0][0]; break;
-    case 3: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[1][0][0]; break;
+    case 2: armor_grade = 1; armor_colors = &UnitArmorPaletteRamps[0][0][0]; break;
+    case 3: armor_grade = 1; armor_colors = &UnitArmorPaletteRamps[1][0][0]; break;
     case 5: armor_grade = 1; break;
-    case 6: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[2][0][0]; break;
-    case 7: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[3][0][0]; break;
+    case 6: armor_grade = 1; armor_colors = &UnitArmorPaletteRamps[2][0][0]; break;
+    case 7: armor_grade = 1; armor_colors = &UnitArmorPaletteRamps[3][0][0]; break;
     case 4: armor_grade = 2; armor_colors = 0; break;
     case 8: armor_grade = 2; armor_colors = 0; break;
-    case 10: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[0][0][0]; break;
-    case 11: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[0][0][0]; break;
-    case 12: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[2][0][0]; break;
-    case 13: armor_grade = 1; armor_colors = &VehicleArmorPaletteRows[2][0][0]; break;
+    case 10: armor_grade = 1; armor_colors = &UnitArmorPaletteRamps[0][0][0]; break;
+    case 11: armor_grade = 1; armor_colors = &UnitArmorPaletteRamps[0][0][0]; break;
+    case 12: armor_grade = 1; armor_colors = &UnitArmorPaletteRamps[2][0][0]; break;
+    case 13: armor_grade = 1; armor_colors = &UnitArmorPaletteRamps[2][0][0]; break;
     default: armor_grade = 0; armor_colors = 0; break;
     }
-    if (armor == 10 || armor == 12) renderer->add_object(&g_SCJ_CAVIARDATA, 0);
-    if (armor == 11 || armor == 13) renderer->add_object(&g_SHT_CAVIARDATA, 0);
+    if (armor == 10 || armor == 12) renderer->add_object(&UnitScjVoxelObject, 0);
+    if (armor == 11 || armor == 13) renderer->add_object(&ShtCvr, 0);
     if (weapon == 21 && chassis == 1 && Armor[armor].defense_rating <= 1) chassis = 0;
 
     switch (chassis) {
@@ -980,118 +980,118 @@ void __cdecl vehdraw_construct_chassis(int faction_id, int chassis, int weapon,
         if (Weapon[weapon].mode < 3) {
             if (weapon == 17) return;
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                renderer->add_object(&g_AX_CAVIARDATA, &VehInfantryOffset,
+                renderer->add_object(&ObjectUnitAx, &VehInfantryOffset,
                                      VehDrawAnimationStep % 15);
             } else {
-                renderer->add_object(&g_VI_CAVIARDATA, &VehInfantryOffset,
+                renderer->add_object(&VoxelVi, &VehInfantryOffset,
                                      VehDrawAnimationStep % 15);
             }
         } else if (weapon == 21) {
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                renderer->add_object(&g_AX_CAVIARDATA, &VehicleArmorPaletteRows[3][0][0],
+                renderer->add_object(&ObjectUnitAx, &UnitArmorPaletteRamps[3][0][0],
                                      &VehInfantryOffset, VehDrawAnimationStep % 15);
             } else {
-                renderer->add_object(&g_VPT_CAVIARDATA, &VehInfantryOffset,
+                renderer->add_object(&VoxelModelVpt, &VehInfantryOffset,
                                      VehDrawAnimationStep % 15);
             }
         } else {
             if (weapon == 22) return;
             if ((Players[faction_id].rule_flags & RFLAG_ALIEN) && weapon == 17) return;
-            renderer->add_object(&g_VB_CAVIARDATA, 0);
-            renderer->add_object(&g_VBP_CAVIARDATA, body_colors, 0);
-            renderer->add_object(&g_VCL_CAVIARDATA, 0);
-            renderer->add_object(&g_VCLT00_CAVIARDATA, 0);
-            renderer->add_object(&g_VLIGHTS_CAVIARDATA, 0);
+            renderer->add_object(&VbCaviar, 0);
+            renderer->add_object(&VbpCaviarData, body_colors, 0);
+            renderer->add_object(&VclVoxelPart, 0);
+            renderer->add_object(&VoxVclt00, 0);
+            renderer->add_object(&VlightsVoxelModel, 0);
         }
         break;
     case 1:
         vehdraw_add_reactor(faction_id, reactor, armor_colors, renderer);
-        renderer->add_object(&g_VGMC_CAVIARDATA, 0);
-        renderer->add_object(&g_VGMCP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VB_CAVIARDATA, 0);
-        renderer->add_object(&g_VBP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VSP_CAVIARDATA, 0);
-        renderer->add_object(&g_VSPTB_CAVIARDATA, VehDrawAnimationStep);
-        renderer->add_object(&g_VSPTF_CAVIARDATA, VehDrawAnimationStep);
-        renderer->add_object(&g_VLIGHTS_CAVIARDATA, 0);
+        renderer->add_object(&UnitVgmcShape, 0);
+        renderer->add_object(&VoxelDataVgmcp, body_colors, 0);
+        renderer->add_object(&VbCaviar, 0);
+        renderer->add_object(&VbpCaviarData, body_colors, 0);
+        renderer->add_object(&VSPModelData, 0);
+        renderer->add_object(&VehVSPTBCaviarObj, VehDrawAnimationStep);
+        renderer->add_object(&CvrVSPTF, VehDrawAnimationStep);
+        renderer->add_object(&VlightsVoxelModel, 0);
         break;
     case 2:
-        renderer->add_object(&g_VB_CAVIARDATA, 0);
-        renderer->add_object(&g_VHT_VBP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VHTP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VHTTP_CAVIARDATA, body_colors, 0);
+        renderer->add_object(&VbCaviar, 0);
+        renderer->add_object(&VHTVBPObject, body_colors, 0);
+        renderer->add_object(&VhtpMesh, body_colors, 0);
+        renderer->add_object(&UnitVhttpModelObj, body_colors, 0);
         if (armor_grade == 0) {
-            renderer->add_object(&g_VHTA0_CAVIARDATA[0], armor_grade);
-            renderer->add_object(&g_VHTTPA0_CAVIARDATA[0], armor_grade);
+            renderer->add_object(&UnitVhta0Voxel[0], armor_grade);
+            renderer->add_object(&Vhttpa0Caviar[0], armor_grade);
         }
-        renderer->add_object(&g_VLIGHTS_CAVIARDATA, &VehHoverLightsOffset, 0);
+        renderer->add_object(&VlightsVoxelModel, &VehicleLightsHoverOffset, 0);
         break;
     case 3:
         vehdraw_add_reactor(faction_id, reactor, armor_colors, renderer);
-        renderer->add_object(&g_VGMC_CAVIARDATA, 0);
-        renderer->add_object(&g_VGMCP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VB_CAVIARDATA, 0);
-        renderer->add_object(&g_VBP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VFL_CAVIARDATA, 0);
+        renderer->add_object(&UnitVgmcShape, 0);
+        renderer->add_object(&VoxelDataVgmcp, body_colors, 0);
+        renderer->add_object(&VbCaviar, 0);
+        renderer->add_object(&VbpCaviarData, body_colors, 0);
+        renderer->add_object(&VehVflVoxelObject, 0);
         break;
     case 5:
         vehdraw_add_reactor(faction_id, reactor, armor_colors, renderer);
-        renderer->add_object(&g_VB_CAVIARDATA, 0);
-        renderer->add_object(&g_VBP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VGMC_CAVIARDATA, 0);
-        renderer->add_object(&g_VGMCP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VJTP_CAVIARDATA, body_colors, 0);
+        renderer->add_object(&VbCaviar, 0);
+        renderer->add_object(&VbpCaviarData, body_colors, 0);
+        renderer->add_object(&UnitVgmcShape, 0);
+        renderer->add_object(&VoxelDataVgmcp, body_colors, 0);
+        renderer->add_object(&VJTPCaviar, body_colors, 0);
         if (armor_grade == 0) {
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                renderer->add_object(&g_AA_WING_CAVIARDATA[0], armor_grade);
+                renderer->add_object(&AaWingCaviar[0], armor_grade);
             } else {
-                renderer->add_object(&g_VJT0_CAVIARDATA[0], armor_grade);
+                renderer->add_object(&Vjt0Voxel[0], armor_grade);
             }
         }
         break;
     case 7:
         vehdraw_add_reactor(faction_id, reactor, armor_colors, renderer);
-        renderer->add_object(&g_VB_CAVIARDATA, 0);
-        renderer->add_object(&g_VBP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VGMC_CAVIARDATA, 0);
-        renderer->add_object(&g_VGMCP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VGS_CAVIARDATA, 0);
-        renderer->add_object(&g_VGSP_CAVIARDATA, body_colors, 0);
+        renderer->add_object(&VbCaviar, 0);
+        renderer->add_object(&VbpCaviarData, body_colors, 0);
+        renderer->add_object(&UnitVgmcShape, 0);
+        renderer->add_object(&VoxelDataVgmcp, body_colors, 0);
+        renderer->add_object(&CaviarVehVGS, 0);
+        renderer->add_object(&VGSPVoxel, body_colors, 0);
         break;
     case 4:
-        renderer->add_object(&g_VB_CAVIARDATA, 0);
-        renderer->add_object(&g_VBP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VGMC_CAVIARDATA, 0);
-        renderer->add_object(&g_VGMCP_CAVIARDATA, body_colors, 0);
+        renderer->add_object(&VbCaviar, 0);
+        renderer->add_object(&VbpCaviarData, body_colors, 0);
+        renderer->add_object(&UnitVgmcShape, 0);
+        renderer->add_object(&VoxelDataVgmcp, body_colors, 0);
         renderer->add_object(&g_VCU_CAVIARDATA, 0);
-        renderer->add_object(&g_VCUP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VCUW_CAVIARDATA, 0);
-        if (armor_grade == 0) renderer->add_object(&g_VCUA0_CAVIARDATA[0], armor_grade);
+        renderer->add_object(&ObjectDataUnitVCUP, body_colors, 0);
+        renderer->add_object(&UnitVcuwVoxelPart, 0);
+        if (armor_grade == 0) renderer->add_object(&VehicleVcua0VoxelShape[0], armor_grade);
         break;
     case 6:
         vehdraw_add_reactor(faction_id, reactor, armor_colors, renderer);
-        renderer->add_object(&g_VB_CAVIARDATA, 0);
-        renderer->add_object(&g_VBP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VGMC_CAVIARDATA, 0);
-        renderer->add_object(&g_VGMCP_CAVIARDATA, body_colors, 0);
-        renderer->add_object(&g_VCT_CAVIARDATA, 0);
-        renderer->add_object(&g_VCTP_CAVIARDATA, body_colors, 0);
+        renderer->add_object(&VbCaviar, 0);
+        renderer->add_object(&VbpCaviarData, body_colors, 0);
+        renderer->add_object(&UnitVgmcShape, 0);
+        renderer->add_object(&VoxelDataVgmcp, body_colors, 0);
+        renderer->add_object(&CaviarVCT, 0);
+        renderer->add_object(&VctpCaviarModel, body_colors, 0);
         renderer->add_object(&g_VCTB_CAVIARDATA, VehDrawAnimationStep % 15);
         if (TutWinDesWindow.is_visible())
             VehDrawAnimationStep = static_cast<int>(static_cast<uint32_t>(VehDrawAnimationStep) + 1u);
-        if (armor_grade == 0) renderer->add_object(&g_VCT0_CAVIARDATA[0], body_colors, armor_grade);
+        if (armor_grade == 0) renderer->add_object(&VCT0Mesh[0], body_colors, armor_grade);
         break;
     case 8:
-        if (weapon == 16) renderer->add_object(&g_VM13_CAVIARDATA, 0);
+        if (weapon == 16) renderer->add_object(&ObjectVm13, 0);
         else if (weapon == 24) {
-            renderer->add_object(&g_VM_CAVIARDATA, 0);
-            renderer->add_object(&g_TECLOAD_CAVIARDATA, 0);
+            renderer->add_object(&UnitVmModel, 0);
+            renderer->add_object(&ModelTecload, 0);
         } else if (weapon == 25) {
-            renderer->add_object(&g_VM_CAVIARDATA, 0);
-            renderer->add_object(&g_FUNLOAD_CAVIARDATA, 0);
-        } else renderer->add_object(&g_VM_CAVIARDATA, 0);
-        renderer->add_object(&g_VB_CAVIARDATA, 0);
-        renderer->add_object(&g_VBP_CAVIARDATA, body_colors, 0);
+            renderer->add_object(&UnitVmModel, 0);
+            renderer->add_object(&UnitFUNLOADVox, 0);
+        } else renderer->add_object(&UnitVmModel, 0);
+        renderer->add_object(&VbCaviar, 0);
+        renderer->add_object(&VbpCaviarData, body_colors, 0);
         break;
     }
 }
@@ -1105,47 +1105,47 @@ void __cdecl vehdraw_construct_weapon(int faction_id, int chassis, int weapon, C
     int model_indices[26] = {-1,-1,0,0,1,3,2,2,4,4,5,5,6,7,7,7,8,8,8,8,9,9,9,9,10,13};
     if (chassis == 8) return;
     if (weapon == 16) {
-        renderer->add_object(&g_VM13_CAVIARDATA, 0);
+        renderer->add_object(&ObjectVm13, 0);
         return;
     }
     if (weapon == 23) {
-        renderer->add_object(&g_VM_CAVIARDATA, 0);
+        renderer->add_object(&UnitVmModel, 0);
         return;
     }
     if (weapon == 24) {
-        renderer->add_object(&g_VM_CAVIARDATA, 0);
-        renderer->add_object(&g_TECLOAD_CAVIARDATA, 0);
+        renderer->add_object(&UnitVmModel, 0);
+        renderer->add_object(&ModelTecload, 0);
         return;
     }
     if (weapon == 25) {
-        renderer->add_object(&g_VM_CAVIARDATA, 0);
-        renderer->add_object(&g_FUNLOAD_CAVIARDATA, 0);
+        renderer->add_object(&UnitVmModel, 0);
+        renderer->add_object(&UnitFUNLOADVox, 0);
         return;
     }
     int offense = Weapon[weapon].offense_rating;
     if (faction_id < 0 || faction_id > 7) faction_id = 0;
-    unsigned char *body_colors = &FactionBodyColorRows[faction_id][0][0];
+    unsigned char *body_colors = &BodySideColourTables[faction_id][0][0];
     if (Weapon[weapon].mode < 3) {
         int model;
         if (offense == -1) model = 11;
         else if (offense == 99) model = 12;
         else model = model_indices[offense >= 0 ? (offense > 25 ? 25 : offense) : 0];
         if (model != -1) {
-            CaviarData *definition = weapon == 12 ? &g_RESLASER_CAVIARDATA : &g_VW_CAVIARDATA[model];
+            CaviarData *definition = weapon == 12 ? &VoxReslaser : &VWCaviarModel[model];
             switch (chassis) {
             case 0:
-                renderer->add_object(definition, &VehGunMountOffset, 0);
+                renderer->add_object(definition, &VehGunDeltaMount, 0);
                 break;
             case 2:
-                renderer->add_object(definition, &VehHoverGunOffset, 0);
+                renderer->add_object(definition, &VehicleHovercraftGunOffset, 0);
                 break;
             default:
                 renderer->add_object(definition, 0);
                 break;
             }
             if (chassis == 0) {
-                renderer->add_object(&g_VGMT_CAVIARDATA, 0);
-                renderer->add_object(&g_VGMTP_CAVIARDATA, body_colors, 0);
+                renderer->add_object(&VGMTCaviar, 0);
+                renderer->add_object(&VgmtpVoxelShape, body_colors, 0);
             }
         }
     } else {
@@ -1153,55 +1153,55 @@ void __cdecl vehdraw_construct_weapon(int faction_id, int chassis, int weapon, C
         case 8:
             if (chassis == 0) {
                 if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                    renderer->add_object(&g_ACOLPOD_CAVIARDATA, VehDrawAnimationStep % 15);
+                    renderer->add_object(&CaviarModelAcolpod, VehDrawAnimationStep % 15);
                 } else {
-                    renderer->add_object(&g_DROP_CAVIARDATA, 0);
-                    renderer->add_object(&g_DROPLET_CAVIARDATA, 0);
+                    renderer->add_object(&CaviarDROP, 0);
+                    renderer->add_object(&DROPLETCaviar, 0);
                 }
             } else {
-                renderer->add_object(&g_DROPLET_CAVIARDATA, &VehDropOffset, 0);
+                renderer->add_object(&DROPLETCaviar, &VehPodShift, 0);
             }
             break;
         case 9:
             if (chassis == 0) {
                 if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                    renderer->add_object(&g_VTA_CAVIARDATA, 0);
+                    renderer->add_object(&VTACaviarModel, 0);
                 } else {
-                    renderer->add_object(&g_VT_CAVIARDATA, 0);
+                    renderer->add_object(&VtVoxelModel, 0);
                 }
             }
             // The first add can change faction state; this is a fresh test.
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                renderer->add_object(&g_AT_CAVIARDATA, 0);
-                renderer->add_object(&g_ATP_CAVIARDATA, 0);
+                renderer->add_object(&VoxelShapeUnitAt, 0);
+                renderer->add_object(&AtpVoxelData, 0);
             } else {
-                renderer->add_object(&g_VWNTU_CAVIARDATA, 0);
+                renderer->add_object(&VwntuVoxelData, 0);
             }
             break;
         case 7:
-            renderer->add_object(&g_VWNTT_CAVIARDATA, 0);
+            renderer->add_object(&VwnttModelData, 0);
             break;
         case 11:
-            if (chassis != 0) renderer->add_object(&g_PTMOD_CAVIARDATA, 0);
+            if (chassis != 0) renderer->add_object(&PtmodCaviarModel, 0);
             break;
         case 10:
-            renderer->add_object(&g_VWNST_CAVIARDATA, 0);
+            renderer->add_object(&VwnstCaviar, 0);
             break;
         case 12:
-            renderer->add_object(&g_VWNAA_CAVIARDATA, 0);
+            renderer->add_object(&VWNAAMesh, 0);
             break;
         }
     }
     if (weapon == 13) {
         switch (chassis) {
         case 0:
-            renderer->add_object(&g_RESBOLT_CAVIARDATA, &VehGunMountOffset, 0);
+            renderer->add_object(&ResboltVoxelModel, &VehGunDeltaMount, 0);
             break;
         case 2:
-            renderer->add_object(&g_RESBOLT_CAVIARDATA, &VehHoverGunOffset, 0);
+            renderer->add_object(&ResboltVoxelModel, &VehicleHovercraftGunOffset, 0);
             break;
         default:
-            renderer->add_object(&g_RESBOLT_CAVIARDATA, 0);
+            renderer->add_object(&ResboltVoxelModel, 0);
             break;
         }
     }
@@ -1225,15 +1225,15 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
         break;
     case 3:
         ordinary = 1;
-        colors = &VehicleArmorPaletteRows[1][0][0];
+        colors = &UnitArmorPaletteRamps[1][0][0];
         break;
     case 4:
         special = 1;
         if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
-            renderer->add_object(&g_VIPTAWL_CAVIARDATA, &VehInfantryOffset, VehDrawAnimationStep);
+            renderer->add_object(&ViptawlCaviarModel, &VehInfantryOffset, VehDrawAnimationStep);
         } else {
-            renderer->add_object(&g_A_CAVIARDATA, 0);
-            renderer->add_object(&g_APWALL_CAVIARDATA, 0);
+            renderer->add_object(&AModel, 0);
+            renderer->add_object(&CaviarApwall, 0);
         }
         break;
     case 5:
@@ -1241,42 +1241,42 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
             special = 1;
         } else {
             ordinary = 1;
-            colors = &ConstantColorTables[0][0];
+            colors = &UniformColorTablesSet[0][0];
         }
         break;
     case 7:
         ordinary = 1;
-        colors = &VehicleArmorPaletteRows[3][0][0];
+        colors = &UnitArmorPaletteRamps[3][0][0];
         break;
     case 8:
         special = 1;
         if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
-            renderer->add_object(&g_VIPTASGN_CAVIARDATA, &VehInfantryOffset, VehDrawAnimationStep);
+            renderer->add_object(&ObjectDataViptasgn, &VehInfantryOffset, VehDrawAnimationStep);
         } else {
-            renderer->add_object(&g_A_CAVIARDATA, 0);
-            renderer->add_object(&g_ASGEN_CAVIARDATA, 0);
+            renderer->add_object(&AModel, 0);
+            renderer->add_object(&ASGENVoxelPart, 0);
         }
         break;
     case 9:
         special = 1;
         if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
-            renderer->add_object(&g_VIPTAPSI_CAVIARDATA, &VehInfantryOffset, VehDrawAnimationStep);
+            renderer->add_object(&ViptapsiObj, &VehInfantryOffset, VehDrawAnimationStep);
         } else {
-            renderer->add_object(&g_A_CAVIARDATA, 0);
-            renderer->add_object(&g_APSID_CAVIARDATA, 0);
+            renderer->add_object(&AModel, 0);
+            renderer->add_object(&ApsidVoxelModel, 0);
         }
         break;
     case 2:
     case 10:
     case 11:
         ordinary = 1;
-        colors = &VehicleArmorPaletteRows[0][0][0];
+        colors = &UnitArmorPaletteRamps[0][0][0];
         break;
     case 6:
     case 12:
     case 13:
         ordinary = 1;
-        colors = &VehicleArmorPaletteRows[2][0][0];
+        colors = &UnitArmorPaletteRamps[2][0][0];
         break;
     case 0:
         ordinary = 0;
@@ -1294,29 +1294,29 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             if (weapon != -1 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
                 if (colors) {
-                    renderer->add_object(&g_AA_CAVIARDATA, colors, &VehInfantryOffset,
+                    renderer->add_object(&VehAAPart, colors, &VehInfantryOffset,
                                          VehDrawAnimationStep % 15);
                 } else {
-                    renderer->add_object(&g_AA_CAVIARDATA, &VehInfantryOffset,
+                    renderer->add_object(&VehAAPart, &VehInfantryOffset,
                                          VehDrawAnimationStep % 15);
                 }
                 return;
             }
-            if (colors) renderer->add_object(&g_AA01_CAVIARDATA, colors, 0);
-            else renderer->add_object(&g_AA01_CAVIARDATA, 0);
+            if (colors) renderer->add_object(&AA01Cvr, colors, 0);
+            else renderer->add_object(&AA01Cvr, 0);
         } else {
             if (weapon != -1 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
                 if (colors) {
-                    renderer->add_object(&g_VIPTA_CAVIARDATA[ordinary - 1], colors,
+                    renderer->add_object(&VehicleVIPTAModel[ordinary - 1], colors,
                                          &VehInfantryOffset, VehDrawAnimationStep % 15);
                 } else {
-                    renderer->add_object(&g_VIPTA_CAVIARDATA[ordinary - 1],
+                    renderer->add_object(&VehicleVIPTAModel[ordinary - 1],
                                          &VehInfantryOffset, VehDrawAnimationStep % 15);
                 }
                 return;
             }
-            if (colors) renderer->add_object(&g_VA01_CAVIARDATA, colors, 0);
-            else renderer->add_object(&g_VA01_CAVIARDATA, 0);
+            if (colors) renderer->add_object(&VehVA01CvrModel, colors, 0);
+            else renderer->add_object(&VehVA01CvrModel, 0);
         }
         return;
     case 1:
@@ -1324,137 +1324,137 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
         if (!ordinary) return;
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             if (colors) {
-                renderer->add_object(&g_AA01_CAVIARDATA, colors, 0);
-                renderer->add_object(&g_AA_ROVER_CAVIARDATA, colors, 0);
+                renderer->add_object(&AA01Cvr, colors, 0);
+                renderer->add_object(&VehAaRoverCaviar, colors, 0);
             } else {
-                renderer->add_object(&g_AA01_CAVIARDATA, 0);
-                renderer->add_object(&g_AA_ROVER_CAVIARDATA, 0);
+                renderer->add_object(&AA01Cvr, 0);
+                renderer->add_object(&VehAaRoverCaviar, 0);
             }
         } else {
             if (colors) {
-                renderer->add_object(&g_VA01_CAVIARDATA, colors, 0);
-                renderer->add_object(&g_VSPA0_CAVIARDATA[ordinary - 1], colors, 0);
+                renderer->add_object(&VehVA01CvrModel, colors, 0);
+                renderer->add_object(&VSPA0Model[ordinary - 1], colors, 0);
             } else {
-                renderer->add_object(&g_VA01_CAVIARDATA, 0);
-                renderer->add_object(&g_VSPA0_CAVIARDATA[ordinary - 1], 0);
+                renderer->add_object(&VehVA01CvrModel, 0);
+                renderer->add_object(&VSPA0Model[ordinary - 1], 0);
             }
         }
         return;
     case 2:
         if (special) {
-            renderer->add_object(&g_VHTA0_CAVIARDATA[0], 0);
-            renderer->add_object(&g_VHTTPA0_CAVIARDATA[0], 0);
+            renderer->add_object(&UnitVhta0Voxel[0], 0);
+            renderer->add_object(&Vhttpa0Caviar[0], 0);
             return;
         }
         if (!ordinary) return;
         if (colors) {
-            renderer->add_object(&g_VHTA0_CAVIARDATA[1], colors, 0);
-            renderer->add_object(&g_VHTTPA0_CAVIARDATA[1], colors, 0);
+            renderer->add_object(&UnitVhta0Voxel[1], colors, 0);
+            renderer->add_object(&Vhttpa0Caviar[1], colors, 0);
         } else {
-            renderer->add_object(&g_VHTA0_CAVIARDATA[1], 0);
-            renderer->add_object(&g_VHTTPA0_CAVIARDATA[1], 0);
+            renderer->add_object(&UnitVhta0Voxel[1], 0);
+            renderer->add_object(&Vhttpa0Caviar[1], 0);
         }
         return;
     case 3:
         if (special) return;
         if (!ordinary) return;
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            if (colors) renderer->add_object(&g_AA01_CAVIARDATA, colors, 0);
-            else renderer->add_object(&g_AA01_CAVIARDATA, 0);
+            if (colors) renderer->add_object(&AA01Cvr, colors, 0);
+            else renderer->add_object(&AA01Cvr, 0);
         } else {
-            if (colors) renderer->add_object(&g_VA01_CAVIARDATA, colors, 0);
-            else renderer->add_object(&g_VA01_CAVIARDATA, 0);
+            if (colors) renderer->add_object(&VehVA01CvrModel, colors, 0);
+            else renderer->add_object(&VehVA01CvrModel, 0);
         }
         return;
     case 5:
         if (special) {
             if (armor == 5) return;
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                renderer->add_object(&g_AA_WING_CAVIARDATA[0], 0);
+                renderer->add_object(&AaWingCaviar[0], 0);
             } else {
-                renderer->add_object(&g_VJT0_CAVIARDATA[0], 0);
+                renderer->add_object(&Vjt0Voxel[0], 0);
             }
             return;
         }
         if (!ordinary) return;
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             if (colors) {
-                renderer->add_object(&g_AA01_CAVIARDATA, colors, 0);
-                renderer->add_object(&g_AA_WING_CAVIARDATA[1], colors, 0);
+                renderer->add_object(&AA01Cvr, colors, 0);
+                renderer->add_object(&AaWingCaviar[1], colors, 0);
             } else {
-                renderer->add_object(&g_AA01_CAVIARDATA, 0);
-                renderer->add_object(&g_AA_WING_CAVIARDATA[1], 0);
+                renderer->add_object(&AA01Cvr, 0);
+                renderer->add_object(&AaWingCaviar[1], 0);
             }
         } else {
             if (colors) {
-                renderer->add_object(&g_VA01_CAVIARDATA, colors, 0);
-                renderer->add_object(&g_VJT0_CAVIARDATA[1], colors, 0);
+                renderer->add_object(&VehVA01CvrModel, colors, 0);
+                renderer->add_object(&Vjt0Voxel[1], colors, 0);
             } else {
-                renderer->add_object(&g_VA01_CAVIARDATA, 0);
-                renderer->add_object(&g_VJT0_CAVIARDATA[1], 0);
+                renderer->add_object(&VehVA01CvrModel, 0);
+                renderer->add_object(&Vjt0Voxel[1], 0);
             }
         }
         return;
     case 4:
         if (special) {
             if (armor == 5) return;
-            renderer->add_object(&g_VCUA0_CAVIARDATA[0], 0);
+            renderer->add_object(&VehicleVcua0VoxelShape[0], 0);
             return;
         }
         if (!ordinary) return;
-        if (colors) renderer->add_object(&g_VCUA0_CAVIARDATA[1], colors, 0);
-        else renderer->add_object(&g_VCUA0_CAVIARDATA[1], 0);
+        if (colors) renderer->add_object(&VehicleVcua0VoxelShape[1], colors, 0);
+        else renderer->add_object(&VehicleVcua0VoxelShape[1], 0);
         return;
     case 6:
         if (special) {
             if (armor == 5) return;
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                renderer->add_object(&g_VCT0_CAVIARDATA[0], 0);
-                renderer->add_object(&g_AA01_CAVIARDATA, 0);
+                renderer->add_object(&VCT0Mesh[0], 0);
+                renderer->add_object(&AA01Cvr, 0);
             } else {
-                renderer->add_object(&g_VCT0_CAVIARDATA[0], 0);
-                renderer->add_object(&g_VA01_CAVIARDATA, 0);
+                renderer->add_object(&VCT0Mesh[0], 0);
+                renderer->add_object(&VehVA01CvrModel, 0);
             }
             return;
         }
         if (!ordinary) return;
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             if (colors) {
-                renderer->add_object(&g_VCT0_CAVIARDATA[1], colors, 0);
-                renderer->add_object(&g_AA01_CAVIARDATA, colors, 0);
+                renderer->add_object(&VCT0Mesh[1], colors, 0);
+                renderer->add_object(&AA01Cvr, colors, 0);
             } else {
-                renderer->add_object(&g_VCT0_CAVIARDATA[1], 0);
-                renderer->add_object(&g_AA01_CAVIARDATA, 0);
+                renderer->add_object(&VCT0Mesh[1], 0);
+                renderer->add_object(&AA01Cvr, 0);
             }
         } else {
             if (colors) {
-                renderer->add_object(&g_VCT0_CAVIARDATA[1], colors, 0);
-                renderer->add_object(&g_VA01_CAVIARDATA, colors, 0);
+                renderer->add_object(&VCT0Mesh[1], colors, 0);
+                renderer->add_object(&VehVA01CvrModel, colors, 0);
             } else {
-                renderer->add_object(&g_VCT0_CAVIARDATA[1], 0);
-                renderer->add_object(&g_VA01_CAVIARDATA, 0);
+                renderer->add_object(&VCT0Mesh[1], 0);
+                renderer->add_object(&VehVA01CvrModel, 0);
             }
         }
         return;
     case 7:
         if (!ordinary) return;
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            if (colors) renderer->add_object(&g_AA01_CAVIARDATA, colors, 0);
-            else renderer->add_object(&g_AA01_CAVIARDATA, 0);
+            if (colors) renderer->add_object(&AA01Cvr, colors, 0);
+            else renderer->add_object(&AA01Cvr, 0);
         } else {
-            if (colors) renderer->add_object(&g_VA01_CAVIARDATA, colors, 0);
-            else renderer->add_object(&g_VA01_CAVIARDATA, 0);
+            if (colors) renderer->add_object(&VehVA01CvrModel, colors, 0);
+            else renderer->add_object(&VehVA01CvrModel, 0);
         }
         return;
     case -1:
         if (!ordinary) return;
         if (special) return;
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            if (colors) renderer->add_object(&g_AA01_CAVIARDATA, colors, 0);
-            else renderer->add_object(&g_AA01_CAVIARDATA, 0);
+            if (colors) renderer->add_object(&AA01Cvr, colors, 0);
+            else renderer->add_object(&AA01Cvr, 0);
         } else {
-            if (colors) renderer->add_object(&g_VA01_CAVIARDATA, colors, 0);
-            else renderer->add_object(&g_VA01_CAVIARDATA, 0);
+            if (colors) renderer->add_object(&VehVA01CvrModel, colors, 0);
+            else renderer->add_object(&VehVA01CvrModel, 0);
         }
         return;
     }
@@ -1469,15 +1469,15 @@ void __cdecl vehdraw_construct_reactor(int faction_id, int chassis, int weapon,
     UNUSED(faction_id);
     if (reactor == 0) return;
     if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {
-        renderer->add_object(&g_VIPTR_CAVIARDATA[reactor - 1], &VehInfantryOffset, 0);
+        renderer->add_object(&VehViptrVoxelObj[reactor - 1], &VehInfantryOffset, 0);
         return;
     }
     if (chassis == 8) {
-        renderer->add_object(&g_VPBR0_CAVIARDATA[reactor - 1], 0);
+        renderer->add_object(&CaviarDataVPBR0[reactor - 1], 0);
         return;
     }
-    renderer->add_object(&g_VR_CAVIARDATA[reactor - 1], 0);
-    if (abilities & 0x8000u) renderer->add_object(&g_VHR_CAVIARDATA2, 0);
+    renderer->add_object(&VehicleVRObject[reactor - 1], 0);
+    if (abilities & 0x8000u) renderer->add_object(&PartVHR2, 0);
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).

@@ -498,12 +498,12 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
     // The image copies the left panel rectangle, draws two inset frames,
     // then reserves another three pixels on every side for active content.
     RECT area = MainInterfaceGlobal.status_left_rect();
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[21]);
+    MainInterfaceGlobal.box_sprite(&area, &BoxKinds[21]);
     area.left += 3;
     area.right -= 3;
     area.top += 3;
     area.bottom -= 3;
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[18]);
+    MainInterfaceGlobal.box_sprite(&area, &BoxKinds[18]);
     area.left += 3;
     area.right -= 3;
     area.top += 3;
@@ -1041,9 +1041,9 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     }
 
     RECT area = MainInterfaceGlobal.status_right_rect();
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[21]);
+    MainInterfaceGlobal.box_sprite(&area, &BoxKinds[21]);
     expand_rect(&area, -3, -3);
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[18]);
+    MainInterfaceGlobal.box_sprite(&area, &BoxKinds[18]);
     expand_rect(&area, -3, -3);
     MainInterfaceGlobal.set_clip(&area);
     MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
@@ -1406,9 +1406,9 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     draw_active(veh, sel_base, 1);
 
     area = MainInterfaceGlobal.status_hit_rect();
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[21]);
+    MainInterfaceGlobal.box_sprite(&area, &BoxKinds[21]);
     expand_rect(&area, -3, -3);
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[18]);
+    MainInterfaceGlobal.box_sprite(&area, &BoxKinds[18]);
     expand_rect(&area, -3, -3);
     if (!GameDataStateStorage.fields_.turn_current_num_) {
         return;

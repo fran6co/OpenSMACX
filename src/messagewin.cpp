@@ -384,7 +384,7 @@ int MessageWin::init() {
 }
 
 // 0x00471F70. The frame record at 0x0078D7F8 is style 18 in the existing
-// InterfaceBoxStyles table, and GraphicWin owns the buffer and working rect.
+// BoxKinds table, and GraphicWin owns the buffer and working rect.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00471F70 ?listbox_fill@MessageWin@@QAAHPAUGraphicWin@@HHPAURECT@@@Z 0x00471F70-0x00471FC2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/00471f70.cpp", "image:0x00471F70"], "reason": "The archived callback fills the supplied GraphicWin and draws InterfaceBoxStyles entry 18 into its Buffer."}
@@ -392,7 +392,7 @@ int MessageWin::init() {
 int __cdecl MessageWin::listbox_fill(GraphicWin *target, int, int, RECT *) {
     RECT area = *target->buffer_working_rect();
     target->fill(9);
-    target->box_sprite(&area, &InterfaceBoxStyles[18]);
+    target->box_sprite(&area, &BoxKinds[18]);
     return 1;
 }
 

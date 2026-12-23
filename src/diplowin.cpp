@@ -945,13 +945,13 @@ void DiploWin::draw_who() {
         }
         set_text_color(ChatItemIdTable[faction_id_], ChatShadowColors[faction_id_], 1, 1);
         RECT area = leader_rect_[0];
-        box_sprite(&area, &InterfaceBoxStyles[6]);
+        box_sprite(&area, &BoxKinds[6]);
         expand_rect(&area, -3, -3);
         CharUpperA(StringTemp);
         write_cent_l(StringTemp, &area);
         area = portrait_rect_[0];
-        box_sprite(&area, &InterfaceBoxStyles[0]);
-        Sprite *portrait = &FactionsArt[faction_id_].datalink;
+        box_sprite(&area, &BoxKinds[0]);
+        Sprite *portrait = &FactionsImagesTable[faction_id_].datalink;
         set_rectangle_dimensions(&area, area.left + 1, area.top + 1,
                                  portrait->width(), portrait->height());
         portrait->draw(this, portrait->transparent_index(), area.left, area.top, 1, 1);
@@ -1017,13 +1017,13 @@ void DiploWin::draw_whom() {
         }
         set_text_color(ChatItemIdTable[faction_id_with_], ChatShadowColors[faction_id_with_], 1, 1);
         RECT area = leader_rect_[1];
-        box_sprite(&area, &InterfaceBoxStyles[6]);
+        box_sprite(&area, &BoxKinds[6]);
         expand_rect(&area, -3, -3);
         CharUpperA(StringTemp);
         write_cent_l(StringTemp, &area);
         area = portrait_rect_[1];
-        box_sprite(&area, &InterfaceBoxStyles[0]);
-        Sprite *portrait = &FactionsArt[faction_id_with_].datalink;
+        box_sprite(&area, &BoxKinds[0]);
+        Sprite *portrait = &FactionsImagesTable[faction_id_with_].datalink;
         set_rectangle_dimensions(&area, area.right - portrait->width() - 1, area.top + 1,
                                  portrait->width(), portrait->height());
         portrait->draw(this, portrait->transparent_index(), area.left, area.top, 1, 1);
@@ -1090,10 +1090,10 @@ void DiploWin::draw_offers() {
         RECT panel;
         if (side) {
             panel = portrait_rect_[1];
-            panel.right += -1 - FactionsArt[faction_id_with_].datalink.width();
+            panel.right += -1 - FactionsImagesTable[faction_id_with_].datalink.width();
         } else {
             panel = portrait_rect_[0];
-            panel.left += FactionsArt[faction_id_].datalink.width() + 1;
+            panel.left += FactionsImagesTable[faction_id_].datalink.width() + 1;
         }
         panel.left += 3;
         panel.top += 3;
@@ -1202,25 +1202,25 @@ void DiploWin::on_redraw() {
 
   RECT area = MainInterfaceGlobal.right_frame_rect_;
   expand_rect(&area, -4, -4);
-  MainInterfaceGlobal.Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
+  MainInterfaceGlobal.Buffer::box_sprite(&area, &BoxKinds[3]);
 
   area = MainInterfaceGlobal.rect4_;
   expand_rect(&area, -4, -4);
-  MainInterfaceGlobal.Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
+  MainInterfaceGlobal.Buffer::box_sprite(&area, &BoxKinds[3]);
 
   UnionRect(&area, &portrait_rect_[0], &portrait_rect_[1]);
   UnionRect(&area, &area, &caption_rect_);
   expand_rect(&area, 3, 3);
 
-  Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
+  Buffer::box_sprite(&area, &BoxKinds[3]);
 
   UnionRect(&area, &button_rects_[2], &button_rects_[3]);
   UnionRect(&area, &area, &button_rects_[4]);
   expand_rect(&area, 3, 3);
-  Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
+  Buffer::box_sprite(&area, &BoxKinds[3]);
 
   area = trade_title_rect_;
-  Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
+  Buffer::box_sprite(&area, &BoxKinds[6]);
   expand_rect(&area, -3, -3);
   Buffer::set_font(find_font(14, 1), 0, 0, 0);
   Buffer::set_text_color(0x99, -1, 1, 1);
@@ -1230,20 +1230,20 @@ void DiploWin::on_redraw() {
   Buffer::write_cent_l(title, &area);
 
   area = trade_group_rect_;
-  Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
+  Buffer::box_sprite(&area, &BoxKinds[3]);
 
   area = diplomacy_title_rect_;
-  Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
+  Buffer::box_sprite(&area, &BoxKinds[6]);
   expand_rect(&area, -3, -3);
   // RECOVERY_LITERAL: v1 0x007492D8 0x007492D9 $SG59872 0x004436C0
   title = Language == 0 ? "DIPLOMACY" : "";
   Buffer::write_cent_l(title, &area);
 
   area = diplomacy_group_rect_;
-  Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
+  Buffer::box_sprite(&area, &BoxKinds[3]);
 
   area = caption_rect_;
-  Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
+  Buffer::box_sprite(&area, &BoxKinds[6]);
   expand_rect(&area, -3, -3);
 
   StringTemp[0] = 0;
@@ -1281,8 +1281,8 @@ void DiploWin::on_redraw() {
   Buffer::write_cent_l(StringTemp, &area);
 
   if (MainInterfaceTileFlag != 0) {
-    MainInterfaceGlobal.Buffer::box_sprite(&transcript_rect_, &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.Buffer::box_sprite(&chat_edit_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&transcript_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&chat_edit_rect_, &BoxKinds[0]);
   }
 
   draw_who();
@@ -1578,7 +1578,7 @@ int DiploWin::on_iface_dialog_item_back_draw(GraphicWin *window, int, int item,
   if (item == 0) {
     window->fill(rect, item);
   } else {
-    canvas.box_sprite(&local, &InterfaceBoxStyles[27 + item]);
+    canvas.box_sprite(&local, &BoxKinds[27 + item]);
   }
   return 1;
 }
@@ -1750,7 +1750,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
                    static_cast<GraphicWin *>(&ConsoleGlobal));
   top_inset_ = 0x1A;
   fill(9);
-  Buffer::box_sprite(&frame_rect_, &InterfaceBoxStyles[9]);
+  Buffer::box_sprite(&frame_rect_, &BoxKinds[9]);
 
   stringBox_.init(transcript_rect_.left + 3, transcript_rect_.top + 3,
                   rect_width(&transcript_rect_) - 6,
@@ -1792,11 +1792,11 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
       flatButtons_[button_index].set_font_redraw(find_font(0x0E, 1));
       flatButtons_[button_index].set_text_color(0x41, -1, 1, 1);
       flatButtons_[button_index].hide();
-      // InterfaceBoxStyles begins at 0x0078D528 with 0x28-byte elements;
+      // BoxKinds begins at 0x0078D528 with 0x28-byte elements;
       // these are the native 0x78D960/0x78D988/0x78D9B0 slots 27..29.
-      flatButtons_[button_index].set_border_styles(&InterfaceBoxStyles[27],
-                                                   &InterfaceBoxStyles[28],
-                                                   &InterfaceBoxStyles[29]);
+      flatButtons_[button_index].set_border_styles(&BoxKinds[27],
+                                                   &BoxKinds[28],
+                                                   &BoxKinds[29]);
     }
   }
 

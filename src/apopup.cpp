@@ -1103,14 +1103,14 @@ int Popup::on_dialog_item_back_draw(GraphicWin *a1, int, int a3, RECT *a4) {
     if (dialogs_.kind_ == 1) {
         local_rect.left += 3;
         const int y = local_rect.top + (local_rect.bottom -
-                                        g_IFACE_CLOSE_X_SPRITES[a3].height() -
+                                        UiCloseXSprites[a3].height() -
                                         local_rect.top) / 2;
-        Sprite *const spr = &g_IFACE_CLOSE_X_SPRITES[a3];
+        Sprite *const spr = &UiCloseXSprites[a3];
         spr->draw(buffer, spr->transparent_index(), local_rect.left, y, 1, 1);
         local_rect.left += 0x15;
     }
 
-    buffer->box_sprite(&local_rect, &InterfaceBoxStyles[27 + a3]);
+    buffer->box_sprite(&local_rect, &BoxKinds[27 + a3]);
 
     if (external_window_ == static_cast<Win *>(&DiplomacyPopup)) {
         buffer->set_text_color(TextColourTable[192 - a3 * 2],
@@ -1148,7 +1148,7 @@ int Popup::on_draw_background() {
     window->fill(&outer, 9);
 
     title = outer;
-    window->box_sprite(&title, &InterfaceBoxStyles[9]);
+    window->box_sprite(&title, &BoxKinds[9]);
 
     if (owned_text_ != 0) {
       CharUpperA(owned_text_);
@@ -1159,10 +1159,10 @@ int Popup::on_draw_background() {
       title.top += 3;
       title.bottom = title.top + 0x1a;
       expand_rect(&title, -1, -1);
-      window->box_sprite(&title, &InterfaceBoxStyles[3]);
+      window->box_sprite(&title, &BoxKinds[3]);
 
       expand_rect(&title, -3, -3);
-      window->box_sprite(&title, &InterfaceBoxStyles[6]);
+      window->box_sprite(&title, &BoxKinds[6]);
 
       expand_rect(&title, -3, -3);
       window->set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
@@ -1180,11 +1180,11 @@ int Popup::on_draw_background() {
     anchor.top -= 3;
     anchor.right += 3;
     if (field_30D4_ != 0) {
-      window->box_sprite(&anchor, &InterfaceBoxStyles[0]);
+      window->box_sprite(&anchor, &BoxKinds[0]);
     }
     outer = anchor;
     expand_rect(&outer, 3, 3);
-    window->box_sprite(&outer, &InterfaceBoxStyles[3]);
+    window->box_sprite(&outer, &BoxKinds[3]);
   } else {
   Buffer::restore_clip();
   GraphicWin::fill(9);
@@ -1200,7 +1200,7 @@ int Popup::on_draw_background() {
   if (type == 6 || type == 2) {
     box_sprite(&title, &InterfaceStandardPopupBoxStyle);
   } else {
-    box_sprite(&title, &InterfaceBoxStyles[9]);
+    box_sprite(&title, &BoxKinds[9]);
   }
 
   if (owned_text_ != 0) {
@@ -1220,10 +1220,10 @@ int Popup::on_draw_background() {
     title.top += 3;
     title.bottom = title.top + 0x1a;
     expand_rect(&title, -1, -1);
-    box_sprite(&title, &InterfaceBoxStyles[3]);
+    box_sprite(&title, &BoxKinds[3]);
 
     expand_rect(&title, -3, -3);
-    box_sprite(&title, &InterfaceBoxStyles[6]);
+    box_sprite(&title, &BoxKinds[6]);
 
     expand_rect(&title, -3, -3);
     set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
@@ -1243,7 +1243,7 @@ int Popup::on_draw_background() {
   expand_rect(&anchor, 3, 3);
   anchor.bottom -= 3;
   if (field_30D4_ != 0) {
-    box_sprite(&anchor, &InterfaceBoxStyles[0]);
+    box_sprite(&anchor, &BoxKinds[0]);
     y += button_gap_ + field_30D4_;
   }
 
@@ -1278,7 +1278,7 @@ int Popup::on_draw_background() {
   }
 
   expand_rect(&outer, 3, 3);
-  box_sprite(&outer, &InterfaceBoxStyles[3]);
+  box_sprite(&outer, &BoxKinds[3]);
   }
   return external_window_ == 0;
 }

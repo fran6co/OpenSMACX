@@ -37,7 +37,7 @@
 #include "pulldown.h"
 #include "netdaemon.h" // synch_proto
 #include "strings.h"  // StringTemp, StringTable
-#include "buffer.h"   // BoxSpriteParams, InterfaceBoxStyles
+#include "buffer.h"   // BoxSpriteParams, BoxKinds
 #include <cstring>
 #include <vfw.h>
 
@@ -238,7 +238,7 @@ void ProdPicker::draw_item(int item, int update) {
     RECT update_area = cell;
 
     set_clip(&cell);
-    box_sprite(&cell, &InterfaceBoxStyles[selected_item_ == item ? 2 : 0]);
+    box_sprite(&cell, &BoxKinds[selected_item_ == item ? 2 : 0]);
     if (item >= production_count_) return;
 
     cell.left++;
@@ -334,15 +334,15 @@ void ProdPicker::draw_item(int item, int update) {
         id = -id;
         size = row_height_ * 3 / 7;
         if (id < 70) {
-            g_FACILITY_ICON_SPRITES[id].draw_mono(this,
+            FacilityTerGraphics[id].draw_mono(this,
                 (cell.right - cell.left) / 2 - size / 2 + cell.left,
                 (cell.bottom - cell.top) / 2 - size / 2 + cell.top,
-                color, size, g_FACILITY_ICON_SPRITES[0].width());
+                color, size, FacilityTerGraphics[0].width());
         } else {
-            g_SECRET_PROJECT_ICON_SPRITES[id - 70].draw_mono(this,
+            SecretProjMapShapes[id - 70].draw_mono(this,
                 (cell.right - cell.left) / 2 - size / 2 + cell.left,
                 (cell.bottom - cell.top) / 2 - size / 2 + cell.top,
-                color, size, g_SECRET_PROJECT_ICON_SPRITES[0].width());
+                color, size, SecretProjMapShapes[0].width());
         }
     }
 
@@ -1105,7 +1105,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                 &localBuffer2, TutWinBaseWindow.sprite6_.transparent_index(),
                 0, 0, 1, 1);
 
-            BoxSpriteParams localTemplate = InterfaceBoxStyles[0];
+            BoxSpriteParams localTemplate = BoxKinds[0];
             localTemplate.mask_ = &localBuffer2;
             blink_color_ = 0;
             picker_faction_ = static_cast<uint32_t>(factionId);
@@ -1280,7 +1280,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             flatButtons_[buttonIndex].redraw();
         }
 
-        box_sprite(expand_rect(&footer, 3, 3), &InterfaceBoxStyles[3]);
+        box_sprite(expand_rect(&footer, 3, 3), &BoxKinds[3]);
     }
 
     if (queue_slot_ != 0) {

@@ -47,7 +47,7 @@
 #include "base.h"
 #include "basepop.h"  // BasePopDefaultField322C
 #include "classlist_constructor.h"
-#include "buffer.h"  // g_PCX_PARSE_TEMP_BUFFER1
+#include "buffer.h"  // PcxParseTemp1Surface
 #include "graphicwin.h"  // opening window's Buffer base and virtual update
 #include "sprite.h"  // Sprite::extract
 #include "texture.h" // Terrain-sheet texture assets.
@@ -4271,27 +4271,27 @@ void __cdecl control_turn() {
 
                     RECT frame;
                     frame = MainInterfaceGlobal.status_left_rect_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
                     expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
                     frame = MainInterfaceGlobal.status_right_rect_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
                     expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
                     frame = MainInterfaceGlobal.status_hit_rect_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
                     expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
                     frame = MainInterfaceGlobal.tutorial_bounds_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
                     expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
                     frame = MainInterfaceGlobal.message_bounds_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
                     expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
                     frame = MainInterfaceGlobal.date_rect_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
 
                     MainInterfaceGlobal.update(static_cast<GraphicWin *>(0));
                     ConsoleInfoWin.set_timer_suppression(1);

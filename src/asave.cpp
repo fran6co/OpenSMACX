@@ -54,10 +54,10 @@ void __cdecl AlphaSave::filebox_draw(GraphicWin *window, int item_kind,
         return;
     }
     if (CurrentListBoxDraw->Dialog::selected_position_ == item_id) {
-        window->Buffer::tile(InterfaceBoxStyles[29].mask_, x, y, x, y,
+        window->Buffer::tile(BoxKinds[29].mask_, x, y, x, y,
                              window->Buffer::pixel_width(), height);
     } else {
-        window->Buffer::tile(InterfaceBoxStyles[0].mask_, x, y, x, y,
+        window->Buffer::tile(BoxKinds[0].mask_, x, y, x, y,
                              window->Buffer::pixel_width(), height);
     }
     FileWin::filebox_draw(window, item_kind, item_id, x, y, height);
@@ -99,13 +99,13 @@ void AlphaSave::init() {
         frame.left += 0x17;
         frame.right -= 0x37;
         frame.bottom += 0x0A;
-        box_sprite(&frame, &InterfaceBoxStyles[9]);
+        box_sprite(&frame, &BoxKinds[9]);
     } else {
         box_sprite(&frame, &InterfaceStandardPopupBoxStyle);
         expand_rect(&frame, -9, -9);
     }
     expand_rect(&frame, -3, -3);
-    box_sprite(&frame, &InterfaceBoxStyles[0]);
+    box_sprite(&frame, &BoxKinds[0]);
 
     FileWinConstruct layout;
     layout.field_00_ = visible ? 0 : 0x80020;
@@ -204,7 +204,7 @@ char *AlphaSave::save() {
     right -= 3;
     caption.bottom = top + 0x14;
 
-    Buffer::box_sprite(&caption, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&caption, &BoxKinds[6]);
     Buffer::set_text_color(0xA0, -1, 1, 1);
     Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
     StringTemp[0] = 0;
@@ -249,7 +249,7 @@ char *AlphaSave::load() {
     right -= 3;
     caption.bottom = top + 0x14;
 
-    Buffer::box_sprite(&caption, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&caption, &BoxKinds[6]);
     Buffer::set_text_color(0xA0, -1, 1, 1);
     Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
     StringTemp[0] = 0;

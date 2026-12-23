@@ -2697,7 +2697,7 @@ void Console::give_hints() {
         case 1:
             if (tut_check(0x20000) != 0) {
                 TutorialWindow.tut_map("BONUSNUTRIENT", x, y, -1,
-                    &g_TER1_SEA_LAND_RESOURCE_SPRITES[
+                    &LandSeaLandResourceSymbols[
                         (selected_is_sea + bonus_at(x, y, 0) * 2 - 2) * 2],
                     0, -1, -1);
                 return;
@@ -2706,7 +2706,7 @@ void Console::give_hints() {
         case 2:
             if (tut_check(0x40000) != 0) {
                 TutorialWindow.tut_map("BONUSMINERALS", x, y, -1,
-                    &g_TER1_SEA_LAND_RESOURCE_SPRITES[
+                    &LandSeaLandResourceSymbols[
                         (selected_is_sea + bonus_at(x, y, 0) * 2 - 2) * 2],
                     0, -1, -1);
                 return;
@@ -2715,7 +2715,7 @@ void Console::give_hints() {
         case 3:
             if (tut_check(0x80000) != 0) {
                 TutorialWindow.tut_map("BONUSENERGY", x, y, -1,
-                    &g_TER1_SEA_LAND_RESOURCE_SPRITES[
+                    &LandSeaLandResourceSymbols[
                         (selected_is_sea + bonus_at(x, y, 0) * 2 - 2) * 2],
                     0, -1, -1);
                 return;
@@ -2809,19 +2809,19 @@ void Console::give_hints() {
                     GameDataStateStorage.fields_.game_state_ |= 0x400u;
                     parse_says(0, Bases[base_id].name_string, -1, -1);
                     TutorialWindow.tut_map("TERRAFARM", cursor_x, cursor_y, -1,
-                                           &g_TER1_FARM_SPRITES[3], 0x100000, -1, -1);
+                                           &IfaceTerrainFarmPictures[3], 0x100000, -1, -1);
                     return;
                 }
             } else if (improve == 6) {
                 if ((GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x40000u) == 0) {
                     TutorialWindow.tut_map("TERRAMINE", cursor_x, cursor_y, -1,
-                                           &g_TER1_MINE_SPRITE, 0x40000, -1, -1);
+                                           &IfaceTerrainMineCel, 0x40000, -1, -1);
                     goto terra_shown;
                 }
             } else if (improve == 7) {
                 if ((GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x20000u) == 0) {
                     TutorialWindow.tut_map("TERRASOLAR", cursor_x, cursor_y, -1,
-                                           &g_TER1_SOLAR_COLLECTOR_SPRITE, 0x20000, -1, -1);
+                                           &TerSolarCollectorImage, 0x20000, -1, -1);
                     goto terra_shown;
                 }
             } else if (improve == 8) {
@@ -2875,7 +2875,7 @@ void Console::give_hints() {
                     return;
                 }
                 TutorialWindow.tut_map("EXPLORATION", x, y, -1,
-                    &g_TER1_UNITY_POD_SPRITES[selected_is_sea +
+                    &TerrainUnityPodInterfaceGraphics[selected_is_sea +
                                               ((x * 7 + y * 5) % 3) * 2],
                     0, -1, -1);
                 return;

@@ -113,7 +113,7 @@ void __cdecl NewTechWin::info(char *text) {
 // Include in the real owner: game.h, alpha.h, strings.h, technology.h,
 // font.h, map.h, console.h and buffer.h are current owners of these APIs.
 extern BoxSpriteParams InterfaceStandardPopupBoxStyle;
-extern Sprite g_TECH_ICON_SPRITES[MaxTechnologyNum];
+extern Sprite WorldTechnologySymbols[MaxTechnologyNum];
 // The Transcendent Thought separator is the shared space literal
 // (0x00682820, strings.h's space()), not a unit-owned copy.
 
@@ -129,17 +129,17 @@ void NewTechWin::on_redraw() {
     RECT scratch = *buffer_working_rect();
     this->box_sprite(&scratch, &InterfaceStandardPopupBoxStyle);
 
-    this->box_sprite(&main_rect_, &InterfaceBoxStyles[3]);
+    this->box_sprite(&main_rect_, &BoxKinds[3]);
 
     RECT *rect;
     scratch = ok_button_rect_;
     expand_rect(&scratch, 3, 3);
-    this->box_sprite(&scratch, &InterfaceBoxStyles[3]);
+    this->box_sprite(&scratch, &BoxKinds[3]);
 
     this->set_font(find_font(0x10, 1), 0, 0, 0);
     this->set_text_color(0xE1, -1, 1, 1);
 
-    this->box_sprite(&title_rect_, &InterfaceBoxStyles[0]);
+    this->box_sprite(&title_rect_, &BoxKinds[0]);
 
     StringTemp[0] = '\0';
     strcat(StringTemp, StringTable.get(static_cast<int>(field_B28_) <= 0
@@ -151,7 +151,7 @@ void NewTechWin::on_redraw() {
                              static_cast<unsigned int>(strlen(StringTemp)));
     }
 
-    this->box_sprite(&label_rects_[0], &InterfaceBoxStyles[6]);
+    this->box_sprite(&label_rects_[0], &BoxKinds[6]);
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(0x110 / 4));
     CharUpperA(StringTemp);
@@ -160,7 +160,7 @@ void NewTechWin::on_redraw() {
                              static_cast<unsigned int>(strlen(StringTemp)));
     }
 
-    this->box_sprite(&label_rects_[1], &InterfaceBoxStyles[6]);
+    this->box_sprite(&label_rects_[1], &BoxKinds[6]);
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(0x130 / 4));
     CharUpperA(StringTemp);
@@ -169,7 +169,7 @@ void NewTechWin::on_redraw() {
                              static_cast<unsigned int>(strlen(StringTemp)));
     }
 
-    this->box_sprite(&label_rects_[2], &InterfaceBoxStyles[6]);
+    this->box_sprite(&label_rects_[2], &BoxKinds[6]);
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(0xEF0 / 4));
     CharUpperA(StringTemp);
@@ -178,7 +178,7 @@ void NewTechWin::on_redraw() {
                              static_cast<unsigned int>(strlen(StringTemp)));
     }
 
-    this->box_sprite(&label_rects_[3], &InterfaceBoxStyles[6]);
+    this->box_sprite(&label_rects_[3], &BoxKinds[6]);
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(0xEF4 / 4));
     CharUpperA(StringTemp);
@@ -187,13 +187,13 @@ void NewTechWin::on_redraw() {
                              static_cast<unsigned int>(strlen(StringTemp)));
     }
 
-    this->box_sprite(&row_rects_[0], &InterfaceBoxStyles[0]);
-    this->box_sprite(&row_rects_[1], &InterfaceBoxStyles[0]);
-    this->box_sprite(&row_rects_[2], &InterfaceBoxStyles[0]);
-    this->box_sprite(&row_rects_[3], &InterfaceBoxStyles[0]);
+    this->box_sprite(&row_rects_[0], &BoxKinds[0]);
+    this->box_sprite(&row_rects_[1], &BoxKinds[0]);
+    this->box_sprite(&row_rects_[2], &BoxKinds[0]);
+    this->box_sprite(&row_rects_[3], &BoxKinds[0]);
 
     rect = &category_rect_;
-    this->box_sprite(rect, &InterfaceBoxStyles[0]);
+    this->box_sprite(rect, &BoxKinds[0]);
 
     this->set_font(find_font(0x28, 0), 0, 0, 0);
     this->set_text_color(mandate_color(tech_category(static_cast<int>(field_B24_))),
@@ -223,13 +223,13 @@ void NewTechWin::on_redraw() {
     scratch = *rect;
     scratch.top += this->text_line_height() + 3;
     scratch.bottom -= 3;
-    g_TECH_ICON_SPRITES[static_cast<int>(field_B24_)].draw_mono(this,
+    WorldTechnologySymbols[static_cast<int>(field_B24_)].draw_mono(this,
                          scratch.left + (rect_width(&scratch) - 0xA0) / 2,
                          scratch.top + (rect_height(&scratch) - 0xA0) / 2,
                          mandate_color(tech_category(static_cast<int>(field_B24_))),
                          0xA0, 0xD7);
 
-    this->box_sprite(&bottom_rect_, &InterfaceBoxStyles[0]);
+    this->box_sprite(&bottom_rect_, &BoxKinds[0]);
 }
 
 // WORKAROUND(inline): 0x00484783..4847A7 is a non-rotated loop whose head
@@ -461,8 +461,8 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     // through the RECT overload (its reads stay out of the `this` alias group).
     flatButtons_[0].init(label_text(0x194 / 4), -1, &ok_button_rect_, this, 0);
     FlatButton &ok_button = flatButtons_[0];
-    ok_button.set_border_styles(&InterfaceBoxStyles[27], &InterfaceBoxStyles[28],
-                                &InterfaceBoxStyles[29]);
+    ok_button.set_border_styles(&BoxKinds[27], &BoxKinds[28],
+                                &BoxKinds[29]);
     ok_button.Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
     ok_button.redraw();
     ok_button.redraw();

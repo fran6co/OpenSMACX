@@ -214,7 +214,7 @@ Purpose: Tear down every sub-object the constructor built, in exactly the
 ReportIF ReportIfGlobal;  // 0x00885F38
 
 /*
- * Panel drawing uses the shared mutable InterfaceBoxStyles records and the
+ * Panel drawing uses the shared mutable BoxKinds records and the
  * Buffer subobject owned by MainInterfaceGlobal. Its working rectangle is
  * exposed by GraphicWin::buffer_working_rect().
  */
@@ -324,7 +324,7 @@ static_assert(sizeof(((ReportWin *)0)->attack_frame_) == 4,
 void __cdecl sat_anim_daemon(int context);
 void __cdecl sat_expl_daemon(int context);
 void __cdecl bl_daemon(int context);
-extern Sprite g_TECH_ICON_SPRITES[89];
+extern Sprite WorldTechnologySymbols[89];
 void __cdecl sat_attack(int faction_id, int target_id, int type);
 // Report page dispatch at 0x00496D35 uses the original table at 0x00496DE4:
 // 0 intel; 1 no drawer; 2 labs; 3 energy; 4 ops; 5 projects; 6 satellites;
@@ -698,10 +698,10 @@ void ReportWin::reset() {
 
     report_work_rect_ = energy_panel_rect_;
 
-    Buffer::box_sprite(&report_panel_rect_, &InterfaceBoxStyles[9]);
+    Buffer::box_sprite(&report_panel_rect_, &BoxKinds[9]);
 
     expand_rect(&report_frame_rect_, 3, 3);
-    Buffer::box_sprite(&report_frame_rect_, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&report_frame_rect_, &BoxKinds[3]);
     expand_rect(&report_frame_rect_, -3, -3);
 }
 
@@ -1466,10 +1466,10 @@ void ReportWin::on_group_clicked(int group, int, int state) {
 }
 
 static inline void set_lab_button_border(FlatButton *button) {
-    button->border_styles_[0] = &InterfaceBoxStyles[27];
-    button->border_styles_[1] = &InterfaceBoxStyles[28];
+    button->border_styles_[0] = &BoxKinds[27];
+    button->border_styles_[1] = &BoxKinds[28];
     // WORKAROUND(volatile): All six redraws load the vtable after the last style store.
-    static_cast<BoxSpriteParams *volatile &>(button->border_styles_[2]) = &InterfaceBoxStyles[29];
+    static_cast<BoxSpriteParams *volatile &>(button->border_styles_[2]) = &BoxKinds[29];
     button->redraw();
 }
 
@@ -1656,7 +1656,7 @@ void ReportWin::draw_labs() {
         Buffer::set_text_color3(0xE1, -1, 1, 1);
         StringTemp[0] = 0;
         strcat(StringTemp, "[");
-        Buffer::box_sprite(&frame, &InterfaceBoxStyles[3]);
+        Buffer::box_sprite(&frame, &BoxKinds[3]);
 
         // 0x498DA0: blind research hides the current technology unless the
         // game-state reveal bit is set. Literal order (0x686F70 before
@@ -1666,13 +1666,13 @@ void ReportWin::draw_labs() {
                 & RULES_BLIND_RESEARCH) == 0) {
             // 0x498DFC..0x499079
             if (PlayersData[faction].tech_id_researching >= 0) {
-                g_TECH_ICON_SPRITES[PlayersData[faction].tech_id_researching].draw_mono(
+                WorldTechnologySymbols[PlayersData[faction].tech_id_researching].draw_mono(
                     this, icon_x, icon_y,
                     mandate_color(tech_category(PlayersData[faction].tech_id_researching)),
                     0x40,
-                    g_TECH_ICON_SPRITES[PlayersData[faction].tech_id_researching].width());
+                    WorldTechnologySymbols[PlayersData[faction].tech_id_researching].width());
             }
-            Buffer::box_sprite(&header, &InterfaceBoxStyles[1]);
+            Buffer::box_sprite(&header, &BoxKinds[1]);
             strcat(StringTemp, label_get(0x254 / 4));
             space();
             space();
@@ -1711,7 +1711,7 @@ void ReportWin::draw_labs() {
             // 0x498DB3..0x498DF7
             header.left = frame.left + 3;
             x = header.left + 5;
-            Buffer::box_sprite(&header, &InterfaceBoxStyles[1]);
+            Buffer::box_sprite(&header, &BoxKinds[1]);
             strcat(StringTemp, label_get(0xAC4 / 4));
         }
 
@@ -1738,10 +1738,10 @@ void ReportWin::draw_labs() {
         // 0x499182..0x49941C: research bar. Cases 0..3 follow the image's
         // jump tables at 0x49B1DC/0x49B1EC/0x49B1FC/0x49B20C.
         switch (tech_category(PlayersData[faction].tech_id_researching)) {
-        case 0: Buffer::box_sprite(&bar, &InterfaceBoxStyles[38]); break;
-        case 1: Buffer::box_sprite(&bar, &InterfaceBoxStyles[41]); break;
-        case 2: Buffer::box_sprite(&bar, &InterfaceBoxStyles[44]); break;
-        case 3: Buffer::box_sprite(&bar, &InterfaceBoxStyles[47]); break;
+        case 0: Buffer::box_sprite(&bar, &BoxKinds[38]); break;
+        case 1: Buffer::box_sprite(&bar, &BoxKinds[41]); break;
+        case 2: Buffer::box_sprite(&bar, &BoxKinds[44]); break;
+        case 3: Buffer::box_sprite(&bar, &BoxKinds[47]); break;
         }
         saved_right = bar.right;
         // The range() store of max into bar.right itself is elided by VC6,
@@ -1761,10 +1761,10 @@ void ReportWin::draw_labs() {
             bar.right = swapped;
         }
         switch (tech_category(PlayersData[faction].tech_id_researching)) {
-        case 0: Buffer::box_sprite(&bar, &InterfaceBoxStyles[36]); break;
-        case 1: Buffer::box_sprite(&bar, &InterfaceBoxStyles[39]); break;
-        case 2: Buffer::box_sprite(&bar, &InterfaceBoxStyles[42]); break;
-        case 3: Buffer::box_sprite(&bar, &InterfaceBoxStyles[45]); break;
+        case 0: Buffer::box_sprite(&bar, &BoxKinds[36]); break;
+        case 1: Buffer::box_sprite(&bar, &BoxKinds[39]); break;
+        case 2: Buffer::box_sprite(&bar, &BoxKinds[42]); break;
+        case 3: Buffer::box_sprite(&bar, &BoxKinds[45]); break;
         }
         {
             int swapped = saved_right;
@@ -1782,10 +1782,10 @@ void ReportWin::draw_labs() {
         Buffer::set_clip(&bar);
         expand_rect(&bar, 7, 7);
         switch (tech_category(PlayersData[faction].tech_id_researching)) {
-        case 0: Buffer::box_sprite(&bar, &InterfaceBoxStyles[36]); break;
-        case 1: Buffer::box_sprite(&bar, &InterfaceBoxStyles[39]); break;
-        case 2: Buffer::box_sprite(&bar, &InterfaceBoxStyles[42]); break;
-        case 3: Buffer::box_sprite(&bar, &InterfaceBoxStyles[45]); break;
+        case 0: Buffer::box_sprite(&bar, &BoxKinds[36]); break;
+        case 1: Buffer::box_sprite(&bar, &BoxKinds[39]); break;
+        case 2: Buffer::box_sprite(&bar, &BoxKinds[42]); break;
+        case 3: Buffer::box_sprite(&bar, &BoxKinds[45]); break;
         }
         expand_rect(&bar, -7, -7);
         Buffer::restore_clip();
@@ -1796,10 +1796,10 @@ void ReportWin::draw_labs() {
         Buffer::set_clip(&bar);
         expand_rect(&bar, 7, 7);
         switch (tech_category(PlayersData[faction].tech_id_researching)) {
-        case 0: Buffer::box_sprite(&bar, &InterfaceBoxStyles[38]); break;
-        case 1: Buffer::box_sprite(&bar, &InterfaceBoxStyles[41]); break;
-        case 2: Buffer::box_sprite(&bar, &InterfaceBoxStyles[44]); break;
-        case 3: Buffer::box_sprite(&bar, &InterfaceBoxStyles[47]); break;
+        case 0: Buffer::box_sprite(&bar, &BoxKinds[38]); break;
+        case 1: Buffer::box_sprite(&bar, &BoxKinds[41]); break;
+        case 2: Buffer::box_sprite(&bar, &BoxKinds[44]); break;
+        case 3: Buffer::box_sprite(&bar, &BoxKinds[47]); break;
         }
         expand_rect(&bar, -7, -7);
         Buffer::restore_clip();
@@ -1917,7 +1917,7 @@ void ReportWin::draw_labs() {
                 set_rectangle_dimensions(&box, lab_x_[0] - 3,
                                          lab_y_[0] - 3, lab_width_ + 6,
                                          lab_height_ + 6);
-                host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
+                host->Buffer::box_sprite(&box, &BoxKinds[3]);
             }
         } else {
             // 0x499867..0x499ADD
@@ -1938,7 +1938,7 @@ void ReportWin::draw_labs() {
             set_rectangle_dimensions(&box, lab_x_[0] - 3,
                                      lab_y_[4] - 3, lab_width_ + 6,
                                      lab_height_ + 6);
-            host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
+            host->Buffer::box_sprite(&box, &BoxKinds[3]);
 
             // Genuine original: the second line starts from lab_x_[1]
             // (0x5950), the first from labs_box_left_; both hold the same value.
@@ -1959,7 +1959,7 @@ void ReportWin::draw_labs() {
             set_rectangle_dimensions(&box, lab_x_[0] - 3,
                                      lab_y_[5] - 3, lab_width_ + 6,
                                      lab_height_ + 6);
-            host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
+            host->Buffer::box_sprite(&box, &BoxKinds[3]);
         }
 
         // 0x499AE2..0x499FDB: children (button slots 3..6).
@@ -1988,7 +1988,7 @@ void ReportWin::draw_labs() {
                 set_rectangle_dimensions(&box, lab_x_[2] - 3,
                     lab_y_[count - 1 + i] - 3, lab_width_ + 6,
                     lab_height_ + 6);
-                host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
+                host->Buffer::box_sprite(&box, &BoxKinds[3]);
             }
         } else if (count == 3) {
             // 0x499CBC: rows upper (y[1]), center (y[0]), lower (y[2]).
@@ -2018,7 +2018,7 @@ void ReportWin::draw_labs() {
                 set_rectangle_dimensions(&box, lab_x_[2] - 3,
                     lab_y_[(i - 1) * 2 * (i - 1) - (i == 0)] - 3,
                     lab_width_ + 6, lab_height_ + 6);
-                host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
+                host->Buffer::box_sprite(&box, &BoxKinds[3]);
             }
         } else {
             // 0x499E5E: count 2 (or 0) uses y[4], y[5].
@@ -2042,7 +2042,7 @@ void ReportWin::draw_labs() {
                 set_rectangle_dimensions(&box, lab_x_[2] - 3,
                     lab_y_[i + 4] - 3, lab_width_ + 6,
                     lab_height_ + 6);
-                host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
+                host->Buffer::box_sprite(&box, &BoxKinds[3]);
             }
         }
     }
@@ -2076,9 +2076,9 @@ void ReportWin::draw_labs() {
             y = (y - labs_text_height_) / 2;
             set_rectangle_dimensions(&box, x, y - 3, lab_text_width_, labs_text_height_ + 3);
             expand_rect(&box, 3, 6);
-            host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
+            host->Buffer::box_sprite(&box, &BoxKinds[3]);
             expand_rect(&box, -3, -3);
-            host->Buffer::box_sprite(&box, &InterfaceBoxStyles[0]);
+            host->Buffer::box_sprite(&box, &BoxKinds[0]);
             y = host->Buffer::wrap_cent(StringTemp, x + 3, y, lab_text_width_ - 6);
         } else {
             labs_text_height_ += host->Buffer::wrap_height(StringTemp,
@@ -2112,10 +2112,10 @@ void ReportWin::draw_labs() {
             // reuses the tech * 0x2C home [ebp-0x34] of the width() call for the
             // sprite (0x0049A2A1), and the Mac twin draws and sizes through one
             // sprite pointer.
-            g_TECH_ICON_SPRITES[tech].draw_mono(host,
+            WorldTechnologySymbols[tech].draw_mono(host,
                 x + (lab_text_width_ - 0x34) / 2 + 3, y + 3,
                 mandate_color(tech_category(ids[0])), 0x32,
-                g_TECH_ICON_SPRITES[tech].width());
+                WorldTechnologySymbols[tech].width());
             y += 0x3A;
         } else {
             labs_text_height_ += 0x3A - report_line_height_;
@@ -2508,15 +2508,15 @@ void ReportWin::on_button_passover(int button_id, int state) {
     set_rectangle_dimensions(&marker, x, center_y, lab_text_width_, labs_text_height_ + 3);
     expand_rect(&marker, 3, 6);
     if (state != 0) {
-        host->Buffer::box_sprite(&marker, &InterfaceBoxStyles[5]);
+        host->Buffer::box_sprite(&marker, &BoxKinds[5]);
         expand_rect(&marker, -3, -3);
-        host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+        host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
         labs_line(first_x, first_y, last_x, last_y,
                   lab_width_, lab_height_, 1);
     } else {
-        host->Buffer::box_sprite(&marker, &InterfaceBoxStyles[3]);
+        host->Buffer::box_sprite(&marker, &BoxKinds[3]);
         expand_rect(&marker, -3, -3);
-        host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+        host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
         labs_line(first_x, first_y, last_x, last_y,
                   lab_width_, lab_height_, 0);
     }
@@ -2528,14 +2528,14 @@ Purpose: Draw one lab-connection line of the research tree, plus its arrow.
 
 The drawing surface is this window's Buffer unless the active interface is
 slot 8, in which case it is the Datalink's (the research screen). The line
-is a box_sprite from the shared InterfaceBoxStyles pair - element 3 when
+is a box_sprite from the shared BoxKinds pair - element 3 when
 style_select is zero, element 5 otherwise - clipped against the working
 RECT at field_E258_, and the arrow sprite is the matching entry of the
 tech-tree arrow table.
 
              host = IfaceIdToSlot[ActiveIfaceId] != 8 ? this : &DatalinkMain
              buffer = host + 0x444 (the GraphicWin Buffer base)
-             arrow = g_IFACE_TECH_TREE_ARROW_SPRITES[style_flag]
+             arrow = TechTreeArrowsIcons[style_flag]
              style = style_select == 0 ? styles[3] : styles[5]
 
 The first branch (first_id == lab_x_[1]) draws the tag-to-line
@@ -2551,9 +2551,9 @@ and the arrow head.
 // flags     frame;sp_ready;purged_ok
 // calls     0x005D8000 0x005E2DD3 0x005E4B9A
 // Homed from src/unrecovered/0049b450.cpp. The seed's 0x78D5A0/0x78D5F0
-// styles are shared InterfaceBoxStyles elements 3/5 (base 0x78D528: socialwin
+// styles are shared BoxKinds elements 3/5 (base 0x78D528: socialwin
 // already re-homed element 3/6 the same way), and its 0x75AFD0 sprite is
-// g_IFACE_TECH_TREE_ARROW_SPRITES (stride 0x2C, so stB*4 == 44*style_flag).
+// TechTreeArrowsIcons (stride 0x2C, so stB*4 == 44*style_flag).
 // Image shape: every rectangle is addressed as the member itself (the image
 // forms lea esi,[edi+0xE258] at each use, so no pointer local), four-value
 // fills evaluate all coordinates before the stores (set_rect), the
@@ -2598,9 +2598,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             expand_rect(&report_work_rect_, 7, 0);
             report_work_rect_.bottom += 7;
             if (style_select) {
-                host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+                host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
             } else {
-                host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+                host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
             }
             host->Buffer::restore_clip();
         } else {
@@ -2625,9 +2625,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 static_cast<int>(lab_y_[4]) + (line_height / 2), first_id,
                 static_cast<int>(lab_y_[5]) + (line_height / 2));
             if (style_select) {
-                host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+                host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
             } else {
-                host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+                host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
             }
             host->Buffer::restore_clip();
         }
@@ -2641,13 +2641,13 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         expand_rect(&report_work_rect_, 7, 0);
         report_work_rect_.bottom += 7;
         if (style_select) {
-            host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+            host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
         } else {
-            host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+            host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
         }
         host->Buffer::restore_clip();
         // 0x49B6C1
-        g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
+        TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
                            static_cast<int>(lab_x_[1]) - 10,
                            static_cast<int>(lab_y_[0]) + (line_height / 2) - 6);
         return;
@@ -2663,7 +2663,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             if (second_id != static_cast<int>(lab_y_[4])
                 && second_id != static_cast<int>(lab_y_[5])) {
                 // 0x49B77A: the arrow is drawn before the line.
-                g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
+                TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
                                    static_cast<int>(lab_x_[2]) - 10,
                                    center_y - 6);
                 set_rect(&report_work_rect_,
@@ -2675,9 +2675,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 expand_rect(&report_work_rect_, 7, 0);
                 report_work_rect_.bottom += 7;
                 if (style_select) {
-                    host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+                    host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
                 } else {
-                    host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+                    host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
                 }
                 host->Buffer::restore_clip();
             } else {
@@ -2688,12 +2688,12 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                     static_cast<int>(lab_y_[5]) + (line_height / 2));
                 if (second_id == static_cast<int>(lab_y_[4])) {
                     report_work_rect_.bottom = center_y;
-                    g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
+                    TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
                                        static_cast<int>(lab_x_[2]) - 10,
                                        static_cast<int>(lab_y_[4]) + (line_height / 2) - 6);
                 } else {
                     report_work_rect_.top = center_y + 1;
-                    g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
+                    TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
                                        static_cast<int>(lab_x_[2]) - 10,
                                        static_cast<int>(lab_y_[5]) + (line_height / 2) - 7);
                 }
@@ -2703,9 +2703,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                     static_cast<int>(lab_y_[4]) + (line_height / 2), static_cast<int>(lab_x_[2]) + 4,
                     static_cast<int>(lab_y_[5]) + (line_height / 2));
                 if (style_select) {
-                    host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+                    host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
                 } else {
-                    host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+                    host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
                 }
                 host->Buffer::restore_clip();
             }
@@ -2717,12 +2717,12 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 static_cast<int>(lab_y_[6]) + (line_height / 2));
             if (second_id == static_cast<int>(lab_y_[3])) {
                 report_work_rect_.bottom = center_y;
-                g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
+                TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
                                    static_cast<int>(lab_x_[2]) - 10,
                                    static_cast<int>(lab_y_[3]) + (line_height / 2) - 6);
             } else {
                 report_work_rect_.top = center_y + 1;
-                g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
+                TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
                                    static_cast<int>(lab_x_[2]) - 10,
                                    static_cast<int>(lab_y_[6]) + (line_height / 2) - 7);
             }
@@ -2732,9 +2732,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 static_cast<int>(lab_y_[3]) + (line_height / 2), static_cast<int>(lab_x_[2]) + 4,
                 static_cast<int>(lab_y_[6]) + (line_height / 2));
             if (style_select) {
-                host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+                host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
             } else {
-                host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+                host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
             }
             host->Buffer::restore_clip();
         }
@@ -2746,12 +2746,12 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             static_cast<int>(lab_y_[2]) + (line_height / 2));
         if (second_id == static_cast<int>(lab_y_[1])) {
             report_work_rect_.bottom = center_y;
-            g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
+            TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
                                static_cast<int>(lab_x_[2]) - 10,
                                static_cast<int>(lab_y_[1]) + (line_height / 2) - 6);
         } else {
             report_work_rect_.top = center_y + 1;
-            g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
+            TechTreeArrowsIcons[style_select ? 2 : 0].draw(host,
                                static_cast<int>(lab_x_[2]) - 10,
                                static_cast<int>(lab_y_[2]) + (line_height / 2) - 7);
         }
@@ -2761,9 +2761,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             static_cast<int>(lab_y_[1]) + (line_height / 2), static_cast<int>(lab_x_[2]) + 4,
             static_cast<int>(lab_y_[2]) + (line_height / 2));
         if (style_select) {
-            host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+            host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
         } else {
-            host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+            host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
         }
         host->Buffer::restore_clip();
     }
@@ -2779,7 +2779,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::set_clip(&report_work_rect_);
         expand_rect(&report_work_rect_, 7, 0);
         report_work_rect_.bottom += 7;
-        host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+        host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
         host->Buffer::restore_clip();
     } else {
         set_rect(&report_work_rect_,
@@ -2790,7 +2790,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::set_clip(&report_work_rect_);
         expand_rect(&report_work_rect_, 7, 0);
         report_work_rect_.bottom += 7;
-        host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+        host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
         host->Buffer::restore_clip();
     }
 }
@@ -2840,12 +2840,12 @@ void ReportWin::draw_energy() {
                          account_head.right, energy_panel_rect_.bottom - 3};
     RECT list_body = {list_head.left, list_head.bottom + 2,
                       list_head.right, energy_panel_rect_.bottom - 3};
-    Buffer::box_sprite(&energy_panel_rect_, &InterfaceBoxStyles[3]);
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
-    Buffer::box_sprite(&account_head, &InterfaceBoxStyles[1]);
-    Buffer::box_sprite(&list_head, &InterfaceBoxStyles[1]);
-    Buffer::box_sprite(&account_body, &InterfaceBoxStyles[0]);
-    Buffer::box_sprite(&list_body, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[3]);
+    Buffer::box_sprite(&title, &BoxKinds[1]);
+    Buffer::box_sprite(&account_head, &BoxKinds[1]);
+    Buffer::box_sprite(&list_head, &BoxKinds[1]);
+    Buffer::box_sprite(&account_body, &BoxKinds[0]);
+    Buffer::box_sprite(&list_body, &BoxKinds[0]);
     Buffer::set_text_color(0x99, -1, 1, 1);
     Buffer::set_text_color2(0xF2, -1, 1, 1);
     Buffer::set_text_color3(0xE1, -1, 1, 1);
@@ -3336,9 +3336,9 @@ void ReportWin::draw_ops() {
     set_rectangle_dimensions(&icon, lower.left + 3, lower.top + 3, lab_width_, lab_height_);
     RECT text = {icon.right + 2, icon.top,                                   // [ebp-0x48]
         lower.right - 3, icon.bottom};
-    Buffer::box_sprite(&upper, &InterfaceBoxStyles[0]);
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
-    Buffer::box_sprite(&lower, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&upper, &BoxKinds[0]);
+    Buffer::box_sprite(&title, &BoxKinds[1]);
+    Buffer::box_sprite(&lower, &BoxKinds[0]);
     const int pitch = lab_height_ + 2;                           // [ebp-0x1c]
     const int rows = (lower.bottom - lower.top - 6) / pitch;     // [ebp-0x4c]
     flatButton4_.show(0);
@@ -3442,13 +3442,13 @@ void ReportWin::draw_ops() {
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0x400, 0, &report_work_rect_);
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0xC00, 0, &icon);
         if (selected_bases_[ReportIfGlobal.sort_entries_[list_index].base_id / 32] & (1 << (ReportIfGlobal.sort_entries_[list_index].base_id % 32))) {
-            Buffer::box_sprite(&text, &InterfaceBoxStyles[2]);
-            Buffer::box_sprite(&text, &InterfaceBoxStyles[5]);
-            Buffer::box_sprite(&icon, &InterfaceBoxStyles[2]);
-            Buffer::box_sprite(&icon, &InterfaceBoxStyles[5]);
+            Buffer::box_sprite(&text, &BoxKinds[2]);
+            Buffer::box_sprite(&text, &BoxKinds[5]);
+            Buffer::box_sprite(&icon, &BoxKinds[2]);
+            Buffer::box_sprite(&icon, &BoxKinds[5]);
         } else {
-            Buffer::box_sprite(&text, &InterfaceBoxStyles[1]);
-            Buffer::box_sprite(&icon, &InterfaceBoxStyles[1]);
+            Buffer::box_sprite(&text, &BoxKinds[1]);
+            Buffer::box_sprite(&icon, &BoxKinds[1]);
         }
         const uint32_t governor = Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor;
         if (governor & 0x80000000u) {
@@ -3458,7 +3458,7 @@ void ReportWin::draw_ops() {
                     // stores left, bottom, right, top; restore loads/stores
                     // left, right, top, bottom.
                     expand_rect(&icon, -1, -1);
-                    Buffer::box_sprite(&icon, &InterfaceBoxStyles[36 + 3 * priority]);
+                    Buffer::box_sprite(&icon, &BoxKinds[36 + 3 * priority]);
                     --icon.left;
                     ++icon.right;
                     --icon.top;
@@ -3527,14 +3527,14 @@ void ReportWin::draw_ops() {
             } else {
                 facility = -production;
                 if (facility < 70) {
-                    g_FACILITY_ICON_SPRITES[facility].draw_mono(this,
+                    FacilityTerGraphics[facility].draw_mono(this,
                         rect1_.left + 8, rect1_.top + 4,
                         mandate_color(TutWinBaseWindow.prodPicker_.edbc_fac(facility)),
-                        text.bottom - text.top - 2, g_FACILITY_ICON_SPRITES[0].height());
+                        text.bottom - text.top - 2, FacilityTerGraphics[0].height());
                 } else {
-                    g_SECRET_PROJECT_ICON_SPRITES[facility - 70].draw_mono(this,
+                    SecretProjMapShapes[facility - 70].draw_mono(this,
                         rect1_.left + 8, rect1_.top + 4, mandate_color(1),
-                        text.bottom - text.top - 2, g_SECRET_PROJECT_ICON_SPRITES[0].height());
+                        text.bottom - text.top - 2, SecretProjMapShapes[0].height());
                 }
             }
             StringTemp[0] = 0;
@@ -3605,13 +3605,13 @@ void ReportWin::draw_ops() {
                 for (int specialist = 0; specialist < BaseCurrent->specialist_total; ++specialist) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
-                    g_AL_SPECIALIST_SM_CURSOR_SPRITES[get_specialist(
+                    MapAlienSpecialistSmallCursorGraphics[get_specialist(
                         BaseCurrent->specialist_total - specialist - 1)].draw(this, rect1_.left, rect1_.top);
                 }
                 for (int drone = 0; drone < BaseCurrent->drone_total; ++drone) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
-                    g_AL_CITIZEN_SM_CURSOR_SPRITES[drone < BaseCurrent->super_drone_total ? 3 : 2].draw(this, rect1_.left, rect1_.top);
+                    AlienPopSmallCursorSymbols[drone < BaseCurrent->super_drone_total ? 3 : 2].draw(this, rect1_.left, rect1_.top);
                 }
                 // Head-tested loop; bound re-read each pass.
                 // UNSURE: max(drone_total, 0) is setl/dec/and: `< 0 ? 0 : x`.
@@ -3621,18 +3621,18 @@ void ReportWin::draw_ops() {
                      ++worker) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
-                    g_AL_CITIZEN_SM_CURSOR_SPRITES[1].draw(this, rect1_.left, rect1_.top);
+                    AlienPopSmallCursorSymbols[1].draw(this, rect1_.left, rect1_.top);
                 }
                 for (int talent = 0; talent < BaseCurrent->talent_total; ++talent) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
-                    g_AL_CITIZEN_SM_CURSOR_SPRITES[0].draw(this, rect1_.left, rect1_.top);
+                    AlienPopSmallCursorSymbols[0].draw(this, rect1_.left, rect1_.top);
                 }
             } else {
                 for (int specialist = 0; specialist < BaseCurrent->specialist_total; ++specialist) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
-                    g_SPECIALIST_SM_CURSOR_SPRITES[get_specialist(
+                    SpecialistMiniCursorGraphics[get_specialist(
                         BaseCurrent->specialist_total - specialist - 1)].draw(this, rect1_.left, rect1_.top);
                 }
                 // UNSURE (the three rng loops): the image loads rect1_.left/top
@@ -3644,7 +3644,7 @@ void ReportWin::draw_ops() {
                 for (int drone = 0; drone < BaseCurrent->drone_total; ++drone) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
-                    g_CITIZEN_SM_CURSOR_SPRITES[
+                    CitizenSmallPointerSprites[
                         (drone < BaseCurrent->super_drone_total ? 3 : 2) + rng.get(0, 2) * 4].draw(this, rect1_.left, rect1_.top);
                 }
                 for (v_10 = 0; v_10 < BaseCurrent->population_size
@@ -3653,12 +3653,12 @@ void ReportWin::draw_ops() {
                      ++v_10) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
-                    g_CITIZEN_SM_CURSOR_SPRITES[rng.get(0, 2) * 4 + 1].draw(this, rect1_.left, rect1_.top);
+                    CitizenSmallPointerSprites[rng.get(0, 2) * 4 + 1].draw(this, rect1_.left, rect1_.top);
                 }
                 for (v_10 = 0; v_10 < BaseCurrent->talent_total; ++v_10) {
                     rect1_.left -= spacing;
                     spot_.add(list_index, 0, rect1_.left, rect1_.top, spacing, pitch);
-                    g_CITIZEN_SM_CURSOR_SPRITES[rng.get(0, 2) * 4].draw(this, rect1_.left, rect1_.top);
+                    CitizenSmallPointerSprites[rng.get(0, 2) * 4].draw(this, rect1_.left, rect1_.top);
                 }
             }
         } else if (mode == 0x8B5) {
@@ -3700,8 +3700,8 @@ void ReportWin::draw_projects() {
     lab_width_ = (rect_width(&energy_panel_rect_) - 6) / 2 - 1;
     spot_.kill_type(0);
     spot_.reset_count();
-    Buffer::box_sprite(&energy_panel_rect_, &InterfaceBoxStyles[0]);
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
+    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    Buffer::box_sprite(&title, &BoxKinds[1]);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
     strcat(StringTemp, Players[viewer].adj_name_faction);
@@ -3783,17 +3783,17 @@ void ReportWin::draw_projects() {
                     }
                     if ((mode < 2 && base_id == report_selection_ - 0x400)
                         || (mode == 2 && project == report_selection_)) {
-                        Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[2]);
-                        Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+                        Buffer::box_sprite(&report_work_rect_, &BoxKinds[2]);
+                        Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
                     } else {
-                        Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[1]);
+                        Buffer::box_sprite(&report_work_rect_, &BoxKinds[1]);
                     }
-                    g_SECRET_PROJECT_ICON_SPRITES[project].draw_mono(this,
+                    SecretProjMapShapes[project].draw_mono(this,
                         rect1_.left + 2, rect1_.top + 1, mandate_color(1),
-                        lab_height_ - 2, g_SECRET_PROJECT_ICON_SPRITES[0].height());
+                        lab_height_ - 2, SecretProjMapShapes[0].height());
                     rect1_.left += (lab_height_ - 2)
-                        * g_SECRET_PROJECT_ICON_SPRITES[0].width()
-                        / g_SECRET_PROJECT_ICON_SPRITES[0].height() + 7;
+                        * SecretProjMapShapes[0].width()
+                        / SecretProjMapShapes[0].height() + 7;
                     rect1_.top += 5;
                     if (mode == 2) base_id = GameDataStateStorage.fields_.secret_project_.project_base[project];
                     // A destroyed project (-2) reads Bases[-2] as the image does.
@@ -3865,8 +3865,8 @@ void ReportWin::draw_sat() {
     int orbital_tech = 0;
     RECT title = {energy_panel_rect_.left + 3, energy_panel_rect_.top + 3,
                   energy_panel_rect_.right - 3, energy_panel_rect_.top + report_line_height_ + 9};
-    Buffer::box_sprite(&energy_panel_rect_, &InterfaceBoxStyles[0]);
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
+    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    Buffer::box_sprite(&title, &BoxKinds[1]);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
     strcat(StringTemp, Players[faction_id].adj_name_faction);
@@ -4010,7 +4010,7 @@ void ReportWin::draw_sat() {
     buffer2_.init(flic_.decoded_width_, flic_.decoded_height_, 0, 0);
     buffer2_.fill(9);
     flic_.init(&buffer2_, "satellite.flc", 0, 0, 0);
-    Buffer::box_sprite(&satellite_rect_, &InterfaceBoxStyles[4]);
+    Buffer::box_sprite(&satellite_rect_, &BoxKinds[4]);
     expand_rect(&satellite_rect_, -3, -3);
     satellite_total_ = 0;
     for (i = 1; i < 8; ++i) {
@@ -4179,7 +4179,7 @@ void ReportWin::exp_anim() {
     } else {
         buffer1_.draw(static_cast<Buffer *>(this), 9,
                       explosion_rect_.left, explosion_rect_.top);
-        Sprite *const bank = &g_XI_BOOM_VEH_SPRITES[48];  // fourth 16-frame bank
+        Sprite *const bank = &LargeBoomVehicleSmallImages[48];  // fourth 16-frame bank
         bank[attack_frame_].draw_multi_table_dest(static_cast<Buffer *>(this),
             explosion_rect_.left, explosion_rect_.top, ExplosionRemaps[1]);
         if (++attack_frame_ >= 16) attack_done_ = 1;
@@ -4326,8 +4326,8 @@ void ReportWin::draw_security() {
                   energy_panel_rect_.right - 3, energy_panel_rect_.top + report_line_height_ + 9};
     RECT row = {energy_panel_rect_.left + 3, title.bottom + 2,
                 energy_panel_rect_.right - 3, title.bottom + 43};
-    Buffer::box_sprite(&energy_panel_rect_, &InterfaceBoxStyles[0]);
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
+    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    Buffer::box_sprite(&title, &BoxKinds[1]);
     const int rows = (energy_panel_rect_.bottom - row.top) / 43;
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
@@ -4396,10 +4396,10 @@ void ReportWin::draw_security() {
             row.bottom += 43;
         }
         if (selected_prototypes_[i / 32] & (1 << (i % 32))) {
-            Buffer::box_sprite(&row, &InterfaceBoxStyles[2]);
-            Buffer::box_sprite(&row, &InterfaceBoxStyles[5]);
+            Buffer::box_sprite(&row, &BoxKinds[2]);
+            Buffer::box_sprite(&row, &BoxKinds[5]);
         } else {
-            Buffer::box_sprite(&row, &InterfaceBoxStyles[1]);
+            Buffer::box_sprite(&row, &BoxKinds[1]);
         }
         spot_.add(id, 0, row.left, row.top, row.right - row.left, row.bottom - row.top);
         rect1_.top = row.top;
@@ -4457,9 +4457,9 @@ void ReportWin::draw_score() {
                   energy_panel_rect_.top + report_line_height_ + 9};
     RECT body = {energy_panel_rect_.left + 3, title.bottom + 2, energy_panel_rect_.right - 3,
                  energy_panel_rect_.bottom - 3};
-    Buffer::box_sprite(&energy_panel_rect_, &InterfaceBoxStyles[0]);
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
-    Buffer::box_sprite(&body, &InterfaceBoxStyles[1]);
+    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    Buffer::box_sprite(&title, &BoxKinds[1]);
+    Buffer::box_sprite(&body, &BoxKinds[1]);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
     strcat(StringTemp, Players[faction].adj_name_faction);
@@ -4697,9 +4697,9 @@ void ReportWin::draw_intel() {
                   energy_panel_rect_.top + report_line_height_ + 9};
     RECT body = {energy_panel_rect_.left + 3, title.bottom + 2, energy_panel_rect_.right - 3,
                  energy_panel_rect_.bottom - 3};
-    Buffer::box_sprite(&energy_panel_rect_, &InterfaceBoxStyles[0]);
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
-    Buffer::box_sprite(&body, &InterfaceBoxStyles[1]);
+    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    Buffer::box_sprite(&title, &BoxKinds[1]);
+    Buffer::box_sprite(&body, &BoxKinds[1]);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
     strcat(StringTemp, Players[viewer].adj_name_faction);
@@ -4964,9 +4964,9 @@ void ReportIF::init() {
     for (int k = 0; k < 7; ++k)
         for (int state = 0; state < 3; ++state)
             if (k + 1 == ConsoleGlobal.faction_id_ && monitor_mode_)
-                faction_button_sprites_[k][state] = &FactionsArt[k + 1].report_logo[state == 0];
+                faction_button_sprites_[k][state] = &FactionsImagesTable[k + 1].report_logo[state == 0];
             else
-                faction_button_sprites_[k][state] = &FactionsArt[k + 1].report_logo_small[state];
+                faction_button_sprites_[k][state] = &FactionsImagesTable[k + 1].report_logo_small[state];
     int position = lower_frame_rect_.left + (monitor_mode_ ? 17 : 16);
     report_category_center_ =
         (lower_frame_rect_.bottom + lower_frame_rect_.top - spritesA_[0].height()) / 2;
@@ -5174,12 +5174,12 @@ void ReportIF::report(int report_id, int faction_id, int selection) {
 
 
 void ReportIF::reset() {
-    MainInterfaceGlobal.Buffer::box_sprite(&main_panel_rect_, &InterfaceBoxStyles[33]);
-    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &InterfaceBoxStyles[33]);
-    MainInterfaceGlobal.Buffer::box_sprite(&info_panel_rect_, &InterfaceBoxStyles[33]);
+    MainInterfaceGlobal.Buffer::box_sprite(&main_panel_rect_, &BoxKinds[33]);
+    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[33]);
+    MainInterfaceGlobal.Buffer::box_sprite(&info_panel_rect_, &BoxKinds[33]);
     MainInterfaceGlobal.Buffer::set_clip(&lower_frame_rect_);
     lower_frame_rect_.left -= 7;
-    MainInterfaceGlobal.Buffer::box_sprite(&lower_frame_rect_, &InterfaceBoxStyles[33]);
+    MainInterfaceGlobal.Buffer::box_sprite(&lower_frame_rect_, &BoxKinds[33]);
     lower_frame_rect_.left += 7;
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
 
@@ -5188,15 +5188,15 @@ void ReportIF::reset() {
     expand_rect(&info_panel_rect_, -4, -4);
     expand_rect(&lower_frame_rect_, -4, -4);
     lower_frame_rect_.left -= 3;
-    MainInterfaceGlobal.Buffer::box_sprite(&main_panel_rect_, &InterfaceBoxStyles[3]);
-    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &InterfaceBoxStyles[3]);
-    MainInterfaceGlobal.Buffer::box_sprite(&info_panel_rect_, &InterfaceBoxStyles[3]);
-    MainInterfaceGlobal.Buffer::box_sprite(&lower_frame_rect_, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&main_panel_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&info_panel_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&lower_frame_rect_, &BoxKinds[3]);
 
     expand_rect(&info_panel_rect_, -3, -3);
     expand_rect(&lower_frame_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(&info_panel_rect_, &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.Buffer::box_sprite(&lower_frame_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&info_panel_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&lower_frame_rect_, &BoxKinds[0]);
 
     lower_frame_rect_.left += 3;
     expand_rect(&main_panel_rect_, 3, 3);
@@ -5562,8 +5562,8 @@ void ReportIF::on_status(int mode) {
                         frame.right, panel.bottom - 6);
         window.flatButton9_.init(StringTemp, 0xD3E, &draw_workspace_rect_, &window, 0);
         window.flatButton9_.set_font_redraw(&TutWinBaseWindow.font1_);
-        window.flatButton9_.set_border_styles(&InterfaceBoxStyles[47], &InterfaceBoxStyles[46],
-                                              &InterfaceBoxStyles[45]);
+        window.flatButton9_.set_border_styles(&BoxKinds[47], &BoxKinds[46],
+                                              &BoxKinds[45]);
         window.flatButton9_.BaseButton::hide();
 
         // Seven order buttons, straight-line (0x4A4EFF..0x4A54FA).
@@ -6378,10 +6378,10 @@ void ReportIF::draw_labs() {
     flatButton1_.show(0);
     flatButton2_.show(0);
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 26);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[3]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_y_ += 32;
     draw_height_ -= 32;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
@@ -6541,10 +6541,10 @@ void ReportIF::draw_labs() {
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     MainInterfaceGlobal.Buffer::set_font(font12_, font12_s1_, font14_s1_, 0);
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = right_frame_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
     if (PlayersData[report_faction_id_].theory_of_everything) {
@@ -6604,11 +6604,11 @@ void ReportIF::draw_labs() {
     draw_y_ += 8;
     StringTemp[0] = 0;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[38]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[38]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * explore_owned / explore_total + draw_x_;
     MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[36]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[36]);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
     MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(0), -1, 1, 1);
@@ -6627,11 +6627,11 @@ void ReportIF::draw_labs() {
     draw_y_ += bar_height;
     StringTemp[0] = 0;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[41]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[41]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * discover_owned / discover_total + draw_x_;
     MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[39]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[39]);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
     MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(1), -1, 1, 1);
@@ -6650,11 +6650,11 @@ void ReportIF::draw_labs() {
     draw_y_ += bar_height;
     StringTemp[0] = 0;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[44]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[44]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * build_owned / build_total + draw_x_;
     MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[42]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[42]);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
     MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(2), -1, 1, 1);
@@ -6673,11 +6673,11 @@ void ReportIF::draw_labs() {
     draw_y_ += bar_height;
     StringTemp[0] = 0;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[47]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[47]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * conquer_owned / conquer_total + draw_x_;
     MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[45]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[45]);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
     MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(3), -1, 1, 1);
@@ -6727,7 +6727,7 @@ void ReportIF::draw_energy() {
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
     strcat(StringTemp, label_get(0xBE));
@@ -6737,7 +6737,7 @@ void ReportIF::draw_energy() {
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     scroll_small();
     ListBox *bases = &listBox1_;
@@ -6825,7 +6825,7 @@ void ReportIF::draw_energy() {
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
     strcat(StringTemp, label_get(0x3C2));
@@ -6833,7 +6833,7 @@ void ReportIF::draw_energy() {
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     scroll_small();
     ListBox *facilities = &listBox2_;
@@ -6936,11 +6936,11 @@ void ReportIF::draw_ops() {
     set_rectangle_dimensions(&draw_workspace_rect_, main_panel_rect_.left + 6, main_panel_rect_.top + 6,
                              rect_width(&main_panel_rect_) - 12, 26);
     RECT *const workspace = &draw_workspace_rect_;
-    MainInterfaceGlobal.Buffer::box_sprite(workspace, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[3]);
     // The image reads and stores bottom through this (0x4A9101, 0x4A911E).
     draw_workspace_rect_.top = draw_workspace_rect_.bottom;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(workspace, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[3]);
     // One reassigned button pointer, as in close_ops: with two direct member
     // calls the function has one cached member location too many, the
     // header's stores then kill the main_panel_rect_.left CSE and its ebx
@@ -7199,12 +7199,12 @@ void ReportIF::draw_ops() {
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 12;
     draw_height_ = rect_height(&right_frame_rect_) - 12;
-    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &InterfaceBoxStyles[33]);
+    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[33]);
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     expand_rect(&draw_workspace_rect_, 3, 3);
-    MainInterfaceGlobal.Buffer::box_sprite(workspace, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[3]);
     expand_rect(workspace, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(workspace, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[0]);
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
@@ -7265,10 +7265,10 @@ void ReportIF::draw_projects() {
     // The seed draws a narrow title frame followed by a second frame around
     // the selected project's description.  Both use the shared work rectangle.
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
 
     expand_rect(&draw_workspace_rect_, -3, -3);
     MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, nullptr);
@@ -7352,12 +7352,12 @@ void ReportIF::draw_projects() {
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
-    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &InterfaceBoxStyles[33]);
+    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[33]);
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     expand_rect(&draw_workspace_rect_, 3, 3);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[3]);
     expand_rect(&draw_workspace_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
@@ -7409,7 +7409,7 @@ void ReportIF::draw_sat() {
         draw_width_ = rect_width(&main_panel_rect_) - 0xC;
         draw_height_ = rect_height(&main_panel_rect_) - 0xC;
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_x_ += 4;
         draw_y_ += 4;
         draw_width_ -= 8;
@@ -7451,10 +7451,10 @@ void ReportIF::draw_sat() {
         draw_width_ = rect_width(&main_panel_rect_) - 0xC;
         draw_height_ = rect_height(&main_panel_rect_) - 0xC;
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
         draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         expand_rect(&draw_workspace_rect_, -3, -3);
         MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, 0);
         StringTemp[0] = 0;
@@ -7517,7 +7517,7 @@ void ReportIF::draw_sat() {
         draw_width_ = rect_width(&right_frame_rect_) - 0xC;
         draw_height_ = rect_height(&right_frame_rect_) - 0xC;
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_x_ += 4;
         draw_y_ += 4;
         draw_width_ -= 8;
@@ -7557,11 +7557,11 @@ void ReportIF::draw_sat() {
         draw_width_ = rect_width(&right_frame_rect_) - 0xC;
         draw_height_ = rect_height(&right_frame_rect_) - 0xC;
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
         // The original lower panel deliberately uses the upper panel's bottom.
         draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         expand_rect(&draw_workspace_rect_, -3, -3);
         MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, 0);
         StringTemp[0] = 0;
@@ -7720,10 +7720,10 @@ void ReportIF::draw_security() {
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, nullptr);
     StringTemp[0] = 0;
@@ -7822,11 +7822,11 @@ void ReportIF::draw_security() {
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     // Original intentionally uses the FIRST panel's bottom for this frame.
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, nullptr);
     StringTemp[0] = 0;
@@ -7862,7 +7862,7 @@ void ReportIF::draw_score() {
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
 
     MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
@@ -7903,7 +7903,7 @@ void ReportIF::draw_score() {
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
 }
 
@@ -7944,7 +7944,7 @@ void ReportIF::draw_intel() {
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
     strcat(StringTemp, label_get(0x175));
@@ -7952,7 +7952,7 @@ void ReportIF::draw_intel() {
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     scroll_small();
     ListBox *list = &listBox1_;
@@ -8011,7 +8011,7 @@ void ReportIF::draw_intel() {
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
     strcat(StringTemp, label_get(0x176));
@@ -8019,7 +8019,7 @@ void ReportIF::draw_intel() {
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     scroll_small();
     list = &listBox2_;

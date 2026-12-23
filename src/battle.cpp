@@ -1854,12 +1854,12 @@ int __cdecl boom(int x, int y, int flags) {
             if (flags & 1) {
                 // [C4] 0x5050E4..0x5050F6: width()/2 is formed once before
                 // the scale test (`mov edx,eax; sar edx,1; test ebx,ebx`).
-                const int half_width = g_XI_BOOM_VEH_SPRITES[0].width() / 2;
+                const int half_width = LargeBoomVehicleSmallImages[0].width() / 2;
                 pixel_x[slot] -= by_zoom(half_width, MapWinTable[slot]->zoom_offset_);
-                pixel_y[slot] -= by_zoom(g_XI_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
+                pixel_y[slot] -= by_zoom(LargeBoomVehicleSmallImages[0].height(), MapWinTable[slot]->zoom_offset_);
                 {
-                    const int rect_height = by_zoom(g_XI_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
-                    const int rect_width = by_zoom(g_XI_BOOM_VEH_SPRITES[0].width(), MapWinTable[slot]->zoom_offset_);
+                    const int rect_height = by_zoom(LargeBoomVehicleSmallImages[0].height(), MapWinTable[slot]->zoom_offset_);
+                    const int rect_width = by_zoom(LargeBoomVehicleSmallImages[0].width(), MapWinTable[slot]->zoom_offset_);
                     rects[slot].left = pixel_x[slot];
                     rects[slot].top = pixel_y[slot];
                     rects[slot].right = pixel_x[slot] + rect_width;
@@ -1867,12 +1867,12 @@ int __cdecl boom(int x, int y, int flags) {
                 }
             } else {
                 // [C4] 0x5051DC..0x5051EE: same for the XF bank.
-                const int half_width = g_XF_BOOM_VEH_SPRITES[0].width() / 2;
+                const int half_width = SmallBoomUnitTerSprites[0].width() / 2;
                 pixel_x[slot] -= by_zoom(half_width, MapWinTable[slot]->zoom_offset_);
-                pixel_y[slot] -= by_zoom(g_XF_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
+                pixel_y[slot] -= by_zoom(SmallBoomUnitTerSprites[0].height(), MapWinTable[slot]->zoom_offset_);
                 {
-                    const int rect_height = by_zoom(g_XF_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
-                    const int rect_width = by_zoom(g_XF_BOOM_VEH_SPRITES[0].width(), MapWinTable[slot]->zoom_offset_);
+                    const int rect_height = by_zoom(SmallBoomUnitTerSprites[0].height(), MapWinTable[slot]->zoom_offset_);
+                    const int rect_width = by_zoom(SmallBoomUnitTerSprites[0].width(), MapWinTable[slot]->zoom_offset_);
                     rects[slot].left = pixel_x[slot];
                     rects[slot].top = pixel_y[slot];
                     rects[slot].right = pixel_x[slot] + rect_width;
@@ -2021,7 +2021,7 @@ int __cdecl boom(int x, int y, int flags) {
             } else if (play) {
                 // [C6] 0x505999..0x5059DE: the destination conversion is
                 // formed before the sprite address; no sprite local.
-                g_XI_BOOM_VEH_SPRITES[bank * framesPerBank + frame].draw_multi_table_dest(
+                LargeBoomVehicleSmallImages[bank * framesPerBank + frame].draw_multi_table_dest(
                     MapWinTable[slot], pixel_x[slot], pixel_y[slot],
                     ExplosionRemaps[palette_row]);
             } else {
@@ -2029,7 +2029,7 @@ int __cdecl boom(int x, int y, int flags) {
                     : (flags & 0x80) ? 2
                     : VehPrototypes[Vehs[veh_b].proto_id].reactor_id >= 2;
                 // [C6] 0x505A20..0x505A4B: conversion, then sprite address.
-                g_XF_BOOM_VEH_SPRITES[bank * framesPerBank + frame].draw_multi_table_dest(
+                SmallBoomUnitTerSprites[bank * framesPerBank + frame].draw_multi_table_dest(
                     MapWinTable[slot], pixel_x[slot], pixel_y[slot],
                     ExplosionRemaps[bank == nativeBank ? nativePalette : 0]);
             }

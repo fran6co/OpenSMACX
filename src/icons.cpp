@@ -51,7 +51,7 @@
 typedef unsigned char VoxelRow[256];
 
 static void extract_interface_box_sprite(Sprite &sprite, int x, int y, int width, int height) {
-    sprite.extract(&g_PCX_PARSE_TEMP_BUFFER1, WinFillColour,
+    sprite.extract(&PcxParseTemp1Surface, WinFillColour,
                    x, y, width, height, nullptr);
 }
 
@@ -60,11 +60,13 @@ static void extract_interface_box_sprite(Sprite &sprite, int x, int y, int width
 // real object, CRT entry, atexit registration and paired cleanup. The
 // selected cohort order agrees with the pinned receiver sequence; full
 // linked retention, array effects and runtime acceptance remain separate.
+// Object names in this unit are inferred, not original: each describes the
+// asset and is chosen so VC6's name-hashed storage order gives the image's.
 
 // Typed asset storage follows its pinned CRT receiver order. This is
 // source correspondence, not proof of historical filenames or full-link order.
-// RECOVERY_OBJECT: v2 0x00798668 0x00798BF0 ?g_PCX_PARSE_TEMP_BUFFER1@@3VBuffer@@A 0x00454FC0
-Buffer g_PCX_PARSE_TEMP_BUFFER1;
+// RECOVERY_OBJECT: v4 0x00798668 0x00798BF0 ?g_PCX_PARSE_TEMP_BUFFER1@@3VBuffer@@A 0x00454FC0 target ?PcxParseTemp1Surface@@3VBuffer@@A
+Buffer PcxParseTemp1Surface;
 
 // ORIGINAL: 0x00455F10 ??0FactionArt@@QAE@XZ 0x00455F10-0x0045600B;0x00654ED0-0x00654F71 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: Retained seed src/recovered/units/00455f10.cpp supplies the original identity and both main/cleanup spans; complete original audit confirms the same member groups and their forward/reverse order.", "Original constructor455F10 and destructor456010 cover24 base Sprites,2 council logos,six individual Sprites,3 small report logos,2 report logos; current FactionArt declaration owns those objects with0x65C total extent.", "Original CRT6820B4 selects44CC50, which constructs8 elements at78E978 and registers44CC80 for reverse teardown. The compiled lifecycle is observed, but this binding is not a byte, exception-equivalence or linked-startup claim."], "reason": "Original FactionArt member construction/destruction has no additional application statements. Genuine C++ members own normal and partial-construction cleanup; the empty user body is not an unfinished placeholder."}
@@ -74,716 +76,716 @@ inline FactionArt::FactionArt() {}
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: Retained seed src/recovered/units/00456010.cpp supplies the original identity and both main/cleanup spans; complete original audit confirms the same member groups and their forward/reverse order.", "Original constructor455F10 and destructor456010 cover24 base Sprites,2 council logos,six individual Sprites,3 small report logos,2 report logos; current FactionArt declaration owns those objects with0x65C total extent.", "Original CRT6820B4 selects44CC50, which constructs8 elements at78E978 and registers44CC80 for reverse teardown. The compiled lifecycle is observed, but this binding is not a byte, exception-equivalence or linked-startup claim."], "reason": "Original FactionArt member construction/destruction has no additional application statements. Genuine C++ members own normal and partial-construction cleanup; the empty user body is not an unfinished placeholder."}
 inline FactionArt::~FactionArt() {}
 
-// RECOVERY_OBJECT: v2 0x0078E978 0x00791C58 ?FactionsArt@@3PAUFactionArt@@A 0x00455F10
-FactionArt FactionsArt[MaxPlayerNum];
+// RECOVERY_OBJECT: v4 0x0078E978 0x00791C58 ?FactionsArt@@3PAUFactionArt@@A 0x00455F10 target ?FactionsImagesTable@@3PAUFactionArt@@A
+FactionArt FactionsImagesTable[MaxPlayerNum];
 
-// RECOVERY_OBJECT: v2 0x007794D8 0x0077955C ?g_IFACE_CLOSE_X_SPRITES@@3PAVSprite@@A 0x004DB080
-Sprite g_IFACE_CLOSE_X_SPRITES[3];
+// RECOVERY_OBJECT: v4 0x007794D8 0x0077955C ?g_IFACE_CLOSE_X_SPRITES@@3PAVSprite@@A 0x004DB080 target ?UiCloseXSprites@@3PAVSprite@@A
+Sprite UiCloseXSprites[3];
 
 // The extraction grid identifies four corners and four edges per style.
 // Names are inferred from the grid and VC6 storage order.
-// RECOVERY_OBJECT: v4 0x007AC290 0x007ACB54 ?g_IFACE_BOX_SPRITES1@@3PAVSprite@@A 0x00453A70 target ?TopLeftBoxBorderImages@@3PAVSprite@@A
-Sprite TopLeftBoxBorderImages[51];
+// RECOVERY_OBJECT: v4 0x007AC290 0x007ACB54 ?g_IFACE_BOX_SPRITES1@@3PAVSprite@@A 0x00453A70 target ?TopLeftPanelRimImages@@3PAVSprite@@A
+Sprite TopLeftPanelRimImages[51];
 
-// RECOVERY_OBJECT: v4 0x0076DC98 0x0076E55C ?g_IFACE_BOX_SPRITES2@@3PAVSprite@@A 0x00453A70 target ?TopRightBoxBorderImages@@3PAVSprite@@A
-Sprite TopRightBoxBorderImages[51];
+// RECOVERY_OBJECT: v4 0x0076DC98 0x0076E55C ?g_IFACE_BOX_SPRITES2@@3PAVSprite@@A 0x00453A70 target ?TopRightFrameBorderImages@@3PAVSprite@@A
+Sprite TopRightFrameBorderImages[51];
 
 // RECOVERY_OBJECT: v4 0x0078AE58 0x0078B71C ?g_IFACE_BOX_SPRITES3@@3PAVSprite@@A 0x00453A70 target ?BottomLeftBoxBorderImages@@3PAVSprite@@A
 Sprite BottomLeftBoxBorderImages[51];
 
-// RECOVERY_OBJECT: v4 0x0078CC60 0x0078D524 ?g_IFACE_BOX_SPRITES4@@3PAVSprite@@A 0x00453A70 target ?BottomRightBoxBorderImages@@3PAVSprite@@A
-Sprite BottomRightBoxBorderImages[51];
+// RECOVERY_OBJECT: v4 0x0078CC60 0x0078D524 ?g_IFACE_BOX_SPRITES4@@3PAVSprite@@A 0x00453A70 target ?BottomBoxRightBorderImages@@3PAVSprite@@A
+Sprite BottomBoxRightBorderImages[51];
 
-// RECOVERY_OBJECT: v4 0x00779CB0 0x0077A574 ?g_IFACE_BOX_SPRITES5@@3PAVSprite@@A 0x00453A70 target ?TopBoxBorderImages@@3PAVSprite@@A
-Sprite TopBoxBorderImages[51];
+// RECOVERY_OBJECT: v4 0x00779CB0 0x0077A574 ?g_IFACE_BOX_SPRITES5@@3PAVSprite@@A 0x00453A70 target ?TopBoxFrameArt@@3PAVSprite@@A
+Sprite TopBoxFrameArt[51];
 
-// RECOVERY_OBJECT: v4 0x007A6978 0x007A723C ?g_IFACE_BOX_SPRITES6@@3PAVSprite@@A 0x00453A70 target ?BottomBoxBorderImages@@3PAVSprite@@A
-Sprite BottomBoxBorderImages[51];
+// RECOVERY_OBJECT: v4 0x007A6978 0x007A723C ?g_IFACE_BOX_SPRITES6@@3PAVSprite@@A 0x00453A70 target ?LowerFrameBorderPieces@@3PAVSprite@@A
+Sprite LowerFrameBorderPieces[51];
 
-// RECOVERY_OBJECT: v4 0x0078E0A0 0x0078E964 ?g_IFACE_BOX_SPRITES7@@3PAVSprite@@A 0x00453A70 target ?LeftBoxBorderImages@@3PAVSprite@@A
-Sprite LeftBoxBorderImages[51];
+// RECOVERY_OBJECT: v4 0x0078E0A0 0x0078E964 ?g_IFACE_BOX_SPRITES7@@3PAVSprite@@A 0x00453A70 target ?BoxLeftBorderImages@@3PAVSprite@@A
+Sprite BoxLeftBorderImages[51];
 
-// RECOVERY_OBJECT: v4 0x0075B950 0x0075C214 ?g_IFACE_BOX_SPRITES8@@3PAVSprite@@A 0x00453A70 target ?RightBoxBorderImages@@3PAVSprite@@A
-Sprite RightBoxBorderImages[51];
+// RECOVERY_OBJECT: v4 0x0075B950 0x0075C214 ?g_IFACE_BOX_SPRITES8@@3PAVSprite@@A 0x00453A70 target ?RightBoxRimPictures@@3PAVSprite@@A
+Sprite RightBoxRimPictures[51];
 
 // This mask bank and the six large color-table banks below are interleaved
 // with individual artwork in the image. Their inferred names reflect usage
 // and the order VC6 gives uninitialized globals, not original spellings.
-// RECOVERY_OBJECT: v4 0x0075C218 0x0076DC30 ?g_IFACE_BOX_SPRITE_BUFFERS@@3PAVBuffer@@A 0x00453A70 target ?InterfaceBorderMaskBuffers@@3PAVBuffer@@A
-Buffer InterfaceBorderMaskBuffers[51];
+// RECOVERY_OBJECT: v4 0x0075C218 0x0076DC30 ?g_IFACE_BOX_SPRITE_BUFFERS@@3PAVBuffer@@A 0x00453A70 target ?BorderUiMaskBuffers@@3PAVBuffer@@A
+Buffer BorderUiMaskBuffers[51];
 
-// RECOVERY_OBJECT: v2 0x007921E8 0x00792214 ?g_IFACE_STD_POPUPS_TOP_LEFT_SPRITE@@3VSprite@@A 0x00453A70
-Sprite g_IFACE_STD_POPUPS_TOP_LEFT_SPRITE;
+// RECOVERY_OBJECT: v4 0x007921E8 0x00792214 ?g_IFACE_STD_POPUPS_TOP_LEFT_SPRITE@@3VSprite@@A 0x00453A70 target ?StdPopupsTopLeftIcon@@3VSprite@@A
+Sprite StdPopupsTopLeftIcon;
 
-// RECOVERY_OBJECT: v2 0x00779478 0x007794A4 ?g_IFACE_STD_POPUPS_TOP_RIGHT_SPRITE@@3VSprite@@A 0x00453A70
-Sprite g_IFACE_STD_POPUPS_TOP_RIGHT_SPRITE;
+// RECOVERY_OBJECT: v4 0x00779478 0x007794A4 ?g_IFACE_STD_POPUPS_TOP_RIGHT_SPRITE@@3VSprite@@A 0x00453A70 target ?PopupTopRightPicture@@3VSprite@@A
+Sprite PopupTopRightPicture;
 
-// RECOVERY_OBJECT: v2 0x007AC1C0 0x007AC1EC ?g_IFACE_STD_POPUPS_BOT_LEFT_SPRITE@@3VSprite@@A 0x00453A70
-Sprite g_IFACE_STD_POPUPS_BOT_LEFT_SPRITE;
+// RECOVERY_OBJECT: v4 0x007AC1C0 0x007AC1EC ?g_IFACE_STD_POPUPS_BOT_LEFT_SPRITE@@3VSprite@@A 0x00453A70 target ?IfaceStandardDialogBottomLeftTile@@3VSprite@@A
+Sprite IfaceStandardDialogBottomLeftTile;
 
-// RECOVERY_OBJECT: v2 0x007AB400 0x007AB42C ?g_IFACE_STD_POPUPS_BOT_RIGHT_SPRITE@@3VSprite@@A 0x00453A70
-Sprite g_IFACE_STD_POPUPS_BOT_RIGHT_SPRITE;
+// RECOVERY_OBJECT: v4 0x007AB400 0x007AB42C ?g_IFACE_STD_POPUPS_BOT_RIGHT_SPRITE@@3VSprite@@A 0x00453A70 target ?PopupBottomRightSprite@@3VSprite@@A
+Sprite PopupBottomRightSprite;
 
-// RECOVERY_OBJECT: v2 0x007793F0 0x0077941C ?g_IFACE_STD_POPUPS_TOP_MID_SPRITE@@3VSprite@@A 0x00453A70
-Sprite g_IFACE_STD_POPUPS_TOP_MID_SPRITE;
+// RECOVERY_OBJECT: v4 0x007793F0 0x0077941C ?g_IFACE_STD_POPUPS_TOP_MID_SPRITE@@3VSprite@@A 0x00453A70 target ?IfaceStandardPopupTopMiddleImage@@3VSprite@@A
+Sprite IfaceStandardPopupTopMiddleImage;
 
-// RECOVERY_OBJECT: v2 0x007871D0 0x007871FC ?g_IFACE_STD_POPUPS_BOT_MID_SPRITE@@3VSprite@@A 0x00453A70
-Sprite g_IFACE_STD_POPUPS_BOT_MID_SPRITE;
+// RECOVERY_OBJECT: v4 0x007871D0 0x007871FC ?g_IFACE_STD_POPUPS_BOT_MID_SPRITE@@3VSprite@@A 0x00453A70 target ?PopupBottomMiddleSprite@@3VSprite@@A
+Sprite PopupBottomMiddleSprite;
 
-// RECOVERY_OBJECT: v2 0x007ACFB0 0x007ACFDC ?g_IFACE_STD_POPUPS_MID_LEFT_SPRITE@@3VSprite@@A 0x00453A70
-Sprite g_IFACE_STD_POPUPS_MID_LEFT_SPRITE;
+// RECOVERY_OBJECT: v4 0x007ACFB0 0x007ACFDC ?g_IFACE_STD_POPUPS_MID_LEFT_SPRITE@@3VSprite@@A 0x00453A70 target ?WindowStandardDialogMiddleLeftImage@@3VSprite@@A
+Sprite WindowStandardDialogMiddleLeftImage;
 
-// RECOVERY_OBJECT: v2 0x0075B058 0x0075B084 ?g_IFACE_STD_POPUPS_MID_RIGHT_SPRITE@@3VSprite@@A 0x00453A70
-Sprite g_IFACE_STD_POPUPS_MID_RIGHT_SPRITE;
+// RECOVERY_OBJECT: v4 0x0075B058 0x0075B084 ?g_IFACE_STD_POPUPS_MID_RIGHT_SPRITE@@3VSprite@@A 0x00453A70 target ?PopupCentreRightSprite@@3VSprite@@A
+Sprite PopupCentreRightSprite;
 
-// RECOVERY_OBJECT: v2 0x0077AA70 0x0077AFF8 ?g_IFACE_STD_POPUPS_MIDDLE_BUFFER@@3VBuffer@@A 0x00453A70
-Buffer g_IFACE_STD_POPUPS_MIDDLE_BUFFER;
+// RECOVERY_OBJECT: v4 0x0077AA70 0x0077AFF8 ?g_IFACE_STD_POPUPS_MIDDLE_BUFFER@@3VBuffer@@A 0x00453A70 target ?StandardPopupMiddleImage@@3VBuffer@@A
+Buffer StandardPopupMiddleImage;
 
-// RECOVERY_OBJECT: v1 0x00791D68 ?g_UNUSED_CAVIARDATA_VAR1@@3UCaviarData@@A
-CaviarData g_UNUSED_CAVIARDATA_VAR1;  // 0x00791D68
+// RECOVERY_OBJECT: v4 0x00791D68 ?g_UNUSED_CAVIARDATA_VAR1@@3UCaviarData@@A target ?ExtraModel1@@3UCaviarData@@A
+CaviarData ExtraModel1;  // 0x00791D68
 
-// RECOVERY_OBJECT: v1 0x007ACCA0 ?g_SSF_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SSF_CAVIARDATA;  // 0x007ACCA0
+// RECOVERY_OBJECT: v4 0x007ACCA0 ?g_SSF_CAVIARDATA@@3UCaviarData@@A target ?SsfVoxelPart@@3UCaviarData@@A
+CaviarData SsfVoxelPart;  // 0x007ACCA0
 
-// RECOVERY_OBJECT: v1 0x0079A6A0 ?g_SDP_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SDP_CAVIARDATA;  // 0x0079A6A0
+// RECOVERY_OBJECT: v4 0x0079A6A0 ?g_SDP_CAVIARDATA@@3UCaviarData@@A target ?UnitSdpPart@@3UCaviarData@@A
+CaviarData UnitSdpPart;  // 0x0079A6A0
 
-// RECOVERY_OBJECT: v1 0x00787E48 ?g_SAS_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SAS_CAVIARDATA;  // 0x00787E48
+// RECOVERY_OBJECT: v4 0x00787E48 ?g_SAS_CAVIARDATA@@3UCaviarData@@A target ?CaviarObjectSas@@3UCaviarData@@A
+CaviarData CaviarObjectSas;  // 0x00787E48
 
-// RECOVERY_OBJECT: v1 0x00799228 ?g_SCD_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SCD_CAVIARDATA;  // 0x00799228
+// RECOVERY_OBJECT: v4 0x00799228 ?g_SCD_CAVIARDATA@@3UCaviarData@@A target ?UnitSCDVoxelModel@@3UCaviarData@@A
+CaviarData UnitSCDVoxelModel;  // 0x00799228
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007ACCA0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007ACC90 0x007ACC9C ?g_SCJ_CAVIARDATA@@3UCaviarData@@A 0x0044D260
-CaviarData g_SCJ_CAVIARDATA;  // 0x007ACC90
+// RECOVERY_OBJECT: v4 0x007ACC90 0x007ACC9C ?g_SCJ_CAVIARDATA@@3UCaviarData@@A 0x0044D260 target ?UnitScjVoxelObject@@3UCaviarData@@A
+CaviarData UnitScjVoxelObject;  // 0x007ACC90
 
 // RECOVERY_OBJECT: v1 0x0077A578 ?g_SAGS_CAVIARDATA@@3UCaviarData@@A
 CaviarData g_SAGS_CAVIARDATA;  // 0x0077A578
 
-// RECOVERY_OBJECT: v1 0x0079A6B0 ?g_SFT_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SFT_CAVIARDATA;  // 0x0079A6B0
+// RECOVERY_OBJECT: v4 0x0079A6B0 ?g_SFT_CAVIARDATA@@3UCaviarData@@A target ?SftVoxelObject@@3UCaviarData@@A
+CaviarData SftVoxelObject;  // 0x0079A6B0
 
-// RECOVERY_OBJECT: v1 0x007765B0 ?g_VHR_CAVIARDATA1@@3UCaviarData@@A
-CaviarData g_VHR_CAVIARDATA1;  // 0x007765B0
+// RECOVERY_OBJECT: v4 0x007765B0 ?g_VHR_CAVIARDATA1@@3UCaviarData@@A target ?UnitVhrCaviar1@@3UCaviarData@@A
+CaviarData UnitVhrCaviar1;  // 0x007765B0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078A5F0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078A5E0 0x0078A5EC ?g_SHT_CAVIARDATA@@3UCaviarData@@A 0x0044D320
-CaviarData g_SHT_CAVIARDATA;  // 0x0078A5E0
+// RECOVERY_OBJECT: v4 0x0078A5E0 0x0078A5EC ?g_SHT_CAVIARDATA@@3UCaviarData@@A 0x0044D320 target ?ShtCvr@@3UCaviarData@@A
+CaviarData ShtCvr;  // 0x0078A5E0
 
-// RECOVERY_OBJECT: v1 0x0078A300 ?g_SRB_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SRB_CAVIARDATA;  // 0x0078A300
+// RECOVERY_OBJECT: v4 0x0078A300 ?g_SRB_CAVIARDATA@@3UCaviarData@@A target ?SrbVoxelObject@@3UCaviarData@@A
+CaviarData SrbVoxelObject;  // 0x0078A300
 
-// RECOVERY_OBJECT: v1 0x007AC030 ?g_ASAS_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_ASAS_CAVIARDATA;  // 0x007AC030
+// RECOVERY_OBJECT: v4 0x007AC030 ?g_ASAS_CAVIARDATA@@3UCaviarData@@A target ?AsasShape@@3UCaviarData@@A
+CaviarData AsasShape;  // 0x007AC030
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007ACCD0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007ACCC0 0x007ACCCC ?g_RESLASER_CAVIARDATA@@3UCaviarData@@A 0x0044D3B0
-CaviarData g_RESLASER_CAVIARDATA;  // 0x007ACCC0
+// RECOVERY_OBJECT: v4 0x007ACCC0 0x007ACCCC ?g_RESLASER_CAVIARDATA@@3UCaviarData@@A 0x0044D3B0 target ?VoxReslaser@@3UCaviarData@@A
+CaviarData VoxReslaser;  // 0x007ACCC0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007A7910, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007A7900 0x007A790C ?g_RESBOLT_CAVIARDATA@@3UCaviarData@@A 0x0044D3E0
-CaviarData g_RESBOLT_CAVIARDATA;  // 0x007A7900
+// RECOVERY_OBJECT: v4 0x007A7900 0x007A790C ?g_RESBOLT_CAVIARDATA@@3UCaviarData@@A 0x0044D3E0 target ?ResboltVoxelModel@@3UCaviarData@@A
+CaviarData ResboltVoxelModel;  // 0x007A7900
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007ACC20, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007ACC10 0x007ACC1C ?g_FUNLOAD_CAVIARDATA@@3UCaviarData@@A 0x00432DE5
-CaviarData g_FUNLOAD_CAVIARDATA;  // 0x007ACC10
+// RECOVERY_OBJECT: v4 0x007ACC10 0x007ACC1C ?g_FUNLOAD_CAVIARDATA@@3UCaviarData@@A 0x00432DE5 target ?UnitFUNLOADVox@@3UCaviarData@@A
+CaviarData UnitFUNLOADVox;  // 0x007ACC10
 
 // Extent: compiled sizeof 0xc; next mapped object 0x00788038, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x00788028 0x00788034 ?g_TECLOAD_CAVIARDATA@@3UCaviarData@@A 0x00432DB7
-CaviarData g_TECLOAD_CAVIARDATA;  // 0x00788028
+// RECOVERY_OBJECT: v4 0x00788028 0x00788034 ?g_TECLOAD_CAVIARDATA@@3UCaviarData@@A 0x00432DB7 target ?ModelTecload@@3UCaviarData@@A
+CaviarData ModelTecload;  // 0x00788028
 
-// RECOVERY_OBJECT: v1 0x00799E38 ?g_SP_DISSWAVE_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SP_DISSWAVE_CAVIARDATA;  // 0x00799E38
+// RECOVERY_OBJECT: v4 0x00799E38 ?g_SP_DISSWAVE_CAVIARDATA@@3UCaviarData@@A target ?SpDisswaveModelData@@3UCaviarData@@A
+CaviarData SpDisswaveModelData;  // 0x00799E38
 
-// RECOVERY_OBJECT: v1 0x007792A0 ?g_SP_MARINED_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SP_MARINED_CAVIARDATA;  // 0x007792A0
+// RECOVERY_OBJECT: v4 0x007792A0 ?g_SP_MARINED_CAVIARDATA@@3UCaviarData@@A target ?SpMarinedModelData@@3UCaviarData@@A
+CaviarData SpMarinedModelData;  // 0x007792A0
 
-// RECOVERY_OBJECT: v1 0x0075AEF0 ?g_SP_NANOO_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SP_NANOO_CAVIARDATA;  // 0x0075AEF0
+// RECOVERY_OBJECT: v4 0x0075AEF0 ?g_SP_NANOO_CAVIARDATA@@3UCaviarData@@A target ?UnitSPNANOOVoxelModel@@3UCaviarData@@A
+CaviarData UnitSPNANOOVoxelModel;  // 0x0075AEF0
 
-// RECOVERY_OBJECT: v1 0x007AD130 ?g_SP_SOPORIFIC_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SP_SOPORIFIC_CAVIARDATA;  // 0x007AD130
+// RECOVERY_OBJECT: v4 0x007AD130 ?g_SP_SOPORIFIC_CAVIARDATA@@3UCaviarData@@A target ?UnitSpSoporificCaviar@@3UCaviarData@@A
+CaviarData UnitSpSoporificCaviar;  // 0x007AD130
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007AD050, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007AD040 0x007AD04C ?g_AA01_CAVIARDATA@@3UCaviarData@@A 0x0044D530
-CaviarData g_AA01_CAVIARDATA;  // 0x007AD040
+// RECOVERY_OBJECT: v4 0x007AD040 0x007AD04C ?g_AA01_CAVIARDATA@@3UCaviarData@@A 0x0044D530 target ?AA01Cvr@@3UCaviarData@@A
+CaviarData AA01Cvr;  // 0x007AD040
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0075AFD0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0075AFC0 0x0075AFCC ?g_AA_ROVER_CAVIARDATA@@3UCaviarData@@A 0x0044D560
-CaviarData g_AA_ROVER_CAVIARDATA;  // 0x0075AFC0
+// RECOVERY_OBJECT: v4 0x0075AFC0 0x0075AFCC ?g_AA_ROVER_CAVIARDATA@@3UCaviarData@@A 0x0044D560 target ?VehAaRoverCaviar@@3UCaviarData@@A
+CaviarData VehAaRoverCaviar;  // 0x0075AFC0
 
 // Extent: compiled sizeof 0x18; next mapped object at 0x007792A0.
-// RECOVERY_OBJECT: v2 0x00779288 0x007792A0 ?g_AA_WING_CAVIARDATA@@3PAUCaviarData@@A 0x0044D59E
-CaviarData g_AA_WING_CAVIARDATA[2];  // 0x00779288, 0xc stride
+// RECOVERY_OBJECT: v4 0x00779288 0x007792A0 ?g_AA_WING_CAVIARDATA@@3PAUCaviarData@@A 0x0044D59E target ?AaWingCaviar@@3PAUCaviarData@@A
+CaviarData AaWingCaviar[2];  // 0x00779288, 0xc stride
 
 // Extent: compiled sizeof 0x30; next mapped object at 0x0078A640.
-// RECOVERY_OBJECT: v2 0x0078A610 0x0078A640 ?g_ACP_CAVIARDATA@@3PAUCaviarData@@A 0x0044D5EE
-CaviarData g_ACP_CAVIARDATA[4];  // 0x0078A610, 0xc stride
+// RECOVERY_OBJECT: v4 0x0078A610 0x0078A640 ?g_ACP_CAVIARDATA@@3PAUCaviarData@@A 0x0044D5EE target ?CaviarModelAcp@@3PAUCaviarData@@A
+CaviarData CaviarModelAcp[4];  // 0x0078A610, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0079A700, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0079A6F0 0x0079A6FC ?g_AX_CAVIARDATA@@3UCaviarData@@A 0x0044D630
-CaviarData g_AX_CAVIARDATA;  // 0x0079A6F0
+// RECOVERY_OBJECT: v4 0x0079A6F0 0x0079A6FC ?g_AX_CAVIARDATA@@3UCaviarData@@A 0x0044D630 target ?ObjectUnitAx@@3UCaviarData@@A
+CaviarData ObjectUnitAx;  // 0x0079A6F0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x00789A60, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x00789A50 0x00789A5C ?g_AA_CAVIARDATA@@3UCaviarData@@A 0x004242AB
-CaviarData g_AA_CAVIARDATA;  // 0x00789A50
+// RECOVERY_OBJECT: v4 0x00789A50 0x00789A5C ?g_AA_CAVIARDATA@@3UCaviarData@@A 0x004242AB target ?VehAAPart@@3UCaviarData@@A
+CaviarData VehAAPart;  // 0x00789A50
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078A610, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078A600 0x0078A60C ?g_ACOLPOD_CAVIARDATA@@3UCaviarData@@A 0x0044D690
-CaviarData g_ACOLPOD_CAVIARDATA;  // 0x0078A600
+// RECOVERY_OBJECT: v4 0x0078A600 0x0078A60C ?g_ACOLPOD_CAVIARDATA@@3UCaviarData@@A 0x0044D690 target ?CaviarModelAcolpod@@3UCaviarData@@A
+CaviarData CaviarModelAcolpod;  // 0x0078A600
 
 // Extent: compiled sizeof 0xc; next mapped object 0x00787E70, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x00787E60 0x00787E6C ?g_AT_CAVIARDATA@@3UCaviarData@@A 0x0044D6C0
-CaviarData g_AT_CAVIARDATA;  // 0x00787E60
+// RECOVERY_OBJECT: v4 0x00787E60 0x00787E6C ?g_AT_CAVIARDATA@@3UCaviarData@@A 0x0044D6C0 target ?VoxelShapeUnitAt@@3UCaviarData@@A
+CaviarData VoxelShapeUnitAt;  // 0x00787E60
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007880D0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007880C0 0x007880CC ?g_VTA_CAVIARDATA@@3UCaviarData@@A 0x0044D6F0
-CaviarData g_VTA_CAVIARDATA;  // 0x007880C0
+// RECOVERY_OBJECT: v4 0x007880C0 0x007880CC ?g_VTA_CAVIARDATA@@3UCaviarData@@A 0x0044D6F0 target ?VTACaviarModel@@3UCaviarData@@A
+CaviarData VTACaviarModel;  // 0x007880C0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007ABFD0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007ABFC0 0x007ABFCC ?g_ATP_CAVIARDATA@@3UCaviarData@@A 0x0044D720
-CaviarData g_ATP_CAVIARDATA;  // 0x007ABFC0
+// RECOVERY_OBJECT: v4 0x007ABFC0 0x007ABFCC ?g_ATP_CAVIARDATA@@3UCaviarData@@A 0x0044D720 target ?AtpVoxelData@@3UCaviarData@@A
+CaviarData AtpVoxelData;  // 0x007ABFC0
 
-// RECOVERY_OBJECT: v1 0x0078A510 ?g_SSFA_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SSFA_CAVIARDATA;  // 0x0078A510
+// RECOVERY_OBJECT: v4 0x0078A510 ?g_SSFA_CAVIARDATA@@3UCaviarData@@A target ?CvrDataSSFA@@3UCaviarData@@A
+CaviarData CvrDataSSFA;  // 0x0078A510
 
-// RECOVERY_OBJECT: v1 0x0079A640 ?g_SFTA_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_SFTA_CAVIARDATA;  // 0x0079A640
+// RECOVERY_OBJECT: v4 0x0079A640 ?g_SFTA_CAVIARDATA@@3UCaviarData@@A target ?VoxelVehSfta@@3UCaviarData@@A
+CaviarData VoxelVehSfta;  // 0x0079A640
 
-// RECOVERY_OBJECT: v1 0x007871C0 ?g_VW00_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_VW00_CAVIARDATA;  // 0x007871C0
+// RECOVERY_OBJECT: v4 0x007871C0 ?g_VW00_CAVIARDATA@@3UCaviarData@@A target ?Vw00VoxelPart@@3UCaviarData@@A
+CaviarData Vw00VoxelPart;  // 0x007871C0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0079A710, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0079A700 0x0079A70C ?g_VIPTAWL_CAVIARDATA@@3UCaviarData@@A 0x0044D7E0
-CaviarData g_VIPTAWL_CAVIARDATA;  // 0x0079A700
+// RECOVERY_OBJECT: v4 0x0079A700 0x0079A70C ?g_VIPTAWL_CAVIARDATA@@3UCaviarData@@A 0x0044D7E0 target ?ViptawlCaviarModel@@3UCaviarData@@A
+CaviarData ViptawlCaviarModel;  // 0x0079A700
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007AB400, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007AB3F0 0x007AB3FC ?g_VIPTASGN_CAVIARDATA@@3UCaviarData@@A 0x0044D810
-CaviarData g_VIPTASGN_CAVIARDATA;  // 0x007AB3F0
+// RECOVERY_OBJECT: v4 0x007AB3F0 0x007AB3FC ?g_VIPTASGN_CAVIARDATA@@3UCaviarData@@A 0x0044D810 target ?ObjectDataViptasgn@@3UCaviarData@@A
+CaviarData ObjectDataViptasgn;  // 0x007AB3F0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007795B0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007795A0 0x007795AC ?g_VIPTAPSI_CAVIARDATA@@3UCaviarData@@A 0x0044D840
-CaviarData g_VIPTAPSI_CAVIARDATA;  // 0x007795A0
+// RECOVERY_OBJECT: v4 0x007795A0 0x007795AC ?g_VIPTAPSI_CAVIARDATA@@3UCaviarData@@A 0x0044D840 target ?ViptapsiObj@@3UCaviarData@@A
+CaviarData ViptapsiObj;  // 0x007795A0
 
-// RECOVERY_OBJECT: v1 0x00799628 ?g_VIPTR_CAVIARDATA@@3PAUCaviarData@@A
-CaviarData g_VIPTR_CAVIARDATA[4];  // 0x00799628, 0xc stride
+// RECOVERY_OBJECT: v4 0x00799628 ?g_VIPTR_CAVIARDATA@@3PAUCaviarData@@A target ?VehViptrVoxelObj@@3PAUCaviarData@@A
+CaviarData VehViptrVoxelObj[4];  // 0x00799628, 0xc stride
 
 // Extent: compiled sizeof 0x18; next mapped object at 0x007791E8.
-// RECOVERY_OBJECT: v2 0x007791D0 0x007791E8 ?g_VIPTA_CAVIARDATA@@3PAUCaviarData@@A 0x0044D8CE
-CaviarData g_VIPTA_CAVIARDATA[2];  // 0x007791D0, 0xc stride
+// RECOVERY_OBJECT: v4 0x007791D0 0x007791E8 ?g_VIPTA_CAVIARDATA@@3PAUCaviarData@@A 0x0044D8CE target ?VehicleVIPTAModel@@3PAUCaviarData@@A
+CaviarData VehicleVIPTAModel[2];  // 0x007791D0, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078A510, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078A500 0x0078A50C ?g_PTMOD_CAVIARDATA@@3UCaviarData@@A 0x0044D910
-CaviarData g_PTMOD_CAVIARDATA;  // 0x0078A500
+// RECOVERY_OBJECT: v4 0x0078A500 0x0078A50C ?g_PTMOD_CAVIARDATA@@3UCaviarData@@A 0x0044D910 target ?PtmodCaviarModel@@3UCaviarData@@A
+CaviarData PtmodCaviarModel;  // 0x0078A500
 
 // Extent: compiled sizeof 0xc; next mapped object 0x00779240, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x00779230 0x0077923C ?g_VB_CAVIARDATA@@3UCaviarData@@A 0x0044D940
-CaviarData g_VB_CAVIARDATA;  // 0x00779230
+// RECOVERY_OBJECT: v4 0x00779230 0x0077923C ?g_VB_CAVIARDATA@@3UCaviarData@@A 0x0044D940 target ?VbCaviar@@3UCaviarData@@A
+CaviarData VbCaviar;  // 0x00779230
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078E978, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078E968 0x0078E974 ?g_VBP_CAVIARDATA@@3UCaviarData@@A 0x00423422
-CaviarData g_VBP_CAVIARDATA;
+// RECOVERY_OBJECT: v4 0x0078E968 0x0078E974 ?g_VBP_CAVIARDATA@@3UCaviarData@@A 0x00423422 target ?VbpCaviarData@@3UCaviarData@@A
+CaviarData VbpCaviarData;
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0075AEE0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0075AED0 0x0075AEDC ?g_VGMC_CAVIARDATA@@3UCaviarData@@A 0x0044D9A0
-CaviarData g_VGMC_CAVIARDATA;  // 0x0075AED0
+// RECOVERY_OBJECT: v4 0x0075AED0 0x0075AEDC ?g_VGMC_CAVIARDATA@@3UCaviarData@@A 0x0044D9A0 target ?UnitVgmcShape@@3UCaviarData@@A
+CaviarData UnitVgmcShape;  // 0x0075AED0
 
 // Extent: compiled sizeof 0xc; no image references to the following 0x24 bytes.
-// RECOVERY_OBJECT: v2 0x0076EBE0 0x0076EBEC ?g_VGMCP_CAVIARDATA@@3UCaviarData@@A 0x0044D9D0
-CaviarData g_VGMCP_CAVIARDATA;  // 0x0076EBE0
+// RECOVERY_OBJECT: v4 0x0076EBE0 0x0076EBEC ?g_VGMCP_CAVIARDATA@@3UCaviarData@@A 0x0044D9D0 target ?VoxelDataVgmcp@@3UCaviarData@@A
+CaviarData VoxelDataVgmcp;  // 0x0076EBE0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0075B858, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0075B848 0x0075B854 ?g_VLIGHTS_CAVIARDATA@@3UCaviarData@@A 0x0044DA00
-CaviarData g_VLIGHTS_CAVIARDATA;  // 0x0075B848
+// RECOVERY_OBJECT: v4 0x0075B848 0x0075B854 ?g_VLIGHTS_CAVIARDATA@@3UCaviarData@@A 0x0044DA00 target ?VlightsVoxelModel@@3UCaviarData@@A
+CaviarData VlightsVoxelModel;  // 0x0075B848
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007592E0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007592D0 0x007592DC ?g_VPT_CAVIARDATA@@3UCaviarData@@A 0x0044DA30
-CaviarData g_VPT_CAVIARDATA;  // 0x007592D0
+// RECOVERY_OBJECT: v4 0x007592D0 0x007592DC ?g_VPT_CAVIARDATA@@3UCaviarData@@A 0x0044DA30 target ?VoxelModelVpt@@3UCaviarData@@A
+CaviarData VoxelModelVpt;  // 0x007592D0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0075AF10, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0075AF00 0x0075AF0C ?g_A_CAVIARDATA@@3UCaviarData@@A 0x0044DA60
-CaviarData g_A_CAVIARDATA;  // 0x0075AF00
+// RECOVERY_OBJECT: v4 0x0075AF00 0x0075AF0C ?g_A_CAVIARDATA@@3UCaviarData@@A 0x0044DA60 target ?AModel@@3UCaviarData@@A
+CaviarData AModel;  // 0x0075AF00
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078A4A0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078A490 0x0078A49C ?g_APWALL_CAVIARDATA@@3UCaviarData@@A 0x0044DA90
-CaviarData g_APWALL_CAVIARDATA;  // 0x0078A490
+// RECOVERY_OBJECT: v4 0x0078A490 0x0078A49C ?g_APWALL_CAVIARDATA@@3UCaviarData@@A 0x0044DA90 target ?CaviarApwall@@3UCaviarData@@A
+CaviarData CaviarApwall;  // 0x0078A490
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007AD130, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007AD120 0x007AD12C ?g_ASGEN_CAVIARDATA@@3UCaviarData@@A 0x0044DAC0
-CaviarData g_ASGEN_CAVIARDATA;  // 0x007AD120
+// RECOVERY_OBJECT: v4 0x007AD120 0x007AD12C ?g_ASGEN_CAVIARDATA@@3UCaviarData@@A 0x0044DAC0 target ?ASGENVoxelPart@@3UCaviarData@@A
+CaviarData ASGENVoxelPart;  // 0x007AD120
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007ACCC0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007ACCB0 0x007ACCBC ?g_APSID_CAVIARDATA@@3UCaviarData@@A 0x0044DAF0
-CaviarData g_APSID_CAVIARDATA;  // 0x007ACCB0
+// RECOVERY_OBJECT: v4 0x007ACCB0 0x007ACCBC ?g_APSID_CAVIARDATA@@3UCaviarData@@A 0x0044DAF0 target ?ApsidVoxelModel@@3UCaviarData@@A
+CaviarData ApsidVoxelModel;  // 0x007ACCB0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007AD0F0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007AD0E0 0x007AD0EC ?g_VA01_CAVIARDATA@@3UCaviarData@@A 0x0044DB20
-CaviarData g_VA01_CAVIARDATA;  // 0x007AD0E0
+// RECOVERY_OBJECT: v4 0x007AD0E0 0x007AD0EC ?g_VA01_CAVIARDATA@@3UCaviarData@@A 0x0044DB20 target ?VehVA01CvrModel@@3UCaviarData@@A
+CaviarData VehVA01CvrModel;  // 0x007AD0E0
 
-// RECOVERY_OBJECT: v1 0x0076E560 ?g_VR_CAVIARDATA@@3PAUCaviarData@@A
-CaviarData g_VR_CAVIARDATA[4];  // 0x0076E560, 0xc stride
+// RECOVERY_OBJECT: v4 0x0076E560 ?g_VR_CAVIARDATA@@3PAUCaviarData@@A target ?VehicleVRObject@@3PAUCaviarData@@A
+CaviarData VehicleVRObject[4];  // 0x0076E560, 0xc stride
 
-// RECOVERY_OBJECT: v1 0x00779560 ?g_VHR_CAVIARDATA2@@3UCaviarData@@A
-CaviarData g_VHR_CAVIARDATA2;  // 0x00779560
+// RECOVERY_OBJECT: v4 0x00779560 ?g_VHR_CAVIARDATA2@@3UCaviarData@@A target ?PartVHR2@@3UCaviarData@@A
+CaviarData PartVHR2;  // 0x00779560
 
 // Extent: compiled sizeof 0x30; next mapped object at 0x0075ADE8.
-// RECOVERY_OBJECT: v2 0x0075ADB8 0x0075ADE8 ?g_VRC_CAVIARDATA@@3PAUCaviarData@@A 0x0044DBDE
-CaviarData g_VRC_CAVIARDATA[4];  // 0x0075ADB8, 0xc stride
+// RECOVERY_OBJECT: v4 0x0075ADB8 0x0075ADE8 ?g_VRC_CAVIARDATA@@3PAUCaviarData@@A 0x0044DBDE target ?VehVrcModel@@3PAUCaviarData@@A
+CaviarData VehVrcModel[4];  // 0x0075ADB8, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078B750, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078B740 0x0078B74C ?g_VI_CAVIARDATA@@3UCaviarData@@A 0x0044DC20
-CaviarData g_VI_CAVIARDATA;  // 0x0078B740
+// RECOVERY_OBJECT: v4 0x0078B740 0x0078B74C ?g_VI_CAVIARDATA@@3UCaviarData@@A 0x0044DC20 target ?VoxelVi@@3UCaviarData@@A
+CaviarData VoxelVi;  // 0x0078B740
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0077A5C8, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0077A5B8 0x0077A5C4 ?g_VGMT_CAVIARDATA@@3UCaviarData@@A 0x0044DC50
-CaviarData g_VGMT_CAVIARDATA;  // 0x0077A5B8
+// RECOVERY_OBJECT: v4 0x0077A5B8 0x0077A5C4 ?g_VGMT_CAVIARDATA@@3UCaviarData@@A 0x0044DC50 target ?VGMTCaviar@@3UCaviarData@@A
+CaviarData VGMTCaviar;  // 0x0077A5B8
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078B730, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078B720 0x0078B72C ?g_VGMTP_CAVIARDATA@@3UCaviarData@@A 0x0044DC80
-CaviarData g_VGMTP_CAVIARDATA;  // 0x0078B720
+// RECOVERY_OBJECT: v4 0x0078B720 0x0078B72C ?g_VGMTP_CAVIARDATA@@3UCaviarData@@A 0x0044DC80 target ?VgmtpVoxelShape@@3UCaviarData@@A
+CaviarData VgmtpVoxelShape;  // 0x0078B720
 
-// RECOVERY_OBJECT: v1 0x007ACF90 ?g_UNUSED_CAVIARDATA_VAR2@@3UCaviarData@@A
-CaviarData g_UNUSED_CAVIARDATA_VAR2;  // 0x007ACF90
+// RECOVERY_OBJECT: v4 0x007ACF90 ?g_UNUSED_CAVIARDATA_VAR2@@3UCaviarData@@A target ?VoxelModelUnused2@@3UCaviarData@@A
+CaviarData VoxelModelUnused2;  // 0x007ACF90
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007796B0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007796A0 0x007796AC ?g_VWNTU_CAVIARDATA@@3UCaviarData@@A 0x0044DCE0
-CaviarData g_VWNTU_CAVIARDATA;  // 0x007796A0
+// RECOVERY_OBJECT: v4 0x007796A0 0x007796AC ?g_VWNTU_CAVIARDATA@@3UCaviarData@@A 0x0044DCE0 target ?VwntuVoxelData@@3UCaviarData@@A
+CaviarData VwntuVoxelData;  // 0x007796A0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0075AD88, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0075AD78 0x0075AD84 ?g_VT_CAVIARDATA@@3UCaviarData@@A 0x0044DD10
-CaviarData g_VT_CAVIARDATA;  // 0x0075AD78
+// RECOVERY_OBJECT: v4 0x0075AD78 0x0075AD84 ?g_VT_CAVIARDATA@@3UCaviarData@@A 0x0044DD10 target ?VtVoxelModel@@3UCaviarData@@A
+CaviarData VtVoxelModel;  // 0x0075AD78
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007ACD70, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007ACD60 0x007ACD6C ?g_DROP_CAVIARDATA@@3UCaviarData@@A 0x0044DD40
-CaviarData g_DROP_CAVIARDATA;  // 0x007ACD60
+// RECOVERY_OBJECT: v4 0x007ACD60 0x007ACD6C ?g_DROP_CAVIARDATA@@3UCaviarData@@A 0x0044DD40 target ?CaviarDROP@@3UCaviarData@@A
+CaviarData CaviarDROP;  // 0x007ACD60
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0076EBE0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0076EBD0 0x0076EBDC ?g_DROPLET_CAVIARDATA@@3UCaviarData@@A 0x0044DD70
-CaviarData g_DROPLET_CAVIARDATA;  // 0x0076EBD0
+// RECOVERY_OBJECT: v4 0x0076EBD0 0x0076EBDC ?g_DROPLET_CAVIARDATA@@3UCaviarData@@A 0x0044DD70 target ?DROPLETCaviar@@3UCaviarData@@A
+CaviarData DROPLETCaviar;  // 0x0076EBD0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007AD180, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007AD170 0x007AD17C ?g_VCL_CAVIARDATA@@3UCaviarData@@A 0x0044DDA0
-CaviarData g_VCL_CAVIARDATA;  // 0x007AD170
+// RECOVERY_OBJECT: v4 0x007AD170 0x007AD17C ?g_VCL_CAVIARDATA@@3UCaviarData@@A 0x0044DDA0 target ?VclVoxelPart@@3UCaviarData@@A
+CaviarData VclVoxelPart;  // 0x007AD170
 
-// RECOVERY_OBJECT: v1 0x007795F0 ?g_UNUSED_CAVIARDATA_VAR3@@3PAUCaviarData@@A
-CaviarData g_UNUSED_CAVIARDATA_VAR3[2];  // 0x007795F0, 0xc stride
+// RECOVERY_OBJECT: v4 0x007795F0 ?g_UNUSED_CAVIARDATA_VAR3@@3PAUCaviarData@@A target ?ReservedUnitVoxel3@@3PAUCaviarData@@A
+CaviarData ReservedUnitVoxel3[2];  // 0x007795F0, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x00789B68, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x00789B58 0x00789B64 ?g_VCLT00_CAVIARDATA@@3UCaviarData@@A 0x0044DE20
-CaviarData g_VCLT00_CAVIARDATA;  // 0x00789B58
+// RECOVERY_OBJECT: v4 0x00789B58 0x00789B64 ?g_VCLT00_CAVIARDATA@@3UCaviarData@@A 0x0044DE20 target ?VoxVclt00@@3UCaviarData@@A
+CaviarData VoxVclt00;  // 0x00789B58
 
 // Extent: compiled sizeof 0xc; next mapped object 0x00779618, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x00779608 0x00779614 ?g_VHT_VBP_CAVIARDATA@@3UCaviarData@@A 0x0044DE50
-CaviarData g_VHT_VBP_CAVIARDATA;  // 0x00779608
+// RECOVERY_OBJECT: v4 0x00779608 0x00779614 ?g_VHT_VBP_CAVIARDATA@@3UCaviarData@@A 0x0044DE50 target ?VHTVBPObject@@3UCaviarData@@A
+CaviarData VHTVBPObject;  // 0x00779608
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078A650, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078A640 0x0078A64C ?g_VHTP_CAVIARDATA@@3UCaviarData@@A 0x0044DE80
-CaviarData g_VHTP_CAVIARDATA;  // 0x0078A640
+// RECOVERY_OBJECT: v4 0x0078A640 0x0078A64C ?g_VHTP_CAVIARDATA@@3UCaviarData@@A 0x0044DE80 target ?VhtpMesh@@3UCaviarData@@A
+CaviarData VhtpMesh;  // 0x0078A640
 
 // Extent: compiled sizeof 0x18; next mapped object at 0x00779660.
-// RECOVERY_OBJECT: v2 0x00779648 0x00779660 ?g_VHTA0_CAVIARDATA@@3PAUCaviarData@@A 0x0044DEBE
-CaviarData g_VHTA0_CAVIARDATA[2];  // 0x00779648, 0xc stride
+// RECOVERY_OBJECT: v4 0x00779648 0x00779660 ?g_VHTA0_CAVIARDATA@@3PAUCaviarData@@A 0x0044DEBE target ?UnitVhta0Voxel@@3PAUCaviarData@@A
+CaviarData UnitVhta0Voxel[2];  // 0x00779648, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x00759320, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x00759310 0x0075931C ?g_VHTTP_CAVIARDATA@@3UCaviarData@@A 0x0044DF00
-CaviarData g_VHTTP_CAVIARDATA;  // 0x00759310
+// RECOVERY_OBJECT: v4 0x00759310 0x0075931C ?g_VHTTP_CAVIARDATA@@3UCaviarData@@A 0x0044DF00 target ?UnitVhttpModelObj@@3UCaviarData@@A
+CaviarData UnitVhttpModelObj;  // 0x00759310
 
 // Extent: compiled sizeof 0x24; next mapped object 0x0078B778, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078B750 0x0078B774 ?g_VHTTPA0_CAVIARDATA@@3PAUCaviarData@@A 0x0044DF3E
-CaviarData g_VHTTPA0_CAVIARDATA[3];  // 0x0078B750, 0xc stride
+// RECOVERY_OBJECT: v4 0x0078B750 0x0078B774 ?g_VHTTPA0_CAVIARDATA@@3PAUCaviarData@@A 0x0044DF3E target ?Vhttpa0Caviar@@3PAUCaviarData@@A
+CaviarData Vhttpa0Caviar[3];  // 0x0078B750, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007A6830, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007A6820 0x007A682C ?g_VSP_CAVIARDATA@@3UCaviarData@@A 0x0044DF80
-CaviarData g_VSP_CAVIARDATA;  // 0x007A6820
+// RECOVERY_OBJECT: v4 0x007A6820 0x007A682C ?g_VSP_CAVIARDATA@@3UCaviarData@@A 0x0044DF80 target ?VSPModelData@@3UCaviarData@@A
+CaviarData VSPModelData;  // 0x007A6820
 
 // Extent: compiled sizeof 0x18; next mapped object at 0x00779288.
-// RECOVERY_OBJECT: v2 0x00779270 0x00779288 ?g_VSPA0_CAVIARDATA@@3PAUCaviarData@@A 0x0044DFBE
-CaviarData g_VSPA0_CAVIARDATA[2];  // 0x00779270, 0xc stride
+// RECOVERY_OBJECT: v4 0x00779270 0x00779288 ?g_VSPA0_CAVIARDATA@@3PAUCaviarData@@A 0x0044DFBE target ?VSPA0Model@@3PAUCaviarData@@A
+CaviarData VSPA0Model[2];  // 0x00779270, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007A72A0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007A7290 0x007A729C ?g_VSPTF_CAVIARDATA@@3UCaviarData@@A 0x0044E000
-CaviarData g_VSPTF_CAVIARDATA;  // 0x007A7290
+// RECOVERY_OBJECT: v4 0x007A7290 0x007A729C ?g_VSPTF_CAVIARDATA@@3UCaviarData@@A 0x0044E000 target ?CvrVSPTF@@3UCaviarData@@A
+CaviarData CvrVSPTF;  // 0x007A7290
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007A7290, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007A7280 0x007A728C ?g_VSPTB_CAVIARDATA@@3UCaviarData@@A 0x0044E030
-CaviarData g_VSPTB_CAVIARDATA;  // 0x007A7280
+// RECOVERY_OBJECT: v4 0x007A7280 0x007A728C ?g_VSPTB_CAVIARDATA@@3UCaviarData@@A 0x0044E030 target ?VehVSPTBCaviarObj@@3UCaviarData@@A
+CaviarData VehVSPTBCaviarObj;  // 0x007A7280
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007ACC60, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007ACC50 0x007ACC5C ?g_VFL_CAVIARDATA@@3UCaviarData@@A 0x0044E060
-CaviarData g_VFL_CAVIARDATA;  // 0x007ACC50
+// RECOVERY_OBJECT: v4 0x007ACC50 0x007ACC5C ?g_VFL_CAVIARDATA@@3UCaviarData@@A 0x0044E060 target ?VehVflVoxelObject@@3UCaviarData@@A
+CaviarData VehVflVoxelObject;  // 0x007ACC50
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007A7250, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007A7240 0x007A724C ?g_VGS_CAVIARDATA@@3UCaviarData@@A 0x0044E090
-CaviarData g_VGS_CAVIARDATA;  // 0x007A7240
+// RECOVERY_OBJECT: v4 0x007A7240 0x007A724C ?g_VGS_CAVIARDATA@@3UCaviarData@@A 0x0044E090 target ?CaviarVehVGS@@3UCaviarData@@A
+CaviarData CaviarVehVGS;  // 0x007A7240
 
 // Extent: compiled sizeof 0xc; next mapped object 0x00798C00, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x00798BF0 0x00798BFC ?g_VGSP_CAVIARDATA@@3UCaviarData@@A 0x0044E0C0
-CaviarData g_VGSP_CAVIARDATA;  // 0x00798BF0
+// RECOVERY_OBJECT: v4 0x00798BF0 0x00798BFC ?g_VGSP_CAVIARDATA@@3UCaviarData@@A 0x0044E0C0 target ?VGSPVoxel@@3UCaviarData@@A
+CaviarData VGSPVoxel;  // 0x00798BF0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007795C0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007795B0 0x007795BC ?g_VJTP_CAVIARDATA@@3UCaviarData@@A 0x0044E0F0
-CaviarData g_VJTP_CAVIARDATA;  // 0x007795B0
+// RECOVERY_OBJECT: v4 0x007795B0 0x007795BC ?g_VJTP_CAVIARDATA@@3UCaviarData@@A 0x0044E0F0 target ?VJTPCaviar@@3UCaviarData@@A
+CaviarData VJTPCaviar;  // 0x007795B0
 
 // Extent: compiled sizeof 0x18; next mapped object at 0x0078A2D0.
-// RECOVERY_OBJECT: v2 0x0078A2B8 0x0078A2D0 ?g_VJT0_CAVIARDATA@@3PAUCaviarData@@A 0x0044E12E
-CaviarData g_VJT0_CAVIARDATA[2];  // 0x0078A2B8, 0xc stride
+// RECOVERY_OBJECT: v4 0x0078A2B8 0x0078A2D0 ?g_VJT0_CAVIARDATA@@3PAUCaviarData@@A 0x0044E12E target ?Vjt0Voxel@@3PAUCaviarData@@A
+CaviarData Vjt0Voxel[2];  // 0x0078A2B8, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0075AEF0, gap unreferenced.
 // RECOVERY_OBJECT: v2 0x0075AEE0 0x0075AEEC ?g_VCU_CAVIARDATA@@3UCaviarData@@A 0x0044E170
 CaviarData g_VCU_CAVIARDATA;  // 0x0075AEE0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0075B450, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0075B440 0x0075B44C ?g_VCUP_CAVIARDATA@@3UCaviarData@@A 0x0044E1A0
-CaviarData g_VCUP_CAVIARDATA;  // 0x0075B440
+// RECOVERY_OBJECT: v4 0x0075B440 0x0075B44C ?g_VCUP_CAVIARDATA@@3UCaviarData@@A 0x0044E1A0 target ?ObjectDataUnitVCUP@@3UCaviarData@@A
+CaviarData ObjectDataUnitVCUP;  // 0x0075B440
 
 // Extent: compiled sizeof 0x18; next mapped object at 0x0078CAD0.
-// RECOVERY_OBJECT: v2 0x0078CAB8 0x0078CAD0 ?g_VCUA0_CAVIARDATA@@3PAUCaviarData@@A 0x0044E1DE
-CaviarData g_VCUA0_CAVIARDATA[2];  // 0x0078CAB8, 0xc stride
+// RECOVERY_OBJECT: v4 0x0078CAB8 0x0078CAD0 ?g_VCUA0_CAVIARDATA@@3PAUCaviarData@@A 0x0044E1DE target ?VehicleVcua0VoxelShape@@3PAUCaviarData@@A
+CaviarData VehicleVcua0VoxelShape[2];  // 0x0078CAB8, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0075B098, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0075B088 0x0075B094 ?g_VCUW_CAVIARDATA@@3UCaviarData@@A 0x0044E220
-CaviarData g_VCUW_CAVIARDATA;  // 0x0075B088
+// RECOVERY_OBJECT: v4 0x0075B088 0x0075B094 ?g_VCUW_CAVIARDATA@@3UCaviarData@@A 0x0044E220 target ?UnitVcuwVoxelPart@@3UCaviarData@@A
+CaviarData UnitVcuwVoxelPart;  // 0x0075B088
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0079A690, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0079A680 0x0079A68C ?g_VCT_CAVIARDATA@@3UCaviarData@@A 0x0044E250
-CaviarData g_VCT_CAVIARDATA;  // 0x0079A680
+// RECOVERY_OBJECT: v4 0x0079A680 0x0079A68C ?g_VCT_CAVIARDATA@@3UCaviarData@@A 0x0044E250 target ?CaviarVCT@@3UCaviarData@@A
+CaviarData CaviarVCT;  // 0x0079A680
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007ACFB0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007ACFA0 0x007ACFAC ?g_VCTP_CAVIARDATA@@3UCaviarData@@A 0x0044E280
-CaviarData g_VCTP_CAVIARDATA;  // 0x007ACFA0
+// RECOVERY_OBJECT: v4 0x007ACFA0 0x007ACFAC ?g_VCTP_CAVIARDATA@@3UCaviarData@@A 0x0044E280 target ?VctpCaviarModel@@3UCaviarData@@A
+CaviarData VctpCaviarModel;  // 0x007ACFA0
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0076E8A0, gap unreferenced.
 // RECOVERY_OBJECT: v2 0x0076E890 0x0076E89C ?g_VCTB_CAVIARDATA@@3UCaviarData@@A 0x0044E2B0
 CaviarData g_VCTB_CAVIARDATA;  // 0x0076E890
 
 // Extent: compiled sizeof 0x18; next mapped object at 0x0079A640.
-// RECOVERY_OBJECT: v2 0x0079A628 0x0079A640 ?g_VCT0_CAVIARDATA@@3PAUCaviarData@@A 0x0044E2EE
-CaviarData g_VCT0_CAVIARDATA[2];  // 0x0079A628, 0xc stride
+// RECOVERY_OBJECT: v4 0x0079A628 0x0079A640 ?g_VCT0_CAVIARDATA@@3PAUCaviarData@@A 0x0044E2EE target ?VCT0Mesh@@3PAUCaviarData@@A
+CaviarData VCT0Mesh[2];  // 0x0079A628, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078B740, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078B730 0x0078B73C ?g_VWNTT_CAVIARDATA@@3UCaviarData@@A 0x0044E330
-CaviarData g_VWNTT_CAVIARDATA;  // 0x0078B730
+// RECOVERY_OBJECT: v4 0x0078B730 0x0078B73C ?g_VWNTT_CAVIARDATA@@3UCaviarData@@A 0x0044E330 target ?VwnttModelData@@3UCaviarData@@A
+CaviarData VwnttModelData;  // 0x0078B730
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078DE30, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078DE20 0x0078DE2C ?g_VWNST_CAVIARDATA@@3UCaviarData@@A 0x0044E360
-CaviarData g_VWNST_CAVIARDATA;  // 0x0078DE20
+// RECOVERY_OBJECT: v4 0x0078DE20 0x0078DE2C ?g_VWNST_CAVIARDATA@@3UCaviarData@@A 0x0044E360 target ?VwnstCaviar@@3UCaviarData@@A
+CaviarData VwnstCaviar;  // 0x0078DE20
 
 // Extent: compiled sizeof 0xc; next mapped object 0x007AC1B0, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007AC1A0 0x007AC1AC ?g_VWNAA_CAVIARDATA@@3UCaviarData@@A 0x0044E390
-CaviarData g_VWNAA_CAVIARDATA;  // 0x007AC1A0
+// RECOVERY_OBJECT: v4 0x007AC1A0 0x007AC1AC ?g_VWNAA_CAVIARDATA@@3UCaviarData@@A 0x0044E390 target ?VWNAAMesh@@3UCaviarData@@A
+CaviarData VWNAAMesh;  // 0x007AC1A0
 
 // Extent: compiled sizeof 0xc0; next mapped object at 0x007871C0.
-// RECOVERY_OBJECT: v2 0x00787100 0x007871C0 ?g_VW_CAVIARDATA@@3PAUCaviarData@@A 0x0044E3CE
-CaviarData g_VW_CAVIARDATA[16];  // 0x00787100, 0xc stride
+// RECOVERY_OBJECT: v4 0x00787100 0x007871C0 ?g_VW_CAVIARDATA@@3PAUCaviarData@@A 0x0044E3CE target ?VWCaviarModel@@3PAUCaviarData@@A
+CaviarData VWCaviarModel[16];  // 0x00787100, 0xc stride
 
 // Extent: compiled sizeof 0xc; next mapped object 0x00791D88, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x00791D78 0x00791D84 ?g_VM_CAVIARDATA@@3UCaviarData@@A 0x00432D86
-CaviarData g_VM_CAVIARDATA;  // 0x00791D78
+// RECOVERY_OBJECT: v4 0x00791D78 0x00791D84 ?g_VM_CAVIARDATA@@3UCaviarData@@A 0x00432D86 target ?UnitVmModel@@3UCaviarData@@A
+CaviarData UnitVmModel;  // 0x00791D78
 
 // Extent: compiled sizeof 0xc; next mapped object 0x0078A600, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0078A5F0 0x0078A5FC ?g_VM13_CAVIARDATA@@3UCaviarData@@A 0x00432D63
-CaviarData g_VM13_CAVIARDATA;  // 0x0078A5F0
+// RECOVERY_OBJECT: v4 0x0078A5F0 0x0078A5FC ?g_VM13_CAVIARDATA@@3UCaviarData@@A 0x00432D63 target ?ObjectVm13@@3UCaviarData@@A
+CaviarData ObjectVm13;  // 0x0078A5F0
 
-// RECOVERY_OBJECT: v1 0x0076E9B0 ?g_VPBR0_CAVIARDATA@@3PAUCaviarData@@A
-CaviarData g_VPBR0_CAVIARDATA[4];  // 0x0076E9B0, 0xc stride
+// RECOVERY_OBJECT: v4 0x0076E9B0 ?g_VPBR0_CAVIARDATA@@3PAUCaviarData@@A target ?CaviarDataVPBR0@@3PAUCaviarData@@A
+CaviarData CaviarDataVPBR0[4];  // 0x0076E9B0, 0xc stride
 
-// RECOVERY_OBJECT: v1 0x007791E8 ?g_UNUSED_CAVIARDATA_VAR4@@3PAUCaviarData@@A
-CaviarData g_UNUSED_CAVIARDATA_VAR4[2];  // 0x007791E8, 0xc stride
+// RECOVERY_OBJECT: v4 0x007791E8 ?g_UNUSED_CAVIARDATA_VAR4@@3PAUCaviarData@@A target ?UnusedVoxelObj4@@3PAUCaviarData@@A
+CaviarData UnusedVoxelObj4[2];  // 0x007791E8, 0xc stride
 
-// RECOVERY_OBJECT: v1 0x0079A690 ?g_NW_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_NW_CAVIARDATA;  // 0x0079A690
+// RECOVERY_OBJECT: v4 0x0079A690 ?g_NW_CAVIARDATA@@3UCaviarData@@A target ?CvrNW@@3UCaviarData@@A
+CaviarData CvrNW;  // 0x0079A690
 
-// RECOVERY_OBJECT: v1 0x007791C0 ?g_NI_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_NI_CAVIARDATA;  // 0x007791C0
+// RECOVERY_OBJECT: v4 0x007791C0 ?g_NI_CAVIARDATA@@3UCaviarData@@A target ?NICaviar@@3UCaviarData@@A
+CaviarData NICaviar;  // 0x007791C0
 
-// RECOVERY_OBJECT: v1 0x00779660 ?g_NLC_CAVIARDATA@@3UCaviarData@@A
-CaviarData g_NLC_CAVIARDATA;  // 0x00779660
+// RECOVERY_OBJECT: v4 0x00779660 ?g_NLC_CAVIARDATA@@3UCaviarData@@A target ?CaviarModelNlc@@3UCaviarData@@A
+CaviarData CaviarModelNlc;  // 0x00779660
 
-// RECOVERY_OBJECT: v1 0x00787E08 ?g_UNUSED_CAVIARDATA_VAR5@@3PAUCaviarData@@A
-CaviarData g_UNUSED_CAVIARDATA_VAR5[5];  // 0x00787E08, 0xc stride
+// RECOVERY_OBJECT: v4 0x00787E08 ?g_UNUSED_CAVIARDATA_VAR5@@3PAUCaviarData@@A target ?Spare5Caviar@@3PAUCaviarData@@A
+CaviarData Spare5Caviar[5];  // 0x00787E08, 0xc stride
 
-// RECOVERY_OBJECT: v2 0x00787FB8 0x00788028 ?g_RADIUS1_TEXTURE@@3VTexture@@A 0x0044E5F0
-Texture g_RADIUS1_TEXTURE;
+// RECOVERY_OBJECT: v4 0x00787FB8 0x00788028 ?g_RADIUS1_TEXTURE@@3VTexture@@A 0x0044E5F0 target ?Radius1Surface@@3VTexture@@A
+Texture Radius1Surface;
 
-// RECOVERY_OBJECT: v2 0x0075B858 0x0075B8C8 ?g_RADIUS2_TEXTURE@@3VTexture@@A 0x0044E620
-Texture g_RADIUS2_TEXTURE;
+// RECOVERY_OBJECT: v4 0x0075B858 0x0075B8C8 ?g_RADIUS2_TEXTURE@@3VTexture@@A 0x0044E620 target ?GroundRadius2Texture@@3VTexture@@A
+Texture GroundRadius2Texture;
 
-// RECOVERY_OBJECT: v2 0x0076E9E0 0x0076EBA0 ?g_ROCKY_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_ROCKY_TEXTURES[4];
+// RECOVERY_OBJECT: v4 0x0076E9E0 0x0076EBA0 ?g_ROCKY_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?PlanetRockySurfaces@@3PAVTexture@@A
+Texture PlanetRockySurfaces[4];
 
-// RECOVERY_OBJECT: v2 0x007A7820 0x007A7900 ?g_OCEAN_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_OCEAN_TEXTURES[2];
+// RECOVERY_OBJECT: v4 0x007A7820 0x007A7900 ?g_OCEAN_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?OceanGroundTextures@@3PAVTexture@@A
+Texture OceanGroundTextures[2];
 
-// RECOVERY_OBJECT: v2 0x00799E48 0x00799EB8 ?g_FLAT_ARID_LAND_TEXTURE@@3VTexture@@A 0x00451C50
-Texture g_FLAT_ARID_LAND_TEXTURE;
+// RECOVERY_OBJECT: v4 0x00799E48 0x00799EB8 ?g_FLAT_ARID_LAND_TEXTURE@@3VTexture@@A 0x00451C50 target ?MaterialLandscapeFlatAridLand@@3VTexture@@A
+Texture MaterialLandscapeFlatAridLand;
 
-// RECOVERY_OBJECT: v2 0x00799EB8 0x0079A5B8 ?g_MOIST_LAND_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_MOIST_LAND_TEXTURES[16];
+// RECOVERY_OBJECT: v4 0x00799EB8 0x0079A5B8 ?g_MOIST_LAND_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?MoistLandLandscapeGround@@3PAVTexture@@A
+Texture MoistLandLandscapeGround[16];
 
-// RECOVERY_OBJECT: v2 0x00799738 0x00799E38 ?g_RAINY_LAND_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_RAINY_LAND_TEXTURES[16];
+// RECOVERY_OBJECT: v4 0x00799738 0x00799E38 ?g_RAINY_LAND_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?RainyLandMaterials@@3PAVTexture@@A
+Texture RainyLandMaterials[16];
 
-// RECOVERY_OBJECT: v2 0x00789C28 0x0078A2B8 ?g_JUNGLE_LAND_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_JUNGLE_LAND_TEXTURES[15];
+// RECOVERY_OBJECT: v4 0x00789C28 0x0078A2B8 ?g_JUNGLE_LAND_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?JungleLandMapSkins@@3PAVTexture@@A
+Texture JungleLandMapSkins[15];
 
-// RECOVERY_OBJECT: v2 0x007AC220 0x007AC290 ?g_DUNE_LAND_TEXTURE@@3VTexture@@A 0x00451C50
-Texture g_DUNE_LAND_TEXTURE;
+// RECOVERY_OBJECT: v4 0x007AC220 0x007AC290 ?g_DUNE_LAND_TEXTURE@@3VTexture@@A 0x00451C50 target ?TileTextureDuneLandOverlay@@3VTexture@@A
+Texture TileTextureDuneLandOverlay;
 
 // RECOVERY_OBJECT: v2 0x007797F8 0x00779B78 ?g_SUNNY_MESA_TEXTURES@@3PAVTexture@@A 0x00451C50
 Texture g_SUNNY_MESA_TEXTURES[8];
 
-// RECOVERY_OBJECT: v2 0x0076E8A0 0x0076E980 ?g_RAINFALL_SINGLE_TILE_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_RAINFALL_SINGLE_TILE_TEXTURES[2];
+// RECOVERY_OBJECT: v4 0x0076E8A0 0x0076E980 ?g_RAINFALL_SINGLE_TILE_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?RainfallSingleSquareMaterials@@3PAVTexture@@A
+Texture RainfallSingleSquareMaterials[2];
 
-// RECOVERY_OBJECT: v2 0x00792218 0x00792608 ?g_ROAD_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_ROAD_TEXTURES[9];
+// RECOVERY_OBJECT: v4 0x00792218 0x00792608 ?g_ROAD_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?RoadLandscapeTexs@@3PAVTexture@@A
+Texture RoadLandscapeTexs[9];
 
-// RECOVERY_OBJECT: v2 0x00798E08 0x007991F8 ?g_MAGTUBE_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_MAGTUBE_TEXTURES[9];
+// RECOVERY_OBJECT: v4 0x00798E08 0x007991F8 ?g_MAGTUBE_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?MagtubeMaterials@@3PAVTexture@@A
+Texture MagtubeMaterials[9];
 
-// RECOVERY_OBJECT: v2 0x007A7AA0 0x007A81A0 ?g_RIVER_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_RIVER_TEXTURES[16];
+// RECOVERY_OBJECT: v4 0x007A7AA0 0x007A81A0 ?g_RIVER_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?RiverLandscapeTerrains@@3PAVTexture@@A
+Texture RiverLandscapeTerrains[16];
 
-// RECOVERY_OBJECT: v2 0x0078A340 0x0078A490 ?g_MOUNT_PLANET_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_MOUNT_PLANET_TEXTURES[3];
+// RECOVERY_OBJECT: v4 0x0078A340 0x0078A490 ?g_MOUNT_PLANET_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?TerrainMountPlanetTexs@@3PAVTexture@@A
+Texture TerrainMountPlanetTexs[3];
 
-// RECOVERY_OBJECT: v2 0x00788100 0x00788250 ?g_GARLAND_CRATER_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_GARLAND_CRATER_TEXTURES[3];
+// RECOVERY_OBJECT: v4 0x00788100 0x00788250 ?g_GARLAND_CRATER_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?GarlandCraterPlanetTileTextures@@3PAVTexture@@A
+Texture GarlandCraterPlanetTileTextures[3];
 
-// RECOVERY_OBJECT: v2 0x00776A80 0x007777A0 ?g_FUNGUS_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_FUNGUS_TEXTURES[30];
+// RECOVERY_OBJECT: v4 0x00776A80 0x007777A0 ?g_FUNGUS_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?FungusMaterials@@3PAVTexture@@A
+Texture FungusMaterials[30];
 
-// RECOVERY_OBJECT: v2 0x00799238 0x00799628 ?g_FARM_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_FARM_TEXTURES[9];
+// RECOVERY_OBJECT: v4 0x00799238 0x00799628 ?g_FARM_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?FarmLandscapeTextures@@3PAVTexture@@A
+Texture FarmLandscapeTextures[9];
 
-// RECOVERY_OBJECT: v2 0x0078A758 0x0078AE58 ?g_FOREST_TEXTURES@@3PAVTexture@@A 0x00451C50
-Texture g_FOREST_TEXTURES[16];
+// RECOVERY_OBJECT: v4 0x0078A758 0x0078AE58 ?g_FOREST_TEXTURES@@3PAVTexture@@A 0x00451C50 target ?ForestTexs@@3PAVTexture@@A
+Texture ForestTexs[16];
 
-// RECOVERY_OBJECT: v2 0x0078DD80 0x0078DDF0 ?g_RAINFALL_SINGLE_TILE_TEXTURE@@3VTexture@@A 0x00451C50
-Texture g_RAINFALL_SINGLE_TILE_TEXTURE;
+// RECOVERY_OBJECT: v4 0x0078DD80 0x0078DDF0 ?g_RAINFALL_SINGLE_TILE_TEXTURE@@3VTexture@@A 0x00451C50 target ?OverlayRainfallSingleTileTileTexture@@3VTexture@@A
+Texture OverlayRainfallSingleTileTileTexture;
 
-// RECOVERY_OBJECT: v2 0x00791C58 0x00791D60 ?g_TER1_WHITE_ORG_YEL_TILE_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_WHITE_ORG_YEL_TILE_SPRITES[6];
+// RECOVERY_OBJECT: v4 0x00791C58 0x00791D60 ?g_TER1_WHITE_ORG_YEL_TILE_SPRITES@@3PAVSprite@@A 0x00451C50 target ?TerrainWhiteOrangeYellowCellTiles@@3PAVSprite@@A
+Sprite TerrainWhiteOrangeYellowCellTiles[6];
 
-// RECOVERY_OBJECT: v2 0x007A99A0 0x007A9B2C ?g_TER1_BOTTOM_LEFT_TILE_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_BOTTOM_LEFT_TILE_SPRITES[9];
+// RECOVERY_OBJECT: v4 0x007A99A0 0x007A9B2C ?g_TER1_BOTTOM_LEFT_TILE_SPRITES@@3PAVSprite@@A 0x00451C50 target ?MapBottomLeftTileImages@@3PAVSprite@@A
+Sprite MapBottomLeftTileImages[9];
 
-// RECOVERY_OBJECT: v2 0x00779420 0x00779478 ?g_TER1_UNUSED_SPRITES2@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_UNUSED_SPRITES2[2];
+// RECOVERY_OBJECT: v4 0x00779420 0x00779478 ?g_TER1_UNUSED_SPRITES2@@3PAVSprite@@A 0x00451C50 target ?TerrainUnusedAnimatedPictures2@@3PAVSprite@@A
+Sprite TerrainUnusedAnimatedPictures2[2];
 
-// RECOVERY_OBJECT: v2 0x00776A50 0x00776A7C ?g_TER1_MINE_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_MINE_SPRITE;
+// RECOVERY_OBJECT: v4 0x00776A50 0x00776A7C ?g_TER1_MINE_SPRITE@@3VSprite@@A 0x00451C50 target ?IfaceTerrainMineCel@@3VSprite@@A
+Sprite IfaceTerrainMineCel;
 
-// RECOVERY_OBJECT: v2 0x007991F8 0x00799224 ?g_TER1_SOLAR_COLLECTOR_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_SOLAR_COLLECTOR_SPRITE;
+// RECOVERY_OBJECT: v4 0x007991F8 0x00799224 ?g_TER1_SOLAR_COLLECTOR_SPRITE@@3VSprite@@A 0x00451C50 target ?TerSolarCollectorImage@@3VSprite@@A
+Sprite TerSolarCollectorImage;
 
-// RECOVERY_OBJECT: v2 0x0078A5B0 0x0078A5DC ?g_TER1_TIDAL_HARNESS_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_TIDAL_HARNESS_SPRITE;
+// RECOVERY_OBJECT: v4 0x0078A5B0 0x0078A5DC ?g_TER1_TIDAL_HARNESS_SPRITE@@3VSprite@@A 0x00451C50 target ?WorldTerrainTidalHarnessSprite@@3VSprite@@A
+Sprite WorldTerrainTidalHarnessSprite;
 
-// RECOVERY_OBJECT: v2 0x00789B68 0x00789B94 ?g_TER1_MINING_PLATFORM_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_MINING_PLATFORM_SPRITE;
+// RECOVERY_OBJECT: v4 0x00789B68 0x00789B94 ?g_TER1_MINING_PLATFORM_SPRITE@@3VSprite@@A 0x00451C50 target ?TerrainMiningPlatformShape@@3VSprite@@A
+Sprite TerrainMiningPlatformShape;
 
-// RECOVERY_OBJECT: v2 0x00798C40 0x00798C6C ?g_TER1_TUT_BLANK_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_TUT_BLANK_SPRITE;
+// RECOVERY_OBJECT: v4 0x00798C40 0x00798C6C ?g_TER1_TUT_BLANK_SPRITE@@3VSprite@@A 0x00451C50 target ?SpriteTerrainTutorialBlank@@3VSprite@@A
+Sprite SpriteTerrainTutorialBlank;
 
-// RECOVERY_OBJECT: v2 0x007A6860 0x007A688C ?g_TER1_KELP_FARM_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_KELP_FARM_SPRITE;
+// RECOVERY_OBJECT: v4 0x007A6860 0x007A688C ?g_TER1_KELP_FARM_SPRITE@@3VSprite@@A 0x00451C50 target ?InterfaceTerrainKelpFarmPicture@@3VSprite@@A
+Sprite InterfaceTerrainKelpFarmPicture;
 
-// RECOVERY_OBJECT: v2 0x00779390 0x007793BC ?g_TER1_CONDENSER_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_CONDENSER_SPRITE;
+// RECOVERY_OBJECT: v4 0x00779390 0x007793BC ?g_TER1_CONDENSER_SPRITE@@3VSprite@@A 0x00451C50 target ?CondenserIfaceSymbol@@3VSprite@@A
+Sprite CondenserIfaceSymbol;
 
-// RECOVERY_OBJECT: v2 0x007ABF60 0x007ABF8C ?g_TER1_ECHELON_MIRROR_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_ECHELON_MIRROR_SPRITE;
+// RECOVERY_OBJECT: v4 0x007ABF60 0x007ABF8C ?g_TER1_ECHELON_MIRROR_SPRITE@@3VSprite@@A 0x00451C50 target ?UiLandEchelonMirrorSprite@@3VSprite@@A
+Sprite UiLandEchelonMirrorSprite;
 
-// RECOVERY_OBJECT: v2 0x0078DD20 0x0078DD4C ?g_TER1_BOREHOLE_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_BOREHOLE_SPRITE;
+// RECOVERY_OBJECT: v4 0x0078DD20 0x0078DD4C ?g_TER1_BOREHOLE_SPRITE@@3VSprite@@A 0x00451C50 target ?TerrainBoreholeBitmap@@3VSprite@@A
+Sprite TerrainBoreholeBitmap;
 
-// RECOVERY_OBJECT: v2 0x007ACB88 0x007ACBB4 ?g_TER1_BOREHOLE_CLUSTER_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_BOREHOLE_CLUSTER_SPRITE;
+// RECOVERY_OBJECT: v4 0x007ACB88 0x007ACBB4 ?g_TER1_BOREHOLE_CLUSTER_SPRITE@@3VSprite@@A 0x00451C50 target ?TerrainBoreholeClusterSprite@@3VSprite@@A
+Sprite TerrainBoreholeClusterSprite;
 
-// RECOVERY_OBJECT: v2 0x007AC098 0x007AC1A0 ?g_TER1_MANIFOLD_NEXUS_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_MANIFOLD_NEXUS_SPRITES[6];
+// RECOVERY_OBJECT: v4 0x007AC098 0x007AC1A0 ?g_TER1_MANIFOLD_NEXUS_SPRITES@@3PAVSprite@@A 0x00451C50 target ?SmTerrainManifoldNexusIcons@@3PAVSprite@@A
+Sprite SmTerrainManifoldNexusIcons[6];
 
-// RECOVERY_OBJECT: v2 0x00776758 0x007769EC ?g_TER1WRECK_UNITY_WRECKAGE_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1WRECK_UNITY_WRECKAGE_SPRITES[15];
+// RECOVERY_OBJECT: v4 0x00776758 0x007769EC ?g_TER1WRECK_UNITY_WRECKAGE_SPRITES@@3PAVSprite@@A 0x00451C50 target ?WreckUnityDebrisUiImages@@3PAVSprite@@A
+Sprite WreckUnityDebrisUiImages[15];
 
-// RECOVERY_OBJECT: v2 0x00799658 0x00799708 ?g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[4];
+// RECOVERY_OBJECT: v4 0x00799658 0x00799708 ?g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES@@3PAVSprite@@A 0x00451C50 target ?MarkerWreckUnityWreckageAltSprites@@3PAVSprite@@A
+Sprite MarkerWreckUnityWreckageAltSprites[4];
 
-// RECOVERY_OBJECT: v2 0x007ACD70 0x007ACE78 ?g_FOSSIL_FIELD_RIDGE_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_FOSSIL_FIELD_RIDGE_SPRITES[6];
+// RECOVERY_OBJECT: v4 0x007ACD70 0x007ACE78 ?g_FOSSIL_FIELD_RIDGE_SPRITES@@3PAVSprite@@A 0x00451C50 target ?FossilFieldRidgeDrawings@@3PAVSprite@@A
+Sprite FossilFieldRidgeDrawings[6];
 
-// RECOVERY_OBJECT: v2 0x007792B0 0x0077938C ?g_TER1_UNUSED_SPRITES1@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_UNUSED_SPRITES1[5];
+// RECOVERY_OBJECT: v4 0x007792B0 0x0077938C ?g_TER1_UNUSED_SPRITES1@@3PAVSprite@@A 0x00451C50 target ?TerrainUnusedMapSprites1@@3PAVSprite@@A
+Sprite TerrainUnusedMapSprites1[5];
 
-// RECOVERY_OBJECT: v2 0x00791FC8 0x007920A4 ?g_TER1_FARM_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_FARM_SPRITES[5];
+// RECOVERY_OBJECT: v4 0x00791FC8 0x007920A4 ?g_TER1_FARM_SPRITES@@3PAVSprite@@A 0x00451C50 target ?IfaceTerrainFarmPictures@@3PAVSprite@@A
+Sprite IfaceTerrainFarmPictures[5];
 
-// RECOVERY_OBJECT: v2 0x0079A710 0x0079A7EC ?g_TER1_SOIL_ENRICHER_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_SOIL_ENRICHER_SPRITES[5];
+// RECOVERY_OBJECT: v4 0x0079A710 0x0079A7EC ?g_TER1_SOIL_ENRICHER_SPRITES@@3PAVSprite@@A 0x00451C50 target ?PicturesUiTerrainSoilEnricher@@3PAVSprite@@A
+Sprite PicturesUiTerrainSoilEnricher[5];
 
-// RECOVERY_OBJECT: v2 0x0075B230 0x0075B440 ?g_TER1_SEA_LAND_RESOURCE_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_SEA_LAND_RESOURCE_SPRITES[12];
+// RECOVERY_OBJECT: v4 0x0075B230 0x0075B440 ?g_TER1_SEA_LAND_RESOURCE_SPRITES@@3PAVSprite@@A 0x00451C50 target ?LandSeaLandResourceSymbols@@3PAVSprite@@A
+Sprite LandSeaLandResourceSymbols[12];
 
-// RECOVERY_OBJECT: v2 0x0078A650 0x0078A758 ?g_TER1_LANDMARK_RESOURCE_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_LANDMARK_RESOURCE_SPRITES[6];
+// RECOVERY_OBJECT: v4 0x0078A650 0x0078A758 ?g_TER1_LANDMARK_RESOURCE_SPRITES@@3PAVSprite@@A 0x00451C50 target ?GraphicsTerrainLandmarkResource@@3PAVSprite@@A
+Sprite GraphicsTerrainLandmarkResource[6];
 
-// RECOVERY_OBJECT: v2 0x00779770 0x007797C8 ?g_GLOW_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_GLOW_SPRITES[2];
+// RECOVERY_OBJECT: v4 0x00779770 0x007797C8 ?g_GLOW_SPRITES@@3PAVSprite@@A 0x00451C50 target ?UiGlowImages@@3PAVSprite@@A
+Sprite UiGlowImages[2];
 
-// RECOVERY_OBJECT: v2 0x0077AFF8 0x0077B100 ?g_TER1_UNITY_POD_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_TER1_UNITY_POD_SPRITES[6];
+// RECOVERY_OBJECT: v4 0x0077AFF8 0x0077B100 ?g_TER1_UNITY_POD_SPRITES@@3PAVSprite@@A 0x00451C50 target ?TerrainUnityPodInterfaceGraphics@@3PAVSprite@@A
+Sprite TerrainUnityPodInterfaceGraphics[6];
 
-// RECOVERY_OBJECT: v2 0x0075B098 0x0075B0C4 ?g_TER1_MONOLITH_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_MONOLITH_SPRITE;
+// RECOVERY_OBJECT: v4 0x0075B098 0x0075B0C4 ?g_TER1_MONOLITH_SPRITE@@3VSprite@@A 0x00451C50 target ?AnimTerrainMonolithSprite@@3VSprite@@A
+Sprite AnimTerrainMonolithSprite;
 
-// RECOVERY_OBJECT: v2 0x007AD010 0x007AD03C ?g_TER1_BUNKER_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_BUNKER_SPRITE;
+// RECOVERY_OBJECT: v4 0x007AD010 0x007AD03C ?g_TER1_BUNKER_SPRITE@@3VSprite@@A 0x00451C50 target ?BunkerAnimSprite@@3VSprite@@A
+Sprite BunkerAnimSprite;
 
-// RECOVERY_OBJECT: v2 0x007ACC60 0x007ACC8C ?g_TER1_AIRBASE_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_AIRBASE_SPRITE;
+// RECOVERY_OBJECT: v4 0x007ACC60 0x007ACC8C ?g_TER1_AIRBASE_SPRITE@@3VSprite@@A 0x00451C50 target ?WorldAirbaseSprite@@3VSprite@@A
+Sprite WorldAirbaseSprite;
 
-// RECOVERY_OBJECT: v2 0x007A6830 0x007A685C ?g_TER1_SENSOR_ARRAY_SPRITE@@3VSprite@@A 0x00451C50
-Sprite g_TER1_SENSOR_ARRAY_SPRITE;
+// RECOVERY_OBJECT: v4 0x007A6830 0x007A685C ?g_TER1_SENSOR_ARRAY_SPRITE@@3VSprite@@A 0x00451C50 target ?MapSensorArrayTile@@3VSprite@@A
+Sprite MapSensorArrayTile;
 
-// RECOVERY_OBJECT: v2 0x007ACBB8 0x007ACC10 ?g_RAINFALL_DOUBLE_TILE_SPRITES@@3PAVSprite@@A 0x00451C50
-Sprite g_RAINFALL_DOUBLE_TILE_SPRITES[2];
+// RECOVERY_OBJECT: v4 0x007ACBB8 0x007ACC10 ?g_RAINFALL_DOUBLE_TILE_SPRITES@@3PAVSprite@@A 0x00451C50 target ?RainDoubleTileSymbols@@3PAVSprite@@A
+Sprite RainDoubleTileSymbols[2];
 
-// RECOVERY_OBJECT: v2 0x007777A0 0x007791C0 ?g_VEH_SPRITES@@3PAVSprite@@A 0x00454270
-Sprite g_VEH_SPRITES[152];
+// RECOVERY_OBJECT: v4 0x007777A0 0x007791C0 ?g_VEH_SPRITES@@3PAVSprite@@A 0x00454270 target ?WorldVehicleTiles@@3PAVSprite@@A
+Sprite WorldVehicleTiles[152];
 
-// RECOVERY_OBJECT: v2 0x0078B778 0x0078CAB8 ?g_FLAGS_VEH_SPRITES@@3PAVSprite@@A 0x00453F70
-Sprite g_FLAGS_VEH_SPRITES[112];
+// RECOVERY_OBJECT: v4 0x0078B778 0x0078CAB8 ?g_FLAGS_VEH_SPRITES@@3PAVSprite@@A 0x00453F70 target ?MarkerFlagsVehicleArt@@3PAVSprite@@A
+Sprite MarkerFlagsVehicleArt[112];
 
-// RECOVERY_OBJECT: v2 0x0075B450 0x0075B710 ?g_ICONS_GENERAL_SPRITES@@3PAVSprite@@A 0x004547E0
-Sprite g_ICONS_GENERAL_SPRITES[16];
+// RECOVERY_OBJECT: v4 0x0075B450 0x0075B710 ?g_ICONS_GENERAL_SPRITES@@3PAVSprite@@A 0x004547E0 target ?TerIconSprites@@3PAVSprite@@A
+Sprite TerIconSprites[16];
 
-// RECOVERY_OBJECT: v2 0x007A72A0 0x007A7820 ?g_RESOURCE_ICON_SPRITES@@3PAVSprite@@A 0x004547E0
-Sprite g_RESOURCE_ICON_SPRITES[32];
+// RECOVERY_OBJECT: v4 0x007A72A0 0x007A7820 ?g_RESOURCE_ICON_SPRITES@@3PAVSprite@@A 0x004547E0 target ?ResourceIfaceImages@@3PAVSprite@@A
+Sprite ResourceIfaceImages[32];
 
-// RECOVERY_OBJECT: v2 0x0078CAD0 0x0078CC30 ?g_CITIZEN_LG_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
-Sprite g_CITIZEN_LG_CURSOR_SPRITES[8];
+// RECOVERY_OBJECT: v4 0x0078CAD0 0x0078CC30 ?g_CITIZEN_LG_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0 target ?CitizenLargeCursorSprites@@3PAVSprite@@A
+Sprite CitizenLargeCursorSprites[8];
 
-// RECOVERY_OBJECT: v2 0x007765C0 0x007766F4 ?g_SPECIALIST_LG_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
-Sprite g_SPECIALIST_LG_CURSOR_SPRITES[7];
+// RECOVERY_OBJECT: v4 0x007765C0 0x007766F4 ?g_SPECIALIST_LG_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0 target ?SpecialistLargeCursorAnimatedSprites@@3PAVSprite@@A
+Sprite SpecialistLargeCursorAnimatedSprites[7];
 
-// RECOVERY_OBJECT: v2 0x00776420 0x00776580 ?g_CITIZEN_SM_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
-Sprite g_CITIZEN_SM_CURSOR_SPRITES[8];
+// RECOVERY_OBJECT: v4 0x00776420 0x00776580 ?g_CITIZEN_SM_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0 target ?CitizenSmallPointerSprites@@3PAVSprite@@A
+Sprite CitizenSmallPointerSprites[8];
 
-// RECOVERY_OBJECT: v2 0x00779B78 0x00779CAC ?g_SPECIALIST_SM_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
-Sprite g_SPECIALIST_SM_CURSOR_SPRITES[7];
+// RECOVERY_OBJECT: v4 0x00779B78 0x00779CAC ?g_SPECIALIST_SM_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0 target ?SpecialistMiniCursorGraphics@@3PAVSprite@@A
+Sprite SpecialistMiniCursorGraphics[7];
 
-// RECOVERY_OBJECT: v2 0x007AD1B0 0x007AD260 ?g_AL_CITIZEN_LG_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
-Sprite g_AL_CITIZEN_LG_CURSOR_SPRITES[4];
+// RECOVERY_OBJECT: v4 0x007AD1B0 0x007AD260 ?g_AL_CITIZEN_LG_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0 target ?AlienCitizenLargePointerPictures@@3PAVSprite@@A
+Sprite AlienCitizenLargePointerPictures[4];
 
-// RECOVERY_OBJECT: v2 0x00798CD0 0x00798E04 ?g_AL_SPECIALIST_LG_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
-Sprite g_AL_SPECIALIST_LG_CURSOR_SPRITES[7];
+// RECOVERY_OBJECT: v4 0x00798CD0 0x00798E04 ?g_AL_SPECIALIST_LG_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0 target ?MapAlienSpecialistBigCursorPictures@@3PAVSprite@@A
+Sprite MapAlienSpecialistBigCursorPictures[7];
 
-// RECOVERY_OBJECT: v2 0x0075B180 0x0075B230 ?g_AL_CITIZEN_SM_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
-Sprite g_AL_CITIZEN_SM_CURSOR_SPRITES[4];
+// RECOVERY_OBJECT: v4 0x0075B180 0x0075B230 ?g_AL_CITIZEN_SM_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0 target ?AlienPopSmallCursorSymbols@@3PAVSprite@@A
+Sprite AlienPopSmallCursorSymbols[4];
 
-// RECOVERY_OBJECT: v2 0x0075B710 0x0075B844 ?g_AL_SPECIALIST_SM_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
-Sprite g_AL_SPECIALIST_SM_CURSOR_SPRITES[7];
+// RECOVERY_OBJECT: v4 0x0075B710 0x0075B844 ?g_AL_SPECIALIST_SM_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0 target ?MapAlienSpecialistSmallCursorGraphics@@3PAVSprite@@A
+Sprite MapAlienSpecialistSmallCursorGraphics[7];
 
-// RECOVERY_OBJECT: v2 0x00791F98 0x00791FC4 ?g_RED_ALIEN_HEAD_ICON_SPRITE@@3VSprite@@A 0x004547E0
-Sprite g_RED_ALIEN_HEAD_ICON_SPRITE;
+// RECOVERY_OBJECT: v4 0x00791F98 0x00791FC4 ?g_RED_ALIEN_HEAD_ICON_SPRITE@@3VSprite@@A 0x004547E0 target ?RedAlFacePic@@3VSprite@@A
+Sprite RedAlFacePic;
 
-// RECOVERY_OBJECT: v2 0x0075AE20 0x0075AED0 ?g_SILVER_MENU_ICON_SPRITES@@3PAVSprite@@A 0x004547E0
-Sprite g_SILVER_MENU_ICON_SPRITES[4];
+// RECOVERY_OBJECT: v4 0x0075AE20 0x0075AED0 ?g_SILVER_MENU_ICON_SPRITES@@3PAVSprite@@A 0x004547E0 target ?SilverMenuTiles@@3PAVSprite@@A
+Sprite SilverMenuTiles[4];
 
-// RECOVERY_OBJECT: v2 0x0075AF68 0x0075AFC0 ?g_SILVER_CHECKBOX_ICON_SPRITES@@3PAVSprite@@A 0x004547E0
-Sprite g_SILVER_CHECKBOX_ICON_SPRITES[2];
+// RECOVERY_OBJECT: v4 0x0075AF68 0x0075AFC0 ?g_SILVER_CHECKBOX_ICON_SPRITES@@3PAVSprite@@A 0x004547E0 target ?SilverCheckboxAnimatedPictures@@3PAVSprite@@A
+Sprite SilverCheckboxAnimatedPictures[2];
 
-// RECOVERY_OBJECT: v2 0x0075AD88 0x0075ADB4 ?g_RED_MALE_HEAD_ICON_SPRITE@@3VSprite@@A 0x004547E0
-Sprite g_RED_MALE_HEAD_ICON_SPRITE;
+// RECOVERY_OBJECT: v4 0x0075AD88 0x0075ADB4 ?g_RED_MALE_HEAD_ICON_SPRITE@@3VSprite@@A 0x004547E0 target ?SmallRedMaleHeadTile@@3VSprite@@A
+Sprite SmallRedMaleHeadTile;
 
-// RECOVERY_OBJECT: v2 0x0078A520 0x0078A54C ?g_NULL_RESOURCE_ICON_SPRITE@@3VSprite@@A 0x004547E0
-Sprite g_NULL_RESOURCE_ICON_SPRITE;
+// RECOVERY_OBJECT: v4 0x0078A520 0x0078A54C ?g_NULL_RESOURCE_ICON_SPRITE@@3VSprite@@A 0x004547E0 target ?NullYieldTerSprite@@3VSprite@@A
+Sprite NullYieldTerSprite;
 
-// RECOVERY_OBJECT: v2 0x0075AF10 0x0075AF68 ?g_PEACE_SIGN_SPRITES@@3PAVSprite@@A 0x004547E0
-Sprite g_PEACE_SIGN_SPRITES[2];
+// RECOVERY_OBJECT: v4 0x0075AF10 0x0075AF68 ?g_PEACE_SIGN_SPRITES@@3PAVSprite@@A 0x004547E0 target ?UiPeaceSignIcons@@3PAVSprite@@A
+Sprite UiPeaceSignIcons[2];
 
-// RECOVERY_OBJECT: v2 0x00776728 0x00776754 ?g_ICON_TILE_SQUARE_SPRITE@@3VSprite@@A 0x004547E0
-Sprite g_ICON_TILE_SQUARE_SPRITE;
+// RECOVERY_OBJECT: v4 0x00776728 0x00776754 ?g_ICON_TILE_SQUARE_SPRITE@@3VSprite@@A 0x004547E0 target ?TileSquareUiIcon@@3VSprite@@A
+Sprite TileSquareUiIcon;
 
-// RECOVERY_OBJECT: v2 0x007A9B30 0x007AB3F0 ?g_XI_BOOM_VEH_SPRITES@@3PAVSprite@@A 0x00454270
-Sprite g_XI_BOOM_VEH_SPRITES[144];
+// RECOVERY_OBJECT: v4 0x007A9B30 0x007AB3F0 ?g_XI_BOOM_VEH_SPRITES@@3PAVSprite@@A 0x00454270 target ?LargeBoomVehicleSmallImages@@3PAVSprite@@A
+Sprite LargeBoomVehicleSmallImages[144];
 
-// RECOVERY_OBJECT: v2 0x007AB460 0x007ABF60 ?g_XF_BOOM_VEH_SPRITES@@3PAVSprite@@A 0x00454270
-Sprite g_XF_BOOM_VEH_SPRITES[64];
+// RECOVERY_OBJECT: v4 0x007AB460 0x007ABF60 ?g_XF_BOOM_VEH_SPRITES@@3PAVSprite@@A 0x00454270 target ?SmallBoomUnitTerSprites@@3PAVSprite@@A
+Sprite SmallBoomUnitTerSprites[64];
 
-// RECOVERY_OBJECT: v2 0x00779200 0x0077922C ?g_BATTLE_MIND_WORM_SPRITE@@3VSprite@@A 0x00454D10
-Sprite g_BATTLE_MIND_WORM_SPRITE;
+// RECOVERY_OBJECT: v4 0x00779200 0x0077922C ?g_BATTLE_MIND_WORM_SPRITE@@3VSprite@@A 0x00454D10 target ?SmallBattleMindWormSprite@@3VSprite@@A
+Sprite SmallBattleMindWormSprite;
 
-// RECOVERY_OBJECT: v2 0x0076DC30 0x0076DC5C ?g_BATTLE_ISLE_DEEP_SPRITE@@3VSprite@@A 0x00454D10
-Sprite g_BATTLE_ISLE_DEEP_SPRITE;
+// RECOVERY_OBJECT: v4 0x0076DC30 0x0076DC5C ?g_BATTLE_ISLE_DEEP_SPRITE@@3VSprite@@A 0x00454D10 target ?WorldBattleIsleDeepTile@@3VSprite@@A
+Sprite WorldBattleIsleDeepTile;
 
-// RECOVERY_OBJECT: v2 0x0078A4A0 0x0078A4CC ?g_BATTLE_LOCUSTS_CHIRON_SPRITE@@3VSprite@@A 0x00454D10
-Sprite g_BATTLE_LOCUSTS_CHIRON_SPRITE;
+// RECOVERY_OBJECT: v4 0x0078A4A0 0x0078A4CC ?g_BATTLE_LOCUSTS_CHIRON_SPRITE@@3VSprite@@A 0x00454D10 target ?BattleLocustsChironWorldPicture@@3VSprite@@A
+Sprite BattleLocustsChironWorldPicture;
 
-// RECOVERY_OBJECT: v2 0x00787E70 0x00787E9C ?g_BATTLE_FUNGAL_TOWER_SPRITE@@3VSprite@@A 0x00454D10
-Sprite g_BATTLE_FUNGAL_TOWER_SPRITE;
+// RECOVERY_OBJECT: v4 0x00787E70 0x00787E9C ?g_BATTLE_FUNGAL_TOWER_SPRITE@@3VSprite@@A 0x00454D10 target ?CombatFungalTowerFrame@@3VSprite@@A
+Sprite CombatFungalTowerFrame;
 
-// RECOVERY_OBJECT: v2 0x007AC000 0x007AC02C ?g_BATTLE_SPORE_LAUNCHER_SPRITE@@3VSprite@@A 0x00454D10
-Sprite g_BATTLE_SPORE_LAUNCHER_SPRITE;
+// RECOVERY_OBJECT: v4 0x007AC000 0x007AC02C ?g_BATTLE_SPORE_LAUNCHER_SPRITE@@3VSprite@@A 0x00454D10 target ?BattleSporeLauncherIfaceImage@@3VSprite@@A
+Sprite BattleSporeLauncherIfaceImage;
 
-// RECOVERY_OBJECT: v2 0x00779570 0x0077959C ?g_BATTLE_SEALURK_SPRITE@@3VSprite@@A 0x00454D10
-Sprite g_BATTLE_SEALURK_SPRITE;
+// RECOVERY_OBJECT: v4 0x00779570 0x0077959C ?g_BATTLE_SEALURK_SPRITE@@3VSprite@@A 0x00454D10 target ?AttackSealurkSmallIcon@@3VSprite@@A
+Sprite AttackSealurkSmallIcon;
 
-// RECOVERY_OBJECT: v2 0x00759E28 0x0075AD74 ?g_TECH_ICON_SPRITES@@3PAVSprite@@A 0x00454D10
-Sprite g_TECH_ICON_SPRITES[89];
+// RECOVERY_OBJECT: v4 0x00759E28 0x0075AD74 ?g_TECH_ICON_SPRITES@@3PAVSprite@@A 0x00454D10 target ?WorldTechnologySymbols@@3PAVSprite@@A
+Sprite WorldTechnologySymbols[89];
 
-// RECOVERY_OBJECT: v2 0x00787200 0x00787E08 ?g_FACILITY_ICON_SPRITES@@3PAVSprite@@A 0x00454D10
-Sprite g_FACILITY_ICON_SPRITES[70];
+// RECOVERY_OBJECT: v4 0x00787200 0x00787E08 ?g_FACILITY_ICON_SPRITES@@3PAVSprite@@A 0x00454D10 target ?FacilityTerGraphics@@3PAVSprite@@A
+Sprite FacilityTerGraphics[70];
 
-// RECOVERY_OBJECT: v2 0x00759320 0x00759E20 ?g_SECRET_PROJECT_ICON_SPRITES@@3PAVSprite@@A 0x00454D10
-Sprite g_SECRET_PROJECT_ICON_SPRITES[64];
+// RECOVERY_OBJECT: v4 0x00759320 0x00759E20 ?g_SECRET_PROJECT_ICON_SPRITES@@3PAVSprite@@A 0x00454D10 target ?SecretProjMapShapes@@3PAVSprite@@A
+Sprite SecretProjMapShapes[64];
 
-// RECOVERY_OBJECT: v2 0x00788038 0x007880BC ?g_IFACE_MP_COMBO_ARROW_SPRITES@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_MP_COMBO_ARROW_SPRITES[3];
+// RECOVERY_OBJECT: v4 0x00788038 0x007880BC ?g_IFACE_MP_COMBO_ARROW_SPRITES@@3PAVSprite@@A 0x00453A70 target ?MultiplayerComboArrowShapes@@3PAVSprite@@A
+Sprite MultiplayerComboArrowShapes[3];
 
 // RECOVERY_OBJECT: v2 0x00791D88 0x00791F98 ?g_SCROLL_BAR_ARROW_ICON_SPRITES@@3PAVSprite@@A 0x004547E0
 Sprite g_SCROLL_BAR_ARROW_ICON_SPRITES[12];
 
-// RECOVERY_OBJECT: v2 0x0078DE30 0x0078E040 ?g_SCROLL_BAR_SMALL_ARROW_ICON_SPRITES@@3PAVSprite@@A 0x004547E0
-Sprite g_SCROLL_BAR_SMALL_ARROW_ICON_SPRITES[12];
+// RECOVERY_OBJECT: v4 0x0078DE30 0x0078E040 ?g_SCROLL_BAR_SMALL_ARROW_ICON_SPRITES@@3PAVSprite@@A 0x004547E0 target ?UiScrollBarSmallArrowsIcons@@3PAVSprite@@A
+Sprite UiScrollBarSmallArrowsIcons[12];
 
-// RECOVERY_OBJECT: v2 0x0079A5E8 0x0079A614 ?g_SCROLL_BAR_FILLER_ICON_SPRITES@@3VSprite@@A 0x004547E0
-Sprite g_SCROLL_BAR_FILLER_ICON_SPRITES;
+// RECOVERY_OBJECT: v4 0x0079A5E8 0x0079A614 ?g_SCROLL_BAR_FILLER_ICON_SPRITES@@3VSprite@@A 0x004547E0 target ?ScrollBarFillerCels@@3VSprite@@A
+Sprite ScrollBarFillerCels;
 
-// RECOVERY_OBJECT: v2 0x007796B0 0x007796DC ?g_SCROLL_BAR_SMALL_FILLER_ICON_SPRITE@@3VSprite@@A 0x004547E0
-Sprite g_SCROLL_BAR_SMALL_FILLER_ICON_SPRITE;
+// RECOVERY_OBJECT: v4 0x007796B0 0x007796DC ?g_SCROLL_BAR_SMALL_FILLER_ICON_SPRITE@@3VSprite@@A 0x004547E0 target ?ScrollBarSmFillerDrawing@@3VSprite@@A
+Sprite ScrollBarSmFillerDrawing;
 
-// RECOVERY_OBJECT: v2 0x007AC040 0x007AC098 ?g_IFACE_LOCK_SPRITES@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_LOCK_SPRITES[2];
+// RECOVERY_OBJECT: v4 0x007AC040 0x007AC098 ?g_IFACE_LOCK_SPRITES@@3PAVSprite@@A 0x00453A70 target ?AnimatedInterfaceLockSprites@@3PAVSprite@@A
+Sprite AnimatedInterfaceLockSprites[2];
 
-// RECOVERY_OBJECT: v2 0x007A7940 0x007A7AA0 ?g_UNUSED_SPRITES_VAR01@@3PAVSprite@@A 0x0044FCA0
-Sprite g_UNUSED_SPRITES_VAR01[8];
+// RECOVERY_OBJECT: v4 0x007A7940 0x007A7AA0 ?g_UNUSED_SPRITES_VAR01@@3PAVSprite@@A 0x0044FCA0 target ?UnusedGuiTiles01@@3PAVSprite@@A
+Sprite UnusedGuiTiles01[8];
 
-// RECOVERY_OBJECT: v1 0x0078DD50 ?g_IFACE_GENERAL_WINDOWS_TOP_LEFT_SPRITE@@3VSprite@@A
-Sprite g_IFACE_GENERAL_WINDOWS_TOP_LEFT_SPRITE;  // 0x0078DD50
+// RECOVERY_OBJECT: v4 0x0078DD50 ?g_IFACE_GENERAL_WINDOWS_TOP_LEFT_SPRITE@@3VSprite@@A target ?InterfaceGeneralWindowTopLeftGlyph@@3VSprite@@A
+Sprite InterfaceGeneralWindowTopLeftGlyph;  // 0x0078DD50
 
-// RECOVERY_OBJECT: v1 0x00789BC8 ?g_IFACE_GENERAL_WINDOWS_TOP_RIGHT_SPRITE@@3VSprite@@A
-Sprite g_IFACE_GENERAL_WINDOWS_TOP_RIGHT_SPRITE;  // 0x00789BC8
+// RECOVERY_OBJECT: v4 0x00789BC8 ?g_IFACE_GENERAL_WINDOWS_TOP_RIGHT_SPRITE@@3VSprite@@A target ?IfaceMainWindowTopRightSprite@@3VSprite@@A
+Sprite IfaceMainWindowTopRightSprite;  // 0x00789BC8
 
-// RECOVERY_OBJECT: v1 0x00776580 ?g_IFACE_GENERAL_WINDOWS_BOT_LEFT_SPRITE@@3VSprite@@A
-Sprite g_IFACE_GENERAL_WINDOWS_BOT_LEFT_SPRITE;  // 0x00776580
+// RECOVERY_OBJECT: v4 0x00776580 ?g_IFACE_GENERAL_WINDOWS_BOT_LEFT_SPRITE@@3VSprite@@A target ?InterfaceCommonWindowBottomLeftTile@@3VSprite@@A
+Sprite InterfaceCommonWindowBottomLeftTile;  // 0x00776580
 
-// RECOVERY_OBJECT: v1 0x007ABFD0 ?g_IFACE_GENERAL_WINDOWS_BOT_RIGHT_SPRITE@@3VSprite@@A
-Sprite g_IFACE_GENERAL_WINDOWS_BOT_RIGHT_SPRITE;  // 0x007ABFD0
+// RECOVERY_OBJECT: v4 0x007ABFD0 ?g_IFACE_GENERAL_WINDOWS_BOT_RIGHT_SPRITE@@3VSprite@@A target ?InterfaceGeneralWindowsLowerRightSprite@@3VSprite@@A
+Sprite InterfaceGeneralWindowsLowerRightSprite;  // 0x007ABFD0
 
-// RECOVERY_OBJECT: v1 0x00787F88 ?g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE@@3VSprite@@A
-Sprite g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE;  // 0x00787F88
+// RECOVERY_OBJECT: v4 0x00787F88 ?g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE@@3VSprite@@A target ?IfaceGeneralPanelMiddleLeftPicture@@3VSprite@@A
+Sprite IfaceGeneralPanelMiddleLeftPicture;  // 0x00787F88
 
-// RECOVERY_OBJECT: v1 0x0078A2D0 ?g_IFACE_GENERAL_WINDOWS_MID_RIGHT_SPRITE@@3VSprite@@A
-Sprite g_IFACE_GENERAL_WINDOWS_MID_RIGHT_SPRITE;  // 0x0078A2D0
+// RECOVERY_OBJECT: v4 0x0078A2D0 ?g_IFACE_GENERAL_WINDOWS_MID_RIGHT_SPRITE@@3VSprite@@A target ?InterfaceGeneralWindowMiddleRightCel@@3VSprite@@A
+Sprite InterfaceGeneralWindowMiddleRightCel;  // 0x0078A2D0
 
-// RECOVERY_OBJECT: v1 0x0078E070 ?g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE@@3VSprite@@A
-Sprite g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE;  // 0x0078E070
+// RECOVERY_OBJECT: v4 0x0078E070 ?g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE@@3VSprite@@A target ?InterfaceGeneralWindowUpperMiddleImage@@3VSprite@@A
+Sprite InterfaceGeneralWindowUpperMiddleImage;  // 0x0078E070
 
-// RECOVERY_OBJECT: v1 0x0078A550 ?g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE@@3VSprite@@A
-Sprite g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE;  // 0x0078A550
+// RECOVERY_OBJECT: v4 0x0078A550 ?g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE@@3VSprite@@A target ?InterfaceCommonWindowLowerMiddleSprite@@3VSprite@@A
+Sprite InterfaceCommonWindowLowerMiddleSprite;  // 0x0078A550
 
 // RECOVERY_OBJECT: v1 0x00789BF8 ?g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE@@3VSprite@@A
 Sprite g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE;  // 0x00789BF8
@@ -791,224 +793,224 @@ Sprite g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE;  // 0x00789BF8
 // RECOVERY_OBJECT: v1 0x0075B150 ?g_IFACE_GENERAL_WINDOWS_NONCAP_LEFT_SPRITE@@3VSprite@@A
 Sprite g_IFACE_GENERAL_WINDOWS_NONCAP_LEFT_SPRITE;  // 0x0075B150
 
-// RECOVERY_OBJECT: v1 0x007AD180 ?g_IFACE_GENERAL_WINDOWS_NONCAP_RIGHT_SPRITE@@3VSprite@@A
-Sprite g_IFACE_GENERAL_WINDOWS_NONCAP_RIGHT_SPRITE;  // 0x007AD180
+// RECOVERY_OBJECT: v4 0x007AD180 ?g_IFACE_GENERAL_WINDOWS_NONCAP_RIGHT_SPRITE@@3VSprite@@A target ?IfaceGeneralWindowsUncaptionedRightIcon@@3VSprite@@A
+Sprite IfaceGeneralWindowsUncaptionedRightIcon;  // 0x007AD180
 
-// RECOVERY_OBJECT: v1 0x007880D0 ?g_UNUSED_SPRITE_VAR23@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR23;  // 0x007880D0
+// RECOVERY_OBJECT: v4 0x007880D0 ?g_UNUSED_SPRITE_VAR23@@3VSprite@@A target ?UnusedButtonTile23@@3VSprite@@A
+Sprite UnusedButtonTile23;  // 0x007880D0
 
-// RECOVERY_OBJECT: v1 0x0079A5B8 ?g_UNUSED_SPRITE_VAR24@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR24;  // 0x0079A5B8
+// RECOVERY_OBJECT: v4 0x0079A5B8 ?g_UNUSED_SPRITE_VAR24@@3VSprite@@A target ?ExtraButtonSprite24@@3VSprite@@A
+Sprite ExtraButtonSprite24;  // 0x0079A5B8
 
-// RECOVERY_OBJECT: v1 0x007797C8 ?g_UNUSED_SPRITE_VAR25@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR25;  // 0x007797C8
+// RECOVERY_OBJECT: v4 0x007797C8 ?g_UNUSED_SPRITE_VAR25@@3VSprite@@A target ?UnusedButtonGraphic25@@3VSprite@@A
+Sprite UnusedButtonGraphic25;  // 0x007797C8
 
-// RECOVERY_OBJECT: v1 0x00792638 ?g_UNUSED_SPRITE_VAR26@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR26;  // 0x00792638
+// RECOVERY_OBJECT: v4 0x00792638 ?g_UNUSED_SPRITE_VAR26@@3VSprite@@A target ?ReservedBorderImage26@@3VSprite@@A
+Sprite ReservedBorderImage26;  // 0x00792638
 
-// RECOVERY_OBJECT: v1 0x0079A650 ?g_UNUSED_SPRITE_VAR27@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR27;  // 0x0079A650
+// RECOVERY_OBJECT: v4 0x0079A650 ?g_UNUSED_SPRITE_VAR27@@3VSprite@@A target ?SpareFrame27@@3VSprite@@A
+Sprite SpareFrame27;  // 0x0079A650
 
-// RECOVERY_OBJECT: v1 0x00799708 ?g_UNUSED_SPRITE_VAR28@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR28;  // 0x00799708
+// RECOVERY_OBJECT: v4 0x00799708 ?g_UNUSED_SPRITE_VAR28@@3VSprite@@A target ?Spare28Graphic@@3VSprite@@A
+Sprite Spare28Graphic;  // 0x00799708
 
-// RECOVERY_OBJECT: v1 0x007ACFE0 ?g_UNUSED_SPRITE_VAR29@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR29;  // 0x007ACFE0
+// RECOVERY_OBJECT: v4 0x007ACFE0 ?g_UNUSED_SPRITE_VAR29@@3VSprite@@A target ?ReservedIcon29@@3VSprite@@A
+Sprite ReservedIcon29;  // 0x007ACFE0
 
-// RECOVERY_OBJECT: v1 0x007A7910 ?g_UNUSED_SPRITE_VAR30@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR30;  // 0x007A7910
+// RECOVERY_OBJECT: v4 0x007A7910 ?g_UNUSED_SPRITE_VAR30@@3VSprite@@A target ?UnusedIcon30@@3VSprite@@A
+Sprite UnusedIcon30;  // 0x007A7910
 
-// RECOVERY_OBJECT: v1 0x00779240 ?g_UNUSED_SPRITE_VAR31@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR31;  // 0x00779240
+// RECOVERY_OBJECT: v4 0x00779240 ?g_UNUSED_SPRITE_VAR31@@3VSprite@@A target ?SpareButtonSprite31@@3VSprite@@A
+Sprite SpareButtonSprite31;  // 0x00779240
 
-// RECOVERY_OBJECT: v1 0x007ACD00 ?g_UNUSED_SPRITE_VAR32@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR32;  // 0x007ACD00
+// RECOVERY_OBJECT: v4 0x007ACD00 ?g_UNUSED_SPRITE_VAR32@@3VSprite@@A target ?UnusedButton32Tile@@3VSprite@@A
+Sprite UnusedButton32Tile;  // 0x007ACD00
 
-// RECOVERY_OBJECT: v1 0x00776A20 ?g_UNUSED_SPRITE_VAR33@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR33;  // 0x00776A20
+// RECOVERY_OBJECT: v4 0x00776A20 ?g_UNUSED_SPRITE_VAR33@@3VSprite@@A target ?SpareGraphic33@@3VSprite@@A
+Sprite SpareGraphic33;  // 0x00776A20
 
-// RECOVERY_OBJECT: v1 0x007769F0 ?g_UNUSED_SPRITE_VAR34@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR34;  // 0x007769F0
+// RECOVERY_OBJECT: v4 0x007769F0 ?g_UNUSED_SPRITE_VAR34@@3VSprite@@A target ?SpareGraphic34@@3VSprite@@A
+Sprite SpareGraphic34;  // 0x007769F0
 
-// RECOVERY_OBJECT: v1 0x007796E0 ?g_UNUSED_SPRITE_VAR35@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR35;  // 0x007796E0
+// RECOVERY_OBJECT: v4 0x007796E0 ?g_UNUSED_SPRITE_VAR35@@3VSprite@@A target ?UnusedButtonGlyph35@@3VSprite@@A
+Sprite UnusedButtonGlyph35;  // 0x007796E0
 
-// RECOVERY_OBJECT: v1 0x007AC1F0 ?g_UNUSED_SPRITE_VAR36@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR36;  // 0x007AC1F0
+// RECOVERY_OBJECT: v4 0x007AC1F0 ?g_UNUSED_SPRITE_VAR36@@3VSprite@@A target ?UnusedEdgeGraphic36@@3VSprite@@A
+Sprite UnusedEdgeGraphic36;  // 0x007AC1F0
 
-// RECOVERY_OBJECT: v1 0x00789A60 ?g_UNUSED_SPRITE_VAR37@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR37;  // 0x00789A60
+// RECOVERY_OBJECT: v4 0x00789A60 ?g_UNUSED_SPRITE_VAR37@@3VSprite@@A target ?UnusedButtonTile37@@3VSprite@@A
+Sprite UnusedButtonTile37;  // 0x00789A60
 
-// RECOVERY_OBJECT: v1 0x0078CC30 ?g_UNUSED_SPRITE_VAR38@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR38;  // 0x0078CC30
+// RECOVERY_OBJECT: v4 0x0078CC30 ?g_UNUSED_SPRITE_VAR38@@3VSprite@@A target ?UnusedEdgeSprite38@@3VSprite@@A
+Sprite UnusedEdgeSprite38;  // 0x0078CC30
 
-// RECOVERY_OBJECT: v1 0x00787F58 ?g_UNUSED_SPRITE_VAR39@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR39;  // 0x00787F58
+// RECOVERY_OBJECT: v4 0x00787F58 ?g_UNUSED_SPRITE_VAR39@@3VSprite@@A target ?UnusedButtonTile39@@3VSprite@@A
+Sprite UnusedButtonTile39;  // 0x00787F58
 
-// RECOVERY_OBJECT: v1 0x00798C00 ?g_UNUSED_SPRITE_VAR40@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR40;  // 0x00798C00
+// RECOVERY_OBJECT: v4 0x00798C00 ?g_UNUSED_SPRITE_VAR40@@3VSprite@@A target ?UnusedButtonCel40@@3VSprite@@A
+Sprite UnusedButtonCel40;  // 0x00798C00
 
-// RECOVERY_OBJECT: v1 0x0078A580 ?g_UNUSED_SPRITE_VAR41@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR41;  // 0x0078A580
+// RECOVERY_OBJECT: v4 0x0078A580 ?g_UNUSED_SPRITE_VAR41@@3VSprite@@A target ?UnusedBorderTile41@@3VSprite@@A
+Sprite UnusedBorderTile41;  // 0x0078A580
 
-// RECOVERY_OBJECT: v1 0x007AD0F0 ?g_UNUSED_SPRITE_VAR42@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR42;  // 0x007AD0F0
+// RECOVERY_OBJECT: v4 0x007AD0F0 ?g_UNUSED_SPRITE_VAR42@@3VSprite@@A target ?SpareButtonFrame42@@3VSprite@@A
+Sprite SpareButtonFrame42;  // 0x007AD0F0
 
-// RECOVERY_OBJECT: v1 0x007AD080 ?g_UNUSED_SPRITE_VAR43@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR43;  // 0x007AD080
+// RECOVERY_OBJECT: v4 0x007AD080 ?g_UNUSED_SPRITE_VAR43@@3VSprite@@A target ?UnusedIfaceImage43@@3VSprite@@A
+Sprite UnusedIfaceImage43;  // 0x007AD080
 
-// RECOVERY_OBJECT: v1 0x00792608 ?g_UNUSED_SPRITE_VAR44@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR44;  // 0x00792608
+// RECOVERY_OBJECT: v4 0x00792608 ?g_UNUSED_SPRITE_VAR44@@3VSprite@@A target ?Unused44Frame@@3VSprite@@A
+Sprite Unused44Frame;  // 0x00792608
 
-// RECOVERY_OBJECT: v1 0x00787EA0 ?g_UNUSED_SPRITE_VAR45@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR45;  // 0x00787EA0
+// RECOVERY_OBJECT: v4 0x00787EA0 ?g_UNUSED_SPRITE_VAR45@@3VSprite@@A target ?UnusedSymbol45@@3VSprite@@A
+Sprite UnusedSymbol45;  // 0x00787EA0
 
-// RECOVERY_OBJECT: v1 0x007ACCD0 ?g_UNUSED_SPRITE_VAR46@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR46;  // 0x007ACCD0
+// RECOVERY_OBJECT: v4 0x007ACCD0 ?g_UNUSED_SPRITE_VAR46@@3VSprite@@A target ?SpareInterfaceGraphic46@@3VSprite@@A
+Sprite SpareInterfaceGraphic46;  // 0x007ACCD0
 
-// RECOVERY_OBJECT: v2 0x0075AFD0 0x0075B054 ?g_IFACE_TECH_TREE_ARROW_SPRITES@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_TECH_TREE_ARROW_SPRITES[3];
+// RECOVERY_OBJECT: v4 0x0075AFD0 0x0075B054 ?g_IFACE_TECH_TREE_ARROW_SPRITES@@3PAVSprite@@A 0x00453A70 target ?TechTreeArrowsIcons@@3PAVSprite@@A
+Sprite TechTreeArrowsIcons[3];
 
-// RECOVERY_OBJECT: v1 0x00779740 ?g_UNUSED_SPRITE_VAR47@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR47;  // 0x00779740
+// RECOVERY_OBJECT: v4 0x00779740 ?g_UNUSED_SPRITE_VAR47@@3VSprite@@A target ?ReservedIfaceSprite47@@3VSprite@@A
+Sprite ReservedIfaceSprite47;  // 0x00779740
 
-// RECOVERY_OBJECT: v1 0x0078A4D0 ?g_UNUSED_SPRITE_VAR48@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR48;  // 0x0078A4D0
+// RECOVERY_OBJECT: v4 0x0078A4D0 ?g_UNUSED_SPRITE_VAR48@@3VSprite@@A target ?UnusedImage48@@3VSprite@@A
+Sprite UnusedImage48;  // 0x0078A4D0
 
-// RECOVERY_OBJECT: v1 0x007AD140 ?g_UNUSED_SPRITE_VAR49@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR49;  // 0x007AD140
+// RECOVERY_OBJECT: v4 0x007AD140 ?g_UNUSED_SPRITE_VAR49@@3VSprite@@A target ?UnusedGui49Image@@3VSprite@@A
+Sprite UnusedGui49Image;  // 0x007AD140
 
-// RECOVERY_OBJECT: v1 0x007793C0 ?g_UNUSED_SPRITE_VAR50@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR50;  // 0x007793C0
+// RECOVERY_OBJECT: v4 0x007793C0 ?g_UNUSED_SPRITE_VAR50@@3VSprite@@A target ?UnusedInterface50Graphic@@3VSprite@@A
+Sprite UnusedInterface50Graphic;  // 0x007793C0
 
-// RECOVERY_OBJECT: v1 0x00789B98 ?g_UNUSED_SPRITE_VAR51@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR51;  // 0x00789B98
+// RECOVERY_OBJECT: v4 0x00789B98 ?g_UNUSED_SPRITE_VAR51@@3VSprite@@A target ?UnusedInterfaceIcon51@@3VSprite@@A
+Sprite UnusedInterfaceIcon51;  // 0x00789B98
 
-// RECOVERY_OBJECT: v1 0x007766F8 ?g_UNUSED_SPRITE_VAR52@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR52;  // 0x007766F8
+// RECOVERY_OBJECT: v4 0x007766F8 ?g_UNUSED_SPRITE_VAR52@@3VSprite@@A target ?SpriteUnusedBorder52@@3VSprite@@A
+Sprite SpriteUnusedBorder52;  // 0x007766F8
 
-// RECOVERY_OBJECT: v1 0x00798C70 ?g_UNUSED_SPRITE_VAR53@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR53;  // 0x00798C70
+// RECOVERY_OBJECT: v4 0x00798C70 ?g_UNUSED_SPRITE_VAR53@@3VSprite@@A target ?Reserved53Image@@3VSprite@@A
+Sprite Reserved53Image;  // 0x00798C70
 
-// RECOVERY_OBJECT: v1 0x0076EBA0 ?g_UNUSED_SPRITE_VAR54@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR54;  // 0x0076EBA0
+// RECOVERY_OBJECT: v4 0x0076EBA0 ?g_UNUSED_SPRITE_VAR54@@3VSprite@@A target ?Reserved54Tile@@3VSprite@@A
+Sprite Reserved54Tile;  // 0x0076EBA0
 
-// RECOVERY_OBJECT: v1 0x007592E0 ?g_UNUSED_SPRITE_VAR55@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR55;  // 0x007592E0
+// RECOVERY_OBJECT: v4 0x007592E0 ?g_UNUSED_SPRITE_VAR55@@3VSprite@@A target ?ImageUnusedBorder55@@3VSprite@@A
+Sprite ImageUnusedBorder55;  // 0x007592E0
 
-// RECOVERY_OBJECT: v1 0x007795C0 ?g_UNUSED_SPRITE_VAR56@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR56;  // 0x007795C0
+// RECOVERY_OBJECT: v4 0x007795C0 ?g_UNUSED_SPRITE_VAR56@@3VSprite@@A target ?ReservedWindowSprite56@@3VSprite@@A
+Sprite ReservedWindowSprite56;  // 0x007795C0
 
-// RECOVERY_OBJECT: v1 0x00792130 ?g_UNUSED_SPRITE_VAR57@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR57;  // 0x00792130
+// RECOVERY_OBJECT: v4 0x00792130 ?g_UNUSED_SPRITE_VAR57@@3VSprite@@A target ?SpareImage57@@3VSprite@@A
+Sprite SpareImage57;  // 0x00792130
 
-// RECOVERY_OBJECT: v1 0x0075ADF0 ?g_UNUSED_SPRITE_VAR58@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR58;  // 0x0075ADF0
+// RECOVERY_OBJECT: v4 0x0075ADF0 ?g_UNUSED_SPRITE_VAR58@@3VSprite@@A target ?UnusedBorderSprite58@@3VSprite@@A
+Sprite UnusedBorderSprite58;  // 0x0075ADF0
 
-// RECOVERY_OBJECT: v1 0x0076E980 ?g_UNUSED_SPRITE_VAR59@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR59;  // 0x0076E980
+// RECOVERY_OBJECT: v4 0x0076E980 ?g_UNUSED_SPRITE_VAR59@@3VSprite@@A target ?ReservedWindowPicture59@@3VSprite@@A
+Sprite ReservedWindowPicture59;  // 0x0076E980
 
-// RECOVERY_OBJECT: v1 0x0078A310 ?g_UNUSED_SPRITE_VAR60@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR60;  // 0x0078A310
+// RECOVERY_OBJECT: v4 0x0078A310 ?g_UNUSED_SPRITE_VAR60@@3VSprite@@A target ?ReservedFrame60@@3VSprite@@A
+Sprite ReservedFrame60;  // 0x0078A310
 
-// RECOVERY_OBJECT: v1 0x0076DC60 ?g_UNUSED_SPRITE_VAR61@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR61;  // 0x0076DC60
+// RECOVERY_OBJECT: v4 0x0076DC60 ?g_UNUSED_SPRITE_VAR61@@3VSprite@@A target ?UnusedShape61@@3VSprite@@A
+Sprite UnusedShape61;  // 0x0076DC60
 
-// RECOVERY_OBJECT: v1 0x00789B18 ?g_UNUSED_SPRITE_VAR62@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR62;  // 0x00789B18
+// RECOVERY_OBJECT: v4 0x00789B18 ?g_UNUSED_SPRITE_VAR62@@3VSprite@@A target ?UnusedBorderPic62@@3VSprite@@A
+Sprite UnusedBorderPic62;  // 0x00789B18
 
 // RECOVERY_OBJECT: v1 0x007A68C0 ?g_UNUSED_SPRITE_VAR63@@3VSprite@@A
 Sprite g_UNUSED_SPRITE_VAR63;  // 0x007A68C0
 
-// RECOVERY_OBJECT: v1 0x0077A588 ?g_UNUSED_SPRITE_VAR64@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR64;  // 0x0077A588
+// RECOVERY_OBJECT: v4 0x0077A588 ?g_UNUSED_SPRITE_VAR64@@3VSprite@@A target ?ReservedSprite64@@3VSprite@@A
+Sprite ReservedSprite64;  // 0x0077A588
 
-// RECOVERY_OBJECT: v1 0x00779710 ?g_UNUSED_SPRITE_VAR65@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR65;  // 0x00779710
+// RECOVERY_OBJECT: v4 0x00779710 ?g_UNUSED_SPRITE_VAR65@@3VSprite@@A target ?UnusedButtonGlyph65@@3VSprite@@A
+Sprite UnusedButtonGlyph65;  // 0x00779710
 
-// RECOVERY_OBJECT: v1 0x0079A6C0 ?g_UNUSED_SPRITE_VAR66@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR66;  // 0x0079A6C0
+// RECOVERY_OBJECT: v4 0x0079A6C0 ?g_UNUSED_SPRITE_VAR66@@3VSprite@@A target ?UnusedFramePicture66@@3VSprite@@A
+Sprite UnusedFramePicture66;  // 0x0079A6C0
 
-// RECOVERY_OBJECT: v1 0x0078DDF0 ?g_UNUSED_SPRITE_VAR67@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR67;  // 0x0078DDF0
+// RECOVERY_OBJECT: v4 0x0078DDF0 ?g_UNUSED_SPRITE_VAR67@@3VSprite@@A target ?SpareCel67@@3VSprite@@A
+Sprite SpareCel67;  // 0x0078DDF0
 
-// RECOVERY_OBJECT: v1 0x007A7250 ?g_UNUSED_SPRITE_VAR68@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR68;  // 0x007A7250
+// RECOVERY_OBJECT: v4 0x007A7250 ?g_UNUSED_SPRITE_VAR68@@3VSprite@@A target ?UnusedBorder68Drawing@@3VSprite@@A
+Sprite UnusedBorder68Drawing;  // 0x007A7250
 
-// RECOVERY_OBJECT: v1 0x007AD0B0 ?g_UNUSED_SPRITE_VAR69@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR69;  // 0x007AD0B0
+// RECOVERY_OBJECT: v4 0x007AD0B0 ?g_UNUSED_SPRITE_VAR69@@3VSprite@@A target ?Unused69Sprite@@3VSprite@@A
+Sprite Unused69Sprite;  // 0x007AD0B0
 
-// RECOVERY_OBJECT: v1 0x007AD050 ?g_UNUSED_SPRITE_VAR70@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR70;  // 0x007AD050
+// RECOVERY_OBJECT: v4 0x007AD050 ?g_UNUSED_SPRITE_VAR70@@3VSprite@@A target ?Unused70Image@@3VSprite@@A
+Sprite Unused70Image;  // 0x007AD050
 
-// RECOVERY_OBJECT: v1 0x007A6890 ?g_UNUSED_SPRITE_VAR71@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR71;  // 0x007A6890
+// RECOVERY_OBJECT: v4 0x007A6890 ?g_UNUSED_SPRITE_VAR71@@3VSprite@@A target ?UnusedBorderPicture71@@3VSprite@@A
+Sprite UnusedBorderPicture71;  // 0x007A6890
 
-// RECOVERY_OBJECT: v1 0x007763F0 ?g_UNUSED_SPRITE_VAR72@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR72;  // 0x007763F0
+// RECOVERY_OBJECT: v4 0x007763F0 ?g_UNUSED_SPRITE_VAR72@@3VSprite@@A target ?UnusedArt72@@3VSprite@@A
+Sprite UnusedArt72;  // 0x007763F0
 
-// RECOVERY_OBJECT: v1 0x007ACD30 ?g_UNUSED_SPRITE_VAR73@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR73;  // 0x007ACD30
+// RECOVERY_OBJECT: v4 0x007ACD30 ?g_UNUSED_SPRITE_VAR73@@3VSprite@@A target ?SpareWindowImage73@@3VSprite@@A
+Sprite SpareWindowImage73;  // 0x007ACD30
 
-// RECOVERY_OBJECT: v1 0x007ABF90 ?g_UNUSED_SPRITE_VAR74@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR74;  // 0x007ABF90
+// RECOVERY_OBJECT: v4 0x007ABF90 ?g_UNUSED_SPRITE_VAR74@@3VSprite@@A target ?UnusedTile74@@3VSprite@@A
+Sprite UnusedTile74;  // 0x007ABF90
 
-// RECOVERY_OBJECT: v2 0x007A68F0 0x007A6974 ?g_UNUSED_SPRITES_VAR02@@3PAVSprite@@A 0x00450910
-Sprite g_UNUSED_SPRITES_VAR02[3];
+// RECOVERY_OBJECT: v4 0x007A68F0 0x007A6974 ?g_UNUSED_SPRITES_VAR02@@3PAVSprite@@A 0x00450910 target ?UnusedButtonSprites02@@3PAVSprite@@A
+Sprite UnusedButtonSprites02[3];
 
-// RECOVERY_OBJECT: v2 0x00789A90 0x00789B14 ?g_UNUSED_SPRITES_VAR03@@3PAVSprite@@A 0x00450960
-Sprite g_UNUSED_SPRITES_VAR03[3];
+// RECOVERY_OBJECT: v4 0x00789A90 0x00789B14 ?g_UNUSED_SPRITES_VAR03@@3PAVSprite@@A 0x00450960 target ?ReservedWindowIcons03@@3PAVSprite@@A
+Sprite ReservedWindowIcons03[3];
 
-// RECOVERY_OBJECT: v2 0x00792160 0x007921E4 ?g_UNUSED_SPRITES_VAR04@@3PAVSprite@@A 0x004509B0
-Sprite g_UNUSED_SPRITES_VAR04[3];
+// RECOVERY_OBJECT: v4 0x00792160 0x007921E4 ?g_UNUSED_SPRITES_VAR04@@3PAVSprite@@A 0x004509B0 target ?UnusedImages04@@3PAVSprite@@A
+Sprite UnusedImages04[3];
 
-// RECOVERY_OBJECT: v2 0x0075B0C8 0x0075B14C ?g_UNUSED_SPRITES_VAR05@@3PAVSprite@@A 0x00450A00
-Sprite g_UNUSED_SPRITES_VAR05[3];
+// RECOVERY_OBJECT: v4 0x0075B0C8 0x0075B14C ?g_UNUSED_SPRITES_VAR05@@3PAVSprite@@A 0x00450A00 target ?UnusedCels05@@3PAVSprite@@A
+Sprite UnusedCels05[3];
 
-// RECOVERY_OBJECT: v2 0x0075B8C8 0x0075B94C ?g_UNUSED_SPRITES_VAR06@@3PAVSprite@@A 0x00450A50
-Sprite g_UNUSED_SPRITES_VAR06[3];
+// RECOVERY_OBJECT: v4 0x0075B8C8 0x0075B94C ?g_UNUSED_SPRITES_VAR06@@3PAVSprite@@A 0x00450A50 target ?SpareButtonCels06@@3PAVSprite@@A
+Sprite SpareButtonCels06[3];
 
-// RECOVERY_OBJECT: v2 0x00787ED0 0x00787F54 ?g_UNUSED_SPRITES_VAR07@@3PAVSprite@@A 0x00450AA0
-Sprite g_UNUSED_SPRITES_VAR07[3];
+// RECOVERY_OBJECT: v4 0x00787ED0 0x00787F54 ?g_UNUSED_SPRITES_VAR07@@3PAVSprite@@A 0x00450AA0 target ?Extra07Sprites@@3PAVSprite@@A
+Sprite Extra07Sprites[3];
 
-// RECOVERY_OBJECT: v2 0x007ACE80 0x007ACF04 ?g_UNUSED_SPRITES_VAR08@@3PAVSprite@@A 0x00450AF0
-Sprite g_UNUSED_SPRITES_VAR08[3];
+// RECOVERY_OBJECT: v4 0x007ACE80 0x007ACF04 ?g_UNUSED_SPRITES_VAR08@@3PAVSprite@@A 0x00450AF0 target ?ExtraIfaceSprites08@@3PAVSprite@@A
+Sprite ExtraIfaceSprites08[3];
 
-// RECOVERY_OBJECT: v2 0x007920A8 0x0079212C ?g_UNUSED_SPRITES_VAR09@@3PAVSprite@@A 0x00450B40
-Sprite g_UNUSED_SPRITES_VAR09[3];
+// RECOVERY_OBJECT: v4 0x007920A8 0x0079212C ?g_UNUSED_SPRITES_VAR09@@3PAVSprite@@A 0x00450B40 target ?UnusedImages09@@3PAVSprite@@A
+Sprite UnusedImages09[3];
 
-// RECOVERY_OBJECT: v2 0x007ACF08 0x007ACF8C ?g_UNUSED_SPRITES_VAR10@@3PAVSprite@@A 0x00450B90
-Sprite g_UNUSED_SPRITES_VAR10[3];
+// RECOVERY_OBJECT: v4 0x007ACF08 0x007ACF8C ?g_UNUSED_SPRITES_VAR10@@3PAVSprite@@A 0x00450B90 target ?Extra10Images@@3PAVSprite@@A
+Sprite Extra10Images[3];
 
-// RECOVERY_OBJECT: v1 0x007794A8 ?g_UNUSED_SPRITE_VAR75@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR75;  // 0x007794A8
+// RECOVERY_OBJECT: v4 0x007794A8 ?g_UNUSED_SPRITE_VAR75@@3VSprite@@A target ?SpareGlyph75@@3VSprite@@A
+Sprite SpareGlyph75;  // 0x007794A8
 
-// RECOVERY_OBJECT: v1 0x00779670 ?g_UNUSED_SPRITE_VAR76@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR76;  // 0x00779670
+// RECOVERY_OBJECT: v4 0x00779670 ?g_UNUSED_SPRITE_VAR76@@3VSprite@@A target ?UnusedButton76Drawing@@3VSprite@@A
+Sprite UnusedButton76Drawing;  // 0x00779670
 
-// RECOVERY_OBJECT: v1 0x007AB430 ?g_UNUSED_SPRITE_VAR77@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR77;  // 0x007AB430
+// RECOVERY_OBJECT: v4 0x007AB430 ?g_UNUSED_SPRITE_VAR77@@3VSprite@@A target ?UnusedIfaceIcon77@@3VSprite@@A
+Sprite UnusedIfaceIcon77;  // 0x007AB430
 
-// RECOVERY_OBJECT: v1 0x00798CA0 ?g_UNUSED_SPRITE_VAR78@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR78;  // 0x00798CA0
+// RECOVERY_OBJECT: v4 0x00798CA0 ?g_UNUSED_SPRITE_VAR78@@3VSprite@@A target ?SpareInterfaceTile78@@3VSprite@@A
+Sprite SpareInterfaceTile78;  // 0x00798CA0
 
-// RECOVERY_OBJECT: v1 0x0078E040 ?g_UNUSED_SPRITE_VAR79@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR79;  // 0x0078E040
+// RECOVERY_OBJECT: v4 0x0078E040 ?g_UNUSED_SPRITE_VAR79@@3VSprite@@A target ?UnusedWindowSprite79@@3VSprite@@A
+Sprite UnusedWindowSprite79;  // 0x0078E040
 
 // RECOVERY_OBJECT: v1 0x007A67F0 ?g_UNUSED_SPRITE_VAR80@@3VSprite@@A
 Sprite g_UNUSED_SPRITE_VAR80;  // 0x007A67F0
 
-// RECOVERY_OBJECT: v1 0x00779618 ?g_UNUSED_SPRITE_VAR81@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR81;  // 0x00779618
+// RECOVERY_OBJECT: v4 0x00779618 ?g_UNUSED_SPRITE_VAR81@@3VSprite@@A target ?SpareButtonGraphic81@@3VSprite@@A
+Sprite SpareButtonGraphic81;  // 0x00779618
 
-// RECOVERY_OBJECT: v1 0x007ACB58 ?g_UNUSED_SPRITE_VAR82@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR82;  // 0x007ACB58
+// RECOVERY_OBJECT: v4 0x007ACB58 ?g_UNUSED_SPRITE_VAR82@@3VSprite@@A target ?UnusedWindowPic82@@3VSprite@@A
+Sprite UnusedWindowPic82;  // 0x007ACB58
 
-// RECOVERY_OBJECT: v1 0x007ACC20 ?g_UNUSED_SPRITE_VAR83@@3VSprite@@A
-Sprite g_UNUSED_SPRITE_VAR83;  // 0x007ACC20
+// RECOVERY_OBJECT: v4 0x007ACC20 ?g_UNUSED_SPRITE_VAR83@@3VSprite@@A target ?SpareButtonImage83@@3VSprite@@A
+Sprite SpareButtonImage83;  // 0x007ACC20
 
-// RECOVERY_OBJECT: v2 0x0077A5C8 0x0077AA6C ?g_BASEWIN_SPRITES@@3PAVSprite@@A 0x00450D90
-Sprite g_BASEWIN_SPRITES[27];
+// RECOVERY_OBJECT: v4 0x0077A5C8 0x0077AA6C ?g_BASEWIN_SPRITES@@3PAVSprite@@A 0x00450D90 target ?IfaceBasewinGraphics@@3PAVSprite@@A
+Sprite IfaceBasewinGraphics[27];
 
 // ORIGINAL: 0x0044CC20 _$E31 0x0044CC20-0x0044CC36 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820b0 selects initializer0x44cc20..0x44cc36, registering exit0x44cc40..0x44cc4a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x798668 bound to?g_PCX_PARSE_TEMP_BUFFER1@@3VBuffer@@A.", "Original startup instruction evidence: [[\"0x44cc20\", \"mov\", \"ecx, 0x798668\"], [\"0x44cc25\", \"call\", \"0x5d7210\"], [\"0x44cc2a\", \"push\", \"0x44cc40\"], [\"0x44cc2f\", \"call\", \"0x645398\"], [\"0x44cc34\", \"pop\", \"ecx\"], [\"0x44cc35\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x44cc40\", \"mov\", \"ecx, 0x798668\"], [\"0x44cc45\", \"jmp\", \"0x5d7410\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Earlier complete build-iveupb5l physical src/buffer.cpp COFF selects _$E31 via .CRT$XCU, registering _$E29. Startup relocation targets: [\"?g_PCX_PARSE_TEMP_BUFFER1@@3VBuffer@@A\", \"??0Buffer@@QAE@XZ\", \"_$E29\", \"_atexit\"]; exit targets: [\"?g_PCX_PARSE_TEMP_BUFFER1@@3VBuffer@@A\", \"??1Buffer@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f07c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_PCX_PARSE_TEMP_BUFFER1@@3VBuffer@@A; preserve complete original identity and remaining restoration/structure obligations."}
@@ -2139,15 +2141,15 @@ float PrefWinGammaCorrection = 1.0f;
 // source owner is an inferred asset closure, not a historical TU assertion.
 // RECOVERY_OBJECT: v1 0x006846B0 ?InterfaceStandardPopupBoxStyle@@3UBoxSpriteParams@@A
 BoxSpriteParams InterfaceStandardPopupBoxStyle = {
-    &g_IFACE_STD_POPUPS_TOP_LEFT_SPRITE,
-    &g_IFACE_STD_POPUPS_TOP_RIGHT_SPRITE,
-    &g_IFACE_STD_POPUPS_BOT_LEFT_SPRITE,
-    &g_IFACE_STD_POPUPS_BOT_RIGHT_SPRITE,
-    &g_IFACE_STD_POPUPS_TOP_MID_SPRITE,
-    &g_IFACE_STD_POPUPS_BOT_MID_SPRITE,
-    &g_IFACE_STD_POPUPS_MID_LEFT_SPRITE,
-    &g_IFACE_STD_POPUPS_MID_RIGHT_SPRITE,
-    &g_IFACE_STD_POPUPS_MIDDLE_BUFFER,
+    &StdPopupsTopLeftIcon,
+    &PopupTopRightPicture,
+    &IfaceStandardDialogBottomLeftTile,
+    &PopupBottomRightSprite,
+    &IfaceStandardPopupTopMiddleImage,
+    &PopupBottomMiddleSprite,
+    &WindowStandardDialogMiddleLeftImage,
+    &PopupCentreRightSprite,
+    &StandardPopupMiddleImage,
     7
 };
 
@@ -2157,10 +2159,10 @@ BoxSpriteParams InterfaceStandardPopupBoxStyle = {
 // initial targets alone do not justify erasing this mutable indirection.
 // RECOVERY_OBJECT: v2 0x006846D8 0x006846F8 ?FactionDiplomacyPortraits@@3PAPAVSprite@@A 0x004CF7C0
 Sprite *FactionDiplomacyPortraits[MaxPlayerNum] = {
-    &FactionsArt[0].diplomacy, &FactionsArt[1].diplomacy,
-    &FactionsArt[2].diplomacy, &FactionsArt[3].diplomacy,
-    &FactionsArt[4].diplomacy, &FactionsArt[5].diplomacy,
-    &FactionsArt[6].diplomacy, &FactionsArt[7].diplomacy
+    &FactionsImagesTable[0].diplomacy, &FactionsImagesTable[1].diplomacy,
+    &FactionsImagesTable[2].diplomacy, &FactionsImagesTable[3].diplomacy,
+    &FactionsImagesTable[4].diplomacy, &FactionsImagesTable[5].diplomacy,
+    &FactionsImagesTable[6].diplomacy, &FactionsImagesTable[7].diplomacy
 };
 
 // RECOVERY_OBJECT: v2 0x006846F8 0x0068472D _TerrainCoastRemapSource 0x00451C50
@@ -2171,7 +2173,7 @@ static_assert(sizeof(TerrainCoastRemapSource) == 53, "terrain remap extent");
 
 // 0x00684730 - the 53-entry coast-mask table draw_coast's remap comes from
 // (stride 8, one row per corner code). Values above 1 select bytes at
-// TerrainCoastPalette[value + 2]; code 7 repeats palette[7..4] three times.
+// CoastPaletteValues[value + 2]; code 7 repeats palette[7..4] three times.
 // load_terrain publishes this shared twelve-byte owner. The deep-radar walk
 // uses the existing Chassis[].triad member, not a separate character table.
 // 465379 selects a column using the three-bit coast mask, then advances
@@ -2250,7 +2252,7 @@ int IconPaletteRamps[3][5] = {
 // Both editions retain three more increasing runs, each covering four
 // indices in a range of five or six. The leading trio and final single
 // index fall outside those runs. Palette interpretation and grouping are
-// provisional. These are distinct from the twelve live TerrainCoastPalette
+// provisional. These are distinct from the twelve live CoastPaletteValues
 // samples taken from Rainfall.pcx by load_terrain.
 // RECOVERY_OBJECT: v1 0x00684914 ?IconPaletteIndices@@3PAHA
 int IconPaletteIndices[3] = {2, 160, 4};
@@ -2283,22 +2285,22 @@ short IconFalloff[16] = {
 // remain unfinished; the compiler owns the new vector's lifetime.
 
 
-// RECOVERY_OBJECT: v2 0x00788250 0x00789A50 ?ConstantColorTables@@3PAY0BAA@EA 0x00423570
-unsigned char ConstantColorTables[24][256];
-// RECOVERY_OBJECT: v2 0x00789B48 0x00789B54 ?VehHoverLightsOffset@@3UVOX_Vect@@A 0x00451030
-VOX_Vect VehHoverLightsOffset; // 0x00789B48
-// RECOVERY_OBJECT: v4 0x00792664 0x00798664 ?ArmorTintColorTables@@3PAY1BI@BAA@EA 0x00423570 target ?VehicleArmorPaletteRows@@3PAY1BI@BAA@EA
-unsigned char VehicleArmorPaletteRows[4][24][256];
-// RECOVERY_OBJECT: v2 0x00798C30 0x00798C3C ?VehHoverGunOffset@@3UVOX_Vect@@A 0x00451030
-VOX_Vect VehHoverGunOffset;    // 0x00798C30
-// RECOVERY_OBJECT: v2 0x0079A618 0x0079A624 ?VehDropOffset@@3UVOX_Vect@@A 0x00451030
-VOX_Vect VehDropOffset;        // 0x0079A618
-// RECOVERY_OBJECT: v4 0x0079A7EC 0x007A67EC ?BodyTintColorTables@@3PAY1BI@BAA@EA 0x00423570 target ?FactionBodyColorRows@@3PAY1BI@BAA@EA
-unsigned char FactionBodyColorRows[8][24][256];
+// RECOVERY_OBJECT: v4 0x00788250 0x00789A50 ?ConstantColorTables@@3PAY0BAA@EA 0x00423570 target ?UniformColorTablesSet@@3PAY0BAA@EA
+unsigned char UniformColorTablesSet[24][256];
+// RECOVERY_OBJECT: v4 0x00789B48 0x00789B54 ?VehHoverLightsOffset@@3UVOX_Vect@@A 0x00451030 target ?VehicleLightsHoverOffset@@3UVOX_Vect@@A
+VOX_Vect VehicleLightsHoverOffset; // 0x00789B48
+// RECOVERY_OBJECT: v4 0x00792664 0x00798664 ?ArmorTintColorTables@@3PAY1BI@BAA@EA 0x00423570 target ?UnitArmorPaletteRamps@@3PAY1BI@BAA@EA
+unsigned char UnitArmorPaletteRamps[4][24][256];
+// RECOVERY_OBJECT: v4 0x00798C30 0x00798C3C ?VehHoverGunOffset@@3UVOX_Vect@@A 0x00451030 target ?VehicleHovercraftGunOffset@@3UVOX_Vect@@A
+VOX_Vect VehicleHovercraftGunOffset;    // 0x00798C30
+// RECOVERY_OBJECT: v4 0x0079A618 0x0079A624 ?VehDropOffset@@3UVOX_Vect@@A 0x00451030 target ?VehPodShift@@3UVOX_Vect@@A
+VOX_Vect VehPodShift;        // 0x0079A618
+// RECOVERY_OBJECT: v4 0x0079A7EC 0x007A67EC ?BodyTintColorTables@@3PAY1BI@BAA@EA 0x00423570 target ?BodySideColourTables@@3PAY1BI@BAA@EA
+unsigned char BodySideColourTables[8][24][256];
 // load_voxels derives these offsets from the first part's two step vectors:
 // AVGMTGUN, adroper, AVHT-GunReposition, and AVHT-LightsReposition.
-// RECOVERY_OBJECT: v2 0x007AC1B0 0x007AC1BC ?VehGunMountOffset@@3UVOX_Vect@@A 0x00451030
-VOX_Vect VehGunMountOffset;    // 0x007AC1B0
+// RECOVERY_OBJECT: v4 0x007AC1B0 0x007AC1BC ?VehGunMountOffset@@3UVOX_Vect@@A 0x00451030 target ?VehGunDeltaMount@@3UVOX_Vect@@A
+VOX_Vect VehGunDeltaMount;    // 0x007AC1B0
 
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
@@ -3544,7 +3546,7 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450de0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450de0 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
 // symbol    ?sub_450de0@@YAHPAVSprite@@HH@Z
 int __cdecl sub_450de0(Sprite *sprite, int x, int y) {
-    Buffer *buffer = &g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
     buffer->change_color(0x106, 0x109);
     return sprite->extract(buffer, 0x109, x, y, 100, 50, 0);
@@ -3554,7 +3556,7 @@ int __cdecl sub_450de0(Sprite *sprite, int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450e30.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450e30 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
 // symbol    ?sub_450e30@@YAHPAVSprite@@HH@Z
 int __cdecl sub_450e30(Sprite *sprite, int x, int y) {
-    Buffer *buffer = &g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
     buffer->change_color(0x106, 0x109);
     return sprite->extract(buffer, 0x109, x, y, 0x64, 0x3e, 0);
@@ -3564,7 +3566,7 @@ int __cdecl sub_450e30(Sprite *sprite, int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450e80.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450e80 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
 // symbol    ?sub_450e80@@YAHPAVSprite@@HH@Z
 int __cdecl sub_450e80(Sprite *sprite, int x, int y) {
-    Buffer *buffer = &g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
     buffer->change_color(0x106, 0x109);
     return sprite->extract(buffer, 0x109, x, y, 0x64, 0x4b, 0);
@@ -3575,7 +3577,7 @@ int __cdecl sub_450e80(Sprite *sprite, int x, int y) {
 // symbol    ?sub_450ed0@@YAHPAVSprite@@HHHH@Z
 int __cdecl sub_450ed0(Sprite *sprite, int x, int y,
                        int width, int height) {
-    Buffer *buffer = &g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
     buffer->change_color(0x106, 0x109);
     return sprite->extract(buffer, 0x109, x, y, width, height, 0);
@@ -3586,7 +3588,7 @@ int __cdecl sub_450ed0(Sprite *sprite, int x, int y,
 // symbol    ?sub_450f30@@YAXPAVSprite@@HHHH@Z
 void __cdecl sub_450f30(Sprite *sprite, int x, int y,
                         int width, int height) {
-    Buffer *buffer = &g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
     buffer->change_color(0x106, 0x109);
     sprite->extract(buffer, 0x109, x, y, width, height, 0);
@@ -3596,13 +3598,13 @@ void __cdecl sub_450f30(Sprite *sprite, int x, int y,
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450f90.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450f90 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
 // symbol    ?sub_450f90@@YAHPAVTexture@@HH@Z
 int __cdecl sub_450f90(Texture *texture, int x, int y) {
-    return texture->extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 0x38, 0x38, 0);
+    return texture->extract(&PcxParseTemp1Surface, x, y, 0x38, 0x38, 0);
 }
 
 // ORIGINAL: 0x00450FB0 sub_450fb0 0x00450FB0-0x00451021 FILE BYTE_EXACT
 // symbol    ?extract_sheet_icon@@YAHPAVSprite@@HHHH@Z
 // LEVER: the fixed-address binding renamed to buffer.h's
-//         g_PCX_PARSE_TEMP_BUFFER1 (0x00798668, defined in buffer.cpp) - the
+//         PcxParseTemp1Surface (0x00798668, defined in buffer.cpp) - the
 //         tree already owns that name, so no anonymous g_ binding arrived.
 // TRIED: signature had 0 params in the scaffold but the disassembly reads 5
 //         stack args - changed to the five below. `-static_cast<int>((x&2)!=0)
@@ -3618,13 +3620,13 @@ int __cdecl sub_450f90(Texture *texture, int x, int y) {
 int __cdecl extract_sheet_icon(Sprite *sprite, int sheet_x, int sheet_y,
                                          int quadrant, int recolor) {
     if (recolor != 0) {
-        g_PCX_PARSE_TEMP_BUFFER1.change_color(0x107, 0x109);
-        g_PCX_PARSE_TEMP_BUFFER1.change_color(0x106, 0x109);
+        PcxParseTemp1Surface.change_color(0x107, 0x109);
+        PcxParseTemp1Surface.change_color(0x106, 0x109);
     }
     int off_x = sheet_x + (((quadrant + 1) & 2) ? 0x1d : 0);
     int off_y = sheet_y + ((quadrant & 2) ? 0x1d : 0);
     return sprite->extract(
-        &g_PCX_PARSE_TEMP_BUFFER1, 0x109, off_x, off_y, 0x1c, 0x1c, 0);
+        &PcxParseTemp1Surface, 0x109, off_x, off_y, 0x1c, 0x1c, 0);
 }
 
 // ORIGINAL: 0x00451030 ?load_voxels@@YAXXZ 0x00451030-0x00451A09;0x00655030-0x00655042 BYTE_EXACT
@@ -3634,149 +3636,149 @@ void __cdecl load_voxels() {
     CaviarData scratch;
     VehCaviarModel.init();
     vehdraw_setup();
-    g_SSF_CAVIARDATA.init("ssf.cvr");
-    g_SDP_CAVIARDATA.init("sdp.cvr");
-    g_SAS_CAVIARDATA.init("sas.cvr");
-    g_SCD_CAVIARDATA.init("scd.cvr");
-    g_SCJ_CAVIARDATA.init("scj.cvr");
+    SsfVoxelPart.init("ssf.cvr");
+    UnitSdpPart.init("sdp.cvr");
+    CaviarObjectSas.init("sas.cvr");
+    UnitSCDVoxelModel.init("scd.cvr");
+    UnitScjVoxelObject.init("scj.cvr");
     g_SAGS_CAVIARDATA.init("sags.cvr");
-    g_SFT_CAVIARDATA.init("sft.cvr");
-    g_VHR_CAVIARDATA1.init("vhr.cvr");
-    g_SHT_CAVIARDATA.init("sht.cvr");
-    g_SRB_CAVIARDATA.init("srb.cvr");
-    g_ASAS_CAVIARDATA.init("asas.cvr");
-    g_RESLASER_CAVIARDATA.init("reslaser.cvr");
-    g_RESBOLT_CAVIARDATA.init("resbolt.cvr");
-    g_FUNLOAD_CAVIARDATA.init("funload.cvr");
-    g_TECLOAD_CAVIARDATA.init("tecload.cvr");
-    g_SP_SOPORIFIC_CAVIARDATA.init("SP-SOPORIFIC.cvr");
-    g_SP_DISSWAVE_CAVIARDATA.init("SP-DISSWAVE.cvr");
-    g_SP_MARINED_CAVIARDATA.init("SP-MARINED.cvr");
-    g_SP_NANOO_CAVIARDATA.init("SP-NANOO.cvr");
-    g_AA01_CAVIARDATA.init("AA01.cvr");
-    g_AA_ROVER_CAVIARDATA.init("AA-Rover.cvr");
-    g_AA_WING_CAVIARDATA[0].init("AA-WING0.cvr");
-    g_AA_WING_CAVIARDATA[1].init("AA-WING.cvr");
-    g_ACP_CAVIARDATA[0].init("ACP00.cvr");
-    g_ACP_CAVIARDATA[1].init("ACP01.cvr");
-    g_ACP_CAVIARDATA[2].init("ACP02.cvr");
-    g_ACP_CAVIARDATA[3].init("ACP03.cvr");
-    g_AA_CAVIARDATA.init("AA.cvr");
-    g_SSFA_CAVIARDATA.init("SSFA.CVR");
-    g_SFTA_CAVIARDATA.init("SFTA.CVR");
-    g_VW00_CAVIARDATA.init("vw00.cvr");
-    g_VIPTAWL_CAVIARDATA.init("viptawal.cvr");
-    g_VIPTASGN_CAVIARDATA.init("viptasgn.cvr");
-    g_VIPTAPSI_CAVIARDATA.init("viptapsi.cvr");
-    g_VIPTR_CAVIARDATA[0].init("viptr00.cvr");
-    g_VIPTR_CAVIARDATA[1].init("viptr01.cvr");
-    g_VIPTR_CAVIARDATA[2].init("viptr02.cvr");
-    g_VIPTR_CAVIARDATA[3].init("viptr03.cvr");
-    g_VIPTA_CAVIARDATA[0].init("vipta00.cvr");
-    g_VIPTA_CAVIARDATA[1].init("vipta01.cvr");
-    g_PTMOD_CAVIARDATA.init("ptmod.cvr");
-    g_VPT_CAVIARDATA.init("vpt.cvr");
-    g_A_CAVIARDATA.init("a.cvr");
-    g_APWALL_CAVIARDATA.init("apwall.cvr");
-    g_APSID_CAVIARDATA.init("apsid.cvr");
-    g_ASGEN_CAVIARDATA.init("asgen.cvr");
-    g_VB_CAVIARDATA.init("VB.CVR");
-    g_VBP_CAVIARDATA.init("VBP.CVR");
-    g_VGMC_CAVIARDATA.init("VGMC.CVR");
-    g_VGMCP_CAVIARDATA.init("VGMCP.CVR");
-    g_VLIGHTS_CAVIARDATA.init("VLIGHTS.CVR");
-    g_VA01_CAVIARDATA.init("VA01.cvr");
-    g_VR_CAVIARDATA[0].init("VR00.cvr");
-    g_VR_CAVIARDATA[1].init("VR01.cvr");
-    g_VR_CAVIARDATA[2].init("VR02.cvr");
-    g_VR_CAVIARDATA[3].init("VR03.cvr");
-    g_VHR_CAVIARDATA2.init("VHR.CVR");
-    g_VRC_CAVIARDATA[0].init("VRCP00.cvr");
-    g_VRC_CAVIARDATA[1].init("VRCP01.cvr");
-    g_VRC_CAVIARDATA[2].init("VRCP02.cvr");
-    g_VRC_CAVIARDATA[3].init("VRCP03.cvr");
-    g_VI_CAVIARDATA.init("VI.CVR");
-    g_VGMT_CAVIARDATA.init("VGMT.CVR");
-    g_VGMTP_CAVIARDATA.init("VGMTP.CVR");
-    g_VW_CAVIARDATA[0].init("VW01.CVR");
-    g_VW_CAVIARDATA[1].init("VW02.CVR");
-    g_VW_CAVIARDATA[2].init("VW03.CVR");
-    g_VW_CAVIARDATA[3].init("VW04.CVR");
-    g_VW_CAVIARDATA[4].init("VW05.CVR");
-    g_VW_CAVIARDATA[5].init("VW06.CVR");
-    g_VW_CAVIARDATA[6].init("VW07.CVR");
-    g_VW_CAVIARDATA[7].init("VW08.CVR");
-    g_VW_CAVIARDATA[8].init("VW09.CVR");
-    g_VW_CAVIARDATA[9].init("VW10.CVR");
-    g_VW_CAVIARDATA[10].init("VW11.CVR");
-    g_VW_CAVIARDATA[11].init("VW12.CVR");
-    g_VW_CAVIARDATA[13].init("VW14.CVR");
-    g_VW_CAVIARDATA[14].init("VW12.CVR");
-    g_AX_CAVIARDATA.init("AX.CVR");
-    g_ACOLPOD_CAVIARDATA.init("ACOLPOD.CVR");
-    g_AT_CAVIARDATA.init("AT.CVR");
-    g_VTA_CAVIARDATA.init("VTA.CVR");
-    g_ATP_CAVIARDATA.init("ATp.CVR");
+    SftVoxelObject.init("sft.cvr");
+    UnitVhrCaviar1.init("vhr.cvr");
+    ShtCvr.init("sht.cvr");
+    SrbVoxelObject.init("srb.cvr");
+    AsasShape.init("asas.cvr");
+    VoxReslaser.init("reslaser.cvr");
+    ResboltVoxelModel.init("resbolt.cvr");
+    UnitFUNLOADVox.init("funload.cvr");
+    ModelTecload.init("tecload.cvr");
+    UnitSpSoporificCaviar.init("SP-SOPORIFIC.cvr");
+    SpDisswaveModelData.init("SP-DISSWAVE.cvr");
+    SpMarinedModelData.init("SP-MARINED.cvr");
+    UnitSPNANOOVoxelModel.init("SP-NANOO.cvr");
+    AA01Cvr.init("AA01.cvr");
+    VehAaRoverCaviar.init("AA-Rover.cvr");
+    AaWingCaviar[0].init("AA-WING0.cvr");
+    AaWingCaviar[1].init("AA-WING.cvr");
+    CaviarModelAcp[0].init("ACP00.cvr");
+    CaviarModelAcp[1].init("ACP01.cvr");
+    CaviarModelAcp[2].init("ACP02.cvr");
+    CaviarModelAcp[3].init("ACP03.cvr");
+    VehAAPart.init("AA.cvr");
+    CvrDataSSFA.init("SSFA.CVR");
+    VoxelVehSfta.init("SFTA.CVR");
+    Vw00VoxelPart.init("vw00.cvr");
+    ViptawlCaviarModel.init("viptawal.cvr");
+    ObjectDataViptasgn.init("viptasgn.cvr");
+    ViptapsiObj.init("viptapsi.cvr");
+    VehViptrVoxelObj[0].init("viptr00.cvr");
+    VehViptrVoxelObj[1].init("viptr01.cvr");
+    VehViptrVoxelObj[2].init("viptr02.cvr");
+    VehViptrVoxelObj[3].init("viptr03.cvr");
+    VehicleVIPTAModel[0].init("vipta00.cvr");
+    VehicleVIPTAModel[1].init("vipta01.cvr");
+    PtmodCaviarModel.init("ptmod.cvr");
+    VoxelModelVpt.init("vpt.cvr");
+    AModel.init("a.cvr");
+    CaviarApwall.init("apwall.cvr");
+    ApsidVoxelModel.init("apsid.cvr");
+    ASGENVoxelPart.init("asgen.cvr");
+    VbCaviar.init("VB.CVR");
+    VbpCaviarData.init("VBP.CVR");
+    UnitVgmcShape.init("VGMC.CVR");
+    VoxelDataVgmcp.init("VGMCP.CVR");
+    VlightsVoxelModel.init("VLIGHTS.CVR");
+    VehVA01CvrModel.init("VA01.cvr");
+    VehicleVRObject[0].init("VR00.cvr");
+    VehicleVRObject[1].init("VR01.cvr");
+    VehicleVRObject[2].init("VR02.cvr");
+    VehicleVRObject[3].init("VR03.cvr");
+    PartVHR2.init("VHR.CVR");
+    VehVrcModel[0].init("VRCP00.cvr");
+    VehVrcModel[1].init("VRCP01.cvr");
+    VehVrcModel[2].init("VRCP02.cvr");
+    VehVrcModel[3].init("VRCP03.cvr");
+    VoxelVi.init("VI.CVR");
+    VGMTCaviar.init("VGMT.CVR");
+    VgmtpVoxelShape.init("VGMTP.CVR");
+    VWCaviarModel[0].init("VW01.CVR");
+    VWCaviarModel[1].init("VW02.CVR");
+    VWCaviarModel[2].init("VW03.CVR");
+    VWCaviarModel[3].init("VW04.CVR");
+    VWCaviarModel[4].init("VW05.CVR");
+    VWCaviarModel[5].init("VW06.CVR");
+    VWCaviarModel[6].init("VW07.CVR");
+    VWCaviarModel[7].init("VW08.CVR");
+    VWCaviarModel[8].init("VW09.CVR");
+    VWCaviarModel[9].init("VW10.CVR");
+    VWCaviarModel[10].init("VW11.CVR");
+    VWCaviarModel[11].init("VW12.CVR");
+    VWCaviarModel[13].init("VW14.CVR");
+    VWCaviarModel[14].init("VW12.CVR");
+    ObjectUnitAx.init("AX.CVR");
+    CaviarModelAcolpod.init("ACOLPOD.CVR");
+    VoxelShapeUnitAt.init("AT.CVR");
+    VTACaviarModel.init("VTA.CVR");
+    AtpVoxelData.init("ATp.CVR");
     scratch.init("AVGMTGUN.CVR");
     {
         const CvrRecord *record = scratch.record();
         if (record) {
             if (record->step_count_ == 2) {
                 const VOX_Vect *vectors = record->parts_[0].vectors_;
-                vec3_subtract(vectors[1].values, vectors[0].values, VehGunMountOffset.values);
+                vec3_subtract(vectors[1].values, vectors[0].values, VehGunDeltaMount.values);
             }
         } else {
-            VehGunMountOffset.values[0] = 0.0f;
-            VehGunMountOffset.values[1] = 0.0f;
-            VehGunMountOffset.values[2] = 0.0f;
+            VehGunDeltaMount.values[0] = 0.0f;
+            VehGunDeltaMount.values[1] = 0.0f;
+            VehGunDeltaMount.values[2] = 0.0f;
         }
     }
     scratch.close();
-    g_DROP_CAVIARDATA.init("drop.cvr");
-    g_DROPLET_CAVIARDATA.init("droplet.cvr");
+    CaviarDROP.init("drop.cvr");
+    DROPLETCaviar.init("droplet.cvr");
     scratch.init("adroper.cvr");
     {
         const CvrRecord *record = scratch.record();
         if (record) {
             if (record->step_count_ == 2) {
                 const VOX_Vect *vectors = record->parts_[0].vectors_;
-                vec3_subtract(vectors[1].values, vectors[0].values, VehDropOffset.values);
+                vec3_subtract(vectors[1].values, vectors[0].values, VehPodShift.values);
             }
         } else {
-            VehDropOffset.values[0] = 0.0f;
-            VehDropOffset.values[1] = 0.0f;
-            VehDropOffset.values[2] = 0.0f;
+            VehPodShift.values[0] = 0.0f;
+            VehPodShift.values[1] = 0.0f;
+            VehPodShift.values[2] = 0.0f;
         }
     }
     scratch.close();
-    g_VWNTU_CAVIARDATA.init("vwntu.cvr");
-    g_VT_CAVIARDATA.init("vt.cvr");
-    g_VCL_CAVIARDATA.init("VCL.cvr");
-    g_VCLT00_CAVIARDATA.init("VCLT00.CVR");
-    g_VSP_CAVIARDATA.init("VSP.cvr");
-    g_VSPA0_CAVIARDATA[0].init("VSPA01.CVR");
-    g_VSPA0_CAVIARDATA[1].init("VSPA02.CVR");
-    g_VSPTF_CAVIARDATA.init("vsptf.cvr");
-    g_VSPTB_CAVIARDATA.init("vsptb.cvr");
-    g_VHT_VBP_CAVIARDATA.init("vht-vbp.cvr");
-    g_VHTP_CAVIARDATA.init("vhtp.cvr");
-    g_VHTA0_CAVIARDATA[0].init("vhta00.cvr");
-    g_VHTA0_CAVIARDATA[1].init("vhta01.cvr");
-    g_VHTTP_CAVIARDATA.init("vhttp.cvr");
-    g_VHTTPA0_CAVIARDATA[0].init("vhtta00.cvr");
-    g_VHTTPA0_CAVIARDATA[1].init("vhtta01.cvr");
+    VwntuVoxelData.init("vwntu.cvr");
+    VtVoxelModel.init("vt.cvr");
+    VclVoxelPart.init("VCL.cvr");
+    VoxVclt00.init("VCLT00.CVR");
+    VSPModelData.init("VSP.cvr");
+    VSPA0Model[0].init("VSPA01.CVR");
+    VSPA0Model[1].init("VSPA02.CVR");
+    CvrVSPTF.init("vsptf.cvr");
+    VehVSPTBCaviarObj.init("vsptb.cvr");
+    VHTVBPObject.init("vht-vbp.cvr");
+    VhtpMesh.init("vhtp.cvr");
+    UnitVhta0Voxel[0].init("vhta00.cvr");
+    UnitVhta0Voxel[1].init("vhta01.cvr");
+    UnitVhttpModelObj.init("vhttp.cvr");
+    Vhttpa0Caviar[0].init("vhtta00.cvr");
+    Vhttpa0Caviar[1].init("vhtta01.cvr");
     scratch.init("AVHT-GunReposition.cvr");
     {
         const CvrRecord *record = scratch.record();
         if (record) {
             if (record->step_count_ == 2) {
                 const VOX_Vect *vectors = record->parts_[0].vectors_;
-                vec3_subtract(vectors[1].values, vectors[0].values, VehHoverGunOffset.values);
+                vec3_subtract(vectors[1].values, vectors[0].values, VehicleHovercraftGunOffset.values);
             }
         } else {
-            VehHoverGunOffset.values[0] = 0.0f;
-            VehHoverGunOffset.values[1] = 0.0f;
-            VehHoverGunOffset.values[2] = 0.0f;
+            VehicleHovercraftGunOffset.values[0] = 0.0f;
+            VehicleHovercraftGunOffset.values[1] = 0.0f;
+            VehicleHovercraftGunOffset.values[2] = 0.0f;
         }
     }
     scratch.init("AVHT-LightsReposition.cvr");
@@ -3785,42 +3787,42 @@ void __cdecl load_voxels() {
         if (record) {
             if (record->step_count_ == 2) {
                 const VOX_Vect *vectors = record->parts_[0].vectors_;
-                vec3_subtract(vectors[1].values, vectors[0].values, VehHoverLightsOffset.values);
+                vec3_subtract(vectors[1].values, vectors[0].values, VehicleLightsHoverOffset.values);
             }
         } else {
-            VehHoverLightsOffset.values[0] = 0.0f;
-            VehHoverLightsOffset.values[1] = 0.0f;
-            VehHoverLightsOffset.values[2] = 0.0f;
+            VehicleLightsHoverOffset.values[0] = 0.0f;
+            VehicleLightsHoverOffset.values[1] = 0.0f;
+            VehicleLightsHoverOffset.values[2] = 0.0f;
         }
     }
-    g_VFL_CAVIARDATA.init("VFL.cvr");
-    g_VGS_CAVIARDATA.init("VGS.cvr");
-    g_VGSP_CAVIARDATA.init("VGSP.CVR");
-    g_VJTP_CAVIARDATA.init("VJTP.CVR");
-    g_VJT0_CAVIARDATA[0].init("VJT00.cvr");
-    g_VJT0_CAVIARDATA[1].init("VJT01.cvr");
+    VehVflVoxelObject.init("VFL.cvr");
+    CaviarVehVGS.init("VGS.cvr");
+    VGSPVoxel.init("VGSP.CVR");
+    VJTPCaviar.init("VJTP.CVR");
+    Vjt0Voxel[0].init("VJT00.cvr");
+    Vjt0Voxel[1].init("VJT01.cvr");
     g_VCU_CAVIARDATA.init("VCU.cvr");
-    g_VCUP_CAVIARDATA.init("VCUP.CVR");
-    g_VCUA0_CAVIARDATA[0].init("VCUA00.cvr");
-    g_VCUA0_CAVIARDATA[1].init("VCUA01.cvr");
-    g_VCUW_CAVIARDATA.init("VCUW.CVR");
-    g_VCT_CAVIARDATA.init("vct.cvr");
-    g_VCTP_CAVIARDATA.init("VCTP.CVR");
-    g_VCT0_CAVIARDATA[0].init("vct00.cvr");
-    g_VCT0_CAVIARDATA[1].init("vct01.cvr");
+    ObjectDataUnitVCUP.init("VCUP.CVR");
+    VehicleVcua0VoxelShape[0].init("VCUA00.cvr");
+    VehicleVcua0VoxelShape[1].init("VCUA01.cvr");
+    UnitVcuwVoxelPart.init("VCUW.CVR");
+    CaviarVCT.init("vct.cvr");
+    VctpCaviarModel.init("VCTP.CVR");
+    VCT0Mesh[0].init("vct00.cvr");
+    VCT0Mesh[1].init("vct01.cvr");
     g_VCTB_CAVIARDATA.init("VCTB.CVR");
-    g_VWNTT_CAVIARDATA.init("VWNTT.CVR");
-    g_VWNST_CAVIARDATA.init("VWNST.CVR");
-    g_VWNAA_CAVIARDATA.init("VWNAA.CVR");
-    g_VPBR0_CAVIARDATA[0].init("vpbr00.cvr");
-    g_VPBR0_CAVIARDATA[1].init("vpbr01.cvr");
-    g_VPBR0_CAVIARDATA[2].init("vpbr02.cvr");
-    g_VPBR0_CAVIARDATA[3].init("vpbr03.cvr");
-    g_VM_CAVIARDATA.init("VM.CVR");
-    g_VM13_CAVIARDATA.init("vw13.cvr");
-    g_NW_CAVIARDATA.init("nw.CVR");
-    g_NI_CAVIARDATA.init("ni.CVR");
-    g_NLC_CAVIARDATA.init("nlc.cvr");
+    VwnttModelData.init("VWNTT.CVR");
+    VwnstCaviar.init("VWNST.CVR");
+    VWNAAMesh.init("VWNAA.CVR");
+    CaviarDataVPBR0[0].init("vpbr00.cvr");
+    CaviarDataVPBR0[1].init("vpbr01.cvr");
+    CaviarDataVPBR0[2].init("vpbr02.cvr");
+    CaviarDataVPBR0[3].init("vpbr03.cvr");
+    UnitVmModel.init("VM.CVR");
+    ObjectVm13.init("vw13.cvr");
+    CvrNW.init("nw.CVR");
+    NICaviar.init("ni.CVR");
+    CaviarModelNlc.init("nlc.cvr");
     if (text_open("system", "VEH_LIGHT_DIR_MAP") == 0) {
         text_get();
         VehLightDirMap.values[0] = (float)text_item_number();
@@ -3830,9 +3832,9 @@ void __cdecl load_voxels() {
     }
     // The original signed divide-by-24 advances its numerator by 24 per row.
     int num = 0;
-    VoxelRow *const end = VoxelIndexMaps + 24;
+    VoxelRow *const end = IndexCaviarTables + 24;
     // WORKAROUND(type): 0x4519E8 compares row addresses with a signed jl.
-    for (VoxelRow *row = VoxelIndexMaps;
+    for (VoxelRow *row = IndexCaviarTables;
          reinterpret_cast<intptr_t>(row) < reinterpret_cast<intptr_t>(end);
          ++row, num += 24) {
         for (int color = 0; color < 256; ++color) {
@@ -3841,8 +3843,8 @@ void __cdecl load_voxels() {
     }
 }
 
-// RECOVERY_OBJECT: v4 0x007A81A0 0x007A99A0 ?VoxelRowColorTables@@3PAY0BAA@EA 0x00451030 target ?VoxelIndexMaps@@3PAY0BAA@EA
-VoxelRow VoxelIndexMaps[24];
+// RECOVERY_OBJECT: v4 0x007A81A0 0x007A99A0 ?VoxelRowColorTables@@3PAY0BAA@EA 0x00451030 target ?IndexCaviarTables@@3PAY0BAA@EA
+VoxelRow IndexCaviarTables[24];
 
 
 
@@ -3881,30 +3883,30 @@ void __cdecl load_terrain() {
 
     TextureRasterKey = 9;
     // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG60155 0x00451C50
-    g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TEXTURE.PCX", 0, 10, 236);
+    PcxParseTemp1Surface.load_pcx("TEXTURE.PCX", 0, 10, 236);
     scratch.init(28, 28, 0, 0);
-    g_RADIUS1_TEXTURE.extract(&g_PCX_PARSE_TEMP_BUFFER1, 1, 571, 56, 56, 0);
-    g_RADIUS2_TEXTURE.extract(&g_PCX_PARSE_TEMP_BUFFER1, 58, 571, 56, 56, 0);
+    Radius1Surface.extract(&PcxParseTemp1Surface, 1, 571, 56, 56, 0);
+    GroundRadius2Texture.extract(&PcxParseTemp1Surface, 58, 571, 56, 56, 0);
     // Column-major fill of a 2x2 block: slots 0, 2, 1, 3.
     x = 1;
     for (i = 0; i < 2; ++i) {
         for (j = 0; j < 2; ++j) {
-            g_ROCKY_TEXTURES[j * 2 + i].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, 1, 56, 56, 0);
+            PlanetRockySurfaces[j * 2 + i].extract(&PcxParseTemp1Surface, x, 1, 56, 56, 0);
             x += 57;
         }
     }
     for (i = 0, y = 79; i < 2; ++i, y += 57) {
-        g_OCEAN_TEXTURES[i].extract(&g_PCX_PARSE_TEMP_BUFFER1, 280, y, 56, 56, 0);
+        OceanGroundTextures[i].extract(&PcxParseTemp1Surface, 280, y, 56, 56, 0);
     }
-    g_FLAT_ARID_LAND_TEXTURE.extract(&g_PCX_PARSE_TEMP_BUFFER1, 1, 58, 56, 56, 0);
+    MaterialLandscapeFlatAridLand.extract(&PcxParseTemp1Surface, 1, 58, 56, 56, 0);
     for (x = 1, y = 115, row = 0; row < 4; ++row, y += 57, x = 1) {
         for (col = 0; col < 4; x += 57, ++col) {
-            g_MOIST_LAND_TEXTURES[row * 4 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            MoistLandLandscapeGround[row * 4 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
     for (x = 1, y = 343, row = 0; row < 4; ++row, y += 57, x = 1) {
         for (col = 0; col < 4; x += 57, ++col) {
-            g_RAINY_LAND_TEXTURES[row * 4 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            RainyLandMaterials[row * 4 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
     // 4x4 grid without its final cell.
@@ -3913,35 +3915,35 @@ void __cdecl load_terrain() {
             if (row == 3 && col == 3) {
                 break;
             }
-            g_JUNGLE_LAND_TEXTURES[row * 4 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            JungleLandMapSkins[row * 4 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
-    g_DUNE_LAND_TEXTURE.extract(&g_PCX_PARSE_TEMP_BUFFER1, 229, 1, 56, 56, 0);
+    TileTextureDuneLandOverlay.extract(&PcxParseTemp1Surface, 229, 1, 56, 56, 0);
     for (x = 768, y = 15, row = 0; row < 2; ++row, y += 57, x = 768) {
         for (col = 0; col < 4; x += 57, ++col) {
-            g_SUNNY_MESA_TEXTURES[row * 4 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            g_SUNNY_MESA_TEXTURES[row * 4 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
     for (x = 775, y = 395, row = 0; row < 3; ++row, y += 57, x = 775) {
         for (col = 0; col < 3; x += 57, ++col) {
-            g_ROAD_TEXTURES[row * 3 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            RoadLandscapeTexs[row * 3 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
     for (x = 775, y = 566, row = 0; row < 3; ++row, y += 57, x = 775) {
         for (col = 0; col < 3; x += 57, ++col) {
-            g_MAGTUBE_TEXTURES[row * 3 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            MagtubeMaterials[row * 3 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
     for (x = 280, y = 259, row = 0; row < 4; ++row, y += 57, x = 280) {
         for (col = 0; col < 4; x += 57, ++col) {
-            g_RIVER_TEXTURES[row * 4 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            RiverLandscapeTerrains[row * 4 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
     for (i = 0, x = 1; i < 3; ++i, x += 57) {
-        g_MOUNT_PLANET_TEXTURES[i].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, 628, 56, 56, 0);
+        TerrainMountPlanetTexs[i].extract(&PcxParseTemp1Surface, x, 628, 56, 56, 0);
     }
     for (i = 0, x = 1; i < 3; ++i, x += 57) {
-        g_GARLAND_CRATER_TEXTURES[i].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, 685, 56, 56, 0);
+        GarlandCraterPlanetTileTextures[i].extract(&PcxParseTemp1Surface, x, 685, 56, 56, 0);
     }
     // Two 4x4 grids without their final cells; the second bank starts at 15.
     for (x = 280, y = 516, row = 0; row < 4; x = 280, y += 57, ++row) {
@@ -3949,7 +3951,7 @@ void __cdecl load_terrain() {
             if (row == 3 && col == 3) {
                 break;
             }
-            g_FUNGUS_TEXTURES[row * 4 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            FungusMaterials[row * 4 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
     for (x = 508, y = 516, row = 0; row < 4; x = 508, y += 57, ++row) {
@@ -3957,29 +3959,29 @@ void __cdecl load_terrain() {
             if (row == 3 && col == 3) {
                 break;
             }
-            g_FUNGUS_TEXTURES[15 + row * 4 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            FungusMaterials[15 + row * 4 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
     for (x = 775, y = 219, row = 0; row < 3; ++row, y += 57, x = 775) {
         for (col = 0; col < 3; x += 57, ++col) {
-            g_FARM_TEXTURES[row * 3 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            FarmLandscapeTextures[row * 3 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
     for (x = 526, y = 6, row = 0; row < 4; ++row, y += 57, x = 526) {
         for (col = 0; col < 4; x += 57, ++col) {
-            g_FOREST_TEXTURES[row * 4 + col].extract(&g_PCX_PARSE_TEMP_BUFFER1, x, y, 56, 56, 0);
+            ForestTexs[row * 4 + col].extract(&PcxParseTemp1Surface, x, y, 56, 56, 0);
         }
     }
 
     // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG60240 0x00451C50
-    g_PCX_PARSE_TEMP_BUFFER1.load_pcx("RAINFALL.PCX", 0, 10, 236);
-    sub_450ed0(&g_RAINFALL_DOUBLE_TILE_SPRITES[0], 1, 52, 100, 100);
-    remapped[0].extract(&g_PCX_PARSE_TEMP_BUFFER1, 265, 2, 333, 113, 56, 0);
+    PcxParseTemp1Surface.load_pcx("RAINFALL.PCX", 0, 10, 236);
+    sub_450ed0(&RainDoubleTileSymbols[0], 1, 52, 100, 100);
+    remapped[0].extract(&PcxParseTemp1Surface, 265, 2, 333, 113, 56, 0);
     // Each sampled byte is stored before the next get_pixel call.
-    coast = TerrainCoastPalette;
+    coast = CoastPaletteValues;
     for (y = 344; y < 395; y += 17) {
         for (x = 130; x < 186; x += 14) {
-            *coast++ = static_cast<unsigned char>(g_PCX_PARSE_TEMP_BUFFER1.get_pixel(x, y));
+            *coast++ = static_cast<unsigned char>(PcxParseTemp1Surface.get_pixel(x, y));
         }
     }
     for (i = 0; i < 256; ++i) {
@@ -3991,10 +3993,10 @@ void __cdecl load_terrain() {
     }
     scratch.init(170, 60, 0, 0);
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
-    g_RAINFALL_SINGLE_TILE_TEXTURES[0].extract(&scratch, 0, 0, 56, 56, 0);
-    g_RAINFALL_SINGLE_TILE_TEXTURES[1].extract(&scratch, 57, 0, 56, 56, 0);
+    RainfallSingleSquareMaterials[0].extract(&scratch, 0, 0, 56, 56, 0);
+    RainfallSingleSquareMaterials[1].extract(&scratch, 57, 0, 56, 56, 0);
     const unsigned char nine_colors[9] = {211, 208, 41, 143, 116, 151, 206, 95, 192};
-    remapped[0].extract(&g_PCX_PARSE_TEMP_BUFFER1, 265, 2, 254, 60, 60, 0);
+    remapped[0].extract(&PcxParseTemp1Surface, 265, 2, 254, 60, 60, 0);
     for (i = 0; i < 256; ++i) {
         remap[i] = 0;
     }
@@ -4003,93 +4005,93 @@ void __cdecl load_terrain() {
     }
     scratch.fill(9);
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
-    g_RAINFALL_SINGLE_TILE_TEXTURE.extract(&scratch, 0, 0, 60, 60, 0);
+    OverlayRainfallSingleTileTileTexture.extract(&scratch, 0, 0, 60, 60, 0);
 
     // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG60265 0x00451C50
-    g_PCX_PARSE_TEMP_BUFFER1.load_pcx("glow.pcx", 0, 0, 256);
-    sub_450e30(&g_GLOW_SPRITES[0], 1, 1);
-    sub_450e30(&g_GLOW_SPRITES[1], 102, 1);
-    g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TER1WRECK.PCX", 0, 10, 236);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[13], 26, 21);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[10], 127, 21);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[14], 228, 21);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[6], 26, 84);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[7], 127, 84);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[8], 228, 84);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[5], 26, 147);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[0], 127, 147);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[1], 228, 147);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[4], 26, 210);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[3], 127, 210);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[2], 228, 210);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[12], 26, 273);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[9], 127, 273);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_SPRITES[11], 228, 273);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[0], 329, 147);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[1], 430, 147);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[2], 329, 210);
-    sub_450e30(&g_TER1WRECK_UNITY_WRECKAGE_ALT_SPRITES[3], 430, 210);
-    sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[5], 329, 21);
-    sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[0], 430, 21);
-    sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[1], 531, 21);
-    sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[4], 329, 84);
-    sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[3], 430, 84);
-    sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[2], 531, 84);
+    PcxParseTemp1Surface.load_pcx("glow.pcx", 0, 0, 256);
+    sub_450e30(&UiGlowImages[0], 1, 1);
+    sub_450e30(&UiGlowImages[1], 102, 1);
+    PcxParseTemp1Surface.load_pcx("TER1WRECK.PCX", 0, 10, 236);
+    sub_450e30(&WreckUnityDebrisUiImages[13], 26, 21);
+    sub_450e30(&WreckUnityDebrisUiImages[10], 127, 21);
+    sub_450e30(&WreckUnityDebrisUiImages[14], 228, 21);
+    sub_450e30(&WreckUnityDebrisUiImages[6], 26, 84);
+    sub_450e30(&WreckUnityDebrisUiImages[7], 127, 84);
+    sub_450e30(&WreckUnityDebrisUiImages[8], 228, 84);
+    sub_450e30(&WreckUnityDebrisUiImages[5], 26, 147);
+    sub_450e30(&WreckUnityDebrisUiImages[0], 127, 147);
+    sub_450e30(&WreckUnityDebrisUiImages[1], 228, 147);
+    sub_450e30(&WreckUnityDebrisUiImages[4], 26, 210);
+    sub_450e30(&WreckUnityDebrisUiImages[3], 127, 210);
+    sub_450e30(&WreckUnityDebrisUiImages[2], 228, 210);
+    sub_450e30(&WreckUnityDebrisUiImages[12], 26, 273);
+    sub_450e30(&WreckUnityDebrisUiImages[9], 127, 273);
+    sub_450e30(&WreckUnityDebrisUiImages[11], 228, 273);
+    sub_450e30(&MarkerWreckUnityWreckageAltSprites[0], 329, 147);
+    sub_450e30(&MarkerWreckUnityWreckageAltSprites[1], 430, 147);
+    sub_450e30(&MarkerWreckUnityWreckageAltSprites[2], 329, 210);
+    sub_450e30(&MarkerWreckUnityWreckageAltSprites[3], 430, 210);
+    sub_450e30(&FossilFieldRidgeDrawings[5], 329, 21);
+    sub_450e30(&FossilFieldRidgeDrawings[0], 430, 21);
+    sub_450e30(&FossilFieldRidgeDrawings[1], 531, 21);
+    sub_450e30(&FossilFieldRidgeDrawings[4], 329, 84);
+    sub_450e30(&FossilFieldRidgeDrawings[3], 430, 84);
+    sub_450e30(&FossilFieldRidgeDrawings[2], 531, 84);
     // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG60267 0x00451C50
-    g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TER1.PCX", 0, 10, 236);
+    PcxParseTemp1Surface.load_pcx("TER1.PCX", 0, 10, 236);
     scratch.init(100, 62, 0, 0);
     for (n = 0, x = 1; n < 3; ++n, x += 101) {
-        sub_450e30(&g_TER1_WHITE_ORG_YEL_TILE_SPRITES[n * 2], x, 447);
-        sub_450e30(&g_TER1_WHITE_ORG_YEL_TILE_SPRITES[n * 2 + 1], x, 579);
+        sub_450e30(&TerrainWhiteOrangeYellowCellTiles[n * 2], x, 447);
+        sub_450e30(&TerrainWhiteOrangeYellowCellTiles[n * 2 + 1], x, 579);
     }
     for (n = 0, x = 1; n < 3; ++n, x += 101) {
-        sub_450e30(&g_TER1_BOTTOM_LEFT_TILE_SPRITES[n * 3], x, 510);
-        sub_450e30(&g_TER1_BOTTOM_LEFT_TILE_SPRITES[n * 3 + 1], x, 642);
-        sub_450e30(&g_TER1_BOTTOM_LEFT_TILE_SPRITES[n * 3 + 2], x, 705);
+        sub_450e30(&MapBottomLeftTileImages[n * 3], x, 510);
+        sub_450e30(&MapBottomLeftTileImages[n * 3 + 1], x, 642);
+        sub_450e30(&MapBottomLeftTileImages[n * 3 + 2], x, 705);
     }
-    sub_450e30(&g_TER1_UNUSED_SPRITES2[1], 506, 1);
-    sub_450e30(&g_TER1_MINE_SPRITE, 607, 64);
-    sub_450e30(&g_TER1_MINING_PLATFORM_SPRITE, 506, 64);
-    sub_450e30(&g_TER1_SOLAR_COLLECTOR_SPRITE, 607, 127);
-    sub_450e30(&g_TER1_TIDAL_HARNESS_SPRITE, 506, 127);
-    sub_450e30(&g_TER1_TUT_BLANK_SPRITE, 506, 190);
-    sub_450e30(&g_TER1_KELP_FARM_SPRITE, 607, 190);
-    sub_450e30(&g_TER1_BUNKER_SPRITE, 506, 316);
-    sub_450e30(&g_TER1_AIRBASE_SPRITE, 607, 316);
-    sub_450e30(&g_TER1_SENSOR_ARRAY_SPRITE, 708, 316);
+    sub_450e30(&TerrainUnusedAnimatedPictures2[1], 506, 1);
+    sub_450e30(&IfaceTerrainMineCel, 607, 64);
+    sub_450e30(&TerrainMiningPlatformShape, 506, 64);
+    sub_450e30(&TerSolarCollectorImage, 607, 127);
+    sub_450e30(&WorldTerrainTidalHarnessSprite, 506, 127);
+    sub_450e30(&SpriteTerrainTutorialBlank, 506, 190);
+    sub_450e30(&InterfaceTerrainKelpFarmPicture, 607, 190);
+    sub_450e30(&BunkerAnimSprite, 506, 316);
+    sub_450e30(&WorldAirbaseSprite, 607, 316);
+    sub_450e30(&MapSensorArrayTile, 708, 316);
     for (n = 0, y = 453; n < 5; ++n, y += 63) {
-        sub_450e30(&g_TER1_UNUSED_SPRITES1[n], 620, y);
-        sub_450e30(&g_TER1_SOIL_ENRICHER_SPRITES[n], 822, y);
-        sub_450e30(&g_TER1_FARM_SPRITES[n], 923, y);
+        sub_450e30(&TerrainUnusedMapSprites1[n], 620, y);
+        sub_450e30(&PicturesUiTerrainSoilEnricher[n], 822, y);
+        sub_450e30(&IfaceTerrainFarmPictures[n], 923, y);
     }
-    sub_450e30(&g_TER1_CONDENSER_SPRITE, 506, 253);
-    sub_450e30(&g_TER1_ECHELON_MIRROR_SPRITE, 607, 253);
-    sub_450e30(&g_TER1_BOREHOLE_SPRITE, 708, 253);
-    sub_450e30(&g_TER1_BOREHOLE_CLUSTER_SPRITE, 708, 190);
-    sub_450e30(&g_TER1_LANDMARK_RESOURCE_SPRITES[4], 822, 253);
-    sub_450e30(&g_TER1_LANDMARK_RESOURCE_SPRITES[5], 822, 190);
-    sub_450e30(&g_TER1_MANIFOLD_NEXUS_SPRITES[3], 478, 632);
-    sub_450e30(&g_TER1_MANIFOLD_NEXUS_SPRITES[2], 478, 695);
-    sub_450e30(&g_TER1_MANIFOLD_NEXUS_SPRITES[4], 579, 632);
-    sub_450e30(&g_TER1_MANIFOLD_NEXUS_SPRITES[0], 579, 695);
-    sub_450e30(&g_TER1_MANIFOLD_NEXUS_SPRITES[5], 680, 632);
-    sub_450e30(&g_TER1_MANIFOLD_NEXUS_SPRITES[1], 680, 695);
+    sub_450e30(&CondenserIfaceSymbol, 506, 253);
+    sub_450e30(&UiLandEchelonMirrorSprite, 607, 253);
+    sub_450e30(&TerrainBoreholeBitmap, 708, 253);
+    sub_450e30(&TerrainBoreholeClusterSprite, 708, 190);
+    sub_450e30(&GraphicsTerrainLandmarkResource[4], 822, 253);
+    sub_450e30(&GraphicsTerrainLandmarkResource[5], 822, 190);
+    sub_450e30(&SmTerrainManifoldNexusIcons[3], 478, 632);
+    sub_450e30(&SmTerrainManifoldNexusIcons[2], 478, 695);
+    sub_450e30(&SmTerrainManifoldNexusIcons[4], 579, 632);
+    sub_450e30(&SmTerrainManifoldNexusIcons[0], 579, 695);
+    sub_450e30(&SmTerrainManifoldNexusIcons[5], 680, 632);
+    sub_450e30(&SmTerrainManifoldNexusIcons[1], 680, 695);
     for (n = 0, y = 253; n < 3; ++n, y += 63) {
-        sub_450e30(&g_TER1_SEA_LAND_RESOURCE_SPRITES[n * 4 + 2], 1, y);
-        sub_450e30(&g_TER1_SEA_LAND_RESOURCE_SPRITES[n * 4 + 3], 102, y);
-        sub_450e30(&g_TER1_SEA_LAND_RESOURCE_SPRITES[n * 4], 203, y);
-        sub_450e30(&g_TER1_SEA_LAND_RESOURCE_SPRITES[n * 4 + 1], 304, y);
+        sub_450e30(&LandSeaLandResourceSymbols[n * 4 + 2], 1, y);
+        sub_450e30(&LandSeaLandResourceSymbols[n * 4 + 3], 102, y);
+        sub_450e30(&LandSeaLandResourceSymbols[n * 4], 203, y);
+        sub_450e30(&LandSeaLandResourceSymbols[n * 4 + 1], 304, y);
     }
     // Pairs swapped: slots 1, 0, 3, 2, 5, 4.
     for (x = 418, n = 0; n < 6; x += 101, ++n) {
-        sub_450e30(&g_TER1_UNITY_POD_SPRITES[(n / 2) * 2 + !(n & 1)], x, 379);
+        sub_450e30(&TerrainUnityPodInterfaceGraphics[(n / 2) * 2 + !(n & 1)], x, 379);
     }
-    sub_450e30(&g_TER1_MONOLITH_SPRITE, 304, 1);
-    g_PCX_PARSE_TEMP_BUFFER1.close();
+    sub_450e30(&AnimTerrainMonolithSprite, 304, 1);
+    PcxParseTemp1Surface.close();
 }
 
-// RECOVERY_OBJECT: v2 0x00787E54 0x00787E60 ?TerrainCoastPalette@@3PAEA 0x00451C50
-unsigned char TerrainCoastPalette[12];
+// RECOVERY_OBJECT: v4 0x00787E54 0x00787E60 ?TerrainCoastPalette@@3PAEA 0x00451C50 target ?CoastPaletteValues@@3PAEA
+unsigned char CoastPaletteValues[12];
 
 // ORIGINAL: 0x00453710 ?load_faction_art@@YAXH@Z 0x00453710-0x00453A17 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/unrecovered/00453710.cpp", "recovery/tasks/ambience-faction-art-owner-oct5.json", "pinned complete original spans; fresh native owner compilation and actual-source behavior controls"], "reason": "Complete semantic recovery through genuine source-owned members, globals and lifetime operations; retain original defects and historical obligations. Current byte restoration remains unfinished."}
@@ -4102,7 +4104,7 @@ unsigned char TerrainCoastPalette[12];
 void __cdecl load_faction_art(int faction_id) {
     colortables_init_faction(faction_id);
 
-    Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer &canvas = PcxParseTemp1Surface;
     StringTemp[0] = '\0';
     strcat(StringTemp, Players[faction_id].filename);
     strcat(StringTemp, ".pcx");
@@ -4122,7 +4124,7 @@ void __cdecl load_faction_art(int faction_id) {
     for (int set = 0; set < 2; ++set) {
         for (int column = 0; column < 3; ++column) {
             for (int row = 0; row < 4; ++row) {
-                FactionsArt[faction_id].base[set][row][column].extract(
+                FactionsImagesTable[faction_id].base[set][row][column].extract(
                     &canvas, 9, code_x, code_y, 0x64, 0x4B, nullptr);
                 code_x += 0x65;
             }
@@ -4134,22 +4136,22 @@ void __cdecl load_faction_art(int faction_id) {
     code_y = 0x1C9;
     for (int council_logo_index = 0; council_logo_index < 2;
          ++council_logo_index) {
-        FactionsArt[faction_id].council_logo[council_logo_index].extract(
+        FactionsImagesTable[faction_id].council_logo[council_logo_index].extract(
             &canvas, 9, 1, code_y, 0x56, 0x48, nullptr);
         code_y += 0x49;
     }
-    FactionsArt[faction_id].council_small.extract(&canvas, 9, 0x58, 0x1C9, 0x60, 0x73, nullptr);
-    FactionsArt[faction_id].council_big.extract(&canvas, 9, 0xB9, 0x1C9, 0x76, 0x90, nullptr);
-    FactionsArt[faction_id].diplomacy.extract(&canvas, 9, 0x130, 0x1C9, 0x83, 0x9D, nullptr);
-    FactionsArt[faction_id].diplomacy_logo.extract(&canvas, 9, 0x1B4, 0x1C9, 0x41, 0x32, nullptr);
-    FactionsArt[faction_id].diplomacy_landscape.extract(&canvas, 9, 0x1F6, 0x1C9,
+    FactionsImagesTable[faction_id].council_small.extract(&canvas, 9, 0x58, 0x1C9, 0x60, 0x73, nullptr);
+    FactionsImagesTable[faction_id].council_big.extract(&canvas, 9, 0xB9, 0x1C9, 0x76, 0x90, nullptr);
+    FactionsImagesTable[faction_id].diplomacy.extract(&canvas, 9, 0x130, 0x1C9, 0x83, 0x9D, nullptr);
+    FactionsImagesTable[faction_id].diplomacy_logo.extract(&canvas, 9, 0x1B4, 0x1C9, 0x41, 0x32, nullptr);
+    FactionsImagesTable[faction_id].diplomacy_landscape.extract(&canvas, 9, 0x1F6, 0x1C9,
                                     0xE9, 0x7C, nullptr);
-    FactionsArt[faction_id].datalink.extract(&canvas, 9, 0x213, 1, 0xA4, 0xC6, nullptr);
-    FactionsArt[faction_id].report_logo[0].extract(&canvas, 9, 0x2BD, 1, 0x46, 0x46, nullptr);
-    FactionsArt[faction_id].report_logo[1].extract(&canvas, 9, 0x2BD, 0x48, 0x46, 0x46, nullptr);
+    FactionsImagesTable[faction_id].datalink.extract(&canvas, 9, 0x213, 1, 0xA4, 0xC6, nullptr);
+    FactionsImagesTable[faction_id].report_logo[0].extract(&canvas, 9, 0x2BD, 1, 0x46, 0x46, nullptr);
+    FactionsImagesTable[faction_id].report_logo[1].extract(&canvas, 9, 0x2BD, 0x48, 0x46, 0x46, nullptr);
 
     code_y = 1;
-    Sprite *logo = FactionsArt[faction_id].report_logo_small;
+    Sprite *logo = FactionsImagesTable[faction_id].report_logo_small;
     for (; code_y < 0x5B; code_y += 0x1E, ++logo) {
         logo->extract(&canvas, 9, 0x304, code_y, 0x25, 0x1D, nullptr);
     }
@@ -4157,8 +4159,8 @@ void __cdecl load_faction_art(int faction_id) {
     canvas.close();
 }
 
-// RECOVERY_OBJECT: v2 0x0076E590 0x0076E890 ?FactionBaseSprites@@3PAY2132PAVSprite@@A 0x00453A20
-Sprite *FactionBaseSprites[MaxPlayerNum][2][4][3];
+// RECOVERY_OBJECT: v4 0x0076E590 0x0076E890 ?FactionBaseSprites@@3PAY2132PAVSprite@@A 0x00453A20 target ?FactionBaseSpritesSet@@3PAY2132PAVSprite@@A
+Sprite *FactionBaseSpritesSet[MaxPlayerNum][2][4][3];
 
 // ORIGINAL: 0x00453A20 ?load_bases@@YAXXZ 0x00453A20-0x00453A6A FILE BYTE_EXACT
 // LEVER: the two fixed-address bindings renamed off their addresses.
@@ -4187,8 +4189,8 @@ void __cdecl load_bases() {
         for (int terrain = 0; terrain < 2; ++terrain) {
             for (int size = 0; size < 4; ++size) {
                 for (int defense = 0; defense < 3; ++defense) {
-                    FactionBaseSprites[faction][terrain][size][defense] =
-                        &FactionsArt[faction].base[terrain][size][defense];
+                    FactionBaseSpritesSet[faction][terrain][size][defense] =
+                        &FactionsImagesTable[faction].base[terrain][size][defense];
                 }
             }
         }
@@ -4198,18 +4200,18 @@ void __cdecl load_bases() {
 // ORIGINAL: 0x00453A70 ?load_box_sprites@@YAXXZ 0x00453A70-0x00453F6F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: Original453A70..453F6F and retained src/recovered/units/00453a70.cpp. Original455E35 calls this body from load_interface; that caller remains a separate unfinished startup dependency.", "Original453B43..453D4A advances three columns over seventeen rows, with 0x28-byte records and 0x588-byte mask buffers. Eight sprite pointers precede each current-mask get_pixel call; transparent masks publish null before close, and color7 follows either branch.", "Original453A82 loads interface.pcx. The complete body also extracts leading icons, popup edges/middle, tech arrows and six column-major new-tech icons, then closes the shared source canvas. Ignored return values remain ignored as in the original."], "reason": "The interface asset loader owns publication of 51 mutable shared panel-style records and populates existing Sprite/Buffer assets. Genuine member receivers replace the seed transcription's lost extraction and pixel-test receivers."}
 void __cdecl load_box_sprites() {
-    Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer &canvas = PcxParseTemp1Surface;
     // Original ignores failure and continues the full publication sequence.
     // Original 0x453A82 names this 14-byte NUL-terminated literal.
     // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG60333 0x00453A70
     canvas.load_pcx("interface.pcx", 0, 10, 236);
-    extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[0], 247, 71, 15, 19);
-    extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[1], 263, 71, 15, 19);
+    extract_interface_box_sprite(AnimatedInterfaceLockSprites[0], 247, 71, 15, 19);
+    extract_interface_box_sprite(AnimatedInterfaceLockSprites[1], 263, 71, 15, 19);
     extract_interface_box_sprite(g_IFACE_GREEN_RIGHT_ARROW_SPRITE[0], 615, 530, 16, 15);
     int arrow;
     int arrow_x;
     for (arrow = 0, arrow_x = 534; arrow < 3; ++arrow, arrow_x += 8) {
-        extract_interface_box_sprite(g_IFACE_MP_COMBO_ARROW_SPRITES[arrow], arrow_x, 537, 7, 13);
+        extract_interface_box_sprite(MultiplayerComboArrowShapes[arrow], arrow_x, 537, 7, 13);
     }
 
     // Seventeen rows of three columns (51 styles). The edge column is
@@ -4223,53 +4225,53 @@ void __cdecl load_box_sprites() {
     for (row = 0; row < 17; row++) {
     for (col = 0; col < 3; col++) {
         const int style = row * 3 + col;
-        extract_interface_box_sprite(TopLeftBoxBorderImages[style], col * 39 + 1, y, 6, 6);
-        extract_interface_box_sprite(TopRightBoxBorderImages[style], col * 39 + 33, y, 6, 6);
+        extract_interface_box_sprite(TopLeftPanelRimImages[style], col * 39 + 1, y, 6, 6);
+        extract_interface_box_sprite(TopRightFrameBorderImages[style], col * 39 + 33, y, 6, 6);
         extract_interface_box_sprite(BottomLeftBoxBorderImages[style], col * 39 + 1, y + 32, 6, 6);
-        extract_interface_box_sprite(BottomRightBoxBorderImages[style], col * 39 + 33, y + 32, 6, 6);
-        extract_interface_box_sprite(TopBoxBorderImages[style], col * 39 + 8, y, 24, 6);
-        extract_interface_box_sprite(BottomBoxBorderImages[style], col * 39 + 8, y + 32, 24, 6);
-        extract_interface_box_sprite(LeftBoxBorderImages[style], col * 39 + 1, y + 7, 6, 24);
-        extract_interface_box_sprite(RightBoxBorderImages[style], col * 39 + 33, y + 7, 6, 24);
+        extract_interface_box_sprite(BottomBoxRightBorderImages[style], col * 39 + 33, y + 32, 6, 6);
+        extract_interface_box_sprite(TopBoxFrameArt[style], col * 39 + 8, y, 24, 6);
+        extract_interface_box_sprite(LowerFrameBorderPieces[style], col * 39 + 8, y + 32, 24, 6);
+        extract_interface_box_sprite(BoxLeftBorderImages[style], col * 39 + 1, y + 7, 6, 24);
+        extract_interface_box_sprite(RightBoxRimPictures[style], col * 39 + 33, y + 7, 6, 24);
 
-        InterfaceBorderMaskBuffers[style].init(24, 24, 0, nullptr);
-        canvas.copy(&InterfaceBorderMaskBuffers[style], col * 39 + 8, y + 7, 0, 0, 24, 24);
-        InterfaceBoxStyles[style].corner0_ = &TopLeftBoxBorderImages[style];
-        InterfaceBoxStyles[style].corner1_ = &TopRightBoxBorderImages[style];
-        InterfaceBoxStyles[style].corner2_ = &BottomLeftBoxBorderImages[style];
-        InterfaceBoxStyles[style].corner3_ = &BottomRightBoxBorderImages[style];
-        InterfaceBoxStyles[style].edge0_ = &TopBoxBorderImages[style];
-        InterfaceBoxStyles[style].edge1_ = &BottomBoxBorderImages[style];
-        InterfaceBoxStyles[style].edge2_ = &LeftBoxBorderImages[style];
-        InterfaceBoxStyles[style].edge3_ = &RightBoxBorderImages[style];
+        BorderUiMaskBuffers[style].init(24, 24, 0, nullptr);
+        canvas.copy(&BorderUiMaskBuffers[style], col * 39 + 8, y + 7, 0, 0, 24, 24);
+        BoxKinds[style].corner0_ = &TopLeftPanelRimImages[style];
+        BoxKinds[style].corner1_ = &TopRightFrameBorderImages[style];
+        BoxKinds[style].corner2_ = &BottomLeftBoxBorderImages[style];
+        BoxKinds[style].corner3_ = &BottomBoxRightBorderImages[style];
+        BoxKinds[style].edge0_ = &TopBoxFrameArt[style];
+        BoxKinds[style].edge1_ = &LowerFrameBorderPieces[style];
+        BoxKinds[style].edge2_ = &BoxLeftBorderImages[style];
+        BoxKinds[style].edge3_ = &RightBoxRimPictures[style];
         // This style's Buffer, not canvas. Pointer publication precedes the
         // pixel test; a transparent mask is cleared before close can observe it.
-        if (InterfaceBorderMaskBuffers[style].get_pixel(0, 0) == 9) {
-            InterfaceBoxStyles[style].mask_ = nullptr;
-            InterfaceBorderMaskBuffers[style].close();
+        if (BorderUiMaskBuffers[style].get_pixel(0, 0) == 9) {
+            BoxKinds[style].mask_ = nullptr;
+            BorderUiMaskBuffers[style].close();
         } else {
-            InterfaceBoxStyles[style].mask_ = &InterfaceBorderMaskBuffers[style];
+            BoxKinds[style].mask_ = &BorderUiMaskBuffers[style];
         }
-        InterfaceBoxStyles[style].mask_color_ = 7;
+        BoxKinds[style].mask_color_ = 7;
     }
     y += 39;
     }
 
-    extract_interface_box_sprite(g_IFACE_STD_POPUPS_TOP_LEFT_SPRITE, 296, 711, 61, 44);
-    extract_interface_box_sprite(g_IFACE_STD_POPUPS_TOP_MID_SPRITE, 358, 711, 61, 44);
-    extract_interface_box_sprite(g_IFACE_STD_POPUPS_TOP_RIGHT_SPRITE, 420, 711, 61, 44);
-    extract_interface_box_sprite(g_IFACE_STD_POPUPS_MID_LEFT_SPRITE, 296, 756, 61, 44);
-    extract_interface_box_sprite(g_IFACE_STD_POPUPS_MID_RIGHT_SPRITE, 420, 756, 61, 44);
-    extract_interface_box_sprite(g_IFACE_STD_POPUPS_BOT_LEFT_SPRITE, 296, 801, 61, 44);
-    extract_interface_box_sprite(g_IFACE_STD_POPUPS_BOT_MID_SPRITE, 358, 801, 61, 44);
-    extract_interface_box_sprite(g_IFACE_STD_POPUPS_BOT_RIGHT_SPRITE, 420, 801, 61, 44);
-    g_IFACE_STD_POPUPS_MIDDLE_BUFFER.init(61, 44, 0, nullptr);
-    canvas.copy(&g_IFACE_STD_POPUPS_MIDDLE_BUFFER, 358, 756, 0, 0, 61, 44);
+    extract_interface_box_sprite(StdPopupsTopLeftIcon, 296, 711, 61, 44);
+    extract_interface_box_sprite(IfaceStandardPopupTopMiddleImage, 358, 711, 61, 44);
+    extract_interface_box_sprite(PopupTopRightPicture, 420, 711, 61, 44);
+    extract_interface_box_sprite(WindowStandardDialogMiddleLeftImage, 296, 756, 61, 44);
+    extract_interface_box_sprite(PopupCentreRightSprite, 420, 756, 61, 44);
+    extract_interface_box_sprite(IfaceStandardDialogBottomLeftTile, 296, 801, 61, 44);
+    extract_interface_box_sprite(PopupBottomMiddleSprite, 358, 801, 61, 44);
+    extract_interface_box_sprite(PopupBottomRightSprite, 420, 801, 61, 44);
+    StandardPopupMiddleImage.init(61, 44, 0, nullptr);
+    canvas.copy(&StandardPopupMiddleImage, 358, 756, 0, 0, 61, 44);
 
     // The Mac counts the arrows (`cmpwi i, 3`, x = i * 8 + 140); an x-bound
     // loop starts the x induction before the sprite pointer (0x00453ED7).
     for (arrow = 0; arrow < 3; ++arrow) {
-        extract_interface_box_sprite(g_IFACE_TECH_TREE_ARROW_SPRITES[arrow], arrow * 8 + 140, 37, 7, 13);
+        extract_interface_box_sprite(TechTreeArrowsIcons[arrow], arrow * 8 + 140, 37, 7, 13);
     }
     // Unlike the style pool, these six slots are column-major.
     int tech_column;
@@ -4287,8 +4289,8 @@ void __cdecl load_box_sprites() {
     canvas.close();
 }
 
-// RECOVERY_OBJECT: v2 0x0078D528 0x0078DD20 ?InterfaceBoxStyles@@3PAUBoxSpriteParams@@A 0x00453A70
-BoxSpriteParams InterfaceBoxStyles[51];
+// RECOVERY_OBJECT: v4 0x0078D528 0x0078DD20 ?InterfaceBoxStyles@@3PAUBoxSpriteParams@@A 0x00453A70 target ?BoxKinds@@3PAUBoxSpriteParams@@A
+BoxSpriteParams BoxKinds[51];
 
 // RECOVERY_LITERAL: v1 0x00685024 0x0068502E $SG60371 0x00453F70
 // ORIGINAL: 0x00453F70 ?load_flags@@YAXXZ 0x00453F70-0x00454261;0x0065513A-0x0065515A FILE BYTE_EXACT
@@ -4297,7 +4299,7 @@ BoxSpriteParams InterfaceBoxStyles[51];
 void __cdecl load_flags() {
     // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG60390 0x00453F70
     Sprite source[7][2];
-    Buffer &sheet = g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer &sheet = PcxParseTemp1Surface;
     sheet.load_pcx("UNITS.PCX", 0, 10, 236);
     int kind;
     int frame;
@@ -4310,11 +4312,11 @@ void __cdecl load_flags() {
     for (faction = 0; faction < 8; ++faction) {
         for (kind = 0; kind < 7; ++kind) {
             for (frame = 0; frame < 2; ++frame) {
-                source[kind][frame].copy(&g_FLAGS_VEH_SPRITES[faction * 14 + kind * 2 + frame]);
+                source[kind][frame].copy(&MarkerFlagsVehicleArt[faction * 14 + kind * 2 + frame]);
                 int text_color = InfoFactionTextColors[faction];
-                g_FLAGS_VEH_SPRITES[faction * 14 + kind * 2 + frame].change_color(0x104, text_color);
+                MarkerFlagsVehicleArt[faction * 14 + kind * 2 + frame].change_color(0x104, text_color);
                 int shadow_color = InfoFactionShadowColors[faction];
-                g_FLAGS_VEH_SPRITES[faction * 14 + kind * 2 + frame].change_color(0x103, shadow_color);
+                MarkerFlagsVehicleArt[faction * 14 + kind * 2 + frame].change_color(0x103, shadow_color);
             }
         }
     }
@@ -4328,11 +4330,11 @@ void __cdecl load_flags() {
         if (Players[faction].rule_flags & RFLAG_ALIEN) {
             for (kind = 0; kind < 7; ++kind) {
                 for (frame = 0; frame < 2; ++frame) {
-                    source[kind][frame].copy(&g_FLAGS_VEH_SPRITES[faction * 14 + kind * 2 + frame]);
+                    source[kind][frame].copy(&MarkerFlagsVehicleArt[faction * 14 + kind * 2 + frame]);
                     int text_color = InfoFactionTextColors[faction];
-                    g_FLAGS_VEH_SPRITES[faction * 14 + kind * 2 + frame].change_color(0x104, text_color);
+                    MarkerFlagsVehicleArt[faction * 14 + kind * 2 + frame].change_color(0x104, text_color);
                     int shadow_color = InfoFactionShadowColors[faction];
-                    g_FLAGS_VEH_SPRITES[faction * 14 + kind * 2 + frame].change_color(0x103, shadow_color);
+                    MarkerFlagsVehicleArt[faction * 14 + kind * 2 + frame].change_color(0x103, shadow_color);
                 }
             }
         }
@@ -4351,7 +4353,7 @@ void __cdecl load_vehicles() {
     // elements first, then a separate Sprite; exception cleanup reverses this.
     Sprite scratch[2];
     Sprite temporary;
-    Buffer &sheet = g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer &sheet = PcxParseTemp1Surface;
     sheet.load_pcx("XI.PCX", 0, 0, 18);
     sheet.change_color(253, 255);
     int row;
@@ -4371,7 +4373,7 @@ void __cdecl load_vehicles() {
     // (8) to variant's home ahead of the XF loop (loopexitscan).
     for (x = 2, source_y = 2, row = 0; row < 9; source_y += 49, ++row, x = 2) {
         for (variant = 0; variant < 16; x += 45, ++variant) {
-            g_XI_BOOM_VEH_SPRITES[row * 16 + variant].extract(
+            LargeBoomVehicleSmallImages[row * 16 + variant].extract(
                 &sheet, 255, x, source_y, 43, 47, 0);
         }
     }
@@ -4379,9 +4381,9 @@ void __cdecl load_vehicles() {
     sheet.change_color(253, 255);
     for (x = 2, source_y = 2, row = 0; row < 4; source_y += 304, ++row, x = 2) {
         for (variant = 0; variant < 8; x += 102, ++variant) {
-            g_XF_BOOM_VEH_SPRITES[row * 16 + variant].extract(
+            SmallBoomUnitTerSprites[row * 16 + variant].extract(
                 &sheet, 255, x, source_y, 100, 150, 0);
-            g_XF_BOOM_VEH_SPRITES[row * 16 + variant + 8].extract(
+            SmallBoomUnitTerSprites[row * 16 + variant + 8].extract(
                 &sheet, 255, x, source_y + 152, 100, 150, 0);
         }
     }
@@ -4427,7 +4429,7 @@ void __cdecl load_vehicles() {
                 source_x = 716;
                 source_y = 233;
             }
-            sub_450e80(&g_VEH_SPRITES[chassis * 8 + variant], source_x, source_y);
+            sub_450e80(&WorldVehicleTiles[chassis * 8 + variant], source_x, source_y);
             Chassis[chassis].sprite_flag_y_off[variant] = 0;
             Chassis[chassis].sprite_flag_x_off[variant] = 0;
             Chassis[chassis].sprite_unk1_y_off[variant] = 0;
@@ -4487,7 +4489,7 @@ void __cdecl load_vehicles() {
 // ORIGINAL: 0x004547E0 ?load_icons@@YAXXZ 0x004547E0-0x00454D0C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: Full original4547E0..454D0C and retained seed src/recovered/units/004547e0.cpp establish the single no-argument loader, three sheet loads, recolor pairs before every extraction, all receivers/rectangles and unconditional terminal close.", "All service results are ignored. Original454B04 resets the arrow-column coordinate to104 before filler extraction. Menu and checkbox receivers belong to existing arrays, including checkbox element1 rather than separate75AF94 storage.", "Original per-asset CRT constructors/teardowns independently establish element counts and44-byte stride. Existing load_sprites startup and raw caption-icon publisher are separate unfinished ownership dependencies, not proof supplied by this binding."], "reason": "Complete original icon-sheet loader uses the existing shared PCX Buffer and thirteen existing Sprite groups. Recover ordinary C++ object/array accesses without original-address aliases or replacement assets."}
 void __cdecl load_icons() {
-    Buffer &buffer = g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer &buffer = PcxParseTemp1Surface;
     int source_x;
     int source_y;
     int row;
@@ -4501,17 +4503,17 @@ void __cdecl load_icons() {
     for (row = 0; row < 4; ++row) {
         source_x = 1;
         for (column = 0; column < 4; ++column) {
-            sub_450ed0(&g_ICONS_GENERAL_SPRITES[row * 4 + column], source_x, source_y, 22, 22);
+            sub_450ed0(&TerIconSprites[row * 4 + column], source_x, source_y, 22, 22);
             source_x += 23;
         }
         source_y += 23;
     }
 
-    sub_450ed0(&g_NULL_RESOURCE_ICON_SPRITE, 1, 174, 22, 22);
+    sub_450ed0(&NullYieldTerSprite, 1, 174, 22, 22);
 
     source_y = 220;
     for (row = 0; row < 2; ++row) {
-        sub_450ed0(&g_PEACE_SIGN_SPRITES[row], 1, source_y, 22, 22);
+        sub_450ed0(&UiPeaceSignIcons[row], 1, source_y, 22, 22);
         source_y += 23;
     }
 
@@ -4519,19 +4521,19 @@ void __cdecl load_icons() {
     for (row = 0; row < 4; ++row) {
         source_x = 174;
         for (column = 0; column < 8; ++column) {
-            sub_450ed0(&g_RESOURCE_ICON_SPRITES[row * 8 + column], source_x, source_y, 40, 40);
+            sub_450ed0(&ResourceIfaceImages[row * 8 + column], source_x, source_y, 40, 40);
             source_x += 41;
         }
         source_y += 41;
     }
     buffer.load_pcx("TER1WRECK.PCX", 0, 10, 236);
-    sub_450ed0(&g_RED_ALIEN_HEAD_ICON_SPRITE, 768, 148, 28, 42);
+    sub_450ed0(&RedAlFacePic, 768, 148, 28, 42);
 
     // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG60526 0x004547E0
     buffer.load_pcx("ICONS.PCX", 0, 10, 236);
-    sub_450de0(&g_ICON_TILE_SQUARE_SPRITE, 1, 1);
+    sub_450de0(&TileSquareUiIcon, 1, 1);
 
-    sub_450ed0(&g_RED_MALE_HEAD_ICON_SPRITE, 46, 303, 33, 30);
+    sub_450ed0(&SmallRedMaleHeadTile, 46, 303, 33, 30);
 
     source_x = 104;
     source_y = 1;
@@ -4546,30 +4548,30 @@ void __cdecl load_icons() {
 
     // Original EDI is reset to 104 after the final arrow row; the filler
     // source X is not the previous row's final icon or its one-past position.
-    sub_450ed0(&g_SCROLL_BAR_FILLER_ICON_SPRITES, source_x, 101, 18, 18);
+    sub_450ed0(&ScrollBarFillerCels, source_x, 101, 18, 18);
 
     source_x = 192;
     source_y = 1;
     for (row = 0; row < 4; ++row) {
         for (column = 0; column < 3; ++column) {
-            sub_450ed0(&g_SCROLL_BAR_SMALL_ARROW_ICON_SPRITES[row * 3 + column], source_x, source_y, 10, 10);
+            sub_450ed0(&UiScrollBarSmallArrowsIcons[row * 3 + column], source_x, source_y, 10, 10);
             source_x += 11;
         }
         source_y += 11;
         source_x = 192;
     }
 
-    sub_450ed0(&g_SCROLL_BAR_SMALL_FILLER_ICON_SPRITE, 225, 1, 10, 10);
+    sub_450ed0(&ScrollBarSmFillerDrawing, 225, 1, 10, 10);
 
     source_x = 320;
     for (column = 0; column < 4; ++column) {
-        sub_450ed0(&g_SILVER_MENU_ICON_SPRITES[column], source_x, 1, 15, 15);
+        sub_450ed0(&SilverMenuTiles[column], source_x, 1, 15, 15);
         source_x += 16;
     }
 
-    sub_450ed0(&g_SILVER_CHECKBOX_ICON_SPRITES[0], 320, 20, 16, 16);
+    sub_450ed0(&SilverCheckboxAnimatedPictures[0], 320, 20, 16, 16);
 
-    sub_450ed0(&g_SILVER_CHECKBOX_ICON_SPRITES[1], 337, 20, 16, 16);
+    sub_450ed0(&SilverCheckboxAnimatedPictures[1], 337, 20, 16, 16);
 
     // Every service result above is deliberately ignored, including failed
     // loads and extractions. Close occurs only after all 86 extraction attempts.
@@ -4591,9 +4593,9 @@ void __cdecl load_misc() {
         }
         itoa(index, number, 10);
         strcat(StringTemp, number);
-        g_TECH_ICON_SPRITES[index].init(StringTemp, 0, 0);
-        g_TECH_ICON_SPRITES[index].iWidth_ = 0xD7;
-        g_TECH_ICON_SPRITES[index].iHeight_ = 0xD7;
+        WorldTechnologySymbols[index].init(StringTemp, 0, 0);
+        WorldTechnologySymbols[index].iWidth_ = 0xD7;
+        WorldTechnologySymbols[index].iHeight_ = 0xD7;
     }
 
     for (index = 0; index < 70; ++index) {
@@ -4613,9 +4615,9 @@ void __cdecl load_misc() {
             itoa(index, second_number, 10);
             strcat(StringTemp, second_number);
         }
-        g_FACILITY_ICON_SPRITES[index].init(StringTemp, 0, 0);
-        g_FACILITY_ICON_SPRITES[index].iWidth_ = 0xD7;
-        g_FACILITY_ICON_SPRITES[index].iHeight_ = 0xD7;
+        FacilityTerGraphics[index].init(StringTemp, 0, 0);
+        FacilityTerGraphics[index].iWidth_ = 0xD7;
+        FacilityTerGraphics[index].iHeight_ = 0xD7;
     }
 
     for (index = 0; index < 64; ++index) {
@@ -4626,29 +4628,29 @@ void __cdecl load_misc() {
         }
         itoa(index, second_number, 10);
         strcat(StringTemp, second_number);
-        g_SECRET_PROJECT_ICON_SPRITES[index].init(StringTemp, 0, 0);
-        g_SECRET_PROJECT_ICON_SPRITES[index].iWidth_ = 0xD7;
-        g_SECRET_PROJECT_ICON_SPRITES[index].iHeight_ = 0xD7;
+        SecretProjMapShapes[index].init(StringTemp, 0, 0);
+        SecretProjMapShapes[index].iWidth_ = 0xD7;
+        SecretProjMapShapes[index].iHeight_ = 0xD7;
     }
 
-    g_BATTLE_MIND_WORM_SPRITE.init("btwrm.pcx", 0, 0);
-    g_BATTLE_MIND_WORM_SPRITE.iWidth_ = 0x60;
-    g_BATTLE_MIND_WORM_SPRITE.iHeight_ = 0x73;
-    g_BATTLE_ISLE_DEEP_SPRITE.init("btisl.pcx", 0, 0);
-    g_BATTLE_ISLE_DEEP_SPRITE.iWidth_ = 0x60;
-    g_BATTLE_ISLE_DEEP_SPRITE.iHeight_ = 0x73;
-    g_BATTLE_LOCUSTS_CHIRON_SPRITE.init("btchi.pcx", 0, 0);
-    g_BATTLE_LOCUSTS_CHIRON_SPRITE.iWidth_ = 0x60;
-    g_BATTLE_LOCUSTS_CHIRON_SPRITE.iHeight_ = 0x73;
-    g_BATTLE_FUNGAL_TOWER_SPRITE.init("BTfungtow.pcx", 0, 0);
-    g_BATTLE_FUNGAL_TOWER_SPRITE.iWidth_ = 0x60;
-    g_BATTLE_FUNGAL_TOWER_SPRITE.iHeight_ = 0x73;
-    g_BATTLE_SPORE_LAUNCHER_SPRITE.init("BTsporlnch.pcx", 0, 0);
-    g_BATTLE_SPORE_LAUNCHER_SPRITE.iWidth_ = 0x60;
-    g_BATTLE_SPORE_LAUNCHER_SPRITE.iHeight_ = 0x73;
-    g_BATTLE_SEALURK_SPRITE.init("BTsealrk.pcx", 0, 0);
-    g_BATTLE_SEALURK_SPRITE.iWidth_ = 0x60;
-    g_BATTLE_SEALURK_SPRITE.iHeight_ = 0x73;
+    SmallBattleMindWormSprite.init("btwrm.pcx", 0, 0);
+    SmallBattleMindWormSprite.iWidth_ = 0x60;
+    SmallBattleMindWormSprite.iHeight_ = 0x73;
+    WorldBattleIsleDeepTile.init("btisl.pcx", 0, 0);
+    WorldBattleIsleDeepTile.iWidth_ = 0x60;
+    WorldBattleIsleDeepTile.iHeight_ = 0x73;
+    BattleLocustsChironWorldPicture.init("btchi.pcx", 0, 0);
+    BattleLocustsChironWorldPicture.iWidth_ = 0x60;
+    BattleLocustsChironWorldPicture.iHeight_ = 0x73;
+    CombatFungalTowerFrame.init("BTfungtow.pcx", 0, 0);
+    CombatFungalTowerFrame.iWidth_ = 0x60;
+    CombatFungalTowerFrame.iHeight_ = 0x73;
+    BattleSporeLauncherIfaceImage.init("BTsporlnch.pcx", 0, 0);
+    BattleSporeLauncherIfaceImage.iWidth_ = 0x60;
+    BattleSporeLauncherIfaceImage.iHeight_ = 0x73;
+    AttackSealurkSmallIcon.init("BTsealrk.pcx", 0, 0);
+    AttackSealurkSmallIcon.iWidth_ = 0x60;
+    AttackSealurkSmallIcon.iHeight_ = 0x73;
 }
 
 // RECOVERY_LITERAL: v1 0x00685128 0x00685135 $SG60597 0x00454FC0
@@ -4661,18 +4663,18 @@ void __cdecl load_cursors() {
         return;
     }
 
-    g_PCX_PARSE_TEMP_BUFFER1.load_pcx("CURSOR.PCX", 0, 10, 236);
+    PcxParseTemp1Surface.load_pcx("CURSOR.PCX", 0, 10, 236);
     int x = 1;
     for (int cursor = 0; cursor < 12; ++cursor) {
         int hot_y = 0;
         int hot_x = 0;
         for (int column = 0; column < 32; ++column) {
-            if (g_PCX_PARSE_TEMP_BUFFER1.get_pixel(x + column, 0) == 5) {
+            if (PcxParseTemp1Surface.get_pixel(x + column, 0) == 5) {
                 hot_x = column;
             }
         }
         for (int row = 0; row < 32; ++row) {
-            if (g_PCX_PARSE_TEMP_BUFFER1.get_pixel(x - 1, row + 1) == 5) {
+            if (PcxParseTemp1Surface.get_pixel(x - 1, row + 1) == 5) {
                 hot_y = row;
             }
         }
@@ -4682,54 +4684,54 @@ void __cdecl load_cursors() {
         x += 33;
     }
 
-    g_PCX_PARSE_TEMP_BUFFER1.load_pcx("NEWICONS.PCX", 0, 10, 236);
+    PcxParseTemp1Surface.load_pcx("NEWICONS.PCX", 0, 10, 236);
     x = 1;
     int mood;
     int specialist;
     for (mood = 0; mood < 4; ++mood) {
         for (int variant = 0; variant < 2; ++variant) {
-            sub_450ed0(&g_CITIZEN_LG_CURSOR_SPRITES[mood + 4 * variant], x, 501, 38, 48);
+            sub_450ed0(&CitizenLargeCursorSprites[mood + 4 * variant], x, 501, 38, 48);
             x += 39;
         }
     }
     for (specialist = 0; specialist < 7; ++specialist) {
-        sub_450ed0(&g_SPECIALIST_LG_CURSOR_SPRITES[specialist], x, 501, 38, 48);
+        sub_450ed0(&SpecialistLargeCursorAnimatedSprites[specialist], x, 501, 38, 48);
         x += 39;
     }
 
     x = 44;
     for (mood = 0; mood < 4; ++mood) {
         for (int variant = 0; variant < 2; ++variant) {
-            sub_450ed0(&g_CITIZEN_SM_CURSOR_SPRITES[mood + 4 * variant], x, 458, 30, 38);
+            sub_450ed0(&CitizenSmallPointerSprites[mood + 4 * variant], x, 458, 30, 38);
             x += 31;
         }
     }
     for (specialist = 0; specialist < 7; ++specialist) {
-        sub_450ed0(&g_SPECIALIST_SM_CURSOR_SPRITES[specialist], x, 458, 30, 38);
+        sub_450ed0(&SpecialistMiniCursorGraphics[specialist], x, 458, 30, 38);
         x += 31;
     }
 
-    g_PCX_PARSE_TEMP_BUFFER1.load_pcx("ALIENCIT.PCX", 0, 10, 236);
+    PcxParseTemp1Surface.load_pcx("ALIENCIT.PCX", 0, 10, 236);
     x = 1;
     for (mood = 0; mood < 4; ++mood) {
-        sub_450ed0(&g_AL_CITIZEN_SM_CURSOR_SPRITES[mood], x, 1, 30, 38);
+        sub_450ed0(&AlienPopSmallCursorSymbols[mood], x, 1, 30, 38);
         x += 31;
     }
     for (specialist = 0; specialist < 7; ++specialist) {
-        sub_450ed0(&g_AL_SPECIALIST_SM_CURSOR_SPRITES[specialist], x, 1, 30, 38);
+        sub_450ed0(&MapAlienSpecialistSmallCursorGraphics[specialist], x, 1, 30, 38);
         x += 31;
     }
 
     x = 1;
     for (mood = 0; mood < 4; ++mood) {
-        sub_450ed0(&g_AL_CITIZEN_LG_CURSOR_SPRITES[mood], x, 41, 38, 48);
+        sub_450ed0(&AlienCitizenLargePointerPictures[mood], x, 41, 38, 48);
         x += 39;
     }
     for (specialist = 0; specialist < 7; ++specialist) {
-        sub_450ed0(&g_AL_SPECIALIST_LG_CURSOR_SPRITES[specialist], x, 41, 38, 48);
+        sub_450ed0(&MapAlienSpecialistBigCursorPictures[specialist], x, 41, 38, 48);
         x += 39;
     }
-    g_PCX_PARSE_TEMP_BUFFER1.close();
+    PcxParseTemp1Surface.close();
 }
 
 // RECOVERY_LITERAL: v1 0x00685150 0x00685157 $SG60637 0x00455400
@@ -4820,34 +4822,34 @@ int __cdecl def_caption_draw(GraphicWin *window, char *text, Buffer *canvas) {
 // and subtracts bottom sprite bounds. popups_normal copies these into the
 // corresponding Win defaults. Their initial image storage is zero; the
 // recovered producer supplies measured frame geometry, not fallback values.
-// RECOVERY_OBJECT: v1 0x0075ADE8 ?InterfaceCaptionHeight@@3HA
-int InterfaceCaptionHeight;         // 0x0075ADE8
-// RECOVERY_OBJECT: v1 0x00759E20 ?InterfaceBorderThickness@@3HA
-int InterfaceBorderThickness;       // 0x00759E20
-// RECOVERY_OBJECT: v1 0x00779644 ?InterfaceBottomBorderThickness@@3HA
-int InterfaceBottomBorderThickness; // 0x00779644
+// RECOVERY_OBJECT: v4 0x0075ADE8 ?InterfaceCaptionHeight@@3HA target ?CaptionSize@@3HA
+int CaptionSize;         // 0x0075ADE8
+// RECOVERY_OBJECT: v4 0x00759E20 ?InterfaceBorderThickness@@3HA target ?GuiRimThickness@@3HA
+int GuiRimThickness;       // 0x00759E20
+// RECOVERY_OBJECT: v4 0x00779644 ?InterfaceBottomBorderThickness@@3HA target ?BottomFrameThickness@@3HA
+int BottomFrameThickness; // 0x00779644
 // Other independent DWORD outputs published by 455B1F..455C55. These
 // formulas are frame measurements; no containing allocation is asserted.
-// RECOVERY_OBJECT: v1 0x0079A5E4 ?InterfaceAltCaptionHeight@@3HA
-int InterfaceAltCaptionHeight;          // 0x0079A5E4
-// RECOVERY_OBJECT: v1 0x007ACD2C ?InterfaceAltBorderThickness@@3HA
-int InterfaceAltBorderThickness;        // 0x007ACD2C
-// RECOVERY_OBJECT: v1 0x0076DC90 ?InterfaceAltBottomBorderThickness@@3HA
-int InterfaceAltBottomBorderThickness;  // 0x0076DC90
-// RECOVERY_OBJECT: v1 0x00791D60 ?InterfaceThirdCaptionHeight@@3HA
-int InterfaceThirdCaptionHeight;        // 0x00791D60
-// RECOVERY_OBJECT: v1 0x007ACF04 ?InterfaceThirdBottomBorderThickness@@3HA
-int InterfaceThirdBottomBorderThickness;// 0x007ACF04
-// RECOVERY_OBJECT: v1 0x0077970C ?InterfaceFourthBorderThickness@@3HA
-int InterfaceFourthBorderThickness;     // 0x0077970C
-// RECOVERY_OBJECT: v1 0x007ACE78 ?InterfaceFourthBottomBorderThickness@@3HA
-int InterfaceFourthBottomBorderThickness;// 0x007ACE78
-// RECOVERY_OBJECT: v1 0x0076DC8C ?InterfaceDefaultMetric@@3HA
-int InterfaceDefaultMetric;             // 0x0076DC8C
-// RECOVERY_OBJECT: v1 0x0078DD7C ?InterfaceTopLeftMetric@@3HA
-int InterfaceTopLeftMetric;             // 0x0078DD7C
-// RECOVERY_OBJECT: v1 0x0078A30C ?InterfaceMidRightMetric@@3HA
-int InterfaceMidRightMetric;            // 0x0078A30C
+// RECOVERY_OBJECT: v4 0x0079A5E4 ?InterfaceAltCaptionHeight@@3HA target ?InterfaceTitleAltHeight@@3HA
+int InterfaceTitleAltHeight;          // 0x0079A5E4
+// RECOVERY_OBJECT: v4 0x007ACD2C ?InterfaceAltBorderThickness@@3HA target ?InterfaceAltThicknessEdge@@3HA
+int InterfaceAltThicknessEdge;        // 0x007ACD2C
+// RECOVERY_OBJECT: v4 0x0076DC90 ?InterfaceAltBottomBorderThickness@@3HA target ?InterfaceAlternateLowerWidthBorder@@3HA
+int InterfaceAlternateLowerWidthBorder;  // 0x0076DC90
+// RECOVERY_OBJECT: v4 0x00791D60 ?InterfaceThirdCaptionHeight@@3HA target ?ThirdInterfaceCaptionSize@@3HA
+int ThirdInterfaceCaptionSize;        // 0x00791D60
+// RECOVERY_OBJECT: v4 0x007ACF04 ?InterfaceThirdBottomBorderThickness@@3HA target ?InterfaceThirdLowerBorderThickness@@3HA
+int InterfaceThirdLowerBorderThickness;// 0x007ACF04
+// RECOVERY_OBJECT: v4 0x0077970C ?InterfaceFourthBorderThickness@@3HA target ?FourthInterfaceRimThickness@@3HA
+int FourthInterfaceRimThickness;     // 0x0077970C
+// RECOVERY_OBJECT: v4 0x007ACE78 ?InterfaceFourthBottomBorderThickness@@3HA target ?InterfaceQuaternaryBottomBorderSize@@3HA
+int InterfaceQuaternaryBottomBorderSize;// 0x007ACE78
+// RECOVERY_OBJECT: v4 0x0076DC8C ?InterfaceDefaultMetric@@3HA target ?WindowDefaultMetric@@3HA
+int WindowDefaultMetric;             // 0x0076DC8C
+// RECOVERY_OBJECT: v4 0x0078DD7C ?InterfaceTopLeftMetric@@3HA target ?TopLeftMeasure@@3HA
+int TopLeftMeasure;             // 0x0078DD7C
+// RECOVERY_OBJECT: v4 0x0078A30C ?InterfaceMidRightMetric@@3HA target ?MidRightExtentValues@@3HA
+int MidRightExtentValues;            // 0x0078A30C
 
 // The frame pieces on iface.pcx have one-pixel gutters.
 enum InterfaceFrame {
@@ -4875,7 +4877,7 @@ enum InterfaceSwatches { SwatchX = 931, SwatchStartY = 2, SwatchStep = 11, Swatc
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00455610.cpp: retained original spans and seed history", "source:recovery/tasks/popup-font-configuration-owner-closure.json: coordinator-authorized ownership scope", "manual: independent frozen C++ review of original callback, font style order, palette, geometry and sprite assignments", "compiler:build/recovery/popup-font-physical-emission.json;build/recovery/interface-producer-physical.json: actual emitted symbols in both historical flag sets"], "reason": "Original-backed real font/default producer and consumer closure through source-owned storage and C++ classes; preserves seed extents and historical matching obligations without granting a new claim."}
 // symbol    ?load_interface@@YAXH@Z
 void __cdecl load_interface(int mode) {
-    Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
+    Buffer &canvas = PcxParseTemp1Surface;
     GraphicWinFieldA0CDefault = &def_caption_draw;
     canvas.load_pcx("iface.pcx", 0, 10, 0xEC);
     int y = SwatchStartY;
@@ -4883,49 +4885,49 @@ void __cdecl load_interface(int mode) {
         IfaceColorTable[i] = canvas.get_pixel(SwatchX, y);
 
     canvas.change_color(0x108, 0x109);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_TOP_LEFT_SPRITE, FrameLeftX, FrameTopY, FrameLeftWidth, FrameTopHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_TOP_RIGHT_SPRITE, FrameRightX, FrameTopY, FrameRightWidth, FrameTopHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_BOT_LEFT_SPRITE, FrameLeftX, FrameBottomY, FrameLeftWidth, FrameBottomHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_BOT_RIGHT_SPRITE, FrameRightX, FrameBottomY, FrameRightWidth, FrameBottomHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE, FrameCenterX, FrameTopY, FrameCenterWidth, FrameTopHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE, FrameCenterX, FrameBottomY, FrameCenterWidth, FrameBottomHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE, FrameLeftX, FrameMiddleY, FrameLeftWidth, FrameMiddleHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_MID_RIGHT_SPRITE, FrameRightX, FrameMiddleY, FrameRightWidth, FrameMiddleHeight);
+    sub_450ed0(&InterfaceGeneralWindowTopLeftGlyph, FrameLeftX, FrameTopY, FrameLeftWidth, FrameTopHeight);
+    sub_450ed0(&IfaceMainWindowTopRightSprite, FrameRightX, FrameTopY, FrameRightWidth, FrameTopHeight);
+    sub_450ed0(&InterfaceCommonWindowBottomLeftTile, FrameLeftX, FrameBottomY, FrameLeftWidth, FrameBottomHeight);
+    sub_450ed0(&InterfaceGeneralWindowsLowerRightSprite, FrameRightX, FrameBottomY, FrameRightWidth, FrameBottomHeight);
+    sub_450ed0(&InterfaceGeneralWindowUpperMiddleImage, FrameCenterX, FrameTopY, FrameCenterWidth, FrameTopHeight);
+    sub_450ed0(&InterfaceCommonWindowLowerMiddleSprite, FrameCenterX, FrameBottomY, FrameCenterWidth, FrameBottomHeight);
+    sub_450ed0(&IfaceGeneralPanelMiddleLeftPicture, FrameLeftX, FrameMiddleY, FrameLeftWidth, FrameMiddleHeight);
+    sub_450ed0(&InterfaceGeneralWindowMiddleRightCel, FrameRightX, FrameMiddleY, FrameRightWidth, FrameMiddleHeight);
     sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_LEFT_SPRITE, FrameLeftX, NonCaptionY, NonCaptionLeftWidth, NonCaptionHeight);
     sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE, NonCaptionCenterX, NonCaptionY, NonCaptionCenterWidth, NonCaptionHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_RIGHT_SPRITE, NonCaptionRightX, NonCaptionY, NonCaptionRightWidth, NonCaptionHeight);
+    sub_450ed0(&IfaceGeneralWindowsUncaptionedRightIcon, NonCaptionRightX, NonCaptionY, NonCaptionRightWidth, NonCaptionHeight);
 
     NCSprites defaults;
-    defaults.top_left = &g_IFACE_GENERAL_WINDOWS_TOP_LEFT_SPRITE;
-    defaults.top_right = &g_IFACE_GENERAL_WINDOWS_TOP_RIGHT_SPRITE;
-    defaults.bottom_left = &g_IFACE_GENERAL_WINDOWS_BOT_LEFT_SPRITE;
-    defaults.bottom_right = &g_IFACE_GENERAL_WINDOWS_BOT_RIGHT_SPRITE;
-    defaults.top = &g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE;
-    defaults.left = &g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE;
-    defaults.bottom = &g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE;
-    defaults.right = &g_IFACE_GENERAL_WINDOWS_MID_RIGHT_SPRITE;
+    defaults.top_left = &InterfaceGeneralWindowTopLeftGlyph;
+    defaults.top_right = &IfaceMainWindowTopRightSprite;
+    defaults.bottom_left = &InterfaceCommonWindowBottomLeftTile;
+    defaults.bottom_right = &InterfaceGeneralWindowsLowerRightSprite;
+    defaults.top = &InterfaceGeneralWindowUpperMiddleImage;
+    defaults.left = &IfaceGeneralPanelMiddleLeftPicture;
+    defaults.bottom = &InterfaceCommonWindowLowerMiddleSprite;
+    defaults.right = &InterfaceGeneralWindowMiddleRightCel;
     defaults.noncaption_middle = &g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE;
     defaults.noncaption_left = &g_IFACE_GENERAL_WINDOWS_NONCAP_LEFT_SPRITE;
-    defaults.noncaption_right = &g_IFACE_GENERAL_WINDOWS_NONCAP_RIGHT_SPRITE;
+    defaults.noncaption_right = &IfaceGeneralWindowsUncaptionedRightIcon;
     GraphicWin::set_def_nc_sprites(&defaults);
     GraphicWin::load_all_nc_sprites_from_defs();
 
     // These are borrowed entries into BasePop's default button rows.
-    BasePopDefaultBlock31E8[0] = &g_BASEWIN_SPRITES[FirstRowLeft];
-    BasePopDefaultBlock31E8[1] = &g_BASEWIN_SPRITES[SecondRowLeft];
-    BasePopDefaultBlock31E8[2] = &g_BASEWIN_SPRITES[ThirdRowLeft];
-    BasePopDefaultBlock31F4[0] = &g_BASEWIN_SPRITES[FirstRowRight];
-    BasePopDefaultBlock31F4[1] = &g_BASEWIN_SPRITES[SecondRowRight];
-    BasePopDefaultBlock31F4[2] = &g_BASEWIN_SPRITES[ThirdRowRight];
-    BasePopDefaultBlock31D0[0] = &g_BASEWIN_SPRITES[FirstRowCenter];
-    BasePopDefaultBlock31D0[1] = &g_BASEWIN_SPRITES[SecondRowCenter];
-    BasePopDefaultBlock31D0[2] = &g_BASEWIN_SPRITES[ThirdRowCenter];
-    PushButtonDefaults[4] = &g_BASEWIN_SPRITES[FirstRowLeft];
-    PushButtonDefaults[13] = &g_BASEWIN_SPRITES[ThirdRowLeft];
-    PushButtonDefaults[2] = &g_BASEWIN_SPRITES[FirstRowCenter];
-    PushButtonDefaults[11] = &g_BASEWIN_SPRITES[ThirdRowCenter];
-    PushButtonDefaults[5] = &g_BASEWIN_SPRITES[FirstRowRight];
-    PushButtonDefaults[14] = &g_BASEWIN_SPRITES[ThirdRowRight];
+    BasePopDefaultBlock31E8[0] = &IfaceBasewinGraphics[FirstRowLeft];
+    BasePopDefaultBlock31E8[1] = &IfaceBasewinGraphics[SecondRowLeft];
+    BasePopDefaultBlock31E8[2] = &IfaceBasewinGraphics[ThirdRowLeft];
+    BasePopDefaultBlock31F4[0] = &IfaceBasewinGraphics[FirstRowRight];
+    BasePopDefaultBlock31F4[1] = &IfaceBasewinGraphics[SecondRowRight];
+    BasePopDefaultBlock31F4[2] = &IfaceBasewinGraphics[ThirdRowRight];
+    BasePopDefaultBlock31D0[0] = &IfaceBasewinGraphics[FirstRowCenter];
+    BasePopDefaultBlock31D0[1] = &IfaceBasewinGraphics[SecondRowCenter];
+    BasePopDefaultBlock31D0[2] = &IfaceBasewinGraphics[ThirdRowCenter];
+    PushButtonDefaults[4] = &IfaceBasewinGraphics[FirstRowLeft];
+    PushButtonDefaults[13] = &IfaceBasewinGraphics[ThirdRowLeft];
+    PushButtonDefaults[2] = &IfaceBasewinGraphics[FirstRowCenter];
+    PushButtonDefaults[11] = &IfaceBasewinGraphics[ThirdRowCenter];
+    PushButtonDefaults[5] = &IfaceBasewinGraphics[FirstRowRight];
+    PushButtonDefaults[14] = &IfaceBasewinGraphics[ThirdRowRight];
     PushButtonDefaults[6] = 0;
     PushButtonDefaults[15] = 0;
     PushButtonDefaults[7] = 0;
@@ -4940,15 +4942,15 @@ void __cdecl load_interface(int mode) {
     PushButtonDefaults[17] = 0;
     // Mac witness order: the FlatButton defaults as one block, then the three
     // constant metrics, then the sprite-derived ones (18 -> 5 fe rows).
-    FlatButtonDefaultTopLeft[0] = &g_BASEWIN_SPRITES[FirstRowLeft];
-    FlatButtonDefaultTopLeft[1] = &g_BASEWIN_SPRITES[SecondRowLeft];
-    FlatButtonDefaultTopLeft[2] = &g_BASEWIN_SPRITES[ThirdRowLeft];
-    FlatButtonDefaultTopTiles[0] = &g_BASEWIN_SPRITES[FirstRowCenter];
-    FlatButtonDefaultTopTiles[1] = &g_BASEWIN_SPRITES[SecondRowCenter];
-    FlatButtonDefaultTopTiles[2] = &g_BASEWIN_SPRITES[ThirdRowCenter];
-    FlatButtonDefaultTopRight[0] = &g_BASEWIN_SPRITES[FirstRowRight];
-    FlatButtonDefaultTopRight[1] = &g_BASEWIN_SPRITES[SecondRowRight];
-    FlatButtonDefaultTopRight[2] = &g_BASEWIN_SPRITES[ThirdRowRight];
+    FlatButtonDefaultTopLeft[0] = &IfaceBasewinGraphics[FirstRowLeft];
+    FlatButtonDefaultTopLeft[1] = &IfaceBasewinGraphics[SecondRowLeft];
+    FlatButtonDefaultTopLeft[2] = &IfaceBasewinGraphics[ThirdRowLeft];
+    FlatButtonDefaultTopTiles[0] = &IfaceBasewinGraphics[FirstRowCenter];
+    FlatButtonDefaultTopTiles[1] = &IfaceBasewinGraphics[SecondRowCenter];
+    FlatButtonDefaultTopTiles[2] = &IfaceBasewinGraphics[ThirdRowCenter];
+    FlatButtonDefaultTopRight[0] = &IfaceBasewinGraphics[FirstRowRight];
+    FlatButtonDefaultTopRight[1] = &IfaceBasewinGraphics[SecondRowRight];
+    FlatButtonDefaultTopRight[2] = &IfaceBasewinGraphics[ThirdRowRight];
     FlatButtonDefaultBottomLeft[0] = 0;
     FlatButtonDefaultBottomLeft[1] = 0;
     FlatButtonDefaultBottomLeft[2] = 0;
@@ -4967,48 +4969,48 @@ void __cdecl load_interface(int mode) {
     FlatButtonDefaultCenterTiles[0] = 0;
     FlatButtonDefaultCenterTiles[1] = 0;
     FlatButtonDefaultCenterTiles[2] = 0;
-    InterfaceDefaultMetric = 45;
-    InterfaceTopLeftMetric = 10;
-    InterfaceMidRightMetric = 10;
-    InterfaceAltCaptionHeight = g_UNUSED_SPRITE_VAR29.source_height() + g_UNUSED_SPRITE_VAR29.top_offset();
-    InterfaceAltBorderThickness = g_UNUSED_SPRITE_VAR27.source_width() + g_UNUSED_SPRITE_VAR27.left_offset();
-    InterfaceAltBottomBorderThickness = g_UNUSED_SPRITE_VAR30.height() - g_UNUSED_SPRITE_VAR30.top_offset();
-    InterfaceCaptionHeight = g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE.source_height()
-        + g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE.top_offset();
-    InterfaceBorderThickness = g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE.source_width()
-        + g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE.left_offset();
-    InterfaceBottomBorderThickness = g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE.height()
-        - g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE.top_offset();
-    InterfaceThirdCaptionHeight = PopupFrameThirdTopEdge.source_height() + PopupFrameThirdTopEdge.top_offset();
-    InterfaceFourthBorderThickness = PopupWindowFourthSideFrame.source_width() + PopupWindowFourthSideFrame.left_offset();
-    InterfaceThirdBottomBorderThickness = PopupFrameThirdBottom.height() - PopupFrameThirdBottom.top_offset();
-    InterfaceFourthBottomBorderThickness = PopupFourthBottomBorder.height() - PopupFourthBottomBorder.top_offset();
+    WindowDefaultMetric = 45;
+    TopLeftMeasure = 10;
+    MidRightExtentValues = 10;
+    InterfaceTitleAltHeight = ReservedIcon29.source_height() + ReservedIcon29.top_offset();
+    InterfaceAltThicknessEdge = SpareFrame27.source_width() + SpareFrame27.left_offset();
+    InterfaceAlternateLowerWidthBorder = UnusedIcon30.height() - UnusedIcon30.top_offset();
+    CaptionSize = InterfaceGeneralWindowUpperMiddleImage.source_height()
+        + InterfaceGeneralWindowUpperMiddleImage.top_offset();
+    GuiRimThickness = IfaceGeneralPanelMiddleLeftPicture.source_width()
+        + IfaceGeneralPanelMiddleLeftPicture.left_offset();
+    BottomFrameThickness = InterfaceCommonWindowLowerMiddleSprite.height()
+        - InterfaceCommonWindowLowerMiddleSprite.top_offset();
+    ThirdInterfaceCaptionSize = PopupFrameThirdTopEdge.source_height() + PopupFrameThirdTopEdge.top_offset();
+    FourthInterfaceRimThickness = PopupWindowFourthSideFrame.source_width() + PopupWindowFourthSideFrame.left_offset();
+    InterfaceThirdLowerBorderThickness = PopupFrameThirdBottom.height() - PopupFrameThirdBottom.top_offset();
+    InterfaceQuaternaryBottomBorderSize = PopupFourthBottomBorder.height() - PopupFourthBottomBorder.top_offset();
     for (int window_id = 1; window_id < 8; ++window_id) {
         MapWin *window = MapWinTable[window_id];
         if (window != 0 && window->view_active_ != 0) {
             GraphicWin *display = static_cast<GraphicWin *>(window);
-            display->set_frame_top_right(&g_UNUSED_SPRITE_VAR31);
+            display->set_frame_top_right(&SpareButtonSprite31);
             display->compute_min_size();
             // Reload the published slot after the call, as the original does.
             MapWinTable[window_id]->on_redraw_nc(0, -1);
         }
     }
-    WinStaticDefaults[5] = InterfaceBorderThickness;
-    WinStaticDefaults[1] = InterfaceCaptionHeight;
+    WinStaticDefaults[5] = GuiRimThickness;
+    WinStaticDefaults[1] = CaptionSize;
     canvas.load_pcx("interface.pcx", 0, 10, 0xEC);
     for (int group = 0; group < 3; ++group) {
         for (int member = 0; member < 3; ++member) {
             const int row = group * 3 + member;
-            sub_450ed0(&g_BASEWIN_SPRITES[row * 3], 0x40, 1 + row * 21, 3, 20);
-            sub_450ed0(&g_BASEWIN_SPRITES[row * 3 + 1], 0x44, 1 + row * 21, 0x43, 20);
-            sub_450ed0(&g_BASEWIN_SPRITES[row * 3 + 2], 0x88, 1 + row * 21, 3, 20);
+            sub_450ed0(&IfaceBasewinGraphics[row * 3], 0x40, 1 + row * 21, 3, 20);
+            sub_450ed0(&IfaceBasewinGraphics[row * 3 + 1], 0x44, 1 + row * 21, 0x43, 20);
+            sub_450ed0(&IfaceBasewinGraphics[row * 3 + 2], 0x88, 1 + row * 21, 3, 20);
         }
     }
     int icon_y = 1;
     for (int icon = 0; icon < 3; ++icon, icon_y += 19) {
         canvas.change_color(0x107, 0x109);
         canvas.change_color(0x106, 0x109);
-        g_IFACE_CLOSE_X_SPRITES[icon].extract(&canvas, 0x109, 0xE3,
+        UiCloseXSprites[icon].extract(&canvas, 0x109, 0xE3,
             icon_y, 18, 18, 0);
     }
     canvas.close();
@@ -5099,8 +5101,8 @@ void __cdecl load_sprites() {
         for (terrain = 0; terrain < 2; ++terrain) {
             for (size = 0; size < 4; ++size) {
                 for (defense = 0; defense < 3; ++defense) {
-                    FactionBaseSprites[faction][terrain][size][defense] =
-                        &FactionsArt[faction].base[terrain][size][defense];
+                    FactionBaseSpritesSet[faction][terrain][size][defense] =
+                        &FactionsImagesTable[faction].base[terrain][size][defense];
                 }
             }
         }
@@ -5122,7 +5124,7 @@ inline void GraphicWin::set_frame_top_right(Sprite *sprite) { frame_top_right_ =
 // two extents survive separately among the expansion's icon objects.
 // Neither build reads them directly. The subdivision into 24-row palettes
 // follows the neighboring live tables. Their original roles are unknown.
-// RECOVERY_OBJECT: v4 0x0076EBF0 ?UnusedVoxelColorTables@@3PAY1BI@BAA@EA target ?UnusedVoxelPaletteBanks@@3PAY1BI@BAA@EA
-VoxelRow UnusedVoxelPaletteBanks[5][24];
-// RECOVERY_OBJECT: v4 0x0077B100 ?UnusedBodyColorTables@@3PAY1BI@BAA@EA target ?SpareBodyColorBanks@@3PAY1BI@BAA@EA
-VoxelRow SpareBodyColorBanks[8][24];
+// RECOVERY_OBJECT: v4 0x0076EBF0 ?UnusedVoxelColorTables@@3PAY1BI@BAA@EA target ?ReservedVoxelPaletteTables@@3PAY1BI@BAA@EA
+VoxelRow ReservedVoxelPaletteTables[5][24];
+// RECOVERY_OBJECT: v4 0x0077B100 ?UnusedBodyColorTables@@3PAY1BI@BAA@EA target ?SpareBodyColorBanksInfo@@3PAY1BI@BAA@EA
+VoxelRow SpareBodyColorBanksInfo[8][24];

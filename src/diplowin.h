@@ -387,7 +387,7 @@ class DiploWin : public GraphicWin, public SubInterface {
   uint32_t field_ECC_;  // 0xECC
   Spot spot_;  // 0xED0
   // Provisional name: init (diplowin.cpp) sets the 0x340-wide window frame and
-  // boxes it with InterfaceBoxStyles[9]
+  // boxes it with BoxKinds[9]
   RECT frame_rect_;  // 0xEDC
   RECT rect_EEC_;  // 0xEEC
   RECT rect_EFC_;  // 0xEFC

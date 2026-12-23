@@ -677,7 +677,7 @@ static const int MaxSitesNum = 25;
 // THE FACTION STORAGE - real objects, not pointers into the original image.
 // Every address below is uninitialised .data in the shipped binary (zero at
 // load); the rules walkers in init.cpp and the faction code fill them.
-// Definitions in init.cpp, except FactionsArt in faction.cpp. FactionArt
+// Definitions in init.cpp, except FactionsImagesTable in faction.cpp. FactionArt
 // owns its Sprite members; it is not an array of unconstructed bytes.
 // FactionsStatus (0x009A64E8) is lock.h's LockEnableMask - same rule.
 extern RulesSocialCategory SocialCategories[MaxSocialCatNum];   // 0x0094B000
@@ -689,12 +689,12 @@ extern RulesBonusName BonusName[MaxBonusNameNum];               // 0x009461A8
 extern Player Players[MaxPlayerNum];   // Players[0] is AI native life faction (0x00946A50)
 extern PlayerData PlayersData[MaxPlayerNum];                    // 0x0096C9E0
 extern uint32_t PendingDiplomacyFlags[MaxPlayerNum][MaxPlayerNum];
-extern FactionArt FactionsArt[MaxPlayerNum];  // 0x0078E978
+extern FactionArt FactionsImagesTable[MaxPlayerNum];  // 0x0078E978
 extern Sprite *FactionDiplomacyPortraits[MaxPlayerNum];
 // Mutable borrowed pointers, populated by load_bases. The original's other
 // producer load_sprites455EB0 and content loader load_faction_art453710
 // remain unrecovered; storage/lifetime alone do not supply loaded artwork.
-extern Sprite *FactionBaseSprites[MaxPlayerNum][2][4][3];  // 0x0076E590
+extern Sprite *FactionBaseSpritesSet[MaxPlayerNum][2][4][3];  // 0x0076E590
 // Per-turn archive of every faction's power score, written by rankings() for the first
 // MaxRankingHistoryTurns turns and indexed faction + turn * MaxPlayerNum. Sixteen bits per
 // entry, which is why a score above 65535 wraps in the graph and not in the ranking.

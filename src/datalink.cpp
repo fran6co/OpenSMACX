@@ -284,7 +284,7 @@ Datalink::Datalink() {
  * project 0x6832F0, tech 0x6832F4, concept 0x68330C, advanced concept
  * 0x683328, social 0x68332C, effect 0x683330, faction 0x683334, terraform
  * first 0x683338, and terraform second 0x68333C each read "|" followed by NUL.
- * Panel frames borrow InterfaceBoxStyles[6], original 0x78D618, from the
+ * Panel frames borrow BoxKinds[6], original 0x78D618, from the
  * loader-owned shared pool rather than a fixed-address record.
  * CategoryEntryRect    the category_rect_ member, not a global - listed here
  *                      only to say the fillers share it.
@@ -416,7 +416,7 @@ void Datalink::exec(unsigned int topic, int index) {
         area.top += 3;
         area.right -= 3;
         area.bottom -= 6;
-        area.left += FactionsArt[1].datalink.width() + 5;
+        area.left += FactionsImagesTable[1].datalink.width() + 5;
         const int x = area.left;
         const int y = area.top;
         const int width = area.right - area.left;
@@ -648,17 +648,17 @@ void Datalink::init() {
     rect.top = 0;
     rect.right = 0x309;
     rect.bottom = content_height;
-    box_sprite(&rect, &InterfaceBoxStyles[9]);
-    box_sprite(&entry_update_rect, &InterfaceBoxStyles[3]);
+    box_sprite(&rect, &BoxKinds[9]);
+    box_sprite(&entry_update_rect, &BoxKinds[3]);
     UnionRect(&rect, &topic_button_bounds_[17], &topic_button_bounds_[16]);
     expand_rect(&rect, 3, 3);
-    box_sprite(&rect, &InterfaceBoxStyles[3]);
-    box_sprite(&category_rect_, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[3]);
+    box_sprite(&category_rect_, &BoxKinds[6]);
     UnionRect(&rect, &category_rect_, &list_panel_rect_);
     expand_rect(&rect, 3, 3);
-    box_sprite(&rect, &InterfaceBoxStyles[3]);
+    box_sprite(&rect, &BoxKinds[3]);
     rect = list_panel_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
     expand_rect(&rect, -3, -3);
 
     listBox_.init(&rect, static_cast<Heap *>(0));
@@ -680,9 +680,9 @@ void Datalink::init() {
                                row.left, row.top, row.right - row.left,
                                row.bottom - row.top,
                                static_cast<Win *>(&MainInterfaceGlobal), 0);
-        topic_buttons_[i].set_border_styles(&InterfaceBoxStyles[27],
-                                             &InterfaceBoxStyles[28],
-                                             &InterfaceBoxStyles[29]);
+        topic_buttons_[i].set_border_styles(&BoxKinds[27],
+                                             &BoxKinds[28],
+                                             &BoxKinds[29]);
         topic_buttons_[i].Buffer::set_font(
             &auxiliary_font4_, 0, 0, 0);
         topic_buttons_[i].redraw();
@@ -874,7 +874,7 @@ void Datalink::UNK2(char *text, int *category, int *entry) {
 int Datalink::on_dialog_back_draw(GraphicWin *win) {
     RECT rect = win->clip_rect();
     const RECT &outer = win->outer_rect();
-    win->tile(InterfaceBoxStyles[0].mask_, outer.left, outer.top,
+    win->tile(BoxKinds[0].mask_, outer.left, outer.top,
               0, 0, rect.right - rect.left, rect.bottom - rect.top);
     return 1;
 }
@@ -889,15 +889,15 @@ int Datalink::on_dialog_item_back_draw(GraphicWin *win, int id, int mode,
     const int left = rect->left;
     const int top = rect->top;
     if (mode == 2) {
-        win->tile(InterfaceBoxStyles[28].mask_, win->outer_rect().left + left,
+        win->tile(BoxKinds[28].mask_, win->outer_rect().left + left,
                   win->outer_rect().top + top, left, top,
                   rect->right - left, rect->bottom - top);
     } else if (mode == 1) {
-        win->tile(InterfaceBoxStyles[27].mask_, win->outer_rect().left + left,
+        win->tile(BoxKinds[27].mask_, win->outer_rect().left + left,
                   win->outer_rect().top + top, left, top,
                   rect->right - left, rect->bottom - top);
     } else {
-        win->tile(InterfaceBoxStyles[0].mask_, win->outer_rect().left + left,
+        win->tile(BoxKinds[0].mask_, win->outer_rect().left + left,
                   win->outer_rect().top + top, left, top,
                   rect->right - left, rect->bottom - top);
     }
@@ -1053,7 +1053,7 @@ void Datalink::set_cat_all() {
     set_cat_faction();
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1101,7 +1101,7 @@ void Datalink::set_cat_unit() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1147,7 +1147,7 @@ void Datalink::set_cat_chassis() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1197,7 +1197,7 @@ void Datalink::set_cat_reactor() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1240,7 +1240,7 @@ void Datalink::set_cat_weapon() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1283,7 +1283,7 @@ void Datalink::set_cat_defense() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1326,7 +1326,7 @@ void Datalink::set_cat_ability() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1376,7 +1376,7 @@ void Datalink::set_cat_facility() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1434,7 +1434,7 @@ void Datalink::set_cat_project() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1506,7 +1506,7 @@ void Datalink::set_cat_tech() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1561,7 +1561,7 @@ void Datalink::set_cat_concept() {
     text_close();
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1615,7 +1615,7 @@ void Datalink::set_cat_adv_concept() {
     text_close();
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1672,7 +1672,7 @@ void Datalink::set_cat_social() {
     } while (category < 120021);
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1719,7 +1719,7 @@ void Datalink::set_cat_effect() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1773,7 +1773,7 @@ void Datalink::set_cat_faction() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -1824,7 +1824,7 @@ void Datalink::set_cat_terraform() {
     }
 
     RECT rect = category_rect_;
-    box_sprite(&rect, &InterfaceBoxStyles[6]);
+    box_sprite(&rect, &BoxKinds[6]);
 
     expand_rect(&rect, -3, -3);
 
@@ -2056,10 +2056,10 @@ void Datalink::draw_entry() {
     RECT frame = entry_frame_rect_;
     frame.left -= 23;
     frame.right -= 9;
-    box_sprite(&frame, &InterfaceBoxStyles[9]);
+    box_sprite(&frame, &BoxKinds[9]);
     restore_clip();
-    box_sprite(&panel_rect_, &InterfaceBoxStyles[0]);
-    box_sprite(&title_rect_, &InterfaceBoxStyles[6]);
+    box_sprite(&panel_rect_, &BoxKinds[0]);
+    box_sprite(&title_rect_, &BoxKinds[6]);
     blurb_box_.hide();
     concept_box_.hide();
     detail_box_.hide();
@@ -2524,7 +2524,7 @@ void Datalink::draw_weapon() {
     set_clip(&illustration_rect_);
     caviar_.reset_objects();
     if (id == 0) {
-        caviar_.add_object(&g_VW00_CAVIARDATA, 0);
+        caviar_.add_object(&Vw00VoxelPart, 0);
     } else {
         vehdraw_construct_weapon(ConsoleGlobal.faction_id_, -1, id, &caviar_);
     }
@@ -2752,9 +2752,9 @@ void Datalink::draw_facility() {
     set_text_color(0xE0, -1, 1, 1);
     dl_upper_name(Facility[id].name);
     write_cent_l(StringTemp, &title_rect_);
-    g_FACILITY_ICON_SPRITES[id].draw(this, illustration_rect_.left,
+    FacilityTerGraphics[id].draw(this, illustration_rect_.left,
                    illustration_rect_.top, rect_width(&illustration_rect_),
-                   g_FACILITY_ICON_SPRITES[id].width());
+                   FacilityTerGraphics[id].width());
     rect.left += illustration_rect_.right - illustration_rect_.left + 6;
     parse_num(0, cost_factor(ConsoleGlobal.faction_id_, 1, -1) * Facility[id].cost);
     parse_num(1, fac_maint(id, ConsoleGlobal.faction_id_));
@@ -2804,10 +2804,10 @@ void Datalink::draw_project() {
     dl_upper_name(Facility[id].name);
     write_cent_l(StringTemp, &title_rect_);
     // 42FBEC loads the first project sprite's +0x18, without indexing it.
-    g_SECRET_PROJECT_ICON_SPRITES[id - 70].draw(this,
+    SecretProjMapShapes[id - 70].draw(this,
                    illustration_rect_.left, illustration_rect_.top,
                    rect_width(&illustration_rect_),
-                   g_SECRET_PROJECT_ICON_SPRITES[0].width());
+                   SecretProjMapShapes[0].width());
     const int project = id - 70;
     rect.left += illustration_rect_.right - illustration_rect_.left + 6;
     parse_num(0, cost_factor(ConsoleGlobal.faction_id_, 1, -1) * Facility[id].cost);
@@ -3050,8 +3050,8 @@ void Datalink::draw_faction() {
     strcat(StringTemp, Players[faction].formal_name_faction);
     CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
-    FactionsArt[faction].datalink.draw(this, rect.left, rect.top, 1, 1);
-    rect.left += FactionsArt[faction].datalink.width() + 5;
+    FactionsImagesTable[faction].datalink.draw(this, rect.left, rect.top, 1, 1);
+    rect.left += FactionsImagesTable[faction].datalink.width() + 5;
     char *file = Players[faction].filename;
     popup.start(file, "DATALINKS1", -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, 0);
@@ -3097,75 +3097,75 @@ void Datalink::draw_terraform() {
                     {rect.left + 100, rect.top + 50}, {rect.left + 50, rect.top + 75}};
     if (action < 16 || action > 18) {
         if (land) {
-            g_MOIST_LAND_TEXTURES[0].draw(this, quad, z, 4, uv);
+            MoistLandLandscapeGround[0].draw(this, quad, z, 4, uv);
         } else {
-            g_OCEAN_TEXTURES[1].draw(this, quad, z, 4, uv);
+            OceanGroundTextures[1].draw(this, quad, z, 4, uv);
         }
     }
     switch (action) {
     case 0:
         if (land) {
-            g_FARM_TEXTURES[0].draw(this, quad, z, 4, uv);
+            FarmLandscapeTextures[0].draw(this, quad, z, 4, uv);
         } else {
-            g_TER1_KELP_FARM_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+            InterfaceTerrainKelpFarmPicture.draw(this, rect.left, rect.top + 25, 1, 1);
         }
         break;
     case 1:
-        g_TER1_SOIL_ENRICHER_SPRITES[0].draw(this, rect.left, rect.top + 25, 1, 1);
+        PicturesUiTerrainSoilEnricher[0].draw(this, rect.left, rect.top + 25, 1, 1);
         break;
     case 2:
         if (land) {
-            g_TER1_MINE_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+            IfaceTerrainMineCel.draw(this, rect.left, rect.top + 25, 1, 1);
         } else {
-            g_TER1_MINING_PLATFORM_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+            TerrainMiningPlatformShape.draw(this, rect.left, rect.top + 25, 1, 1);
         }
         break;
     case 3:
         if (land) {
-            g_TER1_SOLAR_COLLECTOR_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+            TerSolarCollectorImage.draw(this, rect.left, rect.top + 25, 1, 1);
         } else {
-            g_TER1_TIDAL_HARNESS_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+            WorldTerrainTidalHarnessSprite.draw(this, rect.left, rect.top + 25, 1, 1);
         }
         break;
     case 4:
-        g_FOREST_TEXTURES[0].draw_trans(this, quad, z, 4, uv);
+        ForestTexs[0].draw_trans(this, quad, z, 4, uv);
         break;
     case 5:
-        g_ROAD_TEXTURES[0].draw_trans(this, quad, z, 4, uv);
+        RoadLandscapeTexs[0].draw_trans(this, quad, z, 4, uv);
         break;
     case 6:
-        g_MAGTUBE_TEXTURES[0].draw_trans(this, quad, z, 4, uv);
+        MagtubeMaterials[0].draw_trans(this, quad, z, 4, uv);
         break;
     case 7:
-        g_TER1_BUNKER_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+        BunkerAnimSprite.draw(this, rect.left, rect.top + 25, 1, 1);
         break;
     case 8:
-        g_TER1_AIRBASE_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+        WorldAirbaseSprite.draw(this, rect.left, rect.top + 25, 1, 1);
         break;
     case 9:
-        g_TER1_SENSOR_ARRAY_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+        MapSensorArrayTile.draw(this, rect.left, rect.top + 25, 1, 1);
         break;
     case 11:
         if (land) {
-            g_FUNGUS_TEXTURES[0].draw_trans(this, quad, z, 4, uv);
+            FungusMaterials[0].draw_trans(this, quad, z, 4, uv);
         } else {
-            g_FUNGUS_TEXTURES[15].draw_trans(this, quad, z, 4, uv);
+            FungusMaterials[15].draw_trans(this, quad, z, 4, uv);
         }
         break;
     case 12:
-        g_TER1_CONDENSER_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+        CondenserIfaceSymbol.draw(this, rect.left, rect.top + 25, 1, 1);
         break;
     case 13:
-        g_TER1_ECHELON_MIRROR_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+        UiLandEchelonMirrorSprite.draw(this, rect.left, rect.top + 25, 1, 1);
         break;
     case 14:
-        g_TER1_BOREHOLE_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+        TerrainBoreholeBitmap.draw(this, rect.left, rect.top + 25, 1, 1);
         break;
     case 15:
-        g_RIVER_TEXTURES[0].draw_trans(this, quad, z, 4, uv);
+        RiverLandscapeTerrains[0].draw_trans(this, quad, z, 4, uv);
         break;
     case 19:
-        g_TER1_MONOLITH_SPRITE.draw(this, rect.left, rect.top + 25, 1, 1);
+        AnimTerrainMonolithSprite.draw(this, rect.left, rect.top + 25, 1, 1);
         break;
     }
     if (action < 16 || action > 18) {

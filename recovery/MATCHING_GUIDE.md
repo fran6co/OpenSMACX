@@ -1211,13 +1211,16 @@ raw field access where the original used inline accessors.
 
 ### 2.6 Other confirmed rules
 
-- **.bss order follows symbol names.** VC6 orders a unit's uninitialised
-  globals in .bss by symbol name (a hash or collation), not by declaration
-  or definition order. With popup_api's four names fixed, moving declarations
-  in headers or definitions to either end of the file left the offsets
-  unchanged. Renaming one object moved it. The image's .bss order is
-  therefore a weak hint about original names. Do not rename to match it
-  without other evidence.
+- **.bss order is a hash of the source name** (exact rule, 2026-12-23, read
+  from C1XX.DLL 0x1040684B and checked on 1,500 random names and icons.cpp's
+  314 objects). VC6 orders a unit's uninitialised globals by bucket, not by
+  declaration: `h = 0; for each c of the plain name: h = h*4 + (h>>4) + c`,
+  then `bucket = (h ^ (h>>16)) & 1023`, ascending. Names in one bucket come
+  out in reverse order of first appearance. So the image order constrains
+  the original names: test a naming hypothesis against it first. Where a name
+  is invented anyway, pick a descriptive one whose bucket gives the image
+  position, keep the identity with `RECOVERY_OBJECT: v4 ... target ...`, and
+  say it is inferred. The order proves nothing about the chosen name.
   Explicitly zero-initialised globals (`int x = 0;`, `char b[1] = {0};`)
   are different (measured 2026-12-10, bf2): they follow all the
   name-ordered ones, in definition order and without padding chars to 4.

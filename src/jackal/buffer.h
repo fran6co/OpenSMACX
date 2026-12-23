@@ -929,11 +929,11 @@ static const size_t BufferSurfaceUnlockSlot = 0x80;
 // blitted onward. Defined in buffer.cpp (0x00798668); declared here so the
 // maininterface body that reads it back can name it instead of binding the
 // address. Wave-3 handoff, 2026-09-05.
-extern Buffer g_PCX_PARSE_TEMP_BUFFER1;  // 0x00798668
-extern Buffer InterfaceBorderMaskBuffers[51];
+extern Buffer PcxParseTemp1Surface;  // 0x00798668
+extern Buffer BorderUiMaskBuffers[51];
 // The 51 interface box styles whose sprites those buffers hold.
-extern BoxSpriteParams InterfaceBoxStyles[51];
-extern Buffer g_IFACE_STD_POPUPS_MIDDLE_BUFFER;
+extern BoxSpriteParams BoxKinds[51];
+extern Buffer StandardPopupMiddleImage;
 extern Buffer g_VEHDRAW_BUFFER;  // 0x008CC298
 
 

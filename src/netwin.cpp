@@ -1641,8 +1641,8 @@ Status: Coverage transcription - unclaimed body
 */
 void NetWin::draw_custom_rules() {
     spot_.kill_type(1);
-    Buffer::box_sprite(&setup_rects_[47], &InterfaceBoxStyles[3]);
-    Buffer::box_sprite(&setup_rects_[46], &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&setup_rects_[47], &BoxKinds[3]);
+    Buffer::box_sprite(&setup_rects_[46], &BoxKinds[0]);
 
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xF9C / 4));
@@ -1651,8 +1651,8 @@ void NetWin::draw_custom_rules() {
     Buffer::set_text_color(0xE1, -1, 1, 1);
     Buffer::write_cent_l(StringTemp, &setup_rects_[46]);
 
-    Buffer::box_sprite(&setup_rects_[48], &InterfaceBoxStyles[0]);
-    Buffer::box_sprite(&setup_rects_[49], &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&setup_rects_[48], &BoxKinds[0]);
+    Buffer::box_sprite(&setup_rects_[49], &BoxKinds[0]);
 
     // One row rectangle walks both columns; the checkbox sits at its left
     // edge and the label 0x19 to the right of it. Native 47FA56 loads the
@@ -1670,7 +1670,7 @@ void NetWin::draw_custom_rules() {
     // (native 47FB32..47FB98).
     const int free_tech = (NetWinSessionOptions.fields_.rule_bits_c_ & 0x10) == 0;
     Buffer *buffer = this;
-    Sprite &standing = g_IFACE_CLOSE_X_SPRITES[free_tech ? 2 : 0];
+    Sprite &standing = UiCloseXSprites[free_tech ? 2 : 0];
     standing.draw(buffer, rect.left, rect.top);
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
         spot_.add(0x64, 1, rect.left, rect.top, rect_width(&rect),
@@ -1766,7 +1766,7 @@ void NetWin::draw_custom_rules() {
         }
 
         Buffer *buffer = this;
-        Sprite &check = g_IFACE_CLOSE_X_SPRITES[state != 0 ? 2 : 0];
+        Sprite &check = UiCloseXSprites[state != 0 ? 2 : 0];
         check.draw(buffer, check.transparent_index(), rect.left, rect.top);
         if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
             spot_.add(row, 1, rect.left, rect.top, rect_width(&rect),
@@ -1797,7 +1797,7 @@ void NetWin::draw_custom_rules() {
 /*
 Purpose: Paint the three setup-dialog panel sprites: the map's ocean colours
          and the two neighbour panels, each through Buffer::box_sprite with
-         the shared InterfaceBoxStyles records (element 3 for the map, 0 for
+         the shared BoxKinds records (element 3 for the map, 0 for
          the pair beside it).
 // ORIGINAL: 0x0047FE80 ?UNK3@NetWin@@QAEXXZ 0x0047FE80-0x0047FEC6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/0047fe80.cpp"], "reason": "Retain the existing source implementation and complete original mapping. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
@@ -1816,11 +1816,11 @@ Status: Coverage transcription; the historical claim now lives on this owner,
 */
 void NetWin::UNK3() {
     Buffer::box_sprite(&setup_rects_[45],
-                       &InterfaceBoxStyles[3]);
+                       &BoxKinds[3]);
     Buffer::box_sprite(&setup_rects_[44],
-                       &InterfaceBoxStyles[0]);
+                       &BoxKinds[0]);
     Buffer::box_sprite(&setup_rects_[43],
-                       &InterfaceBoxStyles[0]);
+                       &BoxKinds[0]);
 }
 
 /*
@@ -1850,7 +1850,7 @@ void NetWin::draw_factions() {
             && index >= faction_records_->record_type_) {
             break;
         }
-        Buffer::box_sprite(&setup_rects_[13 + index], &InterfaceBoxStyles[0]);
+        Buffer::box_sprite(&setup_rects_[13 + index], &BoxKinds[0]);
         if (NetWinSessionData.fields_.mode_ == 3
             && NetWinLobbyRows.rows_[index + 1].prefix_ == -1) {
             continue;
@@ -1864,7 +1864,7 @@ void NetWin::draw_factions() {
         if (index + 1 == NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id())
             || (NetDaemonNet.local_player_id_ == NetDaemonNet.host_player_id_
                 && NetWinLobbyRows.rows_[index + 1].prefix_ == -1)) {
-            Sprite &arrow = g_IFACE_MP_COMBO_ARROW_SPRITES[0];
+            Sprite &arrow = MultiplayerComboArrowShapes[0];
             arrow.draw(this, arrow.transparent_index(),
                        field.right - 0xA,
                        field.top
@@ -1945,7 +1945,7 @@ void NetWin::draw_diffs() {
             break;
         }
         RECT *rect = &setup_rects_[20 + index];
-        Buffer::box_sprite(rect, &InterfaceBoxStyles[0]);
+        Buffer::box_sprite(rect, &BoxKinds[0]);
         if (NetWinSessionData.fields_.mode_ == 3
             && NetWinLobbyRows.rows_[index + 1].prefix_ == -1) {
             continue;
@@ -1958,7 +1958,7 @@ void NetWin::draw_diffs() {
         if (slot == NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id())
             || (NetDaemonNet.local_player_id() == NetDaemonNet.host_player_id_
                 && NetWinLobbyRows.rows_[index + 1].prefix_ == -1)) {
-            Sprite &arrow = g_IFACE_MP_COMBO_ARROW_SPRITES[0];
+            Sprite &arrow = MultiplayerComboArrowShapes[0];
             arrow.draw(this, arrow.transparent_index(),
                        field.right - 0xA,
                        field.top
@@ -2012,9 +2012,9 @@ void NetWin::draw_player_names() {
     // the id and the label before ecx = &StringTable (31 -> 0 rows).
     int pid_idx = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
     Buffer::box_sprite(&setup_rects_[5],
-                       &InterfaceBoxStyles[3]);
+                       &BoxKinds[3]);
     RECT *title_rect = &setup_rects_[4];
-    Buffer::box_sprite(title_rect, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(title_rect, &BoxKinds[6]);
 
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x414 / 4));
@@ -2028,13 +2028,13 @@ void NetWin::draw_player_names() {
             && row >= faction_records_->record_type_) {
             break;
         }
-        Buffer::box_sprite(&setup_rects_[row + 6], &InterfaceBoxStyles[0]);
-        Buffer::box_sprite(&setup_rects_[row + 27], &InterfaceBoxStyles[0]);
+        Buffer::box_sprite(&setup_rects_[row + 6], &BoxKinds[0]);
+        Buffer::box_sprite(&setup_rects_[row + 27], &BoxKinds[0]);
 
         // The ready glyph: element 2 when the record block's leading byte
         // says the slot holds a player.
         int ready = NetWinLobbyRows.rows_[row + 1].ready_or_occupied_ != 0 ? 2 : 0;
-        Buffer::box_sprite(&setup_rects_[row + 36], &InterfaceBoxStyles[48 + ready]);
+        Buffer::box_sprite(&setup_rects_[row + 36], &BoxKinds[48 + ready]);
 
         if (NetWinSessionData.fields_.mode_ == 3 && NetWinLobbyRows.rows_[row + 1].prefix_ == -1) {
             continue;
@@ -2048,28 +2048,28 @@ void NetWin::draw_player_names() {
         int mode = NetWinLobbyRows.rows_[row + 1].faction_or_color_;
         if (NetWinSessionData.fields_.mode_ == 2 || NetWinSessionData.fields_.mode_ == 3) {
             if (NetWinLobbyRows.rows_[row + 1].faction_or_color_ == -1) {
-                g_IFACE_LOCK_SPRITES[0].draw(this, g_IFACE_LOCK_SPRITES[0].transparent_index(),
+                AnimatedInterfaceLockSprites[0].draw(this, AnimatedInterfaceLockSprites[0].transparent_index(),
                                          setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
             } else if (faction_records_->records_[mode].owner_ == 0
                        || faction_records_->records_[mode].owner_ == NetWinLobbyRows.rows_[row + 1].owner_) {
-                g_IFACE_LOCK_SPRITES[0].draw(this, g_IFACE_LOCK_SPRITES[0].transparent_index(),
+                AnimatedInterfaceLockSprites[0].draw(this, AnimatedInterfaceLockSprites[0].transparent_index(),
                                          setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
             } else {
-                g_IFACE_LOCK_SPRITES[1].draw(this, g_IFACE_LOCK_SPRITES[1].transparent_index(),
+                AnimatedInterfaceLockSprites[1].draw(this, AnimatedInterfaceLockSprites[1].transparent_index(),
                                          setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
             }
         } else if (NetWinLobbyRows.rows_[row + 1].owner_ == 0) {
-            g_IFACE_LOCK_SPRITES[0].draw(this, g_IFACE_LOCK_SPRITES[0].transparent_index(),
+            AnimatedInterfaceLockSprites[0].draw(this, AnimatedInterfaceLockSprites[0].transparent_index(),
                                          setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
         } else {
-            g_IFACE_LOCK_SPRITES[1].draw(this, g_IFACE_LOCK_SPRITES[1].transparent_index(),
+            AnimatedInterfaceLockSprites[1].draw(this, AnimatedInterfaceLockSprites[1].transparent_index(),
                                          setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
         }
 
         RECT field = setup_rects_[row + 6];
         if (NetWinSessionData.fields_.mode_ == 0 || NetWinSessionData.fields_.mode_ == 1) {
             if (row + 1 == NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id())) {
-                Sprite &arrow = g_IFACE_MP_COMBO_ARROW_SPRITES[0];
+                Sprite &arrow = MultiplayerComboArrowShapes[0];
                 arrow.draw(this, arrow.transparent_index(),
                            field.right - 0xA,
                            field.top
@@ -2173,8 +2173,8 @@ void NetWin::draw_session_info() {
     // before the pinned spot cleanup.
     StringList list;
     spot_.kill_type(0);
-    Buffer::box_sprite(&setup_rects_[3], &InterfaceBoxStyles[3]);
-    Buffer::box_sprite(&setup_rects_[2], &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&setup_rects_[3], &BoxKinds[3]);
+    Buffer::box_sprite(&setup_rects_[2], &BoxKinds[6]);
 
     StringTemp[0] = 0;
     if (NetDaemonNet.allocation_node().session_name_ != 0) {
@@ -2188,7 +2188,7 @@ void NetWin::draw_session_info() {
     Buffer::restore_clip();
 
     RECT *panel = &setup_rects_[1];
-    Buffer::box_sprite(panel, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(panel, &BoxKinds[0]);
     RECT field = *panel;
     expand_rect(&field, -4, -4);
     Buffer::set_clip(&field);
@@ -2216,8 +2216,8 @@ void NetWin::draw_session_info() {
         NetWinSessionOptions.fields_.difficulty_, 0, 6)]));
     written = Buffer::write_l(StringTemp, col, row);
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-        g_IFACE_MP_COMBO_ARROW_SPRITES[0].draw(
-            this, g_IFACE_MP_COMBO_ARROW_SPRITES[0].transparent_index(),
+        MultiplayerComboArrowShapes[0].draw(
+            this, MultiplayerComboArrowShapes[0].transparent_index(),
             written + 3, row);
     }
     spot_.add(2, 0, col, row, written - col + 0x1E, Buffer::text_line_height());
@@ -2234,8 +2234,8 @@ void NetWin::draw_session_info() {
         TimeControl[NetWinSessionOptions.fields_.time_control_].name));
     written = Buffer::write_l(StringTemp, col, row);
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-        g_IFACE_MP_COMBO_ARROW_SPRITES[0].draw(
-            this, g_IFACE_MP_COMBO_ARROW_SPRITES[0].transparent_index(),
+        MultiplayerComboArrowShapes[0].draw(
+            this, MultiplayerComboArrowShapes[0].transparent_index(),
             written + 3, row);
     }
     spot_.add(3, 0, col, row, written - col + 0x1E, Buffer::text_line_height());
@@ -2276,7 +2276,7 @@ void NetWin::draw_session_info() {
     bottom = Buffer::wrap(StringTemp, col, row,
                           setup_rects_[1].right - setup_rects_[1].left - 0x1E);
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-        g_IFACE_MP_COMBO_ARROW_SPRITES[0].draw(
+        MultiplayerComboArrowShapes[0].draw(
             this, BufferWriteWrapEndpoint + 3, bottom - Buffer::text_line_height());
     }
     spot_.add(0, 0, col, row, rect_width(&setup_rects_[1]),
@@ -2314,8 +2314,8 @@ void NetWin::draw_session_info() {
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
-        g_IFACE_MP_COMBO_ARROW_SPRITES[0].draw(
-            this, g_IFACE_MP_COMBO_ARROW_SPRITES[0].transparent_index(),
+        MultiplayerComboArrowShapes[0].draw(
+            this, MultiplayerComboArrowShapes[0].transparent_index(),
             written + 3, bottom);
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
@@ -2347,8 +2347,8 @@ void NetWin::draw_session_info() {
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
-        g_IFACE_MP_COMBO_ARROW_SPRITES[0].draw(
-            this, g_IFACE_MP_COMBO_ARROW_SPRITES[0].transparent_index(),
+        MultiplayerComboArrowShapes[0].draw(
+            this, MultiplayerComboArrowShapes[0].transparent_index(),
             written + 3, bottom);
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
@@ -2380,8 +2380,8 @@ void NetWin::draw_session_info() {
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
-        g_IFACE_MP_COMBO_ARROW_SPRITES[0].draw(
-            this, g_IFACE_MP_COMBO_ARROW_SPRITES[0].transparent_index(),
+        MultiplayerComboArrowShapes[0].draw(
+            this, MultiplayerComboArrowShapes[0].transparent_index(),
             written + 3, bottom);
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
@@ -2413,8 +2413,8 @@ void NetWin::draw_session_info() {
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
-        g_IFACE_MP_COMBO_ARROW_SPRITES[0].draw(
-            this, g_IFACE_MP_COMBO_ARROW_SPRITES[0].transparent_index(),
+        MultiplayerComboArrowShapes[0].draw(
+            this, MultiplayerComboArrowShapes[0].transparent_index(),
             written + 3, bottom);
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
@@ -2446,8 +2446,8 @@ void NetWin::draw_session_info() {
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
-        g_IFACE_MP_COMBO_ARROW_SPRITES[0].draw(
-            this, g_IFACE_MP_COMBO_ARROW_SPRITES[0].transparent_index(),
+        MultiplayerComboArrowShapes[0].draw(
+            this, MultiplayerComboArrowShapes[0].transparent_index(),
             written + 3, bottom);
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
@@ -2502,7 +2502,7 @@ void NetWin::draw_session_info() {
 Purpose: Repaint the setup dialog: the guard test, the panel sprites (the
          map frame at 0x474, the banner rectangle copied from 0xA14 and then
          inset by three, and the three helper panels at 0xCE4/0xCD4/0xCC4,
-         each through its shared InterfaceBoxStyles entry), the centered
+         each through its shared BoxKinds entry), the centered
          session title upper-cased out of the string table, and the five
          content groups - draw_custom_rules, draw_player_names, draw_diffs,
          draw_factions, draw_session_info - then soft_update.
@@ -2523,15 +2523,15 @@ void NetWin::on_redraw() {
         return;
     }
     Buffer::box_sprite(buffer_working_rect(),
-                       &InterfaceBoxStyles[9]);
+                       &BoxKinds[9]);
 
     // The banner rectangle: painted as 0xA14 holds it, then inset by three
     // on every side and painted again - the inset copy is the one the title
     // is centred in.
     RECT banner = setup_rects_[0];
-    Buffer::box_sprite(&banner, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&banner, &BoxKinds[3]);
     expand_rect(&banner, -3, -3);
-    Buffer::box_sprite(&banner, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&banner, &BoxKinds[6]);
 
     StringTemp[0] = 0;
     strcat(StringTemp,

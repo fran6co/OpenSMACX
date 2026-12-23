@@ -32,7 +32,7 @@
 #include "netmsg.h"
 #include "base.h"
 #include "basepop.h"  // BasePopDefaultField322C
-#include "buffer.h"  // g_PCX_PARSE_TEMP_BUFFER1
+#include "buffer.h"  // PcxParseTemp1Surface
 #include "graphicwin.h"  // opening window's Buffer base and virtual update
 #include "sprite.h"  // Sprite::extract
 #include "texture.h" // Terrain-sheet texture assets.

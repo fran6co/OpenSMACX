@@ -331,21 +331,21 @@ int SelectPartWin::draw_weapon(int a1, RECT *a2, int a3) {
 
     caviar_.reset_objects();
     if (slot == 0) {
-        caviar_.add_object(&g_VW00_CAVIARDATA, 0);
+        caviar_.add_object(&Vw00VoxelPart, 0);
         caviar_.set_scaling(0.2f);
     } else if (slot == 0x10) {
-        caviar_.add_object(&g_VM13_CAVIARDATA, 0);
+        caviar_.add_object(&ObjectVm13, 0);
         caviar_.set_scaling(0.06f);
     } else if (slot == 0x17) {
-        caviar_.add_object(&g_VM_CAVIARDATA, 0);
+        caviar_.add_object(&UnitVmModel, 0);
         caviar_.set_scaling(0.06f);
     } else if (slot == 0x18) {
-        caviar_.add_object(&g_VM_CAVIARDATA, 0);
-        caviar_.add_object(&g_TECLOAD_CAVIARDATA, 0);
+        caviar_.add_object(&UnitVmModel, 0);
+        caviar_.add_object(&ModelTecload, 0);
         caviar_.set_scaling(0.06f);
     } else if (slot == 0x19) {
-        caviar_.add_object(&g_VM_CAVIARDATA, 0);
-        caviar_.add_object(&g_FUNLOAD_CAVIARDATA, 0);
+        caviar_.add_object(&UnitVmModel, 0);
+        caviar_.add_object(&UnitFUNLOADVox, 0);
         caviar_.set_scaling(0.06f);
     } else {
         vehdraw_construct_weapon(faction_id_, -1, slot, &caviar_);
@@ -378,7 +378,7 @@ int SelectPartWin::draw_weapon(int a1, RECT *a2, int a3) {
     }
     if (sprite_idx >= 0) {
         Buffer *buffer = this;
-        Sprite *sprite = &g_VEH_SPRITES[72 + sprite_idx * 8];
+        Sprite *sprite = &WorldVehicleTiles[72 + sprite_idx * 8];
         sprite->draw(
             buffer, sprite->transparent_index(),
             ((a2->right - a2->left) - 100) / 2 + a2->left,
@@ -880,7 +880,7 @@ int SelectPartWin::draw_part(int a1, int a2) {
             return 1;
         }
         Buffer::set_clip(&rect);
-        Buffer::box_sprite(&rect, &InterfaceBoxStyles[a2 ? 2 : 0]);
+        Buffer::box_sprite(&rect, &BoxKinds[a2 ? 2 : 0]);
         expand_rect(&rect, -3, -3);
         int result;  // left uninitialised for an unknown part_kind_, as in the image
         switch (part_kind_) {
@@ -946,7 +946,7 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
     TutWinBaseWindow.sprite6_.draw(
         &backdrop, TutWinBaseWindow.sprite6_.transparent_index(),
         0, 0, 1, 1);
-    BoxSpriteParams box = InterfaceBoxStyles[0];
+    BoxSpriteParams box = BoxKinds[0];
     box.mask_ = &backdrop;
     const int saved_selection = selected;
     part_kind_ = kind;
@@ -1305,9 +1305,9 @@ void DesignWin::draw_info() {
     MainInterfaceGlobal.Buffer::set_clip(&panel);
     font.init(DefaultFontFace, 0x12, 1);
 
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
     expand_rect(&panel, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[0]);
     expand_rect(&panel, -3, -3);
 
     MainInterfaceGlobal.Buffer::set_text_color(0xE0, -1, 1, 1);
@@ -1493,7 +1493,7 @@ void DesignWin::draw_weapon(int redraw) {
     area.bottom = area.bottom - 5 - font1_.pixel_height() * 2;
     caviar_.reset_objects();
     if (protoWeaponType_ == 0) {
-        caviar_.add_object(&g_VW00_CAVIARDATA, 0);
+        caviar_.add_object(&Vw00VoxelPart, 0);
         caviar_.set_scaling(0.15f);
     } else {
         if (protoWeaponType_ == 0x15 && DesignAutoBuildActive == 0) {
@@ -2238,9 +2238,9 @@ void DesignWin::on_redraw() {
     MainInterfaceGlobal.Buffer::restore_clip();
     Buffer::restore_clip();
     MainInterfaceGlobal.restore_back(1);
-    MainInterfaceGlobal.Buffer::box_sprite(&frame_rect_, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&frame_rect_, &BoxKinds[3]);
     RECT caption = caption_rect_;
-    MainInterfaceGlobal.Buffer::box_sprite(&caption, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.Buffer::box_sprite(&caption, &BoxKinds[6]);
     expand_rect(&caption, -3, -3);
     StringTemp[0] = 0;
     MainInterfaceGlobal.Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
@@ -2264,7 +2264,7 @@ void DesignWin::on_redraw() {
               &lower_panel_rows_[lower_panel_done]);
     UnionRect(&caption, &caption, &lower_panel_rows_[lower_panel_rename]);
     expand_rect(&caption, 3, 3);
-    Buffer::box_sprite(&caption, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&caption, &BoxKinds[3]);
 }
 
 // ORIGINAL: 0x00437BA0 ?on_mouse_move@DesignWin@@QAEXHH@Z 0x00437BA0-0x00437BD5 FILE BYTE_EXACT
@@ -4447,8 +4447,8 @@ int DesignWin::init() {
     for (i = 0; i < 25; ++i) {
         flatButtons_[i].hide();
         flatButtons_[i].set_text_color(0x41, -1, 1, 1);
-        flatButtons_[i].set_border_styles(&InterfaceBoxStyles[27],
-            &InterfaceBoxStyles[29], &InterfaceBoxStyles[29]);
+        flatButtons_[i].set_border_styles(&BoxKinds[27],
+            &BoxKinds[29], &BoxKinds[29]);
         flatButtons_[i].Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
         flatButtons_[i].redraw();
     }
@@ -4879,10 +4879,10 @@ void DesignWin::draw_stack() {
     Font font;
     RECT rc = stack_panel_rect_;
     MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::tile(InterfaceBoxStyles[9].mask_, rc.left, rc.top,
+    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, rc.left, rc.top,
                                      rc.left, rc.top,
                                      rc.right - rc.left, rc.bottom - rc.top);
-    MainInterfaceGlobal.Buffer::box_sprite(&rc, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&rc, &BoxKinds[3]);
 
     // The strip spans from the stack frame's right edge to the left edge of
     // the neighbouring rectangle at +0xCCC (`mov eax,[ebx+0xccc]` at
@@ -4941,7 +4941,7 @@ void DesignWin::draw_stack() {
         } else {
             selector = proto_id == static_cast<int>(hover_spot_);
         }
-        MainInterfaceGlobal.Buffer::box_sprite(&rc, &InterfaceBoxStyles[selector]);
+        MainInterfaceGlobal.Buffer::box_sprite(&rc, &BoxKinds[selector]);
         spot1_.add(proto_id, 0, rc.left, rc.top, rc.right - rc.left,
                    rc.bottom - rc.top);
         expand_rect(&rc, -inset, -inset);
@@ -5076,9 +5076,9 @@ void DesignWin::draw_flash() {
 
     MainInterfaceGlobal.Buffer::set_clip(&preview_panel_rect_);
     RECT rc = preview_panel_rect_;
-    MainInterfaceGlobal.Buffer::box_sprite(&rc, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&rc, &BoxKinds[3]);
     expand_rect(&rc, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(&rc, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&rc, &BoxKinds[0]);
     expand_rect(&rc, -3, -3);
 
     // Only an active prototype (with its tech owned, for own-faction rows)

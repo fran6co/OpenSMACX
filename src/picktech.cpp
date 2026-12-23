@@ -37,7 +37,7 @@
 void __cdecl help_any();
 int __cdecl tut_check2(int);
 extern char *TutorialPopupCaption;
-extern Sprite g_TECH_ICON_SPRITES[MaxTechnologyNum];
+extern Sprite WorldTechnologySymbols[MaxTechnologyNum];
 
 // Native484AC0 installs the primary table66CFCC and secondary table66CFC4.
 // C++ owns the entries; the primary complete original extent remains unproved.
@@ -237,7 +237,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         Buffer *buffer = this;
         const int icon_width = by_zoom(0xD7, metric);
         const int icon_color = TextColourTable[162 + tech_category(tech) * 2];
-        g_TECH_ICON_SPRITES[tech].draw_mono(buffer,
+        WorldTechnologySymbols[tech].draw_mono(buffer,
             (page_width_ - icon_width) / 2 + rect->left, page_pen_y_, icon_color);
         page_pen_y_ += by_zoom(0xD7, metric) + row_pitch_;
         Sprite::set_global_scale(1, 1);
@@ -699,7 +699,7 @@ int PickTech::draw_item(int item, int selected) {
     rect.right = min(rect.right, Buffer::pixel_width() - 3);
     rect.top = max(rect.top, 0x1D);
     rect.bottom = min(rect.bottom, Buffer::pixel_height() - 3);
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[selected ? 2 : 0]);
+    Buffer::box_sprite(&rect, &BoxKinds[selected ? 2 : 0]);
     const int result = draw_tech(technology_ids_[item], &rect, selected);
     Buffer::restore_clip();
     return result;
@@ -1046,10 +1046,10 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
         Win::center();
         top_inset_ = 29;
         RECT frame = Buffer::clip_rect();
-        Buffer::box_sprite(&frame, &InterfaceBoxStyles[9]);
+        Buffer::box_sprite(&frame, &BoxKinds[9]);
         expand_rect(&frame, -3, -3);
         frame.bottom = frame.top + 23;
-        Buffer::box_sprite(&frame, &InterfaceBoxStyles[6]);
+        Buffer::box_sprite(&frame, &BoxKinds[6]);
         expand_rect(&frame, -3, -3);
         ::clear();
         says(popup.caption_text());

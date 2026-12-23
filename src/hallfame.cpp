@@ -153,9 +153,9 @@ int FameWin::init() {
                   origin_y_, 0x46, 0x46);
     button.init(0, faction, cell_rect_.left, cell_rect_.top, cell_rect_.right - cell_rect_.left,
                 cell_rect_.bottom - cell_rect_.top, this, 0);
-    button.set_report_icons(&FactionsArt[faction].report_logo[1],
-                            &FactionsArt[faction].report_logo[0],
-                            &FactionsArt[faction].report_logo[0]);
+    button.set_report_icons(&FactionsImagesTable[faction].report_logo[1],
+                            &FactionsImagesTable[faction].report_logo[0],
+                            &FactionsImagesTable[faction].report_logo[0]);
     button.set_bubble_text(StringTemp);
     button.Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
     button.redraw();
@@ -172,8 +172,8 @@ int FameWin::init() {
     FlatButton &button = flatButton3_;
     button.init(StringTemp, 0x7B8, cell_rect_.left, cell_rect_.top,
                       cell_rect_.right - cell_rect_.left, cell_rect_.bottom - cell_rect_.top, this, 0);
-    button.set_border_styles(&InterfaceBoxStyles[47], &InterfaceBoxStyles[46],
-                                   &InterfaceBoxStyles[45]);
+    button.set_border_styles(&BoxKinds[47], &BoxKinds[46],
+                                   &BoxKinds[45]);
     button.Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
     button.redraw();
     button.hide();
@@ -240,7 +240,7 @@ void FameWin::on_redraw() {
       flatButtons2_[i].redraw();
     }
 
-    FactionsArt[faction].diplomacy_landscape.draw(
+    FactionsImagesTable[faction].diplomacy_landscape.draw(
         this, landscape_rect_.left + 9, landscape_rect_.top + 10);
     RECT *details = &details_rect_;
     set_clip(details);

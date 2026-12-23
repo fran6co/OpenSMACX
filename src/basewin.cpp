@@ -313,39 +313,39 @@ void BaseWin::psych_row(int x, int y, int width, int sprite_width,
     int i;
     if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & 0x80)) {
         for (i = 0; i < talents; i++) {
-            g_AL_CITIZEN_SM_CURSOR_SPRITES[0].draw(this, x, y);
+            AlienPopSmallCursorSymbols[0].draw(this, x, y);
             x += spacing;
         }
         for (i = 0; i < BaseCurrent->population_size - BaseCurrent->specialist_total
                  - talents - drones; i++) {
-            g_AL_CITIZEN_SM_CURSOR_SPRITES[1].draw(this, x, y);
+            AlienPopSmallCursorSymbols[1].draw(this, x, y);
             x += spacing;
         }
         for (i = 0; i < drones; i++) {
-            g_AL_CITIZEN_SM_CURSOR_SPRITES[i >= drones - super_drones ? 3 : 2].draw(this, x, y);
+            AlienPopSmallCursorSymbols[i >= drones - super_drones ? 3 : 2].draw(this, x, y);
             x += spacing;
         }
         for (i = 0; i < BaseCurrent->specialist_total; i++) {
-            g_AL_SPECIALIST_SM_CURSOR_SPRITES[get_specialist(i)].draw(this, x, y);
+            MapAlienSpecialistSmallCursorGraphics[get_specialist(i)].draw(this, x, y);
             x += spacing;
         }
     } else {
         for (i = 0; i < talents; i++) {
-            g_CITIZEN_SM_CURSOR_SPRITES[random.get(0, 2) * 4].draw(this, x, y);
+            CitizenSmallPointerSprites[random.get(0, 2) * 4].draw(this, x, y);
             x += spacing;
         }
         for (i = 0; i < BaseCurrent->population_size - BaseCurrent->specialist_total
                  - talents - drones; i++) {
-            g_CITIZEN_SM_CURSOR_SPRITES[random.get(0, 2) * 4 + 1].draw(this, x, y);
+            CitizenSmallPointerSprites[random.get(0, 2) * 4 + 1].draw(this, x, y);
             x += spacing;
         }
         for (i = 0; i < drones; i++) {
-            psych_sprite_at(this, g_CITIZEN_SM_CURSOR_SPRITES, random.get(0, 2),
+            psych_sprite_at(this, CitizenSmallPointerSprites, random.get(0, 2),
                             i >= drones - super_drones ? 3 : 2, x, y);
             x += spacing;
         }
         for (i = 0; i < BaseCurrent->specialist_total; i++) {
-            g_SPECIALIST_SM_CURSOR_SPRITES[get_specialist(i)].draw(this, x, y);
+            SpecialistMiniCursorGraphics[get_specialist(i)].draw(this, x, y);
             x += spacing;
         }
     }
@@ -368,7 +368,7 @@ void BaseWin::draw_psych() {
     const int faction = BaseCurrent->faction_id_current;
     RECT panel = rect1_;
     const int panel_width = panel.right - panel.left;
-    const int row_pitch = g_CITIZEN_SM_CURSOR_SPRITES[0].height() + 1;
+    const int row_pitch = CitizenSmallPointerSprites[0].height() + 1;
     MapWinCaptionScale = 30;
     MapWinCaptionDivisor = 38;
     Buffer::set_font(&font, 0, 0, 0);
@@ -416,7 +416,7 @@ void BaseWin::draw_psych() {
             Buffer::set_text_color(TextColourTable[114], TextColourTable[115], 1, 1);
             Buffer::write_cent_text(StringTemp, caption_x, panel.top + 2 + row * row_pitch + text_offset - 2, half_width);
             const int row_x = panel.left + 2;
-            psych_row(row_x, panel.top + 2 + row * row_pitch, half_width, g_CITIZEN_SM_CURSOR_SPRITES[0].width() + 1,
+            psych_row(row_x, panel.top + 2 + row * row_pitch, half_width, CitizenSmallPointerSprites[0].width() + 1,
                 BasePsychTalents[stage], BasePsychDrones[stage], BasePsychSuperDrones[stage]);
         }
     }
@@ -1345,12 +1345,12 @@ void BaseWin::draw_supported(int update_mode) {
     RECT outer = interface_help_rect_;
     RECT saved_clip = MainInterfaceGlobal.current_clip();
     MainInterfaceGlobal.set_clip(&outer);
-    MainInterfaceGlobal.box_sprite(&interface_help_rect_, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.box_sprite(&interface_help_rect_, &BoxKinds[3]);
     font.init(DefaultFontFace, 10, 1);
     spot1_.kill_type(7);
     // One RECT local serves the title and then the content panel (EBP-28).
     RECT content = supported_title_rect_;
-    MainInterfaceGlobal.box_sprite(&content, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.box_sprite(&content, &BoxKinds[6]);
     expand_rect(&content, -3, -3);
     MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
@@ -1358,7 +1358,7 @@ void BaseWin::draw_supported(int update_mode) {
     MainInterfaceGlobal.write_cent_l(StringTemp, &content);
     MainInterfaceGlobal.set_font(&font, 0, 0, 0);
     content = supported_content_rect_;
-    MainInterfaceGlobal.box_sprite(&content, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.box_sprite(&content, &BoxKinds[0]);
     expand_rect(&content, -3, -3);
     const int faction = BaseCurrent->faction_id_current;
     if (MapWinCaptionScale > 0) {
@@ -1458,7 +1458,7 @@ void BaseWin::draw_supported(int update_mode) {
         }
         if (total != 0) {
             if (Vehs[vehicle_id].state & 0x400000u) {
-                g_PEACE_SIGN_SPRITES[0].draw(&MainInterfaceGlobal, icon_x, icon_y);
+                UiPeaceSignIcons[0].draw(&MainInterfaceGlobal, icon_x, icon_y);
                 icon_x += icon_pitch;
             } else if (Vehs[vehicle_id].state & 0x200000u) {
                 // The original recomputes this live helper and police value
@@ -1467,22 +1467,22 @@ void BaseWin::draw_supported(int update_mode) {
                 // ternary as the support total above (code-identical here).
                 for (int i = 0; i < ((PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
                          + 2 * has_fac(35, BaseIDCurrentSelected, 0) <= -5) ? 2 : 1); ++i) {
-                    g_PEACE_SIGN_SPRITES[1].draw(&MainInterfaceGlobal, icon_x, icon_y);
+                    UiPeaceSignIcons[1].draw(&MainInterfaceGlobal, icon_x, icon_y);
                     icon_x += icon_pitch;
                 }
             }
             icon_pitch = total <= 1 ? icon_width
                 : range((vehicle_width - icon_width) / (total - 1), 1, icon_width);
             for (int i = 0; i < support; ++i) {  // Mac counts up (0x732F0); code-identical
-                g_ICONS_GENERAL_SPRITES[5].draw(&MainInterfaceGlobal, icon_x, icon_y);
+                TerIconSprites[5].draw(&MainInterfaceGlobal, icon_x, icon_y);
                 icon_x += icon_pitch;
             }
             if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 10 && Vehs[vehicle_id].order == 3) {
                 if (base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) >= 0) {
-                    g_ICONS_GENERAL_SPRITES[1 + 4 * Vehs[vehicle_id].order_auto_type].draw(
+                    TerIconSprites[1 + 4 * Vehs[vehicle_id].order_auto_type].draw(
                         &MainInterfaceGlobal, icon_x, icon_y);
                 } else for (int i = 0; i < convoy_yield; ++i) {
-                    g_ICONS_GENERAL_SPRITES[2 + 4 * Vehs[vehicle_id].order_auto_type].draw(
+                    TerIconSprites[2 + 4 * Vehs[vehicle_id].order_auto_type].draw(
                         &MainInterfaceGlobal, icon_x, icon_y);
                     icon_x += icon_pitch;
                 }
@@ -1528,7 +1528,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     BoxSpriteParams style;
     char number[80];
     MainInterfaceGlobal.restore_clip();
-    style = InterfaceBoxStyles[3];
+    style = BoxKinds[3];
     style.edge3_ = 0;
     style.corner3_ = 0;
     area = queue_help_rect_;
@@ -1544,7 +1544,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     UnionRect(&area, &flash_rect_a_, &flash_rect_b_);
     expand_rect(&area, 3, 3);
     scratch.create_blank(6, 6, WinFillColour);
-    style = InterfaceBoxStyles[3];
+    style = BoxKinds[3];
     style.corner0_ = &scratch;
     style.edge2_ = 0;
     style.corner2_ = 0;
@@ -1552,7 +1552,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     MainInterfaceGlobal.set_clip(&panel);
     area = queue_help_rect_;
     expand_rect(&area, -3, -3);
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.box_sprite(&area, &BoxKinds[0]);
     expand_rect(&area, -3, -3);
     if (WinScreenWidth == 800) normal.init(DefaultFontFace, 10, 0);
     else normal.init(DefaultFontFace, 12, 0);
@@ -1753,7 +1753,7 @@ void BaseWin::draw_production(int update_mode) {
     // corner and edge; the flash border starts from a fresh copy. One work
     // RECT serves every frame and then the content area.
     MainInterfaceGlobal.restore_clip();
-    style = InterfaceBoxStyles[3];
+    style = BoxKinds[3];
     style.edge3_ = 0;
     style.corner3_ = 0;
     content = queue_help_rect_;
@@ -1772,7 +1772,7 @@ void BaseWin::draw_production(int update_mode) {
     content.top -= 3;
     content.bottom += 3;
     blank_sprite.create_blank(6, 6, WinFillColour);
-    style = InterfaceBoxStyles[3];
+    style = BoxKinds[3];
     style.corner0_ = &blank_sprite;
     style.edge2_ = 0;
     style.corner2_ = 0;
@@ -1782,7 +1782,7 @@ void BaseWin::draw_production(int update_mode) {
 
     content = queue_help_rect_;
     expand_rect(&content, -3, -3);
-    MainInterfaceGlobal.box_sprite(&content, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.box_sprite(&content, &BoxKinds[0]);
     expand_rect(&content, -3, -3);
 
     spot1_.kill_type(5);
@@ -1873,12 +1873,12 @@ void BaseWin::draw_production(int update_mode) {
     } else {
         if (facility_id < 0x46) {
             const int color = mandate_color(prodPicker_.edbc_fac(facility_id));
-            g_FACILITY_ICON_SPRITES[facility_id].draw_mono(&MainInterfaceGlobal, center_x - 0x14, text_y - 0x14, color, 0x28,
-                g_FACILITY_ICON_SPRITES[0].width());
+            FacilityTerGraphics[facility_id].draw_mono(&MainInterfaceGlobal, center_x - 0x14, text_y - 0x14, color, 0x28,
+                FacilityTerGraphics[0].width());
         } else {
             const int color = mandate_color(1);
-            g_SECRET_PROJECT_ICON_SPRITES[facility_id - FacilitySPStart].draw_mono(&MainInterfaceGlobal, center_x - 0x14, text_y - 0x14, color, 0x28,
-                g_SECRET_PROJECT_ICON_SPRITES[0].width());
+            SecretProjMapShapes[facility_id - FacilitySPStart].draw_mono(&MainInterfaceGlobal, center_x - 0x14, text_y - 0x14, color, 0x28,
+                SecretProjMapShapes[0].width());
         }
         content.top += 0x41;
         StringTemp[0] = 0;
@@ -2077,7 +2077,7 @@ void BaseWin::draw_farm(int update_mode) {
     RECT panel = *rect;
     RECT saved_clip = Buffer::current_clip();
     Buffer::set_clip(&panel);
-    Buffer::box_sprite(rect, &InterfaceBoxStyles[15]);
+    Buffer::box_sprite(rect, &BoxKinds[15]);
     expand_rect(&panel, -1, -1);
     fill(&panel, 0x41);
     spot2_.kill_type(0);
@@ -2157,7 +2157,7 @@ draw_map:
                 if (vehicle >= 0) veh_draw(this, vehicle, px, py - half_tile, 0, 0, 0);
             } else if (status & 0x10) {
                 polygon_dest(this, TileVertices, 4, ReddishRemap);
-                g_RADIUS1_TEXTURE.draw_trans(this, TileVertices, 0);
+                Radius1Surface.draw_trans(this, TileVertices, 0);
             }
         }
 
@@ -2207,14 +2207,14 @@ draw_map:
                     // memory and the sprite width takes ecx before the zoom
                     // global's esi (vc6trace r59/r60).
                     if (empty) {
-                        const int sw = g_NULL_RESOURCE_ICON_SPRITE.width();
+                        const int sw = NullYieldTerSprite.width();
                         width = by_zoom(sw, 1);
                     } else {
                         width = 0;
                         for (resource = 0; resource < 4; ++resource) {
                             if (yield[resource]) {
                                 const int index = range(yield[resource] - 1, 0, 7);
-                                const int sw = g_RESOURCE_ICON_SPRITES[resource * 8 + index].source_width();
+                                const int sw = ResourceIfaceImages[resource * 8 + index].source_width();
                                 width += by_zoom(sw, 1);
                             }
                         }
@@ -2226,16 +2226,16 @@ draw_map:
                             const int actual = range(yield[resource] - 1, 0, 7);
                             const int potential = range(restricted[resource] + actual, 0, 7);
                             if (actual != potential) {
-                                g_RESOURCE_ICON_SPRITES[resource * 8 + potential].draw_mono(this, cursor, icon_y, 0, 1, 1);
-                                g_RESOURCE_ICON_SPRITES[resource * 8 + actual].draw(this, cursor + (potential - actual) / 2, icon_y, 1, 1);
+                                ResourceIfaceImages[resource * 8 + potential].draw_mono(this, cursor, icon_y, 0, 1, 1);
+                                ResourceIfaceImages[resource * 8 + actual].draw(this, cursor + (potential - actual) / 2, icon_y, 1, 1);
                             } else {
-                                g_RESOURCE_ICON_SPRITES[resource * 8 + actual].draw(this, cursor, icon_y, 1, 1);
+                                ResourceIfaceImages[resource * 8 + actual].draw(this, cursor, icon_y, 1, 1);
                             }
-                            cursor += g_RESOURCE_ICON_SPRITES[resource * 8 + potential].source_width();
+                            cursor += ResourceIfaceImages[resource * 8 + potential].source_width();
                         }
                     }
                     if (empty)
-                        g_NULL_RESOURCE_ICON_SPRITE.draw(this, cursor, icon_y);
+                        NullYieldTerSprite.draw(this, cursor, icon_y);
                 }
             }
         }
@@ -2303,11 +2303,11 @@ void BaseWin::draw_facilities(int update_mode) {
     RECT saved_clip = Buffer::current_clip();
     Buffer::set_clip(&outer); spot2_.kill_type(2);
     font.init(DefaultFontFace, WinScreenWidth != 800 ? 12 : 10, 0);
-    Buffer::box_sprite(&facilities_help_rect_, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&facilities_help_rect_, &BoxKinds[3]);
     StringTemp[0] = 0;
     // One RECT local serves the title and then the content panel (EBP-20).
     RECT content = facilities_title_rect_;
-    Buffer::box_sprite(&content, &InterfaceBoxStyles[6]); expand_rect(&content, -3, -3);
+    Buffer::box_sprite(&content, &BoxKinds[6]); expand_rect(&content, -3, -3);
     Buffer::set_font(&font1_, 0, 0, 0);
     strcat(StringTemp, label_get(0x110 / 4));
     Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
@@ -2317,7 +2317,7 @@ void BaseWin::draw_facilities(int update_mode) {
     Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
     content = rect2_;
     if (flatButtons_[21].is_visible()) content.bottom = rect20_.top;
-    Buffer::box_sprite(&content, &InterfaceBoxStyles[0]); expand_rect(&content, -3, -3);
+    Buffer::box_sprite(&content, &BoxKinds[0]); expand_rect(&content, -3, -3);
     const int row_height = font_line_advance(font);
     int capacity = (content.bottom - content.top) / row_height;
     if (font_line_advance(font) * capacity + font.pixel_height() <= content.bottom - content.top) ++capacity;
@@ -2407,10 +2407,10 @@ void BaseWin::draw_garrison(int update_mode) {
     const int line_height = font_line_advance(font);
 
     RECT frame_rect = garrison_rect_;
-    MainInterfaceGlobal.tile(InterfaceBoxStyles[9].mask_, frame_rect.left, frame_rect.top,
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, frame_rect.left, frame_rect.top,
                  frame_rect.left, frame_rect.top, frame_rect.right - frame_rect.left,
                  frame_rect.bottom - frame_rect.top);
-    MainInterfaceGlobal.box_sprite(&frame_rect, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.box_sprite(&frame_rect, &BoxKinds[3]);
 
     expand_rect(&frame_rect, -3, -3);
 
@@ -2528,12 +2528,12 @@ void BaseWin::draw_commerce(int update_mode) {
     RECT rect = commerce_outer_rect_;
     RECT saved_clip = Buffer::rect1_;
     Buffer::set_clip(&rect);
-    Buffer::box_sprite(&commerce_outer_rect_, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&commerce_outer_rect_, &BoxKinds[3]);
 
     font.init(DefaultFontFace, 10, 1);
     // One RECT local serves the title and then the report panel (EBP-24).
     RECT report = commerce_title_rect_;
-    Buffer::box_sprite(&report, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&report, &BoxKinds[6]);
     expand_rect(&report, -3, -3);
     Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
     Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
@@ -2549,7 +2549,7 @@ void BaseWin::draw_commerce(int update_mode) {
     Buffer::set_font(&font, nullptr, nullptr, nullptr);
     Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
     report = commerce_report_rect_;
-    Buffer::box_sprite(&report, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&report, &BoxKinds[0]);
     expand_rect(&report, -3, -3);
     int faction = BaseCurrent->faction_id_current;
     // 0x410AF5: the report copy into the first rectangle is never read.
@@ -2684,13 +2684,13 @@ void BaseWin::draw_nutrients(int update_mode) {
     RECT rect = nutrient_outer_rect_;
     RECT saved_clip = Buffer::rect1_;
     Buffer::set_clip(&rect);
-    Buffer::box_sprite(&nutrient_outer_rect_, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&nutrient_outer_rect_, &BoxKinds[3]);
 
     if (WinScreenWidth == 800) font.init(DefaultFontFace, 10, 0);
     else font.init(DefaultFontFace, 12, 0);
     // One RECT local serves the title and then the content panel (EBP-1C).
     RECT content = nutrient_title_rect_;
-    Buffer::box_sprite(&content, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&content, &BoxKinds[6]);
     expand_rect(&content, -3, -3);
     Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
     Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
@@ -2700,7 +2700,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     Buffer::write_cent_l(StringTemp, &content);
 
     content = nutrient_content_rect_;
-    Buffer::box_sprite(&content, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&content, &BoxKinds[0]);
     expand_rect(&content, -3, -3);
     Buffer::set_font(&font, nullptr, nullptr, nullptr);
     Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
@@ -2873,8 +2873,8 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     rect = Buffer::rect2_;
     rect.left += 23;
     rect.right -= 55;
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[9]);
-    Buffer::box_sprite(content, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&rect, &BoxKinds[9]);
+    Buffer::box_sprite(content, &BoxKinds[3]);
     rect.left = 346;
     rect.top = 284;
     rect.right = 696;
@@ -2884,7 +2884,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
         rect.top = shift + 284;
         rect.bottom = shift + 346;
     }
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&rect, &BoxKinds[0]);
 
     // EBP-2C is the row/label rectangle; base_row keeps the row origin and
     // steps 21 pixels per allocation row.
@@ -2922,7 +2922,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     } else {
         text.left = content->left + 3;
     }
-    Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
     Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
     StringTemp[0] = 0;
@@ -2944,7 +2944,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text = row;
     expenses_help_rects_[5] = row;
     text.right = 297;
-    Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(366));
@@ -2953,7 +2953,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text = row;
     text.left = 299;
     text.right = 344;
-    Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
     StringTemp[0] = 0;
     itoa(econ_pct * 10, number, 10);
@@ -3006,7 +3006,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
     text = row;
     text.right = 297;
-    Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(60));
@@ -3015,7 +3015,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text = row;
     text.left = 299;
     text.right = 344;
-    Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
     StringTemp[0] = 0;
     itoa(labs_pct * 10, number, 10);
@@ -3065,7 +3065,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
     text = row;
     text.right = 297;
-    Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(318));
@@ -3074,7 +3074,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text = row;
     text.left = 299;
     text.right = 344;
-    Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
     StringTemp[0] = 0;
     itoa(psych_pct * 10, number, 10);
@@ -3174,13 +3174,13 @@ void BaseWin::draw_expenses(int update_mode) {
     box.top = 0;
     box.right = 703;
     box.bottom = 404;
-    Buffer::box_sprite(&box, &InterfaceBoxStyles[9]);
-    Buffer::box_sprite(&production_outer_rect_, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&box, &BoxKinds[9]);
+    Buffer::box_sprite(&production_outer_rect_, &BoxKinds[3]);
     box.left = 298;
     box.top = 263;
     box.right = 697;
     box.bottom = 325;
-    Buffer::box_sprite(&box, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&box, &BoxKinds[0]);
     box = production_outer_rect_;
 
     energy_ineff = BaseCurrent->inefficiency[RSC_ENERGY];
@@ -3221,7 +3221,7 @@ void BaseWin::draw_expenses(int update_mode) {
         // address temporary (stored 0x412B23, reloaded 0x412E48).
         title.left = production_outer_rect_.left + 3;
     }
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&title, &BoxKinds[6]);
     expand_rect(&title, -3, -3);
     Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
     StringTemp[0] = 0;
@@ -3370,7 +3370,7 @@ void BaseWin::draw_expenses(int update_mode) {
     title = row;
     expenses_help_rects_[2] = row;
     title.right = 296;
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&title, &BoxKinds[6]);
     expand_rect(&title, -3, -3);
     Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     StringTemp[0] = 0;
@@ -3527,7 +3527,7 @@ void BaseWin::draw_expenses(int update_mode) {
     expenses_help_rects_[0] = row;
     title.right = 296;
     title.left = production_outer_rect_.left + 3;
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&title, &BoxKinds[6]);
     expand_rect(&title, -3, -3);
     Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
     StringTemp[0] = 0;
@@ -3676,7 +3676,7 @@ void BaseWin::draw_expenses(int update_mode) {
     row.top += 21;
     row.bottom += 21;
     line = row;
-    Buffer::box_sprite(&line, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&line, &BoxKinds[6]);
     line.left = eq_x;
     StringTemp[0] = 0;
     strcat(StringTemp, "  =  ");
@@ -3737,7 +3737,7 @@ void BaseWin::draw_pop(int update_mode) {
     RECT inner = population_rect_;
     RECT saved_clip = MainInterfaceGlobal.current_clip();
     MainInterfaceGlobal.set_clip(&inner);
-    MainInterfaceGlobal.box_sprite(&population_rect_, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.box_sprite(&population_rect_, &BoxKinds[3]);
     // Per-type specialist tally; filled below and never read.
     int specialist_counts[7];
     for (int clear = 0; clear < 7; clear++) {
@@ -3778,7 +3778,7 @@ void BaseWin::draw_pop(int update_mode) {
                         - BaseCurrent->specialist_total) mood = 3;
                 Buffer *const dest = &MainInterfaceGlobal;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
-                g_AL_CITIZEN_LG_CURSOR_SPRITES[mood].draw(dest, cell.left, y, 1, 1);
+                AlienCitizenLargePointerPictures[mood].draw(dest, cell.left, y, 1, 1);
                 spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
             } else {
                 specialist = i - (BaseCurrent->population_size - BaseCurrent->specialist_total);
@@ -3786,7 +3786,7 @@ void BaseWin::draw_pop(int update_mode) {
                 specialist_counts[type]++;
                 Buffer *const dest = &MainInterfaceGlobal;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
-                g_AL_SPECIALIST_LG_CURSOR_SPRITES[type].draw(dest, cell.left, y, 1, 1);
+                MapAlienSpecialistBigCursorPictures[type].draw(dest, cell.left, y, 1, 1);
                 spot1_.add(specialist, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
             }
             cell.left += spacing;
@@ -3805,7 +3805,7 @@ void BaseWin::draw_pop(int update_mode) {
                 // the call: a named local, not an argument expression.
                 Buffer *const dest = &MainInterfaceGlobal;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
-                g_CITIZEN_LG_CURSOR_SPRITES[random.get(0, 2) * 4 + mood].draw(dest, cell.left, y, 1, 1);
+                CitizenLargeCursorSprites[random.get(0, 2) * 4 + mood].draw(dest, cell.left, y, 1, 1);
                 spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
                 cell.left += spacing;
             } else {
@@ -3814,7 +3814,7 @@ void BaseWin::draw_pop(int update_mode) {
                 specialist_counts[type]++;
                 Buffer *const dest = &MainInterfaceGlobal;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
-                g_SPECIALIST_LG_CURSOR_SPRITES[type].draw(dest, cell.left, y, 1, 1);
+                SpecialistLargeCursorAnimatedSprites[type].draw(dest, cell.left, y, 1, 1);
                 spot1_.add(specialist, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
                 cell.left += spacing;
             }
@@ -3849,7 +3849,7 @@ void BaseWin::draw_queue(int update_mode) {
         RECT row = queue_outer_rect_;
         RECT saved_clip = MainInterfaceGlobal.current_clip();
         MainInterfaceGlobal.set_clip(&row);
-        MainInterfaceGlobal.box_sprite(&queue_outer_rect_, &InterfaceBoxStyles[3]);
+        MainInterfaceGlobal.box_sprite(&queue_outer_rect_, &BoxKinds[3]);
 
         if (WinScreenWidth == 0x320) {
             row_font.init(DefaultFontFace, 10, 0);
@@ -3866,7 +3866,7 @@ void BaseWin::draw_queue(int update_mode) {
 
         // One RECT local serves the title and then the content panel (EBP-1C).
         RECT content = queue_title_rect_;
-        MainInterfaceGlobal.box_sprite(&content, &InterfaceBoxStyles[6]);
+        MainInterfaceGlobal.box_sprite(&content, &BoxKinds[6]);
         content.left += 3;
         content.right -= 3;
         content.top += 3;
@@ -3880,7 +3880,7 @@ void BaseWin::draw_queue(int update_mode) {
 
         MainInterfaceGlobal.set_font(&row_font, nullptr, nullptr, nullptr);
         content = queue_content_rect_;
-        MainInterfaceGlobal.box_sprite(&content, &InterfaceBoxStyles[0]);
+        MainInterfaceGlobal.box_sprite(&content, &BoxKinds[0]);
         // The sides always move in by 5; only the vertical margin depends on
         // the 800-pixel layout (0x4152E8..0x41530B).
         if (WinScreenWidth == 0x320) {
@@ -3907,10 +3907,10 @@ void BaseWin::draw_queue(int update_mode) {
                        row.right - row.left, row.bottom - row.top);
 
             if (selected_queue_slot_ == queue_index) {
-                MainInterfaceGlobal.tile(InterfaceBoxStyles[29].mask_, row.left, row.top, row.left, row.top,
+                MainInterfaceGlobal.tile(BoxKinds[29].mask_, row.left, row.top, row.left, row.top,
                              row.right - row.left, row.bottom - row.top);
             } else if (queue_highlight_ == static_cast<uint32_t>(queue_index)) {
-                MainInterfaceGlobal.tile(InterfaceBoxStyles[27].mask_, row.left, row.top, row.left, row.top,
+                MainInterfaceGlobal.tile(BoxKinds[27].mask_, row.left, row.top, row.left, row.top,
                              row.right - row.left, row.bottom - row.top);
             }
 
@@ -3987,12 +3987,12 @@ void BaseWin::draw_queue(int update_mode) {
 void BaseWin::draw_misc(int update_mode) {
     RECT panel = rect5_;
     Buffer::set_clip(&panel);
-    Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&panel, &BoxKinds[3]);
     panel.left += 3;
     panel.right -= 3;
     panel.top += 3;
     panel.bottom -= 3;
-    Buffer::box_sprite(&panel, &InterfaceBoxStyles[0]);
+    Buffer::box_sprite(&panel, &BoxKinds[0]);
     panel.left += 3;
     panel.right -= 3;
     panel.top += 3;
@@ -4064,20 +4064,20 @@ void BaseWin::draw_info(int update_mode) {
     panel.right += 3;
     panel.bottom += 3;
     MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
 
     RECT clip = info_title_rect_;
     RECT previous_clip = MainInterfaceGlobal.Buffer::current_clip();
     MainInterfaceGlobal.Buffer::set_clip(&clip);
     panel = info_title_rect_;
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
 
     const int trim = -6 - sprites8_[6].width();
     panel.left -= trim;
     panel.right += trim;
     panel.top += 3;
     panel.bottom -= 3;
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[0]);
     panel.left += 3;
     panel.right -= 3;
     panel.top += 3;
@@ -5610,18 +5610,18 @@ void BaseWin::on_mouse_move(int x, int y) {
     }
     if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & 0x80)) {
         if (cursor >= 4) {
-            set_cursor(&g_AL_SPECIALIST_SM_CURSOR_SPRITES[cursor - 4], 7, 9);
-            MainInterfaceGlobal.set_cursor(&g_AL_SPECIALIST_SM_CURSOR_SPRITES[cursor - 4], 7, 9);
+            set_cursor(&MapAlienSpecialistSmallCursorGraphics[cursor - 4], 7, 9);
+            MainInterfaceGlobal.set_cursor(&MapAlienSpecialistSmallCursorGraphics[cursor - 4], 7, 9);
         } else {
-            set_cursor(&g_AL_CITIZEN_SM_CURSOR_SPRITES[cursor], 7, 9);
-            MainInterfaceGlobal.set_cursor(&g_AL_CITIZEN_SM_CURSOR_SPRITES[cursor], 7, 9);
+            set_cursor(&AlienPopSmallCursorSymbols[cursor], 7, 9);
+            MainInterfaceGlobal.set_cursor(&AlienPopSmallCursorSymbols[cursor], 7, 9);
         }
     } else if (cursor >= 4) {
-        set_cursor(&g_SPECIALIST_SM_CURSOR_SPRITES[cursor - 4], 7, 9);
-        MainInterfaceGlobal.set_cursor(&g_SPECIALIST_SM_CURSOR_SPRITES[cursor - 4], 7, 9);
+        set_cursor(&SpecialistMiniCursorGraphics[cursor - 4], 7, 9);
+        MainInterfaceGlobal.set_cursor(&SpecialistMiniCursorGraphics[cursor - 4], 7, 9);
     } else {
-        set_cursor(&g_CITIZEN_SM_CURSOR_SPRITES[cursor + 4], 7, 9);
-        MainInterfaceGlobal.set_cursor(&g_CITIZEN_SM_CURSOR_SPRITES[cursor + 4], 7, 9);
+        set_cursor(&CitizenSmallPointerSprites[cursor + 4], 7, 9);
+        MainInterfaceGlobal.set_cursor(&CitizenSmallPointerSprites[cursor + 4], 7, 9);
     }
 }
 
@@ -6709,18 +6709,18 @@ void BaseWin::on_iface_mouse_move(int a1, int a2) {
         // citizens); identically spelled calls are cross-jumped into one.
         if (ExpansionEnabled && (Players[BaseCurrent->faction_id_current].rule_flags & 0x80)) {
             if (cursor >= 4) {
-                set_cursor(&g_AL_SPECIALIST_LG_CURSOR_SPRITES[cursor - 4], 19, 24);
-                MainInterfaceGlobal.set_cursor(&g_AL_SPECIALIST_LG_CURSOR_SPRITES[cursor - 4], 19, 24);
+                set_cursor(&MapAlienSpecialistBigCursorPictures[cursor - 4], 19, 24);
+                MainInterfaceGlobal.set_cursor(&MapAlienSpecialistBigCursorPictures[cursor - 4], 19, 24);
             } else {
-                this->set_cursor(&g_AL_CITIZEN_LG_CURSOR_SPRITES[cursor], 19, 24);
-                MainInterfaceGlobal.set_cursor(&g_AL_CITIZEN_LG_CURSOR_SPRITES[cursor], 19, 24);
+                this->set_cursor(&AlienCitizenLargePointerPictures[cursor], 19, 24);
+                MainInterfaceGlobal.set_cursor(&AlienCitizenLargePointerPictures[cursor], 19, 24);
             }
         } else if (cursor >= 4) {
-            set_cursor(&g_SPECIALIST_LG_CURSOR_SPRITES[cursor - 4], 19, 24);
-            MainInterfaceGlobal.set_cursor(&g_SPECIALIST_LG_CURSOR_SPRITES[cursor - 4], 19, 24);
+            set_cursor(&SpecialistLargeCursorAnimatedSprites[cursor - 4], 19, 24);
+            MainInterfaceGlobal.set_cursor(&SpecialistLargeCursorAnimatedSprites[cursor - 4], 19, 24);
         } else {
-            this->set_cursor(&g_CITIZEN_LG_CURSOR_SPRITES[cursor + 4], 19, 24);
-            MainInterfaceGlobal.set_cursor(&g_CITIZEN_LG_CURSOR_SPRITES[cursor + 4], 19, 24);
+            this->set_cursor(&CitizenLargeCursorSprites[cursor + 4], 19, 24);
+            MainInterfaceGlobal.set_cursor(&CitizenLargeCursorSprites[cursor + 4], 19, 24);
         }
     }
 }
@@ -7010,7 +7010,7 @@ extern char InvertEntries[8][32];
 // ORIGINAL: 0x0041E8D0 ?init@BaseWin@@QAEXXZ 0x0041E8D0-0x00420A3D;0x00652A94-0x00652AA9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0041E8D0; retired seed provenance git:ac469904:src/unrecovered/0041e8d0.cpp; all original spans and historical obligations retained.", "image:41E8D0 initializes existing Font/FlatButton/Sprite/RECT and Caviar camera members; 420A70 tears down the same declaration order.", "image:41AF5B supplies ConsoleGlobal GraphicWin virtual-base receiver939444; qualified Console callback leaves the result intact.", "image:40B8F8 borrows the vehicle-ID pointer in NetDaemon row1 payload; normal menu cancel-1 reads inherited GraphicWinA0C. Undefined icon-spacing/invalid-index/modal-borrow inputs remain explicit."], "reason": "Genuine BaseWin owner with actual members, automatic base/member lifetimes and native callback receivers, not fixed executable-address forwarding or raw self-offset access."}
 // TRIED: sim 0.70 (framed /O2 /Oy-), first divergence #9 push-vs-mov in the prologue/Wave-init region; every field store, BaseButton/Sprite/Buffer /Caviar/Time/Spot/Font/Wave call and its receiver was cross-checked against the raw disassembly (not Ghidra's dropped-this renderings), including the trailing 22x1 BaseButton array and the two vtable slot002/slot062 dispatch loops; RECT/float scratch temporaries use fresh locals rather than the original's exact reused stack slots.
-// TRIED: binding fates. This body IS a full transcription, so it is the one of the four a rename can home; 66 of the 72 bindings resolve to names the tree already carries or to literals, and only the ten below need deciding. Reading them is the remaining work: ALREADY NAMED ELSEWHERE 0x0066931C game.h's function-pointer slot;  0x00669328 console.h's runtime slot;  0x0066AA40 the float -10000.0f (basewin.h documents it) 0x00682824 "BASENAME";  0x00682830 "INVERTLIST";  0x00682E60 "fx\\menu2.wav";  0x00682E70 "ter1wreck.pcx";  0x00682E80 "interface.pcx"  - .rdata literals, spelled as literals 0x00691B2C DefaultFontFace (font.h);  0x006A7528 InvertEntryTable and 0x006EEE60 BaseInvertEntryCount (basewin.cpp);  0x006EEE68 BaseWindowWave 0x0077A5C8..0x0077A8B4  Sprite g_BASEWIN_SPRITES[0..16] - sprite.cpp names the array at 0x77A5C8 with a 0x2C stride, so these seventeen are indexes into it, not seventeen bindings 0x0078D5A0 BoxSpriteStyle3;  0x0078D690 BoxSpriteStyle9 (dipedit.cpp); 0x007ACBB8 g_RAINFALL_DOUBLE_TILE_SPRITES[0] (sprite.cpp) 0x007AE820 MainInterfaceGlobal;  0x009156B0 ConsoleGlobal; 0x009B7B1C / 0x009B7B20 WinScreenWidth / WinScreenHeight; 0x009B7D00 TextBufferGetPtr;  0x009B86A0 the string temp; 0x009B90D8 StringTable;  0x009B90F8 Labels; 0x00689370 BaseIDCurrentSelected;  0x0090EA30 BaseCurrent() 0x0041AF40 BaseWin::timer_callback's own address - a function reference wearing a data binding, so it needs the callee declared, not a name 0x00652A9F and the 0x00652A94-0x00652AA9 span - the EH scope table, the compiler's STILL UNNAMED, with what the body does with each 0x006734E0  0x00696D14  0x0078D708  0x007ACBC0  0x007AE7FC 0x007AF59C..0x007AF5DC (a run of 17 dwords whose +0x14 dword, 0x7AF5B0, is the RECT BaseWin::init insets into its own rects - see BattleWin::on_status's block in battlewin.cpp, which names 0x7AF5B0 InterfaceScreenRect and proves the four-dword read) 0x008C6C54..0x008C6C68  0x008C6D1C / 0x008C6D20  0x0090D978
+// TRIED: binding fates. This body IS a full transcription, so it is the one of the four a rename can home; 66 of the 72 bindings resolve to names the tree already carries or to literals, and only the ten below need deciding. Reading them is the remaining work: ALREADY NAMED ELSEWHERE 0x0066931C game.h's function-pointer slot;  0x00669328 console.h's runtime slot;  0x0066AA40 the float -10000.0f (basewin.h documents it) 0x00682824 "BASENAME";  0x00682830 "INVERTLIST";  0x00682E60 "fx\\menu2.wav";  0x00682E70 "ter1wreck.pcx";  0x00682E80 "interface.pcx"  - .rdata literals, spelled as literals 0x00691B2C DefaultFontFace (font.h);  0x006A7528 InvertEntryTable and 0x006EEE60 BaseInvertEntryCount (basewin.cpp);  0x006EEE68 BaseWindowWave 0x0077A5C8..0x0077A8B4  Sprite IfaceBasewinGraphics[0..16] - sprite.cpp names the array at 0x77A5C8 with a 0x2C stride, so these seventeen are indexes into it, not seventeen bindings 0x0078D5A0 BoxSpriteStyle3;  0x0078D690 BoxSpriteStyle9 (dipedit.cpp); 0x007ACBB8 RainDoubleTileSymbols[0] (sprite.cpp) 0x007AE820 MainInterfaceGlobal;  0x009156B0 ConsoleGlobal; 0x009B7B1C / 0x009B7B20 WinScreenWidth / WinScreenHeight; 0x009B7D00 TextBufferGetPtr;  0x009B86A0 the string temp; 0x009B90D8 StringTable;  0x009B90F8 Labels; 0x00689370 BaseIDCurrentSelected;  0x0090EA30 BaseCurrent() 0x0041AF40 BaseWin::timer_callback's own address - a function reference wearing a data binding, so it needs the callee declared, not a name 0x00652A9F and the 0x00652A94-0x00652AA9 span - the EH scope table, the compiler's STILL UNNAMED, with what the body does with each 0x006734E0  0x00696D14  0x0078D708  0x007ACBC0  0x007AE7FC 0x007AF59C..0x007AF5DC (a run of 17 dwords whose +0x14 dword, 0x7AF5B0, is the RECT BaseWin::init insets into its own rects - see BattleWin::on_status's block in battlewin.cpp, which names 0x7AF5B0 InterfaceScreenRect and proves the four-dword read) 0x008C6C54..0x008C6C68  0x008C6D1C / 0x008C6D20  0x0090D978
 void BaseWin::init() {
     int index;
     int y;
@@ -7133,8 +7133,8 @@ void BaseWin::init() {
     font1_.init(DefaultFontFace, 14, 1);
     load_inverts();
     buffer2_.init(100, 50, 0, 0);
-    g_RAINFALL_DOUBLE_TILE_SPRITES[0].draw(&buffer2_,
-        g_RAINFALL_DOUBLE_TILE_SPRITES[0].transparent_index(), 0, 0, 1, 1);
+    RainDoubleTileSymbols[0].draw(&buffer2_,
+        RainDoubleTileSymbols[0].transparent_index(), 0, 0, 1, 1);
     field_40B1C_ = 0xFFFFFFFFU;
     supported_scrolling_ = 0xFFFFFFFFU;
     field_40B24_ = 0xFFFFFFFFU;
@@ -7177,12 +7177,12 @@ void BaseWin::init() {
     GraphicWin::fill(9);
     r = *buffer_working_rect();
     r.left += 23; r.right -= 55; r.bottom += 3;
-    Buffer::box_sprite(&r, &InterfaceBoxStyles[9]);
+    Buffer::box_sprite(&r, &BoxKinds[9]);
     set_rect(&r, 27, 4, 699, 30);
-    Buffer::box_sprite(&r, &InterfaceBoxStyles[12]);
+    Buffer::box_sprite(&r, &BoxKinds[12]);
     UnionRect(&r, &rect6_, &rect7_);
     expand_rect(&r, 3, 3);
-    Buffer::box_sprite(&r, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&r, &BoxKinds[3]);
 
     assets.load_pcx("ter1wreck.pcx", 0, 10, 236);
     // One cursor per strip: a single function-wide cursor (24 references)
@@ -7306,9 +7306,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect14_, 30, 7, 142, 27);
     flatButtons_[4].init(StringTemp, 4, &rect14_, this, 0);
-    flatButtons_[4].set_slice_icons(&g_BASEWIN_SPRITES[9], &g_BASEWIN_SPRITES[12], &g_BASEWIN_SPRITES[15],
-        &g_BASEWIN_SPRITES[10], &g_BASEWIN_SPRITES[13], &g_BASEWIN_SPRITES[16],
-        &g_BASEWIN_SPRITES[11], &g_BASEWIN_SPRITES[14], &g_BASEWIN_SPRITES[17]);
+    flatButtons_[4].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
+        &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
+        &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
     flatButtons_[4].field_ABC_[0] = TextColourTable[62];
     flatButtons_[4].field_ABC_[1] = TextColourTable[63];
     flatButtons_[4].field_ABC_[2] = TextColourTable[64];
@@ -7318,9 +7318,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect15_, 144, 7, 256, 27);
     flatButtons_[5].init(StringTemp, 5, &rect15_, this, 0);
-    flatButtons_[5].set_slice_icons(&g_BASEWIN_SPRITES[9], &g_BASEWIN_SPRITES[12], &g_BASEWIN_SPRITES[15],
-        &g_BASEWIN_SPRITES[10], &g_BASEWIN_SPRITES[13], &g_BASEWIN_SPRITES[16],
-        &g_BASEWIN_SPRITES[11], &g_BASEWIN_SPRITES[14], &g_BASEWIN_SPRITES[17]);
+    flatButtons_[5].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
+        &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
+        &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
     flatButtons_[5].field_ABC_[0] = TextColourTable[62];
     flatButtons_[5].field_ABC_[1] = TextColourTable[63];
     flatButtons_[5].field_ABC_[2] = TextColourTable[64];
@@ -7340,9 +7340,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect8_, 280, 7, 446, 27);
     flatButtons_[8].init(StringTemp, 8, &rect8_, this, 0);
-    flatButtons_[8].set_slice_icons(&g_BASEWIN_SPRITES[0], &g_BASEWIN_SPRITES[3], &g_BASEWIN_SPRITES[6],
-        &g_BASEWIN_SPRITES[1], &g_BASEWIN_SPRITES[4], &g_BASEWIN_SPRITES[7],
-        &g_BASEWIN_SPRITES[2], &g_BASEWIN_SPRITES[5], &g_BASEWIN_SPRITES[8]);
+    flatButtons_[8].set_slice_icons(&IfaceBasewinGraphics[0], &IfaceBasewinGraphics[3], &IfaceBasewinGraphics[6],
+        &IfaceBasewinGraphics[1], &IfaceBasewinGraphics[4], &IfaceBasewinGraphics[7],
+        &IfaceBasewinGraphics[2], &IfaceBasewinGraphics[5], &IfaceBasewinGraphics[8]);
     flatButtons_[8].field_ABC_[0] = TextColourTable[65];
     flatButtons_[8].field_ABC_[1] = TextColourTable[66];
     flatButtons_[8].field_ABC_[2] = TextColourTable[67];
@@ -7362,9 +7362,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect18_, 470, 7, 582, 27);
     flatButtons_[6].init(StringTemp, 6, &rect18_, this, 0);
-    flatButtons_[6].set_slice_icons(&g_BASEWIN_SPRITES[9], &g_BASEWIN_SPRITES[12], &g_BASEWIN_SPRITES[15],
-        &g_BASEWIN_SPRITES[10], &g_BASEWIN_SPRITES[13], &g_BASEWIN_SPRITES[16],
-        &g_BASEWIN_SPRITES[11], &g_BASEWIN_SPRITES[14], &g_BASEWIN_SPRITES[17]);
+    flatButtons_[6].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
+        &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
+        &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
     flatButtons_[6].field_ABC_[0] = TextColourTable[62];
     flatButtons_[6].field_ABC_[1] = TextColourTable[63];
     flatButtons_[6].field_ABC_[2] = TextColourTable[64];
@@ -7374,9 +7374,9 @@ void BaseWin::init() {
     CharUpperA(StringTemp);
     set_rect(&rect19_, 584, 7, 696, 27);
     flatButtons_[7].init(StringTemp, 7, &rect19_, this, 0);
-    flatButtons_[7].set_slice_icons(&g_BASEWIN_SPRITES[9], &g_BASEWIN_SPRITES[12], &g_BASEWIN_SPRITES[15],
-        &g_BASEWIN_SPRITES[10], &g_BASEWIN_SPRITES[13], &g_BASEWIN_SPRITES[16],
-        &g_BASEWIN_SPRITES[11], &g_BASEWIN_SPRITES[14], &g_BASEWIN_SPRITES[17]);
+    flatButtons_[7].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
+        &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
+        &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
     flatButtons_[7].field_ABC_[0] = TextColourTable[62];
     flatButtons_[7].field_ABC_[1] = TextColourTable[63];
     flatButtons_[7].field_ABC_[2] = TextColourTable[64];

@@ -338,13 +338,13 @@ void SocialWin::maximize_effect(int effect_id) {
 void SocialWin::draw_presets() {
     RECT panel = tutRect1_;
     Buffer::set_clip(&panel);
-    Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&panel, &BoxKinds[3]);
 
     expand_rect(&panel, -3, -3);
 
     RECT title = panel;
     title.bottom = title.top + 0x14;
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&title, &BoxKinds[6]);
 
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(69));
@@ -369,7 +369,7 @@ void SocialWin::draw_presets() {
  *
  * Upper-case operations use the normal CharUpperA import. Original
  * 0x0066931C is its loader-owned IAT slot, not a private function table.
- * Panel styles now borrow shared mutable InterfaceBoxStyles elements 3/6;
+ * Panel styles now borrow shared mutable BoxKinds elements 3/6;
  * their original starts 0x78D5A0/0x78D618 are no longer address aliases.
  * MainInterfaceGlobal is the actual owner of this shared canvas Buffer base;
  * its restore_clip() restores that Buffer's own rect2_ clip rectangle.
@@ -408,11 +408,11 @@ void SocialWin::draw_social(int a1) {
     RECT *header = &categoryHeaders_[a1];
     RECT rect = *header;
     Buffer::set_clip(&rect);
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&rect, &BoxKinds[3]);
     expand_rect(&rect, -3, -3);
     RECT title = rect;
     title.bottom = title.top + 20;
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&title, &BoxKinds[6]);
 
     StringTemp[0] = 0;
     char *name = SocialCategories[a1].type;
@@ -428,17 +428,17 @@ void SocialWin::draw_social(int a1) {
     for (int row = 0; row < 4; ++row) {
         if (society_avail(a1, row, factionID_) == 0) {
             title = modelRects_[a1 * 4 + row];
-            Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+            Buffer::box_sprite(&title, &BoxKinds[6]);
             title.top += 0x16;
             title.bottom += 0x16;
-            Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+            Buffer::box_sprite(&title, &BoxKinds[6]);
             continue;
         }
 
         rect = modelRects_[a1 * 4 + row];
         rect.top += 0x16;
         rect.bottom += 0x16;
-        Buffer::box_sprite(&rect, &InterfaceBoxStyles[6]);
+        Buffer::box_sprite(&rect, &BoxKinds[6]);
 
         int icon_count = 0;
         int number_count = 0;
@@ -532,12 +532,12 @@ void SocialWin::draw_social(int a1) {
 void SocialWin::draw_faction_basal() {
     RECT panel = tooltipFactionPower_;
     Buffer::set_clip(&panel);
-    Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&panel, &BoxKinds[3]);
 
     expand_rect(&panel, -3, -3);
     RECT title = panel;
     title.bottom = title.top + 0x14;
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&title, &BoxKinds[6]);
 
     StringTemp[0] = '\0';
     const int faction = factionID_;
@@ -550,7 +550,7 @@ void SocialWin::draw_faction_basal() {
 
     title = panel;
     title.top = title.bottom - 0x14;
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    Buffer::box_sprite(&title, &BoxKinds[6]);
     panel = title;
     int total = 0;
     for (int effect = 0; effect < MaxSocialEffectNum; ++effect) {
@@ -620,7 +620,7 @@ void SocialWin::draw_info() {
     Buffer::set_clip(&tutRect14_);
     RECT title = rect;
     title.bottom = rect.top + 20;
-    MainInterfaceGlobal.Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.Buffer::box_sprite(&title, &BoxKinds[6]);
 
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x2BB));
@@ -630,7 +630,7 @@ void SocialWin::draw_info() {
     MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &title);
 
     rect.top = title.bottom + 2;
-    MainInterfaceGlobal.Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&rect, &BoxKinds[0]);
     expand_rect(&rect, -3, -3);
     MainInterfaceGlobal.Buffer::set_font(&font5_, 0, 0, 0);
 
@@ -764,11 +764,11 @@ void SocialWin::draw_overview() {
     MainInterfaceGlobal.Buffer::set_wrap_width(5);
 
     RECT panel = tooltipEffects_;
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
     expand_rect(&panel, -3, -3);
     RECT title_rect = panel;
     title_rect.bottom = title_rect.top + 20;
-    MainInterfaceGlobal.Buffer::box_sprite(&title_rect, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.Buffer::box_sprite(&title_rect, &BoxKinds[6]);
 
     MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
@@ -779,7 +779,7 @@ void SocialWin::draw_overview() {
     }
 
     panel.top = title_rect.bottom + 2;
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[0]);
     MainInterfaceGlobal.Buffer::set_font(&font7_, 0, 0, 0);
 
     panel.left += 20;
@@ -881,7 +881,7 @@ void SocialWin::draw_overview() {
 void SocialWin::draw_economy_alloc() {
     RECT panel = tooltipEconomy_;
     MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[6]);
     expand_rect(&panel, -3, -3);
 
     RECT title = panel;
@@ -932,7 +932,7 @@ void SocialWin::draw_economy_alloc() {
 void SocialWin::draw_labs_alloc() {
     RECT panel = tooltipLabs_;
     MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[6]);
     expand_rect(&panel, -3, -3);
 
     RECT title = panel;
@@ -1036,7 +1036,7 @@ void SocialWin::draw_labs_alloc() {
 void SocialWin::draw_psych_alloc() {
     RECT local_rect = tooltipPsych_;
     MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&local_rect, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.Buffer::box_sprite(&local_rect, &BoxKinds[6]);
 
     expand_rect(&local_rect, -3, -3);
 
@@ -1162,11 +1162,11 @@ void SocialWin::draw_mouseover() {
     MainInterfaceGlobal.Buffer::restore_clip();
 
     RECT rect = tutRect9_;
-    MainInterfaceGlobal.Buffer::box_sprite(&rect, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&rect, &BoxKinds[3]);
     expand_rect(&rect, -3, -3);
     RECT title = rect;
     title.bottom = title.top + 20;
-    MainInterfaceGlobal.Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.Buffer::box_sprite(&title, &BoxKinds[6]);
 
     // The image leaves these unset on the -2 path and still reads them in
     // the drawing pass's project tests.
@@ -1194,7 +1194,7 @@ void SocialWin::draw_mouseover() {
     }
 
     rect.top = title.bottom + 2;
-    MainInterfaceGlobal.Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&rect, &BoxKinds[0]);
 
     if (hover_selection_ != -1) {
         expand_rect(&rect, -3, -3);
@@ -1412,12 +1412,12 @@ void SocialWin::on_redraw() {
     UnionRect(&panel, &tooltipLabs_, &tooltipPsych_);
     UnionRect(&panel, &panel, &tooltipEconomy_);
     expand_rect(&panel, 3, 3);
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
 
     UnionRect(&panel, &tutRect11_, &tutRect13_);
     UnionRect(&panel, &panel, &tutRect12_);
     expand_rect(&panel, 3, 3);
-    Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+    Buffer::box_sprite(&panel, &BoxKinds[3]);
 
     draw_presets();
     for (int category = 0; category < MaxSocialCatNum; ++category) {
@@ -2405,7 +2405,7 @@ void SocialWin::init(int faction_id) {
     rect.right = 0x30a;
     rect.bottom = 0x162;
     // 0x4B32F1: lea ecx,[esi+0x444] with no null test = a member call.
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[9]);
+    Buffer::box_sprite(&rect, &BoxKinds[9]);
     {
         // 0x4B331A..0x4B3384: factionID_ is read once; the two fields are
         // re-read through the same scaled index after the member stores. The

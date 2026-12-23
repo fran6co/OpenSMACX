@@ -507,8 +507,8 @@ int MainInterface::init(int) {
     strcat(StringTemp, label_get(0xDBC / 4));
     StringTemp[1] = 0;
     flat_button_[2].init(StringTemp, 1002, &editor_tab_rect_, this, 0);
-    flat_button_[2].set_border_styles(&InterfaceBoxStyles[27], &InterfaceBoxStyles[28],
-                                      &InterfaceBoxStyles[29]);
+    flat_button_[2].set_border_styles(&BoxKinds[27], &BoxKinds[28],
+                                      &BoxKinds[29]);
     flat_button_[2].set_bubble_text(StringTable.get(Labels.strings_ptr[0xDC0 / 4]));
     flat_button_[2].hide();
     for (k = 0; k < 3; k++) {
@@ -708,7 +708,7 @@ void MainInterface::draw_edit_pane() {
     RECT rect = editor_text_rect_;
     MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[22], TextColourTable[23], 1, 1);
     MainInterfaceGlobal.Buffer::set_font(find_font(10, 0), find_font(10, 2), find_font(10, 1), 0);
-    MainInterfaceGlobal.Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&rect, &BoxKinds[0]);
     expand_rect(&rect, -4, -4);
     const int x = rect.left;
     int y = rect.top;
@@ -807,7 +807,7 @@ void MainInterface::on_redraw() {
     switch (button_group_[0].field_84_ - 1000) {
     case 0: {
         expand_rect(&rect, -4, -4);
-        box_sprite(&rect, &InterfaceBoxStyles[3]);
+        box_sprite(&rect, &BoxKinds[3]);
         ConsoleInfoWin.timer_.stop();
         InterfaceMessageWin.listBox_.show(0);
         for (int button = 11; button < InterfaceButtonCount; ++button) flat_button_[button].hide();
@@ -815,9 +815,9 @@ void MainInterface::on_redraw() {
     }
     case 1: {
         expand_rect(&rect, -4, -4);
-        box_sprite(&rect, &InterfaceBoxStyles[3]);
-        box_sprite(&ConsoleInfoWin.pane_rects_[0], &InterfaceBoxStyles[18]);
-        box_sprite(&ConsoleInfoWin.pane_rects_[1], &InterfaceBoxStyles[18]);
+        box_sprite(&rect, &BoxKinds[3]);
+        box_sprite(&ConsoleInfoWin.pane_rects_[0], &BoxKinds[18]);
+        box_sprite(&ConsoleInfoWin.pane_rects_[1], &BoxKinds[18]);
         ConsoleInfoWin.reset();
         InterfaceMessageWin.listBox_.hide();
         ConsoleInfoWin.timer_.start();
@@ -825,9 +825,9 @@ void MainInterface::on_redraw() {
         break;
     }
     case 2: {
-        box_sprite(&editor_panel_rect_, &InterfaceBoxStyles[3]);
+        box_sprite(&editor_panel_rect_, &BoxKinds[3]);
         if (WinScreenWidth != 800)
-            box_sprite(&editor_tools_rect_, &InterfaceBoxStyles[3]);
+            box_sprite(&editor_tools_rect_, &BoxKinds[3]);
         InterfaceMessageWin.listBox_.hide();
         ConsoleInfoWin.timer_.stop();
         for (int button = 11; button < InterfaceButtonCount; ++button) {
@@ -860,9 +860,9 @@ void MainInterface::set_date(char *) {
     RECT rect;
     UnionRect(&rect, &date_rect_, &rect3_);
     expand_rect(&rect, 3, 3);
-    MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[21]);
+    MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[21]);
     RECT outline = rect;
-    MainInterfaceGlobal.box_sprite(&date_rect_, &InterfaceBoxStyles[18]);
+    MainInterfaceGlobal.box_sprite(&date_rect_, &BoxKinds[18]);
     rect = date_rect_;
     expand_rect(&rect, -3, -3);
     const int x = rect.left;
@@ -2154,7 +2154,7 @@ static inline void restore_back_strip(RECT *rect, int widen) {
     RECT r = *rect;
     expand_rect(&r, -1, -1);
     r.left -= widen;
-    MainInterfaceGlobal.Buffer::tile(InterfaceBoxStyles[9].mask_, r.left, r.top, r.left, r.top,
+    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top,
                                      r.right - r.left, r.bottom - r.top);
 }
 

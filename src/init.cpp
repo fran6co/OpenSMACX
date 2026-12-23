@@ -1869,15 +1869,15 @@ static inline void set_scroll_icon_defaults(Sprite *arrows,
 // LEVER: plain sequential stores of the scaffold's own fixed-address globals (`*g_dst = (int)g_src;`) - no address arithmetic here, so the `static T *const` spelling is exactly right, no `extern` rebind needed.
 void __cdecl scroll_normal() {
     set_scroll_icon_defaults(g_SCROLL_BAR_ARROW_ICON_SPRITES,
-                             &g_SCROLL_BAR_FILLER_ICON_SPRITES, 20);
+                             &ScrollBarFillerCels, 20);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x005883D0 ?scroll_small@@YAXXZ 0x005883D0-0x0058845D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["source:src/unrecovered/005883d0.cpp","source:src/sprite.cpp","source:src/scroll.cpp:ScrollCloseDynamicDefaults"],"reason":"Populate the same source-owned Scroll defaults from the small sprite objects and restore the small thickness; no fixed executable sprite addresses remain in this body."}
 void __cdecl scroll_small() {
-    set_scroll_icon_defaults(g_SCROLL_BAR_SMALL_ARROW_ICON_SPRITES,
-                             &g_SCROLL_BAR_SMALL_FILLER_ICON_SPRITE, 12);
+    set_scroll_icon_defaults(UiScrollBarSmallArrowsIcons,
+                             &ScrollBarSmFillerDrawing, 12);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1918,14 +1918,14 @@ void __cdecl popups_normal() {
     MenuDefaultSelectionColor = PopupThemeSurfaceColor;
     MenuDefaultSelectionTextColor = MessageWinTextColor;
     MenuDefaultColor3 = DiploKnownTechColor;
-    WinStaticDefaults[6] = InterfaceBottomBorderThickness;
-    WinStaticDefaults[1] = InterfaceCaptionHeight;
+    WinStaticDefaults[6] = BottomFrameThickness;
+    WinStaticDefaults[1] = CaptionSize;
     BasePopDefaultField3104[2] = 0;
     BasePopButtonDefaults[BasePopButtonSetting::Upper].value = bevel_upper;
     BasePopButtonDefaults[BasePopButtonSetting::Lower].value = bevel_lower;
     BasePopDefaultField31B0[0] = 0;
     MenuDefaultColor2 = MenuDefaultColor1 = 0;
-    WinStaticDefaults[5] = InterfaceBorderThickness;
+    WinStaticDefaults[5] = GuiRimThickness;
     BaseButtonDefaults[3] = 2;
     BaseButtonDefaults[1] = bevel_upper;
     BaseButtonDefaults[2] = bevel_lower;
@@ -1972,7 +1972,7 @@ void __cdecl popups_normal() {
     ScrollDefaultSpriteRight[0] = &g_SCROLL_BAR_ARROW_ICON_SPRITES[9];
     ScrollDefaultSpriteRight[1] = &g_SCROLL_BAR_ARROW_ICON_SPRITES[10];
     ScrollDefaultSpriteRight[2] = &g_SCROLL_BAR_ARROW_ICON_SPRITES[11];
-    ScrollDefaultThumb = &g_SCROLL_BAR_FILLER_ICON_SPRITES;
+    ScrollDefaultThumb = &ScrollBarFillerCels;
     ScrollBarThickness = 20;
     SpriteBoxDefaultField8 = PopupThemeWindowColor;
     EditBoxDefaultB28 = PopupThemeWindowColor;
@@ -2337,7 +2337,7 @@ void GraphicWin::j_close() {
 // symbol    ?show_profile@FactionProfileWin@@QAEXXZ
 void FactionProfileWin::show_profile() {
   RECT local_bounds = clip_rect();
-  box_sprite(&local_bounds, &InterfaceBoxStyles[9]);
+  box_sprite(&local_bounds, &BoxKinds[9]);
 
   set_caption(Players[faction_id_].formal_name_faction);
   StringTemp[0] = 0;
@@ -2467,7 +2467,7 @@ void __cdecl thumb_routine(int faction) {
         strcat(StringTemp, "DATALINKS2");
         ConfigFactionPreview.start(Players[faction].filename, StringTemp, -1, 0, 0x80, 0);
     }
-    Sprite *const diplomacy = &FactionsArt[faction].diplomacy;
+    Sprite *const diplomacy = &FactionsImagesTable[faction].diplomacy;
     ConfigFactionPreview.set_caller_picture(ConfigFactionPreview.picture_enabled()
         ? 0 : diplomacy);
     ConfigFactionPreview.dialogs().SpriteBox::sprite(diplomacy, 0, 0);
@@ -4468,9 +4468,9 @@ int __cdecl game_init(int mode, int reload) {
     // The three caption-button icons: sprite.cpp's array at 0x0075AE20, a 0x2c
     // stride, so these are its [1], [2] and [0]. WinRestoreIcon, the slot
     // between the last two, is not set here.
-    WinCloseIcon = &g_SILVER_MENU_ICON_SPRITES[1];
-    WinMaximizeIcon = &g_SILVER_MENU_ICON_SPRITES[2];
-    WinMinimizeIcon = &g_SILVER_MENU_ICON_SPRITES[0];
+    WinCloseIcon = &SilverMenuTiles[1];
+    WinMaximizeIcon = &SilverMenuTiles[2];
+    WinMinimizeIcon = &SilverMenuTiles[0];
     return 0;
 }
 

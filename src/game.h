@@ -357,7 +357,7 @@ void __cdecl load_box_sprites();
 void __cdecl load_terrain();
 void __cdecl load_vehicles();
 void __cdecl load_flags();
-extern unsigned char TerrainCoastPalette[12];
+extern unsigned char CoastPaletteValues[12];
 void __cdecl textcolor_init();                     // ?textcolor_init@@YAXXZ
 // The fixed-art load itself. Six of the seven are still original bodies
 // reached through pending_bodies.cpp forwarders - declared nowhere before
@@ -367,7 +367,7 @@ void __cdecl textcolor_init();                     // ?textcolor_init@@YAXXZ
 void __cdecl load_palette();                       // ?load_palette@@YAXXZ
 void __cdecl load_misc();                          // ?load_misc@@YAXXZ
 void __cdecl load_interface(int mode);             // ?load_interface@@YAXH@Z
-extern unsigned char VoxelIndexMaps[24][256];
+extern unsigned char IndexCaviarTables[24][256];
 void __cdecl load_voxels();                        // ?load_voxels@@YAXXZ
 void __cdecl load_cursors();
 void __cdecl load_icons();
@@ -400,9 +400,9 @@ extern unsigned char FadeTables[8][256];              // 0x006F127C, 0x800 bytes
 extern unsigned char BlueTintColorRemapTable[256];              // 0x006F1A7C
 extern unsigned char ExplosionRemaps[13][16][256];    // 0x006F1B7C, 0xD000 bytes
 extern unsigned char SpotlightColorTable[256];             // 0x006FEB7C
-extern unsigned char ConstantColorTables[24][256];         // 0x00788250, 0x1800 bytes
-extern unsigned char VehicleArmorPaletteRows[4][24][256];     // 0x00792664, 0x6000 bytes
-extern unsigned char FactionBodyColorRows[8][24][256];      // 0x0079A7EC, 0xC000 bytes
+extern unsigned char UniformColorTablesSet[24][256];         // 0x00788250, 0x1800 bytes
+extern unsigned char UnitArmorPaletteRamps[4][24][256];     // 0x00792664, 0x6000 bytes
+extern unsigned char BodySideColourTables[8][24][256];      // 0x0079A7EC, 0xC000 bytes
 
 void __cdecl colortables_init_faction(int faction_id);
 void __cdecl load_faction_art(int faction_id);

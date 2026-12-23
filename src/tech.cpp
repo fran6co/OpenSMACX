@@ -54,7 +54,7 @@
 #include "video.h"
 
 
-extern Sprite g_TECH_ICON_SPRITES[MaxTechnologyNum];
+extern Sprite WorldTechnologySymbols[MaxTechnologyNum];
 void __cdecl design_new_veh(int faction_id, int proto_id);
 void __cdecl social_select(int faction_id);
 void __cdecl set_dirty();
@@ -1239,7 +1239,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             StringTemp[0] = 0;
             says("WEGETSHARETECH");
         }
-        popup.set_picture(&g_TECH_ICON_SPRITES[tech_id], tech_id, nullptr);
+        popup.set_picture(&WorldTechnologySymbols[tech_id], tech_id, nullptr);
         popup.picture_scale_ = 1;
         popup.picture_divisor_ = 2;
         popup.start(StringTemp, blurb_mode);
@@ -2002,7 +2002,7 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
     first_popup->start(TechWizardPopupFile, "TECHMIL", -1, 0, 0x100, 0);
 
     if (first_tech < MaxTechnologyNum) {
-        Sprite *const icon = &g_TECH_ICON_SPRITES[first_tech];
+        Sprite *const icon = &WorldTechnologySymbols[first_tech];
         if (first_popup->dialogs().SpriteBox::list_.num() == 0)
             first_popup->set_caller_picture(icon);
         else
@@ -2020,7 +2020,7 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
     second_popup->start(TechWizardPopupFile, "TECHINF", -1, 0, 0x100, 0);
 
     if (second_tech < MaxTechnologyNum) {
-        Sprite *const icon = &g_TECH_ICON_SPRITES[second_tech];
+        Sprite *const icon = &WorldTechnologySymbols[second_tech];
         if (second_popup->dialogs().SpriteBox::list_.num() == 0)
             second_popup->set_caller_picture(icon);
         else
@@ -2141,7 +2141,7 @@ Status: Coverage transcription - unclaimed body
 // The scale pair and size pair are the tree's own bindings: sprite.h's
 // SpriteScaleNumerator/Denominator (0x00696D18/0x696D1C) and mapwin.h's
 // MapWinCaptionScale/MapWinCaptionDivisor (0x00691E6C/0x00691E70). The
-// facility tables are sprite.cpp's g_TECH_ICON_SPRITES (0x00759E28, 0x2c
+// facility tables are sprite.cpp's WorldTechnologySymbols (0x00759E28, 0x2c
 // stride); each Sprite owns its transparency byte at +8 (first 0x00759E30).
 
 // The pinned first stack word is adjusted by the GraphicWin-to-Buffer base
@@ -2170,7 +2170,7 @@ void __cdecl tech_wizard_unk2(GraphicWin *canvas, int index, int odd,
         }
 
         Buffer *target = canvas;
-        Sprite *sprite = &g_TECH_ICON_SPRITES[index];
+        Sprite *sprite = &WorldTechnologySymbols[index];
         sprite->draw(target, sprite->transparent_index(), base_x, base_y);
 
         Sprite::set_global_scale(1, 1);

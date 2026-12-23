@@ -226,9 +226,9 @@ void DiploPop::start(int faction_id) {
         frame_sprite_ = MainInterfaceGlobal.diplomacy_frame_sprite();
         // 0x0043F32C..50: +0x20B4 takes the datalink sprite, +0x20BC the
         // logo and +0x20C0 the landscape.
-        datalink_sprite_ = &FactionsArt[faction_id].datalink;
-        logo_sprite_ = &FactionsArt[faction_id].diplomacy_logo;
-        landscape_sprite_ = &FactionsArt[faction_id].diplomacy_landscape;
+        datalink_sprite_ = &FactionsImagesTable[faction_id].datalink;
+        logo_sprite_ = &FactionsImagesTable[faction_id].diplomacy_logo;
+        landscape_sprite_ = &FactionsImagesTable[faction_id].diplomacy_landscape;
         set_iface_mode();
 
         StringTemp[0] = '\0';
@@ -300,7 +300,7 @@ void DiploPop::stop() {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0043f5f0.cpp", "image:terranx_original.exe:0x0043F5F0", "source:src/diplopop.h:DiploPop"], "reason": "Recover the bioscan renderer through DiploPop rectangles, MainInterface buffer, source-owned styles, and borrowed Sprite."}
 void DiploPop::draw_bioscan() {
     RECT rect = bioscan_title_rect_;
-    MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[6]);
+    MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[6]);
     expand_rect(&rect, -3, -3);
 
     MainInterfaceGlobal.set_font(&font3_, 0, 0, 0);
@@ -312,7 +312,7 @@ void DiploPop::draw_bioscan() {
 
     RECT *picture = &bioscan_picture_rect_;
     rect = *picture;
-    MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[0]);
     expand_rect(&rect, -3, -3);
 
     frame_sprite_->draw(&MainInterfaceGlobal, frame_sprite_->transparent_index(),
@@ -335,7 +335,7 @@ static inline int write_l_text(MainInterface &canvas, char *text, int x, int y) 
 
 void DiploPop::draw_portrait() {
     RECT text = portrait_text_rect_;
-    MainInterfaceGlobal.box_sprite(&text, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.box_sprite(&text, &BoxKinds[0]);
     text.left += 1;
     text.right -= 1;
     text.top += 1;
@@ -419,12 +419,12 @@ void DiploPop::draw_info() {
 
     do {
         r = box;
-        MainInterfaceGlobal.box_sprite(&r, &InterfaceBoxStyles[0]);
+        MainInterfaceGlobal.box_sprite(&r, &BoxKinds[0]);
         expand_rect(&r, -3, -3);
 
         const int faction = panel == 0 ? counterpart_faction_
                                        : ConsoleGlobal.faction_id_;
-        Sprite *const portrait = &FactionsArt[faction].diplomacy_logo;
+        Sprite *const portrait = &FactionsImagesTable[faction].diplomacy_logo;
         if (WinScreenWidth == 800) {
             portrait->draw_mono(&MainInterfaceGlobal, portrait->transparent_index(),
                                 (r.right - portrait->width() - r.left) / 2 + r.left,
@@ -529,7 +529,7 @@ void DiploPop::draw_hq() {
     }
 
     area.bottom -= 4;
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.box_sprite(&area, &BoxKinds[0]);
     expand_rect(&area, -1, -1);
     RECT text = area;
     text.bottom = text.top + 0x14;
@@ -566,14 +566,14 @@ void DiploPop::on_redraw() {
     MainInterfaceGlobal.restore_back(1);
     RECT rc = MainInterfaceGlobal.rect1_;
     expand_rect(&rc, -4, -4);
-    MainInterfaceGlobal.box_sprite(&rc, &InterfaceBoxStyles[3]);
+    MainInterfaceGlobal.box_sprite(&rc, &BoxKinds[3]);
 
     ::UnionRect(&rc, &MainInterfaceGlobal.rect2_,
                 &MainInterfaceGlobal.rect3_);
     ::UnionRect(&rc, &rc, &right_panel_button_rect_);
 
     expand_rect(&rc, 3, 3);
-    MainInterfaceGlobal.box_sprite(&rc, &InterfaceBoxStyles[21]);
+    MainInterfaceGlobal.box_sprite(&rc, &BoxKinds[21]);
 
     draw_bioscan();
     draw_portrait();
@@ -985,7 +985,7 @@ void DiploPop::init() {
     rect = *buffer_working_rect();
     rect.left += 0x17;
     rect.right -= 0x37;
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[9]);
+    Buffer::box_sprite(&rect, &BoxKinds[9]);
 
     flatButtons_[0].init(StringTable.get(Labels.strings_ptr[0xEA8 / 4]), 0,
                          button_left_rect_.left, button_left_rect_.top,
@@ -1010,8 +1010,8 @@ void DiploPop::init() {
 
     for (int button_index = 0; button_index < 3; ++button_index) {
         flatButtons_[button_index].set_border_styles(
-            &InterfaceBoxStyles[27], &InterfaceBoxStyles[28],
-            &InterfaceBoxStyles[29]);
+            &BoxKinds[27], &BoxKinds[28],
+            &BoxKinds[29]);
         flatButtons_[button_index].set_text_color(0x41, -1, 1, 1);
         flatButtons_[button_index].Buffer::set_font(&font3_, 0, 0, 0);
         flatButtons_[button_index].redraw();

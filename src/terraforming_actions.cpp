@@ -366,10 +366,10 @@ uint32_t VehTerraformStingLatch;  // 0x0090DB84
 // 0x2C-stride Sprites and the image hands the tutorial the COMPLETED tile,
 // which is element [3] of each run (0x00791FC8 / 0x0079A710 + 3 * 0x2C); the
 // mine and solar collector are single Sprites of their own.
-extern Sprite g_TER1_FARM_SPRITES[5];             // 0x00791FC8, sprite.cpp
-extern Sprite g_TER1_SOIL_ENRICHER_SPRITES[5];    // 0x0079A710, sprite.cpp
-extern Sprite g_TER1_MINE_SPRITE;                 // 0x00776A50, sprite.cpp
-extern Sprite g_TER1_SOLAR_COLLECTOR_SPRITE;      // 0x007991F8, sprite.cpp
+extern Sprite IfaceTerrainFarmPictures[5];             // 0x00791FC8, sprite.cpp
+extern Sprite PicturesUiTerrainSoilEnricher[5];    // 0x0079A710, sprite.cpp
+extern Sprite IfaceTerrainMineCel;                 // 0x00776A50, sprite.cpp
+extern Sprite TerSolarCollectorImage;      // 0x007991F8, sprite.cpp
 
 /*
 Purpose: Perform one terraforming action on a unit's tile, over its stack.
@@ -631,19 +631,19 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
                     switch (action) {
                     case TERRA_FARM:
 // RECOVERY_LITERAL: v1 0x00687BD0 0x00687BD9 $SG64471 0x004C9B00
-                        TutorialWindow.tut_map("MADEFARM", x, y, -1, &g_TER1_FARM_SPRITES[3], 1, -1, -1);
+                        TutorialWindow.tut_map("MADEFARM", x, y, -1, &IfaceTerrainFarmPictures[3], 1, -1, -1);
                         break;
                     case TERRA_SOIL_ENR:
 // RECOVERY_LITERAL: v1 0x00687BDC 0x00687BE5 $SG64473 0x004C9B00
-                        TutorialWindow.tut_map("MADESOIL", x, y, -1, &g_TER1_SOIL_ENRICHER_SPRITES[3], 1, -1, -1);
+                        TutorialWindow.tut_map("MADESOIL", x, y, -1, &PicturesUiTerrainSoilEnricher[3], 1, -1, -1);
                         break;
                     case TERRA_MINE:
 // RECOVERY_LITERAL: v1 0x00687BE8 0x00687BF1 $SG64475 0x004C9B00
-                        TutorialWindow.tut_map("MADEMINE", x, y, -1, &g_TER1_MINE_SPRITE, 1, -1, -1);
+                        TutorialWindow.tut_map("MADEMINE", x, y, -1, &IfaceTerrainMineCel, 1, -1, -1);
                         break;
                     case TERRA_SOLAR_TIDAL:
 // RECOVERY_LITERAL: v1 0x00687BF4 0x00687BFE $SG64477 0x004C9B00
-                        TutorialWindow.tut_map("MADESOLAR", x, y, -1, &g_TER1_SOLAR_COLLECTOR_SPRITE, 1, -1, -1);
+                        TutorialWindow.tut_map("MADESOLAR", x, y, -1, &TerSolarCollectorImage, 1, -1, -1);
                         break;
                     case TERRA_FOREST:
 // RECOVERY_LITERAL: v1 0x00687C00 0x00687C0B $SG64479 0x004C9B00
@@ -681,15 +681,15 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
                     switch (action) {
                     case TERRA_FARM:
 // RECOVERY_LITERAL: v1 0x00687C5C 0x00687C68 $SG64499 0x004C9B00
-                        TutorialWindow.tut_map("MADESEAFARM", x, y, -1, &g_TER1_FARM_SPRITES[3], 1, -1, -1);
+                        TutorialWindow.tut_map("MADESEAFARM", x, y, -1, &IfaceTerrainFarmPictures[3], 1, -1, -1);
                         break;
                     case TERRA_MINE:
 // RECOVERY_LITERAL: v1 0x00687C68 0x00687C74 $SG64501 0x004C9B00
-                        TutorialWindow.tut_map("MADESEAMINE", x, y, -1, &g_TER1_MINE_SPRITE, 1, -1, -1);
+                        TutorialWindow.tut_map("MADESEAMINE", x, y, -1, &IfaceTerrainMineCel, 1, -1, -1);
                         break;
                     case TERRA_SOLAR_TIDAL:
 // RECOVERY_LITERAL: v1 0x00687C74 0x00687C81 $SG64503 0x004C9B00
-                        TutorialWindow.tut_map("MADESEASOLAR", x, y, -1, &g_TER1_SOLAR_COLLECTOR_SPRITE, 1, -1, -1);
+                        TutorialWindow.tut_map("MADESEASOLAR", x, y, -1, &TerSolarCollectorImage, 1, -1, -1);
                         break;
                     default:
                         GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean] &= ~bit;
