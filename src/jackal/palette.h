@@ -281,8 +281,8 @@ extern Palette *PaletteActive;
  * `extern Buffer *` the same source compiles to
  * `mov ecx, dword ptr [ScreenBuffer]`, a load the image does not perform, and
  * it lands one instruction earlier than the `push esi` beside it.
- * The current Buffer object is Win::screen_buffer_ in window.cpp, alongside
- * Win::drawing_buffer_ in original CRT construction order. This declaration
+ * The current Buffer object is Win::frame_image_ in window.cpp, alongside
+ * Win::s_render_surface_ in original CRT construction order. This declaration
  * remains historical provenance; the current typed storage is declared by Win.
  */
 

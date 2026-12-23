@@ -87,8 +87,8 @@ typedef int (__cdecl *WinDisplayActionHookFn)();
 class Win : public AutoSound {
  public:
   // Process-lifetime render buffers shared by Win and its rendering callers.
-  static Buffer drawing_buffer_;
-  static Buffer screen_buffer_;
+  static Buffer s_render_surface_;
+  static Buffer frame_image_;
 
   // The two scrollbar callback slots share Scroll's consumer signature.
   typedef void (__cdecl *ScrollCallback)(int, int);
@@ -1053,7 +1053,7 @@ extern IDirectDrawSurface2 *DirectDrawSurface;
 // `Win::init_class` clears the first four entries. Nothing proves the array
 // is only four long - that is simply as far as the one function that clears
 // it goes.
-extern Win *WinModalStack[4];
+extern Win *WinModalHistory[4];
 
 // 0x009B7B14. The module handle the window class is registered under:
 // `Win::close_class` unregisters with it and `FileWin::init` passes it on.
@@ -1162,7 +1162,7 @@ extern Win *WinCallbackWindow;   // 0x009B7AB8
 // Indexed by WinZOrderCount. 0x009B6630 to the next named global at
 // 0x009B6E38 is 2056 bytes; 512 entries is 2048 of them, and the last 8
 // bytes belong to something this tree has not named yet.
-extern Win *WinZOrderArray[512]; // 0x009B6630
+extern Win *WinZOrderedTable[512]; // 0x009B6630
 // Ten dwords: the table runs from 0x00696D34 to WinKeyRingCursor at
 // 0x00696D5C, and the values are the image's own, read with
 // tools/image_data.py rather than left as an address.

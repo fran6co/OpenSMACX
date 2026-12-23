@@ -83,7 +83,7 @@ static char DDInitClassName[] = "DirectDClass";
 Purpose: Tear down whatever DirectDraw surface and device window this
          object is already holding, then (unless `depth` is zero) bring up
          a new one at the requested size, and paint the splash logo onto
-         `Win::screen_buffer_` once the new mode is live.
+         `Win::frame_image_` once the new mode is live.
 // ORIGINAL: 0x00635510 ?init@DDInit@@QAEHHHHH@Z 0x00635510-0x00635746;0x00663870-0x00663885 BYTE_EXACT
 // size      587 bytes
 // prototype int (__thiscall ?init@DDInit@@QAEHHHHH@Z)(DDInit *this, int width, int height, int depth, int tgl)
@@ -215,12 +215,12 @@ int DDInit::init(int width, int height, int depth, int tgl) {
     WinScreenHeight = height;
 
     if (tgl != 0) {
-        Win::screen_buffer_.init(width, height, 0, 0);
-        Win::screen_buffer_.fill(0);
+        Win::frame_image_.init(width, height, 0, 0);
+        Win::frame_image_.fill(0);
         if (buf.load_pcx("logo.pcx", PaletteActive, 10, 0xEC) == 0) {
-            buf.copy(&Win::screen_buffer_, 0, 0,
-                     (Win::screen_buffer_.pixel_width() - buf.pixel_width()) / 2,
-                     (Win::screen_buffer_.pixel_height() - buf.pixel_height()) / 2,
+            buf.copy(&Win::frame_image_, 0, 0,
+                     (Win::frame_image_.pixel_width() - buf.pixel_width()) / 2,
+                     (Win::frame_image_.pixel_height() - buf.pixel_height()) / 2,
                      buf.pixel_width(), buf.pixel_height());
         }
     }

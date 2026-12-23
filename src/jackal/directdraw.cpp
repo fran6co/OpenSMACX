@@ -269,11 +269,11 @@ int __cdecl sub_62cd50(int bit_depth) {
             return 0x12;
         }
         DDActive = 1;
-        Win::screen_buffer_.close();
-        Win::screen_buffer_.locked_bits_ = 0;
-        Win::screen_buffer_.hdc2_ = 0;
-        Win::screen_buffer_.surface_ = DirectDrawBackBuffer;
-        Win::screen_buffer_.clipper_ = DirectDrawClipper;
+        Win::frame_image_.close();
+        Win::frame_image_.locked_bits_ = 0;
+        Win::frame_image_.hdc2_ = 0;
+        Win::frame_image_.surface_ = DirectDrawBackBuffer;
+        Win::frame_image_.clipper_ = DirectDrawClipper;
     }
     return 0;
 }
@@ -295,8 +295,8 @@ int __cdecl sub_62d100() {
         BufferDirectDraw->Release();
         BufferDirectDraw = 0;
     }
-    Win::screen_buffer_.surface_ = 0;
-    Win::screen_buffer_.clipper_ = 0;
+    Win::frame_image_.surface_ = 0;
+    Win::frame_image_.clipper_ = 0;
     DirectDrawSurface = 0;
     DirectDrawBackBuffer = 0;
     DDActive = 0;

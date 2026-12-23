@@ -473,7 +473,7 @@ int UV2Player::play(int width, int height) {
         return 1;
     }
 
-    Win::screen_buffer_.fill(0);
+    Win::frame_image_.fill(0);
     Win::flip(nullptr);
 
     if (DirectDrawCreate(nullptr, &direct_draw_, nullptr) != DD_OK) {

@@ -2965,7 +2965,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
             ++frame_count;
         }
 
-        Win::screen_buffer_.set_clip(&area);
+        Win::frame_image_.set_clip(&area);
         RECT animation_strip;
         set_rectangle_dimensions(&animation_strip, area.left, 0, area.right - area.left, 0x39);
         MainInterfaceGlobal.client_to_screen(&animation_strip);
@@ -2990,30 +2990,30 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
             animation_y -= frame_count;
             for (int frame = 0; frame < frame_divisor; ++frame) {
                 const DWORD started = timeGetTime();
-                frame_buffer.draw(&Win::screen_buffer_, 9, area.left, animation_y, 1, 1);
+                frame_buffer.draw(&Win::frame_image_, 9, area.left, animation_y, 1, 1);
 
-                left_outer.draw(&Win::screen_buffer_, frame_x[0], animation_y > frame_edge ? animation_y : frame_edge,
+                left_outer.draw(&Win::frame_image_, frame_x[0], animation_y > frame_edge ? animation_y : frame_edge,
                                 1, 1);
-                left_inner.draw(&Win::screen_buffer_, frame_x[1], animation_y, 1, 1);
-                right_inner.draw(&Win::screen_buffer_, frame_x[2], animation_y, 1, 1);
-                right_outer.draw(&Win::screen_buffer_, frame_x[3], animation_y > frame_edge ? animation_y : frame_edge,
+                left_inner.draw(&Win::frame_image_, frame_x[1], animation_y, 1, 1);
+                right_inner.draw(&Win::frame_image_, frame_x[2], animation_y, 1, 1);
+                right_outer.draw(&Win::frame_image_, frame_x[3], animation_y > frame_edge ? animation_y : frame_edge,
                                  1, 1);
 
-                Win::screen_buffer_.set_clip(&animation_strip);
-                background.draw(&Win::screen_buffer_, 9,
+                Win::frame_image_.set_clip(&animation_strip);
+                background.draw(&Win::frame_image_, 9,
                     MainInterfaceGlobal.outer_rect().left,
                     MainInterfaceGlobal.outer_rect().top, 1, 1);
                 Win::flip(&flip_rect);
                 animation_y -= frame_count;
                 if (animation_y <= area.top) animation_y = area.top;
-                Win::screen_buffer_.set_clip(&area);
+                Win::frame_image_.set_clip(&area);
                 do_sound();
                 while (static_cast<DWORD>(timeGetTime() - started)
                        < static_cast<DWORD>(WindowAnimationFrameDelay)) {
                     do_sound();
                 }
             }
-            Win::screen_buffer_.restore_clip();
+            Win::frame_image_.restore_clip();
         }
 
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) != 0) {
@@ -3100,7 +3100,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         int frame_y = area.top;
         const int frame_count = (area.bottom - frame_y) / frame_divisor;
 
-        Win::screen_buffer_.set_clip(&area);
+        Win::frame_image_.set_clip(&area);
         Sprite &left_outer = MainInterfaceGlobal.slide_frame_sprite(0);
         Sprite &left_inner = MainInterfaceGlobal.slide_frame_sprite(1);
         Sprite &right_inner = MainInterfaceGlobal.slide_frame_sprite(2);
@@ -3120,23 +3120,23 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         // 0x45DA52; incoming mode at [ebp+0xC] is only tested for bit 2.
         for (int frame = 0; frame < frame_divisor; ++frame) {
             const DWORD started = timeGetTime();
-            screen_restore.copy(&Win::screen_buffer_, 0, 0, area.left, area.top,
+            screen_restore.copy(&Win::frame_image_, 0, 0, area.left, area.top,
                                 window->Buffer::pixel_width(),
                                 window->Buffer::pixel_height());
-            window_frame.draw(&Win::screen_buffer_, 9, area.left, frame_y, 1, 1);
+            window_frame.draw(&Win::frame_image_, 9, area.left, frame_y, 1, 1);
 
-            left_outer.draw(&Win::screen_buffer_, frame_x[0], frame_y > frame_edge ? frame_y : frame_edge, 1, 1);
-            left_inner.draw(&Win::screen_buffer_, frame_x[1], frame_y, 1, 1);
-            right_inner.draw(&Win::screen_buffer_, frame_x[2], frame_y, 1, 1);
-            right_outer.draw(&Win::screen_buffer_, frame_x[3], frame_y > frame_edge ? frame_y : frame_edge, 1, 1);
+            left_outer.draw(&Win::frame_image_, frame_x[0], frame_y > frame_edge ? frame_y : frame_edge, 1, 1);
+            left_inner.draw(&Win::frame_image_, frame_x[1], frame_y, 1, 1);
+            right_inner.draw(&Win::frame_image_, frame_x[2], frame_y, 1, 1);
+            right_outer.draw(&Win::frame_image_, frame_x[3], frame_y > frame_edge ? frame_y : frame_edge, 1, 1);
 
-            Win::screen_buffer_.set_clip(&animation_strip);
-            interface_background.draw(&Win::screen_buffer_, 9,
+            Win::frame_image_.set_clip(&animation_strip);
+            interface_background.draw(&Win::frame_image_, 9,
                 MainInterfaceGlobal.outer_rect().left,
                 MainInterfaceGlobal.outer_rect().top, 1, 1);
             Win::flip(&flip_rect);
             frame_y += frame_count;
-            Win::screen_buffer_.set_clip(&area);
+            Win::frame_image_.set_clip(&area);
             do {
                 do_sound();
                 int delay;
@@ -3151,7 +3151,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         }
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) != 0)
             g_MAININTERFACE_WAVE.fade(0x32);
-        Win::screen_buffer_.restore_clip();
+        Win::frame_image_.restore_clip();
     }
 
     if ((mode & 2) != 0) {
@@ -3217,7 +3217,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     area.top = area.top + 0xD < edge_y ? area.top + 0xD : edge_y;
     PopupScrollVerticalFrameCount = (edge_y - area.top) / vertical_step;
     if (PopupScrollVerticalFrameCount > 1) {
-        Win::screen_buffer_.set_clip(&area);
+        Win::frame_image_.set_clip(&area);
         edge_y -= PopupScrollVerticalFrameCount;
         const int edge_x = area.right - right_edge.width() - 0x20;
         if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_SLIDING_SCROLLBARS) != 0
@@ -3225,22 +3225,22 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
             WinFlipClipped = 1;
             for (int frame = 0; frame < vertical_step; ++frame) {
                 const DWORD started = timeGetTime();
-                right_edge.draw(&Win::screen_buffer_, right_edge.transparent_index(),
+                right_edge.draw(&Win::frame_image_, right_edge.transparent_index(),
                                 edge_x, edge_y > area.top ? edge_y : area.top, 1, 1);
-                Win::screen_buffer_.set_clip(&vertical_strip);
-                interface_background.draw(&Win::screen_buffer_, 9,
+                Win::frame_image_.set_clip(&vertical_strip);
+                interface_background.draw(&Win::frame_image_, 9,
                     MainInterfaceGlobal.outer_rect().left,
                     MainInterfaceGlobal.outer_rect().top, 1, 1);
                 Win::flip(&area);
                 edge_y -= PopupScrollVerticalFrameCount;
-                Win::screen_buffer_.set_clip(&area);
+                Win::frame_image_.set_clip(&area);
                 do_sound();
                 while (static_cast<DWORD>(timeGetTime() - started)
                        < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
                     do_sound();
                 }
             }
-            Win::screen_buffer_.restore_clip();
+            Win::frame_image_.restore_clip();
             WinFlipClipped = 0;
         }
         window->Buffer::restore_clip();
@@ -3267,7 +3267,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     right_edge.draw(&scroll_frame, right_edge.transparent_index(),
                     scroll_frame.pixel_width() - right_edge.width(), 0, 1, 1);
 
-    Win::screen_buffer_.set_clip(&area);
+    Win::frame_image_.set_clip(&area);
     const int horizontal_frame_count = IsMultiplayerNet != 0 ? 4 : 8;
     PopupSlideStepX = IsMultiplayerNet != 0 ? 8 : 4;
     int frame_x = area.left + PopupSlideStepX - 0x20;
@@ -3276,23 +3276,23 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
         WinFlipClipped = 1;
         for (int frame = 0; frame < horizontal_frame_count; ++frame) {
             const DWORD started = timeGetTime();
-            screen_save.copy(&Win::screen_buffer_, 0, 0, area.left, area.top,
+            screen_save.copy(&Win::frame_image_, 0, 0, area.left, area.top,
                              screen_save.pixel_width(), screen_save.pixel_height());
-            scroll_frame.draw(&Win::screen_buffer_, 9, frame_x, area.top, 1, 1);
-            Win::screen_buffer_.set_clip(&vertical_strip);
-            interface_background.draw(&Win::screen_buffer_, 9,
+            scroll_frame.draw(&Win::frame_image_, 9, frame_x, area.top, 1, 1);
+            Win::frame_image_.set_clip(&vertical_strip);
+            interface_background.draw(&Win::frame_image_, 9,
                 MainInterfaceGlobal.outer_rect().left,
                 MainInterfaceGlobal.outer_rect().top, 1, 1);
             Win::flip(&area);
             frame_x += PopupSlideStepX;
-            Win::screen_buffer_.set_clip(&area);
+            Win::frame_image_.set_clip(&area);
             do_sound();
             while (static_cast<DWORD>(timeGetTime() - started)
                    < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
                 do_sound();
             }
         }
-        Win::screen_buffer_.restore_clip();
+        Win::frame_image_.restore_clip();
         WinFlipClipped = 0;
     }
 
@@ -3347,7 +3347,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
                          area.top - original_area.top, 0, 0,
                          window_frame.pixel_width(), window_frame.pixel_height());
 
-    Win::screen_buffer_.set_clip(&area);
+    Win::frame_image_.set_clip(&area);
     const int horizontal_frame_count = IsMultiplayerNet != 0 ? 4 : 8;
     PopupSlideStepX = IsMultiplayerNet != 0 ? 8 : 4;
     int frame_x = area.left - PopupSlideStepX;
@@ -3356,23 +3356,23 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
         WinFlipClipped = 1;
         for (int frame = 0; frame < horizontal_frame_count; ++frame) {
             const DWORD started = timeGetTime();
-            screen_restore.copy(&Win::screen_buffer_, 0, 0, area.left, area.top,
+            screen_restore.copy(&Win::frame_image_, 0, 0, area.left, area.top,
                                 screen_restore.pixel_width(), screen_restore.pixel_height());
-            window_frame.draw(&Win::screen_buffer_, 9, frame_x, area.top, 1, 1);
-            Win::screen_buffer_.set_clip(&vertical_strip);
-            interface_background.draw(&Win::screen_buffer_, 9,
+            window_frame.draw(&Win::frame_image_, 9, frame_x, area.top, 1, 1);
+            Win::frame_image_.set_clip(&vertical_strip);
+            interface_background.draw(&Win::frame_image_, 9,
                 MainInterfaceGlobal.outer_rect().left,
                 MainInterfaceGlobal.outer_rect().top, 1, 1);
             Win::flip(&area);
             frame_x -= PopupSlideStepX;
-            Win::screen_buffer_.set_clip(&area);
+            Win::frame_image_.set_clip(&area);
             do_sound();
             while (static_cast<DWORD>(timeGetTime() - started)
                    < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
                 do_sound();
             }
         }
-        Win::screen_buffer_.restore_clip();
+        Win::frame_image_.restore_clip();
         WinFlipClipped = 0;
     }
     frame_x += PopupSlideStepX;
@@ -3383,32 +3383,32 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
     const int vertical_step = IsMultiplayerNet != 0 ? 3 : 6;
     int closing_y = area.top + PopupScrollVerticalFrameCount;
     if (PopupScrollVerticalFrameCount > 1) {
-        Win::screen_buffer_.set_clip(&area);
+        Win::frame_image_.set_clip(&area);
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0
             && IsMultiplayerNet == 0) {
             WinFlipClipped = 1;
             for (int frame = 0; frame < vertical_step + 1; ++frame) {
                 const DWORD started = timeGetTime();
-                screen_restore.copy(&Win::screen_buffer_, 0, 0, restore_x, restore_y,
+                screen_restore.copy(&Win::frame_image_, 0, 0, restore_x, restore_y,
                                     screen_restore.pixel_width(),
                                     screen_restore.pixel_height());
-                window_frame.draw(&Win::screen_buffer_, 9, frame_x,
+                window_frame.draw(&Win::frame_image_, 9, frame_x,
                                   closing_y < frame_edge - 0xD ? closing_y : frame_edge - 0xD,
                                   1, 1);
-                Win::screen_buffer_.set_clip(&vertical_strip);
-                interface_background.draw(&Win::screen_buffer_, 9,
+                Win::frame_image_.set_clip(&vertical_strip);
+                interface_background.draw(&Win::frame_image_, 9,
                     MainInterfaceGlobal.outer_rect().left,
                     MainInterfaceGlobal.outer_rect().top, 1, 1);
                 Win::flip(&area);
                 closing_y += PopupScrollVerticalFrameCount;
-                Win::screen_buffer_.set_clip(&area);
+                Win::frame_image_.set_clip(&area);
                 do_sound();
                 while (static_cast<DWORD>(timeGetTime() - started)
                        < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
                     do_sound();
                 }
             }
-            Win::screen_buffer_.restore_clip();
+            Win::frame_image_.restore_clip();
             WinFlipClipped = 0;
         }
         window->Buffer::restore_clip();

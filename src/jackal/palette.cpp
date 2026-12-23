@@ -350,7 +350,7 @@ int Palette::set() {
         return 7;
     }
     PaletteActive = this;
-    Win::screen_buffer_.sync_to_palette(this);
+    Win::frame_image_.sync_to_palette(this);
     if (PaletteUsesSystemColours == 0) {
         // Animate only when the seed changed; entries 10-245 are the ramp.
         if (PaletteSeedCache != seed_) {
