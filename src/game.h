@@ -191,7 +191,7 @@ struct TamperRecord {
     int count_;
     int save_serial_;
 };
-extern TamperRecord TamperRegistryRecords[50];
+extern TamperRecord SaveTamperRecordEntries[50];
 extern int TamperRegistryCursor;
 void __cdecl clear_monuments();
 void __cdecl clear_all_offers();

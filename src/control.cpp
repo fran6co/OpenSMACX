@@ -134,12 +134,10 @@ static inline BOOL turn_air_unit_exposed(int veh_id) {
 // faction_upkeep 0x00527290 2 rows at 41-44, 46, 53-56, 58), so 10.
 // CANARY-PADS: function TurnDeclFnPad
 
-// Shared no-map interruption state observed in menu/key input and FLIC timer.
-// Bounded by its DWORD width between the bound neighbours at 0x0093A940 and
-// 0x0093A948; its lifetime remains unverified.
-// RECOVERY_OBJECT: v2 0x0093A944 0x0093A948 ?ConsoleNoMapOverrideLatch@@3HA 0x0051BC83
-int ConsoleNoMapOverrideLatch;
 
+// WORKAROUND(decl): The inferred demo rectangle and save registry names
+// put the two checksum blocks on opposite sides of the registry in VC6.
+// The explicitly zeroed turn flags then follow the deferred messages.
 // do_checksums(4), original 51E760, copies 0x54 bytes from its calculated
 // vector; net_upkeep 5296E6..5296F4 sends the same 21 dwords.
 // Initial image storage is zero. The producer remains unfinished.
@@ -191,21 +189,28 @@ int NetPeerTurnChecksums[NetTurnChecksumPeerSlots][NetTurnChecksumWords];
  * 0x0051805E and 0x00518085. The pinned PE zero-fills this word.
  */
 // RECOVERY_OBJECT: v4 0x0093A934 0x0093A938 ?UnkGlobal0093A934@@3HA 0x0052729A target ?FactionUpkeepActive@@3HA
-int FactionUpkeepActive;  // 0x0093A934
+int FactionUpkeepActive = 0;  // 0x0093A934
 // Shared by the turn loop and network lock guards. The original writers
 // are control_turn, net_end_of_turn and net_control_turn (see console.h).
 // RECOVERY_OBJECT: v2 0x0093A938 0x0093A93C ?ConsoleControlTurnActive@@3HA 0x00530D50
-int ConsoleControlTurnActive;
+int ConsoleControlTurnActive = 0;
 // net_upkeep resets/increments this phase and net_upkeep_phase consumes it.
 // Its producer is still unfinished; this storage does not recover that body.
 // RECOVERY_OBJECT: v2 0x0093A93C 0x0093A940 ?NetUpkeepPhase@@3HA 0x005290A0
-int NetUpkeepPhase;
+int NetUpkeepPhase = 0;
 // 0x0093A940 gates base-overlay visibility alongside ControlTurnPhase.
 // Pinned PE section evidence places exactly this four-byte read in the
 // zero-fill tail of .data, initialized to 0. Console::human_turn (0x514085)
 // enables it before selecting vehicles for the player-turn loop.
 // RECOVERY_OBJECT: v2 0x0093A940 0x0093A944 ?MapBaseDisplayOverride@@3HA 0x00467190
-int MapBaseDisplayOverride;
+int MapBaseDisplayOverride = 0;
+
+// Shared no-map interruption state observed in menu/key input and FLIC timer.
+// Bounded by its DWORD width between the bound neighbours at 0x0093A940 and
+// 0x0093A948; its lifetime remains unverified.
+// RECOVERY_OBJECT: v2 0x0093A944 0x0093A948 ?ConsoleNoMapOverrideLatch@@3HA 0x0051BC83
+int ConsoleNoMapOverrideLatch = 0;
+
 // ---------------------------------------------------------------------------
 // The main loop.
 // ---------------------------------------------------------------------------
@@ -213,39 +218,49 @@ int MapBaseDisplayOverride;
 // Loop state globals; addresses and roles documented in
 // game.h next to each declaration.
 // RECOVERY_OBJECT: v2 0x0093A948 0x0093A94C ?GameRestartQueued@@3HA 0x0051C04F
-int GameRestartQueued;  // 0x0093A948
+int GameRestartQueued = 0;  // 0x0093A948
 // RECOVERY_OBJECT: v2 0x0093A94C 0x0093A950 ?BaseAtDebugPopupFlag@@3HA 0x004E3B12
-int BaseAtDebugPopupFlag;  // 0x0093A94C
+int BaseAtDebugPopupFlag = 0;  // 0x0093A94C
 // 0x009A681C
 // 0x009A6820
 
 // Shared turn handoff flag: next_player_turn and player deletion write it;
 // net_not_my_turn reads it. The observed four bytes start loader-zeroed.
 // RECOVERY_OBJECT: v2 0x0093A950 0x0093A954 ?NextTurnReady@@3HA 0x0052DBF0
-int NextTurnReady;
+int NextTurnReady = 0;
+
+// Original four-byte accesses529Cxx/52A3xx/52A7xx identify this separate
+// turn-control latch. Its complete surrounding allocation is unknown.
+// Provisional name (H13): with net_turn_flags 0x10 control_turn sets it
+// before the loop and after human_turn, and clears it just before
+// human_turn; MultiWin shows the waiting status while it is set.
+// Initial PE virtual-tail storage is zero, not a runtime-state assertion.
+// RECOVERY_OBJECT: v4 0x0093A954 0x0093A958 ?TurnControlWord93A954@@3HA 0x0052A2E0 target ?NetLocalTurnDone@@3HA
+int NetLocalTurnDone = 0;
+
 // production_phase publishes the current faction's reserves here (526FB7);
 // allocate_energy reads the retained value (526821), and hurry deducts from it.
 // The name is provisional; producer/allocator bodies remain retained seeds.
 // RECOVERY_OBJECT: v2 0x0093A958 0x0093A95C ?CurrentFactionEnergyReserves@@3HA 0x00526E70
-int CurrentFactionEnergyReserves;
+int CurrentFactionEnergyReserves = 0;
 // Original 0x00442721/0x004713B3 test the shared PBEM mode value, not a pointer.
 // RECOVERY_OBJECT: v2 0x0093A95C 0x0093A960 ?IsMultiplayerPBEM@@3HA 0x00405276
-BOOL IsMultiplayerPBEM;  // 0x0093A95C // HotSeat / PBEM
+BOOL IsMultiplayerPBEM = 0;  // 0x0093A95C // HotSeat / PBEM
 // The daemon accumulates wait ticks at 0x005366F5. MultiWin::draw_time reads
 // and writes the same dword at 0x00478C65 and 0x00478C86. Its containing
 // allocation and complete indirect writer set remain unknown.
 // RECOVERY_OBJECT: v2 0x0093A960 0x0093A964 ?NetDaemonWaitTicks@@3HA 0x005366F5
-int NetDaemonWaitTicks;
+int NetDaemonWaitTicks = 0;
 // 0x00443F10 latches this scalar from zero to one; 0x005290C4 clears it.
 // Its semantic name and broader containing storage remain unresolved.
 // RECOVERY_OBJECT: v2 0x0093A968 0x0093A96C ?DiploDefaultFlag93A968@@3HA 0x004449AF
-int DiploDefaultFlag93A968;
+int DiploDefaultFlag93A968 = 0;
 // Combat updates50A4A7/50A4B5 and50AF1B/50AF2D index these eight words.
 // Turn display527CEE/527D0F passes them to WONLOST; reset51E3C0 clears all.
 // RECOVERY_OBJECT: v2 0x0093A96C 0x0093A98C ?FactionTurnCombatWins@@3PAHA 0x0051E3C0
-int FactionTurnCombatWins[MaxPlayerNum];
+int FactionTurnCombatWins[MaxPlayerNum] = {0};
 // RECOVERY_OBJECT: v2 0x0093A98C 0x0093A9AC ?FactionTurnCombatLosses@@3PAHA 0x0051E3C0
-int FactionTurnCombatLosses[MaxPlayerNum];
+int FactionTurnCombatLosses[MaxPlayerNum] = {0};
 
 // ORIGINAL: 0x0051DF80 sub_51df80 0x0051DF80-0x0051DFA4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac4a630920605babb8184f2126ed77052521a59e:src/recovered/units/0051df80.cpp", "image:0x51df80", "source:src/messagewin.cpp"], "reason": "The native eight-StringList array at93A7B0 has30-byte stride, constructor4450B0 and complete teardown406820. The real typed MessageWinDeferredBaseMessages owns forward construction with atexit registration and reverse derived/base destruction. Preserve original identity, complete spans and historical claims; generated delegation is current lowering, not exact layout or linked-selection proof."}
@@ -270,21 +285,21 @@ extern char *InterludeTextFile;  // interlude.cpp
 // it; init seeds the first from timeGetTime() + MapRandSeed and each PBEM
 // save increments the third.
 // RECOVERY_OBJECT: v4 0x0093A9AC 0x0093A9B0 ?TamperState93A9AC@@3HA 0x0051E390 target ?TamperGameId@@3HA
-int TamperGameId;
+int TamperGameId = 0;
 // RECOVERY_OBJECT: v4 0x0093A9B0 0x0093A9B4 ?TamperState93A9B0@@3HA 0x0051E390 target ?TamperStartDate@@3HA
-int TamperStartDate;
+int TamperStartDate = 0;
 // RECOVERY_OBJECT: v4 0x0093A9B4 0x0093A9B8 ?TamperState93A9B4@@3HA 0x0051E390 target ?TamperSaveSerial@@3HA
-int TamperSaveSerial;
+int TamperSaveSerial = 0;
 // RECOVERY_OBJECT: v2 0x0093A9B8 0x0093A9D8 ?TamperDialogFaction@@3PAHA 0x0051E390
-int TamperDialogFaction[MaxPlayerNum];
+int TamperDialogFaction[MaxPlayerNum] = {0};
 // RECOVERY_OBJECT: v2 0x0093A9D8 0x0093A9F8 ?TamperDialogValue@@3PAHA 0x0051E390
-int TamperDialogValue[MaxPlayerNum];
+int TamperDialogValue[MaxPlayerNum] = {0};
 // The registry blob is exactly fifty six-DWORD entries; the adjacent cursor
 // is consumed as a signed value by native IDIV before it is advanced.
-// RECOVERY_OBJECT: v1 0x0093A060 ?TamperRegistryRecords@@3PAUTamperRecord@@A
-TamperRecord TamperRegistryRecords[50];
+// RECOVERY_OBJECT: v4 0x0093A060 ?TamperRegistryRecords@@3PAUTamperRecord@@A target ?SaveTamperRecordEntries@@3PAUTamperRecord@@A
+TamperRecord SaveTamperRecordEntries[50];
 // RECOVERY_OBJECT: v1 0x0093A9F8 ?TamperRegistryCursor@@3HA
-int TamperRegistryCursor;
+int TamperRegistryCursor = 0;
 
 // ORIGINAL: 0x0051DFD0 sub_51dfd0 0x0051DFD0-0x0051DFF9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:typed-offer-tamper-reset-owners", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x51dfd0", "historical seed:src/recovered/units/0051dfd0.cpp; identity/spans/claims and useful discoveries retained; seed retirement requires fresh verification."], "reason": "Reset the existing fifty-record registry and cursor with native field order 0,4,8,10,C,14. Native interior cursor begins at record+4 and terminates at93A514; the touched storage ends93A510, not93A514. Neutral fields and unknown reachability remain explicit; no larger allocation or game semantics are inferred."}
@@ -292,12 +307,12 @@ int TamperRegistryCursor;
 void __cdecl clear_tamper_registry() {
     TamperRegistryCursor = 0;
     for (int index = 0; index < 50; ++index) {
-        TamperRegistryRecords[index].game_id_ = 0;
-        TamperRegistryRecords[index].start_date_ = 0;
-        TamperRegistryRecords[index].turn_ = 0;
-        TamperRegistryRecords[index].count_ = 0;
-        TamperRegistryRecords[index].faction_ = 0;
-        TamperRegistryRecords[index].save_serial_ = 0;
+        SaveTamperRecordEntries[index].game_id_ = 0;
+        SaveTamperRecordEntries[index].start_date_ = 0;
+        SaveTamperRecordEntries[index].turn_ = 0;
+        SaveTamperRecordEntries[index].count_ = 0;
+        SaveTamperRecordEntries[index].faction_ = 0;
+        SaveTamperRecordEntries[index].save_serial_ = 0;
     }
 }
 
@@ -346,7 +361,7 @@ void __cdecl read_tamper() {
         byte_count = 0x4B0;
 // RECOVERY_LITERAL: v1 0x0068ADD4 0x0068ADD8 $SG67632 0x0051E000
         RegQueryValueExA(key, "MVB", 0, &value_type,
-                         reinterpret_cast<LPBYTE>(TamperRegistryRecords),
+                         reinterpret_cast<LPBYTE>(SaveTamperRecordEntries),
                          &byte_count);
         RegCloseKey(key);
     }
@@ -366,7 +381,7 @@ void __cdecl set_tamper() {
                        reinterpret_cast<const BYTE *>(&TamperRegistryCursor), 4);
 // RECOVERY_LITERAL: v1 0x0068AE24 0x0068AE28 $SG67644 0x0051E090
         RegSetValueExA(key, "MVB", 0, REG_BINARY,
-                       reinterpret_cast<const BYTE *>(TamperRegistryRecords),
+                       reinterpret_cast<const BYTE *>(SaveTamperRecordEntries),
                        0x4B0);
         RegCloseKey(key);
     }
@@ -383,13 +398,13 @@ void __cdecl check_tamper() {
     read_tamper();
 
     for (int index = 0; index < 50; ++index) {
-        if (TamperGameId == TamperRegistryRecords[index].game_id_ &&
-            TamperStartDate == TamperRegistryRecords[index].start_date_ &&
-            GameDataStateStorage.fields_.turn_current_num_ == TamperRegistryRecords[index].turn_ &&
-            ConsoleGlobal.faction_id_ == TamperRegistryRecords[index].faction_ &&
-            TamperSaveSerial == TamperRegistryRecords[index].save_serial_) {
+        if (TamperGameId == SaveTamperRecordEntries[index].game_id_ &&
+            TamperStartDate == SaveTamperRecordEntries[index].start_date_ &&
+            GameDataStateStorage.fields_.turn_current_num_ == SaveTamperRecordEntries[index].turn_ &&
+            ConsoleGlobal.faction_id_ == SaveTamperRecordEntries[index].faction_ &&
+            TamperSaveSerial == SaveTamperRecordEntries[index].save_serial_) {
             const int current_faction = ConsoleGlobal.faction_id_;
-            const int count = ++TamperRegistryRecords[index].count_;
+            const int count = ++SaveTamperRecordEntries[index].count_;
             for (int faction = 1; faction < MaxPlayerNum; ++faction) {
                 if (faction != current_faction && is_human(faction) && is_alive(faction)) {
                     TamperDialogFaction[faction] = current_faction;
@@ -406,12 +421,12 @@ void __cdecl check_tamper() {
     // Native code uses the registry cursor directly as an index before
     // reducing it modulo 50. Keep that corrupt/out-of-range behavior intact.
     const int cursor = TamperRegistryCursor;
-    TamperRegistryRecords[cursor].game_id_ = TamperGameId;
-    TamperRegistryRecords[cursor].start_date_ = TamperStartDate;
-    TamperRegistryRecords[cursor].turn_ = GameDataStateStorage.fields_.turn_current_num_;
-    TamperRegistryRecords[cursor].faction_ = ConsoleGlobal.faction_id_;
-    TamperRegistryRecords[cursor].count_ = 0;
-    TamperRegistryRecords[cursor].save_serial_ = TamperSaveSerial;
+    SaveTamperRecordEntries[cursor].game_id_ = TamperGameId;
+    SaveTamperRecordEntries[cursor].start_date_ = TamperStartDate;
+    SaveTamperRecordEntries[cursor].turn_ = GameDataStateStorage.fields_.turn_current_num_;
+    SaveTamperRecordEntries[cursor].faction_ = ConsoleGlobal.faction_id_;
+    SaveTamperRecordEntries[cursor].count_ = 0;
+    SaveTamperRecordEntries[cursor].save_serial_ = TamperSaveSerial;
     TamperRegistryCursor = (cursor + 1) % 50;
 
     set_tamper();
@@ -2784,8 +2799,8 @@ class Demo : public GraphicWin { public:
 // Four consecutive original dwords at 0x939FF8 are initialized/read as RECT.
 // Descriptive source-owned storage; the start binding does not prove the
 // complete original allocation or original spelling.
-// RECOVERY_OBJECT: v1 0x00939FF8 ?DemoFourthHotspot@@3UtagRECT@@A
-RECT DemoFourthHotspot;
+// RECOVERY_OBJECT: v4 0x00939FF8 ?DemoFourthHotspot@@3UtagRECT@@A target ?DemoScreenFourthArea@@3UtagRECT@@A
+RECT DemoScreenFourthArea;
 
 // ORIGINAL: 0x005242C0 sub_5242c0 0x005242C0-0x00524317 BYTE_EXACT
 // symbol    ?redraw@Demo@@UAEXXZ
@@ -2897,7 +2912,7 @@ void Demo::on_left_down(int x, int y) {
     } else if (in_box(x, y, &splash_rects_[1]) != 0) {
         selected_link_ = 2;
     } else if (in_box(x, y, &splash_rects_[2]) != 0 ||
-               in_box(x, y, &DemoFourthHotspot) != 0) {
+               in_box(x, y, &DemoScreenFourthArea) != 0) {
         selected_link_ = 3;
     }
     release_modal();
@@ -2926,13 +2941,13 @@ int Demo::init() {
         set_rect(&splash_rects_[1], 0x2DA, 0x28E, 0x36E, 0x2C2);
         set_rect(&splash_rects_[2], 0x1A7, 0x1EF, 0x259, 0x2C5);
         // The original global RECT transposes its first two coordinates.
-        set_rect(&DemoFourthHotspot, 0x243, 0x2DA, 0x30C, 0x2F1);
+        set_rect(&DemoScreenFourthArea, 0x243, 0x2DA, 0x30C, 0x2F1);
         foreground = "demosplash1024_2.pcx";
     } else {
         set_rect(&splash_rects_[0], 0x21, 0x1E1, 0x135, 0x210);
         set_rect(&splash_rects_[1], 0x23A, 0x1FF, 0x2AE, 0x228);
         set_rect(&splash_rects_[2], 0x14A, 0x182, 0x1D6, 0x22A);
-        set_rect(&DemoFourthHotspot, 0x1C5, 0x23A, 0x262, 0x24E);
+        set_rect(&DemoScreenFourthArea, 0x1C5, 0x23A, 0x262, 0x24E);
         foreground = "demosplash800_2.pcx";
     }
     local_buffer.load_pcx(foreground, 0, 10, 0xEC);
@@ -3005,7 +3020,6 @@ int __cdecl generators(int faction_id, int *count_out) {
 // established; these bodies live with the current game/turn source owner.
 void __cdecl show_replay();
 void __cdecl quayle(int faction_id);
-
 
 
 enum EndgameReasonValue {
@@ -4519,35 +4533,9 @@ void __cdecl control_turn() {
     } while (ExitTurnLoop == 0);
 }
 
-// Original four-byte accesses529Cxx/52A3xx/52A7xx identify this separate
-// turn-control latch. Its complete surrounding allocation is unknown.
-// Provisional name (H13): with net_turn_flags 0x10 control_turn sets it
-// before the loop and after human_turn, and clears it just before
-// human_turn; MultiWin shows the waiting status while it is set.
-// Initial PE virtual-tail storage is zero, not a runtime-state assertion.
-// RECOVERY_OBJECT: v4 0x0093A954 0x0093A958 ?TurnControlWord93A954@@3HA 0x0052A2E0 target ?NetLocalTurnDone@@3HA
-int NetLocalTurnDone = 0;
 extern uint32_t UpgradePromptAnswered; // base.cpp, original90EA3C
 extern int SpockHelpActive; // daemon.cpp, original93F674
 extern int SpockNotifyPending; // daemon.cpp, original93F670
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 // ORIGINAL: 0x00528EA0 ?net_upkeep_phase@@YAHH@Z 0x00528EA0-0x00529097 BYTE_EXACT
@@ -5054,13 +5042,6 @@ void __cdecl net_not_my_turn() {
 }
 
 
-
-
-
-
-
-
-
 // ORIGINAL: 0x00529F30 ?net_end_of_turn@@YAXXZ 0x00529F30-0x0052A2D3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/00529f30.cpp", "task:net-turn-coordinator-owner", "ConsoleGlobal9156B0+23BE4/+23BE8 owns939294/939298; UpgradePromptAnswered90EA3C, TurnRedrawPending703DE0 and CouncilPendingMessageArgs68BF38 already own their storage. Do not create competing aliases.", "Native prototypes64..511 use34-byte records and flags+30/obsolete_factions+2C, not seed1A stride; peer checksums use8x21-word existing storage. Preserve wait/abort ordering and masked PlayerLock active-bit test; extent/lifetime/runtime and retained-link evidence remain bounded."], "reason": "Recover the complete multiplayer turn operation through actual source-owned objects, arrays, members and SDK calls; preserve historical identity, spans and seed discoveries without implying game acceptance."}
 void __cdecl net_end_of_turn() {
@@ -5205,11 +5186,6 @@ proceed_next_turn:
     }
     NetDaemonNet.deletion_list_.advance_sequence();
 }
-
-
-
-
-
 
 
 // ORIGINAL: 0x0052A2E0 ?net_control_turn@@YAXXZ 0x0052A2E0-0x0052A971 BYTE_EXACT
