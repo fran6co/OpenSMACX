@@ -434,7 +434,7 @@ again:
     say_morale(first_vehicle_id,
                first_vehicle_id == second_vehicle_id ? first_faction : second_faction);
     say_colon();
-    const int morale = (VehBasicBattleMorale[first_vehicle_id == second_vehicle_id] - 2) * 100 / 8;
+    const int morale = (VehBattleInitialMorale[first_vehicle_id == second_vehicle_id] - 2) * 100 / 8;
     if (morale >= 0) {
         says("+");
     }
@@ -457,12 +457,12 @@ again:
     const int side = first_vehicle_id == second_vehicle_id;
     StringTemp[0] = '\0';
     for (int i = 0; i < BattleStateWords[side]; i++) {
-        says(VehBattleDisplay[side * BattleModifierSlots + i]);
+        says(CombatBonusLabels[side * BattleModifierSlots + i]);
         space();
-        if (VehBattleModifier[side * BattleModifierSlots + i] >= 0) {
+        if (BattleModifierAmounts[side * BattleModifierSlots + i] >= 0) {
             says("+");
         }
-        say_num(VehBattleModifier[side * BattleModifierSlots + i]);
+        say_num(BattleModifierAmounts[side * BattleModifierSlots + i]);
         says("%");
         row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
         StringTemp[0] = '\0';

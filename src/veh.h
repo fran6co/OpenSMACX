@@ -53,7 +53,7 @@ extern int VehDropLiftVehID;
 extern int VehLiftX;
 extern int VehLiftY;
 extern BOOL VehBitError;
-extern int VehBasicBattleMorale[2];  // 0x00912420
+extern int VehBattleInitialMorale[2];  // 0x00912420
 extern int VehMoraleModifierCount;
 // Battle related globals
 // battle_init clears four consecutive signed words at 0x00915614.
@@ -68,11 +68,11 @@ static const int BattleModifierCount = BattleSideCount * BattleModifierSlots;
 static const int BattleLabelCapacity = 80;
 extern int BattleStateWords[BattleStateWordCount];
 // 2 types x 4 modifier slots (add_bat's `type * 4 + offset`), ends 0x00915610.
-extern int VehBattleModifier[BattleModifierCount];  // 0x009155F0
+extern int BattleModifierAmounts[BattleModifierCount];  // 0x009155F0
 // Eight inline character rows, not string pointers: add_bat copies into
 // 90F554 + (type * 4 + offset) * 80; battle_report reads the same row address.
-extern char VehBattleDisplay[BattleModifierCount][BattleLabelCapacity];  // 0x0090F554
-extern LPSTR VehBattleDisplayTerrain;
+extern char CombatBonusLabels[BattleModifierCount][BattleLabelCapacity];  // 0x0090F554
+extern LPSTR BattleTerrainLabel;
 
 // The original symbols are ?say_morale@@YAXPADHH@Z and
 // ?say_morale@@YAXHH@Z; veh.cpp defines these signed-ID overloads.

@@ -124,7 +124,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
 void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int flags);
 extern int FastUnitAnim;
 int __cdecl boom(int x, int y, int flags);
-extern int BoomAnimationLevel;  // producer 0x00500B60, original cell 0x0090F7D4
+extern int CombatEffectLevel;  // producer 0x00500B60, original cell 0x0090F7D4
 
  /*
   * Vehicle/unit related objects, variables and functions.

@@ -418,7 +418,7 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
     world_climate();
     TerraformDrownedBaseId = -1;
     GlobalSoundBank.play(0x3b);
-    BoomAnimationLevel = bust_level;
+    CombatEffectLevel = bust_level;
     boom(x, y, 0x20);
 
     for (offset = 0; offset < weapon_count; ++offset) {
@@ -504,7 +504,7 @@ int __cdecl defense_value(int faction_id, int x, int y, int veh_id_def,
                 && Vehs[veh_id_atk].proto_id < MaxVehProtoFactionNum))) {
                 return 2;
     }
-    VehBattleDisplayTerrain = *(Labels.strings_ptr + 91); // "Rocky"
+    BattleTerrainLabel = *(Labels.strings_ptr + 91); // "Rocky"
     int defense = (map_loc(x, y)->val3 & ~0x3F) > TERRAIN_BIT_ROLLING;
     int is_rocky = defense;
     if (bit_at(x, y) & BIT_FUNGUS && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF && !defense
@@ -520,11 +520,11 @@ int __cdecl defense_value(int faction_id, int x, int y, int veh_id_def,
                     && get_offense_rating(veh_id_def) < 0)) {
                 defense = 2;
             }
-            VehBattleDisplayTerrain = *(Labels.strings_ptr + 338); // "Fungus"
+            BattleTerrainLabel = *(Labels.strings_ptr + 338); // "Fungus"
         }
     }
     if (bit_at(x, y) & BIT_FOREST && !defense && (veh_id_atk < 0 || get_triad(veh_id_atk) == TRIAD_LAND)) {
-        VehBattleDisplayTerrain = *(Labels.strings_ptr + 291); // "Forest"
+        BattleTerrainLabel = *(Labels.strings_ptr + 291); // "Forest"
         defense = 1;
     }
     return defense + 2;
@@ -745,7 +745,7 @@ int __cdecl get_basic_offense(int veh_id_atk, int veh_id_def, int psi_combat_typ
     if (psi_combat_type) {
         offense = psi_factor_expanded(offense, faction_id_atk, true, false);
     }
-    VehBasicBattleMorale[unk_tgl != 0] = morale;
+    VehBattleInitialMorale[unk_tgl != 0] = morale;
     return offense * morale_factor * 4;
 }
 
@@ -817,7 +817,7 @@ int __cdecl get_basic_defense(int veh_id_def, int veh_id_atk, int psi_combat_typ
         morale -= 2;
     }
     morale = range(morale, 1, 6);
-    VehBasicBattleMorale[1] = morale;
+    VehBattleInitialMorale[1] = morale;
     // A separate factor, as in get_basic_offense: morale's web ends here, so
     // its pass-1 re-split runs before the attacker offset takes edi.
     int morale_factor = morale + 6;
@@ -896,8 +896,8 @@ void __cdecl add_bat(int type, int modifier, LPCSTR display_str) {
     // shared `index` local computes `(offset + 4) * 80` (`lea ecx, [ecx +
     // ecx*4 + 0x14]`); add_bat itself is exact either way.
     int offset = BattleStateWords[type]++;
-    VehBattleModifier[type * BattleModifierSlots + offset] = modifier;
-    strcpy(VehBattleDisplay[type * BattleModifierSlots + offset], display_str);
+    BattleModifierAmounts[type * BattleModifierSlots + offset] = modifier;
+    strcpy(CombatBonusLabels[type * BattleModifierSlots + offset], display_str);
 }
 
 /*
@@ -1185,7 +1185,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                     says(label_get(331)); // "Terrain"
                     space();
                     paren_on();
-                    says(table_text(VehBattleDisplayTerrain));
+                    says(table_text(BattleTerrainLabel));
                     paren_off();
                     add_bat(1, (terrain_def - 2) * 50, StringTemp);
                 }
@@ -1559,14 +1559,17 @@ int __cdecl best_defender(int veh_id_def, int veh_id_atk, BOOL check_artillery) 
 // Structural evidence superseding the unresolved object-binding note below:
 // defense_value stores the terrain string pointer here, and battle_compute
 // reads the same pointer for the battle display.
-// RECOVERY_OBJECT: v1 0x0090F550 ?VehBattleDisplayTerrain@@3PADA
-LPSTR VehBattleDisplayTerrain;
+// WORKAROUND(decl): These inferred display and boom buffer names recover
+// the VC6 storage order. The animation ends four bytes before the original
+// terrain pointer. The two screen banks follow the local initialization guard.
+// RECOVERY_OBJECT: v4 0x0090F550 ?VehBattleDisplayTerrain@@3PADA target ?BattleTerrainLabel@@3PADA
+LPSTR BattleTerrainLabel;
 
 // get_basic_offense/get_basic_defense write the two side values; battle_report
 // reads the selected value at 0x004227DC.
 // Extent: compiled sizeof 0x8; next mapped object at 0x00912428.
-// RECOVERY_OBJECT: v2 0x00912420 0x00912428 ?VehBasicBattleMorale@@3PAHA 0x004227DC
-int VehBasicBattleMorale[2];  // 0x00912420
+// RECOVERY_OBJECT: v4 0x00912420 0x00912428 ?VehBasicBattleMorale@@3PAHA 0x004227DC target ?VehBattleInitialMorale@@3PAHA
+int VehBattleInitialMorale[2];  // 0x00912420
 // The four consecutive stores in battle_init and battle_compute establish
 // the shared clear range. The two counters occupy the first eight bytes.
 // planet_busting sets the next word at 0x00500EE1 and clears it at 0x0050103A.
@@ -1575,15 +1578,15 @@ int VehBasicBattleMorale[2];  // 0x00912420
 // RECOVERY_OBJECT: v5 0x00915614 0x0091561C ?VehBattleModCount@@3PAHA 0x0042287B member ?BattleStateWords@@3PAHA [0:2]
 // RECOVERY_OBJECT: v3 0x0091561C 0x00915620 ?VehBattleUnkTgl@@3HA 0x00500EE1 member ?BattleStateWords@@3PAHA [2]
 // RECOVERY_OBJECT: v3 0x00915620 0x00915624 ?TimerHoldFlag@@3HA 0x005054FD member ?BattleStateWords@@3PAHA [3]
-int BattleStateWords[BattleStateWordCount];
+int BattleStateWords[BattleStateWordCount] = {0};
 // add_bat/battle_compute write indexed modifiers; battle_report reads them.
 // Extent: compiled sizeof 0x20; next mapped object 0x00915614, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x009155F0 0x00915610 ?VehBattleModifier@@3PAHA 0x004228A3
-int VehBattleModifier[BattleModifierCount];  // 0x009155F0
+// RECOVERY_OBJECT: v4 0x009155F0 0x00915610 ?VehBattleModifier@@3PAHA 0x004228A3 target ?BattleModifierAmounts@@3PAHA
+int BattleModifierAmounts[BattleModifierCount];  // 0x009155F0
 // add_bat/battle_compute fill rows consumed by battle_report.
 // Extent: compiled sizeof 0x280; next mapped object at 0x0090F7D4.
-// RECOVERY_OBJECT: v2 0x0090F554 0x0090F7D4 ?VehBattleDisplay@@3PAY0FA@DA 0x004228A9
-char VehBattleDisplay[BattleModifierCount][BattleLabelCapacity];  // 0x0090F554
+// RECOVERY_OBJECT: v4 0x0090F554 0x0090F7D4 ?VehBattleDisplay@@3PAY0FA@DA 0x004228A9 target ?CombatBonusLabels@@3PAY0FA@DA
+char CombatBonusLabels[BattleModifierCount][BattleLabelCapacity];  // 0x0090F554
 
 // Independent original selection scratch words; both start at -1. The
 // selection painter uses these source-owned words, not original addresses.
@@ -1614,8 +1617,8 @@ static const int BoomColorGroupByWeapon[MaxWeaponNum] = {
 
 // Producer 0x00500B60 sets this cell before invoking boom(..., 0x20).
 // It is separate from the compiler-owned local-static guard at 0x90F7D8.
-// RECOVERY_OBJECT: v2 0x0090F7D4 0x0090F7D8 ?BoomAnimationLevel@@3HA 0x00500B60
-int BoomAnimationLevel;
+// RECOVERY_OBJECT: v4 0x0090F7D4 0x0090F7D8 ?BoomAnimationLevel@@3HA 0x00500B60 target ?CombatEffectLevel@@3HA
+int CombatEffectLevel;
 
 // WORKAROUND(inline): boom's explosion-animation arm scales through this
 // copy of by_zoom whose caption scale is a named value. The image forms
@@ -1678,15 +1681,15 @@ int __cdecl boom(int x, int y, int flags) {
 // kind      game
 // TRIED: same wall as 0x00505D40 - the body calls the MSVC 'eh vector constructor iterator' at 0x006456E4, whose mangled name no forward declaration can reach. Needs a real global array with a non-trivial ctor and dtor.
 // TRIED: same wall as 0x00505D40 - the body calls the MSVC 'eh vector constructor iterator' at 0x006456E4, whose mangled name no forward declaration can reach. Needs a real global array with a non-trivial ctor and dtor.
-// RECOVERY_OBJECT: v2 0x00912428 0x00915068 _?original_screen_snapshots@?1??boom@@YAHHHH@Z@4PAVBuffer@@A 0x00504AA0
-    static Buffer original_screen_snapshots[8];
+// RECOVERY_OBJECT: v4 0x00912428 0x00915068 _?original_screen_snapshots@?1??boom@@YAHHHH@Z@4PAVBuffer@@A 0x00504AA0 target _?original_view_snapshots@?1??boom@@YAHHHH@Z@4PAVBuffer@@A
+    static Buffer original_view_snapshots[8];
 // ORIGINAL: 0x00505D40 ??__Eg_BOOM_BUFFERS1@@YAXXZ 0x00505D40-0x00505D57 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned original initializer 0x00504AA0 constructs and registers this object's matching teardown callback", "retained COFF build/recovery/builds/build-sep4rpby/CMakeFiles/OpenSMACX.dir/src/veh.cpp.obj: _$E20 physically relocates to _?redrawn_map_snapshots@?1??boom@@YAHHHH@Z@4PAVBuffer@@A", "retained MAP names veh.cpp.obj as the generated wrapper's physical contribution", "full original span, historical claim and seed lessons are retained; this mapping does not assert byte equality"], "reason": "Map the original BOOM atexit identity to the compiler-emitted destructor wrapper owned by the corresponding genuine function-local object."}
 // symbol    _$E15
 // kind      game
 // TRIED: homed into general.cpp 2026-09-03 - does not compile: the body calls 0x006456E4, which is the MSVC 'eh vector constructor iterator' CRT helper (mangled ??_M@YGXPAXIHP6EX0@Z@Z). Its mangled name is compiler-generated, so a normal forward declaration cannot reach it; the faithful source form is a real global array of a class with a non-trivial ctor and dtor, which is a recovery design for the global-object pass, not a homing. Stays here.
-// RECOVERY_OBJECT: v2 0x0090F7E0 0x00912420 _?redrawn_map_snapshots@?1??boom@@YAHHHH@Z@4PAVBuffer@@A 0x00504AA0
-    static Buffer redrawn_map_snapshots[8];
+// RECOVERY_OBJECT: v4 0x0090F7E0 0x00912420 _?redrawn_map_snapshots@?1??boom@@YAHHHH@Z@4PAVBuffer@@A 0x00504AA0 target _?redrawn_screen_copies@?1??boom@@YAHHHH@Z@4PAVBuffer@@A
+    static Buffer redrawn_screen_copies[8];
 // ORIGINAL: 0x00505D30 ??__Eg_BOOM_FLIC@@YAXXZ 0x00505D30-0x00505D3A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned original initializer 0x00504AA0 constructs and registers this object's matching teardown callback", "retained COFF build/recovery/builds/build-sep4rpby/CMakeFiles/OpenSMACX.dir/src/veh.cpp.obj: _$E21 physically relocates to _?animation@?1??boom@@YAHHHH@Z@4VFlic@@A", "retained MAP names veh.cpp.obj as the generated wrapper's physical contribution", "full original span, historical claim and seed lessons are retained; this mapping does not assert byte equality"], "reason": "Map the original BOOM atexit identity to the compiler-emitted destructor wrapper owned by the corresponding genuine function-local object."}
 // symbol    _$E16
@@ -1697,8 +1700,8 @@ int __cdecl boom(int x, int y, int flags) {
 // RECOVERY_BINDING: v1 {"evidence": ["pinned original initializer 0x00504AA0 constructs and registers this object's matching teardown callback", "retained COFF build/recovery/builds/build-sep4rpby/CMakeFiles/OpenSMACX.dir/src/veh.cpp.obj: _$E22 physically relocates to _?working_buffer@?1??boom@@YAHHHH@Z@4VBuffer@@A", "retained MAP names veh.cpp.obj as the generated wrapper's physical contribution", "full original span, historical claim and seed lessons are retained; this mapping does not assert byte equality"], "reason": "Map the original BOOM atexit identity to the compiler-emitted destructor wrapper owned by the corresponding genuine function-local object."}
 // symbol    _$E17
 // kind      game
-// RECOVERY_OBJECT: v2 0x00915068 0x009155F0 _?working_buffer@?1??boom@@YAHHHH@Z@4VBuffer@@A 0x00504AA0
-    static Buffer working_buffer;
+// RECOVERY_OBJECT: v4 0x00915068 0x009155F0 _?working_buffer@?1??boom@@YAHHHH@Z@4VBuffer@@A 0x00504AA0 target _?explosion_frame_buffer@?1??boom@@YAHHHH@Z@4VBuffer@@A
+    static Buffer explosion_frame_buffer;
 
     // [C1] 0x504B86..0x504C15: the image stores veh_a/veh_b/animation_state
     // only after every array initialiser (and its `and eax,0x70` comes after
@@ -1725,12 +1728,12 @@ int __cdecl boom(int x, int y, int flags) {
         veh_b = BattleDrawDefender;
         animation_state = flags & 0x70;
         if (animation_state) {
-            if ((flags & 0x20) && !working_buffer.init(flicWidth, flicHeight, 0, nullptr) &&
-                !animation.init(&working_buffer, "buster.flc", 0, 0, 0)) {
+            if ((flags & 0x20) && !explosion_frame_buffer.init(flicWidth, flicHeight, 0, nullptr) &&
+                !animation.init(&explosion_frame_buffer, "buster.flc", 0, 0, 0)) {
                 animation_state = 1;
             }
-            size = flic_size[BoomAnimationLevel - 1];
-            divisor = flic_divisor[BoomAnimationLevel - 1];
+            size = flic_size[CombatEffectLevel - 1];
+            divisor = flic_divisor[CombatEffectLevel - 1];
         } else {
             if (VehPrototypes[Vehs[veh_a].proto_id].chassis_id == CHSI_MISSILE &&
                 (flags & 1)) {
@@ -1889,37 +1892,37 @@ int __cdecl boom(int x, int y, int flags) {
         // [C2] 0x505053: `test al,0x60; je 0x5054B9` on the animation path only.
         if (sprite_explosion || (flags & 0x60)) {
             if ((!(flags & 2) || (flags & 0x20)) && !(flags & 0x40)) {
-                original_screen_snapshots[slot].init(
+                original_view_snapshots[slot].init(
                     rects[slot].right - rects[slot].left,
                     rects[slot].bottom - rects[slot].top, 0, nullptr);
-                MapWinTable[slot]->copy(&original_screen_snapshots[slot],
+                MapWinTable[slot]->copy(&original_view_snapshots[slot],
                     pixel_x[slot], pixel_y[slot], 0, 0,
-                    original_screen_snapshots[slot].pixel_width(),
-                    original_screen_snapshots[slot].pixel_height());
+                    original_view_snapshots[slot].pixel_width(),
+                    original_view_snapshots[slot].pixel_height());
             } else {
                 if (!(flags & 0x40)) {
-                    original_screen_snapshots[slot].init(
+                    original_view_snapshots[slot].init(
                         rects[slot].right - rects[slot].left,
                         rects[slot].bottom - rects[slot].top, 0, nullptr);
-                    MapWinTable[slot]->copy(&original_screen_snapshots[slot],
+                    MapWinTable[slot]->copy(&original_view_snapshots[slot],
                         pixel_x[slot], pixel_y[slot], 0, 0,
-                        original_screen_snapshots[slot].pixel_width(),
-                        original_screen_snapshots[slot].pixel_height());
+                        original_view_snapshots[slot].pixel_width(),
+                        original_view_snapshots[slot].pixel_height());
                     VehDrawSuppressedVehicle = (flags & 8) ? BattleDrawDefender : BattleDrawAttacker;
                     MapWinTable[slot]->draw_tile(x, y, 0);
                     VehDrawSuppressedVehicle = -1;
                 }
-                redrawn_map_snapshots[slot].init(
+                redrawn_screen_copies[slot].init(
                     rects[slot].right - rects[slot].left,
                     rects[slot].bottom - rects[slot].top, 0, nullptr);
-                MapWinTable[slot]->copy(&redrawn_map_snapshots[slot],
+                MapWinTable[slot]->copy(&redrawn_screen_copies[slot],
                     pixel_x[slot], pixel_y[slot], 0, 0,
-                    redrawn_map_snapshots[slot].pixel_width(),
-                    redrawn_map_snapshots[slot].pixel_height());
-                original_screen_snapshots[slot].copy(MapWinTable[slot], 0, 0,
+                    redrawn_screen_copies[slot].pixel_width(),
+                    redrawn_screen_copies[slot].pixel_height());
+                original_view_snapshots[slot].copy(MapWinTable[slot], 0, 0,
                     pixel_x[slot], pixel_y[slot],
-                    original_screen_snapshots[slot].pixel_width(),
-                    original_screen_snapshots[slot].pixel_height());
+                    original_view_snapshots[slot].pixel_width(),
+                    original_view_snapshots[slot].pixel_height());
             }
         }
     }
@@ -2010,7 +2013,7 @@ int __cdecl boom(int x, int y, int flags) {
             }
             if (animation_state) {
                 animation.decode_stored_frame();
-                working_buffer.draw_multi_table_dest(MapWinTable[slot], 0xff,
+                explosion_frame_buffer.draw_multi_table_dest(MapWinTable[slot], 0xff,
                     pixel_x[slot], pixel_y[slot],
                     (MapWinTable[slot]->zoom_offset_ + 16) * size,
                     divisor << 4,
@@ -2058,26 +2061,26 @@ int __cdecl boom(int x, int y, int flags) {
             }
             if (animation_state) {
                 if (play) {
-                    original_screen_snapshots[slot].copy(MapWinTable[slot], 0, 0,
+                    original_view_snapshots[slot].copy(MapWinTable[slot], 0, 0,
                         pixel_x[slot], pixel_y[slot],
-                        original_screen_snapshots[slot].pixel_width(),
-                        original_screen_snapshots[slot].pixel_height());
+                        original_view_snapshots[slot].pixel_width(),
+                        original_view_snapshots[slot].pixel_height());
                 } else {
-                    redrawn_map_snapshots[slot].copy(MapWinTable[slot], 0, 0,
+                    redrawn_screen_copies[slot].copy(MapWinTable[slot], 0, 0,
                         pixel_x[slot], pixel_y[slot],
-                        redrawn_map_snapshots[slot].pixel_width(),
-                        redrawn_map_snapshots[slot].pixel_height());
+                        redrawn_screen_copies[slot].pixel_width(),
+                        redrawn_screen_copies[slot].pixel_height());
                 }
             } else if ((flags & 2) && frame >= framesPerBank / 2) {
-                redrawn_map_snapshots[slot].copy(MapWinTable[slot], 0, 0,
+                redrawn_screen_copies[slot].copy(MapWinTable[slot], 0, 0,
                     pixel_x[slot], pixel_y[slot],
-                    redrawn_map_snapshots[slot].pixel_width(),
-                    redrawn_map_snapshots[slot].pixel_height());
+                    redrawn_screen_copies[slot].pixel_width(),
+                    redrawn_screen_copies[slot].pixel_height());
             } else {
-                original_screen_snapshots[slot].copy(MapWinTable[slot], 0, 0,
+                original_view_snapshots[slot].copy(MapWinTable[slot], 0, 0,
                     pixel_x[slot], pixel_y[slot],
-                    original_screen_snapshots[slot].pixel_width(),
-                    original_screen_snapshots[slot].pixel_height());
+                    original_view_snapshots[slot].pixel_width(),
+                    original_view_snapshots[slot].pixel_height());
             }
             if (IsMultiplayerNet) {
                 break;
@@ -2097,7 +2100,7 @@ int __cdecl boom(int x, int y, int flags) {
     }
     if (animation_state) {
         if (flags & 2) {
-            working_buffer.close();
+            explosion_frame_buffer.close();
             animation.close();
             ConsoleGlobal.restore_clip();
         }
@@ -2107,8 +2110,8 @@ int __cdecl boom(int x, int y, int flags) {
     }
     if (!animation_state || (flags & 2)) {
         for (slot = 0; slot < 8; ++slot) {
-            original_screen_snapshots[slot].close();
-            redrawn_map_snapshots[slot].close();
+            original_view_snapshots[slot].close();
+            redrawn_screen_copies[slot].close();
         }
     }
     if (!HIBYTE(GetAsyncKeyState(VK_SHIFT)) &&
