@@ -182,7 +182,7 @@ void AlphaMenu::adjust() {
 void AlphaMenu::on_redraw() {
   GraphicWin::fill(9);
   sprite1_.draw(this, 0, 0, 1, 1);
-  Buffer::set_font(PopupMenuBoldFont, nullptr, nullptr, nullptr);
+  Buffer::set_font(PopupBoxMenuBoldFont, nullptr, nullptr, nullptr);
 
   int y = sprite1_.height();
   int i;

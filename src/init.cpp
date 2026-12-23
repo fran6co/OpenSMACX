@@ -100,57 +100,74 @@ int FontStyleTable[4] = {0, 1, 2, 4};
 
 // Borrowed FontTable entries selected by application popup policy.
 // config_popups publishes these pointers; they own no Font lifetime.
-// RECOVERY_OBJECT: v1 0x009403D8 ?PopupMainFont@@3PAVFont@@A
-Font *PopupMainFont;          // 0x009403D8
-// RECOVERY_OBJECT: v1 0x009403DC ?PopupSmallFont@@3PAVFont@@A
-Font *PopupSmallFont;         // 0x009403DC
-// RECOVERY_OBJECT: v1 0x0094575C ?PopupMainBoldFont@@3PAVFont@@A
-Font *PopupMainBoldFont;      // 0x0094575C
-// RECOVERY_OBJECT: v1 0x00945760 ?PopupMainItalicFont@@3PAVFont@@A
-Font *PopupMainItalicFont;    // 0x00945760
-// RECOVERY_OBJECT: v1 0x00945764 ?PopupMenuBoldFont@@3PAVFont@@A
-Font *PopupMenuBoldFont;      // 0x00945764
+// WORKAROUND(decl): The inferred names order these pointers around the
+// faction preview and opening menu wave in VC6. The loader sets the font
+// roles in config_popups. Styles 1 and 2 are bold and italic respectively.
+// RECOVERY_OBJECT: v4 0x009403D8 ?PopupMainFont@@3PAVFont@@A target ?PopupMainTypeface@@3PAVFont@@A
+Font *PopupMainTypeface;          // 0x009403D8
+// RECOVERY_OBJECT: v4 0x009403DC ?PopupSmallFont@@3PAVFont@@A target ?InterfaceSmallFont@@3PAVFont@@A
+Font *InterfaceSmallFont;         // 0x009403DC
+// RECOVERY_OBJECT: v4 0x0094575C ?PopupMainBoldFont@@3PAVFont@@A target ?DialogMainBoldFont@@3PAVFont@@A
+Font *DialogMainBoldFont;      // 0x0094575C
+// RECOVERY_OBJECT: v4 0x00945760 ?PopupMainItalicFont@@3PAVFont@@A target ?ItalicMainPopupFont@@3PAVFont@@A
+Font *ItalicMainPopupFont;    // 0x00945760
+// RECOVERY_OBJECT: v4 0x00945764 ?PopupMenuBoldFont@@3PAVFont@@A target ?PopupBoxMenuBoldFont@@3PAVFont@@A
+Font *PopupBoxMenuBoldFont;      // 0x00945764
 // RECOVERY_OBJECT: v1 0x00945768 ?PopupMenuItalicFont@@3PAVFont@@A
 Font *PopupMenuItalicFont;    // 0x00945768
-// RECOVERY_OBJECT: v1 0x0094576C ?PopupMediumFont@@3PAVFont@@A
-Font *PopupMediumFont;        // 0x0094576C
-// RECOVERY_OBJECT: v1 0x00945770 ?InterludeNormalFont@@3PAVFont@@A
-Font *InterludeNormalFont;    // 0x00945770
-// RECOVERY_OBJECT: v1 0x00945774 ?PopupLargeFont@@3PAVFont@@A
-Font *PopupLargeFont;         // 0x00945774
-// RECOVERY_OBJECT: v1 0x00945778 ?PopupMapLabelFont@@3PAVFont@@A
-Font *PopupMapLabelFont;      // 0x00945778
-// RECOVERY_OBJECT: v1 0x009457EC ?PopupMenuFont@@3PAVFont@@A
-Font *PopupMenuFont;          // 0x009457EC
+// RECOVERY_OBJECT: v4 0x0094576C ?PopupMediumFont@@3PAVFont@@A target ?PopupBoxMediumTextFont@@3PAVFont@@A
+Font *PopupBoxMediumTextFont;        // 0x0094576C
+// RECOVERY_OBJECT: v4 0x00945770 ?InterludeNormalFont@@3PAVFont@@A target ?InterludeMainTextFont@@3PAVFont@@A
+Font *InterludeMainTextFont;    // 0x00945770
+// RECOVERY_OBJECT: v4 0x00945774 ?PopupLargeFont@@3PAVFont@@A target ?DefaultPopupLargeFont@@3PAVFont@@A
+Font *DefaultPopupLargeFont;         // 0x00945774
+// RECOVERY_OBJECT: v4 0x00945778 ?PopupMapLabelFont@@3PAVFont@@A target ?WindowMapLabelTypeface@@3PAVFont@@A
+Font *WindowMapLabelTypeface;      // 0x00945778
+// RECOVERY_OBJECT: v4 0x009457EC ?PopupMenuFont@@3PAVFont@@A target ?PopupMenuTypeface@@3PAVFont@@A
+Font *PopupMenuTypeface;          // 0x009457EC
 // RECOVERY_OBJECT: v1 0x009457F0 ?PopupSmallItalicFont@@3PAVFont@@A
 Font *PopupSmallItalicFont;   // 0x009457F0
-// RECOVERY_OBJECT: v1 0x009457F4 ?PopupSmallBoldFont@@3PAVFont@@A
-Font *PopupSmallBoldFont;     // 0x009457F4
-// RECOVERY_OBJECT: v1 0x009457F8 ?InterludeThirdFont@@3PAVFont@@A
-Font *InterludeThirdFont;     // 0x009457F8
-// RECOVERY_OBJECT: v1 0x009457FC ?InterludeSecondFont@@3PAVFont@@A
-Font *InterludeSecondFont;    // 0x009457FC
-// RECOVERY_OBJECT: v1 0x00945800 ?PopupLargeItalicFont@@3PAVFont@@A
-Font *PopupLargeItalicFont;   // 0x00945800
-// RECOVERY_OBJECT: v1 0x00945804 ?PopupLargeBoldFont@@3PAVFont@@A
-Font *PopupLargeBoldFont;     // 0x00945804
-// RECOVERY_OBJECT: v1 0x00945808 ?PopupMediumItalicFont@@3PAVFont@@A
-Font *PopupMediumItalicFont;  // 0x00945808
-// RECOVERY_OBJECT: v1 0x0094580C ?PopupMediumBoldFont@@3PAVFont@@A
-Font *PopupMediumBoldFont;    // 0x0094580C
-// RECOVERY_OBJECT: v1 0x00945810 ?PopupDefaultWindowFont@@3PAVFont@@A
-Font *PopupDefaultWindowFont; // 0x00945810
+// RECOVERY_OBJECT: v4 0x009457F4 ?PopupSmallBoldFont@@3PAVFont@@A target ?PopupFontBoldSmall@@3PAVFont@@A
+Font *PopupFontBoldSmall;     // 0x009457F4
+// RECOVERY_OBJECT: v4 0x009457F8 ?InterludeThirdFont@@3PAVFont@@A target ?InterludePopupItalicFont@@3PAVFont@@A
+Font *InterludePopupItalicFont;     // 0x009457F8
+// RECOVERY_OBJECT: v4 0x009457FC ?InterludeSecondFont@@3PAVFont@@A target ?InterludePopupBoldTypeface@@3PAVFont@@A
+Font *InterludePopupBoldTypeface;    // 0x009457FC
+// RECOVERY_OBJECT: v4 0x00945800 ?PopupLargeItalicFont@@3PAVFont@@A target ?PopupDialogLargeItalicFont@@3PAVFont@@A
+Font *PopupDialogLargeItalicFont;   // 0x00945800
+// RECOVERY_OBJECT: v4 0x00945804 ?PopupLargeBoldFont@@3PAVFont@@A target ?PopupDialogBoldLargeFont@@3PAVFont@@A
+Font *PopupDialogBoldLargeFont;     // 0x00945804
+// RECOVERY_OBJECT: v4 0x00945808 ?PopupMediumItalicFont@@3PAVFont@@A target ?PopupItalicMediumFont@@3PAVFont@@A
+Font *PopupItalicMediumFont;  // 0x00945808
+// RECOVERY_OBJECT: v4 0x0094580C ?PopupMediumBoldFont@@3PAVFont@@A target ?BoldMediumPopupFont@@3PAVFont@@A
+Font *BoldMediumPopupFont;    // 0x0094580C
+// RECOVERY_OBJECT: v4 0x00945810 ?PopupDefaultWindowFont@@3PAVFont@@A target ?DialogFontDefaultWindow@@3PAVFont@@A
+Font *DialogFontDefaultWindow; // 0x00945810
+// RECOVERY_OBJECT: v2 0x00945818 0x0094581C ?ConfigFactionDetailMode@@3HA 0x005898A0
+int ConfigFactionDetailMode = 0;
+
 // Signed preference: negative/default/positive select slow/normal/fast.
 // The independent INI loader 0x00588AA0 names it FastUnitAnim.
 // RECOVERY_OBJECT: v2 0x0094581C 0x00945820 ?FastUnitAnim@@3HA 0x0055A150
-int FastUnitAnim;
+int FastUnitAnim = 0;
 // Historical object identity moved to GameDataStateStorage; see the transport manifest.
+
+// Independent DWORD after FastUnitAnim; native map/size callers reset/set it.
+// Provisional descriptive name; complete lifecycle is not established.
+// RECOVERY_OBJECT: v2 0x00945820 0x00945824 ?MapSetupStatus@@3HA 0x0058D6B0
+int MapSetupStatus = 0;
+
+// Shared opening-window owner. The pinned PE places this four-byte pointer
+// in the zero-filled .data virtual tail; init_opening publishes the complete
+// GraphicWin pointer. All compiled consumers use this source storage.
+// RECOVERY_OBJECT: v2 0x00945824 0x00945828 ?OpeningWindow@@3PAVGraphicWin@@A 0x00589B60
+GraphicWin *OpeningWindow = 0;
 
 // Tutorial tour's original 0x945830 gate controls WorldClimateWorldWin's
 // restoration. It is source-owned, writable state with loader-zero initial
 // storage; no writer or larger object owner is established.
 // RECOVERY_OBJECT: v2 0x00945830 0x00945834 ?TutWinClimateGate945830@@3HA 0x004BD365
-int TutWinClimateGate945830;
+int TutWinClimateGate945830 = 0;
 
 // ORIGINAL: 0x00584D00 _$E56 0x00584D00-0x00584D16 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682644 selects init 0x00584D00, which registers exit callback 0x00584D20.", "Original init span 0x00584D00-0x00584D16 and exit span 0x00584D20-0x00584D2A are independently disassembled; both identify receiver 0x00945780 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E56 via .CRT$XCU, relocating to g_TOP_MENU_WAVE, Wave construction, paired local fini _$E54 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned g_TOP_MENU_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
@@ -1874,9 +1891,9 @@ void __cdecl popups_normal() {
     BasePopDefaultField21B0[1] = 0x3A;
     BasePopDefaultField21B0[2] = 0x32;
     BasePopDefaultField21B0[3] = 3;
-    BasePop::set_def_string_font(PopupMainFont, PopupMainBoldFont, PopupMainItalicFont, 0);
-    Dialog::set_def_dialog_font(PopupMainFont, PopupMainBoldFont, PopupMainItalicFont);
-    BasePop::set_def_button_font(PopupMediumFont, PopupMediumBoldFont, PopupMediumItalicFont);
+    BasePop::set_def_string_font(PopupMainTypeface, DialogMainBoldFont, ItalicMainPopupFont, 0);
+    Dialog::set_def_dialog_font(PopupMainTypeface, DialogMainBoldFont, ItalicMainPopupFont);
+    BasePop::set_def_button_font(PopupBoxMediumTextFont, BoldMediumPopupFont, PopupItalicMediumFont);
     WinStaticDefaults[7] = PopupThemeWindowColor;
     BasePopDefaultField21C0[0] = 0;
     BasePopDefaultField21C0[1] = 4;
@@ -1925,7 +1942,7 @@ void __cdecl popups_normal() {
     PullDownDefaultSelectedTextShadow = TextColourTable[48];
     PullDownDefaultDisabledTextColor = TextColourTable[48];
     PullDownBorderPadding = 1;
-    PullDownDefaultFont = PopupMenuFont;
+    PullDownDefaultFont = PopupMenuTypeface;
     DialogStyleDefaults[4] = 0;
     Dialog::set_def_dialog_text_color(0xE0, -1, 1, 1, 0);
     DialogFieldACDefault = PopupThemeBevelUpper;
@@ -1968,9 +1985,9 @@ void __cdecl popups_normal() {
 // symbol    ?popups_small@@YAXXZ
 void __cdecl popups_small() {
     PopupStylePreset = 1;
-    BasePop::set_def_string_font(PopupSmallFont, PopupSmallBoldFont, PopupSmallItalicFont, 0);
-    Dialog::set_def_dialog_font(PopupSmallFont, PopupSmallBoldFont, PopupSmallItalicFont);
-    BasePop::set_def_button_font(PopupSmallFont, PopupSmallBoldFont, PopupSmallItalicFont);
+    BasePop::set_def_string_font(InterfaceSmallFont, PopupFontBoldSmall, PopupSmallItalicFont, 0);
+    Dialog::set_def_dialog_font(InterfaceSmallFont, PopupFontBoldSmall, PopupSmallItalicFont);
+    BasePop::set_def_button_font(InterfaceSmallFont, PopupFontBoldSmall, PopupSmallItalicFont);
     BasePopDefaultField21C0[0] = 3;
     BasePopDefaultField21C0[1] = 3;
     BasePopDefaultField3104[2] = 0;
@@ -1978,7 +1995,7 @@ void __cdecl popups_small() {
     BasePop::set_def_string_color2(MessageWinTextColor, -1, 1, 1);
     BasePop::set_def_string_color3(MessageWinTextColor, -1, 1, 1);
     BaseButtonDefaults[3] = 1;
-    BaseButton::set_def_font(PopupSmallFont, 0, 0);
+    BaseButton::set_def_font(InterfaceSmallFont, 0, 0);
     BaseButton::set_def_text_color(0, -1, 1, 1);
     BaseButtonDefaults[0] = PopupThemeSurfaceColor;
 }
@@ -1990,9 +2007,9 @@ void __cdecl popups_small() {
 // symbol    ?popups_tutorial@@YAXXZ
 void __cdecl popups_tutorial() {
     PopupStylePreset = 2;
-    BasePop::set_def_string_font(InterludeNormalFont, InterludeSecondFont, InterludeThirdFont, 0);
-    Dialog::set_def_dialog_font(InterludeNormalFont, InterludeSecondFont, InterludeThirdFont);
-    BasePop::set_def_button_font(PopupMediumFont, PopupMediumBoldFont, PopupMediumItalicFont);
+    BasePop::set_def_string_font(InterludeMainTextFont, InterludePopupBoldTypeface, InterludePopupItalicFont, 0);
+    Dialog::set_def_dialog_font(InterludeMainTextFont, InterludePopupBoldTypeface, InterludePopupItalicFont);
+    BasePop::set_def_button_font(PopupBoxMediumTextFont, BoldMediumPopupFont, PopupItalicMediumFont);
     BasePopDefaultField21C0[0] = 3;
     BasePopDefaultField21C0[1] = 3;
     BasePopDefaultField3104[2] = 0;
@@ -2000,7 +2017,7 @@ void __cdecl popups_tutorial() {
     BasePop::set_def_string_color2(MessageWinTextColor, -1, 1, 1);
     BasePop::set_def_string_color3(MessageWinTextColor, -1, 1, 1);
     BaseButtonDefaults[3] = 1;
-    BaseButton::set_def_font(PopupSmallFont, 0, 0);
+    BaseButton::set_def_font(InterfaceSmallFont, 0, 0);
     BaseButton::set_def_text_color(0, -1, 1, 1);
     BaseButtonDefaults[0] = PopupThemeSurfaceColor;
 }
@@ -2011,9 +2028,9 @@ void __cdecl popups_tutorial() {
 // symbol    ?popups_medium@@YAXXZ
 void __cdecl popups_medium() {
     PopupStylePreset = 3;
-    BasePop::set_def_string_font(PopupMediumFont, PopupMediumBoldFont, PopupMediumItalicFont, 0);
-    Dialog::set_def_dialog_font(PopupMediumFont, PopupMediumBoldFont, PopupMediumItalicFont);
-    BasePop::set_def_button_font(PopupMediumFont, PopupMediumBoldFont, PopupMediumItalicFont);
+    BasePop::set_def_string_font(PopupBoxMediumTextFont, BoldMediumPopupFont, PopupItalicMediumFont, 0);
+    Dialog::set_def_dialog_font(PopupBoxMediumTextFont, BoldMediumPopupFont, PopupItalicMediumFont);
+    BasePop::set_def_button_font(PopupBoxMediumTextFont, BoldMediumPopupFont, PopupItalicMediumFont);
     BasePopDefaultField21C0[0] = 2;
     BasePopDefaultField21C0[1] = 2;
 }
@@ -2024,9 +2041,9 @@ void __cdecl popups_medium() {
 // symbol    ?popups_interlude_medium@@YAXXZ
 void __cdecl popups_interlude_medium() {
     PopupStylePreset = 4;
-    BasePop::set_def_string_font(InterludeNormalFont, InterludeSecondFont, InterludeThirdFont, 0);
-    Dialog::set_def_dialog_font(InterludeNormalFont, InterludeSecondFont, InterludeThirdFont);
-    BasePop::set_def_button_font(PopupMediumFont, PopupMediumBoldFont, PopupMediumItalicFont);
+    BasePop::set_def_string_font(InterludeMainTextFont, InterludePopupBoldTypeface, InterludePopupItalicFont, 0);
+    Dialog::set_def_dialog_font(InterludeMainTextFont, InterludePopupBoldTypeface, InterludePopupItalicFont);
+    BasePop::set_def_button_font(PopupBoxMediumTextFont, BoldMediumPopupFont, PopupItalicMediumFont);
     BasePopDefaultField21C0[0] = 2;
     BasePopDefaultField21C0[1] = 2;
 }
@@ -2063,36 +2080,36 @@ void __cdecl config_popups() {
     // The nearest-size searches are repeated inline in the image. find_font
     // has the same strict tie rule and 9999 threshold, and returns these
     // same owned FontTable elements rather than creating another font run.
-    PopupMainFont = find_font(main_size, 0);
-    PopupMainItalicFont = find_font(main_size, 2);
-    PopupMainBoldFont = find_font(main_size, 1);
-    InterludeNormalFont = find_font(interlude_size, 0);
-    InterludeThirdFont = find_font(interlude_size, 2);
-    InterludeSecondFont = find_font(interlude_size, 1);
-    PopupMediumFont = find_font(16, 0);
-    PopupMediumItalicFont = find_font(16, 2);
-    PopupMediumBoldFont = find_font(16, 1);
-    PopupLargeFont = find_font(16, 0);
-    PopupLargeItalicFont = find_font(16, 2);
-    PopupLargeBoldFont = find_font(16, 1);
+    PopupMainTypeface = find_font(main_size, 0);
+    ItalicMainPopupFont = find_font(main_size, 2);
+    DialogMainBoldFont = find_font(main_size, 1);
+    InterludeMainTextFont = find_font(interlude_size, 0);
+    InterludePopupItalicFont = find_font(interlude_size, 2);
+    InterludePopupBoldTypeface = find_font(interlude_size, 1);
+    PopupBoxMediumTextFont = find_font(16, 0);
+    PopupItalicMediumFont = find_font(16, 2);
+    BoldMediumPopupFont = find_font(16, 1);
+    DefaultPopupLargeFont = find_font(16, 0);
+    PopupDialogLargeItalicFont = find_font(16, 2);
+    PopupDialogBoldLargeFont = find_font(16, 1);
     if (WinScreenWidth == 800) {
-        PopupMenuFont = find_font(12, 0);
+        PopupMenuTypeface = find_font(12, 0);
         PopupMenuItalicFont = find_font(12, 2);
-        PopupMenuBoldFont = find_font(12, 1);
+        PopupBoxMenuBoldFont = find_font(12, 1);
     } else {
-        PopupMenuFont = find_font(16, 0);
+        PopupMenuTypeface = find_font(16, 0);
         PopupMenuItalicFont = find_font(16, 2);
-        PopupMenuBoldFont = find_font(16, 1);
+        PopupBoxMenuBoldFont = find_font(16, 1);
     }
-    PopupSmallFont = find_font(12, 0);
+    InterfaceSmallFont = find_font(12, 0);
     PopupSmallItalicFont = find_font(12, 2);
-    PopupSmallBoldFont = find_font(12, 1);
-    WinBubbleFont = PopupSmallFont;
-    PopupDefaultWindowFont = find_font(12, 1);
-    PopupMapLabelFont = find_font(10, 1);
-    Menu::set_def_font(PopupMenuFont);
-    PullDownDefaultFont = PopupMenuFont;
-    WinDynamicDefaults.default_font_ = PopupDefaultWindowFont;
+    PopupFontBoldSmall = find_font(12, 1);
+    WinBubbleFont = InterfaceSmallFont;
+    DialogFontDefaultWindow = find_font(12, 1);
+    WindowMapLabelTypeface = find_font(10, 1);
+    Menu::set_def_font(PopupMenuTypeface);
+    PullDownDefaultFont = PopupMenuTypeface;
+    WinDynamicDefaults.default_font_ = DialogFontDefaultWindow;
     popups_normal();
 }
 
@@ -2352,7 +2369,7 @@ void FactionProfileWin::show_profile() {
   }
   popup->dialogs().sprite(popup_portrait, 0, 0);
   set_caption(Players[faction_id_].formal_name_faction);
-  popup_.set_string_font(PopupMenuFont, PopupMenuBoldFont,
+  popup_.set_string_font(PopupMenuTypeface, PopupBoxMenuBoldFont,
                          PopupMenuItalicFont, 0);
   popup_.set_loc(0xA2, 2);
   popup_.set_width(popup_width);
@@ -2398,16 +2415,7 @@ void __cdecl world_build();
 
 // The system_init strings end just before the faction palettes. The
 // next run of literals starts in the language unit at 0x0058F4F0.
-// Independent DWORD after FastUnitAnim; native map/size callers reset/set it.
-// Provisional descriptive name; complete lifecycle is not established.
-// RECOVERY_OBJECT: v2 0x00945820 0x00945824 ?MapSetupStatus@@3HA 0x0058D6B0
-int MapSetupStatus;
 
-// Shared opening-window owner. The pinned PE places this four-byte pointer
-// in the zero-filled .data virtual tail; init_opening publishes the complete
-// GraphicWin pointer. All compiled consumers use this source storage.
-// RECOVERY_OBJECT: v2 0x00945824 0x00945828 ?OpeningWindow@@3PAVGraphicWin@@A 0x00589B60
-GraphicWin *OpeningWindow = 0;
 
 // Newgame-owned shared faction preview and callback state.
 // Generated initializer and destructor bindings below identify this global's startup lifetime.
@@ -2431,8 +2439,6 @@ Popup ConfigFactionPreview;
 // ORIGINAL: 0x00589890 sub_589890 0x00589890-0x0058989A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned terranx_original.exe 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: original callback 0x00589890-0x0058989A destroys the Popup at 0x009403E0 registered by 0x00589870.", "Source owner: ConfigFactionPreview is the genuine Popup global declared and consumed by newgame.cpp; its lifetime is not independently owned by general.cpp.", "The emitted helper _$E19 references ConfigFactionPreview and Popup's destructor and is the callback registered by the same translation unit's _$E21 global initializer.", "The original identity, complete span and historical claim are preserved on the source-owned FILE mapping; the retired wrapper is not treated as independent recovered behavior."], "reason": "Bind the original ConfigFactionPreview teardown identity to the compiler-generated destructor callback of newgame.cpp's real Popup global, replacing the fixed-address wrapper in general.cpp."}
 // symbol    _$E24
-// RECOVERY_OBJECT: v2 0x00945818 0x0094581C ?ConfigFactionDetailMode@@3HA 0x005898A0
-int ConfigFactionDetailMode;
 
 // RECOVERY_LITERAL: v1 0x00945834 0x00945835 $SG67918 0x00589D30
 
@@ -2466,7 +2472,7 @@ void __cdecl thumb_routine(int faction) {
         ? 0 : diplomacy);
     ConfigFactionPreview.dialogs().SpriteBox::sprite(diplomacy, 0, 0);
     ConfigFactionPreview.Win::set_caption(Players[faction].formal_name_faction);
-    ConfigFactionPreview.set_string_font(PopupMenuFont, PopupMenuBoldFont, PopupMenuItalicFont, 0);
+    ConfigFactionPreview.set_string_font(PopupMenuTypeface, PopupBoxMenuBoldFont, PopupMenuItalicFont, 0);
     PopupModalActive = 1;
     ConfigFactionPreview.set_loc(5, 0x136);
     ConfigFactionPreview.BasePop::exec(0, 0);

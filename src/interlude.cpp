@@ -44,7 +44,7 @@ void Interlude::exec(char *section) {
     set_text_color2(MessageWinTextColor, -1, 1, 1);
     set_text_color3(MessageWinTextColor, -1, 1, 1);
     set_text_color_hyper(2, -1, 1, 1);
-    set_font(InterludeNormalFont, InterludeSecondFont, InterludeThirdFont, 0);
+    set_font(InterludeMainTextFont, InterludePopupBoldTypeface, InterludePopupItalicFont, 0);
     art_.load_pcx(WinScreenWidth == 800 ? "credits.pcx" : "credits2.pcx",
                   nullptr, 10, 0xec);
     if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) {

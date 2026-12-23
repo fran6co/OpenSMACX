@@ -7763,7 +7763,7 @@ void MapWin::init(int mode, int update) {
     if (map_view_index_ != 0) {
         // config_popups publishes this borrowed font. The original reads
         // the cache directly, including its pre-initialization null value.
-        Win::window_font_ = PopupMapLabelFont;
+        Win::window_font_ = WindowMapLabelTypeface;
     }
     if (mode == 0) {
         do_image_buttons();
