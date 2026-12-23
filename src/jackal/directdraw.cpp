@@ -26,18 +26,6 @@
 #include "win.h"
 #include <vfw.h>
 
-// 0x009BC2D0. The rectangle a clipped flip intersects against.
-// RECOVERY_OBJECT: v1 0x009BC2D0 ?DirectDrawClipRect@@3UtagRECT@@A
-RECT DirectDrawClipRect;
-// RECOVERY_OBJECT: v2 0x009BC498 0x009BC49C ?DirectDrawSurface@@3PAUIDirectDrawSurface2@@A 0x0062CD50
-IDirectDrawSurface2 *DirectDrawSurface;  // 0x009BC498
-// 0x009BC49C. The surface `DirectDrawSurface` is blitted FROM - the back
-// buffer to its front.
-// RECOVERY_OBJECT: v2 0x009BC49C 0x009BC4A0 ?DirectDrawBackBuffer@@3PAUIDirectDrawSurface2@@A 0x0062CD50
-IDirectDrawSurface2 *DirectDrawBackBuffer;
-// RECOVERY_OBJECT: v1 0x009BC4A0 ?DirectDrawPalette@@3PAUIDirectDrawPalette@@A
-IDirectDrawPalette *DirectDrawPalette;  // 0x009BC4A0
-
 // Shared IntersectRect import identity is owned by graphicwin.cpp.
 // RECOVERY_IMPORT: v1 __imp__EqualRect@8 USER32.dll name:EqualRect
 // RECOVERY_IMPORT: v1 __imp__DirectDrawEnumerateA@8 DDRAW.dll name:DirectDrawEnumerateA
@@ -49,34 +37,44 @@ IDirectDrawPalette *DirectDrawPalette;  // 0x009BC4A0
 // No new GUID definitions or fixed-address aliases are introduced.
 
 // Shared selected-display state, beside its lifecycle routines.
-// All newly owned storage is native zero-fill; no explicit initialization fixes.
-// RECOVERY_OBJECT: v2 0x009BC160 0x009BC2CC ?DirectDrawEmulationCaps@@3U_DDCAPS@@A 0x0062CD50
-DDCAPS DirectDrawEmulationCaps;
+// RECOVERY_OBJECT: v4 0x009BC160 0x009BC2CC ?DirectDrawEmulationCaps@@3U_DDCAPS@@A 0x0062CD50 target ?DirectDrawHelCaps@@3U_DDCAPS@@A
+DDCAPS DirectDrawHelCaps;
 // RECOVERY_OBJECT: v2 0x009BC2CC 0x009BC2D0 ?DirectDrawDeviceCount@@3HA 0x0062C860
 int DirectDrawDeviceCount;
+// 0x009BC2D0. The rectangle a clipped flip intersects against.
+// RECOVERY_OBJECT: v1 0x009BC2D0 ?DirectDrawClipRect@@3UtagRECT@@A
+RECT DirectDrawClipRect;
 // A provisional ten-slot source capacity, covering the access window before
 // the independently identified caps object. Adjacency does NOT prove an
 // original allocation extent or bound. The callback has NO bounds check;
 // overflow effects and the original capacity remain restoration obligations.
-// RECOVERY_OBJECT: v1 0x009BC2E0 ?DirectDrawDeviceGuids@@3PAPAU_GUID@@A
-GUID *DirectDrawDeviceGuids[10];
+// RECOVERY_OBJECT: v4 0x009BC2E0 ?DirectDrawDeviceGuids@@3PAPAU_GUID@@A target ?DirectDrawDriverGUIDs@@3PAPAU_GUID@@A
+GUID *DirectDrawDriverGUIDs[10];
 // RECOVERY_OBJECT: v2 0x009BC308 0x009BC474 ?DirectDrawDriverCaps@@3U_DDCAPS@@A 0x0062CD50
 DDCAPS DirectDrawDriverCaps;
 // RECOVERY_OBJECT: v2 0x009BC478 0x009BC47C ?DDActive@@3HA 0x0062CD50
-int DDActive;
+int DDActive = 0;
 // RECOVERY_OBJECT: v2 0x009BC484 0x009BC488 ?DirectDrawDensityLimit@@3KA 0x0062CD10
-DWORD DirectDrawDensityLimit;
+DWORD DirectDrawDensityLimit = 0;
 // Separate from WinSharedHdc9B7B2C despite sharing WinHdcRefCount9B3AB0.
 // RECOVERY_OBJECT: v2 0x009BC48C 0x009BC490 ?DirectDrawHdc@@3PAUHDC__@@A 0x0062D160
-HDC DirectDrawHdc;
+HDC DirectDrawHdc = 0;
 // The DirectDraw interface Buffer's surfaces are created from; game code
 // (load_cursors, 0x00454FC0) reads it too, but the cell is in DirectDraw's .bss.
 // RECOVERY_OBJECT: v2 0x009BC494 0x009BC498 ?BufferDirectDraw@@3PAUIDirectDraw2@@A 0x00454FC0
-IDirectDraw2 *BufferDirectDraw;
+IDirectDraw2 *BufferDirectDraw = 0;
+// RECOVERY_OBJECT: v2 0x009BC498 0x009BC49C ?DirectDrawSurface@@3PAUIDirectDrawSurface2@@A 0x0062CD50
+IDirectDrawSurface2 *DirectDrawSurface = 0;  // 0x009BC498
+// 0x009BC49C. The surface `DirectDrawSurface` is blitted FROM - the back
+// buffer to its front.
+// RECOVERY_OBJECT: v2 0x009BC49C 0x009BC4A0 ?DirectDrawBackBuffer@@3PAUIDirectDrawSurface2@@A 0x0062CD50
+IDirectDrawSurface2 *DirectDrawBackBuffer = 0;
+// RECOVERY_OBJECT: v1 0x009BC4A0 ?DirectDrawPalette@@3PAUIDirectDrawPalette@@A
+IDirectDrawPalette *DirectDrawPalette = 0;  // 0x009BC4A0
 // RECOVERY_OBJECT: v2 0x009BC4A4 0x009BC4A8 ?DirectDrawClipper@@3PAUIDirectDrawClipper@@A 0x0062CD50
-IDirectDrawClipper *DirectDrawClipper;
+IDirectDrawClipper *DirectDrawClipper = 0;
 // RECOVERY_OBJECT: v2 0x009BC4A8 0x009BC4AC ?DirectDrawSelectionCancelled@@3HA 0x0062C8E0
-int DirectDrawSelectionCancelled;
+int DirectDrawSelectionCancelled = 0;
 
 static_assert(sizeof(DDCAPS) == 0x16C,
               "shared display caps require the pinned SDK DirectDraw5 layout");
@@ -95,12 +93,12 @@ BOOL CALLBACK direct_draw_device_callback(GUID *guid, LPSTR description,
     BasePop *popup = static_cast<BasePop *>(context);
     popup->dialogs().item(description, DirectDrawDeviceCount);
     if (guid == 0) {
-        DirectDrawDeviceGuids[DirectDrawDeviceCount] = 0;
+        DirectDrawDriverGUIDs[DirectDrawDeviceCount] = 0;
         ++DirectDrawDeviceCount;
         return 1;
     }
     GUID *allocated = static_cast<GUID *>(mem_get(16));
-    DirectDrawDeviceGuids[DirectDrawDeviceCount] = allocated;
+    DirectDrawDriverGUIDs[DirectDrawDeviceCount] = allocated;
     if (allocated != 0) {
         ++DirectDrawDeviceCount;
         memcpy(allocated, guid, 16);
@@ -123,7 +121,7 @@ GUID *__cdecl select_direct_draw_device() {
         return 0;
     }
     if (selected >= 0 && selected < DirectDrawDeviceCount) {
-        return DirectDrawDeviceGuids[selected];
+        return DirectDrawDriverGUIDs[selected];
     }
     return 0;
 }
@@ -178,9 +176,9 @@ int __cdecl sub_62cd50(int bit_depth) {
         return 0x12;
     }
     DirectDrawDriverCaps.dwSize = 0x16C;
-    DirectDrawEmulationCaps.dwSize = 0x16C;
+    DirectDrawHelCaps.dwSize = 0x16C;
     if (BufferDirectDraw->GetCaps(&DirectDrawDriverCaps,
-                                 &DirectDrawEmulationCaps) != 0) {
+                                 &DirectDrawHelCaps) != 0) {
         BufferDirectDraw->Release();
         BufferDirectDraw = 0;
         return 0x12;

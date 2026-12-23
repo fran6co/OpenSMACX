@@ -985,15 +985,15 @@ int __cdecl pop_ask_number(char *caption, char *label, int initial,
 // BaseWin::governor (0x00419A90) shares this checkbox request/response
 // word with the popup owner; it is not translation-unit-private storage.
 // RECOVERY_OBJECT: v2 0x009BC06C 0x009BC070 ?PopupWriteCheckState@@3HA 0x0051C1E0
-int PopupWriteCheckState;  // 0x009BC06C
+int PopupWriteCheckState = 0;  // 0x009BC06C
 // The adjacent action selector distinguishes grouping versus removal.
 // RECOVERY_OBJECT: v2 0x009BC070 0x009BC074 ?ConsoleGroupAction@@3HA 0x004D95F0
-int ConsoleGroupAction;  // 0x009BC070
+int ConsoleGroupAction = 0;  // 0x009BC070
 // init_class stores each BasePop-returning allocator result in these cells;
 // callers reload them across visibility and destruction callbacks. The pinned
 // loader image supplies zero initial DWORDs. Bind starts only: these observed
 // pointer-width accesses do not establish a larger original allocation.
 // RECOVERY_OBJECT: v1 0x009BC074 ?PopupInstanceSlotA@@3PAVBasePop@@A
-BasePop *PopupInstanceSlotA;  // 0x009BC074
+BasePop *PopupInstanceSlotA = 0;  // 0x009BC074
 // RECOVERY_OBJECT: v1 0x009BC078 ?PopupInstanceSlotB@@3PAVBasePop@@A
-BasePop *PopupInstanceSlotB;  // 0x009BC078
+BasePop *PopupInstanceSlotB = 0;  // 0x009BC078
