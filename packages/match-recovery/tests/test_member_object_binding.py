@@ -422,7 +422,16 @@ def test_nested_member_extent_damage_refuses(lines, reason):
         _extent_rows(PARENT_V2, *lines)
 
 
-def test_member_of_unbounded_or_alias_parent_is_not_nested():
+def test_bounded_member_follows_renamed_parent_by_emitted_symbol():
+    parent = "// RECOVERY_OBJECT: v4 0x401000 0x401010 _parent 0x402000 target _real"
+    child = "// RECOVERY_OBJECT: v3 0x401004 0x401008 old_a 0x402004 member _real a"
+    for pair in ((parent, child), (child, parent)):
+        assert len(_extent_rows(*pair)) == 2
+    with pytest.raises(ValueError, match="overlap"):
+        _extent_rows(parent, child.replace("0x401008", "0x401014"))
+
+
+def test_member_of_unbounded_or_stale_parent_is_not_nested():
     with pytest.raises(ValueError, match="overlap"):
         _extent_rows("// RECOVERY_OBJECT: v1 0x401000 _parent",
                      "// RECOVERY_OBJECT: v2 0x400FF0 0x401010 _outer 0x402000",

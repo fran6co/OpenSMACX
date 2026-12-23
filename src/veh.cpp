@@ -3110,7 +3110,7 @@ again:
 
     int selected = popup.exec();
     popups_normal();
-    g_FX.play(0xf);
+    GlobalSoundBank.play(0xf);
     const uint32_t action = popup.input_poll_state();
     if (action == 0)
         return -1;

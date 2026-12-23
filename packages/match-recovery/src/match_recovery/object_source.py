@@ -209,17 +209,18 @@ def _nested_member_parent(row: ObjectBinding, rows: tuple[ObjectBinding, ...]):
     """Return the bounded direct parent that wholly contains a bounded member.
 
     Only a member-backed binding qualifies, and only inside the one bounded,
-    non-alias direct parent bound from the same unit and original. Anything
+    direct parent emitted in the same unit and original. A rename must
+    use the current external symbol in the member declaration. Anything
     else is an ordinary top-level extent.
     """
     if row.parent_symbol is None or row.span is None:
         return None
     parents = [item for item in rows if item.parent_symbol is None
-               and item.symbol == row.parent_symbol]
+               and item.emitted_symbol == row.parent_symbol]
     if len(parents) != 1:
         return None
     parent = parents[0]
-    if (parent.span is None or parent.target_symbol is not None or parent.target_local
+    if (parent.span is None or parent.target_local
             or parent.emitted_symbol != row.parent_symbol or parent.unit != row.unit
             or (parent.origin.image_sha256, parent.origin.address_space)
             != (row.origin.image_sha256, row.origin.address_space)):

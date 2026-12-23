@@ -445,7 +445,7 @@ void Popup::show(int requested_mode) {
             const int move_x = (WinScreenWidth - this->Buffer::pixel_width()
                                 + 0x20) / 2;
             Win::move(move_x, move_y);
-            MenuOpenWave.play();
+            MenuShowSample.play();
             slide_show(this, 0);
 
             if (dialogs_.kind_ == 2
@@ -455,7 +455,7 @@ void Popup::show(int requested_mode) {
             }
 
             Win::show(3);
-            MenuOpenWave.fade(0xFA);
+            MenuShowSample.fade(0xFA);
             return;
         }
     }

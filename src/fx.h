@@ -50,8 +50,8 @@ class FX {
 
  public:
   // FX::init writes -1 here; engine_pitch uses the signed index. ambience()
-  // also clears it on g_FX directly (original 0x00446C59 stores -1 to
-  // 0x0074C5E4 = g_FX + 0x28EC), so it is a public member.
+  // also clears it on GlobalSoundBank directly (original 0x00446C59 stores -1 to
+  // 0x0074C5E4 = GlobalSoundBank + 0x28EC), so it is a public member.
   // RECOVERY_MEMBER: v1 FX engine_effect_index_ 0x28EC 0x00446B10
   int engine_effect_index_;  // 0x28EC
 };
@@ -60,4 +60,4 @@ static_assert(sizeof(FX) == 0x28F0,
               "FX layout must match the original executable");
 
 // The process-wide source-owned bank; the original identity is in fx.cpp.
-extern FX g_FX;  // 0x00749CF8
+extern FX GlobalSoundBank;  // 0x00749CF8

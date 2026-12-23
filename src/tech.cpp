@@ -1246,7 +1246,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         if (faction_id == ConsoleGlobal.faction_id_) {
             help_tech_info(&popup, tech_id, faction_id);
         }
-        g_FX.play(0x33);
+        GlobalSoundBank.play(0x33);
         if (faction_id == ConsoleGlobal.faction_id_) {
             if (IsMultiplayerNet && (DiplomacyActive || CommlinkPending || TurnRedrawPending)) {
                 parse_say(0, Technology[tech_id].name, -1, -1);

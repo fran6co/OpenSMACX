@@ -512,7 +512,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
         direction %= 8;
         retain_origin = 1;
     }
-    g_SCOOT_WAVE.play();
+    ScootGameSoundClip.play();
     const int next_x = wrap_map_x(VehMoveDeltaX[direction] + tile_x);
     const int next_y = VehMoveDeltaY[direction] + tile_y;
     if (flags & 0x4000) {

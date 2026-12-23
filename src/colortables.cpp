@@ -42,7 +42,7 @@
 #include "console.h"  // ConsoleGlobal, ConsoleStatusWin
 #include "designwin.h"  // DesignWin::close
 #include "faction.h"
-#include "fx.h"  // g_FX
+#include "fx.h"  // GlobalSoundBank
 #include "general.h"
 #include "filebox.h"
 #include "prefwin.h"  // ConsolePrefWin.init needs the complete owner declaration.

@@ -206,7 +206,7 @@ extern int WaveDeviceReleaseGuard;  // 0x0090DB7C
 // SoundX ordinal 1's callable contract is centralized in sound.h.
 
 // Movement sound, owned and initialized with the other Wave objects.
-extern Wave g_SCOOT_WAVE;  // 0x00749C18
+extern Wave ScootGameSoundClip;  // 0x00749C18
 
 // Effect::init installs three source-owned callbacks in Win's process-wide
 // hook storage before resolving a filename. The Win global names are

@@ -40,6 +40,10 @@
 #include "strings.h"
 #include "map.h"
 #include "mapwin.h"
+// WORKAROUND(decl): The inferred scoot, menu and effect bank names place
+// the SDK's dwICValue before the first Wave and keep the MAmbience clock
+// guard between the bank and the voice samples in the VC6 object.
+#include <vfw.h>
 
 // The diplomacy flag word at 0x0074DA9C.
 // RECOVERY_OBJECT: v2 0x0074DA9C 0x0074DAA0 ?DiploRedrawFlag@@3HA 0x0055B870
@@ -84,7 +88,7 @@ int PopupWaveLastIndex = 0;  // 0x0074DAA4
 int EffectOkPitch = 0;
 
 // This exact cell is source-owned here. The former AmbienceTransitionMarker
-// at 0x0074C5E4 is g_FX.engine_effect_index_ (g_FX 0x00749CF8 + 0x28EC).
+// at 0x0074C5E4 is GlobalSoundBank.engine_effect_index_ (GlobalSoundBank 0x00749CF8 + 0x28EC).
 // RECOVERY_OBJECT: v2 0x00683BF0 0x00683BF4 ?AmbienceCurrentEffect@@3HA 0x00446B54
 int AmbienceCurrentEffect = -1;
 // RECOVERY_OBJECT: v1 0x00683BF4 ?LastAmbienceVehicle@@3HA
@@ -278,12 +282,12 @@ static int AAmbienceTrack2 = 24;          //683C50
 
 // RECOVERY_OBJECT: v4 0x0074C5F0 0x0074D8EC ?g_CPU_WAVES@@3PAVWave@@A 0x00445CD0 target ?InterfaceSpokenMessages@@3PAVWave@@A
 Wave InterfaceSpokenMessages[45];  // 0x0074C5F0, 0x6c stride
-// RECOVERY_OBJECT: v4 0x00749C88 ?g_MENU_UP_WAVE@@3VWave@@A target ?MenuOpenWave@@3VWave@@A
-Wave MenuOpenWave;  // 0x00749C88
+// RECOVERY_OBJECT: v4 0x00749C88 ?g_MENU_UP_WAVE@@3VWave@@A target ?MenuShowSample@@3VWave@@A
+Wave MenuShowSample;  // 0x00749C88
 // RECOVERY_OBJECT: v4 0x0074D960 ?g_MENU_DOWN_WAVE@@3VWave@@A target ?gSoundPulldownClosing@@3VWave@@A
 Wave gSoundPulldownClosing;  // 0x0074D960
-// RECOVERY_OBJECT: v1 0x00749C18 ?g_SCOOT_WAVE@@3VWave@@A
-Wave g_SCOOT_WAVE;  // 0x00749C18
+// RECOVERY_OBJECT: v4 0x00749C18 ?g_SCOOT_WAVE@@3VWave@@A target ?ScootGameSoundClip@@3VWave@@A
+Wave ScootGameSoundClip;  // 0x00749C18
 // RECOVERY_OBJECT: v4 0x0074D8F0 ?g_OK_WAVE@@3VWave@@A target ?gSelectionClickWave@@3VWave@@A
 Wave gSelectionClickWave;  // 0x0074D8F0
 // RECOVERY_OBJECT: v4 0x0074D9D0 ?g_PASSOVER_WAVE@@3VWave@@A target ?gMouseWave@@3VWave@@A
@@ -292,9 +296,9 @@ Wave gMouseWave;  // 0x0074D9D0
 // 0x28F0 bytes: 97 Effects of 0x6C, then engine_effect_index_ at +0x28EC
 // (written absolutely by ambience at 0x00446C59); the next object starts at
 // 0x0074C5E8. The historical AmbienceTransitionMarker identity is that member.
-// RECOVERY_OBJECT: v2 0x00749CF8 0x0074C5E8 ?g_FX@@3VFX@@A 0x004482A0
-// RECOVERY_OBJECT: v3 0x0074C5E4 0x0074C5E8 ?AmbienceTransitionMarker@@3HA 0x00446C59 member ?g_FX@@3VFX@@A engine_effect_index_
-FX g_FX;
+// RECOVERY_OBJECT: v4 0x00749CF8 0x0074C5E8 ?g_FX@@3VFX@@A 0x004482A0 target ?GlobalSoundBank@@3VFX@@A
+// RECOVERY_OBJECT: v3 0x0074C5E4 0x0074C5E8 ?AmbienceTransitionMarker@@3HA 0x00446C59 member ?GlobalSoundBank@@3VFX@@A engine_effect_index_
+FX GlobalSoundBank;
 
 // RECOVERY_OBJECT: v4 0x0074DA40 ?g_AMBIENCE@@3VAmbience@@A target ?gGlobalAmbienceSound@@3VAmbience@@A
 Ambience gGlobalAmbienceSound;  // 0x0074DA40
@@ -426,7 +430,7 @@ void __cdecl popup_wave_callback(BasePopTextBlock *popup, int) {
         if (FactionMusic) FactionMusic->production();
     }
     if (popup->field_104_ == 0x10) {
-        g_FX.FX::play(0x38);
+        GlobalSoundBank.FX::play(0x38);
     }
 }
 
@@ -754,15 +758,15 @@ void FX::init() {
     WaveOutput.add_to_group(1, &g_ALPHAMENU_WAVE);
     g_ALPHAMENU_WAVE.Sound::set_pan(-32);
     g_ALPHAMENU_WAVE.Wave::set_volume(0x64);
-    g_SCOOT_WAVE.Wave::load("fx\\scoot.wav", 0x11);
-    WaveOutput.add_to_group(1, &g_SCOOT_WAVE);
+    ScootGameSoundClip.Wave::load("fx\\scoot.wav", 0x11);
+    WaveOutput.add_to_group(1, &ScootGameSoundClip);
     gMouseWave.Wave::load("fx\\passover.wav", 0x11);
     gMouseWave.Wave::set_volume(0x3C);
     WaveOutput.add_to_group(1, &gMouseWave);
-    MenuOpenWave.Wave::load("fx\\menu up.wav", 0x10);
-    WaveOutput.add_to_group(1, &MenuOpenWave);
-    MenuOpenWave.Wave::set_pitch(0xC8);
-    MenuOpenWave.Wave::set_volume(0x2D);
+    MenuShowSample.Wave::load("fx\\menu up.wav", 0x10);
+    WaveOutput.add_to_group(1, &MenuShowSample);
+    MenuShowSample.Wave::set_pitch(0xC8);
+    MenuShowSample.Wave::set_volume(0x2D);
     gSoundPulldownClosing.Wave::load("fx\\menu down.wav", 0x10);
     WaveOutput.add_to_group(1, &gSoundPulldownClosing);
     gSoundPulldownClosing.Wave::set_volume(0x64);
@@ -969,18 +973,18 @@ int __cdecl ambience(int ambience_id) {
         return ambience_id;
     }
 
-    g_FX.engine_effect_index_ = -1;
+    GlobalSoundBank.engine_effect_index_ = -1;
     const int previous_effect = AmbienceCurrentEffect;
     if (previous_effect >= 0) {
-        g_FX.effect(previous_effect).fade();
+        GlobalSoundBank.effect(previous_effect).fade();
     }
 
     AmbienceCurrentEffect = ambience_id;
     if (ambience_id >= 0) {
-        if (g_FX.effect(ambience_id).is_playing() != 0) {
-            g_FX.effect(AmbienceCurrentEffect).stop();
+        if (GlobalSoundBank.effect(ambience_id).is_playing() != 0) {
+            GlobalSoundBank.effect(AmbienceCurrentEffect).stop();
         }
-        g_FX.play(AmbienceCurrentEffect);
+        GlobalSoundBank.play(AmbienceCurrentEffect);
     }
 
     return AmbienceCurrentEffect;
@@ -995,7 +999,7 @@ void __cdecl ambience_veh(int vehicle) {
     if (vehicle < 0) return;
     const int old = LastAmbienceVehicle;
     // Original quirk: previous VEHICLE id selects an effect directly if<97.
-    if (old >= 0 && old != vehicle && old < 97) g_FX.effect(old).fade();
+    if (old >= 0 && old != vehicle && old < 97) GlobalSoundBank.effect(old).fade();
     const uint32_t prefs = GameDataStateStorage.fields_.game_preferences_;
     LastAmbienceVehicle = vehicle;
     if (!(prefs & 0x800)) return;
@@ -1004,63 +1008,63 @@ void __cdecl ambience_veh(int vehicle) {
     if (VehPrototypes[prototype].plan == 8) {
         if (!(Players[Vehs[vehicle].faction_id].rule_flags & 0x80)) {
             goto play_42;
-        } else if (!g_FX.effect(0x5C).is_playing()) {
-            g_FX.play(0x5C);
+        } else if (!GlobalSoundBank.effect(0x5C).is_playing()) {
+            GlobalSoundBank.play(0x5C);
         }
     } else if (VehPrototypes[prototype].chassis_id == 0 && Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
         if (Players[Vehs[vehicle].faction_id].rule_flags & 0x80) {
             if (prototype == 0x10 || prototype == 0x11 || prototype == 0x12) {
-                if (!g_FX.effect(0x5D).is_playing()) g_FX.play(0x5D);
+                if (!GlobalSoundBank.effect(0x5D).is_playing()) GlobalSoundBank.play(0x5D);
             } else if (prototype == 8) {
-                if (!g_FX.effect(0x38).is_playing()) g_FX.play(0x38);
+                if (!GlobalSoundBank.effect(0x38).is_playing()) GlobalSoundBank.play(0x38);
             } else if (prototype == 0xF) {
-                if (!g_FX.effect(0x5E).is_playing()) g_FX.play(0x5E);
+                if (!GlobalSoundBank.effect(0x5E).is_playing()) GlobalSoundBank.play(0x5E);
             } else {
-                if (!g_FX.effect(0x5B).is_playing()) g_FX.play(0x5B);
+                if (!GlobalSoundBank.effect(0x5B).is_playing()) GlobalSoundBank.play(0x5B);
             }
         } else {
-            if (!g_FX.effect(0x40).is_playing()) g_FX.play(0x40);
+            if (!GlobalSoundBank.effect(0x40).is_playing()) GlobalSoundBank.play(0x40);
         }
     } else if (VehPrototypes[prototype].chassis_id == 0) {
-        if (!g_FX.effect(0x42).is_playing()) {
+        if (!GlobalSoundBank.effect(0x42).is_playing()) {
         play_42:
-            g_FX.play(0x42);
+            GlobalSoundBank.play(0x42);
         }
     } else if (VehPrototypes[prototype].chassis_id == 1) {
-        if (!g_FX.effect(0x48).is_playing()) g_FX.play(0x48);
+        if (!GlobalSoundBank.effect(0x48).is_playing()) GlobalSoundBank.play(0x48);
     } else if (VehPrototypes[prototype].chassis_id == 2) {
-        if (!g_FX.effect(0x31).is_playing()) g_FX.play(0x31);
+        if (!GlobalSoundBank.effect(0x31).is_playing()) GlobalSoundBank.play(0x31);
     } else if (prototype == 0xE) {
-        if (!g_FX.effect(0x5F).is_playing()) g_FX.play(0x5F);
+        if (!GlobalSoundBank.effect(0x5F).is_playing()) GlobalSoundBank.play(0x5F);
     } else if (prototype == 9) {
-        if (!g_FX.effect(0x60).is_playing()) g_FX.play(0x60);
+        if (!GlobalSoundBank.effect(0x60).is_playing()) GlobalSoundBank.play(0x60);
     } else if (VehPrototypes[prototype].chassis_id == 3) {
-        if (!g_FX.effect(0x45).is_playing()) g_FX.play(0x45);
+        if (!GlobalSoundBank.effect(0x45).is_playing()) GlobalSoundBank.play(0x45);
     } else if (VehPrototypes[prototype].chassis_id == 4) {
-        if (!g_FX.effect(0x46).is_playing()) g_FX.play(0x46);
+        if (!GlobalSoundBank.effect(0x46).is_playing()) GlobalSoundBank.play(0x46);
     } else if (VehPrototypes[prototype].chassis_id == 5) {
-        if (!g_FX.effect(0x47).is_playing()) g_FX.play(0x47);
+        if (!GlobalSoundBank.effect(0x47).is_playing()) GlobalSoundBank.play(0x47);
     } else if (VehPrototypes[prototype].chassis_id == 6) {
-        if (!g_FX.effect(0x44).is_playing()) g_FX.play(0x44);
+        if (!GlobalSoundBank.effect(0x44).is_playing()) GlobalSoundBank.play(0x44);
     } else if (VehPrototypes[prototype].chassis_id == 7) {
-        if (!g_FX.effect(0x43).is_playing()) g_FX.play(0x43);
+        if (!GlobalSoundBank.effect(0x43).is_playing()) GlobalSoundBank.play(0x43);
     } else if (VehPrototypes[prototype].chassis_id == 8) {
-        if (!g_FX.effect(0x4B).is_playing()) g_FX.play(0x4B);
+        if (!GlobalSoundBank.effect(0x4B).is_playing()) GlobalSoundBank.play(0x4B);
     } else if (prototype == 8) {
-        if (!g_FX.effect(0x38).is_playing()) g_FX.play(0x38);
+        if (!GlobalSoundBank.effect(0x38).is_playing()) GlobalSoundBank.play(0x38);
     } else if (static_cast<int8_t>(Chassis[VehPrototypes[prototype].chassis_id].triad) == 1) {
-        if (!g_FX.effect(0xC).is_playing()) g_FX.play(0xC);
+        if (!GlobalSoundBank.effect(0xC).is_playing()) GlobalSoundBank.play(0xC);
     } else if (static_cast<int8_t>(Chassis[VehPrototypes[prototype].chassis_id].triad) == 2) {
-        if (!g_FX.effect(0x12).is_playing()) g_FX.play(0x12);
+        if (!GlobalSoundBank.effect(0x12).is_playing()) GlobalSoundBank.play(0x12);
     } else if (VehPrototypes[prototype].plan == 0xC) {
-        if (!g_FX.effect(0x14).is_playing()) g_FX.play(0x14);
+        if (!GlobalSoundBank.effect(0x14).is_playing()) GlobalSoundBank.play(0x14);
     } else {
         if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0 && Chassis[VehPrototypes[prototype].chassis_id].speed >= Weapon[VehPrototypes[prototype].weapon_id].offense_rating) {
-            if (!g_FX.effect(0x1A).is_playing()) g_FX.play(0x1A);
+            if (!GlobalSoundBank.effect(0x1A).is_playing()) GlobalSoundBank.play(0x1A);
         } else if (Weapon[VehPrototypes[prototype].weapon_id].offense_rating != 0) {
-            if (!g_FX.effect(7).is_playing()) g_FX.play(7);
+            if (!GlobalSoundBank.effect(7).is_playing()) GlobalSoundBank.play(7);
         } else {
-            if (!g_FX.effect(0x2E).is_playing()) g_FX.play(0x2E);
+            if (!GlobalSoundBank.effect(0x2E).is_playing()) GlobalSoundBank.play(0x2E);
         }
     }
 }

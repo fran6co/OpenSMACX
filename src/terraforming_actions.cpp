@@ -2160,7 +2160,7 @@ int __cdecl shoot_it(int attacker, int defender, int x, int y,
 void __cdecl action_tectonic(int vehicle_id, int x, int y) {
     BOOL focused_on_event = false;
     int shot_result = 0;
-    g_FX.play(0x53, Vehs[vehicle_id].x, Vehs[vehicle_id].y);
+    GlobalSoundBank.play(0x53, Vehs[vehicle_id].x, Vehs[vehicle_id].y);
     const int reactor = VehPrototypes[Vehs[vehicle_id].proto_id].reactor_id;
     const int affected_tile_count = RadiusRange[reactor];
     const int base_id = base_find(x, y);
@@ -2284,7 +2284,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
     const int attacker = Vehs[vehicle_id].faction_id;
     const int base_id = base_find(x, y);
     const int nearby_tile_count = RadiusRange[1];
-    g_FX.play(0x54, Vehs[vehicle_id].x, Vehs[vehicle_id].y);
+    GlobalSoundBank.play(0x54, Vehs[vehicle_id].x, Vehs[vehicle_id].y);
     kill(vehicle_id);
     if (attacker != ConsoleGlobal.faction_id_ && base_id >= 0) {
         parse_set(Players[attacker].is_leader_female, 0);

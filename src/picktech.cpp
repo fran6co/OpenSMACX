@@ -742,7 +742,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
         popt(TutorialPopupCaption, "TECHNOLOGY", -1, 0, 0);
     }
     if (IsMultiplayerNet != 0 && ConsoleControlTurnActive != 0)
-        g_FX.play(0x21);
+        GlobalSoundBank.play(0x21);
 
     popup.start(section_id ? section_id : "TECHNOLOGY", 2);
     int best_value = -1;

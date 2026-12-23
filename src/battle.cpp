@@ -417,7 +417,7 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
     }
     world_climate();
     TerraformDrownedBaseId = -1;
-    g_FX.play(0x3b);
+    GlobalSoundBank.play(0x3b);
     BoomAnimationLevel = bust_level;
     boom(x, y, 0x20);
 
@@ -452,10 +452,10 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
     if (blame_base < 0) blame_base = blame_vehicle;
     draw_map(0);
     boom(x, y, 0x40);
-    while (g_FX.effect(59).is_playing() != 0) {
+    while (GlobalSoundBank.effect(59).is_playing() != 0) {
         do_task();
     }
-    g_FX.play(0x3c);
+    GlobalSoundBank.play(0x3c);
     boom(x, y, 0x11);
     boom(x, y, 0x12);
     major_atrocity(faction, blame_base);
@@ -1734,7 +1734,7 @@ int __cdecl boom(int x, int y, int flags) {
         } else {
             if (VehPrototypes[Vehs[veh_a].proto_id].chassis_id == CHSI_MISSILE &&
                 (flags & 1)) {
-                g_FX.play(fxMissile, Vehs[veh_a].x, Vehs[veh_a].y);
+                GlobalSoundBank.play(fxMissile, Vehs[veh_a].x, Vehs[veh_a].y);
                 return 0;
             }
             psi = 0;
@@ -1744,7 +1744,7 @@ int __cdecl boom(int x, int y, int flags) {
                     psi = 1;
                 }
                 if (Vehs[veh_b].proto_id == 1) {
-                    g_FX.play(fxHandWeapons);
+                    GlobalSoundBank.play(fxHandWeapons);
                 }
             }
             if (!psi && !(flags & 8)) {
@@ -1876,12 +1876,12 @@ int __cdecl boom(int x, int y, int flags) {
                     rects[slot].bottom = pixel_y[slot] + rect_height;
                 }
                 if (flags & 0x100) {
-                    g_FX.play(fxNativeExplosion, x, y);
+                    GlobalSoundBank.play(fxNativeExplosion, x, y);
                 } else if (Vehs[veh_b].proto_id == BSC_SPORE_LAUNCHER) {
-                    g_FX.play(fxSporeLauncher, Vehs[veh_b].x, Vehs[veh_b].y);
+                    GlobalSoundBank.play(fxSporeLauncher, Vehs[veh_b].x, Vehs[veh_b].y);
                 } else if (VehPrototypes[Vehs[veh_a].proto_id].chassis_id !=
                            CHSI_MISSILE) {
-                    g_FX.play(fxExplosion, x, y);
+                    GlobalSoundBank.play(fxExplosion, x, y);
                 }
             }
         }
@@ -1934,55 +1934,55 @@ int __cdecl boom(int x, int y, int flags) {
     BattleStateWords[BattleTimerHold] = 1;
     if (play) {
         if (psi) {
-            g_FX.play(fxPsi);
+            GlobalSoundBank.play(fxPsi);
         } else {
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_HAND_WEAPONS) {
-                g_FX.play(fxHandWeapons);
+                GlobalSoundBank.play(fxHandWeapons);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_LASER) {
-                g_FX.play(fxLaser, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_PARTICLE_IMPACTOR) {
-                g_FX.play(fxParticleImpactor, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxParticleImpactor, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_GATLING_LASER) {
-                g_FX.play(fxGatlingLaser, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxGatlingLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_MISSILE_LAUNCHER) {
-                g_FX.play(fxMissileLauncher, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxMissileLauncher, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_CHAOS_GUN) {
-                g_FX.play(fxChaosGun, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxChaosGun, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_FUSION_LASER) {
-                g_FX.play(fxFusionLaser, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxFusionLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_TACHYON_BOLT) {
-                g_FX.play(fxTachyonBolt, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxTachyonBolt, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_PLASMA_SHARD) {
-                g_FX.play(fxPlasmaShard, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxPlasmaShard, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_QUANTUM_LASER) {
-                g_FX.play(fxQuantumLaser, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxQuantumLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_GRAVITON_GUN) {
-                g_FX.play(fxGravitonGun, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxGravitonGun, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_SINGULARITY_LASER) {
-                g_FX.play(fxSingularityLaser, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxSingularityLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_RESONANCE_LASER) {
-                g_FX.play(fxResonanceLaser, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxResonanceLaser, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_RESONANCE_BOLT) {
-                g_FX.play(fxResonanceBolt, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxResonanceBolt, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_STRING_DISRUPTOR) {
-                g_FX.play(fxStringDisruptor, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxStringDisruptor, Vehs[veh_b].x, Vehs[veh_b].y);
             }
             if (Vehs[veh_a].proto_id == BSC_SPORE_LAUNCHER) {
-                g_FX.play(fxSporeLauncher, Vehs[veh_b].x, Vehs[veh_b].y);
+                GlobalSoundBank.play(fxSporeLauncher, Vehs[veh_b].x, Vehs[veh_b].y);
             }
         }
     }

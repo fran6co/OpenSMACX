@@ -2542,12 +2542,12 @@ void DesignWin::on_button_clicked(int button_id) {
     case 8:
         design_result_ = 0;
         release_modal();
-        g_FX.fade(0x18);
+        GlobalSoundBank.fade(0x18);
         break;
 
     case -1:
     case 4:
-        g_FX.fade(0x18);
+        GlobalSoundBank.fade(0x18);
         design_result_ = design_it();
         if (design_result_ != 0) {
             release_modal();
@@ -2850,7 +2850,7 @@ void DesignWin::on_button_clicked(int button_id) {
             }
         }
         if (DesignConsiderOverride > 1) {
-            g_FX.play(0x2B);
+            GlobalSoundBank.play(0x2B);
         } else {
             if (Players[factionID_].rule_flags & 0x80) {
                 popp(ScriptPopupFile, "NOPRESET", 0, "alunit_sm.pcx",
@@ -2859,7 +2859,7 @@ void DesignWin::on_button_clicked(int button_id) {
                 popp(ScriptPopupFile, "NOPRESET", 0, "unit_sm.pcx",
                      pop_wait);
             }
-            g_FX.play(0x27);
+            GlobalSoundBank.play(0x27);
         }
         DesignConsiderOverride = 0;
         on_redraw();
@@ -4556,7 +4556,7 @@ void DesignWin::on_status(int mode) {
         }
         MainInterfaceGlobal.update(0);
         do_all_draws();
-        MenuOpenWave.play();
+        MenuShowSample.play();
         slide_show(this, 0);
         this->Win::show(3);
     } else {

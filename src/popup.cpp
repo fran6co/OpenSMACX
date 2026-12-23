@@ -251,9 +251,9 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
     parse_says(0, BaseCurrent->name_string, -1, -1);
 
     if (sound_id >= 0) {
-        g_FX.play(sound_id);
+        GlobalSoundBank.play(sound_id);
     } else if (IsMultiplayerNet != 0) {
-        g_FX.play(0x21);
+        GlobalSoundBank.play(0x21);
     }
 
     popup.start(PopupStartCaption, popup_text, -1, 0, 0, 0);
@@ -324,7 +324,7 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
         }
     }
     if (sound_id >= 0) {
-        g_FX.fade(sound_id);
+        GlobalSoundBank.fade(sound_id);
     }
 
     // Native tests BasePop::field_3100_, independently of exec's return.

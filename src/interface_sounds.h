@@ -8,4 +8,4 @@ extern Ambience gGlobalAmbienceSound;
 extern Wave gMouseWave;
 extern Wave gSoundPulldownClosing;
 extern Wave gSelectionClickWave;
-extern Wave MenuOpenWave;
+extern Wave MenuShowSample;
