@@ -60,45 +60,137 @@
 
 // RECOVERY_OBJECT: v2 0x00689370 0x00689374 ?BaseIDCurrentSelected@@3HA 0x004E68B0
 int BaseIDCurrentSelected = -1;  // 0x00689370
-// set_base publishes the pointer itself; resource computations and the popup
-// sound callback load it before accessing the selected Base's members.
-// RECOVERY_OBJECT: v2 0x0090EA30 0x0090EA34 ?BaseCurrent@@3PAUBase@@A 0x004E39D0
-Base *BaseCurrent;
 // base_compute publishes the selected id before running the resource passes.
 // Window refreshes invalidate this cache without changing the selected base.
 // RECOVERY_OBJECT: v2 0x00689374 0x00689378 ?BaseComputedID@@3HA 0x004EC3B0
 int BaseComputedID = -1;
-// Historical object identity moved to GameDataStateStorage; see the transport manifest.
-// 0x009A64CC
-// RECOVERY_OBJECT: v2 0x0090EA04 0x0090EA08 ?BaseFindDist@@3HA 0x004CA1CD
-int BaseFindDist;  // 0x0090EA04
-// 0x009A6814
-// RECOVERY_OBJECT: v2 0x0090EA34 0x0090EA38 ?BaseUpkeepStage@@3IA 0x004E68B0
-uint32_t BaseUpkeepStage;  // 0x0090EA34
+
+// RECOVERY_OBJECT: v2 0x0090E8FC 0x0090E900 ?BaseCurrentForcesSupported@@3HA 0x004E95AB
+int BaseCurrentForcesSupported = 0;  // 0x0090E8FC
 
 // Shared publications of the base resource-allocation pass, initially zero.
 // The adequacy flag is also read by base_doctors; successful reuse of an
 // existing allocation deliberately leaves its previous value untouched.
-// RECOVERY_OBJECT: v2 0x0090E938 0x0090E93C ?BasePopulationUnassigned@@3HA 0x004E80B0
-int BasePopulationUnassigned;
 // RECOVERY_OBJECT: v2 0x0090E900 0x0090E904 ?BaseNutrientAdequate@@3HA 0x004E80B0
-int BaseNutrientAdequate;
+int BaseNutrientAdequate = 0;
 
 // base_support clears four resource slots in each initially-zero publication.
 // Its convoy-order selector and the resource passes use the original 0..3
 // resource domain; invalid selectors are not evidence of larger arrays.
 // RECOVERY_OBJECT: v2 0x0090E904 0x0090E914 ?BaseCurrentConvoyFrom@@3PAIA 0x004E9550
-uint32_t BaseCurrentConvoyFrom[4];
+uint32_t BaseCurrentConvoyFrom[4] = {0};
+
+/*
+ * energy_yield publishes the clamped energy of a square that contains a base
+ * here. Its only other reader in the image is base_terraform (0x004ECCBD).
+ */
+// Bound: dword-only accesses; 0x0090E918 is an independently accessed dword.
+// RECOVERY_OBJECT: v2 0x0090E914 0x0090E918 ?BaseSquareEnergy@@3HA 0x004E7D08
+int BaseSquareEnergy = 0;  // 0x0090E914
+// RECOVERY_OBJECT: v2 0x0090E918 0x0090E91C ?BaseCurrentGrowthRate@@3HA 0x004E9BAD
+int BaseCurrentGrowthRate = 0;  // 0x0090E918
+// RECOVERY_OBJECT: v2 0x0090E91C 0x0090E920 ?BaseCurrentForcesMaintCost@@3HA 0x0040A6A5
+int BaseCurrentForcesMaintCost = 0;  // 0x0090E91C
+
+// Five ordered stages: base/social, psych spending, facilities, police,
+// projects and suppression. These are independent shared publications, not
+// per-call locals; draw_psych and base_growth consume their original storage.
+// RECOVERY_OBJECT: v2 0x0090E920 0x0090E934 ?BasePsychDrones@@3PAHA 0x004EA540
+int BasePsychDrones[5] = {0};
+
+// Production sets this request for the subsequent upkeep zoom. Four-byte
+// loader-zero initial storage; the original identity is not a runtime address.
+// RECOVERY_OBJECT: v2 0x0090E934 0x0090E938 ?BaseProductionZoomRequested@@3HA 0x004F07E0
+int BaseProductionZoomRequested = 0;
+// RECOVERY_OBJECT: v2 0x0090E938 0x0090E93C ?BasePopulationUnassigned@@3HA 0x004E80B0
+int BasePopulationUnassigned = 0;
 // RECOVERY_OBJECT: v2 0x0090E93C 0x0090E94C ?BaseCurrentConvoyTo@@3PAIA 0x004E9550
-uint32_t BaseCurrentConvoyTo[4];
+uint32_t BaseCurrentConvoyTo[4] = {0};
+// RECOVERY_OBJECT: v2 0x0090E94C 0x0090E960 ?BasePsychSuperDrones@@3PAHA 0x004EA540
+int BasePsychSuperDrones[5] = {0};
 
 // Original base_energy writes one entry for each partner faction 1..7 and
 // draw_commerce reads those same 4-byte slots. The adjacent known objects at
 // 0x0090E980 and 0x0090EA30 bound each seven-entry publication.
-// RECOVERY_OBJECT: v2 0x0090EA10 0x0090EA2C ?BaseCommerceReceipts@@3PAHA 0x004EB560
-int BaseCommerceReceipts[7];
 // RECOVERY_OBJECT: v2 0x0090E964 0x0090E980 ?BaseCommercePartnerReceipts@@3PAHA 0x004EB560
-int BaseCommercePartnerReceipts[7];
+int BaseCommercePartnerReceipts[7] = {0};
+// RECOVERY_OBJECT: v2 0x0090E980 0x0090E984 ?BaseCurrentVehPacifismCount@@3HA 0x004E9550
+int BaseCurrentVehPacifismCount = 0;  // 0x0090E980
+// RECOVERY_OBJECT: v2 0x0090E984 0x0090E998 ?BasePsychTalents@@3PAHA 0x004EA540
+int BasePsychTalents[5] = {0};
+
+/*
+ * Out-parameter of the three terrain yield functions: how much of a resource
+ * the square lost to the "three per square needs a technology" restriction, and
+ * to mine_yield's roadless-mine mineral limit. Callers zero it, ask for a
+ * yield, then read it back - BaseWin::draw_farm (0x0040F0F0) does exactly that
+ * for each of the three resources, and resource_yield zeroes it for RSC_PSI.
+ * The executable's two clear paths identify this start; purpose comes from callers.
+ */
+// Independent crop_yield accesses at 0x004E72C2/0x004E72D0 read/write a DWORD;
+// farm_compute uses separate DWORD storage at 0x0090E99C. This bounds the slot,
+// without establishing the original signedness or source-level identifier.
+// RECOVERY_OBJECT: v2 0x0090E998 0x0090E99C ?TileYieldRestricted@@3HA 0x004E6E50
+int TileYieldRestricted = 0;  // 0x0090E998
+
+enum FarmChange { RemoveFarm, AddFarm };
+// farm_compute publishes 25 status words, including four excluded outer
+// positions. The separate mask covers only the first 21 workable positions.
+// Both objects are initially zero in the image; their producer, not that
+// initial state, determines availability for the current base.
+// Status bits: 1 excluded outer position, 2 off-map/unrevealed, 4 base tile,
+// 8 stack-check or visible non-allied vehicle, 0x10 another base's worked
+// square, 0x20 the foreign-territory rule below. These describe the observed
+// tests, not recovered historical names. The recovered base_yield reads the
+// mask; the farm_click/draw_farm word consumers remain unfinished obligations.
+// RECOVERY_OBJECT: v2 0x0090E99C 0x0090EA00 ?FarmStatus@@3PAIA 0x004E68B0
+uint32_t FarmStatus[25] = {0};
+// RECOVERY_OBJECT: v2 0x0090EA00 0x0090EA04 ?FarmUnavailableMask@@3IA 0x004E68B0
+uint32_t FarmUnavailableMask = 0;
+// RECOVERY_OBJECT: v2 0x0090EA04 0x0090EA08 ?BaseFindDist@@3HA 0x004CA1CD
+int BaseFindDist = 0;  // 0x0090EA04
+
+/*
+ * How many of the base's supported units are past its free allowance, counted
+ * alongside BaseCurrentForcesMaintCost. base_support() (0x004E9550) is the only
+ * function in the executable that touches this address at all - it zeroes it,
+ * reads it back and stores the increment, and nothing ever reads the total - so
+ * the count is written and then dropped. Kept because it is observable state.
+ */
+// Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
+// RECOVERY_OBJECT: v2 0x0090EA08 0x0090EA0C ?BaseCurrentForcesMaintCount@@3IA 0x004E95A5
+uint32_t BaseCurrentForcesMaintCount = 0;  // 0x0090EA08
+// RECOVERY_OBJECT: v2 0x0090EA10 0x0090EA2C ?BaseCommerceReceipts@@3PAHA 0x004EB560
+int BaseCommerceReceipts[7] = {0};
+
+// set_base publishes the pointer itself; resource computations and the popup
+// sound callback load it before accessing the selected Base's members.
+// RECOVERY_OBJECT: v2 0x0090EA30 0x0090EA34 ?BaseCurrent@@3PAUBase@@A 0x004E39D0
+Base *BaseCurrent = 0;
+// RECOVERY_OBJECT: v2 0x0090EA34 0x0090EA38 ?BaseUpkeepStage@@3IA 0x004E68B0
+uint32_t BaseUpkeepStage = 0;  // 0x0090EA34
+
+// Reentrancy guard for the debug block below: set while it runs, so a callee
+// that re-enters base_at() (e.g. via rebuild_base_bits or Console::focus)
+// while it is busy skips straight to returning -1.
+// RECOVERY_OBJECT: v1 0x0090EA38 ?BaseAtErrorGuard@@3HA
+int BaseAtErrorGuard = 0;  // 0x0090EA38
+
+/*
+ * "Don't ask again" latch for the prototype-upgrade confirmation. The automatic
+ * upgrade sweep (0x004F0650) clears it, upgrade_prototype (0x004EFE80) shows
+ * the confirm popup only while it is zero and sets it when the caller answers
+ * "yes to all" (popup result > 1); 0x00583E30, 0x005BB000, 0x005290A0 and
+ * 0x00438460 clear it at the top of their own upgrade passes.
+ */
+// RECOVERY_OBJECT: v2 0x0090EA3C 0x0090EA40 ?UpgradePromptAnswered@@3IA 0x00438B19
+uint32_t UpgradePromptAnswered = 0;  // 0x0090EA3C
+// Nonzero skips unit creation before veh_init. The indirect producer remains
+// unverified; do not infer a permanently false flag from loader-zero storage.
+// RECOVERY_OBJECT: v2 0x0090EA40 0x0090EA44 ?BaseProductionUnitCreationDisabled@@3HA 0x004F07E0
+int BaseProductionUnitCreationDisabled = 0;
+
+
 
 // The scoring expressions use x86 low-word arithmetic followed by signed
 // division. Express that wrapping without signed overflow or negative shifts.
@@ -122,13 +214,6 @@ static int base_yield_add(int left, int right) {
  * caller reaches the original helper at 0x00628A50.
  */
 
-/*
- * energy_yield publishes the clamped energy of a square that contains a base
- * here. Its only other reader in the image is base_terraform (0x004ECCBD).
- */
-// Bound: dword-only accesses; 0x0090E918 is an independently accessed dword.
-// RECOVERY_OBJECT: v2 0x0090E914 0x0090E918 ?BaseSquareEnergy@@3HA 0x004E7D08
-int BaseSquareEnergy;  // 0x0090E914
 
 /*
 Purpose: Check if the base already has a particular facility built or if it's in the queue.
@@ -233,11 +318,6 @@ below. BaseAtDebugPopupFlag and BaseAtKeyPollFlag gate a parse_num/X_pop popup a
 GetAsyncKeyState(VK_CONTROL) poll respectively - purpose inferred only from this one call site, the
 executable does not name either.
 */
-// Reentrancy guard for the debug block below: set while it runs, so a callee
-// that re-enters base_at() (e.g. via rebuild_base_bits or Console::focus)
-// while it is busy skips straight to returning -1.
-// RECOVERY_OBJECT: v1 0x0090EA38 ?BaseAtErrorGuard@@3HA
-int BaseAtErrorGuard;  // 0x0090EA38
 extern int BaseAtDebugPopupFlag;
 // Shared popup/action result lives in console.cpp as ConsoleGroupAction.
 
@@ -253,7 +333,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG64552 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG64556 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -268,7 +348,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG64556 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG64560 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -1726,35 +1806,8 @@ int __cdecl worm_mod(int base_id, int faction_id) {
 // Current layout evidence supersedes that seed conclusion: 0x0096D238 is
 // PlayersData[0].proto_id_active[0] (PlayerData +0x858), with a 0x20CC row stride.
 
-/*
- * "Don't ask again" latch for the prototype-upgrade confirmation. The automatic
- * upgrade sweep (0x004F0650) clears it, upgrade_prototype (0x004EFE80) shows
- * the confirm popup only while it is zero and sets it when the caller answers
- * "yes to all" (popup result > 1); 0x00583E30, 0x005BB000, 0x005290A0 and
- * 0x00438460 clear it at the top of their own upgrade passes.
- */
-// RECOVERY_OBJECT: v2 0x0090EA3C 0x0090EA40 ?UpgradePromptAnswered@@3IA 0x00438B19
-uint32_t UpgradePromptAnswered;  // 0x0090EA3C
 
-// RECOVERY_OBJECT: v2 0x0090E918 0x0090E91C ?BaseCurrentGrowthRate@@3HA 0x004E9BAD
-int BaseCurrentGrowthRate;  // 0x0090E918
-// RECOVERY_OBJECT: v2 0x0090E980 0x0090E984 ?BaseCurrentVehPacifismCount@@3HA 0x004E9550
-int BaseCurrentVehPacifismCount;  // 0x0090E980
-// RECOVERY_OBJECT: v2 0x0090E8FC 0x0090E900 ?BaseCurrentForcesSupported@@3HA 0x004E95AB
-int BaseCurrentForcesSupported;  // 0x0090E8FC
-// RECOVERY_OBJECT: v2 0x0090E91C 0x0090E920 ?BaseCurrentForcesMaintCost@@3HA 0x0040A6A5
-int BaseCurrentForcesMaintCost;  // 0x0090E91C
 
-/*
- * How many of the base's supported units are past its free allowance, counted
- * alongside BaseCurrentForcesMaintCost. base_support() (0x004E9550) is the only
- * function in the executable that touches this address at all - it zeroes it,
- * reads it back and stores the increment, and nothing ever reads the total - so
- * the count is written and then dropped. Kept because it is observable state.
- */
-// Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
-// RECOVERY_OBJECT: v2 0x0090EA08 0x0090EA0C ?BaseCurrentForcesMaintCount@@3IA 0x004E95A5
-uint32_t BaseCurrentForcesMaintCount;  // 0x0090EA08
 
 static inline int farm_stack_top(int veh_id) {
     while (Vehs[veh_id].prev_veh_id_stack >= 0) {
@@ -1773,32 +1826,6 @@ static inline BOOL farm_veh_visible(int veh_id, int faction) {
     return false;
 }
 
-/*
- * Out-parameter of the three terrain yield functions: how much of a resource
- * the square lost to the "three per square needs a technology" restriction, and
- * to mine_yield's roadless-mine mineral limit. Callers zero it, ask for a
- * yield, then read it back - BaseWin::draw_farm (0x0040F0F0) does exactly that
- * for each of the three resources, and resource_yield zeroes it for RSC_PSI.
- * The executable's two clear paths identify this start; purpose comes from callers.
- */
-// Independent crop_yield accesses at 0x004E72C2/0x004E72D0 read/write a DWORD;
-// farm_compute uses separate DWORD storage at 0x0090E99C. This bounds the slot,
-// without establishing the original signedness or source-level identifier.
-// RECOVERY_OBJECT: v2 0x0090E998 0x0090E99C ?TileYieldRestricted@@3HA 0x004E6E50
-int TileYieldRestricted;  // 0x0090E998
-// farm_compute publishes 25 status words, including four excluded outer
-// positions. The separate mask covers only the first 21 workable positions.
-// Both objects are initially zero in the image; their producer, not that
-// initial state, determines availability for the current base.
-// Status bits: 1 excluded outer position, 2 off-map/unrevealed, 4 base tile,
-// 8 stack-check or visible non-allied vehicle, 0x10 another base's worked
-// square, 0x20 the foreign-territory rule below. These describe the observed
-// tests, not recovered historical names. The recovered base_yield reads the
-// mask; the farm_click/draw_farm word consumers remain unfinished obligations.
-// RECOVERY_OBJECT: v2 0x0090E99C 0x0090EA00 ?FarmStatus@@3PAIA 0x004E68B0
-uint32_t FarmStatus[25];
-// RECOVERY_OBJECT: v2 0x0090EA00 0x0090EA04 ?FarmUnavailableMask@@3IA 0x004E68B0
-uint32_t FarmUnavailableMask;
 
 // Requires the original game's valid faction, base, tile and vehicle indices
 // and well-formed vehicle chains. Keep the entry coordinates/faction separate
@@ -2550,8 +2577,6 @@ int __cdecl resource_yield(int rsc_type, int faction_id, int base_id, int x,
 
 // Both standalone functions and the seven expanded updates in base_yield
 // return the same sum. Only the change to the base intake reverses.
-enum FarmChange { RemoveFarm, AddFarm };
-
 static inline int adjust_farm_yield(int radius_index, FarmChange change) {
     Base *base = BaseCurrent;
     int x = wrap_map_x(base->x + RadiusOffsetX[radius_index]);
@@ -3456,15 +3481,6 @@ void __cdecl psych_check(int faction_id, int *drones, int *talents) {
         * MapAreaSqRoot) / 56 / 2;
 }
 
-// Five ordered stages: base/social, psych spending, facilities, police,
-// projects and suppression. These are independent shared publications, not
-// per-call locals; draw_psych and base_growth consume their original storage.
-// RECOVERY_OBJECT: v2 0x0090E984 0x0090E998 ?BasePsychTalents@@3PAHA 0x004EA540
-int BasePsychTalents[5];
-// RECOVERY_OBJECT: v2 0x0090E920 0x0090E934 ?BasePsychDrones@@3PAHA 0x004EA540
-int BasePsychDrones[5];
-// RECOVERY_OBJECT: v2 0x0090E94C 0x0090E960 ?BasePsychSuperDrones@@3PAHA 0x004EA540
-int BasePsychSuperDrones[5];
 
 // The facility block of base_psych as an inline owner. The image calls
 // has_fac (0x00421670) at these five sites (0x4EA742..0x4EA807) and expands
@@ -8243,14 +8259,6 @@ void __cdecl base_ecology() {
     }
 }
 
-// Production sets this request for the subsequent upkeep zoom. Four-byte
-// loader-zero initial storage; the original identity is not a runtime address.
-// RECOVERY_OBJECT: v2 0x0090E934 0x0090E938 ?BaseProductionZoomRequested@@3HA 0x004F07E0
-int BaseProductionZoomRequested = 0;
-// Nonzero skips unit creation before veh_init. The indirect producer remains
-// unverified; do not infer a permanently false flag from loader-zero storage.
-// RECOVERY_OBJECT: v2 0x0090EA40 0x0090EA44 ?BaseProductionUnitCreationDisabled@@3HA 0x004F07E0
-int BaseProductionUnitCreationDisabled = 0;
 
 // ORIGINAL: 0x004F79C0 ?base_upkeep@@YAHH@Z 0x004F79C0-0x004F7FDA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["original:0x004F79C0-0x004F7FDA:pinned Base upkeep span","original:0x004F7D9E,0x004F7DDC,0x004F7E1D:BaseCurrent is reloaded at the native parser/climate callback boundaries","original:0x004F7BF6-0x004F7C01:actor and partner rule-flags use distinct faction indexes","source:src/base.h:Base, Bases, BaseCurrent, and the canonical Base-upkeep call surface","source:src/faction.h:Player and PlayerData arrays distinguish actor, partner, loans, energy and sanctions"],"reason":"Recover Base upkeep with native callback reloads and independently indexed actor/partner commerce state through the existing Base, Player and PlayerData owners."}
