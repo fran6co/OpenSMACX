@@ -390,16 +390,16 @@ extern Sprite g_UNUSED_SPRITE_VAR30;
 extern Sprite g_UNUSED_SPRITE_VAR31;
 extern Sprite g_SCROLL_BAR_SMALL_FILLER_ICON_SPRITE;
 
-// Existing interface assets populated by load_box_sprites; each numbered
+// Existing interface assets populated by load_box_sprites. Each
 // array supplies the corresponding corner/edge of all 51 panel styles.
-extern Sprite g_IFACE_BOX_SPRITES1[51];
-extern Sprite g_IFACE_BOX_SPRITES2[51];
-extern Sprite g_IFACE_BOX_SPRITES3[51];
-extern Sprite g_IFACE_BOX_SPRITES4[51];
-extern Sprite g_IFACE_BOX_SPRITES5[51];
-extern Sprite g_IFACE_BOX_SPRITES6[51];
-extern Sprite g_IFACE_BOX_SPRITES7[51];
-extern Sprite g_IFACE_BOX_SPRITES8[51];
+extern Sprite TopLeftBoxBorderImages[51];
+extern Sprite TopRightBoxBorderImages[51];
+extern Sprite BottomLeftBoxBorderImages[51];
+extern Sprite BottomRightBoxBorderImages[51];
+extern Sprite TopBoxBorderImages[51];
+extern Sprite BottomBoxBorderImages[51];
+extern Sprite LeftBoxBorderImages[51];
+extern Sprite RightBoxBorderImages[51];
 extern Sprite g_IFACE_LOCK_SPRITES[2];
 extern Sprite g_IFACE_GREEN_RIGHT_ARROW_SPRITE[1];
 extern Sprite g_IFACE_MP_COMBO_ARROW_SPRITES[3];

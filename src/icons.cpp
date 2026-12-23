@@ -80,29 +80,31 @@ FactionArt FactionsArt[MaxPlayerNum];
 // RECOVERY_OBJECT: v2 0x007794D8 0x0077955C ?g_IFACE_CLOSE_X_SPRITES@@3PAVSprite@@A 0x004DB080
 Sprite g_IFACE_CLOSE_X_SPRITES[3];
 
-// RECOVERY_OBJECT: v2 0x007AC290 0x007ACB54 ?g_IFACE_BOX_SPRITES1@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_BOX_SPRITES1[51];
+// The extraction grid identifies four corners and four edges per style.
+// Names are inferred from the grid and VC6 storage order.
+// RECOVERY_OBJECT: v4 0x007AC290 0x007ACB54 ?g_IFACE_BOX_SPRITES1@@3PAVSprite@@A 0x00453A70 target ?TopLeftBoxBorderImages@@3PAVSprite@@A
+Sprite TopLeftBoxBorderImages[51];
 
-// RECOVERY_OBJECT: v2 0x0076DC98 0x0076E55C ?g_IFACE_BOX_SPRITES2@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_BOX_SPRITES2[51];
+// RECOVERY_OBJECT: v4 0x0076DC98 0x0076E55C ?g_IFACE_BOX_SPRITES2@@3PAVSprite@@A 0x00453A70 target ?TopRightBoxBorderImages@@3PAVSprite@@A
+Sprite TopRightBoxBorderImages[51];
 
-// RECOVERY_OBJECT: v2 0x0078AE58 0x0078B71C ?g_IFACE_BOX_SPRITES3@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_BOX_SPRITES3[51];
+// RECOVERY_OBJECT: v4 0x0078AE58 0x0078B71C ?g_IFACE_BOX_SPRITES3@@3PAVSprite@@A 0x00453A70 target ?BottomLeftBoxBorderImages@@3PAVSprite@@A
+Sprite BottomLeftBoxBorderImages[51];
 
-// RECOVERY_OBJECT: v2 0x0078CC60 0x0078D524 ?g_IFACE_BOX_SPRITES4@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_BOX_SPRITES4[51];
+// RECOVERY_OBJECT: v4 0x0078CC60 0x0078D524 ?g_IFACE_BOX_SPRITES4@@3PAVSprite@@A 0x00453A70 target ?BottomRightBoxBorderImages@@3PAVSprite@@A
+Sprite BottomRightBoxBorderImages[51];
 
-// RECOVERY_OBJECT: v2 0x00779CB0 0x0077A574 ?g_IFACE_BOX_SPRITES5@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_BOX_SPRITES5[51];
+// RECOVERY_OBJECT: v4 0x00779CB0 0x0077A574 ?g_IFACE_BOX_SPRITES5@@3PAVSprite@@A 0x00453A70 target ?TopBoxBorderImages@@3PAVSprite@@A
+Sprite TopBoxBorderImages[51];
 
-// RECOVERY_OBJECT: v2 0x007A6978 0x007A723C ?g_IFACE_BOX_SPRITES6@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_BOX_SPRITES6[51];
+// RECOVERY_OBJECT: v4 0x007A6978 0x007A723C ?g_IFACE_BOX_SPRITES6@@3PAVSprite@@A 0x00453A70 target ?BottomBoxBorderImages@@3PAVSprite@@A
+Sprite BottomBoxBorderImages[51];
 
-// RECOVERY_OBJECT: v2 0x0078E0A0 0x0078E964 ?g_IFACE_BOX_SPRITES7@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_BOX_SPRITES7[51];
+// RECOVERY_OBJECT: v4 0x0078E0A0 0x0078E964 ?g_IFACE_BOX_SPRITES7@@3PAVSprite@@A 0x00453A70 target ?LeftBoxBorderImages@@3PAVSprite@@A
+Sprite LeftBoxBorderImages[51];
 
-// RECOVERY_OBJECT: v2 0x0075B950 0x0075C214 ?g_IFACE_BOX_SPRITES8@@3PAVSprite@@A 0x00453A70
-Sprite g_IFACE_BOX_SPRITES8[51];
+// RECOVERY_OBJECT: v4 0x0075B950 0x0075C214 ?g_IFACE_BOX_SPRITES8@@3PAVSprite@@A 0x00453A70 target ?RightBoxBorderImages@@3PAVSprite@@A
+Sprite RightBoxBorderImages[51];
 
 // This mask bank and the six large color-table banks below are interleaved
 // with individual artwork in the image. Their inferred names reflect usage
@@ -4221,25 +4223,25 @@ void __cdecl load_box_sprites() {
     for (row = 0; row < 17; row++) {
     for (col = 0; col < 3; col++) {
         const int style = row * 3 + col;
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES1[style], col * 39 + 1, y, 6, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES2[style], col * 39 + 33, y, 6, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES3[style], col * 39 + 1, y + 32, 6, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES4[style], col * 39 + 33, y + 32, 6, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES5[style], col * 39 + 8, y, 24, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES6[style], col * 39 + 8, y + 32, 24, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES7[style], col * 39 + 1, y + 7, 6, 24);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES8[style], col * 39 + 33, y + 7, 6, 24);
+        extract_interface_box_sprite(TopLeftBoxBorderImages[style], col * 39 + 1, y, 6, 6);
+        extract_interface_box_sprite(TopRightBoxBorderImages[style], col * 39 + 33, y, 6, 6);
+        extract_interface_box_sprite(BottomLeftBoxBorderImages[style], col * 39 + 1, y + 32, 6, 6);
+        extract_interface_box_sprite(BottomRightBoxBorderImages[style], col * 39 + 33, y + 32, 6, 6);
+        extract_interface_box_sprite(TopBoxBorderImages[style], col * 39 + 8, y, 24, 6);
+        extract_interface_box_sprite(BottomBoxBorderImages[style], col * 39 + 8, y + 32, 24, 6);
+        extract_interface_box_sprite(LeftBoxBorderImages[style], col * 39 + 1, y + 7, 6, 24);
+        extract_interface_box_sprite(RightBoxBorderImages[style], col * 39 + 33, y + 7, 6, 24);
 
         InterfaceBorderMaskBuffers[style].init(24, 24, 0, nullptr);
         canvas.copy(&InterfaceBorderMaskBuffers[style], col * 39 + 8, y + 7, 0, 0, 24, 24);
-        InterfaceBoxStyles[style].corner0_ = &g_IFACE_BOX_SPRITES1[style];
-        InterfaceBoxStyles[style].corner1_ = &g_IFACE_BOX_SPRITES2[style];
-        InterfaceBoxStyles[style].corner2_ = &g_IFACE_BOX_SPRITES3[style];
-        InterfaceBoxStyles[style].corner3_ = &g_IFACE_BOX_SPRITES4[style];
-        InterfaceBoxStyles[style].edge0_ = &g_IFACE_BOX_SPRITES5[style];
-        InterfaceBoxStyles[style].edge1_ = &g_IFACE_BOX_SPRITES6[style];
-        InterfaceBoxStyles[style].edge2_ = &g_IFACE_BOX_SPRITES7[style];
-        InterfaceBoxStyles[style].edge3_ = &g_IFACE_BOX_SPRITES8[style];
+        InterfaceBoxStyles[style].corner0_ = &TopLeftBoxBorderImages[style];
+        InterfaceBoxStyles[style].corner1_ = &TopRightBoxBorderImages[style];
+        InterfaceBoxStyles[style].corner2_ = &BottomLeftBoxBorderImages[style];
+        InterfaceBoxStyles[style].corner3_ = &BottomRightBoxBorderImages[style];
+        InterfaceBoxStyles[style].edge0_ = &TopBoxBorderImages[style];
+        InterfaceBoxStyles[style].edge1_ = &BottomBoxBorderImages[style];
+        InterfaceBoxStyles[style].edge2_ = &LeftBoxBorderImages[style];
+        InterfaceBoxStyles[style].edge3_ = &RightBoxBorderImages[style];
         // This style's Buffer, not canvas. Pointer publication precedes the
         // pixel test; a transparent mask is cleared before close can observe it.
         if (InterfaceBorderMaskBuffers[style].get_pixel(0, 0) == 9) {
