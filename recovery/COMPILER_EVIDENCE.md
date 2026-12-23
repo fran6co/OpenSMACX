@@ -777,7 +777,7 @@ once, at its first object, except file-local ones (`_fix_grouping`,
 `_strncnt`), which count per object; an associative section (`$L...` EH code)
 counts only when its parent's copy was the first. After the sort the first
 member of each identical group is kept. The replay gave LINK's 1,374
-(size, relocations) keys in order and every comparable kept copy (18 of 18).
+(size, relocations) keys in order and every comparable kept copy (19 of 19).
 
 Consequences. An explicitly instantiated template counts each member once per
 type even when nothing uses it. The first pivot is the middle candidate, so
