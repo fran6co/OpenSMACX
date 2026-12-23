@@ -833,3 +833,18 @@ through four alien citizen cursors. It compares against 0x007AD260 without
 dereferencing it. No other HIGHLOW relocation in the original code points
 into [0x007AD260, 0x007AD2A0). Keep this interval unassigned until there is
 independent ownership evidence.
+
+## The pinned image was rewritten after linking (2026-12-23)
+
+The last 8,192 bytes of the file (`.reloc` + 0x3A000, address 0x60A000) are not
+linker output. They hold a second import directory with its names, padded with
+`SUNT`, and the header's import directory points there instead of at the
+linker's own table in `.rdata`. The same tool rounded `.reloc` up to 0x3C000,
+wrote `SUN/CLS` after the last section header and left the SafeDisc marker
+`BoG_ *90.0&!!  Yy>` at file offset 0xFD4.
+
+A linker cannot produce this, so the linked executable stays 8,192 bytes short
+(0.27% of the file) however good the source is. The linker's relocation table
+in front of it is intact: 108,122 entries in 652 blocks, against our 108,118 in
+652. Whether the final target includes the rewritten tail is a scope decision;
+no bytes of it are copied here.
