@@ -318,52 +318,6 @@ static const float TextureRasterScale65536 = 65536.0f;
 // RECOVERY_OBJECT: v1 0x00670A88 _TextureRasterScale256
 static const float TextureRasterScale256 = 256.0f;
 
-// PE relocations at 0x6972C4/C8 point to 0x9BB520/524. Model those values as
-// pointers to their source-owned counterparts; the same cells become integer
-// row offsets when the raster methods write the union's value member.
-union TextureRasterRelocatedRowCell {
-    int *initial_target;
-    int value;
-};
-// RECOVERY_OBJECT: v1 0x009BB520 _TextureRasterScratch520
-static int TextureRasterScratch520;
-// RECOVERY_OBJECT: v1 0x009BB524 _TextureRasterScratch524
-static int TextureRasterScratch524;
-// RECOVERY_OBJECT: v1 0x006972C4 _TextureRasterAlternateRowBase
-static TextureRasterRelocatedRowCell TextureRasterAlternateRowBase =
-    { &TextureRasterScratch520 };
-// RECOVERY_OBJECT: v1 0x006972C8 _TextureRasterAlternateRowNext
-static TextureRasterRelocatedRowCell TextureRasterAlternateRowNext =
-    { &TextureRasterScratch524 };
-
-// RECOVERY_OBJECT: v1 0x009BB490 _TextureRasterEdgeVerticesA
-static Vert *TextureRasterEdgeVerticesA;
-// RECOVERY_OBJECT: v1 0x009BB494 _TextureRasterScratch494
-static unsigned char TextureRasterScratch494;
-// RECOVERY_OBJECT: v1 0x009BB498 _TextureRasterScratch498
-static int TextureRasterScratch498;
-// RECOVERY_OBJECT: v1 0x009BB49C _TextureRasterBufferStride
-static int TextureRasterBufferStride;
-// RECOVERY_OBJECT: v1 0x009BB4A4 _TextureRasterScratch4A4
-static int TextureRasterScratch4A4;
-// The pinned renderers reload this cell as the source base for byte loads.
-// RECOVERY_OBJECT: v1 0x009BB504 _TextureRasterScratch504
-static unsigned char *TextureRasterScratch504;
-// The color-key spans park the real ESP here while ESP counts pixels.
-// RECOVERY_OBJECT: v1 0x009BB4AC _TextureRasterSavedStack
-static int TextureRasterSavedStack;
-// RECOVERY_OBJECT: v1 0x009BB4A8 _TextureRasterTextureWidth
-static int TextureRasterTextureWidth;
-// RECOVERY_OBJECT: v1 0x009BB4B0 _TextureRasterVertexCount
-static int TextureRasterVertexCount;
-// RECOVERY_OBJECT: v1 0x009BB4B4 _TextureRasterMaxYIndex
-static int TextureRasterMaxYIndex;
-// RECOVERY_OBJECT: v1 0x009BB4B8 _TextureRasterScratch4B8
-static int TextureRasterScratch4B8;
-// RECOVERY_OBJECT: v1 0x009BB4C0 _TextureRasterTextureHeight
-static int TextureRasterTextureHeight;
-// RECOVERY_OBJECT: v1 0x009BB4C4 _TextureRasterScratch4C4
-static int TextureRasterScratch4C4;
 struct TextureRasterWordPair {
     unsigned short low_word;
     unsigned short high_word;
@@ -373,81 +327,133 @@ union TextureRasterDwordHighWordView {
     unsigned char bytes[4];
     TextureRasterWordPair words;
 };
+
+// RECOVERY_OBJECT: v1 0x009BB490 _TextureRasterEdgeVerticesA
+static Vert *TextureRasterEdgeVerticesA = 0;
+// RECOVERY_OBJECT: v1 0x009BB494 _TextureRasterScratch494
+static unsigned char TextureRasterScratch494 = 0;
+// RECOVERY_OBJECT: v1 0x009BB498 _TextureRasterScratch498
+static int TextureRasterScratch498 = 0;
+// RECOVERY_OBJECT: v1 0x009BB49C _TextureRasterBufferStride
+static int TextureRasterBufferStride = 0;
+// RECOVERY_OBJECT: v1 0x009BB4A4 _TextureRasterScratch4A4
+static int TextureRasterScratch4A4 = 0;
+// RECOVERY_OBJECT: v1 0x009BB4A8 _TextureRasterTextureWidth
+static int TextureRasterTextureWidth = 0;
+// The color-key spans park the real ESP here while ESP counts pixels.
+// RECOVERY_OBJECT: v1 0x009BB4AC _TextureRasterSavedStack
+static int TextureRasterSavedStack = 0;
+// RECOVERY_OBJECT: v1 0x009BB4B0 _TextureRasterVertexCount
+static int TextureRasterVertexCount = 0;
+// RECOVERY_OBJECT: v1 0x009BB4B4 _TextureRasterMaxYIndex
+static int TextureRasterMaxYIndex = 0;
+// RECOVERY_OBJECT: v1 0x009BB4B8 _TextureRasterScratch4B8
+static int TextureRasterScratch4B8 = 0;
+// RECOVERY_OBJECT: v1 0x009BB4C0 _TextureRasterTextureHeight
+static int TextureRasterTextureHeight = 0;
+// RECOVERY_OBJECT: v1 0x009BB4C4 _TextureRasterScratch4C4
+static int TextureRasterScratch4C4 = 0;
 // RECOVERY_OBJECT: v1 0x009BB4C8 _TextureRasterScratch4C8
-static TextureRasterDwordHighWordView TextureRasterScratch4C8;
+static TextureRasterDwordHighWordView TextureRasterScratch4C8 = {0};
 // RECOVERY_OBJECT: v1 0x009BB4CC _TextureRasterSpanRight
-static int TextureRasterSpanRight; // Legacy spelling; original LEFT x.
+static int TextureRasterSpanRight = 0; // Legacy spelling; original LEFT x.
 // RECOVERY_OBJECT: v1 0x009BB4D0 _TextureRasterDither
-static int TextureRasterDither;
+static int TextureRasterDither = 0;
 // RECOVERY_OBJECT: v1 0x009BB4D8 _TextureRasterScratch4D8
-static int TextureRasterScratch4D8;
+static int TextureRasterScratch4D8 = 0;
 // RECOVERY_OBJECT: v1 0x009BB4DC _TextureRasterClipLeft
-static int TextureRasterClipLeft;
+static int TextureRasterClipLeft = 0;
 // RECOVERY_OBJECT: v1 0x009BB4E0 _TextureRasterClipTop
-static int TextureRasterClipTop;
+static int TextureRasterClipTop = 0;
 // RECOVERY_OBJECT: v1 0x009BB4E4 _TextureRasterScratch4E4
-static TextureRasterDwordHighWordView TextureRasterScratch4E4;
+static TextureRasterDwordHighWordView TextureRasterScratch4E4 = {0};
 // RECOVERY_OBJECT: v1 0x009BB4E8 _TextureRasterSignedPitch
-static int TextureRasterSignedPitch;
+static int TextureRasterSignedPitch = 0;
 // RECOVERY_OBJECT: v1 0x009BB4EC _TextureRasterPixelBase
-static void *TextureRasterPixelBase;
+static void *TextureRasterPixelBase = 0;
 // RECOVERY_OBJECT: v1 0x009BB4F0 _TextureRasterSpanLeft
-static int TextureRasterSpanLeft; // Legacy spelling; original RIGHT x.
+static int TextureRasterSpanLeft = 0; // Legacy spelling; original RIGHT x.
 // RECOVERY_OBJECT: v1 0x009BB4F4 _TextureRasterEdgeVerticesB
-static Vert *TextureRasterEdgeVerticesB;
+static Vert *TextureRasterEdgeVerticesB = 0;
 // RECOVERY_OBJECT: v1 0x009BB4F8 _TextureRasterUAccumulator
-static TextureRasterDwordHighWordView TextureRasterUAccumulator;
+static TextureRasterDwordHighWordView TextureRasterUAccumulator = {0};
 // RECOVERY_OBJECT: v1 0x009BB4FC _TextureRasterZValues
-static int *TextureRasterZValues;
+static int *TextureRasterZValues = 0;
+// The pinned renderers reload this cell as the source base for byte loads.
+// RECOVERY_OBJECT: v1 0x009BB504 _TextureRasterScratch504
+static unsigned char *TextureRasterScratch504 = 0;
 // RECOVERY_OBJECT: v1 0x009BB508 _TextureRasterRowOffset
-static int TextureRasterRowOffset;
+static int TextureRasterRowOffset = 0;
 // Shared row pitch: 15 original entry sites publish receiver width after
 // get_data; cached-light consumers share this exact object.
 // RECOVERY_OBJECT: v2 0x009BB50C 0x009BB510 ?TextureRowPitchScratch@@3HA 0x00621870
-int TextureRowPitchScratch;
+int TextureRowPitchScratch = 0;
 // RECOVERY_OBJECT: v1 0x009BB510 _TextureRasterLightStepB
-static int TextureRasterLightStepB;
+static int TextureRasterLightStepB = 0;
 // RECOVERY_OBJECT: v1 0x009BB514 _TextureRasterLightThreshold
-static int TextureRasterLightThreshold;
+static int TextureRasterLightThreshold = 0;
 // RECOVERY_OBJECT: v1 0x009BB518 _TextureRasterLightAccumB
-static TextureRasterDwordHighWordView TextureRasterLightAccumB;
+static TextureRasterDwordHighWordView TextureRasterLightAccumB = {0};
 // RECOVERY_OBJECT: v1 0x009BB51C _TextureRasterPackedStep
-static int TextureRasterPackedStep;
+static int TextureRasterPackedStep = 0;
+// RECOVERY_OBJECT: v1 0x009BB520 _TextureRasterScratch520
+static int TextureRasterScratch520 = 0;
+// RECOVERY_OBJECT: v1 0x009BB524 _TextureRasterScratch524
+static int TextureRasterScratch524 = 0;
 // RECOVERY_OBJECT: v1 0x009BB528 _TextureRasterScratch528
-static int TextureRasterScratch528;
+static int TextureRasterScratch528 = 0;
 // RECOVERY_OBJECT: v1 0x009BB52C _TextureRasterLightPackA
-static TextureRasterWordPair TextureRasterLightPackA;
+static TextureRasterWordPair TextureRasterLightPackA = {0};
 // RECOVERY_OBJECT: v1 0x009BB530 _TextureRasterScratch530
-static int TextureRasterScratch530;
+static int TextureRasterScratch530 = 0;
 // RECOVERY_OBJECT: v1 0x009BB534 _TextureRasterClipRight
-static int TextureRasterClipRight;
+static int TextureRasterClipRight = 0;
 // RECOVERY_OBJECT: v1 0x009BB538 _TextureRasterClipBottom
-static int TextureRasterClipBottom;
+static int TextureRasterClipBottom = 0;
 // RECOVERY_OBJECT: v1 0x009BB53C _TextureRasterVAccumulator
-static TextureRasterDwordHighWordView TextureRasterVAccumulator;
+static TextureRasterDwordHighWordView TextureRasterVAccumulator = {0};
 // RECOVERY_OBJECT: v1 0x009BB544 _TextureRasterScratch544
-static void *TextureRasterScratch544;
-// 0x9BB548..54C remains the existing TextureRasterKey object.
+static void *TextureRasterScratch544 = 0;
+// load_terrain at 0x00451CD2 and gen_terrain_poly at 0x00464EA9 write
+// a dword here. Initial image storage is zero; terrain
+// initialization sets it to nine. Rasterizers use it as a key or threshold,
+// so its identity is shared, not a per-Texture transparent-index member.
+// RECOVERY_OBJECT: v1 0x009BB548 ?TextureRasterKey@@3IA
+unsigned int TextureRasterKey = 0;
 // Callers publish a table pointer here. The pinned 0x61EB05/0x61EB39 path
 // writes the remap pointer, 0x61F03E/0x61F044 consumes byte entries, and
 // 0x6204F9/0x6204FC/0x620502 reads four-byte entries from the same cell. The
 // pointer is generic because these consumers use different table element
 // widths; this does not assert a capacity for every producer.
 // RECOVERY_OBJECT: v1 0x009BB550 _TextureRasterScratch550
-static const void *TextureRasterScratch550;
+static const void *TextureRasterScratch550 = 0;
 // RECOVERY_OBJECT: v1 0x009BB554 _TextureRasterScratch554
-static void *TextureRasterScratch554;
+static void *TextureRasterScratch554 = 0;
 // RECOVERY_OBJECT: v1 0x009BB558 _TextureRasterShadeCursor
 // Byte-address cursor in the second texture plane. Original dword adds wrap
 // on the 32-bit target; address-domain storage avoids aliasing an int cell
 // through unsigned char** and does not truncate host control pointers.
-static uintptr_t TextureRasterShadeCursor;
+static uintptr_t TextureRasterShadeCursor = 0;
 // RECOVERY_OBJECT: v1 0x009BB55C _TextureRasterScratch55C
-static int TextureRasterScratch55C;
+static int TextureRasterScratch55C = 0;
 // RECOVERY_OBJECT: v1 0x009BB560 _TextureRasterScratch560
-static unsigned char TextureRasterScratch560;
+static unsigned char TextureRasterScratch560 = 0;
 // RECOVERY_OBJECT: v1 0x009BB564 _TextureRasterPalette
-static unsigned char *TextureRasterPalette;
+static unsigned char *TextureRasterPalette = 0;
+
+// PE relocations at 0x6972C4/C8 point to 0x9BB520/524. Model those values as
+// pointers to their source-owned counterparts; the same cells become integer
+// row offsets when the raster methods write the union's value member.
+union TextureRasterRelocatedRowCell {
+    int *initial_target;
+    int value;
+};
+// RECOVERY_OBJECT: v1 0x006972C4 _TextureRasterAlternateRowBase
+static TextureRasterRelocatedRowCell TextureRasterAlternateRowBase =
+    { &TextureRasterScratch520 };
+// RECOVERY_OBJECT: v1 0x006972C8 _TextureRasterAlternateRowNext
+static TextureRasterRelocatedRowCell TextureRasterAlternateRowNext =
+    { &TextureRasterScratch524 };
 
 // These mapped cells are pointer-sized on the original 32-bit target. Keep
 // address arithmetic in an integer domain so raster offsets do not perform
@@ -960,13 +966,6 @@ void Texture::draw_trans2(Buffer *buffer, Vert *vertices, int use_eight_vertices
     __asm finit
 }
 
-// Fixed-slot bindings carried from 0061a240.cpp
-// load_terrain at 0x00451CD2 and gen_terrain_poly at 0x00464EA9 write
-// a dword here. Initial image storage is zero; the unrecovered terrain
-// initialization sets it to nine. Rasterizers use it as a key or threshold,
-// so its identity is shared, not a per-Texture transparent-index member.
-// RECOVERY_OBJECT: v1 0x009BB548 ?TextureRasterKey@@3IA
-unsigned int TextureRasterKey;
 
 // ORIGINAL: 0x0061A240 ?draw_trans@Texture@@QAEXPAUBuffer@@PAUVert@@H@Z 0x0061A240-0x0061A753 FILE BYTE_EXACT
 // symbol    ?draw_trans@Texture@@QAEXPAVBuffer@@PAUVert@@H@Z
