@@ -60,5 +60,5 @@ class FontQueue {
 static_assert(sizeof(FontQueue) == 0x9C, "FontQueue layout must match the legacy ABI");
 #endif
 
-extern FontQueue g_FONTQUEUE_VAL1;
-extern FontQueue g_FONTQUEUE_VAL2;
+extern FontQueue BaseDrawFontQueue;
+extern FontQueue VehicleDrawFontQueue;

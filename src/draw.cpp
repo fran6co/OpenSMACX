@@ -56,10 +56,10 @@ int VehDrawPositionY = -1;
 // RECOVERY_OBJECT: v2 0x0068E56C 0x0068E570 ?VehDrawPositionVehicle@@3HA 0x004C12A0
 int VehDrawPositionVehicle = -1;
 
-// RECOVERY_OBJECT: v1 0x0093FB88 ?g_FONTQUEUE_VAL2@@3VFontQueue@@A
-FontQueue g_FONTQUEUE_VAL2;
-// RECOVERY_OBJECT: v1 0x0093FAE8 ?g_FONTQUEUE_VAL1@@3VFontQueue@@A
-FontQueue g_FONTQUEUE_VAL1;
+// RECOVERY_OBJECT: v4 0x0093FB88 ?g_FONTQUEUE_VAL2@@3VFontQueue@@A target ?VehicleDrawFontQueue@@3VFontQueue@@A
+FontQueue VehicleDrawFontQueue;
+// RECOVERY_OBJECT: v4 0x0093FAE8 ?g_FONTQUEUE_VAL1@@3VFontQueue@@A target ?BaseDrawFontQueue@@3VFontQueue@@A
+FontQueue BaseDrawFontQueue;
 
 // The per-element teardown the queue passes: the Font destructor, bound here
 // under its own name so this file needs nothing from the retired thunk
@@ -386,7 +386,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
             buffer->fill(&rect, health_color);
         }
 
-        VehDrawFont = g_FONTQUEUE_VAL2.get_zoom(zoom, 1, 4, 1);
+        VehDrawFont = VehicleDrawFontQueue.get_zoom(zoom, 1, 4, 1);
         buffer->set_font(VehDrawFont, 0, 0, 0);
         buffer->set_text_color(strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0, -1, 1, 1);
 
@@ -689,8 +689,8 @@ finish:
 
 // The base-caption renderer retains the font selected from its shared queue.
 // Original storage: 0x0093FC24. No other product owner currently publishes it.
-// RECOVERY_OBJECT: v2 0x0093FC24 0x0093FC28 ?BaseDrawFont@@3PAVFont@@A 0x0055AF20
-Font *BaseDrawFont;
+// RECOVERY_OBJECT: v4 0x0093FC24 0x0093FC28 ?BaseDrawFont@@3PAVFont@@A 0x0055AF20 target ?BaseLabelFont@@3PAVFont@@A
+Font *BaseLabelFont;
 
 // base_draw is the 2073-byte base renderer reached by MapWin::draw_bases.
 // The seed's coordinate, sprite, caption, visibility and status branches are
@@ -772,7 +772,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
                           ShadowColorMap);
     }
 
-    BaseDrawFont = g_FONTQUEUE_VAL1.get_zoom(style, 1, 3, 1);
+    BaseLabelFont = BaseDrawFontQueue.get_zoom(style, 1, 3, 1);
     if (!(flags & 0x40)) {
 
         char number[80];
@@ -786,8 +786,8 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         if (Bases[base_id].population_size >= 10) {
             strcat(measure, "8");
         }
-        set_rect(&rect, 0, 0, BaseDrawFont->width(measure) + 5,
-                 BaseDrawFont->pixel_height() + 4);
+        set_rect(&rect, 0, 0, BaseLabelFont->width(measure) + 5,
+                 BaseLabelFont->pixel_height() + 4);
         offset_rect(&rect, pixel_x, pixel_y);
 
         // A unit on the base tile hides the caption's faction colors; the
@@ -821,7 +821,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
             target->box(&rect, border, border);
             expand_rect(&rect, -1, -1);
             target->fill(&rect, InfoFactionTextColors[faction]);
-            target->set_font(BaseDrawFont, 0, 0, 0);
+            target->set_font(BaseLabelFont, 0, 0, 0);
             target->set_text_color(strcmp(Players[faction].search_key, "SPARTANS") == 0
                                        ? 44 : 0, -1, 1, 1);
             target->write_l(caption, rect.left + 2, rect.top + 1);
@@ -832,7 +832,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         } else {
             target->box(&rect, 0, 0);
             expand_rect(&rect, -1, -1);
-            target->set_font(BaseDrawFont, 0, 0, 0);
+            target->set_font(BaseLabelFont, 0, 0, 0);
             target->set_text_color(ChatItemIdTable[faction], -1, 1, 1);
             target->write_l(caption, rect.left + 2, rect.top + 1);
             --rect.left;
