@@ -132,24 +132,18 @@ typedef char ScenarioSaveTailOffset[offsetof(ScenarioSaveState, reserved_tail) =
 // No semantic fields or complete original allocation extent are asserted.
 // Historical identity moved to ScenarioSaveState::reserved_tail at parent offset +0x18; see member provenance.
 
-
-// Shared load request: NetWin47D501/47D79D and58E79B/58E7AD write it;
-// game_data5A7951 reads it under read mode. Broader storage remains unknown.
-// RECOVERY_OBJECT: v2 0x00945D78 0x00945D7C ?GameDataLoadRequest@@3HA 0x0058D6B0
-int GameDataLoadRequest;
-
-
-// Save/load orchestration shares the transaction words below.
-
-// Native transaction words: map_data writes the operation mode at 0x5A9295
-// and toggles encrypted mode in game_data callers; consumers read these words
-// at the same fixed image locations. 0x945D6C / 0x945D74 are distinct fields.
+// map_data writes the operation mode at 0x5A9295. Callers of game_data
+// toggle encryption separately from the read/write mode.
 // RECOVERY_OBJECT: v1 0x00945D6C ?GameDataWriteMode@@3HA
 int GameDataWriteMode;       // native storage start 0x00945D6C
 // RECOVERY_OBJECT: v1 0x00945D74 ?GameDataEncryptedMode@@3HA
-int GameDataEncryptedMode;   // native storage start 0x00945D74
+int GameDataEncryptedMode = 0;   // native storage start 0x00945D74
+// Shared load request: NetWin47D501/47D79D and58E79B/58E7AD write it;
+// game_data5A7951 reads it under read mode. Broader storage remains unknown.
+// RECOVERY_OBJECT: v2 0x00945D78 0x00945D7C ?GameDataLoadRequest@@3HA 0x0058D6B0
+int GameDataLoadRequest = 0;
 // RECOVERY_OBJECT: v1 0x00945D7C ?GameDataLoadStatusWord@@3HA
-int GameDataLoadStatusWord;  // native storage start 0x00945D7C
+int GameDataLoadStatusWord = 0;  // native storage start 0x00945D7C
 
 struct MapDataTransferHeader {
     char opaque_before_format_[0x380];

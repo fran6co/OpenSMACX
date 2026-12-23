@@ -357,10 +357,10 @@ Status: Complete
 */
 
 // RECOVERY_OBJECT: v2 0x00945B40 0x00945B44 ?ProtoSortCount@@3HA 0x005A63D0
-int ProtoSortCount;
+int ProtoSortCount = 0;
 
 // RECOVERY_OBJECT: v2 0x00945B44 0x00945D44 ?ProtoSortIds@@3PAHA 0x005A63D0
-int ProtoSortIds[128];
+int ProtoSortIds[128] = {0};
 
 void __cdecl proto_sort(int faction_id) {
     int sort_keys[128];
