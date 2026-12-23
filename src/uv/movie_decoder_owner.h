@@ -33,20 +33,13 @@ struct MediaCoefficientTableStorage {
 };
 extern MediaCoefficientTableStorage movie_media_coefficient_tables;
 
-// Composite source storage for windows used by 5D35B0, 5D2E70 and the row
-// packer. The first two byte windows are fully covered by observed producer
-// fill widths and byte transform accesses; these are touched extents, not an
-// assertion of one original allocation. The three tail dwords are separate
-// observed cells at consecutive addresses; their behavioral names remain
-// provisional.
-struct MediaDecoderProcessStorage {
-  BYTE narrow_block_output_bytes[0x200]; // [009B2D64,009B2F64)
-  BYTE wide_block_output_bytes[0x400];   // [009B2F64,009B3364)
-  uint32_t selected_record_mode_3364;    // [009B3364,009B3368)
-  uint32_t plane_allocation_gate_3368;   // [009B3368,009B336C)
-  uint32_t decoder_table_init_gate_336c; // [009B336C,009B3370)
-};
-extern MediaDecoderProcessStorage movie_media_decoder_process_storage;
+// Each macroblock produces two chroma blocks and four luma blocks.
+enum { ChromaBlockBytes = 0x200, LumaBlockBytes = 0x400 };
+extern BYTE ChromaBlockOutput[ChromaBlockBytes];
+extern BYTE LumaBlockOutput[LumaBlockBytes];
+extern unsigned int SelectedRecordMode;
+extern unsigned int DecoderPlanesAllocated;
+extern unsigned int DecoderTablesInitialized;
 
 // Composite contiguous access windows used by 5CE85C/5D35B0. Member widths
 // follow observed reads/writes, including the 0x009C384C default-fill subview
@@ -87,8 +80,6 @@ typedef char media_predictor_chroma_view_offset_check[
     offsetof(MediaCoefficientPredictorViewLayout, chroma_delta_entries) == 0x414 ? 1 : -1];
 typedef char media_predictor_views_size_check[
     sizeof(MediaCoefficientPredictorViewLayout) == 0x514 ? 1 : -1];
-typedef char media_decoder_process_access_window_size_check[
-    sizeof(MediaDecoderProcessStorage) == 0x60c ? 1 : -1];
 typedef char media_decoder_table_access_window_size_check[
     sizeof(MediaDecoderTableStorage) == 0x1500 ? 1 : -1];
 

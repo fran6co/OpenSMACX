@@ -30,6 +30,7 @@
 
 #include <cstring>
 #include <stdlib.h>
+#include <vfw.h>
 
 // MPEG DCT coefficient table zero (ISO/IEC 13818-2, Table B-14).
 // The unsigned end-of-block prefix 10 precedes the signed pairs in both
@@ -207,8 +208,20 @@ MediaConversionTableStorage movie_media_conversion_tables = {0};
 // DWORD-aligned assembly contribution. VC6 aligns a C++ definition to 8.
 // RECOVERY_OBJECT: v1 0x009C9594 ?movie_media_coefficient_tables@@3UMediaCoefficientTableStorage@@A
 extern MediaCoefficientTableStorage movie_media_coefficient_tables;
-// RECOVERY_OBJECT: v1 0x009B2D64 ?movie_media_decoder_process_storage@@3UMediaDecoderProcessStorage@@A
-MediaDecoderProcessStorage movie_media_decoder_process_storage;
+
+// VC6 aligns a combined struct to eight bytes. The two output buffers
+// start on odd DWORDs and their fill widths end at the next object.
+// RECOVERY_OBJECT: v4 0x009B2D64 ?movie_media_decoder_process_storage@@3UMediaDecoderProcessStorage@@A target ?ChromaBlockOutput@@3PAEA
+BYTE ChromaBlockOutput[ChromaBlockBytes] = {0};
+// RECOVERY_OBJECT: v1 0x009B2F64 ?LumaBlockOutput@@3PAEA
+BYTE LumaBlockOutput[LumaBlockBytes] = {0};
+// RECOVERY_OBJECT: v1 0x009B3364 ?SelectedRecordMode@@3IA
+unsigned int SelectedRecordMode = 0;
+// RECOVERY_OBJECT: v1 0x009B3368 ?DecoderPlanesAllocated@@3IA
+unsigned int DecoderPlanesAllocated = 0;
+// RECOVERY_OBJECT: v1 0x009B336C ?DecoderTablesInitialized@@3IA
+unsigned int DecoderTablesInitialized = 0;
+
 // RECOVERY_OBJECT: v1 0x009C314C ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A
 extern MediaDecoderTableStorage movie_media_decoder_tables;
 
@@ -563,9 +576,8 @@ void __fastcall sub_5d2e00(BYTE *a1, int a2, int a3, BYTE *a4, int a5) {
 // TRIED: MISMATCH #0 'sub' vs 'push' (prologue itself diverges). JPEG- style Huffman bitstream decoder for 6 DCT-ish blocks (4 at stride-0x10, 2 at stride-8), each either memset from a fill value or decoded via a shared Huffman-table walk; factored the identical block body into decode_or_fill()/fill_block() and the repeated "refill bit buffer if count<0x10" idiom into a REFILL macro, both landed in this file (not a separate helper unit). Retargeted the signature from the emitter's own guessed `__stdcall(int)` to `void __fastcall(int,int,int)` to match Ghidra's ecx/edx/stack-arg reading and the `ret 4` epilogue (one stack-passed int, callee-cleaned) - did not close the prologue gap. `sub_5cef8a`/`sub_5cea09` are declared 0-arg/ unknown-arity in the scaffold but called with 2/4 args in the disassembly; bypassed via raw __stdcall function-pointer casts to the same addresses rather than editing the conflicting extern declarations.
 void __fastcall sub_5d2e70(BYTE *coefficient_block,
                            BYTE *temporary_block, int row_width) {
-  BYTE *const luma = movie_media_decoder_process_storage.wide_block_output_bytes;
-  BYTE *const chroma =
-      movie_media_decoder_process_storage.narrow_block_output_bytes;
+  BYTE *const luma = LumaBlockOutput;
+  BYTE *const chroma = ChromaBlockOutput;
   int flags;
   int delta_mode;
   int code;
@@ -573,7 +585,7 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
   int adjust;
 
   row_width >>= 1;
-  if (movie_media_decoder_process_storage.selected_record_mode_3364 == 0) {
+  if (SelectedRecordMode == 0) {
     flags = 0;
   } else if ((movie_media_frame_bit_accumulator & 0xc0000000) == 0) {
     flags = 0;
@@ -617,8 +629,8 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
 int __fastcall decode_mad_frame(MediaRuntime *runtime,
                                 const BYTE *compressed, BYTE *output,
                                 DWORD output_pitch, int record_kind) {
-  if (movie_media_decoder_process_storage.plane_allocation_gate_3368 == 0) {
-    movie_media_decoder_process_storage.plane_allocation_gate_3368 = 1;
+  if (DecoderPlanesAllocated == 0) {
+    DecoderPlanesAllocated = 1;
     runtime->decoder_coefficient_plane_654 = static_cast<unsigned int *>(
         calloc(1, runtime->descriptor->output_width_64 *
                       runtime->descriptor->output_height_60 * sizeof(unsigned int)));
@@ -633,7 +645,7 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
   const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(compressed);
   const int bias = frame->scale_bias;
   const int record_mode = record_kind != 5;
-  if (movie_media_decoder_process_storage.decoder_table_init_gate_336c == 0) {
+  if (DecoderTablesInitialized == 0) {
     uint32_t *const primary = movie_media_decoder_tables.primary_symbol_words;
     uint32_t *const secondary_a =
         movie_media_decoder_tables.secondary_symbol_words_a;
@@ -702,7 +714,7 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     uint32_t *negative = block_prefix + 48;
     for (entry = 0; entry < 16; ++entry)
       *negative++ = (static_cast<uint32_t>(entry - 16) << 22) | 6u;
-    movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
+    DecoderTablesInitialized = 1;
   }
 
   const DWORD accumulator =
@@ -711,7 +723,7 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
   movie_media_frame_bit_count = 0x20;
   movie_media_frame_bit_accumulator = accumulator;
   movie_media_frame_bit_cursor = compressed;
-  movie_media_decoder_process_storage.selected_record_mode_3364 = record_mode;
+  SelectedRecordMode = record_mode;
   int32_t *const scale_source = movie_media_decoder_tables.scale_source_words;
   int32_t *const scale_output =
       movie_media_decoder_tables.decoded_coefficient_scale_words;
