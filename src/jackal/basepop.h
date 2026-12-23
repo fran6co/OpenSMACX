@@ -52,8 +52,8 @@ typedef void (__cdecl *BasePopConfigCallback)(BasePopTextBlock *, int);
 extern BasePopConfigCallback BasePopDefaultField3094;
 // The two 0x118 default text blocks the ctor and close() copy into
 // text_block_[0] / [1] by structure assignment (70-dword rep movsd).
-extern BasePopTextBlock BasePopDefaultBlock2E64;  // 0x009B8AB8
-extern BasePopTextBlock BasePopDefaultBlock2F7C;  // 0x009B8BD0
+extern BasePopTextBlock BasePopDefaultSoundA;  // 0x009B8AB8
+extern BasePopTextBlock BasePopDefaultSoundB;  // 0x009B8BD0
 
 // The generic popup allocation hook is initialized by this BasePop library
 // owner, then WinMain may install the application-derived Popup allocator.
@@ -258,7 +258,7 @@ class BasePop : public GraphicWin {
   static void set_def_sound(BasePopConfigCallback callback,
                             const BasePopTextBlock *block) {
     BasePopDefaultField3094 = callback;
-    if (block) BasePopDefaultBlock2E64 = *block;
+    if (block) BasePopDefaultSoundA = *block;
   }
 
  public:
@@ -610,7 +610,7 @@ class BasePop : public GraphicWin {
   //     at block +0x104, +0x108, +0x10C, +0x110 and +0x114.
   //   * BasePop::close (0x00600F00) restores both from the file-backed
   //     defaults 70 dwords at a time - the same 0x118 the ctor memcpy's.
-  //   * BasePopDefaultBlock2E64 / BasePopDefaultBlock2F7C (basepop.cpp) are
+  //   * BasePopDefaultSoundA / BasePopDefaultSoundB (basepop.cpp) are
   //     the 0x118 defaults, and member-accesses.csv records nothing else in
   //     the image touching either block.
   //

@@ -32,11 +32,144 @@
 #include <cstring>
 #include <vfw.h>
 
-// RECOVERY_OBJECT: v2 0x009B8D7C 0x009B8D80 ?WinModalFocus@@3PAVWin@@A 0x0043F293
-Win *WinModalFocus;         // 0x009B8D7C
+// AN ARRAY, NOT A POINTER. 0x009B8AA8 is in .bss - zero-filled, in no
+// file section - and the image pushes its ADDRESS as an immediate
+// (`push 0x9b8aa8`), which is a decayed array. Through a `char *`
+// variable it is a load and a push instead.
+// SIXTEEN BYTES. The next object, BasePopDefaultSoundA, starts at
+// 0x009B8AB8, and the only writer, set_def_file (0x006043D0), refuses any
+// name longer than 12 characters (`cmp eax, 0xc / ja`) before its strcat,
+// so at most 13 bytes are stored: an 8.3 file name and its terminator.
+// RECOVERY_OBJECT: v2 0x009B8AA8 0x009B8AB8 ?PopupStartCaption@@3PADA 0x006043D0
+char PopupStartCaption[16];  // 0x009B8AA8
 
-extern uint32_t BasePopDrawnBottom;
-extern uint32_t BasePopDrawnRight;
+// The two 0x118-byte default blocks the ctor copies to +0x2e64 and +0x2f7c,
+// into text_block_[0] / text_block_[1]. All zero until popups_normal and the
+// set_def_* setters fill them; BasePop::close (0x00600f00) restores them
+// from here 70 dwords at a time.
+// Historical integer-array symbols: ?BasePopDefaultBlock2E64@@3PAIA and
+// ?BasePopDefaultBlock2F7C@@3PAIA; the structure copies type them.
+// RECOVERY_OBJECT: v4 0x009B8AB8 0x009B8BD0 ?BasePopDefaultBlock2E64@@3UBasePopTextBlock@@A 0x00600F00 target ?BasePopDefaultSoundA@@3UBasePopTextBlock@@A
+BasePopTextBlock BasePopDefaultSoundA;
+// RECOVERY_OBJECT: v4 0x009B8BD0 0x009B8CE8 ?BasePopDefaultBlock2F7C@@3UBasePopTextBlock@@A 0x00600F00 target ?BasePopDefaultSoundB@@3UBasePopTextBlock@@A
+BasePopTextBlock BasePopDefaultSoundB;
+
+// THE LAST POPUP'S SCREEN EXTENT, the three slots immediately below
+// BasePopDefaultField3094. Named 2026-09-05 from the three bodies that touch
+// them - every reference in the image's .text is one of these, and nothing
+// outside BasePop reads either:
+//
+//   * BasePop::on_redraw (0x00604AB0) and BasePop::calculate_dimensions
+//     (0x00603800) PUBLISH the popup's bottom (0x009B8CE8) and right
+//     (0x009B8CEC) edge: the same sum of the popup's border (field_30E0_),
+//     client offsets (margin_left_/margin_right_), the external-window position
+//     (popup_x_/popup_y_) and the text height (picture_inset_y_), clamped
+//     against each other.
+//   * BasePop::exec (0x00602600) reads both back as the base it positions the
+//     next popup from - 0x009B8CE8 plus button_gap_ for the vertical, and
+//     0x009B8CEC as the fallback when control_x_ is still -1 for the
+//     horizontal - which is what makes these "the last one drawn" rather than
+//     "this one".
+//
+//   * 0x009B8CF4 holds the popup whose picture is being drawn: on_redraw
+//     stores `this` into it around the caller-sprite draw and writes it back
+//     to zero on the way out. Both writes are in on_redraw and nothing reads
+//     it, so the name says what it holds and no more.
+// RECOVERY_OBJECT: v4 0x009B8CE8 0x009B8CEC ?BasePopDrawnBottom@@3IA 0x00603800 target ?PopupLastDrawnBottom@@3IA
+uint32_t PopupLastDrawnBottom;  // 0x009B8CE8
+// RECOVERY_OBJECT: v4 0x009B8CEC 0x009B8CF0 ?BasePopDrawnRight@@3IA 0x00603800 target ?BasePopLastRightEdge@@3IA
+uint32_t BasePopLastRightEdge;   // 0x009B8CEC
+// RECOVERY_OBJECT: v2 0x009B8CF4 0x009B8CF8 ?BasePopDrawnPopup@@3PAVBasePop@@A 0x00604C0B
+BasePop *BasePopDrawnPopup = 0;   // 0x009B8CF4
+
+// Copied to +0x3094, the head of the object's third block-sized region.
+// RECOVERY_OBJECT: v2 0x009B8CF8 0x009B8CFC ?BasePopDefaultField3094@@3P6AXPAUBasePopTextBlock@@H@ZA 0x00445CD0
+BasePopConfigCallback BasePopDefaultField3094 = 0;  // 0x009B8CF8
+
+// Original on_modal at 0x00604A80 reads the flag that fallout at 0x00604A99 sets.
+// RECOVERY_OBJECT: v2 0x009B8CFC 0x009B8D00 ?BasePopFalloutFlag@@3HA 0x0060375B
+int BasePopFalloutFlag = 0;   // 0x009B8CFC
+
+// RECOVERY_OBJECT: v2 0x009B8D00 0x009B8D04 ?BasePopFalloutGate@@3HA 0x006036C1
+int BasePopFalloutGate = 0;   // 0x009B8D00
+
+// The defaults for external_window_ (the high-res-scaling opt-out set_width tests)
+// and default_loc_a_/default_loc_b_ (the starting loc_a_/loc_b_; 0x2000 keeps the
+// current value, so zero here means "location 0,0").
+// RECOVERY_OBJECT: v4 0x009B8D04 ?BasePopDefaultLayout@@3PAIA target ?BasePopDefaultExternalWindow@@3PAVGraphicWin@@A
+GraphicWin *BasePopDefaultExternalWindow = 0;
+// RECOVERY_OBJECT: v1 0x009B8D08 ?BasePopDefaultLocX@@3IA
+uint32_t BasePopDefaultLocX = 0;
+// RECOVERY_OBJECT: v1 0x009B8D0C ?BasePopDefaultLocY@@3IA
+uint32_t BasePopDefaultLocY = 0;
+
+// The 27 default Sprite pointers the ctor and close() copy into
+// +0x31b8..+0x3223, one three-entry global per default_block_ row. NINE
+// SEPARATE OBJECTS, not one 27-entry array: the image's copy loop (ctor
+// 0x00600A3A, close 0x00600F83) keeps a byte index in eax and addresses each
+// row as its own absolute displacement (`mov edx,[eax+0x9b8d10]`, `[eax+
+// 0x9b8d1c]`, ...), while one array lets VC6 fold all nine into a single
+// pointer induction variable (`mov eax, offset+0xc; mov edx,[eax-0xc]`).
+// Historical integer-array symbol: ?BasePopDefaultBlock31B8@@3PAIA; redraw proves borrowed Sprite pointers.
+// RECOVERY_OBJECT: v1 0x009B8D10 ?BasePopDefaultBlock31B8@@3PAPAVSprite@@A
+Sprite *BasePopDefaultBlock31B8[3] = {0};  // 0x009B8D10
+// RECOVERY_OBJECT: v1 0x009B8D1C ?BasePopDefaultBlock31C4@@3PAPAVSprite@@A
+Sprite *BasePopDefaultBlock31C4[3] = {0};  // 0x009B8D1C
+// RECOVERY_OBJECT: v1 0x009B8D28 ?BasePopDefaultBlock31D0@@3PAPAVSprite@@A
+Sprite *BasePopDefaultBlock31D0[3] = {0};  // 0x009B8D28
+// RECOVERY_OBJECT: v1 0x009B8D34 ?BasePopDefaultBlock31DC@@3PAPAVSprite@@A
+Sprite *BasePopDefaultBlock31DC[3] = {0};  // 0x009B8D34
+// RECOVERY_OBJECT: v1 0x009B8D40 ?BasePopDefaultBlock31E8@@3PAPAVSprite@@A
+Sprite *BasePopDefaultBlock31E8[3] = {0};  // 0x009B8D40
+// RECOVERY_OBJECT: v1 0x009B8D4C ?BasePopDefaultBlock31F4@@3PAPAVSprite@@A
+Sprite *BasePopDefaultBlock31F4[3] = {0};  // 0x009B8D4C
+// RECOVERY_OBJECT: v1 0x009B8D58 ?BasePopDefaultBlock3200@@3PAPAVSprite@@A
+Sprite *BasePopDefaultBlock3200[3] = {0};  // 0x009B8D58
+// RECOVERY_OBJECT: v1 0x009B8D64 ?BasePopDefaultBlock320C@@3PAPAVSprite@@A
+Sprite *BasePopDefaultBlock320C[3] = {0};  // 0x009B8D64
+// RECOVERY_OBJECT: v1 0x009B8D70 ?BasePopDefaultBlock3218@@3PAPAVSprite@@A
+Sprite *BasePopDefaultBlock3218[3] = {0};  // 0x009B8D70
+
+// RECOVERY_OBJECT: v2 0x009B8D7C 0x009B8D80 ?WinModalFocus@@3PAVWin@@A 0x0043F293
+Win *WinModalFocus = 0;         // 0x009B8D7C
+
+// RECOVERY_OBJECT: v2 0x009B8D80 0x009B8D84 ?BasePopDefaultOkText@@3PADA 0x0063C096
+char *BasePopDefaultOkText = 0;      // 0x009B8D80
+// RECOVERY_OBJECT: v2 0x009B8D84 0x009B8D88 ?BasePopDefaultCancelText@@3PADA 0x0063C144
+char *BasePopDefaultCancelText = 0;  // 0x009B8D84
+
+// Copied to +0x21b0/+0x21b4/+0x21bc/+0x21b8, in this table's order.
+// popups_normal seeds 0x1a/0x3a/0x32/3 here at run time.
+// RECOVERY_OBJECT: v1 0x009B8D88 ?BasePopDefaultField21B0@@3PAIA
+uint32_t BasePopDefaultField21B0[4] = {0};  // 0x009B8D88
+
+// RECOVERY_OBJECT: v1 0x009B8D98 ?BasePopDefaultStringFonts@@3PAPAVFont@@A
+Font *BasePopDefaultStringFonts[4] = {0};  // 0x009B8D98
+// RECOVERY_OBJECT: v1 0x009B8DA8 ?BasePopDefaultButtonFonts@@3PAPAVFont@@A
+Font *BasePopDefaultButtonFonts[3] = {0};  // 0x009B8DA8
+
+// Copied to +0x31b0/+0x31b4.
+// RECOVERY_OBJECT: v1 0x009B8DB4 ?BasePopDefaultField31B0@@3PAIA
+uint32_t BasePopDefaultField31B0[2] = {0};  // 0x009B8DB4
+
+// Copied to +0x2148/+0x214c.
+// RECOVERY_OBJECT: v4 0x009B8DBC ?BasePopDefaultField2148@@3PAIA target ?BasePopDefaultField2148@@3PAPAVSprite@@A
+Sprite *BasePopDefaultField2148[2] = {0};  // 0x009B8DBC
+
+// Where the last modal popup's client area started. See basepop.h.
+// RECOVERY_OBJECT: v2 0x009B8DC4 0x009B8DC8 ?BasePopModalLeft@@3HA 0x00602600
+int BasePopModalLeft = 0;  // 0x009B8DC4
+// RECOVERY_OBJECT: v2 0x009B8DC8 0x009B8DCC ?BasePopModalTop@@3HA 0x00602600
+int BasePopModalTop = 0;   // 0x009B8DC8
+
+// Copied to +0x30a4. popups_normal seeds 0x1000080 here at run time.
+// RECOVERY_OBJECT: v1 0x009B8DCC ?BasePopDefaultField30A4@@3IA
+uint32_t BasePopDefaultField30A4 = 0;  // 0x009B8DCC
+
+// Copied to +0x322c, immediately after the zero store the image overwrites.
+// The image references this slot from 13 sites, all outside this file.
+// RECOVERY_OBJECT: v2 0x009B8DD0 0x009B8DD4 ?BasePopDefaultField322C@@3PAVWin@@A 0x0058E360
+Win *BasePopDefaultField322C = 0;  // 0x009B8DD0
 
 /*
 Purpose: Run the popup modally with no completion callback.
@@ -63,11 +196,6 @@ Status: Complete
 // The original inline (a Dialogs or BasePop helper around the attach) is
 // unidentified; the remaining rows are the &dialogs_ holder (ebp in ours).
 static inline uint32_t exec_attach_flags(const uint32_t &flags) { return flags; }
-
-// RECOVERY_OBJECT: v1 0x009B8D98 ?BasePopDefaultStringFonts@@3PAPAVFont@@A
-Font *BasePopDefaultStringFonts[4];  // 0x009B8D98
-// RECOVERY_OBJECT: v1 0x009B8DA8 ?BasePopDefaultButtonFonts@@3PAPAVFont@@A
-Font *BasePopDefaultButtonFonts[3];  // 0x009B8DA8
 
 // Shared by every default-font setter in the codebase: the primary is
 // published only when it is initialized, the remaining slots are stored
@@ -270,10 +398,10 @@ Status: Complete
 // / set_def_button_color - which popups_normal calls before the first popup.
 // Of the slots with no setter, three are written by OTHER modules' init
 // paths: 0x009B8CF8 (BasePopDefaultField3094) and 0x009B8AB8
-// (BasePopDefaultBlock2E64) by FX::init (0x00445CE8 / 0x00445CFA), and
+// (BasePopDefaultSoundA) by FX::init (0x00445CE8 / 0x00445CFA), and
 // 0x009B8DD0 (BasePopDefaultField322C) by Console::init (0x0051D9B5). The
 // remaining defaults have their own producers: popups_normal writes
-// BasePopDefaultField30A4; set_def_external_window writes BasePopDefaultLayout;
+// BasePopDefaultField30A4; set_def_external_window sets the window and location;
 // load_interface writes the BasePopDefaultBlock31D0/31E8/31F4 rows.
 
 // The dword immediately below the class-defaults table, file-backed and
@@ -333,67 +461,6 @@ uint32_t BasePopDefaultButtonColors[4][3] = {
 // RECOVERY_OBJECT: v4 0x00696F54 0x00696F64 ?BasePopButtonDefaults@@3UBasePopButtonStyle@@A 0x00600860 target ?BasePopButtonDefaults@@3PATBasePopButtonSetting@@A
 BasePopButtonSetting BasePopButtonDefaults[4] = {{247}, {7}, {248}, {2}};
 
-// The two 0x118-byte default blocks the ctor copies to +0x2e64 and +0x2f7c,
-// into text_block_[0] / text_block_[1]. All zero until popups_normal and the
-// set_def_* setters fill them; BasePop::close (0x00600f00) restores them
-// from here 70 dwords at a time.
-// Historical integer-array symbols: ?BasePopDefaultBlock2E64@@3PAIA and
-// ?BasePopDefaultBlock2F7C@@3PAIA; the structure copies type them.
-// RECOVERY_OBJECT: v2 0x009B8AB8 0x009B8BD0 ?BasePopDefaultBlock2E64@@3UBasePopTextBlock@@A 0x00600F00
-BasePopTextBlock BasePopDefaultBlock2E64;
-// RECOVERY_OBJECT: v2 0x009B8BD0 0x009B8CE8 ?BasePopDefaultBlock2F7C@@3UBasePopTextBlock@@A 0x00600F00
-BasePopTextBlock BasePopDefaultBlock2F7C;
-
-// Copied to +0x3094, the head of the object's third block-sized region.
-// RECOVERY_OBJECT: v2 0x009B8CF8 0x009B8CFC ?BasePopDefaultField3094@@3P6AXPAUBasePopTextBlock@@H@ZA 0x00445CD0
-BasePopConfigCallback BasePopDefaultField3094;  // 0x009B8CF8
-
-// Where the last modal popup's client area started. See basepop.h.
-// RECOVERY_OBJECT: v2 0x009B8DC4 0x009B8DC8 ?BasePopModalLeft@@3HA 0x00602600
-int BasePopModalLeft;  // 0x009B8DC4
-// RECOVERY_OBJECT: v2 0x009B8DC8 0x009B8DCC ?BasePopModalTop@@3HA 0x00602600
-int BasePopModalTop;   // 0x009B8DC8
-
-// THE LAST POPUP'S SCREEN EXTENT, the three slots immediately below
-// BasePopDefaultField3094. Named 2026-09-05 from the three bodies that touch
-// them - every reference in the image's .text is one of these, and nothing
-// outside BasePop reads either:
-//
-//   * BasePop::on_redraw (0x00604AB0) and BasePop::calculate_dimensions
-//     (0x00603800) PUBLISH the popup's bottom (0x009B8CE8) and right
-//     (0x009B8CEC) edge: the same sum of the popup's border (field_30E0_),
-//     client offsets (margin_left_/margin_right_), the external-window position
-//     (popup_x_/popup_y_) and the text height (picture_inset_y_), clamped
-//     against each other.
-//   * BasePop::exec (0x00602600) reads both back as the base it positions the
-//     next popup from - 0x009B8CE8 plus button_gap_ for the vertical, and
-//     0x009B8CEC as the fallback when control_x_ is still -1 for the
-//     horizontal - which is what makes these "the last one drawn" rather than
-//     "this one".
-//
-//   * 0x009B8CF4 holds the popup whose picture is being drawn: on_redraw
-//     stores `this` into it around the caller-sprite draw and writes it back
-//     to zero on the way out. Both writes are in on_redraw and nothing reads
-//     it, so the name says what it holds and no more.
-// RECOVERY_OBJECT: v2 0x009B8CE8 0x009B8CEC ?BasePopDrawnBottom@@3IA 0x00603800
-uint32_t BasePopDrawnBottom;  // 0x009B8CE8
-// RECOVERY_OBJECT: v2 0x009B8CEC 0x009B8CF0 ?BasePopDrawnRight@@3IA 0x00603800
-uint32_t BasePopDrawnRight;   // 0x009B8CEC
-// RECOVERY_OBJECT: v2 0x009B8CF4 0x009B8CF8 ?BasePopDrawnPopup@@3PAVBasePop@@A 0x00604C0B
-BasePop *BasePopDrawnPopup;   // 0x009B8CF4
-
-// The defaults for external_window_ (the high-res-scaling opt-out set_width tests)
-// and default_loc_a_/default_loc_b_ (the starting loc_a_/loc_b_; 0x2000 keeps the
-// current value, so zero here means "location 0,0").
-// RECOVERY_OBJECT: v4 0x009B8D04 ?BasePopDefaultLayout@@3PAIA target ?BasePopDefaultLayout@@3UBasePopDefaultWindowLayout@@A
-struct BasePopDefaultWindowLayout {
-    GraphicWin *external_window;
-    uint32_t loc_x;
-    uint32_t loc_y;
-};
-
-BasePopDefaultWindowLayout BasePopDefaultLayout;  // 0x009B8D04
-
 static inline int replace_caption(char *&, char *, int);
 static inline void read_color_prefix(char *&, int &);
 
@@ -412,8 +479,8 @@ BasePop::BasePop() {
     popup_style_ = static_cast<int>(BasePopDefaultField30A4);
     config_callback_ = BasePopDefaultField3094;
 
-    text_block_[0] = BasePopDefaultBlock2E64;
-    text_block_[1] = BasePopDefaultBlock2F7C;
+    text_block_[0] = BasePopDefaultSoundA;
+    text_block_[1] = BasePopDefaultSoundB;
     {
         // A STRAIGHT COPY OF ALL 27 DWORDS, not a transpose. The image's loop
         // loads 0x9b8d10 + 4*column + 0xC*row and stores 0x31b8 + 4*column +
@@ -532,9 +599,9 @@ BasePop::BasePop() {
     field_31B4_ = BasePopDefaultField31B0[1];
     fallback_parent_window_ = 0;
     fallback_parent_window_ = BasePopDefaultField322C;
-    external_window_ = BasePopDefaultLayout.external_window;
-    default_loc_a_ = BasePopDefaultLayout.loc_x;
-    default_loc_b_ = BasePopDefaultLayout.loc_y;
+    external_window_ = BasePopDefaultExternalWindow;
+    default_loc_a_ = BasePopDefaultLocX;
+    default_loc_b_ = BasePopDefaultLocY;
     dialog_width_ = BasePopDefaultDialogSize[0];
     dialog_height_ = BasePopDefaultDialogSize[1];
 
@@ -576,8 +643,8 @@ void BasePop::close() {
     popup_style_ = BasePopDefaultField30A4;
     config_callback_ = BasePopDefaultField3094;
 
-    text_block_[0] = BasePopDefaultBlock2E64;
-    text_block_[1] = BasePopDefaultBlock2F7C;
+    text_block_[0] = BasePopDefaultSoundA;
+    text_block_[1] = BasePopDefaultSoundB;
 
     if (ok_text_ != 0) {
         free_if_set(ok_text_);
@@ -724,9 +791,9 @@ void BasePop::close() {
     fallback_parent_window_ = BasePopDefaultField322C;
     field_31A0_ = BasePopButtonDefaults[BasePopButtonSetting::Color].color;
 
-    external_window_ = BasePopDefaultLayout.external_window;
-    default_loc_a_ = BasePopDefaultLayout.loc_x;
-    default_loc_b_ = BasePopDefaultLayout.loc_y;
+    external_window_ = BasePopDefaultExternalWindow;
+    default_loc_a_ = BasePopDefaultLocX;
+    default_loc_b_ = BasePopDefaultLocY;
     dialog_width_ = BasePopDefaultDialogSize[0];
     dialog_height_ = BasePopDefaultDialogSize[1];
 
@@ -1897,12 +1964,12 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
         // Attach the selected control below the freshly drawn text. The original
         // ignores attachment failure and still publishes the shared window.
-        y = static_cast<int>(BasePopDrawnBottom);
+        y = static_cast<int>(PopupLastDrawnBottom);
         if (field_30D4_ != 0) {
             y += button_gap_;
         }
         if (control_x_ < 0) {
-            x = static_cast<int>(BasePopDrawnRight);
+            x = static_cast<int>(BasePopLastRightEdge);
         } else {
             x = control_x_;
         }
@@ -2558,8 +2625,8 @@ int BasePop::calculate_dimensions() {
     edge += margin_left_;
     edge += padding_;
     edge += picture_inset_x_;
-    BasePopDrawnRight = edge;
-    BasePopDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
+    BasePopLastRightEdge = edge;
+    PopupLastDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
                          padding_ + field_30D4_ + margin_top_;
     return 0;
 }
@@ -2977,22 +3044,6 @@ void BasePop::set_string_color(int c1, int c2, int c3, int c4) {
     string_color_d_ = c4;
 }
 
-// AN ARRAY, NOT A POINTER. 0x009B8AA8 is in .bss - zero-filled, in no
-// file section - and the image pushes its ADDRESS as an immediate
-// (`push 0x9b8aa8`), which is a decayed array. Through a `char *`
-// variable it is a load and a push instead.
-// SIXTEEN BYTES. The next object, BasePopDefaultBlock2E64, starts at
-// 0x009B8AB8, and the only writer, set_def_file (0x006043D0), refuses any
-// name longer than 12 characters (`cmp eax, 0xc / ja`) before its strcat,
-// so at most 13 bytes are stored: an 8.3 file name and its terminator.
-// RECOVERY_OBJECT: v2 0x009B8AA8 0x009B8AB8 ?PopupStartCaption@@3PADA 0x006043D0
-char PopupStartCaption[16];  // 0x009B8AA8
-
-// RECOVERY_OBJECT: v2 0x009B8D80 0x009B8D84 ?BasePopDefaultOkText@@3PADA 0x0063C096
-char *BasePopDefaultOkText;      // 0x009B8D80
-// RECOVERY_OBJECT: v2 0x009B8D84 0x009B8D88 ?BasePopDefaultCancelText@@3PADA 0x0063C144
-char *BasePopDefaultCancelText;  // 0x009B8D84
-
 // The image reads the popup allocator through the 0x00696ECC slot; the tree
 // owns that slot as the real `PopupAllocHook` global (basepop.cpp), whose
 // static initializer is the image's own .data value 0x00604E40. Calling the
@@ -3001,15 +3052,6 @@ char *BasePopDefaultCancelText;  // 0x009B8D84
 // it into mov+call and the claim diverges.
 // 0x009BB484 is font.cpp's FontDefault - the process default font the
 // pop tables seed from. One storage, one name.
-
-// The fallout pair (basepop.h) and the two singleton slots `init_class`
-// below allocates and `pops` (apopup.cpp) consumes - real storage, one name
-// per address. Zero-initialised dwords in the image, as here.
-// RECOVERY_OBJECT: v2 0x009B8D00 0x009B8D04 ?BasePopFalloutGate@@3HA 0x006036C1
-int BasePopFalloutGate;   // 0x009B8D00
-// Original on_modal at 0x00604A80 reads the flag that fallout at 0x00604A99 sets.
-// RECOVERY_OBJECT: v2 0x009B8CFC 0x009B8D00 ?BasePopFalloutFlag@@3HA 0x0060375B
-int BasePopFalloutFlag;   // 0x009B8CFC
 
 static inline int replace_caption(char *&caption, char *text, int error) {
     if (text == nullptr) {
@@ -3260,55 +3302,6 @@ void BasePop::set_button_color2(char c1, int c2, int c3, int c4) {
     button_color_2c_ = static_cast<uint32_t>(c3);
     button_color_2d_ = static_cast<uint32_t>(c4);
 }
-
-// The 27 default Sprite pointers the ctor and close() copy into
-// +0x31b8..+0x3223, one three-entry global per default_block_ row. NINE
-// SEPARATE OBJECTS, not one 27-entry array: the image's copy loop (ctor
-// 0x00600A3A, close 0x00600F83) keeps a byte index in eax and addresses each
-// row as its own absolute displacement (`mov edx,[eax+0x9b8d10]`, `[eax+
-// 0x9b8d1c]`, ...), while one array lets VC6 fold all nine into a single
-// pointer induction variable (`mov eax, offset+0xc; mov edx,[eax-0xc]`).
-// Historical integer-array symbol: ?BasePopDefaultBlock31B8@@3PAIA; redraw proves borrowed Sprite pointers.
-// RECOVERY_OBJECT: v1 0x009B8D10 ?BasePopDefaultBlock31B8@@3PAPAVSprite@@A
-Sprite *BasePopDefaultBlock31B8[3];  // 0x009B8D10
-// RECOVERY_OBJECT: v1 0x009B8D1C ?BasePopDefaultBlock31C4@@3PAPAVSprite@@A
-Sprite *BasePopDefaultBlock31C4[3];  // 0x009B8D1C
-// RECOVERY_OBJECT: v1 0x009B8D28 ?BasePopDefaultBlock31D0@@3PAPAVSprite@@A
-Sprite *BasePopDefaultBlock31D0[3];  // 0x009B8D28
-// RECOVERY_OBJECT: v1 0x009B8D34 ?BasePopDefaultBlock31DC@@3PAPAVSprite@@A
-Sprite *BasePopDefaultBlock31DC[3];  // 0x009B8D34
-// RECOVERY_OBJECT: v1 0x009B8D40 ?BasePopDefaultBlock31E8@@3PAPAVSprite@@A
-Sprite *BasePopDefaultBlock31E8[3];  // 0x009B8D40
-// RECOVERY_OBJECT: v1 0x009B8D4C ?BasePopDefaultBlock31F4@@3PAPAVSprite@@A
-Sprite *BasePopDefaultBlock31F4[3];  // 0x009B8D4C
-// RECOVERY_OBJECT: v1 0x009B8D58 ?BasePopDefaultBlock3200@@3PAPAVSprite@@A
-Sprite *BasePopDefaultBlock3200[3];  // 0x009B8D58
-// RECOVERY_OBJECT: v1 0x009B8D64 ?BasePopDefaultBlock320C@@3PAPAVSprite@@A
-Sprite *BasePopDefaultBlock320C[3];  // 0x009B8D64
-// RECOVERY_OBJECT: v1 0x009B8D70 ?BasePopDefaultBlock3218@@3PAPAVSprite@@A
-Sprite *BasePopDefaultBlock3218[3];  // 0x009B8D70
-
-// Copied to +0x21b0/+0x21b4/+0x21bc/+0x21b8, in this table's order.
-// popups_normal seeds 0x1a/0x3a/0x32/3 here at run time.
-// RECOVERY_OBJECT: v1 0x009B8D88 ?BasePopDefaultField21B0@@3PAIA
-uint32_t BasePopDefaultField21B0[4];  // 0x009B8D88
-
-// Copied to +0x31b0/+0x31b4.
-// RECOVERY_OBJECT: v1 0x009B8DB4 ?BasePopDefaultField31B0@@3PAIA
-uint32_t BasePopDefaultField31B0[2];  // 0x009B8DB4
-
-// Copied to +0x2148/+0x214c.
-// RECOVERY_OBJECT: v4 0x009B8DBC ?BasePopDefaultField2148@@3PAIA target ?BasePopDefaultField2148@@3PAPAVSprite@@A
-Sprite *BasePopDefaultField2148[2];  // 0x009B8DBC
-
-// Copied to +0x30a4. popups_normal seeds 0x1000080 here at run time.
-// RECOVERY_OBJECT: v1 0x009B8DCC ?BasePopDefaultField30A4@@3IA
-uint32_t BasePopDefaultField30A4;  // 0x009B8DCC
-
-// Copied to +0x322c, immediately after the zero store the image overwrites.
-// The image references this slot from 13 sites, all outside this file.
-// RECOVERY_OBJECT: v2 0x009B8DD0 0x009B8DD4 ?BasePopDefaultField322C@@3PAVWin@@A 0x0058E360
-Win *BasePopDefaultField322C;  // 0x009B8DD0
 
 // Fixed-slot bindings carried from 00600f00.cpp
 
@@ -3640,7 +3633,7 @@ void BasePop::fallout() {
 //        and divided signed in the image (see the WORKAROUND(type) lines).
 // LEVER: `right` reads field_30E0_ itself rather than the `border` local;
 //        that alone fixed the top load order and the `neg; shl` text_left.
-//        The final floor is a max-style ternary over BasePopDrawnBottom.
+//        The final floor is a max-style ternary over PopupLastDrawnBottom.
 void BasePop::on_redraw() {
     // THE INHERITED-MEMBER SPELLING, and it is load-bearing. GraphicWin's
     // Buffer base sits 0x444 in, behind its Win base; calling the inherited
@@ -3717,14 +3710,14 @@ void BasePop::on_redraw() {
     right += picture_inset_x_;
     if (field_30D4_ == 0) {
         // No text to lay out: publish the picture's extent and stop.
-        BasePopDrawnRight = right - picture_inset_x_ - field_21C8_;
+        BasePopLastRightEdge = right - picture_inset_x_ - field_21C8_;
         // Both clamps compare signed in the image (jle at 0x00604CBD, jg at
         // 0x00604E29): picture_inset_y_ is an int.
         if (bottom > picture_inset_y_ + own_bottom) {
-            BasePopDrawnBottom = bottom;
+            PopupLastDrawnBottom = bottom;
             return;
         }
-        BasePopDrawnBottom = picture_inset_y_ + own_bottom;
+        PopupLastDrawnBottom = picture_inset_y_ + own_bottom;
         return;
     }
 
@@ -3746,10 +3739,10 @@ void BasePop::on_redraw() {
     const int height = owner_window_->write_strings(&unit_ids_, right, bottom,
                                                     text_left, 0);
 
-    BasePopDrawnRight = right - picture_inset_x_ - field_21C8_;
+    BasePopLastRightEdge = right - picture_inset_x_ - field_21C8_;
     // The floor is a max-style ternary: the image stores height first and
     // then the floor over it, reading picture_inset_y_ before the first store.
-    BasePopDrawnBottom = height > picture_inset_y_ + own_bottom
+    PopupLastDrawnBottom = height > picture_inset_y_ + own_bottom
                              ? height
                              : picture_inset_y_ + own_bottom;
 }
@@ -3963,9 +3956,9 @@ void BasePop::set_external_window(GraphicWin *external_window, int loc_x,
 //         [esp+4]..[esp+0x14] and there is no sixth slot for a hidden `this`.
 void BasePop::set_def_external_window(GraphicWin *external_window, int loc_x,
                                       int loc_y, int width, int height) {
-    BasePopDefaultLayout.external_window = external_window;
-    BasePopDefaultLayout.loc_x = loc_x;
-    BasePopDefaultLayout.loc_y = loc_y;
+    BasePopDefaultExternalWindow = external_window;
+    BasePopDefaultLocX = loc_x;
+    BasePopDefaultLocY = loc_y;
     BasePopDefaultDialogSize[0] = width;
     BasePopDefaultDialogSize[1] = height;
 }
