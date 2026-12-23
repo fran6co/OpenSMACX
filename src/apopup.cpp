@@ -22,12 +22,15 @@
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
+// The list and window headers come first: VC6 emits the inline copies in the
+// order their headers are read, and the image has StringList's (0x00406670),
+// then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
+#include "stringstruct.h"
+#include "graphicwin.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "sprite.h"
-#include "graphicwin.h"
 #include "interface_fonts.h"
 #include "text.h"
-#include "stringstruct.h"
 #include "buffer.h"
 #include "ambience.h"
 #include "basebutton.h"

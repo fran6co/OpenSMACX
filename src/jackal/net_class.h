@@ -78,6 +78,45 @@ static_assert(sizeof(JackalVoiceRx) == 0x60,
   */
 struct NetThreadInfo;
 
+// The provider list is ClassList<ServiceStruct> (Mac Alien Crossfire
+// build: ClassList<ServiceStruct> ctor, dtor, add, close, current_entry,
+// fill_entry, kill_entry, next_entry, num, remove_all, seek_pos; ServiceList
+// with its own dtor, fill_entry and kill_entry). Its ring nodes are the
+// shared LinkListEntry (the Mac's LinkListEntry): add 0x00401760
+// installs the same entry tables (vbtable 0x6693C8, deleting 0x00402C20).
+// RECOVERY_GENERATED: v1 vtable 0x006693E4 0x006693E8 ??_7ServiceStruct@@6B@ 0x00401760
+// RECOVERY_GENERATED: v1 vbtable 0x006693E8 0x006693F0 ??_8ServiceStruct@@7B@ 0x00401760
+struct ServiceStruct : public virtual HeapNew {
+    char *name_;                 // +4
+    GUID provider_guid_;         // +8
+
+    // Expanded in the deleting destructor 0x00402D80, as SpriteStruct's.
+    static void operator delete(void *memory) {
+        if (memory != 0) {
+            if (StringAllocationHeap == 0) free(memory);
+            StringAllocationHeap = 0;
+        }
+    }
+};
+// RECOVERY_GENERATED: v1 vbtable 0x0066EB28 0x0066EB30 ??_8ServiceList@@7B@ 0x004E26E0
+struct ServiceList : public ClassList<ServiceStruct> {
+    // The Mac's ServiceList::fill_entry/kill_entry (0x24AD60/0x24AE68).
+    virtual int fill_entry(ServiceStruct *);
+    virtual void kill_entry(ServiceStruct *);
+    virtual ~ServiceList();
+    // Provisional name: StringList::next_text's twin over name_ (the Mac
+    // expands it in AlphaNet::pick_service: next_entry, then `current_ ?
+    // current_entry()->name_ : 0`). As an inline it puts next_entry at
+    // depth 2, where /Ob2 refuses it as the image does (0x004E285B and
+    // 0x00630F2A call 0x00402500).
+    char *next_name() {
+        next_entry();
+        return current_ ? current_entry()->name_ : 0;
+    }
+    const char *name_;          // +1C, borrowed enumeration input
+    const GUID *provider_guid_;  // +20, borrowed enumeration input
+};
+
 // The list subobject at Net+0x72C, not the receiver at Net+0xB0.
 // Net construction (0x0062D788..0x0062D7FD) installs its vbptr at +4;
 // vbtable 0x00669424 locates its allocation base at relative +0x24.
@@ -93,20 +132,8 @@ class PlayerStruct : public virtual HeapNew {
   // No field_C_, unseen tail or asserted complete extent is invented.
   // Virtual-base conversion/delete uses the object's actual vbtable.
 };
-// The nested player list needs no unwind state at the constructor call
-// in SessionStruct's allocation path (0x00402296). Other ClassList callers
-// retain their cleanup states, so keep this guarantee local to PlayerStruct.
-template <> __declspec(nothrow) inline ClassList<PlayerStruct>::ClassList() {
-  head_ = 0;
-  current_ = 0;
-  entry_count_ = 0;
-  current_position_ = 0;
-  allocator_ = 0;
-}
-
 class PlayerList : public ClassList<PlayerStruct> {
  public:
-  PlayerList() {}  // Leave the source text and field_20_ untouched.
   virtual ~PlayerList() { close(); }
   // The Mac's PlayerList::fill_entry/kill_entry (0x24B150/0x24B238).
   virtual int fill_entry(PlayerStruct *payload);  // 5D4C50
@@ -234,44 +261,6 @@ struct NetThreadInfo {
 static_assert(sizeof(NetThreadInfo) == 0x40,
               "Net thread-info view extent from original accesses");
 
-// The provider list is ClassList<ServiceStruct> (Mac Alien Crossfire
-// build: ClassList<ServiceStruct> ctor, dtor, add, close, current_entry,
-// fill_entry, kill_entry, next_entry, num, remove_all, seek_pos; ServiceList
-// with its own dtor, fill_entry and kill_entry). Its ring nodes are the
-// shared LinkListEntry (the Mac's LinkListEntry): add 0x00401760
-// installs the same entry tables (vbtable 0x6693C8, deleting 0x00402C20).
-// RECOVERY_GENERATED: v1 vtable 0x006693E4 0x006693E8 ??_7ServiceStruct@@6B@ 0x00401760
-// RECOVERY_GENERATED: v1 vbtable 0x006693E8 0x006693F0 ??_8ServiceStruct@@7B@ 0x00401760
-struct ServiceStruct : public virtual HeapNew {
-    char *name_;                 // +4
-    GUID provider_guid_;         // +8
-
-    // Expanded in the deleting destructor 0x00402D80, as SpriteStruct's.
-    static void operator delete(void *memory) {
-        if (memory != 0) {
-            if (StringAllocationHeap == 0) free(memory);
-            StringAllocationHeap = 0;
-        }
-    }
-};
-// RECOVERY_GENERATED: v1 vbtable 0x0066EB28 0x0066EB30 ??_8ServiceList@@7B@ 0x004E26E0
-struct ServiceList : public ClassList<ServiceStruct> {
-    // The Mac's ServiceList::fill_entry/kill_entry (0x24AD60/0x24AE68).
-    virtual int fill_entry(ServiceStruct *);
-    virtual void kill_entry(ServiceStruct *);
-    virtual ~ServiceList();
-    // Provisional name: StringList::next_text's twin over name_ (the Mac
-    // expands it in AlphaNet::pick_service: next_entry, then `current_ ?
-    // current_entry()->name_ : 0`). As an inline it puts next_entry at
-    // depth 2, where /Ob2 refuses it as the image does (0x004E285B and
-    // 0x00630F2A call 0x00402500).
-    char *next_name() {
-        next_entry();
-        return current_ ? current_entry()->name_ : 0;
-    }
-    const char *name_;          // +1C, borrowed enumeration input
-    const GUID *provider_guid_;  // +20, borrowed enumeration input
-};
 
 // The former unresolved list-cleanup bridge is retired: genuine provider,
 // ledger and nested-list destructors own their natural cleanup stages.

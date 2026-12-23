@@ -12,6 +12,9 @@
 #include "vc6_compat.h"
 #include <stddef.h>
 #include <stdlib.h>
+#include "heap.h"
+#include <windows.h>
+LPVOID __cdecl mem_get(int size);
 #if !defined(_MSC_VER) || _MSC_VER > 1200
 #include <cstddef>
 #include <cstdint>
@@ -239,6 +242,29 @@ inline const StringStruct *LinkListEntry::string_payload() const {
 // element hooks fill_entry(T *) / kill_entry(T *). The Windows image's
 // copies at 0x00401000.. are this template's instantiations in the first
 // object that used them (build/recovery/w4/DESIGN.md).
+inline void *__cdecl operator new(size_t size, Heap *heap) throw() {
+    void *memory;
+    if (heap != 0) {
+        memory = heap->get(size);
+        if (memory != 0) {
+            StringAllocationHeap = heap;
+            return memory;
+        }
+        MessageBoxA(NULL, "out of heap space in new function", "Aborting", MB_OK);
+        exit(3);
+    }
+    memory = mem_get(size);
+    if (memory == 0) return 0;
+    StringAllocationHeap = heap;
+    return memory;
+}
+inline void __cdecl operator delete(void *memory, Heap *) {
+    if (memory != 0) {
+        if (StringAllocationHeap == 0) free(memory);
+        StringAllocationHeap = 0;
+    }
+}
+
 template <class T>
 class ClassList : public virtual HeapNew {
  public:
@@ -252,63 +278,79 @@ class ClassList : public virtual HeapNew {
 // RECOVERY_GENERATED: v1 vbtable 0x006693B0 0x006693B8 ??_8?$ClassList@VStringStruct@@@@7B@ 0x00401000
   virtual int fill_entry(T *entry);
   virtual void kill_entry(T *entry);
-  // The list owners instantiate the shared constructor in their own units.
-  ClassList();
-
-  // The compiler stages the base tables before this cleanup. StringList's
-  // destructor owns the earlier derived stage, where its text-removal hook
-  // must still be active. These are real C++ destructor transitions, not
-  // hand-written table installs.
+  ClassList() {
+  head_ = 0;
+  current_ = 0;
+  entry_count_ = 0;
+  current_position_ = 0;
+  allocator_ = 0;
+  }
   ~ClassList() { close(); }
-  // Drain the list and reset the cursor; the destructor runs exactly this.
   int close() {
     remove_all();
     current_position_ = 0;
     return 0;
   }
-  // The Mac's ClassList<T>::init(Heap *) (0xBCCB4): close(), then the new
-  // allocator. Explicit list clears drain and then store +0x14 and +0x18
-  // through the one receiver register that carried the drain call
-  // (ProdPicker::calculate 0x00492FBB..0x00492FF1, NetSessionPickerWin
-  // 0x0063C874): init(0) expanded.
   void init(Heap *heap) {
     close();
     allocator_ = heap;
   }
-  int seek_pos(int a1);
-  int current_id();
-  // The Mac's ClassList<T>::num() (ClassList<StringStruct> 0x544CC,
-  // ClassList<SpriteStruct> 0xD1D08, ClassList<ServiceStruct> 0x4F600):
-  // the entry count. CodeWarrior keeps it out of line; VC6 expands it, and
-  // the expansion is an alias barrier (MATCHING_GUIDE 4.0w): the count load
-  // stays after nearby member stores.
-  int num() { return entry_count_; }
-  // The Mac's ClassList<T>::kill(int) (0x6E780): drop the entries with this
-  // id and renumber the higher ids down by one (base_kill expands it).
-  void kill(int id);
-  // Both return the entry's element - for StringStruct, the payload node
-  // whose +4 is the string the entry carries. The catalogue spelled both
-  // returns H (int); this tree's emitted names are carried by `// symbol`
-  // facts under the markers, which is what resolves the claims.
-  T *current_entry();
-  T *next_entry();
-  T *prev_entry();
-  // The Mac's ClassList<T>::next_id (ClassList<SpriteStruct> 0x263E14,
-  // 80 bytes): next_entry's walk returning the new entry's id (SpriteBox::
-  // attach).
-  int next_id();
-  int seek_id(int id);
-  void remove_all();
-
-  // 0x00401100 appends an entry and payload, then invokes the insertion hook.
-  // Allocation failures retain the original partially updated list state.
-  int add(int id);
-  void remove(int id);
-  // The Mac's ClassList<T>::remove_current() (0x151238): unlink the cursor's
-  // entry, re-reading current_ for each unlink step, advance the cursor, drop
-  // the element and the node, and clamp the position. MessageWin::add_message
-  // expands it (0x004716F6..0x00471771); the Mac also calls it from
-  // MessageWin::on_selected and StringBox::add_fixup.
+  int add(int id) {
+    if (entry_count_ == 0) {
+        head_ = allocator_ ? ::new(allocator_) LinkListEntry : ::new(allocation_owner_) LinkListEntry;
+        if (head_ == 0) return 4;
+        head_->id = id;
+        head_->next = head_;
+        head_->previous = head_;
+        if (allocator_) head_->payload = ::new(allocator_) T;
+        else { Heap *const owner = allocation_owner_; head_->payload = ::new(owner) T; }
+        if (head_->payload == 0) return 4;
+        fill_entry((T *)head_->payload);
+        current_ = head_;
+    } else {
+        head_->previous->next = allocator_ ? ::new(allocator_) LinkListEntry : ::new(allocation_owner_) LinkListEntry;
+        if (head_->previous->next == 0) return 4;
+        head_->previous->next->previous = head_->previous;
+        head_->previous->next->next = head_;
+        head_->previous = head_->previous->next;
+        current_ = head_->previous;
+        current_->id = id;
+        if (allocator_) current_->payload = ::new(allocator_) T;
+        else { Heap *const owner = allocation_owner_; current_->payload = ::new(owner) T; }
+        if (current_->payload == 0) return 4;
+        fill_entry((T *)current_->payload);
+    }
+    current_position_ = entry_count_;
+    ++entry_count_;
+    return 0;
+  }
+  void remove(int id) {
+    if (head_ != 0) {
+        for (int scanned = 0; scanned < entry_count_; ++scanned) {
+            if (current_->id == id) {
+                current_->next->previous = current_->previous;
+                current_->previous->next = current_->next;
+                LinkListEntry *const entry = current_;
+                if (entry == head_) {
+                    head_ = entry->next;
+                }
+                current_ = entry->next;
+                T *payload = (T *)entry->payload;
+                kill_entry(payload);
+                delete payload;
+                entry->payload = 0;
+                delete entry;
+                --entry_count_;
+                break;
+            }
+            current_ = current_->next;
+        }
+        if (entry_count_ == 0) {
+            head_ = 0;
+        }
+        current_position_ = entry_count_ - 1;
+    }
+  }
   void remove_current() {
     if (head_) {
       current_->next->previous = current_->previous;
@@ -330,6 +372,172 @@ class ClassList : public virtual HeapNew {
       }
     }
   }
+  void kill(int id) {
+    if (head_) {
+        for (int index = 0; index < entry_count_; ++index) {
+            if (current_->id == id) {
+                // The Mac re-reads current_ for every unlink step.
+                current_->next->previous = current_->previous;
+                current_->previous->next = current_->next;
+                LinkListEntry *const entry = current_;
+                if (entry == head_) head_ = entry->next;
+                current_ = current_->next;
+                T *payload = (T *)entry->payload;
+                kill_entry(payload);
+                delete payload;
+                entry->payload = 0;
+                delete entry;
+                --entry_count_;
+                --index;
+            } else {
+                if (current_->id > id) --current_->id;
+                current_ = current_->next;
+            }
+        }
+        if (!entry_count_) head_ = 0;
+        current_position_ = entry_count_ - 1;
+    }
+  }
+  int seek_id(int id) {
+    if (head_) {
+        current_position_ = 0;
+        current_ = head_;
+        for (int traversed = 0; traversed < entry_count_; traversed++) {
+            if (current_->id == id) {
+                return 1;
+            }
+            current_position_++;
+            current_ = current_->next;
+        }
+    }
+    return 0;
+  }
+  int seek_pos(int a1) {
+    AbsFnT abs_fn = reinterpret_cast<AbsFnT>(&abs);
+    if (a1 > entry_count_ - 1) {
+        return 0;
+    }
+    current_ = head_;
+    int i;
+    if (a1 < 0) {
+        if (abs_fn(a1) > entry_count_) {
+            return 0;
+        }
+        i = abs_fn(a1);
+        while (i > 0) {
+            --i;
+            current_ = current_->previous;
+        }
+        a1 = entry_count_ + a1;
+    } else {
+        i = a1;
+        while (i > 0) {
+            --i;
+            current_ = current_->next;
+        }
+    }
+    current_position_ = a1;
+    return 1;
+  }
+  int current_id() {
+    if (head_) {
+        return current_->id;
+    }
+    return 0;
+  }
+  int num() { return entry_count_; }
+  T *next_entry() {
+    if (!head_) {
+        return 0;
+    }
+
+    current_ = current_->next;
+    if (++current_position_ == entry_count_) {
+        current_position_ = 0;
+    }
+    return (T *)current_->payload;
+  }
+  T *prev_entry() {
+    if (!head_) {
+        return 0;
+    }
+
+    current_ = current_->previous;
+    if (--current_position_ == -1) {
+        current_position_ = entry_count_ - 1;
+    }
+    return (T *)current_->payload;
+  }
+  int next_id() {
+    if (!head_) {
+        return 0;
+    }
+
+    current_ = current_->next;
+    if (++current_position_ == entry_count_) {
+        current_position_ = 0;
+    }
+    return current_->id;
+  }
+  T *current_entry() {
+    if (head_) {
+        return (T *)current_->payload;
+    }
+    return 0;
+  }
+  void remove_all() {
+    if (head_) {
+        int i = 0;
+        while (i < entry_count_) {
+            current_ = head_->next;
+            T *payload = (T *)head_->payload;
+            kill_entry(payload);
+            delete payload;
+            head_->payload = 0;
+            delete head_;
+            head_ = 0;
+            head_ = current_;
+            i++;
+        }
+        head_ = 0;
+        current_position_ = 0;
+        entry_count_ = 0;
+    }
+  }
+  // The list owners instantiate the shared constructor in their own units.
+
+  // The compiler stages the base tables before this cleanup. StringList's
+  // destructor owns the earlier derived stage, where its text-removal hook
+  // must still be active. These are real C++ destructor transitions, not
+  // hand-written table installs.
+  // Drain the list and reset the cursor; the destructor runs exactly this.
+  // The Mac's ClassList<T>::init(Heap *) (0xBCCB4): close(), then the new
+  // allocator. Explicit list clears drain and then store +0x14 and +0x18
+  // through the one receiver register that carried the drain call
+  // (ProdPicker::calculate 0x00492FBB..0x00492FF1, NetSessionPickerWin
+  // 0x0063C874): init(0) expanded.
+  // The Mac's ClassList<T>::num() (ClassList<StringStruct> 0x544CC,
+  // ClassList<SpriteStruct> 0xD1D08, ClassList<ServiceStruct> 0x4F600):
+  // the entry count. CodeWarrior keeps it out of line; VC6 expands it, and
+  // the expansion is an alias barrier (MATCHING_GUIDE 4.0w): the count load
+  // stays after nearby member stores.
+  // The Mac's ClassList<T>::kill(int) (0x6E780): drop the entries with this
+  // id and renumber the higher ids down by one (base_kill expands it).
+  // Both return the entry's element - for StringStruct, the payload node
+  // whose +4 is the string the entry carries. The catalogue spelled both
+  // returns H (int); this tree's emitted names are carried by `// symbol`
+  // facts under the markers, which is what resolves the claims.
+  // The Mac's ClassList<T>::next_id (ClassList<SpriteStruct> 0x263E14,
+  // 80 bytes): next_entry's walk returning the new entry's id (SpriteBox::
+  // attach).
+
+  // 0x00401100 appends an entry and payload, then invokes the insertion hook.
+  // Allocation failures retain the original partially updated list state.
+  // The Mac's ClassList<T>::remove_current() (0x151238): unlink the cursor's
+  // entry, re-reading current_ for each unlink step, advance the cursor, drop
+  // the element and the node, and clamp the position. MessageWin::add_message
+  // expands it (0x004716F6..0x00471771); the Mac also calls it from
+  // MessageWin::on_selected and StringBox::add_fixup.
 
   // Offset 0x00 is the compiler's vftable and 0x04 its vbtable - the
   // vbtable's second dword is the virtual base's displacement.
@@ -505,34 +713,6 @@ static_assert(sizeof(StringList) == 0x30,
 
 typedef int (__cdecl *AbsFnT)(int);
 
-template <class T>
-inline int ClassList<T>::seek_pos(int a1) {
-    AbsFnT abs_fn = reinterpret_cast<AbsFnT>(&abs);
-    if (a1 > entry_count_ - 1) {
-        return 0;
-    }
-    current_ = head_;
-    int i;
-    if (a1 < 0) {
-        if (abs_fn(a1) > entry_count_) {
-            return 0;
-        }
-        i = abs_fn(a1);
-        while (i > 0) {
-            --i;
-            current_ = current_->previous;
-        }
-        a1 = entry_count_ + a1;
-    } else {
-        i = a1;
-        while (i > 0) {
-            --i;
-            current_ = current_->next;
-        }
-    }
-    current_position_ = a1;
-    return 1;
-}
 
 // 0x00402970 is both called and expanded inline (StringList's destructor
 // walks the list twice); stringstruct.cpp's instantiation emits the copy.
@@ -545,100 +725,17 @@ inline int ClassList<T>::seek_pos(int a1) {
 // down, while ~SessionStruct 0x00402DD0, ~Dialog 0x00608E10 and ~AlphaNet
 // 0x00538B60 keep their out-of-line calls (a for loop refuses 0x004E3900;
 // dropping the dead store expands the other three).
-template <class T>
-inline void ClassList<T>::remove_all() {
-    if (head_) {
-        int i = 0;
-        while (i < entry_count_) {
-            current_ = head_->next;
-            T *payload = (T *)head_->payload;
-            kill_entry(payload);
-            delete payload;
-            head_->payload = 0;
-            delete head_;
-            head_ = 0;
-            head_ = current_;
-            i++;
-        }
-        head_ = 0;
-        current_position_ = 0;
-        entry_count_ = 0;
-    }
-}
 
-template <class T>
-inline void ClassList<T>::kill(int id) {
-    if (head_) {
-        for (int index = 0; index < entry_count_; ++index) {
-            if (current_->id == id) {
-                // The Mac re-reads current_ for every unlink step.
-                current_->next->previous = current_->previous;
-                current_->previous->next = current_->next;
-                LinkListEntry *const entry = current_;
-                if (entry == head_) head_ = entry->next;
-                current_ = current_->next;
-                T *payload = (T *)entry->payload;
-                kill_entry(payload);
-                delete payload;
-                entry->payload = 0;
-                delete entry;
-                --entry_count_;
-                --index;
-            } else {
-                if (current_->id > id) --current_->id;
-                current_ = current_->next;
-            }
-        }
-        if (!entry_count_) head_ = 0;
-        current_position_ = entry_count_ - 1;
-    }
-}
 
 // 0x00402500: the header inline every unit sees (the Mac keeps it out of
 // line, 28 sites in 24 functions). The image calls the copy from 9 sites
 // (POP2, POP3, AlphaNet choose/pick_service, both Buffer string writers,
 // StringBox::add_fixup, two Net helpers) and expands it elsewhere.
-template <class T>
-inline T *ClassList<T>::next_entry() {
-    if (!head_) {
-        return 0;
-    }
-
-    current_ = current_->next;
-    if (++current_position_ == entry_count_) {
-        current_position_ = 0;
-    }
-    return (T *)current_->payload;
-}
 
 // The Mac's ClassList<T>::next_id: next_entry's walk, returning the id.
-template <class T>
-inline int ClassList<T>::next_id() {
-    if (!head_) {
-        return 0;
-    }
-
-    current_ = current_->next;
-    if (++current_position_ == entry_count_) {
-        current_position_ = 0;
-    }
-    return current_->id;
-}
 
 // The Mac's ClassList<T>::prev_entry (80 bytes, next_entry's mirror). The
 // image expands it (the session picker's backward walk, 0x0063C7C0).
-template <class T>
-inline T *ClassList<T>::prev_entry() {
-    if (!head_) {
-        return 0;
-    }
-
-    current_ = current_->previous;
-    if (--current_position_ == -1) {
-        current_position_ = entry_count_ - 1;
-    }
-    return (T *)current_->payload;
-}
 
 // 0x00402530: the header inline every unit sees (the Mac keeps it out of
 // line, 32 bytes, at 120 sites in 39 functions). The image calls a copy from
@@ -647,13 +744,6 @@ inline T *ClassList<T>::prev_entry() {
 // (sub_441040 0x004410AF, StringList::current_text 0x005E3637);
 // stringstruct.cpp's explicit instantiation keeps the out-of-line copy
 // emitted.
-template <class T>
-inline T *ClassList<T>::current_entry() {
-    if (head_) {
-        return (T *)current_->payload;
-    }
-    return 0;
-}
 
 // 0x005E3630: the header inline over current_entry. Expanded where the
 // image chases the text inline (PopMenu::exec, SetupWin::draw_item,
@@ -674,13 +764,6 @@ inline char *StringList::current_text() {
 // Measured 2026-11-19: no caller's call/expand decision depends on the former
 // per-unit gate (nine units use it, none changes); the only movement is the
 // front-end counter in non-using units (count canaries).
-template <class T>
-inline int ClassList<T>::current_id() {
-    if (head_) {
-        return current_->id;
-    }
-    return 0;
-}
 
 
 // 0x00401560 is called by CheckBox::on_left_down and expanded inline by
@@ -688,21 +771,6 @@ inline int ClassList<T>::current_id() {
 // CheckBox::on_left_down's two calls are level-3 sites inside its inline
 // flip_state_id -> get_state_id/set_state_id, refused for budget because the
 // later get_state_id in its final draw_item holds a reservation (guide 2.8).
-template <class T>
-inline int ClassList<T>::seek_id(int id) {
-    if (head_) {
-        current_position_ = 0;
-        current_ = head_;
-        for (int traversed = 0; traversed < entry_count_; traversed++) {
-            if (current_->id == id) {
-                return 1;
-            }
-            current_position_++;
-            current_ = current_->next;
-        }
-    }
-    return 0;
-}
 
 #include "name_table.h"
 
