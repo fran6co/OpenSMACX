@@ -98,7 +98,7 @@ void vox_engine_close();
 void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *);
 struct CaviarSceneProjectionScratchCandidate;
 extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
-extern uint32_t vox_clip_rect[4];
+extern uint32_t vox_clip_bounds[4];
 
 // Scene/raster entry points called across the library's units and by
 // src/caviar.cpp's Caviar::render and render_scene.
