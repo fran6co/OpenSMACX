@@ -65,22 +65,22 @@ CouncWin CouncilScreen;
 #include <vfw.h>
 
 // RECOVERY_OBJECT: v2 0x00703DE0 0x00703DE4 ?TurnRedrawPending@@3HA 0x00404C3B
-int TurnRedrawPending;  // 0x00703DE0
+int TurnRedrawPending = 0;  // 0x00703DE0
 // init raises this modal-council flag; key/button teardown clears it.
 // RECOVERY_OBJECT: v4 0x00703DE4 0x00703DE8 ?CouncilDialogActive@@3HA 0x00427230 target ?CouncilActive@@3HA
-int CouncilActive;
+int CouncilActive = 0;
 
 // RECOVERY_OBJECT: v4 0x00703DE8 0x00703DEC ?CouncilPbemGate@@3HA 0x0052C670 target ?PbemCouncilCaller@@3HA
 // PBEM resolution stores the calling faction ID here, not a boolean.
-int PbemCouncilCaller;
+int PbemCouncilCaller = 0;
 
 // make_resolution publishes a proposal and its result for each faction.
 // The two arrays are serialized separately in this order.
 // RECOVERY_OBJECT: v4 0x00703DEC 0x00703E0C ?CouncilNotifyFormSlots@@3PAHA 0x004243F0 target ?CouncilNotifyProposalId@@3PAHA
-int CouncilNotifyProposalId[8];
+int CouncilNotifyProposalId[8] = {0};
 
 // RECOVERY_OBJECT: v4 0x00703E0C 0x00703E2C ?CouncilNotifyPluralSlots@@3PAHA 0x004243F0 target ?CouncilNotifyResolutionResult@@3PAHA
-int CouncilNotifyResolutionResult[8];
+int CouncilNotifyResolutionResult[8] = {0};
 
 
 
