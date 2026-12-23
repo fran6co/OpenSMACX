@@ -14756,6 +14756,19 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
   uses. Only 20 units react to the counter at all.
   Example: `StringList::add` weighs +7 and replaced `next_lines` (4) and
   `prev_text` (3), which one file each uses and which moved there.
+- **Include order sets the order of inline copies.** VC6 emits a unit's inline
+  functions in the order their headers are read; function matching does not
+  notice. Reading `stringstruct.h` then `graphicwin.h` first in apopup.cpp
+  puts `StringList`'s copies, `on_modal` and `~Sprite` in the image's order.
+  Measured over 183 units (510 comparable functions, thunks and folded copies
+  left out), only apopup.cpp and the five list units (stringstruct,
+  servicestruct, playerstruct, sessionstruct, spritestruct) are out of order.
+- **The linker's choice of duplicate also follows that order.** Fixing
+  apopup.cpp alone loses no function but moves the kept copies (94.69% ->
+  68.15% equal), so it must land together with the list units.
+- **Stand-ins near the misplaced code are not the cause.** Removing each one
+  that feeds apopup.cpp's headers left the order unchanged (dead locals in
+  POP2, basebutton.h's two, basepop.h's gate, dialogs.h's gate).
 - **Per-step check.** `check-matches --since` widens to a full pass when any
   annotation line changes. Rebind string literals first, then pass the affected
   units with `--unit`; run the full pass once per batch.
