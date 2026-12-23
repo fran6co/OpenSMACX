@@ -162,8 +162,8 @@ int MapPodAverageMultiplier = 11;
 // arrays; map_shutdown releases them with the matching CRT free.
 // Resampling retains its previous allocation and dimensions in these
 // original scratch cells (945AD0/945AD4/945AD8).
-// RECOVERY_OBJECT: v1 0x00945AD0 ?MapResamplePreviousTiles@@3PAUMap@@A
-Map *MapResamplePreviousTiles;
+// RECOVERY_OBJECT: v4 0x00945AD0 ?MapResamplePreviousTiles@@3PAUMap@@A target ?PreviousMapTiles@@3PAUMap@@A
+Map *PreviousMapTiles;
 // RECOVERY_OBJECT: v1 0x00945AD4 ?MapResamplePreviousWidth@@3HA
 int MapResamplePreviousWidth;
 // RECOVERY_OBJECT: v1 0x00945AD8 ?MapResamplePreviousHeight@@3HA
@@ -1811,7 +1811,7 @@ void __cdecl map_resample(int width, int height) {
     if (width >= MapLongitudeBounds || height >= MapLatitudeBounds) {
         return;
     }
-    MapResamplePreviousTiles = MapTiles;
+    PreviousMapTiles = MapTiles;
     MapTiles = 0;
     MapLongitudeBounds = width;
     MapLatitudeBounds = height;
@@ -1824,17 +1824,17 @@ void __cdecl map_resample(int width, int height) {
             int source_x = MapResamplePreviousWidth * x / MapLongitudeBounds;
             int source_y = MapResamplePreviousHeight * y / MapLatitudeBounds;
             MapTiles[MapLongitude * y + (x >> 1)].contour =
-                MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].contour;
+                PreviousMapTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].contour;
             MapTiles[MapLongitude * y + (x >> 1)].bit =
-                MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].bit;
+                PreviousMapTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].bit;
             MapTiles[MapLongitude * y + (x >> 1)].visible[0] =
-                MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].visible[0];
+                PreviousMapTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].visible[0];
             MapTiles[MapLongitude * y + (x >> 1)].val3 =
-                MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].val3 & 0xc0;
+                PreviousMapTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].val3 & 0xc0;
         }
     }
-    if (MapResamplePreviousTiles) {
-        free(MapResamplePreviousTiles);
+    if (PreviousMapTiles) {
+        free(PreviousMapTiles);
     }
     // The scratch pointer deliberately remains stale after free, as original.
     world_climate();
@@ -1850,6 +1850,6 @@ int UnusedMapValue = 2;
 // map resampling globals and precede the arithmetic helpers. The Mac
 // build likewise groups the two selections ahead of the map display data.
 // RECOVERY_OBJECT: v2 0x00945AE0 0x00945AE4 ?MapEditorPaintId@@3HA 0x0046B510
-int MapEditorPaintId;
+int MapEditorPaintId = 0;
 // RECOVERY_OBJECT: v2 0x00945AE4 0x00945AE8 ?MapEditorBrushId@@3HA 0x0046B510
-int MapEditorBrushId;
+int MapEditorBrushId = 0;
