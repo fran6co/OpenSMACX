@@ -33,7 +33,6 @@
 #include "time.h"
 #include "win.h"
 #include "veh.h"
-#include "council.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
 #include "alpha.h"
 #include "base.h"

@@ -27,7 +27,6 @@
 #include "popup.h"  // Existing POP2 owner interface.
 #include "ambience.h"  // load_music, the startup faction ambience owner.
 #include "game.h"
-#include "interface_palette.h"
 #include "sound.h"
 #include "netmsg.h"
 #include "base.h"

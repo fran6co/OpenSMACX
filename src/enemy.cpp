@@ -28,7 +28,7 @@ enum CombatMoveWeight {
 #include "probe.h"
 #include "technology.h"
 #include "win.h"
-#include "council_proposals.h"
+#include "council.h"
 #include "map.h"
 #include "terraforming.h"
 #include "veh.h"

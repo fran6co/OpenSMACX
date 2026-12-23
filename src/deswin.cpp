@@ -56,7 +56,6 @@
 #include "fx.h"         // workshop selection effect
 #include "interface_sounds.h"
 #include "netmsg.h"     // existing network-message dependency
-#include "strings.h"
 #include "text.h"       // the design preset labels are read from its script
 #include "technology.h"
 
