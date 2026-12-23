@@ -144,8 +144,8 @@ BufferSpecialText Buffer::special_texts_[10];
 // through 0x005E37E0 and registers its cleanup; 0x005D71F0 closes it through
 // 0x005E3820. The blit setup/reset family borrows its pixel pointer rather
 // than owning another allocation. Its original storage is 0x2C zero-fill bytes.
-// RECOVERY_OBJECT: v4 0x009B3A50 0x009B3A7C ?g_BUFFER_SPRITE@@3VSprite@@A 0x005D8290 target ?shared_sprite_@Buffer@@0VSprite@@A
-Sprite Buffer::shared_sprite_;
+// RECOVERY_OBJECT: v4 0x009B3A50 0x009B3A7C ?g_BUFFER_SPRITE@@3VSprite@@A 0x005D8290 target ?sprite_image_@Buffer@@0VSprite@@A
+Sprite Buffer::sprite_image_;
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
 // constructed before WinMain by the CRT's dynamic-initializer walk
@@ -1114,16 +1114,16 @@ void Buffer::setup_buff_sprite(int colour) {
     if (colour == -1) {
         colour = WinFillColour;
     }
-    shared_sprite_.pcBits_ = static_cast<unsigned char *>(get_data());
-    shared_sprite_.iSpriteWidth2_ = stride_;
-    shared_sprite_.iSpriteWidth_ = dib_.bmiHeader.biWidth;
-    shared_sprite_.iSpriteHeight_ = -dib_.bmiHeader.biHeight;
-    shared_sprite_.iWidth_ = dib_.bmiHeader.biWidth;
-    shared_sprite_.iHeight_ = -dib_.bmiHeader.biHeight;
-    shared_sprite_.iLeftOffset_ = 0;
-    shared_sprite_.iTopOffset_ = 0;
-    shared_sprite_.cTransparentIndex_ = (uint8_t)colour;
-    shared_sprite_.fObj1Exists_ = 0;
+    sprite_image_.pcBits_ = static_cast<unsigned char *>(get_data());
+    sprite_image_.iSpriteWidth2_ = stride_;
+    sprite_image_.iSpriteWidth_ = dib_.bmiHeader.biWidth;
+    sprite_image_.iSpriteHeight_ = -dib_.bmiHeader.biHeight;
+    sprite_image_.iWidth_ = dib_.bmiHeader.biWidth;
+    sprite_image_.iHeight_ = -dib_.bmiHeader.biHeight;
+    sprite_image_.iLeftOffset_ = 0;
+    sprite_image_.iTopOffset_ = 0;
+    sprite_image_.cTransparentIndex_ = (uint8_t)colour;
+    sprite_image_.fObj1Exists_ = 0;
     free_data(1);
 }
 
@@ -1141,7 +1141,7 @@ Return Value: n/a
 Status: Complete
 */
 void Buffer::release_buff_sprite() {
-    shared_sprite_.pcBits_ = 0;
+    sprite_image_.pcBits_ = 0;
 }
 
 // ORIGINAL: 0x005D8370 ?draw@Buffer@@QAEHPAVBuffer@@HHH@Z 0x005D8370-0x005D84B7 BYTE_EXACT
@@ -1179,7 +1179,7 @@ int Buffer::draw(Buffer *destination, int index, int x, int y) {
         // it in index's dead parameter slot (0x005D83CA).
     } else {
         setup_buff_sprite(index);
-        result = shared_sprite_.draw(destination, index, x, y);
+        result = sprite_image_.draw(destination, index, x, y);
         release_buff_sprite();
     }
     return result;
@@ -1221,19 +1221,22 @@ int Buffer::draw(Buffer *destination, int index, int x, int y,
         // denominator's home (0x005D854F).
     } else {
         setup_buff_sprite(index);
-        result = shared_sprite_.draw(destination, index, x, y, numerator, denominator);
-        shared_sprite_.pcBits_ = 0;
+        result = sprite_image_.draw(destination, index, x, y, numerator, denominator);
+        sprite_image_.pcBits_ = 0;
     }
     return result;
 }
 
-// Provisional capacity: independent native capacity evidence is absent.
+// VC6 groups the uninitialized flying text, special text records, raster
+// scratch and shared sprite before the explicitly zeroed counters. Their
+// names describe the observed uses and are inferred from the storage order.
+// The cleanup guard's position and the flying text capacity remain uncertain.
 // The1024-byte proposal uses the next independent global boundary,
 // with explicit coordinator/user approval for build continuity only.
 // This is NOT an exact original extent claim. Preserve native
 // unbounded strcat/memcpy and their original overflow obligations.
-// RECOVERY_OBJECT: v1 0x009B33CC ?BufferFlyingText@@3PADA
-char BufferFlyingText[BufferFlyingTextCapacity];
+// RECOVERY_OBJECT: v4 0x009B33CC ?BufferFlyingText@@3PADA target ?FlyingTextString@@3PADA
+char FlyingTextString[BufferFlyingTextCapacity];
 
 // Shared scratch words used only by the mapped mask-copy routine in the
 // observed direct reference set. Names describe roles, not original names;
@@ -1242,8 +1245,8 @@ char BufferFlyingText[BufferFlyingTextCapacity];
 int BufferMaskGroupCount = 0;
 // RECOVERY_OBJECT: v2 0x009B3A84 0x009B3A88 ?BufferMaskSourceRowGap@@3HA 0x005E2B00
 int BufferMaskSourceRowGap = 0;
-// RECOVERY_OBJECT: v2 0x009B37D8 0x009B37DC ?BufferMaskDestinationRowGap@@3HA 0x005E2B00
-int BufferMaskDestinationRowGap;
+// RECOVERY_OBJECT: v4 0x009B37D8 0x009B37DC ?BufferMaskDestinationRowGap@@3HA 0x005E2B00 target ?MaskDestRowTail@@3HA
+int MaskDestRowTail;
 
 // RECOVERY_OBJECT: v1 0x009B3A90 ?BufferFlyingX@@3HA
 int BufferFlyingX = 0;
@@ -1268,7 +1271,7 @@ int BufferStrHeight = 0;  // 0x009B3A9C
 int Buffer::draw_unk2(Buffer *source, int transparent_in, int x, int y,
                            int table) {
     setup_buff_sprite(transparent_in);
-    int result = shared_sprite_.draw_noop(source,
+    int result = sprite_image_.draw_noop(source,
                                       transparent_in, x, y, table);
     release_buff_sprite();
     return result;
@@ -1281,9 +1284,9 @@ int Buffer::draw_unk2(Buffer *source, int transparent_in, int x, int y,
 int Buffer::draw_unk2(Buffer *destination, int transparent, int x, int y,
                       int numerator, int denominator, int table) {
     setup_buff_sprite(transparent);
-    int result = shared_sprite_.draw_noop(destination, transparent, x, y,
+    int result = sprite_image_.draw_noop(destination, transparent, x, y,
                                           numerator, denominator, table);
-    shared_sprite_.pcBits_ = 0;
+    sprite_image_.pcBits_ = 0;
     return result;
 }
 
@@ -1307,8 +1310,8 @@ int Buffer::draw_unk2(Buffer *destination, int transparent, int x, int y,
 int Buffer::draw_mono(Buffer *target, int transparent, int x, int y,
                       int colour) {
     setup_buff_sprite(transparent);
-    int result = shared_sprite_.draw_mono(target, transparent, x, y, colour);
-    shared_sprite_.pcBits_ = 0;
+    int result = sprite_image_.draw_mono(target, transparent, x, y, colour);
+    sprite_image_.pcBits_ = 0;
     return result;
 }
 
@@ -1318,9 +1321,9 @@ int Buffer::draw_mono(Buffer *target, int transparent, int x, int y,
 int Buffer::draw_mono(Buffer *destination, int transparent, int x, int y,
                       int colour, int numerator, int denominator) {
     setup_buff_sprite(transparent);
-    int result = shared_sprite_.draw_mono(
+    int result = sprite_image_.draw_mono(
         destination, transparent, x, y, colour, numerator, denominator);
-    shared_sprite_.pcBits_ = 0;
+    sprite_image_.pcBits_ = 0;
     return result;
 }
 
@@ -1351,7 +1354,7 @@ int Buffer::draw_mono(Buffer *destination, int transparent, int x, int y,
 int Buffer::draw_dest(Buffer *destination, int transparent_in, int x, int y,
                       unsigned char *table) {
     setup_buff_sprite(transparent_in);
-    int result = shared_sprite_.draw_dest(
+    int result = sprite_image_.draw_dest(
         destination, transparent_in, x, y, table);
     release_buff_sprite();
     return result;
@@ -1386,7 +1389,7 @@ int Buffer::draw_dest(Buffer *destination, int transparent_in, int x, int y,
 
 int Buffer::draw_dest(Buffer * a1, int a2, int a3, int a4, int a5, int a6, unsigned char * a7) {
     setup_buff_sprite(a2);
-    int result = shared_sprite_.draw_dest(a1, a2, a3, a4, a5, a6, a7);
+    int result = sprite_image_.draw_dest(a1, a2, a3, a4, a5, a6, a7);
     release_buff_sprite();
     return result;
 }
@@ -1411,8 +1414,8 @@ Status: Coverage transcription - unclaimed body
 void Buffer::draw_dest_unk1(Buffer *destination, int x, int y,
                             unsigned char *table) {
     setup_buff_sprite(-1);
-    shared_sprite_.draw_dest_unk1(destination, x, y, table);
-    shared_sprite_.pcBits_ = 0;
+    sprite_image_.draw_dest_unk1(destination, x, y, table);
+    sprite_image_.pcBits_ = 0;
 }
 
 // Existing original5D8D00..5D8DEA: same physical owner/order, six stack
@@ -1430,14 +1433,14 @@ void Buffer::draw_dest_unk1(Buffer *destination, int x, int y,
                             int numerator, int denominator,
                             unsigned char *table) {
     setup_buff_sprite(-1);
-    shared_sprite_.draw_dest_unk1(destination, x, y,
+    sprite_image_.draw_dest_unk1(destination, x, y,
                                   numerator, denominator, table);
-    shared_sprite_.pcBits_ = 0;
+    sprite_image_.pcBits_ = 0;
 }
 
 /*
 Purpose: The Buffer draw wrapper whose descriptor is the shared surface
-         Sprite (Buffer::shared_sprite_, 0x009B3A50), the draw_dest_source member:
+         Sprite (Buffer::sprite_image_, 0x009B3A50), the draw_dest_source member:
          lock the surface (or reuse the DIB bits), publish this buffer's
          geometry into the sprite descriptor the way every draw_* sibling
          does, release the lock when this body holds the last one, then
@@ -1468,7 +1471,7 @@ Status: Coverage promotion of the retained seed (src/unrecovered/005d8df0.cpp).
 int Buffer::draw_dest_source(Buffer *source, int transparent_in, int x, int y,
                              unsigned char *bits) {
     setup_buff_sprite(transparent_in);
-    int result = shared_sprite_.draw_dest_source(source, transparent_in,
+    int result = sprite_image_.draw_dest_source(source, transparent_in,
                                                   x, y, bits);
     release_buff_sprite();
     return result;
@@ -1482,9 +1485,9 @@ int Buffer::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                              int numerator, int denominator,
                              unsigned char *table) {
     setup_buff_sprite(transparent);
-    int result = shared_sprite_.draw_dest_source(destination, transparent, x, y,
+    int result = sprite_image_.draw_dest_source(destination, transparent, x, y,
                                                   numerator, denominator, table);
-    shared_sprite_.pcBits_ = 0;
+    sprite_image_.pcBits_ = 0;
     return result;
 }
 
@@ -1494,7 +1497,7 @@ int Buffer::draw_dest_source(Buffer *destination, int transparent, int x, int y,
 int Buffer::draw(Buffer *source, int transparent_in, int x, int y,
                            unsigned char *table) {
     setup_buff_sprite(transparent_in);
-    int result = shared_sprite_.draw(source, transparent_in, x, y, table);
+    int result = sprite_image_.draw(source, transparent_in, x, y, table);
     release_buff_sprite();
     return result;
 }
@@ -1506,9 +1509,9 @@ int Buffer::draw(Buffer *source, int transparent_in, int x, int y,
 int Buffer::draw(Buffer *destination, int transparent, int x, int y,
                   int numerator, int denominator, unsigned char *table) {
     setup_buff_sprite(transparent);
-    int result = shared_sprite_.draw(destination, transparent, x, y,
+    int result = sprite_image_.draw(destination, transparent, x, y,
                                       numerator, denominator, table);
-    shared_sprite_.pcBits_ = 0;
+    sprite_image_.pcBits_ = 0;
     return result;
 }
 
@@ -1518,7 +1521,7 @@ int Buffer::draw(Buffer *destination, int transparent, int x, int y,
 int Buffer::draw_dest_unk2(Buffer *source, int transparent_in, int x, int y,
                            unsigned char *table) {
     setup_buff_sprite(transparent_in);
-    int result = shared_sprite_.draw_dest_unk2(source, transparent_in, x,
+    int result = sprite_image_.draw_dest_unk2(source, transparent_in, x,
                                                 y, table);
     release_buff_sprite();
     return result;
@@ -1532,9 +1535,9 @@ int Buffer::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
                            int numerator, int denominator,
                            unsigned char *table) {
     setup_buff_sprite(transparent);
-    int result = shared_sprite_.draw_dest_unk2(destination, transparent, x, y,
+    int result = sprite_image_.draw_dest_unk2(destination, transparent, x, y,
                                                numerator, denominator, table);
-    shared_sprite_.pcBits_ = 0;
+    sprite_image_.pcBits_ = 0;
     return result;
 }
 
@@ -1560,7 +1563,7 @@ int Buffer::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
 int Buffer::draw_multi_table_dest(Buffer *destination, int transparent_in, int x,
                                   int y, ColorTable *table) {
     setup_buff_sprite(transparent_in);
-    int result = shared_sprite_.draw_multi_table_dest(
+    int result = sprite_image_.draw_multi_table_dest(
         destination, transparent_in, x, y, table);
     release_buff_sprite();
     return result;
@@ -1604,7 +1607,7 @@ int BufferPreferActivePalette = 1;
 
 int Buffer::draw_multi_table_dest(Buffer * a1, int a2, int a3, int a4, int a5, int a6, ColorTable * a7) {
     setup_buff_sprite(a2);
-    int result = shared_sprite_.draw_multi_table_dest(a1, a2, a3, a4, a5, a6, a7);
+    int result = sprite_image_.draw_multi_table_dest(a1, a2, a3, a4, a5, a6, a7);
     release_buff_sprite();
     return result;
 }
@@ -2608,20 +2611,20 @@ int Buffer::write_strings(StringList *strings, int left, int top, int width,
 // pointers during clipping of rows above an acquired allocation.
 union BufferGouraudRow { int coordinate; uintptr_t address; };
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B37D0 _BufferGouraudLight
-static int BufferGouraudLight;              //9B37D0..D4
+// RECOVERY_OBJECT: v4 0x009B37D0 _BufferGouraudLight target _BufferGouraudIntensity
+static int BufferGouraudIntensity;              //9B37D0..D4
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B37D4 _BufferGouraudPitch
-static int BufferGouraudPitch;              //9B37D4..D8
+// RECOVERY_OBJECT: v4 0x009B37D4 _BufferGouraudPitch target _BufferGouraudStride
+static int BufferGouraudStride;              //9B37D4..D8
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B39C0 _BufferGouraudCount
-static int BufferGouraudCount;              //9B39C0..C4
+// RECOVERY_OBJECT: v4 0x009B39C0 _BufferGouraudCount target _BufferGouraudTotalVertices
+static int BufferGouraudTotalVertices;              //9B39C0..C4
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B39C4 _BufferGouraudBottomVertex
-static int BufferGouraudBottomVertex;       //9B39C4..C8
+// RECOVERY_OBJECT: v4 0x009B39C4 _BufferGouraudBottomVertex target _BufferGouraudBottomVert
+static int BufferGouraudBottomVert;       //9B39C4..C8
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B39E0 _BufferGouraudLeft
-static int BufferGouraudLeft;               //9B39E0..E4
+// RECOVERY_OBJECT: v4 0x009B39E0 _BufferGouraudLeft target _BufferGouraudXStart
+static int BufferGouraudXStart;               //9B39E0..E4
 // TU-private origin; native static-object reference verification remains unknown.
 // RECOVERY_OBJECT: v1 0x009B39F0 _BufferGouraudClipLeft
 static int BufferGouraudClipLeft;           //9B39F0..F4
@@ -2629,35 +2632,35 @@ static int BufferGouraudClipLeft;           //9B39F0..F4
 // RECOVERY_OBJECT: v1 0x009B39F4 _BufferGouraudClipTop
 static BufferGouraudRow BufferGouraudClipTop;//9B39F4..F8
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A00 _BufferGouraudPixels
-static unsigned char *BufferGouraudPixels;  //9B3A00..04
+// RECOVERY_OBJECT: v4 0x009B3A00 _BufferGouraudPixels target _BufferGouraudSurface
+static unsigned char *BufferGouraudSurface;  //9B3A00..04
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A04 _BufferGouraudRight
-static int BufferGouraudRight;              //9B3A04..08
+// RECOVERY_OBJECT: v4 0x009B3A04 _BufferGouraudRight target _GouraudEndX
+static int GouraudEndX;              //9B3A04..08
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A0C _BufferGouraudVertices
-static Vert *BufferGouraudVertices;         //9B3A0C..10
+// RECOVERY_OBJECT: v4 0x009B3A0C _BufferGouraudVertices target _BufferGouraudVertexList
+static Vert *BufferGouraudVertexList;         //9B3A0C..10
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A18 _BufferGouraudLights
-static int *BufferGouraudLights;            //9B3A18..1C
+// RECOVERY_OBJECT: v4 0x009B3A18 _BufferGouraudLights target _BufferGouraudIntensities
+static int *BufferGouraudIntensities;            //9B3A18..1C
 // TU-private origin; native static-object reference verification remains unknown.
 // RECOVERY_OBJECT: v1 0x009B3A20 _BufferGouraudMode
 static int BufferGouraudMode;               //9B3A20..24
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A24 _BufferGouraudY
-static BufferGouraudRow BufferGouraudY;      //9B3A24..28
+// RECOVERY_OBJECT: v4 0x009B3A24 _BufferGouraudY target _GouraudLineY
+static BufferGouraudRow GouraudLineY;      //9B3A24..28
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A3C _BufferGouraudAlpha
-static unsigned char BufferGouraudAlpha;    //9B3A3C..3D
+// RECOVERY_OBJECT: v4 0x009B3A3C _BufferGouraudAlpha target _GouraudPixelAlpha
+static unsigned char GouraudPixelAlpha;    //9B3A3C..3D
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A3E _BufferGouraudStep
-static unsigned short BufferGouraudStep;   //9B3A3E..40
+// RECOVERY_OBJECT: v4 0x009B3A3E _BufferGouraudStep target _BufferGouraudDelta
+static unsigned short BufferGouraudDelta;   //9B3A3E..40
 // TU-private origin; native static-object reference verification remains unknown.
 // RECOVERY_OBJECT: v1 0x009B3A44 _BufferGouraudClipRight
 static int BufferGouraudClipRight;          //9B3A44..48
 // TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A48 _BufferGouraudClipBottom
-static BufferGouraudRow BufferGouraudClipBottom;//9B3A48..4C
+// RECOVERY_OBJECT: v4 0x009B3A48 _BufferGouraudClipBottom target _BufferGouraudClipBottomY
+static BufferGouraudRow BufferGouraudClipBottomY;//9B3A48..4C
 
 static int buffer_gouraud_fixed(int v) {
     return static_cast<int>(static_cast<unsigned int>(v) << 16);
@@ -4006,8 +4009,8 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
 // Successful line writes leave their horizontal endpoint here; the original
 // fallback paths also store an input X or 3. NetWin reads it after wrap while
 // using wrap's separate return as the vertical endpoint. Preserve those quirks.
-// RECOVERY_OBJECT: v1 0x009B39D8 ?BufferLastWrapWriteResult@@3HA
-int BufferLastWrapWriteResult;
+// RECOVERY_OBJECT: v4 0x009B39D8 ?BufferLastWrapWriteResult@@3HA target ?BufferWriteWrapEndpoint@@3HA
+int BufferWriteWrapEndpoint;
 
 /*
 Purpose: Measure a null-terminated string with the buffer's text font.
@@ -5026,10 +5029,10 @@ int Buffer::wrap(char * a1, RECT * a2) {
             // write_l; a null line takes the guarded write_l's early return.
             nextStr = find_line_break(str, width);
             if (nextStr != 0) {
-                BufferLastWrapWriteResult =
+                BufferWriteWrapEndpoint =
                     write_l(str, x, y, static_cast<int>(nextStr - str));
             } else {
-                BufferLastWrapWriteResult = write_l(str, x, y);
+                BufferWriteWrapEndpoint = write_l(str, x, y);
             }
 
             y += text_line_height();
@@ -5075,10 +5078,10 @@ int Buffer::wrap(char *text, int x, int y, int width) {
         // a null line takes the guarded write_l's early return.
         nextStr = find_line_break(str, width);
         if (nextStr != 0) {
-            BufferLastWrapWriteResult =
+            BufferWriteWrapEndpoint =
                 write_l(str, x, y, static_cast<int>(nextStr - str));
         } else {
-            BufferLastWrapWriteResult = write_l(str, x, y);
+            BufferWriteWrapEndpoint = write_l(str, x, y);
         }
         y += text_line_height();
         str = nextStr;
@@ -5571,8 +5574,8 @@ int Buffer::wrap_height_flying_flush() {
 // scanning finds no other users. Its initial image storage is zero-filled.
 // Keep the observed shared storage, not a fixed-address alias or an invented
 // per-Buffer member. Direct scans do not rule out computed indirect access.
-// RECOVERY_OBJECT: v2 0x009B3A10 0x009B3A14 ?BufferFillRowGap@@3IA 0x005DFCD0
-uint32_t BufferFillRowGap;
+// RECOVERY_OBJECT: v4 0x009B3A10 0x009B3A14 ?BufferFillRowGap@@3IA 0x005DFCD0 target ?BufferFillPitchGap@@3IA
+uint32_t BufferFillPitchGap;
 
 // 0x00696BF8. Every PCX the game ships is prefixed with this and a NUL;
 // `load_pcx` steps over both when it finds them. One writable .data object
@@ -5630,7 +5633,7 @@ int Buffer::wrap_flying(char *a1, int a2, int a3, int a4) {
     BufferFlyingWidth = a4;
     BufferStrHeight = 0;
     markup_pending_ = 0;
-    BufferFlyingText[0] = 0;
+    FlyingTextString[0] = 0;
     return wrap_flying(a1);
 }
 
@@ -5660,8 +5663,8 @@ int Buffer::wrap_flying(char *text) {
         return BufferFlyingY;
     }
     for (;;) {
-        if (BufferFlyingText[0] != 0) {
-            strcat_space(BufferFlyingText);
+        if (FlyingTextString[0] != 0) {
+            strcat_space(FlyingTextString);
             BufferStrHeight += text_width(" ");
         }
         char *next;
@@ -5676,11 +5679,11 @@ int Buffer::wrap_flying(char *text) {
             break;
         }
         // Append the line's run to the pending flying text and draw it.
-        char *end = BufferFlyingText + strlen(BufferFlyingText);
+        char *end = FlyingTextString + strlen(FlyingTextString);
         memcpy(end, line, next - line);
         end[next - line] = 0;
-        write_multi_font_raw(BufferFlyingText, BufferFlyingX, BufferFlyingY);
-        BufferFlyingText[0] = 0;
+        write_multi_font_raw(FlyingTextString, BufferFlyingX, BufferFlyingY);
+        FlyingTextString[0] = 0;
         BufferStrHeight = 0;
         field_18_ = field_18_ + 1;
         BufferFlyingY = BufferFlyingY + text_line_height();
@@ -5691,7 +5694,7 @@ int Buffer::wrap_flying(char *text) {
         }
         line = next;
     }
-    strcat(BufferFlyingText, line);
+    strcat(FlyingTextString, line);
     return BufferFlyingY;
 }
 
@@ -5705,14 +5708,14 @@ int Buffer::wrap_flying(char *text) {
 // calls     0x005DCAE0 0x006453E0
 
 int Buffer::wrap_flying_flush() {
-    const char *const text = (const char *)BufferFlyingText;
+    const char *const text = (const char *)FlyingTextString;
     if (text[0] != '\0') {
         write_multi_font_raw(const_cast<char *>(text), BufferFlyingX, BufferFlyingY);
         int lineAdvance = text_line_height();
         BufferFlyingY = BufferFlyingY + lineAdvance;
         field_18_ = field_18_ + 1;
     }
-    *BufferFlyingText = 0;
+    *FlyingTextString = 0;
     BufferFlyingWidth = 0;
     select_text_slot(0);
     return BufferFlyingY;
@@ -5822,7 +5825,7 @@ int Buffer::wrap_cent_flying(char *text, int x, int y, int width) {
     BufferStrHeight = 0;
     BufferFlyingY = y;
     BufferFlyingWidth = width;
-    BufferFlyingText[0] = 0;
+    FlyingTextString[0] = 0;
     return wrap_cent_flying(text);
 }
 
@@ -5854,8 +5857,8 @@ int Buffer::wrap_cent_flying(char *text) {
         return BufferFlyingY;
     }
     for (;;) {
-        if (BufferFlyingText[0] != 0) {
-            strcat_space(BufferFlyingText);
+        if (FlyingTextString[0] != 0) {
+            strcat_space(FlyingTextString);
             BufferStrHeight += text_width(" ");
         }
         char *next;
@@ -5870,17 +5873,17 @@ int Buffer::wrap_cent_flying(char *text) {
         if (next == 0) {
             break;
         }
-        char *end = BufferFlyingText + strlen(BufferFlyingText);
+        char *end = FlyingTextString + strlen(FlyingTextString);
         memcpy(end, text, next - text);
         end[next - text] = 0;
-        write_cent(BufferFlyingText, BufferFlyingX, BufferFlyingY, BufferFlyingWidth);
-        BufferFlyingText[0] = 0;
+        write_cent(FlyingTextString, BufferFlyingX, BufferFlyingY, BufferFlyingWidth);
+        FlyingTextString[0] = 0;
         BufferStrHeight = 0;
         field_18_ = field_18_ + 1;
         BufferFlyingY += text_line_height();
         text = next;
     }
-    strcat(BufferFlyingText, text);
+    strcat(FlyingTextString, text);
     return BufferFlyingY;
 }
 
@@ -5918,11 +5921,11 @@ int Buffer::wrap_cent_flying(char *text) {
 // encoding including the address; `extern T *g` does not.
 
 int Buffer::wrap_cent_flying_flush() {
-    if (BufferFlyingText[0] != 0) {
-        write_cent(BufferFlyingText, BufferFlyingX, BufferFlyingY, BufferFlyingWidth);
+    if (FlyingTextString[0] != 0) {
+        write_cent(FlyingTextString, BufferFlyingX, BufferFlyingY, BufferFlyingWidth);
         ++field_18_;
     }
-    BufferFlyingText[0] = 0;
+    FlyingTextString[0] = 0;
     BufferFlyingWidth = 0;
     write_font_slot_ = 0;
     font_slot_ = 0;
@@ -6029,23 +6032,23 @@ int Buffer::sync_to_palette(Palette *palette) {
 int __cdecl setup_buffer_gouraud_edge(EdgeScan *edge, int vertex) {
     // Tail-recursive in the original: VC6 turns the self call into the
     // back edge, keeping a separate failure exit for a negative count.
-    if (vertex == BufferGouraudBottomVertex) {
+    if (vertex == BufferGouraudBottomVert) {
         return 0;
     }
     const int direction = edge->f0;
     int next;
     next = vertex + direction;
-    if (next > BufferGouraudCount - 1) next = 0;
-    else if (next < 0) next = BufferGouraudCount - 1;
-    edge->counter = BufferGouraudVertices[next].y - BufferGouraudVertices[vertex].y;
+    if (next > BufferGouraudTotalVertices - 1) next = 0;
+    else if (next < 0) next = BufferGouraudTotalVertices - 1;
+    edge->counter = BufferGouraudVertexList[next].y - BufferGouraudVertexList[vertex].y;
     if (edge->counter == 0) {
         return setup_buffer_gouraud_edge(edge, next);
     }
     if (edge->counter < 0) return 0;
     const int fixed_rows = buffer_gouraud_fixed(edge->counter);
     edge->id = next;
-    edge->accumC = BufferGouraudVertices[vertex].x;
-    int delta = BufferGouraudVertices[next].x - BufferGouraudVertices[vertex].x;
+    edge->accumC = BufferGouraudVertexList[vertex].x;
+    int delta = BufferGouraudVertexList[next].x - BufferGouraudVertexList[vertex].x;
     if (delta < 0) {
         delta = -delta;
         edge->fracAccum = 1 - edge->counter;
@@ -6058,9 +6061,9 @@ int __cdecl setup_buffer_gouraud_edge(EdgeScan *edge, int vertex) {
     }
     edge->fracDelta = delta % edge->counter;
     edge->fracSub = edge->counter;
-    edge->accumD = buffer_gouraud_fixed(BufferGouraudLights[vertex]);
+    edge->accumD = buffer_gouraud_fixed(BufferGouraudIntensities[vertex]);
     edge->deltaD = fixed_div(buffer_gouraud_difference(
-        buffer_gouraud_fixed(BufferGouraudLights[next]), edge->accumD),
+        buffer_gouraud_fixed(BufferGouraudIntensities[next]), edge->accumD),
         fixed_rows);
     return 1;
 }
@@ -6097,21 +6100,21 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
     int done;
     int max_x;
     if (vertices == 0) return 16; // Native does not validate lights.
-    BufferGouraudPixels = static_cast<unsigned char *>(get_data());
-    if (BufferGouraudPixels != 0) {
+    BufferGouraudSurface = static_cast<unsigned char *>(get_data());
+    if (BufferGouraudSurface != 0) {
         // Hand-written assembly: the rasterizer resets the FPU with FINIT.
         __asm finit
-        BufferGouraudVertices = vertices;
-        BufferGouraudLights = lights;
-        BufferGouraudPitch = stride_;
+        BufferGouraudVertexList = vertices;
+        BufferGouraudIntensities = lights;
+        BufferGouraudStride = stride_;
         BufferGouraudMode = mode;
-        BufferGouraudCount = count;
-        BufferGouraudAlpha = alpha;
+        BufferGouraudTotalVertices = count;
+        GouraudPixelAlpha = alpha;
         RECT *clip = &rect1_;
         if (clip != 0) {
             BufferGouraudClipRight = clip->right;
             BufferGouraudClipLeft = clip->left;
-            BufferGouraudClipBottom.coordinate = clip->bottom;
+            BufferGouraudClipBottomY.coordinate = clip->bottom;
             BufferGouraudClipTop.coordinate = clip->top;
             max_y = -0x7ffd;
             min_y = 0x7fff;
@@ -6124,7 +6127,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                 }
                 if (vertices[i].y > max_y) {
                     max_y = vertices[i].y;
-                    BufferGouraudBottomVertex = i;
+                    BufferGouraudBottomVert = i;
                 }
                 if (vertices[i].x < min_x) {
                     min_x = vertices[i].x;
@@ -6134,11 +6137,11 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                 }
             }
             if (min_y < max_y) {
-                const int pitch = BufferGouraudPitch;
-                const int base = reinterpret_cast<int>(BufferGouraudPixels);
-                BufferGouraudY.coordinate = pitch * min_y + base;
-                BufferGouraudClipBottom.coordinate =
-                    BufferGouraudClipBottom.coordinate * pitch + base;
+                const int pitch = BufferGouraudStride;
+                const int base = reinterpret_cast<int>(BufferGouraudSurface);
+                GouraudLineY.coordinate = pitch * min_y + base;
+                BufferGouraudClipBottomY.coordinate =
+                    BufferGouraudClipBottomY.coordinate * pitch + base;
                 BufferGouraudClipTop.coordinate =
                     BufferGouraudClipTop.coordinate * pitch + base;
                 left.f0 = -1;
@@ -6164,12 +6167,12 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                                 fdivp st(1), st
                             }
                         }
-                        if (BufferGouraudY.coordinate < BufferGouraudClipBottom.coordinate) {
+                        if (GouraudLineY.coordinate < BufferGouraudClipBottomY.coordinate) {
                             done = 0;
                             for (;;) {
-                                BufferGouraudLeft = left.accumC;
-                                BufferGouraudLight = left.accumD;
-                                BufferGouraudRight = right.accumC;
+                                BufferGouraudXStart = left.accumC;
+                                BufferGouraudIntensity = left.accumD;
+                                GouraudEndX = right.accumC;
                                 if (--left.counter == 0) {
                                     if (!setup_buffer_gouraud_edge(&left, left.id)) {
                                         done = 1;
@@ -6191,7 +6194,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                                     // slope and store it as a 16-bit step.
                                     __asm {
                                         fmul BufferGouraudScale256
-                                        fistp BufferGouraudStep
+                                        fistp BufferGouraudDelta
                                     }
                                 }
                                 span = (right.accumC - left.accumC) << 16;
@@ -6203,15 +6206,15 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                                         fdivp st(1), st
                                     }
                                 }
-                                if (BufferGouraudY.coordinate >= BufferGouraudClipBottom.coordinate) {
+                                if (GouraudLineY.coordinate >= BufferGouraudClipBottomY.coordinate) {
                                     break;
                                 }
-                                if (BufferGouraudY.coordinate >= BufferGouraudClipTop.coordinate) {
+                                if (GouraudLineY.coordinate >= BufferGouraudClipTop.coordinate) {
                                     // Hand-written assembly: clipped span with
                                     // shrd light skip and EBP as the counter.
                                     __asm {
-                                    mov ebx, BufferGouraudRight
-                                    mov ecx, BufferGouraudLeft
+                                    mov ebx, GouraudEndX
+                                    mov ecx, BufferGouraudXStart
                                     cmp ebx, BufferGouraudClipLeft
                                     jle span_done
                                     cmp ecx, BufferGouraudClipRight
@@ -6219,38 +6222,38 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                                     sub ebx, ecx
                                     jle span_done
                                     shl ebx, 0x10
-                                    mov ebx, BufferGouraudRight
+                                    mov ebx, GouraudEndX
                                     cmp ebx, BufferGouraudClipRight
                                     jl right_clipped
                                     mov ebx, BufferGouraudClipRight
                                 right_clipped:
-                                    mov edi, BufferGouraudLeft
+                                    mov edi, BufferGouraudXStart
                                     cmp edi, BufferGouraudClipLeft
                                     jge left_clipped
                                     sub edi, BufferGouraudClipLeft
                                     neg edi
                                     xor eax, eax
-                                    mov ax, BufferGouraudStep
+                                    mov ax, BufferGouraudDelta
                                     imul edi
                                     shrd eax, edx, 8
-                                    add eax, BufferGouraudLight
-                                    mov BufferGouraudLight, eax
+                                    add eax, BufferGouraudIntensity
+                                    mov BufferGouraudIntensity, eax
                                     mov edi, BufferGouraudClipLeft
-                                    mov BufferGouraudLeft, edi
+                                    mov BufferGouraudXStart, edi
                                 left_clipped:
                                     sub ebx, edi
                                     mov ecx, ebx
-                                    mov edi, dword ptr [BufferGouraudY]
-                                    add edi, BufferGouraudLeft
-                                    mov eax, BufferGouraudLight
+                                    mov edi, dword ptr [GouraudLineY]
+                                    add edi, BufferGouraudXStart
+                                    mov eax, BufferGouraudIntensity
                                     shr eax, 8
-                                    mov bx, BufferGouraudStep
+                                    mov bx, BufferGouraudDelta
                                     mov esi, BufferGouraudMode
                                     xor edx, edx
                                     mov dh, byte ptr [BufferGouraudMode]
                                     push ebp
                                     mov ebp, ecx
-                                    mov cl, BufferGouraudAlpha
+                                    mov cl, GouraudPixelAlpha
                                 pixel:
                                     mov byte ptr [edi], ah
                                     add ax, bx
@@ -6264,7 +6267,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                                 if (done) {
                                     break;
                                 }
-                                BufferGouraudY.coordinate += BufferGouraudPitch;
+                                GouraudLineY.coordinate += BufferGouraudStride;
                             }
                         }
                     }
@@ -6957,7 +6960,7 @@ int Buffer::fill(RECT *area, int color) {
     }
     int rows = clipped.bottom - clipped.top;
     const int width = clipped.right - clipped.left;
-    BufferFillRowGap = stride_ - width;
+    BufferFillPitchGap = stride_ - width;
     // Hand-written assembly: 16-bit pushf/popf around cld, rep stosd/stosb rows, EBP as the row counter.
     __asm {
         pushf
@@ -6983,7 +6986,7 @@ int Buffer::fill(RECT *area, int color) {
         rep stosd
         mov ecx, ebx
         rep stosb
-        add edi, BufferFillRowGap
+        add edi, BufferFillPitchGap
         dec ebp
         jne fill_row
         pop ebp
@@ -8863,7 +8866,7 @@ int Buffer::get_pcx_dimensions(const char *filename, int *width, int *height) {
 
 // Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
 // RECOVERY_OBJECT: v2 0x009B3AB0 0x009B3AB4 ?WinHdcRefCount@@3HA 0x005EC690
-int WinHdcRefCount;        // 0x009B3AB0
+int WinHdcRefCount = 0;        // 0x009B3AB0
 
 /*
 Purpose: Decode a PCX image out of memory into this buffer, then install the
@@ -9112,7 +9115,7 @@ int Buffer::copy_mask(Buffer *dest, int src_x, int src_y, int x, int y, int w,
     const int cols = dest_rect.right - dest_rect.left;
     BufferMaskGroupCount = cols >> 2;
     BufferMaskSourceRowGap = source_stride - cols;
-    BufferMaskDestinationRowGap = write_stride - cols;
+    MaskDestRowTail = write_stride - cols;
     // Hand-written assembly: computed `jmp edx` into an unrolled masked copy, `lea edx` of
     // code labels, mov ah,[esi]. The remainder picks each row's entry point.
     __asm {
@@ -9214,7 +9217,7 @@ int Buffer::copy_mask(Buffer *dest, int src_x, int src_y, int x, int y, int w,
     row_end:
         mov ecx, BufferMaskGroupCount
         add esi, BufferMaskSourceRowGap
-        add edi, BufferMaskDestinationRowGap
+        add edi, MaskDestRowTail
         dec ebx
         jne row_start
         pop edi

@@ -246,7 +246,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   static void release_buff_sprite();
  private:
   static BufferSpecialText special_texts_[10];
-  static Sprite shared_sprite_;
+  static Sprite sprite_image_;
 
  public:
   // homed from 005dd300.cpp
@@ -980,10 +980,10 @@ extern uint32_t BufferField520Default;
 // pen position, which is why the scalar writers return the incoming x when
 // they emit nothing.
 
-extern char BufferFlyingText[];
+extern char FlyingTextString[];
 extern int BufferFlyingX,BufferFlyingY,BufferFlyingWidth;
 extern int BufferStrHeight;  // 0x009B3A9C, shared running text-width accumulator
-extern int BufferLastWrapWriteResult;  // 0x009B39D8, shared line endpoint/fallback result
+extern int BufferWriteWrapEndpoint;  // 0x009B39D8, shared line endpoint/fallback result
 extern int BufferPreferActivePalette;
 extern char PcxAssetPrefix[];
 const int BufferFlyingTextCapacity = 1024;
