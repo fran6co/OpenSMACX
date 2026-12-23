@@ -76,7 +76,7 @@ static char LogHexAppendMode[] = "at";
 // load at every use where the image addresses the storage directly, and
 // the address is terranx.exe's data, unmapped in a standalone build.
 // RECOVERY_OBJECT: v1 0x009BC004 ?IsLoggingDisabled@@3HA
-BOOL IsLoggingDisabled;  // 0x009BC004
+BOOL IsLoggingDisabled = 0;  // 0x009BC004
 
 // This global owns the filename constructor and destructor lifetime. Its
 // initial zero storage is followed by Log(LogDefaultFilename) initialization;

@@ -46,46 +46,42 @@ struct EdgeScanPoly {
 // Individually shared rasterizer slots, not an inferred aggregate or a
 // per-call context. Acquisition publishes even a null result; release leaves
 // the other state intact. The initial image values of these slots are zero.
-// Original DWORD loads/stores establish each four-byte slot independently;
-// intervening Gouraud words and the neighboring log/language globals are not
-// part of these declarations. The symbols below are compiler-observed.
+// Gouraud also publishes a 16-bit light step. The two bytes following it
+// have no established owner.
 // RECOVERY_OBJECT: v2 0x009BC008 0x009BC00C _PolygonColor 0x00626620
-static int PolygonColor;
+static int PolygonColor = 0;
 // RECOVERY_OBJECT: v2 0x009BC00C 0x009BC010 _PolygonPixels 0x00626620
-static unsigned char *PolygonPixels;
+static unsigned char *PolygonPixels = 0;
 // RECOVERY_OBJECT: v2 0x009BC010 0x009BC014 _PolygonBottomVertex 0x00626470
-static int PolygonBottomVertex;
-// RECOVERY_OBJECT: v2 0x009BC018 0x009BC01C _PolygonVertices 0x00626470
-static Vert *PolygonVertices;
-// RECOVERY_OBJECT: v2 0x009BC01C 0x009BC020 _PolygonClipLeft 0x00626620
-static int PolygonClipLeft;
-// RECOVERY_OBJECT: v2 0x009BC020 0x009BC024 _PolygonClipTop 0x00626620
-static PolygonRowPosition PolygonClipTop;
-// RECOVERY_OBJECT: v2 0x009BC030 0x009BC034 _PolygonRemap 0x00626E10
-static unsigned char *PolygonRemap;
-// RECOVERY_OBJECT: v2 0x009BC038 0x009BC03C _PolygonVertexCount 0x00626470
-static int PolygonVertexCount;
-// RECOVERY_OBJECT: v2 0x009BC03C 0x009BC040 _PolygonY 0x00626620
-static PolygonRowPosition PolygonY;
-// RECOVERY_OBJECT: v2 0x009BC040 0x009BC044 _PolygonPitch 0x00626620
-static int PolygonPitch;
-// RECOVERY_OBJECT: v2 0x009BC044 0x009BC048 _PolygonClipRight 0x00626620
-static int PolygonClipRight;
-// RECOVERY_OBJECT: v2 0x009BC048 0x009BC04C _PolygonClipBottom 0x00626620
-static PolygonRowPosition PolygonClipBottom;
-
-// Gouraud publishes these slots separately. The light step is only a WORD;
-// no access in this family establishes ownership of the following two bytes.
+static int PolygonBottomVertex = 0;
 // RECOVERY_OBJECT: v2 0x009BC014 0x009BC018 _PolygonSpanRight 0x00626A00
-static int PolygonSpanRight;
+static int PolygonSpanRight = 0;
+// RECOVERY_OBJECT: v2 0x009BC018 0x009BC01C _PolygonVertices 0x00626470
+static Vert *PolygonVertices = 0;
+// RECOVERY_OBJECT: v2 0x009BC01C 0x009BC020 _PolygonClipLeft 0x00626620
+static int PolygonClipLeft = 0;
+// RECOVERY_OBJECT: v2 0x009BC020 0x009BC024 _PolygonClipTop 0x00626620
+static PolygonRowPosition PolygonClipTop = {0};
 // RECOVERY_OBJECT: v2 0x009BC024 0x009BC028 _PolygonLight 0x00626A00
-static int PolygonLight;
+static int PolygonLight = 0;
 // RECOVERY_OBJECT: v2 0x009BC028 0x009BC02C _PolygonSpanLeft 0x00626A00
-static int PolygonSpanLeft;
+static int PolygonSpanLeft = 0;
 // RECOVERY_OBJECT: v2 0x009BC02C 0x009BC030 _PolygonLights 0x00626900
-static int *PolygonLights;
+static int *PolygonLights = 0;
+// RECOVERY_OBJECT: v2 0x009BC030 0x009BC034 _PolygonRemap 0x00626E10
+static unsigned char *PolygonRemap = 0;
 // RECOVERY_OBJECT: v2 0x009BC034 0x009BC036 _PolygonLightStep 0x00626A00
-static unsigned short PolygonLightStep;
+static unsigned short PolygonLightStep = 0;
+// RECOVERY_OBJECT: v2 0x009BC038 0x009BC03C _PolygonVertexCount 0x00626470
+static int PolygonVertexCount = 0;
+// RECOVERY_OBJECT: v2 0x009BC03C 0x009BC040 _PolygonY 0x00626620
+static PolygonRowPosition PolygonY = {0};
+// RECOVERY_OBJECT: v2 0x009BC040 0x009BC044 _PolygonPitch 0x00626620
+static int PolygonPitch = 0;
+// RECOVERY_OBJECT: v2 0x009BC044 0x009BC048 _PolygonClipRight 0x00626620
+static int PolygonClipRight = 0;
+// RECOVERY_OBJECT: v2 0x009BC048 0x009BC04C _PolygonClipBottom 0x00626620
+static PolygonRowPosition PolygonClipBottom = {0};
 
 // ORIGINAL: 0x00626470 sub_626470 0x00626470-0x00626540 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["626470..62653F reads two stack arguments, wraps by9BC038, skips horizontal edges and initializes direction-dependent quotient/remainder stepping."], "reason": "The original cdecl edge initializer takes a pointer to nine signed DWORDs and a vertex index, traversing the shared vertex array toward the maximum-y vertex."}
