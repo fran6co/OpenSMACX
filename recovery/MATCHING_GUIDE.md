@@ -14766,6 +14766,14 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
   PlayerList constructor and ~SessionStruct. A written ~SessionStruct changes the
   code, so it is generated. Compile each variant in its own folder: sharing one
   gave orders that no real compile reproduces.
+
+  Ruled out on 2026-12-24 for ~SessionStruct, all in scratch copies: 18,432
+  random unused inline users of the five classes (85 orders), and about 25,000
+  layouts that mix the explicit instantiations, the includes and late inline
+  bodies. It always directly follows its deleting destructor, or that and the
+  PlayerList constructor. A destructor declared in the class and defined
+  elsewhere leaves the unit's other code alone, but it stores the class's own
+  table pointer, which the image does not.
 - **Fix thunk order through the include order (2026-12-24).** Over 60 folder
   lengths apopup's six thunk blocks took 57 different orders and no pair of
   them favoured one side, so a wrong thunk order says nothing about the classes.
