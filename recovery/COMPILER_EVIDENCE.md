@@ -918,15 +918,19 @@ and _scene only): sets of 61 to 120 lost functions give all 18 choices about
 once per million. The choices are therefore consistent with lost Caviar
 functions, and do not identify them: many different sets fit equally well.
 
-A scratch link with 55 throwaway functions that satisfy the 18 groups has 90.82%
-equal bytes instead of 30.78%, and 98.1% of functions at the original address.
-It is a measurement, not a candidate for src. It shows what is wrong in our own
-source without the linker noise:
-- `??_GHeapNew` (0x00401520) and `~SessionStruct` (0x00402DD0) are emitted at
-  another position in the unit;
+A scratch link with throwaway functions that satisfy the groups is a
+measurement, not a candidate for src: 90.82% equal bytes with the first set and
+93.96% with one that also keeps the copies of amovie.cpp in address order,
+against 31.13% for the real link. The replay of the sort still disagreed with
+LINK about `Patch::set_fade_in` (0x004482F0) for two of four sets, so one of its
+rules is incomplete. What remains wrong in our own source:
+- `??_GHeapNew` (0x00401520) belongs behind `ClassList<StringStruct>::add`, and
+  `~SessionStruct` (0x00402DD0) behind `??_GSpriteStruct`. Forty declaration
+  variants and nineteen compiler settings or versions leave them early. A
+  ClassList constructor defined outside its class moves `??_GHeapNew` to the
+  right place but the constructor itself to a wrong one;
 - adjustor thunks of apopup, basewin, deswin and net_class;
-- the Win event stubs at 0x00404260..0x00404280 in amovie;
-- four bytes in .rdata (oblit_diagnostic) and four in .bss (base.cpp).
+- four bytes in .rdata (oblit_diagnostic).
 
 The Mac build agrees with the file split: 134 of 138 runs of Mac functions map
 to one unit, 59 `__sinit_<FILE>_CPP` names contradict none of ours, and no run
