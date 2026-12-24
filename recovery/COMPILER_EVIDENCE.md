@@ -937,7 +937,7 @@ What remains wrong in our own source:
   file asks for them, and the image has crt0dat (`exit`), free, abs, trnsctrl.
   That is `add`, `??_GHeapNew`, `seek_pos`; ours asks for `free` first. Moving
   the explicit instantiations, or adding uses before them, does not help;
-  The order is structural: 32 sets of declarations, macros, classes or templates
+  The order is structural: 35 sets of declarations, macros, classes or templates
   read first leave it unchanged. VC6 emits `??_GHeapNew` directly behind the
   first function that stores HeapNew's vftable, and the image's constructor at
   0x00401000 stores it. Member `operator new` and `delete` in HeapNew, and every
