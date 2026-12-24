@@ -2318,12 +2318,9 @@ inline void WaveGroupList::insert(Wave *a1) {
     WaveGroupNode *const tail = this->tail;
     if (tail) {
         // The old tail's next is written first and the tail field re-read
-        // second, exactly as the original orders its memory operations; the
-        // volatile views keep the pair honest when the two locations alias
-        // (the optimizer's type-based analysis would otherwise fold the
-        // re-read).
-        *reinterpret_cast<WaveGroupNode *volatile *>(&tail->next) = node;
-        node->prev = *reinterpret_cast<WaveGroupNode *volatile *>(&this->tail);
+        // second, exactly as the original orders its memory operations.
+        tail->next = node;
+        node->prev = this->tail;
         this->tail = node;
         this->count += 1;
     } else {

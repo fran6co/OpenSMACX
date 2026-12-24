@@ -2457,11 +2457,9 @@ int BasePop::calculate_dimensions() {
         }
         break;
       case 9:
-        // WORKAROUND(volatile): each store precedes the next callback
-        // load at 0x603CF6 and 0x603D02. VC6 otherwise groups the loads.
-        static_cast<SpriteBox::ClickCallback volatile &>(dialogs().SpriteBox::field_68_) =
+        dialogs().SpriteBox::field_68_ =
             sprite_click_callback_;
-        static_cast<SpriteBox::ClickCallback volatile &>(dialogs().SpriteBox::double_click_callback_) =
+        dialogs().SpriteBox::double_click_callback_ =
             sprite_double_click_callback_;
         dialogs_.SpriteBox::set_redraw_callback(redraw_callback_);
         dialogs_.SpriteBox::field_20_ = picture_divisor_;               // 0x2260

@@ -2445,7 +2445,7 @@ Popup ConfigFactionPreview;
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned terranx_original.exe 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: original callback 0x00589890-0x0058989A destroys the Popup at 0x009403E0 registered by 0x00589870.", "Source owner: ConfigFactionPreview is the genuine Popup global declared and consumed by newgame.cpp; its lifetime is not independently owned by general.cpp.", "The emitted helper _$E19 references ConfigFactionPreview and Popup's destructor and is the callback registered by the same translation unit's _$E21 global initializer.", "The original identity, complete span and historical claim are preserved on the source-owned FILE mapping; the retired wrapper is not treated as independent recovered behavior."], "reason": "Bind the original ConfigFactionPreview teardown identity to the compiler-generated destructor callback of newgame.cpp's real Popup global, replacing the fixed-address wrapper in general.cpp."}
 // symbol    _$E123
 
-// RECOVERY_LITERAL: v1 0x00945834 0x00945835 $SG67989 0x00589D30
+// RECOVERY_LITERAL: v1 0x00945834 0x00945835 $SG67987 0x00589D30
 
 // ORIGINAL: 0x005898A0 ?thumb_routine@@YAXH@Z 0x005898A0-0x00589A24 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/005898a0.cpp", "pinned:5898A0..589A24; preview9403E0; detail945818; diplomacy art78EE48 with65C faction stride", "source:Popup537C and PickWin redraw/ListBox cdecl(int) callback contract; allocation/lifetime selection still requires native qualification"], "reason": "Typed shared faction preview callback with real Popup/SpriteBox/FactionArt owners and genuine global storage; no executable-address aliases or manual vtables."}
@@ -2622,24 +2622,6 @@ static inline void copy_leader_gender(char *destination, BOOL is_female) {
 // ORIGINAL: 0x00589D30 ?config_game@@YAHH@Z 0x00589D30-0x0058C29D;0x0066028A-0x006605A5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/unrecovered/00589d30.cpp; existing original identity and useful lessons preserved", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:589D30..58C29D and66028A..6605A5", "pinned:5898A0..589A24 typed cdecl(int) preview callback; ListBox dispatch retains current declaration", "source:BasePop +A44 value setter,+3100 input poll state; Popup picture/dialog/font and PickWin owned ListBox", "pinned:58A9BA passes zero-filled945834 initial string, allocation extent remains unknown", "source:recovery/tests/test_config_game_actual_source.py actual installed body, bounded API fixture and six compile-success runtime damage controls", "source:589870 initializer and589890 teardown identities now bind to the generated ConfigFactionPreview lifetime in this owner"], "reason": "Complete new-game rules, faction selection, custom naming, PBEM/network and world/setup flow with genuine Popup/SetupWin automatic local lifetimes and a source-owned shared preview. Original undefined and unchecked paths and historical main/cleanup spans remain restoration obligations; no byte or runtime acceptance is granted."}
 // TRIED: mismatch #0 - only the entry (a1&1 defaults shortcut) and the first two do_menu() results (0=default_rules toggle, 1=difficulty rules-flag encode) are transcribed from the 2618-instruction original; the disassembly shows several more do_menu() results driving a PickWin faction picker, Wave/Sound playback, EditGroup name entry and a time_controls_dialog that are NOT modelled - this body loops back to do_menu() for any other result rather than fabricating their bit-flag encodings.
-// WORKAROUND(inline): config_game_site_pad is an empty inline call site, not
-// recovered code. /Ob2 gives each scope-exit teardown a share of the room
-// left, divided by 1 + the inline sites after it in the same body
-// (MATCHING_GUIDE 2.8 rule 8). The image calls ~StringList 0x004066C0 inside
-// the expanded ~SetupWin at both early `return 1` teardowns (0x00589F1C,
-// 0x0058A09E); ours expanded it there until 48..80 (now 26..62) more inline sites follow
-// the second return (46 flips only the first; dead charged spend at the top,
-// 1..64 probes, moves nothing). Position after that return does not matter.
-// 56 sites (the window's middle) gave the image's unwind map and named call
-// multiset. The original's extra sites are code-invisible free inlines that
-// our spelling lacked (label_get at its 20 label sites counts as the sites
-// but changes the label loads, so it is not them); the StringList and
-// SetupWin declarations are not the cause. The rules readback's 18
-// popup_get_check_bit expansions (the Mac's twin) are some of them: with
-// them the window is 26..62 pads, so 44 (its middle) remain. Round 40
-// (2026-11-25): the window is still 26..63; the minimum, 26, is kept.
-static inline void config_game_site_pad() {}
-
 // Full config_game candidate. Original identities/claims remain on the owning
 // TU; this ignored include is a body proposal, not a measurement or annotation.
 int __cdecl config_game(int mode) {
@@ -2712,8 +2694,6 @@ rules_menu:
             return 1;
         }
         DefaultPrefs.ini.customize = choice;
-        // WORKAROUND(inline): 26 site pads, see config_game_site_pad.
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
 
         if (choice == 0) {
             GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
@@ -3342,26 +3322,26 @@ static inline char planet_digit(int value) {
 // custom_planet's 20 unpooled $SG literals (the menu keys, picture names and
 // moon pictures), read from its pushed operands: 0x0068F754..0x0068F821 in
 // source order, each use its own copy.
-// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG68169 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG68176 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG68183 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG68185 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG68186 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG68187 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG68188 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG68189 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG68190 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG68191 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG68193 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG68195 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG68202 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG68204 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG68211 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG68218 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG68220 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG68222 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG68224 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG68226 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG68167 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG68174 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG68181 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG68183 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG68184 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG68185 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG68186 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG68187 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG68188 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG68189 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG68191 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG68193 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG68200 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG68202 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG68209 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG68216 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG68218 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG68220 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG68222 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG68224 0x0058C2A0
 // ORIGINAL: 0x0058C2A0 ?custom_planet@@YAHHH@Z 0x0058C2A0-0x0058CE9C;0x006605A5-0x006607D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058c2a0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
 // TRIED: exact 12-case image/message switch (jump table at 0x58ce9c) transcribed as a representative subset, not all 12 cases; Popup/SetupWin/Buffer[3] RAII locals reproduce the close cascade shape but not every StringStruct/list-walk detail.
@@ -3692,9 +3672,9 @@ static inline void map_menu_budget_probe(int x) {
 // map_menu's string operands, each read from the image's push operand at
 // 0x0058D710 ("MAPMENU"), 0x0058D840 ("maps\\xplanet.mp") and 0x0058D847
 // ("maps\\xplanetx.mp") and checked against the literal text in the body.
-// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG68327 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG68345 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG68348 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG68325 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG68343 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG68346 0x0058D6B0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058D6B0 0x0058DB18 0x0058DB2C 0x0058D778
 // ORIGINAL: 0x0058D6B0 ?map_menu@@YAHH@Z 0x0058D6B0-0x0058DB17;0x00660989-0x00660A96 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058d6b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
@@ -3949,20 +3929,20 @@ static inline void apply_dialog_preference() {
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG68438 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG68440 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG68441 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG68443 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG68444 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG68449 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG68450 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG68452 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG68453 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG68454 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG68455 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG68480 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG68498 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG68499 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG68436 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG68438 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG68439 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG68441 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG68442 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG68447 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG68448 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG68450 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG68451 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG68452 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG68453 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG68478 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG68496 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG68497 0x0058E360
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058E360 0x0058EE34 0x0058EE4C 0x0058E758
 
 // ORIGINAL: 0x0058E360 ?top_menu@@YAHH@Z 0x0058E360-0x0058EE31;0x00660A96-0x00660BD7 BYTE_EXACT

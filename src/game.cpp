@@ -2170,14 +2170,6 @@ int __cdecl load_map() {
     }
 
     strcpy(selected_path, selected);
-    load_map_budget_probe(0);
-    load_map_budget_probe(1);
-    load_map_budget_probe(2);
-    load_map_budget_probe(0);
-    load_map_budget_probe(1);
-    load_map_budget_probe(2);
-    load_map_budget_probe(0);
-    load_map_budget_probe(1);
     load_map_budget_probe(2);
     load_map_budget_probe(0);
     char preference_value[256];

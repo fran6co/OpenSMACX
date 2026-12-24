@@ -288,7 +288,6 @@ int StringBox::add(char *text, int index, int flag) {
 // successful insertion asks the box to re-fit its visible rows.
 // ORIGINAL: 0x00629750 ?add_special@StringBox@@QAEHPAD@Z 0x00629750-0x00629774 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/recovered/units/00629750.cpp", "src/stringlist.cpp StringList::add_special; src/stringstruct.h", "src/stringbox.h"], "reason": "Delegate caret-prefix parsing and ID-zero insertion to the owned StringList, then request row fitting after a successful insert."}
-#pragma auto_inline(off)
 int StringBox::add_special(char *text) {
     const int result = stringList_.add_special(text);
     if (result != 0) {
@@ -297,7 +296,6 @@ int StringBox::add_special(char *text) {
     add_fixup();
     return 0;
 }
-#pragma auto_inline(on)
 
 // This is the canonical product body for original 0x00629780. Clearing may
 // target a borrowed alternate list; destruction of that list remains its
@@ -477,11 +475,9 @@ void StringBox::on_scrolled(int code, int pos) {
 // ORIGINAL: 0x00629D40 ?on_scrolling@StringBox@@QAEXHH@Z 0x00629D40-0x00629D55 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/recovered/00629d40.cpp", "src/stringbox.h: StringBox derives directly from GraphicWin", "src/win.h: Win::vslot_48(int,int)"], "reason": "Forward StringBox scroll-in-progress events through inherited Win slot 48 using its two integer arguments."}
 // symbol    ?on_scrolling@StringBox@@UAEXHH@Z
-#pragma auto_inline(off)
 void StringBox::on_scrolling(int code, int position) {
     on_scrolled(code, position);
 }
-#pragma auto_inline(on)
 
 // RECOVERY_GENERATED: v1 vtable 0x0066ADC8 0x0066AF30 ??_7StringBox@@6BWin@@@ 0x00629110
 // RECOVERY_GENERATED: v1 vtable 0x0066ADC0 0x0066ADC8 ??_7StringBox@@6BBuffer@@@ 0x00629110

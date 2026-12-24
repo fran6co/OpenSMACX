@@ -2457,7 +2457,6 @@ void Datalink::draw_reactor() {
     parse_num(1, link);
     description.init(0);
     description.load(DatalinkHelpFile, "HELPREACTOR", 1, 0);
-    dl_list_budget_site(); dl_list_budget_site();
     set_font(&body_font_, 0, 0, tech >= 0 ? &link_font_ : 0);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
@@ -2682,7 +2681,6 @@ void Datalink::draw_ability() {
     parse_num(0, technology + 140000);
     help.init(0);
     help.load(DatalinkHelpFile, "HELPABIL", 1, 0);
-    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     set_font(&body_font_, 0, 0, &link_font_);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);

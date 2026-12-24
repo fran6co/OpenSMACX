@@ -1606,9 +1606,6 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             if (k >= MaxVehProtoFactionNum) {
                 m += faction_id * MaxVehProtoFactionNum;
             }
-            // WORKAROUND(decl): A separate id for the eligibility check keeps
-            // VC6's two reload paths at 0x00580165 and 0x005801DB distinct.
-            const int replacement_id = rid;
             if (k == rwalk) continue;
             if (!(VehPrototypes[m].flags & PROTO_ACTIVE)) continue;
             if (VehPrototypes[m].obsolete_factions & (1 << faction_id)) continue;
@@ -1621,8 +1618,8 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             // A select, as the Mac twin (0x10D620..0x10D630 li 1 / li 0); VC6
             // emits the same `and; shr` as the shift spelling.
             int prototyped = (VehPrototypes[m].flags & 8) ? 1 : 0;
-            if (replacement_id >= MaxVehProtoFactionNum
-                && !(VehPrototypes[replacement_id].flags & PROTO_TYPED_COMPLETE)
+            if (rid >= MaxVehProtoFactionNum
+                && !(VehPrototypes[rid].flags & PROTO_TYPED_COMPLETE)
                 && (m < MaxVehProtoFactionNum
                     || VehPrototypes[m].flags & PROTO_TYPED_COMPLETE)) {
                 continue;

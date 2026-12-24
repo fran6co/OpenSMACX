@@ -1883,13 +1883,6 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     // -23, because it is live through the five picture arms, and the const 0
     // piece (b52-84) at 1. New px/py locals, a chained store, swapped arm
     // orders and reversed compares leave y and x in registers (fe 72-78).
-    // dx r95: x and y behave as address-taken parameters (every definition
-    // written through to the home, the value kept in its register after the
-    // store, set_loc reloading both): a dead call taking their addresses
-    // reproduces that with no emitted code (probe t30: `if (0) f(&y)` keeps
-    // the address-taken flag the front end set; inline helpers and
-    // `(void)&y` do not). 67 -> 60 fe rows, slot refs 6 -> 2.
-    if (0) iface_rect(0, &x, &y);  // WORKAROUND(volatile): address-taken x/y stand-in, see above
     if (y <= vertical_anchor) {
         y = screen_height - lh - 8;
         arrow_origin_y_ = y;

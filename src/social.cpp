@@ -489,8 +489,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                     int vehs = PlayersData[faction_id].region_total_combat_vehs[region];  // WORKAROUND(decl): named local, see above
                     threat += vehs * 2;
                 } else if (plan == PLAN_OFFENSIVE) {
-                    int vehs = PlayersData[faction_id].region_total_combat_vehs[region];  // WORKAROUND(decl): named local, see above
-                    threat += vehs;
+                    threat += PlayersData[faction_id].region_total_combat_vehs[region];
                     offense_regions++;
                 } else if (plan == PLAN_COLONIZATION) {
                     colony_regions++;
