@@ -409,13 +409,6 @@ int RadioButton::calculate_dimensions() {
     return 0;
 }
 
-// WORKAROUND(inline): free inline sites at the end of draw_item. With the
-// row walk through StringList::next_flags the image calls current_entry
-// (0x00402530) there and expands it in the current_flags sites after it;
-// these pads stand for inline sites the original has and ours lacks: 5..17
-// call it as the image does (fe 55 -> 4), 0..4 expand it, 20 worse.
-static inline void radiobutton_pad() {}
-
 // Seed identity: ?draw_item@RadioButton@@QAEXHH@Z at 0x0060D750.
 // The state argument selects the checked/unchecked sprite and also controls
 // the focus rectangle, as shown by the original post-draw branch.
@@ -470,13 +463,13 @@ void RadioButton::draw_item(int position, int state) {
         if (checked_sprite_ != 0 && unchecked_sprite_ != 0) {
             if (state != 0) {
                 checked_sprite_->draw(
-                    this, checked_sprite_->cTransparentIndex_, x,
-                    y + ((area.bottom - checked_sprite_->iHeight_ - area.top) >> 1),
+                    this, checked_sprite_->transparent_index(), x,
+                    y + ((area.bottom - checked_sprite_->height() - area.top) >> 1),
                     1, 1);
             } else {
                 unchecked_sprite_->draw(
-                    this, unchecked_sprite_->cTransparentIndex_, x,
-                    y + ((area.bottom - unchecked_sprite_->iHeight_ - area.top) >> 1),
+                    this, unchecked_sprite_->transparent_index(), x,
+                    y + ((area.bottom - unchecked_sprite_->height() - area.top) >> 1),
                     1, 1);
             }
         }
@@ -513,11 +506,6 @@ void RadioButton::draw_item(int position, int state) {
         offset_rect(&area, Dialog::glyph_width_, y);
         Buffer::dotted_box(&area, Dialog::focus_color_);
     }
-    // WORKAROUND(inline): budget pads, see radiobutton_pad.
-    radiobutton_pad();
-    radiobutton_pad();
-    radiobutton_pad();
-    radiobutton_pad();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -848,4 +836,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 0x00669A64 ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 0x00669A6C ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C 0x00669BD4 ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG47209 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG47207 0x0060E4D0

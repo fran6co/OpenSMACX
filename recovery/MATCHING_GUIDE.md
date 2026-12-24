@@ -14841,4 +14841,6 @@ Search each such function for expressions that equal a one-line header inline
 is `label_text(n)`, `say_tech(StringTemp, t, c)` is `say_tech(t, c)`), put the
 calls back in combinations, and find the fewest probes that leave the object
 unchanged. The first pass took make_gift from 11 probes to 4, propose_attack
-from 20 to 11 and draw_defense from 5 to 1.
+from 20 to 11 and draw_defense from 5 to 1. Class accessors count too: with
+`height()`, `transparent_index()`, `descent()` and `position()` in place of the
+fields, RadioButton and Checkbox draw_item and StringBox::add_fixup need none.

@@ -505,13 +505,6 @@ int CheckBox::calculate_dimensions() {
     return 0;
 }
 
-// WORKAROUND(inline): free inline sites at the end of draw_item. With the
-// row walk through StringList::next_flags the image calls current_entry
-// (0x00402530) there and expands it in the current_flags sites after it;
-// these pads stand for inline sites the original has and ours lacks: 5..17
-// call it as the image does (fe 55 -> 4), 0..4 expand it, 20 worse.
-static inline void checkbox_pad() {}
-
 // Seed identity: ?draw_item@CheckBox@@QAEXHHH@Z at 0x0060F030.
 // This is the product implementation corresponding to the archived seed.
 // The original reads the state argument before selecting the sprite: a
@@ -566,19 +559,19 @@ void CheckBox::draw_item(int position, int state, int) {
         if (checked_sprite_ != 0 && unchecked_sprite_ != 0) {
             if (state != 0) {
                 checked_sprite_->draw(
-                    this, checked_sprite_->cTransparentIndex_, x,
-                    y + ((area.bottom - checked_sprite_->iHeight_ - area.top) >> 1),
+                    this, checked_sprite_->transparent_index(), x,
+                    y + ((area.bottom - checked_sprite_->height() - area.top) >> 1),
                     1, 1);
             } else {
                 unchecked_sprite_->draw(
-                    this, unchecked_sprite_->cTransparentIndex_, x,
-                    y + ((area.bottom - unchecked_sprite_->iHeight_ - area.top) >> 1),
+                    this, unchecked_sprite_->transparent_index(), x,
+                    y + ((area.bottom - unchecked_sprite_->height() - area.top) >> 1),
                     1, 1);
             }
         }
     }
 
-    area.top += Buffer::fonts_[0]->descent_;
+    area.top += Buffer::fonts_[0]->descent();
     area.left += Dialog::glyph_width_;
     if (Dialog::item_list_.current_flags() == 1) {
         char *separator = strchr(Dialog::item_list_.current_text(), '|');
@@ -610,12 +603,6 @@ void CheckBox::draw_item(int position, int state, int) {
         offset_rect(&area, Dialog::glyph_width_, y);
         Buffer::dotted_box(&area, Dialog::focus_color_);
     }
-    // WORKAROUND(inline): budget pads, see checkbox_pad.
-    checkbox_pad();
-    checkbox_pad();
-    checkbox_pad();
-    checkbox_pad();
-    checkbox_pad();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1008,4 +995,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C 0x006705A8 ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 0x006705B0 ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 0x00670718 ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG47412 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG47410 0x0060FC60

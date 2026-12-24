@@ -8733,7 +8733,7 @@ void Win::do_tracking(int x, int y) {
         offset_rect(&rectA, -rectA.left, -rectA.top);
         client_to_screen(&rectA);
     } else {
-        rectA = client_rect_;
+        rectA = client_rect();
         offset_rect(&rectA, -rectA.left, -rectA.top);
         // WORKAROUND(noinline): this is nonclient_to_screen(&rectA). The
         // image expands that RECT overload here and keeps its inner
@@ -8764,8 +8764,8 @@ void Win::do_tracking(int x, int y) {
     do_tracking_budget_probe(0);
     do_tracking_budget_probe(0);
     do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
+
+
     // ---- 0x005F77CD-0x005F77DF: dispatch on drag-handle id ----
     switch (Win::tracking_mode_) {
     case 2:
@@ -8925,7 +8925,7 @@ void Win::do_tracking(int x, int y) {
         offset_rect(&rectB, -rectB.left, -rectB.top);
         client_to_screen(&rectB);
     } else {
-        rectB = client_rect_;
+        rectB = client_rect();
         offset_rect(&rectB, -rectB.left, -rectB.top);
         nonclient_to_screen(&rectB);
     }

@@ -179,18 +179,6 @@ Return Value: the forwarded call's
 Status: Complete
 */
 
-// WORKAROUND(inline): zero-code budget stand-in (folds away with a constant
-// argument). With prev_text/next_text the image refuses both depth-2 cursor
-// steps (current_entry in the loop, next_entry after it) and expands the dead
-// current_entry; 2-4 if-units of pass-1 spend reproduce that call sequence,
-// none leaves current_entry expanded, 5 also calls the dead current_entry.
-// The original's spend is not identified.
-static inline int add_fixup_budget(int x) {
-    if (x == 0) x = 1;
-    if (x == 2) x = 3;
-    return x;
-}
-
 // Refit the selected list to the visible row budget and keep the embedded
 // scrollbar's range, paging and cursor synchronized with the measured text.
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -246,11 +234,10 @@ void StringBox::add_fixup() {
             // The Mac's next_entry, current_ test and dead current_entry.
             list->next_text();
             scroll_.set_pos(list->current_position_);
-            top_line_ = scroll_.position_;
+            top_line_ = scroll_.position();
         }
         redraw();
     }
-    add_fixup_budget(1000); // WORKAROUND(inline)
 }
 
 /*
