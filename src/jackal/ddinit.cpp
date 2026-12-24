@@ -73,12 +73,6 @@ int DDInit::init_default_mode(int depth) {
 }
 
 
-// The class name `UnregisterClassA` is handed at teardown - a THIRD copy of
-// a window-class-name literal, distinct from `WinClassName` below. Read out
-// of the image at 0x00697F3C rather than assumed.
-// RECOVERY_OBJECT: v1 0x00697F3C _DDInitClassName
-static char DDInitClassName[] = "DirectDClass";
-
 /*
 Purpose: Tear down whatever DirectDraw surface and device window this
          object is already holding, then (unless `depth` is zero) bring up
@@ -264,7 +258,7 @@ void DDInit::teardown() {
     if (hwnd_ != nullptr) {
         DestroyWindow(hwnd_);
         hwnd_ = nullptr;
-        UnregisterClassA(DDInitClassName, WinInstance);
+        UnregisterClassA("DirectDClass", WinInstance);
     }
     locked_surface_ = nullptr;
     DDInitRefreshScreenMetrics();
@@ -343,6 +337,7 @@ void DDInit::flush() {
 
 // The 101 literals report_error pushes (99 DDERR_ names, DDRAWERROR and jackal),
 // each read NUL-terminated from the image at the pushed operand.
+// RECOVERY_LITERAL: v1 0x00697F3C 0x00697F49 $SG49180 0x006354B3
 // RECOVERY_LITERAL: v1 0x00697F4C 0x00697F65 $SG49205 0x00635870
 // RECOVERY_LITERAL: v1 0x00697F68 0x00697F82 $SG49211 0x00635870
 // RECOVERY_LITERAL: v1 0x00697F84 0x00697F9E $SG49217 0x00635870

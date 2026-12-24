@@ -21,7 +21,7 @@
 #include "buffer.h"
 #include <vfw.h>
 
-// Keep the five Log-owned string storage identities distinct as in the
+// Keep the three Log-owned string storage identities distinct as in the
 // original image; its writable data does not establish the original source
 // declaration's mutability, spelling, allocation or lifetime.
 // RECOVERY_OBJECT: v2 0x00697374 0x00697380 _LogDefaultFilename 0x00625F20
@@ -30,10 +30,6 @@ static char LogDefaultFilename[] = "logfile.txt";
 static char LogInitializeMode[] = "wt";
 // RECOVERY_OBJECT: v2 0x00697384 0x00697387 _LogResetMode 0x006260D0
 static char LogResetMode[] = "wt";
-// RECOVERY_OBJECT: v2 0x00697388 0x0069738B _LogAppendMode 0x006260F0
-static char LogAppendMode[] = "at";
-// RECOVERY_OBJECT: v2 0x006973AC 0x006973AF _LogHexAppendMode 0x00626190
-static char LogHexAppendMode[] = "at";
 
 
 // ORIGINAL: 0x00625F20 ??__ELogging@@YAXXZ 0x00625F20-0x00625F8B FILE BYTE_EXACT
@@ -190,10 +186,11 @@ int Log::init(LPCSTR input) {
     return 0;
 }
 
-// The five named arrays above preserve distinct filename/write/reset/append/
-// hex-append storage targets; the four format literals below remain separate.
-// RECOVERY_LITERAL: v1 0x0069738C 0x0069739C $SG43988 0x006260F0
-// RECOVERY_LITERAL: v1 0x0069739C 0x006973A9 $SG43989 0x006260F0
+// The append modes and formats are literals: the image has them in use order.
+// RECOVERY_LITERAL: v1 0x00697388 0x0069738B $SG43985 0x006260F0
+// RECOVERY_LITERAL: v1 0x0069738C 0x0069739C $SG43987 0x006260F0
+// RECOVERY_LITERAL: v1 0x0069739C 0x006973A9 $SG43988 0x006260F0
+// RECOVERY_LITERAL: v1 0x006973AC 0x006973AF $SG44000 0x00626190
 // RECOVERY_LITERAL: v1 0x006973B0 0x006973C6 $SG44002 0x00626190
 // RECOVERY_LITERAL: v1 0x006973C8 0x006973DB $SG44003 0x00626190
 
@@ -237,7 +234,7 @@ void Log::say(LPCSTR str1, LPCSTR str2, int num1, int num2, int num3) {
     if (!log_file_ || is_disabled_ || IsLoggingDisabled) {
         return;
     }
-    FILE *file = env_open(log_file_, LogAppendMode);
+    FILE *file = env_open(log_file_, "at");
     if (file) {
         str2 ? fprintf(file, "%s %s %d %d %d\n", str1, str2, num1, num2, num3)
             : fprintf(file, "%s %d %d %d\n", str1, num1, num2, num3);
@@ -264,7 +261,7 @@ void Log::say_hex(LPCSTR str1, LPCSTR str2, int num1, int num2, int num3) {
     if (!log_file_ || is_disabled_ || IsLoggingDisabled) {
         return;
     }
-    FILE *file = env_open(log_file_, LogHexAppendMode);
+    FILE *file = env_open(log_file_, "at");
     if (file) {
         str2 ? fprintf(file, "%s %s %04x %04x %04x\n", str1, str2, num1, num2, num3)
             : fprintf(file, "%s %04x %04x %04x\n", str1, num1, num2, num3);
