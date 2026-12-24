@@ -926,7 +926,8 @@ LINK about `Patch::set_fade_in` (0x004482F0) for two of four sets, so one of its
 rules is incomplete. What remains wrong in our own source:
 - `??_GHeapNew` (0x00401520) belongs behind `ClassList<StringStruct>::add`, and
   `~SessionStruct` (0x00402DD0) behind `??_GSpriteStruct`. Forty declaration
-  variants and nineteen compiler settings or versions leave them early. A
+  variants and fifteen compiler settings (SP3 included) leave them early; VC5,
+  /vd0 and /Za do not compile the unit. A
   ClassList constructor defined outside its class moves `??_GHeapNew` to the
   right place but the constructor itself to a wrong one;
 - adjustor thunks of apopup, basewin, deswin and net_class;
