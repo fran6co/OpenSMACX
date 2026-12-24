@@ -92,7 +92,7 @@ def parse_link_map(data: bytes) -> LinkMap:
         raise ValueError("invalid control character in MSVC link map")
     base, entry, publics, names = None, None, [], set()
     contributions, statics = None, None
-    contribution_keys, static_names, line_tables, line_rows = set(), set(), set(), set()
+    contribution_keys, static_names, line_tables, line_rows = set(), set(), {}, set()
     state, public_seen, icf_seen = "preamble", False, False
     for raw in text.splitlines():
         line = raw.strip()
@@ -132,10 +132,12 @@ def parse_link_map(data: bytes) -> LinkMap:
             continue
         found = re.fullmatch(r"Line numbers for (\S+)\((.+)\) segment (\S+)", line)
         if found:
-            if entry is None or state == "trailer" or found.groups() in line_tables:
+            # A library heading names the archive, not the member, so members
+            # that share a header repeat it. Their rows must still differ.
+            repeated = found.groups() in line_tables and not found[1].lower().endswith(".lib")
+            if entry is None or state == "trailer" or repeated:
                 raise ValueError("duplicate or misplaced MSVC link map line-number table")
-            line_tables.add(found.groups())
-            state, line_rows = "lines", set()
+            state, line_rows = "lines", line_tables.setdefault(found.groups(), set())
             continue
         if re.fullmatch(r"[0-9]+ bytes saved through ICF", line):
             if entry is None or icf_seen:

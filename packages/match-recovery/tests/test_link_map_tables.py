@@ -138,3 +138,13 @@ def test_absolute_static_symbols_remain_unplaced():
     observed = parse(fixture() + " 0000:00000030 local_absolute 00000030 first.obj\n")
     observed.validate(parsed_image(executable()))
     assert observed.statics[-1].segment == 0
+
+
+def test_library_members_may_repeat_a_shared_header_heading_but_not_its_rows():
+    first = LINES.replace("first.obj", "game.lib")
+    second = first.replace("0001:0000000", "0001:0000001")
+    assert len(parse(fixture() + first + second).statics) == 2
+    with pytest.raises(ValueError):
+        parse(fixture() + first + first)
+    with pytest.raises(ValueError):
+        parse(fixture() + LINES + second.replace("game.lib", "first.obj"))
