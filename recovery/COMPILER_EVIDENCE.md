@@ -994,3 +994,31 @@ enemy.cpp adds a four-byte pointer. Measured at its site:
 
 The original spelling therefore emits a literal without a reference from the
 function's own code and without a pointer. It is not known.
+
+### Import order confirms the unseen object and says what it did
+
+LINK orders the slots of a DLL by when each import was first asked for. Our
+imports are the same set as the image's, but 13 of 93 kernel32 slots and 5 of
+11 winmm slots are in another order, and the first requester of most of them is
+movie_media. The image asks for InterlockedExchange before InterlockedIncrement,
+and for mmioSeek, mmioRead, mmioSetBuffer, mmioOpenA before mmioClose. In our
+movie_media object the imports first used by one function come out in reverse
+order of use, so those four fit a function that opens a movie stream, sets its buffer,
+reads and seeks.
+
+Scratch link on `steady` with one library object before uv.lib, holding only
+droppable data (no candidate for the identical-code sort):
+
+| requests | kernel32 wrong | winmm wrong |
+|---|---:|---:|
+| none | 13 | 5 |
+| `__except_handler3`, `calloc` | 8 | 5 |
+| the five imports | 9 | 0 |
+| both | 4 | 0 |
+
+The last four are HeapFree against ExitProcess, TerminateProcess and
+GetCurrentProcess, which agrees with the image asking for `exit` before `free`.
+Import order and runtime order are separate evidence for the same object: a
+library member with an unused routine that opened a movie stream, with
+structured exception handling and `calloc`. This is inference from requests
+only; its name, code and the caller that loaded it are unknown.
