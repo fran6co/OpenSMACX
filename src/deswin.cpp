@@ -1722,7 +1722,7 @@ void DesignWin::draw_special_1(int redraw) {
     clear();
     say_label(0x228 / 4);
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63820 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63756 0x00435B30
     says("1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1768,7 +1768,7 @@ void DesignWin::draw_special_2(int redraw) {
     clear();
     say_label(0x228 / 4);
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63833 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63769 0x00435DE0
     says("2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -3826,7 +3826,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64644 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64580 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -4174,8 +4174,8 @@ void DesignWin::close() {
 
 // The two empty captions at 43CF77 and 43CFB2 have separate VC6 .bss
 // labels. Each holds a single NUL before the next aligned literal.
-// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64732 0x0043C270
-// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64734 0x0043C270
+// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64668 0x0043C270
+// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64670 0x0043C270
 // ORIGINAL: 0x0043C270 ?init@DesignWin@@QAEXXZ 0x0043C270-0x0043D0B7;0x006546C5-0x006546DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/0043c270.cpp", "image:0x0043c270; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // symbol    ?init@DesignWin@@QAEHXZ
@@ -5192,9 +5192,9 @@ void DesignWin::draw_flash() {
 
 // The three empty strcpy sources at 43E67A, 43E6AA and 43E82A follow
 // the button captions in the same unpooled literal sequence.
-// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG64981 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG64982 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG64998 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG64917 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG64918 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG64934 0x0043E490
 // ORIGINAL: 0x0043E490 ?setup_veh@DesignWin@@QAEXHH@Z 0x0043E490-0x0043E952 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x43E496,0x43E6D1;git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/0043e490.cpp"], "reason": "Original first argument is the prototype and second enables automatic component selection; real prototype records, component tables and shared design state preserve each branch."}
 // Exact once VehPrototype::flags is a signed 16-bit field: the image narrows

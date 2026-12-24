@@ -307,7 +307,7 @@ void NewTechWin::on_group_clicked(int, int group) {
     switch (group) {
     case 1:
         clear();
-// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59038 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG58969 0x00483EB0
         says("TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
         says(number);
@@ -316,12 +316,12 @@ void NewTechWin::on_group_clicked(int, int group) {
         break;
     case 2:
         clear();
-// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59041 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG58972 0x00483EB0
         says("TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
         says(number);
         stringBox2_.clear();
-// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59043 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG58974 0x00483EB0
         stringBox2_.strings().load("techlongs", StringTemp, 1, 0);
         break;
     default:

@@ -1883,8 +1883,8 @@ void __cdecl clear_scenario() {
 // address CSE that pulls `reload` into one cached piece across both
 // setup_player loops. The two "formal"/"noun" label reads are written out
 // (argument before `this`, as 0x005B3C71).
-// RECOVERY_LITERAL: v1 0x00945E78 0x00945E79 $SG68582 0x005B3920
-// RECOVERY_LITERAL: v1 0x00945E7C 0x00945E7D $SG68584 0x005B3920
+// RECOVERY_LITERAL: v1 0x00945E78 0x00945E79 $SG68518 0x005B3920
+// RECOVERY_LITERAL: v1 0x00945E7C 0x00945E7D $SG68520 0x005B3920
 
 void __cdecl setup_game(int reload) {
     int rejected;

@@ -255,12 +255,12 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
 
     StringList technology_notes;
         clear();
-        // RECOVERY_LITERAL: v1 0x006869A0 0x006869A5 $SG59302 0x00484C60
+        // RECOVERY_LITERAL: v1 0x006869A0 0x006869A5 $SG59238 0x00484C60
         says("TECH");
         itoa(tech, number_buffer, 10);
         says(number_buffer);
         const int loaded = technology_notes.load(
-            // RECOVERY_LITERAL: v1 0x006869A8 0x006869B7 $SG59304 0x00484C60
+            // RECOVERY_LITERAL: v1 0x006869A8 0x006869B7 $SG59240 0x00484C60
             "TECHSHORTS.TXT", StringTemp, 1, 0);
         if (loaded == 0) {
             page_pen_y_ = Buffer::write_strings(&technology_notes, page_x_ + 4,
@@ -274,10 +274,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (i = 0; i < MaxTechnologyNum; ++i) {
         if (Technology[i].preq_tech[0] == tech || Technology[i].preq_tech[1] == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x006869B8 0x006869BA $SG59311 0x00484C60
+            // RECOVERY_LITERAL: v1 0x006869B8 0x006869BA $SG59247 0x00484C60
             says("[");
             says(table_text(Technology[i].name));
-            // RECOVERY_LITERAL: v1 0x006869BC 0x006869BE $SG59312 0x00484C60
+            // RECOVERY_LITERAL: v1 0x006869BC 0x006869BE $SG59248 0x00484C60
             says("]");
             UNK1(StringTemp);
         }
@@ -286,8 +286,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     // The unreferenced pair at 0x006869C0/0x006869C4 follows the technology
     // brackets. VC6 retains the literals and drops the local array. The
     // facility loop below uses a separate pair starting at 0x006869C8.
-    // RECOVERY_LITERAL: v1 0x006869C0 0x006869C2 $SG59314 0x00484C60
-    // RECOVERY_LITERAL: v1 0x006869C4 0x006869C6 $SG59315 0x00484C60
+    // RECOVERY_LITERAL: v1 0x006869C0 0x006869C2 $SG59250 0x00484C60
+    // RECOVERY_LITERAL: v1 0x006869C4 0x006869C6 $SG59251 0x00484C60
     const char *const unused_braces[] = {"{", "}"};
 
     // Facility.free_tech is read for every record; the native cursor runs to
@@ -295,12 +295,12 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (i = 1; i < MaxFacilityNum; ++i) {
         if (Facility[i].free_tech == tech && i < FacilitySPStart) {
             clear();
-            // RECOVERY_LITERAL: v1 0x006869C8 0x006869CA $SG59321 0x00484C60
+            // RECOVERY_LITERAL: v1 0x006869C8 0x006869CA $SG59257 0x00484C60
             if (page_state_ == 0) says("{");
             says(table_text(Facility[i].name));
             strcat_space(StringTemp);
             say_label(0x4dc / 4);
-            // RECOVERY_LITERAL: v1 0x006869CC 0x006869CE $SG59323 0x00484C60
+            // RECOVERY_LITERAL: v1 0x006869CC 0x006869CE $SG59259 0x00484C60
             if (page_state_ == 0) says("}");
             UNK1(StringTemp);
         }
@@ -312,10 +312,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (i = 0; i < 7; ++i) {
         if (Citizen[i].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x006869D0 0x006869D2 $SG59329 0x00484C60
+            // RECOVERY_LITERAL: v1 0x006869D0 0x006869D2 $SG59265 0x00484C60
             if (page_state_ == 0) says("{");
             says(table_text(Citizen[i].singular_name));
-            // RECOVERY_LITERAL: v1 0x006869D4 0x006869D6 $SG59331 0x00484C60
+            // RECOVERY_LITERAL: v1 0x006869D4 0x006869D6 $SG59267 0x00484C60
             if (page_state_ == 0) says("}");
             UNK1(StringTemp);
         }
@@ -324,10 +324,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (i = 0; i < MaxAbilityNum; ++i) {
         if (Ability[i].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x006869D8 0x006869DA $SG59337 0x00484C60
+            // RECOVERY_LITERAL: v1 0x006869D8 0x006869DA $SG59273 0x00484C60
             if (page_state_ == 0) says("{");
             says(table_text(Ability[i].name));
-            // RECOVERY_LITERAL: v1 0x006869DC 0x006869DE $SG59339 0x00484C60
+            // RECOVERY_LITERAL: v1 0x006869DC 0x006869DE $SG59275 0x00484C60
             if (page_state_ == 0) says("}");
             UNK1(StringTemp);
         }
@@ -342,10 +342,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 (model != 1 || Terraforming[row].prerequisite_tech[0] !=
                                Terraforming[row].prerequisite_tech[1])) {
                 clear();
-                // RECOVERY_LITERAL: v1 0x006869E0 0x006869E2 $SG59351 0x00484C60
+                // RECOVERY_LITERAL: v1 0x006869E0 0x006869E2 $SG59287 0x00484C60
                 if (page_state_ == 0) says("{");
                 says(table_text(Order[row + 4].order[model]));
-                // RECOVERY_LITERAL: v1 0x006869E4 0x006869E6 $SG59353 0x00484C60
+                // RECOVERY_LITERAL: v1 0x006869E4 0x006869E6 $SG59289 0x00484C60
                 if (page_state_ == 0) says("}");
                 UNK1(StringTemp);
             }
@@ -354,28 +354,28 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
 
     if (tech == Rules.tech_three_energy_sqr) {
         clear();
-        // RECOVERY_LITERAL: v1 0x006869E8 0x006869EA $SG59355 0x00484C60
+        // RECOVERY_LITERAL: v1 0x006869E8 0x006869EA $SG59291 0x00484C60
         says("{");
         say_label(0x460 / 4);
-        // RECOVERY_LITERAL: v1 0x006869EC 0x006869EE $SG59356 0x00484C60
+        // RECOVERY_LITERAL: v1 0x006869EC 0x006869EE $SG59292 0x00484C60
         says("}");
         UNK1(StringTemp);
     }
     if (tech == Rules.tech_three_minerals_sqr) {
         clear();
-        // RECOVERY_LITERAL: v1 0x006869F0 0x006869F2 $SG59358 0x00484C60
+        // RECOVERY_LITERAL: v1 0x006869F0 0x006869F2 $SG59294 0x00484C60
         says("{");
         say_label(0x45c / 4);
-        // RECOVERY_LITERAL: v1 0x006869F4 0x006869F6 $SG59359 0x00484C60
+        // RECOVERY_LITERAL: v1 0x006869F4 0x006869F6 $SG59295 0x00484C60
         says("}");
         UNK1(StringTemp);
     }
     if (tech == Rules.tech_three_nutrients_sqr) {
         clear();
-        // RECOVERY_LITERAL: v1 0x006869F8 0x006869FA $SG59361 0x00484C60
+        // RECOVERY_LITERAL: v1 0x006869F8 0x006869FA $SG59297 0x00484C60
         says("{");
         say_label(0x458 / 4);
-        // RECOVERY_LITERAL: v1 0x006869FC 0x006869FE $SG59362 0x00484C60
+        // RECOVERY_LITERAL: v1 0x006869FC 0x006869FE $SG59298 0x00484C60
         says("}");
         UNK1(StringTemp);
     }
@@ -385,7 +385,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (i = 1; i < MaxFacilityNum; ++i) {
         if (Facility[i].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x00686A00 0x00686A02 $SG59369 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A00 0x00686A02 $SG59305 0x00484C60
             if (i < FacilitySPStart || page_state_ == 0) says("{");
             says(table_text(Facility[i].name));
             if (i < FacilitySPStart) {
@@ -394,7 +394,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 says(table_text(Facility[i].effect));
                 paren_off(StringTemp);
             }
-            // RECOVERY_LITERAL: v1 0x00686A04 0x00686A06 $SG59373 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A04 0x00686A06 $SG59309 0x00484C60
             if (i < FacilitySPStart || page_state_ == 0) says("}");
             UNK1(StringTemp);
         }
@@ -406,11 +406,11 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         for (int model = 0; model < 4; ++model) {
             if (SocialCategories[category_id].preq_tech[model] == tech) {
                 clear();
-                // RECOVERY_LITERAL: v1 0x00686A08 0x00686A0A $SG59383 0x00484C60
+                // RECOVERY_LITERAL: v1 0x00686A08 0x00686A0A $SG59319 0x00484C60
                 says("{");
                 char *const name = SocialCategories[category_id].name[model];  // WORKAROUND(decl): candidate, see caps above
                 says(StringTable.get(name));
-                // RECOVERY_LITERAL: v1 0x00686A0C 0x00686A0E $SG59385 0x00484C60
+                // RECOVERY_LITERAL: v1 0x00686A0C 0x00686A0E $SG59321 0x00484C60
                 says("}");
                 UNK1(StringTemp);
             }
@@ -420,7 +420,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (int chassis_id = 0; chassis_id < MaxChassisNum; ++chassis_id) {
         if (Chassis[chassis_id].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x00686A10 0x00686A12 $SG59391 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A10 0x00686A12 $SG59327 0x00484C60
             says("{");
             says(table_text(Chassis[chassis_id].offsv_1_name));
             strcat_space(StringTemp);
@@ -432,7 +432,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             itoa(speed, number_buffer, 10);
             says(number_buffer);
             paren_off(StringTemp);
-            // RECOVERY_LITERAL: v1 0x00686A14 0x00686A16 $SG59394 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A14 0x00686A16 $SG59330 0x00484C60
             says("}");
             UNK1(StringTemp);
         }
@@ -441,7 +441,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (int armor_id = 0; armor_id < MaxArmorNum; ++armor_id) {
         if (Armor[armor_id].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x00686A18 0x00686A1A $SG59400 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A18 0x00686A1A $SG59336 0x00484C60
             says("{");
             says(table_text(Armor[armor_id].name));
             strcat_space(StringTemp);
@@ -453,7 +453,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 itoa(defense, number_buffer, 10);
                 says(number_buffer);
                 paren_off(StringTemp);
-                // RECOVERY_LITERAL: v1 0x00686A1C 0x00686A1E $SG59404 0x00484C60
+                // RECOVERY_LITERAL: v1 0x00686A1C 0x00686A1E $SG59340 0x00484C60
                 says("}");
             }
             UNK1(StringTemp);
@@ -463,7 +463,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (int weapon_id = 0; weapon_id < MaxWeaponNum; ++weapon_id) {
         if (Weapon[weapon_id].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x00686A20 0x00686A22 $SG59410 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A20 0x00686A22 $SG59346 0x00484C60
             says("{");
             says(table_text(Weapon[weapon_id].name));
             strcat_space(StringTemp);
@@ -489,7 +489,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 says(secondary_buffer);
             }
             paren_off(StringTemp);
-            // RECOVERY_LITERAL: v1 0x00686A24 0x00686A26 $SG59419 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A24 0x00686A26 $SG59355 0x00484C60
             says("}");
             UNK1(StringTemp);
         }
@@ -518,12 +518,12 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (int proto_id = 0; proto_id < MaxVehProtoFactionNum; ++proto_id) {
         if ((VehPrototypes[proto_id].flags & 1u) != 0 && VehPrototypes[proto_id].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x00686A28 0x00686A2A $SG59431 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A28 0x00686A2A $SG59367 0x00484C60
             says("{");
             say_label(0x314 / 4);
             strcat_colon(StringTemp);
             says(VehPrototypes[proto_id].veh_name);
-            // RECOVERY_LITERAL: v1 0x00686A2C 0x00686A2E $SG59432 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A2C 0x00686A2E $SG59368 0x00484C60
             says("}");
             UNK1(StringTemp);
         }

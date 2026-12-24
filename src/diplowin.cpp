@@ -1132,10 +1132,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG59848 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG59783 0x00443170
                     says("(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG59849 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG59784 0x00443170
                     says(")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
@@ -1218,7 +1218,7 @@ void DiploWin::on_redraw() {
   Buffer::set_font(find_font(14, 1), 0, 0, 0);
   Buffer::set_text_color(0x99, -1, 1, 1);
 
-  // RECOVERY_LITERAL: v1 0x007492D4 0x007492D5 $SG59865 0x004436C0
+  // RECOVERY_LITERAL: v1 0x007492D4 0x007492D5 $SG59800 0x004436C0
   LPSTR title = Language == 0 ? "TRADE" : "";
   Buffer::write_cent_l(title, &area);
 
@@ -1228,7 +1228,7 @@ void DiploWin::on_redraw() {
   area = diplomacy_title_rect_;
   Buffer::box_sprite(&area, &BoxKinds[6]);
   expand_rect(&area, -3, -3);
-  // RECOVERY_LITERAL: v1 0x007492D8 0x007492D9 $SG59867 0x004436C0
+  // RECOVERY_LITERAL: v1 0x007492D8 0x007492D9 $SG59802 0x004436C0
   title = Language == 0 ? "DIPLOMACY" : "";
   Buffer::write_cent_l(title, &area);
 
