@@ -518,13 +518,6 @@ void RadioButton::draw_item(int position, int state) {
     radiobutton_pad();
     radiobutton_pad();
     radiobutton_pad();
-    radiobutton_pad();
-    radiobutton_pad();
-    radiobutton_pad();
-    radiobutton_pad();
-    radiobutton_pad();
-    radiobutton_pad();
-    radiobutton_pad();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.

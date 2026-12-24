@@ -3531,8 +3531,6 @@ int __cdecl size_of_planet(int mode) {
     size_of_planet_budget_probe(1004);  // WORKAROUND(inline)
     size_of_planet_budget_probe(1005);  // WORKAROUND(inline)
     size_of_planet_budget_probe(1006);  // WORKAROUND(inline)
-    size_of_planet_budget_probe(1007);  // WORKAROUND(inline)
-    size_of_planet_budget_probe(1008);  // WORKAROUND(inline): ninth probe pays for the written-out label once rnd(5, "INIT1") expands here
     Popup popup;
     SetupWin setup;
     popup.start("WORLDSIZE", mode != 2 ? 0x40 : 0);
@@ -3598,12 +3596,12 @@ int __cdecl size_of_planet(int mode) {
             char number[80];
             size_of_planet_number(pref_x, number);
             {
-                LPSTR label = StringTable.get(Labels.strings_ptr[0x1108 / 4]);
+                LPSTR label = label_text(0x1108 / 4);
                 popup.dialogs().edit(label, StringTemp, 8);
             }
             size_of_planet_number(pref_y, number);
             {
-                LPSTR label = StringTable.get(Labels.strings_ptr[0x110C / 4]);
+                LPSTR label = label_text(0x110C / 4);
                 popup.dialogs().edit(label, StringTemp, 8);
             }
 

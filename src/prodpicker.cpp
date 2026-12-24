@@ -184,8 +184,8 @@ void ProdPicker::hide() {
 // prod_c_ current_text -> current_entry pair twice and then calls
 // current_entry from prod_b_'s current_text (pass-2 room runs out there);
 // ours has room to spare, so the original spent more /Ob2 budget before it
-// than this body does. 15 charged sites at the function head with the dead
-// list store below (14 or fewer expand prod_b_'s current_entry, 16 shift
+// than this body does. 13 charged sites at the function head with the dead
+// list store below (12 or fewer expand prod_b_'s current_entry, more shift
 // later sites); the real inline sites are still unknown.
 static int prodpicker_pad_sink;
 static inline void prodpicker_pad(int v) {
@@ -204,8 +204,6 @@ static inline void prodpicker_pad(int v) {
 void ProdPicker::draw_item(int item, int update) {
     if ((item < first_visible_ || item >= first_visible_ + visible_capacity_) != 0) return;
     // WORKAROUND(inline): see prodpicker_pad.
-    prodpicker_pad(0);
-    prodpicker_pad(0);
     prodpicker_pad(0);
     prodpicker_pad(0);
     prodpicker_pad(0);
@@ -321,12 +319,12 @@ void ProdPicker::draw_item(int item, int update) {
             set_font(&font3_, 0, 0, 0);
             set_text_color(0xFA, -1, 1, 1);
             StringTemp[0] = 0;
-            strcat(StringTemp, label_get(185));
+            says(label_get(185));
             strcat(StringTemp, " +");
             const int factor = prototype_factor(id);
             char number[80];
             itoa(factor, number, 10);
-            strcat(StringTemp, number);
+            says(number);
             say_percent();
             write_cent_l(StringTemp, &cell);
         }

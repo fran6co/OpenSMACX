@@ -5027,7 +5027,7 @@ int __cdecl propose_attack(int actor, int other) {
         }
         if (DiplomacyProposalMode == DIPLO_OFFER_GOODWILL || DiplomacyProposalMode == DIPLO_OFFER_THREAT) {
             if (!wants_to_attack(other, target, 0)
-                && !(((PlayersData[other].diplo_treaties[actor] & DTREATY_PACT) || DiploScratchFA98)
+                && !((has_treaty(other, actor, DTREATY_PACT) || DiploScratchFA98)
                      && wants_to_attack(target, other, 0)
                      && has_treaty(actor, target, DTREATY_VENDETTA))) {
                 if (DiplomacyProposalMode == DIPLO_OFFER_THREAT) {
@@ -5050,7 +5050,7 @@ int __cdecl propose_attack(int actor, int other) {
     // remove_all as the image does (the charged diplo_spend probes here
     // starved it: remove_all 4 calls against 3). Exactly 20: 19 or 21
     // change the early teardowns.
-    diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();
+    diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();
     total = 0;
     accepted = 0;
     offered = 0;
@@ -5104,21 +5104,21 @@ int __cdecl propose_attack(int actor, int other) {
         parse_says(1, get_title(target), -1, -1);
         parse_says(2, get_name(target), -1, -1);
         clear();
-        say_tech(StringTemp, DiploScratchFAA8, 1);
+        say_tech(DiploScratchFAA8, 1);
         parse_says(3, StringTemp, -1, -1);
         if (DiploScratchFA18 >= 0) {
             clear();
-            say_tech(StringTemp, DiploScratchFA18, 1);
+            say_tech(DiploScratchFA18, 1);
             parse_says(4, StringTemp, -1, -1);
         }
         if (DiploScratchFA1C >= 0) {
             clear();
-            say_tech(StringTemp, DiploScratchFA1C, 1);
+            say_tech(DiploScratchFA1C, 1);
             parse_says(8, StringTemp, -1, -1);
         }
         if (DiploScratchFA28 >= 0) {
             clear();
-            say_tech(StringTemp, DiploScratchFA28, 1);
+            say_tech(DiploScratchFA28, 1);
             parse_says(9, StringTemp, -1, -1);
         }
         parse_says(5, get_title(other), -1, -1);
@@ -5156,7 +5156,7 @@ int __cdecl propose_attack(int actor, int other) {
                && (DiplomacyProposalMode == DIPLO_OFFER_ENERGY || DiplomacyProposalMode == DIPLO_OFFER_NAME_PRICE)) {
         parse_says(0, get_noun(target), -1, -1);
         parse_says(1, get_pact(target), -1, -1);
-        parse_says(2, Players[target].adj_insult_faction, -1, -1);
+        parse_says(2, get_adjective_insult_faction(target), -1, -1);
         parse_num(0, threshold);
         parse_says(6, get_adjective(target), -1, -1);
         clear();
@@ -5201,7 +5201,7 @@ incited:
     parse_says(0, get_title(target), -1, -1);
     parse_says(1, get_name(target), -1, -1);
     parse_says(2, get_noun(target), -1, -1);
-    parse_says(3, Players[target].adj_insult_faction, -1, -1);
+    parse_says(3, get_adjective_insult_faction(target), -1, -1);
     parse_says(4, get_phrase(target, 5), -1, -1);
     clear();
     strcat(StringTemp, "INCITED");
@@ -5258,7 +5258,7 @@ void __cdecl make_gift(int giver, int receiver) {
             }
         } else {
             clear();
-            say_tech(StringTemp, DiploScratchFAA8, 1);
+            say_tech(DiploScratchFAA8, 1);
             parse_says(0, StringTemp, -1, -1);
             parse_says(2, get_noun_phrase(receiver, 9), -1, -1);
 
@@ -5268,7 +5268,7 @@ void __cdecl make_gift(int giver, int receiver) {
                                         FactionDiplomacyPortraits[receiver], pop_wait);
             } else {
                 clear();
-                say_tech(StringTemp, DiploScratchFA18, 1);
+                say_tech(DiploScratchFA18, 1);
                 parse_says(1, StringTemp, -1, -1);
                 response = X_pops("OFFERTECH2", 0x100000,
                                         FactionDiplomacyPortraits[receiver], pop_wait);
@@ -5320,15 +5320,13 @@ void __cdecl make_gift(int giver, int receiver) {
         return;
     }
 
-    // WORKAROUND(inline): eleven dead two-if diplo_spend probes between the
+    // WORKAROUND(inline): four dead two-if diplo_spend probes between the
     // tech-gift exits and the energy offer give the image's EH topology (the
     // three tech-gift exits tear down with a two-state chain, not five).
     // Twelve until set_picture's picture_enabled read ClassList::num() (H1):
     // then the three inlined cause_friction adds flip operand order; 11 and
     // 13 are exact, 12 is not.
     diplo_spend(0); diplo_spend(1); diplo_spend(2); diplo_spend(3);
-    diplo_spend(4); diplo_spend(5); diplo_spend(6); diplo_spend(7);
-    diplo_spend(8); diplo_spend(9); diplo_spend(10);
     if (mode == 5) {
         popup.start(PopupStartCaption, "OFFERENERGY", -1, nullptr, 0x100000);
         popup.set_picture(FactionDiplomacyPortraits[receiver], 0, nullptr);

@@ -619,7 +619,6 @@ int FileWin::populate_directory(char *directory) {
     list_box_.set_markup_enabled(0);
     list_box_.show(0);
     filewin_populate_directory_pad(); filewin_populate_directory_pad();
-    filewin_populate_directory_pad(); filewin_populate_directory_pad();
     return return_value;
 }
 

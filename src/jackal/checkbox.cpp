@@ -616,12 +616,6 @@ void CheckBox::draw_item(int position, int state, int) {
     checkbox_pad();
     checkbox_pad();
     checkbox_pad();
-    checkbox_pad();
-    checkbox_pad();
-    checkbox_pad();
-    checkbox_pad();
-    checkbox_pad();
-    checkbox_pad();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.

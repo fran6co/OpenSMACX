@@ -335,7 +335,7 @@ void UV2Player::show_post_movie_text() {
         text_close();
         // WORKAROUND(inline): eight free sites, see uv2_probe_flat.
         uv2_probe_flat(0); uv2_probe_flat(0); uv2_probe_flat(0); uv2_probe_flat(0);
-        uv2_probe_flat(0); uv2_probe_flat(0); uv2_probe_flat(0); uv2_probe_flat(0);
+        uv2_probe_flat(0); uv2_probe_flat(0);
 
         ExtDirectDraw display;
         // Original4BF11D..4BF147 borrows the existing Surface2 pointer

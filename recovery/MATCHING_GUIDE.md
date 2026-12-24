@@ -14832,3 +14832,13 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
   units with `--unit`; run the full pass once per batch.
 - Members defined inside a class template are emitted before its deleting
   destructor, members defined outside after it.
+
+### 4.x Replacing budget stand-ins (2026-12-24)
+
+A budget probe usually stands for header helpers whose bodies we wrote out.
+Search each such function for expressions that equal a one-line header inline
+(`strcat(StringTemp, x)` is `says(x)`, `StringTable.get(Labels.strings_ptr[n])`
+is `label_text(n)`, `say_tech(StringTemp, t, c)` is `say_tech(t, c)`), put the
+calls back in combinations, and find the fewest probes that leave the object
+unchanged. The first pass took make_gift from 11 probes to 4, propose_attack
+from 20 to 11 and draw_defense from 5 to 1.

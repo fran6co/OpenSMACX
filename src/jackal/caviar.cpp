@@ -1984,7 +1984,7 @@ static inline int caviar_init_class_budget_probe(int x) { if (x == 0) x = 1; ret
     caviar_init_class_budget_probe(5); caviar_init_class_budget_probe(5); \
     caviar_init_class_budget_probe(5); caviar_init_class_budget_probe(5); \
     caviar_init_class_budget_probe(5); caviar_init_class_budget_probe(5); \
-    caviar_init_class_budget_probe(5); caviar_init_class_budget_probe(5);
+    caviar_init_class_budget_probe(5);
 int Caviar::init_class() {
     CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
     // The popup infrastructure, its heap, buttons and sprite. Its real

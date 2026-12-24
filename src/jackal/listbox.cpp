@@ -740,8 +740,7 @@ void ListBox::on_left_down(int x, int y) {
     if (Dialog::style_bits(4) != 0 && get_parent() != 0) {
         get_parent()->on_button_clicked(-1);
     }
-    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
-    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
 }
 
 // 0x0060AF90's table at 0x60B4EC maps VK_LEFT/UP/RIGHT/DOWN to four
