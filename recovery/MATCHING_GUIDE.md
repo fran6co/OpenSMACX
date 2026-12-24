@@ -14851,7 +14851,9 @@ Add an accessor for each field a function with budget stand-ins reads, one at a
 time, in a scratch copy of the header, and count the stand-ins still needed.
 crash_landing 0x005AE120 needs none with one accessor for MapWin's tile height
 (or width; the image does not say which). FileWin::populate_directory needs none
-with accessors for the extension count and the modal window. The flags word of
+with accessors for the extension count and the modal window. Its header also had the
+init parameters twice (FileWinConstructPrefix); the Mac signature names one struct,
+and merging them pays 14 symbols, more than the accessors cost. The flags word of
 Win saves one or two stand-ins in five functions of window.cpp. Names and the
 choice of field are inferred.
 
@@ -14870,3 +14872,5 @@ Such an accessor changes a shared header, so:
 - Scratch compiles must keep the build's `--repro-root` and mirror the whole
   root (own `src`, links for the rest). Without that the order depends on the
   folder and every hit is false.
+- A unit that is still off after a header change can often drop an include it
+  does not need: game.cpp did not use reportif.h, setup.cpp had it twice.

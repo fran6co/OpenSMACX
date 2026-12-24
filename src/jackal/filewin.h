@@ -113,6 +113,10 @@ class FileWin {
   char directory_[0x107];  // 0x531: bounded path storage
   uint32_t field_638_;  // 0x638
   GraphicWin *modal_window_;  // 0x63C: init parent and Dialog attachment target
+  // Inferred names: populate_directory 0x00614DD0 matches without budget
+  // stand-ins only when it reads these two through inline accessors.
+  int32_t extension_count() const { return extension_count_; }
+  GraphicWin *modal_window() const { return modal_window_; }
   RECT list_box_bounds_;  // 0x640
   RECT edit_box_bounds_;  // 0x650
   // Four member subobjects, evidenced by the constructor's placement-new

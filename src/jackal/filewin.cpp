@@ -75,8 +75,8 @@ FileWin *ActiveFileWin = 0;
 
 // The native 0x6139B0 init snapshots exactly 0x44 bytes here; the directory
 // body consumes its first DWORD as ListBox attach style flags.
-// RECOVERY_OBJECT: v4 0x009B8FD0 ?FileWinInitSharedParameters@@3UFileWinConstructPrefix@@A target ?FileWinCreateParameters@@3UFileWinConstructPrefix@@A
-FileWinConstructPrefix FileWinCreateParameters;
+// RECOVERY_OBJECT: v4 0x009B8FD0 ?FileWinInitSharedParameters@@3UFileWinConstructPrefix@@A target ?FileWinCreateParameters@@3UFileWinConstruct@@A
+FileWinConstruct FileWinCreateParameters;
 
 // Native init passes the empty string at 0x9B90B0 to CreateWindowExA. The
 // loader-zero byte and its first-byte use are established; no larger capacity
@@ -114,7 +114,7 @@ FileWin::FileWin() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG49733 0x00613850
+// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG49725 0x00613850
     strcat(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
@@ -157,7 +157,7 @@ void FileWin::close() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG49737 0x00613900
+// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG49729 0x00613900
     strcat(directory_, ".");
     s_folder_glyph_.close();
     regular_file_glyph_.close();
@@ -182,10 +182,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
     return 0x10;
   }
 
-  // WORKAROUND(type): a structure assignment of the leading prefix (rep
-  // movsd); the parameter is declared as the larger FileWinConstruct.
-  FileWinCreateParameters =
-      *reinterpret_cast<const FileWinConstructPrefix *>(parameters);
+  FileWinCreateParameters = *parameters;
 
   modal_window_ = parent;
   Sprite::set_global_scale(1, 1);
@@ -246,7 +243,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
 int FileWin::prepare_sprites() {
     Buffer sheet;
     int result;
-// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG49768 0x00613BA0
+// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG49759 0x00613BA0
     if (sheet.load_pcx("jackal.pcx", 0, 10, 0xEC) != 0) {
         result = s_folder_glyph_.create_blank(0x10, 0x10, 9);
         if (result != 0) return result;
@@ -528,11 +525,6 @@ Status: Complete
 void FileWin::UNK2(int) {
 }
 
-// WORKAROUND(inline): free sites at the end of populate_directory standing
-// for later inline sites of the original that ours lacks: with 0 the
-// clear_items remove_all expands, 2..32 call it as the image does.
-static inline void filewin_populate_directory_pad() {}
-
 // ORIGINAL: 0x00614360 ?UNK3@FileWin@@QAEHPAD@Z 0x00614360-0x00614694 BYTE_EXACT
 // TRIED: MISMATCH #0 'sub' vs 'push' - original is FPO'd (no ebp frame, ebp free as a GP register); the rebuilt body gets a standard ebp frame instead. Not chased (820B, heaviest Win32-API surface in this batch: GetCurrentDirectoryA/ SetCurrentDirectoryA/DlgDirListA/FindFirstFileA/FindClose/ SendMessageA/GetLastError all called indirectly through the IAT-slot globals, matching the disasm's `call dword ptr [addr]` sites). `edi` = self+0x286c (the embedded ListBox) is constant for the whole function body past its one `lea`; the two vbtable-adjusted calls (remove_all, final slot001) go through a `StringStructThunk`/`VCall` shim built from the raw `*(int*)(*(int*)lb+N)` displacement, not from a modelled virtual-base layout.
 // symbol    ?populate_directory@FileWin@@QAEHPAD@Z
@@ -597,7 +589,7 @@ int FileWin::populate_directory(char *directory) {
         if (suffix == 0) {
             continue;
         }
-        for (int filter = 0; filter < extension_count_; ++filter) {
+        for (int filter = 0; filter < extension_count(); ++filter) {
             if (stricmp(suffix, extension_filters_[filter]) == 0) {
                 FindClose(FindFirstFileA(entry, &found));
                 list->item(found.cFileName, 1);
@@ -607,7 +599,7 @@ int FileWin::populate_directory(char *directory) {
     }
 
     const int attach_or_refresh_result = !list_box_.has_dib_bits()
-        ? filewin_attach_list(list, modal_window_,
+        ? filewin_attach_list(list, modal_window(),
               FileWinCreateParameters.field_00_ != 0
                   ? FileWinCreateParameters.field_00_
                   : 0x80060)
@@ -618,7 +610,6 @@ int FileWin::populate_directory(char *directory) {
 
     list_box_.set_markup_enabled(0);
     list_box_.show(0);
-    filewin_populate_directory_pad(); filewin_populate_directory_pad();
     return return_value;
 }
 
@@ -886,8 +877,8 @@ int __cdecl FileWin::init_class() {
         free_if_set(s_filewin_text_ptr);
         s_filewin_text_ptr = nullptr;
     }
-// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG50044 0x00614D90
-// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG50045 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG50033 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG50034 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
         return 6;
     }

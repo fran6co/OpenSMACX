@@ -111,10 +111,10 @@
 // their texts as one block behind the last global, in the same order
 // (0x00691B40..0x00691BF7), and nothing but its cell references a text.
 // RECOVERY_OBJECT: v2 0x00691870 0x00691874 ?ConsoleVersionRelease@@3PADA 0x00517180
-// RECOVERY_LITERAL: v1 0x00691B40 0x00691B4C $SG67791 0x00517180
+// RECOVERY_LITERAL: v1 0x00691B40 0x00691B4C $SG67783 0x00517180
 char *ConsoleVersionRelease = "RELEASE 2.0";
 // RECOVERY_OBJECT: v2 0x00691874 0x00691878 ?ConsoleVersionBuildDate@@3PADA 0x00517180
-// RECOVERY_LITERAL: v1 0x00691B4C 0x00691B58 $SG67793 0x00517180
+// RECOVERY_LITERAL: v1 0x00691B4C 0x00691B58 $SG67785 0x00517180
 char *ConsoleVersionBuildDate = "20-Dec-1999";
 // RECOVERY_OBJECT: v2 0x00691878 0x00691AF8 ?Terraforming@@3PAURulesTerraforming@@A 0x005873C0
 // The historical map word identities are live rates in this mutable array.
@@ -174,25 +174,25 @@ int WindowAnimationFrameDelay = 20;
 // RECOVERY_OBJECT: v2 0x00691AFC 0x00691B00 ?AlphaxFileID@@3PBDB 0x0048207D
 // The initialiser's own literal: the image DWORD at 0x00691AFC holds
 // 0x00691B58, where the seven bytes "ALPHAX\0" sit.
-// RECOVERY_LITERAL: v1 0x00691B58 0x00691B5F $SG67795 0x0048207D
+// RECOVERY_LITERAL: v1 0x00691B58 0x00691B5F $SG67787 0x0048207D
 LPCSTR AlphaxFileID = "ALPHAX";
 // RECOVERY_OBJECT: v2 0x00691B00 0x00691B04 ?DatalinkHelpFile@@3PADA 0x00430770
-// RECOVERY_LITERAL: v1 0x00691B60 0x00691B66 $SG67796 0x00430770
+// RECOVERY_LITERAL: v1 0x00691B60 0x00691B66 $SG67788 0x00430770
 char *DatalinkHelpFile = "HELPX";
 // RECOVERY_OBJECT: v2 0x00691B04 0x00691B08 ?DatalinkBlurbFile@@3PADA 0x00430B30
-// RECOVERY_LITERAL: v1 0x00691B68 0x00691B70 $SG67798 0x00430B30
+// RECOVERY_LITERAL: v1 0x00691B68 0x00691B70 $SG67790 0x00430B30
 char *DatalinkBlurbFile = "BLURBSX";
 // Shared storage closure belongs to the coordinator's original owners.
 // The pointer cell selects this observed NUL-terminated text-file identifier.
 // The allocation extent of the pointed-to original string is unresolved.
 // RECOVERY_OBJECT: v2 0x00691B08 0x00691B0C ?InterludeTextFile@@3PADA 0x00533D08
-// RECOVERY_LITERAL: v1 0x00691B70 0x00691B7B $SG67800 0x00459680
+// RECOVERY_LITERAL: v1 0x00691B70 0x00691B7B $SG67792 0x00459680
 char *InterludeTextFile = "INTERLUDEX";
 // Original691B0C contains pointer691B7C, whose file-backed text is SCRIPT.
 // The original bytes are "SCRIPT" and its NUL; one zero pad byte precedes the next string, "EDITOR", at 0x00691B84.
 // Bound: pointer cell; the next dword 0x00691B10 is a separate pointer (to "EDITOR" at 0x00691B84).
 // RECOVERY_OBJECT: v2 0x00691B0C 0x00691B10 ?ScriptPopupFile@@3PADA 0x00406384
-// RECOVERY_LITERAL: v1 0x00691B7C 0x00691B83 $SG67801 0x00406384
+// RECOVERY_LITERAL: v1 0x00691B7C 0x00691B83 $SG67793 0x00406384
 char *ScriptPopupFile = "SCRIPT";
 // The relocated pointer selects "EDITOR" at 0x00691B84. No direct reader is known.
 // RECOVERY_OBJECT: v1 0x00691B10 ?EditorScriptFile@@3PADA
@@ -200,7 +200,7 @@ char *EditorScriptFile = "EDITOR";
 // Shared tutorial popup caption: the original pointer cell selects the
 // six-byte TUTOR string, not the adjacent WIZARD caption.
 // RECOVERY_OBJECT: v2 0x00691B14 0x00691B18 ?TutorialPopupCaption@@3PADA 0x00511800
-// RECOVERY_LITERAL: v1 0x00691B8C 0x00691B92 $SG67805 0x00511800
+// RECOVERY_LITERAL: v1 0x00691B8C 0x00691B92 $SG67797 0x00511800
 char *TutorialPopupCaption = "TUTOR";
 // The published unit draw-state block: the words the surface sprite's
 // draw_dest_unk1 readers consume, 0x009B3A54..0x009B3A78.
@@ -217,20 +217,20 @@ char *TutorialPopupCaption = "TUTOR";
 
 // Original pointer cell 0x00691B18 selects the WIZARD text at 0x00691B94.
 // RECOVERY_OBJECT: v1 0x00691B18 ?TechWizardPopupFile@@3PADA
-// RECOVERY_LITERAL: v1 0x00691B94 0x00691B9B $SG67807 0x005BDE20
+// RECOVERY_LITERAL: v1 0x00691B94 0x00691B9B $SG67799 0x005BDE20
 char *TechWizardPopupFile = "WIZARD";
 // Original pointer cell 0x00691B1C selects the MENU script name at
 // 0x00691B9C; menu_init passes the cell's value to every text_open.
 // RECOVERY_OBJECT: v1 0x00691B1C ?MenuScriptFile@@3PADA
-// RECOVERY_LITERAL: v1 0x00691B9C 0x00691BA1 $SG67809 0x0045FB20
+// RECOVERY_LITERAL: v1 0x00691B9C 0x00691BA1 $SG67801 0x0045FB20
 char *MenuScriptFile = "MENU";
 // Start's mod-redirection data (popup.h has the role note): the image's
 // pointer slots select these NUL-terminated text identifiers.
 // RECOVERY_OBJECT: v1 0x00691B20 ?PopupStartAltFile1@@3PADA
-// RECOVERY_LITERAL: v1 0x00691BA4 0x00691BB1 $SG67810 0x00406380
+// RECOVERY_LITERAL: v1 0x00691BA4 0x00691BB1 $SG67802 0x00406380
 char *PopupStartAltFile1 = "alienIscript";    // 0x00691B20
 // RECOVERY_OBJECT: v1 0x00691B24 ?PopupStartAltFile2@@3PADA
-// RECOVERY_LITERAL: v1 0x00691BB4 0x00691BC1 $SG67811 0x00406380
+// RECOVERY_LITERAL: v1 0x00691BB4 0x00691BC1 $SG67803 0x00406380
 char *PopupStartAltFile2 = "alienuscript";    // 0x00691B24
 // Application fonts, selected and initialized by config_popups and WinMain.
 // FontTable stays with find_font; the entrypoint's singleton is in main.cpp.
@@ -239,26 +239,26 @@ char *PopupStartAltFile2 = "alienuscript";    // 0x00691B24
 // Face pointer read only by Credits::exec (0x00428AE4); its literal sits
 // before "Arial" in this unit's data.
 // RECOVERY_OBJECT: v1 0x00691B28 ?CreditsFontFace@@3PBDB
-// RECOVERY_LITERAL: v1 0x00691BC4 0x00691BD3 $SG67813 0x004289F0
+// RECOVERY_LITERAL: v1 0x00691BC4 0x00691BD3 $SG67805 0x004289F0
 LPCSTR CreditsFontFace = "Alpha Centauri";  // 0x00691B28 -> 0x00691BC4
 // RECOVERY_OBJECT: v2 0x00691B2C 0x00691B30 ?DefaultFontFace@@3PBDB 0x00408B8D
-// RECOVERY_LITERAL: v1 0x00691BD4 0x00691BDA $SG67815 0x00408B8D
+// RECOVERY_LITERAL: v1 0x00691BD4 0x00691BDA $SG67807 0x00408B8D
 LPCSTR DefaultFontFace = "Arial";  // 0x00691B2C -> 0x00691BD4
 // RECOVERY_OBJECT: v2 0x00691B30 0x00691B34 ?DefaultLargeFontFace@@3PBDB 0x004B2FCC
-// RECOVERY_LITERAL: v1 0x00691BDC 0x00691BE9 $SG67817 0x00427230
+// RECOVERY_LITERAL: v1 0x00691BDC 0x00691BE9 $SG67809 0x00427230
 LPCSTR DefaultLargeFontFace = "Arial Narrow"; // 0x00691B30 -> 0x00691BDC
 // The original 0x691B34 pointer cell refers to the text at 0x691BEC.
 // RECOVERY_OBJECT: v1 0x00691B34 ?SaveGameFileExtension@@3PBDB
-// RECOVERY_LITERAL: v1 0x00691BEC 0x00691BF0 $SG67818 0x005A94F0
+// RECOVERY_LITERAL: v1 0x00691BEC 0x00691BF0 $SG67810 0x005A94F0
 LPCSTR SaveGameFileExtension = "SAV";
 // Native scenario save/load uses pointerB38 toSC; map save/load uses
 // pointerB3C toMP.
 // RECOVERY_OBJECT: v1 0x00691B38 ?ScenarioFileExtension@@3PBDB
-// RECOVERY_LITERAL: v1 0x00691BF0 0x00691BF3 $SG67819 0x005A9EB0
+// RECOVERY_LITERAL: v1 0x00691BF0 0x00691BF3 $SG67811 0x005A9EB0
 LPCSTR ScenarioFileExtension = "SC";
 // Historical SC attribution of this cell was wrong; originalB3C points toMP.
 // RECOVERY_OBJECT: v1 0x00691B3C ?MapFileExtension@@3PBDB
-// RECOVERY_LITERAL: v1 0x00691BF4 0x00691BF7 $SG67820 0x00590ED0
+// RECOVERY_LITERAL: v1 0x00691BF4 0x00691BF7 $SG67812 0x00590ED0
 LPCSTR MapFileExtension = "MP";
 // ORIGINAL: 0x005BEC70 _$E26 0x005BEC70-0x005BEC86 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682664 selects initializer0x5bec70..0x5bec86, registering exit0x5bec90..0x5bec9a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x9523a0 bound to?g_PALETTE2@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec70\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec75\", \"call\", \"0x5fe2a0\"], [\"0x5bec7a\", \"push\", \"0x5bec90\"], [\"0x5bec7f\", \"call\", \"0x645398\"], [\"0x5bec84\", \"pop\", \"ecx\"], [\"0x5bec85\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec90\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec95\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E26 via .CRT$XCU, registering _$E24. Startup relocation targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E24\", \"_atexit\"]; exit targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f540; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE2@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
@@ -442,15 +442,15 @@ int __cdecl X_text_open(char *src_file_id, const char *section_id) {
 // NOTE: code bytes match the image with relocations masked; recover measure
 //       refuses it while ConsoleInfoWin/WorldClimateWorldWin lack bounded
 //       object spans. The image keeps two "unitfound_sm.pcx" literals (unpooled).
-// RECOVERY_LITERAL: v1 0x00691BF8 0x00691C09 $SG67863 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C0C 0x00691C19 $SG67864 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C1C 0x00691C2D $SG67867 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C30 0x00691C3B $SG67868 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C3C 0x00691C4C $SG67871 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C4C 0x00691C58 $SG67872 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C58 0x00691C60 $SG67879 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C60 0x00691C72 $SG67881 0x005BED20
-// RECOVERY_LITERAL: v1 0x00691C74 0x00691C7F $SG67882 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691BF8 0x00691C09 $SG67855 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C0C 0x00691C19 $SG67856 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C1C 0x00691C2D $SG67859 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C30 0x00691C3B $SG67860 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C3C 0x00691C4C $SG67863 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C4C 0x00691C58 $SG67864 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C58 0x00691C60 $SG67871 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C60 0x00691C72 $SG67873 0x005BED20
+// RECOVERY_LITERAL: v1 0x00691C74 0x00691C7F $SG67874 0x005BED20
 int __cdecl do_unity_crash(int x, int y, int faction_id) {
     const uint32_t event = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].visible[0];
     if ((event & 0x80004000u) != 0x4000u) {
@@ -852,12 +852,12 @@ int __cdecl X_pop(char *caption, const char *label, int a3, char *a4, int a5,
     // alienuscript.txt: only an expansion alien faction redirects these
     // two captions.
     if (strcmp(caption, XPopModCheckString1()) == 0 ||
-// RECOVERY_LITERAL: v1 0x00691C80 0x00691C8B $SG67991 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691C80 0x00691C8B $SG67983 0x005BF480
         strcmp(caption, "SCRIPT.txt") == 0) {
         if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
             if (ExpansionEnabled != 0) {
-// RECOVERY_LITERAL: v1 0x00691C90 0x00691CA1 $SG67996 0x005BF480
-// RECOVERY_LITERAL: v1 0x00691C8C 0x00691C8F $SG67995 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691C90 0x00691CA1 $SG67988 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691C8C 0x00691C8F $SG67987 0x005BF480
                 FILE *const fp = fopen("alienIscript.txt", "rb");
                 if (fp != nullptr) {
                     fclose(fp);
@@ -871,8 +871,8 @@ int __cdecl X_pop(char *caption, const char *label, int a3, char *a4, int a5,
                   PopupDialogFactionID < 8 &&
                   (Players[PopupDialogFactionID].rule_flags &
                    RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00691CA8 0x00691CB9 $SG68005 0x005BF480
-// RECOVERY_LITERAL: v1 0x00691CA4 0x00691CA7 $SG68004 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691CA8 0x00691CB9 $SG67997 0x005BF480
+// RECOVERY_LITERAL: v1 0x00691CA4 0x00691CA7 $SG67996 0x005BF480
             FILE *const fp = fopen("alienuscript.txt", "rb");
             if (fp != nullptr) {
                 fclose(fp);
@@ -1268,7 +1268,7 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
 
     char *const mutable_label = const_cast<char *>(label);
     if (strcmp(caption, XPopModCheckString1()) != 0 &&
-// RECOVERY_LITERAL: v1 0x00691CBC 0x00691CC7 $SG68176 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CBC 0x00691CC7 $SG68168 0x005BF930
         strcmp(caption, "SCRIPT.txt") != 0) {
         return pops(caption, mutable_label, text_length, text, value,
                     sprite, flag_a, flag_b, callback);
@@ -1276,9 +1276,9 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled != 0) {
-// RECOVERY_LITERAL: v1 0x00691CCC 0x00691CDD $SG68181 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CCC 0x00691CDD $SG68173 0x005BF930
             FILE *const file = fopen("alienIscript.txt",
-// RECOVERY_LITERAL: v1 0x00691CC8 0x00691CCB $SG68180 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CC8 0x00691CCB $SG68172 0x005BF930
                                           "rb");
             if (file != 0) {
                 fclose(file);
@@ -1293,9 +1293,9 @@ int __cdecl X_pops(char *caption, const char *label, int text_length,
     } else if (ExpansionEnabled != 0 && PopupDialogFactionID > 0 &&
                PopupDialogFactionID < 8 &&
                (Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00691CE4 0x00691CF5 $SG68190 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CE4 0x00691CF5 $SG68182 0x005BF930
         FILE *const file = fopen("alienuscript.txt",
-// RECOVERY_LITERAL: v1 0x00691CE0 0x00691CE3 $SG68189 0x005BF930
+// RECOVERY_LITERAL: v1 0x00691CE0 0x00691CE3 $SG68181 0x005BF930
                                       "rb");
         if (file != 0) {
             fclose(file);
@@ -1371,16 +1371,16 @@ int __cdecl X_pop_ask(char *caption, const char *label, int value,
 
     char *const section = const_cast<char *>(label);
     if (strcmp(caption, XPopModCheckString1()) != 0 &&
-// RECOVERY_LITERAL: v1 0x00691CF8 0x00691D03 $SG68245 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691CF8 0x00691D03 $SG68237 0x005BFBC0
         strcmp(caption, "SCRIPT.txt") != 0) {
         return pop_ask(caption, section, value, text, callback, flags);
     }
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled != 0) {
-// RECOVERY_LITERAL: v1 0x00691D08 0x00691D19 $SG68250 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691D08 0x00691D19 $SG68242 0x005BFBC0
             FILE *const file = fopen("alienIscript.txt",
-// RECOVERY_LITERAL: v1 0x00691D04 0x00691D07 $SG68249 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691D04 0x00691D07 $SG68241 0x005BFBC0
                                           "rb");
             if (file != nullptr) {
                 fclose(file);
@@ -1392,9 +1392,9 @@ int __cdecl X_pop_ask(char *caption, const char *label, int value,
     } else if (ExpansionEnabled != 0 && PopupDialogFactionID > 0 &&
                PopupDialogFactionID < 8 &&
                (Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00691D20 0x00691D31 $SG68258 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691D20 0x00691D31 $SG68250 0x005BFBC0
         FILE *const file = fopen("alienuscript.txt",
-// RECOVERY_LITERAL: v1 0x00691D1C 0x00691D1F $SG68257 0x005BFBC0
+// RECOVERY_LITERAL: v1 0x00691D1C 0x00691D1F $SG68249 0x005BFBC0
                                       "rb");
         if (file != nullptr) {
             fclose(file);
@@ -1460,16 +1460,16 @@ int __cdecl X_pop_ask_number(char *caption, const char *label, int value,
 
     char *const section = const_cast<char *>(label);
     if (strcmp(caption, XPopModCheckString1()) != 0 &&
-// RECOVERY_LITERAL: v1 0x00691D34 0x00691D3F $SG68285 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D34 0x00691D3F $SG68277 0x005BFD70
         strcmp(caption, "SCRIPT.txt") != 0) {
         return pop_ask_number(caption, section, value, callback);
     }
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled != 0) {
-// RECOVERY_LITERAL: v1 0x00691D44 0x00691D55 $SG68290 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D44 0x00691D55 $SG68282 0x005BFD70
             FILE *const file = fopen("alienIscript.txt",
-// RECOVERY_LITERAL: v1 0x00691D40 0x00691D43 $SG68289 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D40 0x00691D43 $SG68281 0x005BFD70
                                           "rb");
             if (file != nullptr) {
                 fclose(file);
@@ -1481,9 +1481,9 @@ int __cdecl X_pop_ask_number(char *caption, const char *label, int value,
     } else if (ExpansionEnabled != 0 && PopupDialogFactionID > 0 &&
                PopupDialogFactionID < 8 &&
                (Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00691D5C 0x00691D6D $SG68298 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D5C 0x00691D6D $SG68290 0x005BFD70
         FILE *const file = fopen("alienuscript.txt",
-// RECOVERY_LITERAL: v1 0x00691D58 0x00691D5B $SG68297 0x005BFD70
+// RECOVERY_LITERAL: v1 0x00691D58 0x00691D5B $SG68289 0x005BFD70
                                       "rb");
         if (file != nullptr) {
             fclose(file);

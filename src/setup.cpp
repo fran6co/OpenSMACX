@@ -62,7 +62,6 @@
 #include "halloffame.h"
 #include "interlude.h"
 #include "quaylewin.h"
-#include "reportif.h"
 #include "statuswin.h"  // StatusWin::close
 #include "strings.h"  // StringTable
 #include "text.h"  // text_open/text_get/text_item, TextBufferGetPtr
@@ -1871,8 +1870,8 @@ void __cdecl clear_scenario() {
 // address CSE that pulls `reload` into one cached piece across both
 // setup_player loops. The two "formal"/"noun" label reads are written out
 // (argument before `this`, as 0x005B3C71).
-// RECOVERY_LITERAL: v1 0x00945E78 0x00945E79 $SG68647 0x005B3920
-// RECOVERY_LITERAL: v1 0x00945E7C 0x00945E7D $SG68649 0x005B3920
+// RECOVERY_LITERAL: v1 0x00945E78 0x00945E79 $SG68639 0x005B3920
+// RECOVERY_LITERAL: v1 0x00945E7C 0x00945E7D $SG68641 0x005B3920
 
 void __cdecl setup_game(int reload) {
     int rejected;
