@@ -1056,11 +1056,10 @@ empty sources gives the image's whole Rich header: all counts and the key
 0x15987996 (one object: 0x15971599). The PE header then also starts at 0x100
 as in the image, and differing header bytes fall from 406 to 49. Code and data
 do not change. So two objects left nothing but their count; nothing in the image
-says what they were. `src/placeholder_1.cpp` and
-`src/placeholder_2.cpp` are empty and stand in for them (user decision,
-2026-12-24); they are not recovered source. A source that only builds a
-precompiled header, usual in Visual C++ projects, would leave such an object;
-that is a guess. Loading such a header in stringstruct.cpp (/Yu) does not change
+says what they were. `src/StdAfx.cpp` and
+`src/jackal/stdafx.cpp` stand for them (user decision, 2026-12-24): a source that
+only builds a precompiled header, usual in Visual C++ projects, leaves such an
+object. The names and the split between game and Jackal are inferred. Loading such a header in stringstruct.cpp (/Yu) does not change
 its function order.
 
 The other header differences follow from what was changed after the link: the

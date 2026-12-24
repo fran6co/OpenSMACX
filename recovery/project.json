@@ -2328,7 +2328,7 @@
           "-c"
         ]
       },
-      "src/placeholder_1.cpp": {
+      "src/StdAfx.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2344,7 +2344,7 @@
           "-c"
         ]
       },
-      "src/placeholder_2.cpp": {
+      "src/jackal/stdafx.cpp": {
         "flags": [
           "/nologo",
           "/TP",

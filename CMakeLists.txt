@@ -265,10 +265,13 @@ set(OPENSMACX_SOURCES
     src/zoom.cpp
     src/gamma.cpp
     src/multidebug.cpp
-    # Empty placeholders for two original files that left only their count in
-    # the Rich header.
-    src/placeholder_1.cpp
-    src/placeholder_2.cpp
+    # Inferred: two original objects left only their count in the Rich header,
+    # as the usual precompiled header sources do. Jackal's is listed here
+    # because LINK takes from a library only the objects something asks for.
+    # Its lower-case name keeps the two apart in the debug sidecar, which finds
+    # objects by base name.
+    src/StdAfx.cpp
+    src/jackal/stdafx.cpp
     # Invented filler for lost library code, not recovered source. LINK drops
     # all of it. Last, so that no game object's place depends on it.
     src/unrecovered/movie_request.cpp
