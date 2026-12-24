@@ -4450,7 +4450,7 @@ static const int StackPenalty = 8;
 // RECOVERY_LITERAL: v1 0x0068EA04 0x0068EA21 $SG63343 0x0056B5B0
 // RECOVERY_LITERAL: v1 0x0068EA24 0x0068EA41 $SG63346 0x0056B5B0
 // RECOVERY_LITERAL: v1 0x0068EA44 0x0068EA58 $SG63347 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA58 0x0068EA6F $SG63392 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA58 0x0068EA6F $SG63391 0x0056B5B0
 // RECOVERY_LITERAL: v1 0x0068EA70 0x0068EA82 $SG63393 0x0056B5B0
 // RECOVERY_LITERAL: v1 0x0068EA84 0x0068EA95 $SG63491 0x0056B5B0
 // RECOVERY_LITERAL: v1 0x0068EA98 0x0068EAA2 $SG64337 0x0056B5B0
@@ -6516,11 +6516,12 @@ L_57138d:
                 (has_treaty(faction_id, owner, DTREATY_ATROCITY_VICTIM) ||
                  PlayersData[owner].integrity_blemishes > 5 ||
                  PlayersData[faction_id].diplo_betrayed[owner] > 3 - PlayersData[faction_id].ai_fight * 2)) {
-                // WORKAROUND(decl): Only the shorter diagnostic is referenced.
-                // This preserves both strings and the original loop allocation,
-                // but the static pointer itself has no known image counterpart.
-                static const char *const oblit_diagnostic = "Enemy doing OBLIT (ai)";
-                log_say("Enemy doing OBLIT", veh_id, x, y);
+                // The image keeps both texts, one after the other, and uses only the
+                // second. How the original came to leave the first one unused is
+                // inferred: two local texts reproduce every byte of the function.
+                const char *ai_message = "Enemy doing OBLIT (ai)";
+                const char *message = "Enemy doing OBLIT";
+                log_say(message, veh_id, x, y);
                 action_oblit(veh_id, home_base);
                 return 1;
             }
@@ -8717,7 +8718,7 @@ L_57717f:
                     continue;
                 if (stack_check(other_id, STACK_TRIAD, TRIAD_AIR, -1, -1)
                     && !has_abil(Vehs[veh_id].proto_id, 0x20) && search.base_id < 0
-                    && !(map_loc(tx, ty)->bit & BIT_AIRBASE)
+                    && !(MapTiles[(tx >> 1) + ty * MapLongitude].bit & BIT_AIRBASE)
                     && !stack_check(other_id, STACK_ABILITY, ABL_CARRIER, -1, -1))
                     continue;
                 if (plan == 11) {

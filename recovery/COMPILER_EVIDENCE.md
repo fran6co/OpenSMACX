@@ -656,7 +656,8 @@ byte a poor guide to which source expression is missing.
   same code at every statement between the DESTROY and OBLIT messages. Only a
   static pointer matches, and it leaves four bytes the image lacks:
   `static const char *const` in .rdata (0x0066EF28 to 0x00670FE8 shift by 4),
-  `static const char *` in .data. The marked stand-in is still wrong.
+  `static const char *` in .data. Solved later that day; see "The unused OBLIT
+  text in enemy_move".
 
 These are separate discontinuities. The displacement at the end of one
 object can disappear at the next alignment boundary. Check the first
@@ -991,7 +992,25 @@ identical-code sort. Its name and contents are unknown.
 
 ### The unused OBLIT text in enemy_move
 
-This is the last difference (2026-12-24). A simulated link without the
+Solved on 2026-12-24; the patched build now equals the pinned image in every
+byte. Two changes were needed together:
+
+- two local texts, `ai_message` and `message`, of which only the second is used;
+- one map lookup written out as `MapTiles[(tx >> 1) + ty * MapLongitude]`
+  where the source called `map_loc()`.
+
+VC6 ordered the operands of the inlined `y * MapLongitude` products wrongly once
+the text was present. Naming MapLongitude in the function itself, not only
+through inline functions, corrects three of the four affected places; the fourth
+depends on where the lookup stands. Of the 41 `map_loc()` calls, replacing any
+one of the last four before the end (in source order 36 to 39) corrects all
+four, and the text plus two local declarations then gives the exact function.
+
+Inferred, not proven: which of those four lookups was written out, and that the
+unused text was a local variable. Other sources may give the same bytes.
+
+The notes below are the earlier measurements, made without the written-out
+lookup. At that time this was the last difference. A simulated link without the
 pointer's four bytes agrees with the whole image, except one address and one
 relocation entry that the simulation does not move.
 

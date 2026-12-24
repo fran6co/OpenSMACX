@@ -1495,6 +1495,13 @@ raw field access where the original used inline accessors.
   (266 -> 233 rows). Tree-wide, the call multisets of `??_H/??_L/??_M` agree
   everywhere else (calldiff, 2026-11-19).
 
+**A global named directly or only through an inline function (2026-12-24).**
+Operand order in products such as `y * MapLongitude` can depend on whether the
+function names that global itself or reaches it only through inline helpers
+(`map_loc`, `on_map`). When the same product is reversed at several places,
+write one helper call out as its expression, one site at a time, before trying
+to respell the lines that differ. This solved enemy_move 0x0056B5B0.
+
 ### 2.7 Callee-saved register allocation model
 
 Measured 2026-11-18 with about 9,000 generated probe functions
