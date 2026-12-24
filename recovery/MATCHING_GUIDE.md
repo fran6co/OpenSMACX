@@ -14774,6 +14774,9 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
   PlayerList constructor. A destructor declared in the class and defined
   elsewhere leaves the unit's other code alone, but it stores the class's own
   table pointer, which the image does not.
+  Also without effect: classes wrapped 0 to 3 deep in one inline user (432
+  probes, 4 orders) and 17 forms that mention the destructor directly, at each
+  include (1,080 probes, 15 orders).
 - **Fix thunk order through the include order (2026-12-24).** Over 60 folder
   lengths apopup's six thunk blocks took 57 different orders and no pair of
   them favoured one side, so a wrong thunk order says nothing about the classes.
