@@ -14751,32 +14751,29 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
     by moving one include.
   - Check the idea first with `extern int Pad<n>;` lines in a scratch copy, never
     in src.
-- **Order of compiler-generated functions.**
-  (2026-12-24, stringstruct.cpp, 83 arrangements compiled one variant per
-  process.) Without written constructors, deleting destructors come in class
-  definition order. A written inline constructor moves its class ahead of all
-  unwritten ones, in the order the constructors are defined, together with the
-  functions it refers to. A function that a generated one calls follows its
-  caller's group directly.
+- **Order of compiler-generated functions (solved 2026-12-24).** The front end
+  goes over the pending generated functions in passes, each in symbol order:
+  first the lists' deleting destructors and the element constructors, then the
+  elements' deleting destructors and what the constructors call, then the plain
+  destructors. `recovery/tools/analysis/vc6il` shows it: the order of the bodies
+  in the `ex` file against the order in the object.
 
-  Open item: the image has the deleting destructor of StringStruct (0x00402C70),
-  of SessionStruct (0x00402CC0), the PlayerList constructor (0x00402D10), the
-  deleting destructor shared by ServiceStruct and SpriteStruct (0x00402D80), and
-  ~SessionStruct (0x00402DD0). Nothing tested puts a function between the
-  PlayerList constructor and ~SessionStruct. A written ~SessionStruct changes the
-  code, so it is generated. Compile each variant in its own folder: sharing one
-  gave orders that no real compile reproduces.
+  A function whose body is generated earlier for another reason comes out
+  directly behind its first caller instead. A class with a written inline
+  destructor and a member of class X has ~X generated as soon as the header is
+  read. That was the whole fault of ~SessionStruct (0x00402DD0): class Net holds
+  a SessionStruct and has an inline ~Net. stringstruct.cpp now includes only the
+  list classes (net_lists.h), and the unit has the image's order. LINK keeps
+  SpriteStruct's copy of the function shared with ServiceStruct.
 
-  Ruled out on 2026-12-24 for ~SessionStruct, all in scratch copies: 18,432
-  random unused inline users of the five classes (85 orders), and about 25,000
-  layouts that mix the explicit instantiations, the includes and late inline
-  bodies. It always directly follows its deleting destructor, or that and the
-  PlayerList constructor. A destructor declared in the class and defined
-  elsewhere leaves the unit's other code alone, but it stores the class's own
-  table pointer, which the image does not.
-  Also without effect: classes wrapped 0 to 3 deep in one inline user (432
-  probes, 4 orders) and 17 forms that mention the destructor directly, at each
-  include (1,080 probes, 15 orders).
+  So when a generated function is too early, look for a class in the headers that
+  uses it and is not needed in the unit. Reordering or adding uses does not help.
+  Every header file that is read counts 1 in the symbol counter; a duplicate
+  function declaration counts 1 too, forward class declarations do not.
+
+  Correction: the probe totals noted for this item earlier on 2026-12-24 were too
+  high. The harness returned the previous object when a compile failed.
+
 - **Fix thunk order through the include order (2026-12-24).** Over 60 folder
   lengths apopup's six thunk blocks took 57 different orders and no pair of
   them favoured one side, so a wrong thunk order says nothing about the classes.
