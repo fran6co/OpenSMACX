@@ -919,11 +919,14 @@ once per million. The choices are therefore consistent with lost Caviar
 functions, and do not identify them: many different sets fit equally well.
 
 A scratch link with throwaway functions that satisfy the groups is a
-measurement, not a candidate for src: 90.82% equal bytes with the first set and
-93.96% with one that also keeps the copies of amovie.cpp in address order,
-against 31.13% for the real link. The replay of the sort still disagreed with
-LINK about `Patch::set_fade_in` (0x004482F0) for two of four sets, so one of its
-rules is incomplete. What remains wrong in our own source:
+measurement, not a candidate for src. With the kept copies also in address
+order it has 94.8% equal bytes against 31.13% for the real link, and only
+13,896 of 2,502,656 bytes of .text differ (0.6%); most of the rest is .reloc,
+which moves with them. The replay of the sort is exact: an earlier disagreement
+about `Patch::set_fade_in` came from the throwaway object asking for `malloc`,
+which loaded that runtime member early.
+
+What remains wrong in our own source:
 - `??_GHeapNew` (0x00401520) belongs behind `ClassList<StringStruct>::add`, and
   `~SessionStruct` (0x00402DD0) behind `??_GSpriteStruct`. Forty declaration
   variants and fifteen compiler settings (SP3 included) leave them early; VC5,
@@ -942,3 +945,20 @@ to one unit, 59 `__sinit_<FILE>_CPP` names contradict none of ours, and no run
 of Mac functions lacks a Windows counterpart. The four uncounted objects of the
 Rich header have therefore left no code that this comparison can see.
 
+### A library object that left no code
+
+After the last game request (`pow`) the image loads libcmt members as wincrt0
+(the entry point), exsup3, calloc, thread, malloc. Ours loads wincrt0, thread,
+calloc, malloc, and exsup3 only much later. Nothing in the image outside libcmt
+refers to `__except_handler3`, so an object without surviving code asked for it
+and for `calloc`. It was read after the entry symbol was created, so it came
+from a library, and before movie_media, the first object of the movie library,
+which asks for `__endthread` first.
+
+Giving the throwaway object of the scratch link those two requests puts calloc
+and thread in the image's order, and 369 of 506 runtime functions in place
+instead of 316. As that object stands on the command line, exsup3 then comes
+before wincrt0, which is what shows that the original one was in a library.
+An object whose code is all COMDAT and dropped would also explain part of the
+four uncounted objects of the Rich header and the unexplained candidates of the
+identical-code sort. Its name and contents are unknown.
