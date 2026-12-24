@@ -158,10 +158,10 @@ int BaseFindDist = 0;  // 0x0090EA04
 // Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
 // RECOVERY_OBJECT: v2 0x0090EA08 0x0090EA0C ?BaseCurrentForcesMaintCount@@3IA 0x004E95A5
 uint32_t BaseCurrentForcesMaintCount = 0;  // 0x0090EA08
-// RECOVERY_OBJECT: v2 0x0090EA0C 0x0090EA2C ?BaseCommerceReceipts@@3PAHA 0x004EB560
-int BaseCommerceReceipts[MaxPlayerNum] = {0};
-// The image leaves four bytes at 0x0090EA2C that nothing references. A separate
-// variable here breaks base_kill and base_production, so their owner is open.
+// Nine entries: the image leaves four more bytes behind the eight factions, and a
+// separate variable there breaks base_kill and base_production. Nothing reads the ninth.
+// RECOVERY_OBJECT: v2 0x0090EA0C 0x0090EA30 ?BaseCommerceReceipts@@3PAHA 0x004EB560
+int BaseCommerceReceipts[MaxPlayerNum + 1] = {0};
 
 // set_base publishes the pointer itself; resource computations and the popup
 // sound callback load it before accessing the selected Base's members.
