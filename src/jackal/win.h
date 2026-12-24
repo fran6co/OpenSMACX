@@ -541,6 +541,9 @@ class Win : public AutoSound {
  public:
   uint32_t iFlags_;         // 0x98, immediately after AutoSound's 0x98 bytes
   uint32_t iSomeFlag_;
+  // Inferred: update_cursor, both button-down handlers and do_tracking each
+  // need fewer budget stand-ins when they read iFlags_ through an inline.
+  uint32_t win_flags() const { return iFlags_; }
  protected:
   unsigned char *color_table_;     // +0xA0, single-destination remap table
   ColorTable *multi_color_tables_; // +0xA4, source/destination table rows
@@ -666,6 +669,8 @@ class Win : public AutoSound {
   uint32_t cursor_hot_y_;
   HCURSOR *cursor_handle_;
   int cursor_name_;
+  // Inferred the same way from update_cursor 0x005F1820.
+  int cursor_name() const { return cursor_name_; }
   uint32_t field_19C_;
   // Provisional name: bit 0 is the paint re-entrancy latch (GraphicWin::update
   // 0x005D5630), bit 1 marks a pending redraw
@@ -1225,7 +1230,6 @@ void __cdecl flush_input();
 // test, named for what the code does when each is set.
 static const uint32_t WinFlagVisible = 0x1;          // iSomeFlag_
 static const uint32_t WinFlagClipToParent = 0x20;    // iFlags_
-static const uint32_t WinFlagParentOffset = 0x8000;  // iFlags_
 // `OnLButtonDown` runs the hit-test slot when the position is the window's
 // own (`Win::mouse_direct_`) OR this is set, and skips the raise when the other
 // is. Named for the branch each guards; nothing establishes more.
@@ -1356,9 +1360,6 @@ void __cdecl do_all_sounds();
 
 // Source-owned original helper; identity and behavior evidence are in its TU.
 void __cdecl flip_active_bubble_text();
-
-// Original window message adapters; source-owned mappings and evidence in window.cpp.
-void __cdecl win_window_nonclient_sized(HWND hwnd, unsigned int flags, int width, int height);
 
 // Source-owned Win adapters; each mapping stays beside its owner TU.
 void __cdecl win_forward_size(HWND hwnd, unsigned int flags, int width, int height);

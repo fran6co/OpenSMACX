@@ -36,7 +36,6 @@
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
-#include "stdafx.h"
 #include "sprite.h"
 #include "font_metrics.h"
 #include "designwin.h"
@@ -52,12 +51,13 @@
 #include "mapwin.h"     // the virtual GraphicWin host for the design tutorial
 #include "popup.h"
 #include "basepop.h"
+#include "stdafx.h"
 #include "base.h"       // cost_factor and upgrade_prototype
 #include "fx.h"         // workshop selection effect
 #include "interface_sounds.h"
 #include "netmsg.h"     // existing network-message dependency
-#include "text.h"       // the design preset labels are read from its script
 #include "technology.h"
+#include "text.h"       // the design preset labels are read from its script
 
 #include "general.h"
 #include "veh.h"

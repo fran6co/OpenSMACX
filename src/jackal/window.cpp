@@ -5302,10 +5302,11 @@ void __cdecl restore_flip_sprite(int do_flip) {
 // with the sprite-path make_rect still expanded. That needs six later sites
 // after the arms (six to eight with nothing else; five and nine miss). Four
 // are the Sprite::width/height and Buffer::pixel_width/pixel_height reads in
-// the sprite path, folded into single loads; these two stand in for the
-// rest. ShowCursor-loop helpers and an inline SetCursor/LoadCursor helper
+// the sprite path, folded into single loads; cursor_name() is one more and
+// this stands in for the last. A single accessor for either hot-spot
+// coordinate would also fit, one for both would not. ShowCursor-loop helpers and an inline SetCursor/LoadCursor helper
 // were screened and do not fit, and the Mac twin shows no out-of-line
-// helper here. The original's last two sites are not identified.
+// helper here. The original's last site is not identified.
 inline void update_cursor_share_probe() {}
 
 
@@ -5333,7 +5334,7 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
         }
     }
 
-    if (Win::mouse_direct_ != 0 || (window->iFlags_ & WinFlagHitTestIndirect) != 0) {
+    if (Win::mouse_direct_ != 0 || (window->win_flags() & WinFlagHitTestIndirect) != 0) {
         // The original order (and the Mac twin's): hit-test dispatch first, the
         // sprite cursor in the else. VC6 lays the else out first, as the
         // image has it, while /Ob2 decides the sites in this source order:
@@ -5422,9 +5423,8 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
             while (ShowCursor(1) <= 0) {
             }
         }
-        // WORKAROUND(inline): two free inline sites, see
+        // WORKAROUND(inline): one free inline site, see
         // update_cursor_share_probe.
-        update_cursor_share_probe();
         update_cursor_share_probe();
     } else {
         if (window->cursor_sprite_ != 0) {
@@ -5480,9 +5480,9 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
             if (window->cursor_handle_ != 0 && *window->cursor_handle_ != 0) {
                 return reinterpret_cast<int>(SetCursor(*window->cursor_handle_));
             }
-            if (window->cursor_name_ != 0) {
+            if (window->cursor_name() != 0) {
                 return reinterpret_cast<int>(SetCursor(LoadCursorA(
-                    0, reinterpret_cast<const char *>(window->cursor_name_))));
+                    0, reinterpret_cast<const char *>(window->cursor_name()))));
             }
             return reinterpret_cast<int>(SetCursor(LoadCursorA(0, IDC_ARROW)));
         }
@@ -8091,15 +8091,14 @@ void Win::on_mouse_move(int x, int y, unsigned int keys, int from_parent) {
 // OnLButtonDown everything expands. The double-click block is dispatch_28
 // (its 0x200000 gate merges with the 0x200 test into one 0x200200 test).
 //
-// WORKAROUND(inline): three free inline sites after bring_to_top, here and
+// WORKAROUND(inline): two free inline sites after bring_to_top, here and
 // in on_r_button_down. With get_parent() for both parent reads the image's
 // decisions need exactly three more later sites in on_l (two refuse
 // bring_parent_to_top, four call it) and at least three in on_r (fe,
-// 2026-11-20 par-6). The original's later sites are not identified.
+// 2026-11-20 par-6). win_flags() is one; the other two are not identified.
 inline void raise_share_probe() {}
 void Win::on_l_button_down(long double_click, int x, int y, unsigned int, int from_parent) {
     bring_to_top();
-    raise_share_probe();
     raise_share_probe();
     raise_share_probe();
 
@@ -8116,7 +8115,7 @@ void Win::on_l_button_down(long double_click, int x, int y, unsigned int, int fr
     }
 
     Win::sizing_flag_ = 1;
-    if (double_click != 0 && (iFlags_ & 0x200) == 0) {
+    if (double_click != 0 && (win_flags() & 0x200) == 0) {
         dispatch_28(x, y, from_parent);
     }
 
@@ -8174,7 +8173,6 @@ void Win::on_r_button_down(long flags, int x, int y, unsigned int keys, int dbl)
     // WORKAROUND(inline): budget-share sites, see on_l_button_down.
     raise_share_probe();
     raise_share_probe();
-    raise_share_probe();
 
     if (get_parent() != 0) {
         get_parent()->set_dialog_focus(this);
@@ -8189,7 +8187,7 @@ void Win::on_r_button_down(long flags, int x, int y, unsigned int keys, int dbl)
     }
     Win::sizing_flag_ = 0;
 
-    if (flags != 0 && (iFlags_ & 0x200) == 0) {
+    if (flags != 0 && (win_flags() & 0x200) == 0) {
         dispatch_29(x, y, dbl);
     }
 
@@ -8699,7 +8697,7 @@ void Win::update_window(RECT * area) {
 // RECT conversions called the way the image shows, VC6 here still expands
 // one level deeper than the image in the first section and the "before"
 // rect (the image calls 0x005ED2D0 from screen_to_nonclient's body and
-// 0x005ED240/0x005ED3F0 from the rect helpers' bodies). 15-26 calls (a body with no test spends the same) placed
+// 0x005ED240/0x005ED3F0 from the rect helpers' bodies). Eleven calls placed
 // after the "before" rect give the image's decisions there; the original
 // spending is not identified.
 static int do_tracking_budget_probe(int x) {
@@ -8712,7 +8710,7 @@ void Win::do_tracking(int x, int y) {
     // image's 0x4000000 arm is screen_to_client's body with its recursive
     // call on win_parent_ left out of line (0x005F75E6), and the other arm is
     // screen_to_nonclient's (call 0x005ED2D0, then add the outer origin).
-    if ((iFlags_ & 0x4000000) != 0) {
+    if ((win_flags() & 0x4000000) != 0) {
         screen_to_client(&x, &y);
     } else {
         screen_to_nonclient(&x, &y);
@@ -8728,7 +8726,7 @@ void Win::do_tracking(int x, int y) {
 
     // ---- 0x005F7698-0x005F77CD: build an absolute-screen "before" rect ----
     RECT rectA;
-    if ((iFlags_ & 0x4000000) != 0) {
+    if ((win_flags() & 0x4000000) != 0) {
         rectA = outer_rect_;
         offset_rect(&rectA, -rectA.left, -rectA.top);
         client_to_screen(&rectA);
@@ -8762,15 +8760,13 @@ void Win::do_tracking(int x, int y) {
     do_tracking_budget_probe(0);
     do_tracking_budget_probe(0);
     do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
 
 
     // ---- 0x005F77CD-0x005F77DF: dispatch on drag-handle id ----
     switch (Win::tracking_mode_) {
     case 2:
         if (dx != 0 || dy != 0) {
-            if ((iFlags_ & 0x4000000) != 0) {
+            if ((win_flags() & 0x4000000) != 0) {
                 outer_rect_.left += dx;
                 outer_rect_.right += dx;
                 outer_rect_.top += dy;
@@ -8920,7 +8916,7 @@ void Win::do_tracking(int x, int y) {
 
     // ---- 0x005F7C2F-0x005F7DE7: build an absolute-screen "after" rect ----
     RECT rectB;
-    if ((iFlags_ & 0x4000000) != 0) {
+    if ((win_flags() & 0x4000000) != 0) {
         rectB = outer_rect_;
         offset_rect(&rectB, -rectB.left, -rectB.top);
         client_to_screen(&rectB);

@@ -40,21 +40,21 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
-#include "apopup.h"
 #include "sprite.h"
 #include "faction.h"
+#include "lock.h"
 #include "popmenu.h"
-#include "wave.h"
 #include "technology.h"
 #include "council.h"
+#include <vfw.h>
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "interface_fonts.h"
 #include "mapwin.h"
 #include "prodpicker.h"
 #include "font_metrics.h"
 #include "reportwin.h"
-#include "basewin.h"
 #include "fx.h"
+#include "basewin.h"
 #include "win.h"
 #include "subinterface.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
@@ -64,15 +64,14 @@
 #include "rectangle_operations.h"
 #include "base.h"
 #include "basepop.h"
+#include <cstring>
+#include "map.h"
 #include "console.h"
 #include "datalink.h"
 #include "general.h"
-#include "lock.h"
-#include "map.h"
 #include "netdaemon.h"
 #include "popup.h"
 #include "pulldown.h"
-#include "text.h"
 #include "tutwin.h"
 #include "veh.h"
 #include "xpops.h"
@@ -80,20 +79,21 @@
 #include "game.h"
 #include "interface_palette.h"
 #include "random.h"
+#include "statuswin.h"
+#include "apopup.h"
 #include "log.h"
 #include "infowin.h"
 #include "interlude.h"
 #include "strings.h"
-#include "messagewin.h"
-#include "statuswin.h"
 #include "worldwin.h"
+#include "text.h"
 #include <mmsystem.h>
 #include "win_pointer.h"
 #include <cstdint>
-#include <cstring>
 #include "reportif.h"
+#include "wave.h"
 #include "wave_device.h"
-#include <vfw.h>
+#include "messagewin.h"
 
 // The exception maps precede the constructor even though the linker
 // places the shared inline destructor bodies after the ordinary methods.
