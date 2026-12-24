@@ -6,7 +6,7 @@ import sys
 import pytest
 
 from recovery.environment.wine_repro import (
-    ReproducibleCompile, _preprocessed, preprocessing_probe,
+    ReproducibleCompile, _preprocess_arguments, _preprocessed, preprocessing_probe,
     preprocessing_stderr_is_expected,
 )
 from recovery.environment import wine
@@ -213,7 +213,7 @@ def test_input_written_after_passes_start_refuses_even_if_all_agree(invocation):
         policy.verify(preprocess)
 
 
-@pytest.mark.parametrize("flag", ["/Yupch.h", "/Ycpch.h", "/YX", "/Fppch.pch", "/Brepro", "/B1custom", "/B2custom", "/d1Brepro", "-d1Brepro", "/d1", "/d2", "/P", "/E", "/EP", "/Zi", "/Tpother.cpp", "@hidden.rsp", "/FRbrowse"])
+@pytest.mark.parametrize("flag", ["/Yupch.h", "/Yc", "/Yc/tmp/pch.h", "/Ycother/pch.h", "-Ycpch.h", "/YX", "/Fppch.pch", "/Brepro", "/B1custom", "/B2custom", "/d1Brepro", "-d1Brepro", "/d1", "/d2", "/P", "/E", "/EP", "/Zi", "/Tpother.cpp", "@hidden.rsp", "/FRbrowse"])
 def test_unsupported_hidden_or_output_inputs_refuse(invocation, flag):
     root, source, args = invocation
     with pytest.raises(ValueError, match="unsupported"):
@@ -551,3 +551,14 @@ def test_depfile_escapes_observed_paths_and_keeps_original_output_directory(invo
     assert contents.startswith("unit\\ file.obj:")
     assert "a\\ \\#$$\\ file.h" in contents
     assert str(source) in contents
+
+
+def test_created_precompiled_header_is_compiled_but_not_preprocessed(invocation):
+    root, _, args = invocation
+    policy = ReproducibleCompile.read("cl", [*args, "/Ycpch.h"], root / "build")
+    assert "/Ycpch.h" in policy.stable
+    with policy.vc6_directory() as (_, stable):
+        assert "/Ycpch.h" in stable
+    assert not any(word.startswith("/Yc") for word in _preprocess_arguments(policy.original))
+    with pytest.raises(ValueError, match="unsupported"):
+        ReproducibleCompile.read("cl", [*args, "/Ycpch.h", "/Fppch.pch"], root / "build")

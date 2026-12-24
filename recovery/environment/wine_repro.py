@@ -20,6 +20,10 @@ import time
 ROOT_OPTION = "--repro-root="
 _PATH_OPTIONS = ("/Fo", "/Fd", "/Fa", "/Fe", "/FI", "/I")
 _OUTPUT_OPTIONS = ("/Fo", "/Fd", "/Fa", "/Fe")
+# Creating a precompiled header changes where VC6 emits some functions. The
+# file has no /Fp name, so it stays in the private directory of one compile and
+# no later compile can read it. Using one (/Yu, /YX) would hide its inputs.
+_CREATED_PCH = re.compile(r"/Yc[A-Za-z0-9_]+\.h")
 _LINE = re.compile(rb'^[ \t]*#line[ \t]+[0-9]+[ \t]+"((?:[^"\\]|\\[\\"])*)"[ \t]*\r?\n?$')
 
 
@@ -78,7 +82,7 @@ def _path(value, cwd):
 
 def _preprocess_arguments(arguments):
     return [word for word in arguments if word not in ("/c", "-c")
-            and not word.startswith(_OUTPUT_OPTIONS)] + ["/E"]
+            and not word.startswith(_OUTPUT_OPTIONS) and not _CREATED_PCH.fullmatch(word)] + ["/E"]
 
 
 def _preprocessed(data, cwd):
@@ -175,6 +179,10 @@ class ReproducibleCompile:
         iterator = iter(arguments)
         for raw in iterator:
             word = "/" + raw[1:] if raw.startswith("-") else raw
+            if _CREATED_PCH.fullmatch(raw):
+                original.append(raw)
+                stable.append(raw)
+                continue
             if word.startswith(("/Y", "/Fp", "/B", "/d", "/Fi", "/Tc", "/Tp", "/Fr", "/FR", "@")) or word in ("/E", "/EP", "/P", "/Zi", "/ZI", "/link", "/F", "/Zs"):
                 raise ValueError("unsupported reproducible compiler option: " + raw)
             prefix = next((part for part in _PATH_OPTIONS if word.startswith(part)), None)

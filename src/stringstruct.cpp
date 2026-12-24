@@ -11,6 +11,7 @@
 #include "stringstruct.h"
 #include "classlist_constructor.h"
 #include "net_class.h"
+#include "graphicwin.h"
 #include "spritebox.h"
 #include "stringstruct_inline.h"
 
