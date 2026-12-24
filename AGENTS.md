@@ -125,6 +125,13 @@ fixed-address calls; never hand-edit `ORIGINAL:`/`BYTE_EXACT` markers;
 preserve every historical claim and identity; proprietary bytes stay in ignored
 `.opensmacx/` and `build/`.
 
+Lost library filler (user decision, 2026-12-24): `src/unrecovered/` holds
+invented functions that stand in for library code the original link dropped, so
+that LINK makes the original's choices. This is the only exception to the rules
+against stand-ins. Keep every file there labelled as not recovered, give it no
+recovery markers and never count it. See `recovery/COMPILER_EVIDENCE.md`, "What
+the linker's unexplained choices need".
+
 Inline assembly (user decision, 2026-11-07): `__asm` is allowed only for
 functions that were clearly written in assembly in the original, meaning they
 use instructions or shapes that VC6's code generator never emits (`pushf`/`cld`,

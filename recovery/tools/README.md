@@ -1919,6 +1919,7 @@ an explicit `--pfx` is only needed to pick another lane.
 - `target.py`: equal bytes of the patched build against the pinned image, for the whole file and for the part the linker made.
 - `imports.py`: import slot order against the image; a wrong order names the object that asks for its imports differently.
 - `libplace.py`: where each runtime library member lies in the image and in ours.
+- `unrecovered.py`: writes the labelled Caviar filler in `src/unrecovered/` from a list of shapes; invented code, not recovered source.
 
 `icfsim.py` replays which copy of identical functions LINK keeps. It reads a
 `/verbose` link log (`build/recovery/lnk/verbose.txt`) and the link command

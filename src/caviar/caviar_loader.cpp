@@ -958,3 +958,6 @@ int __cdecl vox_expand_palette(int fd, uint8_t *palette) {
     }
     return 0;
 }
+
+// Invented filler for lost, unused library functions; not recovered source.
+#include "../unrecovered/caviar_loader_dropped.inc"

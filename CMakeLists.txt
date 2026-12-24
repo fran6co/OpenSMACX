@@ -265,6 +265,9 @@ set(OPENSMACX_SOURCES
     src/zoom.cpp
     src/gamma.cpp
     src/multidebug.cpp
+    # Invented filler for lost library code, not recovered source. LINK drops
+    # all of it. Last, so that no game object's place depends on it.
+    src/unrecovered/movie_request.cpp
 )
 
 # `<stdint.h>` and `<cstdint>` are C99 and C++11; cl 12.00.8168 ships neither,
@@ -579,6 +582,8 @@ set_source_files_properties(src/application_math.cpp src/bitmask.cpp
 set_property(SOURCE src/terraforming_actions.cpp APPEND PROPERTY COMPILE_OPTIONS "/Oy-")
 add_executable(OpenSMACX ${OPENSMACX_SOURCES})
 add_subdirectory(src/uv)
+add_subdirectory(src/unrecovered)
+set_property(SOURCE src/unrecovered/movie_request.cpp APPEND PROPERTY COMPILE_OPTIONS "/Gy")
 
 # RC creates icon group 101 and its nine images. LINK consumes the .res
 # through the VC6 resource converter.
@@ -696,7 +701,7 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:--repro-root
 # first. Scanning Jackal between gdi32 and winmm reproduces all eleven DLL
 # name offsets relative to the original descriptor array.
 target_link_libraries(OpenSMACX PRIVATE
-    advapi32 shell32 uv dxguid ddraw dplayx kernel32 user32 gdi32 jackal winmm vfw32
+    advapi32 shell32 uv_unrecovered uv dxguid ddraw dplayx kernel32 user32 gdi32 jackal winmm vfw32
     libcmt dsound comdlg32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can

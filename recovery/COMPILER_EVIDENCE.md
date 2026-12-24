@@ -918,13 +918,24 @@ and _scene only): sets of 61 to 120 lost functions give all 18 choices about
 once per million. The choices are therefore consistent with lost Caviar
 functions, and do not identify them: many different sets fit equally well.
 
-A scratch link with throwaway functions that satisfy the groups is a
-measurement, not a candidate for src. With the kept copies also in address
-order it has 94.8% equal bytes against 31.13% for the real link, and only
-13,896 of 2,502,656 bytes of .text differ (0.6%); most of the rest is .reloc,
-which moves with them. The replay of the sort is exact: an earlier disagreement
-about `Patch::set_fade_in` came from the throwaway object asking for `malloc`,
-which loaded that runtime member early.
+Labelled filler (user decision, 2026-12-24). `src/unrecovered/` holds invented
+functions that stand in for the lost ones. They carry no recovery markers, are
+never counted as recovered, and LINK drops all of them.
+- `caviar_{geometry,loader,scene}_dropped.inc`, included at the end of the three
+  Caviar units, are written by `recovery/tools/unrecovered.py`. Each function
+  only calls itself, so it asks for no other object. The set was found by
+  annealing over an exact replay of LINK's qsort, using only sizes VC5 produces.
+  Nothing about its 105 functions is evidence of the original ones.
+- `movie_stream_open.cpp` stands in for a lost movie library object. The import
+  slot order shows that something loaded ahead of `movie_media` asked for the
+  exception handler, `calloc`, `InterlockedExchange` and four mmio functions.
+  `movie_request.cpp` asks for that object; it cannot be in Caviar, whose objects
+  load after the movie player's.
+With them LINK keeps the image's copy in all 19 groups (the 19th is libcmt's
+exception filter, frame.obj over ehvecdtr.obj), every import slot is right, and
+95.26% of the file is equal with 2,779 bytes of .text different. The set belongs
+to the present candidate list: adding, removing or resizing a droppable function
+anywhere can change LINK's choices and call for a new set.
 
 What remains wrong in our own source:
 - `??_GHeapNew` (0x00401520) belongs behind `ClassList<StringStruct>::add`, and

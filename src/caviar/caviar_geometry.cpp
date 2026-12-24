@@ -328,3 +328,6 @@ bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
         static_cast<float>(view->bounds_.values_[5]) + delta) return true;
     return false;
 }
+
+// Invented filler for lost, unused library functions; not recovered source.
+#include "../unrecovered/caviar_geometry_dropped.inc"

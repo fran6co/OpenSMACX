@@ -1049,3 +1049,6 @@ extern "C" char __cdecl VOX_SetShadowQuality(float quality) {
     vox_shadow_quality = quality;
     return 0;
 }
+
+// Invented filler for lost, unused library functions; not recovered source.
+#include "../unrecovered/caviar_scene_dropped.inc"
