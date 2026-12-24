@@ -1042,6 +1042,16 @@ library member with an unused routine that opened a movie stream, with
 structured exception handling and `calloc`. This is inference from requests
 only; its name, code and the caller that loaded it are unknown.
 
+### Exactly two C++ objects are still missing
+
+Measured on 2026-12-24. With the two movie filler objects ours has 124 VC6 RTM
+C++ objects and the image 126. A scratch link with two objects compiled from
+empty sources gives the image's whole Rich header: all counts and the key
+0x15987996 (one object: 0x15971599). The PE header then also starts at 0x100
+as in the image, and differing header bytes fall from 406 to 49. Code and data
+do not change. So two objects left nothing but their count; nothing in the image
+says what they were. They are not in the build.
+
 ### What the last four import slots depend on
 
 They are the same fault as the misplaced `??_GHeapNew`. The first object asks
