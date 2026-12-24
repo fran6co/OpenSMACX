@@ -14864,6 +14864,9 @@ Such an accessor changes a shared header, so:
   mapwin.h the unused typedef func_map_win_free (2) and `extern int
   MapMouseFeedbackBusy` (1) balance one accessor. All functions of all 129
   objects then keep their code.
-- The order of compiler-generated functions still changes in 16 units, and with
-  it 16 KB of the file. Collect the header changes, compare objects by function
-  and not by file, and settle include order and filler once at the end.
+- The order of compiler-generated functions then changes in 16 units, but only
+  the order of the sections LINK keeps matters, which left apopup and basewin.
+  A walk over their include orders found both in 73 seconds.
+- Scratch compiles must keep the build's `--repro-root` and mirror the whole
+  root (own `src`, links for the rest). Without that the order depends on the
+  folder and every hit is false.

@@ -410,6 +410,8 @@ class MapWin : public virtual GraphicWin {
   int tile_pixel_width_;
   // RECOVERY_MEMBER: v1 MapWin tile_pixel_height_ 0x1DDB8 0x00463040
   int tile_pixel_height_;
+  // Inferred: crash_landing 0x005AE120 needs one inline read of a tile size.
+  int tile_pixel_height() const { return tile_pixel_height_; }
   // Provisional name: calculate_dimensions: half the tile pixel width; labels
   // and draw_map's centre x add it
   int tile_center_dx_;  // 0x1DDBC
@@ -572,13 +574,11 @@ void __cdecl mapwin_activate_free_slot(int tile_x, int tile_y);
 
 // The heap pointer at 0x4 is freed through the game's CRT boundary, the same
 // address buffer.cpp frees through. Rebindable so tests observe it.
-typedef void *func_map_win_free(void *);
 
 
 // The original main_game publisher enables input at4C49ED. Its unfinished
 // startup path is a dependency; this flag's initial image value is zero.
 extern int MapInputEnabled;
-extern int MapMouseFeedbackBusy;
 void __cdecl go_timer(int selection_mode);
 // Produced by MapWin::dest_line and displayed by mouse feedback.
 extern int MapMovementCost;

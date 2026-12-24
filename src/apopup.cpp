@@ -32,12 +32,13 @@
 #include "graphicwin.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "sprite.h"
-#include "sprite.h"
 #include "interface_fonts.h"
 #include "buffer.h"
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "basebutton.h"
+#include <cstring>
 #include "game.h"
+#include "lock.h"
 #include "text.h"
 #include "alpha.h"
 #include "veh.h"
@@ -48,19 +49,19 @@
 #include "interface_sounds.h"
 #include "mapwin.h"     // MainInterfaceGlobal - the iface window at 0x007AE820
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
-#include "lock.h"
 #include "map.h"
 #include "xpops.h"
 #include "rectangle_operations.h"
+#include "sprite.h"
 #include "popup.h"
 #include "dialog.h"
 #include <vfw.h>
 #include "palette.h"
 #include "console.h"
 #include "net_class.h"
-#include "game.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
+#include "game.h"
 #include "font.h"
 #include "scroll.h"
 #include "popup_fonts.h"
@@ -68,7 +69,6 @@
 #include "flatbutton.h"
 #include "pulldown.h"
 #include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
-#include <cstring>
 
 // Queues StringTemp with an id on a deferred message list.
 // WORKAROUND(inline): POP2 calls this at its last single-faction site and
