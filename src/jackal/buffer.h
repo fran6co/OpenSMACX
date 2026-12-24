@@ -151,6 +151,13 @@ struct PcxInputView {
 
 class Buffer {
  public:
+  // Process-wide text and mask state; see the note on Win.
+  static int flying_x_;
+  static int flying_y_;
+  static int flying_width_;
+  static int str_height_;
+  static uint32_t field520_default_;
+  static int prefer_active_palette_;
 // Descriptive utility names express observed roles where original symbol
 // evidence has not established a source spelling.
 int draw_unk2(Buffer *, int, int, int, int, int, int);
@@ -955,7 +962,6 @@ extern IDirectDraw2 *BufferDirectDraw;
 extern Buffer PcxWork;
 
 // Value the close reset writes at offset 0x520; its meaning is unconfirmed.
-extern uint32_t BufferField520Default;
 // Releases a Sprite-style allocation through the executable's own CRT.
 
 
@@ -981,10 +987,7 @@ extern uint32_t BufferField520Default;
 // they emit nothing.
 
 extern char FlyingTextString[];
-extern int BufferFlyingX,BufferFlyingY,BufferFlyingWidth;
-extern int BufferStrHeight;  // 0x009B3A9C, shared running text-width accumulator
 extern int BufferWriteWrapEndpoint;  // 0x009B39D8, shared line endpoint/fallback result
-extern int BufferPreferActivePalette;
 extern char PcxAssetPrefix[];
 const int BufferFlyingTextCapacity = 1024;
 char *__cdecl get_special(char *, int *);

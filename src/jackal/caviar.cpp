@@ -11,16 +11,16 @@
  */
 // ORIGINAL: 0x00616AA0 sub_616aa0 0x00616AA0-0x00616AB6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "The two Caviar static Buffer members generate direct Buffer constructor calls and share the VC6 cleanup byte. Startup registers colour before shadow, so atexit destroys shadow first."], "reason": "Bind the original Caviar scene Buffer init to its source-owned guarded C++ lifetime."}
-// symbol    _$E22
+// symbol    _$E121
 // ORIGINAL: 0x00616AC0 sub_616ac0 0x00616AC0-0x00616ADF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "The two Caviar static Buffer members generate direct Buffer constructor calls and share the VC6 cleanup byte. Startup registers colour before shadow, so atexit destroys shadow first."], "reason": "Bind the original Caviar scene Buffer fini to its source-owned guarded C++ lifetime."}
-// symbol    _$E19
+// symbol    _$E118
 // ORIGINAL: 0x00616AE0 sub_616ae0 0x00616AE0-0x00616AF6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "The two Caviar static Buffer members generate direct Buffer constructor calls and share the VC6 cleanup byte. Startup registers colour before shadow, so atexit destroys shadow first."], "reason": "Bind the original Caviar scene Buffer init to its source-owned guarded C++ lifetime."}
-// symbol    _$E27
+// symbol    _$E126
 // ORIGINAL: 0x00616B00 sub_616b00 0x00616B00-0x00616B1F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "The two Caviar static Buffer members generate direct Buffer constructor calls and share the VC6 cleanup byte. Startup registers colour before shadow, so atexit destroys shadow first."], "reason": "Bind the original Caviar scene Buffer fini to its source-owned guarded C++ lifetime."}
-// symbol    _$E25
+// symbol    _$E124
 // WORKAROUND(inline): see Caviar::init_class. Dead statements appended to
 // ~BasePop's in-class body for this unit only (they fold to no code); they
 // raise the destructor's /Ob2 cost so init_class expands it at four return

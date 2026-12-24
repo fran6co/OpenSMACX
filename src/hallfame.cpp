@@ -1,6 +1,6 @@
 
-// RECOVERY_LITERAL: v1 0x0075919C 0x0075919D $SG58440 0x00448400
-// RECOVERY_LITERAL: v1 0x007591A0 0x007591A1 $SG58444 0x00448400
+// RECOVERY_LITERAL: v1 0x0075919C 0x0075919D $SG58568 0x00448400
+// RECOVERY_LITERAL: v1 0x007591A0 0x007591A1 $SG58572 0x00448400
 
 // ORIGINAL: 0x0044B330 ??_GFameWin@@WEEE@AEPAXI@Z 0x0044B330-0x0044B33B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original ??_GFameWin@@WEEE@AEPAXI@Z at 0x0044b330 is an 11-byte secondary scalar deleting adjustor; it subtracts 0x444 from ECX and tail-jumps to the complete-object FameWin scalar deleting entry without touching stack or flags.", "Historical seed correction: the earlier `??3` deallocation interpretation was refuted; the original is a `??_G` scalar-deleting adjustor. `WEEE` demangles to adjustor{1092}, equal to 0x444.", "Pinned FameWin constructor at 0x0044b2db stores Buffer-view vftable 0x0066c260 at this+0x444; the source owner is the typed FameWin GraphicWin/Buffer multiple-inheritance view.", "Current src/famewin.cpp COFF Buffer-view vftable first slot selects generated ??_EFameWin@@WEEE@AEPAXI@Z; its body performs the same 0x444 adjustment and preserves the flag argument.", "Current FameWin COFF weak external ??_EFameWin@@UAEPAXI@Z records search mode 2 (library search) and fallback target ??_GFameWin@@UAEPAXI@Z; this linked image resolves both primary labels to the same physical class deleting body. The object fallback and linked address are per-build evidence, not a general E/G equivalence or owner-selection rule.", "That measured current primary body calls FameWin::~FameWin, tests flags bit 0, calls operator delete only when bit 0 is set, returns the saved object pointer, and uses ret 4; this is the per-class measured E-to-G scalar path, not a general vector/scalar equivalence.", "The removed transitional C++ names were ?adjust_this_fame_win@@YIPAXPAX0I@Z and ?scalar_delete_fame_win@@YIPAXPAX0I@Z; no callers exist outside deleting_thunks.cpp/.h, and the current generated Buffer vftable uses the class-owned E adjustor instead.", "Historical seed metadata noted flags hidden;sp_ready;purged_ok, zero direct callers, and no direct call targets. These remain historical observations only; they do not establish virtual-dispatch completeness or acceptance.", "The old secondary record had no BYTE_EXACT or SEMANTIC claim. Its original identity, full span, kind and parsed history are moved unchanged; no matching claim is granted."], "reason": "Bind the pinned secondary scalar deleting identity for FameWin to its measured genuine Buffer-view generated adjustor. Keep the original G identity and point its current symbol fact at the owner-emitted E adjustor; the per-object weak fallback and bit-0 path above establish why this exact current implementation preserves the original operation."}
@@ -12,10 +12,10 @@
 // kind      game
 // ORIGINAL: 0x004483D0 _$E21 0x004483D0-0x004483E6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820ac selects initializer0x4483d0..0x4483e6, registering exit0x4483f0..0x4483fa. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x74daf8 bound to?g_FAMEWIN@@3VFameWin@@A.", "Original startup instruction evidence: [[\"0x4483d0\", \"mov\", \"ecx, 0x74daf8\"], [\"0x4483d5\", \"call\", \"0x44b200\"], [\"0x4483da\", \"push\", \"0x4483f0\"], [\"0x4483df\", \"call\", \"0x645398\"], [\"0x4483e4\", \"pop\", \"ecx\"], [\"0x4483e5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4483f0\", \"mov\", \"ecx, 0x74daf8\"], [\"0x4483f5\", \"jmp\", \"0x44b100\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/famewin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_FAMEWIN@@3VFameWin@@A\", \"??0FameWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_FAMEWIN@@3VFameWin@@A\", \"??1FameWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f248; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_FAMEWIN@@3VFameWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x004483F0 _$E19 0x004483F0-0x004483FA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820ac selects initializer0x4483d0..0x4483e6, registering exit0x4483f0..0x4483fa. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x74daf8 bound to?g_FAMEWIN@@3VFameWin@@A.", "Original startup instruction evidence: [[\"0x4483d0\", \"mov\", \"ecx, 0x74daf8\"], [\"0x4483d5\", \"call\", \"0x44b200\"], [\"0x4483da\", \"push\", \"0x4483f0\"], [\"0x4483df\", \"call\", \"0x645398\"], [\"0x4483e4\", \"pop\", \"ecx\"], [\"0x4483e5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4483f0\", \"mov\", \"ecx, 0x74daf8\"], [\"0x4483f5\", \"jmp\", \"0x44b100\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/famewin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_FAMEWIN@@3VFameWin@@A\", \"??0FameWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_FAMEWIN@@3VFameWin@@A\", \"??1FameWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f248; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_FAMEWIN@@3VFameWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E14
+// symbol    _$E113
 #include "stdafx.h"
 #include "famewin.h"
 #include "rectangle_operations.h"
@@ -63,8 +63,8 @@ int FameWin::init() {
     origin_x_ = 0x77;
     origin_y_ = 0x50;
     set_rectangle_dimensions(&frame_rect_, 0x77, 0x50, window_width_, window_height_);
-    int y = WinScreenHeight - 0x300;
-    int x = (WinScreenWidth - 0x400) / 2;
+    int y = Win::screen_height_ - 0x300;
+    int x = (Win::screen_width_ - 0x400) / 2;
     GraphicWin::init(x, y, 0x400, 0x300, "", 0x1000000, 0, 0, 0);
   }
 
@@ -860,8 +860,8 @@ int __cdecl hof_save() {
     // The pinned hall_of_fame and hof_save fopen calls both reference the
     // initial "wb\0" bytes at 0x68460C; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG58735 0x44AE50
-    // RECOVERY_LITERAL: v1 0x684610 0x68461D $SG58736 0x44AE50
+    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG58863 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684610 0x68461D $SG58864 0x44AE50
     FILE *file = fopen("hallfame.jhh", "wb");
     if (file == 0) {
         return 1;
@@ -889,8 +889,8 @@ int __cdecl hof_load() {
     // The pinned hall_of_fame and hof_load fopen calls both reference the
     // initial "rb\0" bytes at 0x684620; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG58741 0x44AE50
-    // RECOVERY_LITERAL: v1 0x684624 0x684631 $SG58742 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG58869 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684624 0x684631 $SG58870 0x44AE50
     FILE *f = fopen("hallfame.jhh", "rb");
     if (f == 0) {
         clear_hall_of_fame();

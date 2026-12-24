@@ -598,7 +598,7 @@ void BaseButton::on_left_down(int, int) {
     }
 
     field_AA4_ = timeGetTime();
-    WinCallbackWindow = win_parent_;
+    Win::callback_window_ = win_parent_;
     if (field_AAC_ == 0) {
         Sound *const owner = win_parent_->legacy_sound_28();
         if (owner != 0 && owner->is_playing() == 0) {
@@ -634,12 +634,12 @@ void BaseButton::on_left_down(int, int) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00607720.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x607720 complete control/data-access review and src/basebutton.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 // symbol    ?on_left_up@BaseButton@@UAEXHH@Z
 void BaseButton::on_left_up(int, int) {
-    if (WinPointerOwner3 == this) {
-        WinPointerOwner3 = 0;
+    if (Win::pointer_owner3_ == this) {
+        Win::pointer_owner3_ = 0;
         on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == this) {
-        WinPointerOwner4 = 0;
+    if (Win::pointer_owner4_ == this) {
+        Win::pointer_owner4_ = 0;
     }
 
     if (win_parent_ == 0) {
@@ -731,8 +731,8 @@ int BaseButton::on_key_up(int a) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:cdfbd8b3:src/recovered/units/00607820.cpp", "source:src/win.h:WinPointerOwner1/WinPointerOwner2/WinSizingFlag", "source:src/win.h:on_mouse_move is slot 17"], "reason": "Dispatch the leave feedback through the real Win virtual when this button is the active pointer owner."}
 // symbol    ?on_mouse_leave@BaseButton@@UAEXHH@Z
 void BaseButton::on_mouse_leave(int x, int y) {
-    Win *active = WinPointerOwner1 ? WinPointerOwner1 : WinPointerOwner2;
-    if (active == this && WinSizingFlag == 1) {
+    Win *active = Win::pointer_owner1_ ? Win::pointer_owner1_ : Win::pointer_owner2_;
+    if (active == this && Win::sizing_flag_ == 1) {
         on_mouse_move(x, y);
     }
 }
@@ -752,11 +752,11 @@ void BaseButton::on_mouse_move(int x, int y) {
     area.top = static_cast<int32_t>(static_cast<uint32_t>(area.top) + dy);
     area.bottom = static_cast<int32_t>(static_cast<uint32_t>(area.bottom) + dy);
 
-    Win *active = WinPointerOwner1;
+    Win *active = Win::pointer_owner1_;
     if (active == 0) {
-        active = WinPointerOwner2;
+        active = Win::pointer_owner2_;
     }
-    if (active != this || WinSizingFlag == 0) {
+    if (active != this || Win::sizing_flag_ == 0) {
         return;
     }
 
@@ -825,21 +825,21 @@ void BaseButton::on_right_click(int a, int b) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00607a20.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x607a20 complete control/data-access review and src/basebutton.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 // symbol    ?on_left_click@BaseButton@@UAEXHH@Z
 void BaseButton::on_left_click(int, int) {
-    if (WinPointerOwner3 == this) {
-        WinPointerOwner3 = 0;
+    if (Win::pointer_owner3_ == this) {
+        Win::pointer_owner3_ = 0;
         on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == this) {
-        WinPointerOwner4 = 0;
+    if (Win::pointer_owner4_ == this) {
+        Win::pointer_owner4_ = 0;
     }
 
-    WinCallbackWindow = win_parent_;
+    Win::callback_window_ = win_parent_;
     if (field_AAC_ == 0) {
         const int hook_id = static_cast<int>(field_A78_);
         if (hook_id == -1) {
-            if (WinOkHook != 0) WinOkHook();
+            if (Win::ok_hook_ != 0) Win::ok_hook_();
         } else if (hook_id == -2) {
-            if (WinCancelHook != 0) WinCancelHook();
+            if (Win::cancel_hook_ != 0) Win::cancel_hook_();
         }
         Win *const sound_parent = win_parent_;
         Sound *const owner = sound_parent->legacy_sound_31();

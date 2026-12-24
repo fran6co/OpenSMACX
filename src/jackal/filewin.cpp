@@ -19,22 +19,22 @@
  */
 // ORIGINAL: 0x00613790 sub_613790 0x00613790-0x006137A6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x613790..0x6137a6; CRT slot 0x6826a4 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x00613790 calls Sprite constructor0x005E37E0 on original object0x009B9048, then registers cleanup0x006137B0. Cleanup tests and publishes mask0x1 of shared guard0x009B9014 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static FileWin::s_folder_glyph_ emits object ?s_folder_glyph_@FileWin@@0VSprite@@A, startup _$E16, cleanup _$E13, and compiler-owned guard _$S14 in src/jackal/filewin.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E20
+// symbol    _$E119
 // ORIGINAL: 0x006137B0 sub_6137b0 0x006137B0-0x006137CF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x6137b0..0x6137cf; CRT slot 0x6826a4 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x00613790 calls Sprite constructor0x005E37E0 on original object0x009B9048, then registers cleanup0x006137B0. Cleanup tests and publishes mask0x1 of shared guard0x009B9014 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static FileWin::s_folder_glyph_ emits object ?s_folder_glyph_@FileWin@@0VSprite@@A, startup _$E16, cleanup _$E13, and compiler-owned guard _$S14 in src/jackal/filewin.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E17
+// symbol    _$E116
 // ORIGINAL: 0x006137D0 sub_6137d0 0x006137D0-0x006137E6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x6137d0..0x6137e6; CRT slot 0x6826a8 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x006137D0 calls Sprite constructor0x005E37E0 on original object0x009B9018, then registers cleanup0x006137F0. Cleanup tests and publishes mask0x2 of shared guard0x009B9014 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static FileWin::regular_file_glyph_ emits object ?regular_file_glyph_@FileWin@@0VSprite@@A, startup _$E21, cleanup _$E19, and compiler-owned guard _$S14 in src/jackal/filewin.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E25
+// symbol    _$E124
 // ORIGINAL: 0x006137F0 sub_6137f0 0x006137F0-0x0061380F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x6137f0..0x61380f; CRT slot 0x6826a8 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x006137D0 calls Sprite constructor0x005E37E0 on original object0x009B9018, then registers cleanup0x006137F0. Cleanup tests and publishes mask0x2 of shared guard0x009B9014 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static FileWin::regular_file_glyph_ emits object ?regular_file_glyph_@FileWin@@0VSprite@@A, startup _$E21, cleanup _$E19, and compiler-owned guard _$S14 in src/jackal/filewin.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E23
+// symbol    _$E122
 // ORIGINAL: 0x00613810 sub_613810 0x00613810-0x00613826 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x613810..0x613826; CRT slot 0x6826ac selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x00613810 calls Sprite constructor0x005E37E0 on original object0x009B9078, then registers cleanup0x00613830. Cleanup tests and publishes mask0x4 of shared guard0x009B9014 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static FileWin::up_glyph_ emits object ?up_glyph_@FileWin@@0VSprite@@A, startup _$E26, cleanup _$E24, and compiler-owned guard _$S14 in src/jackal/filewin.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E30
+// symbol    _$E129
 // ORIGINAL: 0x00613830 sub_613830 0x00613830-0x0061384F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x613830..0x61384f; CRT slot 0x6826ac selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x00613810 calls Sprite constructor0x005E37E0 on original object0x009B9078, then registers cleanup0x00613830. Cleanup tests and publishes mask0x4 of shared guard0x009B9014 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static FileWin::up_glyph_ emits object ?up_glyph_@FileWin@@0VSprite@@A, startup _$E26, cleanup _$E24, and compiler-owned guard _$S14 in src/jackal/filewin.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E28
+// symbol    _$E127
 #include "stdafx.h"
 // Generic Jackal file-selection owner; application presentation stays in AlphaSave.
 #include "filewin.h"
@@ -58,7 +58,7 @@ extern "C" __declspec(nothrow) char *__cdecl strcat(char *, const char *);
 
 // Directory entries use kind 0, files kind 1 and ".." kind 2.
 // Startup and close follow that order. Registered cleanup runs in reverse.
-// RECOVERY_OBJECT: v4 0x009B9014 ?FileWinSpritesCleanupGuard@@3EA target _$S18
+// RECOVERY_OBJECT: v4 0x009B9014 ?FileWinSpritesCleanupGuard@@3EA target _$S117
 // RECOVERY_OBJECT: v4 0x009B9048 _FileWinSprite1 target ?s_folder_glyph_@FileWin@@0VSprite@@A
 Sprite FileWin::s_folder_glyph_;
 // RECOVERY_OBJECT: v4 0x009B9018 _FileWinSprite0 target ?regular_file_glyph_@FileWin@@0VSprite@@A
@@ -114,7 +114,7 @@ FileWin::FileWin() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG49605 0x00613850
+// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG49733 0x00613850
     strcat(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
@@ -157,7 +157,7 @@ void FileWin::close() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG49609 0x00613900
+// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG49737 0x00613900
     strcat(directory_, ".");
     s_folder_glyph_.close();
     regular_file_glyph_.close();
@@ -234,7 +234,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
   directory_list_handle_ = CreateWindowExA(
       0, "LISTBOX", FileWinListWindowTitle, 0x40000040,
       0, 0, CW_USEDEFAULT, CW_USEDEFAULT, HandleMain,
-      reinterpret_cast<HMENU>(1), WinInstance, 0);
+      reinterpret_cast<HMENU>(1), Win::instance_, 0);
   return directory_list_handle_ == 0 ? 1 : 0;
 }
 
@@ -246,7 +246,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
 int FileWin::prepare_sprites() {
     Buffer sheet;
     int result;
-// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG49640 0x00613BA0
+// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG49768 0x00613BA0
     if (sheet.load_pcx("jackal.pcx", 0, 10, 0xEC) != 0) {
         result = s_folder_glyph_.create_blank(0x10, 0x10, 9);
         if (result != 0) return result;
@@ -800,7 +800,7 @@ void FileWin::on_button_clicked(int button_id) {
             }
             return;
         }
-        if (WinPendingFocus == static_cast<Win *>(&edit_box_)) {
+        if (Win::pending_focus_ == static_cast<Win *>(&edit_box_)) {
             modal_window_->list_.seek_id((int)static_cast<Win *>(&edit_box_));
         }
         UNK4();
@@ -887,8 +887,8 @@ int __cdecl FileWin::init_class() {
         free_if_set(s_filewin_text_ptr);
         s_filewin_text_ptr = nullptr;
     }
-// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG49916 0x00614D90
-// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG49917 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG50044 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG50045 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
         return 6;
     }

@@ -8,10 +8,10 @@
 // kind      game
 // ORIGINAL: 0x00472200 _$E21 0x00472200-0x00472216 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68254c selects initializer0x472200..0x472216, registering exit0x472220..0x47222a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x7f9f58 bound to?MonumentWindowGlobal@@3VMonuWin@@A.", "Original startup instruction evidence: [[\"0x472200\", \"mov\", \"ecx, 0x7f9f58\"], [\"0x472205\", \"call\", \"0x477c80\"], [\"0x47220a\", \"push\", \"0x472220\"], [\"0x47220f\", \"call\", \"0x645398\"], [\"0x472214\", \"pop\", \"ecx\"], [\"0x472215\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x472220\", \"mov\", \"ecx, 0x7f9f58\"], [\"0x472225\", \"jmp\", \"0x477b10\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/monuwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?MonumentWindowGlobal@@3VMonuWin@@A\", \"??0MonuWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?MonumentWindowGlobal@@3VMonuWin@@A\", \"??1MonuWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f398; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?MonumentWindowGlobal@@3VMonuWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x00472220 _$E19 0x00472220-0x0047222A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68254c selects initializer0x472200..0x472216, registering exit0x472220..0x47222a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x7f9f58 bound to?MonumentWindowGlobal@@3VMonuWin@@A.", "Original startup instruction evidence: [[\"0x472200\", \"mov\", \"ecx, 0x7f9f58\"], [\"0x472205\", \"call\", \"0x477c80\"], [\"0x47220a\", \"push\", \"0x472220\"], [\"0x47220f\", \"call\", \"0x645398\"], [\"0x472214\", \"pop\", \"ecx\"], [\"0x472215\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x472220\", \"mov\", \"ecx, 0x7f9f58\"], [\"0x472225\", \"jmp\", \"0x477b10\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/monuwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?MonumentWindowGlobal@@3VMonuWin@@A\", \"??0MonuWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?MonumentWindowGlobal@@3VMonuWin@@A\", \"??1MonuWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f398; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?MonumentWindowGlobal@@3VMonuWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E14
+// symbol    _$E113
 #include "monuwin.h"
 #include "rectangle_operations.h"
 #include "console.h"
@@ -47,8 +47,8 @@ MonuWin MonumentWindowGlobal;
 // RECOVERY_OBJECT: v2 0x007FD634 0x007FD638 ?MonumentWindowCount@@3HA 0x00476A50
 int MonumentWindowCount;
 
-// RECOVERY_LITERAL: v1 0x007FD63C 0x007FD63D $SG61174 0x00472230
-// RECOVERY_LITERAL: v1 0x007FD640 0x007FD641 $SG61182 0x00472230
+// RECOVERY_LITERAL: v1 0x007FD63C 0x007FD63D $SG61302 0x00472230
+// RECOVERY_LITERAL: v1 0x007FD640 0x007FD641 $SG61310 0x00472230
 
 // Main initialization pass.  The coordinate tables and sprite source
 // rectangles below are the observed constructor-owned UI data; all storage
@@ -84,8 +84,8 @@ int MonuWin::init() {
     set_rectangle_dimensions(&client_rect_, x, y, width, height);
     // Named, y first: the image's run 0x472365-0x472381.
     {
-      int y = WinScreenHeight - 0x300;
-      int x = (WinScreenWidth - 0x400) / 2;
+      int y = Win::screen_height_ - 0x300;
+      int x = (Win::screen_width_ - 0x400) / 2;
       GraphicWin::init(x, y, 0x400, 0x300,
                        "", 0x1000000, 0, 0, 0);
     }

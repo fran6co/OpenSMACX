@@ -58,6 +58,20 @@ typedef int (__cdecl *GraphicWinCaptionDraw)(GraphicWin *, char *, Buffer *);
 // state. Their access labels do not establish the original source visibility.
 class GraphicWin : public Win, public Buffer {
  public:
+  // Process-wide frame defaults, static members like those of Win.
+  static unsigned char *color_map_table_;
+  static Sprite *default_top_left_;
+  static Sprite *default_bottom_left_;
+  static Sprite *default_top_right_;
+  static Sprite *default_bottom_right_;
+  static Sprite *default_top_;
+  static Sprite *default_bottom_;
+  static Sprite *default_left_;
+  static Sprite *default_right_;
+  static Sprite *default_noncaption_right_;
+  static Sprite *default_noncaption_left_;
+  static Sprite *default_noncaption_middle_;
+  static GraphicWinCaptionDraw default_caption_draw_;
   // WORKAROUND(decl): name and owner unknown. Called through a derived
   // object with a virtual GraphicWin base (Console, MapWin), the receiver is
   // converted as this inline's `this`, before the argument addresses, as the
@@ -228,7 +242,7 @@ class GraphicWin : public Win, public Buffer {
   // RECOVERY_MEMBER: v3 GraphicWin owned_buffer_ Buffer* 0xA08 0x005D4EF0
   Buffer *owned_buffer_;
   // Provisional name: GraphicWin::on_redraw_nc 0x005D63F0 calls it with (this,
-  // caption_, buffer1_) before on_caption_draw; init seeds it from GraphicWinFieldA0CDefault
+  // caption_, buffer1_) before on_caption_draw; init seeds it from GraphicWin::default_caption_draw_
   GraphicWinCaptionDraw caption_draw_hook_;
   // 0xA10. THE PAINT HOOK `redraw` calls before painting, not storage: null
   // by default, installed from outside, entered with no arguments. Was
@@ -248,10 +262,8 @@ static_assert(sizeof(GraphicWin) == 0xA14,
               "GraphicWin layout must match the legacy ABI");
 
 // Process default copied into caption_draw_hook_ by close().
-extern GraphicWinCaptionDraw GraphicWinFieldA0CDefault;
 
 // BasePop tests the top-left sprite before loading the default frame.
-extern Sprite *GraphicWinDefaultTopLeft;
 
 inline int GraphicWin::on_link_clicked(int, char *) { return 1; }
 

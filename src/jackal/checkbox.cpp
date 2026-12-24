@@ -41,19 +41,19 @@
 // kind      game
 // ORIGINAL: 0x0060E5F0 sub_60e5f0 0x0060E5F0-0x0060E606 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x60e5f0..0x60e606; CRT slot 0x68269c selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x0060E5F0 calls Sprite constructor0x005E37E0 on original object0x009B8F60, then registers cleanup0x0060E610. Cleanup tests and publishes mask0x1 of shared guard0x009B8F58 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static CheckBox::shared_sprite1_ emits object ?shared_sprite1_@CheckBox@@2VSprite@@A, startup _$E13, cleanup _$E10, and compiler-owned guard _$S11 in src/jackal/checkbox.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E17
+// symbol    _$E116
 // ORIGINAL: 0x0060E610 sub_60e610 0x0060E610-0x0060E62F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x60e610..0x60e62f; CRT slot 0x68269c selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x0060E5F0 calls Sprite constructor0x005E37E0 on original object0x009B8F60, then registers cleanup0x0060E610. Cleanup tests and publishes mask0x1 of shared guard0x009B8F58 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static CheckBox::shared_sprite1_ emits object ?shared_sprite1_@CheckBox@@2VSprite@@A, startup _$E13, cleanup _$E10, and compiler-owned guard _$S11 in src/jackal/checkbox.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E14
+// symbol    _$E113
 // ORIGINAL: 0x0060E630 sub_60e630 0x0060E630-0x0060E646 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x60e630..0x60e646; CRT slot 0x6826a0 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x0060E630 calls Sprite constructor0x005E37E0 on original object0x009B8F90, then registers cleanup0x0060E650. Cleanup tests and publishes mask0x2 of shared guard0x009B8F58 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static CheckBox::shared_sprite2_ emits object ?shared_sprite2_@CheckBox@@2VSprite@@A, startup _$E18, cleanup _$E16, and compiler-owned guard _$S11 in src/jackal/checkbox.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E22
+// symbol    _$E121
 // ORIGINAL: 0x0060E650 sub_60e650 0x0060E650-0x0060E66F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x60e650..0x60e66f; CRT slot 0x6826a0 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x0060E630 calls Sprite constructor0x005E37E0 on original object0x009B8F90, then registers cleanup0x0060E650. Cleanup tests and publishes mask0x2 of shared guard0x009B8F58 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static CheckBox::shared_sprite2_ emits object ?shared_sprite2_@CheckBox@@2VSprite@@A, startup _$E18, cleanup _$E16, and compiler-owned guard _$S11 in src/jackal/checkbox.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E20
+// symbol    _$E119
 #include "stdafx.h"
 #include "checkbox.h"
-#include "win.h"  // WinCallbackWindow
+#include "win.h"  // Win::callback_window_
 #include "rectangle_operations.h"
 #include <vfw.h>
 
@@ -67,7 +67,7 @@ static inline int next_flags(StringList *list) {
 // ====================
 // Original receivers of Sprite::extract at 0x0060FCFE / 0x0060FD1C.
 // Compiler-generated class-static lifetime guard replaces this former manual byte.
-// RECOVERY_OBJECT: v4 0x009B8F58 ?CheckBoxSpritesCleanupGuard@@3EA target _$S15
+// RECOVERY_OBJECT: v4 0x009B8F58 ?CheckBoxSpritesCleanupGuard@@3EA target _$S114
 // RECOVERY_OBJECT: v4 0x009B8F60 ?g_CHECKBOX_SPRITE_1@@3VSprite@@A target ?shared_sprite1_@CheckBox@@2VSprite@@A
 Sprite CheckBox::shared_sprite1_;
 // RECOVERY_OBJECT: v4 0x009B8F90 ?g_CHECKBOX_SPRITE_2@@3VSprite@@A target ?shared_sprite2_@CheckBox@@2VSprite@@A
@@ -630,7 +630,7 @@ void CheckBox::draw_item(int position, int state, int) {
 // symbol    ?on_left_down@CheckBox@@UAEXHH@Z
 void CheckBox::on_left_down(int x, int y) {
     CheckBox *const box = this;
-    WinCallbackWindow = win_parent_;
+    Win::callback_window_ = win_parent_;
     const int rows = Dialog::row_count_;
     const int cell_width = Dialog::item_width_ + Dialog::cell_spacing_;
     const int cell_height = Dialog::item_height_ + Dialog::cell_spacing_;
@@ -685,7 +685,7 @@ Status: Source-owned member body; behavior retained, exactness not measured
 */
 int CheckBox::on_key_down(int key) {
     CheckBox *const box = this;
-    WinCallbackWindow = win_parent_;
+    Win::callback_window_ = win_parent_;
     draw_item(static_cast<int>(field_4_),
               static_cast<int>((1u << field_4_) & box->selected_position_),
               0);
@@ -752,12 +752,12 @@ Purpose: A double click selects the parent window as the callback window and
 //
 // PROMOTED out of the archived verification unit for this address, which proved the body against
 // the fixed-address form of the current-win global; this tree's real
-// WinCallbackWindow object is the same variable.
+// Win::callback_window_ object is the same variable.
 Return Value: n/a
 Status: Complete
 */
 void CheckBox::on_left_double_click(int x_coord, int y_coord) {
-    WinCallbackWindow = win_parent_;
+    Win::callback_window_ = win_parent_;
     WinNotificationCallback callback = double_click_callback_;
     if (callback != 0) {
         callback(Dialog::selected_position_);
@@ -775,7 +775,7 @@ void CheckBox::on_redraw() {
     // Native60FAB0 retains this parent across back-draw and fallback copying.
     Win *const parent = win_parent_;
     if (parent == 0) return;
-    WinCallbackWindow = parent;
+    Win::callback_window_ = parent;
     const int handled = parent->on_dialog_back_draw(
         static_cast<GraphicWin *>(this));
     if (handled == 0) {
@@ -1014,4 +1014,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C 0x006705A8 ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 0x006705B0 ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 0x00670718 ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG47284 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG47412 0x0060FC60

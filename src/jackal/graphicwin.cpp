@@ -68,36 +68,36 @@ unsigned int GraphicWinBlitPolynomialWords[31] = {
 // Zero storage the image reserves here without any reference; name inferred.
 // RECOVERY_OBJECT: v1 0x009B3378 ?UnusedFrameValues@@3PAHA
 int UnusedFrameValues[5];
-// RECOVERY_OBJECT: v2 0x009B3390 0x009B3394 ?GraphicWinColorMapTable@@3PAEA 0x005D5350
-unsigned char *GraphicWinColorMapTable = nullptr;
+// RECOVERY_OBJECT: v4 0x009B3390 0x009B3394 ?GraphicWinColorMapTable@@3PAEA 0x005D5350 target ?color_map_table_@GraphicWin@@2PAEA
+unsigned char *GraphicWin::color_map_table_ = nullptr;
 
 // set_def_nc_sprites publishes borrowed pointers individually. Their storage
 // order differs from NCSprites, and BasePop reads only the first pointer.
-// RECOVERY_OBJECT: v4 0x009B3394 0x009B3398 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A 0x006027F2 target ?GraphicWinDefaultTopLeft@@3PAVSprite@@A
-Sprite *GraphicWinDefaultTopLeft = nullptr;
-// RECOVERY_OBJECT: v2 0x009B3398 0x009B339C ?GraphicWinDefaultBottomLeft@@3PAVSprite@@A 0x005D6A6C
-Sprite *GraphicWinDefaultBottomLeft = nullptr;
-// RECOVERY_OBJECT: v2 0x009B339C 0x009B33A0 ?GraphicWinDefaultTopRight@@3PAVSprite@@A 0x005D6A63
-Sprite *GraphicWinDefaultTopRight = nullptr;
-// RECOVERY_OBJECT: v2 0x009B33A0 0x009B33A4 ?GraphicWinDefaultBottomRight@@3PAVSprite@@A 0x005D6A75
-Sprite *GraphicWinDefaultBottomRight = nullptr;
-// RECOVERY_OBJECT: v2 0x009B33A4 0x009B33A8 ?GraphicWinDefaultTop@@3PAVSprite@@A 0x005D6A7E
-Sprite *GraphicWinDefaultTop = nullptr;
-// RECOVERY_OBJECT: v2 0x009B33A8 0x009B33AC ?GraphicWinDefaultBottom@@3PAVSprite@@A 0x005D6A99
-Sprite *GraphicWinDefaultBottom = nullptr;
-// RECOVERY_OBJECT: v2 0x009B33AC 0x009B33B0 ?GraphicWinDefaultLeft@@3PAVSprite@@A 0x005D6A87
-Sprite *GraphicWinDefaultLeft = nullptr;
-// RECOVERY_OBJECT: v2 0x009B33B0 0x009B33B4 ?GraphicWinDefaultRight@@3PAVSprite@@A 0x005D6A90
-Sprite *GraphicWinDefaultRight = nullptr;
-// RECOVERY_OBJECT: v2 0x009B33B4 0x009B33B8 ?GraphicWinDefaultNoncaptionRight@@3PAVSprite@@A 0x005D6AAB
-Sprite *GraphicWinDefaultNoncaptionRight = nullptr;
-// RECOVERY_OBJECT: v2 0x009B33B8 0x009B33BC ?GraphicWinDefaultNoncaptionLeft@@3PAVSprite@@A 0x005D6AA2
-Sprite *GraphicWinDefaultNoncaptionLeft = nullptr;
-// RECOVERY_OBJECT: v2 0x009B33BC 0x009B33C0 ?GraphicWinDefaultNoncaptionMiddle@@3PAVSprite@@A 0x005D6AB4
-Sprite *GraphicWinDefaultNoncaptionMiddle = nullptr;
+// RECOVERY_OBJECT: v4 0x009B3394 0x009B3398 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A 0x006027F2 target ?default_top_left_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_top_left_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B3398 0x009B339C ?GraphicWinDefaultBottomLeft@@3PAVSprite@@A 0x005D6A6C target ?default_bottom_left_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_bottom_left_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B339C 0x009B33A0 ?GraphicWinDefaultTopRight@@3PAVSprite@@A 0x005D6A63 target ?default_top_right_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_top_right_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B33A0 0x009B33A4 ?GraphicWinDefaultBottomRight@@3PAVSprite@@A 0x005D6A75 target ?default_bottom_right_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_bottom_right_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B33A4 0x009B33A8 ?GraphicWinDefaultTop@@3PAVSprite@@A 0x005D6A7E target ?default_top_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_top_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B33A8 0x009B33AC ?GraphicWinDefaultBottom@@3PAVSprite@@A 0x005D6A99 target ?default_bottom_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_bottom_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B33AC 0x009B33B0 ?GraphicWinDefaultLeft@@3PAVSprite@@A 0x005D6A87 target ?default_left_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_left_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B33B0 0x009B33B4 ?GraphicWinDefaultRight@@3PAVSprite@@A 0x005D6A90 target ?default_right_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_right_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B33B4 0x009B33B8 ?GraphicWinDefaultNoncaptionRight@@3PAVSprite@@A 0x005D6AAB target ?default_noncaption_right_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_noncaption_right_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B33B8 0x009B33BC ?GraphicWinDefaultNoncaptionLeft@@3PAVSprite@@A 0x005D6AA2 target ?default_noncaption_left_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_noncaption_left_ = nullptr;
+// RECOVERY_OBJECT: v4 0x009B33BC 0x009B33C0 ?GraphicWinDefaultNoncaptionMiddle@@3PAVSprite@@A 0x005D6AB4 target ?default_noncaption_middle_@GraphicWin@@2PAVSprite@@A
+Sprite *GraphicWin::default_noncaption_middle_ = nullptr;
 
-// RECOVERY_OBJECT: v1 0x009B33C0 ?GraphicWinFieldA0CDefault@@3P6AHPAVGraphicWin@@PADPAVBuffer@@@ZA
-GraphicWinCaptionDraw GraphicWinFieldA0CDefault = nullptr;  // 0x009B33C0
+// RECOVERY_OBJECT: v4 0x009B33C0 ?GraphicWinFieldA0CDefault@@3P6AHPAVGraphicWin@@PADPAVBuffer@@@ZA target ?default_caption_draw_@GraphicWin@@2P6AHPAV1@PADPAVBuffer@@@ZA
+GraphicWinCaptionDraw GraphicWin::default_caption_draw_ = nullptr;  // 0x009B33C0
 
 /*
 Purpose: Construct the Win base and Buffer subobject, then install GraphicWin
@@ -152,7 +152,7 @@ GraphicWin::GraphicWin() {
     overlay_top_right_ = 0;
     overlay_bottom_right_ = 0;
     owned_buffer_ = 0;
-    caption_draw_hook_ = GraphicWinFieldA0CDefault;
+    caption_draw_hook_ = GraphicWin::default_caption_draw_;
 }
 
 /*
@@ -221,7 +221,7 @@ void GraphicWin::close() {
     overlay_bottom_left_ = 0;
     overlay_top_right_ = 0;
     overlay_bottom_right_ = 0;
-    const GraphicWinCaptionDraw default_value = GraphicWinFieldA0CDefault;
+    const GraphicWinCaptionDraw default_value = GraphicWin::default_caption_draw_;
     caption_draw_hook_ = default_value;
     if (!release_target) {
         return;
@@ -333,17 +333,17 @@ int GraphicWin::init(int x, int y, int width, int height, LPSTR title,
         // Every destination is GraphicWin's own field, so it is written
         // directly rather than through an aliased pointer into `this`.
         // The named defaults are real source-owned pointer storage.
-        frame_top_left_ = GraphicWinDefaultTopLeft;
-        frame_top_right_ = GraphicWinDefaultTopRight;
-        frame_bottom_left_ = GraphicWinDefaultBottomLeft;
-        frame_bottom_right_ = GraphicWinDefaultBottomRight;
-        frame_top_ = GraphicWinDefaultTop;
-        frame_bottom_ = GraphicWinDefaultBottom;
-        frame_left_ = GraphicWinDefaultLeft;
-        frame_right_ = GraphicWinDefaultRight;
-        frame_noncaption_left_ = GraphicWinDefaultNoncaptionLeft;
-        frame_noncaption_right_ = GraphicWinDefaultNoncaptionRight;
-        frame_noncaption_middle_ = GraphicWinDefaultNoncaptionMiddle;
+        frame_top_left_ = GraphicWin::default_top_left_;
+        frame_top_right_ = GraphicWin::default_top_right_;
+        frame_bottom_left_ = GraphicWin::default_bottom_left_;
+        frame_bottom_right_ = GraphicWin::default_bottom_right_;
+        frame_top_ = GraphicWin::default_top_;
+        frame_bottom_ = GraphicWin::default_bottom_;
+        frame_left_ = GraphicWin::default_left_;
+        frame_right_ = GraphicWin::default_right_;
+        frame_noncaption_left_ = GraphicWin::default_noncaption_left_;
+        frame_noncaption_right_ = GraphicWin::default_noncaption_right_;
+        frame_noncaption_middle_ = GraphicWin::default_noncaption_middle_;
     }
 
     // A separately owned Buffer, not another construction of our Buffer base.
@@ -421,17 +421,17 @@ int GraphicWin::reinitialize(int a1, int a2, int width, int height,
                              int a5, int flags, int a7, int a8, int a9) {
     close();
     if ((flags & 0x30000000) != 0) {
-        frame_top_left_ = GraphicWinDefaultTopLeft;
-        frame_top_right_ = GraphicWinDefaultTopRight;
-        frame_bottom_left_ = GraphicWinDefaultBottomLeft;
-        frame_bottom_right_ = GraphicWinDefaultBottomRight;
-        frame_top_ = GraphicWinDefaultTop;
-        frame_bottom_ = GraphicWinDefaultBottom;
-        frame_left_ = GraphicWinDefaultLeft;
-        frame_right_ = GraphicWinDefaultRight;
-        frame_noncaption_left_ = GraphicWinDefaultNoncaptionLeft;
-        frame_noncaption_right_ = GraphicWinDefaultNoncaptionRight;
-        frame_noncaption_middle_ = GraphicWinDefaultNoncaptionMiddle;
+        frame_top_left_ = GraphicWin::default_top_left_;
+        frame_top_right_ = GraphicWin::default_top_right_;
+        frame_bottom_left_ = GraphicWin::default_bottom_left_;
+        frame_bottom_right_ = GraphicWin::default_bottom_right_;
+        frame_top_ = GraphicWin::default_top_;
+        frame_bottom_ = GraphicWin::default_bottom_;
+        frame_left_ = GraphicWin::default_left_;
+        frame_right_ = GraphicWin::default_right_;
+        frame_noncaption_left_ = GraphicWin::default_noncaption_left_;
+        frame_noncaption_right_ = GraphicWin::default_noncaption_right_;
+        frame_noncaption_middle_ = GraphicWin::default_noncaption_middle_;
     }
 
     int result = Win::UNK1(a1, a2, width, height, a5, flags, a7, a8, a9);
@@ -572,7 +572,7 @@ void GraphicWin::fill(int color) {
     int height = static_cast<int>(dib_.bmiHeader.biHeight);
     parent->Buffer::copy(
         surface, origin_x, origin_y, 0, 0, width, -height);
-    unsigned char *const table = GraphicWinColorMapTable;
+    unsigned char *const table = GraphicWin::color_map_table_;
     if (table == nullptr) {
         return;
     }
@@ -616,7 +616,7 @@ int GraphicWin::fill(RECT *area, int color) {
     // Copy can invoke surface callbacks. Load the table and rectangle again
     // afterwards; neither the incoming bounds nor the table may be cached
     // across that call. The original ignores both drawing return codes.
-    if (GraphicWinColorMapTable != nullptr) {
+    if (GraphicWin::color_map_table_ != nullptr) {
         // The inclusive edges are formed in the argument list, after the
         // table push (0x005D53F8..0x005D540E). Two named corner values keep
         // `(b - t) + t - 1` unfolded; the same edges written on `area` alone,
@@ -625,7 +625,7 @@ int GraphicWin::fill(RECT *area, int color) {
         const int t = area->top;
         const int l = area->left;
         Buffer::map_colors(l, t, rect_width(area) + l - 1,
-                           rect_height(area) + t - 1, GraphicWinColorMapTable);
+                           rect_height(area) + t - 1, GraphicWin::color_map_table_);
     }
     return 0;
 }
@@ -735,7 +735,7 @@ int GraphicWin::resize(int width, int height, int client_size) {
 // RECOVERY_BINDING: v1 {"evidence": ["task:graphicwin-buffer-input-owner", "pinned:5D54A0/5D54D0 adjust GraphicWin receiver to Buffer at +444; 5D7AE0 forwards unchanged receiver to load_pcx.", "pinned:5D5590 virtual Win resize slot3, failure return, then move and Buffer palette synchronization in that order.", "pinned:5D7AE0 input fields +C/+10 only; PcxInputView is an accessed-prefix description, not a proven complete allocation or original name.", "historical seed:src/recovered/005d5590.cpp; original mappings and parsed findings preserved."], "reason": "Rehome the original operation into genuine GraphicWin/Buffer inheritance and methods, preserving historical identity, spans, claims and findings."}
 // symbol    ?resize_screen_and_sync_palette@GraphicWin@@QAEHXZ
 int GraphicWin::resize_screen_and_sync_palette() {
-  const int result = resize(WinScreenWidth, WinScreenHeight, 0);
+  const int result = resize(Win::screen_width_, Win::screen_height_, 0);
   if (result != 0) {
     return result;
   }
@@ -910,7 +910,7 @@ void GraphicWin::redraw() {
     }
     state |= 1;
     paint_state_ = state;
-    WinCallbackWindow = this;
+    Win::callback_window_ = this;
 
     // The paint hook, called before the paint itself.
     if (paint_hook_ != nullptr) {
@@ -1084,11 +1084,11 @@ void GraphicWin::on_paint(RECT *area) {
         if (area != 0 && !IntersectRect(&rectangle, &rectangle, area)) {
             return;
         }
-        if (WinBackBuffer != 0) {
-            const int dy = -WinViewOriginY;
-            const int dx = -WinViewOriginX;
+        if (Win::back_buffer_ != 0) {
+            const int dy = -Win::view_origin_y_;
+            const int dx = -Win::view_origin_x_;
             offset_rect(&rectangle, dx, dy);
-            WinBackBuffer->set_clip(&rectangle);
+            Win::back_buffer_->set_clip(&rectangle);
         } else {
             Win::frame_image_.set_clip(&rectangle);
         }
@@ -1101,18 +1101,18 @@ void GraphicWin::on_paint(RECT *area) {
         if ((iFlags_ & 0x1000000) != 0) {
             if (color_table_ != 0 || multi_color_tables_ != 0) {
                 if (color_table_ != 0) {
-                    if (WinBackBuffer != 0) {
-                        Buffer::draw_dest(WinBackBuffer, WinFillColour,
-                                     origin_x - WinViewOriginX, origin_y - WinViewOriginY,
+                    if (Win::back_buffer_ != 0) {
+                        Buffer::draw_dest(Win::back_buffer_, WinFillColour,
+                                     origin_x - Win::view_origin_x_, origin_y - Win::view_origin_y_,
                                      1, 1, color_table_);
                     } else {
                         Buffer::draw_dest(&Win::frame_image_, WinFillColour,
                                      origin_x, origin_y, 1, 1, color_table_);
                     }
                 } else {
-                    if (WinBackBuffer != 0) {
-                        Buffer::draw_multi_table_dest(WinBackBuffer, WinFillColour,
-                                     origin_x - WinViewOriginX, origin_y - WinViewOriginY,
+                    if (Win::back_buffer_ != 0) {
+                        Buffer::draw_multi_table_dest(Win::back_buffer_, WinFillColour,
+                                     origin_x - Win::view_origin_x_, origin_y - Win::view_origin_y_,
                                      1, 1, multi_color_tables_);
                     } else {
                         Buffer::draw_multi_table_dest(&Win::frame_image_, WinFillColour,
@@ -1120,9 +1120,9 @@ void GraphicWin::on_paint(RECT *area) {
                     }
                 }
             } else {
-                if (WinBackBuffer != 0) {
-                    Buffer::draw(WinBackBuffer, WinFillColour,
-                                 origin_x - WinViewOriginX, origin_y - WinViewOriginY,
+                if (Win::back_buffer_ != 0) {
+                    Buffer::draw(Win::back_buffer_, WinFillColour,
+                                 origin_x - Win::view_origin_x_, origin_y - Win::view_origin_y_,
                                  1, 1);
                 } else {
                     Buffer::draw(&Win::frame_image_, WinFillColour,
@@ -1140,18 +1140,18 @@ void GraphicWin::on_paint(RECT *area) {
         if ((iFlags_ & 0x1000000) != 0) {
             if (color_table_ != 0 || multi_color_tables_ != 0) {
                 if (color_table_ != 0) {
-                    if (WinBackBuffer != 0) {
-                        Buffer::draw_dest(WinBackBuffer, WinFillColour,
-                                     origin_x - WinViewOriginX, origin_y - WinViewOriginY,
+                    if (Win::back_buffer_ != 0) {
+                        Buffer::draw_dest(Win::back_buffer_, WinFillColour,
+                                     origin_x - Win::view_origin_x_, origin_y - Win::view_origin_y_,
                                      1, 1, color_table_);
                     } else {
                         Buffer::draw_dest(&Win::frame_image_, WinFillColour,
                                      origin_x, origin_y, 1, 1, color_table_);
                     }
                 } else {
-                    if (WinBackBuffer != 0) {
-                        Buffer::draw_multi_table_dest(WinBackBuffer, WinFillColour,
-                                     origin_x - WinViewOriginX, origin_y - WinViewOriginY,
+                    if (Win::back_buffer_ != 0) {
+                        Buffer::draw_multi_table_dest(Win::back_buffer_, WinFillColour,
+                                     origin_x - Win::view_origin_x_, origin_y - Win::view_origin_y_,
                                      1, 1, multi_color_tables_);
                     } else {
                         Buffer::draw_multi_table_dest(&Win::frame_image_, WinFillColour,
@@ -1159,9 +1159,9 @@ void GraphicWin::on_paint(RECT *area) {
                     }
                 }
             } else {
-                if (WinBackBuffer != 0) {
-                    Buffer::draw(WinBackBuffer, WinFillColour,
-                                 origin_x - WinViewOriginX, origin_y - WinViewOriginY,
+                if (Win::back_buffer_ != 0) {
+                    Buffer::draw(Win::back_buffer_, WinFillColour,
+                                 origin_x - Win::view_origin_x_, origin_y - Win::view_origin_y_,
                                  1, 1);
                 } else {
                     Buffer::draw(&Win::frame_image_, WinFillColour,
@@ -1169,9 +1169,9 @@ void GraphicWin::on_paint(RECT *area) {
                 }
             }
         } else {
-            if (WinBackBuffer != 0) {
-                Buffer::copy(WinBackBuffer, 0, 0,
-                             origin_x - WinViewOriginX, origin_y - WinViewOriginY,
+            if (Win::back_buffer_ != 0) {
+                Buffer::copy(Win::back_buffer_, 0, 0,
+                             origin_x - Win::view_origin_x_, origin_y - Win::view_origin_y_,
                              outer_rect_.right - outer_rect_.left,
                              outer_rect_.bottom - outer_rect_.top);
             } else {
@@ -1182,8 +1182,8 @@ void GraphicWin::on_paint(RECT *area) {
         }
     }
     // Drawing can change the back buffer. The original rereads it here.
-    if (WinBackBuffer != 0) {
-        WinBackBuffer->restore_clip();
+    if (Win::back_buffer_ != 0) {
+        Win::back_buffer_->restore_clip();
     } else {
         Win::frame_image_.restore_clip();
     }
@@ -1519,17 +1519,17 @@ void GraphicWin::apply_frame_sprites(const NCSprites *sprites) {
 // static class ownership follows the catalogue, not its QAA decoration.
 void __cdecl GraphicWin::set_def_nc_sprites(NCSprites *sprites) {
     if (sprites != nullptr) {
-        GraphicWinDefaultTopLeft = sprites->top_left;
-        GraphicWinDefaultTopRight = sprites->top_right;
-        GraphicWinDefaultBottomLeft = sprites->bottom_left;
-        GraphicWinDefaultBottomRight = sprites->bottom_right;
-        GraphicWinDefaultTop = sprites->top;
-        GraphicWinDefaultLeft = sprites->left;
-        GraphicWinDefaultRight = sprites->right;
-        GraphicWinDefaultBottom = sprites->bottom;
-        GraphicWinDefaultNoncaptionLeft = sprites->noncaption_left;
-        GraphicWinDefaultNoncaptionRight = sprites->noncaption_right;
-        GraphicWinDefaultNoncaptionMiddle = sprites->noncaption_middle;
+        GraphicWin::default_top_left_ = sprites->top_left;
+        GraphicWin::default_top_right_ = sprites->top_right;
+        GraphicWin::default_bottom_left_ = sprites->bottom_left;
+        GraphicWin::default_bottom_right_ = sprites->bottom_right;
+        GraphicWin::default_top_ = sprites->top;
+        GraphicWin::default_left_ = sprites->left;
+        GraphicWin::default_right_ = sprites->right;
+        GraphicWin::default_bottom_ = sprites->bottom;
+        GraphicWin::default_noncaption_left_ = sprites->noncaption_left;
+        GraphicWin::default_noncaption_right_ = sprites->noncaption_right;
+        GraphicWin::default_noncaption_middle_ = sprites->noncaption_middle;
     }
 }
 
@@ -1649,17 +1649,17 @@ void GraphicWin::overlay_nonclient(RECT *area) {
 // This receiver's fields and the init copy use the same data interpretation.
 void GraphicWin::load_nc_sprites_from_defs() {
     if (iFlags_ & 0x30000000) {
-        frame_top_left_ = GraphicWinDefaultTopLeft;
-        frame_top_right_ = GraphicWinDefaultTopRight;
-        frame_bottom_left_ = GraphicWinDefaultBottomLeft;
-        frame_bottom_right_ = GraphicWinDefaultBottomRight;
-        frame_top_ = GraphicWinDefaultTop;
-        frame_bottom_ = GraphicWinDefaultBottom;
-        frame_left_ = GraphicWinDefaultLeft;
-        frame_right_ = GraphicWinDefaultRight;
-        frame_noncaption_left_ = GraphicWinDefaultNoncaptionLeft;
-        frame_noncaption_right_ = GraphicWinDefaultNoncaptionRight;
-        frame_noncaption_middle_ = GraphicWinDefaultNoncaptionMiddle;
+        frame_top_left_ = GraphicWin::default_top_left_;
+        frame_top_right_ = GraphicWin::default_top_right_;
+        frame_bottom_left_ = GraphicWin::default_bottom_left_;
+        frame_bottom_right_ = GraphicWin::default_bottom_right_;
+        frame_top_ = GraphicWin::default_top_;
+        frame_bottom_ = GraphicWin::default_bottom_;
+        frame_left_ = GraphicWin::default_left_;
+        frame_right_ = GraphicWin::default_right_;
+        frame_noncaption_left_ = GraphicWin::default_noncaption_left_;
+        frame_noncaption_right_ = GraphicWin::default_noncaption_right_;
+        frame_noncaption_middle_ = GraphicWin::default_noncaption_middle_;
     }
 }
 
@@ -1671,8 +1671,8 @@ void GraphicWin::load_nc_sprites_from_defs() {
 // symbol    ?load_all_nc_sprites_from_defs@GraphicWin@@SAXXZ
 void GraphicWin::load_all_nc_sprites_from_defs() {
     int index = 0;
-    if (0 < WinZOrderCount) {
-        Win **cursor = WinZOrderedTable;
+    if (0 < Win::z_order_count_) {
+        Win **cursor = Win::z_stacking_;
         do {
             if ((*cursor)->is_graphicwin() != nullptr) {
                 // A callback can replace the entry; the receiver is reloaded
@@ -1681,7 +1681,7 @@ void GraphicWin::load_all_nc_sprites_from_defs() {
             }
             ++index;
             ++cursor;
-        } while (index < WinZOrderCount);
+        } while (index < Win::z_order_count_);
     }
 }
 

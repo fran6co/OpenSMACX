@@ -102,7 +102,7 @@ Status: Complete
 /*
 // ORIGINAL: 0x006051C0 sub_6051c0 0x006051C0-0x006051CE FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x00682690 selects original callback0x006051C0..0x006051CE.", "The pinned callback calls GetSystemMetrics with selector3 through import slot0x00669334 and stores its return into scalar storage at0x009B8DD4."], "reason": "Recover runtime initialization of the owned scalar through its compiler-generated global initializer, rather than an uncalled manual routine; original allocation extent remains unproved."}
-// symbol    _$E14
+// symbol    _$E113
 // size      14 bytes
 // prototype
 // callers   0   call targets   0
@@ -1148,12 +1148,12 @@ Status: Complete
 */
 // Original 0x00605D20 branches from the null-parent test to the common
 // epilogue at 0x00605D87; the non-null path stores the clamped position,
-// publishes WinCallbackWindow at 0x00605D2B, and redraws via the indirect
+// publishes Win::callback_window_ at 0x00605D2B, and redraws via the indirect
 // call at 0x00605D80. Mapped callers discard EAX; no result contract is
 // established here, and caller coverage is bounded to recovered edges.
 void Scroll::set_pos(int position) {
     if (win_parent_ != nullptr) {
-        WinCallbackWindow = win_parent_;
+        Win::callback_window_ = win_parent_;
         if (position < range_minimum_) {
             position_ = range_minimum_;
         } else if (position > range_maximum_) {
@@ -1199,11 +1199,11 @@ void Scroll::on_mouse_move(int x, int y) {
     if (win_parent_ == nullptr) {
         return;
     }
-    Win *active = WinPointerOwner1;
+    Win *active = Win::pointer_owner1_;
     if (active == nullptr) {
-        active = WinPointerOwner2;
+        active = Win::pointer_owner2_;
     }
-    if (active != this || WinSizingFlag == 0) {
+    if (active != this || Win::sizing_flag_ == 0) {
         return;
     }
 
@@ -1286,7 +1286,7 @@ void Scroll::on_mouse_move(int x, int y) {
         }
     }
 
-    WinCallbackWindow = win_parent_;
+    Win::callback_window_ = win_parent_;
     if (saved_position != position_) {
         if (range_reversed_ == 0U) {
             win_parent_->on_scrolling(field_A18_, position_);
@@ -1352,12 +1352,12 @@ void Scroll::on_left_down(int x, int y) {
 void Scroll::on_left_up(int, int) {
     if (win_parent_ != 0) {
         redraw();
-        if (WinPointerOwner3 == this) {
-            WinPointerOwner3 = 0;
+        if (Win::pointer_owner3_ == this) {
+            Win::pointer_owner3_ = 0;
             on_lose_mouse_capture();
         }
-        if (WinPointerOwner4 == this) {
-            WinPointerOwner4 = 0;
+        if (Win::pointer_owner4_ == this) {
+            Win::pointer_owner4_ = 0;
         }
     }
 }
@@ -1386,7 +1386,7 @@ void Scroll::on_mousewheel_down(int delta) {
     if (parent == nullptr) {
         return;
     }
-    WinCallbackWindow = parent;
+    Win::callback_window_ = parent;
 
     const int next = position_ + 1;
     if (next > range_maximum_) {
@@ -1427,7 +1427,7 @@ void Scroll::on_mousewheel_up(int delta) {
     if (parent == nullptr) {
         return;
     }
-    WinCallbackWindow = parent;
+    Win::callback_window_ = parent;
 
     const int next = position_ - 1;
     if (next < range_minimum_) {
@@ -1512,7 +1512,7 @@ int Scroll::on_key_click(int, int key) {
     }
 
     {
-        WinCallbackWindow = win_parent_;
+        Win::callback_window_ = win_parent_;
         handled = 1;
         // Native606625 chooses the mapping branch before the virtual callback;
         // 606655/60668B reload its values afterward without retesting reversal.
@@ -1648,7 +1648,7 @@ int Scroll::on_button_pressed(int button_id) {
                 break;
             }
 
-            WinCallbackWindow = win_parent_;
+            Win::callback_window_ = win_parent_;
             if (old_position != position_) {
                 if (range_reversed_ == 0U) {
                     win_parent_->on_scrolling(field_A18_, position_);
@@ -1690,7 +1690,7 @@ void Scroll::on_button_clicked(int button_id) {
     }
 
     field_A38_ = 0;
-    WinCallbackWindow = parent;
+    Win::callback_window_ = parent;
     ListBoxGlobalDDC = 0;
 
     switch (button_id) {

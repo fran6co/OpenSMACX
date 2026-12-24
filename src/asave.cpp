@@ -17,13 +17,13 @@
 // kind      game
 #define DIALOG_LAYOUT_SETTERS2  // stand-in: Dialog::set_field_4C (dialog.h)
 #include "stdafx.h"
-#include "rectangle_operations.h"
 #include "interface_fonts.h"
 #include "graphicwin.h"
 #include "alphasave.h"
 #include "console.h"
 #include "alpha.h"
 #include "font.h"
+#include "rectangle_operations.h"
 #include "game.h"
 #include "interface_palette.h"
 #include "netdaemon.h"
@@ -85,10 +85,10 @@ void AlphaSave::init() {
     int visible = ConsoleGlobal.is_visible();
     int top = !visible + 0x1A;
     int inset = visible ? 0x17 : 0;
-    int x = (WinScreenWidth - 0x13C) / 2 - inset;
+    int x = (Win::screen_width_ - 0x13C) / 2 - inset;
     // The Mac reads the panel field directly (no accessor): an inline
-    // accessor call is loaded before WinScreenHeight (2026-11-22, 38 -> 0).
-    int y = WinScreenHeight - MainInterfaceGlobal.field_D7C_ - top - 0x177;
+    // accessor call is loaded before Win::screen_height_ (2026-11-22, 38 -> 0).
+    int y = Win::screen_height_ - MainInterfaceGlobal.field_D7C_ - top - 0x177;
     GraphicWin::init(x, y, visible ? 0x18A : 0x14E,
                      (visible ? 0 : -9) + top + 0x177, 0x1001000,
                      visible ? &ConsoleGlobal : 0);

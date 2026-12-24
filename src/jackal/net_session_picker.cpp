@@ -21,15 +21,15 @@
 // The blank cell's exit callback tests and sets bit 0 of the byte at
 // 0x009BEAE0 before Sprite::~Sprite; the byte is the compiler's cleanup guard
 // of the class static below (the same form as Buffer's statics, 0x009B37CC).
-// RECOVERY_OBJECT: v4 0x009BEAE0 ?BlankSpriteCleanupGuard@@3EA target _$S16
+// RECOVERY_OBJECT: v4 0x009BEAE0 ?BlankSpriteCleanupGuard@@3EA target _$S115
 // ORIGINAL: 0x0063BAE0 sub_63bae0 0x0063BAE0-0x0063BAF6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["Historical seed src/recovered/units/0063bae0.cpp retains the complete original span and BYTE_EXACT obligation; its TRIED finding is retained by the source marker writer.","The seed finding’s explanation is retained: the earlier general.cpp prototype measured 5/6 because its atexit argument cleanup used add esp,4 where the pinned startup uses pop ecx.","Pinned startup 0x0063BAE0 constructs the Sprite at 0x009BEAE8 and registers cleanup callback 0x0063BB00 with _atexit.","The compiler-generated initializer references this owner, its constructor, the generated exit callback and _atexit, and is selected through .CRT$XCU. The owner embeds a 44-byte rawstorage_.bytes member at offset zero, qualified through the directly bound standalone CodeView definition; this is storage/lifetime evidence, not an exact linked allocation claim."],"reason":"Bind the original startup identity to the genuine compiler-generated initializer for the source-owned blank Sprite lifetime."}
-// symbol    _$E18
+// symbol    _$E117
 // TRIED: same finding as 0x00589870 - homed into general.cpp it measures 5 of 6
 // Historical TRIED continuation: the earlier atexit argument cleanup used add esp,4 where the pinned startup uses pop ecx.
 // ORIGINAL: 0x0063BB00 sub_63bb00 0x0063BB00-0x0063BB1F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["Pinned 0x0063BB00-0x0063BB1F tests and sets bit 0 at 0x009BEAE0 before calling Sprite::~Sprite on 0x009BEAE8; the set-bit branch returns without a second teardown.","The source-owned generated exit callback tests and sets the separate cleanup guard, then destroys the Sprite in rawstorage_.bytes. Its physical COFF references select this guard, this owner storage and Sprite::close; no unconditional second destruction is introduced.","docs/recovery/ida9-functions.csv retains the complete catalogued callback extent. This new identity has no matching claim."],"reason":"Bind the generated exit callback to the real owner’s guarded Sprite teardown; preserve bit-set-before-destruction and avoid an implicit second dtor."}
-// symbol    _$E15
+// symbol    _$E114
 // RECOVERY_OBJECT: v4 0x009BEAE8 ?g_BLANK_SPRITE@@3VSprite@@A target ?blank_sprite_@NetSessionPickerWin@@2VSprite@@A
 Sprite NetSessionPickerWin::blank_sprite_;
 
@@ -342,7 +342,7 @@ int NetSessionPickerWin::start_refresh_timer() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // symbol    ?refresh_if_focused@NetSessionPickerWin@@QAEXXZ
 void NetSessionPickerWin::refresh_if_focused() {
-  if (WinFocusWindow == static_cast<Win *>(this)) refresh_player_list();
+  if (Win::focus_window_ == static_cast<Win *>(this)) refresh_player_list();
 }
 
 // ORIGINAL: 0x0063C3A0 sub_63c3a0 0x0063C3A0-0x0063C4D6 FILE BYTE_EXACT
@@ -375,7 +375,7 @@ void __cdecl NetSessionPickerWin::refresh_timer_callback(int context) {
   if (context == 0) return;
   NetSessionPickerWin *owner = reinterpret_cast<NetSessionPickerWin *>(
       static_cast<uintptr_t>(static_cast<unsigned int>(context)));
-  if (WinFocusWindow == static_cast<Win *>(owner)) owner->refresh_player_list();
+  if (Win::focus_window_ == static_cast<Win *>(owner)) owner->refresh_player_list();
 }
 
 // ORIGINAL: 0x0063C500 nullsub_175 0x0063C500-0x0063C503 BYTE_EXACT
@@ -698,7 +698,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG52211 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG52339 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

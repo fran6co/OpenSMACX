@@ -17,17 +17,17 @@
  */
 // ORIGINAL: 0x005EB350 sub_5eb350 0x005EB350-0x005EB366 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::s_render_surface_ storage starts at 0x9B6F08; startup 0x5EB350 constructs the complete Buffer and registers finalizer 0x5EB370. The finalizer tests and publishes mask 1 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
-// symbol    _$E17
+// symbol    _$E116
 // ORIGINAL: 0x005EB370 sub_5eb370 0x005EB370-0x005EB38F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::s_render_surface_ storage starts at 0x9B6F08; startup 0x5EB350 constructs the complete Buffer and registers finalizer 0x5EB370. The finalizer tests and publishes mask 1 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
-// symbol    _$E14
+// symbol    _$E113
 // ORIGINAL: 0x005EB390 sub_5eb390 0x005EB390-0x005EB3A6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::frame_image_ storage starts at 0x9B7490; startup 0x5EB390 constructs the complete Buffer and registers finalizer 0x5EB3B0. The finalizer tests and publishes mask 2 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Original0x009B74C0 is screen Buffer+0x30 rect2_, established by pinned0x005EFED9/0x005EFEDE/0x005EFEE3; rendering accesses the real member. The original complete allocation bound remains unproved.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
-// symbol    _$E22
+// symbol    _$E121
 // ORIGINAL: 0x005EB3B0 sub_5eb3b0 0x005EB3B0-0x005EB3CF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::frame_image_ storage starts at 0x9B7490; startup 0x5EB390 constructs the complete Buffer and registers finalizer 0x5EB3B0. The finalizer tests and publishes mask 2 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Original0x009B74C0 is screen Buffer+0x30 rect2_, established by pinned0x005EFED9/0x005EFEDE/0x005EFEE3; rendering accesses the real member. The original complete allocation bound remains unproved.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
-// symbol    _$E20
-// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG52934 0x005F04E0
+// symbol    _$E119
+// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG53024 0x005F04E0
 #include "stdafx.h"
 // Drawing imports resolve by SDK export identity in the pinned PE directory.
 // RECOVERY_IMPORT: v1 __imp__CreateSolidBrush@4 GDI32.dll name:CreateSolidBrush
@@ -90,68 +90,46 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include <vfw.h>
 
 // Used only by this unit.
-extern HDC WinSharedHdc;        // 0x009B7B2C
 // 0x009B6EF8. The modal-window stack, indexed by the depth at 0x009B7AE4:
 // `Win::release_modal` reads `[edx*4 + 0x9b6ef8]` and shuffles entries down
 // through `[eax*4 + 0x9b6efc]`, so this is an array of `Win *`.
 // `Win::init_class` clears the first four entries. Nothing proves the array
 // is only four long - that is simply as far as the one function that clears
 // it goes.
-extern Win *WinModalHistory[4];
-extern Sprite *WinRestoreIcon;      // 0x009B7B08
 void __cdecl win_window_sized(HWND hwnd, unsigned int flags, int width, int height);
 void __cdecl win_window_moved(HWND hwnd, int x, int y);
 
 // 0x009B7ADC. The modal window, and this one IS established: `Win::set_modal`
 // and `Win::release_modal` are its only writers, and they are also what
-// maintains `WinModalHistory` and its depth at 0x009B7AE4.
-extern Win *WinModalWindow;
+// maintains `Win::modal_stack_` and its depth at 0x009B7AE4.
 
 // 0x009B6E48 and 0x009B7B34. The root windows and how many there are;
 // `get_mouse_window` walks `roots[0 .. count)` when there is no focus
 // window, recursing into each until one claims the pointer.
-extern Win *WinTopLevelWindowTable[];
-extern int WinRootCount;
 
-extern int WinKeyModifiers;         // 0x009B7B18
-extern Win *WinInputFocus;       // 0x009B7AC4
-extern Win *WinActiveWindow;     // 0x009B7AC8
-extern Win *WinBubbleCompanion;  // 0x009B7A4C
-extern RECT BubbleHelpScreenRect;       // 0x009B6E38
 // 0x009B74C0 belongs to ScreenBuffer's +0x30 rect2_ member;
 // Buffer::restore_clip() resets clipping against that same object.
-extern RECT GlobalDirtyArea;        // 0x009B6EE8
-extern Win *WinDefaultFocus;     // 0x009B7AEC
-// Parallel to WinModalHistory[4] and indexed by the same depth; the four
+// Parallel to Win::modal_stack_[4] and indexed by the same depth; the four
 // entries run from 0x009B7A1C exactly to the next named global at
 // 0x009B7A2C, which is where the size comes from.
-extern Win *WinFocusStack[4];    // 0x009B7A1C
 // The typed-key ring on_char matches WinMdebugCode against, walking
 // BACKWARD from the cursor. 0x009B7B51 is the ring's last byte, which is
 // what the `WinKeyRingEnd` scaffold pointed at.
-extern char WinKeyRing[10];      // 0x009B7B48
-extern char *WinKeyRingCursor;   // 0x00696D5C, initialised to the ring
 // Borrowed mutable text: Win stores the caller's pointer and temporarily
 // splits/restores caret-delimited lines. The caller retains storage ownership.
-extern char *WinBubbleActive;      // 0x009B7A50
-extern Win *WinZOrderWindow;  // 0x009B7A6C
-extern int WinZOrderFlag;     // 0x009B7A78
 // 0x0063C4E0, homed into window.cpp.
 // 0x009B7B3C. Cleared on every WM_MOUSEMOVE and read by
 // `Win::update_cursor`, which is the only other function that touches it.
-extern int WinCursorMoved;
 
 // 0x009B7AAC. THE WINDOW BEING TRACKED, not a flag. `window_proc`'s
 // WM_MOUSEMOVE arm is `mov ecx, [0x9b7aac]` / `test ecx, ecx` / `je` /
 // `call ?do_tracking@Win@@QAEXHH@Z` - ecx is the receiver, and
 // `do_tracking` is the one `__thiscall` member in that whole procedure.
 // `Win::OnLButtonUp` and `OnRButtonUp` clear it.
-extern Win *WinTrackingWindow;
 
 // 0x009B7A7C. The window the pointer was last over: WM_MOUSEMOVE calls
 // slot 0x48 on it when the pointer moves to a different one, then stores
 // the new one. Also read by `Win::OnMouseMove` and cleared by `Win::close`.
-extern Win *WinHoverWindow;
 
 // 0x009B7AA4. NOT A KEY STATE, which is what it was called here after
 // `Win::window_proc` was read: that procedure only ever forwards it, and
@@ -159,34 +137,20 @@ extern Win *WinHoverWindow;
 // the window found, and to 0 on the two that return that window's
 // `poWinBase_` instead. The trailing argument every input slot receives is
 // therefore "these coordinates are the window's own", not a modifier mask.
-extern int WinMouseDirect;
 
 // 0x009B6628 and 0x009B662C. The screen position `get_mouse_window` was
 // given, saved on entry so the tree walk can restore it before trying a
 // different subtree.
-extern int WinMouseScreenX;
-extern int WinMouseScreenY;
+extern int OriginalScreenX;
+extern int OriginalScreenY;
 
-extern int WinClipWidth;            // 0x009B7A40
-extern int WinClipHeight;           // 0x009B7A44
-extern int WinDragOffsetX;          // 0x009B7A38
-extern int WinDragOffsetY;          // 0x009B7A3C
 
-// WinTrackingWindow and these three fields are contiguous in the image.
+// Win::tracking_window_ and these three fields are contiguous in the image.
 // OnLButtonDown starts the drag and do_tracking reads it on WM_MOUSEMOVE.
-extern int WinTrackingMode;  // 0x009B7AA8, the hit-test code that started it
-extern int WinTrackingX;     // 0x009B7AB0
-extern int WinTrackingY;     // 0x009B7AB4
 
-extern int WinBubbleFillColour;        // 0x009B7A64
-extern int WinBubbleTextColour;        // 0x00696D2C
-extern int WinBubbleEdgeColour;        // 0x00696D30
-extern Sprite *WinFlipSprite;          // 0x009B7A2C
-extern int WinFlipSpriteX;             // 0x009B7A30
-extern int WinFlipSpriteY;             // 0x009B7A34
 
 // ====================
-// RECOVERY_OBJECT: v6 0x009B6E30 ?WinDrawingBufferCleanupGuard@@3EA target local _$S15
+// RECOVERY_OBJECT: v6 0x009B6E30 ?WinDrawingBufferCleanupGuard@@3EA target local _$S114
 // Bound: the original vector constructor iterates Buffer with a 0x588-byte element (0x0044CF7C); ScreenBuffer starts exactly there.
 // RECOVERY_OBJECT: v4 0x009B6F08 0x009B7490 ?g_WIN_BUFFER@@3VBuffer@@A 0x0044CF7C target ?s_render_surface_@Win@@2VBuffer@@A
 Buffer Win::s_render_surface_;
@@ -244,8 +208,8 @@ Status: Complete
 // which is why neither appears below.
 // RECOVERY_GENERATED: v1 vtable 0x0066FF30 0x0066FF34 ??_7?$PointerList@PAVWin@@@@6B@ 0x005EB3D0
 Win::Win() {
-    const uint32_t *const fixed = WinStaticDefaults;
-    const WinDynamicDefaultsTable *const dynamic = &WinDynamicDefaults;
+    const uint32_t *const fixed = Win::static_defaults_;
+    const WinDynamicDefaultsTable *const dynamic = &Win::dynamic_defaults_;
 
     poWinBase_ = this;
     child_count_ = 0;
@@ -337,12 +301,12 @@ Win::Win() {
 
 static inline void release_pointer_owners(Win *window) {
     // The mouse owner is evaluated twice; is_descendant is inlined.
-    if ((WinPointerOwner1 != 0 ? WinPointerOwner1 : WinPointerOwner2) != window) {
+    if ((Win::pointer_owner1_ != 0 ? Win::pointer_owner1_ : Win::pointer_owner2_) != window) {
         Win *owner;
-        if (WinPointerOwner1 != 0) {
-            owner = WinPointerOwner1;
-        } else if (WinPointerOwner2 != 0) {
-            owner = WinPointerOwner2;
+        if (Win::pointer_owner1_ != 0) {
+            owner = Win::pointer_owner1_;
+        } else if (Win::pointer_owner2_ != 0) {
+            owner = Win::pointer_owner2_;
         } else {
             owner = 0;
         }
@@ -350,15 +314,15 @@ static inline void release_pointer_owners(Win *window) {
             goto keep_owner;
         }
     }
-    WinPointerOwner1 = 0;
-    WinPointerOwner2 = 0;
+    Win::pointer_owner1_ = 0;
+    Win::pointer_owner2_ = 0;
 keep_owner:
-    if (WinPointerOwner3 == window) {
-        WinPointerOwner3 = 0;
+    if (Win::pointer_owner3_ == window) {
+        Win::pointer_owner3_ = 0;
         window->on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == window) {
-        WinPointerOwner4 = 0;
+    if (Win::pointer_owner4_ == window) {
+        Win::pointer_owner4_ = 0;
     }
 }
 
@@ -387,11 +351,11 @@ void Win::close() {
     int i;
     int count;
     release_pointer_owners(this);
-    if (WinBubbleCompanion == this) {
+    if (Win::bubble_companion_ == this) {
         clear_bubble_text();
     }
-    if (WinHoverWindow == this) {
-        WinHoverWindow = 0;
+    if (Win::hover_window_ == this) {
+        Win::hover_window_ = 0;
     }
     this->hide();
 
@@ -448,7 +412,7 @@ void Win::close() {
     cursor_name_ = 0;
     cursor_handle_ = 0;
     palette_seed_cache_ = 0;
-    WinSharedHdc = 0;
+    Win::shared_hdc_ = 0;
     menu_ = 0;
 
     list_.close();
@@ -458,23 +422,23 @@ void Win::close() {
     // TWO TABLES, NOT THIRTEEN GLOBALS. 0x00696D34 and 0x009B7AF0 are the
     // heads of contiguous default arrays; the addresses this block used to
     // name one at a time are their entries. Read out of the image:
-    // WinStaticDefaults = {247, 24, -1, 1, 1, 8, -1, 7, 2}, and [1] is 24 -
+    // Win::static_defaults_ = {247, 24, -1, 1, 1, 8, -1, 7, 2}, and [1] is 24 -
     // the caption height assigned below, which is what confirms the indexing.
     // The assignment ORDER is the image's: fields go in field order while the
     // table is read out of order, so do not tidy it into index order.
-    frame_tile_ = WinDynamicDefaults.field_0_;
-    frame_fill_color_ = WinStaticDefaults[0];
-    caption_color1_ = WinDynamicDefaults.rest_[0];
-    caption_color2_ = WinStaticDefaults[2];
-    caption_color3_ = WinStaticDefaults[3];
-    caption_color4_ = WinStaticDefaults[4];
-    caption_height_ = WinStaticDefaults[1];
-    border_thickness_ = WinStaticDefaults[5];
-    bottom_border_thickness_ = WinStaticDefaults[6];
-    frame_light_color_ = WinStaticDefaults[7];
-    frame_dark_color_ = WinDynamicDefaults.rest_[1];
-    bevel_width_ = WinStaticDefaults[8];
-    window_font_ = WinDynamicDefaults.default_font_;
+    frame_tile_ = Win::dynamic_defaults_.field_0_;
+    frame_fill_color_ = Win::static_defaults_[0];
+    caption_color1_ = Win::dynamic_defaults_.rest_[0];
+    caption_color2_ = Win::static_defaults_[2];
+    caption_color3_ = Win::static_defaults_[3];
+    caption_color4_ = Win::static_defaults_[4];
+    caption_height_ = Win::static_defaults_[1];
+    border_thickness_ = Win::static_defaults_[5];
+    bottom_border_thickness_ = Win::static_defaults_[6];
+    frame_light_color_ = Win::static_defaults_[7];
+    frame_dark_color_ = Win::dynamic_defaults_.rest_[1];
+    bevel_width_ = Win::static_defaults_[8];
+    window_font_ = Win::dynamic_defaults_.default_font_;
 
     if (caption_ != 0) {
         free_if_set(caption_);
@@ -653,14 +617,14 @@ int Win::init(int x, int y, int width, int height, char * caption,
         if (parent != 0) {
             x += rect_width(&parent->outer_rect_) - width;
         } else {
-            x += WinScreenWidth - width;
+            x += Win::screen_width_ - width;
         }
     }
     if (y < 0) {
         if (parent != 0) {
             y += parent->outer_rect_.bottom - parent->outer_rect_.top - height;
         } else {
-            y += WinScreenHeight - height;
+            y += Win::screen_height_ - height;
         }
     }
 
@@ -678,8 +642,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
             this->close();
             // Per-site literals in the image (the caption, pushed first,
             // was allocated first): 0x00696D60 and 0x00696D80.
-            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG51948 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG51947 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG52040 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG52039 0x005EBD80
             MessageBoxA(0, "Too many children", "Increase #define MAX_CHILDREN", 0);
             // MEASURED at 0x005EBFC4: `push 4; call 0x644dff` - the CRT's exit with
             // status 4, not a member call.
@@ -689,10 +653,10 @@ int Win::init(int x, int y, int width, int height, char * caption,
         // of the child survives as the image's `test esi, esi` at 0x005EBFCB.
         parent->add_child(this);
     } else {
-        if (WinRootCount == 0x28) {
+        if (Win::root_count_ == 0x28) {
             this->close();
-            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG51952 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG51951 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG52044 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG52043 0x005EBD80
             MessageBoxA(0, "Too many parents", "Increase #define MAX_PARENTS", 0);
             exit(4);
         }
@@ -795,7 +759,7 @@ no_top:
     }
 
     this->do_caption_buttons();
-    WinCallbackWindow = this;
+    Win::callback_window_ = this;
 
     // set_parent_dialog (0x005EC9A0, no image callers) expanded.
     if ((this->iFlags_ & 0x100000) != 0) {
@@ -906,22 +870,22 @@ int Win::UNK1(int, int, int, int, int, int, int, int, int) {
 }
 
 // Original: set_modal writes the indexed receiver at 5EE1B2; release_modal compacts/clears it. Start only, not original capacity.
-// RECOVERY_OBJECT: v4 0x009B6EF8 ?WinModalStack@@3PAPAVWin@@A target ?WinModalHistory@@3PAPAVWin@@A
-Win *WinModalHistory[4];     // 0x009B6EF8
+// RECOVERY_OBJECT: v4 0x009B6EF8 ?WinModalStack@@3PAPAVWin@@A target ?modal_stack_@Win@@2PAPAV1@A
+Win *Win::modal_stack_[4];     // 0x009B6EF8
 // init stores Win pointers at 5EC067/5EC08C; add_parent repeats those
 // array accesses at 5F509C/5F50C7. init admits 40 roots (5EC030);
 // those pointer slots end at the independently used dirty RECT (5F17C7).
 // add_parent has no capacity guard: this extent is not a bounds-safety proof.
-// RECOVERY_OBJECT: v4 0x009B6E48 0x009B6EE8 ?WinRootWindows@@3PAPAVWin@@A 0x005EBD80 target ?WinTopLevelWindowTable@@3PAPAVWin@@A
-Win *WinTopLevelWindowTable[40];
-// RECOVERY_OBJECT: v2 0x009B6628 0x009B662C ?WinMouseScreenX@@3HA 0x005F6AF3
-int WinMouseScreenX;       // 0x009B6628
-// RECOVERY_OBJECT: v2 0x009B662C 0x009B6630 ?WinMouseScreenY@@3HA 0x005F6B01
-int WinMouseScreenY;       // 0x009B662C
+// RECOVERY_OBJECT: v4 0x009B6E48 0x009B6EE8 ?WinRootWindows@@3PAPAVWin@@A 0x005EBD80 target ?root_windows_@Win@@2PAPAV1@A
+Win *Win::root_windows_[40];
+// RECOVERY_OBJECT: v4 0x009B6628 0x009B662C ?WinMouseScreenX@@3HA 0x005F6AF3 target ?OriginalScreenX@@3HA
+int OriginalScreenX;       // 0x009B6628
+// RECOVERY_OBJECT: v4 0x009B662C 0x009B6630 ?WinMouseScreenY@@3HA 0x005F6B01 target ?OriginalScreenY@@3HA
+int OriginalScreenY;       // 0x009B662C
 
 // Original: set_modal writes indexed owners at 5EE1B9; release_modal compacts/clears and restores them. Start only, not capacity.
-// RECOVERY_OBJECT: v1 0x009B7A1C ?WinFocusStack@@3PAPAVWin@@A
-Win *WinFocusStack[4] = {0};     // 0x009B7A1C
+// RECOVERY_OBJECT: v4 0x009B7A1C ?WinFocusStack@@3PAPAVWin@@A target ?focus_stack_@Win@@2PAPAV1@A
+Win *Win::focus_stack_[4] = {0};     // 0x009B7A1C
 // 0x009B7A2C and the pair below it: a sprite drawn over the screen after the
 // bubble, at 0x009B7A30 across and 0x009B7A34 down. Its frame comes from its
 // own `cTransparentIndex_` at +8. update_cursor stores the cursor's x to
@@ -929,189 +893,189 @@ Win *WinFocusStack[4] = {0};     // 0x009B7A1C
 // a rectangle's left and top, so the first is X and the second Y (the names
 // were swapped before 2026-11-11; the code never depended on them).
 // Extent: compiled sizeof 0x4; compared as a dword at 0x005F186C.
-// RECOVERY_OBJECT: v2 0x009B7A2C 0x009B7A30 ?WinFlipSprite@@3PAVSprite@@A 0x005F186C
-Sprite *WinFlipSprite = 0;
+// RECOVERY_OBJECT: v4 0x009B7A2C 0x009B7A30 ?WinFlipSprite@@3PAVSprite@@A 0x005F186C target ?flip_sprite_@Win@@2PAVSprite@@A
+Sprite *Win::flip_sprite_ = 0;
 // Extent: compiled sizeof 0x4; read as a dword at 0x005F188A.
-// RECOVERY_OBJECT: v2 0x009B7A30 0x009B7A34 ?WinFlipSpriteX@@3HA 0x005F188A
-int WinFlipSpriteX = 0;                    // 0x009B7A30
+// RECOVERY_OBJECT: v4 0x009B7A30 0x009B7A34 ?WinFlipSpriteX@@3HA 0x005F188A target ?flip_sprite_x_@Win@@2HA
+int Win::flip_sprite_x_ = 0;                    // 0x009B7A30
 // Extent: compiled sizeof 0x4; read as a dword at 0x005F1883.
-// RECOVERY_OBJECT: v2 0x009B7A34 0x009B7A38 ?WinFlipSpriteY@@3HA 0x005F1883
-int WinFlipSpriteY = 0;                    // 0x009B7A34
+// RECOVERY_OBJECT: v4 0x009B7A34 0x009B7A38 ?WinFlipSpriteY@@3HA 0x005F1883 target ?flip_sprite_y_@Win@@2HA
+int Win::flip_sprite_y_ = 0;                    // 0x009B7A34
 // Extent: compiled sizeof 0x4; written as a dword at 0x005F19A3.
-// RECOVERY_OBJECT: v2 0x009B7A38 0x009B7A3C ?WinDragOffsetX@@3HA 0x005F19A3
-int WinDragOffsetX = 0;          // 0x009B7A38
+// RECOVERY_OBJECT: v4 0x009B7A38 0x009B7A3C ?WinDragOffsetX@@3HA 0x005F19A3 target ?drag_offset_x_@Win@@2HA
+int Win::drag_offset_x_ = 0;          // 0x009B7A38
 // Extent: compiled sizeof 0x4; written as a dword at 0x005F19AF.
-// RECOVERY_OBJECT: v2 0x009B7A3C 0x009B7A40 ?WinDragOffsetY@@3HA 0x005F19AF
-int WinDragOffsetY = 0;          // 0x009B7A3C
+// RECOVERY_OBJECT: v4 0x009B7A3C 0x009B7A40 ?WinDragOffsetY@@3HA 0x005F19AF target ?drag_offset_y_@Win@@2HA
+int Win::drag_offset_y_ = 0;          // 0x009B7A3C
 // Extent: compiled sizeof 0x4; read as a dword at 0x005F187D.
-// RECOVERY_OBJECT: v2 0x009B7A40 0x009B7A44 ?WinClipWidth@@3HA 0x005F187D
-int WinClipWidth = 0;            // 0x009B7A40
+// RECOVERY_OBJECT: v4 0x009B7A40 0x009B7A44 ?WinClipWidth@@3HA 0x005F187D target ?clip_width_@Win@@2HA
+int Win::clip_width_ = 0;            // 0x009B7A40
 // Extent: compiled sizeof 0x4; read as a dword at 0x005F1878.
-// RECOVERY_OBJECT: v2 0x009B7A44 0x009B7A48 ?WinClipHeight@@3HA 0x005F1878
-int WinClipHeight = 0;           // 0x009B7A44
+// RECOVERY_OBJECT: v4 0x009B7A44 0x009B7A48 ?WinClipHeight@@3HA 0x005F1878 target ?clip_height_@Win@@2HA
+int Win::clip_height_ = 0;           // 0x009B7A44
 // 0x009B7A48. Called with no arguments at the top of every flip when it is
 // set. Nothing recovered installs it yet.
-// RECOVERY_OBJECT: v2 0x009B7A48 0x009B7A4C ?WinFlipHook@@3P6AXXZA 0x005EFD21
-void (*WinFlipHook)() = 0;
+// RECOVERY_OBJECT: v4 0x009B7A48 0x009B7A4C ?WinFlipHook@@3P6AXXZA 0x005EFD21 target ?flip_hook_@Win@@2P6AXXZA
+void (*Win::flip_hook_)() = 0;
 // Original: set_bubble_text clears/publishes this pointer at 5F83FC/5F841B; clear_bubble_text clears it at 5F8512.
-// RECOVERY_OBJECT: v1 0x009B7A4C ?WinBubbleCompanion@@3PAVWin@@A
-Win *WinBubbleCompanion = 0;   // 0x009B7A4C
-// RECOVERY_OBJECT: v4 0x009B7A50 ?WinBubbleActive@@3HA target ?WinBubbleActive@@3PADA
-char *WinBubbleActive = 0;       // 0x009B7A50, borrowed; never freed by Win
+// RECOVERY_OBJECT: v4 0x009B7A4C ?WinBubbleCompanion@@3PAVWin@@A target ?bubble_companion_@Win@@2PAV1@A
+Win *Win::bubble_companion_ = 0;   // 0x009B7A4C
+// RECOVERY_OBJECT: v4 0x009B7A50 ?WinBubbleActive@@3HA target ?bubble_active_@Win@@2PADA
+char *Win::bubble_active_ = 0;       // 0x009B7A50, borrowed; never freed by Win
 // 0x009B7A54 / 0x009B7A64 / 0x00696D2C / 0x00696D30. The bubble's font, the
 // colour its box is filled with, its text colour and its edge colour. The
 // last two are in `.data` and both hold 255.
-// RECOVERY_OBJECT: v2 0x009B7A54 0x009B7A58 ?WinBubbleFont@@3PAVFont@@A 0x00588F44
-Font *WinBubbleFont = 0;
+// RECOVERY_OBJECT: v4 0x009B7A54 0x009B7A58 ?WinBubbleFont@@3PAVFont@@A 0x00588F44 target ?bubble_font_@Win@@2PAVFont@@A
+Font *Win::bubble_font_ = 0;
 // Zero storage the image reserves here without any reference; name inferred.
 // RECOVERY_OBJECT: v1 0x009B7A58 ?UnusedWindowBubbleValues@@3PAHA
 int UnusedWindowBubbleValues[3] = {0};
-// RECOVERY_OBJECT: v2 0x009B7A64 0x009B7A68 ?WinBubbleFillColour@@3HA 0x005EFD87
-int WinBubbleFillColour = 0;
-int WinBubbleTextColour = 255;         // 0x00696D2C
-int WinBubbleEdgeColour = 255;         // 0x00696D30
+// RECOVERY_OBJECT: v4 0x009B7A64 0x009B7A68 ?WinBubbleFillColour@@3HA 0x005EFD87 target ?bubble_fill_colour_@Win@@2HA
+int Win::bubble_fill_colour_ = 0;
+int Win::bubble_text_colour_ = 255;         // 0x00696D2C
+int Win::bubble_edge_colour_ = 255;         // 0x00696D30
 
-// RECOVERY_OBJECT: v1 0x009B7A68 ?WinBackBuffer@@3PAVBuffer@@A
-Buffer *WinBackBuffer = 0;         // 0x009B7A68
+// RECOVERY_OBJECT: v4 0x009B7A68 ?WinBackBuffer@@3PAVBuffer@@A target ?back_buffer_@Win@@2PAVBuffer@@A
+Buffer *Win::back_buffer_ = 0;         // 0x009B7A68
 // on_char loads this pointer at 5F612F/5F615F; hide independently does
 // so at 5EDDE3/5EDE13. The binding names pointer storage, not its pointee.
-// RECOVERY_OBJECT: v1 0x009B7A6C ?WinZOrderWindow@@3PAVWin@@A
-Win *WinZOrderWindow = 0;
-// RECOVERY_OBJECT: v1 0x009B7A70 ?WinViewOriginX@@3HA
-int WinViewOriginX = 0;          // 0x009B7A70
-// RECOVERY_OBJECT: v1 0x009B7A74 ?WinViewOriginY@@3HA
-int WinViewOriginY = 0;          // 0x009B7A74
+// RECOVERY_OBJECT: v4 0x009B7A6C ?WinZOrderWindow@@3PAVWin@@A target ?z_order_window_@Win@@2PAV1@A
+Win *Win::z_order_window_ = 0;
+// RECOVERY_OBJECT: v4 0x009B7A70 ?WinViewOriginX@@3HA target ?view_origin_x_@Win@@2HA
+int Win::view_origin_x_ = 0;          // 0x009B7A70
+// RECOVERY_OBJECT: v4 0x009B7A74 ?WinViewOriginY@@3HA target ?view_origin_y_@Win@@2HA
+int Win::view_origin_y_ = 0;          // 0x009B7A74
 // on_char 5F6148 and hide 5EDDFD clear this scalar directly when the
 // selected root is encountered; its wider flag meaning remains provisional.
-// RECOVERY_OBJECT: v1 0x009B7A78 ?WinZOrderFlag@@3HA
-int WinZOrderFlag = 0;
+// RECOVERY_OBJECT: v4 0x009B7A78 ?WinZOrderFlag@@3HA target ?z_order_flag_@Win@@2HA
+int Win::z_order_flag_ = 0;
 // Original: OnMouseMove reads/publishes the hover pointer at 5F22D6/5F231C. This binds pointer storage, not its pointee.
 // Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
-// RECOVERY_OBJECT: v2 0x009B7A7C 0x009B7A80 ?WinHoverWindow@@3PAVWin@@A 0x005EB713
-Win *WinHoverWindow = 0;      // 0x009B7A7C
+// RECOVERY_OBJECT: v4 0x009B7A7C 0x009B7A80 ?WinHoverWindow@@3PAVWin@@A 0x005EB713 target ?hover_window_@Win@@2PAV1@A
+Win *Win::hover_window_ = 0;      // 0x009B7A7C
 
 // Original 0x00445BC1 installs the callback; 0x005F255B reloads this cell, not a callback target binding.
 // Zero storage the image reserves here without any reference; name inferred.
 // RECOVERY_OBJECT: v1 0x009B7A80 ?UnusedWindowHoverValues@@3PAHA
 int UnusedWindowHoverValues[2] = {0};
-// RECOVERY_OBJECT: v2 0x009B7A88 0x009B7A8C ?WinMessageHook@@3P6AXXZA 0x00445BC1
-void(__cdecl *WinMessageHook)() = 0;                            // 0x009B7A88
-// RECOVERY_OBJECT: v2 0x009B7A8C 0x009B7A90 ?WinKeyHook@@3P6AXI@ZA 0x005F07D8
-void(__cdecl *WinKeyHook)(WPARAM key) = 0;                      // 0x009B7A8C
+// RECOVERY_OBJECT: v4 0x009B7A88 0x009B7A8C ?WinMessageHook@@3P6AXXZA 0x00445BC1 target ?message_hook_@Win@@2P6AXXZA
+void(__cdecl *Win::message_hook_)() = 0;                            // 0x009B7A88
+// RECOVERY_OBJECT: v4 0x009B7A8C 0x009B7A90 ?WinKeyHook@@3P6AXI@ZA 0x005F07D8 target ?shared_key_hook_@Win@@2P6AXI@ZA
+void(__cdecl *Win::shared_key_hook_)(WPARAM key) = 0;                      // 0x009B7A8C
 // Original 0x005EE79A/0x005F2543 load and invoke this callback cell; its target remains unbound.
-// RECOVERY_OBJECT: v1 0x009B7A90 ?WinLeftDownHook@@3P6AXHH@ZA
-void(__cdecl *WinLeftDownHook)(int x, int y) = 0;  // 0x009B7A90
+// RECOVERY_OBJECT: v4 0x009B7A90 ?WinLeftDownHook@@3P6AXHH@ZA target ?shared_left_down_hook_@Win@@2P6AXHH@ZA
+void(__cdecl *Win::shared_left_down_hook_)(int x, int y) = 0;  // 0x009B7A90
 // The original's only caller is OnRButtonDown (also expanded into
 // window_proc's right-button arms), passing the translated coordinates; the
 // (HWND, LPARAM) reading came from a window_proc reconstruction that called
 // it from every mouse arm. Only a two-word cdecl call shape is proved.
-// RECOVERY_OBJECT: v4 0x009B7A94 0x009B7A98 ?WinMouseHook@@3P6AXPAUHWND__@@J@ZA 0x005F0B4E target ?WinMouseHook@@3P6AXHH@ZA
+// RECOVERY_OBJECT: v4 0x009B7A94 0x009B7A98 ?WinMouseHook@@3P6AXPAUHWND__@@J@ZA 0x005F0B4E target ?mouse_hook_@Win@@2P6AXHH@ZA
 // (int, int): its only callers, OnRButtonDown and that handler's expansion
 // in window_proc, pass the translated coordinates get_mouse_window wrote
 // back; nothing in the image passes it an HWND. No writer is recovered.
-void(__cdecl *WinMouseHook)(int x, int y) = 0;  // 0x009B7A94
+void(__cdecl *Win::mouse_hook_)(int x, int y) = 0;  // 0x009B7A94
 // BaseButton::on_left_click (607A20) loads these independent nullary
 // callbacks for button IDs -1/-2. Effect::init (445BB0) installs the OK
 // callback; no original cancel producer has been identified. The cells
 // occupy PE loader-zeroed virtual storage, not file-backed initializer bytes.
 // These start bindings do not infer the bounds of neighboring hook storage.
-// RECOVERY_OBJECT: v1 0x009B7A98 ?WinOkHook@@3P6AXXZA
-void(__cdecl *WinOkHook)() = 0;
-// RECOVERY_OBJECT: v1 0x009B7A9C ?WinCancelHook@@3P6AXXZA
-void(__cdecl *WinCancelHook)() = 0;
+// RECOVERY_OBJECT: v4 0x009B7A98 ?WinOkHook@@3P6AXXZA target ?ok_hook_@Win@@2P6AXXZA
+void(__cdecl *Win::ok_hook_)() = 0;
+// RECOVERY_OBJECT: v4 0x009B7A9C ?WinCancelHook@@3P6AXXZA target ?cancel_hook_@Win@@2P6AXXZA
+void(__cdecl *Win::cancel_hook_)() = 0;
 // Effect::init installs the pass-over sound callback here; FlatButton's
 // original on_mouse_move (608500) invokes it on hover entry, not completion.
-// RECOVERY_OBJECT: v1 0x009B7AA0 ?WinButtonHoverHook@@3P6AXXZA
-void(__cdecl *WinButtonHoverHook)() = 0;
+// RECOVERY_OBJECT: v4 0x009B7AA0 ?WinButtonHoverHook@@3P6AXXZA target ?button_hover_hook_@Win@@2P6AXXZA
+void(__cdecl *Win::button_hover_hook_)() = 0;
 
 // Original 0x005F2309/0x005F251E pass this shared scalar through mouse dispatch; start only.
-// RECOVERY_OBJECT: v2 0x009B7AA4 0x009B7AA8 ?WinMouseDirect@@3HA 0x005F09E8
-int WinMouseDirect = 0;        // 0x009B7AA4
-// RECOVERY_OBJECT: v2 0x009B7AA8 0x009B7AAC ?WinTrackingMode@@3HA 0x005F7580
-int WinTrackingMode = 0;       // 0x009B7AA8
+// RECOVERY_OBJECT: v4 0x009B7AA4 0x009B7AA8 ?WinMouseDirect@@3HA 0x005F09E8 target ?mouse_direct_@Win@@2HA
+int Win::mouse_direct_ = 0;        // 0x009B7AA4
+// RECOVERY_OBJECT: v4 0x009B7AA8 0x009B7AAC ?WinTrackingMode@@3HA 0x005F7580 target ?tracking_mode_@Win@@2HA
+int Win::tracking_mode_ = 0;       // 0x009B7AA8
 // Original 0x005F2502 publishes a receiver; 0x005F2290 loads it and 0x005F257A clears the cell.
-// RECOVERY_OBJECT: v2 0x009B7AAC 0x009B7AB0 ?WinTrackingWindow@@3PAVWin@@A 0x005F0959
-Win *WinTrackingWindow = 0;    // 0x009B7AAC
-// RECOVERY_OBJECT: v2 0x009B7AB0 0x009B7AB4 ?WinTrackingX@@3HA 0x005F7580
-int WinTrackingX = 0;          // 0x009B7AB0
-// RECOVERY_OBJECT: v2 0x009B7AB4 0x009B7AB8 ?WinTrackingY@@3HA 0x005F7580
-int WinTrackingY = 0;          // 0x009B7AB4
+// RECOVERY_OBJECT: v4 0x009B7AAC 0x009B7AB0 ?WinTrackingWindow@@3PAVWin@@A 0x005F0959 target ?tracking_window_@Win@@2PAV1@A
+Win *Win::tracking_window_ = 0;    // 0x009B7AAC
+// RECOVERY_OBJECT: v4 0x009B7AB0 0x009B7AB4 ?WinTrackingX@@3HA 0x005F7580 target ?tracking_x_@Win@@2HA
+int Win::tracking_x_ = 0;          // 0x009B7AB0
+// RECOVERY_OBJECT: v4 0x009B7AB4 0x009B7AB8 ?WinTrackingY@@3HA 0x005F7580 target ?tracking_y_@Win@@2HA
+int Win::tracking_y_ = 0;          // 0x009B7AB4
 // Shared current receiver for window callbacks and redraw, not a pointer
 // through which to overwrite the previous receiver's object storage.
-// RECOVERY_OBJECT: v2 0x009B7AB8 0x009B7ABC ?WinCallbackWindow@@3PAVWin@@A 0x0060F8B0
-Win *WinCallbackWindow = 0;
+// RECOVERY_OBJECT: v4 0x009B7AB8 0x009B7ABC ?WinCallbackWindow@@3PAVWin@@A 0x0060F8B0 target ?callback_window_@Win@@2PAV1@A
+Win *Win::callback_window_ = 0;
 // Independent DWORD loads/stores at 615E60/615E6C and 615E72/615EDB;
 // 5F60DD/5F60E5 compare and clear the second pointer, not its pointee.
-// RECOVERY_OBJECT: v2 0x009B7ABC 0x009B7AC0 ?WinPointerOwner3@@3PAVWin@@A 0x00615E60
-Win *WinPointerOwner3 = 0;
-// RECOVERY_OBJECT: v2 0x009B7AC0 0x009B7AC4 ?WinPointerOwner4@@3PAVWin@@A 0x00615E60
-Win *WinPointerOwner4 = 0;
-// RECOVERY_OBJECT: v2 0x009B7AC4 0x009B7AC8 ?WinInputFocus@@3PAVWin@@A 0x005EE1ED
-Win *WinInputFocus = 0;       // 0x009B7AC4
-// RECOVERY_OBJECT: v2 0x009B7AC8 0x009B7ACC ?WinActiveWindow@@3PAVWin@@A 0x005F15F0
-Win *WinActiveWindow = 0;     // 0x009B7AC8
+// RECOVERY_OBJECT: v4 0x009B7ABC 0x009B7AC0 ?WinPointerOwner3@@3PAVWin@@A 0x00615E60 target ?pointer_owner3_@Win@@2PAV1@A
+Win *Win::pointer_owner3_ = 0;
+// RECOVERY_OBJECT: v4 0x009B7AC0 0x009B7AC4 ?WinPointerOwner4@@3PAVWin@@A 0x00615E60 target ?pointer_owner4_@Win@@2PAV1@A
+Win *Win::pointer_owner4_ = 0;
+// RECOVERY_OBJECT: v4 0x009B7AC4 0x009B7AC8 ?WinInputFocus@@3PAVWin@@A 0x005EE1ED target ?input_focus_@Win@@2PAV1@A
+Win *Win::input_focus_ = 0;       // 0x009B7AC4
+// RECOVERY_OBJECT: v4 0x009B7AC8 0x009B7ACC ?WinActiveWindow@@3PAVWin@@A 0x005F15F0 target ?active_window_@Win@@2PAV1@A
+Win *Win::active_window_ = 0;     // 0x009B7AC8
 
 // flush_input clears these Win pointer cells at 5FD15D/5FD163 and again
 // at 5FD19E/5FD1A4. These bind starts only, not allocation or lifetime bounds.
-// RECOVERY_OBJECT: v2 0x009B7ACC 0x009B7AD0 ?WinPointerOwner1@@3PAVWin@@A 0x005EB641
-Win *WinPointerOwner1 = 0;
-// RECOVERY_OBJECT: v2 0x009B7AD0 0x009B7AD4 ?WinPointerOwner2@@3PAVWin@@A 0x005EB646
-Win *WinPointerOwner2 = 0;
+// RECOVERY_OBJECT: v4 0x009B7ACC 0x009B7AD0 ?WinPointerOwner1@@3PAVWin@@A 0x005EB641 target ?pointer_owner1_@Win@@2PAV1@A
+Win *Win::pointer_owner1_ = 0;
+// RECOVERY_OBJECT: v4 0x009B7AD0 0x009B7AD4 ?WinPointerOwner2@@3PAVWin@@A 0x005EB646 target ?pointer_owner2_@Win@@2PAV1@A
+Win *Win::pointer_owner2_ = 0;
 // Original 0x00607832/0x0060867A test the drag-mode scalar shared with Win handlers; start only.
-// RECOVERY_OBJECT: v1 0x009B7AD4 ?WinSizingFlag@@3HA
-int WinSizingFlag = 0;           // 0x009B7AD4
+// RECOVERY_OBJECT: v4 0x009B7AD4 ?WinSizingFlag@@3HA target ?sizing_flag_@Win@@2HA
+int Win::sizing_flag_ = 0;           // 0x009B7AD4
 // 0x009B7AD8. Chooses how a partial flip reaches the screen: zero blits the
 // whole surface, non-zero intersects the caller's rectangle first.
 // Pinned40375C/4037E1/4037FF write the full DWORD at9B7AD8;
 // Win::flip5EFF20 reads that same clipping selector. This binds only
 // its source-owned start, not original allocation bounds or lifetime.
-// RECOVERY_OBJECT: v2 0x009B7AD8 0x009B7ADC ?WinFlipClipped@@3HA 0x0040375C
-int WinFlipClipped = 0;
+// RECOVERY_OBJECT: v4 0x009B7AD8 0x009B7ADC ?WinFlipClipped@@3HA 0x0040375C target ?flip_clipped_@Win@@2HA
+int Win::flip_clipped_ = 0;
 // Original: set_modal publishes owner at 5EE1F5; release_modal restores it at 5EE30E; get_mouse_window reloads it at 5F71FE.
-// RECOVERY_OBJECT: v2 0x009B7ADC 0x009B7AE0 ?WinModalWindow@@3PAVWin@@A 0x005EE1F5
-Win *WinModalWindow = 0;       // 0x009B7ADC
+// RECOVERY_OBJECT: v4 0x009B7ADC 0x009B7AE0 ?WinModalWindow@@3PAVWin@@A 0x005EE1F5 target ?modal_window_@Win@@2PAV1@A
+Win *Win::modal_window_ = 0;       // 0x009B7ADC
 // Original 0x005EE314 restores the pointer compared with receivers at 0x0063C390/0x0063C4E8; cell only.
-// RECOVERY_OBJECT: v2 0x009B7AE0 0x009B7AE4 ?WinFocusWindow@@3PAVWin@@A 0x004A5D33
-Win *WinFocusWindow = 0;       // 0x009B7AE0
+// RECOVERY_OBJECT: v4 0x009B7AE0 0x009B7AE4 ?WinFocusWindow@@3PAVWin@@A 0x004A5D33 target ?focus_window_@Win@@2PAV1@A
+Win *Win::focus_window_ = 0;       // 0x009B7AE0
 // Original 0x005EE280/0x005EE290 updates modal depth; auto_play at 0x0050E8A0 tests the value; start only.
-// RECOVERY_OBJECT: v1 0x009B7AE4 ?WinModalDepth@@3HA
-int WinModalDepth = 0;           // 0x009B7AE4
+// RECOVERY_OBJECT: v4 0x009B7AE4 ?WinModalDepth@@3HA target ?modal_depth_@Win@@2HA
+int Win::modal_depth_ = 0;           // 0x009B7AE4
 // Zero storage the image reserves here without any reference; name inferred.
 // RECOVERY_OBJECT: v1 0x009B7AE8 ?UnusedWindowModalValue@@3HA
 int UnusedWindowModalValue = 0;
-// RECOVERY_OBJECT: v2 0x009B7AEC 0x009B7AF0 ?WinDefaultFocus@@3PAVWin@@A 0x005F15E0
-Win *WinDefaultFocus = 0;      // 0x009B7AEC
+// RECOVERY_OBJECT: v4 0x009B7AEC 0x009B7AF0 ?WinDefaultFocus@@3PAVWin@@A 0x005F15E0 target ?default_focus_@Win@@2PAV1@A
+Win *Win::default_focus_ = 0;      // 0x009B7AEC
 // Semantic defaults record: ctor 5EB485/4A9/4FD/515 and close
 // 5EBA46/5EBA5E/5EBABB/5EBAD2 read four independent fields only.
 // The original zero-filled extent ends before the caption-pointer owners.
-// RECOVERY_OBJECT: v2 0x009B7AF0 0x009B7B00 ?WinDynamicDefaults@@3UWinDynamicDefaultsTable@@A 0x005EB3D0
-WinDynamicDefaultsTable WinDynamicDefaults = {0};  // 0x009B7AF0
+// RECOVERY_OBJECT: v4 0x009B7AF0 0x009B7B00 ?WinDynamicDefaults@@3UWinDynamicDefaultsTable@@A 0x005EB3D0 target ?dynamic_defaults_@Win@@2UWinDynamicDefaultsTable@@A
+WinDynamicDefaultsTable Win::dynamic_defaults_ = {0};  // 0x009B7AF0
 
 // Independent pointer slots, initially null. game_init (58F3FE/408/412)
 // publishes existing menu Sprite elements; redo_caption_buttons reads
 // maximize/restore at 5F27F0/5F27DC. No restore writer was found.
-// RECOVERY_OBJECT: v2 0x009B7B00 0x009B7B04 ?WinCloseIcon@@3PAVSprite@@A 0x0058F2F0
-Sprite *WinCloseIcon = 0;        // 0x009B7B00
-// RECOVERY_OBJECT: v2 0x009B7B04 0x009B7B08 ?WinMaximizeIcon@@3PAVSprite@@A 0x005F2760
-Sprite *WinMaximizeIcon = 0;     // 0x009B7B04
-// RECOVERY_OBJECT: v2 0x009B7B08 0x009B7B0C ?WinRestoreIcon@@3PAVSprite@@A 0x005F2760
-Sprite *WinRestoreIcon = 0;      // 0x009B7B08
-// RECOVERY_OBJECT: v2 0x009B7B0C 0x009B7B10 ?WinMinimizeIcon@@3PAVSprite@@A 0x0058F2F0
-Sprite *WinMinimizeIcon = 0;     // 0x009B7B0C
+// RECOVERY_OBJECT: v4 0x009B7B00 0x009B7B04 ?WinCloseIcon@@3PAVSprite@@A 0x0058F2F0 target ?close_icon_@Win@@2PAVSprite@@A
+Sprite *Win::close_icon_ = 0;        // 0x009B7B00
+// RECOVERY_OBJECT: v4 0x009B7B04 0x009B7B08 ?WinMaximizeIcon@@3PAVSprite@@A 0x005F2760 target ?maximize_icon_@Win@@2PAVSprite@@A
+Sprite *Win::maximize_icon_ = 0;     // 0x009B7B04
+// RECOVERY_OBJECT: v4 0x009B7B08 0x009B7B0C ?WinRestoreIcon@@3PAVSprite@@A 0x005F2760 target ?restore_icon_@Win@@2PAVSprite@@A
+Sprite *Win::restore_icon_ = 0;      // 0x009B7B08
+// RECOVERY_OBJECT: v4 0x009B7B0C 0x009B7B10 ?WinMinimizeIcon@@3PAVSprite@@A 0x0058F2F0 target ?minimize_icon_@Win@@2PAVSprite@@A
+Sprite *Win::minimize_icon_ = 0;     // 0x009B7B0C
 // The initializer's 14-entry grid uses process-wide scratch storage.
 // RECOVERY_OBJECT: v1 0x009B7B10 ?DesignGridButtonIndex@@3HA
 int DesignGridButtonIndex = 0;
 // Original: init_class publishes GetModuleHandleA at 5F0242; close_class reloads/clears this cell at 5F0504/5F0516.
-// RECOVERY_OBJECT: v1 0x009B7B14 ?WinInstance@@3PAUHINSTANCE__@@A
-HINSTANCE WinInstance = 0;     // 0x009B7B14
-// RECOVERY_OBJECT: v2 0x009B7B18 0x009B7B1C ?WinKeyModifiers@@3HA 0x005F5EDA
-int WinKeyModifiers = 0;         // 0x009B7B18
-// RECOVERY_OBJECT: v2 0x009B7B1C 0x009B7B20 ?WinScreenWidth@@3HA 0x004E0EA0
-int WinScreenWidth = 0;        // 0x009B7B1C
+// RECOVERY_OBJECT: v4 0x009B7B14 ?WinInstance@@3PAUHINSTANCE__@@A target ?instance_@Win@@2PAUHINSTANCE__@@A
+HINSTANCE Win::instance_ = 0;     // 0x009B7B14
+// RECOVERY_OBJECT: v4 0x009B7B18 0x009B7B1C ?WinKeyModifiers@@3HA 0x005F5EDA target ?key_modifiers_@Win@@2HA
+int Win::key_modifiers_ = 0;         // 0x009B7B18
+// RECOVERY_OBJECT: v4 0x009B7B1C 0x009B7B20 ?WinScreenWidth@@3HA 0x004E0EA0 target ?screen_width_@Win@@2HA
+int Win::screen_width_ = 0;        // 0x009B7B1C
 // Original 0x005EFD14 stores SM_CYSCREEN's result, read at 0x005D559B/0x0050E925; start only.
 // Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
-// RECOVERY_OBJECT: v2 0x009B7B20 0x009B7B24 ?WinScreenHeight@@3HA 0x004032E6
-int WinScreenHeight = 0;       // 0x009B7B20
+// RECOVERY_OBJECT: v4 0x009B7B20 0x009B7B24 ?WinScreenHeight@@3HA 0x004032E6 target ?screen_height_@Win@@2HA
+int Win::screen_height_ = 0;       // 0x009B7B20
 
 // The process window handle is produced by Win::open's CreateWindowExA
 // and consumed by the window/message-pump and DirectDraw owners.
@@ -1120,45 +1084,45 @@ int WinScreenHeight = 0;       // 0x009B7B20
 int UnusedWindowScreenValue = 0;
 // RECOVERY_OBJECT: v2 0x009B7B28 0x009B7B2C ?HandleMain@@3PAUHWND__@@A 0x005FBF00
 HWND HandleMain = 0;  // 0x009B7B28
-// RECOVERY_OBJECT: v2 0x009B7B2C 0x009B7B30 ?WinSharedHdc@@3PAUHDC__@@A 0x005EB9A0
-HDC WinSharedHdc = 0;          // 0x009B7B2C
-// RECOVERY_OBJECT: v1 0x009B7B30 ?WinZOrderCount@@3HA
-int WinZOrderCount = 0;
+// RECOVERY_OBJECT: v4 0x009B7B2C 0x009B7B30 ?WinSharedHdc@@3PAUHDC__@@A 0x005EB9A0 target ?shared_hdc_@Win@@2PAUHDC__@@A
+HDC Win::shared_hdc_ = 0;          // 0x009B7B2C
+// RECOVERY_OBJECT: v4 0x009B7B30 ?WinZOrderCount@@3HA target ?z_order_count_@Win@@2HA
+int Win::z_order_count_ = 0;
 // init increments this scalar at 5EC092-93; on_char reloads it at
 // 5F611E/5F6168. It is the count value, not an address-backed alias.
-// RECOVERY_OBJECT: v1 0x009B7B34 ?WinRootCount@@3HA
-int WinRootCount = 0;
+// RECOVERY_OBJECT: v4 0x009B7B34 ?WinRootCount@@3HA target ?root_count_@Win@@2HA
+int Win::root_count_ = 0;
 // Native pass_dialog_focus publishes this focus pointer at 0x005ECD51.
-// RECOVERY_OBJECT: v1 0x009B7B38 ?WinPendingFocus@@3PAVWin@@A
-Win *WinPendingFocus = 0;       // 0x009B7B38
+// RECOVERY_OBJECT: v4 0x009B7B38 ?WinPendingFocus@@3PAVWin@@A target ?pending_focus_@Win@@2PAV1@A
+Win *Win::pending_focus_ = 0;       // 0x009B7B38
 // Original: OnMouseMove clears/tests this cell at 5F2299/5F22E0; update_cursor sets it in hit-region branches.
-// RECOVERY_OBJECT: v2 0x009B7B3C 0x009B7B40 ?WinCursorMoved@@3HA 0x005F0961
-int WinCursorMoved = 0;        // 0x009B7B3C
+// RECOVERY_OBJECT: v4 0x009B7B3C 0x009B7B40 ?WinCursorMoved@@3HA 0x005F0961 target ?cursor_moved_@Win@@2HA
+int Win::cursor_moved_ = 0;        // 0x009B7B3C
 // These are distinct HWND-valued dwords. Their starts are observed;
 // extent, setup and lifetime remain unresolved.
-// RECOVERY_OBJECT: v1 0x009B7B40 ?WinReparentMatchParent@@3PAUHWND__@@A
-HWND WinReparentMatchParent = 0;
-// RECOVERY_OBJECT: v1 0x009B7B44 ?WinReparentTargetParent@@3PAUHWND__@@A
-HWND WinReparentTargetParent = 0;
-// RECOVERY_OBJECT: v1 0x009B7B48 ?WinKeyRing@@3PADA
-char WinKeyRing[10] = {0};       // 0x009B7B48
+// RECOVERY_OBJECT: v4 0x009B7B40 ?WinReparentMatchParent@@3PAUHWND__@@A target ?reparent_match_parent_@Win@@2PAUHWND__@@A
+HWND Win::reparent_match_parent_ = 0;
+// RECOVERY_OBJECT: v4 0x009B7B44 ?WinReparentTargetParent@@3PAUHWND__@@A target ?reparent_target_parent_@Win@@2PAUHWND__@@A
+HWND Win::reparent_target_parent_ = 0;
+// RECOVERY_OBJECT: v4 0x009B7B48 ?WinKeyRing@@3PADA target ?key_ring_@Win@@2PADA
+char Win::key_ring_[10] = {0};       // 0x009B7B48
 
-// RECOVERY_OBJECT: v4 0x009B6630 ?WinZOrderArray@@3PAPAVWin@@A target ?WinZOrderedTable@@3PAPAVWin@@A
-Win *WinZOrderedTable[512];
-// RECOVERY_OBJECT: v4 0x009B6E38 ?WinBubbleRect@@3UtagRECT@@A target ?BubbleHelpScreenRect@@3UtagRECT@@A
-RECT BubbleHelpScreenRect;        // 0x009B6E38
+// RECOVERY_OBJECT: v4 0x009B6630 ?WinZOrderArray@@3PAPAVWin@@A target ?z_stacking_@Win@@2PAPAV1@A
+Win *Win::z_stacking_[512];
+// RECOVERY_OBJECT: v4 0x009B6E38 ?WinBubbleRect@@3UtagRECT@@A target ?bubble_rect_@Win@@2UtagRECT@@A
+RECT Win::bubble_rect_;        // 0x009B6E38
 // Original 0x009B74C0 is ScreenBuffer's rect2_ at +0x30, not an
 // independent RECT. Borrow it through Buffer::restore_clip().
 // restore_flip_sprite passes this complete RECT to UnionRect at 5F17C7
 // and flip at 5F17DC. Its right member at 9B6EF0 is not a modal result.
-// RECOVERY_OBJECT: v4 0x009B6EE8 0x009B6EF8 ?WinDirtyRect@@3UtagRECT@@A 0x005F1750 target ?GlobalDirtyArea@@3UtagRECT@@A
-RECT GlobalDirtyArea;
-// RECOVERY_OBJECT: v1 0x00696D34 ?WinStaticDefaults@@3PAIA
-uint32_t WinStaticDefaults[10] = {  // 0x00696D34, the image's values
+// RECOVERY_OBJECT: v4 0x009B6EE8 0x009B6EF8 ?WinDirtyRect@@3UtagRECT@@A 0x005F1750 target ?invalid_rect_@Win@@2UtagRECT@@A
+RECT Win::invalid_rect_;
+// RECOVERY_OBJECT: v4 0x00696D34 ?WinStaticDefaults@@3PAIA target ?static_defaults_@Win@@2PAIA
+uint32_t Win::static_defaults_[10] = {  // 0x00696D34, the image's values
     247, 24, 0xffffffff, 1, 1, 8, 0xffffffff, 7, 2, 1};
 // Original: The key matcher reads this pointer at 5F5F6E; on_char advances/wraps it at 5F61B8/5F61BF. Ring bounds remain unproven.
-// RECOVERY_OBJECT: v1 0x00696D5C ?WinKeyRingCursor@@3PADA
-char *WinKeyRingCursor = WinKeyRing;  // 0x00696D5C
+// RECOVERY_OBJECT: v4 0x00696D5C ?WinKeyRingCursor@@3PADA target ?key_ring_cursor_@Win@@2PADA
+char *Win::key_ring_cursor_ = Win::key_ring_;  // 0x00696D5C
 
 /*
 Purpose: Acquire the process-wide device context, taking one reference.
@@ -1184,20 +1148,20 @@ Status: Complete
 HDC Win::get_hdc() {
     // A context already held is simply counted again; only the first
     // reference actually acquires one.
-    if (WinHdcRefCount != 0) {
-        ++WinHdcRefCount;
-        return WinSharedHdc;
+    if (Win::hdc_ref_count_ != 0) {
+        ++Win::hdc_ref_count_;
+        return Win::shared_hdc_;
     }
     if (DirectDrawSurface != nullptr) {
-        DirectDrawSurface->GetDC(&WinSharedHdc);
+        DirectDrawSurface->GetDC(&Win::shared_hdc_);
     } else {
-        WinSharedHdc = GetDC(HandleMain);
+        Win::shared_hdc_ = GetDC(HandleMain);
     }
     // A failed acquire leaves the count at zero so the next call retries.
-    if (WinSharedHdc != nullptr) {
-        WinHdcRefCount = 1;
+    if (Win::shared_hdc_ != nullptr) {
+        Win::hdc_ref_count_ = 1;
     }
-    return WinSharedHdc;
+    return Win::shared_hdc_;
 }
 
 /*
@@ -1222,10 +1186,10 @@ exactly-zero test that makes an over-release drive the count negative and
 skip the release entirely.
 */
 void Win::release_hdc() {
-    --WinHdcRefCount;
+    --Win::hdc_ref_count_;
     // The legacy body tests for exactly zero rather than at-or-below, so an
     // over-release drives the count negative and skips the release entirely.
-    if (WinHdcRefCount != 0) {
+    if (Win::hdc_ref_count_ != 0) {
         return;
     }
     // ONE shared clear after the if/else. Out of line this compiles to the
@@ -1233,11 +1197,11 @@ void Win::release_hdc() {
     // single store keeps VC6 from materialising a zero register for the
     // surface test (`test eax, eax` at 0x005F01AB, as the image has it).
     if (DirectDrawSurface != nullptr) {
-        DirectDrawSurface->ReleaseDC(WinSharedHdc);
+        DirectDrawSurface->ReleaseDC(Win::shared_hdc_);
     } else {
-        ReleaseDC(HandleMain, WinSharedHdc);
+        ReleaseDC(HandleMain, Win::shared_hdc_);
     }
-    WinSharedHdc = nullptr;
+    Win::shared_hdc_ = nullptr;
 }
 
 
@@ -1725,7 +1689,7 @@ void Win::set_dialog_focus(Win * window) {
     if (window == newFocus) {
         return;
     }
-    WinPendingFocus = newFocus;
+    Win::pending_focus_ = newFocus;
     if (!list_.seek_id((int)window)) {
         return;
     }
@@ -1746,7 +1710,7 @@ void Win::set_dialog_focus(Win * window) {
 void Win::pass_dialog_focus() {
     if (win_parent_ != 0 && win_parent_->list_.num() > 1) {
         Win *focus = (Win *)win_parent_->list_.current_id();
-        WinPendingFocus = focus;
+        Win::pending_focus_ = focus;
         win_parent_->list_.next_id();
         this->on_dialog_focus(0);
         focus = (Win *)win_parent_->list_.current_id();
@@ -1974,8 +1938,8 @@ int Win::is_child(Win *child) {
 // once; the hand-copied loop had VC6 inline one level deeper.
 int Win::is_in_focus_chain() {
     // The image's loop is is_descendant_of's first level, inlined once.
-    if (WinFocusWindow == 0 || WinFocusWindow == this ||
-        is_descendant_of(WinFocusWindow)) {
+    if (Win::focus_window_ == 0 || Win::focus_window_ == this ||
+        is_descendant_of(Win::focus_window_)) {
         return 1;
     }
     return 0;
@@ -2245,11 +2209,11 @@ int Win::center() {
     int x;
     int y;
     if ((iSomeFlag_ & 2) != 0) {
-        x = (client_rect_.left - client_rect_.right + WinScreenWidth) / 2;
-        y = (client_rect_.top - client_rect_.bottom + WinScreenHeight) / 2;
+        x = (client_rect_.left - client_rect_.right + Win::screen_width_) / 2;
+        y = (client_rect_.top - client_rect_.bottom + Win::screen_height_) / 2;
     } else {
-        x = (outer_rect_.left - outer_rect_.right + WinScreenWidth) / 2;
-        y = (outer_rect_.top - outer_rect_.bottom + WinScreenHeight) / 2;
+        x = (outer_rect_.left - outer_rect_.right + Win::screen_width_) / 2;
+        y = (outer_rect_.top - outer_rect_.bottom + Win::screen_height_) / 2;
     }
     if (win_parent_ != 0) {
         win_parent_->screen_to_client(&x, &y);
@@ -2484,8 +2448,8 @@ void Win::show(int visible) {
     if ((iSomeFlag_ & 1) == 0 && (iSomeFlag_ & 4) != 0) {
         paint_state_ |= 2;
         if ((iFlags_ & 2) == 0) {
-            WinPointerOwner1 = 0;
-            WinPointerOwner2 = 0;
+            Win::pointer_owner1_ = 0;
+            Win::pointer_owner2_ = 0;
         }
         iSomeFlag_ |= 1;
         if ((visible & 4) == 0) {
@@ -2538,12 +2502,12 @@ typedef void(__stdcall *ThreeArgFn)(int, int, int);
 // symbol    ?hide@Win@@UAEXXZ
 void Win::hide() {
     if (iSomeFlag_ & 1) {
-        if (WinBubbleCompanion == this) {
+        if (Win::bubble_companion_ == this) {
             clear_bubble_text();
         }
         release_pointer_owners(this);
         iSomeFlag_ &= ~1u;
-        if (WinFocusWindow == this) {
+        if (Win::focus_window_ == this) {
             this->release_modal();
         }
         if (JackalInitFlags & 1) {
@@ -2572,15 +2536,15 @@ typedef int(__stdcall *ShowWindowFn)(void *, int);
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 int Win::maximize() {
-    void *active = WinPointerOwner3;
-    WinPointerOwner1 = 0;
-    WinPointerOwner2 = 0;
+    void *active = Win::pointer_owner3_;
+    Win::pointer_owner1_ = 0;
+    Win::pointer_owner2_ = 0;
     if (active == this) {
-        WinPointerOwner3 = 0;
+        Win::pointer_owner3_ = 0;
         this->on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == this) {
-        WinPointerOwner4 = 0;
+    if (Win::pointer_owner4_ == this) {
+        Win::pointer_owner4_ = 0;
     }
     ShowWindow(
         HandleMain, 3);
@@ -2604,15 +2568,15 @@ int Win::maximize() {
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 int Win::minimize() {
-    Win *active = WinPointerOwner3;
-    WinPointerOwner1 = 0;
-    WinPointerOwner2 = 0;
+    Win *active = Win::pointer_owner3_;
+    Win::pointer_owner1_ = 0;
+    Win::pointer_owner2_ = 0;
     if (active == this) {
-        WinPointerOwner3 = 0;
+        Win::pointer_owner3_ = 0;
         this->on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == this) {
-        WinPointerOwner4 = 0;
+    if (Win::pointer_owner4_ == this) {
+        Win::pointer_owner4_ = 0;
     }
     ShowWindow(
         HandleMain, 6);
@@ -2636,15 +2600,15 @@ int Win::minimize() {
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 int Win::show_maximize() {
-    Win *active = WinPointerOwner3;
-    WinPointerOwner1 = 0;
-    WinPointerOwner2 = 0;
+    Win *active = Win::pointer_owner3_;
+    Win::pointer_owner1_ = 0;
+    Win::pointer_owner2_ = 0;
     if (active == this) {
-        WinPointerOwner3 = 0;
+        Win::pointer_owner3_ = 0;
         this->on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == this) {
-        WinPointerOwner4 = 0;
+    if (Win::pointer_owner4_ == this) {
+        Win::pointer_owner4_ = 0;
     }
     ShowWindow(HandleMain, 3);
     return 0;
@@ -2954,25 +2918,25 @@ typedef void *(__stdcall *PFN_SetCursor)(void *);
 
 int Win::set_modal(int flags, int (__cdecl *callback)(), Win * owner) {
     int result = 0;
-    if (WinModalDepth >= 4) {
+    if (Win::modal_depth_ >= 4) {
         return result;
     }
-    int idx = WinModalDepth;
-    WinModalHistory[idx] = this;
-    WinFocusStack[idx] = owner;
-    WinModalDepth = idx + 1;
-    WinFocusWindow = this;
-    WinPointerOwner1 = 0;
-    WinPointerOwner2 = 0;
+    int idx = Win::modal_depth_;
+    Win::modal_stack_[idx] = this;
+    Win::focus_stack_[idx] = owner;
+    Win::modal_depth_ = idx + 1;
+    Win::focus_window_ = this;
+    Win::pointer_owner1_ = 0;
+    Win::pointer_owner2_ = 0;
 
-    Win *prior = WinPointerOwner3;
+    Win *prior = Win::pointer_owner3_;
     if (prior != 0 && prior != this) {
         prior->on_lose_mouse_capture();
-        WinPointerOwner3 = 0;
+        Win::pointer_owner3_ = 0;
     }
-    WinInputFocus = 0;
+    Win::input_focus_ = 0;
     if (owner != 0) {
-        WinModalWindow = owner;
+        Win::modal_window_ = owner;
         owner->show(0);
     }
     this->show(0);
@@ -2981,13 +2945,13 @@ int Win::set_modal(int flags, int (__cdecl *callback)(), Win * owner) {
     HCURSOR cursor = LoadCursorA(0, IDC_ARROW);
     SetCursor(cursor);
 
-    while (WinFocusWindow == this) {
+    while (Win::focus_window_ == this) {
         if (this->on_modal() == 0) {
             break;
         }
         if (callback != 0 && callback() == 0) {
-            if (WinFocusWindow != 0) {
-                WinFocusWindow->release_modal();
+            if (Win::focus_window_ != 0) {
+                Win::focus_window_->release_modal();
             }
             result = 1;
             break;
@@ -3025,14 +2989,14 @@ int Win::set_modal(int flags, int (__cdecl *callback)(), Win * owner) {
 // Tried: decrementing one variable in place with an early return, which is
 // what the image does (`test edx,edx` / `je` / `dec edx` / store) instead of
 // `count` plus `last = count - 1`; spelling the nulls `0` rather than
-// `nullptr`; and computing `&WinFocusStack[last]` as a pointer so both
+// `nullptr`; and computing `&Win::focus_stack_[last]` as a pointer so both
 // stores go through a lea, as the image's do. None moved the count.
 // LEVER (2026-08-27, found): index-only everywhere. Killing the `p`
-// cursor in the search loop and every `&WinModalHistory[last]` pointer in
+// cursor in the search loop and every `&Win::modal_stack_[last]` pointer in
 // the found arm - the image addresses both stacks as `[const + idx*4]`
 // and never parks an array base - took this from 1 of 50 with 52
 // instructions to 11 of 50 at exactly the image's 50, the extra
-// callee-saved push gone. Fresh-depth null test (`if (WinModalDepth == 0)`
+// callee-saved push gone. Fresh-depth null test (`if (Win::modal_depth_ == 0)`
 // before loading) measured WORSE (8/50); load-then-test stands. What
 // still divides us is the opening compare: image `test edx,edx`, ours
 // `xor eax,eax / cmp edx,eax` - the zero materialises under /Oy- and no
@@ -3041,55 +3005,55 @@ int Win::set_modal(int flags, int (__cdecl *callback)(), Win * owner) {
 // whole body was instruction-for-instruction identical to the image except
 // instruction 10 - image `je 0x5ee2f1`, ours `jne` - which is the
 // if/else arms in the other order: the image puts the SEARCH first and the
-// found-at-`last` block second (0x005EE2F1). `if (WinModalHistory[last] != this)
+// found-at-`last` block second (0x005EE2F1). `if (Win::modal_stack_[last] != this)
 // { search } else { found }` emits the image's `je` and lands 50 of 50.
 // The `test edx,edx` / materialised-zero note above is REFUTED: that was the
 // same divergence read through the swapped layout.
 void Win::release_modal() {
     // ONE VARIABLE, DECREMENTED IN PLACE, and an early return. The
-    // image loads WinModalDepth into edx, tests it there, decrements
+    // image loads Win::modal_depth_ into edx, tests it there, decrements
     // it there and stores it back; keeping `count` and computing
     // `last = count - 1` into a second register cost a `xor edx,edx`
     // for the compare and a `lea esi,[eax-1]` for the decrement.
-    int last = WinModalDepth;
+    int last = Win::modal_depth_;
     if (last == 0) {
         return;
     }
     --last;
-    WinModalDepth = last;
+    Win::modal_depth_ = last;
     // INDEX-ONLY EVERYWHERE: the image addresses both stacks as
     // `[const + idx*4]` and never parks an array base in a callee-saved
     // register - any `&stack[i]` pointer here buys one it does not spend.
-    if (WinModalHistory[last] != this) {
+    if (Win::modal_stack_[last] != this) {
         // INDEX-ONLY SEARCH: `p` was a second copy of the same cursor and
         // cost a callee-saved register the image does not spend. This block
         // is FIRST in the source because it is first in the image - the
         // found-at-`last` arm sits at 0x005EE2F1, after it.
         int i = 0;
-        while (i < last && WinModalHistory[i] != this) {
+        while (i < last && Win::modal_stack_[i] != this) {
             i = i + 1;
         }
         if (i == last) {
-            WinModalDepth = last + 1;
+            Win::modal_depth_ = last + 1;
             return;
         }
         if (i < last) {
             do {
-                WinModalHistory[i] = WinModalHistory[i + 1];
-                WinFocusStack[i] = WinFocusStack[i + 1];
+                Win::modal_stack_[i] = Win::modal_stack_[i + 1];
+                Win::focus_stack_[i] = Win::focus_stack_[i + 1];
                 i = i + 1;
             } while (i < last);
             return;
         }
     } else {
-        WinModalHistory[last] = 0;
-        WinFocusStack[last] = 0;
+        Win::modal_stack_[last] = 0;
+        Win::focus_stack_[last] = 0;
         if (0 < last) {
-            WinModalWindow = WinFocusStack[last - 1];
-            WinFocusWindow = WinModalHistory[last - 1];
+            Win::modal_window_ = Win::focus_stack_[last - 1];
+            Win::focus_window_ = Win::modal_stack_[last - 1];
             return;
         }
-        WinFocusWindow = 0;
+        Win::focus_window_ = 0;
     }
 }
 
@@ -3136,7 +3100,7 @@ void Win::release_modal() {
 // LEVER: read scroll_vert_/scroll_horz_ at each use; pointer locals moved
 // the register allocation (exact 2026-11-07).
 void Win::resize_event(int width, int height) {
-    WinCallbackWindow = this;
+    Win::callback_window_ = this;
     if ((iFlags_ & 0x40) == 0) {
         if (scroll_vert_ != 0) {
             scroll_vert_->move(outer_rect_.right - outer_rect_.left, 0);
@@ -3179,12 +3143,12 @@ void Win::resize_event(int width, int height) {
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 // indirect  0x005EE473 0x005EE479 0x005EE487 0x005EE492
-// NAMED from the body: it publishes `this` as WinCallbackWindow, runs the
+// NAMED from the body: it publishes `this` as Win::callback_window_, runs the
 // close_hook_ hook when one is installed, raises its own slot 14, and then
 // offers the contextual Sound at val_6_ the status/play pair also used
 // for Sound receivers in the other dispatchers. Installation remains unknown.
 void Win::publish_callback_window() {
-    WinCallbackWindow = this;
+    Win::callback_window_ = this;
     WinNullaryEventCallback callback = close_hook_;
     if (callback != 0) {
         callback();
@@ -3239,7 +3203,7 @@ void Win::dispatch_17(int a, int b, int alternate) {
         return;
     }
     if (alternate == 0) {
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinMouseMoveHookFn hook = mouse_move_hook_;
         if (hook != 0) {
             hook(a, b);
@@ -3274,7 +3238,7 @@ void Win::dispatch_28(int a, int b, int alternate) {
         return;
     }
     if (alternate == 0) {
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinMouseEventCallback hook = left_double_click_hook_;
         if (hook != 0) {
             hook(a, b);
@@ -3312,7 +3276,7 @@ void Win::dispatch_29(int a, int b, int alternate) {
         return;
     }
     if (alternate == 0) {
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinMouseEventCallback hook = right_double_click_hook_;
         if (hook != 0) {
             hook(a, b);
@@ -3354,7 +3318,7 @@ void Win::dispatch_19(int a, int b, int alternate) {
         return;
     }
     if (alternate == 0) {
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinMouseEventCallback hook = left_click_hook_;
         if (hook != 0) {
             hook(a, b);
@@ -3384,17 +3348,17 @@ void Win::left_down_event(int x, int y, int from_parent) {
     if ((iSomeFlagByte & 8) != 0) return;
 
     if (from_parent == 0) {
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinMouseEventCallback cb = left_down_hook_;
         if (cb != 0) {
             cb(x, y);
         }
     }
 
-    // 0x009B7A90 - the same slot window_proc calls as WinLeftDownHook, and
+    // 0x009B7A90 - the same slot window_proc calls as Win::shared_left_down_hook_, and
     // the signature agrees: (int x, int y).
-    if (WinLeftDownHook != nullptr) {
-        WinLeftDownHook(x, y);
+    if (Win::shared_left_down_hook_ != nullptr) {
+        Win::shared_left_down_hook_(x, y);
     }
 
     if (from_parent == 0) {
@@ -3428,7 +3392,7 @@ void Win::dispatch_21(int a, int b, int alternate) {
         return;
     }
     if (alternate == 0) {
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinMouseEventCallback hook = left_up_hook_;
         if (hook != 0) {
             hook(a, b);
@@ -3464,7 +3428,7 @@ void Win::dispatch_22(int a, int b, int alternate) {
         return;
     }
     if (alternate == 0) {
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinMouseEventCallback hook = right_click_hook_;
         if (hook != 0) {
             hook(a, b);
@@ -3492,7 +3456,7 @@ void Win::dispatch_23(int x, int y, int alternate) {
     }
 
     if (alternate == 0) {
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinMouseEventCallback callback = right_down_hook_;
         if (callback != 0) {
             callback(x, y);
@@ -3517,7 +3481,7 @@ void Win::dispatch_24(int x, int y, int alternate) {
     }
 
     if (alternate == 0) {
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinMouseEventCallback callback = right_up_hook_;
         if (callback != 0) {
             callback(x, y);
@@ -3560,7 +3524,7 @@ int Win::key_click_event(int key, int flags) {
         }
     }
 
-    WinCallbackWindow = this;
+    Win::callback_window_ = this;
     if (key_click_hook_ != 0) {
         result = key_click_hook_(key, flags);
     }
@@ -3639,7 +3603,7 @@ int Win::key_down_event(int key) {
         return 1;
     }
 
-    WinCallbackWindow = this;
+    Win::callback_window_ = this;
     WinKeyHookFn hook = key_hook_;
     if (hook != 0) {
         result = hook(key);
@@ -3669,7 +3633,7 @@ int Win::key_up_event(int key) {
             return 1;
         }
     }
-    WinCallbackWindow = this;
+    Win::callback_window_ = this;
     WinKeyHookFn callback = key_up_hook_;
     if (callback != 0) {
         result = callback(key);
@@ -3883,10 +3847,10 @@ void Win::nonclient_to_client(RECT * rect) {
 void Win::sub_5ef1e0(int x1, int y1, int x2, int y2, void *pen, int) {
     if (get_hdc()) {
         sync_palette();
-        HGDIOBJ prev = SelectObject(WinSharedHdc, pen);
-        MoveToEx(WinSharedHdc, x1, y1, 0);
-        LineTo(WinSharedHdc, x2, y2);
-        SelectObject(WinSharedHdc, prev);
+        HGDIOBJ prev = SelectObject(Win::shared_hdc_, pen);
+        MoveToEx(Win::shared_hdc_, x1, y1, 0);
+        LineTo(Win::shared_hdc_, x2, y2);
+        SelectObject(Win::shared_hdc_, prev);
         release_hdc();
     }
 }
@@ -3982,7 +3946,7 @@ void Win::paint_tiled(Buffer *tile, int x_origin, int y_origin, int clip_left,
     if (clip_region == 0) {
         return;
     }
-    SelectClipRgn(WinSharedHdc, clip_region);
+    SelectClipRgn(Win::shared_hdc_, clip_region);
 
     x_origin %= tile_width;
     y_origin %= neg_tile_height;
@@ -4047,7 +4011,7 @@ void Win::fill_palette_color_rect(int x, int y, int width, int height,
     rect.right = x + width;
     rect.bottom = y + height;
     // Palette and brush callbacks precede the native reload of the shared HDC.
-    FillRect(WinSharedHdc, &rect, brush);
+    FillRect(Win::shared_hdc_, &rect, brush);
     DeleteObject(brush);
     Win::release_hdc();
 }
@@ -4068,8 +4032,8 @@ Return Value: The height, which is the second value read.
 Status: Complete
 */
 int __cdecl DDInitRefreshScreenMetrics() {
-    WinScreenWidth = GetSystemMetrics(SM_CXSCREEN);
-    return (WinScreenHeight = GetSystemMetrics(SM_CYSCREEN));
+    Win::screen_width_ = GetSystemMetrics(SM_CXSCREEN);
+    return (Win::screen_height_ = GetSystemMetrics(SM_CYSCREEN));
 }
 
 
@@ -4091,9 +4055,9 @@ Purpose: Present the screen buffer: draw the bubble text over it, flip or
 //        0x005EFEB9-0x005EFEBC is the exact inverse. As written the rectangle
 //        grew where the image shrinks it. (2) The undo block AND the
 //        `set_clip(&ScreenBuffer.rect2_)` after it sat outside the
-//        `WinBubbleActive` test; 0x005EFD3D `je 0x5efee8` jumps past both, so
+//        `Win::bubble_active_` test; 0x005EFD3D `je 0x5efee8` jumps past both, so
 //        a frame with no bubble text performs neither, where this tree moved
-//        BubbleHelpScreenRect by one on every frame. Neither fix moves the score -
+//        Win::bubble_rect_ by one on every frame. Neither fix moves the score -
 //        both blocks are inside the part that does not align - and both are
 //        right anyway.
 // TRIED: not reachable from here as a spelling problem, and the numbers
@@ -4121,7 +4085,7 @@ Purpose: Present the screen buffer: draw the bubble text over it, flip or
 //        = ReleaseDC (this tree blitted), and 0x005F0104 is slot 0x44 = GetDC
 //        taking the shared DC in place (this tree flipped). Remaining gap is
 //        the register plan only: the image keeps no frame pointer and holds
-//        all four BubbleHelpScreenRect fields in ebx/ebp/esi/edi, this tree spends
+//        all four Win::bubble_rect_ fields in ebx/ebp/esi/edi, this tree spends
 //        ebp on the frame and spills; every one of the 26 differing runs is
 //        a register choice or a `mov esp,ebp` for `add esp,0x14`.
 // LEVER (2026-11-08, 0.758 -> 0.959): the hand-copied DC protocol is now
@@ -4176,16 +4140,16 @@ site: 5 is `Blt`, 11 is `Flip`, 17 is `GetDC`, 25 is `Lock`, 26 is
 `ReleaseDC`, 32 is `Unlock`. Slot 11 being `Flip` is what this function is.
 */
 void __cdecl Win::flip(RECT *area) {
-    if (WinFlipHook != nullptr) {
-        WinFlipHook();
+    if (Win::flip_hook_ != nullptr) {
+        Win::flip_hook_();
     }
 
-    if (WinBubbleActive != 0) {
+    if (Win::bubble_active_ != 0) {
         if (area != nullptr) {
             Win::frame_image_.set_clip(area);
         }
-        Win::frame_image_.box(&BubbleHelpScreenRect, WinBubbleEdgeColour,
-                         WinBubbleEdgeColour);
+        Win::frame_image_.box(&Win::bubble_rect_, Win::bubble_edge_colour_,
+                         Win::bubble_edge_colour_);
         // The box is drawn on the border and the fill inside it, so the
         // rectangle moves IN by one on each side and back out below.
         // 0x005EFD7F-0x005EFD8C: `inc` on left (0x9B6E38) and top (0x9B6E3C),
@@ -4193,22 +4157,22 @@ void __cdecl Win::flip(RECT *area) {
         // signs on top and right the other way round, which grows the
         // rectangle where the image shrinks it - and the block below undid
         // the wrong two the same way.
-        expand_rect(&BubbleHelpScreenRect, -1, -1);
-        Win::frame_image_.fill(&BubbleHelpScreenRect, WinBubbleFillColour);
-        Win::frame_image_.set_font(WinBubbleFont, nullptr, nullptr, nullptr);
-        Win::frame_image_.set_text_color(WinBubbleTextColour, -1, 1, 1);
+        expand_rect(&Win::bubble_rect_, -1, -1);
+        Win::frame_image_.fill(&Win::bubble_rect_, Win::bubble_fill_colour_);
+        Win::frame_image_.set_font(Win::bubble_font_, nullptr, nullptr, nullptr);
+        Win::frame_image_.set_text_color(Win::bubble_text_colour_, -1, 1, 1);
 
-        if (strchr(WinBubbleActive, '^') != nullptr) {
+        if (strchr(Win::bubble_active_, '^') != nullptr) {
             // `^` separates lines. Each is centred in turn and the
             // separator is put back so the caller's string survives.
-            int y = BubbleHelpScreenRect.top + 1;
-            LPSTR line = WinBubbleActive;
+            int y = Win::bubble_rect_.top + 1;
+            LPSTR line = Win::bubble_active_;
             LPSTR split;
             do {
                 split = strchr(line, '^');
                 // WORKAROUND(decl): the null arm's store is folded away (split is already null
                 // there) but its reference ranks split above the left-edge
-                // temporary: ebp for split, ebx for BubbleHelpScreenRect.left as at
+                // temporary: ebp for split, ebx for Win::bubble_rect_.left as at
                 // 0x005EFE0E/0x005EFE21. `!= nullptr` with no else gives the
                 // two registers swapped; an `else split = nullptr` after the
                 // store arm keeps a `xor ebp,ebp`.
@@ -4218,11 +4182,11 @@ void __cdecl Win::flip(RECT *area) {
                     *split = '\0';
                 }
                 Win::frame_image_.write_cent_text(
-                    line, BubbleHelpScreenRect.left, y,
-                    BubbleHelpScreenRect.right - BubbleHelpScreenRect.left);
-                y += (WinBubbleFont->unk_1_ >= 0
-                          ? WinBubbleFont->pixel_height() + WinBubbleFont->unk_1_
-                          : WinBubbleFont->line_height());
+                    line, Win::bubble_rect_.left, y,
+                    Win::bubble_rect_.right - Win::bubble_rect_.left);
+                y += (Win::bubble_font_->unk_1_ >= 0
+                          ? Win::bubble_font_->pixel_height() + Win::bubble_font_->unk_1_
+                          : Win::bubble_font_->line_height());
                 if (split != nullptr) {
                     *split = '^';
                 }
@@ -4230,24 +4194,24 @@ void __cdecl Win::flip(RECT *area) {
             } while (split != nullptr);
         } else {
             // One line, centred in the box.
-            Win::frame_image_.write_cent_l(WinBubbleActive, &BubbleHelpScreenRect);
+            Win::frame_image_.write_cent_l(Win::bubble_active_, &Win::bubble_rect_);
         }
 
         // INSIDE the bubble branch, not after it. 0x005EFD3D
-        // `je 0x5efee8` - the WinBubbleActive test - jumps PAST both this
+        // `je 0x5efee8` - the Win::bubble_active_ test - jumps PAST both this
         // block and the set_clip below it, so a run with no bubble text
         // performs neither. This tree ran both unconditionally, which moved
-        // BubbleHelpScreenRect by one every frame.
-        expand_rect(&BubbleHelpScreenRect, 1, 1);
+        // Win::bubble_rect_ by one every frame.
+        expand_rect(&Win::bubble_rect_, 1, 1);
         if (area != nullptr) {
             Win::frame_image_.set_clip(&Win::frame_image_.rect2_);
         }
     }
 
-    if (WinFlipSprite != nullptr) {
+    if (Win::flip_sprite_ != nullptr) {
         // The frame index is the sprite's own byte at +8.
-        WinFlipSprite->draw(&Win::frame_image_, WinFlipSprite->cTransparentIndex_,
-                            WinFlipSpriteX, WinFlipSpriteY, 1, 1);
+        Win::flip_sprite_->draw(&Win::frame_image_, Win::flip_sprite_->cTransparentIndex_,
+                            Win::flip_sprite_x_, Win::flip_sprite_y_, 1, 1);
     }
 
     // EVERY DirectDraw path ends the frame and returns. 0x005EFF1A jumps the
@@ -4257,7 +4221,7 @@ void __cdecl Win::flip(RECT *area) {
     // with no DirectDraw surface at all.
     if (DirectDrawSurface != nullptr) {
         RECT intersection;
-        if (WinFlipClipped != 0) {
+        if (Win::flip_clipped_ != 0) {
             if (area == nullptr) {
                 DirectDrawSurface->Blt(nullptr, DirectDrawBackBuffer, nullptr,
                                        DDBLT_WAIT, nullptr);
@@ -4305,7 +4269,7 @@ void __cdecl Win::flip(RECT *area) {
         const HDC palette_dc = get_hdc();
         if (palette_dc != nullptr) {
             SelectPalette(palette_dc, PaletteInitialized, FALSE);
-            RealizePalette(WinSharedHdc);
+            RealizePalette(Win::shared_hdc_);
             // stand-in: the image calls release_hdc here (0x005F014B) and
             // inlines the other two; a local function pointer forces the call.
             void (*const release)() = &Win::release_hdc;
@@ -4351,7 +4315,7 @@ void __cdecl Win::flip(RECT *area) {
 // WRITTEN AGAINST THE REAL HEADERS. It used to reach every Win32 import
 // through a hand-written function-pointer typedef and its IAT slot address
 // - `(*(FnRegisterClassA *)g)(&wndclass)` - and every global
-// through `static int *const WinInstance = (int *)0x009B7B14`. That is what
+// through `static int *const Win::instance_ = (int *)0x009B7B14`. That is what
 // a MEASUREMENT SCAFFOLD has to do, because a scaffold includes no
 // <windows.h> and declares no project header; this file is in the build and
 // has both. So the imports are called by name, `WNDCLASSA` is the real
@@ -4366,7 +4330,7 @@ void __cdecl Win::flip(RECT *area) {
 // logo width in esi, which is why the image saves esi in the prologue.
 // Restored: the image passes SYSPAL_STATIC (1), not SYSPAL_NOSTATIC.
 //
-// FIXED: the four `WinModalHistory` stores now precede `GetModuleHandleA`,
+// FIXED: the four `Win::modal_stack_` stores now precede `GetModuleHandleA`,
 // which is where the image has them - it stores all four from a zeroed eax
 // and only then makes the call. Worth 0.882 -> 0.887, and it is what the
 // image does regardless of what it is worth.
@@ -4398,35 +4362,35 @@ int __cdecl Win::init_class(LPSTR window_name) {
     // VC6 reuse the one callee-saved zero it already has, and the whole body
     // shifts; this reproduces the pair. 12 of 203 instructions to 16.
     for (int i = 0; i < 4; i++) {
-        WinModalHistory[i] = 0;
+        Win::modal_stack_[i] = 0;
     }
-    WinInstance = GetModuleHandleA(nullptr);
+    Win::instance_ = GetModuleHandleA(nullptr);
 
     wndclass.style = CS_VREDRAW | CS_HREDRAW | CS_DBLCLKS | CS_OWNDC;  // 0x2B
     wndclass.lpfnWndProc = &Win::window_proc;
     wndclass.cbClsExtra = 0;
     wndclass.cbWndExtra = 0;
-    wndclass.hInstance = WinInstance;
+    wndclass.hInstance = Win::instance_;
     wndclass.hIcon = LoadIconA(nullptr, IDI_APPLICATION);
     wndclass.hCursor = nullptr;
     wndclass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
     wndclass.lpszMenuName = nullptr;
     // `JackalClass` is at 0x00696DC8 and again at 0x00696DD4: one per-site
     // literal for the registration and one for the creation (unpooled).
-    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG52921 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG53011 0x005F01F0
     wndclass.lpszClassName = "JackalClass";
 
     if (RegisterClassA(&wndclass) == 0) {
         return 1;
     }
 
-    WinScreenWidth = GetSystemMetrics(SM_CXSCREEN);
-    WinScreenHeight = GetSystemMetrics(SM_CYSCREEN);
-    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG52924 0x005F01F0
+    Win::screen_width_ = GetSystemMetrics(SM_CXSCREEN);
+    Win::screen_height_ = GetSystemMetrics(SM_CYSCREEN);
+    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG53014 0x005F01F0
     HandleMain = CreateWindowExA(
         WS_EX_APPWINDOW, "JackalClass", window_name, WS_POPUP,
-        0, 0, WinScreenWidth, WinScreenHeight,
-        nullptr, nullptr, WinInstance, nullptr);
+        0, 0, Win::screen_width_, Win::screen_height_,
+        nullptr, nullptr, Win::instance_, nullptr);
 
     if (HandleMain == nullptr) {
         return 1;
@@ -4435,12 +4399,12 @@ int __cdecl Win::init_class(LPSTR window_name) {
     // The shared device context, acquired and released around the palette
     // set-up; /Ob2 inlines both helpers here, as the image has them.
     get_hdc();
-    SetBkMode(WinSharedHdc, TRANSPARENT);
-    SetSystemPaletteUse(WinSharedHdc, SYSPAL_STATIC);
-    SelectPalette(WinSharedHdc, PaletteInitialized, FALSE);
+    SetBkMode(Win::shared_hdc_, TRANSPARENT);
+    SetSystemPaletteUse(Win::shared_hdc_, SYSPAL_STATIC);
+    SelectPalette(Win::shared_hdc_, PaletteInitialized, FALSE);
     release_hdc();
 
-    Win::frame_image_.init(WinScreenWidth, WinScreenHeight, 0, 0);
+    Win::frame_image_.init(Win::screen_width_, Win::screen_height_, 0, 0);
     Win::frame_image_.fill(0);
     if (logo.load_pcx("logo.pcx", PaletteActive, 10, 0xEC) == 0) {
         logo.copy(&Win::frame_image_, 0, 0,
@@ -4463,7 +4427,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
 Purpose: Tear the process-wide window class down - destroy the main window,
          close the screen buffer, and unregister the class.
 // ORIGINAL: 0x005F04E0 ?close_class@Win@@QAAXXZ 0x005F04E0-0x005F0520 BYTE_EXACT
-// LEVER: PROMOTED out of src/recovered/005f04e0.cpp, which reached every global through a raw `static T *const g_00xxxxxx` and both Win32 entry points through their import thunks. All five are named here: HandleMain (temp.cpp), ScreenBuffer (palette.h), WinInstance, and plain `DestroyWindow`/`UnregisterClass` calls, which compile to the image's own `call dword ptr [import]`.
+// LEVER: PROMOTED out of src/recovered/005f04e0.cpp, which reached every global through a raw `static T *const g_00xxxxxx` and both Win32 entry points through their import thunks. All five are named here: HandleMain (temp.cpp), ScreenBuffer (palette.h), Win::instance_, and plain `DestroyWindow`/`UnregisterClass` calls, which compile to the image's own `call dword ptr [import]`.
 // LEVER: literal-not-shared the class name is written as `"JackalClass"` rather than reusing `WinClassName`. The image carries THREE copies of that string - 0x696DC8, 0x696DD4 and 0x696DEC - because VC6 does not pool string literals across use sites without /GF, so each site has its own.
 // symbol    ?close_class@Win@@SAXXZ
 // size      64 bytes
@@ -4478,8 +4442,8 @@ void Win::close_class() {
         HandleMain = nullptr;
     }
     Win::frame_image_.close();
-    UnregisterClass("JackalClass", WinInstance);
-    WinInstance = nullptr;
+    UnregisterClass("JackalClass", Win::instance_);
+    Win::instance_ = nullptr;
 }
 
 // ===== homed from src/recovered/005f0540.cpp =====
@@ -4734,8 +4698,8 @@ Purpose: The window procedure the class registers - route every input
 //     OnActivate and OnSysCommand;
 //   - the mouse arms keep `x` in `window`'s incoming slot and `y` in
 //     `lParam`'s: the inlined handlers' own address-taken parameters;
-//   - each arm's hooks are exactly its handler's (OnKey runs WinKeyHook and
-//     WinMessageHook, OnRButtonDown WinMouseHook(x, y) and WinMessageHook,
+//   - each arm's hooks are exactly its handler's (OnKey runs Win::shared_key_hook_ and
+//     Win::message_hook_, OnRButtonDown Win::mouse_hook_(x, y) and Win::message_hook_,
 //     the other handlers neither).
 // One switch: VC6 splits it into the [6,0x101], [0x104,0x200] and
 // [0x202,0x206] tables plus the sparse 0x30F/0x311/0x401 chain, and lays
@@ -4760,12 +4724,12 @@ Purpose: The window procedure the class registers - route every input
 //
 // RESTORED ORIGINAL BEHAVIOUR (2026-11-12), read off the arms:
 //   - WM_MOUSEMOVE with nothing under the pointer returns without running
-//     WinMessageHook (the image's null path jumps to 0x005F0BD4, the bare
+//     Win::message_hook_ (the image's null path jumps to 0x005F0BD4, the bare
 //     `return 0` after the hook; the 2026-09-02 "FIXED" note had it
 //     backwards);
-//   - WM_LBUTTONUP and WM_RBUTTONUP run neither WinMouseHook nor
-//     WinMessageHook;
-//   - WM_RBUTTONDOWN/WM_RBUTTONDBLCLK pass WinMouseHook the translated
+//   - WM_LBUTTONUP and WM_RBUTTONUP run neither Win::mouse_hook_ nor
+//     Win::message_hook_;
+//   - WM_RBUTTONDOWN/WM_RBUTTONDBLCLK pass Win::mouse_hook_ the translated
 //     (x, y) get_mouse_window wrote back, not (HWND, lParam).
 */
 // Switches in redraw_nc_buffer and the later window handlers are mapped
@@ -4909,16 +4873,16 @@ int Win::on_query_new_palette() {
 // TRIED: call directly through `(*reinterpret_cast<Fn*>(g_addr))(args)` at the call site instead of binding the function pointer to a named local first - the named local forced an extra reg-to-reg mov before the GetDC argument push. Also: these two "vtable" calls (slots 17/26) push the object pointer as an explicit stack arg with ecx holding the vtable pointer, not a real __thiscall dispatch, so plain `int*`/function-pointer casts matched where the VCall shim would not.
 // TRIED and NOT recovered (2026-08-25): this body was BYTE_EXACT while
 // 0x009B7B2C was read through the `WinScreenDC` fixed-address binding, and
-// dropped to 50 of 61 when that binding merged onto `WinSharedHdc`, the
-// real global it duplicated. VC6 then CSEs the tail's `WinSharedHdc` load
+// dropped to 50 of 61 when that binding merged onto `Win::shared_hdc_`, the
+// real global it duplicated. VC6 then CSEs the tail's `Win::shared_hdc_` load
 // with `eax`, which holds DirectDrawSurface and is provably 0 on that
 // path, so it emits `push 0` where the image has `mov edx,[0x9b7b2c]; push
 // edx`, and an extra `test eax, eax` appears at image instruction 40. The
 // opaque binding is what used to block that reasoning.
 // Three spellings measured, all 50 of 61, so the cause is upstream of the
-// call itself: naming the value in a local (`HDC shared = WinSharedHdc`),
+// call itself: naming the value in a local (`HDC shared = Win::shared_hdc_`),
 // reading through a pointer to the REAL global (`HDC *const shared =
-// &WinSharedHdc`, not a second storage), and dropping the `eax` binding at
+// &Win::shared_hdc_`, not a second storage), and dropping the `eax` binding at
 // the tail entirely.
 // The merge is KEPT and the claim is paid: two names for one address is a
 // defect the byte ratchet cannot see, and this is what removing it cost.
@@ -4938,35 +4902,35 @@ int __cdecl Win::OnQueryNewPalette(void * hwnd) {
         return 1;
     }
     HDC hdc;
-    if (WinHdcRefCount != 0) {
-        WinHdcRefCount = WinHdcRefCount + 1;
-        hdc = WinSharedHdc;
+    if (Win::hdc_ref_count_ != 0) {
+        Win::hdc_ref_count_ = Win::hdc_ref_count_ + 1;
+        hdc = Win::shared_hdc_;
     } else {
         IDirectDrawSurface2 *surface = DirectDrawSurface;
         if (surface != 0) {
-            surface->GetDC(&WinSharedHdc);
-            hdc = WinSharedHdc;
+            surface->GetDC(&Win::shared_hdc_);
+            hdc = Win::shared_hdc_;
         } else {
             hdc = GetDC(HandleMain);
-            WinSharedHdc = hdc;
+            Win::shared_hdc_ = hdc;
         }
         if (hdc == 0) {
             return 0;
         }
-        WinHdcRefCount = 1;
+        Win::hdc_ref_count_ = 1;
     }
     if (hdc == 0) {
         return 0;
     }
     SelectPalette(hdc, PaletteInitialized, 0);
-    RealizePalette(WinSharedHdc);
+    RealizePalette(Win::shared_hdc_);
     release_hdc();
     return 0;
 }
 
 // ORIGINAL: 0x005F1150 ?OnPaletteChanged@Win@@QAAHPAXPAX@Z 0x005F1150-0x005F122B FILE BYTE_EXACT
 // symbol    ?OnPaletteChanged@Win@@SAXPAX0@Z
-// LEVER: the same `WinHdcRefCount`/`WinSharedHdc`/`DirectDrawSurface` globals
+// LEVER: the same `Win::hdc_ref_count_`/`Win::shared_hdc_`/`DirectDrawSurface` globals
 // and `DirectDrawSurface->GetDC/ReleaseDC` idiom `Win::get_hdc`/`release_hdc`
 // already use (both are BYTE_EXACT), plus `BufferDirectDraw` and
 // `PaletteInitialized` for the two remaining fixed slots, and plain
@@ -4989,8 +4953,8 @@ int __cdecl Win::OnQueryNewPalette(void * hwnd) {
 
 void __cdecl Win::OnPaletteChanged(void * hwnd, void * lparam) {
     if (hwnd != lparam && BufferDirectDraw == nullptr && get_hdc() != nullptr) {
-        SelectPalette(WinSharedHdc, PaletteInitialized, FALSE);
-        RealizePalette(WinSharedHdc);
+        SelectPalette(Win::shared_hdc_, PaletteInitialized, FALSE);
+        RealizePalette(Win::shared_hdc_);
         release_hdc();
     }
 }
@@ -5186,13 +5150,13 @@ void __cdecl Win::OnActivate(void *hwnd, unsigned int state, void *other,
     InvalidateRect(HandleMain, 0, 0);
     if (state != 0) {
         if (minimized == 0 && BufferDirectDraw == 0 && get_hdc() != 0) {
-            SelectPalette(WinSharedHdc, PaletteInitialized, FALSE);
-            RealizePalette(WinSharedHdc);
+            SelectPalette(Win::shared_hdc_, PaletteInitialized, FALSE);
+            RealizePalette(Win::shared_hdc_);
             release_hdc();
         }
     } else {
-        WinPointerOwner1 = nullptr;
-        WinPointerOwner2 = nullptr;
+        Win::pointer_owner1_ = nullptr;
+        Win::pointer_owner2_ = nullptr;
     }
     DefWindowProcA(reinterpret_cast<HWND__ *>(hwnd), 6, ((static_cast<unsigned int>(minimized) & 0xffff) * 0x10000) | (state & 0xffff),reinterpret_cast<long>(other));
 }
@@ -5211,8 +5175,8 @@ void __cdecl Win::OnKey(void * hwnd, unsigned int key, long flags, int repeat, u
     if (focus != nullptr) {
         focus->on_key(key, flags, repeat, scan);
     }
-    if (WinKeyHook != nullptr && flags != 0) WinKeyHook(key);
-    if (WinMessageHook != nullptr) WinMessageHook();
+    if (Win::shared_key_hook_ != nullptr && flags != 0) Win::shared_key_hook_(key);
+    if (Win::message_hook_ != nullptr) Win::message_hook_();
 }
 
 // ===== homed from src/recovered/005f1660.cpp =====
@@ -5257,7 +5221,7 @@ void __cdecl OnChar(void *hwnd, char ch, int flags) {
 Purpose: The window class's WM_SYSKEYDOWN/WM_SYSCHAR router. It resolves
          which window is active - the modal focus if one is set, else the
          focus window, else the input focus, else the default - records that
-         in WinActiveWindow, and hands the key to that window's owner
+         in Win::active_window_, and hands the key to that window's owner
          through vtable slot 80. HOMED from src/recovered/units/005f16d0.cpp
          on 2026-08-25.
 
@@ -5299,31 +5263,31 @@ Purpose: Restore the saved screen area and union its rectangle into the
 // `a1` gates the flip: nonzero means push the accumulated dirty rect to
 // the screen before returning.
 // NAMED 2026-08-27 from its two call sites, both in the cursor-draw
-// path: before a cursor paints, whatever WinFlipSprite keeps of the
+// path: before a cursor paints, whatever Win::flip_sprite_ keeps of the
 // screen under the old one goes back - copy onto ScreenBuffer, union the
 // rectangle into the dirty region, flip only when asked.
 void __cdecl restore_flip_sprite(int do_flip) {
-    if (WinFlipSprite != 0) {
+    if (Win::flip_sprite_ != 0) {
         Win::s_render_surface_.copy(
             (&Win::frame_image_), 0, 0,
-            WinFlipSpriteX, WinFlipSpriteY, WinClipWidth, WinClipHeight);
+            Win::flip_sprite_x_, Win::flip_sprite_y_, Win::clip_width_, Win::clip_height_);
         // make_rect as its own statement (same standalone bytes): its
         // expansion is what lets update_cursor's identical arms cross-jump
         // after the make_rect call, as the image's do from 0x005F1D0F on.
         RECT local;
-        make_rect(&local, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth, WinClipHeight);
-        UnionRect(&GlobalDirtyArea, &GlobalDirtyArea, &local);
+        make_rect(&local, Win::flip_sprite_x_, Win::flip_sprite_y_, Win::clip_width_, Win::clip_height_);
+        UnionRect(&Win::invalid_rect_, &Win::invalid_rect_, &local);
         if (do_flip != 0) {
-            Sprite *saved = WinFlipSprite;
-            WinFlipSprite = 0;
+            Sprite *saved = Win::flip_sprite_;
+            Win::flip_sprite_ = 0;
             // Win::flip is a STATIC member (win.h:211), so the image's
             // single RECT push with no ecx setup IS this call - which is
             // what the artifact's invented `win_flip_stub` was standing in
             // for. No stub and no forwarder needed.
-            Win::flip(&GlobalDirtyArea);
-            WinFlipSprite = saved;
-            GlobalDirtyArea.left = 0;
-            GlobalDirtyArea.right = 0;
+            Win::flip(&Win::invalid_rect_);
+            Win::flip_sprite_ = saved;
+            Win::invalid_rect_.left = 0;
+            Win::invalid_rect_.right = 0;
         }
     }
 }
@@ -5364,12 +5328,12 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
         window = Win::get_mouse_window(&hit_x, &hit_y);
         if (window == 0) {
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
+            Win::flip_sprite_ = 0;
             return reinterpret_cast<int>(SetCursor(LoadCursorA(0, IDC_ARROW)));
         }
     }
 
-    if (WinMouseDirect != 0 || (window->iFlags_ & WinFlagHitTestIndirect) != 0) {
+    if (Win::mouse_direct_ != 0 || (window->iFlags_ & WinFlagHitTestIndirect) != 0) {
         // The original order (and the Mac twin's): hit-test dispatch first, the
         // sprite cursor in the else. VC6 lays the else out first, as the
         // image has it, while /Ob2 decides the sites in this source order:
@@ -5380,62 +5344,62 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
         switch (window->on_nc_hittest(hit_x, hit_y)) {
         case HTNOWHERE:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, IDC_ARROW));
             break;
         case HTCAPTION:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, IDC_ARROW));
             break;
         case HTLEFT:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f84)));
             break;
         case HTRIGHT:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f84)));
             break;
         case HTTOP:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f85)));
             break;
         case HTTOPLEFT:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f82)));
             break;
         case HTTOPRIGHT:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f83)));
             break;
         case HTBOTTOM:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f85)));
             break;
         case HTBOTTOMLEFT:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f83)));
             break;
         case HTBOTTOMRIGHT:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
-            WinCursorMoved = 1;
+            Win::flip_sprite_ = 0;
+            Win::cursor_moved_ = 1;
             SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f82)));
             break;
         case HTERROR:
@@ -5444,15 +5408,15 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
             break;
         default:
             restore_flip_sprite(1);
-            WinFlipSprite = 0;
+            Win::flip_sprite_ = 0;
             SetCursor(LoadCursorA(0, IDC_ARROW));
             break;
         }
 
-        if (WinMouseDirect == 0 && window->cursor_sprite_ == 0) {
-            // The Mac twin tests WinFlipSprite twice here (0x914/0x91C):
+        if (Win::mouse_direct_ == 0 && window->cursor_sprite_ == 0) {
+            // The Mac twin tests Win::flip_sprite_ twice here (0x914/0x91C):
             // this test, then restore_flip_sprite's own.
-            if (WinFlipSprite != 0) {
+            if (Win::flip_sprite_ != 0) {
                 restore_flip_sprite(1);
             }
             while (ShowCursor(1) <= 0) {
@@ -5464,31 +5428,31 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
         update_cursor_share_probe();
     } else {
         if (window->cursor_sprite_ != 0) {
-            if (WinFlipSprite == 0) {
+            if (Win::flip_sprite_ == 0) {
                 while (ShowCursor(0) >= 0) {
                 }
             } else {
                 restore_flip_sprite(0);
             }
-            if (window->cursor_sprite_ != WinFlipSprite) {
-                WinClipWidth = window->cursor_sprite_->width();
-                WinClipHeight = window->cursor_sprite_->height();
-                WinDragOffsetX = window->cursor_hot_x_;
-                WinDragOffsetY = window->cursor_hot_y_;
-                if (Win::s_render_surface_.pixel_width() != WinClipWidth ||
-                    Win::s_render_surface_.pixel_height() != WinClipHeight) {
-                    Win::s_render_surface_.init(WinClipWidth, WinClipHeight, 0, 0);
+            if (window->cursor_sprite_ != Win::flip_sprite_) {
+                Win::clip_width_ = window->cursor_sprite_->width();
+                Win::clip_height_ = window->cursor_sprite_->height();
+                Win::drag_offset_x_ = window->cursor_hot_x_;
+                Win::drag_offset_y_ = window->cursor_hot_y_;
+                if (Win::s_render_surface_.pixel_width() != Win::clip_width_ ||
+                    Win::s_render_surface_.pixel_height() != Win::clip_height_) {
+                    Win::s_render_surface_.init(Win::clip_width_, Win::clip_height_, 0, 0);
                 }
             }
-            x -= WinDragOffsetX;
-            y -= WinDragOffsetY;
-            WinFlipSpriteX = x;
-            WinFlipSpriteY = y;
-            WinFlipSprite = window->cursor_sprite_;
+            x -= Win::drag_offset_x_;
+            y -= Win::drag_offset_y_;
+            Win::flip_sprite_x_ = x;
+            Win::flip_sprite_y_ = y;
+            Win::flip_sprite_ = window->cursor_sprite_;
             Win::frame_image_.copy(&Win::s_render_surface_, x, y, 0, 0,
-                                     WinClipWidth, WinClipHeight);
-            make_rect(&rect, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth, WinClipHeight);
-            int result = UnionRect(&GlobalDirtyArea, &rect, &GlobalDirtyArea);
+                                     Win::clip_width_, Win::clip_height_);
+            make_rect(&rect, Win::flip_sprite_x_, Win::flip_sprite_y_, Win::clip_width_, Win::clip_height_);
+            int result = UnionRect(&Win::invalid_rect_, &rect, &Win::invalid_rect_);
             // The Mac twin's order: the flip arm first, ending in a plain
             // `left = right` store, then the end of the function. The load of
             // right is a register-assignment temporary there (one more
@@ -5497,22 +5461,22 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
             // sprite block references (window's priority puts the
             // cursor-name piece in ebp at 0x005F1AEB).
             if (tgl != 0) {
-                int prevFlag = WinFlipClipped;
-                WinFlipClipped = 1;
-                Win::flip(&GlobalDirtyArea);
-                WinFlipClipped = prevFlag;
-                GlobalDirtyArea.left = GlobalDirtyArea.right;
+                int prevFlag = Win::flip_clipped_;
+                Win::flip_clipped_ = 1;
+                Win::flip(&Win::invalid_rect_);
+                Win::flip_clipped_ = prevFlag;
+                Win::invalid_rect_.left = Win::invalid_rect_.right;
             } else {
                 return result;
             }
         } else {
             // This window uses an OS cursor, not a saved sprite.
-            if (WinFlipSprite != 0) {
+            if (Win::flip_sprite_ != 0) {
                 restore_flip_sprite(1);
                 while (ShowCursor(1) <= 0) {
                 }
             }
-            WinFlipSprite = 0;
+            Win::flip_sprite_ = 0;
             if (window->cursor_handle_ != 0 && *window->cursor_handle_ != 0) {
                 return reinterpret_cast<int>(SetCursor(*window->cursor_handle_));
             }
@@ -5525,7 +5489,7 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
     }
     // NO RETURN STATEMENT (C4715): the image returns whatever eax holds -
     // the last SetCursor or ShowCursor result, the dispatch index for the
-    // arms that skip selection, or GlobalDirtyArea.right after the flip.
+    // arms that skip selection, or Win::invalid_rect_.right after the flip.
 }
 
 
@@ -5547,7 +5511,7 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
 void __cdecl dispatch_mouse_wheel(int unused, int keys, int delta, int x, int y) {
     Win *window = Win::get_mouse_window(&x, &y);
     if (window != 0) {
-        window->send_wheel_delta(keys, delta, x, y, WinMouseDirect);
+        window->send_wheel_delta(keys, delta, x, y, Win::mouse_direct_);
     }
 }
 
@@ -5560,8 +5524,8 @@ void __cdecl Win::OnMouseMove(void * hwnd, int x, int y, unsigned int keys) {
     Win *hit;
     Win *tracking;
 
-    tracking = WinTrackingWindow;
-    WinCursorMoved = 0;
+    tracking = Win::tracking_window_;
+    Win::cursor_moved_ = 0;
     if (tracking != nullptr) {
         tracking->do_tracking(x, y);
         return;
@@ -5569,13 +5533,13 @@ void __cdecl Win::OnMouseMove(void * hwnd, int x, int y, unsigned int keys) {
     hit = get_mouse_window(&x, &y);
     update_cursor(hit, 1);
     if (hit != 0) {
-        if (WinHoverWindow != 0 &&
-            (WinCursorMoved != 0 || hit != WinHoverWindow) &&
-            (WinPointerOwner3 == 0 || WinPointerOwner3 == WinHoverWindow)) {
-            WinHoverWindow->on_mouse_leave(x, y);
+        if (Win::hover_window_ != 0 &&
+            (Win::cursor_moved_ != 0 || hit != Win::hover_window_) &&
+            (Win::pointer_owner3_ == 0 || Win::pointer_owner3_ == Win::hover_window_)) {
+            Win::hover_window_->on_mouse_leave(x, y);
         }
-        WinHoverWindow = hit;
-        hit->on_mouse_move(x, y, keys, WinMouseDirect);
+        Win::hover_window_ = hit;
+        hit->on_mouse_move(x, y, keys, Win::mouse_direct_);
     }
 }
 
@@ -5611,7 +5575,7 @@ Status: WIP
 void Win::OnLButtonDown(HWND window, LONG dbl, int x, int y, WPARAM keys) {
     Win *const target = get_mouse_window(&x, &y);
     if (target != nullptr) {
-        if (WinMouseDirect != 0
+        if (Win::mouse_direct_ != 0
             || (target->iFlags_ & WinFlagHitTestIndirect) != 0) {
             const int hit = target->on_nc_hittest(x, y);
             if (hit != 0) {
@@ -5620,21 +5584,21 @@ void Win::OnLButtonDown(HWND window, LONG dbl, int x, int y, WPARAM keys) {
                 // null test of the receiver folds against `target`.
                 target->bring_to_top();
                 if (hit == 2 || (hit > 9 && hit <= 0x11)) {
-                    WinTrackingWindow = target;
-                    WinTrackingMode = hit;
-                    WinTrackingX = x;
-                    WinTrackingY = y;
+                    Win::tracking_window_ = target;
+                    Win::tracking_mode_ = hit;
+                    Win::tracking_x_ = x;
+                    Win::tracking_y_ = y;
                     return;
                 }
             }
         }
-        target->on_l_button_down(dbl, x, y, keys, WinMouseDirect);
+        target->on_l_button_down(dbl, x, y, keys, Win::mouse_direct_);
     }
-    if (WinLeftDownHook != nullptr) {
-        WinLeftDownHook(x, y);
+    if (Win::shared_left_down_hook_ != nullptr) {
+        Win::shared_left_down_hook_(x, y);
     }
-    if (WinMessageHook != nullptr) {
-        WinMessageHook();
+    if (Win::message_hook_ != nullptr) {
+        Win::message_hook_();
     }
 }
 
@@ -5644,13 +5608,13 @@ void Win::OnLButtonDown(HWND window, LONG dbl, int x, int y, WPARAM keys) {
 // symbol    ?OnLButtonUp@Win@@SAXPAXHHI@Z
 // kind game
 void Win::OnLButtonUp(void *hwnd, int x, int y, unsigned int keys) {
-    WinTrackingWindow = nullptr;
+    Win::tracking_window_ = nullptr;
     // get_mouse_window already RETURNS Win *, and win.h declares slot 82 as
     // on_l_button_up - so the shim was casting a Win to a shim class to call
     // a slot the class itself now names.
     Win *obj = get_mouse_window(&x, &y);
     if (obj) {
-        obj->on_l_button_up(x, y, keys, WinMouseDirect);
+        obj->on_l_button_up(x, y, keys, Win::mouse_direct_);
     }
 }
 
@@ -5662,14 +5626,14 @@ void Win::OnLButtonUp(void *hwnd, int x, int y, unsigned int keys) {
 void __cdecl Win::OnRButtonDown(void * hwnd, long flags, int x, int y, unsigned int keys) {
     Win *result = get_mouse_window(&x, &y);
     if (result != 0) {
-        result->on_r_button_down(flags, x, y, keys, WinMouseDirect);
+        result->on_r_button_down(flags, x, y, keys, Win::mouse_direct_);
     }
     // 0x009B7A94 gets the coordinates get_mouse_window wrote back.
-    if (WinMouseHook != nullptr) {
-        WinMouseHook(x, y);
+    if (Win::mouse_hook_ != nullptr) {
+        Win::mouse_hook_(x, y);
     }
-    if (WinMessageHook != 0) {
-        WinMessageHook();
+    if (Win::message_hook_ != 0) {
+        Win::message_hook_();
         return;
     }
 }
@@ -5680,10 +5644,10 @@ void __cdecl Win::OnRButtonDown(void * hwnd, long flags, int x, int y, unsigned 
 // symbol    ?OnRButtonUp@Win@@SAXPAXHHI@Z
 // kind game
 void __cdecl Win::OnRButtonUp(void * hwnd, int x, int y, unsigned int keys) {
-    WinTrackingWindow = nullptr;
+    Win::tracking_window_ = nullptr;
     Win *win = get_mouse_window(&x, &y);
     if (win != 0) {
-        win->on_r_button_up(x, y, keys, WinMouseDirect);
+        win->on_r_button_up(x, y, keys, Win::mouse_direct_);
     }
 }
 
@@ -5774,7 +5738,7 @@ struct PAINTSTRUCT_ {
 // The z-order list. MEASURED from the image, not inferred: `bring_to_top`
 // at 0x005F4B34 loads its base as an immediate - `mov esi, 0x9b6e48` -
 // and walks it with the count at 0x009B7B34. The artifacts declared it
-// `extern int WinTopLevelWindowTable[];` and never defined it anywhere, so nothing
+// `extern int Win::root_windows_[];` and never defined it anywhere, so nothing
 // that used it could ever have linked.
 
 // Menu's real slot-90 contract is Menu::init(Win*), declared on Menu
@@ -5783,7 +5747,7 @@ struct PAINTSTRUCT_ {
 // The HDC acquire/release pair, recovered from the artifact that defined
 // it: the bodies that paint non-client areas all use it, and a macro
 // does not travel with a function body.
-#define ACQUIRE_HDC(haveHdcVar)      do {          if (WinHdcRefCount == 0) {              if (DirectDrawSurface != 0) {                  DirectDrawSurface->GetDC(&WinSharedHdc);              } else {                  WinSharedHdc =                       GetDC(HandleMain);              }              (haveHdcVar) = (WinSharedHdc != 0);              if (haveHdcVar) {                  WinHdcRefCount = 1;              }          } else {              ++WinHdcRefCount;              (haveHdcVar) = (WinSharedHdc != 0);          }      } while (0)
+#define ACQUIRE_HDC(haveHdcVar)      do {          if (Win::hdc_ref_count_ == 0) {              if (DirectDrawSurface != 0) {                  DirectDrawSurface->GetDC(&Win::shared_hdc_);              } else {                  Win::shared_hdc_ =                       GetDC(HandleMain);              }              (haveHdcVar) = (Win::shared_hdc_ != 0);              if (haveHdcVar) {                  Win::hdc_ref_count_ = 1;              }          } else {              ++Win::hdc_ref_count_;              (haveHdcVar) = (Win::shared_hdc_ != 0);          }      } while (0)
 
 // Helpers the flip/restore body needs, recovered from the artifact that
 // defined them - a static function and a macro do not travel with a
@@ -5880,8 +5844,8 @@ void Win::do_caption_buttons() {
 // (0x005F279B-0x005F279C, and twice more), and `Win::move(int x, int y)`
 // takes its second argument last, so the call is `move(computed, w)`.
 // Also swapped: the `IsZoomed` arms. The image's fallthrough arm (zoomed)
-// stores 0x009B7B08 (`WinRestoreIcon`) and its branch arm stores 0x009B7B04
-// (`WinMaximizeIcon`), so the test is plain `IsZoomed(...)` with the restore
+// stores 0x009B7B08 (`Win::restore_icon_`) and its branch arm stores 0x009B7B04
+// (`Win::maximize_icon_`), so the test is plain `IsZoomed(...)` with the restore
 // icon first, not `== 0` with the maximise icon first.
 void Win::redo_caption_buttons() {
     // The Mac's order: the field is read in the expression (`slwi` is
@@ -5896,9 +5860,9 @@ void Win::redo_caption_buttons() {
     if (zoom_button_ != 0) {
         zoom_button_->move(x, w);
         if (IsZoomed(HandleMain) != 0) {
-            zoom_button_->set_sprite(WinRestoreIcon);
+            zoom_button_->set_sprite(Win::restore_icon_);
         } else {
-            zoom_button_->set_sprite(WinMaximizeIcon);
+            zoom_button_->set_sprite(Win::maximize_icon_);
         }
         x += -1 - zoom_button_->dib_.bmiHeader.biWidth;
     }
@@ -5909,7 +5873,7 @@ void Win::redo_caption_buttons() {
 
 /*
 Purpose: The main-window display dispatch behind the interface's
-         maximise/restore/minimise requests: against WinCallbackWindow,
+         maximise/restore/minimise requests: against Win::callback_window_,
          case 0 releases the pointer-owner pair and the two capture slots
          (notifying the window through vtable slot 4 when it held the
          capture) and maximises HandleMain; case 1 does the same releases
@@ -5929,7 +5893,7 @@ Status: Coverage transcription of the retained seed (src/unrecovered/005f2830.cp
         the switch over {0,1,2} with the duplicated case-0/case-1 capture
         release - and not chased to bytes (mismatch from instruction 0 in
         the seed's own attempt). The globals are the tree's own names
-        (WinCallbackWindow, the WinPointerOwner1..4 quartet, HandleMain),
+        (Win::callback_window_, the Win::pointer_owner1_..4 quartet, HandleMain),
         the unnamed vtable slots go through the member-fn-pointer shim
         idiom stringstruct.cpp carries, and the two user32 entries are
         called as the real functions instead of through the image's IAT
@@ -5940,7 +5904,7 @@ Status: Coverage transcription of the retained seed (src/unrecovered/005f2830.cp
 */
 
 void __cdecl Win::display_action(int action) {
-    Win *self = WinCallbackWindow;
+    Win *self = Win::callback_window_;
     switch (action) {
     case 2: {
         self->on_closebox();
@@ -5951,38 +5915,38 @@ void __cdecl Win::display_action(int action) {
         break;
     }
     case 1:
-        WinPointerOwner1 = nullptr;
-        WinPointerOwner2 = nullptr;
-        if (WinPointerOwner3 == self) {
-            WinPointerOwner3 = nullptr;
+        Win::pointer_owner1_ = nullptr;
+        Win::pointer_owner2_ = nullptr;
+        if (Win::pointer_owner3_ == self) {
+            Win::pointer_owner3_ = nullptr;
             self->on_lose_mouse_capture();
         }
-        if (WinPointerOwner4 == self) {
-            WinPointerOwner4 = nullptr;
+        if (Win::pointer_owner4_ == self) {
+            Win::pointer_owner4_ = nullptr;
         }
         ShowWindow(HandleMain, SW_MINIMIZE);
         break;
     case 0:
         if (IsZoomed(HandleMain) != 0) {
-            WinPointerOwner1 = nullptr;
-            WinPointerOwner2 = nullptr;
-            if (WinPointerOwner3 == self) {
-                WinPointerOwner3 = nullptr;
+            Win::pointer_owner1_ = nullptr;
+            Win::pointer_owner2_ = nullptr;
+            if (Win::pointer_owner3_ == self) {
+                Win::pointer_owner3_ = nullptr;
                 self->on_lose_mouse_capture();
             }
-            if (WinPointerOwner4 == self) {
-                WinPointerOwner4 = nullptr;
+            if (Win::pointer_owner4_ == self) {
+                Win::pointer_owner4_ = nullptr;
             }
             ShowWindow(HandleMain, SW_MAXIMIZE);
         } else {
-            WinPointerOwner1 = nullptr;
-            WinPointerOwner2 = nullptr;
-            if (WinPointerOwner3 == self) {
-                WinPointerOwner3 = nullptr;
+            Win::pointer_owner1_ = nullptr;
+            Win::pointer_owner2_ = nullptr;
+            if (Win::pointer_owner3_ == self) {
+                Win::pointer_owner3_ = nullptr;
                 self->on_lose_mouse_capture();
             }
-            if (WinPointerOwner4 == self) {
-                WinPointerOwner4 = nullptr;
+            if (Win::pointer_owner4_ == self) {
+                Win::pointer_owner4_ = nullptr;
             }
             ShowWindow(HandleMain, SW_MAXIMIZE);
         }
@@ -6047,22 +6011,22 @@ typedef int (__stdcall *DeleteObjectProc)(void *);
 void Win::window_line_raw(int x2, int y2, int x1, int y1, int colour,
                           int width, unsigned int style) {
     HDC current_hdc;
-    if (WinHdcRefCount != 0) {
-        WinHdcRefCount = WinHdcRefCount + 1;
-        current_hdc = WinSharedHdc;
+    if (Win::hdc_ref_count_ != 0) {
+        Win::hdc_ref_count_ = Win::hdc_ref_count_ + 1;
+        current_hdc = Win::shared_hdc_;
     } else {
         IDirectDrawSurface2 *iface = DirectDrawSurface;
         if (iface != 0) {
-            iface->GetDC(&WinSharedHdc);
-            current_hdc = WinSharedHdc;
+            iface->GetDC(&Win::shared_hdc_);
+            current_hdc = Win::shared_hdc_;
         } else {
             current_hdc = GetDC(HandleMain);
-            WinSharedHdc = current_hdc;
+            Win::shared_hdc_ = current_hdc;
         }
         if (current_hdc == 0) {
             return;
         }
-        WinHdcRefCount = 1;
+        Win::hdc_ref_count_ = 1;
     }
     if (current_hdc != 0) {
         if (palette_seed_cache_ != PaletteActive->seed_) {
@@ -6077,26 +6041,26 @@ void Win::window_line_raw(int x2, int y2, int x1, int y1, int colour,
 
         HPEN hpen = CreatePenIndirect(&pen);
         if (hpen != 0) {
-            HGDIOBJ oldPen = SelectObject(WinSharedHdc, hpen);
+            HGDIOBJ oldPen = SelectObject(Win::shared_hdc_, hpen);
 
-            MoveToEx(WinSharedHdc, x1, y1, 0);
+            MoveToEx(Win::shared_hdc_, x1, y1, 0);
 
-            LineTo(WinSharedHdc, x2, y2);
+            LineTo(Win::shared_hdc_, x2, y2);
 
-            SelectObject(WinSharedHdc, oldPen);
+            SelectObject(Win::shared_hdc_, oldPen);
 
             DeleteObject(hpen);
 
-            WinHdcRefCount = WinHdcRefCount - 1;
-            if (WinHdcRefCount == 0) {
+            Win::hdc_ref_count_ = Win::hdc_ref_count_ - 1;
+            if (Win::hdc_ref_count_ == 0) {
                 IDirectDrawSurface2 *iface2 = DirectDrawSurface;
                 if (iface2 != 0) {
-                    iface2->ReleaseDC(WinSharedHdc);
-                    WinSharedHdc = 0;
+                    iface2->ReleaseDC(Win::shared_hdc_);
+                    Win::shared_hdc_ = 0;
                     return;
                 }
-                ReleaseDC(HandleMain, WinSharedHdc);
-                WinSharedHdc = 0;
+                ReleaseDC(HandleMain, Win::shared_hdc_);
+                Win::shared_hdc_ = 0;
             }
         }
     }
@@ -6215,7 +6179,7 @@ Purpose: Record the window that receives focus by default.
 Status: Complete
 */
 void Win::set_def_focus(Win *focus) {
-    WinDefaultFocus = focus;
+    Win::default_focus_ = focus;
 }
 
 // ===== homed from src/unrecovered/005f2cf0.cpp =====
@@ -6745,8 +6709,8 @@ void __cdecl Win::redraw_all() {
     // The former local sound forwarder only preserved a call boundary while
     // do_sound was inline; the original call target is do_sound itself.
     int i;
-    for (i = 0; i < WinZOrderCount; ++i) {
-        WinZOrderedTable[i]->redraw();
+    for (i = 0; i < Win::z_order_count_; ++i) {
+        Win::z_stacking_[i]->redraw();
         do_sound();
     }
 }
@@ -6757,10 +6721,10 @@ void __cdecl Win::redraw_all() {
 // ORIGINAL: 0x005F4D00 ?update@Win@@QAAXXZ 0x005F4D00-0x005F4D4D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:2bf26a91^:src/recovered/units/005f4d00.cpp historical identity/span, no byte claim.", "image:0x005F4D00-0x005F4D4D complete body, final RET before NOP padding.", "image:0x005F4D1A,0x005F4D24,0x005F4D32 dispatch on freshly reloaded WinZOrderArray elements; getter result is only a predicate, not the update receiver.", "image:0x005F4D38 sound pump only on nonnull getter; 0x005F4D3D reloads signed count after callbacks."], "reason": "Restore the lost mapping of the extant typed Win Z-order update dispatcher. Catalogue nonstatic __cdecl signature is retained; original caller/staticness evidence remains unavailable."}
 void __cdecl Win::update() {
-    for (int i = 0; i < WinZOrderCount; ++i) {
-        WinZOrderedTable[i]->on_nc_paint(0, -1);
-        if (WinZOrderedTable[i]->is_graphicwin() != 0) {
-            WinZOrderedTable[i]->on_update();
+    for (int i = 0; i < Win::z_order_count_; ++i) {
+        Win::z_stacking_[i]->on_nc_paint(0, -1);
+        if (Win::z_stacking_[i]->is_graphicwin() != 0) {
+            Win::z_stacking_[i]->on_update();
             do_sound();
         }
     }
@@ -6854,8 +6818,8 @@ int __stdcall win_reparent_window(HWND hwnd, int unused) {
     if (owner != 0 &&
         (owner->iFlags_ & WinFlagClipToParent) == 0) {
         const HWND parent = GetParent(hwnd);
-        if (parent == WinReparentMatchParent) {
-            SetParent(hwnd, WinReparentTargetParent);
+        if (parent == Win::reparent_match_parent_) {
+            SetParent(hwnd, Win::reparent_target_parent_);
         }
     }
     return 1;
@@ -6940,27 +6904,27 @@ Purpose: Walk one root window's subtree in z-order, appending every visible
 void __cdecl recurse_zorder(Win * window) {
     int found = 0;
     int i = 0;
-    // WinZOrderWindow is read directly: VC6 keeps it in a register and
+    // Win::z_order_window_ is read directly: VC6 keeps it in a register and
     // reloads it only after calls, as the image does.
     for (; i < window->child_count_; ++i) {
         if ((window->children_[i]->iFlags_ & 0x20) == 0) {
-            if (WinZOrderWindow != 0 && WinZOrderWindow == window->children_[i]) {
-                WinZOrderCount = 0;
+            if (Win::z_order_window_ != 0 && Win::z_order_window_ == window->children_[i]) {
+                Win::z_order_count_ = 0;
                 found = 1;
             }
             if (window->children_[i]->is_visible()) {
                 recurse_zorder(window->children_[i]);
             }
-            if (WinZOrderWindow != 0 && found) {
+            if (Win::z_order_window_ != 0 && found) {
                 break;
             }
         }
     }
 
-    if (!(WinZOrderWindow != 0 && found)) {
+    if (!(Win::z_order_window_ != 0 && found)) {
         for (i = 0; i < window->child_count_; ++i) {
-            if (WinZOrderWindow != 0 && WinZOrderWindow == window->children_[i]) {
-                WinZOrderCount = 0;
+            if (Win::z_order_window_ != 0 && Win::z_order_window_ == window->children_[i]) {
+                Win::z_order_count_ = 0;
                 found = 1;
             }
             if (window->poWinBase_ == window &&
@@ -6969,16 +6933,16 @@ void __cdecl recurse_zorder(Win * window) {
                     recurse_zorder(window->children_[i]);
                 }
             }
-            if (WinZOrderWindow != 0 && found) {
+            if (Win::z_order_window_ != 0 && found) {
                 break;
             }
         }
     }
 
     if (window->is_visible()) {
-        int idx = WinZOrderCount;
-        WinZOrderedTable[idx] = window;
-        WinZOrderCount = idx + 1;
+        int idx = Win::z_order_count_;
+        Win::z_stacking_[idx] = window;
+        Win::z_order_count_ = idx + 1;
     }
 }
 
@@ -7003,7 +6967,7 @@ void __cdecl recurse_zorder(Win * window) {
 //
 // address        0x005F5020
 // measured tier  NO_COMPILE
-// refusal        u005f5020.cpp(29) : error C2653: 'Win' : is not a class or namespace name u005f5020.cpp(31) : error C2065: 'WinRootCount' : undeclared identifier u005f5020.cpp(31
+// refusal        u005f5020.cpp(29) : error C2653: 'Win' : is not a class or namespace name u005f5020.cpp(31) : error C2065: 'Win::root_count_' : undeclared identifier u005f5020.cpp(31
 //
 // The WHOLE unit as measured, scaffolding included: for the units
 // that are byte-exact yet refuse extraction, the agent tuned the
@@ -7015,17 +6979,17 @@ void __cdecl recurse_zorder(Win * window) {
 //
 // `QAAXXZ`: public, __cdecl, void, no params - a STATIC member (no `this` is
 // ever read; every operand is one of the five fixed globals or the array at
-// WinTopLevelWindowTable). The stale on-disk scaffold had this as `fn_005f5020(Win* a1)`;
+// Win::root_windows_). The stale on-disk scaffold had this as `fn_005f5020(Win* a1)`;
 // the fresh brief's contract head (`void __cdecl Win::update_zorder()`)
 // matches the disassembly, so that is what is defined here.
 //
 // The initial `mov eax, dword ptr [0x9b7b34]` (the loop bound) happens
 // BEFORE the `mov dword ptr [0x9b7b30], ebp` store in the original, even
 // though the store is unconditional and the load only feeds the guard below
-// it. Writing `WinZOrderCount = 0;` before reading the count reordered the two
+// it. Writing `Win::z_order_count_ = 0;` before reading the count reordered the two
 // (store first) under /O2; reading the count into a local FIRST, in source
 // order, reproduces the original ordering exactly. The do-while's own
-// continuation test re-reads `WinRootCount` fresh each iteration (matching
+// continuation test re-reads `Win::root_count_` fresh each iteration (matching
 // the original's second `mov eax, [0x9b7b34]` at the bottom of the loop) -
 // only the ONE-TIME guard above the loop uses the cached local.
 //
@@ -7040,7 +7004,7 @@ void __cdecl recurse_zorder(Win * window) {
 // deeper), and the do-while puts on_char's copy inside hide() 8 rows off
 // (the zero register). hide() and set_base_window call it as a result.
 //
-// WinTopLevelWindowTable (the Win* array base) did NOT need the extern-array override
+// Win::root_windows_ (the Win* array base) did NOT need the extern-array override
 // the general lever warns about: the given `static Win *const g = ...`
 // (cast at the point of use, not redeclared) already reproduces the
 // register-walked indexing here - the lever's "address itself does work"
@@ -7062,16 +7026,16 @@ void __cdecl recurse_zorder(Win * window) {
 // show, the raises and update_back_to_window expand this; the copy of
 // bring_parent_to_top inside on_l_button_down calls it.
 void __cdecl Win::update_zorder() {
-    WinZOrderCount = 0;
-    for (int root = 0; root < WinRootCount; ++root) {
-        if (WinZOrderWindow != 0) {
-            if (WinZOrderWindow == WinTopLevelWindowTable[root]) {
-                WinZOrderCount = 0;
-                WinZOrderFlag = 0;
+    Win::z_order_count_ = 0;
+    for (int root = 0; root < Win::root_count_; ++root) {
+        if (Win::z_order_window_ != 0) {
+            if (Win::z_order_window_ == Win::root_windows_[root]) {
+                Win::z_order_count_ = 0;
+                Win::z_order_flag_ = 0;
             }
         }
-        if (WinTopLevelWindowTable[root]->iSomeFlag_ & 1) {
-            recurse_zorder(WinTopLevelWindowTable[root]);
+        if (Win::root_windows_[root]->iSomeFlag_ & 1) {
+            recurse_zorder(Win::root_windows_[root]);
         }
     }
 }
@@ -7118,15 +7082,15 @@ void __cdecl Win::update_zorder() {
 // emitter computes declarations; it does not carry lessons.
 void __cdecl Win::add_parent(Win * window) {
     if (window == 0) return;
-    int count = WinRootCount;
+    int count = Win::root_count_;
     unsigned int flags = window->iFlags_;
     if (flags & 0x2000000) {
-        WinTopLevelWindowTable[count] = window;
-        WinRootCount = count + 1;
+        Win::root_windows_[count] = window;
+        Win::root_count_ = count + 1;
         return;
     }
     if (count > 0) {
-        Win **p = WinTopLevelWindowTable + count;
+        Win **p = Win::root_windows_ + count;
         int n = count;
         do {
             // No named temporary: Win::init's expansion then keeps the
@@ -7135,8 +7099,8 @@ void __cdecl Win::add_parent(Win * window) {
             --p;
         } while (--n);
     }
-    WinTopLevelWindowTable[0] = window;
-    WinRootCount = count + 1;
+    Win::root_windows_[0] = window;
+    Win::root_count_ = count + 1;
 }
 
 // ===== homed from src/recovered/units/005f50e0.cpp =====
@@ -7206,16 +7170,16 @@ void __cdecl Win::remove_parent(Win* window) {
     if (this == 0) {
         return;
     }
-    int count = WinRootCount;
+    int count = Win::root_count_;
     for (int i = 0; i < count; i++) {
-        if (WinTopLevelWindowTable[i] == this) {
+        if (Win::root_windows_[i] == this) {
             if (i < count) {
                 count--;
-                WinRootCount = count;
+                Win::root_count_ = count;
                 this->hide();
-                count = WinRootCount;
+                count = Win::root_count_;
                 if (i < count) {
-                    Win **p = &WinTopLevelWindowTable[i];
+                    Win **p = &Win::root_windows_[i];
                     int n = count - i;
                     do {
                         *p = p[1];
@@ -7237,15 +7201,15 @@ void __cdecl Win::remove_parent(Win* window) {
 void __cdecl Win::bring_parent_to_top(Win * window) {
     if (window != 0 && (window->iFlags_ & 0x2000000) == 0) {
         int index = 0;
-        while (index < WinRootCount && WinTopLevelWindowTable[index] != window) {
+        while (index < Win::root_count_ && Win::root_windows_[index] != window) {
             ++index;
         }
-        if (index < WinRootCount) {
+        if (index < Win::root_count_) {
             while (index > 0) {
-                WinTopLevelWindowTable[index] = WinTopLevelWindowTable[index - 1];
+                Win::root_windows_[index] = Win::root_windows_[index - 1];
                 --index;
             }
-            WinTopLevelWindowTable[0] = window;
+            Win::root_windows_[0] = window;
         }
         update_zorder();
     }
@@ -7702,9 +7666,9 @@ void Win::on_nc_paint(RECT * area, int flags) {
             top_inset = caption_height_;
         }
         if (buffer1_ != 0 && (flags == -1 || flags == 0)) {
-            if (WinBackBuffer != 0) {
-                buffer1_->draw(WinBackBuffer, WinFillColour,
-                               x - WinViewOriginX, y - WinViewOriginY, 1, 1);
+            if (Win::back_buffer_ != 0) {
+                buffer1_->draw(Win::back_buffer_, WinFillColour,
+                               x - Win::view_origin_x_, y - Win::view_origin_y_, 1, 1);
             } else {
                 buffer1_->draw(&Win::frame_image_, WinFillColour,
                                x, y, 1, 1);
@@ -7717,28 +7681,28 @@ void Win::on_nc_paint(RECT * area, int flags) {
             } else {
                 bottom_inset = border_thickness_;
             }
-            if (WinBackBuffer != 0) {
-                buffer4_->draw(WinBackBuffer, WinFillColour, x - WinViewOriginX,
-                               (((client_rect_.bottom - client_rect_.top) - WinViewOriginY) - bottom_inset) + y, 1, 1);
+            if (Win::back_buffer_ != 0) {
+                buffer4_->draw(Win::back_buffer_, WinFillColour, x - Win::view_origin_x_,
+                               (((client_rect_.bottom - client_rect_.top) - Win::view_origin_y_) - bottom_inset) + y, 1, 1);
             } else {
                 buffer4_->draw(&Win::frame_image_, WinFillColour, x,
                                ((client_rect_.bottom - client_rect_.top) - bottom_inset) + y, 1, 1);
             }
         }
         if (buffer3_ != 0 && (flags == -1 || flags == 3)) {
-            if (WinBackBuffer != 0) {
-                buffer3_->draw(WinBackBuffer, WinFillColour,
-                               x - WinViewOriginX, (top_inset - WinViewOriginY) + y, 1, 1);
+            if (Win::back_buffer_ != 0) {
+                buffer3_->draw(Win::back_buffer_, WinFillColour,
+                               x - Win::view_origin_x_, (top_inset - Win::view_origin_y_) + y, 1, 1);
             } else {
                 buffer3_->draw(&Win::frame_image_, WinFillColour,
                                x, y + top_inset, 1, 1);
             }
         }
         if (buffer2_ != 0 && (flags == -1 || flags == 1)) {
-            if (WinBackBuffer != 0) {
-                buffer2_->draw(WinBackBuffer, WinFillColour,
-                               (((client_rect_.right - client_rect_.left) - border_thickness_) - WinViewOriginX) + x,
-                               (top_inset - WinViewOriginY) + y, 1, 1);
+            if (Win::back_buffer_ != 0) {
+                buffer2_->draw(Win::back_buffer_, WinFillColour,
+                               (((client_rect_.right - client_rect_.left) - border_thickness_) - Win::view_origin_x_) + x,
+                               (top_inset - Win::view_origin_y_) + y, 1, 1);
             } else {
                 buffer2_->draw(&Win::frame_image_, WinFillColour,
                                ((client_rect_.right - client_rect_.left) - border_thickness_) + x,
@@ -7821,7 +7785,7 @@ long Win::on_activate(unsigned int state, void * other, long minimized) {
         HDC hdc = Win::get_hdc();
         if (hdc != 0) {
             SelectPalette(hdc, PaletteInitialized, 0);
-            RealizePalette(WinSharedHdc);
+            RealizePalette(Win::shared_hdc_);
             // ReleaseDC is slot26 (0x68), taking the live HDC by value,
             // as independently confirmed at original 0x005F1111.
             Win::release_hdc();
@@ -7893,7 +7857,7 @@ void Win::on_key(unsigned int key, long flags, int repeat, unsigned int scan) {
             }
         }
 
-        WinCallbackWindow = this;
+        Win::callback_window_ = this;
         WinKeyHookFn cb = key_up_hook_;
         if (cb != 0) {
             cb(key);
@@ -7905,7 +7869,7 @@ void Win::on_key(unsigned int key, long flags, int repeat, unsigned int scan) {
     }
 
     // The original 5F5ED8 store targets DWORD 9B7B18 itself, not its value.
-    WinKeyModifiers = key;
+    Win::key_modifiers_ = key;
     if (IsWindow(HandleMain)) {
         this->key_down_event(key);
     }
@@ -7926,7 +7890,7 @@ void Win::on_key(unsigned int key, long flags, int repeat, unsigned int scan) {
 /*
 Purpose: Does the tail of the typed-key ring match this string, read
          BACKWARDS? Walks the caller's string from its last character and
-         the 10-byte ring at WinKeyRing..(WinKeyRing + 9) from the write
+         the 10-byte ring at Win::key_ring_..(Win::key_ring_ + 9) from the write
          cursor, both backwards, wrapping the ring. Returns 0 when every
          character matched and 1 at the first difference - strcmp's
          convention, not a boolean.
@@ -7958,13 +7922,13 @@ Purpose: Does the tail of the typed-key ring match this string, read
 // flags     hidden;sp_ready;purged_ok
 int __cdecl typed_keys_differ(char *code, int length) {
     char *want = code + length - 1;
-    char *typed = WinKeyRingCursor;
+    char *typed = Win::key_ring_cursor_;
     for (int n = length; n > 0; --n) {
         if (*typed != *want) return 1;
         --typed;
         --want;
-        if (typed < WinKeyRing) {
-            typed = (WinKeyRing + 9);
+        if (typed < Win::key_ring_) {
+            typed = (Win::key_ring_ + 9);
         }
     }
     return 0;
@@ -7977,9 +7941,9 @@ int __cdecl typed_keys_differ(char *code, int length) {
 // symbol    ?on_char@Win@@UAEXDH@Z
 // TRIED: extern "C" __stdcall(int,int) free function per IDA's guess - the spilled ecx is read back later ([esp+0x10] resolves to the "push ecx" slot itself, not a caller stack arg) and used as a Win* (scroll_vert_/scroll_horz_/key_click_event), so this is landed as Win::sub_5f5fb0(char, int) __thiscall instead; the unused 2nd stack dword explains `ret 8` with only 1 real read.
 void Win::on_char(char param2, int param3) {
-    *WinKeyRingCursor = param2;
+    *Win::key_ring_cursor_ = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG54251 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG54341 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -7989,22 +7953,22 @@ void Win::on_char(char param2, int param3) {
         }
     }
 
-    ++WinKeyRingCursor;
-    if (WinKeyRingCursor >= WinKeyRing + 10) {
-        WinKeyRingCursor = WinKeyRing;
+    ++Win::key_ring_cursor_;
+    if (Win::key_ring_cursor_ >= Win::key_ring_ + 10) {
+        Win::key_ring_cursor_ = Win::key_ring_;
     }
 
     bool handled = false;
     if (scroll_vert_ != 0 &&
-        scroll_vert_->on_key_click((int)param2, WinKeyModifiers) != 0) {
+        scroll_vert_->on_key_click((int)param2, Win::key_modifiers_) != 0) {
         handled = true;
     }
     if (!handled && scroll_horz_ != 0 &&
-        scroll_horz_->on_key_click((int)param2, WinKeyModifiers) != 0) {
+        scroll_horz_->on_key_click((int)param2, Win::key_modifiers_) != 0) {
         handled = true;
     }
     if (!handled) {
-        key_click_event((int)param2, WinKeyModifiers);
+        key_click_event((int)param2, Win::key_modifiers_);
     }
 }
 
@@ -8144,14 +8108,14 @@ void Win::on_l_button_down(long double_click, int x, int y, unsigned int, int fr
     }
 
     if (from_parent != 0) {
-        WinPointerOwner2 = this;
-        WinPointerOwner1 = nullptr;
+        Win::pointer_owner2_ = this;
+        Win::pointer_owner1_ = nullptr;
     } else {
-        WinPointerOwner1 = this;
-        WinPointerOwner2 = nullptr;
+        Win::pointer_owner1_ = this;
+        Win::pointer_owner2_ = nullptr;
     }
 
-    WinSizingFlag = 1;
+    Win::sizing_flag_ = 1;
     if (double_click != 0 && (iFlags_ & 0x200) == 0) {
         dispatch_28(x, y, from_parent);
     }
@@ -8179,13 +8143,13 @@ void Win::on_l_button_down(long double_click, int x, int y, unsigned int, int fr
 // calls     0x005F7E90 0x005FA7E0
 // indirect  0x005F660C 0x005F6617 0x005F6625 0x005F6630 0x005F663B 0x005F664C 0x005F6657 0x005F66AD 0x005F66B8 0x005F66C6 0x005F66D1 0x005F66E4 0x005F66F5 0x005F6700
 void Win::on_l_button_up(int x, int y, unsigned int keys, int dbl) {
-    Win *captured = WinPointerOwner1;
+    Win *captured = Win::pointer_owner1_;
     if (captured == nullptr) {
-        captured = WinPointerOwner2;
+        captured = Win::pointer_owner2_;
     }
     bool isSelf = (captured == this);
-    WinPointerOwner1 = nullptr;
-    WinPointerOwner2 = 0;
+    Win::pointer_owner1_ = nullptr;
+    Win::pointer_owner2_ = 0;
 
     if (isSelf) {
         RECT r = outer_rect_;
@@ -8217,13 +8181,13 @@ void Win::on_r_button_down(long flags, int x, int y, unsigned int keys, int dbl)
     }
 
     if (dbl != 0) {
-        WinPointerOwner2 = this;
-        WinPointerOwner1 = nullptr;
+        Win::pointer_owner2_ = this;
+        Win::pointer_owner1_ = nullptr;
     } else {
-        WinPointerOwner1 = this;
-        WinPointerOwner2 = nullptr;
+        Win::pointer_owner1_ = this;
+        Win::pointer_owner2_ = nullptr;
     }
-    WinSizingFlag = 0;
+    Win::sizing_flag_ = 0;
 
     if (flags != 0 && (iFlags_ & 0x200) == 0) {
         dispatch_29(x, y, dbl);
@@ -8240,12 +8204,12 @@ void Win::on_r_button_down(long flags, int x, int y, unsigned int keys, int dbl)
 // kind game
 void Win::on_r_button_up(int x, int y, unsigned int keys, int dbl) {
 
-    Win *captured = WinPointerOwner1;
+    Win *captured = Win::pointer_owner1_;
     if (captured == nullptr) {
-        captured = WinPointerOwner2;
+        captured = Win::pointer_owner2_;
     }
-    WinPointerOwner1 = nullptr;
-    WinPointerOwner2 = nullptr;
+    Win::pointer_owner1_ = nullptr;
+    Win::pointer_owner2_ = nullptr;
 
     if (captured == this) {
         RECT testRect = outer_rect_;
@@ -8309,14 +8273,14 @@ void Win::on_sys_command(unsigned int, int, int) {
 // spelling gives their `mov ecx,[focus] / mov eax,[modal] / jne` order.
 Win *Win::get_key_window() {
     Win *window;
-    if (WinFocusWindow != nullptr) {
+    if (Win::focus_window_ != nullptr) {
         if (WinModalFocus != nullptr) window = WinModalFocus;
-        else window = WinFocusWindow;
+        else window = Win::focus_window_;
     } else {
-        window = WinInputFocus;
-        if (window == nullptr) window = WinDefaultFocus;
+        window = Win::input_focus_;
+        if (window == nullptr) window = Win::default_focus_;
     }
-    WinActiveWindow = window;
+    Win::active_window_ = window;
     if (window != nullptr) {
         window = window->poWinBase_;
         if (window != nullptr && !window->is_visible()) return nullptr;
@@ -8351,7 +8315,7 @@ Purpose: The tree walk `Win::get_mouse_window` delegates to once it has a
 // Matched 2026-11-12: the long-recorded "receiver-spill wall" was not a
 // prologue problem. The image's tail is reached only by goto (the last
 // visible path ends in `return window`), and both outer-rect paths clear
-// WinMouseDirect themselves (VC6 cross-jumps the two stores).
+// Win::mouse_direct_ themselves (VC6 cross-jumps the two stores).
 Win *__cdecl get_mouse_window_recurse(Win * window, int * x, int * y) {
     int savedX, savedY;
     int i;
@@ -8363,8 +8327,8 @@ Win *__cdecl get_mouse_window_recurse(Win * window, int * x, int * y) {
     if ((window->iFlags_ & 0x20) == 0) {
         savedX = *x;
         savedY = *y;
-        *x = WinMouseScreenX;
-        *y = WinMouseScreenY;
+        *x = OriginalScreenX;
+        *y = OriginalScreenY;
     }
 
     for (i = 0; i < window->child_count_; i++) {
@@ -8434,21 +8398,21 @@ Win *__cdecl get_mouse_window_recurse(Win * window, int * x, int * y) {
                 }
             }
         direct_hit:
-            WinMouseDirect = 1;
+            Win::mouse_direct_ = 1;
             return window;
         }
         *x -= window->outer_rect_.left;
         *y -= window->outer_rect_.top;
-        WinMouseDirect = 0;
+        Win::mouse_direct_ = 0;
     } else {
         if (!in_box(*x, *y, &window->outer_rect_)) {
             goto tail;
         }
         *x -= window->outer_rect_.left;
         *y -= window->outer_rect_.top;
-        WinMouseDirect = 0;
+        Win::mouse_direct_ = 0;
     }
-    // Both paths clear WinMouseDirect; VC6 cross-jumps the two stores into
+    // Both paths clear Win::mouse_direct_; VC6 cross-jumps the two stores into
     // one block (0x005F6E1E), so the loop's zero stays an immediate.
 
     for (i = 0; i < window->child_count_; i++) {
@@ -8504,7 +8468,7 @@ Purpose: Decide which window a screen position belongs to, translating the
 //
 // The four `WinPointerOwner` globals come first, in that order, and the
 // FIRST that is visible wins; one that is not is nulled on the way past.
-// Owners 2 and 4 set `WinMouseDirect`, and that is what the tail reads to
+// Owners 2 and 4 set `Win::mouse_direct_`, and that is what the tail reads to
 // decide between returning the window and returning its `poWinBase_`.
 //
 // STRUCTURE ALREADY MATCHES: the field offsets, the test/continue/break
@@ -8520,7 +8484,7 @@ Purpose: Decide which window a screen position belongs to, translating the
 // four independent loads; nothing in the source controls which two VC6's
 // allocator decides to hoist.
 //
-// TRIED: touching `WinPointerOwner2`/`WinPointerOwner4` with a no-op read
+// TRIED: touching `Win::pointer_owner2_`/`Win::pointer_owner4_` with a no-op read
 //            at the top of the function (before Owner1's check), to see
 //            whether an earlier textual mention changes which two get
 //            preloaded - 13 of 304 -> 14 of 304. The instruction that appears
@@ -8558,49 +8522,49 @@ static int gmw_budget_probe(int x) {
 
 Win *Win::get_mouse_window(int *x, int *y) {
     gmw_budget_probe(0);  // WORKAROUND(inline), see above
-    WinMouseScreenX = *x;
-    WinMouseScreenY = *y;
+    OriginalScreenX = *x;
+    OriginalScreenY = *y;
 
     Win *found = nullptr;
     for (;;) {
-        if (WinPointerOwner1 != nullptr) {
-            if ((WinPointerOwner1->iSomeFlag_ & WinFlagVisible) != 0) {
-                WinPointerOwner1->screen_to_client(x, y);
-                WinMouseDirect = 0;
-                found = WinPointerOwner1;
+        if (Win::pointer_owner1_ != nullptr) {
+            if ((Win::pointer_owner1_->iSomeFlag_ & WinFlagVisible) != 0) {
+                Win::pointer_owner1_->screen_to_client(x, y);
+                Win::mouse_direct_ = 0;
+                found = Win::pointer_owner1_;
                 break;
             }
-            WinPointerOwner1 = nullptr;
+            Win::pointer_owner1_ = nullptr;
             continue;
         }
-        if (WinPointerOwner2 != nullptr) {
-            if ((WinPointerOwner2->iSomeFlag_ & WinFlagVisible) != 0) {
-                WinPointerOwner2->screen_to_nonclient(x, y);
-                WinMouseDirect = 1;
-                found = WinPointerOwner2;
+        if (Win::pointer_owner2_ != nullptr) {
+            if ((Win::pointer_owner2_->iSomeFlag_ & WinFlagVisible) != 0) {
+                Win::pointer_owner2_->screen_to_nonclient(x, y);
+                Win::mouse_direct_ = 1;
+                found = Win::pointer_owner2_;
                 break;
             }
-            WinPointerOwner2 = nullptr;
+            Win::pointer_owner2_ = nullptr;
             continue;
         }
-        if (WinPointerOwner3 != nullptr) {
-            if ((WinPointerOwner3->iSomeFlag_ & WinFlagVisible) != 0) {
-                WinPointerOwner3->screen_to_client(x, y);
-                WinMouseDirect = 0;
-                found = WinPointerOwner3;
+        if (Win::pointer_owner3_ != nullptr) {
+            if ((Win::pointer_owner3_->iSomeFlag_ & WinFlagVisible) != 0) {
+                Win::pointer_owner3_->screen_to_client(x, y);
+                Win::mouse_direct_ = 0;
+                found = Win::pointer_owner3_;
                 break;
             }
-            WinPointerOwner3 = nullptr;
+            Win::pointer_owner3_ = nullptr;
             continue;
         }
-        if (WinPointerOwner4 != nullptr) {
-            if ((WinPointerOwner4->iSomeFlag_ & WinFlagVisible) != 0) {
-                WinPointerOwner4->screen_to_nonclient(x, y);
-                WinMouseDirect = 1;
-                found = WinPointerOwner4;
+        if (Win::pointer_owner4_ != nullptr) {
+            if ((Win::pointer_owner4_->iSomeFlag_ & WinFlagVisible) != 0) {
+                Win::pointer_owner4_->screen_to_nonclient(x, y);
+                Win::mouse_direct_ = 1;
+                found = Win::pointer_owner4_;
                 break;
             }
-            WinPointerOwner4 = nullptr;
+            Win::pointer_owner4_ = nullptr;
             continue;
         }
         break;
@@ -8611,34 +8575,34 @@ Win *Win::get_mouse_window(int *x, int *y) {
         return found;
     }
 
-    if (WinFocusWindow != nullptr) {
-        WinFocusWindow->screen_to_nonclient(x, y);
-        found = get_mouse_window_recurse(WinFocusWindow, x, y);
-        if (found == nullptr && WinModalWindow != nullptr) {
-            *x = WinMouseScreenX;
-            *y = WinMouseScreenY;
-            WinModalWindow->screen_to_nonclient(x, y);
-            found = get_mouse_window_recurse(WinModalWindow, x, y);
+    if (Win::focus_window_ != nullptr) {
+        Win::focus_window_->screen_to_nonclient(x, y);
+        found = get_mouse_window_recurse(Win::focus_window_, x, y);
+        if (found == nullptr && Win::modal_window_ != nullptr) {
+            *x = OriginalScreenX;
+            *y = OriginalScreenY;
+            Win::modal_window_->screen_to_nonclient(x, y);
+            found = get_mouse_window_recurse(Win::modal_window_, x, y);
         }
         if (found == nullptr) {
             // Neither subtree claimed it, so the focus window keeps it
             // and the position goes back to where it started.
-            *x = WinMouseScreenX;
-            *y = WinMouseScreenY;
-            WinFocusWindow->screen_to_client(x, y);
-            found = WinFocusWindow;
-            WinMouseDirect = 0;
+            *x = OriginalScreenX;
+            *y = OriginalScreenY;
+            Win::focus_window_->screen_to_client(x, y);
+            found = Win::focus_window_;
+            Win::mouse_direct_ = 0;
         }
     } else {
-        for (int index = 0; index < WinRootCount; ++index) {
-            found = get_mouse_window_recurse(WinTopLevelWindowTable[index], x, y);
+        for (int index = 0; index < Win::root_count_; ++index) {
+            found = get_mouse_window_recurse(Win::root_windows_[index], x, y);
             if (found != nullptr) {
                 break;
             }
         }
     }
 
-    if (found != nullptr && WinMouseDirect == 0) {
+    if (found != nullptr && Win::mouse_direct_ == 0) {
         found = found->poWinBase_;
     }
     return found;
@@ -8651,21 +8615,21 @@ Win *Win::get_mouse_window(int *x, int *y) {
 // ===== homed from src/unrecovered/005f7320.cpp =====
 
 void __cdecl Win::update_screen(RECT *area, Win *window) {
-    if (WinZOrderCount != 0) {
-        if (WinZOrderWindow == 0) {
+    if (Win::z_order_count_ != 0) {
+        if (Win::z_order_window_ == 0) {
             window = 0;
         }
-        int i = WinZOrderCount - 1;
+        int i = Win::z_order_count_ - 1;
         if (window != 0) {
-            for (i = 0; i < WinZOrderCount; ++i) {
-                if (window == WinZOrderedTable[i]) {
+            for (i = 0; i < Win::z_order_count_; ++i) {
+                if (window == Win::z_stacking_[i]) {
                     break;
                 }
             }
-            if (i == WinZOrderCount) {
+            if (i == Win::z_order_count_) {
                 return;
             }
-        } else if (WinBackBuffer == 0) {
+        } else if (Win::back_buffer_ == 0) {
             if (area != 0) {
                 Win::frame_image_.fill(area, 0);
             } else {
@@ -8673,10 +8637,10 @@ void __cdecl Win::update_screen(RECT *area, Win *window) {
             }
         }
         for (; i >= 0; --i) {
-            if (WinZOrderedTable[i]->is_visible()) {
+            if (Win::z_stacking_[i]->is_visible()) {
                 // The parent visibility call can change the table: 5F73C8
                 // reloads this slot before painting.
-                Win *w = WinZOrderedTable[i];
+                Win *w = Win::z_stacking_[i];
                 if ((w->iSomeFlag_ & 2) != 0) {
                     w->on_nc_paint(area, -1);
                 }
@@ -8685,21 +8649,21 @@ void __cdecl Win::update_screen(RECT *area, Win *window) {
                 }
             }
         }
-        if (WinFlipSprite != 0) {
+        if (Win::flip_sprite_ != 0) {
             // original 9B7A30 is RECT.left, 9B7A34 is RECT.top
             // make_rect's arguments are evaluated right to left (Y before X,
             // so Y takes edi and X ebx), then stored left first; rect_width
             // and rect_height read right before left and bottom before top,
             // which orders the reloads after IntersectRect (edx left, esi top).
             RECT rectangle;
-            make_rect(&rectangle, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth,
-                      WinClipHeight);
+            make_rect(&rectangle, Win::flip_sprite_x_, Win::flip_sprite_y_, Win::clip_width_,
+                      Win::clip_height_);
             // IAT 669338 is USER32!IntersectRect.
             if (area == 0 || IntersectRect(&rectangle, &rectangle, area) != 0) {
                 Win::frame_image_.copy(
                     &Win::s_render_surface_, rectangle.left, rectangle.top,
-                    rectangle.left - WinFlipSpriteX,
-                    rectangle.top - WinFlipSpriteY,
+                    rectangle.left - Win::flip_sprite_x_,
+                    rectangle.top - Win::flip_sprite_y_,
                     rect_width(&rectangle), rect_height(&rectangle));
             }
         }
@@ -8753,8 +8717,8 @@ void Win::do_tracking(int x, int y) {
     } else {
         screen_to_nonclient(&x, &y);
     }
-    int dx = x - WinTrackingX;
-    int dy = y - WinTrackingY;
+    int dx = x - Win::tracking_x_;
+    int dy = y - Win::tracking_y_;
     if (dx == 0 && dy == 0) return;
 
     // ---- 0x005F7673-0x005F76E9: min-size threshold, transformed to nonclient space ----
@@ -8803,7 +8767,7 @@ void Win::do_tracking(int x, int y) {
     do_tracking_budget_probe(0);
     do_tracking_budget_probe(0);
     // ---- 0x005F77CD-0x005F77DF: dispatch on drag-handle id ----
-    switch (WinTrackingMode) {
+    switch (Win::tracking_mode_) {
     case 2:
         if (dx != 0 || dy != 0) {
             if ((iFlags_ & 0x4000000) != 0) {
@@ -8835,11 +8799,11 @@ void Win::do_tracking(int x, int y) {
     case 0xb:
         if (dx != 0) {
             client_rect_.right += dx;
-            WinTrackingX += dx;
+            Win::tracking_x_ += dx;
             if (client_rect_.right - client_rect_.left < minW) {
                 int deficit = client_rect_.left - client_rect_.right + minW;
                 client_rect_.right += deficit;
-                WinTrackingX += deficit;
+                Win::tracking_x_ += deficit;
             }
             int w = client_rect_.right - client_rect_.left;
             int h = client_rect_.bottom - client_rect_.top;
@@ -8863,11 +8827,11 @@ void Win::do_tracking(int x, int y) {
     case 0xf:
         if (dy != 0) {
             client_rect_.bottom += dy;
-            WinTrackingY += dy;
+            Win::tracking_y_ += dy;
             if (client_rect_.bottom - client_rect_.top < minH) {
                 int deficit = client_rect_.top - client_rect_.bottom + minH;
                 client_rect_.bottom += deficit;
-                WinTrackingY += deficit;
+                Win::tracking_y_ += deficit;
             }
             int w = client_rect_.right - client_rect_.left;
             int h = client_rect_.bottom - client_rect_.top;
@@ -8893,14 +8857,14 @@ void Win::do_tracking(int x, int y) {
     case 0xe: {
         client_rect_.right += dx;
         client_rect_.top += dy;
-        WinTrackingX += dx;
+        Win::tracking_x_ += dx;
         if (client_rect_.bottom - client_rect_.top < minH) {
             client_rect_.top = client_rect_.bottom - minH;
         }
         if (client_rect_.right - client_rect_.left < minW) {
             int deficit = client_rect_.left - client_rect_.right + minW;
             client_rect_.right += deficit;
-            WinTrackingX += deficit;
+            Win::tracking_x_ += deficit;
         }
         int w = client_rect_.right - client_rect_.left;
         int h = client_rect_.bottom - client_rect_.top;
@@ -8911,11 +8875,11 @@ void Win::do_tracking(int x, int y) {
     case 0x10: {
         client_rect_.left += dx;
         client_rect_.bottom += dy;
-        WinTrackingY += dy;
+        Win::tracking_y_ += dy;
         if (client_rect_.bottom - client_rect_.top < minH) {
             int deficit = client_rect_.top - client_rect_.bottom + minH;
             client_rect_.bottom += deficit;
-            WinTrackingY += deficit;
+            Win::tracking_y_ += deficit;
         }
         int right = client_rect_.right;
         if (right - client_rect_.left < minW) {
@@ -8930,17 +8894,17 @@ void Win::do_tracking(int x, int y) {
     case 0x11: {
         client_rect_.right += dx;
         client_rect_.bottom += dy;
-        WinTrackingX += dx;
-        WinTrackingY += dy;
+        Win::tracking_x_ += dx;
+        Win::tracking_y_ += dy;
         if (client_rect_.bottom - client_rect_.top < minH) {
             int deficit = client_rect_.top - client_rect_.bottom + minH;
             client_rect_.bottom += deficit;
-            WinTrackingY += deficit;
+            Win::tracking_y_ += deficit;
         }
         if (client_rect_.right - client_rect_.left < minW) {
             int deficit = client_rect_.left - client_rect_.right + minW;
             client_rect_.right += deficit;
-            WinTrackingX += deficit;
+            Win::tracking_x_ += deficit;
         }
         int w = client_rect_.right - client_rect_.left;
         int h = client_rect_.bottom - client_rect_.top;
@@ -9011,19 +8975,19 @@ void Win::update_back_to_window(Buffer * buffer) {
         return;
     }
 
-    WinBackBuffer = buffer;
-    WinZOrderWindow = 0;
-    WinViewOriginX = 0;
-    WinViewOriginY = 0;
+    Win::back_buffer_ = buffer;
+    Win::z_order_window_ = 0;
+    Win::view_origin_x_ = 0;
+    Win::view_origin_y_ = 0;
 
     uint32_t savedFlags = iSomeFlag_;
     iSomeFlag_ = savedFlags & 0xfffffffe;
     update_zorder();
 
     if (iSomeFlag_ & 2) {
-        nonclient_to_screen(&WinViewOriginX, &WinViewOriginY);
+        nonclient_to_screen(&Win::view_origin_x_, &Win::view_origin_y_);
     } else {
-        client_to_screen(&WinViewOriginX, &WinViewOriginY);
+        client_to_screen(&Win::view_origin_x_, &Win::view_origin_y_);
     }
 
     RECT rect;
@@ -9035,14 +8999,14 @@ void Win::update_back_to_window(Buffer * buffer) {
 
     buffer->init(rect.right - rect.left, rect.bottom - rect.top, 0, 0);
 
-    int dy = WinViewOriginY - rect.top;
-    int dx = WinViewOriginX - rect.left;
+    int dy = Win::view_origin_y_ - rect.top;
+    int dx = Win::view_origin_x_ - rect.left;
     offset_rect(&rect, dx, dy);
 
     this->update_screen(&rect, 0);
 
-    WinBackBuffer = 0;
-    WinZOrderWindow = 0;
+    Win::back_buffer_ = 0;
+    Win::z_order_window_ = 0;
     iSomeFlag_ = savedFlags;
     update_zorder();
 }
@@ -9054,25 +9018,25 @@ void Win::update_back_to_window(Buffer * buffer) {
 // kind game
 void Win::update_window_to_buffer(Buffer * buffer) {
     if (buffer != 0) {
-        WinBackBuffer = buffer;
-        WinZOrderWindow = this;
-        WinViewOriginX = 0;
-        WinViewOriginY = 0;
+        Win::back_buffer_ = buffer;
+        Win::z_order_window_ = this;
+        Win::view_origin_x_ = 0;
+        Win::view_origin_y_ = 0;
 
         uint32_t flags9c = iSomeFlag_;
         iSomeFlag_ = flags9c | 1;
         update_zorder();
 
         if (iSomeFlag_ & 2) {
-            nonclient_to_screen(&WinViewOriginX, &WinViewOriginY);
+            nonclient_to_screen(&Win::view_origin_x_, &Win::view_origin_y_);
         } else {
-            client_to_screen(&WinViewOriginX, &WinViewOriginY);
+            client_to_screen(&Win::view_origin_x_, &Win::view_origin_y_);
         }
 
         update_screen(0, this);
 
-        WinBackBuffer = 0;
-        WinZOrderWindow = 0;
+        Win::back_buffer_ = 0;
+        Win::z_order_window_ = 0;
         iSomeFlag_ = flags9c;
         update_zorder();
     }
@@ -9082,15 +9046,15 @@ void Win::update_window_to_buffer(Buffer * buffer) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:a1347e25:src/recovered/units/005f83b0.cpp complete original identity/spans and historical claims/findings.", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x5f83b0 full native body review.", "source:src/win.cpp existing real state owners; no executable-address alias or synthetic receiver."], "reason": "Recover the complete short helper through established source-owned diplomacy, vehicle, text or window state; preserve signed sentinel behavior, original receiver/argument order and conditional callbacks."}
 // symbol    ?flip_active_bubble_text@@YAXXZ
 void __cdecl flip_active_bubble_text() {
-    if (WinBubbleActive != 0)
-        Win::flip(&BubbleHelpScreenRect);
+    if (Win::bubble_active_ != 0)
+        Win::flip(&Win::bubble_rect_);
 }
 
 // ORIGINAL: 0x005F83D0 ?set_bubble_text@Win@@QAEXPADPAURECT@@@Z 0x005F83D0-0x005F84FB FILE BYTE_EXACT
 // symbol    ?set_bubble_text@Win@@QAEXPADPAUtagRECT@@@Z
-// LEVER: `WinBubbleActive`/`WinBubbleCompanion`/`WinBubbleFont`/`BubbleHelpScreenRect`
-// (already declared, `WinBubbleCompanion` retyped `Win **` so `this` needs no
-// cast) and `WinScreenWidth`, in place of the eight `g_`-named bindings.
+// LEVER: `Win::bubble_active_`/`Win::bubble_companion_`/`Win::bubble_font_`/`Win::bubble_rect_`
+// (already declared, `Win::bubble_companion_` retyped `Win **` so `this` needs no
+// cast) and `Win::screen_width_`, in place of the eight `g_`-named bindings.
 // `strchr` called directly - the scaffold's function-pointer cast of it
 // serves no purpose `char *strchr(const char *, int)` does not already.
 // size      299 bytes
@@ -9139,15 +9103,15 @@ void Win::set_bubble_text(char * text, RECT * rect) {
     if (text == 0 || rect == 0) {
         return;
     }
-    if (WinBubbleActive != 0) {
-        WinBubbleCompanion = 0;
-        WinBubbleActive = 0;
-        update_screen(&BubbleHelpScreenRect, 0);
-        flip(&BubbleHelpScreenRect);
+    if (Win::bubble_active_ != 0) {
+        Win::bubble_companion_ = 0;
+        Win::bubble_active_ = 0;
+        update_screen(&Win::bubble_rect_, 0);
+        flip(&Win::bubble_rect_);
     }
     int line_count = 0;
     char *str = text;
-    WinBubbleCompanion = this;
+    Win::bubble_companion_ = this;
     int max_width = 0;
     char *caret;
     do {
@@ -9155,9 +9119,9 @@ void Win::set_bubble_text(char * text, RECT * rect) {
         if (caret != 0) {
             *caret = 0;
         }
-        int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54643 0x005F83D0
-                         WinBubbleFont->width(" ") * 2;
+        int line_width = Win::bubble_font_->width(str) +
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54733 0x005F83D0
+                         Win::bubble_font_->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;
         }
@@ -9167,7 +9131,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
         line_count++;
         str = caret + 1;
     } while (caret != 0);
-    Font *const font = WinBubbleFont;
+    Font *const font = Win::bubble_font_;
     int line_height;
     if (font->unk_1_ >= 0) {
         line_height = font->height_ + font->unk_1_;
@@ -9182,15 +9146,15 @@ void Win::set_bubble_text(char * text, RECT * rect) {
     int x = ((rect->right - max_width) + rect->left) / 2;
     if (x < 0) {
         x = 0;
-    } else if (x + max_width > WinScreenWidth) {
-        x = WinScreenWidth - max_width;
+    } else if (x + max_width > Win::screen_width_) {
+        x = Win::screen_width_ - max_width;
     }
-    BubbleHelpScreenRect.left = x;
-    BubbleHelpScreenRect.top = y;
-    BubbleHelpScreenRect.right = x + max_width;
-    BubbleHelpScreenRect.bottom = y + line_height;
-    WinBubbleActive = text;
-    flip(&BubbleHelpScreenRect);
+    Win::bubble_rect_.left = x;
+    Win::bubble_rect_.top = y;
+    Win::bubble_rect_.right = x + max_width;
+    Win::bubble_rect_.bottom = y + line_height;
+    Win::bubble_active_ = text;
+    flip(&Win::bubble_rect_);
 }
 
 
@@ -9209,7 +9173,7 @@ Status: Complete with temporary dependencies on the screen refresh and flip
 // LEVER (measured 2026-08-25, 6 of 13 -> 13 of 13 BYTE_EXACT):
 // GIVE THE GLOBAL REAL STORAGE INSTEAD OF PICKING A BINDING TYPE.
 // This plateau used to be recorded here as a trade-off with no winning
-// side. Through a `Win **const` binding, `*WinBubbleCompanion = 0`
+// side. Through a `Win **const` binding, `*Win::bubble_companion_ = 0`
 // compiled `mov eax, dword ptr [0]` and a store THROUGH eax, where the
 // image writes the address directly and shares one zeroed register across
 // both stores (`push eax` / `mov [0x9b7a4c], eax` / `mov [0x9b7a50],
@@ -9218,20 +9182,20 @@ Status: Complete with temporary dependencies on the screen refresh and flip
 // earned bubble_text ITS claim. Either binding type cost some body a claim,
 // so the retype was refused rather than measured.
 // Both horns come off once the name stops being a binding at all.
-// `extern Win *WinBubbleCompanion;`, defined in this file, folds for the
+// `extern Win *Win::bubble_companion_;`, defined in this file, folds for the
 // store AND takes `this` with no cast, because it IS a Win * rather than a
 // pointer to one. map.h reached the same conclusion by a third route -
 // `inline Map *&map_tiles()` - after measuring that `Map **const` cost two
 // loads on every tile access. The dilemma was an artifact of the scaffold.
 void Win::clear_bubble_text() {
     // Nothing to dismiss when no bubble is pending.
-    if (WinBubbleActive == 0) {
+    if (Win::bubble_active_ == 0) {
         return;
     }
-    WinBubbleCompanion = 0;
-    WinBubbleActive = 0;
-    Win::update_screen(&BubbleHelpScreenRect, nullptr);
-    Win::flip(&BubbleHelpScreenRect);
+    Win::bubble_companion_ = 0;
+    Win::bubble_active_ = 0;
+    Win::update_screen(&Win::bubble_rect_, nullptr);
+    Win::flip(&Win::bubble_rect_);
 }
 
 

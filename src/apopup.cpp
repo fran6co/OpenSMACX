@@ -26,59 +26,49 @@
 // order their headers are read, and the image has StringList's (0x00406670),
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include "stringstruct.h"
+#include <shellapi.h>
 #include "ambience.h"
 #include "menu.h"
 #include "graphicwin.h"
-#include <cstring>
 #include "main.h"  // PopupModalActive, shared modal width override.
+#include "sprite.h"
 #include "sprite.h"
 #include "interface_fonts.h"
 #include "buffer.h"
+#include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "basebutton.h"
+#include "game.h"
 #include "text.h"
 #include "alpha.h"
 #include "veh.h"
-#include "flatbutton.h"
-#include "dialog.h"
 #include "radiobutton.h"
-#include <shellapi.h>
-#include <mmsystem.h>
-#include "popup.h"
-#include "basepop_defaults.h"
-#include "popup_fonts.h"
 #include "diplopop.h"
-#include "wave.h"
-#include "dialogs.h"
 #include "fx.h"
+#include "dialogs.h"
 #include "interface_sounds.h"
-#include "win.h"
-#include "spritebox.h"
-#include "time.h"
-#include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "mapwin.h"     // MainInterfaceGlobal - the iface window at 0x007AE820
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
-#include "base.h"       // BaseIDCurrentSelected - the base the exec result goes to
 #include "lock.h"
 #include "map.h"
 #include "xpops.h"
-#include "console.h"
-#include "game.h"
-#include "interface_palette.h"
 #include "rectangle_operations.h"
+#include "popup.h"
+#include "dialog.h"
+#include <vfw.h>
 #include "palette.h"
-#include "general.h"
+#include "console.h"
 #include "net_class.h"
-#include "faction.h"
+#include "game.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
-#include "game.h"
 #include "font.h"
-#include "listbox.h"
 #include "scroll.h"
-#include "sprite.h"
+#include "popup_fonts.h"
+#include "spritebox.h"
+#include "flatbutton.h"
 #include "pulldown.h"
 #include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
-#include <vfw.h>
+#include <cstring>
 
 // Queues StringTemp with an id on a deferred message list.
 // WORKAROUND(inline): POP2 calls this at its last single-faction site and
@@ -135,10 +125,10 @@ Sprite PopupSpriteTwo;  // 0x006A7130
 
 // ORIGINAL: 0x00404440 _$E26 0x00404440-0x00404456 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682008 selects init 0x00404440-0x00404456, registering fini 0x00404460-0x0040446A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7130; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E26 via .CRT$XCU and registers _$E24, with relocations naming ?g_UNUSED_SPRITE_VAR02@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR02; no callback body is authored."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x00404460 _$E24 0x00404460-0x0040446A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682008 selects init 0x00404440-0x00404456, registering fini 0x00404460-0x0040446A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7130; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E26 via .CRT$XCU and registers _$E24, with relocations naming ?g_UNUSED_SPRITE_VAR02@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR02; no callback body is authored."}
-// symbol    _$E14
+// symbol    _$E113
 // Canonical mapping for the inline destructor emitted by these object lifetimes.
 /*
 // ORIGINAL: 0x00406850 ??1Sprite@@QAE@XZ 0x00406850-0x00406855 BYTE_EXACT
@@ -153,190 +143,190 @@ Sprite PopupSpriteTwo;  // 0x006A7130
 
 // ORIGINAL: 0x00404470 _$E31 0x00404470-0x00404486 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068200C selects init 0x00404470-0x00404486, registering fini 0x00404490-0x0040449A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A72E0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E31 via .CRT$XCU and registers _$E29, with relocations naming ?g_UNUSED_SPRITE_VAR11@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR11; no callback body is authored."}
-// symbol    _$E21
+// symbol    _$E120
 // ORIGINAL: 0x00404490 _$E29 0x00404490-0x0040449A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068200C selects init 0x00404470-0x00404486, registering fini 0x00404490-0x0040449A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A72E0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E31 via .CRT$XCU and registers _$E29, with relocations naming ?g_UNUSED_SPRITE_VAR11@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR11; no callback body is authored."}
-// symbol    _$E19
+// symbol    _$E118
 // RECOVERY_OBJECT: v4 0x006A72E0 ?g_UNUSED_SPRITE_VAR11@@3VSprite@@A target ?UnusedPopupWindowImage11@@3VSprite@@A
 Sprite UnusedPopupWindowImage11;  // 0x006A72E0
 
 // ORIGINAL: 0x004044A0 _$E36 0x004044A0-0x004044B6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682010 selects init 0x004044A0-0x004044B6, registering fini 0x004044C0-0x004044CA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A71F0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E36 via .CRT$XCU and registers _$E34, with relocations naming ?g_UNUSED_SPRITE_VAR06@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR06; no callback body is authored."}
-// symbol    _$E26
+// symbol    _$E125
 // ORIGINAL: 0x004044C0 _$E34 0x004044C0-0x004044CA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682010 selects init 0x004044A0-0x004044B6, registering fini 0x004044C0-0x004044CA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A71F0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E36 via .CRT$XCU and registers _$E34, with relocations naming ?g_UNUSED_SPRITE_VAR06@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR06; no callback body is authored."}
-// symbol    _$E24
+// symbol    _$E123
 // RECOVERY_OBJECT: v4 0x006A71F0 ?g_UNUSED_SPRITE_VAR06@@3VSprite@@A target ?UnusedPopupSpriteSix@@3VSprite@@A
 Sprite UnusedPopupSpriteSix;  // 0x006A71F0
 
 // ORIGINAL: 0x004044D0 _$E41 0x004044D0-0x004044E6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682014 selects init 0x004044D0-0x004044E6, registering fini 0x004044F0-0x004044FA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7280; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E41 via .CRT$XCU and registers _$E39, with relocations naming ?g_UNUSED_SPRITE_VAR09@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR09; no callback body is authored."}
-// symbol    _$E31
+// symbol    _$E130
 // ORIGINAL: 0x004044F0 _$E39 0x004044F0-0x004044FA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682014 selects init 0x004044D0-0x004044E6, registering fini 0x004044F0-0x004044FA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7280; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E41 via .CRT$XCU and registers _$E39, with relocations naming ?g_UNUSED_SPRITE_VAR09@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR09; no callback body is authored."}
-// symbol    _$E29
+// symbol    _$E128
 // RECOVERY_OBJECT: v4 0x006A7280 ?g_UNUSED_SPRITE_VAR09@@3VSprite@@A target ?PopupSpriteNine@@3VSprite@@A
 Sprite PopupSpriteNine;  // 0x006A7280
 
 // ORIGINAL: 0x00404500 _$E46 0x00404500-0x00404516 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682018 selects init 0x00404500-0x00404516, registering fini 0x00404520-0x0040452A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A74C0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E46 via .CRT$XCU and registers _$E44, with relocations naming ?g_UNUSED_SPRITE_VAR21@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR21; no callback body is authored."}
-// symbol    _$E36
+// symbol    _$E135
 // ORIGINAL: 0x00404520 _$E44 0x00404520-0x0040452A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682018 selects init 0x00404500-0x00404516, registering fini 0x00404520-0x0040452A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A74C0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E46 via .CRT$XCU and registers _$E44, with relocations naming ?g_UNUSED_SPRITE_VAR21@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR21; no callback body is authored."}
-// symbol    _$E34
+// symbol    _$E133
 // RECOVERY_OBJECT: v4 0x006A74C0 ?g_UNUSED_SPRITE_VAR21@@3VSprite@@A target ?PopupDialogImage21@@3VSprite@@A
 Sprite PopupDialogImage21;  // 0x006A74C0
 
 // ORIGINAL: 0x00404530 _$E51 0x00404530-0x00404546 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068201C selects init 0x00404530-0x00404546, registering fini 0x00404550-0x0040455A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A71C0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E51 via .CRT$XCU and registers _$E49, with relocations naming ?g_UNUSED_SPRITE_VAR05@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR05; no callback body is authored."}
-// symbol    _$E41
+// symbol    _$E140
 // ORIGINAL: 0x00404550 _$E49 0x00404550-0x0040455A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068201C selects init 0x00404530-0x00404546, registering fini 0x00404550-0x0040455A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A71C0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E51 via .CRT$XCU and registers _$E49, with relocations naming ?g_UNUSED_SPRITE_VAR05@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR05; no callback body is authored."}
-// symbol    _$E39
+// symbol    _$E138
 // RECOVERY_OBJECT: v4 0x006A71C0 ?g_UNUSED_SPRITE_VAR05@@3VSprite@@A target ?PopupWindowImageFive@@3VSprite@@A
 Sprite PopupWindowImageFive;  // 0x006A71C0
 
 // ORIGINAL: 0x00404560 _$E56 0x00404560-0x00404576 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682020 selects init 0x00404560-0x00404576, registering fini 0x00404580-0x0040458A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7250; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E56 via .CRT$XCU and registers _$E54, with relocations naming ?g_UNUSED_SPRITE_VAR08@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR08; no callback body is authored."}
-// symbol    _$E46
+// symbol    _$E145
 // ORIGINAL: 0x00404580 _$E54 0x00404580-0x0040458A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682020 selects init 0x00404560-0x00404576, registering fini 0x00404580-0x0040458A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7250; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E56 via .CRT$XCU and registers _$E54, with relocations naming ?g_UNUSED_SPRITE_VAR08@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR08; no callback body is authored."}
-// symbol    _$E44
+// symbol    _$E143
 // RECOVERY_OBJECT: v4 0x006A7250 ?g_UNUSED_SPRITE_VAR08@@3VSprite@@A target ?PopupFrameThirdTopEdge@@3VSprite@@A
 Sprite PopupFrameThirdTopEdge;  // 0x006A7250
 
 // ORIGINAL: 0x00404590 _$E61 0x00404590-0x004045A6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682024 selects init 0x00404590-0x004045A6, registering fini 0x004045B0-0x004045BA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7190; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E61 via .CRT$XCU and registers _$E59, with relocations naming ?g_UNUSED_SPRITE_VAR04@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR04; no callback body is authored."}
-// symbol    _$E51
+// symbol    _$E150
 // ORIGINAL: 0x004045B0 _$E59 0x004045B0-0x004045BA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682024 selects init 0x00404590-0x004045A6, registering fini 0x004045B0-0x004045BA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7190; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E61 via .CRT$XCU and registers _$E59, with relocations naming ?g_UNUSED_SPRITE_VAR04@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR04; no callback body is authored."}
-// symbol    _$E49
+// symbol    _$E148
 // RECOVERY_OBJECT: v4 0x006A7190 ?g_UNUSED_SPRITE_VAR04@@3VSprite@@A target ?PopupFrameThirdBottom@@3VSprite@@A
 Sprite PopupFrameThirdBottom;  // 0x006A7190
 
 // ORIGINAL: 0x004045C0 _$E66 0x004045C0-0x004045D6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682028 selects init 0x004045C0-0x004045D6, registering fini 0x004045E0-0x004045EA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7100; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E66 via .CRT$XCU and registers _$E64, with relocations naming ?g_UNUSED_SPRITE_VAR01@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR01; no callback body is authored."}
-// symbol    _$E56
+// symbol    _$E155
 // ORIGINAL: 0x004045E0 _$E64 0x004045E0-0x004045EA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682028 selects init 0x004045C0-0x004045D6, registering fini 0x004045E0-0x004045EA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7100; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E66 via .CRT$XCU and registers _$E64, with relocations naming ?g_UNUSED_SPRITE_VAR01@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR01; no callback body is authored."}
-// symbol    _$E54
+// symbol    _$E153
 // RECOVERY_OBJECT: v4 0x006A7100 ?g_UNUSED_SPRITE_VAR01@@3VSprite@@A target ?PopupSpriteOne@@3VSprite@@A
 Sprite PopupSpriteOne;  // 0x006A7100
 
 // ORIGINAL: 0x004045F0 _$E71 0x004045F0-0x00404606 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068202C selects init 0x004045F0-0x00404606, registering fini 0x00404610-0x0040461A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7430; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E71 via .CRT$XCU and registers _$E69, with relocations naming ?g_UNUSED_SPRITE_VAR18@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR18; no callback body is authored."}
-// symbol    _$E61
+// symbol    _$E160
 // ORIGINAL: 0x00404610 _$E69 0x00404610-0x0040461A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068202C selects init 0x004045F0-0x00404606, registering fini 0x00404610-0x0040461A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7430; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E71 via .CRT$XCU and registers _$E69, with relocations naming ?g_UNUSED_SPRITE_VAR18@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR18; no callback body is authored."}
-// symbol    _$E59
+// symbol    _$E158
 // RECOVERY_OBJECT: v4 0x006A7430 ?g_UNUSED_SPRITE_VAR18@@3VSprite@@A target ?PopupArtEighteen@@3VSprite@@A
 Sprite PopupArtEighteen;  // 0x006A7430
 
 // ORIGINAL: 0x00404620 _$E76 0x00404620-0x00404636 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682030 selects init 0x00404620-0x00404636, registering fini 0x00404640-0x0040464A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7160; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E76 via .CRT$XCU and registers _$E74, with relocations naming ?g_UNUSED_SPRITE_VAR03@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR03; no callback body is authored."}
-// symbol    _$E66
+// symbol    _$E165
 // ORIGINAL: 0x00404640 _$E74 0x00404640-0x0040464A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682030 selects init 0x00404620-0x00404636, registering fini 0x00404640-0x0040464A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7160; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E76 via .CRT$XCU and registers _$E74, with relocations naming ?g_UNUSED_SPRITE_VAR03@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR03; no callback body is authored."}
-// symbol    _$E64
+// symbol    _$E163
 // RECOVERY_OBJECT: v4 0x006A7160 ?g_UNUSED_SPRITE_VAR03@@3VSprite@@A target ?PopupWindowArtThree@@3VSprite@@A
 Sprite PopupWindowArtThree;  // 0x006A7160
 
 // ORIGINAL: 0x00404650 _$E81 0x00404650-0x00404666 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682034 selects init 0x00404650-0x00404666, registering fini 0x00404670-0x0040467A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7490; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E81 via .CRT$XCU and registers _$E79, with relocations naming ?g_UNUSED_SPRITE_VAR20@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR20; no callback body is authored."}
-// symbol    _$E71
+// symbol    _$E170
 // ORIGINAL: 0x00404670 _$E79 0x00404670-0x0040467A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682034 selects init 0x00404650-0x00404666, registering fini 0x00404670-0x0040467A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7490; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E81 via .CRT$XCU and registers _$E79, with relocations naming ?g_UNUSED_SPRITE_VAR20@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR20; no callback body is authored."}
-// symbol    _$E69
+// symbol    _$E168
 // RECOVERY_OBJECT: v4 0x006A7490 ?g_UNUSED_SPRITE_VAR20@@3VSprite@@A target ?PopupWindowSpriteObjectTwenty@@3VSprite@@A
 Sprite PopupWindowSpriteObjectTwenty;  // 0x006A7490
 
 // ORIGINAL: 0x00404680 _$E86 0x00404680-0x00404696 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682038 selects init 0x00404680-0x00404696, registering fini 0x004046A0-0x004046AA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A73D0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E86 via .CRT$XCU and registers _$E84, with relocations naming ?g_UNUSED_SPRITE_VAR16@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR16; no callback body is authored."}
-// symbol    _$E76
+// symbol    _$E175
 // ORIGINAL: 0x004046A0 _$E84 0x004046A0-0x004046AA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682038 selects init 0x00404680-0x00404696, registering fini 0x004046A0-0x004046AA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A73D0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E86 via .CRT$XCU and registers _$E84, with relocations naming ?g_UNUSED_SPRITE_VAR16@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR16; no callback body is authored."}
-// symbol    _$E74
+// symbol    _$E173
 // RECOVERY_OBJECT: v4 0x006A73D0 ?g_UNUSED_SPRITE_VAR16@@3VSprite@@A target ?PopupWindowFourthSideFrame@@3VSprite@@A
 Sprite PopupWindowFourthSideFrame;  // 0x006A73D0
 
 // ORIGINAL: 0x004046B0 _$E91 0x004046B0-0x004046C6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068203C selects init 0x004046B0-0x004046C6, registering fini 0x004046D0-0x004046DA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7370; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E91 via .CRT$XCU and registers _$E89, with relocations naming ?g_UNUSED_SPRITE_VAR14@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR14; no callback body is authored."}
-// symbol    _$E81
+// symbol    _$E180
 // ORIGINAL: 0x004046D0 _$E89 0x004046D0-0x004046DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068203C selects init 0x004046B0-0x004046C6, registering fini 0x004046D0-0x004046DA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7370; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E91 via .CRT$XCU and registers _$E89, with relocations naming ?g_UNUSED_SPRITE_VAR14@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR14; no callback body is authored."}
-// symbol    _$E79
+// symbol    _$E178
 // RECOVERY_OBJECT: v4 0x006A7370 ?g_UNUSED_SPRITE_VAR14@@3VSprite@@A target ?PopupSpriteFourteen@@3VSprite@@A
 Sprite PopupSpriteFourteen;  // 0x006A7370
 
 // ORIGINAL: 0x004046E0 _$E96 0x004046E0-0x004046F6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682040 selects init 0x004046E0-0x004046F6, registering fini 0x00404700-0x0040470A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A74F0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E96 via .CRT$XCU and registers _$E94, with relocations naming ?g_UNUSED_SPRITE_VAR22@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR22; no callback body is authored."}
-// symbol    _$E86
+// symbol    _$E185
 // ORIGINAL: 0x00404700 _$E94 0x00404700-0x0040470A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682040 selects init 0x004046E0-0x004046F6, registering fini 0x00404700-0x0040470A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A74F0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E96 via .CRT$XCU and registers _$E94, with relocations naming ?g_UNUSED_SPRITE_VAR22@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR22; no callback body is authored."}
-// symbol    _$E84
+// symbol    _$E183
 // RECOVERY_OBJECT: v4 0x006A74F0 ?g_UNUSED_SPRITE_VAR22@@3VSprite@@A target ?PopupDialogImage22@@3VSprite@@A
 Sprite PopupDialogImage22;  // 0x006A74F0
 
 // ORIGINAL: 0x00404710 _$E101 0x00404710-0x00404726 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682044 selects init 0x00404710-0x00404726, registering fini 0x00404730-0x0040473A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A72B0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E101 via .CRT$XCU and registers _$E99, with relocations naming ?g_UNUSED_SPRITE_VAR10@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR10; no callback body is authored."}
-// symbol    _$E91
+// symbol    _$E190
 // ORIGINAL: 0x00404730 _$E99 0x00404730-0x0040473A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682044 selects init 0x00404710-0x00404726, registering fini 0x00404730-0x0040473A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A72B0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E101 via .CRT$XCU and registers _$E99, with relocations naming ?g_UNUSED_SPRITE_VAR10@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR10; no callback body is authored."}
-// symbol    _$E89
+// symbol    _$E188
 // RECOVERY_OBJECT: v4 0x006A72B0 ?g_UNUSED_SPRITE_VAR10@@3VSprite@@A target ?UnusedPopupWindowImage10@@3VSprite@@A
 Sprite UnusedPopupWindowImage10;  // 0x006A72B0
 
 // ORIGINAL: 0x00404740 _$E106 0x00404740-0x00404756 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682048 selects init 0x00404740-0x00404756, registering fini 0x00404760-0x0040476A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A73A0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E106 via .CRT$XCU and registers _$E104, with relocations naming ?g_UNUSED_SPRITE_VAR15@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR15; no callback body is authored."}
-// symbol    _$E96
+// symbol    _$E195
 // ORIGINAL: 0x00404760 _$E104 0x00404760-0x0040476A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682048 selects init 0x00404740-0x00404756, registering fini 0x00404760-0x0040476A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A73A0; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E106 via .CRT$XCU and registers _$E104, with relocations naming ?g_UNUSED_SPRITE_VAR15@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR15; no callback body is authored."}
-// symbol    _$E94
+// symbol    _$E193
 // RECOVERY_OBJECT: v4 0x006A73A0 ?g_UNUSED_SPRITE_VAR15@@3VSprite@@A target ?UnusedPopupSprite15@@3VSprite@@A
 Sprite UnusedPopupSprite15;  // 0x006A73A0
 
 // ORIGINAL: 0x00404770 _$E111 0x00404770-0x00404786 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068204C selects init 0x00404770-0x00404786, registering fini 0x00404790-0x0040479A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7340; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E111 via .CRT$XCU and registers _$E109, with relocations naming ?g_UNUSED_SPRITE_VAR13@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR13; no callback body is authored."}
-// symbol    _$E101
+// symbol    _$E200
 // ORIGINAL: 0x00404790 _$E109 0x00404790-0x0040479A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068204C selects init 0x00404770-0x00404786, registering fini 0x00404790-0x0040479A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7340; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E111 via .CRT$XCU and registers _$E109, with relocations naming ?g_UNUSED_SPRITE_VAR13@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR13; no callback body is authored."}
-// symbol    _$E99
+// symbol    _$E198
 // RECOVERY_OBJECT: v4 0x006A7340 ?g_UNUSED_SPRITE_VAR13@@3VSprite@@A target ?PopupFourthBottomBorder@@3VSprite@@A
 Sprite PopupFourthBottomBorder;  // 0x006A7340
 
 // ORIGINAL: 0x004047A0 _$E116 0x004047A0-0x004047B6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682050 selects init 0x004047A0-0x004047B6, registering fini 0x004047C0-0x004047CA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7400; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E116 via .CRT$XCU and registers _$E114, with relocations naming ?g_UNUSED_SPRITE_VAR17@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR17; no callback body is authored."}
-// symbol    _$E106
+// symbol    _$E205
 // ORIGINAL: 0x004047C0 _$E114 0x004047C0-0x004047CA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682050 selects init 0x004047A0-0x004047B6, registering fini 0x004047C0-0x004047CA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7400; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E116 via .CRT$XCU and registers _$E114, with relocations naming ?g_UNUSED_SPRITE_VAR17@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR17; no callback body is authored."}
-// symbol    _$E104
+// symbol    _$E203
 // RECOVERY_OBJECT: v4 0x006A7400 ?g_UNUSED_SPRITE_VAR17@@3VSprite@@A target ?PopupSprite17@@3VSprite@@A
 Sprite PopupSprite17;  // 0x006A7400
 
 // ORIGINAL: 0x004047D0 _$E121 0x004047D0-0x004047E6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682054 selects init 0x004047D0-0x004047E6, registering fini 0x004047F0-0x004047FA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7460; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E121 via .CRT$XCU and registers _$E119, with relocations naming ?g_UNUSED_SPRITE_VAR19@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR19; no callback body is authored."}
-// symbol    _$E111
+// symbol    _$E210
 // ORIGINAL: 0x004047F0 _$E119 0x004047F0-0x004047FA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682054 selects init 0x004047D0-0x004047E6, registering fini 0x004047F0-0x004047FA; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7460; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E121 via .CRT$XCU and registers _$E119, with relocations naming ?g_UNUSED_SPRITE_VAR19@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR19; no callback body is authored."}
-// symbol    _$E109
+// symbol    _$E208
 // RECOVERY_OBJECT: v4 0x006A7460 ?g_UNUSED_SPRITE_VAR19@@3VSprite@@A target ?UnusedPopupWindowImageNineteen@@3VSprite@@A
 Sprite UnusedPopupWindowImageNineteen;  // 0x006A7460
 
 // ORIGINAL: 0x00404800 _$E126 0x00404800-0x00404816 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682058 selects init 0x00404800-0x00404816, registering fini 0x00404820-0x0040482A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7310; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E126 via .CRT$XCU and registers _$E124, with relocations naming ?g_UNUSED_SPRITE_VAR12@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR12; no callback body is authored."}
-// symbol    _$E116
+// symbol    _$E215
 // ORIGINAL: 0x00404820 _$E124 0x00404820-0x0040482A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682058 selects init 0x00404800-0x00404816, registering fini 0x00404820-0x0040482A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7310; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E126 via .CRT$XCU and registers _$E124, with relocations naming ?g_UNUSED_SPRITE_VAR12@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR12; no callback body is authored."}
-// symbol    _$E114
+// symbol    _$E213
 // RECOVERY_OBJECT: v4 0x006A7310 ?g_UNUSED_SPRITE_VAR12@@3VSprite@@A target ?PopupImage12@@3VSprite@@A
 Sprite PopupImage12;  // 0x006A7310
 
 // ORIGINAL: 0x00404830 _$E131 0x00404830-0x00404846 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068205C selects init 0x00404830-0x00404846, registering fini 0x00404850-0x0040485A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7220; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E131 via .CRT$XCU and registers _$E129, with relocations naming ?g_UNUSED_SPRITE_VAR07@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR07; no callback body is authored."}
-// symbol    _$E121
+// symbol    _$E220
 // ORIGINAL: 0x00404850 _$E129 0x00404850-0x0040485A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068205C selects init 0x00404830-0x00404846, registering fini 0x00404850-0x0040485A; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x006A7220; Sprite constructor 0x005E37E0 and teardown tail-jump 0x005E3820.", "Current owner physical COFF selects _$E131 via .CRT$XCU and registers _$E129, with relocations naming ?g_UNUSED_SPRITE_VAR07@@3VSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITE_VAR07; no callback body is authored."}
-// symbol    _$E119
+// symbol    _$E218
 // RECOVERY_OBJECT: v4 0x006A7220 ?g_UNUSED_SPRITE_VAR07@@3VSprite@@A target ?PopupSprite7@@3VSprite@@A
 Sprite PopupSprite7;  // 0x006A7220
 
@@ -453,9 +443,9 @@ void Popup::show(int requested_mode) {
             && (auto_hide_mode == 0 || auto_hide_mode == 5)) {
             // Native reads the top-down DIB's negative biHeight at this+4C8;
             // pixel_height() exposes its positive magnitude instead.
-            const int move_y = WinScreenHeight - this->Buffer::pixel_height()
+            const int move_y = Win::screen_height_ - this->Buffer::pixel_height()
                 - MainInterfaceGlobal.field_D7C_;
-            const int move_x = (WinScreenWidth - this->Buffer::pixel_width()
+            const int move_x = (Win::screen_width_ - this->Buffer::pixel_width()
                                 + 0x20) / 2;
             Win::move(move_x, move_y);
             gMenuShownWave.play();
@@ -555,7 +545,7 @@ int Popup::calculate_dimensions() {
         lc28 = 0;
     if (caller_sprite_ != nullptr) {
         if (external_window_ == static_cast<Win *>(&DiplomacyPopup)
-            && WinScreenWidth == 800) {
+            && Win::screen_width_ == 800) {
             if (dialogs_.kind_ != 8 && dialogs_.get_num_items() > 5) {
                 caller_sprite_ = nullptr;
             }
@@ -568,10 +558,10 @@ int Popup::calculate_dimensions() {
             extra_width += width;
             if (PopupModalActive != 0) {
                 extra_width = 700;
-            } else if (WinScreenWidth == 800) {
+            } else if (Win::screen_width_ == 800) {
                 if (extra_width >= 0x1EE) extra_width = 0x1EE;
-            } else if (extra_width >= WinScreenWidth - 0x16E) {
-                extra_width = WinScreenWidth - 0x16E;
+            } else if (extra_width >= Win::screen_width_ - 0x16E) {
+                extra_width = Win::screen_width_ - 0x16E;
             }
             dialogs_.Dialog::requested_width_ = extra_width;
         }
@@ -637,7 +627,7 @@ int Popup::calculate_dimensions() {
     } else {
         default_margin_left_ = 0x21;
         default_margin_right_ = 0x43;
-        default_margin_bottom_ = WinScreenWidth == 800 ? 0x1E : 0x32;
+        default_margin_bottom_ = Win::screen_width_ == 800 ? 0x1E : 0x32;
         fallback_parent_window_ = static_cast<Win *>(static_cast<GraphicWin *>(&ConsoleGlobal));
     }
 
@@ -826,13 +816,13 @@ int Popup::on_link_clicked(int id, char *link) {
     if (link == 0) {
         return 1;
     }
-// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG62567 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG62675 0x004050A0
     if (stricmp(link, "homelink") == 0) {
         ExitTurnLoop = 1;
         fallout();
         ShowWindow(HandleMain, 0);
-// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG62569 0x004050A0
-// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG62568 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG62677 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG62676 0x004050A0
         ::ShellExecuteA(0, "open", "http:\\\\www.firaxis.com", 0, 0, 1);
         return 1;
     }
@@ -1380,7 +1370,7 @@ Scroll *Popup::on_listbox_scroll_delete(Scroll *scroll) {
 int Popup::start(char *text_file, const char *text_label, int value,
                  char *override_text, int flags, GraphicWin *owner_window) {
     if (strcmp(text_file, ScriptPopupFile) != 0
-// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG62743 0x00406380
+// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG62851 0x00406380
         && strcmp(text_file, "SCRIPT.txt") != 0) {
         return BasePop::start(text_file, text_label, value, override_text, flags,
                               owner_window);
@@ -1388,8 +1378,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled == 0) goto fallback;
-// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG62750 0x00406380
-// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG62749 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG62858 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG62857 0x00406380
         FILE *const fp = fopen("alienIscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -1403,8 +1393,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
     if (PopupDialogFactionID <= 0 || PopupDialogFactionID >= 8) goto fallback;
     if ((Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) == 0) goto fallback;
     {
-// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG62765 0x00406380
-// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG62764 0x00406380
+// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG62873 0x00406380
+// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG62872 0x00406380
         FILE *const fp = fopen("alienuscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);

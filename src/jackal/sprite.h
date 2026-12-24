@@ -68,6 +68,16 @@ class Sprite {
   // Native454D10 owns asset initialization and its displayed dimensions.
   friend void __cdecl load_misc();
  public:
+  // Process-wide scaling and memory state; see the note on Win.
+  static int memory_used_;
+  static int minimum_scaled_width_;
+  static int minimum_scaled_height_;
+  static float scaling_ratio_;
+  static int scale_numerator_;
+  static int scale_denominator_;
+  static int cached_scale_numerator_;
+  static int cached_scale_denominator_;
+  static float unreferenced_default_;
   // Original5E4ADA is a genuine seven-argument zero-return entry.
   // Buffer5D8740 supplies its actual Buffer destination and six scalars;
   // the scalar meanings and descriptive method name remain interpretations.
@@ -333,10 +343,7 @@ extern Sprite BunkerAnimSprite;                   // 0x007AD010
 extern Sprite WorldAirbaseSprite;                  // 0x007ACC60
 extern Sprite MapSensorArrayTile;             // 0x007A6830
 extern Sprite RainDoubleTileSymbols[2];
-extern Sprite UiGlowImages[2];
-extern Sprite TerrainUnusedAnimatedPictures2[2];
 extern Sprite SpriteTerrainTutorialBlank;
-extern Sprite TerrainUnusedMapSprites1[5];
 
 // Shared interface choices: DipEdit uses elements 1 and 2 for its checkboxes.
 extern Sprite UiCloseXSprites[3];
@@ -347,27 +354,15 @@ extern Sprite TerIconSprites[16];
 extern Sprite ResourceIfaceImages[32];
 extern Sprite RedAlFacePic;
 extern Sprite SilverMenuTiles[4];
-extern Sprite SilverCheckboxAnimatedPictures[2];
 extern Sprite SmallRedMaleHeadTile;
 extern Sprite NullYieldTerSprite;
 extern Sprite UiPeaceSignIcons[2];
-extern Sprite TileSquareUiIcon;
 extern Sprite g_SCROLL_BAR_ARROW_ICON_SPRITES[12];
 extern Sprite UiScrollBarSmallArrowsIcons[12];
 extern Sprite ScrollBarFillerCels;
 extern int CaptionSize;
 extern int GuiRimThickness;
 extern int BottomFrameThickness;
-extern int InterfaceTitleAltHeight;
-extern int InterfaceAltThicknessEdge;
-extern int InterfaceAlternateLowerWidthBorder;
-extern int ThirdInterfaceCaptionSize;
-extern int InterfaceThirdLowerBorderThickness;
-extern int FourthInterfaceRimThickness;
-extern int InterfaceQuaternaryBottomBorderSize;
-extern int WindowDefaultMetric;
-extern int TopLeftMeasure;
-extern int MidRightExtentValues;
 extern Sprite InterfaceGeneralWindowTopLeftGlyph;
 extern Sprite IfaceMainWindowTopRightSprite;
 extern Sprite InterfaceCommonWindowBottomLeftTile;
@@ -384,10 +379,6 @@ extern Sprite PopupFrameThirdBottom;
 extern Sprite PopupFrameThirdTopEdge;
 extern Sprite PopupFourthBottomBorder;
 extern Sprite PopupWindowFourthSideFrame;
-extern Sprite SpareFrame27;
-extern Sprite ReservedIcon29;
-extern Sprite UnusedIcon30;
-extern Sprite SpareButtonSprite31;
 extern Sprite ScrollBarSmFillerDrawing;
 
 // Existing interface assets populated by load_box_sprites. Each
@@ -410,29 +401,22 @@ extern Sprite PopupTopRightPicture;
 extern Sprite WindowStandardDialogMiddleLeftImage;
 extern Sprite PopupCentreRightSprite;
 extern Sprite IfaceStandardDialogBottomLeftTile;
-extern Sprite PopupBottomMiddleSprite;
-extern Sprite PopupBottomRightSprite;
 
 // Running total of Sprite-owned bytes. The constructor adds one object; the
 // release paths subtract the object plus its pixel buffer. The image holds
 // the counter in .bss at 0x009B6618 - zero at load - so the tree owns it as
 // a real zero-initialised global (sprite.cpp) rather than a raw address.
-extern int SpriteMemoryUsed;
 
 // Uniform scaling ratio, temporarily substituted by the wider draw overloads.
 // These are not independent horizontal/vertical origins: both axes use N / D.
-extern int SpriteScaleNumerator;    // 0x00696D18, initially 1
 extern Sprite WorldVehicleTiles[152];        // 0x007777A0
 extern Sprite MarkerFlagsVehicleArt[112];  // 0x0078B778
 extern Sprite LargeBoomVehicleSmallImages[144];
 extern Sprite SmallBoomUnitTerSprites[64];
-extern int SpriteScaleDenominator;  // 0x00696D1C, initially 1
 inline void Sprite::set_global_scale(int numerator, int denominator) {
-  SpriteScaleNumerator = numerator;
-  SpriteScaleDenominator = denominator;
+  Sprite::scale_numerator_ = numerator;
+  Sprite::scale_denominator_ = denominator;
 }
-extern int SpriteCachedScaleNumerator;    // 0x00696D20, initially -1
-extern int SpriteCachedScaleDenominator;  // 0x00696D24, initially -1
 // load_cursors populates these existing sprite objects. Human citizens have
 // four moods in each of two variants; alien citizens have one four-mood set.
 extern Sprite CitizenLargeCursorSprites[8];
@@ -444,9 +428,6 @@ extern Sprite MapAlienSpecialistBigCursorPictures[7];
 extern Sprite AlienPopSmallCursorSymbols[4];
 extern Sprite MapAlienSpecialistSmallCursorGraphics[7];
 
-extern float SpriteScalingRatio;          // 0x009B6624
-extern int SpriteMinimumScaledWidth;     // 0x009B661C
-extern int SpriteMinimumScaledHeight;    // 0x009B6620
 enum { SpriteScalingTableCount = 800 };
 extern int SpriteScalingDeltas[SpriteScalingTableCount];   // 0x009B3AD8
 extern int SpriteRasterXDeltas[SpriteScalingTableCount];  // 0x009B53EC

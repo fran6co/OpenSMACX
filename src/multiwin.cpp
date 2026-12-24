@@ -38,10 +38,10 @@
 
 // ORIGINAL: 0x00477E10 _$E26 0x00477E10-0x00477E26 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682550 selects original initializer0x477e10..0x477e26, registering fini0x477e30..0x477e3a; complete independent decode establishes exclusive boundaries.", "Source-owned object?MultiWindow@@3VMultiWin@@A identifies original storage0x7fd648. Startup arguments/calls: call 0x47a590; push 0x477e30. Cleanup receiver/calls: mov ecx, 0x7fd648; jmp 0x47a430. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/game.cpp COFF selects _$E26 through .CRT$XCU and registers _$E24, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original startup identity to the genuine compiler-generated lifetime of ?MultiWindow@@3VMultiWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x00477E30 _$E24 0x00477E30-0x00477E3A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682550 selects original initializer0x477e10..0x477e26, registering fini0x477e30..0x477e3a; complete independent decode establishes exclusive boundaries.", "Source-owned object?MultiWindow@@3VMultiWin@@A identifies original storage0x7fd648. Startup arguments/calls: call 0x47a590; push 0x477e30. Cleanup receiver/calls: mov ecx, 0x7fd648; jmp 0x47a430. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/game.cpp COFF selects _$E26 through .CRT$XCU and registers _$E24, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?MultiWindow@@3VMultiWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E14
+// symbol    _$E113
 // The window the loop paints colour 9 over and hides while the game boots,
 // showing it again for a PBEM session, is ConsoleGlobal.cover_window_: the
 // GraphicWin ??0Console builds at +0x21A68 (0x009156B0 + 0x21A68 =
@@ -65,10 +65,10 @@ MultiWin MultiWindow;  // 0x007FD648
 
 // ORIGINAL: 0x00477E40 _$E51 0x00477E40-0x00477E56 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682554 selects init 0x00477E40, which registers exit callback 0x00477E60.", "Original init span 0x00477E40-0x00477E56 and exit span 0x00477E60-0x00477E6A are independently disassembled; both identify receiver 0x007FFF00 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E51 via .CRT$XCU, relocating to MultiplayerSound, Wave construction, paired local fini _$E49 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned MultiplayerSound. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
-// symbol    _$E21
+// symbol    _$E120
 // ORIGINAL: 0x00477E60 _$E49 0x00477E60-0x00477E6A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682554 selects init 0x00477E40, which registers exit callback 0x00477E60.", "Original init span 0x00477E40-0x00477E56 and exit span 0x00477E60-0x00477E6A are independently disassembled; both identify receiver 0x007FFF00 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E51 via .CRT$XCU, relocating to MultiplayerSound, Wave construction, paired local fini _$E49 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned MultiplayerSound. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
-// symbol    _$E19
+// symbol    _$E118
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
 // constructed before WinMain by the CRT's dynamic-initializer walk
@@ -285,7 +285,7 @@ void MultiWin::on_right_click(int x, int y) {
         parse_says(1, Players[faction].name_leader, -1, -1);
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         parse_says(2, Players[faction].noun_faction, -1, -1);
-        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG60882 0x00478150
+        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG61010 0x00478150
         NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
         return;
     }
@@ -665,7 +665,7 @@ done:
   MultiWindowLastSeconds = local_c;
 }
 
-// RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG61073 0x00479270
+// RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG61201 0x00479270
 static inline void format_time_bonus(int carets) {
     clear();
     space();
@@ -885,7 +885,7 @@ void MultiWin::show() {
   Win::frame_image_.set_clip(&screen_rect);
 
   if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
-    WinFlipClipped = 1;
+    Win::flip_clipped_ = 1;
     for (int frame = 0; frame < 6; ++frame) {
       const DWORD start = timeGetTime();
       background.draw(&Win::frame_image_, 9, screen_rect.left, position, 1, 1);
@@ -897,7 +897,7 @@ void MultiWin::show() {
       }
     }
     Win::frame_image_.restore_clip();
-    WinFlipClipped = 0;
+    Win::flip_clipped_ = 0;
   }
 
   if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.fade(50);
@@ -941,7 +941,7 @@ void MultiWin::hide() {
     if (IsMultiplayerNet != 0) limit -= 14 + sprite4_.height();
 
     if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
-      WinFlipClipped = 1;
+      Win::flip_clipped_ = 1;
       for (int frame = 0; frame < 6; ++frame) {
         const DWORD start = timeGetTime();
         buffer_.copy(&Win::frame_image_, 0, 0, screen_rect.left, screen_rect.top,
@@ -962,7 +962,7 @@ void MultiWin::hide() {
         Win::flip(&screen_rect);
       }
       Win::frame_image_.restore_clip();
-      WinFlipClipped = 0;
+      Win::flip_clipped_ = 0;
     }
 
     if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.fade(50);
@@ -1054,11 +1054,11 @@ void MultiWin::init() {
         flat_button1_.redraw();
     }
 
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         Win::move(800 - pixel_width(), 0x166 - pixel_height());
     } else {
-        Win::move((WinScreenWidth + 0x400) / 2 - pixel_width(),
-                  WinScreenHeight - 0xFF - pixel_height());
+        Win::move((Win::screen_width_ + 0x400) / 2 - pixel_width(),
+                  Win::screen_height_ - 0xFF - pixel_height());
     }
     panel_open_ = 0;
     if (IsMultiplayerNet) Win::show(0);

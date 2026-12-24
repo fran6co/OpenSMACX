@@ -53,8 +53,8 @@ SetupWin::SetupWin() {
     row_count_ = 0;
     opening_window_snapshot_ = OpeningWindow;
     menu_popup_ = 0;
-    screen_width_ = WinScreenWidth;
-    screen_height_ = WinScreenHeight;
+    screen_width_ = Win::screen_width_;
+    screen_height_ = Win::screen_height_;
 }
 
 // SetupWin::close, 0x004AD9C0. The setup owner clears its per-window fields,
@@ -240,8 +240,8 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     Flic flic;
 
     close();
-    screen_width_ = WinScreenWidth;
-    screen_height_ = WinScreenHeight;
+    screen_width_ = Win::screen_width_;
+    screen_height_ = Win::screen_height_;
 
     if (opening_window_snapshot_ == nullptr
         || (filename == nullptr && menu_popup_ == nullptr)) {
@@ -337,7 +337,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     Buffer::set_text_color(0x41, -1, 1, 1);
     Buffer::set_font(&font, nullptr, nullptr, nullptr);
 
-    WinFlipClipped = 1;
+    Win::flip_clipped_ = 1;
     if ((GameDataStateStorage.fields_.game_preferences_ & 0x400) != 0) {
         wave.play();
     }
@@ -382,7 +382,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
         offset_rect(&title_rect, 0, buffer2_.pixel_height());
     }
 
-    WinFlipClipped = 0;
+    Win::flip_clipped_ = 0;
     for (int draw_row = 0; draw_row < row_count_; ++draw_row) {
         draw_item(draw_row, draw_row == static_cast<int>(selected_row_));
     }
@@ -528,7 +528,7 @@ void SetupWin::draw_item(int position, int selected) {
         }
 
         if (selected && OpeningWindow != 0 &&
-            (WinScreenWidth == 800 || WinScreenWidth == 1024)) {
+            (Win::screen_width_ == 800 || Win::screen_width_ == 1024)) {
             // A separate clamped index: reusing `position` gives it the
             // second callee-saved register; the image keeps it in ebx, third.
             int index = range(position, 0, 2);

@@ -433,7 +433,7 @@ int EditGroup::calculate_dimensions() {
 void EditGroup::on_redraw() {
     Win *const parent = win_parent_;
     if (parent == 0) return;
-    WinCallbackWindow = parent;
+    Win::callback_window_ = parent;
     static_cast<GraphicWin *>(parent)->copy(
         this, Dialog::window_x_, Dialog::window_y_, 0, 0,
         static_cast<int>(dib_.bmiHeader.biWidth),

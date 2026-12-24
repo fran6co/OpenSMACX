@@ -118,7 +118,7 @@ void PushButton::close() {
 // symbol    ?on_redraw@PushButton@@UAEXXZ
 // TRIED: transcribed from Ghidra's decompile, fixing a real structural miss on the first pass - the sprite/tile draw block (0xac8!=0 branch) nests on `*(self+0xa9c)==0`, selecting between TWO parallel 9-draw sets (0xac8.. vs 0xaec..) that share one closing `tile()` call after the if/else, not one flat sequence. `this`-null guards (`-(uint)(this!=0)&buf`) are dropped in favour of `buf` directly - a member fn's `this` is never null, and the brief warns the ternary form of this idiom gets optimized away anyway. Frameless build compiles and matches through instr #2 (mov vs push) - not chased further, large member function with many null-guarded draws, landed for coverage.
 void PushButton::on_redraw() {
-    WinCallbackWindow = get_parent();
+    Win::callback_window_ = get_parent();
     if (HandleMain == 0 || get_parent() == 0) return;
 
     sync_to_palette(PaletteActive);

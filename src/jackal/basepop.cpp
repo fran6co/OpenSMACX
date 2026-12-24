@@ -1154,7 +1154,7 @@ void BasePop::set_height(int height) {
     // member form the two arms are self-contained and the duplication is
     // gone. Measured BYTE_EXACT here.
     if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-        WinScreenWidth >= 0x400) {
+        Win::screen_width_ >= 0x400) {
         dialogs_.set_field_30((height * 3) / 2);
     } else {
         dialogs_.set_field_30(height);
@@ -1191,7 +1191,7 @@ void BasePop::set_width(int width) {
     // mov edx,[edx+8]` before the store. dipedit.cpp's
     // `list_box_.Dialog::style_bits_ &= ~4` is the same form.
     if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-        WinScreenWidth >= 0x400) {
+        Win::screen_width_ >= 0x400) {
         dialogs_.set_field_2C((width * 3) / 2);
     } else {
         dialogs_.set_field_2C(width);
@@ -1831,7 +1831,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         } else {
             style |= 0x400000;
         }
-        if (GraphicWinDefaultTopLeft != 0) {
+        if (GraphicWin::default_top_left_ != 0) {
             style |= 0x10000000;
         }
         if ((popup_flags_ & 0x4100) != 0) {
@@ -1882,47 +1882,47 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 if (loc_a_ == 0x1000) {
                     popup_x_ = (owner_window_->client_rect().left -
                                    owner_window_->client_rect().right +
-                                   WinScreenWidth) >> 1;
+                                   Win::screen_width_) >> 1;
                 } else if (loc_a_ < 0) {
                     popup_x_ = owner_window_->client_rect().left -
                                   owner_window_->client_rect().right +
-                                  loc_a_ + WinScreenWidth;
+                                  loc_a_ + Win::screen_width_;
                 } else {
                     popup_x_ = loc_a_;
                 }
                 if (loc_b_ == 0x1000) {
                     popup_y_ = (owner_window_->client_rect().top -
                                    owner_window_->client_rect().bottom +
-                                   WinScreenHeight) >> 1;
+                                   Win::screen_height_) >> 1;
                 } else if (loc_b_ < 0) {
                     popup_y_ = owner_window_->client_rect().top -
                                   owner_window_->client_rect().bottom +
-                                  loc_b_ + WinScreenHeight;
+                                  loc_b_ + Win::screen_height_;
                 } else {
                     popup_y_ = loc_b_;
                 }
             } else {
                 if (loc_a_ == 0x1000) {
-                    popup_x_ = (WinScreenWidth -
+                    popup_x_ = (Win::screen_width_ -
                                    static_cast<int>(
                                        owner_window_->pixel_width())) >> 1;
                 } else if (loc_a_ < 0) {
                     popup_x_ = loc_a_ -
                                   static_cast<int>(
                                       owner_window_->pixel_width()) +
-                                  WinScreenWidth;
+                                  Win::screen_width_;
                 } else {
                     popup_x_ = loc_a_;
                 }
                 if (loc_b_ == 0x1000) {
-                    popup_y_ = (WinScreenHeight -
+                    popup_y_ = (Win::screen_height_ -
                                    static_cast<int>(
                                        owner_window_->pixel_height())) >> 1;
                 } else if (loc_b_ < 0) {
                     popup_y_ = loc_b_ -
                                   static_cast<int>(
                                       owner_window_->pixel_height()) +
-                                  WinScreenHeight;
+                                  Win::screen_height_;
                 } else {
                     popup_y_ = loc_b_;
                 }
@@ -2314,7 +2314,7 @@ int BasePop::calculate_dimensions() {
         padding_ = 0;
         const int gap = default_button_gap_;
         button_gap_ = gap;
-    } else if ((popup_flags_ & 0x400) == 0 && WinScreenWidth >= 0x400) {
+    } else if ((popup_flags_ & 0x400) == 0 && Win::screen_width_ >= 0x400) {
         // SIGNED: the image's `cdq / sub eax,edx / sar eax,1` is the signed
         // divide, and the fields are the unsigned dwords they are stored in.
         padding_ = (default_padding_ * 3) / 2;
@@ -2395,7 +2395,7 @@ int BasePop::calculate_dimensions() {
         height -= margin_bottom_;
         height -= margin_top_;
         if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-            WinScreenWidth >= 0x400) {
+            Win::screen_width_ >= 0x400) {
             height = (height * 3) / 2;
         }
         dialogs_.Dialog::requested_height_ = height;
@@ -2580,7 +2580,7 @@ int BasePop::calculate_dimensions() {
         int height = dialog_height_ - (field_30B0_ != 0 ? button_height_ : 0) -
                      top - margin_bottom_ - margin_top_;
         if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-            WinScreenWidth >= 0x400) {
+            Win::screen_width_ >= 0x400) {
             height = (height * 3) / 2;
         }
         dialogs_.Dialog::requested_height_ = height;

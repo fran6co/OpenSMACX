@@ -176,10 +176,10 @@ int TutWinClimateGate945830 = 0;
 
 // ORIGINAL: 0x00584D00 _$E56 0x00584D00-0x00584D16 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682644 selects init 0x00584D00, which registers exit callback 0x00584D20.", "Original init span 0x00584D00-0x00584D16 and exit span 0x00584D20-0x00584D2A are independently disassembled; both identify receiver 0x00945780 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E56 via .CRT$XCU, relocating to g_TOP_MENU_WAVE, Wave construction, paired local fini _$E54 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned g_TOP_MENU_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x00584D20 _$E54 0x00584D20-0x00584D2A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682644 selects init 0x00584D00, which registers exit callback 0x00584D20.", "Original init span 0x00584D00-0x00584D16 and exit span 0x00584D20-0x00584D2A are independently disassembled; both identify receiver 0x00945780 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E56 via .CRT$XCU, relocating to g_TOP_MENU_WAVE, Wave construction, paired local fini _$E54 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned g_TOP_MENU_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
-// symbol    _$E14
+// symbol    _$E113
 // RECOVERY_OBJECT: v2 0x00945780 0x009457EC ?g_TOP_MENU_WAVE@@3VWave@@A 0x0058E360
 Wave g_TOP_MENU_WAVE;  // 0x00945780
 
@@ -200,9 +200,9 @@ char *__cdecl sub_584d30(char *dest, char *src, unsigned int count) {
 // 0x009A64EC
 /*
 Purpose: Convert the tech name string to a numeric tech id.
-// RECOVERY_LITERAL: v1 0x0068F268 0x0068F26D $SG66788 0x00584D60
-// RECOVERY_LITERAL: v1 0x0068F270 0x0068F278 $SG66790 0x00584D60
-// RECOVERY_LITERAL: v1 0x0068F278 0x0068F283 $SG66796 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F268 0x0068F26D $SG66916 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F270 0x0068F278 $SG66918 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F278 0x0068F283 $SG66924 0x00584D60
 // ORIGINAL: 0x00584D60 ?tech_name@@YAHPAD@Z 0x00584D60-0x00584E3B BYTE_EXACT
 // LEVER: same defect as chas_name/weap_name/arm_name (0x00584E40 etc.) - `purge_trailing` is not in this function's own call list either; the image hand-inlines the naive recomputed-`strlen` trim loop. 8/88 -> 27/88.
 // size      219 bytes
@@ -245,9 +245,9 @@ int __cdecl tech_name(LPSTR name) {
 
 /*
 Purpose: Convert the chassis name string to a numeric chassis id.
-// RECOVERY_LITERAL: v1 0x0068F284 0x0068F289 $SG66805 0x00584E40
-// RECOVERY_LITERAL: v1 0x0068F28C 0x0068F294 $SG66807 0x00584E40
-// RECOVERY_LITERAL: v1 0x0068F294 0x0068F29F $SG66813 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F284 0x0068F289 $SG66933 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F28C 0x0068F294 $SG66935 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F294 0x0068F29F $SG66941 0x00584E40
 // ORIGINAL: 0x00584E40 ?chas_name@@YAHPAD@Z 0x00584E40-0x00584F33 BYTE_EXACT
 // LEVER: THE COMPARISON STRING GOES THROUGH StringTable.get - the image's lookup loop is
 //   `_stricmp(name, StringTable.get(int(Chassis[chas_id].offsv_1_name)))`: `mov edi,<&Chassis>
@@ -307,9 +307,9 @@ int __cdecl chas_name(LPSTR name) {
 
 /*
 Purpose: Convert the weapon name string to a numeric weapon id.
-// RECOVERY_LITERAL: v1 0x0068F2A0 0x0068F2A5 $SG66822 0x00584F40
-// RECOVERY_LITERAL: v1 0x0068F2A8 0x0068F2B0 $SG66824 0x00584F40
-// RECOVERY_LITERAL: v1 0x0068F2B0 0x0068F2BB $SG66830 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2A0 0x0068F2A5 $SG66950 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2A8 0x0068F2B0 $SG66952 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2B0 0x0068F2BB $SG66958 0x00584F40
 // ORIGINAL: 0x00584F40 ?weap_name@@YAHPAD@Z 0x00584F40-0x00585030 BYTE_EXACT
 // LEVER: same one-line fix as chas_name - the comparison string goes through
 //   `StringTable.get(int(Weapon[weap_id].name_short))`, not the raw field. 55/98 -> 98/98.
@@ -356,9 +356,9 @@ int __cdecl weap_name(LPSTR name) {
 
 /*
 Purpose: Convert the armor name string to a numeric armor id.
-// RECOVERY_LITERAL: v1 0x0068F2BC 0x0068F2C1 $SG66839 0x00585030
-// RECOVERY_LITERAL: v1 0x0068F2C4 0x0068F2CC $SG66841 0x00585030
-// RECOVERY_LITERAL: v1 0x0068F2CC 0x0068F2D6 $SG66847 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2BC 0x0068F2C1 $SG66967 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2C4 0x0068F2CC $SG66969 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2CC 0x0068F2D6 $SG66975 0x00585030
 // ORIGINAL: 0x00585030 ?arm_name@@YAHPAD@Z 0x00585030-0x00585120 BYTE_EXACT
 // LEVER: same one-line fix as chas_name - the comparison string goes through
 //   `StringTable.get(int(Armor[arm_id].name_short))`, not the raw field. 55/98 -> 98/98.
@@ -591,11 +591,11 @@ BOOL __cdecl read_basic_rules() {
     return false;
 }
 
-// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG66881 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG67009 0x00585E30
 /*
 Purpose: Parse the #TECHNOLOGY section inside the alpha(x).txt with a duplicate entry check.
-// RECOVERY_LITERAL: v1 0x0068F2F0 0x0068F2FB $SG66871 0x00585E30
-// RECOVERY_LITERAL: v1 0x0068F30C 0x0068F317 $SG66883 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F2F0 0x0068F2FB $SG66999 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F30C 0x0068F317 $SG67011 0x00585E30
 // ORIGINAL: 0x00585E30 ?read_tech@@YAHXZ 0x00585E30-0x00585FDB BYTE_EXACT
 // LEVER: the `id` copy is `strncpy(dest, TextBufferItemPtr, 8)` at 0x00585E78 (3 args, no `strlen` call in the image's own call list) - the tree had `strncpy_s(Technology[i].id, 8, TextBufferItemPtr, strlen(TextBufferItemPtr))`, an extra call and a wrong count. Fixed to a literal 8; 13/139 -> 20/139 (best across every flag set).
 // LEVER: the TechValidCount guard was `preq_tech[0] != DisabledValue && preq_tech[1] != DisabledValue`
@@ -1792,10 +1792,10 @@ for (i = 0; i < MaxCompassNum; i++) {
 // From src/interface_fonts.cpp (unit prelude):
 // ORIGINAL: 0x005882A0 _$E19 0x005882A0-0x005882C4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original CRT slot0x00682648 selects initializer0x005882A0-0x005882C4 and its registration names fini0x005882D0-0x005882E4; complete instruction decode fixes both ends.", "Original operations identify storage0x0093FC58; 48 Font objects, stride0x28, constructor/destructor618EA0/618EE0 through vector helpers6457C2/6456E4. Source object binding names ?FontTable@@3PAVFont@@A.", "Fresh owner COFF selects _$E19 via .CRT$XCU and registers _$E17, both naming the same global. Fresh linked callback order is singleton, FontQueue VAL2/VAL1, FontTable, agreeing with their original slots.", "Current compiler-local names are emission interpretations, not original debug names or historical TU proof. The selected relative order does not establish complete CRT order, strict reference/linked preservation, dependency equivalence or runtime acceptance."], "reason": "Bind the original startup function to the genuine compiler-generated lifetime of source-owned FontTable; declarations and construction order, not authored callbacks, provide the implementation."}
-// symbol    _$E21
+// symbol    _$E120
 // ORIGINAL: 0x005882D0 _$E17 0x005882D0-0x005882E4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original CRT slot0x00682648 selects initializer0x005882A0-0x005882C4 and its registration names fini0x005882D0-0x005882E4; complete instruction decode fixes both ends.", "Original operations identify storage0x0093FC58; 48 Font objects, stride0x28, constructor/destructor618EA0/618EE0 through vector helpers6457C2/6456E4. Source object binding names ?FontTable@@3PAVFont@@A.", "Fresh owner COFF selects _$E19 via .CRT$XCU and registers _$E17, both naming the same global. Fresh linked callback order is singleton, FontQueue VAL2/VAL1, FontTable, agreeing with their original slots.", "Current compiler-local names are emission interpretations, not original debug names or historical TU proof. The selected relative order does not establish complete CRT order, strict reference/linked preservation, dependency equivalence or runtime acceptance."], "reason": "Bind the original exit function to the genuine compiler-generated lifetime of source-owned FontTable; declarations and construction order, not authored callbacks, provide the implementation."}
-// symbol    _$E19
+// symbol    _$E118
 
 // Original startup 0x005882A0 and teardown 0x005882D0 both pass this
 // storage, count 48 and stride 0x28 to the Font vector lifetime helpers.
@@ -1899,15 +1899,15 @@ void __cdecl popups_normal() {
     BasePop::set_def_string_font(PopupMainTypeface, DialogMainBoldFont, ItalicMainPopupFont, 0);
     Dialog::set_def_dialog_font(PopupMainTypeface, DialogMainBoldFont, ItalicMainPopupFont);
     BasePop::set_def_button_font(PopupBoxMediumTextFont, BoldMediumPopupFont, PopupItalicMediumFont);
-    WinStaticDefaults[7] = PopupThemeWindowColor;
+    Win::static_defaults_[7] = PopupThemeWindowColor;
     BasePopDefaultField21C0[0] = 0;
     BasePopDefaultField21C0[1] = 4;
-    WinStaticDefaults[0] = 0;
-    WinDynamicDefaults.rest_[1] = PopupThemeTextShadow;
-    WinDynamicDefaults.rest_[0] = MessageWinTextColor & 0xFF;
-    WinStaticDefaults[2] = 0;
-    WinStaticDefaults[3] = 1;
-    WinStaticDefaults[4] = 1;
+    Win::static_defaults_[0] = 0;
+    Win::dynamic_defaults_.rest_[1] = PopupThemeTextShadow;
+    Win::dynamic_defaults_.rest_[0] = MessageWinTextColor & 0xFF;
+    Win::static_defaults_[2] = 0;
+    Win::static_defaults_[3] = 1;
+    Win::static_defaults_[4] = 1;
     BasePopButtonDefaults[BasePopButtonSetting::Color].color =
         static_cast<uint8_t>(PopupThemeSurfaceColor);
     BasePop::set_def_button_color(0, -1, 1, 1);
@@ -1923,14 +1923,14 @@ void __cdecl popups_normal() {
     MenuDefaultSelectionColor = PopupThemeSurfaceColor;
     MenuDefaultSelectionTextColor = MessageWinTextColor;
     MenuDefaultColor3 = DiploKnownTechColor;
-    WinStaticDefaults[6] = BottomFrameThickness;
-    WinStaticDefaults[1] = CaptionSize;
+    Win::static_defaults_[6] = BottomFrameThickness;
+    Win::static_defaults_[1] = CaptionSize;
     BasePopDefaultField3104[2] = 0;
     BasePopButtonDefaults[BasePopButtonSetting::Upper].value = bevel_upper;
     BasePopButtonDefaults[BasePopButtonSetting::Lower].value = bevel_lower;
     BasePopDefaultField31B0[0] = 0;
     MenuDefaultColor2 = MenuDefaultColor1 = 0;
-    WinStaticDefaults[5] = GuiRimThickness;
+    Win::static_defaults_[5] = GuiRimThickness;
     BaseButtonDefaults[3] = 2;
     BaseButtonDefaults[1] = bevel_upper;
     BaseButtonDefaults[2] = bevel_lower;
@@ -2060,8 +2060,8 @@ void __cdecl popups_interlude_medium() {
 // Current reconstructed ownership keeps this ordinary body beside find_font.
 // Shared visibility is a compiler-context hypothesis, not historical TU proof.
 void __cdecl config_popups() {
-    MainScreenWidth = WinScreenWidth;
-    IfaceScreenHeight = WinScreenHeight;
+    MainScreenWidth = Win::screen_width_;
+    IfaceScreenHeight = Win::screen_height_;
     clear();
     says(ScriptPopupFile);
     says(".txt");
@@ -2074,7 +2074,7 @@ void __cdecl config_popups() {
     prefs_put("SmoothUnitAnim", FastUnitAnim < 0, FALSE);
     prefs_put("MainFontSize", main_size, FALSE);
     prefs_put("InterludeFontSize", interlude_size, FALSE);
-    if (WinScreenWidth == 800) { main_size -= 2; interlude_size -= 2; }
+    if (Win::screen_width_ == 800) { main_size -= 2; interlude_size -= 2; }
     for (int size = 0; size < 12; ++size) {
         for (int style = 0; style < 4; ++style) {
             const int height = FontSizeTable[size];
@@ -2097,7 +2097,7 @@ void __cdecl config_popups() {
     DefaultPopupLargeFont = find_font(16, 0);
     PopupDialogLargeItalicFont = find_font(16, 2);
     PopupDialogBoldLargeFont = find_font(16, 1);
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         PopupMenuTypeface = find_font(12, 0);
         PopupMenuItalicFont = find_font(12, 2);
         PopupBoxMenuBoldFont = find_font(12, 1);
@@ -2109,12 +2109,12 @@ void __cdecl config_popups() {
     InterfaceSmallFont = find_font(12, 0);
     PopupSmallItalicFont = find_font(12, 2);
     PopupFontBoldSmall = find_font(12, 1);
-    WinBubbleFont = InterfaceSmallFont;
+    Win::bubble_font_ = InterfaceSmallFont;
     DialogFontDefaultWindow = find_font(12, 1);
     WindowMapLabelTypeface = find_font(10, 1);
     Menu::set_def_font(PopupMenuTypeface);
     PullDownDefaultFont = PopupMenuTypeface;
-    WinDynamicDefaults.default_font_ = DialogFontDefaultWindow;
+    Win::dynamic_defaults_.default_font_ = DialogFontDefaultWindow;
     popups_normal();
 }
 
@@ -2427,7 +2427,7 @@ void __cdecl world_build();
 // RECOVERY_OBJECT: v2 0x009403E0 0x0094575C ?ConfigFactionPreview@@3VPopup@@A 0x00589870
 // ORIGINAL: 0x00589870 sub_589870 0x00589870-0x00589886 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned terranx_original.exe 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: original initializer 0x00589870-0x00589886 constructs the Popup stored at 0x009403E0 and registers original teardown 0x00589890.", "Source owner: newgame.cpp declares and uses the genuine Popup ConfigFactionPreview at 0x009403E0; the global, not a fixed-address reinterpretation, owns this lifetime.", "The emitted initializer _$E21 references ConfigFactionPreview and Popup's constructor, then registers _$E19 with atexit; _$E19 references the same global and Popup destructor.", "The archived seed's prior general.cpp placement and compiler-spelling trials are historical; the complete original mapping and claim remain live here for restoration measurement."], "reason": "Bind the original Preview startup constructor to the real global Popup in newgame.cpp and the compiler-emitted constructor/atexit lifetime pair. The prior fixed-address experiment is superseded by this typed owner."}
-// symbol    _$E26
+// symbol    _$E125
 // TRIED: homed into general.cpp (its real TU) 2026-09-03. Two source forms were
 // measured there and both are archived here verbatim:
 //   * as written (placement new + _atexit) it does not compile in the TU -
@@ -2443,19 +2443,19 @@ Popup ConfigFactionPreview;
 
 // ORIGINAL: 0x00589890 sub_589890 0x00589890-0x0058989A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned terranx_original.exe 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: original callback 0x00589890-0x0058989A destroys the Popup at 0x009403E0 registered by 0x00589870.", "Source owner: ConfigFactionPreview is the genuine Popup global declared and consumed by newgame.cpp; its lifetime is not independently owned by general.cpp.", "The emitted helper _$E19 references ConfigFactionPreview and Popup's destructor and is the callback registered by the same translation unit's _$E21 global initializer.", "The original identity, complete span and historical claim are preserved on the source-owned FILE mapping; the retired wrapper is not treated as independent recovered behavior."], "reason": "Bind the original ConfigFactionPreview teardown identity to the compiler-generated destructor callback of newgame.cpp's real Popup global, replacing the fixed-address wrapper in general.cpp."}
-// symbol    _$E24
+// symbol    _$E123
 
-// RECOVERY_LITERAL: v1 0x00945834 0x00945835 $SG67856 0x00589D30
+// RECOVERY_LITERAL: v1 0x00945834 0x00945835 $SG67984 0x00589D30
 
 // ORIGINAL: 0x005898A0 ?thumb_routine@@YAXH@Z 0x005898A0-0x00589A24 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/005898a0.cpp", "pinned:5898A0..589A24; preview9403E0; detail945818; diplomacy art78EE48 with65C faction stride", "source:Popup537C and PickWin redraw/ListBox cdecl(int) callback contract; allocation/lifetime selection still requires native qualification"], "reason": "Typed shared faction preview callback with real Popup/SpriteBox/FactionArt owners and genuine global storage; no executable-address aliases or manual vtables."}
-// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG67614 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG67616 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG67618 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG67742 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG67744 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG67746 0x005898A0
 void __cdecl thumb_routine(int faction) {
     if (ExpansionEnabled) {
         PickWinGlobal.GraphicWin::redraw();
-// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG67612 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG67740 0x005898A0
         if (strcmp(Players[faction].filename, "JENN282") == 0) {
             ConfigFactionPreview.close();
             return;
@@ -2593,8 +2593,8 @@ int __cdecl init_opening(const char *filename) {
             return 4;
         }
 
-        const int height = WinScreenHeight;
-        const int width = WinScreenWidth;
+        const int height = Win::screen_height_;
+        const int width = Win::screen_width_;
         const int result = window->init(0, 0, width, height,
                                         0, 0x400000, 0, 0,
                                         0);
@@ -3342,26 +3342,26 @@ static inline char planet_digit(int value) {
 // custom_planet's 20 unpooled $SG literals (the menu keys, picture names and
 // moon pictures), read from its pushed operands: 0x0068F754..0x0068F821 in
 // source order, each use its own copy.
-// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG68036 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG68043 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG68050 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG68052 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG68053 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG68054 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG68055 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG68056 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG68057 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG68058 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG68060 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG68062 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG68069 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG68071 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG68078 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG68085 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG68087 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG68089 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG68091 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG68093 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG68164 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG68171 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG68178 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG68180 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG68181 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG68182 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG68183 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG68184 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG68185 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG68186 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG68188 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG68190 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG68197 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG68199 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG68206 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG68213 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG68215 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG68217 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG68219 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG68221 0x0058C2A0
 // ORIGINAL: 0x0058C2A0 ?custom_planet@@YAHHH@Z 0x0058C2A0-0x0058CE9C;0x006605A5-0x006607D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058c2a0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
 // TRIED: exact 12-case image/message switch (jump table at 0x58ce9c) transcribed as a representative subset, not all 12 cases; Popup/SetupWin/Buffer[3] RAII locals reproduce the close cascade shape but not every StringStruct/list-walk detail.
@@ -3402,20 +3402,20 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                     filename[3] = planet_digit(MapNativeLifeForms);
                     filename[5] = planet_digit(MapCloudCover);
                     previews[image].load_pcx(filename, 0, 10, 0xEC);
-                    if (WinScreenWidth == 800) {
+                    if (Win::screen_width_ == 800) {
                         setup.overlay_x_[image] = 449;
                         setup.overlay_y_[image] = -168;
                     } else {
-                        setup.overlay_x_[image] = WinScreenWidth - previews[0].pixel_width();
+                        setup.overlay_x_[image] = Win::screen_width_ - previews[0].pixel_width();
                         setup.overlay_y_[image] = 0;
                     }
                 } }
                 says("LAND");
                 break;
             case 3:
-                previews[0].load_pcx(WinScreenWidth == 800 ? "moon1_800.pcx" : "MOON1.PCX", 0, 10, 0xEC);
-                previews[1].load_pcx(WinScreenWidth == 800 ? "moon2_800.pcx" : "MOON2.PCX", 0, 10, 0xEC);
-                previews[2].load_pcx(WinScreenWidth == 800 ? "moon3_800.pcx" : "MOON3.PCX", 0, 10, 0xEC);
+                previews[0].load_pcx(Win::screen_width_ == 800 ? "moon1_800.pcx" : "MOON1.PCX", 0, 10, 0xEC);
+                previews[1].load_pcx(Win::screen_width_ == 800 ? "moon2_800.pcx" : "MOON2.PCX", 0, 10, 0xEC);
+                previews[2].load_pcx(Win::screen_width_ == 800 ? "moon3_800.pcx" : "MOON3.PCX", 0, 10, 0xEC);
                 setup.overlay_x_[0] = 0;
                 setup.overlay_y_[0] = 0;
                 setup.overlay_x_[1] = 0;
@@ -3435,11 +3435,11 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                     filename[3] = planet_digit(MapNativeLifeForms);
                     filename[5] = '1' + image;
                     previews[image].load_pcx(filename, 0, 10, 0xEC);
-                    if (WinScreenWidth == 800) {
+                    if (Win::screen_width_ == 800) {
                         setup.overlay_x_[image] = 449;
                         setup.overlay_y_[image] = -168;
                     } else {
-                        setup.overlay_x_[image] = WinScreenWidth - previews[0].pixel_width();
+                        setup.overlay_x_[image] = Win::screen_width_ - previews[0].pixel_width();
                         setup.overlay_y_[image] = 0;
                     }
                 } }
@@ -3453,11 +3453,11 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                     filename[3] = '1' + image;
                     filename[5] = planet_digit(MapCloudCover);
                     previews[image].load_pcx(filename, 0, 10, 0xEC);
-                    if (WinScreenWidth == 800) {
+                    if (Win::screen_width_ == 800) {
                         setup.overlay_x_[image] = 449;
                         setup.overlay_y_[image] = -168;
                     } else {
-                        setup.overlay_x_[image] = WinScreenWidth - previews[0].pixel_width();
+                        setup.overlay_x_[image] = Win::screen_width_ - previews[0].pixel_width();
                         setup.overlay_y_[image] = 0;
                     }
                 } }
@@ -3692,9 +3692,9 @@ static inline void map_menu_budget_probe(int x) {
 // map_menu's string operands, each read from the image's push operand at
 // 0x0058D710 ("MAPMENU"), 0x0058D840 ("maps\\xplanet.mp") and 0x0058D847
 // ("maps\\xplanetx.mp") and checked against the literal text in the body.
-// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG68194 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG68212 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG68215 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG68322 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG68340 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG68343 0x0058D6B0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058D6B0 0x0058DB18 0x0058DB2C 0x0058D778
 // ORIGINAL: 0x0058D6B0 ?map_menu@@YAHH@Z 0x0058D6B0-0x0058DB17;0x00660989-0x00660A96 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058d6b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
@@ -3949,20 +3949,20 @@ static inline void apply_dialog_preference() {
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG68305 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG68307 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG68308 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG68310 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG68311 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG68316 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG68317 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG68319 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG68320 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG68321 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG68322 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG68347 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG68365 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG68366 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG68433 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG68435 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG68436 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG68438 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG68439 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG68444 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG68445 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG68447 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG68448 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG68449 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG68450 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG68475 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG68493 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG68494 0x0058E360
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058E360 0x0058EE34 0x0058EE4C 0x0058E758
 
 // ORIGINAL: 0x0058E360 ?top_menu@@YAHH@Z 0x0058E360-0x0058EE31;0x00660A96-0x00660BD7 BYTE_EXACT
@@ -3987,10 +3987,10 @@ int __cdecl top_menu(int mode) {
     apply_dialog_preference();
 
     if (ExpansionEnabled != 0) {
-        init_opening(WinScreenWidth == 0x320
+        init_opening(Win::screen_width_ == 0x320
             ? "xopeningb.pcx" : "xopeninga.pcx");
     } else {
-        init_opening(WinScreenWidth == 0x320
+        init_opening(Win::screen_width_ == 0x320
             ? "openingb.pcx" : "openinga.pcx");
     }
     setup.opening_window_snapshot_ = OpeningWindow;
@@ -4001,10 +4001,10 @@ int __cdecl top_menu(int mode) {
     // teardown (the image has two teardown sites, not three).
     do {
         if (ExpansionEnabled != 0) {
-            init_opening(WinScreenWidth == 0x320
+            init_opening(Win::screen_width_ == 0x320
                 ? "xopeningb.pcx" : "xopeninga.pcx");
         } else {
-            init_opening(WinScreenWidth == 0x320
+            init_opening(Win::screen_width_ == 0x320
                 ? "openingb.pcx" : "openinga.pcx");
         }
         setup.opening_window_snapshot_ = OpeningWindow;
@@ -4421,7 +4421,7 @@ Purpose: Bring a game up: reseed both random chains off the clock, then either
 //   join the compiler cleans once.
 // TRIED: naming the three caption-icon stores through sprite.cpp's array -
 //   sprite.h does not declare it, and game.h cannot add a member to a header
-//   it does not own, so the three store their addresses (see WinCloseIcon in
+//   it does not own, so the three store their addresses (see Win::close_icon_ in
 //   game.h for the identification).
 // TRIED: the two caption builds spelled `LPSTR *labels` and
 //   `StringTable.get(labels[n])` instead of label_get - byte-identical output,
@@ -4471,11 +4471,11 @@ int __cdecl game_init(int mode, int reload) {
     start_timers();
 
     // The three caption-button icons: sprite.cpp's array at 0x0075AE20, a 0x2c
-    // stride, so these are its [1], [2] and [0]. WinRestoreIcon, the slot
+    // stride, so these are its [1], [2] and [0]. Win::restore_icon_, the slot
     // between the last two, is not set here.
-    WinCloseIcon = &SilverMenuTiles[1];
-    WinMaximizeIcon = &SilverMenuTiles[2];
-    WinMinimizeIcon = &SilverMenuTiles[0];
+    Win::close_icon_ = &SilverMenuTiles[1];
+    Win::maximize_icon_ = &SilverMenuTiles[2];
+    Win::minimize_icon_ = &SilverMenuTiles[0];
     return 0;
 }
 

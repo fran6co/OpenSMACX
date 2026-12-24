@@ -35,10 +35,10 @@
 
 // ORIGINAL: 0x004219B0 _$E21 0x004219B0-0x004219C6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682068 selects initializer0x4219b0..0x4219c6, registering exit0x4219d0..0x4219da. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6eeed8 bound to?g_BattleWin@@3VBattleWin@@A.", "Original startup instruction evidence: [[\"0x4219b0\", \"mov\", \"ecx, 0x6eeed8\"], [\"0x4219b5\", \"call\", \"0x422ee0\"], [\"0x4219ba\", \"push\", \"0x4219d0\"], [\"0x4219bf\", \"call\", \"0x645398\"], [\"0x4219c4\", \"pop\", \"ecx\"], [\"0x4219c5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4219d0\", \"mov\", \"ecx, 0x6eeed8\"], [\"0x4219d5\", \"jmp\", \"0x422ed0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/battlewin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_BattleWin@@3VBattleWin@@A\", \"??0BattleWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_BattleWin@@3VBattleWin@@A\", \"??1BattleWin@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f358; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_BattleWin@@3VBattleWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E14
+// symbol    _$E113
 // ORIGINAL: 0x004219D0 _$E19 0x004219D0-0x004219DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682068 selects initializer0x4219b0..0x4219c6, registering exit0x4219d0..0x4219da. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6eeed8 bound to?g_BattleWin@@3VBattleWin@@A.", "Original startup instruction evidence: [[\"0x4219b0\", \"mov\", \"ecx, 0x6eeed8\"], [\"0x4219b5\", \"call\", \"0x422ee0\"], [\"0x4219ba\", \"push\", \"0x4219d0\"], [\"0x4219bf\", \"call\", \"0x645398\"], [\"0x4219c4\", \"pop\", \"ecx\"], [\"0x4219c5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4219d0\", \"mov\", \"ecx, 0x6eeed8\"], [\"0x4219d5\", \"jmp\", \"0x422ed0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/battlewin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_BattleWin@@3VBattleWin@@A\", \"??0BattleWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_BattleWin@@3VBattleWin@@A\", \"??1BattleWin@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f358; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_BattleWin@@3VBattleWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E12
+// symbol    _$E111
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "battlewin.h"
@@ -166,16 +166,16 @@ inline void report_unit_color(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.set_text_col
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00421B50
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00421B50
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EA4 0x00682EA6 $SG55571 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EA8 0x00682EAA $SG55572 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EAC 0x00682EAE $SG55579 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EB0 0x00682EB2 $SG55580 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EB4 0x00682EB6 $SG55581 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EB8 0x00682EBA $SG55582 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EBC 0x00682EBE $SG55585 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EC0 0x00682EC2 $SG55586 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EC4 0x00682EC6 $SG55587 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EC8 0x00682ECA $SG55588 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EA4 0x00682EA6 $SG55699 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EA8 0x00682EAA $SG55700 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EAC 0x00682EAE $SG55707 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EB0 0x00682EB2 $SG55708 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EB4 0x00682EB6 $SG55709 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EB8 0x00682EBA $SG55710 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EBC 0x00682EBE $SG55713 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EC0 0x00682EC2 $SG55714 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EC4 0x00682EC6 $SG55715 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EC8 0x00682ECA $SG55716 0x00421B50
 // Rewritten from the image (2026-11-13): two written-out portrait blocks, the
 // report re-entered by `goto again` with first_vehicle_id replaced, ten
 // say_num expansions (one 0x50 buffer each). Restored original behaviour:
@@ -194,11 +194,11 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
         return;
     }
 
-    const int wide = WinScreenWidth != 800;
+    const int wide = Win::screen_width_ != 800;
     clear();
 
-    int panel_height = WinScreenWidth != 800 ? 75 : 50;
-    const int font_size = WinScreenWidth != 800 ? 12 : 10;
+    int panel_height = Win::screen_width_ != 800 ? 75 : 50;
+    const int font_size = Win::screen_width_ != 800 ? 12 : 10;
     font_main.init(DefaultFontFace, font_size, 0);
     font_third.init(DefaultFontFace, font_size, 2);
     font_alt.init(DefaultFontFace, font_size, 1);
@@ -316,7 +316,7 @@ again:
         // 0x3FC, 296 fe rows; 255-269 with only the label recomputing).
         veh_draw(&MainInterfaceGlobal, first_vehicle_id,
                  text_x + (width / 2 - panel_height) / 2, text_y,
-                 WinScreenWidth == 800 ? -5 : 0, 0, 0);
+                 Win::screen_width_ == 800 ? -5 : 0, 0, 0);
         // veh_health expanded, its two range() calls out of line (0x00422F00):
         // nested sites share veh_health's body budget, divided by the inline
         // sites after it in battle_report (MATCHING_GUIDE 2.8 rule 8). The
@@ -377,7 +377,7 @@ again:
         says(number);
         paren_off();
     }
-    MainInterfaceGlobal.set_font(find_font(WinScreenWidth != 800 ? 16 : 12, 1), 0, 0, 0);
+    MainInterfaceGlobal.set_font(find_font(Win::screen_width_ != 800 ? 16 : 12, 1), 0, 0, 0);
     report_unit_color(MainInterfaceGlobal,
         ChatItemIdTable[first_vehicle_id == second_vehicle_id ? second_faction : first_faction],
         ChatShadowColors[first_vehicle_id == second_vehicle_id ? second_faction : first_faction],

@@ -334,7 +334,7 @@ void __cdecl nullsub_253() {
 // kind game
 HDC __cdecl sub_62d160() {
     HDC handle = DirectDrawHdc;
-    WinHdcRefCount = static_cast<int>(static_cast<DWORD>(WinHdcRefCount) + 1u);
+    Win::hdc_ref_count_ = static_cast<int>(static_cast<DWORD>(Win::hdc_ref_count_) + 1u);
     IDirectDrawSurface2 *surface = DirectDrawSurface;
     if (surface != 0 && handle == 0) {
         surface->GetDC(&DirectDrawHdc);
@@ -348,9 +348,9 @@ HDC __cdecl sub_62d160() {
 // TRIED: homed into general.cpp 2026-09-03 - does not link: the body reads and
 // kind game
 void __cdecl sub_62d1a0() {
-    const int count = WinHdcRefCount;
+    const int count = Win::hdc_ref_count_;
     IDirectDrawSurface2 *surface = DirectDrawSurface;
-    WinHdcRefCount = static_cast<int>(static_cast<DWORD>(count) - 1u);
+    Win::hdc_ref_count_ = static_cast<int>(static_cast<DWORD>(count) - 1u);
     if (surface != 0) {
         HDC handle = DirectDrawHdc;
         if (handle != 0) {

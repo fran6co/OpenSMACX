@@ -73,7 +73,7 @@ int __cdecl sound_header_version() {
 // because this returned zero.
 // ---------------------------------------------------------------------------
 
-// 0x009B7AF4 is WinDynamicDefaults.default_font_ (win.h) - the store below
+// 0x009B7AF4 is Win::dynamic_defaults_.default_font_ (win.h) - the store below
 // seeds it from FontDefault (0x009BB484), and config_popups later re-points
 // it via find_font; the two readers are the Win constructor and Win::close,
 // both of which move it into window_font_.
@@ -158,12 +158,12 @@ int __cdecl jackal_init_real(Palette *palette, Font *font, LPSTR window_name,
         return result;
     }
 
-    // THE DEFAULT WINDOW FONT (win.h's WinDynamicDefaults.default_font_,
+    // THE DEFAULT WINDOW FONT (win.h's Win::dynamic_defaults_.default_font_,
     // 0x009B7AF4): every Win the game opens takes its window_font_ font from
     // this slot until config_popups re-points it at the popup 12px font.
     // It used to be a second object named jackal_unk_9b7af4 - a duplicate
     // of the defaults table's own storage - so the font never flowed.
-    WinDynamicDefaults.default_font_ = FontDefault;
+    Win::dynamic_defaults_.default_font_ = FontDefault;
     trig_init();
     result = Cursor::init_cursor_class();
     if (result != 0) {

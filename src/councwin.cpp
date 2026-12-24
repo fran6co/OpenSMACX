@@ -23,10 +23,10 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor at 0x00428620 installs Buffer table 0x0066AAE0 at this+0x444; its first slot points to 0x00428740.", "Pinned entry 0x00428740 has exactly eleven bytes: SUB ECX,0x444 then JMP to already mapped primary deleting destructor 0x00428710, followed by INT3 padding.", "Owner councwin.cpp physical COFF emits eleven-byte COMDAT ??_ECouncWin@@WEEE@AEPAXI@Z; Buffer table ??_7CouncWin@@6BBuffer@@@ selects it, and its REL32 targets weak ??_ECouncWin@@UAEPAXI@Z with scalar ??_GCouncWin@@UAEPAXI@Z fallback.", "The genuine GraphicWin:Win,Buffer hierarchy provides the receiver adjustment. Independent original constructor/table/body and physical COFF review supports this binding; local equality does not prove full linked table selection or runtime acceptance."], "reason": "Bind the original Buffer-view deleting receiver adjustment to the genuine CouncWin compiler-emitted operation. The symbol names this tree emits, not an original debug name; no adapter body is authored."}
 // ORIGINAL: 0x004243A0 _$E21 0x004243A0-0x004243B6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68206c selects initializer0x4243a0..0x4243b6, registering exit0x4243c0..0x4243ca. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6fec80 bound to?CouncilScreen@@3VCouncWin@@A.", "Original startup instruction evidence: [[\"0x4243a0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243a5\", \"call\", \"0x428620\"], [\"0x4243aa\", \"push\", \"0x4243c0\"], [\"0x4243af\", \"call\", \"0x645398\"], [\"0x4243b4\", \"pop\", \"ecx\"], [\"0x4243b5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4243c0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243c5\", \"jmp\", \"0x428550\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/councwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?CouncilScreen@@3VCouncWin@@A\", \"??0CouncWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?CouncilScreen@@3VCouncWin@@A\", \"??1CouncWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f360; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?CouncilScreen@@3VCouncWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x004243C0 _$E19 0x004243C0-0x004243CA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68206c selects initializer0x4243a0..0x4243b6, registering exit0x4243c0..0x4243ca. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6fec80 bound to?CouncilScreen@@3VCouncWin@@A.", "Original startup instruction evidence: [[\"0x4243a0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243a5\", \"call\", \"0x428620\"], [\"0x4243aa\", \"push\", \"0x4243c0\"], [\"0x4243af\", \"call\", \"0x645398\"], [\"0x4243b4\", \"pop\", \"ecx\"], [\"0x4243b5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4243c0\", \"mov\", \"ecx, 0x6fec80\"], [\"0x4243c5\", \"jmp\", \"0x428550\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/councwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?CouncilScreen@@3VCouncWin@@A\", \"??0CouncWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?CouncilScreen@@3VCouncWin@@A\", \"??1CouncWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f360; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?CouncilScreen@@3VCouncWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E14
+// symbol    _$E113
 #include "stdafx.h"
 #include "font_metrics.h"
 #include "interface_fonts.h"
@@ -424,7 +424,7 @@ void CouncWin::on_button_clicked(int button_id) {
                 if (!council_humans_present(arrived_mask_)) {
                     // The image pushes this case's own "VOTING" copy at
                     // 0x0068318C (0x004248F9); case 4 has a second one.
-                    // RECOVERY_LITERAL: v1 0x0068318C 0x00683193 $SG60047 0x00424870
+                    // RECOVERY_LITERAL: v1 0x0068318C 0x00683193 $SG60175 0x00424870
                     NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
                 } else {
                     message_data(0x2601, 0, ConsoleGlobal.faction_id_, -button_id, 0, 0);
@@ -444,19 +444,19 @@ void CouncWin::on_button_clicked(int button_id) {
         if (resolution_result_ == 0) {
             if (IsMultiplayerNet && !council_humans_present(arrived_mask_)) {
                 // Case 4's unpooled "VOTING" copy, pushed at 0x0042498C.
-                // RECOVERY_LITERAL: v1 0x00683194 0x0068319B $SG60055 0x00424870
+                // RECOVERY_LITERAL: v1 0x00683194 0x0068319B $SG60183 0x00424870
                 NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
             } else {
                 // The image pushes "GOVVOTE" at 0x0068319C (0x004249A9).
-                // RECOVERY_LITERAL: v1 0x0068319C 0x006831A4 $SG60057 0x00424870
+                // RECOVERY_LITERAL: v1 0x0068319C 0x006831A4 $SG60185 0x00424870
                 popup.start(PopupStartCaption, "GOVVOTE", -1, nullptr, 0x200040, nullptr);
                 int picture_size[2];  // stand-in: one array keeps the image's frame slots
                 // The two "council_sm.pcx" uses are separate unpooled copies:
                 // 0x006831A4 (pushed at 0x004249C6) and 0x006831B4 (0x004249DF).
-                // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG60060 0x00424870
+                // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG60188 0x00424870
                 if (Buffer::get_pcx_dimensions("council_sm.pcx", &picture_size[1],
                                                &picture_size[0]) == 0
-                    // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG60061 0x00424870
+                    // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG60189 0x00424870
                     && popup.owned_picture().init("council_sm.pcx",
                                                   picture_size[1], picture_size[0]) == 0) {
                     popup.select_owned_picture();
@@ -996,7 +996,7 @@ redraw:
                     goto redraw;
                 }
                 if (column > 1) {
-                    if (WinScreenWidth < 0x400) {
+                    if (Win::screen_width_ < 0x400) {
                         column = 20;
                         goto redraw;
                     }
@@ -1593,7 +1593,7 @@ void CouncWin::init(int proposal, int faction_id) {
     RECT *first;
     RECT *bottom_row;
     {
-        int wide = WinScreenWidth != 800;
+        int wide = Win::screen_width_ != 800;
         // Both arms repeat the common rects; VC6 hoists the identical prefix
         // between the `wide` test and its branch.
         RECT *panel;
@@ -1734,13 +1734,13 @@ void CouncWin::init(int proposal, int faction_id) {
         leader_portraits_[i][1] = &FactionsImagesTable[i].council_big;
     }
 
-    const int height = WinScreenHeight - MainInterfaceGlobal.field_D7C_;
+    const int height = Win::screen_height_ - MainInterfaceGlobal.field_D7C_;
     // The window height lives in faction_id's dead slot ([ebp+0xC]).
     faction_id = 0x18b;
     if (height <= faction_id) {
         faction_id = height;
     }
-    int left = (WinScreenWidth - 0x30c) / 2;
+    int left = (Win::screen_width_ - 0x30c) / 2;
     int top = height - faction_id;
     GraphicWin::init(left, top, 0x32c,
                      faction_id, 0x1000000, &ConsoleGlobal);

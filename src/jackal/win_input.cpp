@@ -190,10 +190,10 @@ int __cdecl sub_5fc9e0() {
 void __cdecl do_all_tasks(Win *window) {
     MsgStatus = 0;
     if (window) {
-        Win *active = WinPointerOwner1 ? WinPointerOwner1 : WinPointerOwner2;
+        Win *active = Win::pointer_owner1_ ? Win::pointer_owner1_ : Win::pointer_owner2_;
         if (window == active) {
-            WinPointerOwner1 = 0;
-            WinPointerOwner2 = 0;
+            Win::pointer_owner1_ = 0;
+            Win::pointer_owner2_ = 0;
         }
     }
     do_net();
@@ -654,8 +654,8 @@ void __cdecl flush_keyboard() {
     // Retain the original upper bound; WM_KEYLAST varies with SDK version.
     while (PeekMessageA(&msg, 0, WM_KEYFIRST, 0x108, PM_REMOVE)) {
     }
-    WinPointerOwner1 = nullptr;
-    WinPointerOwner2 = nullptr;
+    Win::pointer_owner1_ = nullptr;
+    Win::pointer_owner2_ = nullptr;
     check_net();
 }
 
@@ -666,8 +666,8 @@ void __cdecl flush_mouse() {
     MSG msg;
     while (PeekMessageA(&msg, 0, WM_MOUSEMOVE, WM_MBUTTONDBLCLK, PM_REMOVE)) {
     }
-    WinPointerOwner1 = nullptr;
-    WinPointerOwner2 = nullptr;
+    Win::pointer_owner1_ = nullptr;
+    Win::pointer_owner2_ = nullptr;
     check_net();
 }
 

@@ -17,16 +17,16 @@
 // kind      game
 // ORIGINAL: 0x0048D4F0 _$E21 0x0048D4F0-0x0048D506 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682574 selects original initializer0x48d4f0..0x48d506, registering fini0x48d510..0x48d51a; complete independent decode establishes exclusive boundaries.", "Source-owned object?ConsolePrefWin@@3VPrefWin@@A identifies original storage0x8578d8. Startup arguments/calls: call 0x4921e0; push 0x48d510. Cleanup receiver/calls: mov ecx, 0x8578d8; jmp 0x491df0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/prefwin.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original startup identity to the genuine compiler-generated lifetime of ?ConsolePrefWin@@3VPrefWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x0048D510 _$E19 0x0048D510-0x0048D51A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682574 selects original initializer0x48d4f0..0x48d506, registering fini0x48d510..0x48d51a; complete independent decode establishes exclusive boundaries.", "Source-owned object?ConsolePrefWin@@3VPrefWin@@A identifies original storage0x8578d8. Startup arguments/calls: call 0x4921e0; push 0x48d510. Cleanup receiver/calls: mov ecx, 0x8578d8; jmp 0x491df0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/prefwin.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?ConsolePrefWin@@3VPrefWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E14
+// symbol    _$E113
 // ORIGINAL: 0x0048D520 _$E26 0x0048D520-0x0048D536 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682578 selects original initializer0x48d520..0x48d536, registering fini0x48d540..0x48d54a; complete independent decode establishes exclusive boundaries.", "Source-owned object?PrefWinButtonGroup@@3VButtonGroup@@A identifies original storage0x8577f0. Startup arguments/calls: call 0x62b7c0; push 0x48d540. Cleanup receiver/calls: mov ecx, 0x8577f0; jmp 0x62b7f0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/prefwin.cpp COFF selects _$E26 through .CRT$XCU and registers _$E24, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original startup identity to the genuine compiler-generated lifetime of ?PrefWinButtonGroup@@3VButtonGroup@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E21
+// symbol    _$E120
 // ORIGINAL: 0x0048D540 _$E24 0x0048D540-0x0048D54A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682578 selects original initializer0x48d520..0x48d536, registering fini0x48d540..0x48d54a; complete independent decode establishes exclusive boundaries.", "Source-owned object?PrefWinButtonGroup@@3VButtonGroup@@A identifies original storage0x8577f0. Startup arguments/calls: call 0x62b7c0; push 0x48d540. Cleanup receiver/calls: mov ecx, 0x8577f0; jmp 0x62b7f0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/prefwin.cpp COFF selects _$E26 through .CRT$XCU and registers _$E24, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?PrefWinButtonGroup@@3VButtonGroup@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E19
+// symbol    _$E118
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "prefwin.h"
@@ -103,7 +103,7 @@ int32_t PrefWinGeometryConstant_686B94 = 20;
 Purpose: sub_48d550 - arithmetic over 2 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D550 sub_48d550 0x0048D550-0x0048D55E FILE BYTE_EXACT
-// symbol    _$E24
+// symbol    _$E123
 // former symbol ?global_arith_0048d550_redirect@@YIXPAX0@Z
 // size      14 bytes
 // prototype
@@ -121,7 +121,7 @@ int32_t PrefWinWindowLeft = static_cast<int32_t>(static_cast<uint32_t>(PrefWinGe
 Purpose: sub_48d560 - arithmetic over 2 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D560 sub_48d560 0x0048D560-0x0048D56B FILE BYTE_EXACT
-// symbol    _$E27
+// symbol    _$E126
 // former symbol ?global_arith_0048d560_redirect@@YIXPAX0@Z
 // size      11 bytes
 // prototype
@@ -139,7 +139,7 @@ int32_t PrefFrameTop = PrefWinGeometryConstant_686B70;
 Purpose: sub_48d570 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D570 sub_48d570 0x0048D570-0x0048D587 FILE BYTE_EXACT
-// symbol    _$E30
+// symbol    _$E129
 // LEVER: the first global's register must stay live across the doubling. Committed as `void`, VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when a is still live - four spellings of the statement, `register` storage and every /O flag set produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice either way. PROOF OF THE MECHANISM: keeping the first global's value alive with a conditional second store compiles the image's exact `mov edx / lea ecx,[eax+eax] / sub edx,ecx` plus that store - liveness is the only thing the `void` spelling was missing.
 // former symbol ?global_arith_0048d570_redirect@@YIHPAX0@Z
 // size      23 bytes
@@ -158,7 +158,7 @@ int32_t PrefWinWindowWidth = static_cast<int32_t>(static_cast<uint32_t>(PrefWinD
 Purpose: sub_48d590 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D590 sub_48d590 0x0048D590-0x0048D5A7 FILE BYTE_EXACT
-// symbol    _$E33
+// symbol    _$E132
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d590_redirect@@YIHPAX0@Z
 // size      23 bytes
@@ -177,7 +177,7 @@ int32_t PrefsFrameHeight = static_cast<int32_t>(static_cast<uint32_t>(PrefWinDis
 Purpose: sub_48d5b0 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D5B0 sub_48d5b0 0x0048D5B0-0x0048D5C4 FILE BYTE_EXACT
-// symbol    _$E36
+// symbol    _$E135
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d5b0_redirect@@YIHPAX0@Z
 // size      20 bytes
@@ -196,7 +196,7 @@ int32_t PrefsButtonPanelLeft = static_cast<int32_t>(static_cast<uint32_t>(PrefWi
 Purpose: sub_48d5d0 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D5D0 sub_48d5d0 0x0048D5D0-0x0048D5E4 FILE BYTE_EXACT
-// symbol    _$E39
+// symbol    _$E138
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d5d0_redirect@@YIHPAX0@Z
 // size      20 bytes
@@ -215,7 +215,7 @@ int32_t PrefsButtonAreaTop = static_cast<int32_t>(static_cast<uint32_t>(PrefFram
 Purpose: sub_48d5f0 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D5F0 sub_48d5f0 0x0048D5F0-0x0048D607 FILE BYTE_EXACT
-// symbol    _$E42
+// symbol    _$E141
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d5f0_redirect@@YIHPAX0@Z
 // size      23 bytes
@@ -234,7 +234,7 @@ int32_t PrefCategoryPanelHeight = static_cast<int32_t>(static_cast<uint32_t>(Pre
 Purpose: sub_48d610 - arithmetic over 4 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D610 sub_48d610 0x0048D610-0x0048D62B FILE BYTE_EXACT
-// symbol    _$E45
+// symbol    _$E144
 // TRIED 2026-09-03: six shapes for the four-global chain, including the
 //   register-liveness lever that landed the other sixteen bodies in this
 //   file. Closest is declaring the accumulator before the first global,
@@ -261,7 +261,7 @@ int32_t PrefsContentPanelX = static_cast<int32_t>(static_cast<uint32_t>(PrefsBut
 Purpose: sub_48d630 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D630 sub_48d630 0x0048D630-0x0048D644 FILE BYTE_EXACT
-// symbol    _$E48
+// symbol    _$E147
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d630_redirect@@YIHPAX0@Z
 // size      20 bytes
@@ -281,7 +281,7 @@ int32_t PrefWinSettingsPanelY = static_cast<int32_t>(static_cast<uint32_t>(PrefF
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0048D650 sub_48d650 0x0048D650-0x0048D66E FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original CRT table entry selects 0048D650, whose typed arithmetic and output store were independently decoded from the pinned executable.", "recovery/tasks/prefwin-geometry-initializers.json", "src/prefwin_geometry.h", "pinned .CRT$XCU slot 0x0068257C + 4*9 points to original 0x0048D650; full original span writes output object 0x8578A8", "prefwin_geometry.cpp namespace-scope initializer for PrefWinGeometryValue_8578A8; this is the candidate source owner, not a generated-symbol qualification", "recovery/tasks/prefwin-geometry-initializers.json"], "reason": "Bind original initializer identity 0x0048D650 to the natural C++ dynamic initializer of PrefWinGeometryValue_8578A8. The source-owned variable declaration is the owner; generated symbol and exact table occurrence remain subject to fresh native COFF/link qualification."}
-// symbol    _$E51
+// symbol    _$E150
 // former symbol _sub_48d650
 // RECOVERY_OBJECT: v4 0x008578A8 0x008578AC ?PrefWinGeometryValue_8578A8@@3HA 0x0048D650 target ?PrefContentPanelWidth@@3HA
 int32_t PrefContentPanelWidth = static_cast<int32_t>(static_cast<uint32_t>(PrefWinWindowWidth) - 3u * static_cast<uint32_t>(PrefWinGeometryConstant_686B74) - static_cast<uint32_t>(PrefWinButtonWidth));
@@ -290,7 +290,7 @@ int32_t PrefContentPanelWidth = static_cast<int32_t>(static_cast<uint32_t>(PrefW
 Purpose: sub_48d670 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D670 sub_48d670 0x0048D670-0x0048D687 FILE BYTE_EXACT
-// symbol    _$E54
+// symbol    _$E153
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d670_redirect@@YIHPAX0@Z
 // size      23 bytes
@@ -309,7 +309,7 @@ int32_t PrefWinOptionPanelExtentY = static_cast<int32_t>(static_cast<uint32_t>(P
 Purpose: sub_48d690 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D690 sub_48d690 0x0048D690-0x0048D6A4 FILE BYTE_EXACT
-// symbol    _$E57
+// symbol    _$E156
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d690_redirect@@YIHPAX0@Z
 // size      20 bytes
@@ -328,7 +328,7 @@ int32_t PrefWinOptionLeft = static_cast<int32_t>(static_cast<uint32_t>(PrefsCont
 Purpose: sub_48d6b0 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D6B0 sub_48d6b0 0x0048D6B0-0x0048D6C4 FILE BYTE_EXACT
-// symbol    _$E60
+// symbol    _$E159
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d6b0_redirect@@YIHPAX0@Z
 // size      20 bytes
@@ -347,7 +347,7 @@ int32_t PreferencesOptionsTopEdge = static_cast<int32_t>(static_cast<uint32_t>(P
 Purpose: sub_48d6d0 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D6D0 sub_48d6d0 0x0048D6D0-0x0048D6E7 FILE BYTE_EXACT
-// symbol    _$E63
+// symbol    _$E162
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d6d0_redirect@@YIHPAX0@Z
 // size      23 bytes
@@ -366,7 +366,7 @@ int32_t PrefWinOptionsWidth = static_cast<int32_t>(static_cast<uint32_t>(PrefCon
 Purpose: sub_48d6f0 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D6F0 sub_48d6f0 0x0048D6F0-0x0048D704 FILE BYTE_EXACT
-// symbol    _$E66
+// symbol    _$E165
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d6f0_redirect@@YIHPAX0@Z
 // size      20 bytes
@@ -385,7 +385,7 @@ int32_t PrefWinCategoryX = static_cast<int32_t>(static_cast<uint32_t>(PrefsButto
 Purpose: sub_48d710 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D710 sub_48d710 0x0048D710-0x0048D724 FILE BYTE_EXACT
-// symbol    _$E69
+// symbol    _$E168
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d710_redirect@@YIHPAX0@Z
 // size      20 bytes
@@ -404,7 +404,7 @@ int32_t PrefsCategoryTop = static_cast<int32_t>(static_cast<uint32_t>(PrefsButto
 Purpose: sub_48d730 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D730 sub_48d730 0x0048D730-0x0048D747 FILE BYTE_EXACT
-// symbol    _$E72
+// symbol    _$E171
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d730_redirect@@YIHPAX0@Z
 // size      23 bytes
@@ -423,7 +423,7 @@ int32_t PrefWinCategoryButtonExtentX = static_cast<int32_t>(static_cast<uint32_t
 Purpose: sub_48d750 - arithmetic over 2 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D750 sub_48d750 0x0048D750-0x0048D75B FILE BYTE_EXACT
-// symbol    _$E75
+// symbol    _$E174
 // former symbol ?global_arith_0048d750_redirect@@YIXPAX0@Z
 // size      11 bytes
 // prototype
@@ -441,7 +441,7 @@ int32_t PrefWinVolumePanelLeft = PrefWinOptionLeft;
 Purpose: sub_48d760 - arithmetic over 2 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D760 sub_48d760 0x0048D760-0x0048D770 FILE BYTE_EXACT
-// symbol    _$E78
+// symbol    _$E177
 // former symbol ?global_arith_0048d760_redirect@@YIXPAX0@Z
 // size      16 bytes
 // prototype
@@ -459,7 +459,7 @@ int32_t PrefWinVolumePanelY = static_cast<int32_t>(static_cast<uint32_t>(PrefFra
 Purpose: sub_48d770 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D770 sub_48d770 0x0048D770-0x0048D787 FILE BYTE_EXACT
-// symbol    _$E81
+// symbol    _$E180
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d770_redirect@@YIHPAX0@Z
 // size      23 bytes
@@ -478,7 +478,7 @@ int32_t PrefVolumeBoxWidth = static_cast<int32_t>(static_cast<uint32_t>(PrefCont
 Purpose: sub_48d790 - arithmetic over 4 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D790 sub_48d790 0x0048D790-0x0048D7AB FILE BYTE_EXACT
-// symbol    _$E84
+// symbol    _$E183
 // former symbol ?global_arith_0048d790_redirect@@YIXPAX0@Z
 // size      27 bytes
 // prototype
@@ -496,7 +496,7 @@ int32_t PrefVolumePanelHeight = static_cast<int32_t>(static_cast<uint32_t>(Prefs
 Purpose: sub_48d7b0 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D7B0 sub_48d7b0 0x0048D7B0-0x0048D7C4 FILE BYTE_EXACT
-// symbol    _$E87
+// symbol    _$E186
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d7b0_redirect@@YIHPAX0@Z
 // size      20 bytes
@@ -515,7 +515,7 @@ int32_t PreferenceSoundLabelOriginX = static_cast<int32_t>(static_cast<uint32_t>
 Purpose: sub_48d7d0 - arithmetic over 3 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D7D0 sub_48d7d0 0x0048D7D0-0x0048D7E4 FILE BYTE_EXACT
-// symbol    _$E90
+// symbol    _$E189
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d7d0_redirect@@YIHPAX0@Z
 // size      20 bytes
@@ -534,7 +534,7 @@ int32_t PrefSoundLabelTop = static_cast<int32_t>(static_cast<uint32_t>(PrefWinVo
 Purpose: sub_48d7f0 - arithmetic over 4 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D7F0 sub_48d7f0 0x0048D7F0-0x0048D80B FILE BYTE_EXACT
-// symbol    _$E93
+// symbol    _$E192
 // TRIED 2026-09-03: same six shapes as 0x0048D610, same wall - see that
 //   marker. The image's `add ecx,eax` needs the first global live past the
 //   first add, and its register is the one the third global's reload wants.
@@ -555,7 +555,7 @@ int32_t PrefSoundScrollLeftEdge = static_cast<int32_t>(static_cast<uint32_t>(Pre
 Purpose: sub_48d810 - arithmetic over 2 fixed global(s), one
          statement per original instruction.
 // ORIGINAL: 0x0048D810 sub_48d810 0x0048D810-0x0048D81E FILE BYTE_EXACT
-// symbol    _$E96
+// symbol    _$E195
 // TRIED: the last of four instructions. The image has `add eax, -2` (83 C0 FE); VC6 emits `sub eax, 2` (83 E8 02) and will not be talked out of it. Six spellings measured with `tools/try_spellings.py` - `eax + -2`, `eax += -2`, unsigned `+ 0xFFFFFFFEu`, an int cast around the unsigned add, and both one-liner forms - all score 3 of 4, identically. All ten flag sets score 3 of 4 or worse. The two are semantically the same instruction; the encoding is not reachable from C++ with this compiler.
 // TRIED: the one divergence is an ENCODING choice VC6 will not make - the image has `add eax, -2` (83 C0 FE), this tree emits `sub eax, 2` (83 E8 02), same semantics and same length. `eax = eax + -2` is already the source form and VC6 canonicalises it to a subtract; so does the unsigned spelling `eax + 0xFFFFFFFEu`, measured. A literal negative addend cannot reach that encoding, so whatever the original wrote, the -2 did not arrive as a constant here.
 // former symbol ?global_arith_0048d810_redirect@@YIXPAX0@Z
@@ -584,7 +584,7 @@ int32_t PrefWinVolumeBarTop = static_cast<int32_t>(static_cast<uint32_t>(PrefSou
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0048D820 sub_48d820 0x0048D820-0x0048D83E FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original CRT table entry selects 0048D820, whose typed arithmetic and output store were independently decoded from the pinned executable.", "recovery/tasks/prefwin-geometry-initializers.json", "src/prefwin_geometry.h", "pinned .CRT$XCU slot 0x0068257C + 4*25 points to original 0x0048D820; full original span writes output object 0x8578B8", "prefwin_geometry.cpp namespace-scope initializer for PrefWinGeometryValue_8578B8; this is the candidate source owner, not a generated-symbol qualification", "recovery/tasks/prefwin-geometry-initializers.json"], "reason": "Bind original initializer identity 0x0048D820 to the natural C++ dynamic initializer of PrefWinGeometryValue_8578B8. The source-owned variable declaration is the owner; generated symbol and exact table occurrence remain subject to fresh native COFF/link qualification."}
-// symbol    _$E99
+// symbol    _$E198
 // former symbol _sub_48d820
 // RECOVERY_OBJECT: v4 0x008578B8 0x008578BC ?PrefWinGeometryValue_8578B8@@3HA 0x0048D820 target ?PreferencesVolumeSliderW@@3HA
 int32_t PreferencesVolumeSliderW = static_cast<int32_t>(static_cast<uint32_t>(PrefVolumeBoxWidth) - 3u * static_cast<uint32_t>(PrefWinGeometryConstant_686B74) - static_cast<uint32_t>(PrefWinToggleWidth));
@@ -649,7 +649,7 @@ void PrefWin::init() {
   accepted_ = 0;
 
   int top;                                                    // edi
-  if (WinScreenWidth == 800) {                                // 48D868 [9B7B1C]
+  if (Win::screen_width_ == 800) {                                // 48D868 [9B7B1C]
     // ? 48D876: image loads 0x32 into eax once, subtracts it from [8578D0]
     // and stores it to [872CA8]; either two constant statements or
     // `PrefWinVolumeBarTop -= (PrefWinNarrowDisplayVerticalOffset = 50);`
@@ -658,12 +658,12 @@ void PrefWin::init() {
     top = 0;                                                  // 48D88E
     frame_adjustment = 0x50;                                  // 48D890
   } else {
-    top = WinScreenHeight - 0x26A;                            // 48D899 [9B7B20]
+    top = Win::screen_height_ - 0x26A;                            // 48D899 [9B7B20]
   }
-  // 48D8A4: x = WinScreenWidth/2 - PrefWinDisplayWidth/2 (both signed /2).
+  // 48D8A4: x = Win::screen_width_/2 - PrefWinDisplayWidth/2 (both signed /2).
   // Parent = Console (0x9156B0) converted to Win* through its virtual base,
   // with the compiler's null test (48D8C0).
-  int left = WinScreenWidth / 2 - PrefWinDisplayWidth / 2;
+  int left = Win::screen_width_ / 2 - PrefWinDisplayWidth / 2;
   GraphicWin::init(left, top,
                    PrefWinDisplayWidth + 0x4E, PrefWinDisplayHeight,
                    PrefWinCaption /* 0x872CAC */, 0x1000000,
@@ -1152,17 +1152,17 @@ void PrefWin::init() {
   volumeMusicScroll_.set_range(0, 0x7F);
 
   // 0x48F3DD: set_pos and its on_scrolling (virtual, vtable +0xC4) interleaved.
-// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55602 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55730 0x0048D840
   volumeMainScroll_.set_pos(prefs_get("Main Volume", 0x7F, 0));    // 0x686D00 "Main Volume"
   on_scrolling(0x50, volumeMainScroll_.position());                     // [esi+0xB1B8]
-// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55603 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55731 0x0048D840
   volumeVoiceScroll_.set_pos(prefs_get("Voice Volume", 0x55, 0));  // 0x686D0C "Voice Volume"
   on_scrolling(0x51, volumeVoiceScroll_.position());
-// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55604 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55732 0x0048D840
   volumeSFXScroll_.set_pos(prefs_get("SFX Volume", 0x5F, 0));      // 0x686D1C "SFX Volume"
   on_scrolling(0x52, volumeSFXScroll_.position());
   if (FactionMusic) {  // 0x74DAA0; the shared `push 0` precedes the cmp
-// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55606 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55734 0x0048D840
     volumeMusicScroll_.set_pos(prefs_get("Music Volume", 0x3F, 0));  // 0x686D28 "Music Volume"
     on_scrolling(0x53, volumeMusicScroll_.position());
   } else {
@@ -1355,13 +1355,13 @@ void PrefWin::destroy() {
     DefaultPrefs.ini.announce = warningsFinal_;
     prefs_use();
     prefs_save(0);
-// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55643 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55771 0x0048FDD0
     prefs_put("Main Volume", volumeMainScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55644 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55772 0x0048FDD0
     prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55645 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55773 0x0048FDD0
     prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55646 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55774 0x0048FDD0
     prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
     accepted_ = 0;
   }

@@ -70,11 +70,11 @@ class SetupWin : public GraphicWin {
   // 2 member(s) from the IDA database, 0 named; it starts a member at 0xA14, which is where src/ ends.
 
   // RECOVERY_MEMBER: v1 SetupWin screen_width_ 0xA14 0x004ADA80
-  // Provisional name: do_menu_rightside 0x004ADB70 stores WinScreenWidth; UNK1
+  // Provisional name: do_menu_rightside 0x004ADB70 stores Win::screen_width_; UNK1
   // 0x004ADA80 scales by it / 1024
   uint32_t screen_width_;  // 0xA14
   // RECOVERY_MEMBER: v1 SetupWin screen_height_ 0xA18 0x004ADAA0
-  // Provisional name: do_menu_rightside 0x004ADB70 stores WinScreenHeight;
+  // Provisional name: do_menu_rightside 0x004ADB70 stores Win::screen_height_;
   // UNK2 0x004ADAA0 scales by it
   uint32_t screen_height_;  // 0xA18
 

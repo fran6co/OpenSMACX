@@ -17,19 +17,19 @@
  */
 // ORIGINAL: 0x0060D060 sub_60d060 0x0060D060-0x0060D076 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x60d060..0x60d076; CRT slot 0x682694 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x0060D060 calls Sprite constructor0x005E37E0 on original object0x009B8EF8, then registers cleanup0x0060D080. Cleanup tests and publishes mask0x1 of shared guard0x009B8EF0 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static RadioButton::default_unchecked_sprite_ emits object ?default_unchecked_sprite_@RadioButton@@2VSprite@@A, startup _$E11, cleanup _$E8, and compiler-owned guard _$S9 in src/jackal/radiobutton.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E15
+// symbol    _$E114
 // ORIGINAL: 0x0060D080 sub_60d080 0x0060D080-0x0060D09F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x60d080..0x60d09f; CRT slot 0x682694 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x0060D060 calls Sprite constructor0x005E37E0 on original object0x009B8EF8, then registers cleanup0x0060D080. Cleanup tests and publishes mask0x1 of shared guard0x009B8EF0 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static RadioButton::default_unchecked_sprite_ emits object ?default_unchecked_sprite_@RadioButton@@2VSprite@@A, startup _$E11, cleanup _$E8, and compiler-owned guard _$S9 in src/jackal/radiobutton.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E12
+// symbol    _$E111
 // ORIGINAL: 0x0060D0A0 sub_60d0a0 0x0060D0A0-0x0060D0B6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x60d0a0..0x60d0b6; CRT slot 0x682698 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x0060D0A0 calls Sprite constructor0x005E37E0 on original object0x009B8F28, then registers cleanup0x0060D0C0. Cleanup tests and publishes mask0x2 of shared guard0x009B8EF0 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static RadioButton::default_checked_sprite_ emits object ?default_checked_sprite_@RadioButton@@2VSprite@@A, startup _$E16, cleanup _$E14, and compiler-owned guard _$S9 in src/jackal/radiobutton.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E20
+// symbol    _$E119
 // ORIGINAL: 0x0060D0C0 sub_60d0c0 0x0060D0C0-0x0060D0DF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x60d0c0..0x60d0df; CRT slot 0x682698 selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x0060D0A0 calls Sprite constructor0x005E37E0 on original object0x009B8F28, then registers cleanup0x0060D0C0. Cleanup tests and publishes mask0x2 of shared guard0x009B8EF0 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static RadioButton::default_checked_sprite_ emits object ?default_checked_sprite_@RadioButton@@2VSprite@@A, startup _$E16, cleanup _$E14, and compiler-owned guard _$S9 in src/jackal/radiobutton.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
-// symbol    _$E18
+// symbol    _$E117
 #include "stdafx.h"
 #include "radiobutton.h"
-#include "win.h"  // WinCallbackWindow
+#include "win.h"  // Win::callback_window_
 #include "rectangle_operations.h"
 #include <vfw.h>
 
@@ -43,7 +43,7 @@ static inline int next_flags(StringList *list) {
 // ====================
 // Original receivers of Sprite::extract at 0x0060E56E / 0x0060E58C.
 // Compiler-generated class-static lifetime guard replaces this former manual byte.
-// RECOVERY_OBJECT: v4 0x009B8EF0 ?RadioButtonSpritesCleanupGuard@@3EA target _$S13
+// RECOVERY_OBJECT: v4 0x009B8EF0 ?RadioButtonSpritesCleanupGuard@@3EA target _$S112
 // RECOVERY_OBJECT: v4 0x009B8EF8 ?g_RADIOBUTTON_SPRITE_1@@3VSprite@@A target ?default_unchecked_sprite_@RadioButton@@2VSprite@@A
 Sprite RadioButton::default_unchecked_sprite_;
 // RECOVERY_OBJECT: v4 0x009B8F28 ?g_RADIOBUTTON_SPRITE_2@@3VSprite@@A target ?default_checked_sprite_@RadioButton@@2VSprite@@A
@@ -533,7 +533,7 @@ void RadioButton::draw_item(int position, int state) {
 // symbol    ?on_left_down@RadioButton@@UAEXHH@Z
 void RadioButton::on_left_down(int x, int y) {
     int first = 1;
-    WinCallbackWindow = win_parent_;
+    Win::callback_window_ = win_parent_;
     Dialog::item_list_.seek_pos(-1);
     while (y > 0) {
         if (!first && Dialog::item_list_.current_position_ ==
@@ -597,7 +597,7 @@ Purpose: A radio button key press: publish the parent window as the callback
 Status: Source-owned member body; behavior retained, exactness not measured
 */
 int RadioButton::on_key_down(int key) {
-    WinCallbackWindow = win_parent_;
+    Win::callback_window_ = win_parent_;
     const int previous = selected_position_;
 
     switch (key) {
@@ -667,7 +667,7 @@ Return Value: n/a
 Status: Complete
 */
 void RadioButton::on_left_double_click(int x_coord, int y_coord) {
-    WinCallbackWindow = win_parent_;
+    Win::callback_window_ = win_parent_;
     if (double_click_callback_ != 0) {
         double_click_callback_(Dialog::get_selected_id());
     }
@@ -689,7 +689,7 @@ void RadioButton::on_left_double_click(int x_coord, int y_coord) {
 void RadioButton::on_redraw() {
     // Native60E220 retains this parent across back-draw and fallback copying.
     Win *const parent = win_parent_;
-    WinCallbackWindow = parent;
+    Win::callback_window_ = parent;
     if (parent == 0) return;
     const int handled = parent->on_dialog_back_draw(
         static_cast<GraphicWin *>(this));
@@ -855,4 +855,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 0x00669A64 ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 0x00669A6C ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C 0x00669BD4 ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG47081 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG47209 0x0060E4D0

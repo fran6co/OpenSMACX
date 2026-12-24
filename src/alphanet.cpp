@@ -12,9 +12,9 @@
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004e29e0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004e29e0.cpp"], "reason": "Existing real xpops4args wrapper drives whole create/join operation. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
 // symbol    ?do_join_or_create@AlphaNet@@QAEHXZ
-// RECOVERY_LITERAL: v1 0x00689298 0x0068929F $SG59646 0x004E2AB4
-// RECOVERY_LITERAL: v1 0x006892B8 0x006892BF $SG59650 0x004E2AD8
-// RECOVERY_LITERAL: v1 0x006892D8 0x006892DF $SG59654 0x004E2AF3
+// RECOVERY_LITERAL: v1 0x00689298 0x0068929F $SG59774 0x004E2AB4
+// RECOVERY_LITERAL: v1 0x006892B8 0x006892BF $SG59778 0x004E2AD8
+// RECOVERY_LITERAL: v1 0x006892D8 0x006892DF $SG59782 0x004E2AF3
 // ORIGINAL: 0x004E2A30 ?create@AlphaNet@@QAEHXZ 0x004E2A30-0x004E2E4B;0x0065C664-0x0065C771 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e2a30.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e2a30.cpp", "Historical seed spelling ?create@AlphaNet@@QAEHXZ; current source mapping ?create@AlphaNet@@QAEHXZ; emitted symbol ?create@AlphaNet@@QAEHXZ."], "reason": "Create flow with typed node/session fields; preserve complete seed EH spans. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // symbol    ?do_create@AlphaNet@@QAEHXZ
@@ -22,9 +22,9 @@
 // Historical seed observations (not fresh measurements or acceptance):
 // TRIED: automatic Popup dtor cascade for the SEH frame (LEVER #1); direct pushes for start()/X_pop() arg order re-derived from disasm; join_session/positioning logic transcribed twice (matches two inlined copies in the original). Diverges at instruction #15 (register alloc order for the shared cleanup path), not re-derived further.
 // TRIED: mirrors the recovered sibling ?join@AlphaNet@@QAEHXZ (src/unrecovered/004e2e50.cpp) - a stack `Popup popup;` gives the SEH frame/alloca/dtor cascade for free (LEVER #1). Reaches MISMATCH #10 (`lea` vs `push`, a register-allocation detail a few instructions into the body) with this shape. Measured: capturing join_session's result AND the *g_0093d4f0 read into two named locals and branching/returning from BOTH (`int savedResult = *g_0093d4f0; if(joined==0){...return 0;} return savedResult;`) makes the compiler drop the SEH frame entirely (regresses to MISMATCH #0, `push`->`mov` at the very first instruction) even though the ORIGINAL disassembly has this exact duplicated-cleanup shape; inlining the join_session call straight into the `if` condition and reading *g_0093d4f0 only on the return statement (no intermediate locals) keeps the frame. Not chased further - a VC6 /GX codegen threshold this pass's budget does not cover.
-// RECOVERY_LITERAL: v1 0x00689318 0x0068931F $SG59672 0x004E2EB2
-// RECOVERY_LITERAL: v1 0x0068934C 0x00689353 $SG59679 0x004E2F34
-// RECOVERY_LITERAL: v1 0x00689368 0x0068936F $SG59683 0x004E2F5B
+// RECOVERY_LITERAL: v1 0x00689318 0x0068931F $SG59800 0x004E2EB2
+// RECOVERY_LITERAL: v1 0x0068934C 0x00689353 $SG59807 0x004E2F34
+// RECOVERY_LITERAL: v1 0x00689368 0x0068936F $SG59811 0x004E2F5B
 // ORIGINAL: 0x004E2E50 ?join@AlphaNet@@QAEHXZ 0x004E2E50-0x004E31D6;0x0065C771-0x0065C7EC FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004e2e50.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Session enumeration/cursor/selection flow; negative popup branch bypasses seek in original and reviewed correction."}
 // symbol    ?do_join@AlphaNet@@QAEHXZ
@@ -93,13 +93,13 @@ inline ServiceList::~ServiceList() {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004E2400 sub_4e2400 0x004E2400-0x004E2444 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682614 directly selects0x4E2400 as the first callback in the adjacent network-state startup sequence.", "The callback stores only options bytes0,1,2,4,5,6,7,8,9,A,B; NetWinSessionOptionsStorage contains only the existing 0x18-byte NetWinSessionOptionsState at offset zero and its constructor performs exactly those stores."], "reason": "Own the original selected options initialization in the storage object's constructor without adding value-initialization or changing the shared wire type."}
-// symbol    _$E14
+// symbol    _$E113
 // RECOVERY_OBJECT: v4 0x0090E8E0 0x0090E8F8 ?NetWinSessionOptions@@3UNetWinSessionOptionsState@@A 0x0047B450 target ?NetWinSessionOptions@@3UNetWinSessionOptionsStorage@@A
 NetWinSessionOptionsStorage NetWinSessionOptions;
 
 // ORIGINAL: 0x004E2450 sub_4e2450 0x004E2450-0x004E245D FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682618 directly selects0x4E2450 between the options and lobby-row initializers.", "The callback writes only NetWinSessionData.mode_ and scenario_text_wire_tail_[0]; its real owner is the storage global at0x0090E778."], "reason": "Recover the pinned global's selected startup stores as construction of its owning storage object; keep the wire/POD member unchanged."}
-// symbol    _$E17
+// symbol    _$E116
 // size      13 bytes
 // prototype
 // callers   0   call targets   0
@@ -114,7 +114,7 @@ NetWinSessionDataStorage NetWinSessionData;
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004E2460 sub_4e2460 0x004E2460-0x004E248F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68261C directly selects0x4E2460 after the options and session-data callbacks.", "The callback stores only six fields in each of eight 0x17C-byte rows; NetWinLobbyRowsStorage contains only the existing eight-row array at offset zero and its constructor writes those same fields."], "reason": "Own the original selected lobby-row initialization in the storage object's constructor while preserving the shared wire-row type and untouched bytes."}
-// symbol    _$E20
+// symbol    _$E119
 // The pinned PE's .data raw contents end at 0x006A8000, while its virtual
 // extent includes 0x0090DB98..0x0090E778: these rows start zero-filled.
 // config_players and the network receive path subsequently populate them.
@@ -280,7 +280,7 @@ static void pick_service_probe(int x) {
     if (x == 7) x = 8;
 }
 
-// RECOVERY_LITERAL: v1 0x00689238 0x0068923F $SG59601 0x004E27F0
+// RECOVERY_LITERAL: v1 0x00689238 0x0068923F $SG59729 0x004E27F0
 // ORIGINAL: 0x004E26E0 ?pick_service@AlphaNet@@QAEHPAH@Z 0x004E26E0-0x004E29DF;0x0065C630-0x0065C664 BYTE_EXACT
 // kind      game
 // Historical TRIED record predates separating the complete ServiceList cleanup helper below.
@@ -324,8 +324,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG59626 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG59627 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG59754 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG59755 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {

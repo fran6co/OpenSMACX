@@ -58,10 +58,10 @@
 // kind game
 // ORIGINAL: 0x00462080 _$E26 0x00462080-0x00462098 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682540 selects initializer0x462080..0x462098 and registers exit0x4620a0..0x4620b4; complete independent decode establishes both ends.", "Original operations identify storage0x7d4060, source object?FarmMapInstance@@3VMapWin@@A. MainInterface uses constructor45EF10/destructor45EB80; FarmMap uses virtual-base constructor4626E0 with hidden most-derived argument1 and exit receiver7F5ACC calling own-part420F90 then virtual GraphicWin5D4DD0.", "Fresh physical mapwin.cpp COFF selects _$E26 via .CRT$XCU and registers _$E24, both naming the genuine global. The corrected declarations and actual linked table initialize MainInterface before FarmMap, matching original slots682534/682540; C++ owns reverse destruction and virtual-base lifetime.", "Current compiler-local symbols interpret present emission, not original debug names or historical TU identity. The bounded two-object ordering does not establish complete CRT order, strict linked preservation, runtime or game acceptance."], "reason": "Bind original startup to genuine source-owned ?FarmMapInstance@@3VMapWin@@A compiler-generated lifetime after correcting declaration order; no hand-authored callback or explicit virtual-base flag."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x004620A0 _$E24 0x004620A0-0x004620B4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682540 selects initializer0x462080..0x462098 and registers exit0x4620a0..0x4620b4; complete independent decode establishes both ends.", "Original operations identify storage0x7d4060, source object?FarmMapInstance@@3VMapWin@@A. MainInterface uses constructor45EF10/destructor45EB80; FarmMap uses virtual-base constructor4626E0 with hidden most-derived argument1 and exit receiver7F5ACC calling own-part420F90 then virtual GraphicWin5D4DD0.", "Fresh physical mapwin.cpp COFF selects _$E26 via .CRT$XCU and registers _$E24, both naming the genuine global. The corrected declarations and actual linked table initialize MainInterface before FarmMap, matching original slots682534/682540; C++ owns reverse destruction and virtual-base lifetime.", "Current compiler-local symbols interpret present emission, not original debug names or historical TU identity. The bounded two-object ordering does not establish complete CRT order, strict linked preservation, runtime or game acceptance."], "reason": "Bind original exit to genuine source-owned ?FarmMapInstance@@3VMapWin@@A compiler-generated lifetime after correcting declaration order; no hand-authored callback or explicit virtual-base flag."}
-// symbol    _$E14
+// symbol    _$E113
 // click's base-routing Popup uses BasePop's item and exec() wrappers, which
 // expand to the image's direct Dialogs::item and exec(0, 0) calls.
 #include "stdafx.h"
@@ -79,6 +79,7 @@
 #include "mapwin.h"
 #include "lock.h"      // map_tile_bytes() - terrain_fixup walks its records
 #include "console.h"
+#include "veh.h"       // Vehs/VehPrototypes - the visibility walk
 #include "planwin.h"   // PlanWindow is the complete MapWin-derived singleton.
 #include "diplopop.h"  // PlanWin receiver checks popup visibility.
 #include "tutwin.h"    // TutorialWindow - draw_cursor ends on its draw_arrow
@@ -93,7 +94,6 @@
 #include "path.h"      // Paths.get and the route-preview pathfinder.
 #include "general.h"   // range - veh.h's inline needs it (already below)
 #include "game.h"      // ShadowColorMap/TerritoryRemapTables/state globals
-#include "veh.h"       // Vehs/VehPrototypes - the visibility walk
 #include "base.h"      // Bases/base_at/crop_yield
 #include "faction.h"   // PlayersData - visibility and treaty reads
 #include "infowin.h"   // InfoFactionTextColors - the territory fill colours
@@ -3847,37 +3847,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG64356 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG64484 0x004688E0
             says("a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG64358 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG64486 0x004688E0
             says("d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG64360 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG64488 0x004688E0
             says("f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG64362 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG64490 0x004688E0
             says("c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG64364 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG64492 0x004688E0
             says("n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG64366 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG64494 0x004688E0
             says("^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG64368 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG64496 0x004688E0
             says("s");
             color = 0xFD;
             break;
@@ -6075,11 +6075,11 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG65341 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG65469 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG65360 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG65488 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
@@ -6597,7 +6597,7 @@ void MapWin::on_left_down(int x_coord, int y_coord) {
 
 // 0x00939E5C - the main interface's own copy of the screen width, taken when
 // the main window is sized: the setter at 0x0051D760 does
-// `*this_screen_width_ = WinScreenWidth; this_dword_ = WinScreenWidth;` in
+// `*this_screen_width_ = Win::screen_width_; this_dword_ = Win::screen_width_;` in
 // that order, and `*g_00939EF0 = *this` copies it back out. Every reader
 // tests it against 1000 to pick between the two fixed layouts - 550x300
 // below, 704x384 at and above (0x00589760), 200x180 / 250x212 in

@@ -74,10 +74,10 @@ inline DiploPop::~DiploPop() {
 // RECOVERY_OBJECT: v2 0x00733990 0x00737CCC ?DiplomacyPopup@@3VDiploPop@@A 0x0043EFF0
 // ORIGINAL: 0x0043EFC0 ??__EDiplomacyPopup@@YAXXZ 0x0043EFC0-0x0043EFD6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original relocated CRT slot682080 names43EFC0, which constructs733990 with43EFF0 then registers43EFE0 through atexit645398. Native compiler emits the constructor/registration helpers as an initializer chain; that split remains a measurement difference, not a source workaround."], "reason": "Bind the natural C++ process-lifetime initializer for the diplomacy popup, without a handwritten startup thunk."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x0043EFE0 ??__FDiplomacyPopup@@YAXXZ 0x0043EFE0-0x0043EFEA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original43EFE0 loads733990 and tail-calls the complete destructor440D50. This is the entry registered by43EFC0, not the scalar deleting destructor and not an independently allocated popup."], "reason": "Bind the compiler-generated teardown registered for the same real diplomacy popup object."}
-// symbol    _$E14
+// symbol    _$E113
 DiploPop DiplomacyPopup;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -219,7 +219,7 @@ void DiploPop::on_button_clicked(int button_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0043f2b0.cpp", "image:terranx_original.exe:0x0043F2B0", "source:docs/recovery/subobject-sites.csv:MainInterface22DFC"], "reason": "Recover the genuine diplomacy popup startup using embedded Flic/Time members, borrowed faction Sprite objects and MainInterface sprite11. Native same-faction fast path, FLIC failure/fallback and stored-frame update remain distinct."}
 void DiploPop::start(int faction_id) {
     BasePop::set_def_external_window(this, 0, 0, Buffer::pixel_width(), Buffer::pixel_height());
-    const int alternate_size = WinScreenWidth != 800;
+    const int alternate_size = Win::screen_width_ != 800;
     diplomacy_check(ConsoleGlobal.faction_id_, faction_id, 0);
     if (counterpart_faction_ != faction_id) {
         counterpart_faction_ = faction_id;
@@ -425,7 +425,7 @@ void DiploPop::draw_info() {
         const int faction = panel == 0 ? counterpart_faction_
                                        : ConsoleGlobal.faction_id_;
         Sprite *const portrait = &FactionsImagesTable[faction].diplomacy_logo;
-        if (WinScreenWidth == 800) {
+        if (Win::screen_width_ == 800) {
             portrait->draw_mono(&MainInterfaceGlobal, portrait->transparent_index(),
                                 (r.right - portrait->width() - r.left) / 2 + r.left,
                                 (r.bottom - portrait->height() - r.top) / 2 + r.top,
@@ -445,7 +445,7 @@ void DiploPop::draw_info() {
         name_area.bottom = font_line_advance(font3_) + name_area.top;
         name_area.top += 2;
         int y = MainInterfaceGlobal.wrap_cent(StringTemp, &name_area);
-        if (WinScreenWidth != 800) {
+        if (Win::screen_width_ != 800) {
             r.left += portrait->width() + 2;
         }
 
@@ -958,7 +958,7 @@ void DiploPop::init() {
     bioscan_picture_rect_.top = bioscan_title_rect_.bottom + 2;
 
     register_iface(4);
-    if (WinScreenWidth != 0x320) {
+    if (Win::screen_width_ != 0x320) {
         font1_.init(DefaultFontFace, 10, 0);
         font2_.init(DefaultFontFace, 12, 0);
         font3_.init(DefaultFontFace, 14, 1);
@@ -974,11 +974,11 @@ void DiploPop::init() {
     // 0x00440AB7) and reorders the move() operands. The Mac twin also reads
     // +0xDE0 directly at both sites.
     GraphicWin::init(0, 0, 0x2BC,
-                     (WinScreenWidth == 0x320)
+                     (Win::screen_width_ == 0x320)
                          ? (0x258 - MainInterfaceGlobal.field_D7C_) : 0x1C2, 0x05000000, static_cast<Win *>(&ConsoleGlobal));
     top_inset_ = 0x1A;
-    move((WinScreenWidth - pixel_width() + 0x20) / 2,
-         WinScreenHeight - pixel_height() - MainInterfaceGlobal.field_D7C_);
+    move((Win::screen_width_ - pixel_width() + 0x20) / 2,
+         Win::screen_height_ - pixel_height() - MainInterfaceGlobal.field_D7C_);
     Buffer::sync_to_palette(PaletteCurrent);
     GraphicWin::fill(9);
 

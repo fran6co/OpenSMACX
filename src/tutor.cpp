@@ -21,10 +21,10 @@
 // kind      game
 // ORIGINAL: 0x004BA5C0 _$E21 0x004BA5C0-0x004BA5D6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825f8 selects original initializer0x4ba5c0..0x4ba5d6, registering fini0x4ba5e0..0x4ba5ea; complete independent decode establishes exclusive boundaries.", "Source-owned object?TutorialWindow@@3VTutWin@@A identifies original storage0x8c6e68. Startup arguments/calls: call 0x4ba6b0; push 0x4ba5e0. Cleanup receiver/calls: mov ecx, 0x8c6e68; jmp 0x4be7d0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/tutwin.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original startup identity to the genuine compiler-generated lifetime of ?TutorialWindow@@3VTutWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x004BA5E0 _$E19 0x004BA5E0-0x004BA5EA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825f8 selects original initializer0x4ba5c0..0x4ba5d6, registering fini0x4ba5e0..0x4ba5ea; complete independent decode establishes exclusive boundaries.", "Source-owned object?TutorialWindow@@3VTutWin@@A identifies original storage0x8c6e68. Startup arguments/calls: call 0x4ba6b0; push 0x4ba5e0. Cleanup receiver/calls: mov ecx, 0x8c6e68; jmp 0x4be7d0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/tutwin.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?TutorialWindow@@3VTutWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E14
+// symbol    _$E113
 #include "stdafx.h"
 #include "alpha.h"      // Labels and the typed tutorial-label table
 #include "interface_palette.h"
@@ -453,23 +453,23 @@ void TutWin::tour6() {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG59378 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG59327 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG59352 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG59367 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG59322 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG59342 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG59316 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG59347 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG59372 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG59384 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG59375 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG59357 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG59386 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG59381 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG59337 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG59362 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG59332 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG59506 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG59455 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG59480 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG59495 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG59450 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG59470 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG59444 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG59475 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG59500 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG59512 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG59503 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG59485 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG59514 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG59509 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG59465 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG59490 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG59460 0x004BAF20
 // ORIGINAL: 0x004BAF20 ?tour7@TutWin@@QAEXXZ 0x004BAF20-0x004BB373 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/recovered/units/004baf20.cpp", "image:0x004baf20; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 void TutWin::tour7() {
@@ -882,7 +882,7 @@ void TutWin::tour1() {
     // tutor.txt names this final OK-button card independently of the emitted
     // literal. Its pinned NUL-terminated storage is 68790C..687913; the final
     // original do_base gate must succeed before the farm view is restored.
-    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG59576 0x004BB7A0
+    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG59704 0x004BB7A0
     if (do_base(&TutWinBaseWindow.rect6_, "TOUR1OK", 2) == 0) return;
     TutWinBaseWindow.draw_farm(1);
 }
@@ -1817,8 +1817,8 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     }
     arrow_target_x_ = x;
     arrow_target_y_ = y;
-    screen_width = WinScreenWidth;
-    screen_height = WinScreenHeight;
+    screen_width = Win::screen_width_;
+    screen_height = Win::screen_height_;
 
     popups_tutorial();
     reset();

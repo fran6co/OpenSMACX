@@ -17,10 +17,10 @@
  */
 // ORIGINAL: 0x004562C0 _$E21 0x004562C0-0x004562D6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682530 selects initializer0x4562c0..0x4562d6, registering exit0x4562e0..0x4562ea. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x7ad2a0 bound to?ConsoleInfoWin@@3VInfoWin@@A.", "Original startup instruction evidence: [[\"0x4562c0\", \"mov\", \"ecx, 0x7ad2a0\"], [\"0x4562c5\", \"call\", \"0x459500\"], [\"0x4562ca\", \"push\", \"0x4562e0\"], [\"0x4562cf\", \"call\", \"0x645398\"], [\"0x4562d4\", \"pop\", \"ecx\"], [\"0x4562d5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4562e0\", \"mov\", \"ecx, 0x7ad2a0\"], [\"0x4562e5\", \"jmp\", \"0x4594a0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/infowin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?ConsoleInfoWin@@3VInfoWin@@A\", \"??0InfoWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?ConsoleInfoWin@@3VInfoWin@@A\", \"??1InfoWin@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f318; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?ConsoleInfoWin@@3VInfoWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x004562E0 _$E19 0x004562E0-0x004562EA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682530 selects initializer0x4562c0..0x4562d6, registering exit0x4562e0..0x4562ea. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x7ad2a0 bound to?ConsoleInfoWin@@3VInfoWin@@A.", "Original startup instruction evidence: [[\"0x4562c0\", \"mov\", \"ecx, 0x7ad2a0\"], [\"0x4562c5\", \"call\", \"0x459500\"], [\"0x4562ca\", \"push\", \"0x4562e0\"], [\"0x4562cf\", \"call\", \"0x645398\"], [\"0x4562d4\", \"pop\", \"ecx\"], [\"0x4562d5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4562e0\", \"mov\", \"ecx, 0x7ad2a0\"], [\"0x4562e5\", \"jmp\", \"0x4594a0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/infowin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?ConsoleInfoWin@@3VInfoWin@@A\", \"??0InfoWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?ConsoleInfoWin@@3VInfoWin@@A\", \"??1InfoWin@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f318; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?ConsoleInfoWin@@3VInfoWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E14
+// symbol    _$E113
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "interface_palette.h"
@@ -92,53 +92,53 @@ void InfoWin::UNK1() {
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00456300
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00456300
 // RECOVERY_LITERAL: v2 merged 0x00682EA0 0x00682EA2 ??_C@_01FCCL@?$CF?$AA@ 0x00456300
-// RECOVERY_LITERAL: v1 0x0068518C 0x0068518E $SG58920 0x00456300
-// RECOVERY_LITERAL: v1 0x00685190 0x00685192 $SG58921 0x00456300
-// RECOVERY_LITERAL: v1 0x00685194 0x00685196 $SG58924 0x00456300
-// RECOVERY_LITERAL: v1 0x00685198 0x0068519A $SG58925 0x00456300
-// RECOVERY_LITERAL: v1 0x0068519C 0x0068519E $SG58926 0x00456300
-// RECOVERY_LITERAL: v1 0x006851A0 0x006851A2 $SG58928 0x00456300
-// RECOVERY_LITERAL: v1 0x006851A4 0x006851A6 $SG58929 0x00456300
-// RECOVERY_LITERAL: v1 0x006851A8 0x006851AA $SG58930 0x00456300
-// RECOVERY_LITERAL: v1 0x006851AC 0x006851AE $SG58931 0x00456300
-// RECOVERY_LITERAL: v1 0x006851B0 0x006851B2 $SG58932 0x00456300
-// RECOVERY_LITERAL: v1 0x006851B4 0x006851B6 $SG58933 0x00456300
-// RECOVERY_LITERAL: v1 0x006851B8 0x006851BA $SG58935 0x00456300
-// RECOVERY_LITERAL: v1 0x006851BC 0x006851BE $SG58937 0x00456300
-// RECOVERY_LITERAL: v1 0x006851C0 0x006851C2 $SG58938 0x00456300
-// RECOVERY_LITERAL: v1 0x006851C4 0x006851C6 $SG58939 0x00456300
-// RECOVERY_LITERAL: v1 0x006851C8 0x006851CA $SG58940 0x00456300
-// RECOVERY_LITERAL: v1 0x006851CC 0x006851CE $SG58941 0x00456300
-// RECOVERY_LITERAL: v1 0x006851D0 0x006851D2 $SG58942 0x00456300
-// RECOVERY_LITERAL: v1 0x006851D4 0x006851E0 $SG58944 0x00456300
-// RECOVERY_LITERAL: v1 0x006851E0 0x006851E2 $SG58945 0x00456300
-// RECOVERY_LITERAL: v1 0x006851E4 0x006851E6 $SG58946 0x00456300
-// RECOVERY_LITERAL: v1 0x006851E8 0x006851EA $SG58947 0x00456300
-// RECOVERY_LITERAL: v1 0x006851EC 0x006851EE $SG58948 0x00456300
-// RECOVERY_LITERAL: v1 0x006851F0 0x006851F2 $SG58960 0x00456300
-// RECOVERY_LITERAL: v1 0x006851F4 0x006851F6 $SG58961 0x00456300
-// RECOVERY_LITERAL: v1 0x006851F8 0x006851FA $SG58962 0x00456300
-// RECOVERY_LITERAL: v1 0x006851FC 0x006851FE $SG58963 0x00456300
-// RECOVERY_LITERAL: v1 0x00685200 0x00685202 $SG58964 0x00456300
-// RECOVERY_LITERAL: v1 0x00685204 0x00685206 $SG58965 0x00456300
-// RECOVERY_LITERAL: v1 0x00685208 0x0068520A $SG58971 0x00456300
-// RECOVERY_LITERAL: v1 0x0068520C 0x0068520E $SG58972 0x00456300
-// RECOVERY_LITERAL: v1 0x00685210 0x00685212 $SG58977 0x00456300
-// RECOVERY_LITERAL: v1 0x00685214 0x00685216 $SG58978 0x00456300
-// RECOVERY_LITERAL: v1 0x00685218 0x0068521A $SG58983 0x00456300
-// RECOVERY_LITERAL: v1 0x0068521C 0x0068521E $SG58984 0x00456300
-// RECOVERY_LITERAL: v1 0x00685220 0x00685222 $SG58989 0x00456300
-// RECOVERY_LITERAL: v1 0x00685224 0x00685226 $SG58990 0x00456300
-// RECOVERY_LITERAL: v1 0x00685228 0x0068522A $SG59001 0x00456300
-// RECOVERY_LITERAL: v1 0x0068522C 0x0068522E $SG59002 0x00456300
-// RECOVERY_LITERAL: v1 0x00685230 0x00685232 $SG59005 0x00456300
-// RECOVERY_LITERAL: v1 0x00685234 0x00685236 $SG59006 0x00456300
-// RECOVERY_LITERAL: v1 0x00685238 0x00685241 $SG59054 0x00456300
-// RECOVERY_LITERAL: v1 0x00685244 0x00685246 $SG59062 0x00456300
-// RECOVERY_LITERAL: v1 0x00685248 0x0068524A $SG59063 0x00456300
-// RECOVERY_LITERAL: v1 0x0068524C 0x0068524E $SG59081 0x00456300
-// RECOVERY_LITERAL: v1 0x00685250 0x00685252 $SG59084 0x00456300
-// RECOVERY_LITERAL: v1 0x00685254 0x00685256 $SG59085 0x00456300
+// RECOVERY_LITERAL: v1 0x0068518C 0x0068518E $SG59048 0x00456300
+// RECOVERY_LITERAL: v1 0x00685190 0x00685192 $SG59049 0x00456300
+// RECOVERY_LITERAL: v1 0x00685194 0x00685196 $SG59052 0x00456300
+// RECOVERY_LITERAL: v1 0x00685198 0x0068519A $SG59053 0x00456300
+// RECOVERY_LITERAL: v1 0x0068519C 0x0068519E $SG59054 0x00456300
+// RECOVERY_LITERAL: v1 0x006851A0 0x006851A2 $SG59056 0x00456300
+// RECOVERY_LITERAL: v1 0x006851A4 0x006851A6 $SG59057 0x00456300
+// RECOVERY_LITERAL: v1 0x006851A8 0x006851AA $SG59058 0x00456300
+// RECOVERY_LITERAL: v1 0x006851AC 0x006851AE $SG59059 0x00456300
+// RECOVERY_LITERAL: v1 0x006851B0 0x006851B2 $SG59060 0x00456300
+// RECOVERY_LITERAL: v1 0x006851B4 0x006851B6 $SG59061 0x00456300
+// RECOVERY_LITERAL: v1 0x006851B8 0x006851BA $SG59063 0x00456300
+// RECOVERY_LITERAL: v1 0x006851BC 0x006851BE $SG59065 0x00456300
+// RECOVERY_LITERAL: v1 0x006851C0 0x006851C2 $SG59066 0x00456300
+// RECOVERY_LITERAL: v1 0x006851C4 0x006851C6 $SG59067 0x00456300
+// RECOVERY_LITERAL: v1 0x006851C8 0x006851CA $SG59068 0x00456300
+// RECOVERY_LITERAL: v1 0x006851CC 0x006851CE $SG59069 0x00456300
+// RECOVERY_LITERAL: v1 0x006851D0 0x006851D2 $SG59070 0x00456300
+// RECOVERY_LITERAL: v1 0x006851D4 0x006851E0 $SG59072 0x00456300
+// RECOVERY_LITERAL: v1 0x006851E0 0x006851E2 $SG59073 0x00456300
+// RECOVERY_LITERAL: v1 0x006851E4 0x006851E6 $SG59074 0x00456300
+// RECOVERY_LITERAL: v1 0x006851E8 0x006851EA $SG59075 0x00456300
+// RECOVERY_LITERAL: v1 0x006851EC 0x006851EE $SG59076 0x00456300
+// RECOVERY_LITERAL: v1 0x006851F0 0x006851F2 $SG59088 0x00456300
+// RECOVERY_LITERAL: v1 0x006851F4 0x006851F6 $SG59089 0x00456300
+// RECOVERY_LITERAL: v1 0x006851F8 0x006851FA $SG59090 0x00456300
+// RECOVERY_LITERAL: v1 0x006851FC 0x006851FE $SG59091 0x00456300
+// RECOVERY_LITERAL: v1 0x00685200 0x00685202 $SG59092 0x00456300
+// RECOVERY_LITERAL: v1 0x00685204 0x00685206 $SG59093 0x00456300
+// RECOVERY_LITERAL: v1 0x00685208 0x0068520A $SG59099 0x00456300
+// RECOVERY_LITERAL: v1 0x0068520C 0x0068520E $SG59100 0x00456300
+// RECOVERY_LITERAL: v1 0x00685210 0x00685212 $SG59105 0x00456300
+// RECOVERY_LITERAL: v1 0x00685214 0x00685216 $SG59106 0x00456300
+// RECOVERY_LITERAL: v1 0x00685218 0x0068521A $SG59111 0x00456300
+// RECOVERY_LITERAL: v1 0x0068521C 0x0068521E $SG59112 0x00456300
+// RECOVERY_LITERAL: v1 0x00685220 0x00685222 $SG59117 0x00456300
+// RECOVERY_LITERAL: v1 0x00685224 0x00685226 $SG59118 0x00456300
+// RECOVERY_LITERAL: v1 0x00685228 0x0068522A $SG59129 0x00456300
+// RECOVERY_LITERAL: v1 0x0068522C 0x0068522E $SG59130 0x00456300
+// RECOVERY_LITERAL: v1 0x00685230 0x00685232 $SG59133 0x00456300
+// RECOVERY_LITERAL: v1 0x00685234 0x00685236 $SG59134 0x00456300
+// RECOVERY_LITERAL: v1 0x00685238 0x00685241 $SG59182 0x00456300
+// RECOVERY_LITERAL: v1 0x00685244 0x00685246 $SG59190 0x00456300
+// RECOVERY_LITERAL: v1 0x00685248 0x0068524A $SG59191 0x00456300
+// RECOVERY_LITERAL: v1 0x0068524C 0x0068524E $SG59209 0x00456300
+// RECOVERY_LITERAL: v1 0x00685250 0x00685252 $SG59212 0x00456300
+// RECOVERY_LITERAL: v1 0x00685254 0x00685256 $SG59213 0x00456300
 // ORIGINAL: 0x00456300 ?setup_text@InfoWin@@QAEXXZ 0x00456300-0x0045838D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00456300.cpp; pinned body00456300..0045838D", "Native eight-way jump table004583A8; pane-state normalization is signed remainder modulo8. Font+0C is natural line height, separately from adjusted row pitch.", "Native ranking scores use indices1..7; history reads signed16 samples with incrementing turn stride/divisor. Best-stat ties select later living factions, region sums use indices5..66.", "Rules string fields are real heap pointers produced by text_item_string/Strings::put; Strings::get retains a historical32-bit integer address ABI. Explicit call-boundary conversions do not make these fields ordinal indices.", "recovery/tasks/infowin-ownership.json; complete-owner scope expansion retained; actual-source host damage controls and fresh native compilation required"], "reason": "Recover the complete information-pane text and chart builder through genuine InfoWin rows, Font metrics, faction/rules storage and Buffer graphics. Preserve the existing original identity, seed and historical obligations; this binding is not a matching, runtime or acceptance claim."}
 // Transcribed from the image in its block order: the case bodies are laid out
@@ -1130,7 +1130,7 @@ void InfoWin::timer_change(int) {
 
     const int old_pane = active_pane_;
     hold_toggle_ = 0;
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         active_pane_ = 0;
     } else {
         active_pane_ = (old_pane - 1) & 1;
@@ -1240,7 +1240,7 @@ void InfoWin::init() {
 
     if ((PanelInitState & 4) == 0) configure_panel_bounds();
 
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         font_.init(const_cast<char *>(DefaultFontFace), 10, 0);
     } else {
         font_.init(const_cast<char *>(DefaultFontFace), 12, 0);
@@ -1251,7 +1251,7 @@ void InfoWin::init() {
     // The image narrows by 0x20 first, then insets every edge by 7.
     pane.right -= 0x20;
     expand_rect(&pane, -7, -7);
-    if (WinScreenWidth != 800) {
+    if (Win::screen_width_ != 800) {
         pane.right = (pane.right - pane.left - 3) / 2 + pane.left;
         pane_rects_[0] = pane;
         const int stride = pane.right - pane.left + 3;

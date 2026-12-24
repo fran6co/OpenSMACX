@@ -349,7 +349,7 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
 // symbol    ?veh_sprite_draw@@YAXPAVSprite@@PAVGraphicWin@@HHH@Z
 void __cdecl veh_sprite_draw(Sprite *, GraphicWin *owner, int vehicle,
                            int x, int y) {
-    const int scale = (SpriteScaleNumerator << 4) / SpriteScaleDenominator - 16;
+    const int scale = (Sprite::scale_numerator_ << 4) / Sprite::scale_denominator_ - 16;
     veh_draw(owner ? static_cast<Buffer *>(owner) : nullptr,
                     vehicle, x, y, scale, 0, 0);
 }

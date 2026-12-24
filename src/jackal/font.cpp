@@ -302,7 +302,7 @@ int Font::init(LPCSTR file, LPCSTR font_name, int height, int style) {
     // allocation, and caching one costs the image's bare `inc eax; push eax`
     // on the mem_get size.
     fot_file_name_[strlen(fot_file_name_) - 4] = 0; // font extension length
-    // RECOVERY_LITERAL: v1 0x006972AC 0x006972B1 $SG43905 0x006190D0
+    // RECOVERY_LITERAL: v1 0x006972AC 0x006972B1 $SG43911 0x006190D0
     strcat(fot_file_name_, ".fot");
     // MAX_PATH, not MAX_PATH + 1: the image's frame is 0x104, which is 260
     // bytes of local and nothing else. GetCurrentDirectoryA(MAX_PATH, path)
@@ -514,21 +514,21 @@ LPSTR Font::find_line_break_l(LPSTR input, int *break_len, int len) {
             // the remaining width, on both paths.
             if (search_str == input) {
                 if (search_brk < 0) {
-                    if (BufferStrHeight) {
+                    if (Buffer::str_height_) {
                         *break_len = 0;
                         return search_str;
                     }
                     *break_len = 0;
                     return NULL;
                 }
-                BufferStrHeight += *break_len - search_brk;
+                Buffer::str_height_ += *break_len - search_brk;
                 *break_len = search_brk;
                 return NULL;
             } else if (search_brk < 0) {
                 *break_len = 0;
                 return search_str + 1;
             } else {
-                BufferStrHeight += *break_len - search_brk;
+                Buffer::str_height_ += *break_len - search_brk;
                 *break_len = search_brk;
                 return NULL;
             }
@@ -536,7 +536,7 @@ LPSTR Font::find_line_break_l(LPSTR input, int *break_len, int len) {
         search_brk -= width(search_str, space - search_str);
         if (search_str == input) {
             if (search_brk < 0) {
-                if (BufferStrHeight) {
+                if (Buffer::str_height_) {
                     *break_len = 0;
                     return search_str;
                 }
@@ -550,7 +550,7 @@ LPSTR Font::find_line_break_l(LPSTR input, int *break_len, int len) {
         len += search_str - space;
         search_str = space;
     }
-    BufferStrHeight += *break_len - search_brk;
+    Buffer::str_height_ += *break_len - search_brk;
     *break_len = search_brk;
     return NULL;
 }
@@ -580,7 +580,7 @@ int __cdecl Font::init_font_class(Font *font) {
         }
         FontDefault = font;
         if (!font->font_obj_) {
-            // RECOVERY_LITERAL: v1 0x006972B4 0x006972C4 $SG43963 0x006195B0
+            // RECOVERY_LITERAL: v1 0x006972B4 0x006972C4 $SG43969 0x006195B0
             int const result = font->init("Times New Roman", 12, 0);
             if (result) {
                 return result;

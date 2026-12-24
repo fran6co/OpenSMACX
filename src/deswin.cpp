@@ -23,22 +23,23 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor at 0x00434480 installs Buffer table 0x0066B140 at this+0x444; its first slot points to 0x0043EFA0.", "Pinned entry 0x0043EFA0 has exactly eleven bytes: SUB ECX,0x444 then JMP to already mapped primary deleting destructor 0x0043EDB0, followed by INT3 padding.", "Owner designwin.cpp physical COFF emits eleven-byte COMDAT ??_EDesignWin@@WEEE@AEPAXI@Z; Buffer table ??_7DesignWin@@6BBuffer@@@ selects it, and its REL32 targets weak ??_EDesignWin@@UAEPAXI@Z with scalar ??_GDesignWin@@UAEPAXI@Z fallback.", "The genuine GraphicWin:Win,Buffer hierarchy provides the receiver adjustment. Independent original constructor/table/body and physical COFF review supports this binding; local equality does not prove full linked table selection or runtime acceptance."], "reason": "Bind the original Buffer-view deleting receiver adjustment to the genuine DesignWin compiler-emitted operation. The symbol names this tree emits, not an original debug name; no adapter body is authored."}
 // ORIGINAL: 0x00432880 _$E21 0x00432880-0x00432896 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068207C selects init 0x00432880, which registers exit callback 0x004328A0.", "Original init span 0x00432880-0x00432896 and exit span 0x004328A0-0x004328AA are independently disassembled; both identify receiver 0x0071F240 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Current designwin.cpp physical COFF selects local STATIC init _$E21 via .CRT$XCU, relocating to g_DESIGNWIN_WAVE, Wave construction, paired local fini _$E19 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned g_DESIGNWIN_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
-// symbol    _$E21
+// symbol    _$E120
 // ORIGINAL: 0x004328A0 _$E19 0x004328A0-0x004328AA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068207C selects init 0x00432880, which registers exit callback 0x004328A0.", "Original init span 0x00432880-0x00432896 and exit span 0x004328A0-0x004328AA are independently disassembled; both identify receiver 0x0071F240 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Current designwin.cpp physical COFF selects local STATIC init _$E21 via .CRT$XCU, relocating to g_DESIGNWIN_WAVE, Wave construction, paired local fini _$E19 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned g_DESIGNWIN_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
-// symbol    _$E19
+// symbol    _$E118
 // ORIGINAL: 0x00432850 _$E21 0x00432850-0x00432866 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682078 selects initializer0x432850..0x432866, registering exit0x432870..0x43287a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x71f2b0 bound to?TutWinDesWindow@@3VDesignWin@@A.", "Original startup instruction evidence: [[\"0x432850\", \"mov\", \"ecx, 0x71f2b0\"], [\"0x432855\", \"call\", \"0x434480\"], [\"0x43285a\", \"push\", \"0x432870\"], [\"0x43285f\", \"call\", \"0x645398\"], [\"0x432864\", \"pop\", \"ecx\"], [\"0x432865\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x432870\", \"mov\", \"ecx, 0x71f2b0\"], [\"0x432875\", \"jmp\", \"0x43ecb0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/designwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?TutWinDesWindow@@3VDesignWin@@A\", \"??0DesignWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?TutWinDesWindow@@3VDesignWin@@A\", \"??1DesignWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2dc; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?TutWinDesWindow@@3VDesignWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x00432870 _$E19 0x00432870-0x0043287A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682078 selects initializer0x432850..0x432866, registering exit0x432870..0x43287a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x71f2b0 bound to?TutWinDesWindow@@3VDesignWin@@A.", "Original startup instruction evidence: [[\"0x432850\", \"mov\", \"ecx, 0x71f2b0\"], [\"0x432855\", \"call\", \"0x434480\"], [\"0x43285a\", \"push\", \"0x432870\"], [\"0x43285f\", \"call\", \"0x645398\"], [\"0x432864\", \"pop\", \"ecx\"], [\"0x432865\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x432870\", \"mov\", \"ecx, 0x71f2b0\"], [\"0x432875\", \"jmp\", \"0x43ecb0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/designwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?TutWinDesWindow@@3VDesignWin@@A\", \"??0DesignWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?TutWinDesWindow@@3VDesignWin@@A\", \"??1DesignWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2dc; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?TutWinDesWindow@@3VDesignWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E14
+// symbol    _$E113
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 #include "sprite.h"
 #include "font_metrics.h"
+#include "designwin.h"
 #include "interface_fonts.h"
 #include "map.h"
 #include "wave.h"
@@ -57,7 +58,6 @@
 #include "netmsg.h"     // existing network-message dependency
 #include "text.h"       // the design preset labels are read from its script
 #include "technology.h"
-#include "designwin.h"
 
 #include "general.h"
 #include "veh.h"
@@ -663,20 +663,20 @@ void SelectPartWin::on_mouse_move(int x, int y) {
 void SelectPartWin::on_left_up(int x, int y) {
     on_mouse_move(x, y);
     if (field_4648_ != 0) {
-        if (WinPointerOwner3 == this) {
-            WinPointerOwner3 = 0;
+        if (Win::pointer_owner3_ == this) {
+            Win::pointer_owner3_ = 0;
             on_lose_mouse_capture();
         }
-        if (WinPointerOwner4 == this) WinPointerOwner4 = 0;
+        if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = 0;
         release_modal();
         return;
     }
     field_2B80_ = -1;
-    if (WinPointerOwner3 == this) {
-        WinPointerOwner3 = 0;
+    if (Win::pointer_owner3_ == this) {
+        Win::pointer_owner3_ = 0;
         on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == this) WinPointerOwner4 = 0;
+    if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = 0;
     release_modal();
 }
 
@@ -1118,7 +1118,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 
 // The shared canvas is MainInterfaceGlobal's GraphicWin Buffer subobject;
 // restore_clip() uses that Buffer's own rect2_, not MainInterface's panel rect2_.
-// draw_flash picks its small font size off WinScreenWidth (win.h, 0x320 on
+// draw_flash picks its small font size off Win::screen_width_ (win.h, 0x320 on
 // the shipped UI).
 // diplo_lock (0x00539820) and diplo_unlock (0x005398C0) are unhomed;
 // design_it reaches them through their original addresses like the other
@@ -1722,7 +1722,7 @@ void DesignWin::draw_special_1(int redraw) {
     clear();
     say_label(0x228 / 4);
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63756 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63884 0x00435B30
     says("1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1768,7 +1768,7 @@ void DesignWin::draw_special_2(int redraw) {
     clear();
     say_label(0x228 / 4);
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63769 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63897 0x00435DE0
     says("2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -3826,7 +3826,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64580 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64708 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -4174,8 +4174,8 @@ void DesignWin::close() {
 
 // The two empty captions at 43CF77 and 43CFB2 have separate VC6 .bss
 // labels. Each holds a single NUL before the next aligned literal.
-// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64668 0x0043C270
-// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64670 0x0043C270
+// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64796 0x0043C270
+// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64798 0x0043C270
 // ORIGINAL: 0x0043C270 ?init@DesignWin@@QAEXXZ 0x0043C270-0x0043D0B7;0x006546C5-0x006546DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/0043c270.cpp", "image:0x0043c270; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // symbol    ?init@DesignWin@@QAEHXZ
@@ -4267,8 +4267,8 @@ int DesignWin::init() {
     buffer_.load_pcx("deswin.pcx", 0, 0x0A, 0xEC);
     GraphicWin::init(0, 0, buffer_.pixel_width(), frame_height, 0x01000000,
                      static_cast<Win *>(static_cast<GraphicWin *>(&ConsoleGlobal)));
-    move((WinScreenWidth - pixel_width() + 0x20) / 2,
-         -pixel_height() - MainInterfaceGlobal.field_D7C_ + WinScreenHeight);
+    move((Win::screen_width_ - pixel_width() + 0x20) / 2,
+         -pixel_height() - MainInterfaceGlobal.field_D7C_ + Win::screen_height_);
     // The source pointer is the null-checked Buffer view of this; the extent
     // is read through this directly ([esi+0x4C4]/[esi+0x4C8]).
     buffer_.copy(static_cast<Buffer *>(static_cast<GraphicWin *>(this)), 0, 0,
@@ -5087,7 +5087,7 @@ void DesignWin::draw_flash() {
          || ((VehPrototypes[shown].flags & PROTO_ACTIVE)
              && (owner != 0 || has_tech(VehPrototypes[shown].preq_tech, factionID_))))
         && shown >= 0) {
-        if (WinScreenWidth == 0x320) {
+        if (Win::screen_width_ == 0x320) {
             stat_font.init(DefaultFontFace, 10, 0);
         } else {
             stat_font.init(DefaultFontFace, 12, 0);
@@ -5192,9 +5192,9 @@ void DesignWin::draw_flash() {
 
 // The three empty strcpy sources at 43E67A, 43E6AA and 43E82A follow
 // the button captions in the same unpooled literal sequence.
-// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG64917 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG64918 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG64934 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG65045 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG65046 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG65062 0x0043E490
 // ORIGINAL: 0x0043E490 ?setup_veh@DesignWin@@QAEXHH@Z 0x0043E490-0x0043E952 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x43E496,0x43E6D1;git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/0043e490.cpp"], "reason": "Original first argument is the prototype and second enables automatic component selection; real prototype records, component tables and shared design state preserve each branch."}
 // Exact once VehPrototype::flags is a signed 16-bit field: the image narrows

@@ -68,10 +68,10 @@ Status: Complete
 
 // ORIGINAL: 0x00459560 _$E21 0x00459560-0x00459576 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682534 selects initializer0x459560..0x459576 and registers exit0x459580..0x45958a; complete independent decode establishes both ends.", "Original operations identify storage0x7ae820, source object?MainInterfaceGlobal@@3VMainInterface@@A. MainInterface uses constructor45EF10/destructor45EB80; FarmMap uses virtual-base constructor4626E0 with hidden most-derived argument1 and exit receiver7F5ACC calling own-part420F90 then virtual GraphicWin5D4DD0.", "Historical pre-transport physical mapwin.cpp COFF selected the MainInterfaceGlobal initializer/finalizer and established its prior compiler-generated callbacks. After this move the emitting source is src/maininterface.cpp; native COFF qualification and the MainInterface-before-FarmMap CRT order require a fresh coordinator measurement.", "Current compiler-local symbols interpret present emission, not original debug names or historical TU identity. The bounded two-object ordering does not establish complete CRT order, strict linked preservation, runtime or game acceptance.", "Source-owned MainInterfaceGlobal and its dedicated Wave share src/maininterface.cpp in pinned local startup order. Fresh physical linked evidence qualifies only their order before FarmMapInstance, not complete CRT/runtime or historical TU proof."], "reason": "Keep the pinned MainInterfaceGlobal initializer and exit mapping with the genuine MainInterface source-owned object and compiler-generated lifetime. Preserve its ordering ahead of FarmMapInstance; do not author callbacks or infer a historical filename."}
-// symbol    _$E17
+// symbol    _$E116
 // ORIGINAL: 0x00459580 _$E19 0x00459580-0x0045958A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682534 selects initializer0x459560..0x459576 and registers exit0x459580..0x45958a; complete independent decode establishes both ends.", "Original operations identify storage0x7ae820, source object?MainInterfaceGlobal@@3VMainInterface@@A. MainInterface uses constructor45EF10/destructor45EB80; FarmMap uses virtual-base constructor4626E0 with hidden most-derived argument1 and exit receiver7F5ACC calling own-part420F90 then virtual GraphicWin5D4DD0.", "Fresh physical mapwin.cpp COFF selects _$E21 via .CRT$XCU and registers _$E19, both naming the genuine global. The corrected declarations and actual linked table initialize MainInterface before FarmMap, matching original slots682534/682540; C++ owns reverse destruction and virtual-base lifetime.", "Current compiler-local symbols interpret present emission, not original debug names or historical TU identity. The bounded two-object ordering does not establish complete CRT order, strict linked preservation, runtime or game acceptance.", "Source-owned MainInterfaceGlobal and its dedicated Wave share src/maininterface.cpp in pinned local startup order. Fresh physical linked evidence qualifies only their order before FarmMapInstance, not complete CRT/runtime or historical TU proof."], "reason": "Bind original exit to genuine source-owned ?MainInterfaceGlobal@@3VMainInterface@@A compiler-generated lifetime after correcting declaration order; no hand-authored callback or explicit virtual-base flag."}
-// symbol    _$E15
+// symbol    _$E114
 
 // The hit-test rectangle at 0x007AF50C is this object's +0xCEC member;
 // MapWin::main_caption also selects its complete receiver at 0x007AE820.
@@ -88,10 +88,10 @@ MainInterface MainInterfaceGlobal;  // 0x007AE820
 
 // ORIGINAL: 0x00459590 _$E46 0x00459590-0x004595A6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682538 selects init 0x00459590, which registers exit callback 0x004595B0.", "Original init span 0x00459590-0x004595A6 and exit span 0x004595B0-0x004595BA are independently disassembled; both identify receiver 0x007D38B8 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E46 via .CRT$XCU, relocating to g_MAININTERFACE_WAVE, Wave construction, paired local fini _$E44 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "Current source correspondence moves the real g_MAININTERFACE_WAVE object and these compiler-owned lifetime identities to src/maininterface.cpp; the earlier wave.cpp COFF observation remains historical and must be freshly requalified after transport.", "Source-owned MainInterfaceGlobal and its dedicated Wave share src/maininterface.cpp in pinned local startup order. Fresh physical linked evidence qualifies only their order before FarmMapInstance, not complete CRT/runtime or historical TU proof."], "reason": "Keep the genuine MainInterface music Wave object and its compiler-generated initialization/cleanup identities with the MainInterface configuration and animation source correspondence; preserve its pinned CRT slot without manual callbacks."}
-// symbol    _$E22
+// symbol    _$E121
 // ORIGINAL: 0x004595B0 _$E44 0x004595B0-0x004595BA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682538 selects init 0x00459590, which registers exit callback 0x004595B0.", "Original init span 0x00459590-0x004595A6 and exit span 0x004595B0-0x004595BA are independently disassembled; both identify receiver 0x007D38B8 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E46 via .CRT$XCU, relocating to g_MAININTERFACE_WAVE, Wave construction, paired local fini _$E44 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance.", "Source-owned MainInterfaceGlobal and its dedicated Wave share src/maininterface.cpp in pinned local startup order. Fresh physical linked evidence qualifies only their order before FarmMapInstance, not complete CRT/runtime or historical TU proof."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned g_MAININTERFACE_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
-// symbol    _$E20
+// symbol    _$E119
 
 // These identities are witnessed by each pinned init and its registered exit
 // callback loading the same receiver for Wave construction and destruction.
@@ -165,7 +165,7 @@ static inline void restore_back_strip(RECT *, int);
 // RECOVERY_BINDING: v1 {"evidence": ["git:818efd04347d6f83e98e66d75a443fb646d75aaa:src/unrecovered/004595c0.cpp", "Pinned4595C0..45967F font7CFEDC is MainInterface7AE820+216BC, its third Font; native title bounds and shared StringBox identify actual members.", "recovery/tasks/startup-desktop-owner-oct5.json", "recovery/tests/test_startup_actual_source.py", "source:src/maininterface.cpp: the sole startup helper initializes MainInterfaceGlobal.tertiary_font(), shared_string_box() and title_bounds() through the actual MainInterface/Console bases."], "reason": "Keep the shared MainInterface message-box setup beside its real MainInterface owner and owned resources; preserve the free __cdecl API and startup call. This current source correspondence does not prove a historical filename."}
 // kind      game
 void __cdecl bung_momma() {
-    const int screen_width = WinScreenWidth;
+    const int screen_width = Win::screen_width_;
     const int box_width = screen_width - 0x140;
     Font *const font = MainInterfaceGlobal.tertiary_font();
     const int font_mode = font->unk_1_;
@@ -190,24 +190,24 @@ void __cdecl bung_momma() {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00459680 0x0045B500 0x0045B52C 0x0045B1DC
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00459680 0x0045B52C 0x0045B545 0x0045B1D6
-// RECOVERY_LITERAL: v1 0x00685298 0x006852A6 $SG60506 0x00459680
-// RECOVERY_LITERAL: v1 0x006852A8 0x006852B6 $SG60510 0x00459680
-// RECOVERY_LITERAL: v1 0x006852B8 0x006852C7 $SG60511 0x00459680
-// RECOVERY_LITERAL: v1 0x006852C8 0x006852D7 $SG60514 0x00459680
-// RECOVERY_LITERAL: v1 0x006852D8 0x006852E9 $SG60515 0x00459680
-// RECOVERY_LITERAL: v1 0x006852EC 0x006852FC $SG60517 0x00459680
-// RECOVERY_LITERAL: v1 0x006852FC 0x0068530E $SG60518 0x00459680
-// RECOVERY_LITERAL: v1 0x00685310 0x00685319 $SG60519 0x00459680
-// RECOVERY_LITERAL: v1 0x0068531C 0x0068532C $SG60521 0x00459680
-// RECOVERY_LITERAL: v1 0x0068532C 0x0068533D $SG60523 0x00459680
-// RECOVERY_LITERAL: v1 0x00685340 0x0068534E $SG60549 0x00459680
-// RECOVERY_LITERAL: v1 0x00685350 0x00685361 $SG60620 0x00459680
+// RECOVERY_LITERAL: v1 0x00685298 0x006852A6 $SG60634 0x00459680
+// RECOVERY_LITERAL: v1 0x006852A8 0x006852B6 $SG60638 0x00459680
+// RECOVERY_LITERAL: v1 0x006852B8 0x006852C7 $SG60639 0x00459680
+// RECOVERY_LITERAL: v1 0x006852C8 0x006852D7 $SG60642 0x00459680
+// RECOVERY_LITERAL: v1 0x006852D8 0x006852E9 $SG60643 0x00459680
+// RECOVERY_LITERAL: v1 0x006852EC 0x006852FC $SG60645 0x00459680
+// RECOVERY_LITERAL: v1 0x006852FC 0x0068530E $SG60646 0x00459680
+// RECOVERY_LITERAL: v1 0x00685310 0x00685319 $SG60647 0x00459680
+// RECOVERY_LITERAL: v1 0x0068531C 0x0068532C $SG60649 0x00459680
+// RECOVERY_LITERAL: v1 0x0068532C 0x0068533D $SG60651 0x00459680
+// RECOVERY_LITERAL: v1 0x00685340 0x0068534E $SG60677 0x00459680
+// RECOVERY_LITERAL: v1 0x00685350 0x00685361 $SG60748 0x00459680
 // ORIGINAL: 0x00459680 ?init@MainInterface@@QAEHH@Z 0x00459680-0x0045B500;0x00655730-0x00655745 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/unrecovered/00459680.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
 int MainInterface::init(int) {
     Buffer assets;
-    const int screen_height_on_entry = WinScreenHeight;
-    const int screen_width_on_entry = WinScreenWidth;
+    const int screen_height_on_entry = Win::screen_height_;
+    const int screen_width_on_entry = Win::screen_width_;
     RECT r;
     int j, k, tool, x, y;
     int row_y;
@@ -231,7 +231,7 @@ int MainInterface::init(int) {
     // No SetRect: every rectangle is stored field by field. field_D7C_ and
     // rect4_ are set in both arms (Mac witness: each arm opens with the 213
     // store; the image hoists the first two stores above the branch).
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         field_D7C_ = 213;
         set_rectangle_dimensions(&rect4_, 4, 56, 241, 196);
         set_rectangle_dimensions(&right_frame_rect_, 555, 57, 241, 196);
@@ -321,7 +321,7 @@ int MainInterface::init(int) {
     font1_.init(DefaultFontFace, 14, 1);
     font2_.init(DefaultFontFace, 12, 0);
     font3_.init(DefaultFontFace, 12, 1);
-    if (assets.load_pcx(WinScreenWidth == 800 ? "console_A.pcx" : "console2_A.pcx",
+    if (assets.load_pcx(Win::screen_width_ == 800 ? "console_A.pcx" : "console2_A.pcx",
                         0, 10, 236)) return 1;
     spot_.add(5, 0, end_turn_rect_.left, end_turn_rect_.top,
               end_turn_rect_.right - end_turn_rect_.left,
@@ -332,7 +332,7 @@ int MainInterface::init(int) {
     // destination; the destination size is read through this directly.
     assets.copy(this, 0, 0, assets.pixel_width(), assets.pixel_height(),
                 0, 0, Buffer::pixel_width(), Buffer::pixel_height());
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         sprites13_[0].init("iface_up_A.pcx", 0, 0);
         sprites13_[1].init("iface_down_A.pcx", 0, 0);
     } else {
@@ -346,7 +346,7 @@ int MainInterface::init(int) {
     flic2_.init(this, "turn.flc", end_turn_rect_.left, end_turn_rect_.top, 1);
     // Two pushes merged into one call (0x0045A021..035): an if/else, not
     // a selected pointer like the console_A load above.
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         assets.load_pcx("console_x_A.pcx", 0, 10, 236);
     } else {
         assets.load_pcx("console_x2_A.pcx", 0, 10, 236);
@@ -370,7 +370,7 @@ int MainInterface::init(int) {
         x += 191;
         y = 1;
     }
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         sprites4_[0].extract(&assets, WinFillColour, 194, 136, 131, 51, 0);
         sprites4_[1].extract(&assets, WinFillColour, 194, 188, 166, 48, 0);
         sprites3_[0].extract(&assets, WinFillColour, 194, 237, 131, 51, 0);
@@ -409,7 +409,7 @@ int MainInterface::init(int) {
                              r.bottom - r.top, 0);
         offset_rect(&r, 0, r.bottom - r.top + 1);
     }
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         sprites2_[0].extract(&assets, WinFillColour, 683, 1, 15, 529, 0);
         sprites2_[1].extract(&assets, WinFillColour, 699, 1, 8, 529, 0);
         sprites2_[2].extract(&assets, WinFillColour, 708, 1, 8, 529, 0);
@@ -659,7 +659,7 @@ int MainInterface::init(int) {
     button_group_[2].set(1011, 1);
     editor_tools_rect_.left = 0;
     editor_tools_rect_.right = 0;
-    if (WinScreenWidth != 800) {
+    if (Win::screen_width_ != 800) {
         for (k = 36; k < InterfaceButtonCount; k++) {
             UnionRect(&editor_tools_rect_, &editor_tools_rect_, &brush_button_rects_[k - 36]);
             flat_button_[k].init(0, k + 1000, &brush_button_rects_[k - 36],
@@ -694,13 +694,13 @@ void __cdecl main_interface_timer_callback(int, void *);
 // This unit's own literals stay separate per use.
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x0045B550
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685364 0x00685366 $SG60635 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685368 0x0068536A $SG60636 0x0045B550
-// RECOVERY_LITERAL: v1 0x0068536C 0x0068536E $SG60665 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685370 0x00685372 $SG60668 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685374 0x00685376 $SG60669 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685378 0x0068537A $SG60670 0x0045B550
-// RECOVERY_LITERAL: v1 0x0068537C 0x0068537E $SG60675 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685364 0x00685366 $SG60763 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685368 0x0068536A $SG60764 0x0045B550
+// RECOVERY_LITERAL: v1 0x0068536C 0x0068536E $SG60793 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685370 0x00685372 $SG60796 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685374 0x00685376 $SG60797 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685378 0x0068537A $SG60798 0x0045B550
+// RECOVERY_LITERAL: v1 0x0068537C 0x0068537E $SG60803 0x0045B550
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0045B550 0x0045BBF8 0x0045BC24 0x0045B720
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x0045B550 0x0045BC24 0x0045BC42 0x0045B71A
 // ORIGINAL: 0x0045B550 ?draw_edit_pane@MainInterface@@QAEXXZ 0x0045B550-0x0045BBF7 FILE BYTE_EXACT
@@ -709,7 +709,7 @@ void __cdecl main_interface_timer_callback(int, void *);
 // for extra find_font arguments; original45B5B7..45B5E5 retains all three.
 // TRIED: the 30-way switch is transcribed from the actual jump table (0x0045BBF8) and case table (0x0045BC24) read out of the image with pefile, not hand-decoded, so the VALUES it produces should be right even though the emitted `cmp`/`jmp` shape won't match a real jump table; find_font's three call sites each push one more dword than the declared 2-int signature consumes (`add esp,8` after three pushes) - the extra value is dropped rather than guessed at.
 void MainInterface::draw_edit_pane() {
-    if (WinScreenWidth < 1024 || MainInterfaceGlobal.button_group_[0].field_84_ != 1002) return;
+    if (Win::screen_width_ < 1024 || MainInterfaceGlobal.button_group_[0].field_84_ != 1002) return;
     RECT rect = editor_text_rect_;
     MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[22], TextColourTable[23], 1, 1);
     MainInterfaceGlobal.Buffer::set_font(find_font(10, 0), find_font(10, 2), find_font(10, 1), 0);
@@ -831,12 +831,12 @@ void MainInterface::on_redraw() {
     }
     case 2: {
         box_sprite(&editor_panel_rect_, &BoxKinds[3]);
-        if (WinScreenWidth != 800)
+        if (Win::screen_width_ != 800)
             box_sprite(&editor_tools_rect_, &BoxKinds[3]);
         InterfaceMessageWin.listBox_.hide();
         ConsoleInfoWin.timer_.stop();
         for (int button = 11; button < InterfaceButtonCount; ++button) {
-            if (WinScreenWidth == 800 && button == 36) break;
+            if (Win::screen_width_ == 800 && button == 36) break;
             flat_button_[button].show(0);
         }
         draw_edit_pane();
@@ -2949,7 +2949,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
             g_MAININTERFACE_WAVE.play();
         }
 
-        const int wide = WinScreenWidth != 800;
+        const int wide = Win::screen_width_ != 800;
         const int frame_edge = wide ? 0xEE : 0x5E;
         const int frame_divisor = IsMultiplayerNet != 0 ? 3 : 5;
         RECT area = window->Buffer::clip_rect();
@@ -2991,7 +2991,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
 
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0
             && IsMultiplayerNet == 0) {
-            WinFlipClipped = 1;
+            Win::flip_clipped_ = 1;
             animation_y -= frame_count;
             for (int frame = 0; frame < frame_divisor; ++frame) {
                 const DWORD started = timeGetTime();
@@ -3046,7 +3046,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
         MainInterfaceGlobal.Buffer::restore_clip();
         MainInterfaceGlobal.soft_update();
     }
-    WinFlipClipped = 0;
+    Win::flip_clipped_ = 0;
 }
 
 // ORIGINAL: 0x0045D970 ?slide_hide@@YAXPAUGraphicWin@@H@Z 0x0045D970-0x0045DEA0;0x00655777-0x006557A2 BYTE_EXACT
@@ -3069,7 +3069,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) != 0)
             g_MAININTERFACE_WAVE.play();
 
-        const int wide = WinScreenWidth != 0x320;
+        const int wide = Win::screen_width_ != 0x320;
         const int frame_edge = wide ? 0xee : 0x5e;
         const int frame_divisor = (IsMultiplayerNet != 0
                                    || FactionUpkeepActive != 0
@@ -3119,7 +3119,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         frame_x[3] = area.left + window_frame.pixel_width()
             - right_outer.width() - 0x20;
         flip_rect = area;
-        WinFlipClipped = 1;
+        Win::flip_clipped_ = 1;
         frame_y += frame_count;
         // Native stores frame_divisor into its reused [ebp+8] scratch slot at
         // 0x45DA52; incoming mode at [ebp+0xC] is only tested for bit 2.
@@ -3173,7 +3173,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         MainInterfaceGlobal.Buffer::restore_clip();
         MainInterfaceGlobal.soft_update();
     }
-    WinFlipClipped = 0;
+    Win::flip_clipped_ = 0;
 }
 
 // ORIGINAL: 0x0045DEA0 ?scroll_show@@YAXPAUGraphicWin@@PAUScroll@@@Z 0x0045DEA0-0x0045E535;0x006557A2-0x006557CD BYTE_EXACT
@@ -3191,7 +3191,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
         return;
     }
 
-    const int wide = WinScreenWidth != 800;
+    const int wide = Win::screen_width_ != 800;
     const int frame_edge = wide ? 0xEE : 0x5E;
     const int vertical_step = IsMultiplayerNet != 0 ? 3 : 6;
     RECT area = window->Buffer::clip_rect();
@@ -3227,7 +3227,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
         const int edge_x = area.right - right_edge.width() - 0x20;
         if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_SLIDING_SCROLLBARS) != 0
             && IsMultiplayerNet == 0) {
-            WinFlipClipped = 1;
+            Win::flip_clipped_ = 1;
             for (int frame = 0; frame < vertical_step; ++frame) {
                 const DWORD started = timeGetTime();
                 right_edge.draw(&Win::frame_image_, right_edge.transparent_index(),
@@ -3246,7 +3246,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
                 }
             }
             Win::frame_image_.restore_clip();
-            WinFlipClipped = 0;
+            Win::flip_clipped_ = 0;
         }
         window->Buffer::restore_clip();
     }
@@ -3278,7 +3278,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     int frame_x = area.left + PopupSlideStepX - 0x20;
     if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0
         && IsMultiplayerNet == 0) {
-        WinFlipClipped = 1;
+        Win::flip_clipped_ = 1;
         for (int frame = 0; frame < horizontal_frame_count; ++frame) {
             const DWORD started = timeGetTime();
             screen_save.copy(&Win::frame_image_, 0, 0, area.left, area.top,
@@ -3298,7 +3298,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
             }
         }
         Win::frame_image_.restore_clip();
-        WinFlipClipped = 0;
+        Win::flip_clipped_ = 0;
     }
 
     scroll_frame.draw(static_cast<Buffer *>(window), 9,
@@ -3323,7 +3323,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
     if (scroll->Win::is_visible() == 0)
         return;
 
-    const int wide = WinScreenWidth != 0x320;
+    const int wide = Win::screen_width_ != 0x320;
     const int frame_edge = wide ? 0xEE : 0x5E;
     RECT area = window->Buffer::clip_rect();
     window->client_to_screen(&area);
@@ -3358,7 +3358,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
     int frame_x = area.left - PopupSlideStepX;
     if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_SLIDING_SCROLLBARS) != 0
         && IsMultiplayerNet == 0) {
-        WinFlipClipped = 1;
+        Win::flip_clipped_ = 1;
         for (int frame = 0; frame < horizontal_frame_count; ++frame) {
             const DWORD started = timeGetTime();
             screen_restore.copy(&Win::frame_image_, 0, 0, area.left, area.top,
@@ -3378,7 +3378,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
             }
         }
         Win::frame_image_.restore_clip();
-        WinFlipClipped = 0;
+        Win::flip_clipped_ = 0;
     }
     frame_x += PopupSlideStepX;
 
@@ -3391,7 +3391,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
         Win::frame_image_.set_clip(&area);
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0
             && IsMultiplayerNet == 0) {
-            WinFlipClipped = 1;
+            Win::flip_clipped_ = 1;
             for (int frame = 0; frame < vertical_step + 1; ++frame) {
                 const DWORD started = timeGetTime();
                 screen_restore.copy(&Win::frame_image_, 0, 0, restore_x, restore_y,
@@ -3414,7 +3414,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
                 }
             }
             Win::frame_image_.restore_clip();
-            WinFlipClipped = 0;
+            Win::flip_clipped_ = 0;
         }
         window->Buffer::restore_clip();
     }

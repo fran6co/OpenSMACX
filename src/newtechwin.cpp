@@ -23,13 +23,13 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor at 0x004849D0 installs Buffer table 0x0066CE54 at this+0x444; its first slot points to 0x00484AB0.", "Pinned entry 0x00484AB0 has exactly eleven bytes: SUB ECX,0x444 then JMP to already mapped primary deleting destructor 0x00484A80, followed by INT3 padding.", "Owner newtechwin.cpp physical COFF emits eleven-byte COMDAT ??_ENewTechWin@@WEEE@AEPAXI@Z; Buffer table ??_7NewTechWin@@6BBuffer@@@ selects it, and its REL32 targets weak ??_ENewTechWin@@UAEPAXI@Z with scalar ??_GNewTechWin@@UAEPAXI@Z fallback.", "The genuine GraphicWin:Win,Buffer hierarchy provides the receiver adjustment. Independent original constructor/table/body and physical COFF review supports this binding; local equality does not prove full linked table selection or runtime acceptance."], "reason": "Bind the original Buffer-view deleting receiver adjustment to the genuine NewTechWin compiler-emitted operation. The symbol names this tree emits, not an original debug name; no adapter body is authored."}
 // ORIGINAL: 0x00483850 _$E21 0x00483850-0x00483866 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682564 selects original initializer0x483850..0x483866, registering fini0x483870..0x48387a; complete independent decode establishes exclusive boundaries.", "Source-owned object?NewTechWindow@@3VNewTechWin@@A identifies original storage0x811e40. Startup arguments/calls: call 0x4849d0; push 0x483870. Cleanup receiver/calls: mov ecx, 0x811e40; jmp 0x484810. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/newtechwin.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original startup identity to the genuine compiler-generated lifetime of ?NewTechWindow@@3VNewTechWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E15
+// symbol    _$E114
 // ORIGINAL: 0x00483870 _$E19 0x00483870-0x0048387A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682564 selects original initializer0x483850..0x483866, registering fini0x483870..0x48387a; complete independent decode establishes exclusive boundaries.", "Source-owned object?NewTechWindow@@3VNewTechWin@@A identifies original storage0x811e40. Startup arguments/calls: call 0x4849d0; push 0x483870. Cleanup receiver/calls: mov ecx, 0x811e40; jmp 0x484810. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/newtechwin.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?NewTechWindow@@3VNewTechWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E13
+// symbol    _$E112
 // ORIGINAL: 0x00483880 sub_483880 0x00483880-0x004838A4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned0x00483880..0x004838A4 constructs six stride0x2C Sprites at0x00822610..0x00822718 using forward construction with prefix unwind, then registers0x004838B0..0x004838D8. Cleanup publishes mask1 of byte0x00822604 before reverse vector destruction; constructors do not reset it.", "NewTechWin::technology_sprites_[6] is ordinary class-static storage, defined after the existing NewTechWin singleton. Physical compiler output supplies the vector constructor/destructor iterators, matching guard, and registration edge. Runtime consumers access the same six elements directly; no value initialization or authored lifetime wrapper is introduced.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
-// symbol    _$E21
+// symbol    _$E120
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "newtechwin.h"
@@ -75,8 +75,8 @@ NewTechWin TechDiscoveryDialog;
 // outside both the TechDiscoveryDialog singleton and the array's bounded storage.
 // ORIGINAL: 0x004838B0 ??__Fg_NEWTECHWIN_SPRITES@@YAXXZ 0x004838B0-0x004838D8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned0x00483880..0x004838A4 constructs six stride0x2C Sprites at0x00822610..0x00822718 using forward construction with prefix unwind, then registers0x004838B0..0x004838D8. Cleanup publishes mask1 of byte0x00822604 before reverse vector destruction; constructors do not reset it.", "NewTechWin::technology_sprites_[6] is ordinary class-static storage, defined after the existing NewTechWin singleton. Physical compiler output supplies the vector constructor/destructor iterators, matching guard, and registration edge. Runtime consumers access the same six elements directly; no value initialization or authored lifetime wrapper is introduced.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
-// symbol    _$E18
-// RECOVERY_OBJECT: v4 0x00822604 ?NewTechSpritesCleanupGuard@@3EA target _$S19
+// symbol    _$E117
+// RECOVERY_OBJECT: v4 0x00822604 ?NewTechSpritesCleanupGuard@@3EA target _$S118
 // RECOVERY_OBJECT: v4 0x00822610 0x00822718 ?g_NEWTECHWIN_SPRITES@@3PAVSprite@@A 0x00453A70 target ?tech_sprites_@NewTechWin@@2PAVSprite@@A
 Sprite NewTechWin::tech_sprites_[6];
 
@@ -307,7 +307,7 @@ void NewTechWin::on_group_clicked(int, int group) {
     switch (group) {
     case 1:
         clear();
-// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG58969 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59097 0x00483EB0
         says("TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
         says(number);
@@ -316,12 +316,12 @@ void NewTechWin::on_group_clicked(int, int group) {
         break;
     case 2:
         clear();
-// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG58972 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59100 0x00483EB0
         says("TECH");
         itoa(static_cast<int>(field_B24_), number, 10);
         says(number);
         stringBox2_.clear();
-// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG58974 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59102 0x00483EB0
         stringBox2_.strings().load("techlongs", StringTemp, 1, 0);
         break;
     default:

@@ -26,25 +26,25 @@
 // kind      game
 // ORIGINAL: 0x004083B0 _$E21 0x004083B0-0x004083C6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682060 selects initializer0x4083b0..0x4083c6, registering exit0x4083d0..0x4083da. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6a7628 bound to?TutWinBaseWindow@@3VBaseWin@@A.", "Original startup instruction evidence: [[\"0x4083b0\", \"mov\", \"ecx, 0x6a7628\"], [\"0x4083b5\", \"call\", \"0x408490\"], [\"0x4083ba\", \"push\", \"0x4083d0\"], [\"0x4083bf\", \"call\", \"0x645398\"], [\"0x4083c4\", \"pop\", \"ecx\"], [\"0x4083c5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4083d0\", \"mov\", \"ecx, 0x6a7628\"], [\"0x4083d5\", \"jmp\", \"0x420a70\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/basewin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?TutWinBaseWindow@@3VBaseWin@@A\", \"??0BaseWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?TutWinBaseWindow@@3VBaseWin@@A\", \"??1BaseWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2b0; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?TutWinBaseWindow@@3VBaseWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x004083D0 _$E19 0x004083D0-0x004083DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682060 selects initializer0x4083b0..0x4083c6, registering exit0x4083d0..0x4083da. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6a7628 bound to?TutWinBaseWindow@@3VBaseWin@@A.", "Original startup instruction evidence: [[\"0x4083b0\", \"mov\", \"ecx, 0x6a7628\"], [\"0x4083b5\", \"call\", \"0x408490\"], [\"0x4083ba\", \"push\", \"0x4083d0\"], [\"0x4083bf\", \"call\", \"0x645398\"], [\"0x4083c4\", \"pop\", \"ecx\"], [\"0x4083c5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4083d0\", \"mov\", \"ecx, 0x6a7628\"], [\"0x4083d5\", \"jmp\", \"0x420a70\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/basewin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?TutWinBaseWindow@@3VBaseWin@@A\", \"??0BaseWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?TutWinBaseWindow@@3VBaseWin@@A\", \"??1BaseWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2b0; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?TutWinBaseWindow@@3VBaseWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E14
+// symbol    _$E113
 // ORIGINAL: 0x004083E0 _$E26 0x004083E0-0x004083F6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682064 selects initializer0x4083e0..0x4083f6, registering exit0x408400..0x40840a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6eee68 bound to?BaseWindowWave@@3VWave@@A.", "Original startup instruction evidence: [[\"0x4083e0\", \"mov\", \"ecx, 0x6eee68\"], [\"0x4083e5\", \"call\", \"0x4c66e0\"], [\"0x4083ea\", \"push\", \"0x408400\"], [\"0x4083ef\", \"call\", \"0x645398\"], [\"0x4083f4\", \"pop\", \"ecx\"], [\"0x4083f5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x408400\", \"mov\", \"ecx, 0x6eee68\"], [\"0x408405\", \"jmp\", \"0x4c67c0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/basewin.cpp COFF selects _$E26 via .CRT$XCU, registering _$E24. Startup relocation targets: [\"?BaseWindowWave@@3VWave@@A\", \"??0Wave@@QAE@XZ\", \"_$E24\", \"_atexit\"]; exit targets: [\"?BaseWindowWave@@3VWave@@A\", \"??1Wave@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2b4; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?BaseWindowWave@@3VWave@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E21
+// symbol    _$E120
 // ORIGINAL: 0x00408400 _$E24 0x00408400-0x0040840A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682064 selects initializer0x4083e0..0x4083f6, registering exit0x408400..0x40840a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x6eee68 bound to?BaseWindowWave@@3VWave@@A.", "Original startup instruction evidence: [[\"0x4083e0\", \"mov\", \"ecx, 0x6eee68\"], [\"0x4083e5\", \"call\", \"0x4c66e0\"], [\"0x4083ea\", \"push\", \"0x408400\"], [\"0x4083ef\", \"call\", \"0x645398\"], [\"0x4083f4\", \"pop\", \"ecx\"], [\"0x4083f5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x408400\", \"mov\", \"ecx, 0x6eee68\"], [\"0x408405\", \"jmp\", \"0x4c67c0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/basewin.cpp COFF selects _$E26 via .CRT$XCU, registering _$E24. Startup relocation targets: [\"?BaseWindowWave@@3VWave@@A\", \"??0Wave@@QAE@XZ\", \"_$E24\", \"_atexit\"]; exit targets: [\"?BaseWindowWave@@3VWave@@A\", \"??1Wave@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2b4; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?BaseWindowWave@@3VWave@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E19
+// symbol    _$E118
 // stand-in: see ~Dialogs in dialogs.h. base_editor's closing teardown expands
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
-#include "wave.h"
 #include "apopup.h"
 #include "sprite.h"
 #include "faction.h"
 #include "popmenu.h"
+#include "wave.h"
 #include "technology.h"
 #include "interface_fonts.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
@@ -159,8 +159,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG64560 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG64561 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG64688 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG64689 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -1090,12 +1090,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG65106 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG65234 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG65110 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG65238 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1123,12 +1123,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG65121 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG65249 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG65125 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG65253 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1139,7 +1139,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG65133 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG65261 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -1554,7 +1554,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     expand_rect(&area, -3, -3);
     MainInterfaceGlobal.box_sprite(&area, &BoxKinds[0]);
     expand_rect(&area, -3, -3);
-    if (WinScreenWidth == 800) normal.init(DefaultFontFace, 10, 0);
+    if (Win::screen_width_ == 800) normal.init(DefaultFontFace, 10, 0);
     else normal.init(DefaultFontFace, 12, 0);
     title.init(DefaultFontFace, 12, 1);
     const int center_x = (area.left + area.right) / 2;
@@ -1788,7 +1788,7 @@ void BaseWin::draw_production(int update_mode) {
     spot1_.kill_type(5);
     spot1_.add(0, 5, &queue_help_rect_);
 
-    if (WinScreenWidth == 0x320) unit_font.init(DefaultFontFace, 10, 0);
+    if (Win::screen_width_ == 0x320) unit_font.init(DefaultFontFace, 10, 0);
     else unit_font.init(DefaultFontFace, 12, 0);
     detail_font.init(DefaultFontFace, 12, 1);
 
@@ -2302,7 +2302,7 @@ void BaseWin::draw_facilities(int update_mode) {
     RECT outer = facilities_help_rect_;
     RECT saved_clip = Buffer::current_clip();
     Buffer::set_clip(&outer); spot2_.kill_type(2);
-    font.init(DefaultFontFace, WinScreenWidth != 800 ? 12 : 10, 0);
+    font.init(DefaultFontFace, Win::screen_width_ != 800 ? 12 : 10, 0);
     Buffer::box_sprite(&facilities_help_rect_, &BoxKinds[3]);
     clear();
     // One RECT local serves the title and then the content panel (EBP-20).
@@ -2684,7 +2684,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     Buffer::set_clip(&rect);
     Buffer::box_sprite(&nutrient_outer_rect_, &BoxKinds[3]);
 
-    if (WinScreenWidth == 800) font.init(DefaultFontFace, 10, 0);
+    if (Win::screen_width_ == 800) font.init(DefaultFontFace, 10, 0);
     else font.init(DefaultFontFace, 12, 0);
     // One RECT local serves the title and then the content panel (EBP-1C).
     RECT content = nutrient_title_rect_;
@@ -2858,7 +2858,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Font font;
     char number[80];
     int faction = BaseCurrent->faction_id_current;
-    int wide = WinScreenWidth != 800;
+    int wide = Win::screen_width_ != 800;
     RECT *const content = &production_content_rect_;
     RECT clip = *content;
     RECT saved_clip = Buffer::rect1_;
@@ -3154,7 +3154,7 @@ void BaseWin::draw_expenses(int update_mode) {
     int i;
     int left;
 
-    wide = WinScreenWidth != 800;
+    wide = Win::screen_width_ != 800;
     deficit = 0;
     if (wide) {
         draw_energy_alloc(update_mode);
@@ -3849,7 +3849,7 @@ void BaseWin::draw_queue(int update_mode) {
         MainInterfaceGlobal.set_clip(&row);
         MainInterfaceGlobal.box_sprite(&queue_outer_rect_, &BoxKinds[3]);
 
-        if (WinScreenWidth == 0x320) {
+        if (Win::screen_width_ == 0x320) {
             row_font.init(DefaultFontFace, 10, 0);
             row_font.unk_1_ = 4;
             compact_font.init(DefaultFontFace, 8, 0);
@@ -3881,7 +3881,7 @@ void BaseWin::draw_queue(int update_mode) {
         MainInterfaceGlobal.box_sprite(&content, &BoxKinds[0]);
         // The sides always move in by 5; only the vertical margin depends on
         // the 800-pixel layout (0x4152E8..0x41530B).
-        if (WinScreenWidth == 0x320) {
+        if (Win::screen_width_ == 0x320) {
             content.left += 5;
             content.right -= 5;
             content.top += 5;
@@ -4212,11 +4212,11 @@ void BaseWin::iface_click(int x, int y, int right, int is_double) {
         MainInterfaceGlobal.set_cursor(0x7F00);
     }
     drag_state_ = -1;
-    if (WinPointerOwner3 == this) {
-        WinPointerOwner3 = nullptr;
+    if (Win::pointer_owner3_ == this) {
+        Win::pointer_owner3_ = nullptr;
         on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == this) WinPointerOwner4 = nullptr;
+    if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = nullptr;
     if (!is_visible() || (IsMultiplayerNet && NetDaemonNet.primary_state_.leading_words_[2])) return;
     int position, type;
     if (spot1_.check(x, y, &position, &type) < 0) {
@@ -4306,11 +4306,11 @@ void BaseWin::click(int x, int y, int right, int is_double) {
         MainInterfaceGlobal.set_cursor(0x7F00);
     }
     drag_state_ = -1;
-    if (WinPointerOwner3 == this) {
-        WinPointerOwner3 = nullptr;
+    if (Win::pointer_owner3_ == this) {
+        Win::pointer_owner3_ = nullptr;
         on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == this) WinPointerOwner4 = nullptr;
+    if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = nullptr;
     if (!is_visible() || (IsMultiplayerNet && NetDaemonNet.primary_state_.leading_words_[2])) return;
     if (right) {
         if (in_box(x, y, &rect1_)) {
@@ -4344,32 +4344,32 @@ void BaseWin::click(int x, int y, int right, int is_double) {
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[0])
-            && (WinScreenWidth == 0x400 || !flatButtons_[17].selected_state())) {
+            && (Win::screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC80 / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[2])
-            && (WinScreenWidth == 0x400 || !flatButtons_[17].selected_state())) {
+            && (Win::screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC84 / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[1])
-            && (WinScreenWidth == 0x400 || !flatButtons_[17].selected_state())) {
+            && (Win::screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC88 / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[3])
-            && (WinScreenWidth == 0x400 || flatButtons_[17].selected_state())) {
+            && (Win::screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC8C / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[4])
-            && (WinScreenWidth == 0x400 || flatButtons_[17].selected_state())) {
+            && (Win::screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC90 / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[5])
-            && (WinScreenWidth == 0x400 || flatButtons_[17].selected_state())) {
+            && (Win::screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC94 / 4]), x, y);
             return;
         }
@@ -4676,10 +4676,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     clear();
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66522 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66650 0x00417040
                     says("RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66524 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66652 0x00417040
                     if (Rules.retool_exemption != 0) says("A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4718,7 +4718,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66544 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66672 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5052,7 +5052,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66701 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66829 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -5482,13 +5482,13 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
         }
     }
 
-    if (WinPointerOwner3 == this) {
-        WinPointerOwner3 = 0;
+    if (Win::pointer_owner3_ == this) {
+        Win::pointer_owner3_ = 0;
         // Front vtable slot 4 (0x10) - Win's on_lose_mouse_capture, the shared no-op.
         on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == this) {
-        WinPointerOwner4 = 0;
+    if (Win::pointer_owner4_ == this) {
+        Win::pointer_owner4_ = 0;
     }
 }
 
@@ -5499,7 +5499,7 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
 // LEVER: 2026-09-06, the two moves that took this 57/59 to 59/59. (1) Every
 //        raw offset in the body is a declared member (press_x_/48/4C/50/54,
 //        spot2_ at 0x40EC0), and `this` is the front, so the members replaced
-//        the `char *self` walk outright - `WinPointerOwner3 = this` included.
+//        the `char *self` walk outright - `Win::pointer_owner3_ = this` included.
 //        (2) The two `Spot::check` out-params went back to two plain `int`
 //        locals named from spot.h's prototype, declared at the TOP of the
 //        function - where VC6 gives them the dedicated `sub esp,8` the image
@@ -6514,7 +6514,7 @@ void BaseWin::on_iface_right_click(int xCoord, int yCoord) {
 // Original 0x006A7A9C is TutWinBaseWindow (0x006A7628) + 0x474:
 // GraphicWin's Buffer subobject at +0x444 and its rect2_ at +0x30.
 // It is not BaseWin::rect2_ at +0x40BAC or an independent drag rectangle.
-// The two pointer slots are the already-owned WinPointerOwner3/4 globals;
+// The two pointer slots are the already-owned Win::pointer_owner3_/4 globals;
 // original 0x0041DE30 clears owner 3 before notifying capture loss, and
 // 0x0041DE41 reloads owner 4 after that callback.
 
@@ -6559,13 +6559,13 @@ void BaseWin::on_iface_left_up(int xCoord, int yCoord) {
     // Original 0x0041DE26 adjusts the latter by -0xA14 before comparing;
     // the declared hierarchy owns that adjustment, not a raw pointer cast.
     Win *const self = static_cast<Win *>(this);
-    if (WinPointerOwner3 == self) {
-        WinPointerOwner3 = 0;
+    if (Win::pointer_owner3_ == self) {
+        Win::pointer_owner3_ = 0;
         // Front vtable slot 4 (0x10) - Win's on_lose_mouse_capture, the shared no-op.
         on_lose_mouse_capture();
     }
-    if (WinPointerOwner4 == self) {
-        WinPointerOwner4 = 0;
+    if (Win::pointer_owner4_ == self) {
+        Win::pointer_owner4_ = 0;
     }
 }
 
@@ -6577,7 +6577,7 @@ void BaseWin::on_iface_left_up(int xCoord, int yCoord) {
 //           now an override of the interface base's slot, so VC6 mangles it
 //           virtual and enters it on the ENTRY, while the image spells the
 //           same body Q and its own table 0x66A3B8 holds the raw address.
-// LEVER: locals declared at top of function (not just before use) reproduces `sub esp,8` for two 4-byte slots instead of the optimizer reusing a dead parameter's stack slot for one of them; and the two adjacent global stores (WinPointerOwner3 then WinPointerOwner4) had to be written in that exact order - Ghidra's own pseudocode printed them reversed.
+// LEVER: locals declared at top of function (not just before use) reproduces `sub esp,8` for two 4-byte slots instead of the optimizer reusing a dead parameter's stack slot for one of them; and the two adjacent global stores (Win::pointer_owner3_ then Win::pointer_owner4_) had to be written in that exact order - Ghidra's own pseudocode printed them reversed.
 // working copy - scaffold materialised by --work
 // size      216 bytes
 // prototype void (__thiscall ?on_iface_left_down@BaseWin@@QAEXHH@Z)(BaseWin* this, int xCoord, int yCoord)
@@ -7008,7 +7008,7 @@ extern char InvertEntries[8][32];
 // ORIGINAL: 0x0041E8D0 ?init@BaseWin@@QAEXXZ 0x0041E8D0-0x00420A3D;0x00652A94-0x00652AA9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0041E8D0; retired seed provenance git:ac469904:src/unrecovered/0041e8d0.cpp; all original spans and historical obligations retained.", "image:41E8D0 initializes existing Font/FlatButton/Sprite/RECT and Caviar camera members; 420A70 tears down the same declaration order.", "image:41AF5B supplies ConsoleGlobal GraphicWin virtual-base receiver939444; qualified Console callback leaves the result intact.", "image:40B8F8 borrows the vehicle-ID pointer in NetDaemon row1 payload; normal menu cancel-1 reads inherited GraphicWinA0C. Undefined icon-spacing/invalid-index/modal-borrow inputs remain explicit."], "reason": "Genuine BaseWin owner with actual members, automatic base/member lifetimes and native callback receivers, not fixed executable-address forwarding or raw self-offset access."}
 // TRIED: sim 0.70 (framed /O2 /Oy-), first divergence #9 push-vs-mov in the prologue/Wave-init region; every field store, BaseButton/Sprite/Buffer /Caviar/Time/Spot/Font/Wave call and its receiver was cross-checked against the raw disassembly (not Ghidra's dropped-this renderings), including the trailing 22x1 BaseButton array and the two vtable slot002/slot062 dispatch loops; RECT/float scratch temporaries use fresh locals rather than the original's exact reused stack slots.
-// TRIED: binding fates. This body IS a full transcription, so it is the one of the four a rename can home; 66 of the 72 bindings resolve to names the tree already carries or to literals, and only the ten below need deciding. Reading them is the remaining work: ALREADY NAMED ELSEWHERE 0x0066931C game.h's function-pointer slot;  0x00669328 console.h's runtime slot;  0x0066AA40 the float -10000.0f (basewin.h documents it) 0x00682824 "BASENAME";  0x00682830 "INVERTLIST";  0x00682E60 "fx\\menu2.wav";  0x00682E70 "ter1wreck.pcx";  0x00682E80 "interface.pcx"  - .rdata literals, spelled as literals 0x00691B2C DefaultFontFace (font.h);  0x006A7528 InvertEntryTable and 0x006EEE60 BaseInvertEntryCount (basewin.cpp);  0x006EEE68 BaseWindowWave 0x0077A5C8..0x0077A8B4  Sprite IfaceBasewinGraphics[0..16] - sprite.cpp names the array at 0x77A5C8 with a 0x2C stride, so these seventeen are indexes into it, not seventeen bindings 0x0078D5A0 BoxSpriteStyle3;  0x0078D690 BoxSpriteStyle9 (dipedit.cpp); 0x007ACBB8 RainDoubleTileSymbols[0] (sprite.cpp) 0x007AE820 MainInterfaceGlobal;  0x009156B0 ConsoleGlobal; 0x009B7B1C / 0x009B7B20 WinScreenWidth / WinScreenHeight; 0x009B7D00 TextBufferGetPtr;  0x009B86A0 the string temp; 0x009B90D8 StringTable;  0x009B90F8 Labels; 0x00689370 BaseIDCurrentSelected;  0x0090EA30 BaseCurrent() 0x0041AF40 BaseWin::timer_callback's own address - a function reference wearing a data binding, so it needs the callee declared, not a name 0x00652A9F and the 0x00652A94-0x00652AA9 span - the EH scope table, the compiler's STILL UNNAMED, with what the body does with each 0x006734E0  0x00696D14  0x0078D708  0x007ACBC0  0x007AE7FC 0x007AF59C..0x007AF5DC (a run of 17 dwords whose +0x14 dword, 0x7AF5B0, is the RECT BaseWin::init insets into its own rects - see BattleWin::on_status's block in battlewin.cpp, which names 0x7AF5B0 InterfaceScreenRect and proves the four-dword read) 0x008C6C54..0x008C6C68  0x008C6D1C / 0x008C6D20  0x0090D978
+// TRIED: binding fates. This body IS a full transcription, so it is the one of the four a rename can home; 66 of the 72 bindings resolve to names the tree already carries or to literals, and only the ten below need deciding. Reading them is the remaining work: ALREADY NAMED ELSEWHERE 0x0066931C game.h's function-pointer slot;  0x00669328 console.h's runtime slot;  0x0066AA40 the float -10000.0f (basewin.h documents it) 0x00682824 "BASENAME";  0x00682830 "INVERTLIST";  0x00682E60 "fx\\menu2.wav";  0x00682E70 "ter1wreck.pcx";  0x00682E80 "interface.pcx"  - .rdata literals, spelled as literals 0x00691B2C DefaultFontFace (font.h);  0x006A7528 InvertEntryTable and 0x006EEE60 BaseInvertEntryCount (basewin.cpp);  0x006EEE68 BaseWindowWave 0x0077A5C8..0x0077A8B4  Sprite IfaceBasewinGraphics[0..16] - sprite.cpp names the array at 0x77A5C8 with a 0x2C stride, so these seventeen are indexes into it, not seventeen bindings 0x0078D5A0 BoxSpriteStyle3;  0x0078D690 BoxSpriteStyle9 (dipedit.cpp); 0x007ACBB8 RainDoubleTileSymbols[0] (sprite.cpp) 0x007AE820 MainInterfaceGlobal;  0x009156B0 ConsoleGlobal; 0x009B7B1C / 0x009B7B20 Win::screen_width_ / Win::screen_height_; 0x009B7D00 TextBufferGetPtr;  0x009B86A0 the string temp; 0x009B90D8 StringTable;  0x009B90F8 Labels; 0x00689370 BaseIDCurrentSelected;  0x0090EA30 BaseCurrent() 0x0041AF40 BaseWin::timer_callback's own address - a function reference wearing a data binding, so it needs the callee declared, not a name 0x00652A9F and the 0x00652A94-0x00652AA9 span - the EH scope table, the compiler's STILL UNNAMED, with what the body does with each 0x006734E0  0x00696D14  0x0078D708  0x007ACBC0  0x007AE7FC 0x007AF59C..0x007AF5DC (a run of 17 dwords whose +0x14 dword, 0x7AF5B0, is the RECT BaseWin::init insets into its own rects - see BattleWin::on_status's block in battlewin.cpp, which names 0x7AF5B0 InterfaceScreenRect and proves the four-dword read) 0x008C6C54..0x008C6C68  0x008C6D1C / 0x008C6D20  0x0090D978
 void BaseWin::init() {
     int index;
     int y;
@@ -7021,7 +7021,7 @@ void BaseWin::init() {
     WaveOutput.add_to_group(1, &BaseWindowWave);
     BaseWindowWave.set_volume(65);
     BaseWindowWave.set_pitch(300);
-    const int expanded = WinScreenWidth != 800;
+    const int expanded = Win::screen_width_ != 800;
     register_iface(3);
 
     // Both original resolution paths initialize these same rectangles.
@@ -7040,7 +7040,7 @@ void BaseWin::init() {
         set_rect(&nutrient_outer_rect_, 27, 33, 163, 143);
         set_rect(&production_outer_rect_, 166, 260, 699, 349);
         production_content_rect_ = production_outer_rect_;
-        const int available = WinScreenHeight - MainInterfaceGlobal.field_D7C_;
+        const int available = Win::screen_height_ - MainInterfaceGlobal.field_D7C_;
         if (available > 398) window_height = 398;
         else window_height = available;
     } else {
@@ -7168,8 +7168,8 @@ void BaseWin::init() {
     caviar_.shadow_vector() = camera;
     caviar_.light_vector() = camera;
     time_.init(BaseWin::timer_callback, 0, this, 50, 5);
-    const int left = (WinScreenWidth - 726) / 2;
-    const int top = WinScreenHeight - MainInterfaceGlobal.field_D7C_ - window_height;
+    const int left = (Win::screen_width_ - 726) / 2;
+    const int top = Win::screen_height_ - MainInterfaceGlobal.field_D7C_ - window_height;
     GraphicWin::init(left, top, 758, window_height, 0x05000000,
         static_cast<Win *>(static_cast<GraphicWin *>(&ConsoleGlobal)));
     GraphicWin::fill(9);

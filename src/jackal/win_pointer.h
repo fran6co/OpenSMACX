@@ -25,8 +25,8 @@
 // Claim the pointer when nobody holds it. Inlined as a Win member, so a
 // virtual-base caller converts `this` without a null check.
 inline void Win::grab_pointer() {
-  if (WinPointerOwner3 == 0) {
-    WinPointerOwner3 = this;
-    WinPointerOwner4 = 0;
+  if (Win::pointer_owner3_ == 0) {
+    Win::pointer_owner3_ = this;
+    Win::pointer_owner4_ = 0;
   }
 }

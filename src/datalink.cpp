@@ -24,10 +24,10 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor at 0x00428FC0 installs Buffer table 0x0066AF7C at this+0x444; its first slot points to 0x00432840.", "Pinned entry 0x00432840 has exactly eleven bytes: SUB ECX,0x444 then JMP to already mapped primary deleting destructor 0x00432800, followed by INT3 padding.", "Owner datalink.cpp physical COFF emits eleven-byte COMDAT ??_EDatalink@@WEEE@AEPAXI@Z; Buffer table ??_7Datalink@@6BBuffer@@@ selects it, and its REL32 targets weak ??_EDatalink@@UAEPAXI@Z with scalar ??_GDatalink@@UAEPAXI@Z fallback.", "The genuine GraphicWin:Win,Buffer hierarchy provides the receiver adjustment. Independent original constructor/table/body and physical COFF review supports this binding; local equality does not prove full linked table selection or runtime acceptance."], "reason": "Bind the original Buffer-view deleting receiver adjustment to the genuine Datalink compiler-emitted operation. The symbol names this tree emits, not an original debug name; no adapter body is authored."}
 // ORIGINAL: 0x00428F90 _$E21 0x00428F90-0x00428FA6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682074 selects initializer0x428f90..0x428fa6, registering exit0x428fb0..0x428fba. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x703ea0 bound to?DatalinkMain@@3VDatalink@@A.", "Original startup instruction evidence: [[\"0x428f90\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428f95\", \"call\", \"0x428fc0\"], [\"0x428f9a\", \"push\", \"0x428fb0\"], [\"0x428f9f\", \"call\", \"0x645398\"], [\"0x428fa4\", \"pop\", \"ecx\"], [\"0x428fa5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x428fb0\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428fb5\", \"jmp\", \"0x432290\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/datalink.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??0Datalink@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??1Datalink@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2c0; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?DatalinkMain@@3VDatalink@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x00428FB0 _$E19 0x00428FB0-0x00428FBA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682074 selects initializer0x428f90..0x428fa6, registering exit0x428fb0..0x428fba. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x703ea0 bound to?DatalinkMain@@3VDatalink@@A.", "Original startup instruction evidence: [[\"0x428f90\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428f95\", \"call\", \"0x428fc0\"], [\"0x428f9a\", \"push\", \"0x428fb0\"], [\"0x428f9f\", \"call\", \"0x645398\"], [\"0x428fa4\", \"pop\", \"ecx\"], [\"0x428fa5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x428fb0\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428fb5\", \"jmp\", \"0x432290\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/datalink.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??0Datalink@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??1Datalink@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2c0; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?DatalinkMain@@3VDatalink@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E14
+// symbol    _$E113
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 // WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
 // symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
@@ -115,8 +115,8 @@ void DatalinkHeaderPad29();
 void DatalinkHeaderPad30();
 void DatalinkHeaderPad31();
 void DatalinkHeaderPad32();
-#include "subinterface.h"
 #include "datalink.h"
+#include "subinterface.h"
 #include "interface_fonts.h"
 #include "game.h"  // shared state-window owner
 // Datalink::show and Datalink::hide reach the SubInterface subobject the
@@ -151,7 +151,7 @@ void DatalinkHeaderPad32();
 extern int MainInterfaceTileFlag;
 extern char *DatalinkBlurbFile;
 
-// RECOVERY_LITERAL: v1 0x0071F238 0x0071F239 $SG59722 0x00431180
+// RECOVERY_LITERAL: v1 0x0071F238 0x0071F239 $SG59850 0x00431180
 
 static inline void dl_body_colors(Datalink *self, int link_color) {
     self->set_text_color(0x98, -1, 1, 1);
@@ -410,7 +410,7 @@ inline int Datalink::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT
 // ORIGINAL: 0x00429180 ?exec@Datalink@@QAEXIH@Z 0x00429180-0x004292FC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:datalink-owner-coverage", "pinned:terranx_original.exe:429180..4292FC complete geometry, saved-state, list redraw, modal and restoration sequence", "source:src/reportwin.h:ReportWinGlobal shared_research_focus owns885F30; src/reportif.h existing category/faction fields", "historical seed:src/recovered/units/00429180.cpp"], "reason": "Recover the complete modal Datalink operation through its existing class, embedded text/list controls and real shared ReportWin/ReportIf state; preserve the original identity and seed findings without a new byte claim."}
 void Datalink::exec(unsigned int topic, int index) {
-    if (WinScreenWidth == 0x320) {
+    if (Win::screen_width_ == 0x320) {
         RECT area = lower_description_rect_;
         area.left += 3;
         area.top += 3;
@@ -463,18 +463,18 @@ void Datalink::init() {
     register_iface(8);
     // 0x0042935B keeps this flag (setne) for the font block; the geometry
     // below compares the width again.
-    const int wide = WinScreenWidth != 800;
+    const int wide = Win::screen_width_ != 800;
     int content_height;
     int side_width;
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         side_width = 0;
         content_height = 600 - MainInterfaceGlobal.field_D7C_;
     } else {
         side_width = 0x8a;
         content_height = 0x2e2 - MainInterfaceGlobal.field_D7C_;
     }
-    const int left = (WinScreenWidth - 800) / 2;
-    const int top = WinScreenHeight - MainInterfaceGlobal.field_D7C_ - content_height;
+    const int left = (Win::screen_width_ - 800) / 2;
+    const int top = Win::screen_height_ - MainInterfaceGlobal.field_D7C_ - content_height;
 
     interface_update_rect_ = MainInterfaceGlobal.rect1_;
     // [A] 0x004293FB..0x00429411 stores left, right, top, bottom; written
@@ -2959,7 +2959,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG59644 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG59772 0x00430B30
     says("TECH");
 }
 
@@ -3023,7 +3023,7 @@ void Datalink::draw_faction() {
     int width = rect.right - rect.left;
     rect.top = write_strings(&popup.unit_ids_, rect.left, rect.top, width, 0);
     rect.top += font_line_advance(body_font_);
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         set_wrap_width(0);
         stringBox_.clear();
         if (stringBox_.strings().load(file, "DATALINKS2", 1, 0) == 0) {
@@ -3157,7 +3157,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG59723 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG59851 0x00431180
     says("HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3166,10 +3166,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     clear();
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG59724 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG59852 0x00431180
     says("HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG59725 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG59726 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG59853 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG59854 0x00431180
     says(land ? "LAND" : "SEA");
     char number[80];
     itoa(action, number, 10);

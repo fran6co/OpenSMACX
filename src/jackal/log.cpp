@@ -33,7 +33,7 @@ static char LogResetMode[] = "wt";
 
 
 // ORIGINAL: 0x00625F20 ??__ELogging@@YAXXZ 0x00625F20-0x00625F8B FILE BYTE_EXACT
-// symbol    _$E8
+// symbol    _$E14
 // size      107 bytes
 // prototype 
 // callers   0   call targets   6
@@ -55,7 +55,7 @@ static char LogResetMode[] = "wt";
 // and atexit registration. Its original single-body byte obligation remains.
 
 // ORIGINAL: 0x00625F90 ??__FLogging@@YAXXZ 0x00625F90-0x00625FAD FILE BYTE_EXACT
-// symbol    _$E6
+// symbol    _$E12
 // size      29 bytes
 // prototype 
 // callers   0   call targets   1
@@ -187,12 +187,12 @@ int Log::init(LPCSTR input) {
 }
 
 // The append modes and formats are literals: the image has them in use order.
-// RECOVERY_LITERAL: v1 0x00697388 0x0069738B $SG43985 0x006260F0
-// RECOVERY_LITERAL: v1 0x0069738C 0x0069739C $SG43987 0x006260F0
-// RECOVERY_LITERAL: v1 0x0069739C 0x006973A9 $SG43988 0x006260F0
-// RECOVERY_LITERAL: v1 0x006973AC 0x006973AF $SG44000 0x00626190
-// RECOVERY_LITERAL: v1 0x006973B0 0x006973C6 $SG44002 0x00626190
-// RECOVERY_LITERAL: v1 0x006973C8 0x006973DB $SG44003 0x00626190
+// RECOVERY_LITERAL: v1 0x00697388 0x0069738B $SG43991 0x006260F0
+// RECOVERY_LITERAL: v1 0x0069738C 0x0069739C $SG43993 0x006260F0
+// RECOVERY_LITERAL: v1 0x0069739C 0x006973A9 $SG43994 0x006260F0
+// RECOVERY_LITERAL: v1 0x006973AC 0x006973AF $SG44006 0x00626190
+// RECOVERY_LITERAL: v1 0x006973B0 0x006973C6 $SG44008 0x00626190
+// RECOVERY_LITERAL: v1 0x006973C8 0x006973DB $SG44009 0x00626190
 
 /*
 Purpose: Reset the log file.

@@ -687,16 +687,16 @@ int PullDown::show(int x, int y, int (*poll)()) {
     if (win_parent_) {
         x = x < 0 ? 0 : x;
         y = y < 0 ? 0 : y;
-        if (x + dib_.bmiHeader.biWidth > WinScreenWidth)
-            x = WinScreenWidth - dib_.bmiHeader.biWidth;
-        if (y - dib_.bmiHeader.biHeight > WinScreenHeight)
-            y = WinScreenHeight + dib_.bmiHeader.biHeight;
+        if (x + dib_.bmiHeader.biWidth > Win::screen_width_)
+            x = Win::screen_width_ - dib_.bmiHeader.biWidth;
+        if (y - dib_.bmiHeader.biHeight > Win::screen_height_)
+            y = Win::screen_height_ + dib_.bmiHeader.biHeight;
     } else {
         ++x;
         ++y;
-        if (x + dib_.bmiHeader.biWidth > WinScreenWidth)
+        if (x + dib_.bmiHeader.biWidth > Win::screen_width_)
             x -= dib_.bmiHeader.biWidth;
-        if (y - dib_.bmiHeader.biHeight > WinScreenHeight)
+        if (y - dib_.bmiHeader.biHeight > Win::screen_height_)
             y += dib_.bmiHeader.biHeight;
         x = x < 0 ? 0 : x;
         y = y < 0 ? 0 : y;
@@ -704,19 +704,19 @@ int PullDown::show(int x, int y, int (*poll)()) {
     PullDownState009B7B70 = 0;
     PullDownState009B7B74 = 0;
     Win::move(x, y);
-    if (!win_parent_ && !WinPointerOwner3) {
-        WinPointerOwner3 = this;
-        WinPointerOwner4 = 0;
+    if (!win_parent_ && !Win::pointer_owner3_) {
+        Win::pointer_owner3_ = this;
+        Win::pointer_owner4_ = 0;
     }
     ActivePullDown = this;
     set_modal(1, poll, 0);
     ActivePullDown = 0;
     if (!win_parent_) {
-        if (WinPointerOwner3 == this) {
-            WinPointerOwner3 = 0;
+        if (Win::pointer_owner3_ == this) {
+            Win::pointer_owner3_ = 0;
             on_lose_mouse_capture();
         }
-        if (WinPointerOwner4 == this) WinPointerOwner4 = 0;
+        if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = 0;
     }
     Win::hide();
     do_all_draws();

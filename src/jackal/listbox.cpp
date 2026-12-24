@@ -676,7 +676,7 @@ static inline void listbox_on_left_down_pad() {}
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0060aa60.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
 // symbol    ?on_left_down@ListBox@@UAEXHH@Z
 void ListBox::on_left_down(int x, int y) {
-    WinCallbackWindow = get_parent();
+    Win::callback_window_ = get_parent();
     if (Dialog::item_list_.num() == 0) return;
     y -= Dialog::field_38_;
     if (y < 0) return;
@@ -759,7 +759,7 @@ void ListBox::on_left_down(int x, int y) {
 // symbol    ?on_key_down@ListBox@@UAEHH@Z
 int ListBox::on_key_down(int key) {
     const int count = Dialog::item_list_.num();
-    WinCallbackWindow = get_parent();
+    Win::callback_window_ = get_parent();
     // Columns needed for every entry: the row count rounded up.
     int columns_needed = count / Dialog::row_count_;
     if (Dialog::row_count_ * columns_needed < count) {
@@ -1236,7 +1236,7 @@ void ListBox::UNK1(int direction) {
 void ListBox::on_redraw() {
     Win *parent = get_parent();
     if (parent == 0) return;
-    WinCallbackWindow = parent;
+    Win::callback_window_ = parent;
     Buffer::restore_clip();
 
     if ((fill_callback_ == 0 || fill_callback_(this, 0, 0, 0) == 0)
@@ -1306,7 +1306,7 @@ Purpose: Apply one WM_VSCROLL step to the list: publish the parent window
 Status: Typed ListBox scroll handler; exactness and runtime acceptance remain unmeasured.
 */
 void ListBox::on_scrolling(int a, int b) {
-    WinCallbackWindow = get_parent();
+    Win::callback_window_ = get_parent();
 
     const int top_entry = Dialog::selected_position_;
     const int old_position = field_18_;
@@ -1401,7 +1401,7 @@ Purpose: Run the double-click notification: remember the hovered window,
 */
 void ListBox::on_left_double_click(int, int) {
     Win *target = get_parent();
-    WinCallbackWindow = target;
+    Win::callback_window_ = target;
 
     if (double_click_callback_ != 0) {
         double_click_callback_(Dialog::get_selected_id());

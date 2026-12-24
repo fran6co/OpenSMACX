@@ -21,10 +21,10 @@
 // kind      game
 // ORIGINAL: 0x00488750 _$E21 0x00488750-0x00488766 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68256c selects original initializer0x488750..0x488766, registering fini0x488770..0x48877a; complete independent decode establishes exclusive boundaries.", "Source-owned object?PickWinGlobal@@3VPickWin@@A identifies original storage0x822718. Startup arguments/calls: call 0x48ac10; push 0x488770. Cleanup receiver/calls: mov ecx, 0x822718; jmp 0x48a8e0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/pickwin.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original startup identity to the genuine compiler-generated lifetime of ?PickWinGlobal@@3VPickWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x00488770 _$E19 0x00488770-0x0048877A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x68256c selects original initializer0x488750..0x488766, registering fini0x488770..0x48877a; complete independent decode establishes exclusive boundaries.", "Source-owned object?PickWinGlobal@@3VPickWin@@A identifies original storage0x822718. Startup arguments/calls: call 0x48ac10; push 0x488770. Cleanup receiver/calls: mov ecx, 0x822718; jmp 0x48a8e0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/pickwin.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?PickWinGlobal@@3VPickWin@@A in its actual source owner; no manual lifecycle callback is authored."}
-// symbol    _$E14
+// symbol    _$E113
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h; on_button_clicked
 // expands ~Dialogs (close@Dialogs, then the member dtors) in its closing teardown.
 #include "stdafx.h"
@@ -516,16 +516,16 @@ void PickWin::on_group_clicked(int a1, int, int mode) {
 // operand at the relocation site and checked against the literal text in
 // the body; the repeated "JENN282" and "|" are separate unpooled copies at
 // distinct addresses, in source order.
-// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG55143 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG55147 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG55157 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG55158 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG55166 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG55167 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG55198 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG55199 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG55208 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG55209 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG55271 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG55275 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG55285 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG55286 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG55294 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG55295 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG55326 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG55327 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG55336 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG55337 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00489BA0
 // ORIGINAL: 0x00489BA0 ?on_button_clicked@PickWin@@QAEXH@Z 0x00489BA0-0x0048A798;0x00657F85-0x006581C9 BYTE_EXACT

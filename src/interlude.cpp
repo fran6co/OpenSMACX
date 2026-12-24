@@ -39,13 +39,13 @@ Interlude::Interlude() {}
 // TRIED: many named C locals (rect, w, qv, qh, str_height, half, i, ...) push the compiler to `sub esp,N` for the frame; original reserves one dword via `push ecx` for the single Buffer* local that survives calls. Structure/order matches Ghidra.
 void Interlude::exec(char *section) {
     close();
-    GraphicWin::init(0, 0, WinScreenWidth, WinScreenHeight, 0, 0);
+    GraphicWin::init(0, 0, Win::screen_width_, Win::screen_height_, 0, 0);
     set_text_color(MessageWinTextColor, -1, 1, 1);
     set_text_color2(MessageWinTextColor, -1, 1, 1);
     set_text_color3(MessageWinTextColor, -1, 1, 1);
     set_text_color_hyper(2, -1, 1, 1);
     set_font(InterludeMainTextFont, InterludePopupBoldTypeface, InterludePopupItalicFont, 0);
-    art_.load_pcx(WinScreenWidth == 800 ? "credits.pcx" : "credits2.pcx",
+    art_.load_pcx(Win::screen_width_ == 800 ? "credits.pcx" : "credits2.pcx",
                   nullptr, 10, 0xec);
     if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) {
         captions_.load("INTERLUDEA", section, 1, nullptr);

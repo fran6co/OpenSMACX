@@ -21,14 +21,15 @@
 // kind      game
 // ORIGINAL: 0x004AE9B0 _$E21 0x004AE9B0-0x004AE9C6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825f0 selects initializer0x4ae9b0..0x4ae9c6, registering exit0x4ae9d0..0x4ae9da. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x8a6270 bound to?TutWinSocWindow@@3VSocialWin@@A.", "Original startup instruction evidence: [[\"0x4ae9b0\", \"mov\", \"ecx, 0x8a6270\"], [\"0x4ae9b5\", \"call\", \"0x4ae9e0\"], [\"0x4ae9ba\", \"push\", \"0x4ae9d0\"], [\"0x4ae9bf\", \"call\", \"0x645398\"], [\"0x4ae9c4\", \"pop\", \"ecx\"], [\"0x4ae9c5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4ae9d0\", \"mov\", \"ecx, 0x8a6270\"], [\"0x4ae9d5\", \"jmp\", \"0x4b3c80\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/socialwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?TutWinSocWindow@@3VSocialWin@@A\", \"??0SocialWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?TutWinSocWindow@@3VSocialWin@@A\", \"??1SocialWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2d4; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?TutWinSocWindow@@3VSocialWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E16
+// symbol    _$E115
 // ORIGINAL: 0x004AE9D0 _$E19 0x004AE9D0-0x004AE9DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825f0 selects initializer0x4ae9b0..0x4ae9c6, registering exit0x4ae9d0..0x4ae9da. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x8a6270 bound to?TutWinSocWindow@@3VSocialWin@@A.", "Original startup instruction evidence: [[\"0x4ae9b0\", \"mov\", \"ecx, 0x8a6270\"], [\"0x4ae9b5\", \"call\", \"0x4ae9e0\"], [\"0x4ae9ba\", \"push\", \"0x4ae9d0\"], [\"0x4ae9bf\", \"call\", \"0x645398\"], [\"0x4ae9c4\", \"pop\", \"ecx\"], [\"0x4ae9c5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4ae9d0\", \"mov\", \"ecx, 0x8a6270\"], [\"0x4ae9d5\", \"jmp\", \"0x4b3c80\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/socialwin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?TutWinSocWindow@@3VSocialWin@@A\", \"??0SocialWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?TutWinSocWindow@@3VSocialWin@@A\", \"??1SocialWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2d4; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?TutWinSocWindow@@3VSocialWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E14
+// symbol    _$E113
 #include "stdafx.h"
 #include "sprite.h"
 #include "font_metrics.h"
 #include "buffer.h"
+#include "rectangle_operations.h"
 #include "socialwin.h"
 #include "win.h"
 #include "subinterface.h"
@@ -47,7 +48,6 @@
 #include "interface_fonts.h"
 #include "netdaemon.h"
 #include "popup.h"
-#include "rectangle_operations.h"
 #include <vfw.h>
 
 // C++ owns member/base teardown after these explicit close/reset operations.
@@ -640,7 +640,7 @@ void SocialWin::draw_info() {
 
     int x = rect.left;
     int y;
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         y = font_line_advance(font5_) + rect.top;
     } else {
         y = ((rect.bottom - font_line_advance(font5_) * 2) - rect.top) / 2 + rect.top;
@@ -665,7 +665,7 @@ void SocialWin::draw_info() {
     say_label(49);
     MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
 
-    if (WinScreenWidth == 800) {
+    if (Win::screen_width_ == 800) {
         y += font_line_advance(font5_);
     } else {
         x += (rect.right - rect.left) / 2;
@@ -687,14 +687,14 @@ void SocialWin::draw_info() {
             > 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs) {
             itoa(-range(shift * imbalance, 0, 0x28), number, 10);
             says(number);
-// RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG61256 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG61384 0x004AFB60
             says("% ");
             say_label(60);
             if (10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs != 0) {
                 say_comma();
                 itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
                 says(number);
-// RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG61258 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG61386 0x004AFB60
                 says("% ");
                 say_label(169);
             }
@@ -702,14 +702,14 @@ void SocialWin::draw_info() {
             if (PlayersData[factionID_].se_alloc_labs != 0) {
                 itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
                 says(number);
-// RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG61261 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG61389 0x004AFB60
                 says("% ");
                 say_label(60);
                 say_comma();
             }
             itoa(-range(shift * imbalance, 0, 0x28), number, 10);
             says(number);
-// RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG61262 0x004AFB60
+// RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG61390 0x004AFB60
             says("% ");
             say_label(169);
         }
@@ -722,7 +722,7 @@ void SocialWin::draw_info() {
         clear();
         say_label(350);
         say_colon();
-// RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG61264 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG61392 0x004AFB60
         says("+");
         itoa(upheaval_magnitude(upheaval), number, 10);
         says(number);
@@ -801,7 +801,7 @@ void SocialWin::draw_overview() {
         }
 
         clear();
-// RECOVERY_LITERAL: v1 0x0068749C 0x006874A0 $SG61289 0x004B0410
+// RECOVERY_LITERAL: v1 0x0068749C 0x006874A0 $SG61417 0x004B0410
         says("SOC");
         says(SocialEffects[effect].set1);
         if (text_open(0, StringTemp) != 0) {
@@ -848,7 +848,7 @@ void SocialWin::draw_overview() {
 
         clear();
         if (socEffect_.values_[effect] > 0) {
-// RECOVERY_LITERAL: v1 0x006874A0 0x006874A2 $SG61309 0x004B0410
+// RECOVERY_LITERAL: v1 0x006874A0 0x006874A2 $SG61437 0x004B0410
             says("+");
         }
         char number[80];
@@ -1264,11 +1264,11 @@ void SocialWin::draw_mouseover() {
 
                 clear();
                 if (value < 0) {
-// RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG61414 0x004B1080
+// RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG61542 0x004B1080
                     says("-");
                     MainInterfaceGlobal.Buffer::set_text_color(0x67, -1, 1, 1);
                 } else {
-// RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG61416 0x004B1080
+// RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG61544 0x004B1080
                     says("+");
                     MainInterfaceGlobal.Buffer::set_text_color(0x98, -1, 1, 1);
                 }
@@ -1383,7 +1383,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
 
     clear();
     if (socEffect_.values_[effect] > 0) {
-// RECOVERY_LITERAL: v1 0x006874AC 0x006874AE $SG61449 0x004B17A0
+// RECOVERY_LITERAL: v1 0x006874AC 0x006874AE $SG61577 0x004B17A0
         says("+");
     }
     char number[80];
@@ -2176,7 +2176,7 @@ void SocialWin::init(int faction_id) {
     int positive = (a1 < 0) ? 1 : 0;
     a1 = ABS(a1);
     factionID_ = a1;
-    int wide_screen = WinScreenWidth != 800;
+    int wide_screen = Win::screen_width_ != 800;
 
     // 0x4B2848: two constants (4 and -4) = the expand helper with -4, -4.
     tutRect14_ = MainInterfaceGlobal.info_panel_frame();
@@ -2341,7 +2341,7 @@ void SocialWin::init(int faction_id) {
     }
 
     if (!effectIcons_[0].has_pixel_pointer()) {
-// RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG61751 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG61879 0x004B2740
         sheet.load_pcx("socwin.pcx", 0, 10, 0xec);
         // Ten rows of three triplets; x restarts in the row clause. The Mac twin
         // (0x1C9864) indexes the sprite by the three counters (0x18C / 0x84 / 0x2C);
@@ -2393,9 +2393,9 @@ void SocialWin::init(int faction_id) {
     }
 
     {
-        int cx = (WinScreenWidth - 0x321) / 2;
+        int cx = (Win::screen_width_ - 0x321) / 2;
         // Original 0x007AF59C is MainInterface::field_D7C_ at +0xD7C.
-        int cy = (WinScreenHeight - MainInterfaceGlobal.field_D7C_) - 0x162;
+        int cy = (Win::screen_height_ - MainInterfaceGlobal.field_D7C_) - 0x162;
         GraphicWin::init(cx, cy, 0x341, 0x162, 0x1000000,
             static_cast<Win *>(&ConsoleGlobal));
     }
@@ -2682,7 +2682,7 @@ void SocialWin::init(int faction_id) {
             // 0x4B3C0B: test; jne to the vbase adjustment, null arm first.
             GraphicWin *graphics = MapWinTable[0] == 0
                 ? 0 : static_cast<GraphicWin *>(window);
-// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG61860 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG61988 0x004B2740
             TutorialWindow.tut_win(graphics, "SOCWIN", out_a, out_b,
                 0, 1, -1, -1);
         }

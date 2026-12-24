@@ -22,10 +22,10 @@
 // kind      game
 // ORIGINAL: 0x00428750 _$E21 0x00428750-0x00428766 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682070 selects init 0x00428750, which registers exit callback 0x00428770.", "Original init span 0x00428750-0x00428766 and exit span 0x00428770-0x0042877A are independently disassembled; both identify receiver 0x00703E30 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Current credits.cpp physical COFF selects local STATIC init _$E21 via .CRT$XCU, relocating to g_CREDITS_WAVE, Wave construction, paired local fini _$E19 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned g_CREDITS_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
-// symbol    _$E12
+// symbol    _$E111
 // ORIGINAL: 0x00428770 _$E19 0x00428770-0x0042877A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682070 selects init 0x00428750, which registers exit callback 0x00428770.", "Original init span 0x00428750-0x00428766 and exit span 0x00428770-0x0042877A are independently disassembled; both identify receiver 0x00703E30 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Current credits.cpp physical COFF selects local STATIC init _$E21 via .CRT$XCU, relocating to g_CREDITS_WAVE, Wave construction, paired local fini _$E19 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned g_CREDITS_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
-// symbol    _$E10
+// symbol    _$E109
 #include "stdafx.h"
 #include "font_metrics.h"
 #include "wave.h"
@@ -132,15 +132,15 @@ void Credits::close() {
 // RECOVERY_BINDING: v1 {"evidence": ["retired seed git:2911e1d2:src/recovered/units/004289f0.cpp records the 514-byte call order", "Win virtual slots 1 and 57 are show and set_modal; Credits::close owns the same Time/GraphicWin/FlatButton teardown"], "reason": "Run the credits lifecycle through real C++ owners instead of an empty link placeholder and hand-built vtable calls."}
 void Credits::exec() {
   close();
-  GraphicWin::init(0, 0, WinScreenWidth, WinScreenHeight, 0, 0);
+  GraphicWin::init(0, 0, Win::screen_width_, Win::screen_height_, 0, 0);
 
   clear();
-  says(WinScreenWidth == 800 ? "credits.pcx" : "credits2.pcx");
+  says(Win::screen_width_ == 800 ? "credits.pcx" : "credits2.pcx");
   GraphicWin::load_pcx(StringTemp, 0, 10, 0xEC);
 
   // Two calls, merged by VC6 into one with a branch per pushed top edge
   // (`push 0x64; jmp` / `push 0xc8`), not a ternary argument.
-  if (WinScreenWidth == 800) {
+  if (Win::screen_width_ == 800) {
     graphicWin2_.init(30, 100, 400, 400, 0, 0x1000020, this, 0, 0);
   } else {
     graphicWin2_.init(30, 200, 400, 400, 0, 0x1000020, this, 0, 0);

@@ -84,11 +84,110 @@ typedef int (__cdecl *WinKeyClickCallback)(int key, int flags);
 // follows; this is a register-return contract, not a semantic hook result.
 typedef int (__cdecl *WinDisplayActionHookFn)();
 
+// Indexed by Win::z_order_count_. 0x009B6630 to the next named global at
+// 0x009B6E38 is 2056 bytes; 512 entries is 2048 of them, and the last 8
+// bytes belong to something this tree has not named yet.
+// Ten dwords: the table runs from 0x00696D34 to Win::key_ring_cursor_ at
+// 0x00696D5C, and the values are the image's own, read with
+// tools/image_data.py rather than left as an address.
+// THE DYNAMIC WINDOW DEFAULTS, 0x009B7AF0 - four dwords, of which slot 1 is
+// named: it is THE DEFAULT WINDOW FONT (a Font* - the Win constructor seeds
+// every new window's window_font_ from it, Win::close resets the same way, and
+// config_popups re-points it at the popup 12px font via find_font). It used
+// to be a raw dword slot wearing the address name jackal_unk_9b7af4, which
+// was a second C++ object over these same bytes - the font never flowed in
+// the standalone build until the two became one.
+struct WinDynamicDefaultsTable {
+  // RECOVERY_MEMBER: v1 WinDynamicDefaultsTable field_0_ 0x0 0x005EB3D0
+  uint32_t field_0_;      // was [0]
+  // RECOVERY_MEMBER: v3 WinDynamicDefaultsTable default_font_ Font* 0x4 0x005EB3D0
+  Font *default_font_;    // 0x4; original address 0x009B7AF4, was [1] - see above
+  // Win construction/close read AF8/AFC. The following four words are
+  // independent caption pointers, then MenuPopup and Win::instance_, not
+  // additional defaults. No indexed access establishes a larger record.
+  // RECOVERY_MEMBER: v1 WinDynamicDefaultsTable rest_ 0x8 0x005EB3D0
+  uint32_t rest_[2];      // 0x8; original addresses 0x009B7AF8..0x009B7AFC
+};
+
 class Win : public AutoSound {
  public:
   // Process-lifetime render buffers shared by Win and its rendering callers.
   static Buffer s_render_surface_;
   static Buffer frame_image_;
+  // Process-wide window state. The image's buffer, radio button and check box
+  // units place their static guards as if about a hundred static members came
+  // first, so these are members, not globals. Member names are inferred.
+  static Win *modal_stack_[4];
+  static Win *root_windows_[40];
+  static Win *focus_stack_[4];
+  static Sprite *flip_sprite_;
+  static int flip_sprite_x_;
+  static int flip_sprite_y_;
+  static int drag_offset_x_;
+  static int drag_offset_y_;
+  static int clip_width_;
+  static int clip_height_;
+  static void (*flip_hook_)();
+  static Win *bubble_companion_;
+  static char *bubble_active_;
+  static Font *bubble_font_;
+  static int bubble_fill_colour_;
+  static int bubble_text_colour_;
+  static int bubble_edge_colour_;
+  static Buffer *back_buffer_;
+  static Win *z_order_window_;
+  static int view_origin_x_;
+  static int view_origin_y_;
+  static int z_order_flag_;
+  static Win *hover_window_;
+  static void(__cdecl *message_hook_)();
+  static void(__cdecl *shared_key_hook_)(WPARAM key);
+  static void(__cdecl *shared_left_down_hook_)(int x, int y);
+  static void(__cdecl *mouse_hook_)(int x, int y);
+  static void(__cdecl *ok_hook_)();
+  static void(__cdecl *cancel_hook_)();
+  static void(__cdecl *button_hover_hook_)();
+  static int mouse_direct_;
+  static int tracking_mode_;
+  static Win *tracking_window_;
+  static int tracking_x_;
+  static int tracking_y_;
+  static Win *callback_window_;
+  static Win *pointer_owner3_;
+  static Win *pointer_owner4_;
+  static Win *input_focus_;
+  static Win *active_window_;
+  static Win *pointer_owner1_;
+  static Win *pointer_owner2_;
+  static int sizing_flag_;
+  static int flip_clipped_;
+  static Win *modal_window_;
+  static Win *focus_window_;
+  static int modal_depth_;
+  static Win *default_focus_;
+  static WinDynamicDefaultsTable dynamic_defaults_;
+  static Sprite *close_icon_;
+  static Sprite *maximize_icon_;
+  static Sprite *restore_icon_;
+  static Sprite *minimize_icon_;
+  static HINSTANCE instance_;
+  static int key_modifiers_;
+  static int screen_width_;
+  static int screen_height_;
+  static HDC shared_hdc_;
+  static int hdc_ref_count_;
+  static int z_order_count_;
+  static int root_count_;
+  static Win *pending_focus_;
+  static int cursor_moved_;
+  static HWND reparent_match_parent_;
+  static HWND reparent_target_parent_;
+  static char key_ring_[10];
+  static Win *z_stacking_[512];
+  static char *key_ring_cursor_;
+  static uint32_t static_defaults_[10];
+  static RECT bubble_rect_;
+  static RECT invalid_rect_;
 
   // The two scrollbar callback slots share Scroll's consumer signature.
   typedef void (__cdecl *ScrollCallback)(int, int);
@@ -238,12 +337,12 @@ class Win : public AutoSound {
   void send_to_window(int value, int which);
 
   // 0x005EE460, homed into window.cpp 2026-09-06. Publishes `this` as
-  // WinCallbackWindow, runs the close_hook_ hook, raises slot 14, then offers
+  // Win::callback_window_, runs the close_hook_ hook, raises slot 14, then offers
   // the contextual Sound receiver at val_6_ its status/play pair.
   void publish_callback_window();
 
   // 0x005EE4D0, homed into window.cpp 2026-09-06. The shared dispatcher shape -
-  // input gates, publish WinCallbackWindow, run mouse_move_hook_, raise slot
+  // input gates, publish Win::callback_window_, run mouse_move_hook_, raise slot
   // 17 (slot 31 when the third argument is set), then notify the Sound-view
   // receiver at val_7_ or val_19_ through Sound slots 23/7.
   void dispatch_17(int a, int b, int alternate);
@@ -353,13 +452,13 @@ class Win : public AutoSound {
   // receiver - and the procedure calls them with no ecx set up, so
   // `Class::method()` is the only legal spelling. `do_tracking` is the one
   // exception: it is `QAE`, and the original loads its receiver from
-  // `WinTrackingWindow` (`mov ecx, [0x9b7aac]`) rather than having one.
+  // `Win::tracking_window_` (`mov ecx, [0x9b7aac]`) rather than having one.
   static void OnLButtonDown(HWND window, LONG dbl, int x, int y,
                             WPARAM keys);          // 005F2330
   // CORRECTED from `int`. Both are catalogued returning `H`, and every
   // caller in `window_proc` immediately treats the result as a `Win *` -
   // tests it for null, dispatches through its vtable, stores it in
-  // `WinHoverWindow`. `H` and `PAV1@` are the same eax either way, so this
+  // `Win::hover_window_`. `H` and `PAV1@` are the same eax either way, so this
   // costs no byte and stops the call sites casting.
   static Win *get_key_window();                    // 005F6A50
   static Win *get_mouse_window(int *x, int *y);    // 005F6F10
@@ -486,43 +585,43 @@ class Win : public AutoSound {
   // Provisional name: Win::on_paint 0x005F54E0 makes its solid brush from
   // PaletteActive->entries_[it]
   uint32_t fill_color_index_;
-  // THE WINDOW'S FONT, seeded from WinDynamicDefaults.default_font_ by the
+  // THE WINDOW'S FONT, seeded from Win::dynamic_defaults_.default_font_ by the
   // constructor and reset by close; `redraw_nc_buffer` hands it straight to
   // Buffer::set_font - the cast that used to dress this up as uint32_t is
   // gone with the type.
   // Provisional name: the window's font: constructor seeds it from
-  // WinDynamicDefaults.default_font_, redraw_nc_buffer passes it to
+  // Win::dynamic_defaults_.default_font_, redraw_nc_buffer passes it to
   // Buffer::set_font
   Font *window_font_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 tiles the frame buffers
   // with it (as a Buffer) when non-null, else fills with frame_fill_color_
   uint32_t frame_tile_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 fills the frame buffers
-  // with it when frame_tile_ is null; WinStaticDefaults[0]
+  // with it when frame_tile_ is null; Win::static_defaults_[0]
   uint32_t frame_fill_color_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
-  // it as Buffer::set_text_color's color1; WinDynamicDefaults rest_[0]
+  // it as Buffer::set_text_color's color1; Win::dynamic_defaults_ rest_[0]
   uint32_t caption_color1_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
-  // it as Buffer::set_text_color's color2; WinStaticDefaults[2]
+  // it as Buffer::set_text_color's color2; Win::static_defaults_[2]
   uint32_t caption_color2_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
-  // it as Buffer::set_text_color's color3; WinStaticDefaults[3]
+  // it as Buffer::set_text_color's color3; Win::static_defaults_[3]
   uint32_t caption_color3_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
-  // it as Buffer::set_text_color's color4; WinStaticDefaults[4]
+  // it as Buffer::set_text_color's color4; Win::static_defaults_[4]
   uint32_t caption_color4_;
   int caption_height_;
   int border_thickness_;
   int bottom_border_thickness_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 draws the bevel boxes with
-  // (it, frame_dark_color_) and the swapped pair; WinStaticDefaults[7]
+  // (it, frame_dark_color_) and the swapped pair; Win::static_defaults_[7]
   uint32_t frame_light_color_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 second bevel colour;
-  // WinDynamicDefaults rest_[1]
+  // Win::dynamic_defaults_ rest_[1]
   uint32_t frame_dark_color_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 draws this many bevel boxes
-  // and insets the caption rect by it; WinStaticDefaults[8]
+  // and insets the caption rect by it; Win::static_defaults_[8]
   uint32_t bevel_width_;
   // 0x12C. PROVEN a `Buffer *`: `on_paint` reads `dib_.bmiHeader.biWidth`
   // (+0x80) and `.biHeight` (+0x84) through it and calls `copy_to_window`
@@ -560,10 +659,10 @@ class Win : public AutoSound {
   uint32_t palette_seed_cache_;
   Sprite *cursor_sprite_;
   // Provisional name: Win::set_cursor stores hot_x with cursor_sprite_;
-  // update_cursor 0x005F1820 reads it as WinDragOffsetX
+  // update_cursor 0x005F1820 reads it as Win::drag_offset_x_
   uint32_t cursor_hot_x_;
   // Provisional name: Win::set_cursor stores hot_y with cursor_sprite_;
-  // update_cursor 0x005F1820 reads it as WinDragOffsetY
+  // update_cursor 0x005F1820 reads it as Win::drag_offset_y_
   uint32_t cursor_hot_y_;
   HCURSOR *cursor_handle_;
   int cursor_name_;
@@ -857,7 +956,7 @@ class Win : public AutoSound {
   // this placeholder and again as the non-virtual `sub_5f5fb0(char, int)`
   // below - the same body. It is the real WM_CHAR handler: it writes the
   // character into the 10-byte typed-key ring at WinKeyRingStart and
-  // advances WinKeyRingCursor, which is the ring `typed_keys_differ`
+  // advances Win::key_ring_cursor_, which is the ring `typed_keys_differ`
   // (0x005F5F60) reads back. The catalogue's `?on_char@Win@@QAAHDH@Z`
   // describes THIS signature, `(char, int)`, and had been filed against
   // that matcher instead.
@@ -1046,14 +1145,13 @@ inline int rect_height(const RECT *rect) { return rect->bottom - rect->top; }
 // the optional DirectDraw surface that supplies it.
 //
 // REAL OBJECTS, not pointers to image addresses. They were
-// `int *WinHdcRefCount = reinterpret_cast<int *>(0x009B3AB0)` and the
+// `int *Win::hdc_ref_count_ = reinterpret_cast<int *>(0x009B3AB0)` and the
 // reason given was that tests rebind them - the ctest suite was retired on
 // 2026-08-15, so nothing does. The pointer form also costs a load at every
 // use where the original has a direct absolute access, which is
 // byte-visible; `palette.cpp` already declares its own globals this way,
 // and 0x009B3AB0 / 0x009B7B2C / 0x009BC498 are all past `.data`'s stored
 // bytes, so there is no initialiser to preserve.
-extern int WinHdcRefCount;      // 0x009B3AB0
 
 // 0x009BC498. An IDirectDrawSurface, eight bytes below the
 // IDirectDrawPalette `palette.h` binds at 0x009BC4A0. It was a `void *`
@@ -1069,7 +1167,6 @@ extern IDirectDrawSurface2 *DirectDrawSurface;
 
 // 0x009B7B14. The module handle the window class is registered under:
 // `Win::close_class` unregisters with it and `FileWin::init` passes it on.
-extern HINSTANCE WinInstance;
 
 // STATIC, not a `QAA` member. The catalogued name
 // `?close_class@Win@@QAAXXZ` claims a receiver the body never reads.
@@ -1078,9 +1175,7 @@ extern HINSTANCE WinInstance;
 // 0x009B7B1C and 0x009B7B20. The screen metrics, read once from
 // GetSystemMetrics in `Win::init_class` and then from 166 and 51 other
 // sites in the image. `basepop.cpp` binds the first of the two separately
-// as `WinScreenWidth`.
-extern int WinScreenWidth;
-extern int WinScreenHeight;
+// as `Win::screen_width_`.
 // Shared Menu/PullDown keyboard-origin state at the original 0x009B7B6C.
 extern int MenuPullDownInputOrigin;
 
@@ -1099,25 +1194,21 @@ extern int MenuPullDownInputOrigin;
 // `Win::OnActivate`, `Win::close` and `do_all_tasks`; 3 has 85 references
 // including `BaseWin::click` and `go_reset`; 4 has 70 including
 // `Win::hide` and `iface_click`.
-extern Win *WinPointerOwner1;  // 0x009B7ACC
-extern Win *WinPointerOwner2;  // 0x009B7AD0
-extern Win *WinPointerOwner3;  // 0x009B7ABC
-extern Win *WinPointerOwner4;  // 0x009B7AC0
 
 inline void Win::release_pointer() {
-  if (WinPointerOwner3 == this) {
-    WinPointerOwner3 = 0;
+  if (Win::pointer_owner3_ == this) {
+    Win::pointer_owner3_ = 0;
     on_lose_mouse_capture();
   }
-  if (WinPointerOwner4 == this) {
-    WinPointerOwner4 = 0;
+  if (Win::pointer_owner4_ == this) {
+    Win::pointer_owner4_ = 0;
   }
 }
 
 inline void Win::take_pointer() {
   // Mac order (owner 4 first); gives Console::on_nc_left_down 0x0050FB10.
-  WinPointerOwner4 = this;
-  WinPointerOwner3 = 0;
+  Win::pointer_owner4_ = this;
+  Win::pointer_owner3_ = 0;
 }
 
 int __cdecl do_task();
@@ -1129,7 +1220,6 @@ void __cdecl flush_input();
 // `Win::OnKey`, `OnChar` and `OnSysKey` are the rest of its readers.
 // `Win::get_mouse_window` falls back to walking its tree when no pointer
 // owner above is live.
-extern Win *WinFocusWindow;
 
 // The `Win` flag bits `get_mouse_window`, `window_proc` and `OnLButtonDown`
 // test, named for what the code does when each is set.
@@ -1137,21 +1227,14 @@ static const uint32_t WinFlagVisible = 0x1;          // iSomeFlag_
 static const uint32_t WinFlagClipToParent = 0x20;    // iFlags_
 static const uint32_t WinFlagParentOffset = 0x8000;  // iFlags_
 // `OnLButtonDown` runs the hit-test slot when the position is the window's
-// own (`WinMouseDirect`) OR this is set, and skips the raise when the other
+// own (`Win::mouse_direct_`) OR this is set, and skips the raise when the other
 // is. Named for the branch each guards; nothing establishes more.
 static const uint32_t WinFlagHitTestIndirect = 0x4000000;  // iFlags_
 static const uint32_t WinFlagNoRaise = 0x2000000;          // iFlags_
 
 // Borrowed caption sprites. game_init publishes close/maximize/minimize;
 // no original restore-icon writer was found. These do not own Sprite lifetime.
-extern Sprite *WinCloseIcon;        // 0x009B7B00
-extern Sprite *WinMaximizeIcon;     // 0x009B7B04
-extern Sprite *WinMinimizeIcon;     // 0x009B7B0C
-extern int WinSizingFlag;           // 0x009B7AD4
 
-extern int WinModalDepth;           // 0x009B7AE4
-extern int WinViewOriginX;          // 0x009B7A70
-extern int WinViewOriginY;          // 0x009B7A74
 // A BYTE, not an int: the image reads it with `xor ecx,ecx; mov cl,
 // byte ptr [0x696d14]` - the zero-extension of a byte-typed object - and
 // the int spelling forced every reader to load a dword and mask
@@ -1166,42 +1249,10 @@ extern unsigned char WinFillColour;  // 0x00696D14
 // window in turn and re-read after every `recurse_zorder`, so it is a
 // `Win *`. The other two are cleared together whenever that comparison
 // hits, and what they count is not established.
-extern Buffer *WinBackBuffer;         // 0x009B7A68
 extern Win *WinModalFocus;         // 0x009B8D7C
-extern Win *WinPendingFocus;       // 0x009B7B38
-extern Win *WinCallbackWindow;   // 0x009B7AB8
-// Indexed by WinZOrderCount. 0x009B6630 to the next named global at
-// 0x009B6E38 is 2056 bytes; 512 entries is 2048 of them, and the last 8
-// bytes belong to something this tree has not named yet.
-extern Win *WinZOrderedTable[512]; // 0x009B6630
-// Ten dwords: the table runs from 0x00696D34 to WinKeyRingCursor at
-// 0x00696D5C, and the values are the image's own, read with
-// tools/image_data.py rather than left as an address.
-extern uint32_t WinStaticDefaults[10];   // 0x00696D34
-// THE DYNAMIC WINDOW DEFAULTS, 0x009B7AF0 - four dwords, of which slot 1 is
-// named: it is THE DEFAULT WINDOW FONT (a Font* - the Win constructor seeds
-// every new window's window_font_ from it, Win::close resets the same way, and
-// config_popups re-points it at the popup 12px font via find_font). It used
-// to be a raw dword slot wearing the address name jackal_unk_9b7af4, which
-// was a second C++ object over these same bytes - the font never flowed in
-// the standalone build until the two became one.
-struct WinDynamicDefaultsTable {
-  // RECOVERY_MEMBER: v1 WinDynamicDefaultsTable field_0_ 0x0 0x005EB3D0
-  uint32_t field_0_;      // was [0]
-  // RECOVERY_MEMBER: v3 WinDynamicDefaultsTable default_font_ Font* 0x4 0x005EB3D0
-  Font *default_font_;    // 0x4; original address 0x009B7AF4, was [1] - see above
-  // Win construction/close read AF8/AFC. The following four words are
-  // independent caption pointers, then MenuPopup and WinInstance, not
-  // additional defaults. No indexed access establishes a larger record.
-  // RECOVERY_MEMBER: v1 WinDynamicDefaultsTable rest_ 0x8 0x005EB3D0
-  uint32_t rest_[2];      // 0x8; original addresses 0x009B7AF8..0x009B7AFC
-};
-extern WinDynamicDefaultsTable WinDynamicDefaults;
-extern int WinZOrderCount;    // 0x009B7B30
 
 // 0x009B7A90. Called with the click position after the window has been
 // dispatched to. `Win::left_down_event` is its only other reader.
-extern void(__cdecl *WinLeftDownHook)(int x, int y);
 
 // 0x005F4EC0. Re-walks one root window's subtree after a raise.
 void __cdecl recurse_zorder(Win *window);
@@ -1215,15 +1266,9 @@ Win *__cdecl get_mouse_window_recurse(Win *window, int *x, int *y);
 // get_mouse_window translated, the first on every message at all, with no
 // arguments. `Effect::init` installs the
 // first; `Win::OnKey`, `OnLButtonDown` and `OnRButtonDown` read them too.
-extern void(__cdecl *WinMessageHook)();
-extern void(__cdecl *WinOkHook)();
-extern void(__cdecl *WinCancelHook)();
-extern void(__cdecl *WinButtonHoverHook)();
-extern void(__cdecl *WinMouseHook)(int x, int y);
 
 // 0x009B7A8C. A third hook, called after WM_KEYDOWN with the virtual key.
 // `Win::OnKey` is its only other reader.
-extern void(__cdecl *WinKeyHook)(WPARAM key);
 
 
 
@@ -1233,9 +1278,6 @@ extern void(__cdecl *WinKeyHook)(WPARAM key);
 
 // Bubble state: the pending flag, its companion slot, and the rectangle the
 // refresh republishes. Tests rebind all three.
-extern void (*WinFlipHook)();          // 0x009B7A48
-extern Font *WinBubbleFont;            // 0x009B7A54
-extern int WinFlipClipped;             // 0x009B7AD8
 extern IDirectDrawSurface2 *DirectDrawBackBuffer;  // 0x009BC49C
 extern RECT DirectDrawClipRect;        // 0x009BC2D0
 
@@ -1267,7 +1309,7 @@ extern RECT DirectDrawClipRect;        // 0x009BC2D0
 //   ?on_nc_hittest@Win@@QAEHHH@Z    int(int, int)
 //   ?release_modal@Win@@QAEXXZ  void()
 
-// 0x005EFD00, 27 bytes - refreshes `WinScreenWidth`/`WinScreenHeight` from
+// 0x005EFD00, 27 bytes - refreshes `Win::screen_width_`/`Win::screen_height_` from
 // `GetSystemMetrics`. Defined in window.cpp as part of the inferred Win contribution;
 // the body was promoted intact from its previous recovery home.
 int __cdecl DDInitRefreshScreenMetrics();
@@ -1298,7 +1340,7 @@ int __cdecl cd_check();
 // From that it concluded the `reinterpret_cast<int>(this)` at the use
 // sites was LOAD-BEARING debt the ratchet had to keep. Measured 2026-08-25
 // and REFUTED: the casts were not load-bearing, the BINDING was. Given
-// real storage - `extern Win *WinCallbackWindow;` defined in window.cpp -
+// real storage - `extern Win *Win::callback_window_;` defined in window.cpp -
 // all three take `this` with no cast at all, and show_maximize
 // (0x005EDF00) and maximize (0x005EDE60) both stay BYTE_EXACT.
 // Only two spellings were ever compared, and neither was the honest one.

@@ -54,7 +54,7 @@ int UnusedLookupFlag = 0;
 
 // ORIGINAL: 0x00590500 sub_590500 0x00590500-0x0059050A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:datalink-selection-queue-owner", "Pinned queue/record operations share four-byte records and count at0x200; typed callbacks dispatch on category/value. Constructor owns minimum11-entry callback table, with zero-filled pair0 and CRT registration; exact total capacity and original TU remain unknown. Combined historical spans retain both CRT wrapper590500 and constructor590C20; emitted constructor alone is not proof of the generated wrapper matching.", "historical seed:src/unrecovered/00590500.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x00590500 loads 0x00945A60 and tail-jumps to 0x00590C20; the wrapper ends at that jump.", "Historical previous-owner observation: coff:src/datalink.cpp: _$E11 loads DatalinkEntryCallbackTableGlobal, tail-jumps to ??0DatalinkEntryCallbackTable, and .CRT$XCU selects _$E11.", "source:src/datalink_entries.cpp owns DatalinkEntryCallbackTableGlobal and its out-of-line constructor; the current compiler-symbol override identifies its generated startup wrapper, not an authored callback."], "reason": "Bind the original startup wrapper to the compiler-generated initializer of DatalinkEntryCallbackTableGlobal in its entry-formatting/selection owner; preserve the original wrapper identity and former combined-span evidence."}
-// symbol    _$E12
+// symbol    _$E111
 // The shared space at 0x00682820 comes from the strings.h inline helpers.
 // The existing RECOVERY_LITERAL anchors are retained as historical
 // binding facts. This current source regrouping does not prove the
