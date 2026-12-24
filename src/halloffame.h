@@ -39,8 +39,6 @@ struct HallOfFameRecord {
 
 enum { HallOfFameRecordCount = 35 };
 extern HallOfFameRecord HallOfFameRecords[HallOfFameRecordCount];
-// Set before each hall-of-fame read or write (original 0x00759194).
-extern int HallOfFameIOMode;
 
 void __cdecl clear_hall_of_fame();
 void __cdecl hall_of_fame(int add_current_player);

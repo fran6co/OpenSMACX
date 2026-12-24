@@ -37,7 +37,6 @@
 #include "terraforming.h"
 #include "shared_word.h"
 #include "help_link.h"
-#include <vfw.h>
 
 // help_tech_info pushes the shared separators 0x00682820 (" ") and
 // 0x00682E90 (", ") rather than unit literals.
@@ -1071,7 +1070,7 @@ void __cdecl help_faction(int id) {
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG58904 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54714 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }

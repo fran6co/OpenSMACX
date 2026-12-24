@@ -60,7 +60,7 @@ MultiDebug::MultiDebug() {
     net_ = 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG49071 0x005C9860
+// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG49073 0x005C9860
 /*
 Purpose: Bring the standing debug window up on its GraphicWin base, then
          arm the pieces that make it a debug window: the face it draws with,
@@ -250,9 +250,7 @@ void MultiDebug::on_redraw() {
 // The complete destructor clears the session before Time, Font and GraphicWin
 // teardown. Their reverse declaration order also owns exception cleanup;
 // explicitly calling the original destructor here would destroy them twice.
-MultiDebug::~MultiDebug() {
-    net_ = 0;
-}
+// Written in the class: the image has its cleanup block before the constructor's.
 
 /*
 Purpose: Step the receiver back to the subobject ??_GMultiDebug@@UAEPAXI@Z

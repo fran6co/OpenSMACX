@@ -878,10 +878,14 @@ What was changed after linking, read from the file:
 - the code patches declared as `RECOVERY_IMAGE_PATCH` in the source.
 
 The linker cannot produce these, so `OpenSMACX.exe` stays 8,192 bytes short.
-`OpenSMACX.patched.exe` is the file to compare. Its patch step reproduces the
-code patches but not yet the import changes. `recovery/tools/target.py`
-reports both the whole file and the part the linker made. The linker's
-relocation table is intact: 108,122 entries in 652 blocks, ours 108,118 in 652.
+`OpenSMACX.patched.exe` is the file to compare. The build applies the code
+patches, then `recovery/tools/protect_imports.py` rewrites the import table
+from our own one. The rule it follows was read from the image: names of
+KERNEL32 and USER32 in the first table are enciphered by a running xor, not
+zeroed, and the first descriptors keep the time stamps and bases of the DLLs
+they were bound to. With it every byte of the headers' import fields, both
+import tables, the import slots and the appended section agrees (2026-12-24).
+`recovery/tools/target.py` reports the whole file by section.
 
 ## Objects missing from the link
 
@@ -987,6 +991,24 @@ identical-code sort. Its name and contents are unknown.
 
 ### The unused OBLIT text in enemy_move
 
+This is the last difference (2026-12-24). A simulated link without the
+pointer's four bytes agrees with the whole image, except one address and one
+relocation entry that the simulation does not move.
+
+Also measured that day:
+
+- the three counts belong at the site; before the function they do not help;
+- every constant or static whose initialiser names the text stores it in place,
+  and is itself stored even when unused (one byte for a char, .tls for a thread
+  variable), so no initialiser form leaves nothing behind;
+- `!text`, `text == 0`, `text[0]`, `&text`, a cast, `__assume` and a loop
+  condition store the text in place, but the function differs;
+- dead code after `return`, as a statement and in `if (0)`, over counts before
+  the function and at the site (7,872 arrangements): best 64, 43 and 64
+  instructions differ;
+- a call of an empty inline function stores the text in place without a pointer,
+  but the function differs over 256 count pairs for each of two signatures.
+
 The image has "Enemy doing OBLIT (ai)" in .data between the literals of the
 same function, with no reference and no pointer to it. The stand-in in
 enemy.cpp adds a four-byte pointer. Measured at its site:
@@ -1076,7 +1098,7 @@ rewritten import directory (import and image-size fields), the larger .reloc,
 and two appended pieces that raise the section sizes of .text and .rdata. Those are a
 24-byte strlen at 0x006639AD and the name "GetSysteminfo" (so spelled) at
 0x006818A4. A search of the image finds no direct call or pointer to the first
-and no reference to the second. Neither is a recovery target.
+and no reference to the second. `protect_imports.py` adds both after the link.
 
 ### What the last four import slots depend on
 

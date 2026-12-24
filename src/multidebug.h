@@ -44,7 +44,7 @@ class MultiDebug : public GraphicWin {
   virtual void on_redraw();
   MultiDebug();
   // Clear the session, then destroy the declared timer, font and base.
-  ~MultiDebug();
+  ~MultiDebug() { net_ = 0; }
   void close();
   // Bring the debug window up on its GraphicWin base: 0x96 by 0x12c in the
   // parent given, style 0x1000002, then the face, the text buffer and the

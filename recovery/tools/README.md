@@ -1916,7 +1916,8 @@ an explicit `--pfx` is only needed to pick another lane.
   (`mov r,[<r>]`) are not slot-identified and are skipped; SP3/VC5 units run without `--trace`.
   Run lists and outputs of the w3 round: `.opensmacx/work/w3/r2/` (`sites.txt`, `run.sh <lane>`).
 
-- `target.py`: equal bytes of the patched build against the pinned image, for the whole file and for the part the linker made.
+- `target.py`: equal bytes of the patched build against the pinned image, for the whole file and by section.
+- `protect_imports.py`: repeats the import table rewrite of the shipped file on ours; the build runs it after the code patches.
 - `imports.py`: import slot order against the image; a wrong order names the object that asks for its imports differently.
 - `libplace.py`: where each runtime library member lies in the image and in ours.
 - `unrecovered.py`: writes the labelled Caviar filler in `src/unrecovered/` from a list of shapes; invented code, not recovered source.

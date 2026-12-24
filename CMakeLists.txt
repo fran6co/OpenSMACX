@@ -788,6 +788,12 @@ add_custom_command(TARGET OpenSMACX POST_BUILD
             --resource-tail "property of their respective owners"
             --summary
             "$<IF:$<BOOL:${OPENSMACX_REQUIRE_IMAGE_PATCHES}>,--summary,--warn-only>"
+    # The shipped file's import table was rewritten after the link. The script
+    # does the same to ours, from our own import table.
+    COMMAND "${OPENSMACX_UV_EXECUTABLE}" run --project "${CMAKE_CURRENT_SOURCE_DIR}"
+            python "${CMAKE_CURRENT_SOURCE_DIR}/recovery/tools/protect_imports.py"
+            "${CMAKE_CURRENT_BINARY_DIR}/OpenSMACX.patched.exe"
+            "${CMAKE_CURRENT_BINARY_DIR}/OpenSMACX.patched.exe"
     BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/OpenSMACX.patched.exe"
     COMMENT "Applying the declared post-link image patches"
     VERBATIM)

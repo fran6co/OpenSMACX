@@ -200,9 +200,9 @@ char *__cdecl sub_584d30(char *dest, char *src, unsigned int count) {
 // 0x009A64EC
 /*
 Purpose: Convert the tech name string to a numeric tech id.
-// RECOVERY_LITERAL: v1 0x0068F268 0x0068F26D $SG66916 0x00584D60
-// RECOVERY_LITERAL: v1 0x0068F270 0x0068F278 $SG66918 0x00584D60
-// RECOVERY_LITERAL: v1 0x0068F278 0x0068F283 $SG66924 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F268 0x0068F26D $SG66921 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F270 0x0068F278 $SG66923 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F278 0x0068F283 $SG66929 0x00584D60
 // ORIGINAL: 0x00584D60 ?tech_name@@YAHPAD@Z 0x00584D60-0x00584E3B BYTE_EXACT
 // LEVER: same defect as chas_name/weap_name/arm_name (0x00584E40 etc.) - `purge_trailing` is not in this function's own call list either; the image hand-inlines the naive recomputed-`strlen` trim loop. 8/88 -> 27/88.
 // size      219 bytes
@@ -245,9 +245,9 @@ int __cdecl tech_name(LPSTR name) {
 
 /*
 Purpose: Convert the chassis name string to a numeric chassis id.
-// RECOVERY_LITERAL: v1 0x0068F284 0x0068F289 $SG66933 0x00584E40
-// RECOVERY_LITERAL: v1 0x0068F28C 0x0068F294 $SG66935 0x00584E40
-// RECOVERY_LITERAL: v1 0x0068F294 0x0068F29F $SG66941 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F284 0x0068F289 $SG66938 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F28C 0x0068F294 $SG66940 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F294 0x0068F29F $SG66946 0x00584E40
 // ORIGINAL: 0x00584E40 ?chas_name@@YAHPAD@Z 0x00584E40-0x00584F33 BYTE_EXACT
 // LEVER: THE COMPARISON STRING GOES THROUGH StringTable.get - the image's lookup loop is
 //   `_stricmp(name, StringTable.get(int(Chassis[chas_id].offsv_1_name)))`: `mov edi,<&Chassis>
@@ -307,9 +307,9 @@ int __cdecl chas_name(LPSTR name) {
 
 /*
 Purpose: Convert the weapon name string to a numeric weapon id.
-// RECOVERY_LITERAL: v1 0x0068F2A0 0x0068F2A5 $SG66950 0x00584F40
-// RECOVERY_LITERAL: v1 0x0068F2A8 0x0068F2B0 $SG66952 0x00584F40
-// RECOVERY_LITERAL: v1 0x0068F2B0 0x0068F2BB $SG66958 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2A0 0x0068F2A5 $SG66955 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2A8 0x0068F2B0 $SG66957 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2B0 0x0068F2BB $SG66963 0x00584F40
 // ORIGINAL: 0x00584F40 ?weap_name@@YAHPAD@Z 0x00584F40-0x00585030 BYTE_EXACT
 // LEVER: same one-line fix as chas_name - the comparison string goes through
 //   `StringTable.get(int(Weapon[weap_id].name_short))`, not the raw field. 55/98 -> 98/98.
@@ -356,9 +356,9 @@ int __cdecl weap_name(LPSTR name) {
 
 /*
 Purpose: Convert the armor name string to a numeric armor id.
-// RECOVERY_LITERAL: v1 0x0068F2BC 0x0068F2C1 $SG66967 0x00585030
-// RECOVERY_LITERAL: v1 0x0068F2C4 0x0068F2CC $SG66969 0x00585030
-// RECOVERY_LITERAL: v1 0x0068F2CC 0x0068F2D6 $SG66975 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2BC 0x0068F2C1 $SG66972 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2C4 0x0068F2CC $SG66974 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2CC 0x0068F2D6 $SG66980 0x00585030
 // ORIGINAL: 0x00585030 ?arm_name@@YAHPAD@Z 0x00585030-0x00585120 BYTE_EXACT
 // LEVER: same one-line fix as chas_name - the comparison string goes through
 //   `StringTable.get(int(Armor[arm_id].name_short))`, not the raw field. 55/98 -> 98/98.
@@ -591,11 +591,11 @@ BOOL __cdecl read_basic_rules() {
     return false;
 }
 
-// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG67009 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG67014 0x00585E30
 /*
 Purpose: Parse the #TECHNOLOGY section inside the alpha(x).txt with a duplicate entry check.
-// RECOVERY_LITERAL: v1 0x0068F2F0 0x0068F2FB $SG66999 0x00585E30
-// RECOVERY_LITERAL: v1 0x0068F30C 0x0068F317 $SG67011 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F2F0 0x0068F2FB $SG67004 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F30C 0x0068F317 $SG67016 0x00585E30
 // ORIGINAL: 0x00585E30 ?read_tech@@YAHXZ 0x00585E30-0x00585FDB BYTE_EXACT
 // LEVER: the `id` copy is `strncpy(dest, TextBufferItemPtr, 8)` at 0x00585E78 (3 args, no `strlen` call in the image's own call list) - the tree had `strncpy_s(Technology[i].id, 8, TextBufferItemPtr, strlen(TextBufferItemPtr))`, an extra call and a wrong count. Fixed to a literal 8; 13/139 -> 20/139 (best across every flag set).
 // LEVER: the TechValidCount guard was `preq_tech[0] != DisabledValue && preq_tech[1] != DisabledValue`
@@ -2445,17 +2445,17 @@ Popup ConfigFactionPreview;
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned terranx_original.exe 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: original callback 0x00589890-0x0058989A destroys the Popup at 0x009403E0 registered by 0x00589870.", "Source owner: ConfigFactionPreview is the genuine Popup global declared and consumed by newgame.cpp; its lifetime is not independently owned by general.cpp.", "The emitted helper _$E19 references ConfigFactionPreview and Popup's destructor and is the callback registered by the same translation unit's _$E21 global initializer.", "The original identity, complete span and historical claim are preserved on the source-owned FILE mapping; the retired wrapper is not treated as independent recovered behavior."], "reason": "Bind the original ConfigFactionPreview teardown identity to the compiler-generated destructor callback of newgame.cpp's real Popup global, replacing the fixed-address wrapper in general.cpp."}
 // symbol    _$E123
 
-// RECOVERY_LITERAL: v1 0x00945834 0x00945835 $SG67984 0x00589D30
+// RECOVERY_LITERAL: v1 0x00945834 0x00945835 $SG67989 0x00589D30
 
 // ORIGINAL: 0x005898A0 ?thumb_routine@@YAXH@Z 0x005898A0-0x00589A24 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/005898a0.cpp", "pinned:5898A0..589A24; preview9403E0; detail945818; diplomacy art78EE48 with65C faction stride", "source:Popup537C and PickWin redraw/ListBox cdecl(int) callback contract; allocation/lifetime selection still requires native qualification"], "reason": "Typed shared faction preview callback with real Popup/SpriteBox/FactionArt owners and genuine global storage; no executable-address aliases or manual vtables."}
-// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG67742 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG67744 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG67746 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG67747 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG67749 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG67751 0x005898A0
 void __cdecl thumb_routine(int faction) {
     if (ExpansionEnabled) {
         PickWinGlobal.GraphicWin::redraw();
-// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG67740 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG67745 0x005898A0
         if (strcmp(Players[faction].filename, "JENN282") == 0) {
             ConfigFactionPreview.close();
             return;
@@ -3342,26 +3342,26 @@ static inline char planet_digit(int value) {
 // custom_planet's 20 unpooled $SG literals (the menu keys, picture names and
 // moon pictures), read from its pushed operands: 0x0068F754..0x0068F821 in
 // source order, each use its own copy.
-// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG68164 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG68171 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG68178 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG68180 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG68181 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG68182 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG68183 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG68184 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG68185 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG68186 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG68188 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG68190 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG68197 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG68199 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG68206 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG68213 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG68215 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG68217 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG68219 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG68221 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG68169 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG68176 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG68183 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG68185 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG68186 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG68187 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG68188 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG68189 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG68190 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG68191 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG68193 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG68195 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG68202 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG68204 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG68211 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG68218 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG68220 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG68222 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG68224 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG68226 0x0058C2A0
 // ORIGINAL: 0x0058C2A0 ?custom_planet@@YAHHH@Z 0x0058C2A0-0x0058CE9C;0x006605A5-0x006607D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058c2a0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
 // TRIED: exact 12-case image/message switch (jump table at 0x58ce9c) transcribed as a representative subset, not all 12 cases; Popup/SetupWin/Buffer[3] RAII locals reproduce the close cascade shape but not every StringStruct/list-walk detail.
@@ -3692,9 +3692,9 @@ static inline void map_menu_budget_probe(int x) {
 // map_menu's string operands, each read from the image's push operand at
 // 0x0058D710 ("MAPMENU"), 0x0058D840 ("maps\\xplanet.mp") and 0x0058D847
 // ("maps\\xplanetx.mp") and checked against the literal text in the body.
-// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG68322 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG68340 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG68343 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG68327 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG68345 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG68348 0x0058D6B0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058D6B0 0x0058DB18 0x0058DB2C 0x0058D778
 // ORIGINAL: 0x0058D6B0 ?map_menu@@YAHH@Z 0x0058D6B0-0x0058DB17;0x00660989-0x00660A96 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058d6b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
@@ -3949,20 +3949,20 @@ static inline void apply_dialog_preference() {
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG68433 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG68435 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG68436 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG68438 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG68439 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG68444 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG68445 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG68447 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG68448 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG68449 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG68450 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG68475 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG68493 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG68494 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG68438 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG68440 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG68441 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG68443 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG68444 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG68449 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG68450 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG68452 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG68453 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG68454 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG68455 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG68480 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG68498 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG68499 0x0058E360
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058E360 0x0058EE34 0x0058EE4C 0x0058E758
 
 // ORIGINAL: 0x0058E360 ?top_menu@@YAHH@Z 0x0058E360-0x0058EE31;0x00660A96-0x00660BD7 BYTE_EXACT

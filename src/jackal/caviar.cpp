@@ -99,16 +99,12 @@ void vox_engine_close();
 // The original colour surface ends at the viewport rectangle and the
 // shadow surface ends at the colour tables.
 
-namespace {
-
 // Original pointer cell at 0x009B9100; the allocation it holds is separate.
 // The colour table contains 0x10000 16-bit entries (0x20000 bytes), filled
 // with 0xffff and shared with the render record. Ramp A advances 0x80 words
 // per shade level; viewport clearing advances 0x100 words per scene row.
-// RECOVERY_OBJECT: v4 0x009B9100 ?CaviarSceneMemory@?%src/caviar.cpp@@3PAGA target ?CaviarSceneMemoryWords@@3PAGA
-uint16_t *CaviarSceneMemoryWords;
-
-} // namespace
+// RECOVERY_OBJECT: v4 0x009B9100 ?CaviarSceneMemory@?%src/caviar.cpp@@3PAGA target _CaviarSceneMemoryWords
+static uint16_t *CaviarSceneMemoryWords;
 
 // 0x009B9690..0x009B969C: the viewport rectangle accumulated by both render
 // entry points. The image clears it in left, right, bottom, top order.
