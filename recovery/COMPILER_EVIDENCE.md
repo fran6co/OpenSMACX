@@ -972,3 +972,25 @@ static C runtime aside, asks for both symbols.
 An object whose code is all COMDAT and dropped would also explain part of the
 four uncounted objects of the Rich header and the unexplained candidates of the
 identical-code sort. Its name and contents are unknown.
+
+### The unused OBLIT text in enemy_move
+
+The image has "Enemy doing OBLIT (ai)" in .data between the literals of the
+same function, with no reference and no pointer to it. The stand-in in
+enemy.cpp adds a four-byte pointer. Measured at its site:
+
+- without the text the function matches with exactly three extra declarations
+  (0 to 63 tried), so the stand-in supplies a count of three;
+- two `static char` arrays, one per text, match the code and remove the four
+  bytes, but VC6 puts them before the unit's literals (0x0068E834 against
+  0x0068EA58), and differing .data bytes rise from 188 to 745. Rejected, although
+  the whole-file total rose from 94.72% to 94.76%;
+- `sizeof`, a local typedef or enum of it, and a default argument of a local
+  prototype emit no text;
+- the text as an expression statement emits it in the right place, but 59 bytes
+  of code differ wherever it stands between the neighbouring literals, and no
+  added count from 0 to 31 at the site repairs it. Of 300 placed variants 94 gave
+  no measurement (cause not examined).
+
+The original spelling therefore emits a literal without a reference from the
+function's own code and without a pointer. It is not known.
