@@ -38,7 +38,6 @@
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 #include "sprite.h"
-#include "designwin.h"
 #include "font_metrics.h"
 #include "interface_fonts.h"
 #include "map.h"
@@ -58,6 +57,7 @@
 #include "netmsg.h"     // existing network-message dependency
 #include "text.h"       // the design preset labels are read from its script
 #include "technology.h"
+#include "designwin.h"
 
 #include "general.h"
 #include "veh.h"

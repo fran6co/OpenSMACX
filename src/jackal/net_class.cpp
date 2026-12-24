@@ -81,10 +81,10 @@
 // WORKAROUND(decl): per-unit guard for Dialog::set_field_4C (dialog.h); session_picker_dialog leaves its dead receiver lea (0x0063158C).
 #define DIALOG_LAYOUT_SETTERS2
 #include "stdafx.h"
+#include <cstring>
 #include <process.h>
 #include <mmsystem.h>
 #include <new>
-#include <cstring>
 #include "net_state.h"
 
 #include "net_session_picker.h"  // the session picker window sub_631050 owns

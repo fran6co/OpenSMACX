@@ -925,7 +925,7 @@ never counted as recovered, and LINK drops all of them.
   Caviar units, are written by `recovery/tools/unrecovered.py`. Each function
   only calls itself, so it asks for no other object. The set was found by
   annealing over an exact replay of LINK's qsort, using only sizes VC5 produces.
-  Nothing about its 105 functions is evidence of the original ones.
+  Nothing about its functions is evidence of the original ones.
 - `movie_stream_open.cpp` stands in for a lost movie library object. The import
   slot order shows that something loaded ahead of `movie_media` asked for the
   exception handler, `calloc`, `InterlockedExchange` and four mmio functions.
@@ -933,7 +933,7 @@ never counted as recovered, and LINK drops all of them.
   load after the movie player's.
 With them LINK keeps the image's copy in all 19 groups (the 19th is libcmt's
 exception filter, frame.obj over ehvecdtr.obj), every import slot is right, and
-95.26% of the file is equal with 2,779 bytes of .text different. The set belongs
+99.49% of the file is equal (with the include orders below). The set belongs
 to the present candidate list: adding, removing or resizing a droppable function
 anywhere can change LINK's choices and call for a new set.
 
@@ -954,7 +954,8 @@ What remains wrong in our own source:
   0x00401000 stores it. Member `operator new` and `delete` in HeapNew, and every
   tried split of the ClassList members between the class body and definitions
   outside it, keep both functions early;
-- adjustor thunks of apopup, basewin, deswin and net_class;
+- (solved) adjustor thunks of apopup, basewin, deswin and net_class: include
+  order, see MATCHING_GUIDE.md, "Fix thunk order through the include order";
 - four bytes in .rdata (oblit_diagnostic).
 
 The Mac build agrees with the file split: 134 of 138 runs of Mac functions map

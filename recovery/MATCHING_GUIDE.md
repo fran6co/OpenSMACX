@@ -14737,6 +14737,20 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
   Of 189 root lengths, 68 orders 12 of the 13 affected units like the image.
   That is a search hit, not evidence about the original path: do not build it
   in. Treat a moved thunk as unresolved until the headers are final.
+- **Fix thunk order through the include order (2026-12-24).** Over 60 folder
+  lengths apopup's six thunk blocks took 57 different orders and no pair of
+  them favoured one side, so a wrong thunk order says nothing about the classes.
+  The original include order is unknown; one that gives the image's order is
+  ordinary matching. Order of the thunks is settled in the front end: `/Od
+  /Ob2` gives the same one, so a try is one CL run on one unit, no link. Accept
+  an order only if the object's other sections are byte-identical, every
+  function the image keeps from this unit is in address order, folded members
+  whose place matters stay put (apopup: `Win::on_modal` before `~Sprite`), and
+  library members are first asked for in the same order. Many moves change
+  nothing because an early header already brings in the classes. Afterwards the
+  Caviar filler must be solved again: the thunks are droppable functions too.
+  apopup, basewin, deswin and net_class: 95.26% to 99.49% of the file, mostly
+  .reloc, which one thunk block on the wrong side of a page had moved by 4 bytes.
 - **The dead function count does not identify the original's function set.**
   Scratch links with 0 to 2,099 extra unreferenced functions: the runtime's
   `ArrayUnwindFilter` copy is kept as in the image (98.78% instead of 94.69%

@@ -26,27 +26,29 @@
 // order their headers are read, and the image has StringList's (0x00406670),
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include "stringstruct.h"
+#include "ambience.h"
+#include "menu.h"
 #include "graphicwin.h"
+#include <cstring>
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "sprite.h"
 #include "interface_fonts.h"
-#include "text.h"
 #include "buffer.h"
-#include "ambience.h"
 #include "basebutton.h"
+#include "text.h"
+#include "alpha.h"
+#include "veh.h"
 #include "flatbutton.h"
-#include "net_class.h"
 #include "dialog.h"
 #include "radiobutton.h"
-#include "dialogs.h"
 #include <shellapi.h>
 #include <mmsystem.h>
-#include <cstring>
 #include "popup.h"
 #include "basepop_defaults.h"
 #include "popup_fonts.h"
 #include "diplopop.h"
 #include "wave.h"
+#include "dialogs.h"
 #include "fx.h"
 #include "interface_sounds.h"
 #include "win.h"
@@ -58,8 +60,6 @@
 #include "base.h"       // BaseIDCurrentSelected - the base the exec result goes to
 #include "lock.h"
 #include "map.h"
-#include "veh.h"
-#include "alpha.h"
 #include "xpops.h"
 #include "console.h"
 #include "game.h"
@@ -67,12 +67,12 @@
 #include "rectangle_operations.h"
 #include "palette.h"
 #include "general.h"
+#include "net_class.h"
 #include "faction.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
 #include "game.h"
 #include "font.h"
-#include "menu.h"
 #include "listbox.h"
 #include "scroll.h"
 #include "sprite.h"
