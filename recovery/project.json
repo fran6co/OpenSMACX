@@ -2328,6 +2328,38 @@
           "-c"
         ]
       },
+      "src/placeholder_1.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "-MT",
+          "/W4",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Ob2",
+          "-c"
+        ]
+      },
+      "src/placeholder_2.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "-MT",
+          "/W4",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Ob2",
+          "-c"
+        ]
+      },
       "src/unrecovered/movie_request.cpp": {
         "flags": [
           "/nologo",

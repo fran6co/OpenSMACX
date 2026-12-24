@@ -265,6 +265,10 @@ set(OPENSMACX_SOURCES
     src/zoom.cpp
     src/gamma.cpp
     src/multidebug.cpp
+    # Empty placeholders for two original files that left only their count in
+    # the Rich header.
+    src/placeholder_1.cpp
+    src/placeholder_2.cpp
     # Invented filler for lost library code, not recovered source. LINK drops
     # all of it. Last, so that no game object's place depends on it.
     src/unrecovered/movie_request.cpp
