@@ -1004,6 +1004,13 @@ enemy.cpp adds a four-byte pointer. Measured at its site:
   added count from 0 to 31 at the site repairs it. Of 300 placed variants 94 gave
   no measurement (cause not examined).
 
+- a member function of a local struct that holds the text (called or not) emits
+  it without a pointer, but after all of enemy_move's literals, between "Enemy
+  doing ARTY DESTROY 2" and "Enemy Vehicle DONE". Best code over 64 counter
+  offsets: 2 instructions differ. An uncalled file-level inline function emits
+  no text (best 5). A static one-element pointer array matches, with the same
+  four bytes as the stand-in.
+
 The original spelling therefore emits a literal without a reference from the
 function's own code and without a pointer. It is not known.
 
