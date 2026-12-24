@@ -8692,18 +8692,6 @@ void Win::update_window(RECT * area) {
 // TRIED: Ghidra's pseudocode was unsafe here in three separate ways, all fixed from raw disasm: (1) the client_to_screen/nonclient_to_screen "vacuous test" branches Ghidra rendered as a no-op `if(&stack!=0x20){FUN();}` actually apply the screen origin to a size-rect afterward - Ghidra dropped that entirely; (2) the slot003 vtable call takes 3 args (width,height,0), Ghidra showed only 1; (3) two of the screen_to_client/client_to_screen calls are on win_parent_, not `this` (ecx is never reloaded to esi before them). The switch-case clamp arithmetic itself did match Ghidra once independently checked against raw disasm. Compiles; original is frameless (sub esp direct), rebuilt took a framed prologue - not chased given size (2247 bytes).
 // ===== homed from src/unrecovered/005f7580.cpp =====
 
-// WORKAROUND(inline): dead /Ob2 budget probe for do_tracking; called with 0
-// it folds to no code. With screen_to_client/screen_to_nonclient and the
-// RECT conversions called the way the image shows, VC6 here still expands
-// one level deeper than the image in the first section and the "before"
-// rect (the image calls 0x005ED2D0 from screen_to_nonclient's body and
-// 0x005ED240/0x005ED3F0 from the rect helpers' bodies). Eleven calls placed
-// after the "before" rect give the image's decisions there; the original
-// spending is not identified.
-static int do_tracking_budget_probe(int x) {
-    return x;
-}
-
 void Win::do_tracking(int x, int y) {
     // ---- 0x005F7589-0x005F7657: the pointer into this window's own space ----
     // screen_to_client and screen_to_nonclient, each expanded one level: the
@@ -8748,19 +8736,6 @@ void Win::do_tracking(int x, int y) {
         }
     }
 
-    // WORKAROUND(inline): see do_tracking_budget_probe.
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-    do_tracking_budget_probe(0);
-
 
     // ---- 0x005F77CD-0x005F77DF: dispatch on drag-handle id ----
     switch (Win::tracking_mode_) {
@@ -8788,7 +8763,7 @@ void Win::do_tracking(int x, int y) {
                 client_rect_.left = right - minW;
             }
             poWinBase_->resize(right - client_rect_.left,
-                client_rect_.bottom - client_rect_.top, 0);
+                client_height(), 0);
         }
         break;
 
@@ -8796,14 +8771,12 @@ void Win::do_tracking(int x, int y) {
         if (dx != 0) {
             client_rect_.right += dx;
             Win::tracking_x_ += dx;
-            if (client_rect_.right - client_rect_.left < minW) {
+            if (client_width() < minW) {
                 int deficit = client_rect_.left - client_rect_.right + minW;
                 client_rect_.right += deficit;
                 Win::tracking_x_ += deficit;
             }
-            int w = client_rect_.right - client_rect_.left;
-            int h = client_rect_.bottom - client_rect_.top;
-            poWinBase_->resize(w, h, 0);
+            poWinBase_->resize(client_width(), client_height(), 0);
         }
         break;
 
@@ -8814,9 +8787,7 @@ void Win::do_tracking(int x, int y) {
             if (bottom - client_rect_.top < minH) {
                 client_rect_.top = bottom - minH;
             }
-            int w = client_rect_.right - client_rect_.left;
-            int h = client_rect_.bottom - client_rect_.top;
-            poWinBase_->resize(w, h, 0);
+            poWinBase_->resize(client_width(), client_height(), 0);
         }
         break;
 
@@ -8824,29 +8795,25 @@ void Win::do_tracking(int x, int y) {
         if (dy != 0) {
             client_rect_.bottom += dy;
             Win::tracking_y_ += dy;
-            if (client_rect_.bottom - client_rect_.top < minH) {
+            if (client_height() < minH) {
                 int deficit = client_rect_.top - client_rect_.bottom + minH;
                 client_rect_.bottom += deficit;
                 Win::tracking_y_ += deficit;
             }
-            int w = client_rect_.right - client_rect_.left;
-            int h = client_rect_.bottom - client_rect_.top;
-            poWinBase_->resize(w, h, 0);
+            poWinBase_->resize(client_width(), client_height(), 0);
         }
         break;
 
     case 0xd: {
         client_rect_.left += dx;
         client_rect_.top += dy;
-        if (client_rect_.bottom - client_rect_.top < minH) {
+        if (client_height() < minH) {
             client_rect_.top = client_rect_.bottom - minH;
         }
-        if (client_rect_.right - client_rect_.left < minW) {
+        if (client_width() < minW) {
             client_rect_.left = client_rect_.right - minW;
         }
-        int w = client_rect_.right - client_rect_.left;
-        int h = client_rect_.bottom - client_rect_.top;
-        poWinBase_->resize(w, h, 0);
+        poWinBase_->resize(client_width(), client_height(), 0);
         break;
     }
 
@@ -8854,17 +8821,15 @@ void Win::do_tracking(int x, int y) {
         client_rect_.right += dx;
         client_rect_.top += dy;
         Win::tracking_x_ += dx;
-        if (client_rect_.bottom - client_rect_.top < minH) {
+        if (client_height() < minH) {
             client_rect_.top = client_rect_.bottom - minH;
         }
-        if (client_rect_.right - client_rect_.left < minW) {
+        if (client_width() < minW) {
             int deficit = client_rect_.left - client_rect_.right + minW;
             client_rect_.right += deficit;
             Win::tracking_x_ += deficit;
         }
-        int w = client_rect_.right - client_rect_.left;
-        int h = client_rect_.bottom - client_rect_.top;
-        poWinBase_->resize(w, h, 0);
+        poWinBase_->resize(client_width(), client_height(), 0);
         break;
     }
 
@@ -8872,7 +8837,7 @@ void Win::do_tracking(int x, int y) {
         client_rect_.left += dx;
         client_rect_.bottom += dy;
         Win::tracking_y_ += dy;
-        if (client_rect_.bottom - client_rect_.top < minH) {
+        if (client_height() < minH) {
             int deficit = client_rect_.top - client_rect_.bottom + minH;
             client_rect_.bottom += deficit;
             Win::tracking_y_ += deficit;
@@ -8881,9 +8846,7 @@ void Win::do_tracking(int x, int y) {
         if (right - client_rect_.left < minW) {
             client_rect_.left = right - minW;
         }
-        int w = client_rect_.right - client_rect_.left;
-        int h = client_rect_.bottom - client_rect_.top;
-        poWinBase_->resize(w, h, 0);
+        poWinBase_->resize(client_width(), client_height(), 0);
         break;
     }
 
@@ -8892,19 +8855,17 @@ void Win::do_tracking(int x, int y) {
         client_rect_.bottom += dy;
         Win::tracking_x_ += dx;
         Win::tracking_y_ += dy;
-        if (client_rect_.bottom - client_rect_.top < minH) {
+        if (client_height() < minH) {
             int deficit = client_rect_.top - client_rect_.bottom + minH;
             client_rect_.bottom += deficit;
             Win::tracking_y_ += deficit;
         }
-        if (client_rect_.right - client_rect_.left < minW) {
+        if (client_width() < minW) {
             int deficit = client_rect_.left - client_rect_.right + minW;
             client_rect_.right += deficit;
             Win::tracking_x_ += deficit;
         }
-        int w = client_rect_.right - client_rect_.left;
-        int h = client_rect_.bottom - client_rect_.top;
-        poWinBase_->resize(w, h, 0);
+        poWinBase_->resize(client_width(), client_height(), 0);
         break;
     }
 
@@ -9116,7 +9077,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = Win::bubble_font_->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54739 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54722 0x005F83D0
                          Win::bubble_font_->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;
