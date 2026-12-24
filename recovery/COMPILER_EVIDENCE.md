@@ -1042,3 +1042,31 @@ the image has `add` first, ours the destructor first.
 - A folded copy of another class does not explain it: only HeapNew's vftable
   points at 0x00401520, and `add` stores no other table with an equal
   destructor.
+
+### Precompiled headers separate the list constructor from the HeapNew destructor
+
+Branch `steady` has `??_GHeapNew` at 0x00401520 only because of the linker order
+file cmake/classlist.order. That is not how the image got it: an order file
+moves sections but not the order in which symbols are asked for, and the image
+asks for `exit` (add) before `free` (the destructor). Its object had this order.
+
+With `/Yc` or `/YX` VC6 no longer puts the destructor directly behind the
+constructor; it comes later, and all 34 compared functions still match. No
+variant without a precompiled header has done this. Its position depends on the
+code emitted before it and on the headers in the precompiled part, not on `/Zm`
+or on 10,000 added declarations:
+
+| precompiled up to | destructor follows |
+|---|---|
+| net_class.h | the constructor |
+| graphicwin.h, included behind net_class.h | `kill`: the image's place |
+| spritebox.h | `next_entry` |
+| spritebox.h, ddraw.h added | `remove_all` |
+
+The third row's header is what our file ends with, so the match in the second
+was found by trying headers and is not proof. The thunk order of ten other
+units does not support one precompiled header for the whole game: a shared
+stdafx.h, `/YX`, and `/Yc` at each header leave apopup and basewin wrong and
+break units that are right without it; only deswin improves, with 28 of its 30
+headers. `~SessionStruct` does not move in any case. The build's compiler
+wrapper refuses `/Yc`, so none of this is in the build.
