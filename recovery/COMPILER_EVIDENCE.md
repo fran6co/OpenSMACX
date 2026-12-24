@@ -1022,3 +1022,23 @@ Import order and runtime order are separate evidence for the same object: a
 library member with an unused routine that opened a movie stream, with
 structured exception handling and `calloc`. This is inference from requests
 only; its name, code and the caller that loaded it are unknown.
+
+### What the last four import slots depend on
+
+They are the same fault as the misplaced `??_GHeapNew`. The first object asks
+for `free` in that function and for `exit` in `ClassList<StringStruct>::add`;
+the image has `add` first, ours the destructor first.
+
+- With the ClassList constructor defined directly behind the class, `??_GHeapNew`
+  follows `add` as in the image. The constructor's code still matches; an
+  earlier note that it was wrong is incorrect. What is wrong is its place: all
+  constructors move to the end of the object, and `add` of the SessionStruct
+  list differs by 288 bytes (1 of 34 functions compared).
+- With it inside the class the constructor is first as in the image, but the
+  destructor follows it directly.
+- 126 combinations of these two forms, an outside list destructor, six HeapNew
+  layouts and seven instantiation forms give no other order (18 did not
+  compile). None places both functions, and `~SessionStruct` never moves.
+- A folded copy of another class does not explain it: only HeapNew's vftable
+  points at 0x00401520, and `add` stores no other table with an equal
+  destructor.
