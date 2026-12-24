@@ -14737,6 +14737,39 @@ Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `relo
   Of 189 root lengths, 68 orders 12 of the 13 affected units like the image.
   That is a search hit, not evidence about the original path: do not build it
   in. Treat a moved thunk as unresolved until the headers are final.
+- Shared header changes: keep the symbol counter's value modulo 64
+
+(2026-12-24) A change to win.h, sprite.h, buffer.h or graphicwin.h moves the
+front-end symbol counter of every including unit by the same amount. The
+"shift" of each unit in `recover rebind-literals` output is that amount, and
+the count-sensitive functions break unless it is a multiple of 64.
+
+- An `extern` counts 1; a static data member counts 2.
+- Bring the total back by removing shared declarations that only the defining
+  unit uses. The 99 Win/GraphicWin/Sprite/Buffer members gave +149; removing 21
+  unused externs from sprite.h restored nine functions in six units at once.
+- A unit that defines the removed objects does not move with the others; fix it
+  by moving one include.
+- Check the idea first with `extern int Pad<n>;` lines in a scratch copy, never
+  in src.
+
+- Order of compiler-generated functions
+
+(2026-12-24, stringstruct.cpp, 83 arrangements compiled one variant per
+process.) Without written constructors, deleting destructors come in class
+definition order. A written inline constructor moves its class ahead of all
+unwritten ones, in the order the constructors are defined, together with the
+functions it refers to. A function that a generated one calls follows its
+caller's group directly.
+
+Open item: the image has the deleting destructor of StringStruct (0x00402C70),
+of SessionStruct (0x00402CC0), the PlayerList constructor (0x00402D10), the
+deleting destructor shared by ServiceStruct and SpriteStruct (0x00402D80), and
+~SessionStruct (0x00402DD0). Nothing tested puts a function between the
+PlayerList constructor and ~SessionStruct. A written ~SessionStruct changes the
+code, so it is generated. Compile each variant in its own folder: sharing one
+gave orders that no real compile reproduces.
+
 - **Fix thunk order through the include order (2026-12-24).** Over 60 folder
   lengths apopup's six thunk blocks took 57 different orders and no pair of
   them favoured one side, so a wrong thunk order says nothing about the classes.
