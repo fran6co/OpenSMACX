@@ -903,3 +903,33 @@ Over compile-directory widths 10 to 139 each unit behaves like a coin toss,
 apopup never agrees, and no width gets fewer than three of ten units wrong.
 Unused includes do not explain it either. Correct headers should make one
 width right for all ten.
+
+### What the linker's unexplained choices need
+
+Eighteen groups of identical functions decide the layout and the single
+ClassList unit gets ten of them wrong. The choice depends on every candidate,
+including functions /OPT:REF drops, so functions missing from our source move
+it. Game units cannot hide any: they are not compiled with /Gy. The ClassList
+instantiation, zlib and libcmt are complete. Caviar is the only /Gy library
+without its full source, and its unused functions left no trace in the image.
+
+Simulation (1.6 million random sets per row, added to caviar_geometry, _loader
+and _scene only): sets of 61 to 120 lost functions give all 18 choices about
+once per million. The choices are therefore consistent with lost Caviar
+functions, and do not identify them: many different sets fit equally well.
+
+A scratch link with 55 throwaway functions that satisfy the 18 groups has 90.82%
+equal bytes instead of 30.78%, and 98.1% of functions at the original address.
+It is a measurement, not a candidate for src. It shows what is wrong in our own
+source without the linker noise:
+- `??_GHeapNew` (0x00401520) and `~SessionStruct` (0x00402DD0) are emitted at
+  another position in the unit;
+- adjustor thunks of apopup, basewin, deswin and net_class;
+- the Win event stubs at 0x00404260..0x00404280 in amovie;
+- four bytes in .rdata (oblit_diagnostic) and four in .bss (base.cpp).
+
+The Mac build agrees with the file split: 134 of 138 runs of Mac functions map
+to one unit, 59 `__sinit_<FILE>_CPP` names contradict none of ours, and no run
+of Mac functions lacks a Windows counterpart. The four uncounted objects of the
+Rich header have therefore left no code that this comparison can see.
+
