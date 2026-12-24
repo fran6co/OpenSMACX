@@ -649,6 +649,15 @@ byte a poor guide to which source expression is missing.
   and a local array changes the generated code. Neither establishes
   the original source construct. Keep the live logging call unchanged.
 
+  Spellings measured on 2026-12-24 against the exact function, each over 64
+  symbol-counter offsets: comma, discarded literal, folded conditional, folded
+  if, empty inline with an unused label and the wrapped log call never match.
+  Omitting the text gets within 5 instructions. A discarded literal gives the
+  same code at every statement between the DESTROY and OBLIT messages. Only a
+  static pointer matches, and it leaves four bytes the image lacks:
+  `static const char *const` in .rdata (0x0066EF28 to 0x00670FE8 shift by 4),
+  `static const char *` in .data. The marked stand-in is still wrong.
+
 These are separate discontinuities. The displacement at the end of one
 object can disappear at the next alignment boundary. Check the first
 reference on each side before changing the ownership of a later global.
@@ -873,3 +882,24 @@ The linker cannot produce these, so `OpenSMACX.exe` stays 8,192 bytes short.
 code patches but not yet the import changes. `recovery/tools/target.py`
 reports both the whole file and the part the linker made. The linker's
 relocation table is intact: 108,122 entries in 652 blocks, ours 108,118 in 652.
+
+## Objects missing from the link
+
+The Rich header counts linked objects by compiler build
+(`recovery/tools/rich.py`). Every count agrees with the image except VC6 RTM
+C++ (tool 11, build 8168): the image has 126 and the single ClassList unit
+leaves 122. Four C++ objects of the game are therefore not identified. The
+earlier link with five ClassList units had 126 only because it counted that
+unit five times; the order of the deleting destructors rules those units out.
+
+A missing object can be one that our source merges into a neighbour, one with
+data only, or one whose code is all COMDAT and dropped by /OPT:REF. The last
+kind still adds candidates to LINK's identical-code sort, so it can also
+explain groups whose kept copy no member order reproduces.
+
+Adjustor-thunk order does not identify anything yet. Only four units contribute
+thunks in another order than the image (apopup, basewin, deswin, net_class).
+Over compile-directory widths 10 to 139 each unit behaves like a coin toss,
+apopup never agrees, and no width gets fewer than three of ten units wrong.
+Unused includes do not explain it either. Correct headers should make one
+width right for all ten.

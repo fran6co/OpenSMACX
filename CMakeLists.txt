@@ -151,9 +151,10 @@ target_include_directories(zlib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/vendor/z
 # are identical under both compilers, but the compiler records differ.
 target_compile_options(zlib PRIVATE --compiler=vc6sp3 /W0 $<$<NOT:$<CONFIG:Debug>>:/Ob1>)
 
-# The first five ClassList specializations have interleaved vftables and
-# vbtables at 0x6693A0..0x669450. VC6 groups their vftables together if
-# they share one translation unit. Keep the original table order here.
+# stringstruct.cpp holds all five ClassList specializations. The image puts
+# their deleting destructors (0x004029F0..0x00402BB0) together behind every
+# member, which VC6 does only inside one translation unit, and one unit also
+# reproduces the vftable and vbtable order at 0x6693A0..0x669450.
 set(OPENSMACX_SOURCES
     src/stringstruct.cpp
     src/amenu.cpp
