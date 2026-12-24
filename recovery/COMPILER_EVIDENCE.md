@@ -1101,9 +1101,10 @@ Without the throwaway functions the import slots are also all right. The .reloc
 differences follow from six pages. Their causes: `~SessionStruct`; three thunks
 that change page with the thunk order of apopup and its neighbours; the OBLIT
 pointer in .rdata; and two int3 bytes at 0x006501EE before the import stubs,
-which ours lacks. The last is unexplained: only one dsound.lib is available, no
-object of ours has an empty code section, and two placements of one in a
-scratch library object do not reproduce it.
+which ours lacked. The last was solved on 2026-12-24: OLDNAMES.lib's alias
+objects have an empty .text aligned to 16, so scanning OLDNAMES before dsound
+pads the first import stub. A long-format dsound.lib pads too, but it gives 234
+imports and 30 unmarked objects in the Rich header, against 235 and 29.
 
 ### Limits of the precompiled header evidence, and `~SessionStruct`
 

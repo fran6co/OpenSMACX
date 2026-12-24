@@ -700,9 +700,13 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:--repro-root
 # references on the second library scan and its multimedia calls on the
 # first. Scanning Jackal between gdi32 and winmm reproduces all eleven DLL
 # name offsets relative to the original descriptor array.
+# `oldnames` stands before `dsound`: its alias objects have empty code sections
+# aligned to 16, and the original pads to 16 (two int3 at 0x006501EE) right
+# before the DirectSoundCreate stub. As a default library it would be scanned
+# after comdlg32 and leave no padding there.
 target_link_libraries(OpenSMACX PRIVATE
     advapi32 shell32 uv_unrecovered uv dxguid ddraw dplayx kernel32 user32 gdi32 jackal winmm vfw32
-    libcmt dsound comdlg32)
+    libcmt oldnames dsound comdlg32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can
 # be taught to read. VC6's own three cannot be: the PDB is 2.0 (`JG`, which
