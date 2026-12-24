@@ -930,6 +930,10 @@ rules is incomplete. What remains wrong in our own source:
   /vd0 and /Za do not compile the unit. A
   ClassList constructor defined outside its class moves `??_GHeapNew` to the
   right place but the constructor itself to a wrong one;
+  The runtime library agrees: LINK loads libcmt members in the order the first
+  file asks for them, and the image has crt0dat (`exit`), free, abs, trnsctrl.
+  That is `add`, `??_GHeapNew`, `seek_pos`; ours asks for `free` first. Moving
+  the explicit instantiations, or adding uses before them, does not help;
 - adjustor thunks of apopup, basewin, deswin and net_class;
 - four bytes in .rdata (oblit_diagnostic).
 
