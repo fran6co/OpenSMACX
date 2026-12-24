@@ -1917,8 +1917,6 @@ an explicit `--pfx` is only needed to pick another lane.
   Run lists and outputs of the w3 round: `.opensmacx/work/w3/r2/` (`sites.txt`, `run.sh <lane>`).
 
 - `target.py`: equal bytes of the patched build against the pinned image, for the whole file and for the part the linker made.
-<<<<<<< HEAD
-=======
 - `imports.py`: import slot order against the image; a wrong order names the object that asks for its imports differently.
 - `libplace.py`: where each runtime library member lies in the image and in ours.
 
@@ -1926,4 +1924,3 @@ an explicit `--pfx` is only needed to pick another lane.
 `/verbose` link log (`build/recovery/lnk/verbose.txt`) and the link command
 (`build/recovery/link.txt`), and compares its prediction with the log. See
 `recovery/COMPILER_EVIDENCE.md`, "Host runtime for VC6 LINK".
->>>>>>> 0de6f354a (Add imports.py: import slot order shows which object asks for its imports differently)
