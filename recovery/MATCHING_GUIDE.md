@@ -14844,3 +14844,26 @@ unchanged. The first pass took make_gift from 11 probes to 4, propose_attack
 from 20 to 11 and draw_defense from 5 to 1. Class accessors count too: with
 `height()`, `transparent_index()`, `descent()` and `position()` in place of the
 fields, RadioButton and Checkbox draw_item and StringBox::add_fixup need none.
+
+### 4.y Accessors that our headers lack (2026-12-24)
+
+Add an accessor for each field a function with budget stand-ins reads, one at a
+time, in a scratch copy of the header, and count the stand-ins still needed.
+crash_landing 0x005AE120 needs none with one accessor for MapWin's tile height
+(or width; the image does not say which). FileWin::populate_directory needs none
+with accessors for the extension count and the modal window. The flags word of
+Win saves one or two stand-ins in five functions of window.cpp. Names and the
+choice of field are inferred.
+
+Such an accessor changes a shared header, so:
+
+- Symbol cost, measured by the first `$SG` number: accessor written in its class
+  3, declared method 1, method declared and defined inline outside 4, free inline
+  function 3, a function typedef with one parameter 2.
+- Pay for it with declarations of the same header that only one unit needs. For
+  mapwin.h the unused typedef func_map_win_free (2) and `extern int
+  MapMouseFeedbackBusy` (1) balance one accessor. All functions of all 129
+  objects then keep their code.
+- The order of compiler-generated functions still changes in 16 units, and with
+  it 16 KB of the file. Collect the header changes, compare objects by function
+  and not by file, and settle include order and filler once at the end.
