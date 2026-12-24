@@ -937,6 +937,12 @@ What remains wrong in our own source:
   file asks for them, and the image has crt0dat (`exit`), free, abs, trnsctrl.
   That is `add`, `??_GHeapNew`, `seek_pos`; ours asks for `free` first. Moving
   the explicit instantiations, or adding uses before them, does not help;
+  The order is structural: 32 sets of declarations, macros, classes or templates
+  read first leave it unchanged. VC6 emits `??_GHeapNew` directly behind the
+  first function that stores HeapNew's vftable, and the image's constructor at
+  0x00401000 stores it. Member `operator new` and `delete` in HeapNew, and every
+  tried split of the ClassList members between the class body and definitions
+  outside it, keep both functions early;
 - adjustor thunks of apopup, basewin, deswin and net_class;
 - four bytes in .rdata (oblit_diagnostic).
 
@@ -959,6 +965,10 @@ Giving the throwaway object of the scratch link those two requests puts calloc
 and thread in the image's order, and 369 of 506 runtime functions in place
 instead of 316. As that object stands on the command line, exsup3 then comes
 before wincrt0, which is what shows that the original one was in a library.
+A function that VC6 itself drops cannot be the source: unused static, inline
+and member functions, dead branches and code behind a return leave no undefined
+symbol in the object. No single object in the VC5 or VC6 library folders, the
+static C runtime aside, asks for both symbols.
 An object whose code is all COMDAT and dropped would also explain part of the
 four uncounted objects of the Rich header and the unexplained candidates of the
 identical-code sort. Its name and contents are unknown.
