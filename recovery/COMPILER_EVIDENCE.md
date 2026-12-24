@@ -1017,6 +1017,15 @@ enemy.cpp adds a four-byte pointer. Measured at its site:
   definition, not between DESTROY and GATE. A local flag or a dead store keeps
   the texts in place without a pointer, but at best 70 and 51 differ.
 
+- the front end's output (`analysis/vc6il`) shows why. It keeps every dead use
+  of the text (`if (0)`, `?:`, comma, code after `return`) as a node, and VC6's
+  back end then compiles the function differently: best over 64 counter offsets
+  69 to 76 instructions. Operands behind a constant `||` or `&&` are dropped
+  with their text. A default argument of a local prototype matches the code (it
+  supplies the count of three), but its text is not stored. In all forms tried
+  the text is stored only when an expression or an initialiser that reaches the
+  back end refers to it.
+
 The original spelling therefore emits a literal without a reference from the
 function's own code and without a pointer. It is not known.
 
