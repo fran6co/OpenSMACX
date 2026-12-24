@@ -1068,5 +1068,27 @@ was found by trying headers and is not proof. The thunk order of ten other
 units does not support one precompiled header for the whole game: a shared
 stdafx.h, `/YX`, and `/Yc` at each header leave apopup and basewin wrong and
 break units that are right without it; only deswin improves, with 28 of its 30
-headers. `~SessionStruct` does not move in any case. The build's compiler
-wrapper refuses `/Yc`, so none of this is in the build.
+headers. `~SessionStruct` does not move in any case. The build now
+compiles stringstruct.cpp this way; the wrapper accepts only `/Yc<name>.h` and
+the precompiled file never outlives that one compile.
+
+### Both findings together, and what is left
+
+Scratch link with the precompiled list unit, the unseen library object's
+requests and 66 throwaway functions for the identical-code groups (none of the
+last two is in src):
+
+| | differs |
+|---|---:|
+| import slots, all 11 libraries | 0 |
+| runtime functions out of place, of 410 located | 3 |
+| .text bytes of 2,502,656 | 2,865 |
+| whole file equal | 95.25% |
+
+Without the throwaway functions the import slots are also all right. The .reloc
+differences follow from six pages. Their causes: `~SessionStruct`; three thunks
+that change page with the thunk order of apopup and its neighbours; the OBLIT
+pointer in .rdata; and two int3 bytes at 0x006501EE before the import stubs,
+which ours lacks. The last is unexplained: only one dsound.lib is available, no
+object of ours has an empty code section, and two placements of one in a
+scratch library object do not reproduce it.
