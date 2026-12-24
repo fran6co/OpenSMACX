@@ -1052,6 +1052,13 @@ as in the image, and differing header bytes fall from 406 to 49. Code and data
 do not change. So two objects left nothing but their count; nothing in the image
 says what they were. They are not in the build.
 
+The other header differences follow from what was changed after the link: the
+rewritten import directory (import and image-size fields), the larger .reloc,
+and two appended pieces that raise the section sizes of .text and .rdata. Those are a
+24-byte strlen at 0x006639AD and the name "GetSysteminfo" (so spelled) at
+0x006818A4. A search of the image finds no direct call or pointer to the first
+and no reference to the second. Neither is a recovery target.
+
 ### What the last four import slots depend on
 
 They are the same fault as the misplaced `??_GHeapNew`. The first object asks
