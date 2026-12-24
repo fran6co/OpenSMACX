@@ -1011,6 +1011,12 @@ enemy.cpp adds a four-byte pointer. Measured at its site:
   no text (best 5). A static one-element pointer array matches, with the same
   four bytes as the stand-in.
 
+- a helper that picks one of the two texts by a constant argument (inline,
+  static or both; conditional or if; 64 counter offsets each) never matches:
+  best 14 instructions differ. A static helper puts both texts at its own
+  definition, not between DESTROY and GATE. A local flag or a dead store keeps
+  the texts in place without a pointer, but at best 70 and 51 differ.
+
 The original spelling therefore emits a literal without a reference from the
 function's own code and without a pointer. It is not known.
 
@@ -1050,7 +1056,8 @@ empty sources gives the image's whole Rich header: all counts and the key
 0x15987996 (one object: 0x15971599). The PE header then also starts at 0x100
 as in the image, and differing header bytes fall from 406 to 49. Code and data
 do not change. So two objects left nothing but their count; nothing in the image
-says what they were. They are not in the build.
+says what they were. They are not in the build, and stay out (user decision,
+2026-12-24).
 
 The other header differences follow from what was changed after the link: the
 rewritten import directory (import and image-size fields), the larger .reloc,
