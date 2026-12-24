@@ -441,7 +441,7 @@ set_source_files_properties(
 # The image emits ??_GHeapNew behind ClassList<StringStruct>::add, although the
 # constructor before it already needs it. VC6 separates the two only when the
 # headers come from a precompiled header. That it ends at graphicwin.h is
-# inferred from the resulting order; see recovery/COMPILER_EVIDENCE.md.
+# chosen by the resulting position alone; see recovery/COMPILER_EVIDENCE.md.
 set_property(SOURCE src/stringstruct.cpp APPEND PROPERTY COMPILE_OPTIONS "/Ycgraphicwin.h")
 # Keep the application Popup on its measured frame-based profile while the
 # generic modal API remains on the default frameless profile.

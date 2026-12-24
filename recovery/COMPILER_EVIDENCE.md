@@ -1092,3 +1092,20 @@ pointer in .rdata; and two int3 bytes at 0x006501EE before the import stubs,
 which ours lacks. The last is unexplained: only one dsound.lib is available, no
 object of ours has an empty code section, and two placements of one in a
 scratch library object do not reproduce it.
+
+### Limits of the precompiled header evidence, and `~SessionStruct`
+
+480 combinations of header order, precompiled boundary and four class forms
+(456 measured) place `??_GHeapNew` in only three spots: behind the constructor
+(268), behind `next_entry` (148) or behind `kill`, the image's place (40). Any
+spot after `add` gives the image's `exit` before `free`. The import order thus
+supports a precompiled header but says nothing about where it ends; that rests
+on the position alone. With the chosen boundary the place survives most changes
+to the neighbouring classes.
+
+`~SessionStruct` follows `??_GSessionStruct` or, when SessionStruct has its own
+constructor, `??0PlayerList`. A class with a constructor gets its generated
+functions as a block of its own before the others. The image has it last, behind
+the shared `??_GSpriteStruct`/`??_GServiceStruct` body. Neither these runs nor
+130 combinations of constructors, destructors and deallocators in the six list
+classes reach that.
