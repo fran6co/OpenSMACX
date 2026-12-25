@@ -2949,7 +2949,7 @@ void ReportWin::draw_energy() {
         // conditional expression keeps the unit's symbol counter (an if/else
         // costs the ReportIF::on_iface_button_clicked/sat_attack canaries).
         (Players[faction].rule_flags & 0x80)
-            ? strcat(StringTemp, label_get(0x1194 / 4))
+            ? says(label_get(0x1194 / 4))
             : say_label(0x708 / 4);
         say_colon();
         says("}");

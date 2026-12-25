@@ -576,7 +576,7 @@ void DiploWin::on_button_clicked(int button_id) {
       if (!diplo_tech_offered(offer_type_[0], offer_value_[0], offer_count_[0],
                               0x270F)) {
         clear();
-        strcat(StringTemp, label_get(0x132));
+        says(label_get(0x132));
         popup.item(StringTemp, 0x270F);
         ++line_count;
       }

@@ -1981,14 +1981,14 @@ void BaseWin::draw_production(int update_mode) {
                 || (facility_id >= 0x46
                     && base_project(facility_id - FacilitySPStart) == BaseIDCurrentSelected))) {
             clear();
-            strcat(StringTemp, label_get(489));
+            says(label_get(489));
             MainInterfaceGlobal.set_text_color(TextColourTable[120],
                                                TextColourTable[121], 1, 1);
             MainInterfaceGlobal.write_cent_l(&detail_font, StringTemp, &content);
         } else {
             clear();
             if (BaseCurrent->surplus[RSC_MINERALS] > 0) {
-                strcat(StringTemp, label_get(49));
+                says(label_get(49));
                 CharUpperA(StringTemp);
                 // ": " then the join space - two spaces (0x0040EF26).
                 say_colon();
@@ -2004,7 +2004,7 @@ void BaseWin::draw_production(int update_mode) {
                     say_num(0);
                 }
             } else {
-                strcat(StringTemp, label_get(67));
+                says(label_get(67));
             }
             content.top = content.bottom;
             content.bottom += 2 * unit_font.pixel_height();
@@ -5906,11 +5906,11 @@ void BaseWin::base_editor_copy(int copy_to) {
                 continue;
             }
             StringTemp[0] = 0;
-            strcat(StringTemp, Bases[base].name_string);
-            strcat(StringTemp, "|");
+            says(Bases[base].name_string);
+            says("|");
             const int faction = Bases[base].faction_id_current;
             parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-            strcat(StringTemp, Players[faction].noun_faction);
+            says(Players[faction].noun_faction);
             popup.item(StringTemp, base);
         }
     }

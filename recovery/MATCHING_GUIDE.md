@@ -14897,3 +14897,9 @@ Such an accessor changes a shared header, so:
   (clear__FPc and says__FPcPc: 133 written-out copies, make_gift and load_map
   freed of stand-ins), and the callees it names that our body never mentions
   show where one is still written out by hand.
+- Raw `strcat(StringTemp, X)` is usually `says(X)`. Each `says` is a free
+  inline site, so "free site" stand-ins next to raw appends are the first
+  thing to test: ten of propose_attack's eleven went away this way. Convert a
+  function as a whole; the ones that refuse keep the raw call.
+- Ruled out: a `iSomeFlag_ & 1` reader on Win (int, BOOL or uint32_t) fits all
+  its sites but does not replace the probes of get_mouse_window or show.

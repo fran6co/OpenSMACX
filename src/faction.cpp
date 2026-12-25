@@ -5029,17 +5029,14 @@ int __cdecl propose_attack(int actor, int other) {
         }
     }
 
-    // WORKAROUND(inline): twenty free (empty) inline sites stand in for
-    // inline call sites the original has between the bribe exits and the
-    // REJWAR return (anywhere from the REJWARNOBRIBE test to the offer code
-    // works; after the REJWAR return they do not). They only add to
-    // later_j of the early exits (MATCHING_GUIDE 2.8 rule 8), so the early
-    // ~Popup teardowns keep their out-of-line ~Scroll, and charge nothing,
-    // so the closing teardown expands the last ClassList<StringStruct>::
-    // remove_all as the image does (the charged diplo_spend probes here
-    // starved it: remove_all 4 calls against 3). Exactly 20: 19 or 21
-    // change the early teardowns.
-    diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();diplo_site();
+    // WORKAROUND(inline): one free (empty) inline site stands in for an
+    // inline call the original has between the bribe exits and the REJWAR
+    // return. It only adds to later_j of the early exits (MATCHING_GUIDE 2.8
+    // rule 8), so the early ~Popup teardowns keep their out-of-line ~Scroll,
+    // and it charges nothing, so the closing teardown expands the last
+    // ClassList<StringStruct>::remove_all as the image does. It took twenty,
+    // then eleven, until the title lines called says() (Mac says__FPc).
+    diplo_site();
     total = 0;
     accepted = 0;
     offered = 0;
@@ -5114,18 +5111,18 @@ int __cdecl propose_attack(int actor, int other) {
         parse_says(6, get_adjective(target), -1, -1);
         offered = 1;
         clear();
-        strcat(StringTemp, "MAYBEWARTECH");
+        says("MAYBEWARTECH");
         if (has_treaty(other, target, DTREATY_PACT)) {
-            strcat(StringTemp, "PACT");
+            says("PACT");
         } else if (policy_class) {
-            strcat(StringTemp, "FAR");
+            says("FAR");
         }
         if (DiploScratchFA28 >= 0) {
-            strcat(StringTemp, "4");
+            says("4");
         } else if (DiploScratchFA1C >= 0) {
-            strcat(StringTemp, "3");
+            says("3");
         } else if (DiploScratchFA18 >= 0) {
-            strcat(StringTemp, "2");
+            says("2");
         }
         if (X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait)) {
             accepted = 1;
@@ -5149,11 +5146,11 @@ int __cdecl propose_attack(int actor, int other) {
         parse_num(0, threshold);
         parse_says(6, get_adjective(target), -1, -1);
         clear();
-        strcat(StringTemp, "MAYBEWARENERGY");
+        says("MAYBEWARENERGY");
         if (has_treaty(other, target, DTREATY_PACT)) {
-            strcat(StringTemp, "PACT");
+            says("PACT");
         } else if (policy_class) {
-            strcat(StringTemp, "FAR");
+            says("FAR");
         }
         popup.start(StringTemp, 0x100000);
         if (PlayersData[actor].energy_reserves >= threshold) {
@@ -5193,7 +5190,7 @@ incited:
     parse_says(3, get_adjective_insult_faction(target), -1, -1);
     parse_says(4, get_phrase(target, 5), -1, -1);
     clear();
-    strcat(StringTemp, "INCITED");
+    says("INCITED");
     say_num(random(0, 2));
     X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
     parse_says(3, get_pacts(target), -1, -1);
