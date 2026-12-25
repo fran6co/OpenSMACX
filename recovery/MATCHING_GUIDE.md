@@ -14888,3 +14888,8 @@ Such an accessor changes a shared header, so:
   the original had none, so a redundant one is the first thing to spend.
 - A stray pointer local that must serve the stores but not the tests is often
   the `this` of a missing inline (StringList's setters in on_left_down).
+- Tried for the stand-ins in Win::draw_rect_border/draw_rect_edges, none match
+  without them: horizontal/vertical/pair helpers around the line helper, edges
+  calling border (nearest: 126 bytes), a Palette seed accessor in sync_palette.
+  Also no gain: show_movies with Popup::item and facility-name helpers,
+  init_opening with inline cleanup and display helpers.
