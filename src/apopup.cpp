@@ -29,46 +29,46 @@
 #include <shellapi.h>
 #include "ambience.h"
 #include "menu.h"
+#include "xpops.h"
 #include "graphicwin.h"
-#include "pulldown.h"
-#include "main.h"  // PopupModalActive, shared modal width override.
 #include "sprite.h"
 #include "buffer.h"
+#include "fx.h"
+#include "main.h"  // PopupModalActive, shared modal width override.
+#include "radiobutton.h"
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "basebutton.h"
-#include "mapwin.h"     // MainInterfaceGlobal - the iface window at 0x007AE820
+#include "sprite.h"
 #include <cstring>
 #include "lock.h"
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
 #include "text.h"
 #include "alpha.h"
 #include "veh.h"
-#include "radiobutton.h"
-#include <vfw.h>
-#include "diplopop.h"
 #include "flatbutton.h"
-#include "fx.h"
+#include "palette.h"
+#include <vfw.h>
+#include "pulldown.h"
+#include "scroll.h"
 #include "dialogs.h"
 #include "interface_sounds.h"
 #include "map.h"
-#include "xpops.h"
 #include "rectangle_operations.h"
-#include "sprite.h"
+#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "game.h"
 #include "popup.h"
+#include "spritebox.h"
 #include "dialog.h"
-#include "palette.h"
-#include "interface_fonts.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
 #include "console.h"
-#include "spritebox.h"
+#include "interface_fonts.h"
+#include "popup_fonts.h"
 #include "net_class.h"
 #include "game.h"
 #include "font.h"
-#include "scroll.h"
-#include "popup_fonts.h"
-#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
+#include "mapwin.h"     // MainInterfaceGlobal - the iface window at 0x007AE820
+#include "diplopop.h"
 
 // Queues StringTemp with an id on a deferred message list.
 // WORKAROUND(inline): POP2 calls this at its last single-faction site and

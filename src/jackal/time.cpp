@@ -41,6 +41,23 @@ Time *Time::TimeModal = 0;
 // piece compiles in decides what can be inlined into it.
 // ---------------------------------------------------------------------------
 
+inline void Time::stop_pending_events() {
+  // HOISTED, as the image has it: the flush test is read BEFORE the
+  // kill block, not after.
+  const int had_flush = ~oneshot_state_ & TimeOneShot;
+  if (id_event_) {
+    if (count_ < 50) {
+      timeKillEvent(id_event_);
+    } else {
+      KillTimer(HandleMain, id_event_);
+    }
+    id_event_ = 0;
+  }
+  if (had_flush) {
+    flush_timer();
+  }
+}
+
 /*
 // ORIGINAL: 0x006161D0 ??0Time@@QAE@XZ 0x006161D0-0x006161F6 BYTE_EXACT
 // size      38 bytes

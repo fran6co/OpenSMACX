@@ -40,22 +40,22 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
+#include "win.h"
 #include "sprite.h"
+#include <mmsystem.h>
 #include "faction.h"
 #include "lock.h"
 #include "popmenu.h"
-#include "technology.h"
-#include "council.h"
 #include <vfw.h>
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "interface_fonts.h"
-#include "mapwin.h"
 #include "prodpicker.h"
 #include "font_metrics.h"
+#include "netdaemon.h"
 #include "reportwin.h"
 #include "fx.h"
+#include "technology.h"
 #include "basewin.h"
-#include "win.h"
 #include "subinterface.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
 // set_base/best_specialist (base.h), parse_says (general.h), radius_move
@@ -63,31 +63,31 @@
 // BasePop/Popup popups outright.
 #include "rectangle_operations.h"
 #include "base.h"
+#include "statuswin.h"
 #include "basepop.h"
+#include "datalink.h"
+#include "council.h"
 #include <cstring>
 #include "map.h"
 #include "console.h"
-#include "datalink.h"
 #include "general.h"
-#include "netdaemon.h"
 #include "popup.h"
-#include "pulldown.h"
 #include "tutwin.h"
 #include "veh.h"
 #include "xpops.h"
 #include "alpha.h"
-#include "game.h"
+#include "pulldown.h"
 #include "interface_palette.h"
+#include "game.h"
 #include "random.h"
-#include "statuswin.h"
 #include "apopup.h"
+#include "mapwin.h"
 #include "log.h"
 #include "infowin.h"
 #include "interlude.h"
 #include "strings.h"
 #include "worldwin.h"
 #include "text.h"
-#include <mmsystem.h>
 #include "win_pointer.h"
 #include <cstdint>
 #include "reportif.h"

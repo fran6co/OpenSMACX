@@ -14874,3 +14874,9 @@ Such an accessor changes a shared header, so:
   folder and every hit is false.
 - A unit that is still off after a header change can often drop an include it
   does not need: game.cpp did not use reportif.h, setup.cpp had it twice.
+- Try the helpers at every site at once, not one or two sites at a time:
+  do_tracking dropped its last eleven stand-ins when all its size tests and
+  resize calls used client_width() and client_height().
+- When any one of several unrelated reads fits equally well (update_cursor: one
+  hot-spot coordinate but not both), keep the marked stand-in. A lone accessor
+  chosen only for its count is the same stand-in without the mark.

@@ -20,12 +20,6 @@
 
 // The two bits of `Time::oneshot_state_`. See the member for what forces
 // them to exist: `SetTimer` cannot do one-shot, so it is emulated.
-// WHAT THE IN-CLASS BODIES BELOW REACH FOR. `flush_timer` is declared at
-// the foot of this header and `HandleMain` in win.h, both of them after
-// the point the inline cancellation core needs them. The public mapped
-// `Time::stop` entry remains out-of-line, while internal lifecycle callers
-// use that core directly so their original inline expansion is retained. A
-// second declaration is safe: the compiler rejects one that disagrees.
 void __cdecl flush_timer();
 extern HWND HandleMain;
 
@@ -63,6 +57,13 @@ class Time {
   uint32_t pulse(void(__cdecl *callback)(int, void *), int param, void *param2,
                  uint32_t cnt, uint32_t res);
   // Timer identifier at +4 is the native active predicate (0x00517966).
+  // The tick in Win::window_proc (0x005F0650) reads the one-shot state and the
+  // modal rule through inlines: with these four it needs no budget stand-ins.
+  // Names inferred; one whole tick() method was tested and does not match.
+  int is_one_shot() const { return oneshot_state_ & TimeOneShot; }
+  int has_fired() const { return oneshot_state_ & TimeOneShotFired; }
+  void set_fired() { oneshot_state_ |= TimeOneShotFired; }
+  int is_unblocked() const { return TimeModal == 0 || this == TimeModal; }
   bool has_timer() const { return id_event_ != 0; }
   uint32_t start();
   uint32_t pulse();
@@ -96,23 +97,9 @@ class Time {
   // Shared by close and destruction; defined only in the lifecycle TU.
   inline void close_impl();
 
-  // Original stop body, kept inline for Time's internal setup/teardown paths.
-  void stop_pending_events() {
-    // HOISTED, as the image has it: the flush test is read BEFORE the
-    // kill block, not after.
-    const int had_flush = ~oneshot_state_ & TimeOneShot;
-    if (id_event_) {
-      if (count_ < 50) {
-        timeKillEvent(id_event_);
-      } else {
-        KillTimer(HandleMain, id_event_);
-      }
-      id_event_ = 0;
-    }
-    if (had_flush) {
-      flush_timer();
-    }
-  }
+  // Original stop body, inline in Time's setup and teardown paths; defined in
+  // the lifecycle TU like close_impl.
+  inline void stop_pending_events();
 
   // ONE-SHOT EMULATION FOR THE `SetTimer` PATH, and nothing more general
   // than that. `timeSetEvent` has `TIME_ONESHOT` and `TIME_PERIODIC` and
@@ -173,12 +160,9 @@ extern Time UiGotoTimer;      // 0x00939E60
 extern Time PlayTimer; // 0x00939E88
 
 void __cdecl start_timers();
-void __cdecl flush_timer();
 // Original global timer callbacks and their shared state, all owned by console.cpp (the Console TU,
 // 0x0050EA40..0x0050F45E between its startup thunks and Console::Console).
 void __cdecl blink_timer(int a1);
-void __cdecl blink2_timer(int a1);
-void __cdecl line_timer(int a1);
 void __cdecl turn_timer(int a1);
 // Index in BattleStateWords (veh.h). The timer callbacks test the same
 // word at 0x00915620 that boom sets and battle_init clears.

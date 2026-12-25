@@ -4755,19 +4755,6 @@ Purpose: The window procedure the class registers - route every input
 // WM_MOUSEWHEEL cracker.
 void __cdecl dispatch_mouse_wheel(int unused, int keys, int delta, int x, int y);
 
-// WORKAROUND(inline): dead /Ob2 budget probe. Called with 0 it folds to no
-// code. The image refuses get_hdc/release_hdc inside the expanded WM_ACTIVATE
-// and WM_PALETTECHANGED handlers (0x005F073D/0x005F0D48) while still
-// expanding OnQueryNewPalette and, at pass 2, OnSysCommand's
-// publish_callback_window; that copy's own play_if_idle (0x005F0946), a
-// third-level site, stays a call even with no probe. Five calls after the switch (a body with no test spends the
-// same, 2026-11-25 r40) give the
-// image's decisions (four or fewer expand get_hdc, six or more refuse
-// publish_callback_window). The original spending is not identified.
-static int window_proc_budget_probe(int x) {
-    return x;
-}
-
 LRESULT __stdcall Win::window_proc(HWND window, UINT message, WPARAM wParam,
                                    LPARAM lParam) {
     switch (message) {
@@ -4803,14 +4790,14 @@ LRESULT __stdcall Win::window_proc(HWND window, UINT message, WPARAM wParam,
         Time *const timer = reinterpret_cast<Time *>(wParam);
         timer->tick_posted_ = 0;
         if (MsgStatus == 0) {
-            if ((timer->oneshot_state_ & TimeOneShot) != 0) {
-                if ((timer->oneshot_state_ & TimeOneShotFired) != 0) {
+            if (timer->is_one_shot()) {
+                if (timer->has_fired()) {
                     timer->stop();
                     break;
                 }
-                timer->oneshot_state_ |= TimeOneShotFired;
+                timer->set_fired();
             }
-            if (Time::TimeModal == nullptr || timer == Time::TimeModal) {
+            if (timer->is_unblocked()) {
                 if (timer->callback1_ != nullptr) {
                     timer->callback1_(timer->cb_param1_);
                 }
@@ -4822,12 +4809,6 @@ LRESULT __stdcall Win::window_proc(HWND window, UINT message, WPARAM wParam,
         break;
     }
     }
-    // WORKAROUND(inline): see window_proc_budget_probe.
-    window_proc_budget_probe(0);
-    window_proc_budget_probe(0);
-    window_proc_budget_probe(0);
-    window_proc_budget_probe(0);
-    window_proc_budget_probe(0);
     return DefWindowProcA(window, message, wParam, lParam);
 }
 
@@ -7943,7 +7924,7 @@ int __cdecl typed_keys_differ(char *code, int length) {
 void Win::on_char(char param2, int param3) {
     *Win::key_ring_cursor_ = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG54347 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG54343 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -9077,7 +9058,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = Win::bubble_font_->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54722 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54718 0x005F83D0
                          Win::bubble_font_->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;
