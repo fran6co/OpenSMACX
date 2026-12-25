@@ -14964,6 +14964,17 @@ Such an accessor changes a shared header, so:
   ties: `!= 0` around almost any condition closes proposal_menu and
   battle_compute, which is not evidence for a source form. Header symbol
   shifts of 0-12 and unused locals in the helpers close none of them.
+  Later the same day: declare the accessor `inline const int __cdecl
+  base_project(int)` and tech.cpp and enemies_treaty are exact together, every
+  inlining decision right. (`int &` does the same but is refuted: the image's
+  own copy after base_build returns the value.) Open then are register ties
+  only: proposal_menu 1, battle_compute 2, order_veh 6, base_build 4, probe 7;
+  base_production is exact with two small spellings. Placement in base.h,
+  0-12 header symbols, control-flow, expression and statement spellings (one
+  and two at a time) do not close them.
+- A helper's declared types are a lever of their own (2026-12-25): a const
+  return, a const or unsigned parameter changes what /Ob2 expands even when
+  the body and the generated code stay the same.
 - prefs_get(int) (2026-12-25): a helper that a caller expands at most sites and
   calls at one is a cost question. Search its body (named result, library calls
   against the string helpers) before splitting it into twins.
