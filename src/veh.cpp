@@ -2987,8 +2987,8 @@ extern uint32_t UpgradePromptAnswered;
 // EH map has 56 states, teardown sites (1,2,5,6,6,7+9,7+13), and its call
 // sequence expands ~Scroll at the action-0 return but not at the mode return,
 // and ~Dialogs/~StringList/~Heap one level further at the DESIGNNO and final
-// returns. Ten probes (10..13 work; nine before the stepped prototype_id
-// below) after the action-0 return and one after the
+// returns. Nine probes (remeasured 2026-12-25; eight do not match, and an
+// earlier body needed ten) after the action-0 return and one after the
 // DESIGNNO return reproduce both exactly (a 2-D probe grid; no other placement
 // does) once DESIGNNO goes through the veh_battle_msg wrapper (natural spend:
 // thirteen were needed with the raw NetMsgPrimary.pop(..., 5000, ...) call);
@@ -3091,7 +3091,7 @@ again:
     const uint32_t action = popup.input_poll_state();
     if (action == 0)
         return -1;
-    dw_probe(0);dw_probe(1);dw_probe(2);dw_probe(3);dw_probe(4);dw_probe(5);dw_probe(6);dw_probe(7);dw_probe(8);dw_probe(9);
+    dw_probe(0);dw_probe(1);dw_probe(2);dw_probe(3);dw_probe(4);dw_probe(5);dw_probe(6);dw_probe(7);dw_probe(8);
     if (action == 2) {
         if (X_pop_ask("DESIGNNAME", 31, VehPrototypes[selected].veh_name, 0, 0) != 0)
             return -1;
