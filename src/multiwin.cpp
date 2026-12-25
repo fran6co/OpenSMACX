@@ -181,14 +181,11 @@ void MultiWin::on_left_click(int x, int y) {
     if (spot_.check(x, y, &faction, &kind) < 0) return;
 
     if (!is_alive(static_cast<uint32_t>(faction))) {
-        GenderDefault = Players[faction].is_leader_female;
-        PluralityDefault = 0;
+        parse_set(Players[faction].is_leader_female, 0);
         parse_says(0, Players[faction].title_leader, -1, -1);
-        GenderDefault = Players[faction].is_leader_female;
-        PluralityDefault = 0;
+        parse_set(Players[faction].is_leader_female, 0);
         parse_says(1, Players[faction].name_leader, -1, -1);
-        GenderDefault = Players[faction].noun_gender;
-        PluralityDefault = Players[faction].is_noun_plural;
+        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         parse_says(2, Players[faction].noun_faction, -1, -1);
         NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
         return;

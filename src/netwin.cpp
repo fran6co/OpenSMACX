@@ -225,12 +225,7 @@ void __cdecl send_all_player_packets(int slot_id) {
     NetWinLobbyFullPacket packet;
     NetWinLobbyRow *row = packet.rows_;
     for (int slot = 7; slot != 0; --slot) {
-        row->owner_ = 0;
-        row->prefix_ = -1;
-        row->ready_or_occupied_ = 0;
-        row->field_2_ = 0;
-        row->faction_or_color_ = -1;
-        row->field_4_ = 2;
+        row->reset();
         ++row;
     }
     if (slot_id != -1 || NetDaemonNet.primary_state_.leading_words_[0] != 0) {

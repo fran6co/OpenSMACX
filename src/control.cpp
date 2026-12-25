@@ -458,8 +458,7 @@ void __cdecl clear_all_player_messages() {
         FactionTurnCombatLosses[faction] = 0;
         FactionTurnCombatWins[faction] = 0;
         StringList &messages = MessageWinDeferredBaseMessages[faction];
-        messages.close();
-        messages.allocator_ = 0;
+        messages.init(0);
     }
 }
 
@@ -469,8 +468,7 @@ void __cdecl clear_all_player_messages() {
 // TRIED: named `adj2` local for the second this-adjusted vtable call (mismatched: original uses `lea` there, not `add`, unlike the first call which does match named). MISMATCH #41 is the sole remaining divergence at 98.5% mnemonic similarity.
 void __cdecl clear_player_messages(int faction) {
     StringList &messages = MessageWinDeferredBaseMessages[faction];
-    messages.close();
-    messages.allocator_ = 0;
+    messages.init(0);
     FactionTurnCombatLosses[faction] = 0;
     FactionTurnCombatWins[faction] = 0;
 }
@@ -3036,11 +3034,9 @@ static void parse_player_identity(int faction_id) {
     PluralityDefault = 0;
     GenderDefault = Players[faction_id].is_leader_female;
     parse_says(0, Players[faction_id].title_leader, -1, -1);
-    GenderDefault = Players[faction_id].is_leader_female;
-    PluralityDefault = 0;
+    parse_set(Players[faction_id].is_leader_female, 0);
     parse_says(1, Players[faction_id].name_leader, -1, -1);
-    GenderDefault = Players[faction_id].noun_gender;
-    PluralityDefault = Players[faction_id].is_noun_plural;
+    parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
     parse_says(2, Players[faction_id].noun_faction, -1, -1);
 }
 
@@ -3316,8 +3312,7 @@ int __cdecl end_of_game(int check_victory) {
         break;
     case EndgameReason18:
         if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) == 0) {
-            GenderDefault = Players[winner].noun_gender;
-            PluralityDefault = Players[winner].is_noun_plural;
+            parse_set(Players[winner].noun_gender, Players[winner].is_noun_plural);
             interlude(0x1D, Players[winner].noun_faction, 1, 0);
         }
         parse_player_identity(winner);

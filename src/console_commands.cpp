@@ -973,8 +973,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
     if (Vehs[vehicle_id].proto_id < 0x40 &&
         (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating < 0 ||
          Vehs[vehicle_id].proto_id == 0xF)) {
-        GenderDefault = Players[recipient_faction].noun_gender;
-        PluralityDefault = Players[recipient_faction].is_noun_plural;
+        parse_set(Players[recipient_faction].noun_gender, Players[recipient_faction].is_noun_plural);
         parse_says(0, Players[recipient_faction].noun_faction, -1, -1);
         parse_says(1, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name, -1, -1);
         if (recipient_faction != 0) {
@@ -992,8 +991,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
             return;
         }
     } else {
-        GenderDefault = Players[recipient_faction].noun_gender;
-        PluralityDefault = Players[recipient_faction].is_noun_plural;
+        parse_set(Players[recipient_faction].noun_gender, Players[recipient_faction].is_noun_plural);
         parse_says(0, Players[recipient_faction].noun_faction, -1, -1);
         parse_says(1, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name, -1, -1);
         int answer;
@@ -4275,14 +4273,11 @@ void Console::editor_strategy() {
     }
     auto_undo();
 
-    GenderDefault = Players[faction].is_leader_female;
-    PluralityDefault = 0;
+    parse_set(Players[faction].is_leader_female, 0);
     parse_says(0, Players[faction].title_leader, -1, -1);
-    GenderDefault = Players[faction].is_leader_female;
-    PluralityDefault = 0;
+    parse_set(Players[faction].is_leader_female, 0);
     parse_says(1, Players[faction].name_leader, -1, -1);
-    GenderDefault = Players[faction].noun_gender;
-    PluralityDefault = Players[faction].is_noun_plural;
+    parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
     parse_says(2, Players[faction].noun_faction, -1, -1);
 
     popup_set_write_check_bit(0, PlayersData[faction].flags & 0x04000000u);
@@ -5317,8 +5312,7 @@ void Console::editor_energy() {
         // script parser. The pinned loop starts at PlayersData[1] + 0x220
         // (0x96ECCC) and advances by the 0x20CC faction-record stride.
         for (int loop_faction = 1; loop_faction < MaxPlayerNum; ++loop_faction) {
-            GenderDefault = Players[loop_faction].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[loop_faction].is_leader_female, 0);
             parse_says(loop_faction, Players[loop_faction].name_leader, -1, -1);
             parse_num(loop_faction, PlayersData[loop_faction].energy_reserves);
         }

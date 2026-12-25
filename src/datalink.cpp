@@ -1730,8 +1730,7 @@ void Datalink::set_cat_faction() {
         const int gender = player->noun_gender;
         const BOOL plural = player->is_noun_plural;
         clear();
-        GenderDefault = gender;
-        PluralityDefault = plural;
+        parse_set(gender, plural);
         says(player->formal_name_faction);
         if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
             says(DatalinkFactionIdSeparator);

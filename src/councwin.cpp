@@ -1930,11 +1930,9 @@ void __cdecl council(int faction_id, int proposal, int target_faction) {
     if (faction_id != ConsoleGlobal.faction_id_ ||
         (GameDataStateStorage.fields_.lock_masks_.human_mask_ &
          (1 << faction_id)) == 0) {
-        GenderDefault = Players[faction_id].is_leader_female;
-        PluralityDefault = FALSE;
+        parse_set(Players[faction_id].is_leader_female, FALSE);
         parse_says(0, Players[faction_id].title_leader, -1, -1);
-        GenderDefault = Players[faction_id].is_leader_female;
-        PluralityDefault = FALSE;
+        parse_set(Players[faction_id].is_leader_female, FALSE);
         parse_says(1, Players[faction_id].name_leader, -1, -1);
         parse_say(2, Proposal[proposal].name, -1, -1);
         popp(ScriptPopupFile, "CALLSCOUNCIL", 0, "council_sm.pcx", 0);

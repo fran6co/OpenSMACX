@@ -586,27 +586,21 @@ void __cdecl comm_check(int faction_id, int faction_id_with) {
         }
         if (faction_id == ConsoleGlobal.faction_id_
             && !has_treaty(faction_id, faction_id_with, 0x08000000)) {
-            GenderDefault = Players[faction_id_with].is_leader_female;
-            PluralityDefault = FALSE;
+            parse_set(Players[faction_id_with].is_leader_female, FALSE);
             parse_says(0, Players[faction_id_with].title_leader, -1, -1);
-            GenderDefault = Players[faction_id_with].is_leader_female;
-            PluralityDefault = FALSE;
+            parse_set(Players[faction_id_with].is_leader_female, FALSE);
             parse_says(1, Players[faction_id_with].name_leader, -1, -1);
-            GenderDefault = Players[faction_id_with].noun_gender;
-            PluralityDefault = Players[faction_id_with].is_noun_plural;
+            parse_set(Players[faction_id_with].noun_gender, Players[faction_id_with].is_noun_plural);
             parse_says(2, Players[faction_id_with].noun_faction, -1, -1);
             NetMsgPrimary.pop("NETMET", 5000, 0, nullptr);
         }
         if (faction_id_with == ConsoleGlobal.faction_id_
             && !has_treaty(faction_id, faction_id_with, 0x08000000)) {
-            GenderDefault = Players[faction_id].is_leader_female;
-            PluralityDefault = FALSE;
+            parse_set(Players[faction_id].is_leader_female, FALSE);
             parse_says(0, Players[faction_id].title_leader, -1, -1);
-            GenderDefault = Players[faction_id].is_leader_female;
-            PluralityDefault = FALSE;
+            parse_set(Players[faction_id].is_leader_female, FALSE);
             parse_says(1, Players[faction_id].name_leader, -1, -1);
-            GenderDefault = Players[faction_id].noun_gender;
-            PluralityDefault = Players[faction_id].is_noun_plural;
+            parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
             parse_says(2, Players[faction_id].noun_faction, -1, -1);
             NetMsgPrimary.pop("NETMET", 5000, 0, nullptr);
         }
@@ -655,8 +649,7 @@ void __cdecl pact_attacks(int faction_id, int faction_id_with) {
     GenderDefault = Players[faction_id].is_leader_female;
     parse_says(0, Players[faction_id].title_leader, -1, -1);
 
-    GenderDefault = Players[faction_id].is_leader_female;
-    PluralityDefault = FALSE;
+    parse_set(Players[faction_id].is_leader_female, FALSE);
     parse_says(1, Players[faction_id].name_leader, -1, -1);
 
     parse_says(2, get_noun(faction_id), -1, -1);
@@ -872,8 +865,7 @@ void __cdecl enemies_team_up(int faction_id, int faction_id_with,
                 return;
             }
             if (turncoat_faction == ConsoleGlobal.faction_id_) {
-                GenderDefault = Players[faction_id].noun_gender;
-                PluralityDefault = Players[faction_id].is_noun_plural;
+                parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
                 parse_says(0, Players[faction_id].noun_faction, -1, -1);
                 NetMsgPrimary.pop("TEAM", 5000, 0, 0);
             }
@@ -1494,11 +1486,9 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
                         : !rnd((8 - ((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)
                             ? 5 : GameDataStateStorage.fields_.diff_level_current_)) * 2, "ATROC2"))) {
                     if (actor_id == ConsoleGlobal.faction_id_) {
-                        GenderDefault = Players[actor_id].is_leader_female;
-                        PluralityDefault = FALSE;
+                        parse_set(Players[actor_id].is_leader_female, FALSE);
                         parse_says(0, Players[actor_id].title_leader, -1, -1);
-                        GenderDefault = Players[actor_id].is_leader_female;
-                        PluralityDefault = FALSE;
+                        parse_set(Players[actor_id].is_leader_female, FALSE);
                         parse_says(1, Players[actor_id].name_leader, -1, -1);
                         diplomacy_caption(actor_id, other_id);
                         x_pops_minimal("ATROCIOUSITY", FactionDiplomacyPortraits[other_id], 0);
@@ -1530,17 +1520,13 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
     if (humans & (1 << actor_id) && !(humans & (1 << other_id)) && !was_victim && atrocities >= 5) {
         PlayersData[victim_id].flags |= PFLAG_COMMIT_ATROCIT_WANTONLY;
     }
-    GenderDefault = Players[actor_id].is_leader_female;
-    PluralityDefault = FALSE;
+    parse_set(Players[actor_id].is_leader_female, FALSE);
     parse_says(0, Players[actor_id].title_leader, -1, -1);
-    GenderDefault = Players[actor_id].is_leader_female;
-    PluralityDefault = FALSE;
+    parse_set(Players[actor_id].is_leader_female, FALSE);
     parse_says(1, Players[actor_id].name_leader, -1, -1);
-    GenderDefault = Players[victim_id].is_leader_female;
-    PluralityDefault = FALSE;
+    parse_set(Players[victim_id].is_leader_female, FALSE);
     parse_says(2, Players[victim_id].title_leader, -1, -1);
-    GenderDefault = Players[victim_id].is_leader_female;
-    PluralityDefault = FALSE;
+    parse_set(Players[victim_id].is_leader_female, FALSE);
     parse_says(3, Players[victim_id].name_leader, -1, -1);
     parse_num(0, PlayersData[actor_id].atrocities * 10);
     clear();
@@ -1595,23 +1581,17 @@ void __cdecl major_atrocity(int faction_id, int victim_id) {
         PlayersData[other_id].diplo_treaties[faction_id] |= 0x40;
         PlayersData[other_id].diplo_merc[faction_id] = 50;
         PlayersData[faction_id].diplo_spoke[other_id] = GameDataStateStorage.fields_.turn_current_num_;
-        GenderDefault = Players[other_id].is_leader_female;
-        PluralityDefault = 0;
+        parse_set(Players[other_id].is_leader_female, 0);
         parse_says(0, Players[other_id].title_leader, -1, -1);
-        GenderDefault = Players[other_id].is_leader_female;
-        PluralityDefault = 0;
+        parse_set(Players[other_id].is_leader_female, 0);
         parse_says(1, Players[other_id].name_leader, -1, -1);
-        GenderDefault = Players[other_id].noun_gender;
-        PluralityDefault = Players[other_id].is_noun_plural;
+        parse_set(Players[other_id].noun_gender, Players[other_id].is_noun_plural);
         parse_says(2, Players[other_id].noun_faction, -1, -1);
-        GenderDefault = Players[faction_id].is_leader_female;
-        PluralityDefault = 0;
+        parse_set(Players[faction_id].is_leader_female, 0);
         parse_says(3, Players[faction_id].title_leader, -1, -1);
-        GenderDefault = Players[faction_id].is_leader_female;
-        PluralityDefault = 0;
+        parse_set(Players[faction_id].is_leader_female, 0);
         parse_says(4, Players[faction_id].name_leader, -1, -1);
-        GenderDefault = Players[faction_id].noun_gender;
-        PluralityDefault = Players[faction_id].is_noun_plural;
+        parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
         parse_says(5, Players[faction_id].noun_faction, -1, -1);
         clear();
         says("MAJORATROCITY");
@@ -1655,12 +1635,10 @@ int __cdecl break_treaty(int faction_id, int target_faction_id,
         GenderDefault = Players[target_faction_id].is_leader_female;
         parse_says(0, Players[target_faction_id].title_leader, -1, -1);
 
-        GenderDefault = Players[target_faction_id].is_leader_female;
-        PluralityDefault = 0;
+        parse_set(Players[target_faction_id].is_leader_female, 0);
         parse_says(1, Players[target_faction_id].name_leader, -1, -1);
 
-        GenderDefault = Players[target_faction_id].noun_gender;
-        PluralityDefault = Players[target_faction_id].is_noun_plural;
+        parse_set(Players[target_faction_id].noun_gender, Players[target_faction_id].is_noun_plural);
         parse_says(2, Players[target_faction_id].noun_faction, -1, -1);
 
         parse_says(3, get_pact_hood(faction_id, target_faction_id), -1, -1);

@@ -2850,8 +2850,7 @@ void ReportWin::draw_energy() {
 
     clear();
     says("[");
-    GenderDefault = Players[faction].noun_gender;
-    PluralityDefault = Players[faction].is_noun_plural;
+    parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
     says(Players[faction].formal_name_faction);
     CharUpperA(StringTemp);
     space();

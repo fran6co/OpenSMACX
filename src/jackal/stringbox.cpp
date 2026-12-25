@@ -129,8 +129,7 @@ int StringBox::init(int x, int y, int width, int height, Win *parent,
     if (list != 0) {
         list_override_ = list;
     } else {
-        owned_list.close();
-        owned_list.allocator_ = 0;
+        owned_list.init(0);
     }
     scroll_.init_vert(width - ScrollBarThickness, 0,
                       -dib_.bmiHeader.biHeight, this, 0);

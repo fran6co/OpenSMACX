@@ -14972,6 +14972,13 @@ Such an accessor changes a shared header, so:
   base_production is exact with two small spellings. Placement in base.h,
   0-12 header symbols, control-flow, expression and statement spellings (one
   and two at a time) do not close them.
+- **Search for hand-written copies of header helpers (2026-12-25).** Turn each
+  straight-line helper body into a pattern, replace every copy by the call and
+  keep what stays exact. 137 copies went without losing a byte: parse_set 109,
+  ClassList::close 14, ClassList::init 13, NetWinLobbyRow::reset 1. They spend
+  no visible code but do spend /Ob2 budget, so clear them before looking for
+  missing spend. Not searched yet: bodies with a branch or a return value, and
+  parse_set + parse_says pairs that may be get_noun()/get_name().
 - **A per-unit switch around a header body is a stand-in (2026-12-25).**
   `~Dialogs` was visible to 16 units and hidden from the rest. Visible to all,
   155 of the 169 others were unchanged. Of the 14 that moved, statwin needed

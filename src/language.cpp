@@ -411,8 +411,7 @@ char *__cdecl get_pacts(int faction_id, int other_id) {
     } else {
         flag = 0;
     }
-    GenderDefault = flag;
-    PluralityDefault = 1;
+    parse_set(flag, 1);
     return label_get((mine != 0 && Players[other_id].is_leader_female != 0) ? 0xcc : 0xcb);
 }
 
@@ -429,8 +428,7 @@ char *__cdecl get_pacts(int faction_id, int other_id) {
 //         register in EAX for `code`, this tree puts it in ECX.
 
 char *__cdecl get_pact_hood(int faction_id, int other_id) {
-    GenderDefault = 0;
-    PluralityDefault = 0;
+    parse_set(0, 0);
     int code;
     if (Players[faction_id].is_leader_female != 0
         && Players[other_id].is_leader_female != 0) {

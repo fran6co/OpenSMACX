@@ -2250,14 +2250,11 @@ void Console::turn_hints() { // 0x00511800
             if (tut_check(0x80) == 0) {
                 return;
             }
-            GenderDefault = Players[other_faction].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[other_faction].is_leader_female, 0);
             parse_says(0, Players[other_faction].title_leader, -1, -1);
-            GenderDefault = Players[other_faction].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[other_faction].is_leader_female, 0);
             parse_says(1, Players[other_faction].name_leader, -1, -1);
-            GenderDefault = Players[other_faction].noun_gender;
-            PluralityDefault = Players[other_faction].is_noun_plural;
+            parse_set(Players[other_faction].noun_gender, Players[other_faction].is_noun_plural);
             parse_says(2, Players[other_faction].noun_faction, -1, -1);
             X_pop(TutorialPopupCaption, "VENDETTA", nullptr);
             return;
@@ -2900,14 +2897,11 @@ void Console::give_hints() {
                 return;
             }
             parse_says(0, Bases[base_id].name_string, -1, -1);
-            GenderDefault = Players[Bases[base_id].faction_id_current].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[Bases[base_id].faction_id_current].is_leader_female, 0);
             parse_says(1, Players[Bases[base_id].faction_id_current].title_leader, -1, -1);
-            GenderDefault = Players[Bases[base_id].faction_id_current].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[Bases[base_id].faction_id_current].is_leader_female, 0);
             parse_says(2, Players[Bases[base_id].faction_id_current].name_leader, -1, -1);
-            GenderDefault = Players[Bases[base_id].faction_id_current].noun_gender;
-            PluralityDefault = Players[Bases[base_id].faction_id_current].is_noun_plural;
+            parse_set(Players[Bases[base_id].faction_id_current].noun_gender, Players[Bases[base_id].faction_id_current].is_noun_plural);
             parse_says(3, Players[Bases[base_id].faction_id_current].noun_faction, -1, -1);
             TutorialWindow.tut_map("ENEMYBASE", x, y, -1, 0, 0, -1, -1);
             return;
@@ -2946,14 +2940,11 @@ void Console::give_hints() {
             if (tut_check(0x10000000) == 0) {
                 return;
             }
-            GenderDefault = Players[Vehs[vehicle].faction_id].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[Vehs[vehicle].faction_id].is_leader_female, 0);
             parse_says(1, Players[Vehs[vehicle].faction_id].title_leader, -1, -1);
-            GenderDefault = Players[Vehs[vehicle].faction_id].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[Vehs[vehicle].faction_id].is_leader_female, 0);
             parse_says(2, Players[Vehs[vehicle].faction_id].name_leader, -1, -1);
-            GenderDefault = Players[Vehs[vehicle].faction_id].noun_gender;
-            PluralityDefault = Players[Vehs[vehicle].faction_id].is_noun_plural;
+            parse_set(Players[Vehs[vehicle].faction_id].noun_gender, Players[Vehs[vehicle].faction_id].is_noun_plural);
             parse_says(3, Players[Vehs[vehicle].faction_id].noun_faction, -1, -1);
             TutorialWindow.tut_map("ENEMYVEH", x, y, vehicle, 0, 0, -1, -1);
             return;
@@ -2984,14 +2975,11 @@ void Console::give_hints() {
             if (tut_check(0x20000000) == 0) {
                 return;
             }
-            GenderDefault = Players[owner].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[owner].is_leader_female, 0);
             parse_says(1, Players[owner].title_leader, -1, -1);
-            GenderDefault = Players[owner].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[owner].is_leader_female, 0);
             parse_says(2, Players[owner].name_leader, -1, -1);
-            GenderDefault = Players[owner].noun_gender;
-            PluralityDefault = Players[owner].is_noun_plural;
+            parse_set(Players[owner].noun_gender, Players[owner].is_noun_plural);
             parse_says(3, Players[owner].noun_faction, -1, -1);
             TutorialWindow.tut_map("ENEMYTERR", x, y, -1, 0, 0, -1, -1);
             return;
@@ -3264,14 +3252,11 @@ void Console::human_turn() {
     for (;;) {
         if ((GameDataStateStorage.fields_.game_state_ & 0x2000u) != 0 && (GameDataStateStorage.fields_.game_state_ & 1u) == 0 &&
             (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_CONQUEST) != 0) {
-            GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
             parse_says(0, Players[ConsoleGlobal.faction_id_].title_leader, -1, -1);
-            GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
             parse_says(1, Players[ConsoleGlobal.faction_id_].name_leader, -1, -1);
-            GenderDefault = Players[ConsoleGlobal.faction_id_].noun_gender;
-            PluralityDefault = Players[ConsoleGlobal.faction_id_].is_noun_plural;
+            parse_set(Players[ConsoleGlobal.faction_id_].noun_gender, Players[ConsoleGlobal.faction_id_].is_noun_plural);
             parse_says(2, Players[ConsoleGlobal.faction_id_].noun_faction, -1, -1);
             X_pop("CONQUERPLANET", nullptr);
             GameDataStateStorage.fields_.game_state_ |= 1u;
@@ -4817,14 +4802,11 @@ void Console::end_my_turn() {
     if (IsMultiplayerNet != 0) {
         if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0 &&
             GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-            GenderDefault = Players[GameDataStateStorage.fields_.net_turn_faction_].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[GameDataStateStorage.fields_.net_turn_faction_].is_leader_female, 0);
             parse_says(0, Players[GameDataStateStorage.fields_.net_turn_faction_].title_leader, -1, -1);
-            GenderDefault = Players[GameDataStateStorage.fields_.net_turn_faction_].is_leader_female;
-            PluralityDefault = 0;
+            parse_set(Players[GameDataStateStorage.fields_.net_turn_faction_].is_leader_female, 0);
             parse_says(1, Players[GameDataStateStorage.fields_.net_turn_faction_].name_leader, -1, -1);
-            GenderDefault = Players[GameDataStateStorage.fields_.net_turn_faction_].noun_gender;
-            PluralityDefault = Players[GameDataStateStorage.fields_.net_turn_faction_].is_noun_plural;
+            parse_set(Players[GameDataStateStorage.fields_.net_turn_faction_].noun_gender, Players[GameDataStateStorage.fields_.net_turn_faction_].is_noun_plural);
             parse_says(2, Players[GameDataStateStorage.fields_.net_turn_faction_].noun_faction, -1, -1);
             parse_says(3, NetDaemonNet.get_player_name(NetDaemonNet.who_2_pid(
                               GameDataStateStorage.fields_.net_turn_faction_)), -1, -1);
@@ -4872,14 +4854,11 @@ void Console::show_scen_objectives() {
     parse_num(2, num_objectives(ConsoleGlobal.faction_id_, GameDataStateStorage.fields_.game_rules_ & 0x1000));
     parse_num(3, ScenarioSave.ending_mission_year);
 
-    GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
-    PluralityDefault = 0;
+    parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
     parse_says(1, Players[ConsoleGlobal.faction_id_].title_leader, -1, -1);
-    GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
-    PluralityDefault = 0;
+    parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
     parse_says(2, Players[ConsoleGlobal.faction_id_].name_leader, -1, -1);
-    GenderDefault = Players[ConsoleGlobal.faction_id_].noun_gender;
-    PluralityDefault = Players[ConsoleGlobal.faction_id_].is_noun_plural;
+    parse_set(Players[ConsoleGlobal.faction_id_].noun_gender, Players[ConsoleGlobal.faction_id_].is_noun_plural);
     parse_says(3, Players[ConsoleGlobal.faction_id_].noun_faction, -1, -1);
 
     ::clear();

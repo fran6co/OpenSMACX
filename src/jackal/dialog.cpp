@@ -330,8 +330,7 @@ int Dialog::init() {
         list->current_position_ = 0;
         return 0;
     }
-    list->close();
-    list->allocator_ = 0;
+    list->init(0);
     return 0;
 }
 
@@ -361,13 +360,11 @@ int Dialog::init(int left, int top, int right, int bottom, int heap_size) {
             return 4;
         }
         StringList *list = &item_list_;
-        list->close();
-        list->allocator_ = heap;
+        list->init(heap);
         return 0;
     }
     StringList *list = &item_list_;
-    list->close();
-    list->allocator_ = 0;
+    list->init(0);
     return 0;
 }
 
@@ -456,13 +453,11 @@ int Dialog::init(int heap_size) {
             return 4;
         }
         StringList *list = &item_list_;
-        list->close();
-        list->allocator_ = heap;
+        list->init(heap);
         return 0;
     }
     StringList *list = &item_list_;
-    list->close();
-    list->allocator_ = 0;
+    list->init(0);
     return 0;
 }
 
@@ -556,8 +551,7 @@ int Dialog::init(RECT *rect, Heap *heap) {
     heap_ptr_ = heap;
 
     StringList *list = &item_list_;
-    list->close();
-    list->allocator_ = heap;
+    list->init(heap);
     return 0;
 }
 

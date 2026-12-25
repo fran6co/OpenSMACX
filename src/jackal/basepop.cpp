@@ -850,25 +850,21 @@ int BasePop::init(int flags, long heap_base) {
     if (heap_base != 0 && (flags & 0x40000) == 0) {
         {
             StringList *list = &unit_ids_;
-            list->close();
-            list->allocator_ = &heap_;
+            list->init(&heap_);
         }
         {
             StringList *list = &item_ids_;
-            list->close();
-            list->allocator_ = &heap_;
+            list->init(&heap_);
         }
         dialogs_.init(&heap_);
     } else {
         {
             StringList *list = &unit_ids_;
-            list->close();
-            list->allocator_ = 0;
+            list->init(0);
         }
         {
             StringList *list = &item_ids_;
-            list->close();
-            list->allocator_ = 0;
+            list->init(0);
         }
         dialogs_.init(0);
     }
