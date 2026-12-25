@@ -343,9 +343,6 @@ Status: Complete
 static void say_faction_noun(int, const int &);
 static inline void diplo_spend(int);
 static inline void diplo_spend_flat();
-// WORKAROUND(inline): an empty inline site: free, but it counts as a later
-// site for the expansions before it (see propose_attack).
-static inline void diplo_site() {}
 
 /*
 Purpose: Check whether the primary faction has at least one of the specified treaties (bitfield)
@@ -2458,7 +2455,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
 
 // The pact, transferred-map and tutorial paths select distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG62895 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG62893 0x0053CAF0
     X_pops("MAKEPACT", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     if (IsMultiplayerNet != 0) {
@@ -2470,7 +2467,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     }
 
     parse_says(0, get_pact(faction_id), -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG62898 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG62896 0x0053CAF0
     X_pops("HERESTHEMAP", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     scan_prototypes(faction_id, faction_id_with);
@@ -2488,7 +2485,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
         PluralityDefault = 0;
         parse_says(2, Players[faction_id_with].name_leader, -1, -1);
         parse_says(3, get_adjective(faction_id_with), -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG62901 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG62899 0x0053CAF0
         X_pop(TutorialPopupCaption, "PACT", nullptr);
     }
 }
@@ -2541,7 +2538,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     clear();
 // Treaty, commerce and withdrawal notifications retain their script-topic identities.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG62908 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG62906 0x0053CE10
     says("MAKETREATY");
     const int choice = static_cast<int>(random(0, 2));
     say_num(choice);
@@ -2553,7 +2550,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
             GenderDefault = Players[faction_id_with].noun_gender;
             PluralityDefault = Players[faction_id_with].is_noun_plural;
             parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG62914 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG62912 0x0053CE10
             X_pop(TutorialPopupCaption, "COMMERCE", nullptr);
         }
     }
@@ -2563,7 +2560,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
         PluralityDefault = Players[faction_id_with].is_noun_plural;
         parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
         parse_says(1, get_adjective(faction_id_with), -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG62916 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG62914 0x0053CE10
         NetMsgPrimary.pop("TIMETOLEAVE", 5000, 0, nullptr);
     }
 }
@@ -2617,8 +2614,8 @@ static void say_leader(int title_slot, int name_slot, int faction) {
     parse_says(name_slot, get_name(faction), -1, -1);
 }
 
-// RECOVERY_LITERAL: v1 0x0068D62C 0x0068D630 $SG62946 0x0053D360
-// RECOVERY_LITERAL: v1 0x0068D630 0x0068D634 $SG62961 0x0053D360
+// RECOVERY_LITERAL: v1 0x0068D62C 0x0068D630 $SG62944 0x0053D360
+// RECOVERY_LITERAL: v1 0x0068D630 0x0068D634 $SG62959 0x0053D360
 // ORIGINAL: 0x0053D360 ?introduce@@YAXHH@Z 0x0053D360-0x0053DCB9;0x0065E53A-0x0065E622 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0053d360.cpp", "image:terranx_original.exe:0x0053D360"], "reason": "Recover the genuine faction contact/introduction owner using Popup lifetime, typed Player/PlayerData, real diplomacy state and portrait storage; native guards and callee order correct retained seed contradictions."}
 // TRIED: `Popup popup;` RAII reproduces the whole BasePop/Scroll/ FlatButton/Sprite/Dialogs/Spot/Heap teardown cascade structurally (compiles, calls in the right order), but the prologue already diverges at instr #2 (mov vs push) - the frame/SEH setup this compiler emits for that one local doesn't match byte-for-byte. Field offsets into Players (0x00946A50, stride 0x59C) were cross-checked against src/faction.h's real Player layout and line up exactly.
@@ -2875,15 +2872,15 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG63043 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG63041 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG63045 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG63043 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG63047 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG63045 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     default:
@@ -3475,18 +3472,18 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
     return 1;
 }
 
-// RECOVERY_LITERAL: v1 0x0068D75C 0x0068D763 $SG63295 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D764 0x0068D76F $SG63297 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D770 0x0068D77A $SG63299 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D77C 0x0068D784 $SG63307 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D784 0x0068D790 $SG63308 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D790 0x0068D79E $SG63320 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7A0 0x0068D7AB $SG63326 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7AC 0x0068D7AE $SG63328 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7B0 0x0068D7B5 $SG63337 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7B8 0x0068D7BD $SG63339 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7C0 0x0068D7CB $SG63340 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7CC 0x0068D7DA $SG63342 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D75C 0x0068D763 $SG63293 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D764 0x0068D76F $SG63295 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D770 0x0068D77A $SG63297 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D77C 0x0068D784 $SG63305 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D784 0x0068D790 $SG63306 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D790 0x0068D79E $SG63318 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7A0 0x0068D7AB $SG63324 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7AC 0x0068D7AE $SG63326 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7B0 0x0068D7B5 $SG63335 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7B8 0x0068D7BD $SG63337 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7C0 0x0068D7CB $SG63338 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7CC 0x0068D7DA $SG63340 0x00540630
 // ORIGINAL: 0x00540630 ?energy_trade@@YAHHH@Z 0x00540630-0x005410F3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned540630-5410F3 full decoded instructions and verified literal keys68D74C-68D7CC", "Native54067D other-to-actor pact row;5406F1 tech_ranking35C;540D81/540D93 commerce304;54093B/54094A scaled3/4;540F15 wrapped signed product divided100;54106D storesperiodcount", "historical seed:src/unrecovered/00540630.cpp", "Pinned540958/540960/540967: load F800, unguarded byte at GameTechAchieved9A6670+F800, bit_count;54096F..54098F: subtract1, clamp1..99, signed divide. Independent outgoing FAA8 may be valid when F800=-1; neighboring-storage runtime effects remain unverified."], "reason": "Recover complete faction freebie, energy-for-technology and loan flows through existing typed faction/global owners and real popup/parser/network services. Preserve directed treaty rows, technology versus commerce ranking, wrapped signed valuation, live modal selections, network transfer order, native period-count loan field and the original unguarded selected-technology bitmap read. Invalid-index runtime effects, matching and game acceptance remain unproved."}
 // symbol    ?energy_trade@@YAHHH@Z
@@ -4824,13 +4821,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
         parse_says(0, get_adjective(faction_id_with), -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG63850 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG63848 0x00545D60
         X_pops("REJMAPS", 0x100000,
                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
         return;
     }
 
-// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG63851 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG63849 0x00545D60
     X_pops("TRADEMAPS", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -4883,13 +4880,14 @@ int __cdecl propose_attack(int actor, int other) {
                 parse_says(2, get_adjective(target), -1, -1);
                 X_pops("REJWARFAR", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
                 return 1;
-            }
-            policy_class = 2;
-            for (int region = 1; region < 128; region++) {
-                if (!bad_reg(region) && PlayersData[other].region_total_bases[region]
-                    && PlayersData[target].region_total_bases[region]) {
-                    policy_class = 1;
-                    break;
+            } else {
+                policy_class = 2;
+                for (int region = 1; region < 128; region++) {
+                    if (!bad_reg(region) && PlayersData[other].region_total_bases[region]
+                        && PlayersData[target].region_total_bases[region]) {
+                        policy_class = 1;
+                        break;
+                    }
                 }
             }
         }
@@ -5004,14 +5002,6 @@ int __cdecl propose_attack(int actor, int other) {
         }
     }
 
-    // WORKAROUND(inline): one free (empty) inline site stands in for an
-    // inline call the original has between the bribe exits and the REJWAR
-    // return. It only adds to later_j of the early exits (MATCHING_GUIDE 2.8
-    // rule 8), so the early ~Popup teardowns keep their out-of-line ~Scroll,
-    // and it charges nothing, so the closing teardown expands the last
-    // ClassList<StringStruct>::remove_all as the image does. It took twenty,
-    // then eleven, until the title lines called says() (Mac says__FPc).
-    diplo_site();
     total = 0;
     accepted = 0;
     offered = 0;
@@ -6173,7 +6163,7 @@ static inline int base_seen_by_faction(int base_id, int faction_id) {
         || (Bases[base_id].visibility & (1 << faction_id));
 }
 
-// RECOVERY_LITERAL: v1 0x0068DD20 0x0068DD31 $SG64400 0x0054B1C0
+// RECOVERY_LITERAL: v1 0x0068DD20 0x0068DD31 $SG64399 0x0054B1C0
 // RECOVERY_LITERAL: v1 0x0068DD34 0x0068DD43 $SG64402 0x0054B1C0
 // RECOVERY_LITERAL: v1 0x0068DD44 0x0068DD52 $SG64405 0x0054B1C0
 // RECOVERY_LITERAL: v1 0x0068DD54 0x0068DD60 $SG64409 0x0054B1C0
@@ -6203,10 +6193,11 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
                    FactionDiplomacyPortraits[faction_b], pop_wait);
             return;
         }
-        if (!DiploScratchFA48
-            && !X_pops("MAPBATTLEPLANS", 0x100000,
-                       FactionDiplomacyPortraits[faction_b], pop_wait)) {
-            return;
+        if (!DiploScratchFA48) {
+            if (!X_pops("MAPBATTLEPLANS", 0x100000,
+                        FactionDiplomacyPortraits[faction_b], pop_wait)) {
+                return;
+            }
         }
         net_maps(faction_a, faction_b, 1);
     }
@@ -10484,9 +10475,9 @@ Status: Complete
 // WORKAROUND(inline): dead /Ob2 budget spend; called with a constant it folds
 // to no code. The image tears down the early Popup exits of tech_trade with
 // an out-of-line ~Scroll; no natural spelling found yet supplies the spend
-// the original made after those exits (propose_attack needed only the site
-// count: see diplo_site; tech_trade's probes are real spend, free sites there
-// break 17-21 teardowns).
+// the original made after those exits (propose_attack needed only an `else`
+// after its REJWARFAR return; tech_trade's probes are real spend, free sites
+// there break 17-21 teardowns).
 static inline void diplo_spend(int x) {
     if (x == 1) x = 2;
     if (x == 2) x = 3;
