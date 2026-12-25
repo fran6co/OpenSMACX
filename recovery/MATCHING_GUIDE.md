@@ -14936,3 +14936,16 @@ Such an accessor changes a shared header, so:
   damage formula direct AND every clear()/says()/say_label() restored.
 - Score candidates by differing instructions after alignment (combo.py), not by
   differing bytes: one inserted byte makes the byte count useless.
+- Map wrap helpers (wrap_map_x, xrange, wrap_x_in_place and three unit-local
+  copies), tried as ONE body on 2026-12-25; the Mac has only xrange__Fi (flat
+  test, then x < 0, then x >= width, each arm returning). 31 bodies over the 29
+  units that use them. Best: `if (flat) return x; if (x < 0) return x + W;
+  if (x >= W) return x - W; return x;`. As the body of all three map.h helpers
+  it costs exactly the same symbols and leaves 29 functions different. Not
+  landed: spot_all and base_build match with the `?:` body and no stand-in, and
+  with the if body lose one stack slot whatever the call sites look like
+  (helper choice, named raw x). The standalone xrange (0x0048BEE0) does not
+  decide: most plain bodies reproduce it, no hoisted local needed. Operand
+  order in the arms (x + W or W + x) makes no difference. With the if body,
+  time_warp matches using xrange plus an in-place `x = a; x = f(x);`.
+  Next idea: a body between the two that keeps the arm's own result slot.
