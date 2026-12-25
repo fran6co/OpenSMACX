@@ -53,7 +53,7 @@
 
 // ORIGINAL: 0x00401000 ??0StringStruct@@QAE@H@Z 0x00401000-0x00401058 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:stringstruct-lifecycle-coverage", "Pinned original0x401000", "historical seed:src/recovered/00401000.cpp", "Real virtual-base construction and physical compiler-generated lifecycle symbols."], "reason": "Original constructor initializes five list fields after genuine virtual-base owner capture and table staging. The seed explicit integer is the compiler-supplied most-derived flag, not a source parameter. Real out-of-line constructor owns this entry; retain historical matching obligation."}
-// body src/jackal/classlist_constructor.h
+// body src/jackal/stringstruct.h
 // symbol    ??0?$ClassList@VStringStruct@@@@QAE@XZ
 // The explicit instantiation below emits the shared constructor.
 
@@ -87,7 +87,7 @@
 // ORIGINAL: 0x00401100 ?add@StringStruct@@QAEHH@Z 0x00401100-0x00401513 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 401100 selects explicit allocator then inherited allocation owner then mem_get, constructs entry size1C and payload size18 with distinct virtual-base tables. Native construction replaces seed vptr writes; source class names remain interpretations.", "Original 4013B1 publishes the entry allocation into the old tail next link before the null test; 4012D2/4014DC publish null payloads before returning4. Insertion hook result is ignored; count and position update only after it returns. Same-span legacy seed retained."], "reason": "Recover circular-list insertion with real node construction and the original partial updates on allocation failure."}
 // symbol    ?add@?$ClassList@VStringStruct@@@@QAEHH@Z
-// body src/jackal/stringstruct_inline.h
+// body src/jackal/stringstruct.h
 
 /*
 Purpose: Return the current string-list item ID.
@@ -309,7 +309,7 @@ template class ClassList<StringStruct>;
 // RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/00401760.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/00401760.cpp", "Historical seed spelling ?add@ServiceStruct@@QAEHH@Z; current source mapping ?add@ServiceStruct@@QAEHH@Z; emitted symbol ?add@ServiceProviderList@@QAEHH@Z."], "reason": "Original allocates entry1C/payload20 and invokes provider hook. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // TRIED: goto-preserving transcription of the Ghidra decompile (3-tier Heap::get/mem_get fallback, twice per node-type A/B, VCall slot0 insert callback); diverges at insn #7 in the prologue/local register allocation, not in the control-flow shape
 // symbol    ?add@?$ClassList@UServiceStruct@@@@QAEHH@Z
-// body src/jackal/stringstruct_inline.h
+// body src/jackal/stringstruct.h
 */
 template class ClassList<ServiceStruct>;
 
@@ -330,7 +330,7 @@ Purpose: Construct the node's list block through its real C++ owner.
          this constructor clears the five list words.
 // ORIGINAL: 0x00401B80 sub_401b80 0x00401B80-0x00401BD8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/recovered/units/00401b80.cpp"], "reason": "Retain the genuine source constructor, including natural inherited and virtual-base lifetime; superseded assembly scaffold is historical evidence, not another implementation."}
-// body src/jackal/classlist_constructor.h
+// body src/jackal/stringstruct.h
 // symbol    ??0?$ClassList@VPlayerStruct@@@@QAE@XZ
 // size      88 bytes
 Constructor implemented through the declared C++ base/member lifecycle; matching remains independently measurable.
@@ -372,7 +372,7 @@ Status: Complete
 // ORIGINAL: 0x00402320 sub_402320 0x00402320-0x00402349 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:30611dd8dcac1d36c7ad6321170c4bf4cc359561:src/recovered/00402320.cpp", "pinned:terranx_original:0x402320", "source:src/net_class.cpp"], "reason": "Original cleanup preserves StringAllocationHeap on null input; otherwise free only when owner is null, then clear handoff. Real Net/AlphaNet placement-delete callers discard its result. Indirect return consumers remain unverified. Preserve all original spans, names, claims and seed discoveries; no new byte grant."}
 // symbol    ??3@YAXPAXPAVHeap@@@Z
-// body      src/jackal/stringstruct_inline.h
+// body      src/jackal/stringstruct.h
 
 // The session list's constructor and add (Mac ClassList<SessionStruct>),
 // moved with their identities from net_class.cpp and alphanet_records.cpp:
@@ -428,7 +428,7 @@ Purpose: Build and link one selection node for the container this owns:
 // flags     frame;sp_ready;purged_ok
 // calls     0x00401B80 0x00402320 0x00402D10 0x005D4510 0x005D4680 0x00644DFF
 // symbol    ?add@?$ClassList@VSessionStruct@@@@QAEHH@Z
-// body src/jackal/stringstruct_inline.h
+// body src/jackal/stringstruct.h
 // indirect  0x00401E0D 0x00401E49 0x00401F2F 0x00401F6E 0x00402017 0x0040207B 0x004020B7 0x004021DC 0x00402232 0x004022EE
 // TRIED 2026-11-21 (template add): fe 42 rows (63 with the hand copy). Up
 //        to the fourth payload site the body and the unwind actions are
@@ -474,7 +474,7 @@ Status: Complete
 // ORIGINAL: 0x00402550 SpriteStruct::add 0x00402550-0x00402963 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:1240d9eead700ef28006f35018fca68d1123defd:src/leaf_recoveries.cpp", "pinned:SpriteList tables6708A0/6708A4;6116E0 calls611730 with virtual-baseview+28", "pinned:SpriteListBase tables66943C/669438 and list fields +8..+18; StringStruct independently uses 6693A4/6693A0", "source:src/spritebox.h;source:src/stringstruct.h", "source:recovery/tests/test_sprite_list_producer_actual_source.py"], "reason": "Recover SpriteList insertion through its sibling ring owner and distinct polymorphic string/sprite payload siblings, with compiler-owned virtual allocation-base lifetime. Combined constructor/destructor evidence supports the separate SpriteListBase owner model; the ring fields remain layout-compatible and separately owned. Historical identities, spans, claims and seed discoveries remain obligations. Producer partial-state behavior and null/error returns remain unchanged."}
 // symbol    ?add@?$ClassList@USpriteStruct@@@@QAEHH@Z
-// body src/jackal/stringstruct_inline.h
+// body src/jackal/stringstruct.h
 // Historical seed finding: TRIED fallback __stdcall(int) signature; native ECX/prologue supports thiscall
 // Historical seed finding: signature divergence from ServiceStruct::add sibling begins at instruction 7
 // Historical seed finding: native body allocates the 0x1C entry and 0x20 sprite payload, with calls at 0x5D4510, 0x5D4680 and 0x644DFF

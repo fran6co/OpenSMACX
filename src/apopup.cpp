@@ -354,7 +354,7 @@ void __cdecl sprite_draw_func(Sprite *sprite, GraphicWin *owner,
 
 /*
 // ORIGINAL: 0x004048A0 ??0Popup@@QAE@XZ 0x004048A0-0x004048F7;0x00650760-0x00650772 BYTE_EXACT
-// body      src/popup.h
+// body      src/apopup.cpp
 // size      105 bytes
 // prototype void (__thiscall ??0Popup@@QAE@XZ)(Popup* this)
 // callers   104   call targets   2

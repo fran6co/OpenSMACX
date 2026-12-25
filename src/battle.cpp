@@ -4206,7 +4206,7 @@ L_50b203:
 /*
 Purpose: Append a decimal number to the StringTemp buffer.
 // ORIGINAL: 0x0050B8A0 ?say_num@@YAXH@Z 0x0050B8A0-0x0050B8CA BYTE_EXACT
-// body      src/strings.h
+// body      src/string_table.h
 // size      42 bytes
 // prototype void (__cdecl ?say_num@@YAXH@Z)(int)
 // kind      game
@@ -4229,7 +4229,7 @@ Status: Complete
 
 // ORIGINAL: 0x0050B8F0 sub_50b8f0 0x0050B8F0-0x0050B90A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:a1347e25:src/recovered/0050b8f0.cpp complete original identity/spans and historical claims/findings.", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x50b8f0 full native body review.", "source:src/veh.cpp existing real state owners; no executable-address alias or synthetic receiver."], "reason": "Recover the complete short helper through established source-owned diplomacy, vehicle, text or window state; preserve signed sentinel behavior, original receiver/argument order and conditional callbacks."}
-// body src/veh.h
+// body src/veh_stack.h
 // symbol    ?veh_down@@YAHH@Z
 // BODY IN veh.h, as `MEASURED inline`.
 

@@ -3651,14 +3651,14 @@ L_4ffea4:
 // Clear the first character without disturbing the reusable buffer storage.
 // ORIGINAL: 0x00500120 ?clear@@YAXXZ 0x00500120-0x00500128 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00500120-0x00500128 writes 0x009B86A0", "git:49d164a4:src/recovered/00500120.cpp;source:src/strings.cpp:StringTemp"], "reason": "The original zeroes the first byte of the shared scratch buffer, whose real storage is StringTemp in this translation unit."}
-// body src/strings.h
+// body src/string_table.h
 // BODY IN strings.h, as `MEASURED inline`.
 
 
 // Append a caller-supplied string to the shared scratch buffer.
 // ORIGINAL: 0x00500130 ?says@@YAXPBD@Z 0x00500130-0x00500146 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00500130-0x00500146 calls strcat with 0x009B86A0", "git:49d164a4:src/recovered/units/00500130.cpp;source:src/strings.cpp:StringTemp"], "reason": "The original appends a caller string into the source-owned shared StringTemp buffer."}
-// body src/strings.h
+// body src/string_table.h
 // BODY IN strings.h, as `MEASURED inline`.
 
 /*

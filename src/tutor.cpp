@@ -150,7 +150,7 @@ tut_check2(int flag) {
 
 /*
 // ORIGINAL: 0x004BA6B0 ??0TutWin@@QAE@XZ 0x004BA6B0-0x004BA71E BYTE_EXACT
-// body      src/tutwin.h
+// body      src/tutor.cpp
 // size      110 bytes
 // prototype void (__thiscall ??0TutWin@@QAE@XZ)(TutWin* this)
 // callers   1   call targets   1

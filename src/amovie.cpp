@@ -345,7 +345,7 @@ Purpose: Close the MCI stream and window. The MCIVideo member and GraphicWin
 Purpose: Shut the MCI device down; the palette member is destroyed by the
          compiler after the body.
 // ORIGINAL: 0x004042C0 ??1MCIVideo@@QAE@XZ 0x004042C0-0x00404309;0x006506F0-0x00650705 FILE BYTE_EXACT
-// body src/alphamovie.h
+// body src/jackal/mci_video.h
 // size      94 bytes
 // prototype void (__thiscall ??1MCIVideo@@QAE@XZ)(MCIVideo* this)
 // callers   1   call targets   2

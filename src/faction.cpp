@@ -10473,7 +10473,7 @@ Status: Complete
 Purpose: Check whether the primary faction has at least one of the specified agendas (bitfield)
          with the secondary faction.
 // ORIGINAL: 0x005591E0 ?has_agenda@@YAHHHH@Z 0x005591E0-0x00559209 BYTE_EXACT
-// body src/faction.h
+// body src/faction_agenda.h
 // size      41 bytes
 // prototype int (__cdecl ?has_agenda@@YAHHHH@Z)(int factionID, int factionIDWith, int agenda)
 // callers   1   call targets   0

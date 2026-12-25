@@ -1190,7 +1190,7 @@ Purpose: Append one clickable cross-reference to a caller-owned help buffer.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0044CB80 ?help_create_link@@YAXPAD00@Z 0x0044CB80-0x0044CBC2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0068353C-0x0068354A contains the original markup strings >, = and $LINK<", "source:src/recovered/units/0044cb80.cpp preserves five strcat calls and the original 0x0044CB80 span", "source:src/leaf_recoveries.cpp help builders call this free helper"], "reason": "Home the Datalink-family link formatter as ordinary C++ markup construction in the product TU, replacing the empty leaf placeholder while retaining the original identity."}
-// body      src/datalink.h
+// body      src/help_link.h
 // size      66 bytes
 Return Value: n/a
 Status: Product body; measure before granting a byte claim.

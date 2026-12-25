@@ -4240,7 +4240,7 @@ int Net::check_message(unsigned long player, unsigned long stamp) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00633180.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
 // TRIED: __stdcall(int) free function per the literal contract - ecx is read as an object throughout and only one dword is popped (ret 4), so recast as a __thiscall member (VoiceRxOwner::method) taking the real stack int; body transcribes the two heap/mem_get alloc-retry blocks (0x1c node, 0x60 VoiceRx) and list splice, but does not reproduce the original's SEH prologue (no local objects requiring an unwind frame here).
 // symbol    ?add@?$ClassList@VJackalVoiceRx@@@@QAEHH@Z
-// body src/jackal/stringstruct_inline.h
+// body src/jackal/stringstruct.h
 // The Mac's ClassList<JackalVoiceRx>::add(int): the template body,
 // instantiated here by Net::sub_632cc0's call.
 

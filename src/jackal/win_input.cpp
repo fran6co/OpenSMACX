@@ -300,7 +300,7 @@ void __cdecl do_all_non_input() {
 /*
 Purpose: Process draw related message.
 // ORIGINAL: 0x005FCB60 ?do_draw@@YAHXZ 0x005FCB60-0x005FCBAC BYTE_EXACT
-// body      src/jackal/window.cpp
+// body      src/jackal/win_input.cpp
 // size      76 bytes
 // prototype
 // callers   1   call targets   3
@@ -351,7 +351,7 @@ void __cdecl do_all_draws() {
 /*
 Purpose: Process keyboard related message.
 // ORIGINAL: 0x005FCC20 ?do_keyboard@@YAXXZ 0x005FCC20-0x005FCC6D BYTE_EXACT
-// body      src/jackal/window.cpp
+// body      src/jackal/win_input.cpp
 // symbol    ?do_keyboard@@YAHXZ
 // size      77 bytes
 // prototype
@@ -701,7 +701,7 @@ void __cdecl nullsub_194() {
 /*
 Purpose: Legacy sound processing hook retained as a no-op.
 // ORIGINAL: 0x005FD2B0 ?do_sound@@YAHXZ 0x005FD2B0-0x005FD2B3 BYTE_EXACT
-// body      src/jackal/autosound.cpp
+// body      src/jackal/win_input.cpp
 // CORRECTED from ?do_sound@@YAXXZ
 //   body is `xor eax, eax; ret` - a void function would emit `ret` alone
 // size      3 bytes
