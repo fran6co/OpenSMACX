@@ -8480,19 +8480,7 @@ Purpose: Decide which window a screen position belongs to, translating the
 //            `flags & WinFlagVisible` that asks for a register.
 Status: WIP
 */
-// WORKAROUND(inline): dead /Ob2 budget probe, 2 tests. It folds away but
-// spends the budget that makes the modal-window path call screen_to_client
-// out of line (0x005F7207 `call 0x5ed2d0`) while the focus path above it
-// expands it, as the image does; 2-4 tests measure 304/304, none or 1
-// expands every site.
-static int gmw_budget_probe(int x) {
-    if (x == 1) x = 2;
-    if (x == 2) x = 3;
-    return x;
-}
-
 Win *Win::get_mouse_window(int *x, int *y) {
-    gmw_budget_probe(0);  // WORKAROUND(inline), see above
     OriginalScreenX = *x;
     OriginalScreenY = *y;
 
@@ -8542,9 +8530,10 @@ Win *Win::get_mouse_window(int *x, int *y) {
     }
     // A pointer owner is returned as it is; only the hit-tested paths
     // below map a non-direct hit to its poWinBase_ (0x005F712D).
-    if (found != nullptr) {
+    // The one-line ifs from here on carry no braces: with them VC6 also expands
+    // screen_to_client on the modal-window path, which the image calls (0x005F7207).
+    if (found != nullptr)
         return found;
-    }
 
     if (Win::focus_window_ != nullptr) {
         Win::focus_window_->screen_to_nonclient(x, y);
@@ -8567,15 +8556,13 @@ Win *Win::get_mouse_window(int *x, int *y) {
     } else {
         for (int index = 0; index < Win::root_count_; ++index) {
             found = get_mouse_window_recurse(Win::root_windows_[index], x, y);
-            if (found != nullptr) {
+            if (found != nullptr)
                 break;
-            }
         }
     }
 
-    if (found != nullptr && Win::mouse_direct_ == 0) {
+    if (found != nullptr && Win::mouse_direct_ == 0)
         found = found->poWinBase_;
-    }
     return found;
 }
 
@@ -9050,7 +9037,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = Win::bubble_font_->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54724 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54719 0x005F83D0
                          Win::bubble_font_->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

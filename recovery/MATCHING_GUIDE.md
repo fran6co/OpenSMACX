@@ -275,7 +275,11 @@ without `/Oy-`).
   copies (+1.25 each), split `if`s (+1.25), if/else assignments instead of
   `?:` (+2.75), `!= 0` (+0.5), `x = x + 1` (+0.75), braces (+0.5 per arm)
   and pointer locals that are used once or twice. Each member level costs
-  0.5, so a long `a.b.c.d` chain is expensive. Screened 2026-11-19: making
+  0.5, so a long `a.b.c.d` chain is expensive. Braces are source evidence:
+  before adding or keeping a budget probe, try the one-line `if`s with and
+  without them. Dropping three pairs removed get_mouse_window's probe
+  (0x005F6F10; 2026-12-25 sweep of the probes: the only one braces alone
+  settle). Screened 2026-11-19: making
   every `GameDataStateStorage.fields_.X` a separate plain global, tree-wide,
   loses 25 fe-exact functions and gains none (15 lost with the lock masks
   kept in the union). The codegen changes too: at_climax's
