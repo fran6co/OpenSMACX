@@ -19,7 +19,6 @@
 // 2026-11-07 TU map). It opens with the g_CRASH_LANDING_WAVE init thunks and
 // holds new-game and scenario setup, faction setup/elimination and the social
 // engineering functions through social_select, in image order.
-#define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 #include <shellapi.h>
 #include <ctype.h> // yearmotize preserves the original signed-byte CRT arguments.

@@ -14972,6 +14972,21 @@ Such an accessor changes a shared header, so:
   base_production is exact with two small spellings. Placement in base.h,
   0-12 header symbols, control-flow, expression and statement spellings (one
   and two at a time) do not close them.
+- **A per-unit switch around a header body is a stand-in (2026-12-25).**
+  `~Dialogs` was visible to 16 units and hidden from the rest. Visible to all,
+  155 of the 169 others were unchanged. Of the 14 that moved, statwin needed
+  label_text() (budget), eight only had to drop one include they do not need
+  (symbol counter), and five are open: netwin (pick_map calls it in the closing
+  teardown), enemy, icons, probe, vehdraw (register ties; 6, 11, 2 and 2 rows).
+  No single counter shift serves both groups of units.
+  What such a change costs at link time, in the order to repair it:
+  1. thunk order of the units the image keeps thunks from (here apopup, basewin,
+     datalink, deswin): move or drop includes. Score every kept function's order,
+     the code, and the order in which the object first asks for library members;
+     thunks alone accept wrong orders. In apopup `on_modal` must stay before
+     `~Sprite`, and basebutton must be asked for before stringlist.
+  2. the Caviar filler: start the annealing from the present set. It is one or
+     two groups off and solved in seconds; from nothing 640 runs failed.
 - A helper's declared types are a lever of their own (2026-12-25): a const
   return, a const or unsigned parameter changes what /Ob2 expands even when
   the body and the generated code stay the same.

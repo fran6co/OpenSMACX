@@ -280,7 +280,7 @@ void MultiWin::on_right_click(int x, int y) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
-        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG61010 0x00478150
+        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG61017 0x00478150
         NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
         return;
     }
@@ -649,7 +649,7 @@ done:
   MultiWindowLastSeconds = local_c;
 }
 
-// RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG61199 0x00479270
+// RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG61206 0x00479270
 static inline void format_time_bonus(int carets) {
     clear();
     space();

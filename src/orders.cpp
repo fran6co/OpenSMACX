@@ -21,7 +21,6 @@
 // ends at the path TU's initializer); the original file name is unknown.
 #include "stdafx.h"
 #include "sprite.h"
-#define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "vehicle_text.h"
 #include "popup.h"
 #include "basepop.h"

@@ -56,7 +56,6 @@
 #include "font.h"
 #include "font_queue.h"
 #include "crt_random_inline.h"
-#include "infowin.h"
 #include "worldwin.h"
 #include "reportif.h"
 #include "maininterface.h"
@@ -2298,10 +2297,10 @@ void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
     }
 }
 
-// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG65143 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG65144 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG65145 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG65146 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG65015 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG65016 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG65017 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG65018 0x005062B0
 /*
 Purpose: Bump a vehicle up a morale step, and say so.
 // ORIGINAL: 0x005062B0 ?promote@@YAXH@Z 0x005062B0-0x0050648B BYTE_EXACT

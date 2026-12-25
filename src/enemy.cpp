@@ -1,4 +1,5 @@
 // Per-vehicle enemy movement, using genuine source-owned game APIs.
+#define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 #include "log.h"
 

@@ -35,9 +35,9 @@
 // symbol    _$E113
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
-#define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "sprite.h"
 #include "font_metrics.h"
+#include "base.h"       // cost_factor and upgrade_prototype
 #include "designwin.h"
 #include "interface_fonts.h"
 #include "map.h"
@@ -52,7 +52,6 @@
 #include "popup.h"
 #include "basepop.h"
 #include "stdafx.h"
-#include "base.h"       // cost_factor and upgrade_prototype
 #include "fx.h"         // workshop selection effect
 #include "interface_sounds.h"
 #include "netmsg.h"     // existing network-message dependency

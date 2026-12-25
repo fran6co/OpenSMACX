@@ -19,6 +19,7 @@
 // Recovered interface and fixed asset contribution. This inferred source
 // correspondence does not prove a historical translation-unit filename.
 
+#define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 
 #include "font.h"

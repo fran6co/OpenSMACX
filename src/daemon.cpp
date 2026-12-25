@@ -41,7 +41,6 @@
 // Moved here from game.cpp with its lines unchanged: the span is the dynamic
 // initializer of NetDaemonSavedProcessSlots (defined below, after
 // NetDaemonNet), not a function.
-#define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 #include <mmsystem.h>
 #include "netdaemon.h"

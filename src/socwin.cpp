@@ -682,26 +682,26 @@ void SocialWin::draw_info() {
         if (PlayersData[factionID_].se_alloc_labs
             > 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs) {
             say_num(-range(shift * imbalance, 0, 0x28));
-// RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG61383 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG61390 0x004AFB60
             says("% ");
             say_label(60);
             if (10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs != 0) {
                 say_comma();
                 say_num(-range(shift * imbalance * 2, 0, 0x50));
-// RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG61385 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG61392 0x004AFB60
                 says("% ");
                 say_label(169);
             }
         } else {
             if (PlayersData[factionID_].se_alloc_labs != 0) {
                 say_num(-range(shift * imbalance * 2, 0, 0x50));
-// RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG61388 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG61395 0x004AFB60
                 says("% ");
                 say_label(60);
                 say_comma();
             }
             say_num(-range(shift * imbalance, 0, 0x28));
-// RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG61389 0x004AFB60
+// RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG61396 0x004AFB60
             says("% ");
             say_label(169);
         }
@@ -714,7 +714,7 @@ void SocialWin::draw_info() {
         clear();
         say_label(350);
         say_colon();
-// RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG61391 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG61398 0x004AFB60
         says("+");
         say_num(upheaval_magnitude(upheaval));
         space();
@@ -791,7 +791,7 @@ void SocialWin::draw_overview() {
         }
 
         clear();
-// RECOVERY_LITERAL: v1 0x0068749C 0x006874A0 $SG61416 0x004B0410
+// RECOVERY_LITERAL: v1 0x0068749C 0x006874A0 $SG61423 0x004B0410
         says("SOC");
         says(SocialEffects[effect].set1);
         if (text_open(0, StringTemp) != 0) {
@@ -838,7 +838,7 @@ void SocialWin::draw_overview() {
 
         clear();
         if (socEffect_.values_[effect] > 0) {
-// RECOVERY_LITERAL: v1 0x006874A0 0x006874A2 $SG61436 0x004B0410
+// RECOVERY_LITERAL: v1 0x006874A0 0x006874A2 $SG61443 0x004B0410
             says("+");
         }
         say_num(socEffect_.values_[effect]);
@@ -1246,11 +1246,11 @@ void SocialWin::draw_mouseover() {
 
                 clear();
                 if (value < 0) {
-// RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG61537 0x004B1080
+// RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG61544 0x004B1080
                     says("-");
                     MainInterfaceGlobal.Buffer::set_text_color(0x67, -1, 1, 1);
                 } else {
-// RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG61539 0x004B1080
+// RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG61546 0x004B1080
                     says("+");
                     MainInterfaceGlobal.Buffer::set_text_color(0x98, -1, 1, 1);
                 }
@@ -1363,7 +1363,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
 
     clear();
     if (socEffect_.values_[effect] > 0) {
-// RECOVERY_LITERAL: v1 0x006874AC 0x006874AE $SG61571 0x004B17A0
+// RECOVERY_LITERAL: v1 0x006874AC 0x006874AE $SG61578 0x004B17A0
         says("+");
     }
     say_num(socEffect_.values_[effect]);
@@ -2319,7 +2319,7 @@ void SocialWin::init(int faction_id) {
     }
 
     if (!effectIcons_[0].has_pixel_pointer()) {
-// RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG61872 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG61879 0x004B2740
         sheet.load_pcx("socwin.pcx", 0, 10, 0xec);
         // Ten rows of three triplets; x restarts in the row clause. The Mac twin
         // (0x1C9864) indexes the sprite by the three counters (0x18C / 0x84 / 0x2C);
@@ -2660,7 +2660,7 @@ void SocialWin::init(int faction_id) {
             // 0x4B3C0B: test; jne to the vbase adjustment, null arm first.
             GraphicWin *graphics = MapWinTable[0] == 0
                 ? 0 : static_cast<GraphicWin *>(window);
-// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG61981 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG61988 0x004B2740
             TutorialWindow.tut_win(graphics, "SOCWIN", out_a, out_b,
                 0, 1, -1, -1);
         }

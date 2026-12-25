@@ -38,15 +38,15 @@
 // symbol    _$E118
 // stand-in: see ~Dialogs in dialogs.h. base_editor's closing teardown expands
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
-#define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
 #include "sprite.h"
 #include "wave.h"
 #include <mmsystem.h>
+#include "xpops.h"
 #include "faction.h"
 #include "lock.h"
+#include <cstdint>
 #include "infowin.h"
-#include "popmenu.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "win.h"
 #include "interface_fonts.h"
@@ -70,7 +70,6 @@
 #include "popup.h"
 #include "datalink.h"
 #include "veh.h"
-#include "xpops.h"
 #include "pulldown.h"
 #include "interlude.h"
 #include "interface_palette.h"
@@ -86,8 +85,8 @@
 #include "strings.h"
 #include "worldwin.h"
 #include "text.h"
+#include "popmenu.h"
 #include "win_pointer.h"
-#include <cstdint>
 #include "council.h"
 #include "reportif.h"
 #include "base.h"

@@ -111,9 +111,6 @@ class Dialogs : public ListBox,
   // config_game, crash_landing, order_veh, process_message, ... expand it
   // (close, ~EditGroup, ~SpriteBox, ~CheckBox, ~RadioButton, ~ListBox) while
   // smaller callers run out of /Ob2 budget and call the copy.
-  // WORKAROUND(decl): only TUs defining DIALOGS_DTOR_INLINE see the body;
-  // making it visible everywhere flips ties in pattern-260 canaries
-  // (ReportIF::on_iface_button_clicked) and expands it where the image calls.
   // Body below the class.
   virtual ~Dialogs();
   void close();  // hides ListBox::close; the image's body is one `ret`
@@ -161,13 +158,11 @@ class Dialogs : public ListBox,
 
 };
 
-// WORKAROUND(decl): measured 2026-11-19, the image calls this destructor's
-// copy 0x00406910 from 88 sites in 30 units, including units that expand it
-// elsewhere (control_turn expands once and calls twice); with the body
-// visible to every unit StatusWin::on_right_click (45 -> 345) and
-// NetWin::pick_map (123 -> 236) expand it. A budget split, not yet
-// reproduced without the per-unit gate.
-#ifdef DIALOGS_DTOR_INLINE
+// WORKAROUND(decl): five units (enemy, icons, netwin, probe, vehdraw) hide the
+// body. In NetWin::pick_map the closing teardown expands it where the image
+// calls it (/Ob2 budget); the other four only change register ties that follow
+// the unit's symbol counter (2026-12-25).
+#ifndef DIALOGS_DTOR_CALLED
 // The image's copy keeps an ebp frame: its emitting unit was /Oy- (the
 // first copy is in apopup.cpp, in the Popup COMDAT group).
 inline Dialogs::~Dialogs() { close(); }

@@ -20,23 +20,19 @@
 // symbol    ??_GPopup@@UAEPAXI@Z
 // kind      game
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
-#define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
 // The list and window headers come first: VC6 emits the inline copies in the
 // order their headers are read, and the image has StringList's (0x00406670),
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include "stringstruct.h"
+#include <cstring>
 #include <shellapi.h>
 #include "ambience.h"
 #include "menu.h"
-#include "xpops.h"
-#include "sprite.h"
-#include "fx.h"
-#include "main.h"  // PopupModalActive, shared modal width override.
-#include "radiobutton.h"
-#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
-#include "game.h"
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
+#include "sprite.h"
+#include "main.h"  // PopupModalActive, shared modal width override.
+#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "basebutton.h"
 #include "interface_fonts.h"
 #include "sprite.h"
@@ -47,7 +43,6 @@
 #include "palette.h"
 #include "buffer.h"
 #include "veh.h"
-#include "flatbutton.h"
 #include <vfw.h>
 #include "scroll.h"
 #include "text.h"
@@ -55,9 +50,9 @@
 #include "dialogs.h"
 #include "interface_sounds.h"
 #include "map.h"
-#include "rectangle_operations.h"
 #include "game.h"
 #include "popup.h"
+#include "fx.h"
 #include "dialog.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
@@ -65,9 +60,8 @@
 #include "font.h"
 #include "net_class.h"
 #include "mapwin.h"     // MainInterfaceGlobal - the iface window at 0x007AE820
-#include "spritebox.h"
+#include "rectangle_operations.h"
 #include "pulldown.h"
-#include <cstring>
 #include "diplopop.h"
 
 // Queues StringTemp with an id on a deferred message list.
@@ -816,13 +810,13 @@ int Popup::on_link_clicked(int id, char *link) {
     if (link == 0) {
         return 1;
     }
-// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG62675 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG62441 0x004050A0
     if (stricmp(link, "homelink") == 0) {
         ExitTurnLoop = 1;
         fallout();
         ShowWindow(HandleMain, 0);
-// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG62677 0x004050A0
-// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG62676 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG62443 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG62442 0x004050A0
         ::ShellExecuteA(0, "open", "http:\\\\www.firaxis.com", 0, 0, 1);
         return 1;
     }
@@ -1370,7 +1364,7 @@ Scroll *Popup::on_listbox_scroll_delete(Scroll *scroll) {
 int Popup::start(char *text_file, const char *text_label, int value,
                  char *override_text, int flags, GraphicWin *owner_window) {
     if (strcmp(text_file, ScriptPopupFile) != 0
-// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG62851 0x00406380
+// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG62617 0x00406380
         && strcmp(text_file, "SCRIPT.txt") != 0) {
         return BasePop::start(text_file, text_label, value, override_text, flags,
                               owner_window);
@@ -1378,8 +1372,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled == 0) goto fallback;
-// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG62858 0x00406380
-// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG62857 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG62624 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG62623 0x00406380
         FILE *const fp = fopen("alienIscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -1393,8 +1387,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
     if (PopupDialogFactionID <= 0 || PopupDialogFactionID >= 8) goto fallback;
     if ((Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) == 0) goto fallback;
     {
-// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG62873 0x00406380
-// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG62872 0x00406380
+// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG62639 0x00406380
+// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG62638 0x00406380
         FILE *const fp = fopen("alienuscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);

@@ -24,7 +24,6 @@
 // 0x00688360 to corner_the_market's at 0x006891B0, with DipEdit's
 // on_button_clicked literal (0x00688F78) between editor_who and
 // editor_reset_faction. The filename is ours.
-#define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
 #include "technology.h"
 #include "console.h"
