@@ -4097,6 +4097,18 @@ we cannot see, so the numbers are fitted within about 0.3 unit.
      at sites before it and never at sites after it (`probe_position.py 6 3
      if1`). This is the mechanism behind 2.3's "dead spend takes depth only
      from return sites before it".
+   - **Measuring a missing spend** (2026-12-26). Put one dead helper of k
+     one-line ifs in a scratch copy, raise k from 0, and note where the
+     function turns exact. The k still needed is a gradient: a helper spelling
+     that lowers it is dearer in the right direction even when the diff does
+     not move. Two callers that need about the same k share an underpriced
+     helper. Measured on the provider choosers, not landed: with
+     `~ServiceList` in its class as `{ close(); }` (as ~PlayerList and
+     ~SessionList) pick_service 0x004E26E0 needs 4 and choose_service
+     0x00630D70 needs 6; with ClassList::seek_pos's two walks as `for` loops
+     (the Mac's shape, 0x4F640) they need 2 and 5. The `for` form changes no
+     other function's code except draw_item 0x004927C0, which its pads tune.
+     `current_entry` with an `else` also lowers k but breaks apopup: rejected.
 5. **Deeper levels** (medium). A third level, such as ~FlatButton inside an
    expanded ~Scroll, is decided after pass 2 and gets what is left. In
    PickTech::pick, each added dead probe removes one ~FlatButton expansion
