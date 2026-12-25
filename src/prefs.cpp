@@ -56,20 +56,6 @@ const char *PrefsFile = ".\\Alpha Centauri.Ini";   // 0x006900CC
 // RECOVERY_OBJECT: v1 0x006900D0 ?PrefsSection@@3PBDB
 const char *PrefsSection = "Alpha Centauri";       // 0x006900D0
 
-// WORKAROUND(noinline): expanded twin of prefs_get(LPCSTR, int, BOOL); see
-// the out-of-line definition below.
-inline int __cdecl prefs_get_inline(LPCSTR key_name, int default_value, BOOL use_default) {
-    clear();
-    say_num(default_value);
-    if (use_default) {
-        strcpy(TextBufferGetPtr, StringTemp);
-    } else {
-        GetPrivateProfileStringA(PrefsSection, key_name, StringTemp,
-            TextBufferGetPtr, 256, PrefsFile);
-    }
-    return atoi(SharedTextReader.update());
-}
-
 // Each binary preference default in pinned prefs_load 0x0059DCF0 has its own
 // "1"/"0" literal pair (0x00690160/64, 0x00690174/78, 0x006901B4/B8,
 // 0x006901C4/C8), so the bit loop is written out at every site rather than
@@ -79,19 +65,19 @@ inline int __cdecl prefs_get_inline(LPCSTR key_name, int default_value, BOOL use
 #define PREFS_GET_BINARY(value) \
     { \
         int non_pad = 0; \
-        StringTemp[0] = 0; \
+        clear(); \
         for (int shift = 31; shift >= 0; shift--) { \
             if ((1 << shift) & (value)) { \
                 non_pad = 1; \
-                strcat(StringTemp, "1"); \
+                says("1"); \
             } else if (non_pad || shift < 8) { \
-                strcat(StringTemp, "0"); \
+                says("0"); \
             } \
         } \
     }
 
-// RECOVERY_LITERAL: v1 0x006900FC 0x006900FE $SG51183 0x0059D980
-// RECOVERY_LITERAL: v1 0x00690100 0x0069010D $SG51184 0x0059D980
+// RECOVERY_LITERAL: v1 0x006900FC 0x006900FE $SG51176 0x0059D980
+// RECOVERY_LITERAL: v1 0x00690100 0x0069010D $SG51177 0x0059D980
 /*
 Purpose: Attempt to read the setting's value from the ini file.
 // ORIGINAL: 0x0059D980 ?prefs_get@@YAPADPADPADH@Z 0x0059D980-0x0059DA19 BYTE_EXACT
@@ -129,24 +115,7 @@ LPSTR __cdecl prefs_get(LPCSTR key_name, LPCSTR default_value, BOOL use_default)
     return SharedTextReader.update();
 }
 
-// WORKAROUND(noinline): the standalone defaults expand the integer
-// lookup. prefs_load calls it at both Laptop sites, sharing each key
-// with its corresponding standalone default.
-static inline uint32_t default_prefs_impl(bool loading) {
-    uint32_t base_prefs = PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK | PREF_AUTO_FORMER_BUILD_ADV
-        | PREF_AUTO_FORMER_PLANT_FORESTS | PREF_AUTO_END_MOVE_SPOT_VEH_WAR
-        | PREF_AUTO_END_MOVE_SPOT_VEH_TRUCE | PREF_AUTO_END_MOVE_SPOT_VEH_TREATY
-        | PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG | PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH
-        | PREF_BSC_AUTO_DESIGN_VEH | PREF_BSC_MOUSE_EDGE_SCROLL_VIEW | PREF_AV_BACKGROUND_MUSIC
-        | PREF_AV_SOUND_EFFECTS | PREF_MAP_SHOW_GRID | PREF_UNK_10
-        | PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH | PREF_BSC_AUTOSAVE_EACH_TURN
-        | PREF_AUTO_WAKE_VEH_TRANS_REACH_LAND;
-    LPCSTR key = "Laptop";
-    return (loading ? prefs_get(key, 0, false) : prefs_get_inline(key, 0, false)) ? base_prefs : base_prefs  // 0xA3E1DD16 : 0xBBE1DD96
-        | PREF_AV_SECRET_PROJECT_MOVIES | PREF_AV_SLIDING_WINDOWS | PREF_AV_MAP_ANIMATIONS;
-}
-
-// RECOVERY_LITERAL: v1 0x00690110 0x00690117 $SG51192 0x0059DA20
+// RECOVERY_LITERAL: v1 0x00690110 0x00690117 $SG51184 0x0059DA20
 /*
 Purpose: Get the default value for the 1st set of preferences.
 // ORIGINAL: 0x0059DA20 ?default_prefs@@YAHXZ 0x0059DA20-0x0059DA99 BYTE_EXACT
@@ -162,20 +131,20 @@ Return Value: Default preferences
 Status: Complete
 */
 uint32_t __cdecl default_prefs() {
-    return default_prefs_impl(false);
-}
-
-static inline uint32_t default_prefs2_impl(bool loading) {
-    uint32_t base_prefs2 = MPREF_ADV_DETAIL_MAIN_MENUS | MPREF_BSC_AUTO_PRUNE_OBS_VEH
-        | MPREF_AV_VOICEOVER_STOP_CLOSE_POPUP | MPREF_AV_VOICEOVER_TECH_FAC
-        | MPREF_MAP_SHOW_BASE_NAMES | MPREF_MAP_SHOW_PROD_WITH_BASE_NAMES
-        | MPREF_ADV_RIGHT_CLICK_POPS_UP_MENU | MPREF_ADV_QUICK_MOVE_VEH_ORDERS
-        | MPREF_AUTO_FORMER_BUILD_SENSORS | MPREF_AUTO_FORMER_REMOVE_FUNGUS; // 0x327168 : 0x3A7168
+    uint32_t base_prefs = PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK | PREF_AUTO_FORMER_BUILD_ADV
+        | PREF_AUTO_FORMER_PLANT_FORESTS | PREF_AUTO_END_MOVE_SPOT_VEH_WAR
+        | PREF_AUTO_END_MOVE_SPOT_VEH_TRUCE | PREF_AUTO_END_MOVE_SPOT_VEH_TREATY
+        | PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG | PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH
+        | PREF_BSC_AUTO_DESIGN_VEH | PREF_BSC_MOUSE_EDGE_SCROLL_VIEW | PREF_AV_BACKGROUND_MUSIC
+        | PREF_AV_SOUND_EFFECTS | PREF_MAP_SHOW_GRID | PREF_UNK_10
+        | PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH | PREF_BSC_AUTOSAVE_EACH_TURN
+        | PREF_AUTO_WAKE_VEH_TRANS_REACH_LAND;
     LPCSTR key = "Laptop";
-    return (loading ? prefs_get(key, 0, false) : prefs_get_inline(key, 0, false)) ? base_prefs2 : base_prefs2 | MPREF_AV_SLIDING_SCROLLBARS;
+    return prefs_get(key, 0, false) ? base_prefs : base_prefs  // 0xA3E1DD16 : 0xBBE1DD96
+        | PREF_AV_SECRET_PROJECT_MOVIES | PREF_AV_SLIDING_WINDOWS | PREF_AV_MAP_ANIMATIONS;
 }
 
-// RECOVERY_LITERAL: v1 0x00690118 0x0069011F $SG51200 0x0059DAA0
+// RECOVERY_LITERAL: v1 0x00690118 0x0069011F $SG51189 0x0059DAA0
 /*
 Purpose: Get the default value for the 2nd set of preferences.
 // ORIGINAL: 0x0059DAA0 ?default_prefs2@@YAHXZ 0x0059DAA0-0x0059DB19 BYTE_EXACT
@@ -191,7 +160,13 @@ Return Value: Default preferences 2nd set
 Status: Complete
 */
 uint32_t __cdecl default_prefs2() {
-    return default_prefs2_impl(false);
+    uint32_t base_prefs2 = MPREF_ADV_DETAIL_MAIN_MENUS | MPREF_BSC_AUTO_PRUNE_OBS_VEH
+        | MPREF_AV_VOICEOVER_STOP_CLOSE_POPUP | MPREF_AV_VOICEOVER_TECH_FAC
+        | MPREF_MAP_SHOW_BASE_NAMES | MPREF_MAP_SHOW_PROD_WITH_BASE_NAMES
+        | MPREF_ADV_RIGHT_CLICK_POPS_UP_MENU | MPREF_ADV_QUICK_MOVE_VEH_ORDERS
+        | MPREF_AUTO_FORMER_BUILD_SENSORS | MPREF_AUTO_FORMER_REMOVE_FUNGUS; // 0x327168 : 0x3A7168
+    LPCSTR key = "Laptop";
+    return prefs_get(key, 0, false) ? base_prefs2 : base_prefs2 | MPREF_AV_SLIDING_SCROLLBARS;
 }
 
 /*
@@ -246,19 +221,25 @@ Purpose: Attempt to read the setting's value from the ini file.
 Return Value: Key's integer value from the ini or default if not set
 Status: Complete
 */
-// WORKAROUND(noinline): pinned prefs_load 0x0059DCF0 calls this overload
-// (0x0059DB40) for both "Laptop" queries and "Time Controls" while expanding
-// it at Language..Faction and Customize; default_prefs 0x0059DA20 and
-// default_prefs2 0x0059DAA0 expand it too. VC6 has no noinline, so the real
-// definition stays out of line here and prefs_get_inline is the expanded twin.
-#pragma auto_inline(off)
+// The body decides which calls prefs_load expands: with say_num() and an
+// unnamed text it is cheap enough for VC6 to expand "Time Controls" as well,
+// which the image calls. This body needs no out-of-line twin.
 int __cdecl prefs_get(LPCSTR key_name, int default_value, BOOL use_default) {
-    return prefs_get_inline(key_name, default_value, use_default);
+    char number[80];
+    clear();
+    itoa(default_value, number, 10);
+    strcat(StringTemp, number);
+    if (use_default) {
+        strcpy(TextBufferGetPtr, StringTemp);
+    } else {
+        GetPrivateProfileStringA(PrefsSection, key_name, StringTemp,
+            TextBufferGetPtr, 256, PrefsFile);
+    }
+    LPSTR text = SharedTextReader.update();
+    return atoi(text);
 }
 
-#pragma auto_inline(on)
-
-// RECOVERY_LITERAL: v1 0x00690120 0x00690128 $SG51219 0x0059DBD0
+// RECOVERY_LITERAL: v1 0x00690120 0x00690128 $SG51210 0x0059DBD0
 /*
 Purpose: Read the faction filenames and search for keys from the ini file (SMACX only). This has 
          the added effect of forcing the player's search_key to be set to the filename value. 
@@ -340,14 +321,14 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl prefs_load(BOOL use_default) {
-    set_language(prefs_get_inline("Language", 0, false));
-    prefs_get_inline("Difficulty", 0, false);
+    set_language(prefs_get("Language", 0, false));
+    prefs_get("Difficulty", 0, false);
     DefaultPrefs.difficulty = text_item_number();
-    prefs_get_inline("Map Type", 0, false);
+    prefs_get("Map Type", 0, false);
     DefaultPrefs.map_type = text_item_number();
-    prefs_get_inline("Top Menu", 0, false);
+    prefs_get("Top Menu", 0, false);
     DefaultPrefs.top_menu = text_item_number();
-    prefs_get_inline("Faction", 1, false);
+    prefs_get("Faction", 1, false);
     DefaultPrefs.faction_id = text_item_number();
     // Original (0x59DEF8): StringTemp is cleared before default_prefs()'s
     // Laptop query, whose int prefs_get leaves "0" there; the bits append.
@@ -355,7 +336,7 @@ void __cdecl prefs_load(BOOL use_default) {
     // zero for the Laptop query's two zero arguments.
     clear();
     int non_pad = 0;
-    uint32_t prefs = default_prefs_impl(true);
+    uint32_t prefs = default_prefs();
     // Pinned 0x0059DF21 compares the difficulty signed (`cmp eax, 2; jge`).
     if (DefaultPrefs.difficulty < DLVL_TALENT) {
         prefs |= PREF_BSC_TUTORIAL_MSGS;
@@ -370,13 +351,13 @@ void __cdecl prefs_load(BOOL use_default) {
     }
     prefs_get("Preferences", StringTemp, use_default);
     DefaultPrefs.ini.preferences = text_item_binary();
-    prefs = default_prefs2_impl(true);
+    prefs = default_prefs2();
     PREFS_GET_BINARY(prefs);
     prefs_get("More Preferences", StringTemp, use_default);
     DefaultPrefs.ini.more_preferences = text_item_binary();
     prefs_get("Semaphore", "00000000", use_default);
     DefaultPrefs.ini.semaphore = text_item_binary();
-    prefs_get_inline("Customize", 0, false);
+    prefs_get("Customize", 0, false);
     DefaultPrefs.ini.customize = text_item_number();
     prefs = default_rules();
     PREFS_GET_BINARY(prefs);
@@ -456,8 +437,8 @@ static __forceinline void prefs_put_inline(LPCSTR key_name, int value, BOOL tgl_
     WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);
 }
 
-// RECOVERY_LITERAL: v1 0x00690200 0x00690202 $SG51310 0x0059E530
-// RECOVERY_LITERAL: v1 0x00690204 0x00690206 $SG51314 0x0059E530
+// RECOVERY_LITERAL: v1 0x00690200 0x00690202 $SG51301 0x0059E530
+// RECOVERY_LITERAL: v1 0x00690204 0x00690206 $SG51305 0x0059E530
 /*
 Purpose: Write the value as either an integer or a binary string to the pref key inside the ini.
 // ORIGINAL: 0x0059E530 ?prefs_put@@YAXPADHH@Z 0x0059E530-0x0059E5CD BYTE_EXACT
@@ -489,7 +470,7 @@ void __cdecl prefs_put(LPCSTR key_name, int value, BOOL tgl_binary) {
 }
 #pragma auto_inline(on)
 
-// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51324 0x0059E5D0
+// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51315 0x0059E5D0
 /*
 Purpose: Save the most common preferences from memory to the game's ini. 
 // ORIGINAL: 0x0059E5D0 ?prefs_save@@YAXH@Z 0x0059E5D0-0x0059E946 BYTE_EXACT
