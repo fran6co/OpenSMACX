@@ -212,6 +212,9 @@ class Dialog {
   // there - no Dialog member function could emit that walk. Access is
   // compile-time only; the static_assert below still pins the layout.
   uint32_t style_bits_;  // 0x20, provisional: set_style_bits/clear_style_bits; DipEdit::init clears bit 4
+  // Inferred partner of set_selected_pos: ListBox::on_left_down 0x0060AA60
+  // needs the read to be an inline.
+  int selected_pos() const { return selected_position_; }
   uint32_t style_bits(uint32_t mask) const { return style_bits_ & mask; }
   void set_style_bits(uint32_t mask) { style_bits_ |= mask; }
   void clear_style_bits(uint32_t mask) { style_bits_ &= ~mask; }
@@ -352,9 +355,6 @@ extern Font *DialogDefaultFonts[3];
 
 // The zero-init .bss slots the Dialog constructor reads its field defaults
 // from (0x009B8EB4..0x009B8ED8), rebindable like ListBoxCloseDynamicDefault.
-extern uint32_t DialogField30Default;  // 0x009B8EB4
-extern uint32_t DialogField34Default;  // 0x009B8EB8
-extern uint32_t DialogField40Default;  // 0x009B8EBC
 extern uint32_t DialogFieldACDefault;  // 0x009B8ECC
 extern uint32_t DialogFieldB0Default;  // 0x009B8ED0
 extern uint32_t DialogFieldB4Default;  // 0x009B8ED4

@@ -30,12 +30,13 @@
 #include "ambience.h"
 #include "menu.h"
 #include "xpops.h"
-#include "graphicwin.h"
 #include "sprite.h"
+#include "graphicwin.h"
 #include "buffer.h"
 #include "fx.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "radiobutton.h"
+#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "basebutton.h"
 #include "sprite.h"
@@ -44,6 +45,7 @@
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
 #include "text.h"
 #include "alpha.h"
+#include "interface_fonts.h"
 #include "veh.h"
 #include "flatbutton.h"
 #include "palette.h"
@@ -54,15 +56,13 @@
 #include "interface_sounds.h"
 #include "map.h"
 #include "rectangle_operations.h"
-#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "game.h"
 #include "popup.h"
 #include "spritebox.h"
-#include "dialog.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
+#include "dialog.h"
 #include "console.h"
-#include "interface_fonts.h"
 #include "popup_fonts.h"
 #include "net_class.h"
 #include "game.h"

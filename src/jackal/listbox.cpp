@@ -657,12 +657,6 @@ static inline int listbox_current_lines(ClassList<StringStruct> *list) {
     return 0;
 }
 
-// WORKAROUND(inline): free sites after next_lines in
-// on_left_down. They stand for inline sites of the original that ours lacks:
-// with 0..3 its current_entry expands, 4..12 call it as the image does (fe-exact),
-// 40 breaks the function. Eight sit at the end of on_left_down.
-static inline void listbox_on_left_down_pad() {}
-
 // Instruction/caller provenance retained in Git history of the deleted seed
 // src/recovered/units/0060aa60.cpp (span 0x0060AA60..0x0060AF84): publish the
 // parent as the callback receiver, hit-test the clicked row, update selected
@@ -698,41 +692,37 @@ void ListBox::on_left_down(int x, int y) {
         if (position == 0) return;
         --position;
     }
-    if (position >= static_cast<int>(field_1C_)) return;
+    if (position >= visible_item_capacity()) return;
     const int clicked = field_18_ + position;
     if (clicked >= Dialog::item_list_.num()) return;
 
-    if (field_4_ != 0 && clicked != Dialog::selected_position_) {
+    if (field_4_ != 0 && clicked != selected_pos()) {
         if (!(GetAsyncKeyState(VK_CONTROL) & 0x8000)) {
             // Without Ctrl the old selection is cleared first.
             this->Dialog::item_list_.seek_pos(-1);
             const int count = Dialog::item_list_.num();
             for (int index = 0; index < count; ++index) {
-                StringList *const list = &this->Dialog::item_list_;
-                list->next_entry()->field_8_ = 0;
+                Dialog::item_list_.set_next_flags(0);
             }
         }
         if (GetAsyncKeyState(VK_SHIFT) & 0x8000) {
-            if (clicked > Dialog::selected_position_) {
-                this->Dialog::item_list_.seek_pos(Dialog::selected_position_ - 1);
-                for (int index = Dialog::selected_position_; index <= clicked; ++index) {
-                    Dialog::item_list_.next_entry()->field_8_ = 1;
+            if (clicked > selected_pos()) {
+                this->Dialog::item_list_.seek_pos(selected_pos() - 1);
+                for (int index = selected_pos(); index <= clicked; ++index) {
+                    Dialog::item_list_.set_next_flags(1);
                 }
             } else {
                 this->Dialog::item_list_.seek_pos(clicked - 1);
-                for (int index = clicked; index <= Dialog::selected_position_; ++index) {
-                    Dialog::item_list_.next_entry()->field_8_ = 1;
+                for (int index = clicked; index <= selected_pos(); ++index) {
+                    Dialog::item_list_.set_next_flags(1);
                 }
             }
         } else {
             this->Dialog::item_list_.seek_pos(clicked);
-            StringList *const list = &this->Dialog::item_list_;
-            // The test reads through the member (not `list`), so the image
-            // reloads head_ for the stores instead of keeping it live.
             if (this->Dialog::item_list_.current_entry()->field_8_ != 0) {
-                list->current_entry()->field_8_ = 0;
+                this->Dialog::item_list_.set_current_flags(0);
             } else {
-                list->current_entry()->field_8_ = 1;
+                this->Dialog::item_list_.set_current_flags(1);
             }
         }
     }
@@ -740,7 +730,6 @@ void ListBox::on_left_down(int x, int y) {
     if (Dialog::style_bits(4) != 0 && get_parent() != 0) {
         get_parent()->on_button_clicked(-1);
     }
-    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
 }
 
 // 0x0060AF90's table at 0x60B4EC maps VK_LEFT/UP/RIGHT/DOWN to four

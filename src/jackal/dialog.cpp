@@ -511,7 +511,7 @@ int Dialog::init(int left, int top, int right, int bottom, Heap *heap) {
         if (0 < list.entry_count_) {
             do {
                 list.current_ = list.head_->next;
-                StringStruct *const payload = list.head_->string_payload();
+                StringStruct *const payload = static_cast<StringStruct *>(list.head_->payload);
                 list.kill_entry(payload);
                 if (payload != 0) {
                     delete payload;
@@ -598,7 +598,7 @@ int Dialog::init(Heap *heap) {
         if (0 < list.entry_count_) {
             do {
                 list.current_ = list.head_->next;
-                StringStruct *const payload = list.head_->string_payload();
+                StringStruct *const payload = static_cast<StringStruct *>(list.head_->payload);
                 list.kill_entry(payload);
                 if (payload != 0) {
                     delete payload;

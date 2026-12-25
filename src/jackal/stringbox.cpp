@@ -324,7 +324,7 @@ void StringBox::UNK1(int id) {
                         list.head_ = entry->next;
                     }
                     list.current_ = entry->next;
-                    StringStruct *const payload = entry->string_payload();
+                    StringStruct *const payload = static_cast<StringStruct *>(entry->payload);
                     list.kill_entry(payload);
                     delete payload;
                     entry->payload = 0;
@@ -369,7 +369,7 @@ void StringBox::UNK2(int first_bound, int second_bound) {
                         list.head_ = entry->next;
                     }
                     list.current_ = entry->next;
-                    StringStruct *const payload = entry->string_payload();
+                    StringStruct *const payload = static_cast<StringStruct *>(entry->payload);
                     list.kill_entry(payload);
                     delete payload;
                     entry->payload = 0;

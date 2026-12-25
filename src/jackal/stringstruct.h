@@ -158,7 +158,6 @@ struct LinkListEntry : public virtual HeapNew {
   // The allocation owner supplies the concrete payload interpretation.
   // RECOVERY_MEMBER: v1 LinkListEntry payload 0x08 0x00402550
   void *payload;  // 0x08
-  StringStruct *string_payload();
   SpriteStruct *sprite_payload();
   const SpriteStruct *sprite_payload() const;
   // RECOVERY_MEMBER: v3 LinkListEntry next LinkListEntry* 0x0C 0x00402550
@@ -172,8 +171,6 @@ struct LinkListEntry : public virtual HeapNew {
 
 static_assert(sizeof(LinkListEntry) == 0x1C,
               "LinkListEntry layout must match the original executable");
-static_assert(offsetof(LinkListEntry, id) == 0x4,
-              "LinkListEntry ID offset must match the original executable");
 static_assert(offsetof(LinkListEntry, payload) == 0x8,
               "LinkListEntry payload offset must match the original executable");
 
@@ -201,10 +198,6 @@ class StringStruct : public virtual HeapNew {
 
 static_assert(sizeof(StringStruct) == 0x18,
               "payload node must match the 0x18 allocation add makes");
-
-inline StringStruct *LinkListEntry::string_payload() {
-  return static_cast<StringStruct *>(payload);
-}
 
 // THE LIST IS A TEMPLATE: ClassList<T>, T the element (payload) type. The
 // Mac Alien Crossfire build (CodeWarrior, 2000-05-03, every function named)
@@ -629,7 +622,12 @@ class StringList : public ClassList<StringStruct> {
 
   // Provisional name: 0x005E3630 returns the current StringList text.
   // Its original Buffer callers pass this list in ECX and consume a char*.
-  char *current_text();
+  char *current_text() {
+    if (head_) {
+      return current_entry()->text;
+    }
+    return 0;
+  }
   // The current entry's field_8_, or zero with no head: the Mac's
   // StringList::current_flags, which CheckBox/RadioButton::draw_item call
   // (the image expands it twice per max() there). Also the flag reads of
@@ -640,6 +638,10 @@ class StringList : public ClassList<StringStruct> {
   int current_flags() {
     return head_ != 0 ? static_cast<int>(current_entry()->field_8_) : 0;
   }
+  // Writers for the word current_flags reads. Names inferred; with them
+  // ListBox::on_left_down needs no budget stand-ins and no list pointers.
+  void set_current_flags(int value) { current_entry()->field_8_ = value; }
+  void set_next_flags(int value) { next_entry()->field_8_ = value; }
   // Advance the cursor and return the new entry's text /
   // field_8_. Provisional names: no build keeps a copy (the Mac 2000 and
   // 1.5.2 builds and Carbon show the pair `next_entry(); current_ ?
@@ -776,12 +778,6 @@ static_assert(sizeof(StringList) == 0x30,
 // image chases the text inline (PopMenu::exec, SetupWin::draw_item,
 // AlphaSave::on_selected, StringList::sort, ...); Buffer's string writers
 // call the out-of-line copy (buffer.cpp keeps the marker).
-inline char *StringList::current_text() {
-    if (head_) {
-        return current_entry()->text;
-    }
-    return 0;
-}
 
 // 0x00401640 has one caller in the image (Buffer::write_strings' plain-text
 // arm, 0x005DB3B6) and is expanded everywhere else with the receiver formed

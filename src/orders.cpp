@@ -29,7 +29,6 @@
 #include "basewin.h"
 #include "buffer.h"
 #include "random.h"
-#include "interlude.h"
 #include "time.h"
 #include "win.h"
 #include "veh.h"
@@ -64,8 +63,9 @@
 #include "worldwin.h"
 #include "reportif.h"
 #include "maininterface.h"
-
 #include "wave.h"
+
+#include "interlude.h"
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.

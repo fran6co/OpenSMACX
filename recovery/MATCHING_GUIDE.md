@@ -14880,3 +14880,11 @@ Such an accessor changes a shared header, so:
 - When any one of several unrelated reads fits equally well (update_cursor: one
   hot-spot coordinate but not both), keep the marked stand-in. A lone accessor
   chosen only for its count is the same stand-in without the mark.
+- Pay for a header addition in the same header. The numbers of inline helpers in
+  headers read between the addition and the payment shift, and callers that
+  expand them can change code although every literal number is equal (removing
+  prototypes from general.h to pay for stringstruct.h changed seven units).
+- Our static_assert lines count (sizeof 1, offsetof 2): it is a typedef here and
+  the original had none, so a redundant one is the first thing to spend.
+- A stray pointer local that must serve the stores but not the tests is often
+  the `this` of a missing inline (StringList's setters in on_left_down).
