@@ -1214,8 +1214,8 @@ void Menu::hide_menus() {
 // calls     0x005FBDB0
 Status: Complete
 */
-void Menu::on_mouse_move(int a1, int a2) {
-    mouse_move(a1, a2);
+void Menu::on_mouse_move(int mouse_x, int mouse_y) {
+    mouse_move(mouse_x, mouse_y);
 }
 
 

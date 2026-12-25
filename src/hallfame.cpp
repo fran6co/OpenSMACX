@@ -822,15 +822,15 @@ Purpose: Hall-of-fame I/O: store the read/write mode, then transfer the
 // The retained LEVER describes the seed's integer-address spelling; this
 // typed loop expresses the fixed 35-record table as seven groups of five.
 // symbol    ?transfer_hall_of_fame@@YAHPAU_iobuf@@H@Z
-int __cdecl transfer_hall_of_fame(FILE *a1, int a2) {
-    HallOfFameIO = a2;
+int __cdecl transfer_hall_of_fame(FILE *file, int is_saving) {
+    HallOfFameIO = is_saving;
     int result;
-    if (a2 != 0) {
+    if (is_saving != 0) {
         result = static_cast<int>(
-            fwrite(HallOfFameRecords, sizeof(HallOfFameRecords), 1, a1));
+            fwrite(HallOfFameRecords, sizeof(HallOfFameRecords), 1, file));
     } else {
         result = static_cast<int>(
-            fread(HallOfFameRecords, sizeof(HallOfFameRecords), 1, a1));
+            fread(HallOfFameRecords, sizeof(HallOfFameRecords), 1, file));
     }
     if (result == 0) {
         clear_hall_of_fame();

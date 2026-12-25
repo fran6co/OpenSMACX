@@ -2884,9 +2884,9 @@ Status: Complete
 // A __thiscall member, not the catalogued `extern "C" int __stdcall`: ecx is
 // used directly with no stack load, and `ret 8` pops the two explicit
 // arguments a thiscall callee cleans up itself. The first is dead.
-int Demo::on_key(int, int a2) {
+int Demo::on_key(int, int key) {
     // 0xd, 0x1b, 0x20 are VK_RETURN, VK_ESCAPE and VK_SPACE.
-    if (a2 == 0xd || a2 == 0x1b || a2 == 0x20) {
+    if (key == 0xd || key == 0x1b || key == 0x20) {
         release_modal();
     }
     return 1;

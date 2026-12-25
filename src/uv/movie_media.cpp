@@ -2154,20 +2154,20 @@ Purpose: Fill one 8x8-block-pair frame fragment with the flat color the six
 Status: Coverage transcription - unclaimed body (register allocation for the
         four fill loops differs past instruction 3; seed TRIED).
 */
-void __cdecl sub_5cd3b0(char param_1, char param_2, char param_3, char param_4,
-                        char param_5, char param_6, int *plane,
+void __cdecl sub_5cd3b0(char luma_top_left, char luma_top_right, char luma_bottom_left, char luma_bottom_right,
+                        char chroma_first, char chroma_second, int *plane,
                         unsigned int stride_arg) {
     DWORD *const words = movie_media_conversion_tables.packed_component_words;
     const int chroma =
-        words[256 + ((media_fixed_mul(param_5,
+        words[256 + ((media_fixed_mul(chroma_first,
                       movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f)] +
-        words[128 + ((media_fixed_mul(param_6,
+        words[128 + ((media_fixed_mul(chroma_second,
                       movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f)];
     int fill;
     int *row;
     int outer;
 
-    fill = words[(media_fixed_mul(param_1,
+    fill = words[(media_fixed_mul(luma_top_left,
                   movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f] + chroma;
     row = plane;
     for (outer = 8; outer != 0; --outer) {
@@ -2175,7 +2175,7 @@ void __cdecl sub_5cd3b0(char param_1, char param_2, char param_3, char param_4,
         row += stride_arg / 4 - 8;
     }
 
-    fill = words[(media_fixed_mul(param_2,
+    fill = words[(media_fixed_mul(luma_top_right,
                   movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f] + chroma;
     row = plane + 8;
     for (outer = 8; outer != 0; --outer) {
@@ -2183,7 +2183,7 @@ void __cdecl sub_5cd3b0(char param_1, char param_2, char param_3, char param_4,
         row += stride_arg / 4 - 8;
     }
 
-    fill = words[(media_fixed_mul(param_3,
+    fill = words[(media_fixed_mul(luma_bottom_left,
                   movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f] + chroma;
     row = plane + stride_arg * 2;
     for (outer = 8; outer != 0; --outer) {
@@ -2191,7 +2191,7 @@ void __cdecl sub_5cd3b0(char param_1, char param_2, char param_3, char param_4,
         row += stride_arg / 4 - 8;
     }
 
-    fill = words[(media_fixed_mul(param_4,
+    fill = words[(media_fixed_mul(luma_bottom_right,
                   movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f] + chroma;
     row = plane + stride_arg * 2 + 8;
     for (outer = 8; outer != 0; --outer) {

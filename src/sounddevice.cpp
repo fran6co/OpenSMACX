@@ -141,14 +141,14 @@ Return Value: the factory's answer, 0xC with a device already wrapped, or
               0x14 with no factory installed
 Status: Complete
 */
-int Wave_Device::create_device(unsigned long a1) {
+int Wave_Device::create_device(unsigned long device_flags) {
     void **const device_slot = &device_14_;
     if (!device_14_) {
         // Original 0x0090DB34 is ordinal 5 in the loader's export array.
         SoundXWaveDeviceCreateProc const factory =
             SoundXOrdinal5WaveDeviceCreate();
         if (factory) {
-            return factory(device_slot, a1);
+            return factory(device_slot, device_flags);
         }
         return 0x14;
     }
@@ -445,7 +445,7 @@ Purpose: Switch the wrapped device to another output. Every sound on the
 Return Value: 0, or 2 when no device is wrapped
 Status: Complete
 */
-int Wave_Device::select(unsigned long a1) {
+int Wave_Device::select(unsigned long device_index) {
     Sound *resume_tail = nullptr;
     if (!device_14_) {
         return 2;
@@ -468,7 +468,7 @@ int Wave_Device::select(unsigned long a1) {
             sound = sound->get_next();
         }
     }
-    static_cast<WaveDeviceProviderCallView *>(device_14_)->select(a1);
+    static_cast<WaveDeviceProviderCallView *>(device_14_)->select(device_index);
     while (resume_tail) {
         Sound *const replay = resume_tail;
         resume_tail = resume_tail->get_prev();
@@ -500,9 +500,9 @@ Purpose: Forward get_description to the wrapped device through its vtable slot
 Return Value: n/a
 Status: Complete
 */
-int Wave_Device::get_description(unsigned long a1, char *a2, unsigned long a3) {
+int Wave_Device::get_description(unsigned long device_index, char *description, unsigned long capacity) {
     if (device_14_) {
-        static_cast<WaveDeviceProviderCallView *>(device_14_)->get_description(a1, a2, a3);
+        static_cast<WaveDeviceProviderCallView *>(device_14_)->get_description(device_index, description, capacity);
     }
     // THE IMAGE RETURNS 0 ON BOTH PATHS - its `xor eax, eax` sits AFTER the
     // branch rejoins, not in the no-device arm, so the forwarded call's value
@@ -816,15 +816,15 @@ Purpose: Take a wave out of its group. The wave's slot names the group; its
 Return Value: 0, or 0xA for a null wave or an out-of-range slot
 Status: Complete
 */
-int Wave_Device::pull_from_group(Wave *a1) {
+int Wave_Device::pull_from_group(Wave *removed_wave) {
     // ONE SHARED TAIL, NOT TWO. The image jumps both the null-wave check
     // and the out-of-range-slot check to the SAME `mov eax, 0xa; ret`, which
     // a merged `||` condition reproduces; two separate early-return `if`s
     // each got their own inline epilogue instead.
-    if (!a1 || a1->group_slot_ >= 0x10) {
+    if (!removed_wave || removed_wave->group_slot_ >= 0x10) {
         return 0xA;
     }
-    const uint32_t slot = a1->group_slot_;
+    const uint32_t slot = removed_wave->group_slot_;
     // The image computes this receiver at group+8 (`lea esi, [ecx + eax*8
     // + 0x2c]`), historically the address of head, then addresses
     // head/tail/cursor/count at +0/+4/+8/+0xc from there. The typed `list_`
@@ -837,7 +837,7 @@ int Wave_Device::pull_from_group(Wave *a1) {
     // `if (!node) return` inside the loop body produces its own separate
     // tail instead of sharing that merge point.
     WaveGroupNode *node = group.head;
-    while (node && node->wave != a1) {
+    while (node && node->wave != removed_wave) {
         node = node->next;
     }
     if (node) {
@@ -865,7 +865,7 @@ int Wave_Device::pull_from_group(Wave *a1) {
         operator delete(node);
         group.count -= 1;
     }
-    a1->group_slot_ = 0x10;
+    removed_wave->group_slot_ = 0x10;
     return 0;
 }
 
@@ -915,12 +915,12 @@ Purpose: Set a group's volume scale and replay every member wave's own
 Return Value: 0, or 0xA for a bad slot or volume
 Status: Complete
 */
-int Wave_Device::set_group_volume(unsigned int a1, unsigned int a2) {
-    if (a1 > 0xF || a2 > 0x7F) {
+int Wave_Device::set_group_volume(unsigned int group, unsigned int level) {
+    if (group > 0xF || level > 0x7F) {
         return 0xA;
     }
-    groups_[a1].volume = a2;
-    WaveGroupList &list = groups_[a1].list_;
+    groups_[group].volume = level;
+    WaveGroupList &list = groups_[group].list_;
     WaveGroupNode *const first = list.head;
     list.cursor = first;
     if (first) {
@@ -1001,14 +1001,14 @@ Purpose: Enable a group. Only a disabled one does any work: every member
 Return Value: 0, or 0xA for a bad slot
 Status: Complete
 */
-int Wave_Device::enable_group(unsigned int a1) {
-    if (a1 > 0xF) {
+int Wave_Device::enable_group(unsigned int group) {
+    if (group > 0xF) {
         return 0xA;
     }
-    if (groups_[a1].enabled) {
+    if (groups_[group].enabled) {
         return 0;
     }
-    WaveGroupList &list = groups_[a1].list_;
+    WaveGroupList &list = groups_[group].list_;
     WaveGroupNode *const first = list.head;
     list.cursor = first;
     if (first) {
@@ -1027,7 +1027,7 @@ int Wave_Device::enable_group(unsigned int a1) {
             wave = next->wave;
         }
     }
-    groups_[a1].enabled = 1;
+    groups_[group].enabled = 1;
     return 0;
 }
 
@@ -1058,14 +1058,14 @@ Purpose: Disable a group. Only an enabled one does any work: every member
 Return Value: 0, or 0xA for a bad slot
 Status: Complete
 */
-int Wave_Device::disable_group(unsigned int a1) {
-    if (a1 > 0xF) {
+int Wave_Device::disable_group(unsigned int group) {
+    if (group > 0xF) {
         return 0xA;
     }
-    if (!groups_[a1].enabled) {
+    if (!groups_[group].enabled) {
         return 0;
     }
-    WaveGroupList &list = groups_[a1].list_;
+    WaveGroupList &list = groups_[group].list_;
     WaveGroupNode *const first = list.head;
     list.cursor = first;
     if (first) {
@@ -1084,7 +1084,7 @@ int Wave_Device::disable_group(unsigned int a1) {
             wave = next->wave;
         }
     }
-    groups_[a1].enabled = 0;
+    groups_[group].enabled = 0;
     return 0;
 }
 
@@ -2313,8 +2313,8 @@ Purpose: Append a wave to a group's node list. A fresh 12-byte node comes
 Return Value: n/a
 Status: Complete
 */
-inline void WaveGroupList::insert(Wave *a1) {
-    WaveGroupNode *node = new WaveGroupNode(a1);
+inline void WaveGroupList::insert(Wave *wave) {
+    WaveGroupNode *node = new WaveGroupNode(wave);
     WaveGroupNode *const tail = this->tail;
     if (tail) {
         // The old tail's next is written first and the tail field re-read

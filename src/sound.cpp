@@ -1129,11 +1129,11 @@ Purpose: Fade the sound out. The work is done by two of the object's own
 Return Value: n/a
 Status: Complete
 */
-void Sound::fade(unsigned long a1) {
+void Sound::fade(unsigned long duration) {
     // The source-owned virtual APIs occupy original slots 0 and 10.
     // Historical seam spelling used vtable_method to emit the pinned calls;
     // the source calls retain virtual dispatch, with matching still owed.
-    if (set_fade(a1) == 0) {
+    if (set_fade(duration) == 0) {
         fade();
     }
 }
@@ -1203,11 +1203,11 @@ Purpose: Fade the sound in: its own vtable slot 0x54 takes the time, and only
 Return Value: n/a
 Status: Complete
 */
-void Sound::fade_in(unsigned int a1) {
+void Sound::fade_in(unsigned int duration) {
     // Both dispatches go to the slot WHERE IT LIVES - `call [eax+0x54]` and
     // `call [edx+0x28]` - the same shape the byte-exact fade(unsigned long)
     // uses, not the slot-read-then-call the original_slot idiom emits.
-    if (set_fade_in(a1) == 0) {
+    if (set_fade_in(duration) == 0) {
         // Slot 0x28 is this class's own fade() - a REAL virtual call, which
         // reads the vtable into edx exactly as the hand dispatch does.
         fade();
@@ -1275,11 +1275,11 @@ Purpose: Set the pan, clamped to the range the engine accepts (-0x40 to
 Return Value: n/a
 Status: Complete
 */
-void Sound::set_pan(int a1) {
+void Sound::set_pan(int position) {
     // Written out rather than with std::min/std::max: <windows.h> defines min
     // and max as function-like macros, and VC6's STL spells the templates
     // _cpp_min/_cpp_max, so neither name is usable here.
-    const int pan = a1 < -0x40 ? -0x40 : (a1 > 0x3F ? 0x3F : a1);
+    const int pan = position < -0x40 ? -0x40 : (position > 0x3F ? 0x3F : position);
     pan_8_ = pan;
     if (device_) {
         sound_device(device_)->set_pan(pan);
@@ -1972,9 +1972,9 @@ Purpose: Load a wave. The object's own vtable slot 0x88 does the loading; unless
 Return Value: slot 0x8C's result, or 0 when bit 2 of a2 skipped it
 Status: Complete
 */
-int Wave::load(char *a1, unsigned long a2) {
-    init(a1, a2);
-    if (a2 & 4) {
+int Wave::load(char *source_name, unsigned long load_flags) {
+    init(source_name, load_flags);
+    if (load_flags & 4) {
         return 0;
     }
     return load();
@@ -2127,8 +2127,8 @@ Purpose: Set the playback pitch, clamped to the range the engine accepts
 Return Value: n/a
 Status: Complete
 */
-int Wave::set_pitch(int a1) {
-    int pitch = a1;
+int Wave::set_pitch(int requested_pitch) {
+    int pitch = requested_pitch;
     if (pitch < -1200) {
         pitch = -1200;
     } else if (pitch > 1200) {
@@ -2993,10 +2993,10 @@ Purpose: ?set_switch_type@Midi@@QAEHK@Z - forward 1 argument(s) to slot 0x100 of
 Return Value: the delegate's, or 0x13 when the member is null
 Status: Complete
 */
-int Midi::set_switch_type(unsigned long a1) {
+int Midi::set_switch_type(unsigned long switch_type) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_switch_type(a1);
+        return delegate->set_switch_type(switch_type);
     }
     return 0x13;
 }
@@ -3037,10 +3037,10 @@ Purpose: ?set_nswitch_threads@Midi@@QAEHK@Z - forward 1 argument(s) to slot 0x10
 Return Value: the delegate's, or 0x13 when the member is null
 Status: Complete
 */
-int Midi::set_nswitch_threads(unsigned long a1) {
+int Midi::set_nswitch_threads(unsigned long thread_count) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_nswitch_threads(a1);
+        return delegate->set_nswitch_threads(thread_count);
     }
     return 0x13;
 }
@@ -3112,10 +3112,10 @@ Purpose: ?clear_patch@Midi@@QAEHK@Z - forward 1 argument(s) to slot 0xe0 of the
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::clear_patch(unsigned long a1) {
+int Midi::clear_patch(unsigned long patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->clear_patch(a1);
+        return delegate->clear_patch(patch);
     }
     return 0x14;
 }
@@ -3177,10 +3177,10 @@ Purpose: ?mute_track@Midi@@QAEHK@Z - forward 1 argument(s) to slot 0x8c of the
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::mute_track(unsigned long a1) {
+int Midi::mute_track(unsigned long track) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->mute_track(a1);
+        return delegate->mute_track(track);
     }
     return 0x14;
 }
@@ -3199,10 +3199,10 @@ Purpose: ?unmute_track@Midi@@QAEHK@Z - forward 1 argument(s) to slot 0xac of the
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::unmute_track(unsigned long a1) {
+int Midi::unmute_track(unsigned long track) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->unmute_track(a1);
+        return delegate->unmute_track(track);
     }
     return 0x14;
 }
@@ -3265,10 +3265,10 @@ Purpose: ?play_trackset@Midi@@QAEHI@Z - forward 1 argument(s) to slot 0x10c of t
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::play_trackset(unsigned int a1) {
+int Midi::play_trackset(unsigned int trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->play_trackset(a1);
+        return delegate->play_trackset(trackset);
     }
     return 0x14;
 }
@@ -3287,10 +3287,10 @@ Purpose: ?xpose_trackset@Midi@@QAEHIH@Z - forward 2 argument(s) to slot 0x114 of
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::xpose_trackset(unsigned int a1, int a2) {
+int Midi::xpose_trackset(unsigned int trackset, int transpose) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->xpose_trackset(a1, a2);
+        return delegate->xpose_trackset(trackset, transpose);
     }
     return 0x14;
 }
@@ -3309,10 +3309,10 @@ Purpose: ?stop_trackset@Midi@@QAEHI@Z - forward 1 argument(s) to slot 0x110 of t
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::stop_trackset(unsigned int a1) {
+int Midi::stop_trackset(unsigned int trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->stop_trackset(a1);
+        return delegate->stop_trackset(trackset);
     }
     return 0x14;
 }
@@ -3341,10 +3341,10 @@ Purpose: ?add_active_trackset@Midi@@QAEHPAUTrackSet@@@Z - forward 1 argument(s) 
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::add_active_trackset(TrackSet *a1) {
+int Midi::add_active_trackset(TrackSet *trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->add_active_trackset(a1);
+        return delegate->add_active_trackset(trackset);
     }
     return 0x14;
 }
@@ -3407,10 +3407,10 @@ Purpose: ?remove_active_trackset@Midi@@QAEHI@Z - forward 1 argument(s) to slot 0
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::remove_active_trackset(unsigned int a1) {
+int Midi::remove_active_trackset(unsigned int trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->remove_active_trackset(a1);
+        return delegate->remove_active_trackset(trackset);
     }
     return 0x14;
 }
@@ -3429,10 +3429,10 @@ Purpose: ?get_trackset@Midi@@QAEHI@Z - forward 1 argument(s) to slot 0x9c of the
 Return Value: the delegate's, or 0x0 when the member is null
 Status: Complete
 */
-int Midi::get_trackset(unsigned int a1) {
+int Midi::get_trackset(unsigned int trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->get_trackset(a1);
+        return delegate->get_trackset(trackset);
     }
     return 0;
 }
@@ -3472,10 +3472,10 @@ Purpose: ?load_patch@Midi@@QAEHI@Z - forward 1 argument(s) to slot 0x120 of the
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::load_patch(unsigned int a1) {
+int Midi::load_patch(unsigned int patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->load_patch(a1);
+        return delegate->load_patch(patch);
     }
     return 0x14;
 }
@@ -3494,10 +3494,10 @@ Purpose: ?unload_patch@Midi@@QAEHI@Z - forward 1 argument(s) to slot 0x124 of th
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::unload_patch(unsigned int a1) {
+int Midi::unload_patch(unsigned int patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->unload_patch(a1);
+        return delegate->unload_patch(patch);
     }
     return 0x14;
 }
@@ -3569,8 +3569,8 @@ Purpose: Initialise the MIDI from a filename. The name replaces whatever
 Return Value: memset's destination pointer, reinterpreted
 Status: Complete
 */
-int Midi::init(char *a1, unsigned long a2) {
-    set_fname(a1);
+int Midi::init(char *source_name, unsigned long init_flags) {
+    set_fname(source_name);
     return reinterpret_cast<int>(
         memset(&field_54_, 0, 1));
 }
@@ -3651,10 +3651,10 @@ Purpose: ?set_tempo@Midi@@QAEHK@Z - forward 1 argument(s) to slot 0x88 of the
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_tempo(unsigned long a1) {
+int Midi::set_tempo(unsigned long tempo) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_tempo(a1);
+        return delegate->set_tempo(tempo);
     }
     return 0x14;
 }
@@ -3713,20 +3713,20 @@ Return Value: filename pointer bits when already wrapped and non-null;
               or the base loader's answer
 Status: Complete
 */
-int Midi::load(const char *a1) {
+int Midi::load(const char *source_name) {
     int result;
     if (device_ == nullptr) {
         if (!WaveDeviceReleaseGuard) {
             return 1;
         }
-        result = SoundXOrdinal1CreateSound()(&device_, a1, 2);
+        result = SoundXOrdinal1CreateSound()(&device_, source_name, 2);
     }
     // With a device the image tests this never-written local; VC6 homes it
-    // in a1's dead stack slot, so it reads back as the filename pointer.
+    // in source_name's dead stack slot, so it reads back as the filename pointer.
     if (result != 0) {
         return result;
     }
-    return Sound::load(a1);
+    return Sound::load(source_name);
 }
 
 /*
@@ -3894,10 +3894,10 @@ Purpose: ?get_total_track_ticks@Midi@@QAEHK@Z - forward 1 argument(s) to slot 0x
 Return Value: the delegate's, or 0x0 when the member is null
 Status: Complete
 */
-int Midi::get_total_track_ticks(unsigned long a1) {
+int Midi::get_total_track_ticks(unsigned long track) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->get_total_track_ticks(a1);
+        return delegate->get_total_track_ticks(track);
     }
     return 0;
 }
@@ -3916,10 +3916,10 @@ Purpose: ?set_channel_ctrl@Midi@@QAEHPAUChannelCtrl@@@Z - forward 1 argument(s) 
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_channel_ctrl(ChannelCtrl *a1) {
+int Midi::set_channel_ctrl(ChannelCtrl *control) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_channel_ctrl(a1);
+        return delegate->set_channel_ctrl(control);
     }
     return 0x14;
 }
@@ -3938,10 +3938,10 @@ Purpose: ?set_program_ctrl@Midi@@QAEHPAUProgramCtrl@@@Z - forward 1 argument(s) 
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_program_ctrl(ProgramCtrl *a1) {
+int Midi::set_program_ctrl(ProgramCtrl *control) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_program_ctrl(a1);
+        return delegate->set_program_ctrl(control);
     }
     return 0x14;
 }
@@ -3960,10 +3960,10 @@ Purpose: ?set_track_ctrl@Midi@@QAEHPAUTrackCtrl@@@Z - forward 1 argument(s) to s
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_track_ctrl(TrackCtrl *a1) {
+int Midi::set_track_ctrl(TrackCtrl *control) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_track_ctrl(a1);
+        return delegate->set_track_ctrl(control);
     }
     return 0x14;
 }
@@ -3971,41 +3971,41 @@ int Midi::set_track_ctrl(TrackCtrl *a1) {
 // ORIGINAL: 0x004C7F70 sub_4c7f70 0x004C7F70-0x004C7F97 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7f70.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?set_track_loop_state@Midi@@UAEHHH@Z
-int Midi::set_track_loop_state(int a1, int a2) {
+int Midi::set_track_loop_state(int track, int loop_state) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->set_track_loop_state(a1, a2);
+    if (delegate) return delegate->set_track_loop_state(track, loop_state);
     return 0x14;
 }
 // ORIGINAL: 0x004C7FA0 sub_4c7fa0 0x004C7FA0-0x004C7FC0 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7fa0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?get_track_loop_state@Midi@@UAE_NI@Z
-bool Midi::get_track_loop_state(unsigned int a1) {
+bool Midi::get_track_loop_state(unsigned int track) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->get_track_loop_state(a1);
+    if (delegate) return delegate->get_track_loop_state(track);
     return false;
 }
 // ORIGINAL: 0x004C7FC0 sub_4c7fc0 0x004C7FC0-0x004C7FE7 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7fc0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?get_track_velocity_offset@Midi@@UAEHHH@Z
-int Midi::get_track_velocity_offset(int a1, int a2) {
+int Midi::get_track_velocity_offset(int track, int channel) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->get_track_velocity_offset(a1, a2);
+    if (delegate) return delegate->get_track_velocity_offset(track, channel);
     return 0x14;
 }
 // ORIGINAL: 0x004C7FF0 sub_4c7ff0 0x004C7FF0-0x004C8017 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7ff0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?set_track_velocity_offset@Midi@@UAEHHH@Z
-int Midi::set_track_velocity_offset(int a1, int a2) {
+int Midi::set_track_velocity_offset(int track, int offset) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->set_track_velocity_offset(a1, a2);
+    if (delegate) return delegate->set_track_velocity_offset(track, offset);
     return 0x14;
 }
 // ORIGINAL: 0x004C8020 sub_4c8020 0x004C8020-0x004C8043 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/units/004c8020.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?add_keymap@Midi@@UAEHH@Z
-int Midi::add_keymap(int a1) {
+int Midi::add_keymap(int keymap) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->add_keymap(a1);
+    if (delegate) return delegate->add_keymap(keymap);
     return 0x14;
 }
 

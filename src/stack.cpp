@@ -1432,28 +1432,28 @@ Status: Complete
 // Declared, never defined here (a definition would be inlined); the editor
 // command family calls it by name.
 
-void __cdecl stack_kill(int a1) {
-    if (a1 >= 0) {
-        short s = Vehs[a1].prev_veh_id_stack;
+void __cdecl stack_kill(int veh_id) {
+    if (veh_id >= 0) {
+        short s = Vehs[veh_id].prev_veh_id_stack;
         while (s >= 0) {
-            a1 = s;
-            s = Vehs[a1].prev_veh_id_stack;
+            veh_id = s;
+            s = Vehs[veh_id].prev_veh_id_stack;
         }
     }
-    if (a1 >= 0) {
+    if (veh_id >= 0) {
         do {
             int next;
-            if (a1 < 0) {
-                next = a1;
+            if (veh_id < 0) {
+                next = veh_id;
             } else {
-                next = Vehs[a1].next_veh_id_stack;
+                next = Vehs[veh_id].next_veh_id_stack;
             }
-            veh_kill(a1);
-            if (next > a1) {
+            veh_kill(veh_id);
+            if (next > veh_id) {
                 --next;
             }
-            a1 = next;
-        } while (a1 >= 0);
+            veh_id = next;
+        } while (veh_id >= 0);
     }
 }
 

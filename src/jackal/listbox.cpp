@@ -495,15 +495,15 @@ Purpose: Attach the list to a parent window rectangle: run the layout pass,
 // prototype int (__thiscall ?attach@ListBox@@QAEHPAUGraphicWin@@HHH@Z)(ListBox* this, GraphicWin*, int, int, int)
 // calls     0x005D4EF0 0x005DAC70 0x005DACB0 0x005DACE0 0x005DAD10 0x005EE030 0x005EE070 0x005EE0B0 0x005EE0D0 0x005EE0F0 0x005EE110 0x0060A1E0
 */
-int ListBox::attach(GraphicWin *a1, int a2, int a3, int a4) {
-    if (a1 == 0) {
+int ListBox::attach(GraphicWin *parent_window, int origin_x, int origin_y, int window_flags) {
+    if (parent_window == 0) {
         return 3;
     }
     if (HandleMain == 0) {
         return 7;
     }
 
-    int flags = (a4 & 0xfffffff3) | 0x20;
+    int flags = (window_flags & 0xfffffff3) | 0x20;
     iFlags_ = static_cast<uint32_t>(flags);
 
     int dim_result = calculate_dimensions();
@@ -517,8 +517,8 @@ int ListBox::attach(GraphicWin *a1, int a2, int a3, int a4) {
         Dialog::row_count_ = 1;
     }
 
-    Dialog::window_x_ = a2;
-    Dialog::window_y_ = a3;
+    Dialog::window_x_ = origin_x;
+    Dialog::window_y_ = origin_y;
 
     if (static_cast<int32_t>(field_20_) > static_cast<int32_t>(field_1C_)) {
         if (Dialog::column_count_ > 1) {
@@ -528,7 +528,7 @@ int ListBox::attach(GraphicWin *a1, int a2, int a3, int a4) {
         }
     }
 
-    if (!(a1->iFlags_ & 0x1000)) {
+    if (!(parent_window->iFlags_ & 0x1000)) {
         flags |= 0x100000;
     }
     if (flags & 0x40) {
@@ -537,9 +537,9 @@ int ListBox::attach(GraphicWin *a1, int a2, int a3, int a4) {
 
     // Width is Dialog +0x5C and height +0x60.
     dim_result = GraphicWin::init(
-        a2, a3,
+        origin_x, origin_y,
         Dialog::laid_out_width_,
-        static_cast<int32_t>(Dialog::laid_out_height_), flags, a1);
+        static_cast<int32_t>(Dialog::laid_out_height_), flags, parent_window);
     if (dim_result != 0) {
         return dim_result;
     }
@@ -642,9 +642,9 @@ walks back to the ListBox front and re-walks out to that same table
 is the entered-receiver relationship work (batch 9). The dispatch target is
 identical either way.
 */
-void ListBox::on_right_down(int a1, int a2) {
+void ListBox::on_right_down(int mouse_x, int mouse_y) {
     ListBoxClickGuard = 1;
-    on_left_down(a1, a2);
+    on_left_down(mouse_x, mouse_y);
     ListBoxClickGuard = 0;
 }
 
@@ -1366,9 +1366,9 @@ DEMOTED from BYTE_EXACT by direction (idiomatic-first): on_left_double_click is 
 plain virtual call; the image's front-walk addressing is the entered-
 receiver relationship work (see on_right_down's note).
 */
-void ListBox::on_right_double_click(int a1, int a2) {
+void ListBox::on_right_double_click(int mouse_x, int mouse_y) {
     ListBoxClickGuard = 1;
-    on_left_double_click(a1, a2);
+    on_left_double_click(mouse_x, mouse_y);
     ListBoxClickGuard = 0;
 }
 
@@ -1708,7 +1708,7 @@ Purpose: Clear the hover index and repaint, through the enclosing object.
 Return Value: n/a
 Status: Complete
 */
-void ListBox::on_mouse_leave(int a1, int a2) {
+void ListBox::on_mouse_leave(int mouse_x, int mouse_y) {
     // Clear the hover index (Dialog::hover_index_, through the virtual base)
     // and repaint (the redraw virtual) - plain member forms; the
     // compiler's virtual-base machinery does the walking the old hand

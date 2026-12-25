@@ -3346,43 +3346,43 @@ void __cdecl rebuild_base_bits() {
 // where they can be edited without regenerating anything and are in
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
-void __cdecl synch_display(int stage, int arg1, int arg2, int arg3) {
+void __cdecl synch_display(int stage, int first, int second, int third) {
     switch (stage) {
     case 0:
-        parse_num(0, arg1);
-        parse_num(1, arg2);
+        parse_num(0, first);
+        parse_num(1, second);
         NetMsgPrimary.pop("SYNCHINGGAME2", 0, 1, 0);
         do_all_draws();
         return;
     case 6:
-        parse_num(0, arg1);
-        parse_num(1, arg2);
-        parse_num(2, arg3);
+        parse_num(0, first);
+        parse_num(1, second);
+        parse_num(2, third);
         NetMsgPrimary.pop("SYNCHINGPLAYERS2", 0, 1, 0);
         do_all_draws();
         return;
     case 4:
-        parse_num(0, arg1);
-        parse_num(1, arg2);
+        parse_num(0, first);
+        parse_num(1, second);
         NetMsgPrimary.pop("SYNCHINGWORLD2", 0, 1, 0);
         do_all_draws();
         return;
     case 0x30:
-        parse_num(0, arg1);
-        parse_num(1, arg2);
-        parse_num(2, arg3);
+        parse_num(0, first);
+        parse_num(1, second);
+        parse_num(2, third);
         NetMsgPrimary.pop("SYNCHINGWORLD3", 0, 1, 0);
         do_all_draws();
         return;
     case 0x12:
-        parse_num(0, arg1);
-        parse_num(1, arg2);
+        parse_num(0, first);
+        parse_num(1, second);
         NetMsgPrimary.pop("SYNCHINGVEHICLES2", 0, 1, 0);
         do_all_draws();
         return;
     case 0x14:
-        parse_num(0, arg1);
-        parse_num(1, arg2);
+        parse_num(0, first);
+        parse_num(1, second);
         NetMsgPrimary.pop("SYNCHINGBASES2", 0, 1, 0);
         do_all_draws();
         break;
@@ -3495,7 +3495,7 @@ enum SyncOpcode {
 // RECOVERY_LITERAL: v1 0x0068C704 0x0068C70D $SG67329 0x00532E00
 // RECOVERY_LITERAL: v1 0x0068C710 0x0068C723 $SG67351 0x00532E00
 // RECOVERY_LITERAL: v1 0x0068C724 0x0068C72D $SG67353 0x00532E00
-void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
+void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int third_value, char *packet,
                       int outgoing, int16_t flags) {
     int k;
     int j;
@@ -3508,7 +3508,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     int remainder;
     int total;
     // One variable is both the transfer size and each chunk's length (w2d r92,
-    // BACKEND 90.23). The image keeps both in a2's dead home +0xc. A
+    // BACKEND 90.23). The image keeps both in first_value's dead home +0xc. A
     // length-only local has no memory definition before the loop, so it would
     // not interfere with opcode's home and would be packed there (+8). The Mac
     // twin also loads the chunk length into size's r27 (cbe78/cbef0 `lwz r27,
@@ -3592,7 +3592,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         size = sizeof(VehPrototype);
         break;
     case SyncPrototypes:
-        size = a3 * sizeof(VehPrototype);
+        size = second_value * sizeof(VehPrototype);
         break;
     case SyncLockMasks:
     case SyncObsoleteFactions:
@@ -3600,9 +3600,9 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         break;
     case SyncVehicle:
         if (outgoing) {
-            log_say("Sent SYNCH VEH", a2, Vehs[a2].x, Vehs[a2].y);
+            log_say("Sent SYNCH VEH", first_value, Vehs[first_value].x, Vehs[first_value].y);
         } else {
-            log_say("Received SYNCH VEH", a2, Vehs[a2].x, Vehs[a2].y);
+            log_say("Received SYNCH VEH", first_value, Vehs[first_value].x, Vehs[first_value].y);
         }
         size = 0x30;
         break;
@@ -3619,10 +3619,10 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         break;
     case SyncBase:
         if (outgoing) {
-            log_say("Sending SYNCH_BASE", Bases[a2].name_string, a2, 0, 0);
+            log_say("Sending SYNCH_BASE", Bases[first_value].name_string, first_value, 0, 0);
             size = sizeof(Base);
         } else {
-            log_say("Received SYNCH_BASE", Bases[a2].name_string, a2, 0, 0);
+            log_say("Received SYNCH_BASE", Bases[first_value].name_string, first_value, 0, 0);
             size = sizeof(Base);
         }
         break;
@@ -3675,7 +3675,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     case SyncMapRows:
         map_rows = MapLatitudeBounds / 16;
         size = map_rows;
-        if (a2 == 15) size = MapLatitudeBounds - map_rows * 15;
+        if (first_value == 15) size = MapLatitudeBounds - map_rows * 15;
         size = (MapLongitudeBounds >> 1) * size * sizeof(Map);
         break;
     case SyncTechnology:
@@ -3756,7 +3756,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         // the chunk split with r27 unset (synch__9NetDaemonFsiiiPcis cb5c4/cb5d4
         // -> cbc4c), and its only `li r27, 8` are these arms (cb8a0, cb8b8). The
         // image reads size's home at that join (0x533349 `mov esi,[ebp+0xc]`;
-        // the home is shared with a2), and the `mov esi, 8` at 0x532E2A is the
+        // the home is shared with first_value), and the `mov esi, 8` at 0x532E2A is the
         // constant 8 kept in size's register (w2d r90, BACKEND 90.21).
         size = 8;
         break;
@@ -3798,7 +3798,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             // loop-top piece is no longer served and is reloaded from its home at
             // each use, as at image 0x53339A/0x5333E1 (w2b r77, BACKEND 90.8).
             // The single store alone keeps the CSE temporary (389 rows, slot -0x18).
-            // Still open (w1 r45-r47): the image's a2 home also carries the 0x8D
+            // Still open (w1 r45-r47): the image's first_value home also carries the 0x8D
             // loop's k*0xD4 IV (29 refs vs our 12) with an unreduced model_effect
             // destination and a `cmp eax,0xb0` j*0x2C test; 16 spellings of that
             // loop give 256-435 rows, none with both.
@@ -3856,88 +3856,88 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         case SyncPlayerData:
             // VC6 allocates this arm before merging it with 0x17. Sharing
             // the labels changes the registers from 0x533499 through 0x53358B.
-            address += reinterpret_cast<intptr_t>(&PlayersData[a2]);
+            address += reinterpret_cast<intptr_t>(&PlayersData[first_value]);
             break;
         case SyncPlayer:
-            address += reinterpret_cast<intptr_t>(&Players[a2]);
+            address += reinterpret_cast<intptr_t>(&Players[first_value]);
             break;
         case SyncAISettings:
-            address += reinterpret_cast<intptr_t>(&PlayersData[a2].ai_fight);
+            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].ai_fight);
             break;
         case SyncResearchProgress:
-            address += reinterpret_cast<intptr_t>(&PlayersData[a2].tech_accumulated);
+            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].tech_accumulated);
             break;
         case SyncResearchTarget:
-            address += reinterpret_cast<intptr_t>(&PlayersData[a2].tech_id_researching);
+            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].tech_id_researching);
             break;
         case SyncEnergyReserves:
-            address += reinterpret_cast<intptr_t>(&PlayersData[a2].energy_reserves);
+            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].energy_reserves);
             break;
         case SyncPsychAllocation:
-            address += reinterpret_cast<intptr_t>(&PlayersData[a2].se_alloc_psych);
+            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].se_alloc_psych);
             break;
         case SyncPendingSocial:
-            address += reinterpret_cast<intptr_t>(&PlayersData[a2].soc_category_pending);
+            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].soc_category_pending);
             break;
         case SyncPrototype:
-            address += reinterpret_cast<intptr_t>(&VehPrototypes[a2]);
+            address += reinterpret_cast<intptr_t>(&VehPrototypes[first_value]);
             break;
         case SyncPrototypes:
-            address += reinterpret_cast<intptr_t>(&VehPrototypes[a2]);
+            address += reinterpret_cast<intptr_t>(&VehPrototypes[first_value]);
             break;
         case SyncObsoleteFactions:
-            address += reinterpret_cast<intptr_t>(&VehPrototypes[a2].obsolete_factions);
+            address += reinterpret_cast<intptr_t>(&VehPrototypes[first_value].obsolete_factions);
             break;
         case SyncVehicle:
-            x = Vehs[a2].x;
-            y = Vehs[a2].y;
-            address += reinterpret_cast<intptr_t>(&Vehs[a2]);
+            x = Vehs[first_value].x;
+            y = Vehs[first_value].y;
+            address += reinterpret_cast<intptr_t>(&Vehs[first_value]);
             break;
         case SyncVehicles:
             address += reinterpret_cast<intptr_t>(Vehs);
             break;
         case SyncBase:
-            x = Bases[a2].x;
-            y = Bases[a2].y;
-            address += reinterpret_cast<intptr_t>(&Bases[a2]);
+            x = Bases[first_value].x;
+            y = Bases[first_value].y;
+            address += reinterpret_cast<intptr_t>(&Bases[first_value]);
             break;
         case SyncBases:
             address += reinterpret_cast<intptr_t>(Bases);
             break;
         case SyncBaseRadius:
-            address += reinterpret_cast<intptr_t>(&Bases[a2].resource_sqr_radius);
+            address += reinterpret_cast<intptr_t>(&Bases[first_value].resource_sqr_radius);
             break;
         case SyncDiplomacy:
-            faction1 = a2;
-            faction2 = a3;
+            faction1 = first_value;
+            faction2 = second_value;
             address = reinterpret_cast<intptr_t>(&wire);
             size = sizeof(wire);
             if (outgoing) {
-                wire.patience[0] = PlayersData[a2].diplo_patience[a3];
-                wire.patience[1] = PlayersData[a3].diplo_patience[a2];
-                wire.friction[0] = friction_level(a2, a3);
-                wire.friction[1] = friction_level(a3, a2);
-                wire.reputation[0] = PlayersData[a2].global_reputation;
-                wire.reputation[1] = PlayersData[a3].global_reputation;
-                wire.favors[0] = PlayersData[a2].diplo_favors[a3];
-                wire.favors[1] = PlayersData[a3].diplo_favors[a2];
-                wire.wrongs[0] = PlayersData[a2].diplo_wrongs[a3];
-                wire.wrongs[1] = PlayersData[a3].diplo_wrongs[a2];
-                wire.spoke[0] = PlayersData[a2].diplo_spoke[a3];
-                wire.spoke[1] = PlayersData[a3].diplo_spoke[a2];
-                wire.treaties[0] = PlayersData[a2].diplo_treaties[a3];
-                wire.treaties[1] = PlayersData[a3].diplo_treaties[a2];
-                wire.agenda[0] = PlayersData[a2].diplo_agenda[a3];
-                wire.agenda[1] = PlayersData[a3].diplo_agenda[a2];
-                wire.merc[0] = PlayersData[a2].diplo_merc[a3];
-                wire.merc[1] = PlayersData[a3].diplo_merc[a2];
+                wire.patience[0] = PlayersData[first_value].diplo_patience[second_value];
+                wire.patience[1] = PlayersData[second_value].diplo_patience[first_value];
+                wire.friction[0] = friction_level(first_value, second_value);
+                wire.friction[1] = friction_level(second_value, first_value);
+                wire.reputation[0] = PlayersData[first_value].global_reputation;
+                wire.reputation[1] = PlayersData[second_value].global_reputation;
+                wire.favors[0] = PlayersData[first_value].diplo_favors[second_value];
+                wire.favors[1] = PlayersData[second_value].diplo_favors[first_value];
+                wire.wrongs[0] = PlayersData[first_value].diplo_wrongs[second_value];
+                wire.wrongs[1] = PlayersData[second_value].diplo_wrongs[first_value];
+                wire.spoke[0] = PlayersData[first_value].diplo_spoke[second_value];
+                wire.spoke[1] = PlayersData[second_value].diplo_spoke[first_value];
+                wire.treaties[0] = PlayersData[first_value].diplo_treaties[second_value];
+                wire.treaties[1] = PlayersData[second_value].diplo_treaties[first_value];
+                wire.agenda[0] = PlayersData[first_value].diplo_agenda[second_value];
+                wire.agenda[1] = PlayersData[second_value].diplo_agenda[first_value];
+                wire.merc[0] = PlayersData[first_value].diplo_merc[second_value];
+                wire.merc[1] = PlayersData[second_value].diplo_merc[first_value];
             }
             break;
         case SyncPlayerWord:
-            address += reinterpret_cast<intptr_t>(&PlayersData[a2]);
+            address += reinterpret_cast<intptr_t>(&PlayersData[first_value]);
             break;
         case SyncPlayerBlock:
-            address += reinterpret_cast<intptr_t>(&PlayersData[a2].unk_37);
+            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].unk_37);
             break;
         case SyncRankingScores:
             address += reinterpret_cast<intptr_t>(FactionRankingScores);
@@ -3967,7 +3967,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             address += reinterpret_cast<intptr_t>(BungList);
             break;
         case SyncMapRows:
-            y = map_rows * a2;
+            y = map_rows * first_value;
             address += reinterpret_cast<intptr_t>(&MapTiles[MapLongitude * y]);
             break;
         case SyncTechnology:
@@ -4068,17 +4068,17 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             SyncHeaderPrefix *message =
                 static_cast<SyncHeaderPrefix *>(mem_get(packet_length));
             // header takes the buffer right after mem_get: total then gets an eax copy
-            // preference and the loop head gives total eax, i esi and a3 edx (BACKEND 90.37).
+            // preference and the loop head gives total eax, i esi and second_value edx (BACKEND 90.37).
             header = message;
             message->flags = flags;
             message->opcode = opcode;
             message->faction = ConsoleGlobal.faction_id_;
             message->sequence = deletion_list_.sequence_bits();
-            // a2, a3, a4 in this order: the image's loads and stores at
+            // first_value, second_value, third_value in this order: the image's loads and stores at
             // 0x533AB7-0x533AD2 (w2h r109, BACKEND 90.40)
-            message->argument_2 = a2;
-            message->argument_3 = a3;
-            message->argument_4 = a4;
+            message->argument_2 = first_value;
+            message->argument_3 = second_value;
+            message->argument_4 = third_value;
             message->index = static_cast<int16_t>(i);
             if (size) memcpy(message + 1, src, size);
             send_message(reinterpret_cast<char *>(message), packet_length, 0);
@@ -4086,7 +4086,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             continue;
         }
 
-        synch_display(opcode, header->index + 1, total, a2);
+        synch_display(opcode, header->index + 1, total, first_value);
         char *payload = packet + sizeof(SyncHeaderPrefix);
         if (size) {
             if (opcode == 0x11) {
@@ -4097,11 +4097,11 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                     parse_num(1, reinterpret_cast<Veh *>(payload)->y);
                     parse_num(2, reinterpret_cast<Veh *>(src)->x);
                     parse_num(3, reinterpret_cast<Veh *>(src)->y);
-                    parse_num(4, Vehs[a2].faction_id);
-                    parse_num(5, Vehs[a2].proto_id);
-                    parse_num(6, a2);
-                    parse_says(0, VehPrototypes[Vehs[a2].proto_id].veh_name, -1, -1);
-                    log_say("Synch changed vehicle", ParseStrBuffer[0].str, a2, x, y);
+                    parse_num(4, Vehs[first_value].faction_id);
+                    parse_num(5, Vehs[first_value].proto_id);
+                    parse_num(6, first_value);
+                    parse_says(0, VehPrototypes[Vehs[first_value].proto_id].veh_name, -1, -1);
+                    log_say("Synch changed vehicle", ParseStrBuffer[0].str, first_value, x, y);
                     if (BaseAtDebugPopupFlag) {
                         X_pop("VEHSYNCH", 0);
                         if (!ConsoleGroupAction) GetAsyncKeyState(VK_CONTROL);
@@ -4129,10 +4129,10 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                     parse_num(1, reinterpret_cast<Base *>(payload)->y);
                     parse_num(2, reinterpret_cast<Base *>(src)->x);
                     parse_num(3, reinterpret_cast<Base *>(src)->y);
-                    parse_num(4, a2);
+                    parse_num(4, first_value);
                     parse_says(0, payload + 0x13, -1, -1);
                     parse_says(1, src + 0x13, -1, -1);
-                    log_say("Synch changed base", ParseStrBuffer[0].str, a2, x, y);
+                    log_say("Synch changed base", ParseStrBuffer[0].str, first_value, x, y);
                     if (BaseAtDebugPopupFlag) {
                         X_pop("VEHSYNCH", 0);
                         if (!ConsoleGroupAction) GetAsyncKeyState(VK_CONTROL);
@@ -4297,7 +4297,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     // 0x00533F78: opcode, faction2, faction1; zero-trip stub 0x00533F95: faction1,
     // faction2, opcode; jmp 0x00533F82). Their load order follows the faction
     // pieces' ids, which follow the unit symbol counter (BACKEND 90.3).
-    // faction1 = a2 must stay first in case SyncDiplomacy: it wins eax by the tie key (90.2).
+    // faction1 = first_value must stay first in case SyncDiplomacy: it wins eax by the tie key (90.2).
     if (opcode == 0) {
         prefs_use();
     } else if (opcode == SyncMapMetadata) {
@@ -4307,9 +4307,9 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             Paths.init();
         }
     } else if (opcode == 0x13) {
-        TutWinBaseWindow.check_base(a2);
+        TutWinBaseWindow.check_base(first_value);
     } else if (opcode == 0x11) {
-        TutWinBaseWindow.check_veh(a2);
+        TutWinBaseWindow.check_veh(first_value);
     } else if (opcode == SyncDiplomacy) {
         PlayersData[faction1].diplo_patience[faction2] = static_cast<char>(wire.patience[0]);
         PlayersData[faction2].diplo_patience[faction1] = static_cast<char>(wire.patience[1]);
@@ -4330,7 +4330,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         PlayersData[faction1].diplo_merc[faction2] = wire.merc[0];
         PlayersData[faction2].diplo_merc[faction1] = wire.merc[1];
     } else if (opcode == SyncPendingSocial) {
-        social_set(a2);
+        social_set(first_value);
     }
 }
 

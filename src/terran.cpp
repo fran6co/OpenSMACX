@@ -841,7 +841,7 @@ Purpose: The full builder every xpops wrapper funnels into. When the label
 Return Value: whatever the shared pop builder returns
 Status: Complete
 */
-int __cdecl X_pop(char *caption, const char *label, int a3, char *a4, int a5,
+int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_buffer, int popup_flags,
                   int (__cdecl *callback)()) {
 
     char *const label2 = const_cast<char *>(label);
@@ -861,7 +861,7 @@ int __cdecl X_pop(char *caption, const char *label, int a3, char *a4, int a5,
                 FILE *const fp = fopen("alienIscript.txt", "rb");
                 if (fp != nullptr) {
                     fclose(fp);
-                    int const result = pop_full(const_cast<char *>(XPopModCheckCaption1()), label2, a3, a4, a5, callback);
+                    int const result = pop_full(const_cast<char *>(XPopModCheckCaption1()), label2, max_length, input_buffer, popup_flags, callback);
                     if (result != -1) {
                         return result;
                     }
@@ -876,15 +876,15 @@ int __cdecl X_pop(char *caption, const char *label, int a3, char *a4, int a5,
             FILE *const fp = fopen("alienuscript.txt", "rb");
             if (fp != nullptr) {
                 fclose(fp);
-                int const result = pop_full(const_cast<char *>(XPopModCheckCaption2()), label2, a3, a4, a5, callback);
+                int const result = pop_full(const_cast<char *>(XPopModCheckCaption2()), label2, max_length, input_buffer, popup_flags, callback);
                 if (result != -1) {
                     return result;
                 }
             }
         }
-        return pop_full(caption, label2, a3, a4, a5, callback);
+        return pop_full(caption, label2, max_length, input_buffer, popup_flags, callback);
     }
-    return pop_full(caption, label2, a3, a4, a5, callback);
+    return pop_full(caption, label2, max_length, input_buffer, popup_flags, callback);
 }
 
 /*

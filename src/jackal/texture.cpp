@@ -5556,37 +5556,37 @@ int __cdecl sub_620100(EdgeScan *edge, int vertex_index);
 // ORIGINAL: 0x0061F785 nullsub_259 0x0061F785-0x0061F788 FILE BYTE_EXACT
 // RECOVERY_FRAGMENT: v1 {"evidence":["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0061F771-0x0061F788","source:src/texture.cpp:Texture::sub_61f0d0"],"parent_address":"0x0061F0D0","parent_symbol":"?sub_61f0d0@Texture@@QAEXPAVBuffer@@PAUVert@@PAHPBXPBIPBEH@Z","reason":"terminal return reached by fallthrough from the mapped Texture method epilogue"}
 // kind      game
-void Texture::sub_61f0d0(Buffer *param_2, Vert *param_3, int *param_4,
+void Texture::sub_61f0d0(Buffer *canvas, Vert *screen_vertices, int *z_values,
                              const void *shade_source, const uint32_t *remap,
-                             const unsigned char *lookup_bytes, int param_8) {
-    if (param_3 != 0) {
-        if (param_2 == 0) {
+                             const unsigned char *lookup_bytes, int include_midpoints) {
+    if (screen_vertices != 0) {
+        if (canvas == 0) {
             return;
         }
-        if (pixels_ != 0 && param_4 != 0 && remap != 0 && shade_source != 0
+        if (pixels_ != 0 && z_values != 0 && remap != 0 && shade_source != 0
             && lookup_bytes != 0) {
-            TextureRasterPixelBase = param_2->get_data();
+            TextureRasterPixelBase = canvas->get_data();
             if (TextureRasterPixelBase != 0) {
-                TextureRasterZValues = param_4;
-                TextureRasterEdgeVerticesB = param_3;
+                TextureRasterZValues = z_values;
+                TextureRasterEdgeVerticesB = screen_vertices;
                 TextureRasterScratch550 = remap;
                 TextureRasterScratch544 = pixels_;
                 TextureRowPitchScratch = iWidth_;
                 TextureRasterTextureHeight = iHeight_;
-                if (param_8 != 0) {
+                if (include_midpoints != 0) {
                     TextureRasterVertexCount = 8;
                     TextureRasterEdgeVerticesA = cornersAndMids_;
                 } else {
                     TextureRasterVertexCount = 4;
                     TextureRasterEdgeVerticesA = corners_;
                 }
-                TextureRasterBufferStride = param_2->stride_;
+                TextureRasterBufferStride = canvas->stride_;
                 TextureRasterTextureWidth = iWidth_;
                 TextureRasterScratch55C = static_cast<int>(texture_pointer_address(lookup_bytes));
                 TextureRasterScratch550 = remap;
                 TextureRasterScratch554 = *static_cast<void *const *>(shade_source);
                 if (TextureRasterScratch554 != 0) {
-                    RECT *clip = &param_2->rect1_;
+                    RECT *clip = &canvas->rect1_;
                     if (clip != 0) {
                         TextureRasterClipRight = clip->right;
                         TextureRasterClipLeft = clip->left;
@@ -5601,11 +5601,11 @@ void Texture::sub_61f0d0(Buffer *param_2, Vert *param_3, int *param_4,
                         // argument, extents come from the published
                         // TextureRasterEdgeVerticesB copy.
                         for (int i = 0; i < TextureRasterVertexCount; ++i) {
-                            if (param_3[i].y < min_y) {
+                            if (screen_vertices[i].y < min_y) {
                                 min_y = TextureRasterEdgeVerticesB[i].y;
                                 top = i;
                             }
-                            if (param_3[i].y > max_y) {
+                            if (screen_vertices[i].y > max_y) {
                                 max_y = TextureRasterEdgeVerticesB[i].y;
                                 TextureRasterMaxYIndex = i;
                             }
@@ -5644,8 +5644,8 @@ void Texture::sub_61f0d0(Buffer *param_2, Vert *param_3, int *param_4,
             }
         }
     }
-    if (param_2 != 0) {
-        param_2->free_data(1);
+    if (canvas != 0) {
+        canvas->free_data(1);
     }
 }
 
@@ -10050,16 +10050,16 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
 
 // ---- callees, declared and never defined (a definition would be inlined) ----
 
-void Texture::sub_623f50(Buffer *a1, Vert *a2, Texture *a3, uint8_t *a4,
-                         int a5, Vert *a6, int a7) {
+void Texture::sub_623f50(Buffer *canvas, Vert *screen_vertices, Texture *shade_texture, uint8_t *remap,
+                         int vertex_count, Vert *texture_vertices, int fill_mode) {
     // 0x00623F50, 45 bytes, `ret 0x1c`. A seven-argument wrapper whose seventh is
     // the same -1 sentinel `draw2` carries: when it is -1 the first six are
     // forwarded to the span filler at 0x0061C630, and otherwise the function
     // is a bare `ret 0x1c`. It reads nothing but its own arguments, so the
     // receiver it is called with is the one it passes on in ecx - the same
     // liveness 0x00624C70 shows.
-    if (a7 == -1) {
-        sub_61c630(a1, a2, a3, a4, a5, a6);
+    if (fill_mode == -1) {
+        sub_61c630(canvas, screen_vertices, shade_texture, remap, vertex_count, texture_vertices);
     }
 }
 

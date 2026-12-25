@@ -404,8 +404,8 @@ void SocialWin::draw_presets() {
 // calls     0x005B4730 0x005D5930 0x005D8000 0x005DAC70 0x005DACB0 0x005DD130 0x005E2DD3 0x005E4B4A 0x005FD2B0 0x006169A0 0x006453E0 0x00645470
 // indirect  0x004AF409
 
-void SocialWin::draw_social(int a1) {
-    RECT *header = &categoryHeaders_[a1];
+void SocialWin::draw_social(int category) {
+    RECT *header = &categoryHeaders_[category];
     RECT rect = *header;
     Buffer::set_clip(&rect);
     Buffer::box_sprite(&rect, &BoxKinds[3]);
@@ -415,7 +415,7 @@ void SocialWin::draw_social(int a1) {
     Buffer::box_sprite(&title, &BoxKinds[6]);
 
     clear();
-    char *name = SocialCategories[a1].type;
+    char *name = SocialCategories[category].type;
     says(StringTable.get(name));
     Buffer::set_text_color(0x9f, -1, 1, 1);
     Buffer::set_font(&font1_, 0, 0, 0);
@@ -426,8 +426,8 @@ void SocialWin::draw_social(int a1) {
     }
 
     for (int row = 0; row < 4; ++row) {
-        if (society_avail(a1, row, factionID_) == 0) {
-            title = modelRects_[a1 * 4 + row];
+        if (society_avail(category, row, factionID_) == 0) {
+            title = modelRects_[category * 4 + row];
             Buffer::box_sprite(&title, &BoxKinds[6]);
             title.top += 0x16;
             title.bottom += 0x16;
@@ -435,7 +435,7 @@ void SocialWin::draw_social(int a1) {
             continue;
         }
 
-        rect = modelRects_[a1 * 4 + row];
+        rect = modelRects_[category * 4 + row];
         rect.top += 0x16;
         rect.bottom += 0x16;
         Buffer::box_sprite(&rect, &BoxKinds[6]);
@@ -450,15 +450,15 @@ void SocialWin::draw_social(int a1) {
             // Cloning Vats and the Network Backbone remove the penalties of
             // the models they neutralise.
             if (has_project(SP_CLONING_VATS, factionID_)
-                && ((a1 == 2 && row == 1) || (a1 == 3 && row == 3))
-                && SocialCategories[a1].model_effect[row].values_[effect] < 0) {
+                && ((category == 2 && row == 1) || (category == 3 && row == 3))
+                && SocialCategories[category].model_effect[row].values_[effect] < 0) {
                 continue;
             }
-            if (has_project(SP_NETWORK_BACKBONE, factionID_) && a1 == 3 && row == 1
+            if (has_project(SP_NETWORK_BACKBONE, factionID_) && category == 3 && row == 1
                 && SocialCategories[3].model_effect[1].values_[effect] < 0) {
                 continue;
             }
-            const int value = SocialCategories[a1].model_effect[row].values_[effect];
+            const int value = SocialCategories[category].model_effect[row].values_[effect];
             icon_count += ABS(value) != 0;
             number_count += ABS(value) > 1;
         }
@@ -478,15 +478,15 @@ void SocialWin::draw_social(int a1) {
                     continue;
                 }
                 if (has_project(SP_CLONING_VATS, factionID_)
-                    && ((a1 == 2 && row == 1) || (a1 == 3 && row == 3))
-                    && SocialCategories[a1].model_effect[row].values_[effect] < 0) {
+                    && ((category == 2 && row == 1) || (category == 3 && row == 3))
+                    && SocialCategories[category].model_effect[row].values_[effect] < 0) {
                     continue;
                 }
-                if (has_project(SP_NETWORK_BACKBONE, factionID_) && a1 == 3 && row == 1
+                if (has_project(SP_NETWORK_BACKBONE, factionID_) && category == 3 && row == 1
                     && SocialCategories[3].model_effect[1].values_[effect] < 0) {
                     continue;
                 }
-                const int value = SocialCategories[a1].model_effect[row].values_[effect];
+                const int value = SocialCategories[category].model_effect[row].values_[effect];
                 switch (phase) {
                 case 0:
                     if (value < 2) {
@@ -1496,18 +1496,18 @@ void SocialWin::on_right_click(int x, int y) {
 // calls     0x004AEBF0 0x004AF110 0x0062B870
 // indirect  0x004B1D59
 */
-void SocialWin::on_group_clicked(int a1, int a2) {
-    if (a2 >= 0x11 && a2 < 0x1b) {
-        a2 -= 0x11;
-        if (a2 >= 3) {
-            ++a2;
+void SocialWin::on_group_clicked(int a1, int hit_id) {
+    if (hit_id >= 0x11 && hit_id < 0x1b) {
+        hit_id -= 0x11;
+        if (hit_id >= 3) {
+            ++hit_id;
         }
-        maximize_effect(a2);
+        maximize_effect(hit_id);
         return;
     }
-    if (a2 >= 0 && a2 < 0x10) {
-        int model = a2 % 4;
-        int category = a2 / 4;
+    if (hit_id >= 0 && hit_id < 0x10) {
+        int model = hit_id % 4;
+        int category = hit_id / 4;
         UNK1(category, model);
         if (effectMaximize_ == -1 && resetting_ == 0) {
             buttonGroup_.set(-1, 1);
@@ -1532,21 +1532,21 @@ void SocialWin::on_group_clicked(int a1, int a2) {
 // flags     frame;sp_ready;purged_ok
 // calls     0x004B0410 0x004B1080 0x005FCBB0
 */
-void SocialWin::on_button_passover(int a1, int a2) {
-    if (a1 >= 0 && a1 < 0x10 && a2 != 0 && hover_selection_ != a1) {
-        hover_selection_ = a1;
+void SocialWin::on_button_passover(int button_id, int is_over) {
+    if (button_id >= 0 && button_id < 0x10 && is_over != 0 && hover_selection_ != button_id) {
+        hover_selection_ = button_id;
         draw_mouseover();
     }
-    if (a1 >= 0x11 && a1 <= 0x1b) {
-        if (a2 == 0) {
+    if (button_id >= 0x11 && button_id <= 0x1b) {
+        if (is_over == 0) {
             if (effect_hover_button_id_ != -1) {
                 effect_hover_button_id_ = -1;
                 draw_overview();
                 do_all_draws();
                 return;
             }
-        } else if (effect_hover_button_id_ != a1) {
-            effect_hover_button_id_ = a1;
+        } else if (effect_hover_button_id_ != button_id) {
+            effect_hover_button_id_ = button_id;
             draw_overview();
         }
     }
@@ -1616,7 +1616,7 @@ int SocialWin::on_key_click(int, int key) {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x004B1080 0x005B4730 0x005F8500 0x005FA7E0
 */
-void SocialWin::on_mouse_move(int a1, int a2) {
+void SocialWin::on_mouse_move(int mouse_x, int mouse_y) {
     ::Win::clear_bubble_text();
     ::Win::clear_bubble_text();
 
@@ -1629,14 +1629,14 @@ void SocialWin::on_mouse_move(int a1, int a2) {
             RECT rect = categoryHeaders_[category];
             rect.left = modelRects_[row + category * 4].left;
             rect.right = modelRects_[row + category * 4].right;
-            if (in_box(a1, a2, &rect) != 0) {
+            if (in_box(mouse_x, mouse_y, &rect) != 0) {
                 hover = row + category * 4;
                 break;
             }
         }
     }
 
-    if (in_box(a1, a2, &tooltipFactionPower_) != 0) {
+    if (in_box(mouse_x, mouse_y, &tooltipFactionPower_) != 0) {
         hover = -2;
     }
     if (hover != hover_selection_) {
@@ -1697,14 +1697,14 @@ void SocialWin::on_mouse_leave(int, int) {
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
 
-void SocialWin::allocate_energy(int a1, int a2) {
+void SocialWin::allocate_energy(int allocation_id, int percent) {
     int limit = energy_limit(factionID_);
-    pendingAlloc_[a1] = a2;
+    pendingAlloc_[allocation_id] = percent;
 
     while (pendingAlloc_[2] + pendingAlloc_[0] + pendingAlloc_[1] < 10) {
         for (int attempts = 0; attempts < 3; ++attempts) {
-            int candidate = (a1 + attempts + 1) % 3;
-            if (a1 == candidate ||
+            int candidate = (allocation_id + attempts + 1) % 3;
+            if (allocation_id == candidate ||
                 (energyLockButtons_[candidate].checked_ == 0 &&
                  pendingAlloc_[candidate] < limit)) {
                 ++pendingAlloc_[candidate];
@@ -1715,8 +1715,8 @@ void SocialWin::allocate_energy(int a1, int a2) {
 
     while (pendingAlloc_[2] + pendingAlloc_[0] + pendingAlloc_[1] > 10) {
         for (int attempts = 0; attempts < 3; ++attempts) {
-            int candidate = (a1 + attempts + 1) % 3;
-            if (a1 == candidate ||
+            int candidate = (allocation_id + attempts + 1) % 3;
+            if (allocation_id == candidate ||
                 (energyLockButtons_[candidate].checked_ == 0 &&
                  pendingAlloc_[candidate] != 0)) {
                 --pendingAlloc_[candidate];
@@ -2130,9 +2130,9 @@ void SocialWin::init(int faction_id) {
     // the category rows. Its symbol number is taken at the digit loop: below
     // the 0x4B33D1 index temporary's operand key, so that temporary is the
     // base and the sum is formed in place (add eax,edi); its web is still
-    // made after a1's, which gives the 0x4B349C join reload order (counter,
+    // made after viewed_faction's, which gives the 0x4B349C join reload order (counter,
     // then faction_id). A counter first used at the model loop numbers above
-    // the temporary (lea ecx,[edi+eax]); a1 reused gives the other join order.
+    // the temporary (lea ecx,[edi+eax]); viewed_faction reused gives the other join order.
     int j;
 
     for (int i = 0; i < 0x23; ++i) {
@@ -2150,10 +2150,10 @@ void SocialWin::init(int faction_id) {
     // The interface-mode registry's own state: the SubInterface base pointer
     // and its mode field.
     register_iface(2);
-    int a1 = faction_id;
-    int positive = (a1 < 0) ? 1 : 0;
-    a1 = ABS(a1);
-    factionID_ = a1;
+    int viewed_faction = faction_id;
+    int positive = (viewed_faction < 0) ? 1 : 0;
+    viewed_faction = ABS(viewed_faction);
+    factionID_ = viewed_faction;
     int wide_screen = Win::screen_width_ != 800;
 
     // 0x4B2848: two constants (4 and -4) = the expand helper with -4, -4.

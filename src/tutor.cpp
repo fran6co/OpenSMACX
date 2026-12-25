@@ -1674,8 +1674,8 @@ Purpose: Store a single value at 0x53D4.
 Return Value: n/a
 Status: Complete
 */
-void TutWin::UNK3(Win *a1) {
-    arrow_window_ = a1;
+void TutWin::UNK3(Win *window) {
+    arrow_window_ = window;
 }
 
 // The active path clears the arrow state before virtual hide. Hide may

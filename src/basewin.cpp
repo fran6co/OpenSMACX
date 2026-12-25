@@ -484,10 +484,10 @@ const int BaseRadiusOffsetY[21] = {
 // prove 0x66A1A0 and 0x66A1F4 a constant 0x54 apart and rotate the loop
 // around one walking pointer, which the image does not do.
 */
-int BaseWin::UNK1(int a1) {
+int BaseWin::UNK1(int radius_index) {
     for (int i = 0; i < 0x15; i++) {
-        if (BaseRadiusOffsetX[a1] == RadiusOffsetX[i] &&
-            BaseRadiusOffsetY[a1] == RadiusOffsetY[i]) {
+        if (BaseRadiusOffsetX[radius_index] == RadiusOffsetX[i] &&
+            BaseRadiusOffsetY[radius_index] == RadiusOffsetY[i]) {
             return i;
         }
     }
@@ -511,14 +511,14 @@ Status: Coverage transcription of the retained seed
         the nonzero index selects RiverStepX/Y before the radius_move call.
         The original unchecked indexing is retained.
 */
-int BaseWin::farm_get(int a1, int a2) {
-    a1 += 0xc0 - rect_width(&rect1_) / 2 - rect1_.left;
-    if (a1 >= 0 && a1 < 0x180) {
-        a2 -= rect1_.top;
-        if (a2 >= 0 && a2 < 0xc0) {
-            int col = (a1 / 0x60) * 2 - 3;
-            int row = (a2 / 0x30) * 2 - 3;
-            int idx = (buffer2_.get_pixel(a1 % 0x60, a2 % 0x30) - 10) / 16;
+int BaseWin::farm_get(int farm_x, int farm_y) {
+    farm_x += 0xc0 - rect_width(&rect1_) / 2 - rect1_.left;
+    if (farm_x >= 0 && farm_x < 0x180) {
+        farm_y -= rect1_.top;
+        if (farm_y >= 0 && farm_y < 0xc0) {
+            int col = (farm_x / 0x60) * 2 - 3;
+            int row = (farm_y / 0x30) * 2 - 3;
+            int idx = (buffer2_.get_pixel(farm_x % 0x60, farm_y % 0x30) - 10) / 16;
             if (idx != 0) {
                 col += RiverStepX[idx - 1];
                 row += RiverStepY[idx - 1];
@@ -4456,7 +4456,7 @@ void BaseWin::delete_queue(int index) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00417040 ?production@BaseWin@@QAEXHH@Z 0x00417040-0x00418DBD;0x00651BB0-0x0065221C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00417040.cpp", "image:0x00417040-0x00418DBD and companion cleanup0x00651BB0-0x0065221C", "image:0x00418DC0 seven action targets and0x00418DDC four retool targets", "source:src/basewin.h;src/prodpicker.h;src/base.h;src/veh.h"], "reason": "Recover production selection through genuine Popup/GraphicWin lifetimes, embedded ProdPicker action state, typed production queues and vehicle prototypes. Preserve callback-time live state, cancellation, visibility accounting and signed arithmetic. The workshop action reaches an explicitly unfinished owning design_workshop dependency, so this implementation is not complete gameplay or matching acceptance."}
-void BaseWin::production(int a1, int a2) {
+void BaseWin::production(int queue_slot, int from_network) {
     Popup popup;
     Popup popup_design;
     Popup popup_secondary;
@@ -4478,12 +4478,12 @@ void BaseWin::production(int a1, int a2) {
     for (j = 0; j < 10; j++) {
         saved_queue[j] = BaseCurrent->queue_production_id[j];
     }
-    const int old_queue_id = BaseCurrent->queue_production_id[a1];
+    const int old_queue_id = BaseCurrent->queue_production_id[queue_slot];
     displayed_production_id_ = BaseCurrent->production_id_last;
     const int faction = BaseCurrent->faction_id_current;
-    if (a1 == 0) BaseCurrent->state &= ~0x00800000u;
+    if (queue_slot == 0) BaseCurrent->state &= ~0x00800000u;
 
-    if (a2 == 0 && NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1))
+    if (from_network == 0 && NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1))
         return;
 
     for (j = 0; j <= BaseCurrent->queue_size; ++j) {
@@ -4507,7 +4507,7 @@ setup:
     do {
         sel = prodPicker_.exec(BaseCurrent, BaseCurrent->faction_id_current,
                                &picker_preview, selected_queue_slot_);
-        if (a1 != 0 && sel == -9999) {
+        if (queue_slot != 0 && sel == -9999) {
             for (i = 0; i < 10; ++i)
                 BaseCurrent->queue_production_id[i] = saved_queue[i];
             BaseCurrent->queue_size = saved_queue_size;
@@ -4520,7 +4520,7 @@ setup:
             || (GameDataStateStorage.fields_.game_state_ & 0x800u) != 0) {
             selected_queue_slot_ = 0;
             draw_queue(1);
-            if (a2 == 0)
+            if (from_network == 0)
                 NetDaemonNet.unlock_base(BaseIDCurrentSelected);
             for (i = 0; i <= BaseCurrent->queue_size; ++i) {
                 const int id = BaseCurrent->queue_production_id[i];
@@ -4534,9 +4534,9 @@ setup:
         switch (prodPicker_.selected_action()) {
         case 4:
         case 6:
-            if (a1 == 0) {
+            if (queue_slot == 0) {
                 base_reset(BaseIDCurrentSelected, 0);
-                if (a2 == 0)
+                if (from_network == 0)
                     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
                 redraw();
                 MainInterfaceGlobal.GraphicWin::redraw();
@@ -4552,10 +4552,10 @@ setup:
             draw_queue(1);
             break;
         case 5:
-            if (a1 != 0) add_queue(sel, 1);
+            if (queue_slot != 0) add_queue(sel, 1);
             break;
         case 7:
-            if (a1 != 0) add_queue(sel, 0);
+            if (queue_slot != 0) add_queue(sel, 0);
             break;
         case 1:
             if (sel < 0) {
@@ -4593,12 +4593,12 @@ setup:
         }
         if (sel >= 0x200) sel = 0x200 - sel;
 
-        if (a1 != 0 || sel != BaseCurrent->queue_production_id[0]) {
+        if (queue_slot != 0 || sel != BaseCurrent->queue_production_id[0]) {
             BaseCurrent->state |= 0x80000000u;
             if (BaseCurrent->governor & 0x40000000u)
                 BaseCurrent->governor &= 0x3FFFFFFFu;
         }
-        if (a1 == 0 && BaseCurrent->minerals_accumulated_2 != 0) {
+        if (queue_slot == 0 && BaseCurrent->minerals_accumulated_2 != 0) {
             if (!(base_making(sel, BaseIDCurrentSelected)
                     != base_making(displayed_production_id_, BaseIDCurrentSelected)
                 && PlayersData[faction].diff_level > 1
@@ -4639,7 +4639,7 @@ setup:
                     popup.item(StringTable.get(Labels.strings_ptr[0xB10 / 4]), 3);
                     switch (popup.exec()) {
                     case 0:
-                        if (a2 == 0)
+                        if (from_network == 0)
                             NetDaemonNet.unlock_base(BaseIDCurrentSelected);
                         for (i = 0; i <= BaseCurrent->queue_size; ++i) {
                             const int id = BaseCurrent->queue_production_id[i];
@@ -4656,13 +4656,13 @@ setup:
                             BaseCurrent->queue_production_id[slot] =
                                 BaseCurrent->queue_production_id[slot - 1];
                         BaseCurrent->queue_size = range(BaseCurrent->queue_size + 1, 0, 9);
-                        a1 = 1;
+                        queue_slot = 1;
                         BaseCurrent->queue_production_id[1] = sel;
                         break;
                     case 3:
                         if (BaseCurrent->queue_size < 9) BaseCurrent->queue_size++;
-                        a1 = BaseCurrent->queue_size;
-                        BaseCurrent->queue_production_id[a1] = sel;
+                        queue_slot = BaseCurrent->queue_size;
+                        BaseCurrent->queue_production_id[queue_slot] = sel;
                         break;
                     }
                 }
@@ -4670,9 +4670,9 @@ setup:
         }
 
         // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66652 0x00417040
-        log_say("BASE: changed production", BaseIDCurrentSelected, a1,
-                BaseCurrent->queue_production_id[a1]);
-        if (a1 == 0) {
+        log_say("BASE: changed production", BaseIDCurrentSelected, queue_slot,
+                BaseCurrent->queue_production_id[queue_slot]);
+        if (queue_slot == 0) {
             BaseCurrent->queue_production_id[0] = sel;
             if (BaseCurrent->queue_production_id[0] <= -0x46) wave_it(0x24);
             draw_radius(BaseCurrent->x, BaseCurrent->y, 2, 2);
@@ -4694,7 +4694,7 @@ setup:
         }
     } while (prodPicker_.is_visible());
 
-    if (a2 == 0)
+    if (from_network == 0)
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
     for (i = 0; i <= BaseCurrent->queue_size; ++i) {
         const int id = BaseCurrent->queue_production_id[i];
@@ -4703,7 +4703,7 @@ setup:
         }
     }
 
-    if (IsMultiplayerNet && a1 == 0
+    if (IsMultiplayerNet && queue_slot == 0
         && BaseCurrent->queue_production_id[0] != old_queue_id) {
         const int new_id = BaseCurrent->queue_production_id[0];
         int new_count = 0;
@@ -4738,7 +4738,7 @@ setup:
     if (ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] == BaseCurrent->x
         && ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] == BaseCurrent->y)
         ConsoleGlobal.update_data(0);
-    if (a1 == 0 && BaseCurrent->queue_production_id[0] == -0x65) {
+    if (queue_slot == 0 && BaseCurrent->queue_production_id[0] == -0x65) {
         interlude(10, 0, 1, 0);
         GameDataStateStorage.fields_.game_interlude_flags_ |= 0x800u;
     }
@@ -6339,8 +6339,8 @@ Purpose: The interface's scroll event. The interface has no scrolling of its
 Return Value: n/a
 Status: Complete
 */
-void BaseWin::on_iface_scrolling(int a1, int a2) {
-    on_iface_scrolled(a1, a2);
+void BaseWin::on_iface_scrolling(int code, int pos) {
+    on_iface_scrolled(code, pos);
 }
 
 /*
@@ -6598,12 +6598,12 @@ Purpose: Handle pointer movement over BaseWin, including queue hover, drag
 // ORIGINAL: 0x0041DF50 ?on_iface_mouse_move@BaseWin@@QAEXHH@Z 0x0041DF50-0x0041E3DC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041df50.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 // symbol    ?on_iface_mouse_move@BaseWin@@UAEXHH@Z
-void BaseWin::on_iface_mouse_move(int a1, int a2) {
+void BaseWin::on_iface_mouse_move(int mouse_x, int mouse_y) {
     if (!is_visible() || (IsMultiplayerNet && NetDaemonNet.primary_state_.leading_words_[2])) return;
     clear_bubble_text();
     clear_bubble_text();
     int position, type;
-    const int found = spot1_.check(a1, a2, &position, &type);
+    const int found = spot1_.check(mouse_x, mouse_y, &position, &type);
     if (found == -1 || type != 8) {
         if (queue_highlight_) {
             queue_highlight_ = 0;
@@ -6642,7 +6642,7 @@ void BaseWin::on_iface_mouse_move(int a1, int a2) {
         if (press_spot_type_ != type) {
             drag_state_ = 2;
         } else if (press_spot_type_ == 0 && farm_get(press_x_, press_y_) >= 0) {
-            drag_state_ = (farm_get(press_x_, press_y_) != farm_get(a1, a2)) + 1;
+            drag_state_ = (farm_get(press_x_, press_y_) != farm_get(mouse_x, mouse_y)) + 1;
         } else if (press_spot_type_ == 1) {
             drag_state_ = (position != press_spot_pos_) + 1;
         }
@@ -6808,8 +6808,8 @@ Purpose: The interface's button-toggled event. It IS the front's
 Return Value: n/a
 Status: Complete
 */
-void BaseWin::on_iface_button_toggled(int a1, int a2) {
-    on_button_toggled(a1, a2);
+void BaseWin::on_iface_button_toggled(int button_id, int toggled) {
+    on_button_toggled(button_id, toggled);
 }
 
 // The redraw callback reaches these separately owned panels. Their historical
@@ -7380,10 +7380,10 @@ void BaseWin::init() {
 // 0x00420A40  ?on_nc_hittest@BaseWin@@QAEHHH@Z  ->  ?on_nc_hittest@BaseWin@@QAEHHH@Z
 // GraphicWin's Buffer base is at +0x444; its DIB biWidth is at +0x80,
 // explaining the original +0x4C4 read. Keep the qualified Win dispatch.
-int BaseWin::on_nc_hittest(int a1, int a2) {
-    if (a1 >= 0x17 &&
-        a1 <= pixel_width() - 0x37) {
-        return Win::on_nc_hittest(a1, a2);
+int BaseWin::on_nc_hittest(int hit_x, int hit_y) {
+    if (hit_x >= 0x17 &&
+        hit_x <= pixel_width() - 0x37) {
+        return Win::on_nc_hittest(hit_x, hit_y);
     }
     return 2;
 }

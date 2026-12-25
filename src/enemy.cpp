@@ -3180,18 +3180,18 @@ move_direction:
 // ORIGINAL: 0x005678C0 ?air_power@@YAHHHHPAH0@Z 0x005678C0-0x0056A89E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:a50869c814a45a64bd9129441505354050a1c934:src/unrecovered/005678c0.cpp complete original identity/span and historical lessons", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x005678C0-0x0056A89E full native body and independently reviewed field/callback/branch evidence.", "source:src/veh.cpp and existing veh/map/base/game/netdaemon declarations; existing TU-local seven-argument battle_fight overload, no fake wrapper or executable-address dependency."], "reason": "Complete aircraft and missile movement/target selection through actual vehicle, map, player and base owners; original nullness, callbacks and range/ordering behavior retained."}
 // TRIED: MISMATCH #4 mov/push at prologue; full-body transcription from Ghidra hypothesis, corrected against raw disasm for: veh_at (declared 2-arg, several call sites showed 6 - a dangling outer push for the immediately-following stack_check(int,int,int,int,int) 5-arg call), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`, its mangled YAX return hides a real value the caller forwards into veh_drop's first arg), and the VEH struct field widths (short at 0x952828/2a/3c/3e/44/46, byte at 0x952836/38/39/4d/4e/4f/50/51/53) recovered from `movsx word/byte ptr [reg+ADDR]` on every g_009528xx access, since the scaffold's g_ globals are declared int* uniformly.
-int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
+int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int *veh_y) {
     const int max_moves = 999;
     if (Vehs[veh_id].order == ORDER_MOVE_TO
-        && (Vehs[veh_id].waypoint_x[0] != *a4 || Vehs[veh_id].waypoint_y[0] != *a5)) {
-        if (a3 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_AIR_SUPERIORITY) {
+        && (Vehs[veh_id].waypoint_x[0] != *veh_x || Vehs[veh_id].waypoint_y[0] != *veh_y)) {
+        if (zoc_moved && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_AIR_SUPERIORITY) {
             return -1;
         }
         return -2;
     }
     int strike_range = 0;
     int faction_id = Vehs[veh_id].faction_id;
-    int here_region = region_at(*a4, *a5);
+    int here_region = region_at(*veh_x, *veh_y);
     int return_range;
     int i;
     // [ebp-0x14] WORKAROUND(decl): the explore target's y (0x567BA3, 0x567CED), the interception
@@ -3274,7 +3274,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
     } else {
         // Explore: the reach point with the most unseen tiles, else a random own base.
         if ((state & 0x4000)
-            || (!is_ocean(*a4, *a5)
+            || (!is_ocean(*veh_x, *veh_y)
                 && PlayersData[faction_id].region_base_plan[here_region] == 8)) {
             int half_range = return_range / 2;
             unit_id = -1;
@@ -3285,9 +3285,9 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 // one store at the join copies it to val2 (0x567BFC), and the on_map
                 // test reads ecx (0x567C20). Wrapping straight into val2 stores each
                 // arm (w1g r115).
-                int x = wrap_map_x(VehMoveDeltaX[dir] * half_range + *a4);
+                int x = wrap_map_x(VehMoveDeltaX[dir] * half_range + *veh_x);
                 val2 = x;
-                y = VehMoveDeltaY[dir] * half_range + *a5;
+                y = VehMoveDeltaY[dir] * half_range + *veh_y;
                 if (!on_map(val2, y)) {
                     continue;
                 }
@@ -3318,7 +3318,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 const Base &candidate = Bases[i];
                 const uint8_t &candidate_owner = candidate.faction_id_current;
                 if (candidate_owner == owner) {
-                    int dist = cursor_dist(*a4, *a5, candidate.x, candidate.y);
+                    int dist = cursor_dist(*veh_x, *veh_y, candidate.x, candidate.y);
                     if (dist <= return_range) {
                         int value = rnd(dist + 1, "ENEMY2");
                         if (value > best) {
@@ -3348,7 +3348,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 for (int goal_id = 0; goal_id < 75; goal_id++) {
                     if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_LANDING_SITE) {
                         int score = PlayersData[faction_id].goals[goal_id].priority * 8;
-                        if (cursor_dist(*a4, *a5, PlayersData[faction_id].goals[goal_id].x,
+                        if (cursor_dist(*veh_x, *veh_y, PlayersData[faction_id].goals[goal_id].x,
                                        PlayersData[faction_id].goals[goal_id].y)
                             > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
                             score /= 2;
@@ -3385,7 +3385,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     if (anything_at(x, y) >= 0) {
                         continue;
                     }
-                    if (cursor_dist(*a4, *a5, x, y)
+                    if (cursor_dist(*veh_x, *veh_y, x, y)
                         > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
                         val /= 2;
                     }
@@ -3398,13 +3398,13 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 if (target_x < 0) {
                     goto stockpile;
                 }
-                if (cursor_dist(*a4, *a5, target_x, target_y)
+                if (cursor_dist(*veh_x, *veh_y, target_x, target_y)
                     > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
                     base_value = 9999;
                     // BUG(original): walks every base slot, not just the live bases.
                     for (i = 0; i < MaxBaseNum; i++) {
                         if (Bases[i].faction_id_current != faction_id
-                            || cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y)
+                            || cursor_dist(*veh_x, *veh_y, Bases[i].x, Bases[i].y)
                                 > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
                             continue;
                         }
@@ -3451,7 +3451,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                             continue;
                         }
                         int score = val;
-                        if (cursor_dist(*a4, *a5, x, y)
+                        if (cursor_dist(*veh_x, *veh_y, x, y)
                             > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
                             score = val / 2;
                         }
@@ -3466,13 +3466,13 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 if (target_x < 0) {
                     goto stockpile;
                 }
-                if (!(!(cursor_dist(*a4, *a5, target_x, target_y)
+                if (!(!(cursor_dist(*veh_x, *veh_y, target_x, target_y)
                     > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads))) {
                     base_value = 9999;
                     // BUG(original): walks every base slot, not just the live bases.
                     for (i = 0; i < MaxBaseNum; i++) {
                         if (Bases[i].faction_id_current != faction_id
-                            || cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y)
+                            || cursor_dist(*veh_x, *veh_y, Bases[i].x, Bases[i].y)
                                 > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
                             continue;
                         }
@@ -3560,7 +3560,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         }
                     }
                     // No named locals: the image spills the difference across the third call
-                    // into a2's dead home (0x568D16 `mov [ebp+0xc],edx`), as a temporary. A named
+                    // into home_dist's dead home (0x568D16 `mov [ebp+0xc],edx`), as a temporary. A named
                     // `artifacts` local is a re-split trigger in edi that starves val and odds;
                     // as a temporary it is not, and the then-arm keeps odds/val/pods in registers
                     // with the else-edge reload block behind its jmp (0x568D3E, w1m r143).
@@ -3586,7 +3586,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         odds <<= 3;
                     }
                     int value = odds / 2;
-                    if (cursor_dist(*a4, *a5, Vehs[i].x, Vehs[i].y)
+                    if (cursor_dist(*veh_x, *veh_y, Vehs[i].x, Vehs[i].y)
                         > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
                         val /= 2;
                     }
@@ -3594,13 +3594,13 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         value *= val;
                         if (value >= best) {
                             best = value;
-                            if (!(!(cursor_dist(*a4, *a5, Vehs[i].x, Vehs[i].y)
+                            if (!(!(cursor_dist(*veh_x, *veh_y, Vehs[i].x, Vehs[i].y)
                                 > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads))) {
                                 val2 = 9999;
                                 // BUG(original): walks every base slot, not just the live bases.
                                 for (int base_slot = 0; base_slot < MaxBaseNum; base_slot++) {
                                     if (Bases[base_slot].faction_id_current != faction_id
-                                        || cursor_dist(*a4, *a5, Bases[base_slot].x, Bases[base_slot].y)
+                                        || cursor_dist(*veh_x, *veh_y, Bases[base_slot].x, Bases[base_slot].y)
                                             > speed(veh_id, 0) / Rules.move_rate_roads
                                                 - Rules.move_rate_roads) {
                                         continue;
@@ -3622,11 +3622,11 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             // Launch: land on an own base on the way, or strike the target.
             if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                 if (base_who(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]) == faction_id) {
-                    *a4 = Vehs[veh_id].waypoint_x[0];
-                    *a5 = Vehs[veh_id].waypoint_y[0];
+                    *veh_x = Vehs[veh_id].waypoint_x[0];
+                    *veh_y = Vehs[veh_id].waypoint_y[0];
                     Vehs[veh_id].order = ORDER_NONE;
                     Vehs[veh_id].visibility = 0;
-                    veh_put(veh_id, *a4, *a5);
+                    veh_put(veh_id, *veh_x, *veh_y);
                     return -3;
                 }
                 Vehs[veh_id].order = ORDER_NONE;
@@ -3644,8 +3644,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     int x = wrap_map_x(VehMoveDeltaX[dir] + Vehs[veh_id].waypoint_x[0]);
                     y = VehMoveDeltaY[dir] + Vehs[veh_id].waypoint_y[0];
                     if (on_map(x, y) && anything_at(x, y) < 0) {
-                        *a4 = x;
-                        *a5 = y;
+                        *veh_x = x;
+                        *veh_y = y;
                         Vehs[veh_id].visibility = 0;
                         veh_put(veh_id, x, y);
                         Vehs[veh_id].facing = (int8_t)dir;
@@ -3661,12 +3661,12 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
                     if (Bases[i].faction_id_current == faction_id
                         && stack_check(veh_at(Bases[i].x, Bases[i].y), STACK_MISSILES, -1, -1, -1) < stacked
-                        && cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y)
+                        && cursor_dist(*veh_x, *veh_y, Bases[i].x, Bases[i].y)
                             <= speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
                         veh_put(veh_id, Bases[i].x, Bases[i].y);
                         Vehs[veh_id].visibility = 0;
-                        *a4 = Bases[i].x;
-                        *a5 = Bases[i].y;
+                        *veh_x = Bases[i].x;
+                        *veh_y = Bases[i].y;
                         // Mac twin (0x21178 `b 0x21194`): break to the one return.
                         break;
                     }
@@ -3704,7 +3704,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         && ((Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad == TRIAD_AIR
                              && VehPrototypes[Vehs[unit_id].proto_id].plan != PLAN_AIR_SUPERIORITY)
                             || VehPrototypes[Vehs[unit_id].proto_id].plan == 7)) {
-                        int dist = cursor_dist(*a4, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
+                        int dist = cursor_dist(*veh_x, *veh_y, Vehs[unit_id].x, Vehs[unit_id].y);
                         int cost = dist * 2 + 1;
                         if (speed(veh_id, 0) / Rules.move_rate_roads < dist) {
                             cost <<= 2;
@@ -3804,7 +3804,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 // The distance is held as the cost (image 0x569A91 ecx, scaled in
                 // place at 0x569AE7/0x569AF8/0x569B07) and copied out to dist
                 // (0x569AA4 `mov edi,ecx`), which best reads (w1g r114).
-                int cost = cursor_dist(*a4, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
+                int cost = cursor_dist(*veh_x, *veh_y, Vehs[unit_id].x, Vehs[unit_id].y);
                 int dist = cost;
                 if (strike_range / 2 >= dist) {
                     // WORKAROUND(decl): reusing base_value keeps the player offset
@@ -3837,7 +3837,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             }
             if (strike_range / 2 >= best) {
                 go_to(veh_id, 'a', Vehs[val].x, Vehs[val].y);
-                if (*a4 == Vehs[val].x && *a5 == Vehs[val].y) {
+                if (*veh_x == Vehs[val].x && *veh_y == Vehs[val].y) {
                     return -1;
                 }
                 return -2;
@@ -3864,7 +3864,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             }
         }
         if (VehPrototypes[Vehs[veh_id].proto_id].plan) {
-            if (a2) {
+            if (home_dist) {
                 action_home(veh_id, 0);
                 return -2;
             }
@@ -3879,8 +3879,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             best = 0;
             int count = (strike_range > 1) ? 25 : 9;
             for (int k = 1; k < count; k++) {
-                int x = wrap_map_x(RadiusOffsetX[k] + *a4);
-                target_y = RadiusOffsetY[k] + *a5;
+                int x = wrap_map_x(RadiusOffsetX[k] + *veh_x);
+                target_y = RadiusOffsetY[k] + *veh_y;
                 if (!on_map(x, target_y)) {
                     continue;
                 }
@@ -3925,7 +3925,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 }
             }
             if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-                return a3 ? -1 : -2;
+                return zoc_moved ? -1 : -2;
             }
         }
         if (Vehs[veh_id].order != ORDER_MOVE_TO
@@ -4019,7 +4019,7 @@ base_attack:
             if (PlayersData[faction_id].region_base_plan[odds] <= 2) {
                 val *= 4;
             }
-            val /= (cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y) - 1) / range(strike_range / 2, 1, 99) + 1;
+            val /= (cursor_dist(*veh_x, *veh_y, Bases[i].x, Bases[i].y) - 1) / range(strike_range / 2, 1, 99) + 1;
             if (val >= best) {
                 best = val;
                 risky_best = risky;
@@ -4028,7 +4028,7 @@ base_attack:
             }
         }
         if (on_map(base_value, target_y2)) {
-            if (cursor_dist(*a4, *a5, base_value, target_y2) <= strike_range / 2) {
+            if (cursor_dist(*veh_x, *veh_y, base_value, target_y2) <= strike_range / 2) {
                 if (!risky_best) {
                     go_to(veh_id, 'a', base_value, target_y2);
                 }
@@ -4047,7 +4047,7 @@ base_attack:
             }
         }
         if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-            if (a3 && !((Vehs[veh_id].state & 0x200)
+            if (zoc_moved && !((Vehs[veh_id].state & 0x200)
                         && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
                 return -1;
             }

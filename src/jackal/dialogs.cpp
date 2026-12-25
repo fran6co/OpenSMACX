@@ -224,19 +224,19 @@ void Dialogs::on_mouse_leave(int x, int y) {
 // symbol    ?on_mouse_move@Dialogs@@UAEXHH@Z
 // size      120 bytes
 // kind      game
-void Dialogs::on_mouse_move(int a1, int a2) {
+void Dialogs::on_mouse_move(int mouse_x, int mouse_y) {
     switch (kind_) {
         case 16:
-            RadioButton::on_mouse_move(a1, a2);
+            RadioButton::on_mouse_move(mouse_x, mouse_y);
             break;
         case 2:
-            ListBox::on_mouse_move(a1, a2);
+            ListBox::on_mouse_move(mouse_x, mouse_y);
             break;
         case 1:
-            CheckBox::on_mouse_move(a1, a2);
+            CheckBox::on_mouse_move(mouse_x, mouse_y);
             break;
         case 8:
-            SpriteBox::on_mouse_move(a1, a2);
+            SpriteBox::on_mouse_move(mouse_x, mouse_y);
             break;
         default:
             break;

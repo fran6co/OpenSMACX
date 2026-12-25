@@ -494,7 +494,7 @@ Purpose: Lock both of a slot's square entries in one call. Refuses when another
 Return Value: 1 on refusal or lock failure, 0 on success
 Status: Complete
 */
-int Lock::lock(int slot, int flags, int a3, int a4, int a5, int a6, int a7) {
+int Lock::lock(int slot, int flags, int first_x, int first_y, int second_flags, int second_x, int second_y) {
     // Refuse when another owner already holds the global lock.
     if (field_E0_ != 0 && field_E0_ != static_cast<uint32_t>(slot)) {
         return 1;
@@ -512,10 +512,10 @@ int Lock::lock(int slot, int flags, int a3, int a4, int a5, int a6, int a7) {
     }
     record.active_ = 0;
 
-    if (record.entries_[0].lock(slot, flags, a3, a4) != 0) {
+    if (record.entries_[0].lock(slot, flags, first_x, first_y) != 0) {
         goto failed;
     }
-    if (record.entries_[1].lock(slot, a5, a6, a7) != 0) {
+    if (record.entries_[1].lock(slot, second_flags, second_x, second_y) != 0) {
 failed:
         // A square failed: unlock both entries, clear the record, and drop
         // the global lock if this slot holds it.

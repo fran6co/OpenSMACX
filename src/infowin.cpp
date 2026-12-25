@@ -1098,7 +1098,7 @@ int InfoWin::state_valid(int state) {
 // emitting the a2==0 ternary arms else-first.
 // ORIGINAL: 0x00458F10 ?set_state@InfoWin@@QAEXHH@Z 0x00458F10-0x00458FEA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00458f10.cpp", "source:src/infowin.h", "source:src/infowin.cpp:state_valid"], "reason": "Replace the offset-based seed with the InfoWin's active-pane and presentation-state members and its existing eligibility method."}
-void InfoWin::set_state(int state, int a2) {
+void InfoWin::set_state(int state, int hide_text) {
     const int pane = active_pane_;
     if (state < 0) state = 0;
     pane_states_[pane] = state;
@@ -1106,8 +1106,8 @@ void InfoWin::set_state(int state, int a2) {
         pane_states_[pane] = (pane_states_[pane] + 1) % 8;
     }
     hold_toggle_ = 0;
-    visible_characters_[0] = a2 != 0 ? 0 : text_lengths_[0] + 1;
-    visible_characters_[1] = a2 != 0 ? 0 : text_lengths_[1] + 1;
+    visible_characters_[0] = hide_text != 0 ? 0 : text_lengths_[0] + 1;
+    visible_characters_[1] = hide_text != 0 ? 0 : text_lengths_[1] + 1;
     timer_pending_ = 0;
     UNK2();
 }
@@ -1154,7 +1154,7 @@ void InfoWin::timer_change(int) {
 // (flatbutton.h:66), placing element 11 at 0x007B7264.
 // ORIGINAL: 0x00459150 ?timer_proc@InfoWin@@QAEXH@Z 0x00459150-0x00459260 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00459150.cpp"], "reason": "Home InfoWin timer behavior with typed pane members and MainInterface flat-button slot"}
-void InfoWin::timer_proc(int a1) {
+void InfoWin::timer_proc(int timer_id) {
     if (timer_suppressed_ != 0) return;
     if (SubInterfaceSlots[ActiveIfaceIdStorage] != 0) return;
     if (MainInterfaceGlobal.flat_button_[11].is_visible() != 0) return;
@@ -1179,7 +1179,7 @@ void InfoWin::timer_proc(int a1) {
             draw_text(-1);
             return;
         }
-        timer_change(a1);
+        timer_change(timer_id);
         return;
     }
 

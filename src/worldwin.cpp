@@ -219,8 +219,8 @@ Purpose: Report a left click to the world window's shared click handler.
 Return Value: n/a
 Status: Complete
 */
-void WorldWin::on_left_click(int a1, int a2) {
-    click(a1, a2, 0, 0);
+void WorldWin::on_left_click(int mouse_x, int mouse_y) {
+    click(mouse_x, mouse_y, 0, 0);
 }
 
 /*

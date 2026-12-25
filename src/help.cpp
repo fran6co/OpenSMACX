@@ -118,8 +118,8 @@ Status: Coverage transcription - unclaimed body; the seed's emit_help
         0x00645460/0x00645470 wrappers are of.
 */
 
-void __cdecl tech_heck(void (__cdecl *a1)(char *), int a2) {
-    if (a2 >= 0x59) {
+void __cdecl tech_heck(void (__cdecl *emit)(char *), int technology) {
+    if (technology >= 0x59) {
         return;
     }
     TechnologyHelpPrefixEmitted = 0;
@@ -129,82 +129,82 @@ void __cdecl tech_heck(void (__cdecl *a1)(char *), int a2) {
     }
 
     text_get();
-    if (a2 == Rules.tech_improve_fungus_sqr) {
-        emit_technology_help_line(a1);
+    if (technology == Rules.tech_improve_fungus_sqr) {
+        emit_technology_help_line(emit);
     }
     text_get();
-    if (a2 == Rules.tech_ease_fungus_movement) {
-        emit_technology_help_line(a1);
+    if (technology == Rules.tech_ease_fungus_movement) {
+        emit_technology_help_line(emit);
     }
     text_get();
-    if (a2 == Rules.tech_build_roads_fungus) {
-        emit_technology_help_line(a1);
+    if (technology == Rules.tech_build_roads_fungus) {
+        emit_technology_help_line(emit);
     }
     text_get();
-    if (a2 == Rules.tech_two_spec_abilities) {
-        emit_technology_help_line(a1);
+    if (technology == Rules.tech_two_spec_abilities) {
+        emit_technology_help_line(emit);
     }
     text_get();
-    if (a2 == Rules.tech_three_nutrients_sqr) {
-        emit_technology_help_line(a1);
+    if (technology == Rules.tech_three_nutrients_sqr) {
+        emit_technology_help_line(emit);
     }
     text_get();
-    if (a2 == Rules.tech_three_minerals_sqr) {
-        emit_technology_help_line(a1);
+    if (technology == Rules.tech_three_minerals_sqr) {
+        emit_technology_help_line(emit);
     }
     text_get();
-    if (a2 == Rules.tech_three_energy_sqr) {
-        emit_technology_help_line(a1);
-    }
-
-    text_get();
-    if (Technology[a2].flags & 1) {
-        emit_technology_help_line(a1);
-    }
-    text_get();
-    if (Technology[a2].flags & 2) {
-        emit_technology_help_line(a1);
-    }
-    text_get();
-    if (Technology[a2].flags & 4) {
-        emit_technology_help_line(a1);
-    }
-    text_get();
-    if (Technology[a2].flags & 8) {
-        emit_technology_help_line(a1);
-    }
-    text_get();
-    if (Technology[a2].flags & 0x10) {
-        emit_technology_help_line(a1);
-    }
-    text_get();
-    if (Technology[a2].flags & 0x40) {
-        emit_technology_help_line(a1);
-    }
-    text_get();
-    if (Technology[a2].flags & 0x80) {
-        emit_technology_help_line(a1);
-    }
-    text_get();
-    if (Technology[a2].flags & 0x100) {
-        emit_technology_help_line(a1);
+    if (technology == Rules.tech_three_energy_sqr) {
+        emit_technology_help_line(emit);
     }
 
     text_get();
-    if (a2 == Rules.tech_orb_insert_sans_spc_elev) {
-        emit_technology_help_line(a1);
+    if (Technology[technology].flags & 1) {
+        emit_technology_help_line(emit);
     }
     text_get();
-    if (a2 == Rules.tech_mining_platform_bonus) {
-        emit_technology_help_line(a1);
+    if (Technology[technology].flags & 2) {
+        emit_technology_help_line(emit);
     }
     text_get();
-    if (a2 == Rules.tech_economic_victory) {
-        emit_technology_help_line(a1);
+    if (Technology[technology].flags & 4) {
+        emit_technology_help_line(emit);
     }
     text_get();
-    if (a2 == Proposal[1].preq_tech) {
-        emit_technology_help_line(a1);
+    if (Technology[technology].flags & 8) {
+        emit_technology_help_line(emit);
+    }
+    text_get();
+    if (Technology[technology].flags & 0x10) {
+        emit_technology_help_line(emit);
+    }
+    text_get();
+    if (Technology[technology].flags & 0x40) {
+        emit_technology_help_line(emit);
+    }
+    text_get();
+    if (Technology[technology].flags & 0x80) {
+        emit_technology_help_line(emit);
+    }
+    text_get();
+    if (Technology[technology].flags & 0x100) {
+        emit_technology_help_line(emit);
+    }
+
+    text_get();
+    if (technology == Rules.tech_orb_insert_sans_spc_elev) {
+        emit_technology_help_line(emit);
+    }
+    text_get();
+    if (technology == Rules.tech_mining_platform_bonus) {
+        emit_technology_help_line(emit);
+    }
+    text_get();
+    if (technology == Rules.tech_economic_victory) {
+        emit_technology_help_line(emit);
+    }
+    text_get();
+    if (technology == Proposal[1].preq_tech) {
+        emit_technology_help_line(emit);
     }
 
     text_get();
@@ -213,13 +213,13 @@ void __cdecl tech_heck(void (__cdecl *a1)(char *), int a2) {
     {
         for (int row = 0; row < MaxTerrainNum - 1; ++row) {
             for (int i = 0; i <= 1; ++i) {
-                if (a2 == Terraforming[row].prerequisite_tech[i] &&
+                if (technology == Terraforming[row].prerequisite_tech[i] &&
                     (i != 1 || Terraforming[row].prerequisite_tech[0]
                                    != Terraforming[row].prerequisite_tech[1])) {
                     // order and order_sea are read as a two-entry run.
                     parse_say(0, Order[4 + row].order[i], -1, -1);
                     parse_string(StringTemp, TextBufferGetPtr);
-                    emit_technology_help_line(a1);
+                    emit_technology_help_line(emit);
                 }
             }
         }
@@ -227,7 +227,7 @@ void __cdecl tech_heck(void (__cdecl *a1)(char *), int a2) {
 
     {
         for (int proposal = 2; proposal < MaxProposalNum; ++proposal) {
-            if (a2 == Proposal[proposal].preq_tech) {
+            if (technology == Proposal[proposal].preq_tech) {
                 clear();
                 says(TechnologyHelpSeparatorText);
                 say_label(0x7C8 / 4);
@@ -235,7 +235,7 @@ void __cdecl tech_heck(void (__cdecl *a1)(char *), int a2) {
                 LPSTR name = Proposal[proposal].name;
                 says(StringTable.get(name));
                 strcpy(TextBufferGetPtr, StringTemp);
-                emit_technology_help_line(a1);
+                emit_technology_help_line(emit);
             }
         }
     }
@@ -267,8 +267,8 @@ Status: Coverage transcription - unclaimed body; the seed's offsets and
         helper in datalink.cpp; tech_heck is the transcription beside this
         body.
 */
-void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
-                            int a4) {
+void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int faction_id,
+                            int only_section) {
     char *const buf = StringTemp;
     char idbuf[64];
     int idx;
@@ -281,7 +281,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
     void (__cdecl *const help_create_link_call)(char *, char *, char *) =
         help_create_link;
 
-    if (a4 < 0 || a4 == 2) {
+    if (only_section < 0 || only_section == 2) {
 
     // ---- section 1: reactor records (0x9527f8, stride 0xc, match +8) ----
     flushed = 0;
@@ -289,8 +289,8 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
     *buf = 0;
     for (idx = 0; idx < MaxReactorNum; ++idx) {
         const RulesReactor &record = Reactor[idx];
-        if (record.preq_tech == a2) {
-            if (a4 < 0) {
+        if (record.preq_tech == tech_id) {
+            if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
                     char *s = label_get(0x234 / 4);
@@ -307,14 +307,14 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             char *link = StringTable.get(record.name);
             help_create_link_call(buf, link, idbuf);
             flushed = *buf;
-            if (a4 >= 0 && flushed) {
-                a1(buf);
+            if (only_section >= 0 && flushed) {
+                emit(buf);
                 flushed = 0;
                 *buf = 0;
             }
         }
     }
-    if (a4 < 0 && flushed) a1(buf);
+    if (only_section < 0 && flushed) emit(buf);
 
     // ---- section 2: chassis records (0x94a330, stride 0x90, match +0x8e) ----
     flushed = 0;
@@ -322,8 +322,8 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
     *buf = 0;
     for (idx = 0; idx < MaxChassisNum; ++idx) {
         const RulesChassis &record = Chassis[idx];
-        if (record.preq_tech == a2) {
-            if (a4 < 0) {
+        if (record.preq_tech == tech_id) {
+            if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
                     char *s = label_get(0x120 / 4);
@@ -345,15 +345,15 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             paren_on(buf);
             say_num(buf, record.speed);
             paren_off(buf);
-            // The flush is written as in sections 3-5 (an a4 test around the
+            // The flush is written as in sections 3-5 (an only_section test around the
             // flushed read). The emitted code is the same as section 1's
-            // `flushed = *buf; if (a4 >= 0 && flushed)`, but this form splits
-            // the parameter a4 differently, so the section-3 weapon index keeps
-            // ebx (0x0044BC56) instead of a4. help_tech_info is fe-exact with it.
-            if (a4 >= 0) {
+            // `flushed = *buf; if (only_section >= 0 && flushed)`, but this form splits
+            // the parameter only_section differently, so the section-3 weapon index keeps
+            // ebx (0x0044BC56) instead of only_section. help_tech_info is fe-exact with it.
+            if (only_section >= 0) {
                 flushed = *buf;
                 if (flushed) {
-                    a1(buf);
+                    emit(buf);
                     flushed = 0;
                     *buf = 0;
                 }
@@ -362,15 +362,15 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             }
         }
     }
-    if (a4 < 0 && flushed) a1(buf);
+    if (only_section < 0 && flushed) emit(buf);
 
     // ---- section 3: weapon records (0x94ae60, stride 0x10, match +0xc) ----
     flushed = 0;
     idx = 0;
     *buf = 0;
     for (idx = 0; idx < MaxWeaponNum; ++idx) {
-        if (Weapon[idx].preq_tech == a2) {
-            if (a4 < 0) {
+        if (Weapon[idx].preq_tech == tech_id) {
+            if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
                     // label_get, as in the armor section (0x0044BCDC's idbuf lea
@@ -405,10 +405,10 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                 strcat(buf, label_get(0x200 / 4));
             }
             paren_off(buf);
-            if (a4 >= 0) {
+            if (only_section >= 0) {
                 flushed = *buf;
                 if (flushed) {
-                    a1(buf);
+                    emit(buf);
                     flushed = 0;
                     *buf = 0;
                 }
@@ -417,15 +417,15 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             }
         }
     }
-    if (a4 < 0 && flushed) a1(buf);
+    if (only_section < 0 && flushed) emit(buf);
 
     // ---- section 4: armor records (0x94f278, stride 0x10, match +0xc) ----
     flushed = 0;
     idx = 0;
     *buf = 0;
     for (idx = 0; idx < MaxArmorNum; ++idx) {
-        if (Armor[idx].preq_tech == a2) {
-            if (a4 < 0) {
+        if (Armor[idx].preq_tech == tech_id) {
+            if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
                     // label_get here (named local, first fit, no round-robin pick)
@@ -454,10 +454,10 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                 say_num(buf, Armor[idx].defense_rating);
             }
             paren_off(buf);
-            if (a4 >= 0) {
+            if (only_section >= 0) {
                 flushed = *buf;
                 if (flushed) {
-                    a1(buf);
+                    emit(buf);
                     flushed = 0;
                     *buf = 0;
                 }
@@ -466,7 +466,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             }
         }
     }
-    if (a4 < 0 && flushed) a1(buf);
+    if (only_section < 0 && flushed) emit(buf);
 
     // ---- section 5: ability records (0x9ab538, stride 0x1c, match +0x18) ----
     flushed = 0;
@@ -474,8 +474,8 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
     *buf = 0;
     for (idx = 0; idx < MaxAbilityNum; ++idx) {
         const RulesAbility &record = Ability[idx];
-        if (record.preq_tech == a2) {
-            if (a4 < 0) {
+        if (record.preq_tech == tech_id) {
+            if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
                     char *s = label_get(0x12C / 4);
@@ -491,10 +491,10 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                                                                   idx);
             char *link = StringTable.get(record.name);
             help_create_link(buf, link, idbuf);
-            if (a4 >= 0) {
+            if (only_section >= 0) {
                 flushed = *buf;
                 if (flushed) {
-                    a1(buf);
+                    emit(buf);
                     flushed = 0;
                     *buf = 0;
                 }
@@ -503,7 +503,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             }
         }
     }
-    if (a4 < 0 && flushed) a1(buf);
+    if (only_section < 0 && flushed) emit(buf);
 
     // ---- section 6: vehicle prototypes (0x9ab89a, stride 0x34, bitfield-gated) ----
     {
@@ -512,8 +512,8 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
         for (ctr = 0; ctr < MaxVehProtoFactionNum; ++ctr) {
             const VehPrototype &record = VehPrototypes[ctr];
             if ((record.flags & 1) == 0) continue;
-            if (record.preq_tech != a2) continue;
-            if (a4 < 0) {
+            if (record.preq_tech != tech_id) continue;
+            if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
                     char *s = label_get(0x318 / 4);
@@ -528,26 +528,26 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             DatalinkMain.construct_id(idbuf, 3,
                                                                   ctr);
             help_create_link(buf, const_cast<char *>(record.veh_name), idbuf);
-            if (a4 >= 0 && *buf != 0) {
-                a1(buf);
+            if (only_section >= 0 && *buf != 0) {
+                emit(buf);
                 *buf = 0;
             }
         }
-        if (a4 < 0 && *buf != 0) a1(buf);
+        if (only_section < 0 && *buf != 0) emit(buf);
     }
 
-    } // end sections 1-6 (a4 < 0 || a4 == 2)
+    } // end sections 1-6 (only_section < 0 || only_section == 2)
 
     // ---- section 7: facility records (0x9a4bb0, stride 0x30) ----
-    if (a4 < 0 || a4 == 0) {
+    if (only_section < 0 || only_section == 0) {
         int ctr = 1;
         *buf = 0;
         for (; ctr < MaxFacilityNum; ++ctr) {
             const RulesFacility &record = Facility[ctr];
-            bool match = (record.preq_tech == a2) ||
-                         (record.free_tech == a2);
+            bool match = (record.preq_tech == tech_id) ||
+                         (record.free_tech == tech_id);
             if (!match) continue;
-            if (a4 < 0) {
+            if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
                     char *s = label_get(0x110 / 4);
@@ -559,7 +559,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             } else {
                 strcat(buf, "^");
             }
-            if (record.free_tech == a2) {
+            if (record.free_tech == tech_id) {
                 paren_on(buf);
             }
             int category = (ctr >= 0x46) ? 0xB : 0xA;
@@ -568,29 +568,29 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                                                                   ctr);
             char *link = StringTable.get(record.name);
             help_create_link(buf, link, idbuf);
-            if (record.free_tech == a2) {
+            if (record.free_tech == tech_id) {
                 strcat_space(buf);
                 strcat(buf, label_get(0x4DC / 4));
                 paren_off(buf);
             }
-            if (a4 >= 0 && *buf != 0) {
-                a1(buf);
+            if (only_section >= 0 && *buf != 0) {
+                emit(buf);
                 *buf = 0;
             }
         }
-        if (a4 < 0 && *buf != 0) {
-            a1(buf);
+        if (only_section < 0 && *buf != 0) {
+            emit(buf);
         }
     }
 
     // ---- section 8: social-category prerequisites, groups of 4 (0x94b014); section 9 follows in the same gate ----
-    if ((a4 < 0) || (a4 == 3)) {
+    if ((only_section < 0) || (only_section == 3)) {
         *buf = 0;
         int outerIndex = 0;
         do {
             for (int j = 0; j < 4; ++j) {
-                if (SocialCategories[outerIndex].preq_tech[j] == a2) {
-                    if (a4 < 0) {
+                if (SocialCategories[outerIndex].preq_tech[j] == tech_id) {
+                    if (only_section < 0) {
                         if (*buf == 0) {
                             strcat(buf, "^");
                             char *s = label_get(0x118 / 4);
@@ -608,7 +608,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                         SocialCategories[outerIndex].name[j]);
                     help_create_link(buf, link, idbuf);
                     if (*buf != 0) {
-                        a1(buf);
+                        emit(buf);
                     }
                 }
             }
@@ -616,12 +616,12 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
         } while (outerIndex < MaxSocialCatNum);
 
         // ---- section 9: citizen prerequisites (0x946020, stride 0x1c, match +8) ----
-        // same gate as section 8: reached only when a4 < 0 || a4 == 3.
+        // same gate as section 8: reached only when only_section < 0 || only_section == 3.
         *buf = 0;
         for (idx = 0; idx < 7; ++idx) {
             const RulesCitizen &record = Citizen[idx];
-            if (record.preq_tech != a2) continue;
-            if (a4 < 0) {
+            if (record.preq_tech != tech_id) continue;
+            if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
                     char *s = label_get(0x4CC / 4);
@@ -636,21 +636,21 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             char *link = table_text(record.singular_name);
             strcat(buf, link);
             if (*buf != 0) {
-                a1(buf);
+                emit(buf);
             }
         }
     }
 
     // ---- section 10: technology prerequisites (0x94f380, stride 0x2c) ----
-    if ((a4 < 0) || (a4 == 1)) {
+    if ((only_section < 0) || (only_section == 1)) {
         int ctr = 0;
         *buf = 0;
         for (ctr = 0; ctr < MaxTechnologyNum; ++ctr) {
             const RulesTechnology &record = Technology[ctr];
-            bool match = (record.preq_tech[0] == a2) ||
-                         (record.preq_tech[1] == a2);
+            bool match = (record.preq_tech[0] == tech_id) ||
+                         (record.preq_tech[1] == tech_id);
             if (!match) continue;
-            if (a4 < 0) {
+            if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
                     char *s = label_get(0x130 / 4);
@@ -666,17 +666,17 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                                                                   ctr);
             char *link = StringTable.get(record.name);
             help_create_link(buf, link, idbuf);
-            if (a4 >= 0 && *buf != 0) {
-                a1(buf);
+            if (only_section >= 0 && *buf != 0) {
+                emit(buf);
                 *buf = 0;
             }
         }
-        if (a4 < 0 && *buf != 0) a1(buf);
+        if (only_section < 0 && *buf != 0) emit(buf);
     }
 
-    if (a4 < 0 || a4 == 3) {
-        TechnologyHelpSectionSelector = a4;
-        tech_heck(a1, a2);
+    if (only_section < 0 || only_section == 3) {
+        TechnologyHelpSectionSelector = only_section;
+        tech_heck(emit, tech_id);
         TechnologyHelpSectionSelector = -1;
     }
 }

@@ -7913,8 +7913,8 @@ int __cdecl typed_keys_differ(char *code, int length) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:6fe9388940e78cd7cdf422d7f9e6d28790565108:src/unrecovered/005f5fb0.cpp", "Pinned original5F5FB0..5F622B; direct global accesses5F60DD..5F619C"], "reason": "Restore the lost homing identity for the existing Win keyboard handler; its receiver, scroll dispatch and two stack words identify this method, not the separate string matcher at5F5F60."}
 // symbol    ?on_char@Win@@UAEXDH@Z
 // TRIED: extern "C" __stdcall(int,int) free function per IDA's guess - the spilled ecx is read back later ([esp+0x10] resolves to the "push ecx" slot itself, not a caller stack arg) and used as a Win* (scroll_vert_/scroll_horz_/key_click_event), so this is landed as Win::sub_5f5fb0(char, int) __thiscall instead; the unused 2nd stack dword explains `ret 8` with only 1 real read.
-void Win::on_char(char param2, int param3) {
-    *Win::key_ring_cursor_ = param2;
+void Win::on_char(char typed_char, int key_data) {
+    *Win::key_ring_cursor_ = typed_char;
     // typed_keys_differ is inlined (it reads the code backward from its end).
 // RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG54349 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
@@ -7933,15 +7933,15 @@ void Win::on_char(char param2, int param3) {
 
     bool handled = false;
     if (scroll_vert_ != 0 &&
-        scroll_vert_->on_key_click((int)param2, Win::key_modifiers_) != 0) {
+        scroll_vert_->on_key_click((int)typed_char, Win::key_modifiers_) != 0) {
         handled = true;
     }
     if (!handled && scroll_horz_ != 0 &&
-        scroll_horz_->on_key_click((int)param2, Win::key_modifiers_) != 0) {
+        scroll_horz_->on_key_click((int)typed_char, Win::key_modifiers_) != 0) {
         handled = true;
     }
     if (!handled) {
-        key_click_event((int)param2, Win::key_modifiers_);
+        key_click_event((int)typed_char, Win::key_modifiers_);
     }
 }
 

@@ -959,9 +959,9 @@ void MainInterface::clear_message() {
 // (tools/header_offsets.py: 0x216f0 / 0x25040 / 0x25068), so the body reads
 // them by name now.
 */
-void MainInterface::timer_callback_daemon(int a1) {
+void MainInterface::timer_callback_daemon(int timer_id) {
     RECT local;
-    switch (a1) {
+    switch (timer_id) {
     case 0:
         time1_.stop();
         break;
@@ -991,11 +991,11 @@ void MainInterface::timer_callback_daemon(int a1) {
 //        inline it, and VC6 has no noinline. Demoted rather than mismatched
 //        forever; split `stop` in time.h and both bodies re-earn.
 */
-void __cdecl main_interface_timer_callback(int a1, void *context) {
+void __cdecl main_interface_timer_callback(int timer_id, void *context) {
     if (context == nullptr) return;
 
     MainInterface *self = static_cast<MainInterface *>(context);
-    switch (a1) {
+    switch (timer_id) {
     case 0:
         self->time1_.stop();
         break;
@@ -1044,8 +1044,8 @@ void MainInterface::UNK1(int) {
 // under VC6's per-callee auto-inline size cap and /Ob2 expands it into
 // on_redraw. The original spelling that is over the cap is not found.
 #pragma auto_inline(off)
-void MainInterface::restore_back(int a1) {
-    if (a1 != 0) {
+void MainInterface::restore_back(int reset_clip) {
+    if (reset_clip != 0) {
         MainInterfaceGlobal.Buffer::restore_clip();
     }
     restore_back_strip(&rect4_, 0);
@@ -1188,13 +1188,13 @@ void MainInterface::UNK2() {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_scrolling(int a1, int a2) {
+void MainInterface::on_scrolling(int code, int pos) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
         int subindex = SubInterfaceSlots[index];
         SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
-            target->on_iface_scrolling(a1, a2);
+            target->on_iface_scrolling(code, pos);
         }
     }
 }
@@ -1262,12 +1262,12 @@ void MainInterface::on_scrolling(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_scrolled(int a1, int a2) {
+void MainInterface::on_scrolled(int code, int pos) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int group = SubInterfaceSlots[ActiveIfaceIdStorage];
         SubInterface *target = SubInterfaceTable[group];
         if (target) {
-            target->on_iface_scrolled(a1, a2);
+            target->on_iface_scrolled(code, pos);
         }
     }
 }
@@ -1335,13 +1335,13 @@ void MainInterface::on_scrolled(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_left_double_click(int a1, int a2) {
+void MainInterface::on_left_double_click(int mouse_x, int mouse_y) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
         int subindex = SubInterfaceSlots[index];
         SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
-            target->on_iface_left_double_click(a1, a2);
+            target->on_iface_left_double_click(mouse_x, mouse_y);
         }
     }
 }
@@ -1409,12 +1409,12 @@ void MainInterface::on_left_double_click(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_right_double_click(int a1, int a2) {
+void MainInterface::on_right_double_click(int mouse_x, int mouse_y) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int interface_index = SubInterfaceSlots[ActiveIfaceIdStorage];
         SubInterface *target = SubInterfaceTable[interface_index];
         if (target != 0) {
-            target->on_iface_right_double_click(a1, a2);
+            target->on_iface_right_double_click(mouse_x, mouse_y);
         }
     }
 }
@@ -1482,12 +1482,12 @@ void MainInterface::on_right_double_click(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_left_up(int a1, int a2) {
+void MainInterface::on_left_up(int mouse_x, int mouse_y) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int group = SubInterfaceSlots[ActiveIfaceIdStorage];
         SubInterface *target = SubInterfaceTable[group];
         if (target) {
-            target->on_iface_left_up(a1, a2);
+            target->on_iface_left_up(mouse_x, mouse_y);
         }
     }
 }
@@ -1575,13 +1575,13 @@ void MainInterface::on_left_up(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_left_click(int a1, int a2) {
+void MainInterface::on_left_click(int mouse_x, int mouse_y) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
         int subindex = SubInterfaceSlots[index];
         SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
-            target->on_iface_left_click(a1, a2);
+            target->on_iface_left_click(mouse_x, mouse_y);
         }
     }
 }
@@ -1649,12 +1649,12 @@ void MainInterface::on_left_click(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_right_click(int a1, int a2) {
+void MainInterface::on_right_click(int mouse_x, int mouse_y) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int interface_index = SubInterfaceSlots[ActiveIfaceIdStorage];
         SubInterface *target = SubInterfaceTable[interface_index];
         if (target != 0) {
-            target->on_iface_right_click(a1, a2);
+            target->on_iface_right_click(mouse_x, mouse_y);
         }
     }
 }
@@ -1722,12 +1722,12 @@ void MainInterface::on_right_click(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_left_down(int a1, int a2) {
+void MainInterface::on_left_down(int mouse_x, int mouse_y) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int group = SubInterfaceSlots[ActiveIfaceIdStorage];
         SubInterface *target = SubInterfaceTable[group];
         if (target) {
-            target->on_iface_left_down(a1, a2);
+            target->on_iface_left_down(mouse_x, mouse_y);
         }
     }
 }
@@ -1795,13 +1795,13 @@ void MainInterface::on_left_down(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_right_down(int a1, int a2) {
+void MainInterface::on_right_down(int mouse_x, int mouse_y) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
         int subindex = SubInterfaceSlots[index];
         SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
-            target->on_iface_right_click(a1, a2);
+            target->on_iface_right_click(mouse_x, mouse_y);
         }
     }
 }
@@ -1834,13 +1834,13 @@ Purpose: Hand the clicked button id to whichever interface mode is active.
 Return Value: n/a
 Status: homed from src/recovered/0045c800.cpp on this pass.
 */
-void MainInterface::on_button_clicked(int a1) {
+void MainInterface::on_button_clicked(int button_id) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
         int subindex = SubInterfaceSlots[index];
         SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
-            target->on_iface_button_clicked(a1);
+            target->on_iface_button_clicked(button_id);
         }
     }
 }
@@ -1908,13 +1908,13 @@ void MainInterface::on_button_clicked(int a1) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-int MainInterface::on_button_pressed(int a1) {
+int MainInterface::on_button_pressed(int button_id) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index1 = ActiveIfaceIdStorage;
         int index2 = SubInterfaceSlots[index1];
         SubInterface *obj = SubInterfaceTable[index2];
         if (obj != 0) {
-            return obj->on_iface_button_pressed(a1);
+            return obj->on_iface_button_pressed(button_id);
         }
     }
     return 0;
@@ -1988,12 +1988,12 @@ int MainInterface::on_button_pressed(int a1) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_button_toggled(int a1, int a2) {
+void MainInterface::on_button_toggled(int button_id, int toggled) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int interface_index = SubInterfaceSlots[ActiveIfaceIdStorage];
         SubInterface *target = SubInterfaceTable[interface_index];
         if (target != 0) {
-            target->on_iface_button_toggled(a1, a2);
+            target->on_iface_button_toggled(button_id, toggled);
         }
     }
 }
@@ -2061,12 +2061,12 @@ void MainInterface::on_button_toggled(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-int MainInterface::on_dialog_back_draw(GraphicWin* a1) {
+int MainInterface::on_dialog_back_draw(GraphicWin* canvas) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index2 = SubInterfaceSlots[ActiveIfaceIdStorage];
         SubInterface *obj = SubInterfaceTable[index2];
         if (obj != 0) {
-            return obj->on_iface_dialog_back_draw(a1);
+            return obj->on_iface_dialog_back_draw(canvas);
         }
     }
     return 0;
@@ -2135,13 +2135,13 @@ int MainInterface::on_dialog_back_draw(GraphicWin* a1) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-int MainInterface::on_dialog_item_back_draw(GraphicWin* a1, int a2, int a3, RECT* a4) {
+int MainInterface::on_dialog_item_back_draw(GraphicWin* canvas, int item_id, int item_state, RECT* bounds) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int idx1 = ActiveIfaceIdStorage;
         int idx2 = SubInterfaceSlots[idx1];
         SubInterface *obj = SubInterfaceTable[idx2];
         if (obj != 0) {
-            return obj->on_iface_dialog_item_back_draw(a1, a2, a3, a4);
+            return obj->on_iface_dialog_item_back_draw(canvas, item_id, item_state, bounds);
         }
     }
     return 0;
@@ -2220,11 +2220,11 @@ static inline void restore_back_strip(RECT *rect, int widen) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_group_clicked(int a1, int a2, int a3) {
+void MainInterface::on_group_clicked(int group, int x_coord, int y_coord) {
     if (WorldClimateSkipTerrainClear != 1u) {
         SubInterface *target = SubInterfaceTable[SubInterfaceSlots[ActiveIfaceIdStorage]];
         if (target != 0) {
-            target->on_iface_group_clicked(a1, a2, a3);
+            target->on_iface_group_clicked(group, x_coord, y_coord);
         }
     }
 }
@@ -2245,12 +2245,12 @@ void MainInterface::on_group_clicked(int a1, int a2, int a3) {
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
-void MainInterface::on_mouse_move(int a1, int a2) {
+void MainInterface::on_mouse_move(int mouse_x, int mouse_y) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int mid = SubInterfaceSlots[ActiveIfaceIdStorage];
         SubInterface *obj = SubInterfaceTable[mid];
         if (obj != 0) {
-            obj->on_iface_mouse_move(a1, a2);
+            obj->on_iface_mouse_move(mouse_x, mouse_y);
         }
     }
 }
@@ -2276,13 +2276,13 @@ void MainInterface::on_mouse_move(int a1, int a2) {
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
-void MainInterface::on_mouse_leave(int a1, int a2) {
+void MainInterface::on_mouse_leave(int mouse_x, int mouse_y) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int index = ActiveIfaceIdStorage;
         int subindex = SubInterfaceSlots[index];
         SubInterface *target = SubInterfaceTable[subindex];
         if (target != 0) {
-            target->on_iface_mouse_leave(a1, a2);
+            target->on_iface_mouse_leave(mouse_x, mouse_y);
         }
     }
 }
@@ -2350,12 +2350,12 @@ void MainInterface::on_mouse_leave(int a1, int a2) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void MainInterface::on_selected(int a1, int a2) {
+void MainInterface::on_selected(int item_id, int item_state) {
     if (WorldClimateSkipTerrainClear != 1u) {
         int interface_index = SubInterfaceSlots[ActiveIfaceIdStorage];
         SubInterface *target = SubInterfaceTable[interface_index];
         if (target != 0) {
-            target->on_iface_selected(a1, a2);
+            target->on_iface_selected(item_id, item_state);
         }
     }
 }
@@ -2595,8 +2595,8 @@ void MainInterface::on_iface_right_click(int x, int y) {
 // ORIGINAL: 0x0045CF40 ?on_iface_left_down@MainInterface@@QAEXHH@Z 0x0045CF40-0x0045CF75 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:291c01ea:src/recovered/units/0045cf40.cpp"], "reason": "Original secondary interface receiver, spot hit test and mapped owner callbacks identify this MainInterface operation; compatible historical seed and its obligations remain retained."}
 // symbol    ?on_iface_left_down@MainInterface@@UAEXHH@Z
-void MainInterface::on_iface_left_down(int a1, int a2) {
-    if (spot_.check(a1, a2, &a2, 0) != -1 && a2 == 5)
+void MainInterface::on_iface_left_down(int mouse_x, int mouse_y) {
+    if (spot_.check(mouse_x, mouse_y, &mouse_y, 0) != -1 && mouse_y == 5)
         ConsoleGlobal.end_my_turn();
 }
 
@@ -2618,21 +2618,21 @@ void MainInterface::on_iface_left_down(int a1, int a2) {
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x005FAB00 0x00617940 0x00617C70
-void MainInterface::on_iface_right_down(int a1, int a2) {
+void MainInterface::on_iface_right_down(int mouse_x, int mouse_y) {
     // BUG IN THE ORIGINAL: spotType is handed to Spot::check UNINITIALIZED -
     // the image's `lea eax,[ebp-4]` takes its address before any store, and
     // only the callee's write makes the `cmp dword ptr [ebp-4],5` below mean
     // anything. Spelling the `= 0` a natural reading wants adds a store the
     // image does not have, so it is left exactly as shipped.
     int spotType;
-    int result = spot_.check(a1, a2, &spotType, 0);
+    int result = spot_.check(mouse_x, mouse_y, &spotType, 0);
     if (result != -1 && spotType == 5) {
-        Win::client_to_screen(&a1, &a2);
+        Win::client_to_screen(&mouse_x, &mouse_y);
         RECT rect;
-        rect.left = a1;
-        rect.top = a2;
-        rect.right = a1;
-        rect.bottom = a2;
+        rect.left = mouse_x;
+        rect.top = mouse_y;
+        rect.right = mouse_x;
+        rect.bottom = mouse_y;
         Win::set_bubble_text(StringTable.get(Labels.strings_ptr[0x313]), &rect);
     }
 }
@@ -2650,12 +2650,12 @@ void MainInterface::on_iface_right_down(int a1, int a2) {
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x005FAB00 0x004B4CF0 0x0045C3A0 0x004B6530
-void MainInterface::on_iface_mouse_move(int a1, int a2) {
+void MainInterface::on_iface_mouse_move(int mouse_x, int mouse_y) {
     // VC6 packs the two Spot outputs into the dead parameter slots while the
     // coordinates stay in registers for the second hit-test.
     int type;
     int id;
-    if (spot_.check(a1, a2, &type, &id) != -1 && type == 5) {
+    if (spot_.check(mouse_x, mouse_y, &type, &id) != -1 && type == 5) {
         if (iface_redraw_pending_ != 0) {
             return;
         }
@@ -2664,7 +2664,7 @@ void MainInterface::on_iface_mouse_move(int a1, int a2) {
         return;
     }
 
-    int check2 = ConsoleStatusWin.spot_.check(a1, a2, &type, &id);
+    int check2 = ConsoleStatusWin.spot_.check(mouse_x, mouse_y, &type, &id);
     if (check2 >= 0 && id == 0xb) {
         if (type != ConsoleStatusWin.hover_base_id_) {
             ConsoleStatusWin.hover_base_id_ = type;
@@ -2805,8 +2805,8 @@ void MainInterface::on_iface_button_clicked(int button) {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x00616650
 
-void MainInterface::set_alert(int a1) {
-    if (a1 != 0) {
+void MainInterface::set_alert(int is_active) {
+    if (is_active != 0) {
         alert_ = 0;
         time2_.start();
         return;

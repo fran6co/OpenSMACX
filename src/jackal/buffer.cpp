@@ -761,15 +761,15 @@ int __stdcall Buffer::load_tga(const char *filename) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x00628380 0x006283E0 0x00628430 0x006453E0 0x00645470
 // indirect  0x005D7C41
-int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
+int __stdcall Buffer::load_tga(const char * source_name, Palette * target_palette, int tgl, int bitmap_height) {
     Filemap fm;
-    if (a1 == 0) {
+    if (source_name == 0) {
         return 3;
     }
     char path[260];
     clear(path);
-    says(path, a1);
-    char *end = path + strlen(a1);
+    says(path, source_name);
+    char *end = path + strlen(source_name);
     while (end != path && *end != '.') {
         end--;
     }
@@ -817,15 +817,15 @@ int __stdcall Buffer::load_bmp(const char *filename) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x00628380 0x006283E0 0x00628430 0x006453E0 0x00645470
 // indirect  0x005D7DA1
-int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
+int __stdcall Buffer::load_bmp(const char * source_name, Palette * target_palette, int tgl, int bitmap_height) {
     Filemap fm;
-    if (a1 == 0) {
+    if (source_name == 0) {
         return 3;
     }
     char path[260];
     clear(path);
-    says(path, a1);
-    char *end = path + strlen(a1);
+    says(path, source_name);
+    char *end = path + strlen(source_name);
     while (end != path && *end != '.') {
         end--;
     }
@@ -2948,15 +2948,15 @@ nothing_drawn:
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-int Buffer::write_l(Font *a1, char *a2, RECT *a3, int a4) {
+int Buffer::write_l(Font *font, char *text, RECT *bounds, int max_length) {
     BufferFontTriple *const fonts = &font_triple_;
     BufferFontTriple savedFonts = *fonts;
-    if (a1 != 0 && a1->font_obj_ != 0) {
-        fonts->primary = a1;
+    if (font != 0 && font->font_obj_ != 0) {
+        fonts->primary = font;
         fonts_[1] = 0;
         fonts_[2] = 0;
     }
-    int result = write_l(a2, a3, a4);
+    int result = write_l(text, bounds, max_length);
     *fonts = savedFonts;
     return result;
 }
@@ -3867,14 +3867,14 @@ int Buffer::wrap_height(char * text, int width) {
 //        the in-loop test is `if (fonts_[slot])` first (Mac order), and
 //        `while (1)`, not `for (;;)`, lays the in-loop found tails after the
 //        latch so they cross-jump into the post-loop ones.
-char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
-    if (a2 != 0) {
+char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
+    if (line_width != 0) {
         if (!fonts_[0]) {
             fonts_[0] = FontDefault;
         }
-        char *segment = a1;
+        char *segment = text;
         if (!markup_enabled_) {
-            return fonts_[0]->find_line_break_l(segment, a2, a3);
+            return fonts_[0]->find_line_break_l(segment, line_width, max_length);
         }
 
         char *cursor;
@@ -3882,11 +3882,11 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
         while (1) {
             // Inside a link - font slot 3 - `=` closes the run as well.
             if (field_514_ == 3) {
-                cursor = get_special_link(segment, &a3);
+                cursor = get_special_link(segment, &max_length);
             } else {
-                cursor = get_special(segment, &a3);
+                cursor = get_special(segment, &max_length);
             }
-            if (a3 == 0) {
+            if (max_length == 0) {
                 break;
             }
 
@@ -3908,7 +3908,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
             case '{':
                 if (cursor[1] == '{') {
                     ++cursor;
-                    --a3;
+                    --max_length;
                     next_slot = field_514_;
                 } else {
                     next_slot = 1;
@@ -3917,7 +3917,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
             case '}':
                 if (cursor[1] == '}') {
                     ++cursor;
-                    --a3;
+                    --max_length;
                     next_slot = field_514_;
                 } else {
                     next_slot = 0;
@@ -3926,7 +3926,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
             case '[':
                 if (cursor[1] == '[') {
                     ++cursor;
-                    --a3;
+                    --max_length;
                     next_slot = field_514_;
                 } else {
                     next_slot = 2;
@@ -3935,7 +3935,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
             case ']':
                 if (cursor[1] == ']') {
                     ++cursor;
-                    --a3;
+                    --max_length;
                     next_slot = field_514_;
                 } else {
                     next_slot = 0;
@@ -3947,30 +3947,30 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
             }
             if (fonts_[field_514_]) {
                 found = fonts_[field_514_]->find_line_break_l(
-                    segment, a2, static_cast<int>(cursor - segment));
+                    segment, line_width, static_cast<int>(cursor - segment));
                 if (found != 0) {
                     markup_pending_ = 0;
                     if (found[-1] == ' ' || found == segment) {
                         return found;
                     }
-                    return const_cast<char *>(memrchr(a1, found, ' '));
+                    return const_cast<char *>(memrchr(text, found, ' '));
                 }
             } else {
                 found = fonts_[0]->find_line_break_l(
-                    segment, a2, static_cast<int>(cursor - segment));
+                    segment, line_width, static_cast<int>(cursor - segment));
                 if (found != 0) {
                     markup_pending_ = 0;
                     if (found[-1] == ' ' || found == segment) {
                         return found;
                     }
-                    return const_cast<char *>(memrchr(a1, found, ' '));
+                    return const_cast<char *>(memrchr(text, found, ' '));
                 }
             }
 
             const int pending = markup_pending_;
             if (pending == 1) {
                 cursor += 5;          // the rest of `$LINK<`
-                a3 -= 5;
+                max_length -= 5;
             }
             ++cursor;
             segment = cursor;
@@ -3978,33 +3978,33 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 char *const close = strchr(cursor, '>');
                 next_slot = 0;
                 if (close) {
-                    a3 -= static_cast<int>(close - cursor) + 1;
+                    max_length -= static_cast<int>(close - cursor) + 1;
                     segment = close + 1;
                 }
                 markup_pending_ = next_slot;
             }
             field_514_ = next_slot;
-            --a3;
+            --max_length;
         }
         if (fonts_[field_514_]) {
             found = fonts_[field_514_]->find_line_break_l(
-                segment, a2, static_cast<int>(cursor - segment));
+                segment, line_width, static_cast<int>(cursor - segment));
             if (found != 0) {
                 markup_pending_ = 0;
                 if (found[-1] == ' ' || found == segment) {
                     return found;
                 }
-                return const_cast<char *>(memrchr(a1, found, ' '));
+                return const_cast<char *>(memrchr(text, found, ' '));
             }
         } else {
             found = fonts_[0]->find_line_break_l(
-                segment, a2, static_cast<int>(cursor - segment));
+                segment, line_width, static_cast<int>(cursor - segment));
             if (found != 0) {
                 markup_pending_ = 0;
                 if (found[-1] == ' ' || found == segment) {
                     return found;
                 }
-                return const_cast<char *>(memrchr(a1, found, ' '));
+                return const_cast<char *>(memrchr(text, found, ' '));
             }
         }
         markup_pending_ = 0;
@@ -4765,13 +4765,13 @@ int Buffer::write_cent_l(LPSTR text, int x_coord, int y_coord, int width,
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
-int Buffer::write_cent_l(char *a1, int a2, int a3, int a4, int a5, int a6) {
+int Buffer::write_cent_l(char *text, int left_x, int top_y, int box_width, int box_height, int max_length) {
     RECT r;
-    r.left = a2;
-    r.top = a3;
-    r.right = a2 + a4;
-    r.bottom = a3 + a5;
-    return write_cent_l(a1, &r, a6);
+    r.left = left_x;
+    r.top = top_y;
+    r.right = left_x + box_width;
+    r.bottom = top_y + box_height;
+    return write_cent_l(text, &r, max_length);
 }
 
 /*
@@ -5044,16 +5044,16 @@ int Buffer::write_right_l(char *text, RECT *area, int len) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x005DCAE0 0x006453E0
 
-int Buffer::wrap(char * a1, RECT * a2) {
-    if (a1 != 0 && a2 != 0) {
+int Buffer::wrap(char * text, RECT * bounds) {
+    if (text != 0 && bounds != 0) {
         Buffer::str_height_ = 0;
         field_18_ = 0;
         field_14_ = field_10_;
 
-        int width = a2->right - a2->left;
-        int x = a2->left;
-        int y = a2->top;
-        char *str = a1;
+        int width = bounds->right - bounds->left;
+        int x = bounds->left;
+        int y = bounds->top;
+        char *str = text;
         char *nextStr;
 
         do {
@@ -5083,7 +5083,7 @@ int Buffer::wrap(char * a1, RECT * a2) {
         return y;
     }
 
-    return a2->top;
+    return bounds->top;
 }
 
 // ORIGINAL: 0x005DD730 ?wrap@Buffer@@QAEHPADHHH@Z 0x005DD730-0x005DD91C FILE BYTE_EXACT
@@ -5503,15 +5503,15 @@ static inline double pie_radius(int amount, int total, float half_width,
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-int Buffer::wrap_height_flying(char *a1, int a2) {
+int Buffer::wrap_height_flying(char *text, int wrap_width) {
     int value = field_10_;
     field_18_ = 0;
     field_14_ = value;
     markup_pending_ = 0;
-    Buffer::flying_width_ = a2;
+    Buffer::flying_width_ = wrap_width;
     Buffer::flying_y_ = 0;
     Buffer::str_height_ = 0;
-    return wrap_height_flying(a1);
+    return wrap_height_flying(text);
 }
 
 // RECOVERY_LITERAL: v1 0x00696CD8 0x00696CDA $SG49318 0x005DDDE0
@@ -5656,17 +5656,17 @@ static const size_t PcxHeaderSize = 0x80;
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
-int Buffer::wrap_flying(char *a1, int a2, int a3, int a4) {
+int Buffer::wrap_flying(char *text, int start_x, int start_y, int wrap_width) {
     uint32_t saved = field_10_;
     field_18_ = 0;
     field_14_ = saved;
-    Buffer::flying_x_ = a2;
-    Buffer::flying_y_ = a3;
-    Buffer::flying_width_ = a4;
+    Buffer::flying_x_ = start_x;
+    Buffer::flying_y_ = start_y;
+    Buffer::flying_width_ = wrap_width;
     Buffer::str_height_ = 0;
     markup_pending_ = 0;
     BufferStringWork[0] = 0;
-    return wrap_flying(a1);
+    return wrap_flying(text);
 }
 
 // RECOVERY_LITERAL: v1 0x00696CDC 0x00696CDE $SG49374 0x005DDFB0
@@ -5978,8 +5978,8 @@ int Buffer::wrap_cent_flying_flush() {
 // indirect  0x005DE5D3 0x005DE642 0x005DE70A
 // To start: tools/decomp_status.py --work 0x005DE580
 
-int Buffer::change_color(int a1, int a2) {
-    return change_color(0, 0, dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight, a1, a2);
+int Buffer::change_color(int old_color, int new_color) {
+    return change_color(0, 0, dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight, old_color, new_color);
 }
 
 // ORIGINAL: 0x005DE730 ?change_color@Buffer@@QAEHPAURECT@@HH@Z 0x005DE730-0x005DE8EB BYTE_EXACT
@@ -8672,32 +8672,32 @@ void Buffer::dotted_vline(int x, int y1, int y2, int color) {
 // calls     (none)
 // indirect  0x005E20C5 0x005E212E 0x005E21F6
 
-int Buffer::change_color(int a1, int a2, int a3, int a4, int a5, int a6) {
+int Buffer::change_color(int area_x, int area_y, int area_width, int area_height, int old_color, int new_color) {
     if (dib_bits_ == 0 && surface_ == 0) {
         return 7;
     }
 
     RECT rect;
-    if (clip_color_area(*this, &rect, a1, a2, a3, a4)) {
+    if (clip_color_area(*this, &rect, area_x, area_y, area_width, area_height)) {
         // get_data(x, y) applies the upper-bound checks and acquisition.
         char *pixel = reinterpret_cast<char *>(get_data(rect.left, rect.top));
         if (pixel == 0) {
             return 7;
         }
-        // The width and height reuse the a3/a4 parameter slots, as in the
+        // The width and height reuse the area_width/area_height parameter slots, as in the
         // image's frame.
-        a3 = rect.right - rect.left;
-        a4 = rect.bottom - rect.top;
-        const int remainder = stride_ - a3;
+        area_width = rect.right - rect.left;
+        area_height = rect.bottom - rect.top;
+        const int remainder = stride_ - area_width;
         // Hand-written assembly: explicit edi/esi saves, mov ah/al color pair, nested dec/jne loops.
         __asm {
             push edi
             push esi
-            mov ah, byte ptr a5
-            mov al, byte ptr a6
+            mov ah, byte ptr old_color
+            mov al, byte ptr new_color
             mov edi, pixel
-            mov ebx, a3
-            mov ecx, a4
+            mov ebx, area_width
+            mov ecx, area_height
             mov edx, remainder
         next_row:
             mov esi, ebx
@@ -8783,20 +8783,20 @@ int Buffer::get_pixel(int x, int y) {
 // Initialize only dwSize, and preserve the cleanup decrement on Lock failure;
 // an ignored HRESULT from Unlock is not permission to change those paths.
 
-int Buffer::put_pixel(int a1, int a2, int a3) {
+int Buffer::put_pixel(int pixel_x, int pixel_y, int color) {
     if (dib_bits_ == nullptr && surface_ == nullptr) {
         return 7;
     }
-    if (a1 < 0 || a2 < 0 || a1 >= dib_.bmiHeader.biWidth
-        || a2 >= -dib_.bmiHeader.biHeight) {
+    if (pixel_x < 0 || pixel_y < 0 || pixel_x >= dib_.bmiHeader.biWidth
+        || pixel_y >= -dib_.bmiHeader.biHeight) {
         return 0;
     }
 
     if (get_data() != nullptr) {
         unsigned char *pixel = reinterpret_cast<unsigned char *>(locked_bits_)
-            + stride_ * a2 + a1;
+            + stride_ * pixel_y + pixel_x;
         if (pixel != nullptr) {
-            *pixel = static_cast<unsigned char>(a3);
+            *pixel = static_cast<unsigned char>(color);
         }
     }
     free_data(1);
@@ -9562,11 +9562,11 @@ void Buffer::dotted_box(int left, int top, int right, int bottom, int color) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005E1D70 0x005E1EF0
 
-int Buffer::dotted_box(RECT * a1, int a2) {
-    if (a1 == 0) {
+int Buffer::dotted_box(RECT * bounds, int color) {
+    if (bounds == 0) {
         return 0x10;
     }
-    dotted_box(a1->left, a1->top, a1->right - 1, a1->bottom - 1, a2);
+    dotted_box(bounds->left, bounds->top, bounds->right - 1, bounds->bottom - 1, color);
     return 0;
 }
 

@@ -811,11 +811,11 @@ Status: Coverage transcription - unclaimed body (direct transcription of
         the seed's materialised /O2 arithmetic; no caller in the product
         yet, so the body stands on its own disassembly).
 */
-int __cdecl map_half_column_in_view(int a1) {
+int __cdecl map_half_column_in_view(int map_x) {
     const int center = MapWinTable[0]->center_x_ / 2;
     const int quarter = MapLongitudeBounds / 4;
     const int half_width = MapLongitudeBounds / 2;
-    const int half = a1 / 2;
+    const int half = map_x / 2;
     int limit = quarter + center;
     if (limit > half_width) {
         limit -= half_width;
@@ -900,8 +900,8 @@ void FX::play(int effect) {
 // indirect  0x00446AA2
 Status: Complete
 */
-void FX::stop(int a1) {
-    effects_[a1].stop();
+void FX::stop(int effect_id) {
+    effects_[effect_id].stop();
 }
 
 /*
@@ -915,8 +915,8 @@ void FX::stop(int a1) {
 // indirect  0x00446AC2
 Status: Complete
 */
-void FX::release(int a1) {
-    effects_[a1].release();
+void FX::release(int effect_id) {
+    effects_[effect_id].release();
 }
 
 /*
@@ -930,8 +930,8 @@ void FX::release(int a1) {
 // indirect  0x00446AE2
 Status: Complete
 */
-void FX::fade(int a1) {
-    effects_[a1].fade();
+void FX::fade(int effect_id) {
+    effects_[effect_id].fade();
 }
 
 /*
@@ -2377,9 +2377,9 @@ void GAmbience::basewin_hide() {
 
 
 void GAmbience::general() {
-    const uint32_t arg68 = current_trackset_;
+    const uint32_t trackset = current_trackset_;
 
-    this->xpose_trackset(arg68, transpose_);
+    this->xpose_trackset(trackset, transpose_);
 
     if (UAmbienceGate == 0x18) {
         transpose_ += 300;

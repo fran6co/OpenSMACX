@@ -811,7 +811,7 @@ void FileWin::on_button_clicked(int button_id) {
 // calls     0x006146A0
 Status: Complete
 */
-void FileWin::on_double_clicked(int a1) {
+void FileWin::on_double_clicked(int item_id) {
     UNK4();
 }
 

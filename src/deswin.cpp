@@ -222,13 +222,13 @@ Return Value: 1 the entry was drawn, 0 the index ran past the table
 Status: Coverage transcription - unclaimed body; historical seed at
         git:85463515:src/unrecovered/004329b0.cpp.
 */
-int SelectPartWin::draw_chassis(int a1, RECT *a2, int a3) {
+int SelectPartWin::draw_chassis(int part_index, RECT *cell, int is_selected) {
     int has_tech_failed = 0;
     int valid_count = 0;
     int slot = 0;
     for (int i = 0; i < MaxChassisNum; ++i, ++slot) {
         if (Chassis[i].preq_tech >= -1) {
-            if (valid_count == a1) {
+            if (valid_count == part_index) {
                 if (!has_tech(Chassis[slot].preq_tech, faction_id_)) {
                     has_tech_failed = 1;
                 }
@@ -245,14 +245,14 @@ int SelectPartWin::draw_chassis(int a1, RECT *a2, int a3) {
     vehdraw_construct_chassis(faction_id_, slot, 0, 0, reactor_id_, &caviar_);
     caviar_.set_scaling(0.06f);
     if (has_tech_failed) {
-        caviar_.render_mono(this, (a2->right + a2->left) / 2,
-                            (a2->bottom + a2->top) / 2, 0xB9, 6);
+        caviar_.render_mono(this, (cell->right + cell->left) / 2,
+                            (cell->bottom + cell->top) / 2, 0xB9, 6);
     } else {
-        caviar_.render(this, (a2->right + a2->left) / 2,
-                       (a2->bottom + a2->top) / 2, 6);
+        caviar_.render(this, (cell->right + cell->left) / 2,
+                       (cell->bottom + cell->top) / 2, 6);
 
         Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-        RECT rect = *a2;
+        RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
         clear();
         char *name = Chassis[slot].offsv_1_name;
@@ -261,7 +261,7 @@ int SelectPartWin::draw_chassis(int a1, RECT *a2, int a3) {
         Buffer::wrap_cent(&font1_, StringTemp, &rect);
 
         Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
-        rect = *a2;
+        rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         clear();
         char *triad = Triad[Chassis[slot].triad];
@@ -306,13 +306,13 @@ Return Value: 1 the entry was drawn, 0 the index ran past the table
 Status: Coverage transcription - unclaimed body; historical seed at
         git:85463515:src/unrecovered/00432cc0.cpp.
 */
-int SelectPartWin::draw_weapon(int a1, RECT *a2, int a3) {
+int SelectPartWin::draw_weapon(int part_index, RECT *cell, int is_selected) {
     int has_tech_failed = 0;
     int valid_count = 0;
     int slot = 0;
     for (int i = 0; i < MaxWeaponNum; ++i, ++slot) {
         if (Weapon[i].preq_tech >= -1) {
-            if (valid_count == a1) {
+            if (valid_count == part_index) {
                 if (!has_tech(Weapon[slot].preq_tech, faction_id_)) {
                     has_tech_failed = 1;
                 }
@@ -377,19 +377,19 @@ int SelectPartWin::draw_weapon(int a1, RECT *a2, int a3) {
         Sprite *sprite = &WorldVehicleTiles[72 + sprite_idx * 8];
         sprite->draw(
             buffer, sprite->transparent_index(),
-            ((a2->right - a2->left) - 100) / 2 + a2->left,
-            ((a2->bottom - a2->top) - 0x4B) / 2 + a2->top);
+            ((cell->right - cell->left) - 100) / 2 + cell->left,
+            ((cell->bottom - cell->top) - 0x4B) / 2 + cell->top);
     }
 
     if (has_tech_failed) {
-        caviar_.render_mono(this, (a2->right + a2->left) / 2,
-                            (a2->bottom + a2->top) / 2, 0xB9, 6);
+        caviar_.render_mono(this, (cell->right + cell->left) / 2,
+                            (cell->bottom + cell->top) / 2, 0xB9, 6);
     } else {
-        caviar_.render(this, (a2->right + a2->left) / 2,
-                       (a2->bottom + a2->top) / 2, 6);
+        caviar_.render(this, (cell->right + cell->left) / 2,
+                       (cell->bottom + cell->top) / 2, 6);
 
         Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-        RECT rect = *a2;
+        RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
         clear();
         char *name = Weapon[slot].name;
@@ -399,7 +399,7 @@ int SelectPartWin::draw_weapon(int a1, RECT *a2, int a3) {
         Buffer::wrap_cent(StringTemp, &rect);
 
         Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
-        rect = *a2;
+        rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         int mode = Weapon[slot].mode;
         clear();
@@ -449,7 +449,7 @@ Return Value: 1 the entry was drawn, 0 the index ran past the table
 Status: Coverage transcription - unclaimed body; historical seed at
         git:85463515:src/unrecovered/00433170.cpp.
 */
-int SelectPartWin::draw_armor(int a1, RECT *a2, int a3) {
+int SelectPartWin::draw_armor(int part_index, RECT *cell, int is_selected) {
     int has_tech_failed = 0;
     int slot;
     if (Chassis[chassis_id_].missile) {
@@ -459,7 +459,7 @@ int SelectPartWin::draw_armor(int a1, RECT *a2, int a3) {
         slot = 0;
         for (int i = 0; i < MaxArmorNum; ++i, ++slot) {
             if (Armor[i].preq_tech >= -1) {
-                if (valid_count == a1) {
+                if (valid_count == part_index) {
                     if (!has_tech(Armor[slot].preq_tech, faction_id_)) {
                         has_tech_failed = 1;
                     }
@@ -480,24 +480,24 @@ int SelectPartWin::draw_armor(int a1, RECT *a2, int a3) {
     }
     if (has_tech_failed) {
         if (slot != 0) {
-            caviar_.render_mono(this, (a2->right + a2->left) / 2,
-                                (a2->bottom + a2->top) / 2, 0xB9, 6);
+            caviar_.render_mono(this, (cell->right + cell->left) / 2,
+                                (cell->bottom + cell->top) / 2, 0xB9, 6);
         }
     } else {
         if (slot != 0) {
             if (slot == 5) {
                 caviar_.render_multi_table_dest(
-                    this, (a2->right + a2->left) / 2,
-                    (a2->bottom + a2->top) / 2, 0x18,
+                    this, (cell->right + cell->left) / 2,
+                    (cell->bottom + cell->top) / 2, 0x18,
                     ArmorTransparentRemaps, 6);
             } else {
-                caviar_.render(this, (a2->right + a2->left) / 2,
-                               (a2->bottom + a2->top) / 2, 6);
+                caviar_.render(this, (cell->right + cell->left) / 2,
+                               (cell->bottom + cell->top) / 2, 6);
             }
         }
 
         Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-        RECT rect = *a2;
+        RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
         Buffer::set_font(&font1_, 0, 0, 0);
         clear();
@@ -507,7 +507,7 @@ int SelectPartWin::draw_armor(int a1, RECT *a2, int a3) {
         Buffer::wrap_cent(StringTemp, &rect);
 
         Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
-        rect = *a2;
+        rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         clear();
         if (Armor[slot].mode < 3) {
@@ -555,13 +555,13 @@ Return Value: 1 the entry was drawn, 0 the index ran past the table
 Status: Coverage transcription - unclaimed body; historical seed at
         git:85463515:src/unrecovered/00433520.cpp.
 */
-int SelectPartWin::draw_reactor(int a1, RECT *a2, int a3) {
+int SelectPartWin::draw_reactor(int part_index, RECT *cell, int is_selected) {
     int valid_count = 0;
     int has_tech_failed = 0;
     int slot = 1;
     for (int i = 0; i < 4; ++i, ++slot) {
         if (Reactor[i].preq_tech >= -1) {
-            if (valid_count == a1) {
+            if (valid_count == part_index) {
                 if (!has_tech(Reactor[slot - 1].preq_tech, faction_id_)) {
                     has_tech_failed = 1;
                 }
@@ -579,14 +579,14 @@ int SelectPartWin::draw_reactor(int a1, RECT *a2, int a3) {
                               weapon_id_, slot, ability_flags_, &caviar_);
     caviar_.set_scaling(0.2f);
     if (has_tech_failed) {
-        caviar_.render_mono(this, (a2->right + a2->left) / 2,
-                            (a2->bottom + a2->top) / 2, 0xB9, 6);
+        caviar_.render_mono(this, (cell->right + cell->left) / 2,
+                            (cell->bottom + cell->top) / 2, 0xB9, 6);
     } else {
-        caviar_.render(this, (a2->right + a2->left) / 2,
-                       (a2->bottom + a2->top) / 2, 6);
+        caviar_.render(this, (cell->right + cell->left) / 2,
+                       (cell->bottom + cell->top) / 2, 6);
 
         Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-        RECT rect = *a2;
+        RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
         Buffer::set_font(&font1_, 0, 0, 0);
         clear();
@@ -596,7 +596,7 @@ int SelectPartWin::draw_reactor(int a1, RECT *a2, int a3) {
         Buffer::wrap_cent(StringTemp, &rect);
 
         Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
-        rect = *a2;
+        rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         clear();
         say_label(0x1E4 / 4);
@@ -856,37 +856,37 @@ Return Value: 1 the cell was drawn or tiled, 0 the index was past the table
 Status: Coverage transcription - unclaimed body; historical seed at
         git:85463515:src/unrecovered/00433d60.cpp.
 */
-int SelectPartWin::draw_part(int a1, int a2) {
-    if (a1 >= field_2B60_ && a1 < field_2B60_ + field_2B64_) {
-        int top = (a1 - field_2B60_) / field_2B6C_ * 94 + 4;
-        int x = (a1 - field_2B60_) % field_2B6C_ * 108 + 4;
+int SelectPartWin::draw_part(int part_index, int is_selected) {
+    if (part_index >= field_2B60_ && part_index < field_2B60_ + field_2B64_) {
+        int top = (part_index - field_2B60_) / field_2B6C_ * 94 + 4;
+        int x = (part_index - field_2B60_) % field_2B6C_ * 108 + 4;
         RECT rect;
         rect.left = x + 23;
         rect.top = top;
         rect.right = x + 128;
         rect.bottom = top + 91;
-        if (a1 >= field_2B74_) {
+        if (part_index >= field_2B74_) {
             Buffer::tile(&TutWinBaseWindow.sprite6_, rect.left, rect.top,
                          rect.left, rect.top, rect.right - rect.left,
                          rect.bottom - rect.top);
             return 1;
         }
         Buffer::set_clip(&rect);
-        Buffer::box_sprite(&rect, &BoxKinds[a2 ? 2 : 0]);
+        Buffer::box_sprite(&rect, &BoxKinds[is_selected ? 2 : 0]);
         expand_rect(&rect, -3, -3);
         int result;  // left uninitialised for an unknown part_kind_, as in the image
         switch (part_kind_) {
             case 0:
-                result = draw_chassis(a1, &rect, a2);
+                result = draw_chassis(part_index, &rect, is_selected);
                 break;
             case 1:
-                result = draw_weapon(a1, &rect, a2);
+                result = draw_weapon(part_index, &rect, is_selected);
                 break;
             case 2:
-                result = draw_armor(a1, &rect, a2);
+                result = draw_armor(part_index, &rect, is_selected);
                 break;
             case 3:
-                result = draw_reactor(a1, &rect, a2);
+                result = draw_reactor(part_index, &rect, is_selected);
                 break;
         }
         Buffer::restore_clip();
@@ -920,8 +920,8 @@ Purpose: ?on_scrolling@SelectPartWin@@QAEXHH@Z - dispatch to slot 0xc0 of this o
 Return Value: n/a
 Status: Complete
 */
-void SelectPartWin::on_scrolling(int a1, int a2) {
-    on_scrolled(a1, a2);
+void SelectPartWin::on_scrolling(int code, int pos) {
+    on_scrolled(code, pos);
 }
 
 // ORIGINAL: 0x00433F70 ?exec@SelectPartWin@@QAEHHHHHHHHHHHPAE@Z 0x00433F70-0x0043446F;0x00653F5A-0x00653F6F FILE BYTE_EXACT
@@ -2922,14 +2922,14 @@ void DesignWin::on_button_clicked(int button_id) {
 //    near miss from a wrong body.
 
 
-void DesignWin::bubble_me_elmo2(char *a1, int a2, int a3) {
-    client_to_screen(&a2, &a3);
+void DesignWin::bubble_me_elmo2(char *text, int mouse_x, int mouse_y) {
+    client_to_screen(&mouse_x, &mouse_y);
     RECT anchor;
-    anchor.left = a2;
-    anchor.top = a3;
-    anchor.right = a2;
-    anchor.bottom = a3;
-    set_bubble_text(a1, &anchor);
+    anchor.left = mouse_x;
+    anchor.top = mouse_y;
+    anchor.right = mouse_x;
+    anchor.bottom = mouse_y;
+    set_bubble_text(text, &anchor);
 }
 
 // ORIGINAL: 0x004396B0 ?bubble_me_elmo2@DesignWin@@QAGXPADHH@Z 0x004396B0-0x004396F2 BYTE_EXACT
@@ -3033,9 +3033,9 @@ void DesignWin::on_left_click(int xCoord, int yCoord) {
 // prototype stack (page up/down/home/end by nines) or forwards to the front
 // vtable's slot 44 (on_button_clicked) with 4/8/0x17/0x18; the first
 // argument forwards 6 or 7 the same way. Always answers 1.
-int DesignWin::on_key_click(int a1, int a2) {
+int DesignWin::on_key_click(int character, int key) {
     TutorialWindow.reset();
-    switch (a2) {
+    switch (key) {
     case 0x25:
     case 0x64:
         on_button_clicked(0x17);
@@ -3082,7 +3082,7 @@ int DesignWin::on_key_click(int a1, int a2) {
         on_button_clicked(8);
         break;
     }
-    switch (a1) {
+    switch (character) {
     case 0x55:
     case 0x75:
         on_button_clicked(7);
@@ -3293,9 +3293,9 @@ void DesignWin::suggest_abil(int ability) {
 //    near miss from a wrong body.
 
 
-void DesignWin::delete_abil(int a1) {
-    if ((static_cast<uint32_t>(a1) & protoAbilityFlags_) != 0) {
-        protoAbilityFlags_ &= ~static_cast<uint32_t>(a1);
+void DesignWin::delete_abil(int ability) {
+    if ((static_cast<uint32_t>(ability) & protoAbilityFlags_) != 0) {
+        protoAbilityFlags_ &= ~static_cast<uint32_t>(ability);
         int *ability_ids = protoAbilityIDs_;
         for (int reset = 0; reset < 2; ++reset) ability_ids[reset] = -1;
         int i = 0;
@@ -4047,9 +4047,9 @@ void DesignWin::construct_weapon() {
 // emitter computes declarations; it does not carry lessons.
 
 
-void DesignWin::construct_armor(int a1) {
+void DesignWin::construct_armor(int draw_mode) {
     vehdraw_construct_armor(ConsoleGlobal.faction_id_, protoChassisType_, protoWeaponType_,
-                            protoArmorType_, a1, &caviar_);
+                            protoArmorType_, draw_mode, &caviar_);
 }
 
 // ORIGINAL: 0x0043C130 ?construct_reactor@DesignWin@@QAEXXZ 0x0043C130-0x0043C163 BYTE_EXACT
@@ -4574,11 +4574,11 @@ void DesignWin::on_status(int mode) {
 // ORIGINAL: 0x0043D220 ?on_iface_left_click@DesignWin@@QAEXHH@Z 0x0043D220-0x0043D281 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x43D243,0x43D260,0x43D274;git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/0043d220.cpp"], "reason": "Interface secondary-base callback selects a stack prototype and invokes setup plus virtual redraw through the genuine DesignWin inheritance."}
 // symbol    ?on_iface_left_click@DesignWin@@UAEXHH@Z
-void DesignWin::on_iface_left_click(int a1, int a2) {
+void DesignWin::on_iface_left_click(int mouse_x, int mouse_y) {
     int position;
     int type;
     TutorialWindow.reset();
-    if (spot1_.check(a1, a2, &position, &type) != -1 && position >= 0) {
+    if (spot1_.check(mouse_x, mouse_y, &position, &type) != -1 && position >= 0) {
         protoID_ = position;
         setup_veh(position, 0);
         redraw();
@@ -4655,13 +4655,13 @@ void DesignWin::on_iface_right_down(int, int) {
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // Homed from src/recovered/units/0043d350.cpp.
-void DesignWin::on_iface_mouse_move(int a1, int a2) {
+void DesignWin::on_iface_mouse_move(int mouse_x, int mouse_y) {
     Win::clear_bubble_text();
     Win::clear_bubble_text();
 
     int position;
     int type;
-    int result = spot1_.check(a1, a2, &position, &type);
+    int result = spot1_.check(mouse_x, mouse_y, &position, &type);
     int selected_spot;
     if (result != -1) {
         selected_spot = position;
@@ -4687,7 +4687,7 @@ void DesignWin::on_iface_mouse_move(int a1, int a2) {
 // kind      game
 // flags     sp_ready;purged_ok
 // Homed from src/recovered/units/0043d3c0.cpp.
-void DesignWin::on_iface_mouse_leave(int a1, int a2) {
+void DesignWin::on_iface_mouse_leave(int mouse_x, int mouse_y) {
     Win::clear_bubble_text();
     Win::clear_bubble_text();
     if (hover_spot_ != 0x3F) {

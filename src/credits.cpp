@@ -333,8 +333,8 @@ void Credits::timer_callback_daemon() {
 
 // ORIGINAL: 0x00428DD0 ?timer_callback_daemon@Credits@@QAAXH@Z 0x00428DD0-0x00428DE7 BYTE_EXACT
 // symbol    ?timer_callback_daemon@Credits@@SAXH@Z
-void __cdecl Credits::timer_callback_daemon(int a1) {
-  Credits *credits = reinterpret_cast<Credits *>(a1);
+void __cdecl Credits::timer_callback_daemon(int credits_window) {
+  Credits *credits = reinterpret_cast<Credits *>(credits_window);
   if (credits != 0) {
     ++credits->frame_count_;
     credits->draw_credits();

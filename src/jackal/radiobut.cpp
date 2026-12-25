@@ -703,7 +703,7 @@ void RadioButton::on_redraw() {
 // indirect  0x0060E30E
 Status: Complete
 */
-void RadioButton::on_dialog_focus(int a1) {
+void RadioButton::on_dialog_focus(int is_focused) {
     redraw();
 }
 
@@ -753,7 +753,7 @@ Purpose: Clear the hover index and repaint, through the enclosing object.
 Return Value: n/a
 Status: Complete
 */
-void RadioButton::on_mouse_leave(int a1, int a2) {
+void RadioButton::on_mouse_leave(int mouse_x, int mouse_y) {
     // Clear the hover index (Dialog::hover_index_, through the virtual base)
     // and repaint (the redraw virtual) - plain member forms; the
     // compiler's virtual-base machinery does the walking the old hand

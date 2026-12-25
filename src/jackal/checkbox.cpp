@@ -786,9 +786,9 @@ Purpose: Repaint on dialog focus, dispatching through the enclosing object.
 Return Value: n/a
 Status: Complete
 */
-void CheckBox::on_dialog_focus(int a1) {
+void CheckBox::on_dialog_focus(int is_focused) {
     // The repaint, as the plain virtual call it is (win-table slot 62, the
-    // redraw default the most-derived may override). a1 is never read;
+    // redraw default the most-derived may override). is_focused is never read;
     // `ret 4` still pops it.
     redraw();
 }
@@ -847,7 +847,7 @@ Purpose: Clear the hover index and repaint, through the enclosing object.
 Return Value: n/a
 Status: Complete
 */
-void CheckBox::on_mouse_leave(int a1, int a2) {
+void CheckBox::on_mouse_leave(int mouse_x, int mouse_y) {
     // Clear the hover index (Dialog::hover_index_, through the virtual base)
     // and repaint (the redraw virtual) - plain member forms; the
     // compiler's virtual-base machinery does the walking the old hand

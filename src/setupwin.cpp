@@ -187,10 +187,10 @@ int SetupWin::UNK4(int) {
 // calls     0x004ADB70
 Status: Complete
 */
-int SetupWin::do_menu(char* a1, int a2, int a3) {
-    switch (a2) {
+int SetupWin::do_menu(char* caption, int menu_kind, int flags) {
+    switch (menu_kind) {
         case 1:
-            return do_menu_rightside(a1, a3);
+            return do_menu_rightside(caption, flags);
         default:
             return -1;
     }

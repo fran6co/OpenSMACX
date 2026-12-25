@@ -497,8 +497,8 @@ void PickWin::on_button_passover(int, int) {
 // ORIGINAL: 0x00489B20 ?on_group_clicked@PickWin@@QAEXHHH@Z 0x00489B20-0x00489B94 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00489b20.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
 // symbol    ?on_group_clicked@PickWin@@UAEXHHH@Z
-void PickWin::on_group_clicked(int a1, int, int mode) {
-  if (a1 != 0) {
+void PickWin::on_group_clicked(int group, int, int mode) {
+  if (group != 0) {
     return;
   }
 

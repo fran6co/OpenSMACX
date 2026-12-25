@@ -95,7 +95,7 @@ int FactionRankingScores[MaxPlayerNum];
 //          is on, scaled by arg2 over 0xa0.
 // Status:  transcription homed from src/unrecovered/005abff0.cpp
 
-int __cdecl get_rating(int faction_id, int arg2) {
+int __cdecl get_rating(int faction_id, int score) {
     int value = PlayersData[faction_id].diff_level;
     int rating = value;
     for (int i = 3; i <= value; i++) {
@@ -104,7 +104,7 @@ int __cdecl get_rating(int faction_id, int arg2) {
     if ((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY) != 0) {
         rating++;
     }
-    return (rating + 6) * arg2 / 0xa0;
+    return (rating + 6) * score / 0xa0;
 }
 
 /*

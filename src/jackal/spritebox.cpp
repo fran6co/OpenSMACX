@@ -920,10 +920,10 @@ Purpose: Repaint on dialog focus, through the enclosing object.
 Return Value: n/a
 Status: Complete
 */
-void SpriteBox::on_dialog_focus(int a1) {
+void SpriteBox::on_dialog_focus(int is_focused) {
     // The repaint, as the plain virtual call it is (the redraw default).
     // The compiler performs the out-of-subobject adjustment as part of the
-    // override's entry; `a1` is dead; `ret 4` still pops it.
+    // override's entry; `is_focused` is dead; `ret 4` still pops it.
     redraw();
 }
 

@@ -791,9 +791,9 @@ Purpose: Combine two values as `a1 * 10000 + a2`.
 Return Value: a1 * 10000 + a2, wrapping at 32 bits
 Status: Complete
 */
-int Datalink::UNK1(int a1, int a2) {
-    return static_cast<int32_t>(static_cast<uint32_t>(a1) * 10000U
-                                + static_cast<uint32_t>(a2));
+int Datalink::UNK1(int category, int entry) {
+    return static_cast<int32_t>(static_cast<uint32_t>(category) * 10000U
+                                + static_cast<uint32_t>(entry));
 }
 
 

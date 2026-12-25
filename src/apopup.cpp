@@ -839,11 +839,11 @@ int Popup::on_link_clicked(int id, char *link) {
 // historical Status: Coverage transcription - unclaimed body; the BasePop member walks
 // TRIED: a real `Popup pop;` local forces the compiler to synthesise and EMIT its own ~Popup() (Scroll has a declared, non-trivial dtor), which fails the one-external-symbol check; split into `BasePop pop; Scroll scroll;` locals instead (both already declare their own ctor/dtor) and call Popup::start() through a `(Popup*)&pop` cast. Reaches MISMATCH #19 in the construction/frame-setup area; did not chase the exact stack-slot layout (BasePop's true size vs. the scaffold's estimate) further.
 
-int __cdecl POP2(const char *a1, const char *a2, int a3) {
+int __cdecl POP2(const char *label, const char *picture, int base_id) {
     // Popup's real base/member lifetime is the native local object.
     Popup pop;
 
-    pop.start(a1);
+    pop.start(label);
 
     int total = pop.unit_ids_.num();
     clear();
@@ -861,7 +861,7 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
     }
 
     if (IsMultiplayerPBEM != 0) {
-        if (a3 == -1) {
+        if (base_id == -1) {
             for (int idx = 1; idx < MaxPlayerNum; ++idx) {
                 if (is_human(idx) && is_alive(idx)) {
                     StringList *queue = &MessageWinDeferredBaseMessages[idx];
@@ -871,17 +871,17 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
                     queue->ClassList<StringStruct>::add(0x10000000);
                 }
             }
-        } else if (a3 >= 0) {
-            const int idx2 = Bases[a3].faction_id_current;
+        } else if (base_id >= 0) {
+            const int idx2 = Bases[base_id].faction_id_current;
             if (is_human(idx2)) {
                 StringList *queue = &MessageWinDeferredBaseMessages[idx2];
                 queue->pending_text_ = StringTemp;
                 queue->field_20_ = 0;
                 queue->field_24_ = 0;
-                queue->ClassList<StringStruct>::add(a3 | 0x40000000);
+                queue->ClassList<StringStruct>::add(base_id | 0x40000000);
             }
-        } else if (a3 < -1) {
-            int neg = ABS(a3) - 1;
+        } else if (base_id < -1) {
+            int neg = ABS(base_id) - 1;
             if (is_human(neg) && is_alive(neg)) {
                 queue_message(MessageWinDeferredBaseMessages[neg], 0x10000000);
             }
@@ -895,8 +895,8 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
         return 0;
     }
 
-    if (a2 != 0) {
-        popup_load_picture(pop, a2);
+    if (picture != 0) {
+        popup_load_picture(pop, picture);
     }
     return pop.exec();
 }
@@ -1072,36 +1072,36 @@ Status: Coverage transcription - unclaimed body, seed
         git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00405b20.cpp retained.
 */
 
-int Popup::on_dialog_item_back_draw(GraphicWin *a1, int, int a3, RECT *a4) {
-    if (a1 == 0 || a4 == 0 ||
+int Popup::on_dialog_item_back_draw(GraphicWin *canvas, int, int sprite_id, RECT *bounds) {
+    if (canvas == 0 || bounds == 0 ||
         field_30AC_ / 10000 == 1000) {
         return 0;
     }
 
-    Buffer *const buffer = static_cast<Buffer *>(a1);
+    Buffer *const buffer = static_cast<Buffer *>(canvas);
     buffer->restore_clip();
 
-    RECT local_rect = *a4;
+    RECT local_rect = *bounds;
 
     if (dialogs_.kind_ == 1) {
         local_rect.left += 3;
         const int y = local_rect.top + (local_rect.bottom -
-                                        UiCloseXSprites[a3].height() -
+                                        UiCloseXSprites[sprite_id].height() -
                                         local_rect.top) / 2;
-        Sprite *const spr = &UiCloseXSprites[a3];
+        Sprite *const spr = &UiCloseXSprites[sprite_id];
         spr->draw(buffer, spr->transparent_index(), local_rect.left, y, 1, 1);
         local_rect.left += 0x15;
     }
 
-    buffer->box_sprite(&local_rect, &BoxKinds[27 + a3]);
+    buffer->box_sprite(&local_rect, &BoxKinds[27 + sprite_id]);
 
     if (external_window_ == static_cast<Win *>(&DiplomacyPopup)) {
-        buffer->set_text_color(TextColourTable[192 - a3 * 2],
-                               TextColourTable[193 - a3 * 2], 1, 1);
+        buffer->set_text_color(TextColourTable[192 - sprite_id * 2],
+                               TextColourTable[193 - sprite_id * 2], 1, 1);
         return 1;
     }
-    buffer->set_text_color(TextColourTable[80 - a3 * 2],
-                           TextColourTable[81 - a3 * 2], 1, 1);
+    buffer->set_text_color(TextColourTable[80 - sprite_id * 2],
+                           TextColourTable[81 - sprite_id * 2], 1, 1);
     return 1;
 }
 

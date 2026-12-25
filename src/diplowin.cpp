@@ -154,16 +154,16 @@ Status: Coverage transcription - unclaimed body; the walk now goes through
 */
 
 
-void __cdecl sub_441040(int a1, int a2) {
+void __cdecl sub_441040(int first_faction, int second_faction) {
     StringList &source = DiplomacyWindow.shared_string_box().strings();
-    if (a1 > a2) {
-        swap(&a1, &a2);
+    if (first_faction > second_faction) {
+        swap(&first_faction, &second_faction);
     }
     int loopBound = source.num();
     for (int i = loopBound - 3; i < loopBound; ++i) {
         if (i >= 0) {
             source.seek_pos(i);
-            DiplomacyChatHistory[a1][a2].add(source.current_text(),
+            DiplomacyChatHistory[first_faction][second_faction].add(source.current_text(),
                            source.current_id());
         }
     }
@@ -321,8 +321,8 @@ Purpose: Clear one entry of the array at 0xA1C, then clear the two words at
 Return Value: n/a
 Status: Complete
 */
-void DiploWin::UNK3(int a1) {
-    offer_count_[a1] = 0;
+void DiploWin::UNK3(int offer_side) {
+    offer_count_[offer_side] = 0;
     for (int side = 0; side != 2; ++side) {
         offer_state_[side] = 0;
     }
@@ -342,16 +342,16 @@ void DiploWin::UNK3(int a1) {
 // calls     0x00592EE0
 // indirect  0x0044147F
 
-void DiploWin::kill_offer(int a1, int a2) {
-    if (a1 == 0) {
-        message_data(0x1507, faction_id_with_, a2, 0, 0, 0);
+void DiploWin::kill_offer(int side, int offer_index) {
+    if (side == 0) {
+        message_data(0x1507, faction_id_with_, offer_index, 0, 0, 0);
     }
-    if (a2 < offer_count_[a1]) {
-        for (int i = a2; i < offer_count_[a1] - 1; i++) {
-            offer_type_[a1][i] = offer_type_[a1][i + 1];
-            offer_value_[a1][i] = offer_value_[a1][i + 1];
+    if (offer_index < offer_count_[side]) {
+        for (int i = offer_index; i < offer_count_[side] - 1; i++) {
+            offer_type_[side][i] = offer_type_[side][i + 1];
+            offer_value_[side][i] = offer_value_[side][i + 1];
         }
-        offer_count_[a1]--;
+        offer_count_[side]--;
         DiploOffersDirty = 1;
         UNK2();
         redraw();
@@ -370,49 +370,49 @@ void DiploWin::kill_offer(int a1, int a2) {
 // influenced emission. This compiled owner retains the body and original
 // mapping, not the retired unit-generation and scoring route.
 
-void DiploWin::add_offer(int a1, int a2, int a3) {
+void DiploWin::add_offer(int side, int offer_type, int offer_value) {
     DiploOffersDirty = 1;
 
     int i;
-    for (i = 0; i < offer_count_[a1]; i++) {
-        if (a2 == 4 || a2 == 2 || a2 == 3) {
-            int existing = offer_type_[a1][i];
+    for (i = 0; i < offer_count_[side]; i++) {
+        if (offer_type == 4 || offer_type == 2 || offer_type == 3) {
+            int existing = offer_type_[side][i];
             if (existing == 4 || existing == 2 || existing == 3) {
                 goto found;
             }
         }
-        if (a2 == 1) {
-            if (offer_type_[a1][i] == 1) {
-                if (a3 <= 0) {
-                    kill_offer(a1, i);
+        if (offer_type == 1) {
+            if (offer_type_[side][i] == 1) {
+                if (offer_value <= 0) {
+                    kill_offer(side, i);
                     return;
                 }
                 goto found;
             }
-        } else if (a2 == 0) {
-            if (offer_type_[a1][i] == 0 && offer_value_[a1][i] == a3) {
+        } else if (offer_type == 0) {
+            if (offer_type_[side][i] == 0 && offer_value_[side][i] == offer_value) {
                 return;
             }
-        } else if (a2 == 5) {
-            if (offer_type_[a1][i] == 5 && offer_value_[a1][i] == a3) {
+        } else if (offer_type == 5) {
+            if (offer_type_[side][i] == 5 && offer_value_[side][i] == offer_value) {
                 return;
             }
         }
     }
 
-    if (offer_count_[a1] >= 8) {
+    if (offer_count_[side] >= 8) {
         return;
     }
-    i = offer_count_[a1]++;
+    i = offer_count_[side]++;
 
 found:
     {
-        offer_type_[a1][i] = a2;
-        offer_value_[a1][i] = a3;
+        offer_type_[side][i] = offer_type;
+        offer_value_[side][i] = offer_value;
         UNK2();
-        if (a1 == 0) {
+        if (side == 0) {
             message_data(0x1506, faction_id_with_,
-                        a2, a3, a1, a1);
+                        offer_type, offer_value, side, side);
         }
         redraw();
     }
@@ -741,11 +741,11 @@ void DiploWin::on_button_clicked(int button_id) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-void DiploWin::on_left_click(int a1, int a2) {
+void DiploWin::on_left_click(int mouse_x, int mouse_y) {
     // `check`'s two int* out-params reuse the parameter slots, so the same
     // names come back carrying the spot position and the button kind.
-    if (spot_.check(a1, a2, &a1, &a2) >= 0 && a2 == 0) {
-        kill_offer(0, a1);
+    if (spot_.check(mouse_x, mouse_y, &mouse_x, &mouse_y) >= 0 && mouse_y == 0) {
+        kill_offer(0, mouse_x);
         redraw();
     }
 }

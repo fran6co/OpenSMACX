@@ -546,20 +546,20 @@ typedef unsigned char uint8;
 // single byte - matches `ret 0xc` (3 stack slots popped by the callee).
 // a1 and a4 are pointers the census's H was only guessing at; the body adds a
 // byte offset to each, which is the proof.
-void __fastcall sub_5d2e00(BYTE *a1, int a2, int a3, BYTE *a4, int a5) {
-    BYTE *src = a1 + a2;
-    int stride = a3 * 8;
-    BYTE *dst = a4 + 6;
+void __fastcall sub_5d2e00(BYTE *source_plane, int source_offset, int row_stride, BYTE *output, int bias) {
+    BYTE *src = source_plane + source_offset;
+    int stride = row_stride * 8;
+    BYTE *dst = output + 6;
     int count = 8;
     do {
-        dst[-4] = src[0] + a5;
-        dst[0] = src[4] + a5;
-        dst[4] = src[8] + a5;
-        dst[8] = src[0xc] + a5;
-        dst[0xc] = src[0x10] + a5;
-        dst[0x10] = src[0x14] + a5;
-        dst[0x14] = src[0x18] + a5;
-        dst[0x18] = src[0x1c] + a5;
+        dst[-4] = src[0] + bias;
+        dst[0] = src[4] + bias;
+        dst[4] = src[8] + bias;
+        dst[8] = src[0xc] + bias;
+        dst[0xc] = src[0x10] + bias;
+        dst[0x10] = src[0x14] + bias;
+        dst[0x14] = src[0x18] + bias;
+        dst[0x18] = src[0x1c] + bias;
         src = src + stride;
         count = count - 1;
         dst = dst + 0x20;

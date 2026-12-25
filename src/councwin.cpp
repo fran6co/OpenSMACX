@@ -110,9 +110,9 @@ int CouncilInsetY[7] = {144, 154, 154, 184, 184, 230, 230};
 // now retained here in the Council owner.
 
 
-void __cdecl clear_council_notify(int a1) {
-    CouncilNotifyProposalId[a1] = 0;
-    CouncilNotifyResolutionResult[a1] = 0;
+void __cdecl clear_council_notify(int faction_id) {
+    CouncilNotifyProposalId[faction_id] = 0;
+    CouncilNotifyResolutionResult[faction_id] = 0;
 }
 
 // ORIGINAL: 0x004243F0 ?clear_council_notify@@YAXXZ 0x004243F0-0x0042440D FILE BYTE_EXACT
@@ -1175,7 +1175,7 @@ void CouncWin::on_group_clicked(int, int) {
 // calls     0x00425DB0
 Status: Complete
 */
-void CouncWin::on_mouse_leave(int a1, int a2) {
+void CouncWin::on_mouse_leave(int mouse_x, int mouse_y) {
     int v = hover_leader_;
     if (v != -1) {
         hover_leader_ = -1;

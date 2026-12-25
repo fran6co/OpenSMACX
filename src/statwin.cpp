@@ -895,10 +895,10 @@ void StatusWin::reset_active() {
 // calls below are expressed through current source owners.
 // The dead battle-report parameters are reused: the image keeps the vehicle
 // in [ebp+8] and the tile x in [ebp+0x14]; separate locals pack differently.
-void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
+void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int flags_or_seen) {
     vehicle_shown_ = 0;
-    if (veh >= 0 && a2 >= 0) {
-        g_BattleWin.battle_report(veh, a2, a3, x, a5);
+    if (veh >= 0 && second_veh >= 0) {
+        g_BattleWin.battle_report(veh, second_veh, attack_odds, x, flags_or_seen);
         return;
     }
     if (SubInterfaceSlots[ActiveIfaceIdStorage]) {
@@ -953,17 +953,17 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 && !(map_loc(x, y)->visibility & (1 << ConsoleGlobal.faction_id_))) {
                 goto hide_vehicle;
             } else if (base_id >= 0) {
-                // The dead a5 argument is reused as the "seen" flag: the
+                // The dead flags_or_seen argument is reused as the "seen" flag: the
                 // image keeps it in [ebp+0x18] and tests it after the
                 // loop instead of threading the constants (0x004B6821).
                 // Mac witness (draw_status__9StatusWinFiiiii +0x2ac..0x464):
                 // the flag is computed as one || expression and the
                 // neighbour scan is guarded by `if (!seen)`; this form lays
-                // the shared a5 = 1 block inside the loop as the image does
+                // the shared flags_or_seen = 1 block inside the loop as the image does
                 // (0x004B681B/0x004B6821).
-                a5 = has_treaty(Bases[base_id].faction_id_current, ConsoleGlobal.faction_id_, 1)
+                flags_or_seen = has_treaty(Bases[base_id].faction_id_current, ConsoleGlobal.faction_id_, 1)
                     || spying(Bases[base_id].faction_id_current);
-                if (!a5) {
+                if (!flags_or_seen) {
                     // The image homes the base x in col's slot [ebp-0x14] (0x4B67E9)
                     // and the MapIsFlat bit in alt's [ebp-0x1c]: col is reused for
                     // the base x here (it is next written at the text lines). As a
@@ -974,7 +974,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                         int y2 = Bases[base_id].y + VehMoveDeltaY[i];
                         if (on_map(x2, y2)
                             && veh_who(x2, y2) == ConsoleGlobal.faction_id_) {
-                            a5 = 1;
+                            flags_or_seen = 1;
                             break;
                         }
                     }
@@ -982,7 +982,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 if (!((Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
                        || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                        || (Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_)))
-                      && a5)) {
+                      && flags_or_seen)) {
                     goto hide_vehicle;
                 }
             } else if (((Vehs[top].faction_id == ConsoleGlobal.faction_id_
@@ -1413,7 +1413,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     area.top -= 2;
     // The vehicle loop saves the original top in the second argument
     // slot (0x4B82EB) before base_draw decrements EDI (0x4B833C).
-    int &vehicle_y = a2;
+    int &vehicle_y = second_veh;
     vehicle_y = item_y;
     area.bottom += 2;
     MainInterfaceGlobal.set_clip(&area);

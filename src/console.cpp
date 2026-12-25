@@ -444,8 +444,8 @@ void ConsolePair::clear() {
 
 // ORIGINAL: 0x0050EA40 ?blink_timer@@YAXH@Z 0x0050EA40-0x0050EE25 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:51d915dc56ddbddd55c51396941ca9b57d9f31da:src/recovered/units/0050ea40.cpp: full original identity/spans and historical source-form findings", "Independent full seed/native semantic review; original three USER32 IAT targets resolve GetAsyncKeyState/GetFocus/GetWindowLongA with GWL_HINSTANCE.", "Win primary virtual slot12 is on_redraw; PlanWin::blink now uses genuine virtual dispatch, not manual vbase/table indexing.", "recovery/tasks/blink-timer-owner-oct5.json", "recovery/tests/test_blink_timer_actual_source.py"], "reason": "Complete timer callback through existing genuine tutorial/Plan/MainInterface/Console/MapWin owners and USER32 APIs. Preserve original guards, parity/wrap geometry, half-open bounds and cursor update ordering. Source family home is not asserted original TU ownership."}
-void __cdecl blink_timer(int a1) {
-    (void)a1;
+void __cdecl blink_timer(int timer_id) {
+    (void)timer_id;
     if (WorldClimateSkipTerrainClear != 0) return;
     if (BattleStateWords[BattleTimerHold] != 0) return;
 
@@ -609,7 +609,7 @@ Purpose: Blink timer tick: skip while any window is up or the game holds the
 Return Value: n/a
 Status: Complete
 */
-void __cdecl blink2_timer(int a1) {
+void __cdecl blink2_timer(int timer_id) {
     if (TutWinBaseWindow.is_visible() != 0) {
         return;
     }
@@ -653,7 +653,7 @@ Purpose: Plan-line timer tick: count the line counter down and repaint the
 Return Value: n/a
 Status: Complete
 */
-void __cdecl line_timer(int a1) {
+void __cdecl line_timer(int timer_id) {
     if (WorldClimateSkipTerrainClear != 0) {
         return;
     }
@@ -707,7 +707,7 @@ Purpose: Network turn timer tick: pulse the turn window while a multiplayer
 Return Value: n/a
 Status: Complete
 */
-void __cdecl turn_timer(int a1) {
+void __cdecl turn_timer(int timer_id) {
     if (IsMultiplayerNet != 0) {
         if (BattleStateWords[BattleTimerHold] == 0) {
             if (TurnRedrawPending != 0) {
@@ -5208,7 +5208,7 @@ void Console::veh_key(int key, int character, int command) {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned entry 0x005178C0-0x0051B66F and EH span 0x0065D4D0-0x0065D4E2; receiver is the Console virtual GraphicWin subobject.", "Independent native entry/cursor/modal review: zero-tested mode-8 member, false-visible button handoff, normalized versus raw dispatch and unconditional confirmed single-player quit.", "Current VC6 emits the UAE virtual member and its own vtordisp thunk; retain the legacy QAE interpreted original name, not a hand-coded adjustment.", "MainInterfaceGlobal original7AE820; header button_group_[4] begins1E878 with stride94. Element3 is7CD254, its selection field84 is7CD2D8, and the following MainInterface field1EAC8 is7CD2E8.", "Pinned MainInterface constructor45EF10 constructs four ButtonGroups at+1E878 with ctor62B7C0 and dtor4325B0; destructor45EB80 tears down that same owned array. Noncompact init populates group3 with brush buttons1036..1041.", "Pinned MainInterface init4596CD clears its+1EAC8 member; Console key517A0B/517A93 reads that same original cell. The former ConsoleModalState7CD2E8 symbol retains its unbounded identity as a member binding next to MainInterfaceGlobal."], "reason": "Recover the complete Console key/event dispatcher in its genuine virtual MapWin/GraphicWin owner, with ordinary scoped Log lifetime and typed map, player, vehicle, modal-window and editor operations. Read the input gate from its genuine MainInterface member, not a duplicated standalone Console global; preserve independent reads, short-circuit order and clear_message behavior."}
 // kind      game
 // symbol    ?on_key_click@Console@@UAEHHH@Z
-int Console::on_key_click(int a1, int a2) {
+int Console::on_key_click(int typed_char, int key_code) {
     // Frame slots (pinned image): [ebp-0x28] consumed, [ebp-0x18] report_log,
     // [ebp-0x24] normalized, [ebp-0x36] key_text, [ebp-0x2C] net_lock,
     // [ebp-0x20]/[ebp-0x30] x/y (mouse position, '&' repair coordinates, map
@@ -5216,7 +5216,7 @@ int Console::on_key_click(int a1, int a2) {
     // [ebp-0x540..-0x90] the sixteen say_num buffers of the checksum report.
     int consumed = 0;
     // The Mac twin keeps this flag in its own frame slot (r1+0x1164, zeroed at entry
-    // and again before the a1 switch, set in the switch's default arm); VC6 folds it.
+    // and again before the typed_char switch, set in the switch's default arm); VC6 folds it.
     int unhandled = 0;
     Log report_log;
     int normalized;
@@ -5229,11 +5229,11 @@ int Console::on_key_click(int a1, int a2) {
     if (ExitTurnLoop != 0) {
         return 1;
     }
-    if ((a2 & 0xFFFCFFFF) == 0x12) {
+    if ((key_code & 0xFFFCFFFF) == 0x12) {
         return 1;
     }
 
-    switch (a2) {
+    switch (key_code) {
     case 0x30050: ConsoleKeyByteRegion[0] = 'p'; break;
     case 0x30049: ConsoleKeyByteRegion[1] = 'i'; break;
     case 0x30052: ConsoleKeyByteRegion[2] = 'r'; break;
@@ -5256,19 +5256,19 @@ int Console::on_key_click(int a1, int a2) {
         ConsoleNoMapOverrideLatch = 1;
         return 1;
     }
-    if (TutorialWindow.reset() != 0 && (a2 == 0x0D || a2 == 0x1B)) {
+    if (TutorialWindow.reset() != 0 && (key_code == 0x0D || key_code == 0x1B)) {
         return 1;
     }
-    if (a2 == 0x91) {
+    if (key_code == 0x91) {
         MainInterfaceGlobal.draw_edit_pane();
     }
 
-    if (((a2 == 0x0D || a1 == ' ') &&
+    if (((key_code == 0x0D || typed_char == ' ') &&
          (NetMsgPrimary.is_active() || NetMsgSecondary.is_active() ||
           MainInterfaceGlobal.input_gate_state() != 0 ||
           (MainInterfaceGlobal.button_group(0).field_84_ == 0x3E8 &&
            TutWinBaseWindow.is_visible() == 0))) ||
-        (a2 == 0x0D &&
+        (key_code == 0x0D &&
          (ConsoleGlobal.alpha_menu_.is_visible() != 0 ||
           MultiWindow.panel_open() != 0))) {
         if (TutWinBaseWindow.is_visible() == 0) {
@@ -5291,11 +5291,11 @@ int Console::on_key_click(int a1, int a2) {
 
     ConsoleInfoWin.reset();
     ConsoleStatusWin.reset();
-    if (a2 >= 0x60 && a2 <= 0x69) {
-        a1 = 0;
+    if (key_code >= 0x60 && key_code <= 0x69) {
+        typed_char = 0;
     }
 
-    if (a2 == 0x0D && (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 &&
+    if (key_code == 0x0D && (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 &&
         (MapWinTable[0]->view_flags_ & 0x4000) != 0) {
         // 0x517B39 retests the current id for < 0 after the order test:
         // the step is veh_down's guarded read.
@@ -5311,11 +5311,11 @@ int Console::on_key_click(int a1, int a2) {
         return 1;
     }
 
-    normalized = tolower(a1);
+    normalized = tolower(typed_char);
     // Terminator first: the image stores [ebp-0x35] before [ebp-0x36].
     key_text[1] = '\0';
-    key_text[0] = static_cast<char>(a1);
-    log_say_hex("Key: ", key_text, a1, a2, 0);
+    key_text[0] = static_cast<char>(typed_char);
+    log_say_hex("Key: ", key_text, typed_char, key_code, 0);
 
     if (IsMultiplayerNet != 0 &&
         (ConsoleControlTurnActive != 0 ||
@@ -5390,22 +5390,22 @@ int Console::on_key_click(int a1, int a2) {
         if (window != 0 && (pan_slot == 0 || window->view_active_ != 0)) {
             if ((window->view_flags_ & 0x00400000) != 0 &&
                 (normalized == 'g' || normalized == 'p')) {
-                a2 = 0;
-                a1 = 0;
+                key_code = 0;
+                typed_char = 0;
                 normalized = 0;
             }
         }
     }
     if (cursor_mode_ != 0 && (normalized == 'g' || normalized == 'p')) {
-        a2 = 0;
-        a1 = 0;
+        key_code = 0;
+        typed_char = 0;
         normalized = 0;
     }
 
     go_reset();
     cursor_off();  // 0x510520 expanded (0x517EDB..0x517F71)
 
-    if (a2 == 0x0D && SubInterfaceSlots[ActiveIfaceIdStorage] == 5) {
+    if (key_code == 0x0D && SubInterfaceSlots[ActiveIfaceIdStorage] == 5) {
         ReportIfGlobal.done();
         if (TutWinBaseWindow.is_visible() != 0) {
             TutWinBaseWindow.exit();
@@ -5416,7 +5416,7 @@ int Console::on_key_click(int a1, int a2) {
     if (TutWinBaseWindow.is_visible() != 0) {
         // Table 0x51B6CC; its prev/next bodies are shared with the
         // character table's ','/'.' routes at 0x5180D3/0x5180E2.
-        switch (a2) {
+        switch (key_code) {
         case 0x0D:
         case 0x1B:
             TutWinBaseWindow.exit();
@@ -5511,19 +5511,19 @@ int Console::on_key_click(int a1, int a2) {
         MainInterfaceGlobal.button_group(0).button_click(0x3E9);
     }
 
-    if (a2 == 0x2000D) {
+    if (key_code == 0x2000D) {
         ConsoleGlobal.end_my_turn();
         return 1;
     }
-    if (a2 == 0x20020) {
+    if (key_code == 0x20020) {
         ConsoleGlobal.use_time_bonus();
         return 1;
     }
 
     if (consumed == 0) {
-        // Table 0x51B7AC/0x51B7E0, input a1 - 0x2B.
+        // Table 0x51B7AC/0x51B7E0, input typed_char - 0x2B.
         unhandled = 0;
-        switch (a1) {
+        switch (typed_char) {
         case 'Z':
             zoom(0x205, 0);
             flush_input();
@@ -5589,12 +5589,12 @@ int Console::on_key_click(int a1, int a2) {
             return 1;
         }
 
-        if (edit_lock() != 0 && (a1 == 'v' || a1 == 'a')) {
+        if (edit_lock() != 0 && (typed_char == 'v' || typed_char == 'a')) {
             NetMsgPrimary.pop("PROTECTED", 5000, 0, 0);
         }
         if (edit_lock() == 0) {
-            // Table 0x51B830/0x51B854, input a1 - 0x41.
-            switch (a1) {
+            // Table 0x51B830/0x51B854, input typed_char - 0x41.
+            switch (typed_char) {
             case 'A':
                 if (net_lock == 0) {
                     automate(selected_vehicle_, 0);
@@ -6099,7 +6099,7 @@ int Console::on_key_click(int a1, int a2) {
         }
 
         // Editor command ids: tables 0x51B900, 0x51B930 and 0x51B944.
-        switch (a2) {
+        switch (key_code) {
         case 0x10070: editor_veh(); break;
         case 0x10071: tech_advance(ConsoleGlobal.faction_id_); break;
         case 0x10072: editor_view(); break;
@@ -6197,10 +6197,10 @@ int Console::on_key_click(int a1, int a2) {
         if (normalized == '*') {
             zoom_to_upkeep_base();
         }
-        if (a2 >= '1' && a2 <= '6') {
-            int faction = a2 - '0';
+        if (key_code >= '1' && key_code <= '6') {
+            int faction = key_code - '0';
             // Sharing the digit expression keeps the LEA at 0x51A451.
-            if (a2 - '0' >= ConsoleGlobal.faction_id_) {
+            if (key_code - '0' >= ConsoleGlobal.faction_id_) {
                 ++faction;
             }
             if ((has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_COMMLINK)) != 0 ||
@@ -6212,7 +6212,7 @@ int Console::on_key_click(int a1, int a2) {
         }
     }
 
-    if (normalized == 'w' || a2 == 9) {
+    if (normalized == 'w' || key_code == 9) {
         if (net_lock == 0 && consumed == 0 && edit_lock() == 0) {
             if (ConsoleGlobal.cursor_active_ == 0) {
                 set_move(0);
@@ -6227,7 +6227,7 @@ int Console::on_key_click(int a1, int a2) {
     // One switch: tables 0x51B9C0 (0x08..0x76), 0x51BA60 (0x20047..0x2005A)
     // and 0x51BAB0 (0x30041..0x30073) plus the direct ids. Cases follow the
     // image's body addresses 0x51A57A..0x51B073.
-    switch (a2) {
+    switch (key_code) {
     case 0x13:
         if (IsMultiplayerNet == 0) {
             break;
@@ -6342,7 +6342,7 @@ int Console::on_key_click(int a1, int a2) {
         zoom(0x207, 0);
         // WORKAROUND(volatile): this arm already checked consumed. A separate
         // read here lets VC6 merge the key loads into EDX at 0x51B081.
-        raw = static_cast<const volatile int &>(a2);
+        raw = static_cast<const volatile int &>(key_code);
         goto direction_keys;
     case 0x20051:
         goto quit_confirm;  // WORKAROUND(decl): see 0x10051; the original spelling is unknown
@@ -6396,12 +6396,12 @@ int Console::on_key_click(int a1, int a2) {
     }
 
     // The Mac handler keeps the input key in r22 and starts direction
-    // at -1 in r21 (0xABDA4). On Windows the direction occupies a2's
+    // at -1 in r21 (0xABDA4). On Windows the direction occupies key_code's
     // stack slot (0x51B0B9). Keep the original key for the other handlers.
-    raw = a2;
+    raw = key_code;
 direction_keys:
     {
-        int key = a2;
+        int key = key_code;
         const int mode = raw & 0x20000;
         int direction = -1;
         if (mode != 0) {
@@ -6531,7 +6531,7 @@ direction_keys:
     if (ConsoleGlobal.cursor_active_ != 0) {
         if (edit_lock() == 0) {
             if (ConsoleGlobal.selected_vehicle_ >= 0) {
-                veh_key(a1, normalized, a2);
+                veh_key(typed_char, normalized, key_code);
             }
             return 1;
         }
@@ -6539,7 +6539,7 @@ direction_keys:
             reset_turn_view();
         }
     }
-    cursor_key(a1, normalized, a2);
+    cursor_key(typed_char, normalized, key_code);
     return 1;
 
 close_messages:

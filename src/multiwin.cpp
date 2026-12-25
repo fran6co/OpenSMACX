@@ -480,9 +480,9 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
 
   // These locals are written only on the draw_type path in the original.
   // Keep the original uninitialized read behavior on the other path.
-  int local_14;
-  unsigned int local_10;
-  int local_c;
+  int is_blinking;
+  unsigned int is_waiting;
+  int total_seconds;
   int minutes;
   unsigned int countdown_ms;
 
@@ -493,8 +493,8 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
         NetDaemonNet.primary_state_.trailing_words_[3] == 0 &&
         NetDaemonProgressInterval == 0) {
       if (council == 0) {
-        local_14 = 0;
-        local_10 = NetDaemonWaitTicks > 0 ? 1u : 0u;
+        is_blinking = 0;
+        is_waiting = NetDaemonWaitTicks > 0 ? 1u : 0u;
         union SignedDword {
           uint32_t bits;
           int32_t value;
@@ -503,8 +503,8 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
         NetDaemonWaitTicks = after_tick.value < 0 ? 0 : after_tick.value;
       } else {
         const int council_time = CouncilScreen.vote_time_left_;
-        local_10 = council_time > 0 ? 1u : 0u;
-        local_14 = 0;
+        is_waiting = council_time > 0 ? 1u : 0u;
+        is_blinking = 0;
         union SignedDword {
           uint32_t bits;
           int32_t value;
@@ -514,7 +514,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
             after_tick.value < 0 ? 0 : after_tick.value);
       }
     } else {
-      local_14 = 1;
+      is_blinking = 1;
       if (static_cast<int32_t>(NetDaemonProgressInterval) > 0) {
         --NetDaemonProgressInterval;
       }
@@ -527,9 +527,9 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     signed_time = council_time < 0 ? 0 : council_time;
   }
   countdown_ms = static_cast<uint32_t>(signed_time);
-  local_c = (signed_time + 999) / 1000;
-  minutes = local_c / 60;
-  local_c -= minutes * 60;
+  total_seconds = (signed_time + 999) / 1000;
+  minutes = total_seconds / 60;
+  total_seconds -= minutes * 60;
 
   if (council != 0) {
     clear();
@@ -538,11 +538,11 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     say_colon();
     say_num(minutes);
     says(":");
-    if (local_c <= 9) says("0");
-    say_num(local_c);
+    if (total_seconds <= 9) says("0");
+    say_num(total_seconds);
     Buffer::set_text_color(0xe4, -1, 1, 1);
     Buffer::write_cent_l(StringTemp, bounds);
-    if (local_10 == 0) {
+    if (is_waiting == 0) {
       goto done;
     }
     if (countdown_ms != 0) {
@@ -593,15 +593,15 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
       GameDataStateStorage.fields_.time_controls_selection_ != 0) {
     if (countdown_ms == 0 &&
         (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_)) == 0 &&
-        local_c != MultiWindowLastSeconds) {
+        total_seconds != MultiWindowLastSeconds) {
       GameDataStateStorage.fields_.game_state_ |= 0x800;
-      if (local_10 != 0) wave_it(0x21);
+      if (is_waiting != 0) wave_it(0x21);
     }
-    if (minutes == 0 && local_c != 0 && local_c <= 0x0F &&
-        local_c != MultiWindowLastSeconds && ConsoleControlTurnActive == 0 &&
+    if (minutes == 0 && total_seconds != 0 && total_seconds <= 0x0F &&
+        total_seconds != MultiWindowLastSeconds && ConsoleControlTurnActive == 0 &&
         (GameDataStateStorage.fields_.game_state_ & 0x800) == 0 &&
         (NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_)) == 0) {
-      if (local_c == 0x0f) {
+      if (total_seconds == 0x0f) {
         NetMsgPrimary.pop("TIMEWARNING", -5000, 0, 0);
       }
       SoundFX.play(0x23);
@@ -628,19 +628,19 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     } else {
       say_num(minutes);
       says(":");
-      if (local_c <= 9) says("0");
-      say_num(local_c);
+      if (total_seconds <= 9) says("0");
+      say_num(total_seconds);
     }
   }
 
-  if (local_14 == 0 || (MultiWindowFrameCount & 1u) == 0) {
+  if (is_blinking == 0 || (MultiWindowFrameCount & 1u) == 0) {
     Buffer::set_text_color(0xe4, -1, 1, 1);
   } else {
     Buffer::set_text_color(0, -1, 1, 1);
   }
   Buffer::write_cent_l(StringTemp, bounds);
 done:
-  MultiWindowLastSeconds = local_c;
+  MultiWindowLastSeconds = total_seconds;
 }
 
 // RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG61206 0x00479270
