@@ -84,12 +84,12 @@ int UV2Player::exec(char *movie_file, int width, int height, int flags) {
 
     close();
     UV2PlayerActive = this;
-    movie_name_[0] = '\0';
+    clear(movie_name_);
     char *slash = strrchr(movie_file, '\\');
     if (slash != 0) {
-        strcat(movie_name_, slash + 1);
+        says(movie_name_, slash + 1);
     } else {
-        strcat(movie_name_, movie_file);
+        says(movie_name_, movie_file);
     }
     char *extension = strrchr(movie_name_, '.');
     if (extension != 0) {

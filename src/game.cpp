@@ -1414,11 +1414,11 @@ int __cdecl save_daemon(char *save_path) {
     }
 
     char filename[0x100];
-    filename[0] = 0;
-    strcat(filename, save_path);
+    clear(filename);
+    says(filename, save_path);
     if (strchr(filename, '.') == 0) {
-        strcat(filename, ".");
-        strcat(filename, SaveGameFileExtension);
+        says(filename, ".");
+        says(filename, SaveGameFileExtension);
     }
 
     FILE *file = env_open(filename, "wb");
@@ -1611,11 +1611,11 @@ int __cdecl save_map_daemon(char *path) {
 
     int result = 1;
     char filename[256];
-    filename[0] = 0;
-    strcat(filename, path);
+    clear(filename);
+    says(filename, path);
     if (strchr(filename, '.') == 0) {
-        strcat(filename, ".");
-        strcat(filename, MapFileExtension);
+        says(filename, ".");
+        says(filename, MapFileExtension);
     }
 
     FILE *file = env_open(filename, "wb");
@@ -1720,10 +1720,10 @@ void __cdecl yearmotize(char *text) {
             (p == text || !isdigit(p[-1]))) {
             char buf[80];
             char year_str[80];
-            buf[0] = 0;
+            clear(buf);
             const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
             itoa(year, year_str, 10);
-            strcat(buf, year_str);
+            says(buf, year_str);
             p[0] = buf[0];
             p[1] = buf[1];
             p[2] = buf[2];
@@ -1735,7 +1735,7 @@ void __cdecl yearmotize(char *text) {
 
 
 // WORKAROUND(inline): save_game's dead /Ob2 spend before the ironman block
-// (2026-11-25 r44-a; replaces load_map_budget_probe(0) there). With the
+// (2026-11-25 r44-a; replaces the former load_map probe there). With the
 // network hang-up written out, NetDaemon::reset is a depth-1 site decided
 // greedily (no division by later sites), so a charge before it can take the
 // closing teardown's surplus without refusing reset. With the Mac twin's two
@@ -1771,7 +1771,7 @@ int __cdecl save_game(int mode) {
         alpha_save.init();
     }
 
-    StringTemp[0] = 0;
+    clear(StringTemp);
     if (mode != 0) {
         says("scenarios\\");
     } else {
@@ -1788,15 +1788,15 @@ int __cdecl save_game(int mode) {
         const int female = Players[f].is_leader_female;
         GenderDefault = female;
         char *const name = Players[f].name_leader;
-        strcat(StringTemp, name);
+        says(StringTemp, name);
     }
     strcat_space(StringTemp);
-    strcat(StringTemp, label_get(0x2D0 / 4));
+    says(StringTemp, label_get(0x2D0 / 4));
     strcat_space(StringTemp);
     {
         const int faction = ConsoleGlobal.faction_id_;
         char *const noun = get_noun(faction);
-        strcat(StringTemp, noun);
+        says(StringTemp, noun);
     }
     strcat_comma(StringTemp);
     say_year(StringTemp);
@@ -1819,14 +1819,14 @@ int __cdecl save_game(int mode) {
 
     file_box.set_def_ext(mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
 
-    name[0] = 0;
-    strcat(name, "*.");
-    strcat(name, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
+    clear(name);
+    says(name, "*.");
+    says(name, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
     file_box.add_filter(name, mode != 0 ? label_text(0x9C8 / 4) : label_text(0x674 / 4));
 
-    name[0] = 0;
-    strcat(name, ".");
-    strcat(name, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
+    clear(name);
+    says(name, ".");
+    says(name, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
     alpha_save.add_default_extension(name);
 
     const int use_file_box = prefs_get("WindowsFileBox", 0, 0);
@@ -1960,12 +1960,12 @@ int __cdecl load_game(int mode, int load_argument) {
 again:
     alpha_save.init();
 
-    extension[0] = '\0';
-    filter[0] = '\0';
-    strcat(extension, mode != 0 ? "scenarios\\*." : "saves\\*.");
-    strcat(filter, "*.");
-    strcat(extension, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
-    strcat(filter, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
+    clear(extension);
+    clear(filter);
+    says(extension, mode != 0 ? "scenarios\\*." : "saves\\*.");
+    says(filter, "*.");
+    says(extension, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
+    says(filter, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
     if (mode != 0) {
         strncpy(name, prefs_get("Latest Scenario", extension, 0), 255);
     } else {
@@ -1980,9 +1980,9 @@ again:
     file_box.add_filter(filter, mode != 0 ? StringTable.get(Labels.strings_ptr[0x9C8 / 4])
                                           : StringTable.get(Labels.strings_ptr[0x674 / 4]));
 
-    extension[0] = '\0';
-    strcat(extension, ".");
-    strcat(extension, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
+    clear(extension);
+    says(extension, ".");
+    says(extension, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
     alpha_save.set_default_filename(name);
     alpha_save.add_default_extension(extension);
 
@@ -2012,8 +2012,8 @@ again:
     result = load_daemon(name, load_argument);
 
     if (IsMultiplayerNet != 0 && result == 0) {
-        NetWinDialog.loaded_file_path_[0] = '\0';
-        strcat(NetWinDialog.loaded_file_path_, stem);
+        clear(NetWinDialog.loaded_file_path_);
+        says(NetWinDialog.loaded_file_path_, stem);
         NetWinDialog.pending_map_mode_ = (mode != 0) + 2;
     }
 
@@ -2124,37 +2124,25 @@ done:
 // ORIGINAL: 0x005AB600 ?load_map@@YAHXZ 0x005AB600-0x005ABB8D;0x006620A7-0x0066221F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005ab600.cpp", "recovery/tasks/game-save-load-owner-coverage.json", "pinned image sha256:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_load_map_behavior.py"], "reason": "Recover map loading through AlphaSave's real selected-path return and existing extension, map-daemon, multiplayer, preference, and dialog owners."}
 // TRIED: FileBox/AlphaSave are opaque (no fields) in this scaffold, so their real stack sizes are unknown; used one raw byte buffer + placement-new/reinterpret_cast at the exact ebp-relative offsets from the disasm (incl. the manual vtable pokes before AlphaSave/Scroll/FlatButton close() calls) instead of real SEH locals. Compiles, right call order/addresses/args, sim 0.34-0.50 - the missing SEH frame and giant flat buffer (vs per-object locals) rule out byte-exact; not retried given size (1797 bytes, ~30 embedded objects).
-// WORKAROUND(inline): dead /Ob2 budget probe; folds to nothing. The image's
-// early return teardown (0x005AB77E) expands ~AlphaSave one level only and
-// its final teardown expands ~FileWin's members; ten zero-code expansions
-// after the early return reproduce both (31 EH states, sites 8 and 21).
-// Round 40 (2026-11-25): the body needs no test (one test spends the same;
-// two or more overspend); ten calls are still the minimum, and save_game's
-// single call stays best (two calls fix its named calls but not its EH map).
-static int load_map_budget_probe(int x)
-{
-    return x;
-}
-
 int __cdecl load_map() {
     FileBox file_box_lifetime;
     AlphaSave dialog;
     dialog.init();
 
     char extension[256];
-    extension[0] = '\0';
-    strcat(extension, ".");
-    strcat(extension, MapFileExtension);
+    clear(extension);
+    says(extension, ".");
+    says(extension, MapFileExtension);
     dialog.add_default_extension(extension);
-    extension[0] = '\0';
-    strcat(extension, ".");
-    strcat(extension, SaveGameFileExtension);
+    clear(extension);
+    says(extension, ".");
+    says(extension, SaveGameFileExtension);
     dialog.add_default_extension(extension);
 
     char initial_pattern[256];
-    initial_pattern[0] = '\0';
-    strcat(initial_pattern, "maps\\*.");
-    strcat(initial_pattern, MapFileExtension);
+    clear(initial_pattern);
+    says(initial_pattern, "maps\\*.");
+    says(initial_pattern, MapFileExtension);
     char selected_path[256];
     strncpy(selected_path, prefs_get("Latest Map", initial_pattern, 0), 0xFF);
     if (strlen(selected_path) == 0) {
@@ -2169,8 +2157,8 @@ int __cdecl load_map() {
     }
 
     strcpy(selected_path, selected);
-    load_map_budget_probe(2);
-    load_map_budget_probe(0);
+
+
     char preference_value[256];
     strcpy(preference_value, selected);
     char *dot = strchr(preference_value, '.');
@@ -2181,8 +2169,8 @@ int __cdecl load_map() {
 
     const int result = load_map_daemon(selected_path);
     if (IsMultiplayerNet != 0 && result == 0) {
-        NetWinDialog.loaded_file_path_[0] = '\0';
-        strcat(NetWinDialog.loaded_file_path_, preference_value);
+        clear(NetWinDialog.loaded_file_path_);
+        says(NetWinDialog.loaded_file_path_, preference_value);
         NetWinDialog.pending_map_mode_ = 1;
     } else if (result != 0) {
         parse_says(0, selected_path, -1, -1);
@@ -2202,9 +2190,9 @@ int __cdecl load_map() {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00690F50 0x00690F53 $SG68648 0x005ABB90
-// RECOVERY_LITERAL: v1 0x00690F54 0x00690F56 $SG68653 0x005ABB90
-// RECOVERY_LITERAL: v1 0x00690F58 0x00690F63 $SG68657 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F50 0x00690F53 $SG68645 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F54 0x00690F56 $SG68650 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F58 0x00690F63 $SG68654 0x005ABB90
 // ORIGINAL: 0x005ABB90 ?save_map@@YAXXZ 0x005ABB90-0x005ABD0C;0x0066221F-0x00662234 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/005abb90.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover map-save dialog, selection, preference and save orchestration through lexical FileBox lifetime. Preserve both original spans including compiler cleanup; retain the seed."}
 // symbol    ?save_map@@YAXXZ
@@ -2214,9 +2202,9 @@ void __cdecl save_map() {
     box.set_def_ext(MapFileExtension);
 
     char filter[256];
-    filter[0] = 0;
-    strcat(filter, "*.");
-    strcat(filter, MapFileExtension);
+    clear(filter);
+    says(filter, "*.");
+    says(filter, MapFileExtension);
     box.add_filter(filter, StringTable.get(Labels.strings_ptr[0x678 / 4]));
 
     char *const selection = box.save();
@@ -2238,7 +2226,7 @@ void __cdecl save_map() {
     save_map_daemon(name);
 }
 
-// RECOVERY_LITERAL: v1 0x00690F64 0x00690F8D $SG68660 0x005ABD10
+// RECOVERY_LITERAL: v1 0x00690F64 0x00690F8D $SG68657 0x005ABD10
 /*
 Purpose: Delete the initial auto-save game file.
 // ORIGINAL: 0x005ABD10 ?kill_auto_save@@YAXXZ 0x005ABD10-0x005ABD1C BYTE_EXACT
@@ -2330,7 +2318,7 @@ void __cdecl auto_save() {
 // RECOVERY_OBJECT: v1 0x00690D7C ?ScenEditorUndoPosition@@3HA
 int ScenEditorUndoPosition = 1; // 0x00690D7C
 
-// RECOVERY_LITERAL: v1 0x0069137C 0x0069139D $SG68695 0x005ABE40
+// RECOVERY_LITERAL: v1 0x0069137C 0x0069139D $SG68692 0x005ABE40
 /*
 Purpose: Load a Scenario Editor undo (type: 1) or redo (type: -1) auto-save. TODO: Revisit in the 
          future to fix some of the underlying issues with the undo/redo process.
@@ -2375,7 +2363,7 @@ void __cdecl load_undo(int type) {
     load_daemon(StringTemp, false);
 }
 
-// RECOVERY_LITERAL: v1 0x006913A0 0x006913C1 $SG68704 0x005ABEC0
+// RECOVERY_LITERAL: v1 0x006913A0 0x006913C1 $SG68701 0x005ABEC0
 /*
 Purpose: Remove all the existing Scenario Editor undo auto-saves.
 // ORIGINAL: 0x005ABEC0 ?wipe_undo@@YAXXZ 0x005ABEC0-0x005ABF14 BYTE_EXACT
@@ -2400,7 +2388,7 @@ void __cdecl wipe_undo() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x006913C4 0x006913E5 $SG68716 0x005ABF20
+// RECOVERY_LITERAL: v1 0x006913C4 0x006913E5 $SG68713 0x005ABF20
 /*
 Purpose: Handle the creation of an undo auto-save when certain Scenario Editor changes are made.
 // ORIGINAL: 0x005ABF20 ?auto_undo@@YAXXZ 0x005ABF20-0x005ABFEF BYTE_EXACT
@@ -2431,10 +2419,10 @@ void __cdecl auto_undo() {
     char number[80];
     previous[0] = 0;
     for (int i = 9; i >= 1; i--) {
-        current[0] = 0;
-        strcat(current, "saves\\auto\\Scenario Editor Undo ");
+        clear(current);
+        says(current, "saves\\auto\\Scenario Editor Undo ");
         itoa(i, number, 10);
-        strcat(current, number);
+        says(current, number);
         if (strlen(previous) == 0) {
             remove(current);
         } else {

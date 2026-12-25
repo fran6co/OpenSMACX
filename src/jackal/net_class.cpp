@@ -420,9 +420,9 @@ void Net::broadcast_player_table() {
     packet->count_ = static_cast<unsigned char>(count);
     for (int index = 0; index < count; index++) {
         packet->records_[index].id_ = players_[index].player_id_;
-        packet->records_[index].name_[0] = 0;
+        clear(packet->records_[index].name_);
         players_[index].name_and_tail_[0x1F] = 0;
-        strcat(packet->records_[index].name_, players_[index].name_and_tail_);
+        says(packet->records_[index].name_, players_[index].name_and_tail_);
         packet->records_[index].flags_ = players_[index].flags_14_;
     }
     send_packet_type(packet, size, 0, 0x10, 1);
@@ -651,13 +651,13 @@ int Net::check_for_lobby(char *app_name, _GUID *guid, int option_a,
                 case 'n':
                     ++cursor;
                     char *end = strchr(cursor, ' ');
-                    player_name[0] = '\0';
+                    clear(player_name);
                     if (end != 0) {
                         *end = '\0';
-                        strcat(player_name, cursor);
+                        says(player_name, cursor);
                         *end = ' ';
                     } else {
-                        strcat(player_name, cursor);
+                        says(player_name, cursor);
                     }
                     break;
                 }
@@ -671,13 +671,13 @@ int Net::check_for_lobby(char *app_name, _GUID *guid, int option_a,
                 }
                 tcp += strcspn(tcp, "0123456789");
                 char *end = strchr(tcp, ' ');
-                net_address[0] = '\0';
+                clear(net_address);
                 if (end != 0) {
                     *end = '\0';
-                    strcat(net_address, tcp);
+                    says(net_address, tcp);
                     *end = ' ';
                 } else {
-                    strcat(net_address, tcp);
+                    says(net_address, tcp);
                 }
             }
 
@@ -2931,11 +2931,11 @@ int Net::enum_players(unsigned long player_id, unsigned long, const DPNAME *name
             NetPlayerTable[NetPlayerWriteIndex].flags_14_ | 2);
     }
 
-    NetPlayerTable[NetPlayerWriteIndex].name_and_tail_[0] = 0;
+    clear(NetPlayerTable[NetPlayerWriteIndex].name_and_tail_);
     // The image's build is ANSI: the byte string the callback hands in sits
     // in the DPNAME's A-side union slot, and the record's name text is
     // appended straight from it.
-    strcat(NetPlayerTable[NetPlayerWriteIndex].name_and_tail_,
+    says(NetPlayerTable[NetPlayerWriteIndex].name_and_tail_,
            name->lpszLongNameA);
 
     if ((data & 1) != 0 && ActiveNet != 0) {
@@ -3125,8 +3125,8 @@ create:
 
 created:
   {
-    name_buffer[0] = 0;
-    strcat(name_buffer, ParseStrBuffer[0].str);
+    clear(name_buffer);
+    says(name_buffer, ParseStrBuffer[0].str);
     if (ParseStrBuffer[2].str[0] != 0) {
       session = create_session(name_buffer, atoi(ParseStrBuffer[1].str),
                                ParseStrBuffer[2].str);
@@ -3172,8 +3172,8 @@ join:
   picker_spend(17); picker_spend(18); picker_spend(19); picker_spend(20);
   picker_spend(21); picker_spend(22); picker_spend(23); picker_spend(24);
   picker_spend(25); picker_spend(26); picker_spend(27); picker_spend(28);
-  name_buffer[0] = 0;
-  strcat(name_buffer, ParseStrBuffer[0].str);
+  clear(name_buffer);
+  says(name_buffer, ParseStrBuffer[0].str);
   return join_session(session, name_buffer, 0);
 fail:
   delete popup;
@@ -3804,12 +3804,12 @@ int Net::drop_player(unsigned long key, int reason) {
     // The removal. The name rides the frame for the on_player_deleted notice,
     // emptied up front the way the image does when the id has already gone.
     char name[0x100];
-    name[0] = 0;
+    clear(name);
     // 63259C repeats the ID search after the modal callbacks. The original
     // presence check's index is not the row subsequently copied/shifted.
     for (index = 0; index < 0x10; ++index) {
         if (players_[index].player_id_ == key) {
-            strcat(name, players_[index].name_and_tail_);
+            says(name, players_[index].name_and_tail_);
             // Close the slot: every later record shifts down one. The image
             // does not clear the top slot, so its data stays duplicated behind.
             for (int moved = index; moved < 0xF; ++moved) {
@@ -4030,8 +4030,8 @@ int Net::sub_632cc0(char *text, int id, int flag) {
     if (index < 16) {
         players_[index].player_id_ = static_cast<uint32_t>(id);
         players_[index].flags_14_ = flag;
-        players_[index].name_and_tail_[0] = 0;
-        strcat(players_[index].name_and_tail_, text);
+        clear(players_[index].name_and_tail_);
+        says(players_[index].name_and_tail_, text);
         if ((flag & 1) != 0) host_player_id_ = static_cast<uint32_t>(id);
     }
 

@@ -720,83 +720,83 @@ void MainInterface::draw_edit_pane() {
     char line[256];
     char number[80];
 
-    line[0] = 0;
-    strcat(line, label_get(0x6A8 / 4));
+    clear(line);
+    says(line, label_get(0x6A8 / 4));
     strcat_colon(line);
-    strcat(line, "{");
-    strcat(line, MapFilePath);
-    strcat(line, "}");
+    says(line, "{");
+    says(line, MapFilePath);
+    says(line, "}");
     MainInterfaceGlobal.Buffer::write_l(line, x, y);
     y += MainInterfaceGlobal.Buffer::text_line_height();
 
-    line[0] = 0;
-    strcat(line, label_get(0x6A4 / 4));
+    clear(line);
+    says(line, label_get(0x6A4 / 4));
     strcat_colon(line);
     switch (MapEditorPaintId) {
-    case 0: { LPSTR name = Labels.strings_ptr[0xEBC / 4]; strcat(line, StringTable.get(name)); } break;
-    case 1: { LPSTR name = Labels.strings_ptr[0xEC0 / 4]; strcat(line, StringTable.get(name)); } break;
-    case 2: { LPSTR name = Labels.strings_ptr[0xEC4 / 4]; strcat(line, StringTable.get(name)); } break;
-    case 3: { LPSTR name = Labels.strings_ptr[0xEC8 / 4]; strcat(line, StringTable.get(name)); } break;
-    case 4: { LPSTR name = Labels.strings_ptr[0xECC / 4]; strcat(line, StringTable.get(name)); } break;
-    case 5: { LPSTR name = Labels.strings_ptr[0xED0 / 4]; strcat(line, StringTable.get(name)); } break;
-    case 26: { LPSTR name = Natural[2].name_short; strcat(line, StringTable.get(name)); } break;
-    case 27: { LPSTR name = Natural[6].name_short; strcat(line, StringTable.get(name)); } break;
-    case 28: { LPSTR name = Natural[3].name_short; strcat(line, StringTable.get(name)); } break;
-    case 29: { LPSTR name = Natural[10].name_short; strcat(line, StringTable.get(name)); } break;
-    default: strcat(line, StringTable.get(Terraforming[MapEditorPaintId - 6].name[0])); break;
+    case 0: { LPSTR name = Labels.strings_ptr[0xEBC / 4]; says(line, StringTable.get(name)); } break;
+    case 1: { LPSTR name = Labels.strings_ptr[0xEC0 / 4]; says(line, StringTable.get(name)); } break;
+    case 2: { LPSTR name = Labels.strings_ptr[0xEC4 / 4]; says(line, StringTable.get(name)); } break;
+    case 3: { LPSTR name = Labels.strings_ptr[0xEC8 / 4]; says(line, StringTable.get(name)); } break;
+    case 4: { LPSTR name = Labels.strings_ptr[0xECC / 4]; says(line, StringTable.get(name)); } break;
+    case 5: { LPSTR name = Labels.strings_ptr[0xED0 / 4]; says(line, StringTable.get(name)); } break;
+    case 26: { LPSTR name = Natural[2].name_short; says(line, StringTable.get(name)); } break;
+    case 27: { LPSTR name = Natural[6].name_short; says(line, StringTable.get(name)); } break;
+    case 28: { LPSTR name = Natural[3].name_short; says(line, StringTable.get(name)); } break;
+    case 29: { LPSTR name = Natural[10].name_short; says(line, StringTable.get(name)); } break;
+    default: says(line, StringTable.get(Terraforming[MapEditorPaintId - 6].name[0])); break;
     }
     MainInterfaceGlobal.Buffer::write_l(line, x, y);
     y += MainInterfaceGlobal.Buffer::text_line_height();
 
-    line[0] = 0;
-    strcat(line, label_get(0x684 / 4));
+    clear(line);
+    says(line, label_get(0x684 / 4));
     strcat_colon(line);
     if (MapEditorBrushId == 1) {
-        { LPSTR name = Labels.strings_ptr[0x688 / 4]; strcat(line, StringTable.get(name)); }
+        { LPSTR name = Labels.strings_ptr[0x688 / 4]; says(line, StringTable.get(name)); }
     } else {
         itoa(MapEditorBrushId != 0 ? MapEditorBrushId - 1 : 0, number, 10);
-        strcat(line, number);
+        says(line, number);
     }
     MainInterfaceGlobal.Buffer::write_l(line, x, y);
     y += MainInterfaceGlobal.Buffer::text_line_height();
 
-    line[0] = 0;
-    strcat(line, label_get(0xD7C / 4));
+    clear(line);
+    says(line, label_get(0xD7C / 4));
     strcat_colon(line);
     itoa(MapLongitudeBounds / 2, number, 10);
-    strcat(line, number);
-    strcat(line, "x");
+    says(line, number);
+    says(line, "x");
     itoa(MapLatitudeBounds, number, 10);
-    strcat(line, number);
+    says(line, number);
     strcat_space(line);
     if (MapIsFlat & 1) {
-        strcat(line, label_get(0xD80 / 4));
+        says(line, label_get(0xD80 / 4));
     } else {
-        strcat(line, label_get(0xD84 / 4));
+        says(line, label_get(0xD84 / 4));
     }
     MainInterfaceGlobal.Buffer::write_l(line, x, y);
     y += MainInterfaceGlobal.Buffer::text_line_height();
 
-    line[0] = 0;
-    strcat(line, label_get(0x84 / 4));
+    clear(line);
+    says(line, label_get(0x84 / 4));
     strcat_colon(line);
-    strcat(line, "{");
+    says(line, "{");
     // Original 0x45BA7E loads the cloud setting, not the planet-size setting.
-    strcat(line, label_get(0x50 / 4 + MapCloudCover));
-    strcat(line, "}");
+    says(line, label_get(0x50 / 4 + MapCloudCover));
+    says(line, "}");
     MainInterfaceGlobal.Buffer::write_l(line, x, y);
     y += MainInterfaceGlobal.Buffer::text_line_height();
 
-    line[0] = 0;
-    strcat(line, "{");
+    clear(line);
+    says(line, "{");
     if (GetKeyState(VK_SCROLL) & 1) {
-        strcat(line, label_get(0xF50 / 4));
+        says(line, label_get(0xF50 / 4));
     } else if (ConsoleGlobal.edit_lock()) {
-        strcat(line, label_get(0x1020 / 4));
+        says(line, label_get(0x1020 / 4));
     } else {
-        strcat(line, label_get(0xF54 / 4));
+        says(line, label_get(0xF54 / 4));
     }
-    strcat(line, "}");
+    says(line, "}");
     MainInterfaceGlobal.Buffer::write_l(line, x, y);
     y += MainInterfaceGlobal.Buffer::text_line_height();
     soft_update(&editor_text_rect_);
@@ -1070,8 +1070,8 @@ void MainInterface::redraw_complete() {
     char text[256];
     RECT button_rect;
     MainInterfaceGlobal.set_text_color(0x65, -1, 1, 1);
-    text[0] = 0;
-    strcat(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
+    clear(text);
+    says(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
     CharUpperA(text);
     spot_.get_rect(5, 0, &button_rect);
     MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
@@ -1091,11 +1091,11 @@ void MainInterface::redraw_complete() {
         && !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10)
         && NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
         && (NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_))) {
-        text[0] = 0;
-        strcat(text, StringTable.get(Labels.strings_ptr[0x3FC / 4]));
+        clear(text);
+        says(text, StringTable.get(Labels.strings_ptr[0x3FC / 4]));
     } else {
-        text[0] = 0;
-        strcat(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
+        clear(text);
+        says(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
     }
     ++MainInterfaceRedrawCount;
     CharUpperA(text);

@@ -263,7 +263,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     font.init(const_cast<char *>(DefaultFontFace), 0x12, 1);
     wave.load("fx\\menu out.wav");
     selected_row_ = static_cast<uint32_t>(flags);
-    token[0] = '\0';
+    clear(token);
 
     if (menu_popup_ != nullptr) {
         item_texts_ = &menu_popup_->dialogs().item_list_;
@@ -272,7 +272,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
             selected_row_ = static_cast<uint32_t>(menu_popup_->value());
         }
         if (menu_popup_->caption_text() != nullptr) {
-            strcat(token, menu_popup_->caption_text());
+            says(token, menu_popup_->caption_text());
         }
     } else {
         row_count_ = 0;
@@ -287,8 +287,8 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
                     directive += 7;
                     purge_spaces(directive);
                     purge_leading(directive);
-                    token[0] = '\0';
-                    strcat(token, directive);
+                    clear(token);
+                    says(token, directive);
                 }
                 continue;
             }

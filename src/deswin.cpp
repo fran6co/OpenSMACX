@@ -3611,7 +3611,7 @@ void DesignWin::select_special(int which) {
     void (Popup::*start5)(char *, const char *, int, char *, int) = &Popup::start;
     (popup.*start5)(PopupStartCaption, "UNITSPECIAL", -1, nullptr, 0x200042);
 
-    StringTemp[0] = 0;
+    clear(StringTemp);
     say_label(0x88);
     popup.item(StringTemp, 0x1D);
 
@@ -3648,13 +3648,13 @@ void DesignWin::select_special(int which) {
             continue;
         }
 
-        StringTemp[0] = 0;
-        strcat(StringTemp, table_text(Ability[i].name));
-        strcat(StringTemp, select_special_colon_text());
-        strcat(StringTemp, table_text(Ability[i].description));
-        strcat(StringTemp, "|");
+        clear(StringTemp);
+        says(StringTemp, table_text(Ability[i].name));
+        says(StringTemp, select_special_colon_text());
+        says(StringTemp, table_text(Ability[i].description));
+        says(StringTemp, "|");
         say_label(0x58);
-        strcat(StringTemp, select_special_colon_text());
+        says(StringTemp, select_special_colon_text());
 
         RulesAbility *ability = &Ability[i];
         if (ability->cost_factor < 0) {
@@ -3662,70 +3662,70 @@ void DesignWin::select_special(int which) {
             case -1: {
                 say_num(range(Weapon[protoWeaponType_].cost
                               / Armor[protoArmorType_].cost, 0, 2));
-                strcat(StringTemp, select_special_space_text());
-                strcat(StringTemp, select_special_open_paren_text());
+                says(StringTemp, select_special_space_text());
+                says(StringTemp, select_special_open_paren_text());
                 say_label(0x7C);
-                strcat(StringTemp, "/");
+                says(StringTemp, "/");
                 say_label(0x55);
-                strcat(StringTemp, select_special_close_paren_text());
+                says(StringTemp, select_special_close_paren_text());
                 break;
             }
             case -2:
                 say_num(Weapon[protoWeaponType_].cost - 1);
-                strcat(StringTemp, select_special_space_text());
-                strcat(StringTemp, select_special_open_paren_text());
+                says(StringTemp, select_special_space_text());
+                says(StringTemp, select_special_open_paren_text());
                 say_label(0x7C);
-                strcat(StringTemp, "-1");
-                strcat(StringTemp, select_special_close_paren_text());
+                says(StringTemp, "-1");
+                says(StringTemp, select_special_close_paren_text());
                 break;
             case -3:
                 say_num(Armor[protoArmorType_].cost - 1);
-                strcat(StringTemp, select_special_space_text());
-                strcat(StringTemp, select_special_open_paren_text());
+                says(StringTemp, select_special_space_text());
+                says(StringTemp, select_special_open_paren_text());
                 say_label(0x55);
-                strcat(StringTemp, "-1");
-                strcat(StringTemp, select_special_close_paren_text());
+                says(StringTemp, "-1");
+                says(StringTemp, select_special_close_paren_text());
                 break;
             case -4:
                 say_num(Chassis[protoChassisType_].speed - 1);
-                strcat(StringTemp, select_special_space_text());
-                strcat(StringTemp, select_special_open_paren_text());
+                says(StringTemp, select_special_space_text());
+                says(StringTemp, select_special_open_paren_text());
                 say_label(0x2C5);
-                strcat(StringTemp, "-1");
-                strcat(StringTemp, select_special_close_paren_text());
+                says(StringTemp, "-1");
+                says(StringTemp, select_special_close_paren_text());
                 break;
             case -5:
                 say_num(Armor[protoArmorType_].cost
                         + Weapon[protoWeaponType_].cost - 2);
-                strcat(StringTemp, select_special_space_text());
-                strcat(StringTemp, select_special_open_paren_text());
+                says(StringTemp, select_special_space_text());
+                says(StringTemp, select_special_open_paren_text());
                 say_label(0x7C);
-                strcat(StringTemp, "+");
+                says(StringTemp, "+");
                 say_label(0x55);
-                strcat(StringTemp, "-2");
-                strcat(StringTemp, select_special_close_paren_text());
+                says(StringTemp, "-2");
+                says(StringTemp, select_special_close_paren_text());
                 break;
             case -6:
                 say_num(Chassis[protoChassisType_].speed
                         + Weapon[protoWeaponType_].cost - 2);
-                strcat(StringTemp, select_special_space_text());
-                strcat(StringTemp, select_special_open_paren_text());
+                says(StringTemp, select_special_space_text());
+                says(StringTemp, select_special_open_paren_text());
                 say_label(0x7C);
-                strcat(StringTemp, "+");
+                says(StringTemp, "+");
                 say_label(0x2C5);
-                strcat(StringTemp, "-2");
-                strcat(StringTemp, select_special_close_paren_text());
+                says(StringTemp, "-2");
+                says(StringTemp, select_special_close_paren_text());
                 break;
             case -7:
                 say_num(Chassis[protoChassisType_].speed
                         + Armor[protoArmorType_].cost - 2);
-                strcat(StringTemp, select_special_space_text());
-                strcat(StringTemp, select_special_open_paren_text());
+                says(StringTemp, select_special_space_text());
+                says(StringTemp, select_special_open_paren_text());
                 say_label(0x55);
-                strcat(StringTemp, "+");
+                says(StringTemp, "+");
                 say_label(0x2C5);
-                strcat(StringTemp, "-2");
-                strcat(StringTemp, select_special_close_paren_text());
+                says(StringTemp, "-2");
+                says(StringTemp, select_special_close_paren_text());
                 break;
             }
         } else if (ability->flags & 0x400) {
@@ -3743,11 +3743,11 @@ void DesignWin::select_special(int which) {
             // unknown.
             (void)select_special_space_text();
             (void)select_special_open_paren_text();
-            strcat(StringTemp, select_special_space_text());
-            strcat(StringTemp, select_special_open_paren_text());
-            strcat(StringTemp,
+            says(StringTemp, select_special_space_text());
+            says(StringTemp, select_special_open_paren_text());
+            says(StringTemp,
                    table_text(Triad[Chassis[protoChassisType_].triad]));
-            strcat(StringTemp, select_special_close_paren_text());
+            says(StringTemp, select_special_close_paren_text());
         } else {
             say_num(ability->cost_factor);
         }

@@ -213,8 +213,8 @@ void AlphaMenu::on_redraw() {
     }
 
     char text[256];
-    text[0] = '\0';
-    strcat(text, entries_[i].text);
+    clear(text);
+    says(text, entries_[i].text);
     RECT row;
     spot_.get_rect_at(i, &row);
     row.left += 8;

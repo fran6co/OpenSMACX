@@ -157,13 +157,13 @@ void QuayleWin::on_redraw() {
       wrap_cent(StringTemp, introduction_rect_.left, introduction_rect_.top,
                 rect_width(&introduction_rect_));
     } else {
-      temporary[0] = 0;
-      strcat(temporary, "BOOKLIST");
+      clear(temporary);
+      says(temporary, "BOOKLIST");
       // WORKAROUND(inline): the image loads the chapter into eax outside the
       // round-robin cursor (a named value; the original's spelling is unknown).
       const int chapter = chapter_;
       itoa(chapter, number, 10);
-      strcat(temporary, number);
+      says(temporary, number);
       parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
       parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
       parse_it("Holobook", temporary);
@@ -235,15 +235,15 @@ void QuayleWin::on_redraw() {
       set_rect(&text_scratch_rect_, chapter_list_rect_.left, chapter_list_rect_.bottom + 6,
                chapter_list_rect_.right, chapter_list_rect_.bottom + 10);
       for (page = 0; page <= page_; ++page) {
-        temporary[0] = 0;
-        strcat(temporary, "BOOKLIST");
+        clear(temporary);
+        says(temporary, "BOOKLIST");
         itoa(page, number, 10);
-        strcat(temporary, number);
+        says(temporary, number);
         parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
         parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
         parse_it("Holobook", temporary);
         if (page == page_) {
-          temporary[0] = 0;
+          clear(temporary);
           strcpy(temporary, StringTemp);
           clear();
           says("[");
@@ -266,10 +266,10 @@ void QuayleWin::on_redraw() {
       list_box_.set_dialog_text_color(0x63, -1, 1, 1);
       list_box_.set_report_text_color(0x9B);
       for (page = page_; page >= 0; --page) {
-        temporary[0] = 0;
-        strcat(temporary, "BOOKLIST");
+        clear(temporary);
+        says(temporary, "BOOKLIST");
         itoa(page, number, 10);
-        strcat(temporary, number);
+        says(temporary, number);
         parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
         parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
         parse_it("Holobook", temporary);

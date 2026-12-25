@@ -31,8 +31,6 @@
 #include "menu.h"
 #include "xpops.h"
 #include "sprite.h"
-#include "graphicwin.h"
-#include "buffer.h"
 #include "fx.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "radiobutton.h"
@@ -40,18 +38,19 @@
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "basebutton.h"
 #include "sprite.h"
-#include <cstring>
 #include "lock.h"
+#include "graphicwin.h"
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
-#include "text.h"
 #include "alpha.h"
+#include "buffer.h"
 #include "interface_fonts.h"
 #include "veh.h"
 #include "flatbutton.h"
 #include "palette.h"
 #include <vfw.h>
-#include "pulldown.h"
 #include "scroll.h"
+#include "text.h"
+#include "popup_fonts.h"
 #include "dialogs.h"
 #include "interface_sounds.h"
 #include "map.h"
@@ -59,15 +58,16 @@
 #include "game.h"
 #include "popup.h"
 #include "spritebox.h"
+#include "dialog.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
-#include "dialog.h"
 #include "console.h"
-#include "popup_fonts.h"
+#include "font.h"
 #include "net_class.h"
 #include "game.h"
-#include "font.h"
 #include "mapwin.h"     // MainInterfaceGlobal - the iface window at 0x007AE820
+#include "pulldown.h"
+#include <cstring>
 #include "diplopop.h"
 
 // Queues StringTemp with an id on a deferred message list.
@@ -826,8 +826,8 @@ int Popup::on_link_clicked(int id, char *link) {
         ::ShellExecuteA(0, "open", "http:\\\\www.firaxis.com", 0, 0, 1);
         return 1;
     }
-    PopupPendingLink[0] = 0;
-    strcat(PopupPendingLink, link);
+    clear(PopupPendingLink);
+    says(PopupPendingLink, link);
     PopupPendingLinkFlag = 1;
     fallout();
     return 0;

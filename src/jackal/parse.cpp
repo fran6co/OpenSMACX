@@ -444,8 +444,8 @@ int __cdecl parse_say(int id, LPSTR input, int gender, int pluralality) {
     // tech.cpp's SUBSCRIPTS note, and it also puts the `mov ecx,
     // 0x9b90d8` StringTable load back before the `lea`, where the local pushed
     // it after. 20/30 -> BYTE_EXACT.
-    ParseStrBuffer[id].str[0] = 0;
-    strcat(ParseStrBuffer[id].str, StringTable.get(input));
+    clear(ParseStrBuffer[id].str);
+    says(ParseStrBuffer[id].str, StringTable.get(input));
     return 0;
 }
 
@@ -505,7 +505,7 @@ int __cdecl parse_says(int id, LPCSTR input, int gender, int pluralality) {
     // `ParseStrBuffer[id].str[...]` makes the address one common subexpression
     // and VC6 folds the base into the displacement:
     // `lea eax, [eax + 0x9bb5e8]`. Same lever as tech.cpp's SUBSCRIPTS.
-    ParseStrBuffer[id].str[0] = 0;
-    strcat(ParseStrBuffer[id].str, input);
+    clear(ParseStrBuffer[id].str);
+    says(ParseStrBuffer[id].str, input);
     return 0;
 }

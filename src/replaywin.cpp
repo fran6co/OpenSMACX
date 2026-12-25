@@ -380,9 +380,9 @@ void ReplayWin::init() {
                         MapLatitudeBounds << 4) / 50 - 0x10;
     const int zoom = zoom_x < zoom_y ? zoom_x : zoom_y;
 
-    year_label_[0] = 0;
+    clear(year_label_);
     // The initial title is "Replay"; the timer later prefixes the year with "Replay: ".
-    strcat(year_label_, Language == 0 ? "Replay" : "");
+    says(year_label_, Language == 0 ? "Replay" : "");
 
     rect.top += 0x17;
     rect.bottom -= 0x17;
@@ -473,9 +473,9 @@ void ReplayWin::timer_callback() {
         }
     }
 
-    year_label_[0] = 0;
+    clear(year_label_);
 // RECOVERY_LITERAL: v1 0x006913FC 0x00691405 $SG49625 0x005AD9E0
-    strcat(year_label_, Language == 0 ? "Replay: " : "");
+    says(year_label_, Language == 0 ? "Replay: " : "");
     say_num(year_label_, game_year(replay_turn_));
 
     make_bases();

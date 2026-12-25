@@ -1782,9 +1782,9 @@ int __cdecl eliminate_player(int faction, int conqueror) {
         says(number);
     }
     char portrait[80];
-    portrait[0] = '\0';
-    strcat(portrait, Players[faction].filename);
-    strcat(portrait, "2.PCX");
+    clear(portrait);
+    says(portrait, Players[faction].filename);
+    says(portrait, "2.PCX");
     if (Players[faction].rule_flags & 0x80) {
         popp(ScriptPopupFile, StringTemp, 0, restored ? "al_pod_sm.pcx" : portrait, 0);
     } else {

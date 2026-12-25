@@ -2275,10 +2275,10 @@ void Datalink::draw_unit() {
     if (tech >= 0) {
         char link[256];
         char number[80];
-        link[0] = 0;
+        clear(link);
         int link_id = tech + 140000;
         itoa(link_id, number, 10);
-        strcat(link, number);
+        says(link, number);
         help_create_link(StringTemp, name, link);
     } else {
         says(name);
@@ -2394,12 +2394,12 @@ void Datalink::draw_chassis() {
     say_tech(name, tech, 0);
     if (tech >= 0) {
         char link[256];
-        link[0] = 0;
+        clear(link);
         // 0x0042DBEF forms the link id in a second register (lea), as a
         // named value does; `tech + 140000` as an argument adds in place.
         const int link_id = tech + 140000;
         itoa(link_id, number, 10);
-        strcat(link, number);
+        says(link, number);
         help_create_link(StringTemp, name, link);
     } else {
         says(name);

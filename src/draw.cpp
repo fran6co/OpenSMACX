@@ -778,13 +778,13 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         char number[80];
         char measure[80];
         char caption[80];
-        caption[0] = '\0';
-        measure[0] = '\0';
+        clear(caption);
+        clear(measure);
         itoa(Bases[base_id].population_size, number, 10);
-        strcat(caption, number);
-        strcat(measure, "8");
+        says(caption, number);
+        says(measure, "8");
         if (Bases[base_id].population_size >= 10) {
-            strcat(measure, "8");
+            says(measure, "8");
         }
         set_rect(&rect, 0, 0, BaseLabelFont->width(measure) + 5,
                  BaseLabelFont->pixel_height() + 4);

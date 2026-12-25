@@ -936,11 +936,11 @@ void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
     }
 
     char caption[256];
-    caption[0] = '\0';
+    clear(caption);
     GenderDefault = Players[faction_id_with].noun_gender;
     PluralityDefault = Players[faction_id_with].is_noun_plural;
-    strcat(caption, Players[faction_id_with].noun_faction);
-    strcat(caption, " - ");
+    says(caption, Players[faction_id_with].noun_faction);
+    says(caption, " - ");
 
     const bool use_special_label =
         (mood == 0 && DiploScratchFA98 != 0 &&
@@ -951,7 +951,7 @@ void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
          (PlayersData[faction_id_with].diplo_treaties[faction_id] &
           DTREATY_HAVE_SURRENDERED) != 0);
     if (use_special_label) {
-        strcat(caption, label_get(0x1E8));
+        says(caption, label_get(0x1E8));
     } else {
         char *mood_text = Mood[mood];
         say_fac_special(caption, StringTable.get(mood_text), faction_id_with);
@@ -2659,20 +2659,20 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
         case 3: {
             char description[80];
             char *word;
-            description[0] = '\0';
+            clear(description);
             if (!Language) {
                 word = StringTable.get(Might[range(7 - PlayersData[faction_id].ranking, 0, 6)].adj);
                 if (word[0] != 'A' && word[0] != 'E' && word[0] != 'I'
                     && word[0] != 'O' && word[0] != 'U') {
-                    strcat(description, label_get(0x450 / 4));
+                    says(description, label_get(0x450 / 4));
                 } else {
-                    strcat(description, label_get(0x454 / 4));
+                    says(description, label_get(0x454 / 4));
                 }
                 strcat_space(description);
             } else {
                 word = StringTable.get(Might[range(7 - PlayersData[faction_id].ranking, 0, 6)].adj);
             }
-            strcat(description, word);
+            says(description, word);
             parse_says(5, description, -1, -1);
             break;
         }
@@ -5288,15 +5288,15 @@ void __cdecl make_gift(int giver, int receiver) {
 
         cause_friction(receiver, giver, -value);
 
-        key_buf[0] = 0;
-        strcat(key_buf, "GAVETECH");
+        clear(key_buf);
+        says(key_buf, "GAVETECH");
         if (value >= 0x10) {
             // The image's mask is 0x60 at 0x0054804F, 0x00548426 and 0x00548C1D.
             if (has_treaty(receiver, giver, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT) &&
                 DiploFriction != 0)
-                strcat(key_buf, "2");
+                says(key_buf, "2");
             else
-                strcat(key_buf, "1");
+                says(key_buf, "1");
 
             net_treaty_off(receiver, giver, 0x60, 1);
         }
@@ -5326,7 +5326,7 @@ void __cdecl make_gift(int giver, int receiver) {
     // Twelve until set_picture's picture_enabled read ClassList::num() (H1):
     // then the three inlined cause_friction adds flip operand order; 11 and
     // 13 are exact, 12 is not.
-    diplo_spend(0); diplo_spend(1); diplo_spend(2); diplo_spend(3);
+
     if (mode == 5) {
         popup.start(PopupStartCaption, "OFFERENERGY", -1, nullptr, 0x100000);
         popup.set_picture(FactionDiplomacyPortraits[receiver], 0, nullptr);
@@ -5435,14 +5435,14 @@ void __cdecl make_gift(int giver, int receiver) {
         diplomacy_caption(giver, receiver);
         // The image builds a suffixed local key, but the final popup uses
         // the unsuffixed BASEGIFT literal rather than this local buffer.
-        key_buf[0] = 0;
-        strcat(key_buf, "BASEGIFT");
+        clear(key_buf);
+        says(key_buf, "BASEGIFT");
         if (favored) {
             if (has_treaty(receiver, giver, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT)
                 || great_satan(giver, 0)) {
-                strcat(key_buf, "2");
+                says(key_buf, "2");
             } else {
-                strcat(key_buf, "1");
+                says(key_buf, "1");
             }
 
             net_treaty_off(giver, receiver, 0x60, 0);

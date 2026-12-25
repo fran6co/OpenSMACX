@@ -196,8 +196,8 @@ void NetMsg::pop(const char *label, int duration, int channel,
         if (Popup::start(PopupStartCaption, label, -1, nullptr, 0x180,
                          nullptr) == 0) {
             char button_label[80];
-            button_label[0] = '\0';
-            strcat(button_label, label_get(219));
+            clear(button_label);
+            says(button_label, label_get(219));
             BasePop::button(button_label);
 
             field_5384_ = 1;

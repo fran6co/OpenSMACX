@@ -216,7 +216,7 @@ void ProdPicker::draw_item(int item, int update) {
     prodpicker_pad(0);
     prodpicker_pad(0);
     prodpicker_pad(0);
-    prodpicker_pad(0);
+
 
     // Function scope: the image gives it a slot of its own ([ebp-0x38]);
     // block-local it packed with the vehicle arm's float temporaries.
@@ -318,9 +318,9 @@ void ProdPicker::draw_item(int item, int update) {
         if (has_cost) {
             set_font(&font3_, 0, 0, 0);
             set_text_color(0xFA, -1, 1, 1);
-            StringTemp[0] = 0;
+            clear(StringTemp);
             says(label_get(185));
-            strcat(StringTemp, " +");
+            says(StringTemp, " +");
             const int factor = prototype_factor(id);
             char number[80];
             itoa(factor, number, 10);
@@ -415,27 +415,27 @@ void ProdPicker::calculate() {
         if (!veh_avail(id, picker_faction_, BaseIDCurrentSelected)) continue;
 
         int flags = 0;
-        name[0] = 0;
-        strcat(name, VehPrototypes[id].veh_name);
+        clear(name);
+        says(name, VehPrototypes[id].veh_name);
         if (GameDataStateStorage.fields_.game_state_ & 0x80) {
             paren_on(name);
             itoa(PlayersData[picker_faction_].proto_id_active[id], active, 10);
-            strcat(name, active);
-            strcat(name, "/");
+            says(name, active);
+            says(name, "/");
             itoa(PlayersData[picker_faction_].proto_id_queue[id], queued, 10);
-            strcat(name, queued);
+            says(name, queued);
             paren_off(name);
         }
 
-        stats[0] = 0;
+        clear(stats);
         int cost = cost_factor(BaseCurrent->faction_id_current, 1, -1)
             * VehPrototypes[id].cost;
         int proto_cost = cost_factor(BaseCurrent->faction_id_current, 1, -1)
             * veh_cost(id, BaseIDCurrentSelected, &has_proto_cost);
         if (BaseCurrent->surplus[RSC_MINERALS] <= 0) {
-            strcat(stats, "-");
-            strcat(stats, label_get(67));
-            strcat(stats, "-");
+            says(stats, "-");
+            says(stats, label_get(67));
+            says(stats, "-");
         } else {
             if (!queue_slot_) {
                 if (base_making(id, BaseIDCurrentSelected)
@@ -458,21 +458,21 @@ void ProdPicker::calculate() {
             itoa(range((BaseCurrent->surplus[RSC_MINERALS] + proto_cost - 1)
                         / BaseCurrent->surplus[RSC_MINERALS], 0, 999999),
                   turns, 10);
-            strcat(stats, turns);
+            says(stats, turns);
             if (cost != proto_cost && VehPrototypes[id].plan != 8) {
                 paren_on(stats);
                 char retool[80];
                 itoa(range((BaseCurrent->surplus[RSC_MINERALS] + cost - 1)
                             / BaseCurrent->surplus[RSC_MINERALS], 0, 999999),
                       retool, 10);
-                strcat(stats, retool);
+                says(stats, retool);
                 paren_off(stats);
             }
             strcat_space(stats);
-            strcat(stats, label_get(49));
+            says(stats, label_get(49));
         }
 
-        effect[0] = 0;
+        clear(effect);
         say_stats_3(effect, id);
         if (has_proto_cost) flags = 0x80;
         {
@@ -492,16 +492,16 @@ void ProdPicker::calculate() {
     for (i = 1; i < MaxFacilityNum; i++) {
         if (!facility_avail(i, BaseCurrent->faction_id_current, base_id, queue_slot_)) continue;
 
-        name[0] = 0;
+        clear(name);
         if (i == 1) {
             paren_on(name);
-            strcat(name, label_get(140));
+            says(name, label_get(140));
             paren_off(name);
             strcat_space(name);
         }
-        strcat(name, table_text(Facility[i].name));
+        says(name, table_text(Facility[i].name));
 
-        stats[0] = 0;
+        clear(stats);
         int cost = cost_factor(BaseCurrent->faction_id_current, 1, -1) * Facility[i].cost;
         if (!queue_slot_) {
             if (base_making(-i, BaseIDCurrentSelected) != base_making(last_id, BaseIDCurrentSelected)
@@ -514,29 +514,29 @@ void ProdPicker::calculate() {
         if (i == 0x45) {
             char half[80];
             itoa(range((BaseCurrent->surplus[RSC_MINERALS] + 1) / 2, 0, 9999), half, 10);
-            strcat(stats, half);
+            says(stats, half);
             strcat_space(stats);
-            strcat(stats, label_get(36));
+            says(stats, label_get(36));
             strcat_space(stats);
-            strcat(stats, label_get(153));
+            says(stats, label_get(153));
         } else {
             const int surplus = BaseCurrent->surplus[RSC_MINERALS];
             if (surplus <= 0) {
-                strcat(stats, "-");
-                strcat(stats, label_get(67));
-                strcat(stats, "-");
+                says(stats, "-");
+                says(stats, label_get(67));
+                says(stats, "-");
             } else {
                 char turns[80];
                 itoa((cost + surplus - 1) / surplus, turns, 10);
-                strcat(stats, turns);
+                says(stats, turns);
                 strcat_space(stats);
-                strcat(stats, label_get(49));
+                says(stats, label_get(49));
             }
         }
 
-        effect[0] = 0;
+        clear(effect);
         if (strlen(StringTable.get(Facility[i].effect))) {
-            strcat(effect, table_text(Facility[i].effect));
+            says(effect, table_text(Facility[i].effect));
         }
         {
             const int kind = edbc_fac(i) | 0x10;

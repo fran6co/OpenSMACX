@@ -226,9 +226,9 @@ WHAT GOT IT HERE, since four of the five were wrong in the first draft:
 // so the frame is restored for this body alone, as X_text_open does.
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine,
                    int nShowCmd) {
-    CommandLineText[0] = '\0';
+    clear(CommandLineText);
     if (lpCmdLine) {
-        strcat(CommandLineText, lpCmdLine);
+        says(CommandLineText, lpCmdLine);
     }
 
     ExpansionEnabled = TRUE;

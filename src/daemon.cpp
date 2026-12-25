@@ -1150,17 +1150,17 @@ int NetDaemon::send_files() {
     }
 
     if (primary_state_.leading_words_[0] != 0) {
-        path_copy[0] = '\0';
-        strcat(path_copy, SaveNameBuffer);
+        clear(path_copy);
+        says(path_copy, SaveNameBuffer);
         char *relative_path = path_copy;
         if (path_copy[1] == ':') {
             relative_path = path_copy + strlen(executable_path);
         }
-        NetTransferFilePath[0] = '\0';
-        strcat(NetTransferFilePath, relative_path);
+        clear(NetTransferFilePath);
+        says(NetTransferFilePath, relative_path);
         path_message.opcode = 0xF05;
-        path_message.path[0] = '\0';
-        strcat(path_message.path, NetTransferFilePath);
+        clear(path_message.path);
+        says(path_message.path, NetTransferFilePath);
         send_message(reinterpret_cast<char *>(&path_message), 0x11C, 0);
         NetDaemonFileTransferAckMask = 0;
         while (NetDaemonFileTransferAckMask != send_mask) {
@@ -1174,9 +1174,9 @@ int NetDaemon::send_files() {
         control.source_player = local_index;
         Net::send(&control, 0x20,
             static_cast<unsigned long>(host_player_id_), 1);
-        SaveNameBuffer[0] = '\0';
-        strcat(SaveNameBuffer, executable_path);
-        strcat(SaveNameBuffer, NetTransferFilePath);
+        clear(SaveNameBuffer);
+        says(SaveNameBuffer, executable_path);
+        says(SaveNameBuffer, NetTransferFilePath);
         filefind_set_alternative(SaveNameBuffer);
     }
 
@@ -4656,8 +4656,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             NetDaemonNet.file_index_records_ =
                 (NetDaemonFileIndexRecord *)mem_get(0x11C00);
         }
-        NetTransferFilePath[0] = '\0';
-        strcat(NetTransferFilePath, message + 0x18);
+        clear(NetTransferFilePath);
+        says(NetTransferFilePath, message + 0x18);
         break;
 
     case 0xF07: {

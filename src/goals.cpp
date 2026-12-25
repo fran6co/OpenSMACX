@@ -1581,11 +1581,11 @@ BOOL __cdecl valid_tech_leap(int tech_id, int faction_id) {
 // zero-first random roll).
 int __cdecl study_artifact(int veh_id) {
     char message[80];
-    message[0] = 0;
+    clear(message);
     int x = Vehs[veh_id].x;
     int y = Vehs[veh_id].y;
     int faction_id = Vehs[veh_id].faction_id;
-    strcat(message, "ARTIFACTTECH");
+    says(message, "ARTIFACTTECH");
     int base_id = base_at(x, y);
     if (GameDataStateStorage.fields_.secret_project_.universal_translator() != base_id && base_id >= 0
         && Bases[base_id].state & BSTATE_ARTIFACT_LINKED) {

@@ -241,8 +241,8 @@ void __cdecl say_orders(char *text, int veh_id) {
         && ((state & 0x02000200u) != 0x02000200u || prefix_state)) {
         paren_on(text);
         if (Vehs[veh_id].order_auto_type == 10) {
-            prefix[0] = '\0';
-            ::strcat(prefix, label_get(0x6F0 / 4));
+            clear(prefix);
+            ::says(prefix, label_get(0x6F0 / 4));
             const int base_id = base_at(Vehs[veh_id].waypoint_x[1],
                                         Vehs[veh_id].waypoint_y[1]);
             if (base_id >= 0) {

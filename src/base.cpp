@@ -658,14 +658,14 @@ void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final, BOOL is_se
     }
     // Land base names or generic; the default stays if names are exhausted.
     int offset = PlayersData[faction_id].base_name_offset;
-    name_out[0] = 0;
+    clear(name_out);
     GenderDefault = Players[faction_id].noun_gender;
     PluralityDefault = Players[faction_id].is_noun_plural;
-    strcat(name_out, Players[faction_id].noun_faction);
+    says(name_out, Players[faction_id].noun_faction);
     strcat_space(name_out);
     char digits[80];
     itoa(++offset, digits, 10);
-    strcat(name_out, digits);
+    says(name_out, digits);
     if (text_open(Players[faction_id].filename, "BASES")) {
         return;
     }

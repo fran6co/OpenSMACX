@@ -524,11 +524,11 @@ Status: Coverage transcription - claim pending re-measurement
 void __cdecl sub_51e6f0(const char *text, int value) {
     char line[0x100];
     char digits[0x50];
-    line[0] = 0;
+    clear(line);
     itoa(value, digits, 10);
-    strcat(line, digits);
+    says(line, digits);
     strcat_space(line);
-    strcat(line, text);
+    says(line, text);
     log_say_hex(line, value, 0, 0);
 }
 

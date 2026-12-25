@@ -113,9 +113,9 @@ FileWin::FileWin() {
     selected_basename_[0] = 0;
     file_name_[0] = 0;
     extension_count_ = 0;
-    directory_[0] = 0;
+    clear(directory_);
 // RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG49725 0x00613850
-    strcat(directory_, ".");
+    says(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
 }
@@ -156,9 +156,9 @@ void FileWin::close() {
     selected_basename_[0] = 0;
     file_name_[0] = 0;
     extension_count_ = 0;
-    directory_[0] = 0;
+    clear(directory_);
 // RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG49729 0x00613900
-    strcat(directory_, ".");
+    says(directory_, ".");
     s_folder_glyph_.close();
     regular_file_glyph_.close();
     up_glyph_.close();
@@ -279,8 +279,8 @@ char *FileWin::save() {
 
     field_638_ = 0x64;
     GetCurrentDirectoryA(260, current_directory_);
-    previous_directory_[0] = 0;
-    strcat(previous_directory_, current_directory_);
+    clear(previous_directory_);
+    says(previous_directory_, current_directory_);
     populate_directory(directory_);
 
     if (file_name_[0] != 0) {
@@ -340,8 +340,8 @@ char *FileWin::load() {
 
     field_638_ = 0xC8;
     GetCurrentDirectoryA(260, current_directory_);
-    previous_directory_[0] = 0;
-    strcat(previous_directory_, current_directory_);
+    clear(previous_directory_);
+    says(previous_directory_, current_directory_);
     populate_directory(directory_);
 
     if (file_name_[0] != 0) {
@@ -432,14 +432,14 @@ int FileWin::add_def_ext(char *extension) {
 // TRIED: plain strlen/strcat declarations get inlined by /O2, which the original does not do at this call site; the function-pointer cast idiom forces a real call and got the prologue and the backslash-search loop byte-exact. Still MISMATCH on the drive-letter append block's fall-through layout.
 int FileWin::set_def_name(char *name) {
     if (name == 0) {
-        file_name_[0] = '\0';
+        clear(file_name_);
         return 0;
     }
     if (strlen(name) > 0x104) return 3;
 
     char working[0x104];
-    working[0] = '\0';
-    strcat(working, name);
+    clear(working);
+    says(working, name);
     char *scan = working + strlen(working);
     char *tail;
     char *head;
@@ -457,16 +457,16 @@ int FileWin::set_def_name(char *name) {
     head = 0;
 
 have_name:
-    file_name_[0] = '\0';
-    strcat(file_name_, tail);
+    clear(file_name_);
+    says(file_name_, tail);
     if (head != 0 && head[1] == ':') strcat(head, "\\");
     if (head == 0) {
-        directory_[0] = '\0';
+        clear(directory_);
         return 0;
     }
     if (strlen(head) <= 0x104) {
-        directory_[0] = '\0';
-        strcat(directory_, head);
+        clear(directory_);
+        says(directory_, head);
     }
     return 0;
 }
@@ -476,14 +476,14 @@ have_name:
 // ORIGINAL: 0x006142D0 ?set_directory@FileWin@@QAEHPAD@Z 0x006142D0-0x0061431E BYTE_EXACT
 int FileWin::set_directory(char *directory) {
     if (directory == 0) {
-        directory_[0] = 0;
+        clear(directory_);
         return 0;
     }
     if (strlen(directory) > 0x104) {
         return 3;
     }
-    directory_[0] = 0;
-    strcat(directory_, directory);
+    clear(directory_);
+    says(directory_, directory);
     return 0;
 }
 
@@ -554,8 +554,8 @@ int FileWin::populate_directory(char *directory) {
     // The original consumes this record even if FindFirstFileA fails. Keep
     // that error-path behavior pending a separately authorized bug fix.
     WIN32_FIND_DATAA found;
-    entry[0] = 0;
-    strcat(entry, ".");
+    clear(entry);
+    says(entry, ".");
     if (!DlgDirListA(HandleMain, entry, 1, 0, 0x8010)) {
         GetLastError();
         return 1;
@@ -574,8 +574,8 @@ int FileWin::populate_directory(char *directory) {
         }
     }
 
-    entry[0] = 0;
-    strcat(entry, ".");
+    clear(entry);
+    says(entry, ".");
     if (!DlgDirListA(HandleMain, entry, 1, 0, 0x20)) {
         GetLastError();
         return 1;
@@ -635,8 +635,8 @@ void FileWin::UNK4() {
     if (strcmp(typed_name, "..") == 0) {
         status = 2;
     } else {
-        name_buffer[0] = 0;
-        strcat(name_buffer, typed_name);
+        clear(name_buffer);
+        says(name_buffer, typed_name);
         // Native 0x614755/0x6147AC call memrchr (0x628AF0), not strrchr.
         char *const suffix = const_cast<char *>(
             memrchr(name_buffer, name_buffer + strlen(name_buffer), '.'));
@@ -654,7 +654,7 @@ void FileWin::UNK4() {
                     char *const appended_suffix = const_cast<char *>(
                         memrchr(name_buffer, name_buffer + strlen(name_buffer), '.'));
                     if (appended_suffix != 0) *appended_suffix = 0;
-                    strcat(name_buffer, extension_filters_[extension_index]);
+                    says(name_buffer, extension_filters_[extension_index]);
                 }
                 const HANDLE handle = FindFirstFileA(name_buffer, &found);
                 if (handle != INVALID_HANDLE_VALUE) {
@@ -674,26 +674,26 @@ void FileWin::UNK4() {
         if (populate_directory(typed_name) != 0) break;
         // Falls into the confirmation path.
     case 1: {
-        selected_path_[0] = 0;
-        selected_basename_[0] = 0;
+        clear(selected_path_);
+        clear(selected_basename_);
         if (strchr(name_buffer, '\\') != 0) {
             if (name_buffer[1] != ':') {
                 GetCurrentDirectoryA(0x104, selected_path_);
-                if (name_buffer[0] != '\\') strcat(selected_path_, "\\");
+                if (name_buffer[0] != '\\') says(selected_path_, "\\");
             }
-            strcat(selected_path_, name_buffer);
+            says(selected_path_, name_buffer);
             char *separator = selected_path_ + strlen(selected_path_);
             while (separator != 0 && *separator != '\\') --separator;
-            strcat(selected_basename_, separator + 1);
+            says(selected_basename_, separator + 1);
         } else {
             GetCurrentDirectoryA(0x104, selected_path_);
             if (name_buffer[0] != '\\') {
                 char *const last = selected_path_ + strlen(selected_path_) - 1;
-                if (*last != '\\') strcat(selected_path_, "\\");
+                if (*last != '\\') says(selected_path_, "\\");
             }
-            strcat(selected_path_, name_buffer);
-            selected_basename_[0] = 0;
-            strcat(selected_basename_, name_buffer);
+            says(selected_path_, name_buffer);
+            clear(selected_basename_);
+            says(selected_basename_, name_buffer);
         }
 
         const HANDLE selected_handle = FindFirstFileA(name_buffer, &found);
@@ -709,10 +709,10 @@ void FileWin::UNK4() {
         if (field_638_ == 0xC8) {
             if (!selected_exists) {
                 parse_says(0, name_buffer, -1, -1);
-                message[0] = 0;
-                strcat(message, current_directory_);
-                strcat(message, "\\");
-                strcat(message, "jackal");
+                clear(message);
+                says(message, current_directory_);
+                says(message, "\\");
+                says(message, "jackal");
                 pop_caption_title(message, "FILEWIN_LOAD", 0x200000, 0);
             } else {
                 modal_window_->release_modal();
@@ -720,19 +720,19 @@ void FileWin::UNK4() {
         } else if (field_638_ == 0x64) {
             if (selected_exists) {
                 parse_says(0, name_buffer, -1, -1);
-                message[0] = 0;
-                strcat(message, current_directory_);
-                strcat(message, "\\");
-                strcat(message, "jackal");
+                clear(message);
+                says(message, current_directory_);
+                says(message, "\\");
+                says(message, "jackal");
                 if (pop_caption_title(message, "FILEWIN_SAVEEXISTS", 0x200040, 0) == 0) {
                     modal_window_->release_modal();
                 }
             } else if (strcspn(selected_basename_, "\\\"/[]:;=") !=
                        strlen(selected_basename_)) {
-                message[0] = 0;
-                strcat(message, current_directory_);
-                strcat(message, "\\");
-                strcat(message, "jackal");
+                clear(message);
+                says(message, current_directory_);
+                says(message, "\\");
+                says(message, "jackal");
                 pop_caption_title(message, "FILEWIN_ILLEGALCHAR", 0x200040, 0);
             } else {
                 modal_window_->release_modal();
@@ -741,8 +741,8 @@ void FileWin::UNK4() {
         break;
     }
     case 2:
-        name_buffer[0] = 0;
-        strcat(name_buffer, "..");
+        clear(name_buffer);
+        says(name_buffer, "..");
         populate_directory(name_buffer);
         break;
     }

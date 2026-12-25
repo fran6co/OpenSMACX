@@ -1065,7 +1065,7 @@ void NetWin::pick_map() {
                    faction_records_copy_->record_count_ * 399 + 0x194);
 
             pending_map_mode_ = 0;
-            NetWinSessionData.fields_.scenario_text_wire_tail_[0] = 0;
+            clear(NetWinSessionData.fields_.scenario_text_wire_tail_);
             NetWinSessionOptions.fields_.status_ = 0xFF;
             // Statement order tail, status, rules, difficulty: the rules word
             // takes edx before the difficulty byte's eax, and the difficulty
@@ -1111,7 +1111,7 @@ void NetWin::pick_map() {
                     MapLongitudeBounds / 2);
                 NetWinSessionOptions.fields_.option_5_ =
                     static_cast<uint8_t>(MapLatitudeBounds);
-                NetWinSessionData.fields_.scenario_text_wire_tail_[0] = 0;
+                clear(NetWinSessionData.fields_.scenario_text_wire_tail_);
 
                 char *scenario_name = strrchr(
                     loaded_file_path_, '\\');
@@ -1120,7 +1120,7 @@ void NetWin::pick_map() {
                 } else {
                     ++scenario_name;
                 }
-                strcat(NetWinSessionData.fields_.scenario_text_wire_tail_, scenario_name);
+                says(NetWinSessionData.fields_.scenario_text_wire_tail_, scenario_name);
             }
 
             if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
@@ -1683,9 +1683,9 @@ void NetWin::draw_custom_rules() {
         Buffer::set_text_color(0xE4, -1, 1, 1);
     }
     char text[0x100];
-    text[0] = 0;
-    strcat(text, label_get(0x10A4 / 4));
-    strcat(text, ".");
+    clear(text);
+    says(text, label_get(0x10A4 / 4));
+    says(text, ".");
     Buffer::write_l(text, &rect);
     rect.left -= 0x19;
     rect.top += 0x14;
@@ -2661,8 +2661,8 @@ Return Value: n/a
 */
 void NetWin::fill_player(NetWinLobbyRow *lobby_row, int slot) {
     if (slot == -1) {
-        lobby_row->noun_faction_[0] = 0;
-        strcat(lobby_row->noun_faction_,
+        clear(lobby_row->noun_faction_);
+        says(lobby_row->noun_faction_,
                StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
         return;
     }
@@ -3008,8 +3008,8 @@ int NetWin::exec() {
         for (int index = 0; index < NetWinPlanetSizeLabelCount; ++index) {
             char *const label = world_size_labels_[index];
             text_get();
-            label[0] = '\0';
-            strcat(label, text_item());
+            clear(label);
+            says(label, text_item());
             char *const separator = strchr(label, '|');
             if (separator != nullptr) {
                 *separator = ' ';
@@ -3491,12 +3491,12 @@ Status: Coverage transcription - unclaimed body
 */
 void NetWin::new_chat(char *message, int slot) {
     char text[0x100];
-    text[0] = 0;
-    strcat(text, NetDaemonNet.get_player_name(NetDaemonNet.process_slots_[slot].pid_));
+    clear(text);
+    says(text, NetDaemonNet.get_player_name(NetDaemonNet.process_slots_[slot].pid_));
     CharUpperA(text);
     strcat_colon(text);
     strcat_space(text);
-    strcat(text, message);
+    says(text, message);
     stringBox_.add(text, slot, 1);
 }
 

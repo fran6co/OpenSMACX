@@ -5849,12 +5849,12 @@ void BaseWin::base_editor_proj() {
     // above the Facility walk (MATCHING_GUIDE 2.7, strength reduction).
     int *owner = &GameDataStateStorage.fields_.secret_project_.project_base[0];
     for (int project_index = 0; project_index < MaxSecretProjectNum; ++project_index, ++owner) {
-        StringTemp[0] = 0;
+        clear(StringTemp);
         says(table_text(Facility[FacilitySPStart + project_index].name));
         says("|");
         const int owner_base = *owner;
         if (owner_base == -2) {
-            strcat(StringTemp, label_get((0xD54 / 4)));
+            says(StringTemp, label_get((0xD54 / 4)));
         } else if (owner_base == -1) {
             if (has_tech(Facility[FacilitySPStart + project_index].preq_tech,
                          BaseCurrent->faction_id_current)) {
@@ -5919,8 +5919,8 @@ void BaseWin::base_editor_proj() {
 // label's byte offset and divides inside (`label_get(label)` with the index
 // falls 42 rows short); the parameter form is a cost stand-in.
 static inline void base_editor_label_item(Popup &popup, int offset, int id) {
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(offset / 4));
+    clear(StringTemp);
+    says(StringTemp, label_get(offset / 4));
     popup.item(StringTemp, id);
 }
 

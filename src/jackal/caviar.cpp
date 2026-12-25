@@ -2026,10 +2026,10 @@ int Caviar::init_class() {
 
             // The popup's unit-name list, which start() filled.
             StringList &unit_ids = pop.unit_ids_;
-            StringTemp[0] = 0;
+            clear(StringTemp);
             unit_ids.seek_pos(-1);
             for (int i = 0; i < unit_ids.entry_count_; ++i) {
-                strcat(StringTemp, unit_ids.next_text());
+                says(StringTemp, unit_ids.next_text());
                 space();
             }
             // The shipped image has this statement patched out (see the

@@ -267,14 +267,14 @@ void DiploWin::UNK1() {
 // the seed's remaining register-order difference was not a structural clue.
 void DiploWin::new_chat(char *text, int faction_id) {
     char line[256];
-    line[0] = 0;
+    clear(line);
     GenderDefault = Players[faction_id].is_leader_female;
     PluralityDefault = 0;
-    strcat(line, Players[faction_id].name_leader);
+    says(line, Players[faction_id].name_leader);
     CharUpperA(line);
     strcat_colon(line);
     strcat_space(line);
-    strcat(line, text);
+    says(line, text);
     stringBox_.add(line, faction_id, 1);
     DiploOffersDirty = 1;
 }
@@ -783,14 +783,14 @@ int DiploWin::on_key_click(int repeat, int key) {
             const int faction = ConsoleGlobal.faction_id_;
 
             char line[256];
-            line[0] = 0;
+            clear(line);
             PluralityDefault = 0;
             GenderDefault = Players[faction].is_leader_female;
-            strcat(line, Players[faction].name_leader);
+            says(line, Players[faction].name_leader);
             CharUpperA(line);
             strcat_colon(line);
             strcat_space(line);
-            strcat(line, editBox_.text_);
+            says(line, editBox_.text_);
 
             stringBox_.add(line, faction, 1);
             DiploOffersDirty = 1;

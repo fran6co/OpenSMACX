@@ -767,8 +767,8 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         return 3;
     }
     char path[260];
-    path[0] = 0;
-    strcat(path, a1);
+    clear(path);
+    says(path, a1);
     char *end = path + strlen(a1);
     while (end != path && *end != '.') {
         end--;
@@ -778,11 +778,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
     }
     switch (Language) {
 // RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG47658 0x005D7B40
-        case 1: strcat(path, ".tgf"); break;
+        case 1: says(path, ".tgf"); break;
 // RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG47660 0x005D7B40
-        case 2: strcat(path, ".tgg"); break;
+        case 2: says(path, ".tgg"); break;
 // RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG47662 0x005D7B40
-        default: strcat(path, ".tga"); break;
+        default: says(path, ".tga"); break;
     }
   has_ext:
     if (fm.open_read(path, 1) == 0) {
@@ -823,8 +823,8 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         return 3;
     }
     char path[260];
-    path[0] = 0;
-    strcat(path, a1);
+    clear(path);
+    says(path, a1);
     char *end = path + strlen(a1);
     while (end != path && *end != '.') {
         end--;
@@ -834,11 +834,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
     }
     switch (Language) {
 // RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG47691 0x005D7CA0
-        case 1: strcat(path, ".bmf"); break;
+        case 1: says(path, ".bmf"); break;
 // RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG47693 0x005D7CA0
-        case 2: strcat(path, ".bmg"); break;
+        case 2: says(path, ".bmg"); break;
 // RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG47695 0x005D7CA0
-        default: strcat(path, ".bmp"); break;
+        default: says(path, ".bmp"); break;
     }
   has_ext:
     if (fm.open_read(path, 1) == 0) {
@@ -892,8 +892,8 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
     }
 
     char path[MAX_PATH];
-    path[0] = '\0';
-    strcat(path, filename);
+    clear(path);
+    says(path, filename);
     // Supply `.pcx` unless the name already carries an extension. The scan
     // starts ON the terminator and walks down, so a dot at position 0 is
     // never reached and counts as no extension - which is what the image
@@ -905,7 +905,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
     }
     if (scan == path) {
 // RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG47715 0x005D7DE0
-        strcat(path, ".pcx");
+        says(path, ".pcx");
     }
 
     if (map.open_read(path, TRUE) == nullptr) {
@@ -5715,7 +5715,7 @@ int Buffer::wrap_flying(char *text) {
         memcpy(end, line, next - line);
         end[next - line] = 0;
         write_multi_font_raw(BufferStringWork, Buffer::flying_x_, Buffer::flying_y_);
-        BufferStringWork[0] = 0;
+        clear(BufferStringWork);
         Buffer::str_height_ = 0;
         field_18_ = field_18_ + 1;
         Buffer::flying_y_ = Buffer::flying_y_ + text_line_height();
@@ -5726,7 +5726,7 @@ int Buffer::wrap_flying(char *text) {
         }
         line = next;
     }
-    strcat(BufferStringWork, line);
+    says(BufferStringWork, line);
     return Buffer::flying_y_;
 }
 
@@ -5909,13 +5909,13 @@ int Buffer::wrap_cent_flying(char *text) {
         memcpy(end, text, next - text);
         end[next - text] = 0;
         write_cent(BufferStringWork, Buffer::flying_x_, Buffer::flying_y_, Buffer::flying_width_);
-        BufferStringWork[0] = 0;
+        clear(BufferStringWork);
         Buffer::str_height_ = 0;
         field_18_ = field_18_ + 1;
         Buffer::flying_y_ += text_line_height();
         text = next;
     }
-    strcat(BufferStringWork, text);
+    says(BufferStringWork, text);
     return Buffer::flying_y_;
 }
 
@@ -6514,12 +6514,12 @@ int Buffer::write_pcx(char *filename) {
     PcxHeaderView header;
 
     char name[80];
-    name[0] = '\0';
-    strcat(name, filename);
+    clear(name);
+    says(name, filename);
     const char *dot = memrchr(name, name + strlen(name), '.');
     if (dot == 0) {
         // RECOVERY_LITERAL: v1 0x00696CE4 0x00696CE9 $SG49604 0x005DF590
-        strcat(name, ".pcx");
+        says(name, ".pcx");
     }
 
     if (acquire_pixels() == 0) {
@@ -6635,10 +6635,10 @@ int Buffer::write_bmp(char *filename) {
     // 80 bytes: the image's 0xF8 frame holds a dword, both headers, this
     // name and the Lock descriptor side by side, none overlapping.
     char name[80];
-    name[0] = '\0';
-    strcat(name, filename);
+    clear(name);
+    says(name, filename);
     // RECOVERY_LITERAL: v1 0x00696CEC 0x00696CF1 $SG49649 0x005DF910
-    strcat(name, ".bmp");
+    says(name, ".bmp");
     // RECOVERY_LITERAL: v1 0x00696CF4 0x00696CF8 $SG49651 0x005DF910
     FILE *file = env_open(name, "w+b");
     if (file == 0) {
@@ -8853,8 +8853,8 @@ int Buffer::get_pcx_dimensions(const char *filename, int *width, int *height) {
     }
 
     char path[MAX_PATH];
-    path[0] = '\0';
-    strcat(path, filename);
+    clear(path);
+    says(path, filename);
     char *scan = path + strlen(filename);
     while (scan != path && *scan != '.') {
         --scan;
@@ -8862,11 +8862,11 @@ int Buffer::get_pcx_dimensions(const char *filename, int *width, int *height) {
     if (scan == path) {
         switch (Language) {
             // RECOVERY_LITERAL: v1 0x00696CFC 0x00696D01 $SG50355 0x005E2480
-            case 1: strcat(path, ".pcf"); break;
+            case 1: says(path, ".pcf"); break;
             // RECOVERY_LITERAL: v1 0x00696D04 0x00696D09 $SG50357 0x005E2480
-            case 2: strcat(path, ".pcg"); break;
+            case 2: says(path, ".pcg"); break;
             // RECOVERY_LITERAL: v1 0x00696D0C 0x00696D11 $SG50359 0x005E2480
-            default: strcat(path, ".pcx"); break;
+            default: says(path, ".pcx"); break;
         }
     }
 

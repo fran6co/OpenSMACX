@@ -165,7 +165,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         // arguments (0x484EE7 `lea eax,[eax+StringTemp-1]`, `lea edx` buffer) and the two tech reloads
         // after it (eax, ecx at 0x484EFD/0x484F06); the inline expression swapped them. fe 149 -> 146.
         char *suffix = StringTemp + suffix_offset - 1;
-        strcat(text_buffer, suffix);
+        says(text_buffer, suffix);
     }
 
     const int category = tech_category(tech);
@@ -477,9 +477,9 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                     says(number_buffer);
                 }
             } else {
-                text_buffer[0] = '\0';
+                clear(text_buffer);
                 char *const label = Labels.strings_ptr[0x200 / 4];  // WORKAROUND(decl): candidate, see caps above
-                strcat(text_buffer, StringTable.get(label));
+                says(text_buffer, StringTable.get(label));
                 // Native485C81 retains only the label's first byte.
                 text_buffer[1] = '\0';
                 says(text_buffer);
@@ -503,8 +503,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat_space(StringTemp);
             paren_on(StringTemp);
             // Native485D8B truncates this label to one byte too.
-            text_buffer[0] = '\0';
-            strcat(text_buffer, label_get(0x13c / 4));
+            clear(text_buffer);
+            says(text_buffer, label_get(0x13c / 4));
             text_buffer[1] = '\0';
             says(text_buffer);
             strcat_colon(StringTemp);

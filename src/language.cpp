@@ -65,31 +65,31 @@ char * __cdecl sub_58f4f0(char *output, int faction_id, int plurality, int gende
     if (gender < 0) {
         gender = GenderDefault;
     }
-    buffer[0] = 0;
+    clear(buffer);
 // RECOVERY_LITERAL: v1 0x0068FA70 0x0068FA73 $SG53716 0x0058F4F0
-    strcat(buffer, "$<");
+    says(buffer, "$<");
     if (gender == 0) {
 // RECOVERY_LITERAL: v1 0x0068FA74 0x0068FA76 $SG53718 0x0058F4F0
-        strcat(buffer, "M");
+        says(buffer, "M");
     } else if (gender == 1) {
 // RECOVERY_LITERAL: v1 0x0068FA78 0x0068FA7A $SG53721 0x0058F4F0
-        strcat(buffer, "F");
+        says(buffer, "F");
     } else if (gender == 2) {
 // RECOVERY_LITERAL: v1 0x0068FA7C 0x0068FA7E $SG53724 0x0058F4F0
-        strcat(buffer, "N");
+        says(buffer, "N");
     }
     if (plurality == 0) {
 // RECOVERY_LITERAL: v1 0x0068FA80 0x0068FA82 $SG53726 0x0058F4F0
-        strcat(buffer, "1");
+        says(buffer, "1");
     } else if (plurality == 1) {
 // RECOVERY_LITERAL: v1 0x0068FA84 0x0068FA86 $SG53729 0x0058F4F0
-        strcat(buffer, "2");
+        says(buffer, "2");
     }
 // RECOVERY_LITERAL: v1 0x0068FA88 0x0068FA8A $SG53730 0x0058F4F0
-    strcat(buffer, ":");
-    strcat(buffer, Players[faction_id].adj_name_faction);
+    says(buffer, ":");
+    says(buffer, Players[faction_id].adj_name_faction);
 // RECOVERY_LITERAL: v1 0x0068FA8C 0x0068FA8E $SG53731 0x0058F4F0
-    strcat(buffer, ">");
+    says(buffer, ">");
     parse_string(buffer, parsed);
     return strcat(output, parsed);
 }
@@ -124,29 +124,29 @@ void __cdecl say_special(char *output, char *text, int faction_id) {
     char buffer[256];
     char parsed[256];
 
-    buffer[0] = 0;
+    clear(buffer);
     int noun = Players[faction_id].is_leader_female;
-    strcat(buffer, "$<");
+    says(buffer, "$<");
 
     if (noun == 0) {
-        strcat(buffer, "M");
+        says(buffer, "M");
     } else if (noun == 1) {
-        strcat(buffer, "F");
+        says(buffer, "F");
     } else if (noun == 2) {
-        strcat(buffer, "N");
+        says(buffer, "N");
     }
 
     // 0x0068FAA4 "2" is an unreferenced literal between "1" and ":": the
     // plural arm of the noun-form test, folded away for the constant form.
     int plural = 0;
     if (plural == 0) {
-        strcat(buffer, "1");
+        says(buffer, "1");
     } else if (plural == 1) {
-        strcat(buffer, "2");
+        says(buffer, "2");
     }
-    strcat(buffer, ":");
-    strcat(buffer, text);
-    strcat(buffer, ">");
+    says(buffer, ":");
+    says(buffer, text);
+    says(buffer, ">");
 
     parse_string(buffer, parsed);
     strcat(output, parsed);
@@ -205,34 +205,34 @@ void __cdecl say_fac_special(char *output, char *text, int faction_id) {
     int plurality = Players[faction_id].is_noun_plural;
     int gender = Players[faction_id].noun_gender;
 
-    buffer[0] = 0;
+    clear(buffer);
 // RECOVERY_LITERAL: v1 0x0068FAB0 0x0068FAB3 $SG53766 0x0058F700
-    strcat(buffer, "$<");
+    says(buffer, "$<");
 
     if (gender == 0) {
 // RECOVERY_LITERAL: v1 0x0068FAB4 0x0068FAB6 $SG53768 0x0058F700
-        strcat(buffer, "M");
+        says(buffer, "M");
     } else if (gender == 1) {
 // RECOVERY_LITERAL: v1 0x0068FAB8 0x0068FABA $SG53771 0x0058F700
-        strcat(buffer, "F");
+        says(buffer, "F");
     } else if (gender == 2) {
 // RECOVERY_LITERAL: v1 0x0068FABC 0x0068FABE $SG53774 0x0058F700
-        strcat(buffer, "N");
+        says(buffer, "N");
     }
 
     if (plurality == 0) {
 // RECOVERY_LITERAL: v1 0x0068FAC0 0x0068FAC2 $SG53776 0x0058F700
-        strcat(buffer, "1");
+        says(buffer, "1");
     } else if (plurality == 1) {
 // RECOVERY_LITERAL: v1 0x0068FAC4 0x0068FAC6 $SG53779 0x0058F700
-        strcat(buffer, "2");
+        says(buffer, "2");
     }
 
 // RECOVERY_LITERAL: v1 0x0068FAC8 0x0068FACA $SG53780 0x0058F700
-    strcat(buffer, ":");
-    strcat(buffer, text);
+    says(buffer, ":");
+    says(buffer, text);
 // RECOVERY_LITERAL: v1 0x0068FACC 0x0068FACE $SG53781 0x0058F700
-    strcat(buffer, ">");
+    says(buffer, ">");
 
     parse_string(buffer, parsed);
     strcat(output, parsed);

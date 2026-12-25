@@ -3098,7 +3098,7 @@ parse_factions:
             special_a = 0;
             special_b = 0;
 
-            first_special[0] = 0;
+            clear(first_special);
             if (!text_open(AlphaxFileID, "CUSTOMFACTIONS")) {
                 text_get();
                 while (*text_item()) {
@@ -3110,7 +3110,7 @@ parse_factions:
                 for (int i = 1; i < 8; ++i) {
                     if (strcmp(Players[i].filename, "JENN282") && (Players[i].rule_flags & 0x80)) {
                         ++special_count;
-                        if (special_count == 1) strcat(first_special, Players[i].filename);
+                        if (special_count == 1) says(first_special, Players[i].filename);
                     }
                 }
             }

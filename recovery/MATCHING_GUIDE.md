@@ -14893,3 +14893,7 @@ Such an accessor changes a shared header, so:
   calling border (nearest: 126 bytes), a Palette seed accessor in sync_palette.
   Also no gain: show_movies with Popup::item and facility-name helpers,
   init_opening with inline cleanup and display helpers.
+- Ask the Mac twin first. Its names settle which small helpers existed
+  (clear__FPc and says__FPcPc: 133 written-out copies, make_gift and load_map
+  freed of stand-ins), and the callees it names that our body never mentions
+  show where one is still written out by hand.

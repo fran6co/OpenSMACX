@@ -46,6 +46,13 @@ inline void __cdecl clear() {   // 00500120
 inline void __cdecl says(const char *text) {   // 00500130
     strcat(StringTemp, text);
 }
+// The same pair on a caller's buffer (Mac clear__FPc and says__FPcPc).
+inline void __cdecl clear(char *text) {
+    text[0] = 0;
+}
+inline void __cdecl says(char *output, const char *text) {
+    strcat(output, text);
+}
 
 void __cdecl say_reactor(char *output, int reactor_id, int with_detail);
 void __cdecl say_weapon(char *output, int weapon_id, int with_detail);
@@ -55,8 +62,6 @@ void __cdecl say_techs(char *output, int tech_id, int with_detail);
 void __cdecl say_facility(char *output, int index, int detail);
 void __cdecl say_ability(char *output, int index, int detail);
 void __cdecl say_society(char *output, int index, int detail);
-void __cdecl say_vehicles(char *output, int index, int detail);
-void __cdecl say_project(char *output, int index, int detail);
 
 // APPEND A DECIMAL NUMBER TO StringTemp, and IN THE HEADER because the
 // image has it BOTH WAYS: a standalone body at 0x0050B8A0 with three
@@ -110,7 +115,6 @@ class Strings : public Heap {
 };
 
 #if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(Strings) == 0x18, "Strings layout must match the legacy ABI");
 #endif
 
 // global

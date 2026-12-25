@@ -657,9 +657,9 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     parse_says(1, base_name, -1, -1);
     parse_says(2, get_noun(faction_id_def), -1, -1);
     parse_num(0, energy_stolen);
-    label[0] = '\0';
-    strcat(label, liberated ? "LIBERATE" : "SEIZE");
-    strcat(label, "BASE");
+    clear(label);
+    says(label, liberated ? "LIBERATE" : "SEIZE");
+    says(label, "BASE");
     if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def)) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) && base_id >= 0
         && !(Bases[base_id].state & BSTATE_UNK_80) && !liberated) {
         Bases[base_id].state |= BSTATE_UNK_10000;
@@ -678,15 +678,15 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
         if (has_treaty(ConsoleGlobal.faction_id_, faction_id, DTREATY_PACT)
             || (has_treaty(faction_id, ConsoleGlobal.faction_id_, DTREATY_UNK_80)
                 && has_treaty(faction_id, faction_id_def, DTREATY_HOSTILE_INTENT))) {
-            strcat(label, "2");
+            says(label, "2");
             popp(label, "liberate_sm.pcx", 0);
         } else if (has_treaty(ConsoleGlobal.faction_id_, faction_id_def, DTREATY_PACT)
                    || (has_treaty(faction_id_def, ConsoleGlobal.faction_id_, DTREATY_UNK_80)
                        && has_treaty(faction_id_def, faction_id, DTREATY_HOSTILE_INTENT))) {
-            strcat(label, "3");
+            says(label, "3");
             popp(label, "seized_sm.pcx", 0);
         } else if (spying(faction_id) || spying(faction_id_def)) {
-            strcat(label, "4");
+            says(label, "4");
             popp(label, "seized_sm.pcx", 0);
         }
     }
