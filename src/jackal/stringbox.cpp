@@ -96,8 +96,7 @@ void StringBox::close() {
     per_line_draw_ = 0;
     GraphicWin::close();
     StringList &list = stringList_;
-    list.remove_all();
-    list.current_position_ = 0;
+    list.close();
     scroll_.close();
 }
 #pragma auto_inline(on)
@@ -117,8 +116,7 @@ int StringBox::init(int x, int y, int width, int height, Win *parent,
     per_line_draw_ = 0;
     GraphicWin::close();
     StringList &owned_list = stringList_;
-    owned_list.remove_all();
-    owned_list.current_position_ = 0;
+    owned_list.close();
     scroll_.close();
     if (flags == -1) {
         flags = 0x1000120;
@@ -131,8 +129,7 @@ int StringBox::init(int x, int y, int width, int height, Win *parent,
     if (list != 0) {
         list_override_ = list;
     } else {
-        owned_list.remove_all();
-        owned_list.current_position_ = 0;
+        owned_list.close();
         owned_list.allocator_ = 0;
     }
     scroll_.init_vert(width - ScrollBarThickness, 0,

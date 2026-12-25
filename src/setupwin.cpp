@@ -19,7 +19,6 @@
 // RECOVERY_BINDING: v1 {"evidence": ["historical deleting-thunk source src/deleting_thunks.cpp; original full spans retained: 0x004AE760-0x004AE781", "Pinned class constructor ??0SetupWin@@QAE@XZ at 0x004AD880 stores original class/view table VA 0x66d8e8 at 0x004AD957 (mov dword ptr [esi], 0x66d8e8); the current genuine owner vftable ??_7SetupWin@@6BWin@@@ selects generated ??_GSetupWin@@UAEPAXI@Z in slot 0 (+0x0) through weak entry ??_ESetupWin@@UAEPAXI@Z (mode 2).", "Pinned ??_GSetupWin@@UAEPAXI@Z at 0x004AE760 calls the source-mapped ??1SetupWin@@QAE@XZ at 0x004AE790, then tests byte ptr [ebp + 8], 1; je 0x4ae77a bypasses scalar delete when bit 0 is clear, while bit 0 set calls 0x0064557F; it save original this; call destructor; delete only when flags bit 0 is set; return saved this with ret 4.", "The real class lifetime is owned by src/setupwin.cpp; its compiler-emitted deleting symbol and vftable slot carry this original identity. Hand-written adapter bodies with live adjustor callers remain until those callers are independently qualified and transferred. The linked weak/COMDAT copy is not used to choose source ownership.", "the source writer preserves the historical mapping's exactness state (historical exactness obligation retained); current compiler extent is not asserted equal to the original span"], "reason": "Bind the original SetupWin scalar deleting-destructor identity to the actual compiler-emitted class deleting destructor in its genuine owner translation unit. The original constructor's pinned vptr store and the current owner's physical table slot identify this class/view; no callback/thunk body is hand-authored here."}
 // symbol    ??_GSetupWin@@UAEPAXI@Z
 // kind      game
-#define SETUPWIN_DTOR_CLOSE_WRITTEN_OUT
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "setupwin.h"
@@ -73,9 +72,7 @@ void SetupWin::close() {
     buffer_.close();
     spot_.shutdown();
 
-    StringList &entries = menu_entries_;
-    entries.remove_all();
-    entries.current_position_ = 0;
+    menu_entries_.close();
 }
 
 /*
@@ -554,25 +551,8 @@ void SetupWin::draw_item(int position, int selected) {
 // ORIGINAL: 0x004AE790 ??1SetupWin@@QAE@XZ 0x004AE790-0x004AE99E;0x006596A0-0x006596F5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:391d42a9:src/recovered/units/004ae790.cpp", "image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/ui-eight-owner-coverage.json", "Original entry 0x004ae790; physical VC6 COFF emitted symbol ??1SetupWin@@UAE@XZ.", "Pinned standalone destructor 4AE790 restores SetupWin vptrs, performs close-state/Buffer/Spot/list cleanup, then destroys its actual members and GraphicWin base.", "All 13 mapped newgame calls to 4AD9C0 follow identical derived vptr restoration and precede member/base destruction: compiler-expanded destructor-body calls, not explicit pre-destruction closes.", "Pinned Popup close404900 and BasePop destructor4064D0 are distinct identities; terminal Popup close calls likewise belong to generated Popup destruction. Preserve config_game nonterminal close before object reuse.", "size_of_planet and custom_planet declare Popup before SetupWin; map_menu/top_menu declare SetupWin before Popup; config_game declares Popup before SetupWin. Reverse automatic destruction reproduces the observed owner order.", "Pinned size_of_planet success writes UnkBitfield1 before SetupWin destruction; config_game mode-bit2 success converges on common destruction. Automatic lifetimes cover both without duplicate terminal close calls."], "reason": "Recover SetupWin cleanup through its genuine members and ordinary destructor lifetime. The destructor invokes close once before compiler-owned member/base teardown; callers rely on automatic destruction rather than duplicate explicit closes. Original normal/error/exceptional cleanup and historical matching obligations remain; no new matching claim."}
 // symbol    ??1SetupWin@@UAE@XZ
-// newgame.cpp's callers expand setupwin.h's inline twin (their FuncInfo shows
-// the GraphicWin/Buffer/Spot/StringList/Buffer teardown states); the deleting
-// destructor 0x004AE760 calls this definition.
-// WORKAROUND(inline): the emitted copy has the budget for
-// StringStruct::remove_all in ~StringList's final stage (0x004AE8D0) only when
-// close()'s body is written out here; newgame.cpp's expansions call close()
-// (0x004AD9C0) out of line, so they keep the call. `inline` because
-// newgame.cpp also emits a pick-any copy of its twin (LNK2005 otherwise).
-inline SetupWin::~SetupWin() {
-    selected_row_ = 0;
-    row_count_ = 0;
-    screen_width_ = 0;
-    screen_height_ = 0;
-    buffer_.close();
-    spot_.shutdown();
-    StringList &entries = menu_entries_;
-    entries.remove_all();
-    entries.current_position_ = 0;
-}
+// Header inline (setupwin.h): newgame.cpp's callers expand it, and the deleting
+// destructor 0x004AE760 calls this unit's copy.
 
 // ORIGINAL: 0x004AE9A0 ??_GSetupWin@@WEEE@AEPAXI@Z 0x004AE9A0-0x004AE9AB FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned terranx_original.exe SHA-256 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf.", "Pinned vftable slot 0: 0x0066D8E0 -> 0x004AE9A0.", "the SetupWin constructor stores secondary Buffer table 0x0066D8E0 at object+0x444", "The original 11-byte adjustor corrects the earlier mistaken `??3SetupWin@@SAXPAXI@Z` interpretation: it subtracts 0x444 from ECX and tail-transfers to primary scalar-deleting entry 0x004AE760; the corrected `WEEE` signature describes the compiler's adjusting-deleting entry.", "The historical disassembly note records that the primary path returns with ret 4, tests deletion flag bit 0, and invokes scalar operator delete only when that bit is set.", "The historical demangling note identifies adjustment 1092, equal to 0x444; the adjustor does not otherwise access the stack or change the receiver view.", "Source owner: src/setupwin.cpp; generated entry name is compiler-observed as ??_ESetupWin@@WEEE@AEPAXI@Z."], "reason": "Retain the original SetupWin secondary-Buffer deleting-adjustor identity as a compiler-generated entry owned by the real SetupWin destructor and GraphicWin hierarchy. The pinned secondary view at 0x0066D8E0, slot 0, targets 0x004AE9A0; this entry adjusts the Buffer receiver by 0x444 and reaches the primary scalar-deleting destructor, whose original path tests flag bit 0 before releasing storage. The current compiler-emitted symbol is recorded from the retained owner COFF, not handwritten."}

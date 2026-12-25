@@ -458,8 +458,7 @@ void __cdecl clear_all_player_messages() {
         FactionTurnCombatLosses[faction] = 0;
         FactionTurnCombatWins[faction] = 0;
         StringList &messages = MessageWinDeferredBaseMessages[faction];
-        messages.remove_all();
-        messages.current_position_ = 0;
+        messages.close();
         messages.allocator_ = 0;
     }
 }
@@ -470,8 +469,7 @@ void __cdecl clear_all_player_messages() {
 // TRIED: named `adj2` local for the second this-adjusted vtable call (mismatched: original uses `lea` there, not `add`, unlike the first call which does match named). MISMATCH #41 is the sole remaining divergence at 98.5% mnemonic similarity.
 void __cdecl clear_player_messages(int faction) {
     StringList &messages = MessageWinDeferredBaseMessages[faction];
-    messages.remove_all();
-    messages.current_position_ = 0;
+    messages.close();
     messages.allocator_ = 0;
     FactionTurnCombatLosses[faction] = 0;
     FactionTurnCombatWins[faction] = 0;

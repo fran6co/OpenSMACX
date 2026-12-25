@@ -251,8 +251,7 @@ Dialog::~Dialog() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original608F50-609143 clears entries using the current list hooks, unconditionally resets position, calls5D4580 at608FDB, then writes heap_ptr/default/font/color fields and field1C=-1 at60913C. current_ is not cleared. Retained seed preserves extent but explicit member destruction is not used in the live C++ reset.", "Existing DialogDefaults and DialogDefaultFonts own the original settings; list removal and allocator-aware node destruction are recovered in stringstruct.cpp. Heap::reset has a separate source shared-code interpretation for the original5D4580 cleanup entry. No byte or full-lifetime acceptance is claimed."], "reason": "Recover reusable dialog cleanup through real list members and a non-destructive heap reset, preserving original cleanup-before-defaults order."}
 void Dialog::close() {
     StringList *list = &item_list_;
-    list->remove_all();
-    list->current_position_ = 0;
+    list->close();
     heap_.shutdown();
     heap_ptr_ = 0;
     style_bits_ = DialogStyleDefaults[17];
@@ -320,8 +319,7 @@ int Dialog::init() {
         return 1;
     }
     StringList *list = &item_list_;
-    list->remove_all();
-    list->current_position_ = 0;
+    list->close();
     if (heap_size_ != 0) {
         Heap *heap = &heap_;
         if (heap->init(static_cast<size_t>(heap_size_))) {
@@ -332,8 +330,7 @@ int Dialog::init() {
         list->current_position_ = 0;
         return 0;
     }
-    list->remove_all();
-    list->current_position_ = 0;
+    list->close();
     list->allocator_ = 0;
     return 0;
 }
@@ -364,14 +361,12 @@ int Dialog::init(int left, int top, int right, int bottom, int heap_size) {
             return 4;
         }
         StringList *list = &item_list_;
-        list->remove_all();
-        list->current_position_ = 0;
+        list->close();
         list->allocator_ = heap;
         return 0;
     }
     StringList *list = &item_list_;
-    list->remove_all();
-    list->current_position_ = 0;
+    list->close();
     list->allocator_ = 0;
     return 0;
 }
@@ -461,14 +456,12 @@ int Dialog::init(int heap_size) {
             return 4;
         }
         StringList *list = &item_list_;
-        list->remove_all();
-        list->current_position_ = 0;
+        list->close();
         list->allocator_ = heap;
         return 0;
     }
     StringList *list = &item_list_;
-    list->remove_all();
-    list->current_position_ = 0;
+    list->close();
     list->allocator_ = 0;
     return 0;
 }
@@ -563,8 +556,7 @@ int Dialog::init(RECT *rect, Heap *heap) {
     heap_ptr_ = heap;
 
     StringList *list = &item_list_;
-    list->remove_all();
-    list->current_position_ = 0;
+    list->close();
     list->allocator_ = heap;
     return 0;
 }
