@@ -5250,7 +5250,9 @@ void __cdecl restore_flip_sprite(int do_flip) {
         RECT local;
         make_rect(&local, Win::flip_sprite_x_, Win::flip_sprite_y_, Win::clip_width_, Win::clip_height_);
         UnionRect(&Win::invalid_rect_, &Win::invalid_rect_, &local);
-        if (do_flip != 0) {
+        // Tested plainly: with `!= 0` this function's bytes are the same, but the
+        // copies /Ob2 expands in update_cursor no longer match the image.
+        if (do_flip) {
             Sprite *saved = Win::flip_sprite_;
             Win::flip_sprite_ = 0;
             // Win::flip is a STATIC member (win.h:211), so the image's
@@ -5266,22 +5268,6 @@ void __cdecl restore_flip_sprite(int do_flip) {
 }
 
 // ===== homed from src/unrecovered/005f1820.cpp =====
-
-// WORKAROUND(inline): free later sites for update_cursor. Each nested
-// make_rect in an expanded restore_flip_sprite gets that copy's share of the
-// budget, divided by the inline sites after it in update_cursor
-// (MATCHING_GUIDE 2.8 rule 8). The image expands it in the window==0 path and
-// the first three arms and calls it from the fourth arm on and in the tail,
-// with the sprite-path make_rect still expanded. That needs six later sites
-// after the arms (six to eight with nothing else; five and nine miss). Four
-// are the Sprite::width/height and Buffer::pixel_width/pixel_height reads in
-// the sprite path, folded into single loads; cursor_name() is one more and
-// this stands in for the last. A single accessor for either hot-spot
-// coordinate would also fit, one for both would not. ShowCursor-loop helpers and an inline SetCursor/LoadCursor helper
-// were screened and do not fit, and the Mac twin shows no out-of-line
-// helper here. The original's last site is not identified.
-inline void update_cursor_share_probe() {}
-
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005F1820 0x005F2200 0x005F2250 0x005F1B3C
 // ORIGINAL: 0x005F1820 ?update_cursor@Win@@QAAHPAUWin@@H@Z 0x005F1820-0x005F2200 BYTE_EXACT
@@ -5396,9 +5382,6 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
             while (ShowCursor(1) <= 0) {
             }
         }
-        // WORKAROUND(inline): one free inline site, see
-        // update_cursor_share_probe.
-        update_cursor_share_probe();
     } else {
         if (window->cursor_sprite_ != 0) {
             if (Win::flip_sprite_ == 0) {
@@ -7916,7 +7899,7 @@ int __cdecl typed_keys_differ(char *code, int length) {
 void Win::on_char(char typed_char, int key_data) {
     *Win::key_ring_cursor_ = typed_char;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG54349 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG54347 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -9037,7 +9020,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = Win::bubble_font_->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54719 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG54717 0x005F83D0
                          Win::bubble_font_->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;
