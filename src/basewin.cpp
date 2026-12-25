@@ -45,9 +45,10 @@
 #include <mmsystem.h>
 #include "faction.h"
 #include "lock.h"
+#include "infowin.h"
 #include "popmenu.h"
-#include "win.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
+#include "win.h"
 #include "interface_fonts.h"
 #include "prodpicker.h"
 #include "netdaemon.h"
@@ -56,12 +57,11 @@
 #include "technology.h"
 #include "alpha.h"
 #include "basewin.h"
-#include "subinterface.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
 // set_base/best_specialist (base.h), parse_says (general.h), radius_move
 // (map.h), do_all_draws (temp.h), text_open (text.h), and construct the
 // BasePop/Popup popups outright.
-#include "rectangle_operations.h"
+#include "subinterface.h"
 #include "statuswin.h"
 #include <cstring>
 #include "map.h"
@@ -73,9 +73,9 @@
 #include "xpops.h"
 #include "pulldown.h"
 #include "interlude.h"
-#include "wave_device.h"
 #include "interface_palette.h"
 #include "game.h"
+#include "wave_device.h"
 #include "font_metrics.h"
 #include "random.h"
 #include "basepop.h"
@@ -83,7 +83,6 @@
 #include "mapwin.h"
 #include "tutwin.h"
 #include "log.h"
-#include "infowin.h"
 #include "strings.h"
 #include "worldwin.h"
 #include "text.h"
@@ -92,6 +91,7 @@
 #include "council.h"
 #include "reportif.h"
 #include "base.h"
+#include "rectangle_operations.h"
 #include <vfw.h>
 #include "messagewin.h"
 

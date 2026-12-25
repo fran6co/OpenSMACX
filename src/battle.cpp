@@ -1632,7 +1632,10 @@ int CombatEffectLevel;
 // first) already matches with by_zoom and uses it.
 static inline int boom_zoom(int value, int zoom) {
     const int scale = MapWinCaptionScale;
-    return scale > 0 ? value * scale / MapWinCaptionDivisor : value * (zoom + 16) / 16;
+    if (scale > 0) {
+        return value * scale / MapWinCaptionDivisor;
+    }
+    return value * (zoom + 16) / 16;
 }
 
 
@@ -1830,24 +1833,20 @@ int __cdecl boom(int x, int y, int flags) {
         // (0x5052E6, 0x50531D, 0x50535B).
         if (animation_state) {
             sprite_explosion = 0;
-            const int width = size * flicWidth / divisor;
-            pixel_x[slot] -= boom_zoom(width, MapWinTable[slot]->zoom_offset_) / 2;
+            pixel_x[slot] -= boom_zoom(size * flicWidth / divisor, MapWinTable[slot]->zoom_offset_) / 2;
             const int height = size * flicHeight / divisor;
-            // [C3] 0x504F97..0x504FB4: the image scales the height, then
-            // computes size*60/div once before the scale test (one idiv
-            // [ebp-0xC], no per-arm copy), then updates pixel_y in one go.
-            // Both scaled values named: the sum is formed as
-            // (pixel_y - scaled_height) + lift (0x504FDE `sub ebx, [ebp-8]`).
             const int scaled_height = boom_zoom(height, MapWinTable[slot]->zoom_offset_);
             const int lift = boom_zoom(size * flicLift / divisor, MapWinTable[slot]->zoom_offset_);
-            pixel_y[slot] = pixel_y[slot] - scaled_height + lift;
+            pixel_y[slot] += lift - scaled_height;
             {
                 const int rect_height = boom_zoom(height, MapWinTable[slot]->zoom_offset_);
-                const int rect_width = by_zoom(width, MapWinTable[slot]->zoom_offset_);
-                rects[slot].left = pixel_x[slot];
-                rects[slot].top = pixel_y[slot];
-                rects[slot].right = pixel_x[slot] + rect_width;
-                rects[slot].bottom = pixel_y[slot] + rect_height;
+                const int rect_width = by_zoom(size * flicWidth / divisor, MapWinTable[slot]->zoom_offset_);
+                const int left = pixel_x[slot];
+                const int top = pixel_y[slot];
+                rects[slot].left = left;
+                rects[slot].top = top;
+                rects[slot].right = left + rect_width;
+                rects[slot].bottom = top + rect_height;
             }
         } else {
             sprite_explosion = 1;
@@ -2299,10 +2298,10 @@ void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
     }
 }
 
-// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG65141 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG65142 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG65143 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG65144 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG65143 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG65144 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG65145 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG65146 0x005062B0
 /*
 Purpose: Bump a vehicle up a morale step, and say so.
 // ORIGINAL: 0x005062B0 ?promote@@YAXH@Z 0x005062B0-0x0050648B BYTE_EXACT

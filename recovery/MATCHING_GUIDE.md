@@ -14924,3 +14924,15 @@ Such an accessor changes a shared header, so:
   mark (drop volatile, call through the name, alias to the variable, fold a
   single-use local, drop dead statements); 13 marks fell this way on
   2026-12-25. Rerun it after any batch that changes many bodies.
+- A header helper with the wrong body hides behind several workarounds at once.
+  by_zoom was `?:` until 2026-12-25; the original is `if (...) return`. The if
+  form had been rejected on 2026-11-23 because it "cost" functions, but those
+  held stand-ins tuned to the wrong body. To test a helper body: (1) try it on
+  the function whose stand-in is the helper written out; (2) check every unit;
+  (3) if units that never call it break, its symbol count changed: give the
+  difference back in the same header by dropping a declaration only one .cpp
+  uses, then only real users still differ; (4) in those, take the stand-ins
+  out together, not one at a time. StatusWin::draw_active matches only with the
+  damage formula direct AND every clear()/says()/say_label() restored.
+- Score candidates by differing instructions after alignment (combo.py), not by
+  differing bytes: one inserted byte makes the byte count useless.

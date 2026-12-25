@@ -365,8 +365,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         flag->draw(buffer, flag->cTransparentIndex_, x, y);
 
         set_rectangle_dimensions(&rect, x + by_zoom(6, zoom), y + by_zoom(6, zoom),
-                                 // WORKAROUND(inline): by_zoom written out (search result).
-                                 (MapWinCaptionScale > 0 ? 2 * MapWinCaptionScale / MapWinCaptionDivisor : 2 * (zoom + 16) / 16), (MapWinCaptionScale > 0 ? 21 * MapWinCaptionScale / MapWinCaptionDivisor : 21 * (zoom + 16) / 16));
+                                 by_zoom(2, zoom), by_zoom(21, zoom));
         buffer->fill(&rect, 0);
 
         // Health is re-expanded at every use (five proto_power copies,
@@ -392,8 +391,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
 
         const int order = range(Vehs[veh_id].order, 0, 29);
         set_rectangle_dimensions(&rect, x + by_zoom(10, zoom), y + by_zoom(5, zoom),
-                                 // WORKAROUND(inline): by_zoom written out (search result).
-                                 by_zoom(11, zoom), (MapWinCaptionScale > 0 ? 14 * MapWinCaptionScale / MapWinCaptionDivisor : 14 * (zoom + 16) / 16));
+                                 by_zoom(11, zoom), by_zoom(14, zoom));
 
         // Original 559F40 copies the complete label before the later byte
         // clears. Preserve its unchecked four-byte scratch, not a safe prefix
@@ -800,7 +798,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
                 || faction == ConsoleGlobal.faction_id_;
             if (!visible) {
                 for (int i = 0; i < 8; i++) {
-                    int nx = wrap_map_x(Bases[base_id].x + VehMoveDeltaX[i]);
+                    int nx = xrange(Bases[base_id].x + VehMoveDeltaX[i]);
                     int ny = Bases[base_id].y + VehMoveDeltaY[i];
                     if (on_map(nx, ny) && veh_who(nx, ny) == ConsoleGlobal.faction_id_) {
                         visible = 1;

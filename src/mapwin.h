@@ -580,8 +580,6 @@ void __cdecl mapwin_activate_free_slot(int tile_x, int tile_y);
 // startup path is a dependency; this flag's initial image value is zero.
 extern int MapInputEnabled;
 void __cdecl go_timer(int selection_mode);
-// Produced by MapWin::dest_line and displayed by mouse feedback.
-extern int MapMovementCost;
 
 
 // The map-window slot array the free drawing helpers broadcast to: eight
@@ -632,16 +630,13 @@ extern int MapWinCaptionDivisor;  // 0x00691E70, initially -1
 // constant zooms the second arm folds (zoom -4: 100 -> 75, 75 -> 56).
 // Mac by_zoom__Fii (56 bytes, value multiplied first): 23 calls from boom,
 // get_alt, calculate_dimensions, base_draw, hq_list_draw and draw_base_names.
-// CodeWarrior compiles `?:` and if/else alike; measured 2026-11-23 over the
-// 13 host units, the `?:` keeps every exact host except get_alt (8 rows, all
-// forms) and calculate_dimensions (4; exact only with a named result).
-// If/else costs base_draw, design_workshop and vehdraw_construct_armor; a
-// named result breaks base_draw, tech_wizard_unk2, boom, setup_text and more
-// (re-measured whole tree 2026-11-23 with the stand-ins gone: 10 exact lost,
-// setup_text 60 -> 392, design_workshop 2 -> 56, battle_plans 64 -> 136).
+// CodeWarrior compiles `?:` and if/else alike; the if form is the one with
+// which veh_draw matches through plain calls alone.
 inline int by_zoom(int value, int zoom) {
-    return MapWinCaptionScale > 0 ? value * MapWinCaptionScale / MapWinCaptionDivisor
-                                  : value * (zoom + 16) / 16;
+    if (MapWinCaptionScale > 0) {
+        return value * MapWinCaptionScale / MapWinCaptionDivisor;
+    }
+    return value * (zoom + 16) / 16;
 }
 
 // Per-window "this window is live" dword. The MapWin constructor clears it

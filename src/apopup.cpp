@@ -35,18 +35,19 @@
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "radiobutton.h"
 #include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
+#include "game.h"
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "basebutton.h"
+#include "interface_fonts.h"
 #include "sprite.h"
 #include "lock.h"
 #include "graphicwin.h"
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
 #include "alpha.h"
+#include "palette.h"
 #include "buffer.h"
-#include "interface_fonts.h"
 #include "veh.h"
 #include "flatbutton.h"
-#include "palette.h"
 #include <vfw.h>
 #include "scroll.h"
 #include "text.h"
@@ -57,15 +58,14 @@
 #include "rectangle_operations.h"
 #include "game.h"
 #include "popup.h"
-#include "spritebox.h"
 #include "dialog.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
 #include "console.h"
 #include "font.h"
 #include "net_class.h"
-#include "game.h"
 #include "mapwin.h"     // MainInterfaceGlobal - the iface window at 0x007AE820
+#include "spritebox.h"
 #include "pulldown.h"
 #include <cstring>
 #include "diplopop.h"

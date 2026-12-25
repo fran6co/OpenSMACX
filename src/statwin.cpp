@@ -473,16 +473,6 @@ void StatusWin::UNK2() {
     ConsoleGlobal.cover_window_.Win::hide();
 }
 
-// WORKAROUND(decl): one inline level around the damage taken. The image
-// expands both proto_power reactor ranges and calls veh_health's two ranges
-// (0x4B5A1A, 0x4B5A39); written directly all four expand, and with the
-// whole percentage behind one helper all four are called (since the
-// separators became header inlines, 36c2f5c31a). Only this level gives the
-// image's split (fe 418 -> 60 rows). Name and owner are unknown.
-static inline int status_damage_taken(int veh_id) {
-    return proto_power(veh_id) - veh_health(veh_id);
-}
-
 // ORIGINAL: 0x004B4CF0 ?draw_active@StatusWin@@QAEXHHH@Z 0x004B4CF0-0x004B652B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004b4cf0.cpp retained full transcription and original span", "MainInterfaceGlobal Buffer and status_left_rect_ layout", "Veh and Base records, destination state and box styles in source"], "reason": "Home the active-status panel's frame, unit/base identity display, selection spots and destination lifecycle in their real owners; retain omitted detail branches as restoration obligations."}
 // TRIED: full-function transcription (~1843 instructions, sim 0.46 vs original at /O2 /Oy-); diverges at instr #3. Both the vehicle- display and base-display halves are transcribed from Ghidra with the Buffer receiver confirmed as the fixed global g_007aec64 (checked against raw disasm at two call sites); the repeated chassis-speed/range mini-blocks were copied by pattern from the first verified instance rather than each re-checked individually against the disassembly.
@@ -538,25 +528,23 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_) {
             clear();
             if (Language == 0) {
-                strcat(StringTemp,
-                       Players[Vehs[vehicle_id].faction_id].adj_name_faction);
+                says(Players[Vehs[vehicle_id].faction_id].adj_name_faction);
             } else {
                 paren_on();
                 parse_set(Players[Vehs[vehicle_id].faction_id].noun_gender,
                           Players[Vehs[vehicle_id].faction_id].is_noun_plural);
-                strcat(StringTemp,
-                       Players[Vehs[vehicle_id].faction_id].noun_faction);
+                says(Players[Vehs[vehicle_id].faction_id].noun_faction);
                 paren_off();
             }
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                        area.right - area.left);
         }
 
-        StringTemp[0] = '\0';
+        clear();
         paren_on();
         say_stats_3(StringTemp, Vehs[vehicle_id].proto_id);
         if (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER) {
-            strcat(StringTemp, "#");
+            says("#");
         }
         for (int ability = 0; ability < MaxAbilityNum; ++ability) {
             if (has_abil(Vehs[vehicle_id].proto_id, 1 << ability)
@@ -572,7 +560,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
              && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
             || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE
                 && morale_veh(vehicle_id, 1, 0) > 1)) {
-            StringTemp[0] = '\0';
+            clear();
             say_morale(StringTemp, vehicle_id, 0);
             if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_
                 && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
@@ -586,24 +574,24 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
             base_id = Vehs[vehicle_id].home_base_id;
-            StringTemp[0] = '\0';
+            clear();
             if (base_id < 0) {
-                strcat(StringTemp, label_get(0x308 / 4));
+                say_label(0x308 / 4);
             } else {
-                strcat(StringTemp, Bases[base_id].name_string);
+                says(Bases[base_id].name_string);
             }
             line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
                                   area.right - area.left);
             if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_) {
                 if (!veh_moves(vehicle_id)) {
-                    StringTemp[0] = '\0';
-                    strcat(StringTemp, label_get(0x9e4 / 4));
+                    clear();
+                    say_label(0x9e4 / 4);
                     MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                     line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
                                           area.right - area.left);
                 } else {
-                    StringTemp[0] = '\0';
-                    strcat(StringTemp, label_get(0x1c / 4));
+                    clear();
+                    say_label(0x1c / 4);
                     say_colon();
                     int moves = veh_moves(vehicle_id);
                     int fraction = moves % Rules.move_rate_roads;
@@ -611,7 +599,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                     if (fraction) {
                         space();
                         say_num(fraction);
-                        strcat(StringTemp, "/");
+                        says("/");
                         say_num(Rules.move_rate_roads);
                     }
                     line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
@@ -619,18 +607,18 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 }
             }
             if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0x30c / 4));
+                clear();
+                say_label(0x30c / 4);
                 say_colon();
                 next_x = MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
-                StringTemp[0] = '\0';
+                clear();
                 int moves = veh_moves(vehicle_id);
                 int fuel = (speed(vehicle_id, 0)
                     * (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range
                        + (moves == 0) - Vehs[vehicle_id].terraforming_turns)
                     - Vehs[vehicle_id].moves_expended) / Rules.move_rate_roads;
                 say_num(fuel);
-                strcat(StringTemp, "/");
+                says("/");
                 fuel = speed(vehicle_id, 0)
                     * Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range
                     / Rules.move_rate_roads;
@@ -653,12 +641,12 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             }
             MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
             if (veh_cargo(vehicle_id)) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0x360 / 4));
+                clear();
+                say_label(0x360 / 4);
                 say_colon();
                 int cargo = veh_cargo(vehicle_id) - stack_veh(vehicle_id, 0);
                 say_num(cargo);
-                strcat(StringTemp, "/");
+                says("/");
                 cargo = veh_cargo(vehicle_id);
                 say_num(cargo);
                 MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
@@ -666,8 +654,8 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             }
         }
         if (Vehs[vehicle_id].dmg_incurred) {
-            StringTemp[0] = '\0';
-            strcat(StringTemp, label_get(0x628 / 4));
+            clear();
+            say_label(0x628 / 4);
             say_colon();
             next_x = MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
             MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
@@ -677,9 +665,9 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             if (Vehs[vehicle_id].dmg_incurred >= proto_power(vehicle_id) * 2 / 3) {
                 MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
             }
-            StringTemp[0] = '\0';
-            say_num(status_damage_taken(vehicle_id) * 100 / proto_power(vehicle_id));
-            strcat(StringTemp, "%");
+            clear();
+            say_num((proto_power(vehicle_id) - veh_health(vehicle_id)) * 100 / proto_power(vehicle_id));
+            says("%");
             MainInterfaceGlobal.write_l(StringTemp, next_x, line_y);
             MainInterfaceGlobal.set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
             line_y += row_pitch;
@@ -689,8 +677,8 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
              || (PlayersData[ConsoleGlobal.faction_id_]
                      .diplo_treaties[Vehs[vehicle_id].faction_id] & 1))
             && (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER)) {
-            StringTemp[0] = '\0';
-            strcat(StringTemp, label_get(0x1048 / 4));
+            clear();
+            say_label(0x1048 / 4);
             MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
             MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
             line_y += row_pitch;
@@ -700,18 +688,18 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
             || (PlayersData[ConsoleGlobal.faction_id_]
                     .diplo_treaties[Vehs[vehicle_id].faction_id] & 1)) {
-            StringTemp[0] = '\0';
+            clear();
             say_orders(StringTemp, vehicle_id);
             line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
                                   area.right - area.left);
             if (Vehs[vehicle_id].order >= 4 && Vehs[vehicle_id].order < 0x18) {
                 int turns = action_terraform(vehicle_id, Vehs[vehicle_id].order - 4, 0);
-                StringTemp[0] = '\0';
-                strcat(StringTemp, "[");
-                strcat(StringTemp, label_get(0x71c / 4));
+                clear();
+                says("[");
+                say_label(0x71c / 4);
                 say_colon();
                 say_num(turns + 1);
-                strcat(StringTemp, "]");
+                says("]");
                 MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
                 MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
             }
@@ -754,14 +742,9 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                   content_y, 0, 0x1800);
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
-        // WORKAROUND(inline): by_zoom(75, -4) here (the folded 56 is its
-        // fingerprint) spends one expansion too many: draw_active then calls
-        // range at 0x004B59DC instead of expanding it (23 rows). The other
-        // four by_zoom sites of this function fit the budget.
-        line_y = (MapWinCaptionScale > 0
-            ? MapWinCaptionScale * 75 / MapWinCaptionDivisor : 56) + content_y + 8;
-        StringTemp[0] = '\0';
-        strcat(StringTemp, Bases[base_id].name_string);
+        line_y = by_zoom(75, -4) + content_y + 8;
+        clear();
+        says(Bases[base_id].name_string);
         if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) &&
             (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
             space();
@@ -772,22 +755,20 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         line_y = MainInterfaceGlobal.wrap_cent(&font3_, StringTemp, content_x, line_y,
                                    area.right - area.left);
         if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
-            StringTemp[0] = '\0';
+            clear();
             if (Language == 0) {
-                strcat(StringTemp,
-                       Players[Bases[base_id].faction_id_current].adj_name_faction);
+                says(Players[Bases[base_id].faction_id_current].adj_name_faction);
             } else {
                 paren_on();
                 parse_set(Players[Bases[base_id].faction_id_current].noun_gender,
                           Players[Bases[base_id].faction_id_current].is_noun_plural);
-                strcat(StringTemp,
-                       Players[Bases[base_id].faction_id_current].noun_faction);
+                says(Players[Bases[base_id].faction_id_current].noun_faction);
                 paren_off();
             }
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                        area.right - area.left);
             if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
-                StringTemp[0] = '\0';
+                clear();
             } else {
                 space();
             }
@@ -798,7 +779,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                     ? label_get(0x2f4 / 4) : label_get(0x570 / 4));
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                        area.right - area.left);
-            StringTemp[0] = '\0';
+            clear();
             if (has_fac(FAC_TACHYON_FIELD, base_id, 0)) {
                 strcat(StringTemp, table_text(Facility[FAC_TACHYON_FIELD].name));
             } else if (has_fac(FAC_PERIMETER_DEFENSE, base_id, 0)) {
@@ -809,15 +790,15 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                                            area.right - area.left);
             }
             if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0xb04 / 4));
+                clear();
+                say_label(0xb04 / 4);
                 MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                            area.right - area.left);
             }
             if (Bases[base_id].nerve_staple_turns_left) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0xb08 / 4));
+                clear();
+                say_label(0xb08 / 4);
                 say_colon();
                 say_num(Bases[base_id].nerve_staple_turns_left);
                 MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
@@ -831,13 +812,12 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             || (PlayersData[ConsoleGlobal.faction_id_]
                     .diplo_treaties[Bases[base_id].faction_id_current] & 1)
             || spying(Bases[base_id].faction_id_current)) {
-            StringTemp[0] = '\0';
-            strcat(StringTemp, label_get(0x798 / 4));
+            clear();
+            say_label(0x798 / 4);
             say_colon();
             int cost;
             if (Bases[base_id].queue_production_id[0] >= 0) {
-                strcat(StringTemp,
-                       VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name);
+                says(VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name);
                 cost = VehPrototypes[Bases[base_id].queue_production_id[0]].cost;
             } else {
                 strcat(StringTemp, table_text(
@@ -848,7 +828,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 space();
                 paren_on();
                 say_num(Bases[base_id].minerals_accumulated);
-                strcat(StringTemp, "/");
+                says("/");
                 cost *= cost_factor(Bases[base_id].faction_id_current, 1, -1);
                 say_num(cost);
                 paren_off();
