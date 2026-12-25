@@ -82,12 +82,12 @@ char TechnologyHelpSectionName[] = "TECHHECK";
 char TechnologyHelpSeparatorText[] = "^";
 
 // ORIGINAL: 0x0044B340 sub_44b340 0x0044B340-0x0044B37B BYTE_EXACT
-// symbol    ?sub_44b340@@YAXP6AXPAD@Z@Z
+// symbol    ?emit_technology_help_line@@YAXP6AXPAD@Z@Z
 // Native44B359 passes the caret string and44B36D reloads TextBufferGetPtr
 // after that callback: these are text pointers, not integer callback values.
 // No image caller: tech_heck (0x0044B380) expands it at each of its emit
 // sites (orphanowner.py, 2026-11-19), so tech_heck calls it by name.
-void __cdecl sub_44b340(void (__cdecl *callback)(char *)) {
+void __cdecl emit_technology_help_line(void (__cdecl *callback)(char *)) {
     if (TechnologyHelpPrefixEmitted == 0 && TechnologyHelpSectionSelector == -1) {
         TechnologyHelpPrefixEmitted = 1;
         callback(TechnologyHelpPrefixText);
@@ -130,81 +130,81 @@ void __cdecl tech_heck(void (__cdecl *a1)(char *), int a2) {
 
     text_get();
     if (a2 == Rules.tech_improve_fungus_sqr) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (a2 == Rules.tech_ease_fungus_movement) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (a2 == Rules.tech_build_roads_fungus) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (a2 == Rules.tech_two_spec_abilities) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (a2 == Rules.tech_three_nutrients_sqr) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (a2 == Rules.tech_three_minerals_sqr) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (a2 == Rules.tech_three_energy_sqr) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
 
     text_get();
     if (Technology[a2].flags & 1) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (Technology[a2].flags & 2) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (Technology[a2].flags & 4) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (Technology[a2].flags & 8) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (Technology[a2].flags & 0x10) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (Technology[a2].flags & 0x40) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (Technology[a2].flags & 0x80) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (Technology[a2].flags & 0x100) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
 
     text_get();
     if (a2 == Rules.tech_orb_insert_sans_spc_elev) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (a2 == Rules.tech_mining_platform_bonus) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (a2 == Rules.tech_economic_victory) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
     text_get();
     if (a2 == Proposal[1].preq_tech) {
-        sub_44b340(a1);
+        emit_technology_help_line(a1);
     }
 
     text_get();
@@ -219,7 +219,7 @@ void __cdecl tech_heck(void (__cdecl *a1)(char *), int a2) {
                     // order and order_sea are read as a two-entry run.
                     parse_say(0, Order[4 + row].order[i], -1, -1);
                     parse_string(StringTemp, TextBufferGetPtr);
-                    sub_44b340(a1);
+                    emit_technology_help_line(a1);
                 }
             }
         }
@@ -235,7 +235,7 @@ void __cdecl tech_heck(void (__cdecl *a1)(char *), int a2) {
                 LPSTR name = Proposal[proposal].name;
                 says(StringTable.get(name));
                 strcpy(TextBufferGetPtr, StringTemp);
-                sub_44b340(a1);
+                emit_technology_help_line(a1);
             }
         }
     }
@@ -824,9 +824,9 @@ void __cdecl nullsub_227() {
 // Original effect: zero EAX and return; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C8C0 sub_44c8c0 0x0044C8C0-0x0044C8C3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C8C0-0x0044C8C3 zero EAX and return; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C880 ?help_tech@@YAXH@Z (src/datalink.cpp) and 0x0044C910 ?help_weapon@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?sub_44c8c0@@YAHXZ
+// symbol    ?help_unused_stub_c8c0@@YAHXZ
 // kind      game
-int __cdecl sub_44c8c0() {
+int __cdecl help_unused_stub_c8c0() {
     return 0;
 }
 
@@ -920,9 +920,9 @@ void __cdecl nullsub_234() {
 // Original effect: zero EAX and return; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C970 sub_44c970 0x0044C970-0x0044C973 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C970-0x0044C973 zero EAX and return; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C940 ?help_armor@@YAXH@Z (src/datalink.cpp) and 0x0044C980 ?help_chassis@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?sub_44c970@@YAHXZ
+// symbol    ?help_unused_stub_c970@@YAHXZ
 // kind      game
-int __cdecl sub_44c970() {
+int __cdecl help_unused_stub_c970() {
     return 0;
 }
 

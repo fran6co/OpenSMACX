@@ -120,7 +120,7 @@ Purpose: Find whether a faction can airdrop a unit onto a tile.
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x005B9F20 0x005BF1F0 0x00644F3A
-// symbol    ?sub_500380@@YAXHHH@Z
+// symbol    ?scan_airdrop_threats@@YAXHHH@Z
 //           The image's catalogue name is an uninformative `sub_` with no
 //           prototype and no callers; the body names it, not the catalogue.
 //           This tree spells it as an ordinary C++ free function, which
@@ -137,7 +137,7 @@ Purpose: Find whether a faction can airdrop a unit onto a tile.
 Return Value: n/a - the image discards the result; the walk is the effect.
 Status: MISMATCH.
 */
-void __cdecl sub_500380(int faction_id, int x, int y) {
+void __cdecl scan_airdrop_threats(int faction_id, int x, int y) {
     // Orbital insertion lets the drop reach anywhere on the map.
     int threshold;
     if (has_tech(Rules.tech_orb_insert_sans_spc_elev, faction_id)

@@ -268,7 +268,7 @@ Purpose: Select the live road or magtube terraforming rate from tile mask 0x4,
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004C99D0 sub_4c99d0 0x004C99D0-0x004C9A43 FILE BYTE_EXACT
-// symbol    ?sub_4c99d0@@YAHHH@Z
+// symbol    ?road_or_tube_build_rate@@YAHHH@Z
 // size      115 bytes
 // prototype
 // callers   0   call targets   0
@@ -278,7 +278,7 @@ Purpose: Select the live road or magtube terraforming rate from tile mask 0x4,
 Return Value: the selected terraforming rate plus tile-derived contributions
 Status: Coverage transcription - unclaimed body
 */
-int __cdecl sub_4c99d0(int x_coord, int y_coord) {
+int __cdecl road_or_tube_build_rate(int x_coord, int y_coord) {
     const Map *tile = MapTiles + MapLongitude * y_coord + (x_coord >> 1);
     const uint32_t bits = tile->bit;
     const int selected = (bits & BIT_ROAD) ? TERRA_MAGTUBE : TERRA_ROAD;
@@ -437,7 +437,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
     switch (action) {
     case TERRA_ROAD:
     case TERRA_MAGTUBE:
-        base_time = sub_4c99d0(x, y);
+        base_time = road_or_tube_build_rate(x, y);
         break;
     case TERRA_REMOVE_FUNGUS:
         if (has_abil(Vehs[veh_id].proto_id, ABL_FUNGICIDAL)) {
@@ -2231,7 +2231,7 @@ Purpose: Place fungus, clear the original improvement masks, raise low
          when the local faction can see it.
 
 // ORIGINAL: 0x004CE6B0 sub_4ce6b0 0x004CE6B0-0x004CE78D FILE BYTE_EXACT
-// symbol    ?sub_4ce6b0@@YAXHH@Z
+// symbol    ?plant_fungus_and_redraw@@YAXHH@Z
 // TRIED: caching the recomputed table index in one local instead of re-reading the row stride fresh each use loses the frame; the cached `half` matches the original's stack-slot reuse of the a2 parameter.
 // size      221 bytes
 // prototype
@@ -2242,7 +2242,7 @@ Purpose: Place fungus, clear the original improvement masks, raise low
 Return Value: n/a
 Status: Coverage transcription - unclaimed body
 */
-void __cdecl sub_4ce6b0(int x_coord, int y_coord) {
+void __cdecl plant_fungus_and_redraw(int x_coord, int y_coord) {
     bit_set(x_coord, y_coord, 0x20, 1);
     bit_set(x_coord, y_coord, 0x28805C, 0);
     bit_set(x_coord, y_coord, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, 0);
@@ -2337,7 +2337,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
             ConsoleGlobal.focus(x_spread, y_spread, focus_faction);
             focused_on_spread = true;
         }
-        // sub_4ce6b0 (0x004CE6B0), expanded here as in the image.
+        // plant_fungus_and_redraw (0x004CE6B0), expanded here as in the image.
         bit_set(x_spread, y_spread, BIT_FUNGUS, 1);
         bit_set(x_spread, y_spread, 0x28805C, 0);
         bit_set(x_spread, y_spread, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, 0);

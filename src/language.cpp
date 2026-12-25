@@ -44,7 +44,7 @@ int ChatShadowColors[8] = {
 };
 
 // ORIGINAL: 0x0058F4F0 sub_58f4f0 0x0058F4F0-0x0058F609 FILE BYTE_EXACT
-// symbol    ?sub_58f4f0@@YAPADPADHHH@Z
+// symbol    ?append_faction_adjective@@YAPADPADHHH@Z
 // LEVER: string-routines-are-calls the body was already right; the scaffold was compiling a string routine the image CALLS into an `/Oi` inline expansion. What was written down here as a tried source form - "VC6 lowers `local_104[0]=0;` as `and byte ptr [buf],0` rather than `mov`, and each branch shares one `lea` instead of recomputing it, both compiler instruction-selection choices at /O1 that plain restatement did not move" - was that expansion changing the register pressure around them. The if/else-if chain matching Ghidra's structure is the right shape and always was.
 // working copy - scaffold materialised by --work
 // size      281 bytes
@@ -55,7 +55,7 @@ int ChatShadowColors[8] = {
 // calls     0x00625880 0x00645470
 
 
-char * __cdecl sub_58f4f0(char *output, int faction_id, int plurality, int gender) {
+char * __cdecl append_faction_adjective(char *output, int faction_id, int plurality, int gender) {
     char parsed[256];
     char buffer[256];
 

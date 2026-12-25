@@ -358,14 +358,14 @@ int QuayleWin::on_key_click(int, int) {
 // Promoted historical seed; its superseded source path is Git provenance only.
 // ORIGINAL: 0x00496610 sub_496610 0x00496610-0x00496668 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the direct-page entry through QuayleWinGlobal, its existing page/chapter members and inherited Win modal virtual; preserve the original guards and clamp without fixed-address globals or manual virtual dispatch.","evidence":["Pinned original 00496610 reads page at [ebp+8], tests multiplayer DWORD 0093F660 and calls QuayleWin::init at 004951A0; nonzero init skips state/modal writes.","Source-owned QuayleWinGlobal at 00872CB0: original page 00874DF8 and chapter 00874DF4 are its +2148/+2144 members, exposed by typed setters.","Original indirect call at 00496660 uses vtable +E4, Win::set_modal slot 57, with three zero arguments and ignored result.","Clamp order is page >=25 to24, otherwise page <-1 to-1. Historical seed src/recovered/units/00496610.cpp in Git preserves the prior unit-level mismatch and scaffold experiments; they are not current matching claims."]}
-// symbol    ?sub_496610@@YAXH@Z
+// symbol    ?open_quayle_page@@YAXH@Z
 // size      88 bytes
 // callers   0   call targets   1
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x004951A0
 // indirect  0x00496660
-void __cdecl sub_496610(int page) {
+void __cdecl open_quayle_page(int page) {
     if (IsMultiplayerNet == 0) {
         if (QuayleWinGlobal.init() == 0) {
             if (page >= 0x19) {
@@ -393,5 +393,5 @@ void __cdecl quayle(int faction_id) {
     if (rating < (step * step) / 2) break;
     ++rank;
   }
-  sub_496610(rank);
+  open_quayle_page(rank);
 }

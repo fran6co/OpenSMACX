@@ -757,10 +757,10 @@ void FameWin::demote(int rank) {
 int __cdecl hof_load();
 int __cdecl hof_save();
 // WORKAROUND(inline): dead budget probe. The image's hall_of_fame
-// (0x0044AE50) expands hof_load and hof_save with their sub_44af90 bodies,
+// (0x0044AE50) expands hof_load and hof_save with their transfer_hall_of_fame bodies,
 // keeps hof_load's inner clear_hall_of_fame as the only out-of-line call to
 // 0x0044AF70 and expands hof_save's; the standalone hof_load/hof_save/
-// sub_44af90 copies expand it everywhere. Two zero-code expansions after the
+// transfer_hall_of_fame copies expand it everywhere. Two zero-code expansions after the
 // set_modal call reproduce that split (without them every clear_hall_of_fame
 // expands: 10 calls against the image's 11); no natural spelling found yet.
 static int hof_probe(int x) {
@@ -788,7 +788,7 @@ void __cdecl hall_of_fame(int add_current_player) {
 // RECOVERY_GENERATED: v1 vtable 0x0066C268 0x0066C3D0 ??_7FameWin@@6BWin@@@ 0x0044B200
 // RECOVERY_GENERATED: v1 vtable 0x0066C260 0x0066C268 ??_7FameWin@@6BBuffer@@@ 0x0044B200
 
-// Record cleanup: hof_load, hof_save and sub_44af90 expand it; only the
+// Record cleanup: hof_load, hof_save and transfer_hall_of_fame expand it; only the
 // hof_load expansion inside hall_of_fame keeps a call (inline budget).
 // Original filenames are unknown.
 
@@ -821,8 +821,8 @@ Purpose: Hall-of-fame I/O: store the read/write mode, then transfer the
 // The pinned 0x0064603F/0x00646178 targets are CRT fwrite/fread wrappers.
 // The retained LEVER describes the seed's integer-address spelling; this
 // typed loop expresses the fixed 35-record table as seven groups of five.
-// symbol    ?sub_44af90@@YAHPAU_iobuf@@H@Z
-int __cdecl sub_44af90(FILE *a1, int a2) {
+// symbol    ?transfer_hall_of_fame@@YAHPAU_iobuf@@H@Z
+int __cdecl transfer_hall_of_fame(FILE *a1, int a2) {
     HallOfFameIO = a2;
     int result;
     if (a2 != 0) {
@@ -863,7 +863,7 @@ int __cdecl hof_save() {
     if (file == 0) {
         return 1;
     }
-    sub_44af90(file, 1);
+    transfer_hall_of_fame(file, 1);
     fclose(file);
     return 0;
 }
@@ -893,7 +893,7 @@ int __cdecl hof_load() {
         clear_hall_of_fame();
         return 1;
     }
-    sub_44af90(f, 0);
+    transfer_hall_of_fame(f, 0);
     fclose(f);
     return 0;
 }

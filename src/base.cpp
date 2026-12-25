@@ -2502,7 +2502,7 @@ event_tail:
 
 /*
 // ORIGINAL: 0x004E7DB0 sub_4e7db0 0x004E7DB0-0x004E7DBD BYTE_EXACT
-// symbol    ?sub_4e7db0@@YAHXZ
+// symbol    ?clear_tile_yield_restriction@@YAHXZ
 // size      13 bytes
 // prototype
 // callers   0   call targets   0
@@ -2512,7 +2512,7 @@ event_tail:
 Return Value: zero
 Status: Complete
 */
-int __cdecl sub_4e7db0() {
+int __cdecl clear_tile_yield_restriction() {
     TileYieldRestricted = 0;
     return 0;
 }

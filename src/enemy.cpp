@@ -1981,7 +1981,7 @@ Purpose: Return 1 immediately for a unity-bonus tile. Otherwise select the
          lacks fungus or lies below the ocean-shelf altitude; else return 0.
 
 // ORIGINAL: 0x00565160 sub_565160 0x00565160-0x0056531A FILE BYTE_EXACT
-// symbol    ?sub_565160@@YAHHHH@Z
+// symbol    ?nutrient_bonus_or_nearby_friendly_base@@YAHHHH@Z
 // TRIED (seed): two-phase radius-table scan (find owning base, then scan
 //            around it) with direct treaty-flags array indexing; reaches #11
 //            before the second bonus_at-style helper call ordering
@@ -1999,7 +1999,7 @@ Status: Coverage transcription - unclaimed body. The original mapping and
         Map owns the climate and fungus bits. The image calls bonus_at out
         of line; source inlining remains a separate measurement question.
 */
-int __cdecl sub_565160(int faction_id, int tile_x, int tile_y) {
+int __cdecl nutrient_bonus_or_nearby_friendly_base(int faction_id, int tile_x, int tile_y) {
     int found = -1;
     if (bonus_at(tile_x, tile_y, 0) == 3) {
         return 1;
@@ -9259,7 +9259,7 @@ Status: Complete
 // LEVER (2026-11-07): the round-map arm as a ternary,
 //        `return dist > (int)MapLongitude ? MapLongitudeBounds - dist : dist;`
 //        inside `if (!(MapIsFlat & 1))`, gives the trailing `mov ecx, eax`
-//        and is byte-exact; it also made sub_500380 exact and no x_dist
+//        and is byte-exact; it also made scan_airdrop_threats exact and no x_dist
 //        caller in the 17 files that use it lost a match.
 
 // ORIGINAL: 0x005797D0 ?site_at@@YAHHHH@Z 0x005797D0-0x00579832 FILE BYTE_EXACT

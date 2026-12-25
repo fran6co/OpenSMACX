@@ -65,27 +65,27 @@
 
 // Diplomacy state in image order. The word before DiplomacyProposalMode
 // at 0x0093FAAC has no identified owner.
-// RECOVERY_OBJECT: v2 0x0093F7B4 0x0093F7B8 ?DiploScratchF7B4@@3HA 0x0055778C
+// RECOVERY_OBJECT: v4 0x0093F7B4 0x0093F7B8 ?DiploScratchF7B4@@3HA 0x0055778C target ?DiploSocConflict@@3HA
 // communicate clears this DWORD at 55778A, writes one at 55782E, and tests
 // it at 55792C before the ordered agenda update at 557935. The broader
 // lifetime/meaning remain unproved; the bound is its DWORD access width.
-int DiploScratchF7B4 = 0;
-// RECOVERY_OBJECT: v2 0x0093F7B8 0x0093F7BC ?DiploScratchF7B8@@3HA 0x0053B7B5
-int DiploScratchF7B8 = 0;
+int DiploSocConflict = 0;
+// RECOVERY_OBJECT: v4 0x0093F7B8 0x0093F7BC ?DiploScratchF7B8@@3HA 0x0053B7B5 target ?DiploEnemyAlly@@3HA
+int DiploEnemyAlly = 0;
 // PlanBattleFactionA and PlanBattleFactionB are written by battle_plans and read by battle_routine. The
 // pinned initial DWORDs are zero; names are source roles, not recovered
 // original COFF symbols.
 // RECOVERY_OBJECT: v1 0x0093F7BC ?PlanBattleFactionA@@3HA
 int PlanBattleFactionA = 0;
-// RECOVERY_OBJECT: v2 0x0093F7C0 0x0093F7C4 ?DiploScratchF7C0@@3HA 0x0053E800
-int DiploScratchF7C0 = 0;
+// RECOVERY_OBJECT: v4 0x0093F7C0 0x0093F7C4 ?DiploScratchF7C0@@3HA 0x0053E800 target ?DiploTradeWantValue4@@3HA
+int DiploTradeWantValue4 = 0;
 // tech_trade clears this distinct dword at 0x00541158 and sets it at
 // 0x00543094. It is not part of F7C0, whose original extent ends here.
 // Keep a neutral name until its full producer/consumer role is established.
-// RECOVERY_OBJECT: v2 0x0093F7C4 0x0093F7C8 ?DiploScratchF7C4@@3HA 0x00541100
-int DiploScratchF7C4 = 0;
-// RECOVERY_OBJECT: v2 0x0093F7C8 0x0093F7CC ?DiploScratchF7C8@@3HA 0x0053BC67
-int DiploScratchF7C8 = 0;
+// RECOVERY_OBJECT: v4 0x0093F7C4 0x0093F7C8 ?DiploScratchF7C4@@3HA 0x00541100 target ?DiploTradeDeclined@@3HA
+int DiploTradeDeclined = 0;
+// RECOVERY_OBJECT: v4 0x0093F7C8 0x0093F7CC ?DiploScratchF7C8@@3HA 0x0053BC67 target ?DiploMutualFaction@@3HA
+int DiploMutualFaction = 0;
 // The faction whose voice the next popup speaks in. Popup::start (0x00406380)
 // and popp(0x0048C0A0) are the only readers: each bounds it to 1..7 and, when
 // Players[it].rule_flags has RFLAG_ALIEN, reads the dialogue out of
@@ -100,30 +100,30 @@ int PopupDialogFactionID = 0;  // 0x0093F7CC
 // RECOVERY_OBJECT: v2 0x0093F7D0 0x0093F7D4 ?DiplomacyProposalGateCount@@3HA 0x00551808
 int DiplomacyProposalGateCount = 0;
 // RECOVERY_OBJECT: v4 0x0093F7D4 0x0093F7D8 ?DiploScratchF7D4@@3HA 0x0053BC55 target _DiploScratchF7D4
-static int DiploScratchF7D4 = 0;
-// RECOVERY_OBJECT: v2 0x0093F7D8 0x0093F7DC ?DiploScratchF7D8@@3HA 0x0053BC5B
-int DiploScratchF7D8 = 0;
+static int DiploUnmetEnemy = 0;
+// RECOVERY_OBJECT: v4 0x0093F7D8 0x0093F7DC ?DiploScratchF7D8@@3HA 0x0053BC5B target ?DiploPlayerEnemy@@3HA
+int DiploPlayerEnemy = 0;
 // Native54C560 reads each independent DWORD after text callbacks. Initial
 // image words are zero; semantics and complete producer coverage stay open.
 // Each is bounded by its DWORD access width.
-// RECOVERY_OBJECT: v2 0x0093F7DC 0x0093F7E0 ?DiploScratchF7DC@@3HA 0x005584EA
-int DiploScratchF7DC = 0;
-// RECOVERY_OBJECT: v2 0x0093F7E0 0x0093F7E4 ?DiploScratchF7E0@@3HA 0x0053AC2E
-int DiploScratchF7E0 = 0;
-// RECOVERY_OBJECT: v2 0x0093F7E4 0x0093F7E8 ?DiploScratchF7E4@@3HA 0x0053AD4A
-int DiploScratchF7E4 = 0;
+// RECOVERY_OBJECT: v4 0x0093F7DC 0x0093F7E0 ?DiploScratchF7DC@@3HA 0x005584EA target ?DiploPeaceFaction@@3HA
+int DiploPeaceFaction = 0;
+// RECOVERY_OBJECT: v4 0x0093F7E0 0x0093F7E4 ?DiploScratchF7E0@@3HA 0x0053AC2E target ?DiploRivalPactCount@@3HA
+int DiploRivalPactCount = 0;
+// RECOVERY_OBJECT: v4 0x0093F7E4 0x0093F7E8 ?DiploScratchF7E4@@3HA 0x0053AD4A target ?DiploSpokeTurn@@3HA
+int DiploSpokeTurn = 0;
 // RECOVERY_OBJECT: v4 0x0093F7E8 0x0093F7EC ?DiploScratchF7E8@@3HA 0x0053BC4F target _DiploScratchF7E8
-static int DiploScratchF7E8 = 0;
-// RECOVERY_OBJECT: v2 0x0093F7EC 0x0093F7F0 ?DiploScratchF7EC@@3HA 0x0053E800
-int DiploScratchF7EC = 0;
-// RECOVERY_OBJECT: v2 0x0093F7F0 0x0093F7F4 ?DiploScratchF7F0@@3HA 0x0053AAB1
-int DiploScratchF7F0 = 0;
-// RECOVERY_OBJECT: v2 0x0093F7F4 0x0093F7F8 ?DiploScratchF7F4@@3HA 0x0053E800
-int DiploScratchF7F4 = 0;
-// RECOVERY_OBJECT: v2 0x0093F7F8 0x0093F7FC ?DiploScratchF7F8@@3HA 0x0053AC3A
-int DiploScratchF7F8 = 0;
-// RECOVERY_OBJECT: v2 0x0093F7FC 0x0093F800 ?DiploScratchF7FC@@3HA 0x0053AC34
-int DiploScratchF7FC = 0;
+static int DiploHelpFaction = 0;
+// RECOVERY_OBJECT: v4 0x0093F7EC 0x0093F7F0 ?DiploScratchF7EC@@3HA 0x0053E800 target ?DiploTradeOfferValue2@@3HA
+int DiploTradeOfferValue2 = 0;
+// RECOVERY_OBJECT: v4 0x0093F7F0 0x0093F7F4 ?DiploScratchF7F0@@3HA 0x0053AAB1 target ?DiploRunawayLeader@@3HA
+int DiploRunawayLeader = 0;
+// RECOVERY_OBJECT: v4 0x0093F7F4 0x0093F7F8 ?DiploScratchF7F4@@3HA 0x0053E800 target ?DiploTradeTechProject@@3HA
+int DiploTradeTechProject = 0;
+// RECOVERY_OBJECT: v4 0x0093F7F8 0x0093F7FC ?DiploScratchF7F8@@3HA 0x0053AC3A target ?DiploRivalPactScore@@3HA
+int DiploRivalPactScore = 0;
+// RECOVERY_OBJECT: v4 0x0093F7FC 0x0093F800 ?DiploScratchF7FC@@3HA 0x0053AC34 target ?DiploRivalStrongPacts@@3HA
+int DiploRivalStrongPacts = 0;
 // RECOVERY_OBJECT: v2 0x0093F800 0x0093F804 ?DiploScratchF800@@3HA 0x0053E800
 int DiploScratchF800 = 0;
 // BestProtoForTrade and BestProtoToMention hold prototype IDs or -1.
@@ -133,30 +133,30 @@ int DiploScratchF800 = 0;
 // is the prototype the speaking faction brags about.
 // RECOVERY_OBJECT: v2 0x0093F804 0x0093F808 ?BestProtoForTrade@@3HA 0x0053A486
 int BestProtoForTrade = 0;  // 0x0093F804
-// RECOVERY_OBJECT: v2 0x0093F808 0x0093F80C ?DiploScratchF808@@3HA 0x0053BC70
-int DiploScratchF808 = 0;
+// RECOVERY_OBJECT: v4 0x0093F808 0x0093F80C ?DiploScratchF808@@3HA 0x0053BC70 target ?DiploRivalWarCount@@3HA
+int DiploRivalWarCount = 0;
 // RECOVERY_OBJECT: v2 0x0093F80C 0x0093F810 ?DiploScratchF80C@@3HA 0x0053E800
 int DiploScratchF80C = 0;
 // RECOVERY_OBJECT: v1 0x0093F810 ?PlanBattleFactionB@@3HA
 int PlanBattleFactionB = 0;
-// RECOVERY_OBJECT: v2 0x0093F814 0x0093F818 ?DiploScratchF814@@3HA 0x0053E800
-int DiploScratchF814 = 0;
+// RECOVERY_OBJECT: v4 0x0093F814 0x0093F818 ?DiploScratchF814@@3HA 0x0053E800 target ?DiploTradeWantValue1@@3HA
+int DiploTradeWantValue1 = 0;
 // Original region walk clears indices1..127, deliberately retaining index0.
 // RECOVERY_OBJECT: v2 0x0093F818 0x0093FA18 ?DiplomacyRegionMask@@3PAIA 0x0053AE84
 uint32_t DiplomacyRegionMask[128] = {0};
-// RECOVERY_OBJECT: v2 0x0093FA18 0x0093FA1C ?DiploScratchFA18@@3HA 0x0053E800
-int DiploScratchFA18 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA1C 0x0093FA20 ?DiploScratchFA1C@@3HA 0x0053E800
-int DiploScratchFA1C = 0;
-// RECOVERY_OBJECT: v2 0x0093FA20 0x0093FA24 ?DiploScratchFA20@@3HA 0x0053E800
-int DiploScratchFA20 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA24 0x0093FA28 ?DiploScratchFA24@@3HA 0x0053C0EF
-int DiploScratchFA24 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA28 0x0093FA2C ?DiploScratchFA28@@3HA 0x0053E800
-int DiploScratchFA28 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA2C 0x0093FA30 ?DiploScratchFA2C@@3HA 0x0053A9C7
-int DiploScratchFA2C = 0;
-// At 0x0054D410, DiploScratchFA30 and DiploScratchFA7C hold offered/requested
+// RECOVERY_OBJECT: v4 0x0093FA18 0x0093FA1C ?DiploScratchFA18@@3HA 0x0053E800 target ?DiploTradeWantTech2@@3HA
+int DiploTradeWantTech2 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA1C 0x0093FA20 ?DiploScratchFA1C@@3HA 0x0053E800 target ?DiploTradeWantTech3@@3HA
+int DiploTradeWantTech3 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA20 0x0093FA24 ?DiploScratchFA20@@3HA 0x0053E800 target ?DiploTradeWantValue3@@3HA
+int DiploTradeWantValue3 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA24 0x0093FA28 ?DiploScratchFA24@@3HA 0x0053C0EF target ?DiploCanSurrender@@3HA
+int DiploCanSurrender = 0;
+// RECOVERY_OBJECT: v4 0x0093FA28 0x0093FA2C ?DiploScratchFA28@@3HA 0x0053E800 target ?DiploTradeWantTech4@@3HA
+int DiploTradeWantTech4 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA2C 0x0093FA30 ?DiploScratchFA2C@@3HA 0x0053A9C7 target ?DiploCapturedBases@@3HA
+int DiploCapturedBases = 0;
+// At 0x0054D410, DiploBidBaseSwapID and DiploAskBaseSwapID hold offered/requested
 // base IDs. Initial words are zero; allocation extent and other producers
 // remain unverified, so these are start-only bindings, not a bounded layout claim.
 // File-static: only this TU uses them, and where base_swap inlines
@@ -164,33 +164,33 @@ int DiploScratchFA2C = 0;
 // the callee-saved register (54D6F3, 54D742, 54DA6D, 54DBF8; threaten 54A70C).
 // VC6 emits that copy only for internal-linkage data, not an external int.
 // RECOVERY_OBJECT: v4 0x0093FA30 ?DiploScratchFA30@@3HA target _DiploScratchFA30
-static int DiploScratchFA30 = 0;
+static int DiploBidBaseSwapID = 0;
 // Shared proposal selection; threaten and proposal dispatch read this slot.
-// RECOVERY_OBJECT: v2 0x0093FA34 0x0093FA38 ?DiploScratchFA34@@3HA 0x0054F420
-int DiploScratchFA34 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA38 0x0093FA3C ?DiploScratchFA38@@3HA 0x0053BC61
-int DiploScratchFA38 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA34 0x0093FA38 ?DiploScratchFA34@@3HA 0x0054F420 target ?DiploCurrentProposal@@3HA
+int DiploCurrentProposal = 0;
+// RECOVERY_OBJECT: v4 0x0093FA38 0x0093FA3C ?DiploScratchFA38@@3HA 0x0053BC61 target ?DiploUnmetFaction@@3HA
+int DiploUnmetFaction = 0;
 // RECOVERY_OBJECT: v2 0x0093FA3C 0x0093FA40 ?DiploScratchFA3C@@3HA 0x005A55B8
 int DiploScratchFA3C = 0;
 // RECOVERY_OBJECT: v2 0x0093FA40 0x0093FA44 ?BestProtoToMention@@3HA 0x0053A237
 int BestProtoToMention = 0;  // 0x0093FA40
-// RECOVERY_OBJECT: v2 0x0093FA44 0x0093FA48 ?DiploScratchFA44@@3HA 0x0053E800
-int DiploScratchFA44 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA44 0x0093FA48 ?DiploScratchFA44@@3HA 0x0053E800 target ?DiploTradeWantValue2@@3HA
+int DiploTradeWantValue2 = 0;
 // communicate clears this DWORD at 0x00550080; tech_trade reads it at
 // 0x005414ED and sets it at 0x0054200F. battle_plans reads it at 0x0054B2AA.
 // The initial image word is zero. This neutral scalar models the observed
 // accesses only: meaning and full producer lifecycle remain unverified; the
 // bound is its DWORD access width.
-// RECOVERY_OBJECT: v2 0x0093FA48 0x0093FA4C ?DiploScratchFA48@@3HA 0x00550080
-int DiploScratchFA48 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA4C 0x0093FA50 ?DiploScratchFA4C@@3HA 0x0053B7B0
-int DiploScratchFA4C = 0;
-// RECOVERY_OBJECT: v2 0x0093FA50 0x0093FA54 ?DiploScratchFA50@@3HA 0x0053A9BD
-int DiploScratchFA50 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA54 0x0093FA58 ?DiploScratchFA54@@3HA 0x0053AC25
-int DiploScratchFA54 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA58 0x0093FA5C ?DiploScratchFA58@@3HA 0x0053A9C2
-int DiploScratchFA58 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA48 0x0093FA4C ?DiploScratchFA48@@3HA 0x00550080 target ?DiploMapsTraded@@3HA
+int DiploMapsTraded = 0;
+// RECOVERY_OBJECT: v4 0x0093FA4C 0x0093FA50 ?DiploScratchFA4C@@3HA 0x0053B7B0 target ?DiploEnemyAllyCount@@3HA
+int DiploEnemyAllyCount = 0;
+// RECOVERY_OBJECT: v4 0x0093FA50 0x0093FA54 ?DiploScratchFA50@@3HA 0x0053A9BD target ?DiploExposedBaseCount@@3HA
+int DiploExposedBaseCount = 0;
+// RECOVERY_OBJECT: v4 0x0093FA54 0x0093FA58 ?DiploScratchFA54@@3HA 0x0053AC25 target ?DiploPlayerPactCount@@3HA
+int DiploPlayerPactCount = 0;
+// RECOVERY_OBJECT: v4 0x0093FA58 0x0093FA5C ?DiploScratchFA58@@3HA 0x0053A9C2 target ?DiploOpenBaseID@@3HA
+int DiploOpenBaseID = 0;
 // Original54DD57 resets this selector;54E3F9/54E6FD store modal faction
 // choices, subsequently used to select Player records and by buy_tech mode13.
 // Initial image word is zero; other producer coverage remains unfinished.
@@ -198,28 +198,28 @@ int DiploScratchFA58 = 0;
 // net_double_cross(.., cell, ..) loads it into EAX and copies it to EBX
 // (549FBC), the internal-linkage pattern.
 // RECOVERY_OBJECT: v4 0x0093FA5C ?DiploScratchFA5C@@3HA target _DiploScratchFA5C
-static int DiploScratchFA5C = 0;
+static int DiploProposalFaction = 0;
 // RECOVERY_OBJECT: v2 0x0093FA60 0x0093FA64 ?DiploScratchFA60@@3HA 0x005755D8
 int DiploScratchFA60 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA64 0x0093FA68 ?DiploScratchFA64@@3HA 0x0053A9D1
-int DiploScratchFA64 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA68 0x0093FA6C ?DiploScratchFA68@@3HA 0x0053BC41
-int DiploScratchFA68 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA6C 0x0093FA70 ?DiploScratchFA6C@@3HA 0x0053E800
-int DiploScratchFA6C = 0;
-// RECOVERY_OBJECT: v2 0x0093FA70 0x0093FA74 ?DiploScratchFA70@@3HA 0x0053C21E
-int DiploScratchFA70 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA64 0x0093FA68 ?DiploScratchFA64@@3HA 0x0053A9D1 target ?DiploNearEndgame@@3HA
+int DiploNearEndgame = 0;
+// RECOVERY_OBJECT: v4 0x0093FA68 0x0093FA6C ?DiploScratchFA68@@3HA 0x0053BC41 target ?DiploPrevHostility@@3HA
+int DiploPrevHostility = 0;
+// RECOVERY_OBJECT: v4 0x0093FA6C 0x0093FA70 ?DiploScratchFA6C@@3HA 0x0053E800 target ?DiploTradeOfferProject1@@3HA
+int DiploTradeOfferProject1 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA70 0x0093FA74 ?DiploScratchFA70@@3HA 0x0053C21E target ?DiploCanBetray@@3HA
+int DiploCanBetray = 0;
 // Extent: compiled sizeof 0x4; next mapped object at 0x0093FA78.
 // RECOVERY_OBJECT: v2 0x0093FA74 0x0093FA78 ?DiploFriction@@3HA 0x00427F4F
 int DiploFriction = 0;  // 0x0093FA74 // not always bounded, should it be 0-20?
-// RECOVERY_OBJECT: v2 0x0093FA78 0x0093FA7C ?DiploScratchFA78@@3HA 0x0053AB4D
-int DiploScratchFA78 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA78 0x0093FA7C ?DiploScratchFA78@@3HA 0x0053AB4D target ?DiploReputation@@3HA
+int DiploReputation = 0;
 // RECOVERY_OBJECT: v4 0x0093FA7C ?DiploScratchFA7C@@3HA target _DiploScratchFA7C
-static int DiploScratchFA7C = 0;
-// RECOVERY_OBJECT: v2 0x0093FA80 0x0093FA84 ?DiploScratchFA80@@3HA 0x0053A9B8
-int DiploScratchFA80 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA84 0x0093FA88 ?DiploScratchFA84@@3HA 0x0053E800
-int DiploScratchFA84 = 0;
+static int DiploAskBaseSwapID = 0;
+// RECOVERY_OBJECT: v4 0x0093FA80 0x0093FA84 ?DiploScratchFA80@@3HA 0x0053A9B8 target ?DiploConquestFear@@3HA
+int DiploConquestFear = 0;
+// RECOVERY_OBJECT: v4 0x0093FA84 0x0093FA88 ?DiploScratchFA84@@3HA 0x0053E800 target ?DiploTradeOfferProject2@@3HA
+int DiploTradeOfferProject2 = 0;
 // RECOVERY_OBJECT: v2 0x0093FA88 0x0093FA8C ?DiploScratchFA88@@3HA 0x005A576C
 int DiploScratchFA88 = 0;
 // communicate clears this separate DWORD at 0x0055003B and writes it at
@@ -227,24 +227,24 @@ int DiploScratchFA88 = 0;
 // Initial image storage is zero. The bound is its DWORD access width; it does
 // not prove semantics or complete lifecycle;
 // do not alias it to the independently accessed neighboring scratch cells.
-// RECOVERY_OBJECT: v2 0x0093FA8C 0x0093FA90 ?DiploScratchFA8C@@3HA 0x0055003B
-int DiploScratchFA8C = 0;
-// RECOVERY_OBJECT: v2 0x0093FA90 0x0093FA94 ?DiploScratchFA90@@3HA 0x0053AA18
-int DiploScratchFA90 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA94 0x0093FA98 ?DiploScratchFA94@@3HA 0x005584E5
-int DiploScratchFA94 = 0;
+// RECOVERY_OBJECT: v4 0x0093FA8C 0x0093FA90 ?DiploScratchFA8C@@3HA 0x0055003B target ?DiploAcceptedFaction@@3HA
+int DiploAcceptedFaction = 0;
+// RECOVERY_OBJECT: v4 0x0093FA90 0x0093FA94 ?DiploScratchFA90@@3HA 0x0053AA18 target ?DiploRivalOutranks@@3HA
+int DiploRivalOutranks = 0;
+// RECOVERY_OBJECT: v4 0x0093FA94 0x0093FA98 ?DiploScratchFA94@@3HA 0x005584E5 target ?DiploCommonEnemy@@3HA
+int DiploCommonEnemy = 0;
 // RECOVERY_OBJECT: v2 0x0093FA98 0x0093FA9C ?DiploScratchFA98@@3HA 0x005A5738
 int DiploScratchFA98 = 0;
-// RECOVERY_OBJECT: v2 0x0093FA9C 0x0093FAA0 ?DiploScratchFA9C@@3HA 0x0053BC47
-int DiploScratchFA9C = 0;
+// RECOVERY_OBJECT: v4 0x0093FA9C 0x0093FAA0 ?DiploScratchFA9C@@3HA 0x0053BC47 target ?DiploGoodwill@@3HA
+int DiploGoodwill = 0;
 // RECOVERY_OBJECT: v2 0x0093FAA0 0x0093FAA4 ?DiploScratchFAA0@@3HA 0x0053A9A9
 int DiploScratchFAA0 = 0;
-// RECOVERY_OBJECT: v2 0x0093FAA4 0x0093FAA8 ?DiploScratchFAA4@@3HA 0x0053E800
-int DiploScratchFAA4 = 0;
+// RECOVERY_OBJECT: v4 0x0093FAA4 0x0093FAA8 ?DiploScratchFAA4@@3HA 0x0053E800 target ?DiploTradeOfferValue1@@3HA
+int DiploTradeOfferValue1 = 0;
 // Native tech_analysis initializes all four IDs to -1 before ranking offers.
 // The IDs occupy separate words in the original shared storage.
-// RECOVERY_OBJECT: v2 0x0093FAA8 0x0093FAAC ?DiploScratchFAA8@@3HA 0x0053E800
-int DiploScratchFAA8 = 0;
+// RECOVERY_OBJECT: v4 0x0093FAA8 0x0093FAAC ?DiploScratchFAA8@@3HA 0x0053E800 target ?DiploTradeWantTech1@@3HA
+int DiploTradeWantTech1 = 0;
 // Zero storage the image reserves here without any reference; name inferred.
 // RECOVERY_OBJECT: v1 0x0093FAAC ?DiplomacyUnusedState@@3HA
 int DiplomacyUnusedState = 0;
@@ -278,10 +278,10 @@ int DiplomacyEndState = 0;
 // The original initial value is zero; callback updates must remain visible.
 // RECOVERY_OBJECT: v2 0x0093FACC 0x0093FAD0 ?DiplomacyContactResult@@3HA 0x0053E470
 int DiplomacyContactResult = 0;
-// RECOVERY_OBJECT: v2 0x0093FAD0 0x0093FAD4 ?DiploScratchFAD0@@3HA 0x0054F420
-int DiploScratchFAD0 = 0;
-// RECOVERY_OBJECT: v2 0x0093FAD4 0x0093FAD8 ?DiploScratchFAD4@@3HA 0x0054F420
-int DiploScratchFAD4 = 0;
+// RECOVERY_OBJECT: v4 0x0093FAD0 0x0093FAD4 ?DiploScratchFAD0@@3HA 0x0054F420 target ?DiploMenuFlagA@@3HA
+int DiploMenuFlagA = 0;
+// RECOVERY_OBJECT: v4 0x0093FAD4 0x0093FAD8 ?DiploScratchFAD4@@3HA 0x0054F420 target ?DiploMenuFlagB@@3HA
+int DiploMenuFlagB = 0;
 // Shared map-transfer outcome. Native543A3B clears and543AF0 sets;
 // proposal producers545E5B/545E72/54F62D and reader557AEE remain seed
 // obligations, not proof of completed diplomacy workflow coverage.
@@ -894,8 +894,8 @@ int __cdecl pop_expire() {
 // diplomacy_caption, which expands it (0x00539B4A..0x00539B6B).
 // ORIGINAL: 0x00539970 sub_539970 0x00539970-0x00539998 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:3f7fc8f78d783f09c46cddc646c31c2f5eb6d013:src/recovered/00539970.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x539970 complete original body; independent source-owner review.", "source:src/diplopop.cpp and corresponding header own real receiver/dependencies; count-zero copy underflow is intentionally unchanged."], "reason": "Complete typed application helper; retain original call ordering, argument contract and historical obligation."}
-// symbol    ?sub_539970@@YAXXZ
-void __cdecl sub_539970() {
+// symbol    ?redraw_visible_diplomacy_info@@YAXXZ
+void __cdecl redraw_visible_diplomacy_info() {
     DiploPop &popup = DiplomacyPopup;
     if (static_cast<Win &>(popup).is_visible()) {
         popup.draw_info();
@@ -948,7 +948,7 @@ void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
     }
 
     parse_says(7, caption, -1, -1);
-    sub_539970();
+    redraw_visible_diplomacy_info();
 }
 
 /*
@@ -1675,10 +1675,10 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     DiploFrictionFactionID = other;
     PopupDialogFactionID = other;
     // Chained stores land rightmost first: FA60, FAA0, FA88, FA98, FA80, FA50, FA58, FA2C.
-    DiploScratchFA2C = DiploScratchFA58 = DiploScratchFA50 = DiploScratchFA80
+    DiploCapturedBases = DiploOpenBaseID = DiploExposedBaseCount = DiploConquestFear
         = DiploScratchFA98 = DiploScratchFA88 = DiploScratchFAA0 = DiploScratchFA60 = 0;
-    DiploScratchFA64 = at_climax(faction);
-    DiploScratchFA90 = PlayersData[other].ranking > PlayersData[faction].ranking;
+    DiploNearEndgame = at_climax(faction);
+    DiploRivalOutranks = PlayersData[other].ranking > PlayersData[faction].ranking;
     if (great_satan(faction, 0) && PlayersData[other].current_num_bases > 1
         && (!has_treaty(faction, other, 1)
             || (PlayersData[other].ranking >= 5
@@ -1690,22 +1690,22 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     }
     if (FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[7]] > FactionRankingScores[faction] * 2
         && PlayersData[other].ranking != 7) {
-        DiploScratchF7F0 = 1;
+        DiploRunawayLeader = 1;
     } else {
-        DiploScratchF7F0 = 0;
+        DiploRunawayLeader = 0;
     }
     if (PlayersData[other].flags & 0x800000) {
         DiploScratchFA3C = 1;
-        DiploScratchF7F0 = 0;
+        DiploRunawayLeader = 0;
     }
     if (PlayersData[other].flags & 0x400000) {
         DiploScratchFA3C = 0;
-        DiploScratchF7F0 = 1;
+        DiploRunawayLeader = 1;
     }
     DiploFriction = friction_level(other, faction);
     int blemishes = range(PlayersData[faction].integrity_blemishes
         - PlayersData[faction].diplo_favors[other], 0, 99);
-    DiploScratchFA78 = blemishes;
+    DiploReputation = blemishes;
     int ideology = 0;
     // The ideology category is read inline, with no local of its own: the
     // pending-model index then adds the faction row to the category
@@ -1731,7 +1731,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
             + GameDataStateStorage.fields_.turn_current_num_ / 25 + 2;
     }
     // Stored FA54, F7E0, F7FC, F7F8.
-    DiploScratchF7F8 = DiploScratchF7FC = DiploScratchF7E0 = DiploScratchFA54 = 0;
+    DiploRivalPactScore = DiploRivalStrongPacts = DiploRivalPactCount = DiploPlayerPactCount = 0;
     // fight is read after the zero stores: declared before them, its load and
     // the Players offset take the window's registers in another order
     // (0x0053AC14..0x0053AC8D; fe 277 -> 250, w4k r117).
@@ -1747,20 +1747,20 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         maximum_bases[allied_faction] = 1;
         if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << allied_faction)) {
             if (has_treaty(faction, allied_faction, 1) && !has_treaty(allied_faction, faction, 0x2000000)) {
-                DiploScratchFA54++;
+                DiploPlayerPactCount++;
             }
             if (has_treaty(other, allied_faction, 1)) {
                 if (PlayersData[allied_faction].ranking >= 5 && PlayersData[other].ranking < 5
-                    && allied_faction != faction && !DiploScratchF7F0) {
-                    DiploScratchF7FC++;
+                    && allied_faction != faction && !DiploRunawayLeader) {
+                    DiploRivalStrongPacts++;
                 }
-                DiploScratchF7E0++;
-                DiploScratchF7F8 += FactionRankingScores[allied_faction];
+                DiploRivalPactCount++;
+                DiploRivalPactScore += FactionRankingScores[allied_faction];
             }
         }
     }
     if (update) {
-        DiploScratchF7E4 = PlayersData[faction].diplo_spoke[other];
+        DiploSpokeTurn = PlayersData[faction].diplo_spoke[other];
     }
     int faction_morale = Players[faction].rule_morale + 16
         + range(PlayersData[faction].soc_effect_pending.values_[SocialEffect::MORALE], -4, 4);
@@ -1789,7 +1789,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         const int owner = home.faction_id_current;
         if (owner == faction) {
             if (home.faction_id_former == other) {
-                DiploScratchFA2C++;
+                DiploCapturedBases++;
             }
         } else if (owner != other) {
             continue;
@@ -1849,11 +1849,11 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
                 }
                 if (owner == faction) {
                     if (radius_vehicle_owner(near_tile) == other) {
-                        DiploScratchFA50++;
+                        DiploExposedBaseCount++;
                         break;
                     }
                 } else if (radius_vehicle_owner(near_tile) == faction) {
-                    DiploScratchFA58 = base_id; // Original stores the base index, including zero.
+                    DiploOpenBaseID = base_id; // Original stores the base index, including zero.
                     DiploScratchFA98 += Bases[base_id].population_size * 8;
                     break;
                 }
@@ -1918,11 +1918,11 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     // WORKAROUND(decl): A local faction ID for these comparisons shifts
     // VC6's loop value numbers so the facility offset comes first at 0x0053AE36.
     const int our_side = faction;
-    DiploScratchFA88 = (DiploScratchFA50 + 1) * DiploScratchFA88;
-    if (DiploScratchFA50 && !has_treaty(our_side, other, 7)) {
+    DiploScratchFA88 = (DiploExposedBaseCount + 1) * DiploScratchFA88;
+    if (DiploExposedBaseCount && !has_treaty(our_side, other, 7)) {
         DiploScratchFA60 = 1;
     }
-    if (DiploScratchFA64 && DiploScratchFA90) {
+    if (DiploNearEndgame && DiploRivalOutranks) {
         DiploScratchFA60 = DiploScratchFA3C ? 2 : 3; // neg/sbb/add 3
     }
     if (PlayersData[our_side].current_num_bases && PlayersData[other].current_num_bases) {
@@ -1968,18 +1968,18 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     // Mac witness (diplomacy_check__Fiii +0x1284..0x13b8): no flag; the two
     // FA3C = 1 stores sit in a nested if and the FA98 = 0 block tests FA3C.
     // The image threads both stores straight into that block (two copies).
-    if (GameDataStateStorage.fields_.turn_current_num_ >= grace + 50 && !DiploScratchF7F0
+    if (GameDataStateStorage.fields_.turn_current_num_ >= grace + 50 && !DiploRunawayLeader
         && PlayersData[faction].ranking >= (GameDataStateStorage.fields_.diff_level_current_ < 3 ? 6 : 5)) {
         if (PlayersData[other].ranking >= (PlayersData[faction].ranking < 6 ? 6 : 5)) {
             DiploScratchFA3C = 1;
-        } else if (DiploScratchF7FC && has_treaty(faction, other, 0x8000000)
+        } else if (DiploRivalStrongPacts && has_treaty(faction, other, 0x8000000)
                    && PlayersData[faction].ranking >= 6) {
             DiploScratchFA3C = 1;
         }
     }
     if (DiploScratchFA3C
         || ((has_treaty(other, faction, 0x20) || has_agenda(other, faction, 0x200))
-            && !DiploScratchFA58
+            && !DiploOpenBaseID
             && (!DiploScratchFA98
                 || PlayersData[other].mil_strength_1 * 2 >= PlayersData[faction].mil_strength_1))) {
         DiploScratchFA98 = 0;
@@ -1998,16 +1998,16 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         }
         DiploScratchFA88 = other_busters * DiploScratchFA88 / PlayersData[faction].planet_busters;
     }
-    DiploScratchFA80 = DiploScratchFA98;
+    DiploConquestFear = DiploScratchFA98;
     int pact = has_treaty(other, faction, 1);
-    if (pact || !DiploScratchFA2C) {
-        DiploScratchFA80 = 0;
+    if (pact || !DiploCapturedBases) {
+        DiploConquestFear = 0;
     }
     int intense = GameDataStateStorage.fields_.game_rules_ & 0x40;
     DiploScratchFA98 /= ((intense ? 5 : PlayersData[faction].diff_level) + 3)
         * (range(PlayersData[faction].integrity_blemishes / 2, 1, 99) + 1) / 2;
     // Stored FA4C first, then F7B8.
-    DiploScratchF7B8 = DiploScratchFA4C = 0;
+    DiploEnemyAlly = DiploEnemyAllyCount = 0;
     if (!pact || !has_treaty(other, faction, 0x2000000)) {
         for (int ally = 1; ally < 8; ally++) {
             if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << ally))) {
@@ -2017,12 +2017,12 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
                 && has_treaty(other, ally, 0x10)
                 && (!has_treaty(ally, faction, 1) || !has_treaty(ally, faction, 0x2000000))
                 && (has_treaty(faction, ally, 1) || (has_treaty(faction, ally, 2) && fight > 0))) {
-                DiploScratchFA4C++;
-                DiploScratchF7B8 = ally;
+                DiploEnemyAllyCount++;
+                DiploEnemyAlly = ally;
             }
         }
     }
-    DiploFriction += DiploScratchFA4C * 3; // ? lea [fa4c + df] then + 2 * fa4c
+    DiploFriction += DiploEnemyAllyCount * 3; // ? lea [fa4c + df] then + 2 * fa4c
     if (pact) {
         DiploFriction -= 5;
     }
@@ -2036,7 +2036,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (agenda & 0x800) {
         DiploFriction += 3;
     }
-    const int friction_blemishes = DiploScratchFA78;
+    const int friction_blemishes = DiploReputation;
     if (friction_blemishes > 1) {
         DiploFriction += friction_blemishes - 1;
     }
@@ -2078,7 +2078,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         DiploScratchFA60 = 0;
     }
     // Original 53BA0F is SAR six, not a logical shift.
-    int amount = ((intense ? 5 : PlayersData[faction].diff_level) + 1) * (DiploScratchFA78 + 2) * (DiploFriction + 10)
+    int amount = ((intense ? 5 : PlayersData[faction].diff_level) + 1) * (DiploReputation + 2) * (DiploFriction + 10)
         * (ideology + 1) * DiploScratchFA88 >> 6;
     if (demand) {
         amount *= 2;
@@ -2093,7 +2093,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         }
     }
     if ((DiploScratchFA3C
-            || ((has_treaty(other, faction, 0x20) || agenda) && !DiploScratchFA58
+            || ((has_treaty(other, faction, 0x20) || agenda) && !DiploOpenBaseID
                 && (!DiploScratchFA98
                     || PlayersData[other].mil_strength_1 * 2 >= PlayersData[faction].mil_strength_1)))
         && PlayersData[faction].ranking >= 6) {
@@ -2129,13 +2129,13 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (!DiploScratchFA88 && !DiploScratchFAA0 && !has_agenda(other, faction, 0x200)) {
         DiploScratchFA60 = 0;
     }
-    DiploScratchFA68 = DiploScratchFA60;
-    DiploScratchFA9C = 0;
+    DiploPrevHostility = DiploScratchFA60;
+    DiploGoodwill = 0;
     if (update) {
         // Stored F7E8, F7D4, F7D8, FA38, F7C8.
-        DiploScratchF7C8 = DiploScratchFA38 = DiploScratchF7D8 = DiploScratchF7D4 = DiploScratchF7E8 = 0;
+        DiploMutualFaction = DiploUnmetFaction = DiploPlayerEnemy = DiploUnmetEnemy = DiploHelpFaction = 0;
     }
-    DiploScratchF808 = 0;
+    DiploRivalWarCount = 0;
     for (int ally = 1; ally < 8; ally++) {
         int bit = 1 << ally;
         if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit)
@@ -2150,122 +2150,122 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         if (ally_update
             && has_treaty(faction, ally, 0x10) && !(other_treaty & 0x10)
             && !has_treaty(faction, ally, 0x10000000)) {
-            DiploScratchF7D8 = ally;
+            DiploPlayerEnemy = ally;
         }
         if (other_treaty & 1) {
             if (PlayersData[ally].mil_strength_1 > PlayersData[faction].mil_strength_1) {
-                DiploScratchFA9C--;
+                DiploGoodwill--;
             }
             if ((great_satan(faction, 0) || DiploScratchFA3C) && has_treaty(ally, faction, 0x10)) {
                 DiploScratchFA98 = range(DiploScratchFA98 - 3, 0, 9999);
                 if (!DiploScratchFA98) {
-                    DiploScratchFA80 = 0;
+                    DiploConquestFear = 0;
                     // Stored FA68 first, then FA60.
-                    DiploScratchFA60 = DiploScratchFA68 = 2;
+                    DiploScratchFA60 = DiploPrevHostility = 2;
                 }
             }
         } else if (!(other_treaty & 0x10)) {
             if (ally_update && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit)) {
                 if (!has_treaty(faction, ally, 8)) {
-                    if ((!DiploScratchFA38 || contiguous(faction, ally, 0, 0))
-                        && (has_treaty(other, ally, 2) || !DiploScratchFA38)) {
-                        DiploScratchFA38 = ally;
+                    if ((!DiploUnmetFaction || contiguous(faction, ally, 0, 0))
+                        && (has_treaty(other, ally, 2) || !DiploUnmetFaction)) {
+                        DiploUnmetFaction = ally;
                     }
                 } else if (!has_treaty(faction, ally, 0x10000000)) {
-                    DiploScratchF7C8 = ally;
+                    DiploMutualFaction = ally;
                 }
             }
         } else {
-            DiploScratchF808++;
+            DiploRivalWarCount++;
             int strength = PlayersData[other].mil_strength_1;
-            DiploScratchFA9C += (strength / 2 + PlayersData[ally].mil_strength_1) * 2 / (strength + 1);
+            DiploGoodwill += (strength / 2 + PlayersData[ally].mil_strength_1) * 2 / (strength + 1);
             if (FactionDiplomacyFlags[other] & 0x40) {
                 if ((has_treaty(faction, ally, 0x18)) == 8 && PlayersData[ally].mil_strength_1 > strength) {
-                    DiploScratchF7E8 = ally;
+                    DiploHelpFaction = ally;
                 }
             } else if (!has_treaty(faction, ally, 0x10)
                 && (has_treaty(faction, ally, 8) || has_treaty(faction, other, 1))
                 && (!has_treaty(ally, faction, 1) || !has_treaty(ally, faction, 0x2000000))) {
-                DiploScratchF7E8 = ally;
-            } else if (!DiploScratchF7E8 && update && !has_treaty(faction, ally, 8)
+                DiploHelpFaction = ally;
+            } else if (!DiploHelpFaction && update && !has_treaty(faction, ally, 8)
                 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit)) {
                 if (PlayersData[ally].mil_strength_1 > strength || !wants_to_attack(other, ally, 0) || DiploScratchFA98) {
-                    DiploScratchF7D4 = ally;
+                    DiploUnmetEnemy = ally;
                 }
             }
         }
     }
     int final_agenda = PlayersData[other].diplo_agenda[faction];
     if (final_agenda & 0x800) {
-        DiploScratchFA9C--;
+        DiploGoodwill--;
     }
     if (final_agenda & 0x400) {
-        DiploScratchFA9C--;
+        DiploGoodwill--;
     }
     uint32_t treaty = PlayersData[other].diplo_treaties[faction];
     int surrendered = treaty & 0x20;
     if (surrendered) {
-        DiploScratchFA9C--;
+        DiploGoodwill--;
     }
     if (final_agenda & 0x200) {
-        DiploScratchFA9C--;
+        DiploGoodwill--;
     }
-    DiploScratchFA9C += -DiploScratchFA50 - (DiploScratchFA78 - 1) / 3 - fight;
+    DiploGoodwill += -DiploExposedBaseCount - (DiploReputation - 1) / 3 - fight;
     if (PlayersData[other].tech_commerce_bonus > PlayersData[faction].tech_commerce_bonus && fight <= 0) {
-        DiploScratchFA9C++;
+        DiploGoodwill++;
     }
     if (!(GameDataStateStorage.fields_.game_rules_ & 0x800) && !PlayersData[other].se_alloc_labs) {
-        DiploScratchFA9C--;
+        DiploGoodwill--;
     }
     if (PlayersData[other].mil_strength_1 > PlayersData[faction].mil_strength_1) {
-        DiploScratchFA9C--;
+        DiploGoodwill--;
     }
     if (PlayersData[other].best_weapon_value > PlayersData[faction].best_armor_value * 2) {
-        DiploScratchFA9C--;
+        DiploGoodwill--;
     }
-    if (DiploScratchFA9C > static_cast<int>((PlayersData[faction].diplo_treaties[other] >> 4) & 1)
+    if (DiploGoodwill > static_cast<int>((PlayersData[faction].diplo_treaties[other] >> 4) & 1)
         && !DiploScratchFA3C && !(treaty & 0x41) && !DiploScratchFAA0) {
         // Stored FA60 first, then FA88.
         DiploScratchFA88 = DiploScratchFA60 = 0;
     }
     if ((treaty & 1) && (treaty & 0x2000000)) {
         // Stored FAA0, FA50, FA68, FA60.
-        DiploScratchFA60 = DiploScratchFA68 = DiploScratchFA50 = DiploScratchFAA0 = 0;
-    } else if ((DiploScratchFA50 || DiploScratchFAA0) && surrendered) {
+        DiploScratchFA60 = DiploPrevHostility = DiploExposedBaseCount = DiploScratchFAA0 = 0;
+    } else if ((DiploExposedBaseCount || DiploScratchFAA0) && surrendered) {
         // Stored FA68 first, then FA60.
-        DiploScratchFA60 = DiploScratchFA68 = 1;
+        DiploScratchFA60 = DiploPrevHostility = 1;
     }
-    if (great_satan(faction, 1) && DiploScratchF7E0 < 2
-        && FactionRankingScores[faction] >= DiploScratchF7F8 + FactionRankingScores[other] * 3
+    if (great_satan(faction, 1) && DiploRivalPactCount < 2
+        && FactionRankingScores[faction] >= DiploRivalPactScore + FactionRankingScores[other] * 3
         && PlayersData[other].ranking < 6
         && PlayersData[other].mil_strength_1 < PlayersData[faction].mil_strength_1) {
-        DiploScratchFA24 = 1;
+        DiploCanSurrender = 1;
         if (has_treaty(other, faction, 0x10) && !has_agenda(other, faction, 8)
             && !has_treaty(other, faction, 0x40000)) {
             DiploScratchFA60 = 0;
         }
     } else {
-        DiploScratchFA24 = 0;
+        DiploCanSurrender = 0;
     }
     if (update) {
         scan_prototypes(faction, other);
         int special = PlayersData[other].extension_words_[PD_FLAGS_EXT] & 0x20;
         if (!((PlayersData[faction].diff_level <= 1 && !special)
-                || DiploScratchFA50 || has_treaty(other, faction, 1)
+                || DiploExposedBaseCount || has_treaty(other, faction, 1)
                 || has_agenda(other, faction, 8)
-                || (has_treaty(other, faction, 0x10) && DiploScratchFA2C <= 1 && !special)
-                || (!DiploScratchFA64 && !DiploScratchFA60 && !ideology
+                || (has_treaty(other, faction, 0x10) && DiploCapturedBases <= 1 && !special)
+                || (!DiploNearEndgame && !DiploScratchFA60 && !ideology
                     && (!special || DiploScratchFA98)
-                    && (!DiploScratchFA4C || !has_treaty(other, faction, 0x800000)
+                    && (!DiploEnemyAllyCount || !has_treaty(other, faction, 0x800000)
                         || DiploFriction < 12))
                 || (!has_treaty(other, faction, 0x20) && (!special || !DiploScratchFA60)
-                    && DiploScratchFA78 <= 5
+                    && DiploReputation <= 5
                     && ((!DiploScratchFA60 && ideology <= 1)
                         || (PlayersData[faction].mil_strength_1 <= PlayersData[other].mil_strength_1
                             && !special))))) {
-            DiploScratchFA70 = 1;
+            DiploCanBetray = 1;
         } else {
-            DiploScratchFA70 = 0;
+            DiploCanBetray = 0;
         }
     }
     if ((PlayersData[other].flags & 0x400000) && !has_treaty(other, faction, 0x20)) {
@@ -2273,28 +2273,28 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     }
     if (has_agenda(other, faction, 8)) {
         DiploScratchFA60 = 1;
-    } else if (DiploScratchFA70) {
+    } else if (DiploCanBetray) {
         DiploScratchFA60 = 0;
         if (DiploFriction > 6) {
             DiploFriction = 6;
         }
     }
     uint32_t faction_treaty = PlayersData[faction].diplo_treaties[other];
-    if ((faction_treaty & 1) && (!(faction_treaty & 0x20) || DiploScratchF808 > 1)
-        && (!(faction_treaty & 0x200) || DiploScratchF808)
+    if ((faction_treaty & 1) && (!(faction_treaty & 0x20) || DiploRivalWarCount > 1)
+        && (!(faction_treaty & 0x200) || DiploRivalWarCount)
         && PlayersData[other].ranking < PlayersData[faction].ranking
-        && ((GameDataStateStorage.fields_.game_rules_ & 0x1000) || DiploScratchF808)) {
+        && ((GameDataStateStorage.fields_.game_rules_ & 0x1000) || DiploRivalWarCount)) {
         DiploScratchFA60 = 0;
     }
     if (has_agenda(other, faction, 0x2000)) {
-        DiploScratchFA70 = 0;
+        DiploCanBetray = 0;
         if (has_treaty(other, faction, DTREATY_VENDETTA)) {
             DiploScratchFA60 = 1;
         } else {
             DiploScratchFA60 = 0;
         }
     }
-    if (!DiploScratchFA68 && (DiploScratchFA98 || (faction_treaty & 1)) && DiploFriction > 14) {
+    if (!DiploPrevHostility && (DiploScratchFA98 || (faction_treaty & 1)) && DiploFriction > 14) {
         DiploFriction = 14;
     }
     if ((DiploScratchFA60 || (faction_treaty & 0x10) || has_treaty(other, faction, 0x20))
@@ -2432,7 +2432,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     PlayersData[faction_id_with].diplo_patience[faction_id] = 0;
     PlayersData[faction_id].diplo_spoke[faction_id_with] = GameDataStateStorage.fields_.turn_current_num_;
     diplomacy_check(faction_id, faction_id_with, 0);
-    DiploScratchFA70 = 0;
+    DiploCanBetray = 0;
     ++PlayersData[faction_id].global_reputation;
     ++PlayersData[faction_id_with].global_reputation;
     diplomacy_caption(faction_id, faction_id_with);
@@ -2913,21 +2913,21 @@ void __cdecl renounce_pact(int faction_id, int faction_id_with) {
 // ORIGINAL: 0x0053E800 ?tech_analysis@@YAXHH@Z 0x0053E800-0x0053EB42 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0053e800.cpp", "src/base.h", "recovery/tests/test_tech_analysis_behavior.py"], "reason": "Complete technology trade ranking producer in the faction owner using genuine Player, PlayerData, Base and Facility storage, shared ranked result cells and existing project lookup. Native64project loop uses Facility stride30 and first prerequisite Facility70, correcting retained scaffold0C stride."}
 void __cdecl tech_analysis(int faction_id, int faction_id_with) {
-    DiploScratchF7F4 = -1;
-    DiploScratchFA28 = -1;
-    DiploScratchFA1C = -1;
-    DiploScratchFA18 = -1;
-    DiploScratchFAA8 = -1;
+    DiploTradeTechProject = -1;
+    DiploTradeWantTech4 = -1;
+    DiploTradeWantTech3 = -1;
+    DiploTradeWantTech2 = -1;
+    DiploTradeWantTech1 = -1;
     DiploScratchF80C = -1;
     DiploScratchF800 = -1;
-    DiploScratchF7EC = 0;
-    DiploScratchFA44 = 0;
-    DiploScratchFAA4 = 0;
-    DiploScratchF814 = 0;
-    DiploScratchF7C0 = 0;
-    DiploScratchFA20 = 0;
-    DiploScratchFA84 = -1;
-    DiploScratchFA6C = -1;
+    DiploTradeOfferValue2 = 0;
+    DiploTradeWantValue2 = 0;
+    DiploTradeOfferValue1 = 0;
+    DiploTradeWantValue1 = 0;
+    DiploTradeWantValue4 = 0;
+    DiploTradeWantValue3 = 0;
+    DiploTradeOfferProject2 = -1;
+    DiploTradeOfferProject1 = -1;
 
     if (GameDataStateStorage.fields_.game_rules_ & 0x2000000) {
         return;
@@ -2950,14 +2950,14 @@ void __cdecl tech_analysis(int faction_id, int faction_id_with) {
                     for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
                         if (Bases[base].faction_id_current == faction_id_with &&
                             Bases[base].queue_production_id[0] == -facility_id) {
-                            DiploScratchF7F4 = matched = project;
+                            DiploTradeTechProject = matched = project;
                         }
                     }
                     if (((PlayersData[faction_id].diff_level >= 5 &&
                           (!IsMultiplayerNet || faction_id != GameDataStateStorage.fields_.bottom_human_faction_)) ||
                          (IsMultiplayerNet && faction_id == GameDataStateStorage.fields_.top_human_faction_)) &&
-                        DiploScratchF7F4 == -1) {
-                        DiploScratchF7F4 = matched = -2 - project;
+                        DiploTradeTechProject == -1) {
+                        DiploTradeTechProject = matched = -2 - project;
                     }
                 }
             }
@@ -2965,48 +2965,48 @@ void __cdecl tech_analysis(int faction_id, int faction_id_with) {
             if (matched != -1) {
                 v = (v + 1) / 2;
             }
-            if (v >= DiploScratchFAA4) {
-                DiploScratchFA84 = DiploScratchFA6C;
-                DiploScratchF7EC = DiploScratchFAA4;
+            if (v >= DiploTradeOfferValue1) {
+                DiploTradeOfferProject2 = DiploTradeOfferProject1;
+                DiploTradeOfferValue2 = DiploTradeOfferValue1;
                 DiploScratchF80C = DiploScratchF800;
-                DiploScratchFAA4 = v;
+                DiploTradeOfferValue1 = v;
                 DiploScratchF800 = i;
-                DiploScratchFA6C = matched;
-            } else if (v >= DiploScratchF7EC) {
-                DiploScratchF7EC = v;
+                DiploTradeOfferProject1 = matched;
+            } else if (v >= DiploTradeOfferValue2) {
+                DiploTradeOfferValue2 = v;
                 DiploScratchF80C = i;
-                DiploScratchFA84 = matched;
+                DiploTradeOfferProject2 = matched;
             }
         } else if (has_tech(i, faction_id)) {
             int v = tech_val(i, faction_id_with, 0);
-            if (v >= DiploScratchF814) {
-                DiploScratchF7C0 = DiploScratchFA20;
-                DiploScratchFA20 = DiploScratchFA44;
-                DiploScratchFA44 = DiploScratchF814;
-                DiploScratchF814 = v;
-                DiploScratchFA28 = DiploScratchFA1C;
-                DiploScratchFA1C = DiploScratchFA18;
-                DiploScratchFA18 = DiploScratchFAA8;
-                DiploScratchFAA8 = i;
-            } else if (v >= DiploScratchFA44) {
-                DiploScratchF7C0 = DiploScratchFA20;
-                DiploScratchFA20 = DiploScratchFA44;
-                DiploScratchFA44 = v;
-                DiploScratchFA28 = DiploScratchFA1C;
-                DiploScratchFA1C = DiploScratchFA18;
-                DiploScratchFA18 = i;
-            } else if (v >= DiploScratchFA20) {
-                DiploScratchF7C0 = DiploScratchFA20;
-                DiploScratchFA20 = v;
-                DiploScratchFA28 = DiploScratchFA1C;
-                DiploScratchFA1C = i;
-            } else if (v >= DiploScratchF7C0) {
-                DiploScratchF7C0 = v;
-                DiploScratchFA28 = i;
+            if (v >= DiploTradeWantValue1) {
+                DiploTradeWantValue4 = DiploTradeWantValue3;
+                DiploTradeWantValue3 = DiploTradeWantValue2;
+                DiploTradeWantValue2 = DiploTradeWantValue1;
+                DiploTradeWantValue1 = v;
+                DiploTradeWantTech4 = DiploTradeWantTech3;
+                DiploTradeWantTech3 = DiploTradeWantTech2;
+                DiploTradeWantTech2 = DiploTradeWantTech1;
+                DiploTradeWantTech1 = i;
+            } else if (v >= DiploTradeWantValue2) {
+                DiploTradeWantValue4 = DiploTradeWantValue3;
+                DiploTradeWantValue3 = DiploTradeWantValue2;
+                DiploTradeWantValue2 = v;
+                DiploTradeWantTech4 = DiploTradeWantTech3;
+                DiploTradeWantTech3 = DiploTradeWantTech2;
+                DiploTradeWantTech2 = i;
+            } else if (v >= DiploTradeWantValue3) {
+                DiploTradeWantValue4 = DiploTradeWantValue3;
+                DiploTradeWantValue3 = v;
+                DiploTradeWantTech4 = DiploTradeWantTech3;
+                DiploTradeWantTech3 = i;
+            } else if (v >= DiploTradeWantValue4) {
+                DiploTradeWantValue4 = v;
+                DiploTradeWantTech4 = i;
             }
         }
     }
-    if (DiploScratchFA84 != -1) {
+    if (DiploTradeOfferProject2 != -1) {
         DiploScratchF80C = -1;
     }
 }
@@ -3151,30 +3151,30 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
         votes *= 2;
     }
 
-    if (DiploScratchFAA8 >= 0) {
-        int have = tech_val(DiploScratchFAA8, other, 1) *
+    if (DiploTradeWantTech1 >= 0) {
+        int have = tech_val(DiploTradeWantTech1, other, 1) *
                    ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
         int need = votes * 3 / 4;
-        if (have < need && DiploScratchFA18 >= 0) {
-            have += tech_val(DiploScratchFA18, other, 1) *
+        if (have < need && DiploTradeWantTech2 >= 0) {
+            have += tech_val(DiploTradeWantTech2, other, 1) *
                     ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
-            if (have < need && DiploScratchFA1C >= 0) {
-                have += tech_val(DiploScratchFA1C, other, 1) *
+            if (have < need && DiploTradeWantTech3 >= 0) {
+                have += tech_val(DiploTradeWantTech3, other, 1) *
                         ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
-                if (have < need && DiploScratchFA28 >= 0) {
-                    have += tech_val(DiploScratchFA28, other, 1) *
+                if (have < need && DiploTradeWantTech4 >= 0) {
+                    have += tech_val(DiploTradeWantTech4, other, 1) *
                             ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
                 } else {
-                    DiploScratchFA28 = -1;
+                    DiploTradeWantTech4 = -1;
                 }
             } else {
-                DiploScratchFA1C = DiploScratchFA28 = -1;
+                DiploTradeWantTech3 = DiploTradeWantTech4 = -1;
             }
         } else {
-            DiploScratchFA18 = DiploScratchFA1C = DiploScratchFA28 = -1;
+            DiploTradeWantTech2 = DiploTradeWantTech3 = DiploTradeWantTech4 = -1;
         }
         if (have < need) {
-            DiploScratchFAA8 = DiploScratchFA18 = DiploScratchFA1C = DiploScratchFA28 = -1;
+            DiploTradeWantTech1 = DiploTradeWantTech2 = DiploTradeWantTech3 = DiploTradeWantTech4 = -1;
         }
     }
 
@@ -3207,14 +3207,14 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
         parse_says(6, get_title(choice), -1, -1);
         parse_says(8, get_name(choice), -1, -1);
         parse_num(0, votes);
-        if (DiploScratchFAA8 >= 0) {
-            parse_say(0, Technology[DiploScratchFAA8].name, -1, -1);
-            if (DiploScratchFA18 >= 0) {
-                parse_say(1, Technology[DiploScratchFA18].name, -1, -1);
-                if (DiploScratchFA1C >= 0) {
-                    parse_say(4, Technology[DiploScratchFA1C].name, -1, -1);
-                    if (DiploScratchFA28 >= 0) {
-                        parse_say(5, Technology[DiploScratchFA28].name, -1, -1);
+        if (DiploTradeWantTech1 >= 0) {
+            parse_say(0, Technology[DiploTradeWantTech1].name, -1, -1);
+            if (DiploTradeWantTech2 >= 0) {
+                parse_say(1, Technology[DiploTradeWantTech2].name, -1, -1);
+                if (DiploTradeWantTech3 >= 0) {
+                    parse_say(4, Technology[DiploTradeWantTech3].name, -1, -1);
+                    if (DiploTradeWantTech4 >= 0) {
+                        parse_say(5, Technology[DiploTradeWantTech4].name, -1, -1);
                         says("4");
                     } else {
                         says("3");
@@ -3251,30 +3251,30 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
         text_get();
         clear();
         parse_string(TextBufferGetPtr, StringTemp);
-        if (DiploScratchFAA8 >= 0 && DiploScratchFA18 < 0) {
+        if (DiploTradeWantTech1 >= 0 && DiploTradeWantTech2 < 0) {
             popup.item(StringTemp, 2);
         }
 
         text_get();
         clear();
         parse_string(TextBufferGetPtr, StringTemp);
-        if (DiploScratchFAA8 >= 0 && DiploScratchFA18 >= 0 && DiploScratchFA1C < 0) {
+        if (DiploTradeWantTech1 >= 0 && DiploTradeWantTech2 >= 0 && DiploTradeWantTech3 < 0) {
             popup.item(StringTemp, 3);
         }
 
         text_get();
         clear();
         parse_string(TextBufferGetPtr, StringTemp);
-        if (DiploScratchFAA8 >= 0 && DiploScratchFA18 >= 0 && DiploScratchFA1C >= 0 &&
-            DiploScratchFA28 < 0) {
+        if (DiploTradeWantTech1 >= 0 && DiploTradeWantTech2 >= 0 && DiploTradeWantTech3 >= 0 &&
+            DiploTradeWantTech4 < 0) {
             popup.item(StringTemp, 4);
         }
 
         text_get();
         clear();
         parse_string(TextBufferGetPtr, StringTemp);
-        if (DiploScratchFAA8 >= 0 && DiploScratchFA18 >= 0 && DiploScratchFA1C >= 0 &&
-            DiploScratchFA28 >= 0) {
+        if (DiploTradeWantTech1 >= 0 && DiploTradeWantTech2 >= 0 && DiploTradeWantTech3 >= 0 &&
+            DiploTradeWantTech4 >= 0) {
             popup.item(StringTemp, 5);
         }
 
@@ -3302,19 +3302,19 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
             //       NetDaemonNet.await_diplo(0x44b);
             //   } else tech_achieved(other, tech, faction, 0);
             if (menu >= 2) {
-                net_tech(other, DiploScratchFAA8, faction, 1);
+                net_tech(other, DiploTradeWantTech1, faction, 1);
             }
             if (menu >= 3) {
-                net_tech(other, DiploScratchFA18, faction, 1);
+                net_tech(other, DiploTradeWantTech2, faction, 1);
             }
             if (menu >= 4) {
-                net_tech(other, DiploScratchFA1C, faction, 1);
+                net_tech(other, DiploTradeWantTech3, faction, 1);
             }
             if (menu >= 5) {
-                net_tech(other, DiploScratchFA28, faction, 1);
+                net_tech(other, DiploTradeWantTech4, faction, 1);
             }
         }
-        DiploScratchFAA8 = DiploScratchFA18 = DiploScratchFA1C = DiploScratchFA28 = -1;
+        DiploTradeWantTech1 = DiploTradeWantTech2 = DiploTradeWantTech3 = DiploTradeWantTech4 = -1;
     }
 
     recorded_vote = choice;
@@ -3346,7 +3346,7 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
     } else if (mode != 0xD) {
         if (DiploScratchF800 < 0) return 0;
         if (strcmp(Players[other_faction_id].filename, "UNIV") == 0 &&
-            DiploScratchFAA8 >= 0) return 0;
+            DiploTradeWantTech1 >= 0) return 0;
     }
 
     if (action == 1) return 0;
@@ -3390,7 +3390,7 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
         says("PROTO");
     } else if (mode == 0xD) {
         says("COMMLINK");
-        parse_says(0, get_adjective(DiploScratchFA5C), -1, -1);
+        parse_says(0, get_adjective(DiploProposalFaction), -1, -1);
     } else {
         says("TECH");
     }
@@ -3470,7 +3470,7 @@ int __cdecl energy_trade(int faction, int other) {
         && PlayersData[other].tech_ranking > PlayersData[faction].tech_ranking
         && PlayersData[other].energy_reserves > (GameDataStateStorage.fields_.turn_current_num_ * 4)
         && PlayersData[other].diplo_patience[faction] < 2
-        && (DiploScratchFAA8 < 0 || DiplomacyProposalMode == DIPLO_OFFER_GOODWILL)) {
+        && (DiploTradeWantTech1 < 0 || DiplomacyProposalMode == DIPLO_OFFER_GOODWILL)) {
         int amount = range(PlayersData[other].energy_reserves / 8, 1, 500);
         amount = ((amount + 24) / 25 * 25);
         // Native540777..54077B chooses the larger value, even when this
@@ -3492,13 +3492,13 @@ int __cdecl energy_trade(int faction, int other) {
     const char *const loan_key = "ENERGYLOAN";
     const char *const reject_key = "REJENERGY";
     if (DiplomacyProposalMode != DIPLO_OFFER_LOAN && DiplomacyProposalMode != DIPLO_OFFER_GOODWILL
-        && (DiplomacyProposalMode != DIPLO_OFFER_NAME_PRICE || DiploScratchFAA8 >= 0)) {
+        && (DiplomacyProposalMode != DIPLO_OFFER_NAME_PRICE || DiploTradeWantTech1 >= 0)) {
         if (!offer_technology) {
             goto reject_energy;
         }
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
-        if (DiploScratchFAA8 < 0 || !strcmp(Players[other].filename, "BELIEVE")) {
+        if (DiploTradeWantTech1 < 0 || !strcmp(Players[other].filename, "BELIEVE")) {
             X_pops("REJSELLNONE", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             return 0;
         }
@@ -3511,12 +3511,12 @@ int __cdecl energy_trade(int faction, int other) {
         int divisor = range(bit_count(
             GameDataStateStorage.fields_.game_tech_achieved_[DiploScratchF800]) - 1, 1, 99);
         scale /= divisor;
-        int amount = (tech_val(DiploScratchFAA8, other, 1) * scale) / 32;
+        int amount = (tech_val(DiploTradeWantTech1, other, 1) * scale) / 32;
         int second_value;
-        if (DiploScratchFA18 < 0)
+        if (DiploTradeWantTech2 < 0)
             second_value = 0;
         else
-            second_value = (tech_val(DiploScratchFA18, other, 1) * scale) / 32;
+            second_value = (tech_val(DiploTradeWantTech2, other, 1) * scale) / 32;
         amount = range(amount, 0, PlayersData[other].energy_reserves / 2);
         amount = (amount / 25 * 25);
         if (amount < 25) amount = 25;
@@ -3528,25 +3528,25 @@ int __cdecl energy_trade(int faction, int other) {
         int answer;
         for (;;) {
             clear();
-            say_tech(StringTemp, DiploScratchFAA8, 1);
+            say_tech(StringTemp, DiploTradeWantTech1, 1);
             parse_says(0, StringTemp, -1, -1);
-            if (DiploScratchFA18 >= 0) {
+            if (DiploTradeWantTech2 >= 0) {
                 clear();
-                say_tech(StringTemp, DiploScratchFA18, 1);
+                say_tech(StringTemp, DiploTradeWantTech2, 1);
                 parse_says(1, StringTemp, -1, -1);
             }
             parse_num(0, amount);
             clear();
             says("ENERGYTECH");
-            if (DiploScratchFA18 >= 0) says("2");
+            if (DiploTradeWantTech2 >= 0) says("2");
             else {
                 int pick = random(0, 2);
                 say_num(pick);
             }
             answer = X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             if (!answer) return 0;
-            if ((answer == 2 && DiploScratchFA18 < 0) || answer == 3) {
-                help_topic(14, DiploScratchFAA8);
+            if ((answer == 2 && DiploTradeWantTech2 < 0) || answer == 3) {
+                help_topic(14, DiploTradeWantTech1);
                 continue;
             }
             break;
@@ -3555,16 +3555,16 @@ int __cdecl energy_trade(int faction, int other) {
             if (strcmp(other_filename, "HIVE")
                 && (amount >= second_value || !strcmp(other_filename, "UNIV"))) {
                 X_pops("SELLSECOND", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
-                net_tech(other, DiploScratchFA18, faction, 0);
+                net_tech(other, DiploTradeWantTech2, faction, 0);
             } else {
                 X_pops("REJSELLSECOND", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
                 return 0;
             }
         } else {
-            net_tech(other, DiploScratchFAA8, faction, 0);
-            DiploScratchFAA8 = DiploScratchFA18;
+            net_tech(other, DiploTradeWantTech1, faction, 0);
+            DiploTradeWantTech1 = DiploTradeWantTech2;
         }
-        DiploScratchFA18 = -1;
+        DiploTradeWantTech2 = -1;
         net_energy(other, -amount, faction, amount, 1);
         ConsoleInfoWin.set_redraw_phase(0);
         ConsoleGlobal.update_data(0);
@@ -3587,14 +3587,14 @@ int __cdecl energy_trade(int faction, int other) {
     if (has_treaty(other, faction, DTREATY_VENDETTA | DTREATY_WANT_REVENGE)) principal = 0;
     if (!has_treaty(other, faction, DTREATY_TREATY) || principal < 10)
         principal = 0;
-    surcharge = (((DiploScratchFA78 + 10) + ((PlayersData[other].tech_commerce_bonus - PlayersData[faction].tech_commerce_bonus) * 2)) * 5);
+    surcharge = (((DiploReputation + 10) + ((PlayersData[other].tech_commerce_bonus - PlayersData[faction].tech_commerce_bonus) * 2)) * 5);
     if (has_treaty(faction, other, DTREATY_PACT)) {
         surcharge = (surcharge - 10);
         if (PlayersData[other].ranking > PlayersData[faction].ranking)
             surcharge = (surcharge - 10);
     }
     surcharge = surcharge < 0 ? 0 : surcharge;
-    payment = ((10 - DiploScratchFA78) * 10);
+    payment = ((10 - DiploReputation) * 10);
     if (payment < 20) payment = 20;
     if (!principal) {
 reject_energy:
@@ -3652,17 +3652,17 @@ int __cdecl tech_trade(int actor, int partner, int request_mode, int action,
     PopupDialogFactionID = partner;
     // 0x541138: action==4 -> set 1; else store 0, then action==2 -> set 1.
     want_tech = (action == 4 || action == 2);
-    DiploScratchF7C4 = 0;
+    DiploTradeDeclined = 0;
 again:
     tech_analysis(actor, partner);
     if (context == 13) {
-        DiploScratchF800 = DiploScratchFA5C + 0x59;
+        DiploScratchF800 = DiploProposalFaction + 0x59;
     }
     diplomacy_caption(actor, partner);
 
     // 0x5411A0
     if (!has_treaty(actor, partner, 1) &&
-        (has_treaty(partner, actor, 0x8020) || DiploScratchFA2C != 0 ||
+        (has_treaty(partner, actor, 0x8020) || DiploCapturedBases != 0 ||
          DiploFriction >= 0x12 ||
          (DiploScratchFA60 != 0 &&
           strcmp(Players[partner].filename, "UNIV") != 0))) {
@@ -3792,28 +3792,28 @@ again:
         }
 
         // 0x541488
-        if (DiploScratchFA6C != -1 && context != 13) {
+        if (DiploTradeOfferProject1 != -1 && context != 13) {
             // 0x5427FA
             if (request_mode != 0) {
                 return 0;
             }
-            parse_say(0, Facility[DiploScratchFA6C >= 0 ? DiploScratchFA6C + 70
-                                                        : ABS(DiploScratchFA6C) + 68].name, -1, -1);
+            parse_say(0, Facility[DiploTradeOfferProject1 >= 0 ? DiploTradeOfferProject1 + 70
+                                                        : ABS(DiploTradeOfferProject1) + 68].name, -1, -1);
             parse_says(1, get_title(actor), -1, -1);
             parse_says(2, get_name(actor), -1, -1);
             clear();
             strcat(StringTemp, "REJTECHPROJ");
-            say_num(DiploScratchFA6C >= 0 ? random(0, 3) : 2);
+            say_num(DiploTradeOfferProject1 >= 0 ? random(0, 3) : 2);
             X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
             return 0;
         }
     }
 
     // 0x54149D
-    if (DiploScratchFAA8 < 0 && context != 5 && context != 13) {
+    if (DiploTradeWantTech1 < 0 && context != 5 && context != 13) {
         // 0x5414C5
         if (!(PlayersData[partner].traded_maps & (1 << actor)) &&
-            DiploScratchFA48 == 0 &&
+            DiploMapsTraded == 0 &&
             !has_treaty(actor, partner, 1) &&
             !(PlayersData[partner].flags & PFLAG_MAP_REVEALED)) {
             count = 0;
@@ -3827,12 +3827,12 @@ again:
             // 0x541550
             if (GameDataStateStorage.fields_.game_rules_ & 0x100) {
                 if (count == 0 && DiploFriction <= 7) {
-                    DiploScratchFAA8 = 9999;
+                    DiploTradeWantTech1 = 9999;
                 }
             } else {
                 if (count < (PlayersData[actor].current_num_bases + 1) / 2 &&
                     DiploFriction <= 7) {
-                    DiploScratchFAA8 = 9999;
+                    DiploTradeWantTech1 = 9999;
                 }
             }
         }
@@ -3844,7 +3844,7 @@ again:
         if (!wants_to_speak(actor, partner)) {
             return 0;
         }
-        parse_says(0, get_adjective(DiploScratchFA5C), -1, -1);
+        parse_says(0, get_adjective(DiploProposalFaction), -1, -1);
         x_pops_minimal("COMMLINKFREE", FactionDiplomacyPortraits[partner], pop_wait);
         net_tech(actor, DiploScratchF800, partner, 1);
         DiploScratchF800 = -1;
@@ -3869,7 +3869,7 @@ again:
     }
 
     // 0x5415E2
-    if (DiploScratchFAA8 < 0 && DiploScratchF800 >= 0 && context != 5 &&
+    if (DiploTradeWantTech1 < 0 && DiploScratchF800 >= 0 && context != 5 &&
         context != 13 && has_treaty(partner, actor, 1) &&
         DiploFriction < 10 &&
         (!(IsMultiplayerNet != 0 || (GameDataStateStorage.fields_.game_rules_ & 0x40)) ||
@@ -3924,7 +3924,7 @@ again:
     // other exit (0x5437B7, last) and makes its final return the host of the
     // shared ~GraphicWin/~BasePop teardown tail, as the image does; separate
     // gotos keep it at its flow position (probe: MATCHING_GUIDE 3.7).
-    if (DiploScratchFAA8 < 0 || want_tech == 0 || DiploScratchFA3C != 0) goto reject_later;
+    if (DiploTradeWantTech1 < 0 || want_tech == 0 || DiploScratchFA3C != 0) goto reject_later;
     if (IsMultiplayerNet != 0) {
         if (has_agenda(actor, partner, 0x80) &&
             actor == (int)GameDataStateStorage.fields_.top_human_faction_ &&
@@ -3934,7 +3934,7 @@ again:
         }
         if (has_agenda(actor, partner, 0x100)) {
             if (actor != (int)GameDataStateStorage.fields_.bottom_human_faction_) goto reject_later;
-            if (PlayersData[actor].ranking >= 6 && DiploScratchF7F0 == 0) goto reject_later;
+            if (PlayersData[actor].ranking >= 6 && DiploRunawayLeader == 0) goto reject_later;
         }
     }
     // 0x5417EC
@@ -3954,10 +3954,10 @@ again:
         has_agenda(actor, partner, 0x100) &&
         !has_treaty(actor, partner, 1) &&
         PlayersData[actor].ranking >= 6 &&
-        DiploScratchF7F0 == 0) goto reject_later;
+        DiploRunawayLeader == 0) goto reject_later;
     // 0x5418AD
     if (DiploScratchF800 < 0) {
-        if (DiploScratchFA48 != 0) goto reject_later;
+        if (DiploMapsTraded != 0) goto reject_later;
         if (has_treaty(actor, partner, 1)) goto reject_later;
         if (PlayersData[actor].flags & PFLAG_MAP_REVEALED) goto reject_later;
         if (PlayersData[actor].traded_maps & (1 << partner)) {
@@ -3981,7 +3981,7 @@ again:
                     int reply = random(0, 3);
                     // actor-major: PlayersData[actor].diplo_treaties[partner]
                     if (has_treaty(actor, partner, DTREATY_PACT | DTREATY_TREATY)) {
-                        if (DiploScratchFAA8 < 0) {
+                        if (DiploTradeWantTech1 < 0) {
                             reply = 4;
                         } else if (DiploScratchF800 < 0) {
                             reply = 3;
@@ -4001,9 +4001,9 @@ again:
     }
     for (;;) {
         // 0x541968
-        if (DiploScratchFAA8 != 9999) {
+        if (DiploTradeWantTech1 != 9999) {
             clear();
-            say_tech(StringTemp, DiploScratchFAA8, 1);
+            say_tech(StringTemp, DiploTradeWantTech1, 1);
             parse_says(0, StringTemp, -1, -1);
         }
         if (DiploScratchF800 >= 0) {
@@ -4014,20 +4014,20 @@ again:
         // 0x5419CB
         if (context == 13) {
             // 0x542E80
-            parse_says(2, get_adjective(DiploScratchFA5C), -1, -1);
+            parse_says(2, get_adjective(DiploProposalFaction), -1, -1);
             if (x_pops_minimal("COMMLINKTECH", FactionDiplomacyPortraits[partner], pop_wait) == 0) {
                 return 0;
             }
-            net_tech(partner, DiploScratchFAA8, actor, 1);
+            net_tech(partner, DiploTradeWantTech1, actor, 1);
             net_tech(actor, DiploScratchF800, partner, 1);
             DiploScratchF800 = -1;
-            DiploScratchFAA8 = DiploScratchFA18;
-            DiploScratchFA18 = -1;
+            DiploTradeWantTech1 = DiploTradeWantTech2;
+            DiploTradeWantTech2 = -1;
             return 1;
         }
-        if (DiploScratchFA18 >= 0) {
+        if (DiploTradeWantTech2 >= 0) {
             clear();
-            say_tech(StringTemp, DiploScratchFA18, 1);
+            say_tech(StringTemp, DiploTradeWantTech2, 1);
             parse_says(2, StringTemp, -1, -1);
         }
 
@@ -4040,7 +4040,7 @@ again:
 
         clear();
         strcat(StringTemp, "TRADETECH");
-        if (DiploScratchFAA8 == 9999) {
+        if (DiploTradeWantTech1 == 9999) {
             if (DiploScratchF800 < 0) {
                 say_num(5);
             } else {
@@ -4066,7 +4066,7 @@ again:
                 popup.item(StringTemp, 4);
             }
             text_get();
-            if (DiploScratchFA18 >= 0 && DiploScratchFA18 != DiploScratchFAA8) {
+            if (DiploTradeWantTech2 >= 0 && DiploTradeWantTech2 != DiploTradeWantTech1) {
                 clear();
                 parse_string(TextBufferGetPtr, StringTemp);
                 popup.item(StringTemp, 2);
@@ -4077,22 +4077,22 @@ again:
         dialog_result = popup.exec(pop_wait);
         if (dialog_result == 0) {
             // 0x543094
-            DiploScratchF7C4 = 1;
+            DiploTradeDeclined = 1;
             return 0;
         }
         if (dialog_result == 3) {
-            help_topic(0xE, DiploScratchFAA8 == 9999 ? DiploScratchF800 : DiploScratchFAA8);
+            help_topic(0xE, DiploTradeWantTech1 == 9999 ? DiploScratchF800 : DiploTradeWantTech1);
             continue;
         }
         // 0x541D18
-        friction_delta = DiploScratchF814 / 4;
+        friction_delta = DiploTradeWantValue1 / 4;
         if (dialog_result == 4) {
             if (!has_treaty(partner, actor, 1)
-                && DiploScratchFA18 < 0
+                && DiploTradeWantTech2 < 0
                 // WORKAROUND(decl): the image calls the left tech_val first and
                 // compares its saved result; a reused local reproduces that.
                 && (i = tech_val(DiploScratchF80C, partner, 0))
-                       > tech_val(DiploScratchFAA8, partner, 0)) {
+                       > tech_val(DiploTradeWantTech1, partner, 0)) {
                 if (DiploScratchF800 >= 0) {
                     clear();
                     say_tech(StringTemp, DiploScratchF800, 1);
@@ -4103,7 +4103,7 @@ again:
                 continue;
             }
             swap(&DiploScratchF800, &DiploScratchF80C);
-            friction_delta = DiploScratchF814 / 8;
+            friction_delta = DiploTradeWantValue1 / 8;
         } else if (dialog_result == 2) {
             // WORKAROUND(inline): with the dead block after the loop, gives the
             // REJTECHSECOND exit the image's ten-state teardown (0x00543321).
@@ -4122,8 +4122,8 @@ again:
                     return 0;
                 }
             }
-            swap(&DiploScratchFAA8, &DiploScratchFA18);
-            friction_delta = DiploScratchFA44 / 8;
+            swap(&DiploTradeWantTech1, &DiploTradeWantTech2);
+            friction_delta = DiploTradeWantValue2 / 8;
         }
         break;
     }
@@ -4145,16 +4145,16 @@ again:
     if (DiploScratchF800 < 0) {
         DiploScratchF800 = 9999;
     }
-    net_tech(partner, DiploScratchFAA8, actor, 1);
+    net_tech(partner, DiploTradeWantTech1, actor, 1);
     net_tech(actor, DiploScratchF800, partner, 1);
-    if (DiploScratchFAA8 == 9999) {
-        DiploScratchFA48 = 1;
+    if (DiploTradeWantTech1 == 9999) {
+        DiploMapsTraded = 1;
     }
     if (DiploScratchF800 == 9999) {
-        DiploScratchFA48 = 1;
+        DiploMapsTraded = 1;
     }
-    DiploScratchFAA8 = DiploScratchFA18;
-    DiploScratchFA18 = -1;
+    DiploTradeWantTech1 = DiploTradeWantTech2;
+    DiploTradeWantTech2 = -1;
     cause_friction(partner, actor, -friction_delta);
     DiploScratchFA60 = 0;
     if (request_mode == 0) {
@@ -4217,11 +4217,11 @@ void __cdecl trade_maps(int faction_id, int other_faction_id) {
 int __cdecl propose_pact(int myFac, int otherFac) {
     PopupDialogFactionID = otherFac;
     int strength_gap = 0;
-    int score = DiploScratchFA54 + DiploScratchF7E0;
-    if (DiploScratchFA54) {
+    int score = DiploPlayerPactCount + DiploRivalPactCount;
+    if (DiploPlayerPactCount) {
         score++;
     }
-    int partner_id = DiploScratchF7E8 ? DiploScratchF7E8 : DiploScratchFA8C;
+    int partner_id = DiploHelpFaction ? DiploHelpFaction : DiploAcceptedFaction;
     if (IsMultiplayerNet) {
         if (myFac == GameDataStateStorage.fields_.top_human_faction_
             && (PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking < 6
@@ -4246,21 +4246,21 @@ int __cdecl propose_pact(int myFac, int otherFac) {
     if (PlayersData[otherFac].flags & 0x400000) {
         score--;
     }
-    if (PlayersData[myFac].ranking >= 6 && !DiploScratchF7F0
+    if (PlayersData[myFac].ranking >= 6 && !DiploRunawayLeader
         && PlayersData[otherFac].ranking >= (PlayersData[myFac].ranking == 7 ? 5 : 6)) {
         score++;
         if (GameDataStateStorage.fields_.turn_current_num_ >= (IsMultiplayerNet ? 50 : 100)) {
             score++;
         }
     } else if (PlayersData[myFac].ranking >= 6 && PlayersData[otherFac].ranking >= 4
-        && GameDataStateStorage.fields_.turn_current_num_ >= 50 && !DiploScratchF7F0) {
-        if (DiploScratchF7FC) {
+        && GameDataStateStorage.fields_.turn_current_num_ >= 50 && !DiploRunawayLeader) {
+        if (DiploRivalStrongPacts) {
             score++;
-        } else if (!DiploScratchFA54) {
+        } else if (!DiploPlayerPactCount) {
             score--;
         }
     }
-    if (DiploScratchF7FC) {
+    if (DiploRivalStrongPacts) {
         score++;
     }
     if (partner_id) {
@@ -4282,7 +4282,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
     if (DiploFriction >= 10 && DiplomacyProposalMode != DIPLO_OFFER_THREAT) {
         score += DiploFriction - 10;
     }
-    if (PlayersData[myFac].global_reputation >= 2 && !DiploScratchFA78) {
+    if (PlayersData[myFac].global_reputation >= 2 && !DiploReputation) {
         score--;
     }
     // Image: cmp eax,1; jg (was `< 2`, which compiles to cmp 2; jge).
@@ -4301,7 +4301,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
     if (DiploScratchFA98) {
         score--;
     }
-    if (DiploScratchFA68) {
+    if (DiploPrevHostility) {
         score++;
     }
     if (DiploScratchFA3C) {
@@ -4319,7 +4319,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         }
     } else {
         if (PlayersData[myFac].ranking == 7) {
-            score += DiploScratchFA54;
+            score += DiploPlayerPactCount;
         }
         if (PlayersData[myFac].ranking - PlayersData[otherFac].ranking >= 3) {
             score--;
@@ -4333,18 +4333,18 @@ int __cdecl propose_pact(int myFac, int otherFac) {
     }
     // Image compares FA78 with jg (signed): the cooperative-rules bit is an
     // int term (shr 0xc; and 1), not an unsigned one (ours compiled ja).
-    score = (DiploScratchFA9C > score || !PlayersData[myFac].diff_level)
+    score = (DiploGoodwill > score || !PlayersData[myFac].diff_level)
         && !has_agenda(myFac, otherFac, 0x2000)
-        && DiploScratchFA78 <= (PlayersData[myFac].diff_level ? 0 : 2)
+        && DiploReputation <= (PlayersData[myFac].diff_level ? 0 : 2)
             + (int)((GameDataStateStorage.fields_.game_rules_ >> 12) & 1) + (strength_gap ? 2 : 0) + 2
         && !has_treaty(otherFac, myFac, 0x20)
-        && !DiploScratchFA70;
+        && !DiploCanBetray;
     diplomacy_caption(myFac, otherFac);
     parse_says(0, get_pact(myFac), -1, -1);
     parse_says(1, get_title(myFac), -1, -1);
     parse_says(2, get_name(myFac), -1, -1);
     if (DiplomacyProposalMode == DIPLO_OFFER_THREAT) {
-        if (DiploScratchFA24) {
+        if (DiploCanSurrender) {
             net_set_treaty(otherFac, myFac, 0x2000000, 1, 0);
             pact_of_brotherhood(myFac, otherFac);
             return 1;
@@ -4352,7 +4352,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         score = 0;
     }
     if (!score) {
-        if ((DiploScratchFA78 > 2 || DiploScratchFA2C) && (DiploScratchFA98 || DiploFriction <= 2)
+        if ((DiploReputation > 2 || DiploCapturedBases) && (DiploScratchFA98 || DiploFriction <= 2)
             && !has_treaty(otherFac, myFac, 0x20)) {
             X_pops("REJPACTMEEK", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
             return 1;
@@ -4362,7 +4362,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         }
         // Literal order (HATE, AHEAD, POWER, then REJPACT) gives the source
         // chain; VC6 lays the arms out in reverse.
-        if (has_treaty(otherFac, myFac, 0x20) || DiploScratchFA78 > 2 || DiploScratchFA2C) {
+        if (has_treaty(otherFac, myFac, 0x20) || DiploReputation > 2 || DiploCapturedBases) {
             parse_says(3, get_phrase(myFac, 5), -1, -1);
             X_pops("REJPACTHATE", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
             PlayersData[otherFac].diplo_patience[myFac]++;
@@ -4389,7 +4389,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
     // myFac's energy is read in place (no named copy): the image's [ebp+0xc]
     // home at 0x544392 is VC6's CSE temporary of the reserve, which the cap
     // loop compares against; the other commerce read is CSE'd into -0x20.
-    int cap = (PlayersData[myFac].energy_reserves + (PlayersData[myFac].tech_commerce_bonus - PlayersData[otherFac].tech_commerce_bonus + DiploScratchFA78) * 50)
+    int cap = (PlayersData[myFac].energy_reserves + (PlayersData[myFac].tech_commerce_bonus - PlayersData[otherFac].tech_commerce_bonus + DiploReputation) * 50)
         * PlayersData[otherFac].mil_strength_1
         / (PlayersData[myFac].mil_strength_1 + PlayersData[otherFac].mil_strength_1 + 1) / 50 * 50;
     if (DiplomacyProposalMode != DIPLO_OFFER_ENERGY) {
@@ -4404,38 +4404,38 @@ int __cdecl propose_pact(int myFac, int otherFac) {
     if ((!strength_gap
         && ((DiploFriction > 4 && PlayersData[myFac].tech_commerce_bonus >= PlayersData[otherFac].tech_commerce_bonus)
             || DiploFriction > 10
-            || (DiploScratchFA78 && DiploScratchFA78 > PlayersData[otherFac].tech_commerce_bonus - PlayersData[myFac].tech_commerce_bonus))) != 0) {
+            || (DiploReputation && DiploReputation > PlayersData[otherFac].tech_commerce_bonus - PlayersData[myFac].tech_commerce_bonus))) != 0) {
         score = 1;
     }
     if (DiplomacyProposalMode == DIPLO_OFFER_TECH || DiplomacyProposalMode == DIPLO_OFFER_ENERGY) {
         want_help = 1;
     }
     if (DiplomacyProposalMode == DIPLO_OFFER_NAME_PRICE) {
-        if (!strength_gap && !DiploScratchF7E8 && (DiploScratchFAA8 >= 0 || cap)) {
+        if (!strength_gap && !DiploHelpFaction && (DiploTradeWantTech1 >= 0 || cap)) {
             want_help = 1;
         }
-        if (DiploScratchFAA8 < 0 && !cap) {
+        if (DiploTradeWantTech1 < 0 && !cap) {
             score = 0;
         }
     }
-    if (great_satan(myFac, 0) || DiploScratchFA54 > 1
+    if (great_satan(myFac, 0) || DiploPlayerPactCount > 1
         || (IsMultiplayerNet && myFac == (int)GameDataStateStorage.fields_.top_human_faction_
-            && (DiploScratchFA54 || PlayersData[otherFac].ranking
+            && (DiploPlayerPactCount || PlayersData[otherFac].ranking
                 > PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking))) {
         // windows.h max: cmp; jg; mov.
         cap = max(cap * 2, GameDataStateStorage.fields_.turn_current_num_ * 5) / 50 * 50;
         // Image 0x544610: the second test reads FA18 and the mode only; no
         // reserve compare (it is implied when the first test fails with FA18 < 0).
-        if ((PlayersData[myFac].energy_reserves < cap && (DiplomacyProposalMode == DIPLO_OFFER_ENERGY || DiploScratchFA18 < 0))
-            || (DiploScratchFA18 < 0 && DiplomacyProposalMode == DIPLO_OFFER_TECH)) {
+        if ((PlayersData[myFac].energy_reserves < cap && (DiplomacyProposalMode == DIPLO_OFFER_ENERGY || DiploTradeWantTech2 < 0))
+            || (DiploTradeWantTech2 < 0 && DiplomacyProposalMode == DIPLO_OFFER_TECH)) {
             parse_says(3, get_noun_phrase(otherFac, 9), -1, -1);
             X_pops("REJPACT", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
             return 1;
         }
     } else {
-        DiploScratchFA18 = -1;
+        DiploTradeWantTech2 = -1;
     }
-    if ((score || want_help) && DiploScratchFAA8 >= 0 && strcmp(Players[otherFac].filename, "BELIEVE")
+    if ((score || want_help) && DiploTradeWantTech1 >= 0 && strcmp(Players[otherFac].filename, "BELIEVE")
         && (strcmp(Players[otherFac].filename, "MORGAN") || !cap || PlayersData[myFac].energy_reserves < cap)
         && (DiplomacyProposalMode == DIPLO_OFFER_TECH || (DiplomacyProposalMode == DIPLO_OFFER_GOODWILL && DiploFriction < 4)
             || DiplomacyProposalMode == DIPLO_OFFER_NAME_PRICE)) {
@@ -4444,31 +4444,31 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         for (;;) {
             parse_says(1, get_title(otherFac), -1, -1);
             clear();
-            say_tech(StringTemp, DiploScratchFAA8, 1);
+            say_tech(StringTemp, DiploTradeWantTech1, 1);
             parse_says(2, StringTemp, -1, -1);
             parse_says(3, get_noun_phrase(otherFac, 9), -1, -1);
-            if (DiploScratchFA18 >= 0) {
+            if (DiploTradeWantTech2 >= 0) {
                 clear();
-                say_tech(StringTemp, DiploScratchFA18, 1);
+                say_tech(StringTemp, DiploTradeWantTech2, 1);
             }
             clear();
             says("GIMMETECH");
-            say_num(DiploScratchFA18 >= 0 ? 2 : random(0, 2));
+            say_num(DiploTradeWantTech2 >= 0 ? 2 : random(0, 2));
             response = X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
             if (response <= 1) {
                 break;
             }
-            help_topic(14, DiploScratchFAA8);
+            help_topic(14, DiploTradeWantTech1);
         }
         if (response) {
             accepted_offer = 1;
-            net_tech(otherFac, DiploScratchFAA8, myFac, 1);
-            if (DiploScratchFA18 >= 0) {
-                net_tech(otherFac, DiploScratchFA18, myFac, 1);
+            net_tech(otherFac, DiploTradeWantTech1, myFac, 1);
+            if (DiploTradeWantTech2 >= 0) {
+                net_tech(otherFac, DiploTradeWantTech2, myFac, 1);
             }
-            cause_friction(otherFac, myFac, -(tech_val(DiploScratchFAA8, otherFac, 1) / 2));
+            cause_friction(otherFac, myFac, -(tech_val(DiploTradeWantTech1, otherFac, 1) / 2));
             diplomacy_caption(myFac, otherFac);
-            DiploScratchFAA8 = DiploScratchFA18 = -1;
+            DiploTradeWantTech1 = DiploTradeWantTech2 = -1;
         }
     }
     if ((score || want_help) && cap && PlayersData[myFac].energy_reserves >= cap && !offer_made
@@ -4506,14 +4506,14 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         X_pops("REJPACTNOBRIBE", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
         return 1;
     }
-    if (partner_id && !DiploScratchFA8C) {
+    if (partner_id && !DiploAcceptedFaction) {
         parse_says(5, get_title(myFac), -1, -1);
         parse_says(6, get_noun(partner_id), -1, -1);
         if (!X_pops("GIMMEHELP", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait)) {
             if (strength_gap
                 || ((int)GameDataStateStorage.fields_.faction_rankings_[7] == myFac
                     && DiplomacyProposalGateCount >= 0)
-                || DiploScratchFA78 > 2 || DiplomacyProposalGateCount > 0) {
+                || DiploReputation > 2 || DiplomacyProposalGateCount > 0) {
                 PlayersData[otherFac].diplo_patience[myFac]++;
                 if (!accepted_offer) {
                     parse_says(2, get_pacts(myFac, otherFac), -1, -1);
@@ -4529,8 +4529,8 @@ int __cdecl propose_pact(int myFac, int otherFac) {
             net_treaty_off(myFac, otherFac, 0x800000, 0);
             net_set_treaty(otherFac, partner_id, 0x40, 1, 1);
             diplo_unlock();
-            DiploScratchF7E8 = 0;
-            DiploScratchFA4C = 0;
+            DiploHelpFaction = 0;
+            DiploEnemyAllyCount = 0;
         }
     }
     pact_of_brotherhood(myFac, otherFac);
@@ -4552,7 +4552,7 @@ int __cdecl propose_treaty(int actor, int other)
     PopupDialogFactionID = other;
     int bias = (DiplomacyProposalGateCount < 0)
         + ((!strcmp(Players[other].filename, "GAIANS") && DiplomacyProposalGateCount < 0) ? 1 : 0);
-    int partner_id = DiploScratchF7E8 ? DiploScratchF7E8 : DiploScratchFA8C;
+    int partner_id = DiploHelpFaction ? DiploHelpFaction : DiploAcceptedFaction;
     int partner_threat = partner_id
         && has_treaty(other, partner_id, 0x8000)
         && PlayersData[partner_id].mil_strength_1 > PlayersData[other].mil_strength_1
@@ -4560,22 +4560,22 @@ int __cdecl propose_treaty(int actor, int other)
     int eligible = DiplomacyProposalMode == DIPLO_OFFER_NAME_PRICE || DiplomacyProposalMode == DIPLO_OFFER_TECH
         || DiplomacyProposalMode == DIPLO_OFFER_ENERGY || DiplomacyProposalMode == DIPLO_OFFER_BASE;
     int accepted = 0;
-    if (!DiploScratchFA3C && !DiploScratchF7FC && PlayersData[other].ranking <= 4
-        && PlayersData[actor].ranking >= 5 && !DiploScratchFA54) {
+    if (!DiploScratchFA3C && !DiploRivalStrongPacts && PlayersData[other].ranking <= 4
+        && PlayersData[actor].ranking >= 5 && !DiploPlayerPactCount) {
         bias++;
     }
     if (DiploFriction <= (eligible ? bias + 2 : 0) + 15
         && !(has_agenda(other, actor, 0x400))
         && (!(has_treaty(other, actor, 0x20))
-            || (DiploScratchFA78 <= 6
-                && DiploScratchFA78 <= PlayersData[other].tech_commerce_bonus
+            || (DiploReputation <= 6
+                && DiploReputation <= PlayersData[other].tech_commerce_bonus
                     - PlayersData[actor].tech_commerce_bonus + (eligible ? 2 : 0)
                     - DiplomacyProposalGateCount + 2))) {
         if (partner_threat) {
             accepted = 1;
         } else if (!DiploScratchFA3C
-            && DiploScratchFA78 <= (eligible ? 2 : 0) - range(PlayersData[actor].diff_level, 0, 2) + bias + 5
-            && DiploScratchFA2C <= bias + (DiplomacyProposalMode == DIPLO_OFFER_THREAT ? 2 : 0) + (eligible ? 1 : 0) + 4
+            && DiploReputation <= (eligible ? 2 : 0) - range(PlayersData[actor].diff_level, 0, 2) + bias + 5
+            && DiploCapturedBases <= bias + (DiplomacyProposalMode == DIPLO_OFFER_THREAT ? 2 : 0) + (eligible ? 1 : 0) + 4
             && (DiploFriction <= 10 + 5 * eligible + bias * 3 || DiplomacyProposalMode == DIPLO_OFFER_THREAT)) {
             accepted = 1;
         }
@@ -4591,7 +4591,7 @@ int __cdecl propose_treaty(int actor, int other)
     parse_says(2, get_noun(actor), -1, -1);
     parse_says(3, get_adjective(actor), -1, -1);
     if (!accepted) {
-        if (DiploScratchFA78 > 4 && (DiploScratchFA98 || DiploFriction <= 2)
+        if (DiploReputation > 4 && (DiploScratchFA98 || DiploFriction <= 2)
             && !(has_treaty(other, actor, 0x20))) {
             X_pops("REJTREATYMEEK", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             return 1;
@@ -4601,7 +4601,7 @@ int __cdecl propose_treaty(int actor, int other)
         }
         // Literal order (HATE before AHEAD and REJTREATY) gives the source
         // chain; VC6 lays the HATE arm out last.
-        if (has_treaty(other, actor, 0x20) || DiploScratchFA78 > 4) {
+        if (has_treaty(other, actor, 0x20) || DiploReputation > 4) {
             parse_says(4, get_insult_leader(actor), -1, -1);
             X_pops("REJTREATYHATE", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             return 1;
@@ -4615,7 +4615,7 @@ int __cdecl propose_treaty(int actor, int other)
         X_pops("REJTREATY", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
         return 1;
     }
-    int treaty_score = (PlayersData[actor].energy_reserves + DiploScratchFA78)
+    int treaty_score = (PlayersData[actor].energy_reserves + DiploReputation)
         * PlayersData[other].mil_strength_1
         / (PlayersData[actor].mil_strength_1 + PlayersData[other].mil_strength_1 + 1) / 50 * 50;
     if (!(has_treaty(other, actor, 0x20))) {
@@ -4632,10 +4632,10 @@ int __cdecl propose_treaty(int actor, int other)
     }
     if (!strcmp(Players[other].filename, "MORGAN")
         && treaty_score > PlayersData[actor].energy_reserves) {
-        if (DiploScratchFAA8 < 0) {
+        if (DiploTradeWantTech1 < 0) {
             treaty_score = PlayersData[actor].energy_reserves;
         } else {
-            if (PlayersData[actor].energy_reserves >= tech_val(DiploScratchFAA8, actor, 1)
+            if (PlayersData[actor].energy_reserves >= tech_val(DiploTradeWantTech1, actor, 1)
                     * ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8)) {
                 treaty_score = PlayersData[actor].energy_reserves;
             }
@@ -4655,7 +4655,7 @@ int __cdecl propose_treaty(int actor, int other)
     if ((!partner_threat && DiploFriction > bias * 2 + 10
             && PlayersData[actor].tech_commerce_bonus >= PlayersData[other].tech_commerce_bonus)
         || DiploFriction > 15 || has_treaty(other, actor, 0x20)
-        || DiploScratchFA78 > range(PlayersData[other].tech_commerce_bonus
+        || DiploReputation > range(PlayersData[other].tech_commerce_bonus
             - PlayersData[actor].tech_commerce_bonus, 0, 99) + 2) {
         should_offer_technology = 1;
     }
@@ -4668,11 +4668,11 @@ int __cdecl propose_treaty(int actor, int other)
     } else if (DiplomacyProposalMode == DIPLO_OFFER_THREAT) {
         should_offer_technology = 0;
     }
-    if ((should_offer_technology || mode_allows_offer) && DiploScratchFAA8 >= 0
+    if ((should_offer_technology || mode_allows_offer) && DiploTradeWantTech1 >= 0
         && strcmp(Players[other].filename, "BELIEVE")
         && (strcmp(Players[other].filename, "MORGAN") || !treaty_score
             || PlayersData[actor].energy_reserves < treaty_score
-            || treaty_score < tech_val(DiploScratchFAA8, actor, 1) * 100)
+            || treaty_score < tech_val(DiploTradeWantTech1, actor, 1) * 100)
         && (DiplomacyProposalMode == DIPLO_OFFER_TECH || DiplomacyProposalMode == DIPLO_OFFER_NAME_PRICE
             || (DiplomacyProposalMode == DIPLO_OFFER_GOODWILL && DiploFriction < 10))) {
         offer_made = 1;
@@ -4680,7 +4680,7 @@ int __cdecl propose_treaty(int actor, int other)
         for (;;) {
             parse_says(1, get_title(other), -1, -1);
             clear();
-            say_tech(StringTemp, DiploScratchFAA8, 1);
+            say_tech(StringTemp, DiploTradeWantTech1, 1);
             parse_says(2, StringTemp, -1, -1);
             parse_says(3, get_noun_phrase(other, 9), -1, -1);
             clear();
@@ -4692,17 +4692,17 @@ int __cdecl propose_treaty(int actor, int other)
             if (response <= 1) {
                 break;
             }
-            help_topic(14, DiploScratchFAA8);
+            help_topic(14, DiploTradeWantTech1);
         }
         if (!response) {
             accepted = 0;
         } else {
             offer_taken = 1;
-            net_tech(other, DiploScratchFAA8, actor, 1);
-            cause_friction(other, actor, -(tech_val(DiploScratchFAA8, actor, 1) / 2));
+            net_tech(other, DiploTradeWantTech1, actor, 1);
+            cause_friction(other, actor, -(tech_val(DiploTradeWantTech1, actor, 1) / 2));
             diplomacy_caption(actor, other);
-            DiploScratchFAA8 = DiploScratchFA18;
-            DiploScratchFA18 = -1;
+            DiploTradeWantTech1 = DiploTradeWantTech2;
+            DiploTradeWantTech2 = -1;
         }
     }
     if ((should_offer_technology || mode_allows_offer) && treaty_score
@@ -4753,15 +4753,15 @@ int __cdecl propose_treaty(int actor, int other)
         return 1;
     }
     if ((DiplomacyProposalMode == DIPLO_OFFER_TECH || DiplomacyProposalMode == DIPLO_OFFER_ENERGY) && offer_taken) {
-        DiploScratchF7E8 = 0;
+        DiploHelpFaction = 0;
     }
-    if (partner_id && !DiploScratchFA8C) {
+    if (partner_id && !DiploAcceptedFaction) {
         parse_says(5, get_title(actor), -1, -1);
         parse_says(6, get_noun(partner_id), -1, -1);
         if (!X_pops("GIMMEHELP", 0x100000, FactionDiplomacyPortraits[other], pop_wait)) {
             if ((partner_threat
                     || (int)GameDataStateStorage.fields_.faction_rankings_[7] == actor
-                    || DiploScratchFA78 > 3 || DiplomacyProposalMode == DIPLO_OFFER_GOODWILL)
+                    || DiploReputation > 3 || DiplomacyProposalMode == DIPLO_OFFER_GOODWILL)
                 && !offer_taken && strcmp(Players[other].filename, "GAIANS")) {
                 X_pops("REJTREATYNOHELP", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
                 PlayersData[other].diplo_patience[actor]++;
@@ -4772,8 +4772,8 @@ int __cdecl propose_treaty(int actor, int other)
             net_treaty_off(actor, other, DTREATY_UNK_800000, 0);
             net_double_cross(actor, partner_id, other, 1);
             diplo_unlock();
-            DiploScratchF7E8 = 0;
-            DiploScratchFA4C = 0;
+            DiploHelpFaction = 0;
+            DiploEnemyAllyCount = 0;
         }
     }
     make_treaty(actor, other);
@@ -4832,7 +4832,7 @@ int __cdecl propose_attack(int actor, int other) {
     int accepted;   // [ebp-0x2c]
     int offered;    // [ebp-0x30]
     PopupDialogFactionID = other;
-    int target = DiploScratchFA5C;
+    int target = DiploProposalFaction;
 
     if (has_treaty(other, target, DTREATY_VENDETTA)) {
         parse_says(0, get_title(target), -1, -1);
@@ -4862,11 +4862,11 @@ int __cdecl propose_attack(int actor, int other) {
         }
     }
 
-    int score = ((DiploScratchFA78 - PlayersData[target].integrity_blemishes)
+    int score = ((DiploReputation - PlayersData[target].integrity_blemishes)
             * (GameDataStateStorage.fields_.turn_current_num_ / 10)
         + PlayersData[target].mil_strength_1 * 5) * (2 - PlayersData[other].ai_fight);
     if (PlayersData[target].ranking > PlayersData[other].ranking
-        && PlayersData[target].ranking > PlayersData[actor].ranking && !DiploScratchF7FC
+        && PlayersData[target].ranking > PlayersData[actor].ranking && !DiploRivalStrongPacts
         && (PlayersData[actor].ranking >= 4 || PlayersData[other].ranking >= 4)) {
         score /= 2;
     }
@@ -4887,9 +4887,9 @@ int __cdecl propose_attack(int actor, int other) {
     int pact = has_treaty(other, target, DTREATY_PACT);  // [ebp-0x24]
     if (pact) {
         score *= 3 - PlayersData[other].ai_fight;
-        if (PlayersData[actor].ranking >= 6 && PlayersData[target].ranking >= 5 && !DiploScratchF7F0
+        if (PlayersData[actor].ranking >= 6 && PlayersData[target].ranking >= 5 && !DiploRunawayLeader
             && PlayersData[other].ranking <= 4 && GameDataStateStorage.fields_.turn_current_num_ >= 50
-            && (DiploScratchFA54 || PlayersData[actor].integrity_blemishes > 2)) {
+            && (DiploPlayerPactCount || PlayersData[actor].integrity_blemishes > 2)) {
             score *= 2;
         }
     } else if (has_treaty(other, actor, DTREATY_PACT)) {
@@ -4944,7 +4944,7 @@ int __cdecl propose_attack(int actor, int other) {
         }
     } else {
         if (!has_treaty(other, actor, DTREATY_PACT)) {
-            if (has_treaty(other, actor, DTREATY_WANT_REVENGE) || DiploScratchFA78 > 5) {
+            if (has_treaty(other, actor, DTREATY_WANT_REVENGE) || DiploReputation > 5) {
                 if (DiplomacyProposalMode == DIPLO_OFFER_THREAT) {
                     return 0;
                 }
@@ -4974,20 +4974,20 @@ int __cdecl propose_attack(int actor, int other) {
     total = 0;
     accepted = 0;
     offered = 0;
-    if (DiploScratchFAA8 >= 0) {
-        total += tech_val(DiploScratchFAA8, other, 1) * ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
+    if (DiploTradeWantTech1 >= 0) {
+        total += tech_val(DiploTradeWantTech1, other, 1) * ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
     }
     value1 = total;
-    if (DiploScratchFA18 >= 0) {
-        total += tech_val(DiploScratchFA18, other, 1) * ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
+    if (DiploTradeWantTech2 >= 0) {
+        total += tech_val(DiploTradeWantTech2, other, 1) * ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
     }
     value2 = total;
-    if (DiploScratchFA1C >= 0) {
-        total += tech_val(DiploScratchFA1C, other, 1) * ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
+    if (DiploTradeWantTech3 >= 0) {
+        total += tech_val(DiploTradeWantTech3, other, 1) * ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
     }
     value3 = total;
-    if (DiploScratchFA28 >= 0) {
-        total += tech_val(DiploScratchFA28, other, 1) * ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
+    if (DiploTradeWantTech4 >= 0) {
+        total += tech_val(DiploTradeWantTech4, other, 1) * ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8);
     }
     if (!strcmp(Players[other].filename, "UNIV")) {
         total *= 2;
@@ -5007,15 +5007,15 @@ int __cdecl propose_attack(int actor, int other) {
         value3 /= 2;
     }
     if (value3 >= threshold * 4 / 3) {
-        DiploScratchFA28 = -1;
+        DiploTradeWantTech4 = -1;
     }
     if (value2 >= threshold * 4 / 3) {
-        DiploScratchFA1C = -1;
+        DiploTradeWantTech3 = -1;
     }
     if (value1 >= threshold * 4 / 3) {
-        DiploScratchFA18 = -1;
+        DiploTradeWantTech2 = -1;
     }
-    if (DiploScratchFAA8 >= 0 && strcmp(Players[other].filename, "BELIEVE") && total >= threshold
+    if (DiploTradeWantTech1 >= 0 && strcmp(Players[other].filename, "BELIEVE") && total >= threshold
         && (DiplomacyProposalMode == DIPLO_OFFER_TECH
             || (DiplomacyProposalMode == DIPLO_OFFER_NAME_PRICE
                 && (PlayersData[other].energy_reserves > PlayersData[actor].energy_reserves
@@ -5024,21 +5024,21 @@ int __cdecl propose_attack(int actor, int other) {
         parse_says(1, get_title(target), -1, -1);
         parse_says(2, get_name(target), -1, -1);
         clear();
-        say_tech(DiploScratchFAA8, 1);
+        say_tech(DiploTradeWantTech1, 1);
         parse_says(3, StringTemp, -1, -1);
-        if (DiploScratchFA18 >= 0) {
+        if (DiploTradeWantTech2 >= 0) {
             clear();
-            say_tech(DiploScratchFA18, 1);
+            say_tech(DiploTradeWantTech2, 1);
             parse_says(4, StringTemp, -1, -1);
         }
-        if (DiploScratchFA1C >= 0) {
+        if (DiploTradeWantTech3 >= 0) {
             clear();
-            say_tech(DiploScratchFA1C, 1);
+            say_tech(DiploTradeWantTech3, 1);
             parse_says(8, StringTemp, -1, -1);
         }
-        if (DiploScratchFA28 >= 0) {
+        if (DiploTradeWantTech4 >= 0) {
             clear();
-            say_tech(DiploScratchFA28, 1);
+            say_tech(DiploTradeWantTech4, 1);
             parse_says(9, StringTemp, -1, -1);
         }
         parse_says(5, get_title(other), -1, -1);
@@ -5051,26 +5051,26 @@ int __cdecl propose_attack(int actor, int other) {
         } else if (policy_class) {
             says("FAR");
         }
-        if (DiploScratchFA28 >= 0) {
+        if (DiploTradeWantTech4 >= 0) {
             says("4");
-        } else if (DiploScratchFA1C >= 0) {
+        } else if (DiploTradeWantTech3 >= 0) {
             says("3");
-        } else if (DiploScratchFA18 >= 0) {
+        } else if (DiploTradeWantTech2 >= 0) {
             says("2");
         }
         if (X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait)) {
             accepted = 1;
-            if (DiploScratchFA28 >= 0) {
-                net_tech(other, DiploScratchFA28, actor, 1);
+            if (DiploTradeWantTech4 >= 0) {
+                net_tech(other, DiploTradeWantTech4, actor, 1);
             }
-            if (DiploScratchFA1C >= 0) {
-                net_tech(other, DiploScratchFA1C, actor, 1);
+            if (DiploTradeWantTech3 >= 0) {
+                net_tech(other, DiploTradeWantTech3, actor, 1);
             }
-            if (DiploScratchFA18 >= 0) {
-                net_tech(other, DiploScratchFA18, actor, 1);
+            if (DiploTradeWantTech2 >= 0) {
+                net_tech(other, DiploTradeWantTech2, actor, 1);
             }
-            net_tech(other, DiploScratchFAA8, actor, 1);
-            DiploScratchFAA8 = DiploScratchFA18 = DiploScratchFA1C = DiploScratchFA28 = -1;
+            net_tech(other, DiploTradeWantTech1, actor, 1);
+            DiploTradeWantTech1 = DiploTradeWantTech2 = DiploTradeWantTech3 = DiploTradeWantTech4 = -1;
         }
     } else if (strcmp(Players[other].filename, "PEACE")
                && (DiplomacyProposalMode == DIPLO_OFFER_ENERGY || DiplomacyProposalMode == DIPLO_OFFER_NAME_PRICE)) {
@@ -5161,7 +5161,7 @@ void __cdecl make_gift(int giver, int receiver) {
     PopupDialogFactionID = receiver;
     if (mode == 4 || mode == 7) {
         tech_analysis(giver, receiver);
-        if (DiploScratchFAA8 < 0) {
+        if (DiploTradeWantTech1 < 0) {
             say_faction_noun(1, receiver);
             X_pops("REJTECHNOTHING", 0x100000,
                          FactionDiplomacyPortraits[receiver], pop_wait);
@@ -5178,25 +5178,25 @@ void __cdecl make_gift(int giver, int receiver) {
             }
         } else {
             clear();
-            say_tech(DiploScratchFAA8, 1);
+            say_tech(DiploTradeWantTech1, 1);
             parse_says(0, StringTemp, -1, -1);
             parse_says(2, get_noun_phrase(receiver, 9), -1, -1);
 
             int response;
-            if (DiploScratchFA18 < 0) {
+            if (DiploTradeWantTech2 < 0) {
                 response = X_pops("OFFERTECH", 0x100000,
                                         FactionDiplomacyPortraits[receiver], pop_wait);
             } else {
                 clear();
-                say_tech(DiploScratchFA18, 1);
+                say_tech(DiploTradeWantTech2, 1);
                 parse_says(1, StringTemp, -1, -1);
                 response = X_pops("OFFERTECH2", 0x100000,
                                         FactionDiplomacyPortraits[receiver], pop_wait);
             }
             if (response == 0) return;
 
-            const int selected = (response == 1) ? DiploScratchFAA8
-                                                  : DiploScratchFA18;
+            const int selected = (response == 1) ? DiploTradeWantTech1
+                                                  : DiploTradeWantTech2;
             value = tech_val(selected, receiver, 1);
             net_tech(receiver, selected, giver, 1);
         }
@@ -5331,8 +5331,8 @@ void __cdecl make_gift(int giver, int receiver) {
 
     if (mode == 8) {
         int base_value = value_of_base(
-            DiploScratchFA30, receiver, giver, DiploScratchFA98,
-            (DiploScratchFA68 != 0 || DiploScratchFAA0 != 0));
+            DiploBidBaseSwapID, receiver, giver, DiploScratchFA98,
+            (DiploPrevHostility != 0 || DiploScratchFAA0 != 0));
 
         const int friction_delta =
             diplo_sub(0, diplo_mul(base_value, 3)) / 2;
@@ -5377,7 +5377,7 @@ void __cdecl make_gift(int giver, int receiver) {
 
         parse_says(0, get_title(giver), -1, -1);
 
-        net_cede_base(DiploScratchFA30, receiver, 1);
+        net_cede_base(DiploBidBaseSwapID, receiver, 1);
 
         diplo_unlock();
         PlayersData[receiver].diplo_patience[giver] += -2 - favored;
@@ -5551,8 +5551,8 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
     diplomacy_caption(faction_id, against_id);
     if (!has_treaty(against_id, faction_id, 0x200)
         && !has_treaty(against_id, faction_id, DTREATY_PACT)
-        && (DiploScratchFA70 || DiploScratchFAA0
-            || (DiploFriction > (DiploScratchFA68 ? 5 : 15) && !DiploScratchFA98))) {
+        && (DiploCanBetray || DiploScratchFAA0
+            || (DiploFriction > (DiploPrevHostility ? 5 : 15) && !DiploScratchFA98))) {
         if (IsMultiplayerNet) {
             log_say(DiploLabelSendingTREATYON, against_id, faction_id, 0x10);
             message_data(0x2441, 0, against_id, faction_id, 0x10, 0);
@@ -5590,7 +5590,7 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             parse_says(2, get_title(withdrawal_target), -1, -1);
             parse_says(3, get_name(withdrawal_target), -1, -1);
             X_pops("RUNNINGDOG", 0x100000, FactionDiplomacyPortraits[against_id], pop_wait);
-            DiploScratchFA70 = 0;
+            DiploCanBetray = 0;
             PlayersData[faction_id].diplo_spoke[against_id] = GameDataStateStorage.fields_.turn_current_num_;
             return 2;
         }
@@ -5602,9 +5602,9 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             && DiploFrictionFactionIDWith == (uint32_t)faction_id) {
             DiploFriction++;
         }
-        if (has_treaty(against_id, faction_id, 0x20) || DiploScratchFA70
-            || DiploScratchFAA0 || DiploScratchFA78 > DiploScratchFA98 + 3
-            || (DiploScratchFA68 && !DiploScratchFA98)) {
+        if (has_treaty(against_id, faction_id, 0x20) || DiploCanBetray
+            || DiploScratchFAA0 || DiploReputation > DiploScratchFA98 + 3
+            || (DiploPrevHostility && !DiploScratchFA98)) {
             if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
                 return 1;
             }
@@ -5679,7 +5679,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     PlayersData[other_faction_id].diplo_patience[faction_id] = (char)mood;
     tech_analysis(faction_id, other_faction_id);
     char number[80];
-    if (DiploScratchFA70) {
+    if (DiploCanBetray) {
         PlayersData[faction_id].diplo_spoke[other_faction_id] = GameDataStateStorage.fields_.turn_current_num_;
         if (IsMultiplayerNet) {
             log_say(DiploLabelSendingTREATYON, other_faction_id, faction_id, 0x10);
@@ -5702,14 +5702,14 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     }
     if (has_treaty(faction_id, other_faction_id, DTREATY_PACT) && !DiploScratchFA98) {
         int rank = PlayersData[faction_id].ranking;
-        if (rank <= 5 && PlayersData[other_faction_id].ranking >= 6 && DiploScratchFA34 != 8) {
+        if (rank <= 5 && PlayersData[other_faction_id].ranking >= 6 && DiploCurrentProposal != 8) {
             int value = PlayersData[other_faction_id].tech_ranking / 2 - PlayersData[faction_id].tech_ranking / 2
                 - PlayersData[faction_id].tech_commerce_bonus - PlayersData[other_faction_id].ai_fight
                 + PlayersData[other_faction_id].tech_commerce_bonus - rank
                 + PlayersData[other_faction_id].ranking;
-            if (DiploScratchFA34 == 4) {
+            if (DiploCurrentProposal == 4) {
                 value += PlayersData[other_faction_id].ai_tech - PlayersData[other_faction_id].ai_power;
-            } else if (DiploScratchFA34 == 6) {
+            } else if (DiploCurrentProposal == 6) {
                 value += PlayersData[other_faction_id].ai_wealth - PlayersData[other_faction_id].ai_power;
             }
             if (has_treaty(other_faction_id, faction_id, 0x2000000) && value < 4) {
@@ -5724,7 +5724,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         && has_treaty(other_faction_id, faction_id, 0x2000000) && DiploScratchFA98 < 2) {
         DiploScratchFA98 = 2;
     }
-    int demand = (GameDataStateStorage.fields_.turn_current_num_ - DiploScratchF7E4) * DiploScratchFA98 * 25 / 16;
+    int demand = (GameDataStateStorage.fields_.turn_current_num_ - DiploSpokeTurn) * DiploScratchFA98 * 25 / 16;
     if (demand > PlayersData[other_faction_id].energy_reserves) {
         demand = PlayersData[other_faction_id].energy_reserves / 25 * 25;
     }
@@ -5741,53 +5741,53 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     }
     diplomacy_caption(faction_id, other_faction_id);
     int did_action = 0;
-    if (DiploScratchFA34 == 8) {
-        if (has_treaty(other_faction_id, DiploScratchFA5C, DTREATY_VENDETTA)) {
-            parse_says(0, get_title(DiploScratchFA5C), -1, -1);
-            parse_says(1, get_name(DiploScratchFA5C), -1, -1);
+    if (DiploCurrentProposal == 8) {
+        if (has_treaty(other_faction_id, DiploProposalFaction, DTREATY_VENDETTA)) {
+            parse_says(0, get_title(DiploProposalFaction), -1, -1);
+            parse_says(1, get_name(DiploProposalFaction), -1, -1);
             X_pops("REJWARALREADY", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             return;
         }
         if (has_treaty(faction_id, other_faction_id, DTREATY_PACT)
-            && ((has_treaty(faction_id, DiploScratchFA5C, DTREATY_VENDETTA)
-                    && !has_treaty(other_faction_id, DiploScratchFA5C, DTREATY_PACT))
+            && ((has_treaty(faction_id, DiploProposalFaction, DTREATY_VENDETTA)
+                    && !has_treaty(other_faction_id, DiploProposalFaction, DTREATY_PACT))
                 || has_treaty(other_faction_id, faction_id, 0x2000000))) {
-            if (wants_to_attack(other_faction_id, DiploScratchFA5C, 0)
-                || wants_to_attack(DiploScratchFA5C, other_faction_id, 0)
+            if (wants_to_attack(other_faction_id, DiploProposalFaction, 0)
+                || wants_to_attack(DiploProposalFaction, other_faction_id, 0)
                 || has_treaty(other_faction_id, faction_id, 0x2000000)
                 || (PlayersData[other_faction_id].ranking <= 4 && PlayersData[faction_id].ranking >= 6)
-                || (has_treaty(faction_id, DiploScratchFA5C, 0x20)
-                    && PlayersData[DiploScratchFA5C].ranking > PlayersData[faction_id].ranking)
-                || (PlayersData[DiploScratchFA5C].ranking > PlayersData[faction_id].ranking
-                    && PlayersData[DiploScratchFA5C].ranking > PlayersData[other_faction_id].ranking)) {
-                parse_says(0, get_title(DiploScratchFA5C), -1, -1);
-                parse_says(1, get_name(DiploScratchFA5C), -1, -1);
-                parse_says(2, get_noun(DiploScratchFA5C), -1, -1);
+                || (has_treaty(faction_id, DiploProposalFaction, 0x20)
+                    && PlayersData[DiploProposalFaction].ranking > PlayersData[faction_id].ranking)
+                || (PlayersData[DiploProposalFaction].ranking > PlayersData[faction_id].ranking
+                    && PlayersData[DiploProposalFaction].ranking > PlayersData[other_faction_id].ranking)) {
+                parse_says(0, get_title(DiploProposalFaction), -1, -1);
+                parse_says(1, get_name(DiploProposalFaction), -1, -1);
+                parse_says(2, get_noun(DiploProposalFaction), -1, -1);
                 parse_says(3, get_pact(faction_id), -1, -1);
                 X_pops("WARPACT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
-                net_double_cross(other_faction_id, DiploScratchFA5C, faction_id, 1);
+                net_double_cross(other_faction_id, DiploProposalFaction, faction_id, 1);
                 did_action = 1;
             }
-            if (DiploScratchFA34 != 8) {
+            if (DiploCurrentProposal != 8) {
                 goto offers;
             }
         }
-        if (DiploScratchFA98 && !has_treaty(other_faction_id, DiploScratchFA5C, DTREATY_PACT)
+        if (DiploScratchFA98 && !has_treaty(other_faction_id, DiploProposalFaction, DTREATY_PACT)
             && (has_treaty(faction_id, other_faction_id, DTREATY_TREATY)
-                || !has_treaty(other_faction_id, DiploScratchFA5C, DTREATY_TREATY))
+                || !has_treaty(other_faction_id, DiploProposalFaction, DTREATY_TREATY))
             && PlayersData[faction_id].mil_strength_1 * DiploScratchFA98
-                > PlayersData[DiploScratchFA5C].mil_strength_1 * PlayersData[DiploScratchFA5C].mil_strength_1
+                > PlayersData[DiploProposalFaction].mil_strength_1 * PlayersData[DiploProposalFaction].mil_strength_1
                     / (PlayersData[other_faction_id].mil_strength_1 + 1)) {
-            parse_says(0, get_title(DiploScratchFA5C), -1, -1);
-            parse_says(1, get_name(DiploScratchFA5C), -1, -1);
-            parse_says(2, get_noun(DiploScratchFA5C), -1, -1);
+            parse_says(0, get_title(DiploProposalFaction), -1, -1);
+            parse_says(1, get_name(DiploProposalFaction), -1, -1);
+            parse_says(2, get_noun(DiploProposalFaction), -1, -1);
             X_pops("WARTHREAT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
-            net_double_cross(other_faction_id, DiploScratchFA5C, faction_id, 1);
+            net_double_cross(other_faction_id, DiploProposalFaction, faction_id, 1);
             did_action = 1;
         }
     }
 offers:
-    if (demand && DiploScratchFA34 == 6) {
+    if (demand && DiploCurrentProposal == 6) {
         parse_says(0, get_title(faction_id), -1, -1);
         parse_says(1, get_name(faction_id), -1, -1);
         parse_num(0, demand);
@@ -5810,10 +5810,10 @@ offers:
         ConsoleGlobal.update_data(0);
         did_action = 1;
     }
-    if (DiploScratchFA98 && DiploScratchFA34 == 13) {
-        parse_says(0, get_adjective(DiploScratchFA5C), -1, -1);
+    if (DiploScratchFA98 && DiploCurrentProposal == 13) {
+        parse_says(0, get_adjective(DiploProposalFaction), -1, -1);
         X_pops("EXTORTCOMMLINK", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
-        int tech_id = DiploScratchFA5C + 0x59;
+        int tech_id = DiploProposalFaction + 0x59;
         if (IsMultiplayerNet) {
             log_say(DiploLabelSendingTECH, faction_id, tech_id, other_faction_id);
             message_data(0x244b, 0, faction_id, tech_id, other_faction_id, 0);
@@ -5823,7 +5823,7 @@ offers:
         }
         did_action = 1;
     }
-    if (DiploScratchF800 >= 0 && DiploScratchFA98 && DiploScratchFA34 == 4) {
+    if (DiploScratchF800 >= 0 && DiploScratchFA98 && DiploCurrentProposal == 4) {
         parse_says(0, get_title(faction_id), -1, -1);
         clear();
         say_tech(StringTemp, DiploScratchF800, 1);
@@ -5840,14 +5840,14 @@ offers:
         DiploScratchF800 = -1;
         did_action = 1;
     }
-    if (DiploScratchFA34 == 9) {
+    if (DiploCurrentProposal == 9) {
         if (has_treaty(other_faction_id, faction_id, DTREATY_PACT)) {
-            int region = region_at(Bases[DiploScratchFA7C].x, Bases[DiploScratchFA7C].y);
+            int region = region_at(Bases[DiploAskBaseSwapID].x, Bases[DiploAskBaseSwapID].y);
             int base_count;
             if (!has_treaty(other_faction_id, faction_id, 0x2000000)
                 || (base_count = PlayersData[other_faction_id].current_num_bases) <= 1
                 || (has_agenda(faction_id, other_faction_id, 0x1000)
-                    && Bases[DiploScratchFA7C].faction_id_former != faction_id
+                    && Bases[DiploAskBaseSwapID].faction_id_former != faction_id
                     && (PlayersData[faction_id].region_total_bases[region]
                             < PlayersData[other_faction_id].region_total_bases[region]
                         || PlayersData[other_faction_id].region_total_bases[region] > base_count / 2))) {
@@ -5864,8 +5864,8 @@ offers:
                 agenda_on(faction_id, other_faction_id, 0x1000);
             }
         }
-        int value = value_of_base(DiploScratchFA7C, other_faction_id, faction_id, DiploScratchFA98,
-            (DiploScratchFA68 || DiploScratchFAA0) ? 1 : 0);
+        int value = value_of_base(DiploAskBaseSwapID, other_faction_id, faction_id, DiploScratchFA98,
+            (DiploPrevHostility || DiploScratchFAA0) ? 1 : 0);
         if (value > 0 && value < DiploScratchFA98 * 25) {
             log_say(DiploLabelGettingDIPLOMATICLOCK, 0, 0, 0);
             timeGetTime();
@@ -5873,8 +5873,8 @@ offers:
                 check_spock();
                 timeGetTime();
             }
-            parse_says(0, Bases[DiploScratchFA7C].name_string, -1, -1);
-            net_cede_base(DiploScratchFA7C, faction_id, 1);
+            parse_says(0, Bases[DiploAskBaseSwapID].name_string, -1, -1);
+            net_cede_base(DiploAskBaseSwapID, faction_id, 1);
             X_pops("BASEOK", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             if (!has_treaty(other_faction_id, faction_id, 0x2000000)) {
                 if (IsMultiplayerNet) {
@@ -5905,7 +5905,7 @@ truce:
         return;
     }
     if (has_treaty(other_faction_id, faction_id, DTREATY_PACT)) {
-        if ((DiploScratchFA68 || DiploScratchFA3C || DiploFriction > 10)
+        if ((DiploPrevHostility || DiploScratchFA3C || DiploFriction > 10)
             && (PlayersData[faction_id].ranking > PlayersData[other_faction_id].ranking
                 || PlayersData[faction_id].tech_ranking > PlayersData[other_faction_id].tech_ranking)
             && !has_treaty(other_faction_id, faction_id, 0x2000000)
@@ -5934,9 +5934,9 @@ truce:
         X_pops("FEND", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return;
     }
-    if (DiploFriction > (DiploScratchFA68 ? 5 : 15) && !DiploScratchFA98
+    if (DiploFriction > (DiploPrevHostility ? 5 : 15) && !DiploScratchFA98
         && (PlayersData[other_faction_id].best_weapon_value >= PlayersData[faction_id].best_weapon_value
-            || DiploScratchFAA0 || DiploScratchFA50)
+            || DiploScratchFAA0 || DiploExposedBaseCount)
         && PlayersData[other_faction_id].mil_strength_1
             > (PlayersData[faction_id].diff_level / 2 + PlayersData[faction_id].integrity_blemishes + 4)
                 * PlayersData[faction_id].mil_strength_1 / 4) {
@@ -6156,13 +6156,13 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
     int attack_b = attack_from(plan_b, faction_b);
 
     if (!has_treaty(faction_a, faction_b, DTREATY_PACT)) {
-        if (has_treaty(faction_b, faction_a, 0x8020) || DiploScratchFA2C
+        if (has_treaty(faction_b, faction_a, 0x8020) || DiploCapturedBases
             || DiploFriction >= 18 || DiploScratchFA60) {
             X_pops("NEVERBATTLEPLANS", 0x100000,
                    FactionDiplomacyPortraits[faction_b], pop_wait);
             return;
         }
-        if (!DiploScratchFA48) {
+        if (!DiploMapsTraded) {
             if (!X_pops("MAPBATTLEPLANS", 0x100000,
                         FactionDiplomacyPortraits[faction_b], pop_wait)) {
                 return;
@@ -6395,16 +6395,16 @@ int __cdecl diplomacy_menu(int faction_id, int faction_id_with) {
     read_diplomacy_menu_line();
     popup.item(StringTemp, 0);
     read_diplomacy_menu_line();
-    if (DiploScratchFAD0 != 0) popup.item(StringTemp, 1);
+    if (DiploMenuFlagA != 0) popup.item(StringTemp, 1);
     read_diplomacy_menu_line();
-    if (DiploScratchFAD4 == 0) popup.item(StringTemp, 2);
+    if (DiploMenuFlagB == 0) popup.item(StringTemp, 2);
     read_diplomacy_menu_line();
-    if (DiploScratchFAD4 != 0) popup.item(StringTemp, 2);
+    if (DiploMenuFlagB != 0) popup.item(StringTemp, 2);
     read_diplomacy_menu_line();
-    if (IsMultiplayerNet == 0 && DiploScratchFA94 > 0)
+    if (IsMultiplayerNet == 0 && DiploCommonEnemy > 0)
         popup.item(StringTemp, 5);
     read_diplomacy_menu_line();
-    if (IsMultiplayerNet == 0 && DiploScratchF7DC > 0)
+    if (IsMultiplayerNet == 0 && DiploPeaceFaction > 0)
         popup.item(StringTemp, 6);
     read_diplomacy_menu_line();
     if (can_call_council(faction_id, 0) != 0 &&
@@ -6650,27 +6650,27 @@ void __cdecl give_a_base(int base_id, int new_owner) {
 int __cdecl base_swap(int faction_id_res, int faction_id_req) {
     PopupDialogFactionID = faction_id_req;
 
-    const int contact = (DiploScratchFA68 != 0 || DiploScratchFAA0 != 0);
-    int requested_value = value_of_base(DiploScratchFA7C, faction_id_req,
+    const int contact = (DiploPrevHostility != 0 || DiploScratchFAA0 != 0);
+    int requested_value = value_of_base(DiploAskBaseSwapID, faction_id_req,
                                         faction_id_res, DiploScratchFA98,
                                         contact);
-    int offered_value = value_of_base(DiploScratchFA30, faction_id_req,
+    int offered_value = value_of_base(DiploBidBaseSwapID, faction_id_req,
                                       faction_id_res, 0, 0);
 
-    if (DiploScratchFA7C >= 0) {
-        parse_says(0, Bases[DiploScratchFA7C].name_string, -1, -1);
-        if (Bases[DiploScratchFA7C].faction_id_former == faction_id_res)
+    if (DiploAskBaseSwapID >= 0) {
+        parse_says(0, Bases[DiploAskBaseSwapID].name_string, -1, -1);
+        if (Bases[DiploAskBaseSwapID].faction_id_former == faction_id_res)
             requested_value /= 2;
         const uint32_t treaty = PlayersData[faction_id_req].diplo_treaties[faction_id_res];
         if ((treaty & 1u) != 0 && (treaty & 0x02000000u) != 0)
             requested_value /= 2;
     }
 
-    if (DiploScratchFA30 >= 0) {
-        parse_says(1, Bases[DiploScratchFA30].name_string, -1, -1);
-        if (Bases[DiploScratchFA30].faction_id_former == faction_id_req)
+    if (DiploBidBaseSwapID >= 0) {
+        parse_says(1, Bases[DiploBidBaseSwapID].name_string, -1, -1);
+        if (Bases[DiploBidBaseSwapID].faction_id_former == faction_id_req)
             offered_value = diplo_mul(offered_value, 2);
-        if (DiploScratchFA30 >= 0
+        if (DiploBidBaseSwapID >= 0
             && (offered_value < 0 || PlayersData[faction_id_res].current_num_bases == 1)) {
             X_pops("NOHQ", 0x100000,
                    FactionDiplomacyPortraits[faction_id_req], pop_wait);
@@ -6678,10 +6678,10 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
         }
     }
 
-    if (DiploScratchFA7C >= 0
+    if (DiploAskBaseSwapID >= 0
         && (requested_value < 0
             || PlayersData[faction_id_req].current_num_bases == 1
-            || has_fac(FAC_HEADQUARTERS, DiploScratchFA7C, 0))) {
+            || has_fac(FAC_HEADQUARTERS, DiploAskBaseSwapID, 0))) {
         X_pops("NOMYHQ", 0x100000,
                FactionDiplomacyPortraits[faction_id_req], pop_wait);
         return 1;
@@ -6694,13 +6694,13 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
         return 1;
     }
 
-    if (DiploScratchFA30 >= 0) {
-        if (DiploScratchFA7C >= 0) {
+    if (DiploBidBaseSwapID >= 0) {
+        if (DiploAskBaseSwapID >= 0) {
             const int offered_roll = random(0, 100) + offered_value;
             if (static_cast<int>(random(0, 100) + requested_value) > offered_roll) {
                 diplo_lock(0);
-                net_cede_base(DiploScratchFA7C, faction_id_res, 1);
-                net_cede_base(DiploScratchFA30, faction_id_req, 1);
+                net_cede_base(DiploAskBaseSwapID, faction_id_res, 1);
+                net_cede_base(DiploBidBaseSwapID, faction_id_req, 1);
                 diplo_unlock();
                 X_pops("YESBASESWAP", 0x100000,
                        FactionDiplomacyPortraits[faction_id_req], pop_wait);
@@ -6710,7 +6710,7 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
                    FactionDiplomacyPortraits[faction_id_req], pop_wait);
         }
     } else {
-        if (DiploScratchFA7C >= 0) {
+        if (DiploAskBaseSwapID >= 0) {
             const int numerator =
                 diplo_mul(diplo_add(PlayersData[faction_id_res].ranking,
                                    PlayersData[faction_id_req].ranking),
@@ -6735,7 +6735,7 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
 
                     diplo_lock(0);
                     net_energy(faction_id_res, -amount, faction_id_req, amount, 0);
-                    net_cede_base(DiploScratchFA7C, faction_id_res, 1);
+                    net_cede_base(DiploAskBaseSwapID, faction_id_res, 1);
                     diplo_unlock();
                     X_pops("BASEOK", 0x100000,
                            FactionDiplomacyPortraits[faction_id_req], pop_wait);
@@ -6774,7 +6774,7 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
                         net_tech(faction_id_req, tech_id, faction_id_res, 0);
                     }
                 }
-                net_cede_base(DiploScratchFA7C, faction_id_res, 1);
+                net_cede_base(DiploAskBaseSwapID, faction_id_res, 1);
                 diplo_unlock();
                 X_pops("BASEOK", 0x100000,
                        FactionDiplomacyPortraits[faction_id_req], pop_wait);
@@ -6841,12 +6841,12 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     int i;
     int base_id;
 
-    DiploScratchFA30 = -1;
-    DiploScratchFA7C = -1;
+    DiploBidBaseSwapID = -1;
+    DiploAskBaseSwapID = -1;
     PopupDialogFactionID = faction_id_with;
     DiplomacyProposalMode = 0;
-    DiploScratchFA34 = 0;
-    DiploScratchFA5C = 0;
+    DiploCurrentProposal = 0;
+    DiploProposalFaction = 0;
 
     int swap_bases = 0;
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
@@ -6948,12 +6948,12 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
 
-    DiploScratchFA34 = popup.exec(pop_wait);
-    if (DiploScratchFA34 == 8) {
+    DiploCurrentProposal = popup.exec(pop_wait);
+    if (DiploCurrentProposal == 8) {
         popup.start("PROPOSEATTACK", 0x100040);
         popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);
         if (X_text_open(ScriptPopupFile, "ATTACKSTRING")) {
-            DiploScratchFA34 = 0;
+            DiploCurrentProposal = 0;
         } else {
             text_get();
             for (i = 1; i < MaxPlayerNum; i++) {
@@ -6969,25 +6969,25 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                     popup.item(StringTemp, i);
                 }
             }
-            DiploScratchFA5C = popup.exec(pop_wait);
-            if (DiploScratchFA5C < 0) {
-                DiploScratchFA34 = 0;
+            DiploProposalFaction = popup.exec(pop_wait);
+            if (DiploProposalFaction < 0) {
+                DiploCurrentProposal = 0;
             // Image bug, kept: tests the exhausted loop index (8), not the
             // selected target, reading diplo_agenda[0] through diplo_treaties[8].
             } else if (PlayersData[faction_id_with].diplo_treaties[i] & DTREATY_VENDETTA) {
-                parse_says(0, get_title(DiploScratchFA5C), -1, -1);
-                parse_says(1, get_name(DiploScratchFA5C), -1, -1);
+                parse_says(0, get_title(DiploProposalFaction), -1, -1);
+                parse_says(1, get_name(DiploProposalFaction), -1, -1);
                 X_pops("REJWARALREADY", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
-                DiploScratchFA34 = 0;
+                DiploCurrentProposal = 0;
             }
         }
     }
-    if (DiploScratchFA34 == 13) {
+    if (DiploCurrentProposal == 13) {
         popup.start("PROPOSECOMMLINK", 0x100040);
         popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);
         if (X_text_open(ScriptPopupFile, "ATTACKSTRING")) {
-            DiploScratchFA34 = 0;
+            DiploCurrentProposal = 0;
         } else {
             text_get();
             for (i = 1; i < MaxPlayerNum; i++) {
@@ -7002,21 +7002,21 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                     popup.item(StringTemp, i);
                 }
             }
-            DiploScratchFA5C = popup.exec(pop_wait);
-            if (DiploScratchFA5C < 0) {
-                DiploScratchFA34 = 0;
-            } else if (!(PlayersData[faction_id_with].diplo_treaties[DiploScratchFA5C] & DTREATY_COMMLINK)
+            DiploProposalFaction = popup.exec(pop_wait);
+            if (DiploProposalFaction < 0) {
+                DiploCurrentProposal = 0;
+            } else if (!(PlayersData[faction_id_with].diplo_treaties[DiploProposalFaction] & DTREATY_COMMLINK)
                 && !has_project(SP_EMPATH_GUILD, faction_id_with)) {
-                parse_says(0, get_title(DiploScratchFA5C), -1, -1);
-                parse_says(1, get_name(DiploScratchFA5C), -1, -1);
-                parse_says(2, get_noun(DiploScratchFA5C), -1, -1);
-                DiploScratchFA34 = 0;
+                parse_says(0, get_title(DiploProposalFaction), -1, -1);
+                parse_says(1, get_name(DiploProposalFaction), -1, -1);
+                parse_says(2, get_noun(DiploProposalFaction), -1, -1);
+                DiploCurrentProposal = 0;
                 x_pops_minimal("NOCOMMLINK", FactionDiplomacyPortraits[faction_id_with],
                                pop_wait);
             }
         }
     }
-    if (DiploScratchFA34 == 9) {
+    if (DiploCurrentProposal == 9) {
         PlanWindow.init(nullptr);
         PlanWindow.back_redraw();
         commlink_count = 0;
@@ -7039,22 +7039,22 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         if (commlink_count) {
             PlanWindow.show(0);
             popup.dialogs().ListBox::set_selection_callback(battle_routine);
-            DiploScratchFA7C = popup.exec(pop_wait);
-            if (DiploScratchFA7C < 0) {
-                DiploScratchFA34 = 0;
+            DiploAskBaseSwapID = popup.exec(pop_wait);
+            if (DiploAskBaseSwapID < 0) {
+                DiploCurrentProposal = 0;
             }
             PlanWindow.close();
         } else {
-            DiploScratchFA7C = -1;
-            DiploScratchFA34 = 0;
+            DiploAskBaseSwapID = -1;
+            DiploCurrentProposal = 0;
             PlanWindow.close();
         }
     }
-    if (!DiploScratchFA34 || DiploScratchFA34 == 7 || DiploScratchFA34 == 10
-        || DiploScratchFA34 == 11 || DiploScratchFA34 == 5
-        || DiploScratchFA34 == 12) {
+    if (!DiploCurrentProposal || DiploCurrentProposal == 7 || DiploCurrentProposal == 10
+        || DiploCurrentProposal == 11 || DiploCurrentProposal == 5
+        || DiploCurrentProposal == 12) {
         DiplomacyProposalMode = DIPLO_OFFER_GOODWILL;
-        return DiploScratchFA34;
+        return DiploCurrentProposal;
     }
     parse_says(0, get_title(faction_id_with), -1, -1);
     parse_says(1, get_name(faction_id_with), -1, -1);
@@ -7062,7 +7062,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     diplomacy_caption(faction_id, faction_id_with);
     clear();
     says("COUNTER");
-    say_num(DiploScratchFA34 == 1);
+    say_num(DiploCurrentProposal == 1);
     popup.start(StringTemp, 0x100000);
     popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);
     if (X_text_open(ScriptPopupFile, "COUNTERMENU")) {
@@ -7075,31 +7075,31 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     text_get();
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
-    if (DiploScratchFA34 == 6) {
+    if (DiploCurrentProposal == 6) {
         popup.item(StringTemp, DIPLO_OFFER_LOAN);
     }
     text_get();
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
-    if (DiploScratchFA34 != 1) {
+    if (DiploCurrentProposal != 1) {
         popup.item(StringTemp, DIPLO_OFFER_GOODWILL);
     }
     text_get();
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
-    if (DiploScratchFA34 != 1) {
+    if (DiploCurrentProposal != 1) {
         popup.item(StringTemp, DIPLO_OFFER_NAME_PRICE);
     }
     text_get();
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
-    if (DiploScratchFA34 != 1 && !(PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT)) {
+    if (DiploCurrentProposal != 1 && !(PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT)) {
         popup.item(StringTemp, DIPLO_OFFER_THREAT);
     }
     text_get();
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
-    if (DiploScratchFA34 != 1 && (PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT)) {
+    if (DiploCurrentProposal != 1 && (PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT)) {
         popup.item(StringTemp, DIPLO_OFFER_THREAT);
     }
     text_get();
@@ -7111,20 +7111,20 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     text_get();
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
-    if (DiploScratchFA34 == 1) {
+    if (DiploCurrentProposal == 1) {
         popup.item(StringTemp, DIPLO_OFFER_ALL_TECH);
     }
     text_get();
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
-    if (DiploScratchFA34 != 6) {
+    if (DiploCurrentProposal != 6) {
         popup.item(StringTemp, DIPLO_OFFER_ENERGY);
     }
     text_get();
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
     if (PlayersData[faction_id].current_num_bases > 1 && !IsMultiplayerNet
-        && (DiploScratchFA34 == 9 || DiploScratchFA34 == 1)) {
+        && (DiploCurrentProposal == 9 || DiploCurrentProposal == 1)) {
         popup.item(StringTemp, DIPLO_OFFER_BASE);
     }
     DiplomacyProposalMode = popup.exec(pop_wait);
@@ -7148,21 +7148,21 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         }
         PlanWindow.show(0);
         popup.dialogs().ListBox::set_selection_callback(battle_routine);
-        DiploScratchFA30 = popup.exec(pop_wait);
-        if (DiploScratchFA30 < 0) {
-            DiploScratchFA34 = 0;
+        DiploBidBaseSwapID = popup.exec(pop_wait);
+        if (DiploBidBaseSwapID < 0) {
+            DiploCurrentProposal = 0;
         }
         PlanWindow.close();
     }
     if (!DiplomacyProposalMode) {
-        DiploScratchFA34 = 0;
+        DiploCurrentProposal = 0;
     }
     // The two later base loops count with base_id, not i (w4f r102, BACKEND 104.7): their
     // Bases[base_id] expressions then reuse the first loop's value numbers, 15 fewer ahead of this
     // teardown, so the ~Popup vtordisp temporary lands at 0x7fa and the first store takes the image's
     // [eax+esi-4] order (0x54F21B).
     proposal_menu_closing_spend(7);  // WORKAROUND(inline): see proposal_menu_closing_spend
-    return DiploScratchFA34;
+    return DiploCurrentProposal;
 }
 
 // stand-in: dead /Ob2 budget probe (folds away, spends budget).
@@ -7196,7 +7196,7 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
     Popup popup;
 
     PopupDialogFactionID = other_faction_id;
-    DiploScratchFAD0 = 0;
+    DiploMenuFlagA = 0;
     // WORKAROUND(inline): two dead probes stand in for spend the image has
     // and this body lacks: without them the BasePop teardowns after the
     // loan and council paths expand deeper than the image's (0, 2, 4 and 6
@@ -7209,30 +7209,30 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
     }
 
     const int coercion_mode = DiplomacyProposalMode == DIPLO_OFFER_THREAT;
-    DiploScratchFAD4 = 1;
+    DiploMenuFlagB = 1;
 
-    if (DiploScratchFA34 == 2) {
+    if (DiploCurrentProposal == 2) {
         if (propose_pact(faction_id, other_faction_id) == 0 && coercion_mode) {
             threaten(faction_id, other_faction_id);
         }
         return;
     }
-    if (DiploScratchFA34 == 3) {
+    if (DiploCurrentProposal == 3) {
         if (propose_treaty(faction_id, other_faction_id) == 0 && coercion_mode) {
             threaten(faction_id, other_faction_id);
         }
         return;
     }
-    if (DiploScratchFA34 == 7) {
+    if (DiploCurrentProposal == 7) {
         // The image expands propose_trade_maps here (its REJMAPS/TRADEMAPS
         // literals are pushed from 0x0054F5D3/0x0054F5F4) and keeps the
         // nested net_maps call out of line (0x0054F625).
         propose_trade_maps(faction_id, other_faction_id);
         return;
     }
-    if (DiploScratchFA34 == 10) return;
+    if (DiploCurrentProposal == 10) return;
 
-    if (DiploScratchFA34 == 8) {
+    if (DiploCurrentProposal == 8) {
         if (has_treaty(other_faction_id, faction_id, DTREATY_PACT)
             && has_treaty(other_faction_id, faction_id, DTREATY_HAVE_SURRENDERED)) {
             propose_attack(faction_id, other_faction_id);
@@ -7244,28 +7244,28 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
         threaten(faction_id, other_faction_id);
         return;
     }
-    if (DiploScratchFA34 == 8) {
+    if (DiploCurrentProposal == 8) {
         propose_attack(faction_id, other_faction_id);
         return;
     }
-    if (DiploScratchFA34 == 9) {
+    if (DiploCurrentProposal == 9) {
         base_swap(faction_id, other_faction_id);
         return;
     }
-    if (DiploScratchFA34 == 4 || DiploScratchFA34 == 5 || DiploScratchFA34 == 13) {
-        DiploScratchFAD0 = tech_trade(faction_id, other_faction_id, 0,
-                                      DiplomacyProposalMode, DiploScratchFA34);
+    if (DiploCurrentProposal == 4 || DiploCurrentProposal == 5 || DiploCurrentProposal == 13) {
+        DiploMenuFlagA = tech_trade(faction_id, other_faction_id, 0,
+                                      DiplomacyProposalMode, DiploCurrentProposal);
         return;
     }
-    if (DiploScratchFA34 == 6) {
-        DiploScratchFAD0 = energy_trade(faction_id, other_faction_id);
+    if (DiploCurrentProposal == 6) {
+        DiploMenuFlagA = energy_trade(faction_id, other_faction_id);
         return;
     }
-    if (DiploScratchFA34 == 1) {
+    if (DiploCurrentProposal == 1) {
         make_gift(faction_id, other_faction_id);
         return;
     }
-    if (DiploScratchFA34 == 11) {
+    if (DiploCurrentProposal == 11) {
         // Return the outstanding loan. Native builds the speaker text from
         // the actor's title/name before touching balances.
         parse_says(0, get_title(faction_id), -1, -1);
@@ -7281,7 +7281,7 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
         // the Council path only when its live value is now 12.
     }
 
-    if (DiploScratchFA34 == 12) {
+    if (DiploCurrentProposal == 12) {
         // Native Council jump-table cases 1..9 map to these source-owned
         // proposal records and resolution counters.
         popup.start("COUNCILMATTER", 0x100040);
@@ -7467,12 +7467,12 @@ mild_response = 0;
 Popup popup;
 PopupDialogFactionID = faction_id_with;
 DiplomacyActive = 1;
-DiploScratchFA8C = 0;
+DiploAcceptedFaction = 0;
 const uint32_t &their_treaties = PlayersData[faction_id_with].diplo_treaties[faction_id];
 contact_eligible =
     !has_treaty(faction_id_with, faction_id, 0x8000000) ||
     (IsMultiplayerNet && (FactionDiplomacyFlags[faction_id_with] & 2));
-DiploScratchFA48 = 0;
+DiploMapsTraded = 0;
 initial_war =
     has_treaty(faction_id, faction_id_with, 4) &&
     !has_treaty(faction_id, faction_id_with, 0x10000);
@@ -7657,8 +7657,8 @@ if (communicate_pair_treaties & 1) {
         tech_trade(faction_id, faction_id_with, 1, 4, 4);
         goto communicate_after_trade;
     }
-    if (DiploScratchFA64 && DiploScratchFA90) {
-        DiploScratchF7E8 = 0;
+    if (DiploNearEndgame && DiploRivalOutranks) {
+        DiploHelpFaction = 0;
     }
 } else if (DiploScratchFA98 && !DiploScratchFA60 && !mode &&
            !(contact_flags & 0x40) && (communicate_pair_treaties & 7)) {
@@ -7667,9 +7667,9 @@ if (communicate_pair_treaties & 1) {
 }
 tech_analysis(faction_id, faction_id_with);
 if (contact_flags & 0x40) {
-    if (DiploScratchF7E8 && wants_to_speak(faction_id, faction_id_with)) {
+    if (DiploHelpFaction && wants_to_speak(faction_id, faction_id_with)) {
         int reserves;
-        if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
+        if (PlayersData[DiploHelpFaction].mil_strength_1 >=
             PlayersData[faction_id_with].mil_strength_1 * 2 &&
             (reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
             int payment = communicate_round_down_multiple(reserves / 2, 25);
@@ -7680,17 +7680,17 @@ if (contact_flags & 0x40) {
                 }
             }
             parse_num(0, payment);
-            parse_says(0, get_title(DiploScratchF7E8), -1, -1);
-            parse_says(1, get_name(DiploScratchF7E8), -1, -1);
-            parse_says(2, get_noun(DiploScratchF7E8), -1, -1);
+            parse_says(0, get_title(DiploHelpFaction), -1, -1);
+            parse_says(1, get_name(DiploHelpFaction), -1, -1);
+            parse_says(2, get_noun(DiploHelpFaction), -1, -1);
             parse_says(3, get_pact_hood(faction_id, faction_id_with), -1, -1);
-            parse_says(5, get_pact_hood(faction_id, DiploScratchF7E8), -1, -1);
-            parse_says(6, get_his_her(DiploScratchF7E8, 0), -1, -1);
-            parse_says(8, get_adjective_insult_leader(DiploScratchF7E8), -1, -1);
-            parse_says(9, get_phrase(DiploScratchF7E8, 2), -1, -1);
+            parse_says(5, get_pact_hood(faction_id, DiploHelpFaction), -1, -1);
+            parse_says(6, get_his_her(DiploHelpFaction, 0), -1, -1);
+            parse_says(8, get_adjective_insult_leader(DiploHelpFaction), -1, -1);
+            parse_says(9, get_phrase(DiploHelpFaction, 2), -1, -1);
             clear();
             says("PLEA");
-            if (has_treaty(faction_id, DiploScratchF7E8, 1)) {
+            if (has_treaty(faction_id, DiploHelpFaction, 1)) {
                 says("PACT");
             }
             if (DiploScratchF800 >= 0) {
@@ -7703,7 +7703,7 @@ if (contact_flags & 0x40) {
                 diplo_lock(0);
                 pact_of_brotherhood(faction_id, faction_id_with);
                 net_treaty_off(faction_id, faction_id_with, 0x60, 0);
-                net_double_cross(faction_id, DiploScratchF7E8, faction_id_with, 0);
+                net_double_cross(faction_id, DiploHelpFaction, faction_id_with, 0);
                 if (DiploScratchF800 >= 0) {
                     net_tech(faction_id, DiploScratchF800, faction_id_with, 0);
                     DiploScratchF800 = -1;
@@ -7711,37 +7711,37 @@ if (contact_flags & 0x40) {
                 net_energy(faction_id_with, -payment, faction_id, payment, 1);
                 energy_requested = 1;
                 diplo_unlock();
-                DiploScratchFA8C = DiploScratchF7E8;
-                DiploScratchF7E8 = 0;
+                DiploAcceptedFaction = DiploHelpFaction;
+                DiploHelpFaction = 0;
                 DiploScratchFA98 = 0;
                 DiploScratchFA88 = 0;
-                DiploScratchFA68 = 0;
+                DiploPrevHostility = 0;
                 DiploScratchFA60 = 0;
                 communicate_stack_20 = 1;
-                DiploScratchFA4C = 0;
+                DiploEnemyAllyCount = 0;
                 communicate_stack_34 = 1;
             } else {
                 net_treaty_on(faction_id, faction_id_with, 0x800000, 0);
                 net_treaty_off(faction_id, faction_id_with, 0x1000000, 0);
-                DiploScratchF7B8 = DiploScratchF7E8;
+                DiploEnemyAlly = DiploHelpFaction;
             }
         } else {
-            parse_says(0, get_title(DiploScratchF7E8), -1, -1);
-            parse_says(1, get_name(DiploScratchF7E8), -1, -1);
-            parse_says(2, get_noun(DiploScratchF7E8), -1, -1);
-            parse_says(3, get_him_her(DiploScratchF7E8, 0), -1, -1);
+            parse_says(0, get_title(DiploHelpFaction), -1, -1);
+            parse_says(1, get_name(DiploHelpFaction), -1, -1);
+            parse_says(2, get_noun(DiploHelpFaction), -1, -1);
+            parse_says(3, get_him_her(DiploHelpFaction, 0), -1, -1);
             parse_says(4, get_pact_hood(faction_id, faction_id_with), -1, -1);
             parse_says(5, get_title(faction_id), -1, -1);
-            parse_says(6, get_pact(DiploScratchF7E8), -1, -1);
+            parse_says(6, get_pact(DiploHelpFaction), -1, -1);
             clear();
             says("PROPOSE");
-            if (has_treaty(faction_id, DiploScratchF7E8, 1)) {
+            if (has_treaty(faction_id, DiploHelpFaction, 1)) {
                 says("PACT");
                 parse_says(8, get_title(faction_id_with), -1, -1);
-                parse_says(9, get_phrase(DiploScratchF7E8, 2), -1, -1);
+                parse_says(9, get_phrase(DiploHelpFaction, 2), -1, -1);
             } else {
-                parse_says(8, get_adjective_insult_faction(DiploScratchF7E8), -1, -1);
-                parse_says(9, get_phrase(DiploScratchF7E8, 5), -1, -1);
+                parse_says(8, get_adjective_insult_faction(DiploHelpFaction), -1, -1);
+                parse_says(9, get_phrase(DiploHelpFaction, 5), -1, -1);
             }
             const int accepted = X_pops(StringTemp, 0x100000,
                 FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -7749,21 +7749,21 @@ if (contact_flags & 0x40) {
                 diplo_lock(0);
                 pact_of_brotherhood(faction_id, faction_id_with);
                 net_treaty_off(faction_id, faction_id_with, 0x60, 0);
-                net_double_cross(faction_id, DiploScratchF7E8, faction_id_with, 1);
+                net_double_cross(faction_id, DiploHelpFaction, faction_id_with, 1);
                 diplo_unlock();
-                DiploScratchFA8C = DiploScratchF7E8;
-                DiploScratchF7E8 = 0;
+                DiploAcceptedFaction = DiploHelpFaction;
+                DiploHelpFaction = 0;
                 DiploScratchFA98 = 0;
                 DiploScratchFA88 = 0;
-                DiploScratchFA68 = 0;
+                DiploPrevHostility = 0;
                 DiploScratchFA60 = 0;
                 communicate_stack_20 = 1;
-                DiploScratchFA4C = 0;
+                DiploEnemyAllyCount = 0;
                 communicate_stack_34 = 1;
             } else {
                 net_treaty_on(faction_id, faction_id_with, 0x800000, 0);
                 net_treaty_off(faction_id, faction_id_with, 0x1000000, 0);
-                DiploScratchF7B8 = DiploScratchF7E8;
+                DiploEnemyAlly = DiploHelpFaction;
             }
         }
     }
@@ -7771,53 +7771,53 @@ if (contact_flags & 0x40) {
 if (!has_agenda(faction_id_with, faction_id, 0x2408) &&
     !has_treaty(faction_id_with, faction_id, 0x40) &&
     (!DiploScratchFAA0 || contact_eligible)) {
-if (DiploScratchF7E8 &&
-    !(PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 0x80) &&
-    (DiploScratchFA60 || !DiploScratchFA80) &&
+if (DiploHelpFaction &&
+    !(PlayersData[faction_id].diplo_treaties[DiploHelpFaction] & 0x80) &&
+    (DiploScratchFA60 || !DiploConquestFear) &&
     (!DiploScratchFA98 || DiplomacyProposalGateCount > 0 ||
-     (DiploScratchFA60 && !DiploScratchFA70) ||
+     (DiploScratchFA60 && !DiploCanBetray) ||
      (PlayersData[faction_id].ranking >= 6 &&
-      PlayersData[faction_id_with].ranking <= 4 && !DiploScratchFA54 &&
-      !DiploScratchF7FC) ||
-     great_satan(DiploScratchF7E8, 0) ||
+      PlayersData[faction_id_with].ranking <= 4 && !DiploPlayerPactCount &&
+      !DiploRivalStrongPacts) ||
+     great_satan(DiploHelpFaction, 0) ||
      has_treaty(faction_id_with, faction_id, 1)) &&
     wants_to_speak(faction_id, faction_id_with)) {
-    parse_says(0, get_pact(DiploScratchF7E8), -1, -1);
-    parse_says(1, get_title(DiploScratchF7E8), -1, -1);
-    parse_says(2, get_name(DiploScratchF7E8), -1, -1);
-    parse_says(3, get_noun(DiploScratchF7E8), -1, -1);
-    parse_says(4, get_his_her(DiploScratchF7E8, 0), -1, -1);
-    parse_says(5, get_him_her(DiploScratchF7E8, 0), -1, -1);
-    parse_says(6, get_adjective(DiploScratchF7E8), -1, -1);
+    parse_says(0, get_pact(DiploHelpFaction), -1, -1);
+    parse_says(1, get_title(DiploHelpFaction), -1, -1);
+    parse_says(2, get_name(DiploHelpFaction), -1, -1);
+    parse_says(3, get_noun(DiploHelpFaction), -1, -1);
+    parse_says(4, get_his_her(DiploHelpFaction, 0), -1, -1);
+    parse_says(5, get_him_her(DiploHelpFaction, 0), -1, -1);
+    parse_says(6, get_adjective(DiploHelpFaction), -1, -1);
     communicate_demand_suffix[0] = 0;
     if ((PlayersData[faction_id].diplo_treaties[faction_id_with] & 1) &&
         ((PlayersData[faction_id].diplo_treaties[faction_id_with] & 0x2000) ||
-         !(PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 8))) {
+         !(PlayersData[faction_id].diplo_treaties[DiploHelpFaction] & 8))) {
         communicate_demand_variant = 3;
-    } else if (PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 1) {
+    } else if (PlayersData[faction_id].diplo_treaties[DiploHelpFaction] & 1) {
         communicate_demand_variant = 0;
-        parse_says(9, get_phrase(DiploScratchF7E8, 5), -1, -1);
-    } else if (PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 2) {
+        parse_says(9, get_phrase(DiploHelpFaction, 5), -1, -1);
+    } else if (PlayersData[faction_id].diplo_treaties[DiploHelpFaction] & 2) {
         communicate_demand_variant = 1;
-        parse_says(6, get_noun_phrase(DiploScratchF7E8, 8), -1, -1);
-        parse_says(9, get_phrase(DiploScratchF7E8, 5), -1, -1);
-        parse_says(8, get_phrase(DiploScratchF7E8, 2), -1, -1);
+        parse_says(6, get_noun_phrase(DiploHelpFaction, 8), -1, -1);
+        parse_says(9, get_phrase(DiploHelpFaction, 5), -1, -1);
+        parse_says(8, get_phrase(DiploHelpFaction, 2), -1, -1);
         if (random(0, 2) || (PlayersData[faction_id].diplo_treaties[faction_id_with] & 0x20)) {
             strcat(communicate_demand_suffix, "a");
         } else {
             strcat(communicate_demand_suffix, "b");
         }
-    } else if ((PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 4) &&
-               !(PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 0x10000)) {
+    } else if ((PlayersData[faction_id].diplo_treaties[DiploHelpFaction] & 4) &&
+               !(PlayersData[faction_id].diplo_treaties[DiploHelpFaction] & 0x10000)) {
         communicate_demand_variant = 2;
         if (random(0, 2)) {
             strcat(communicate_demand_suffix, "a");
-            parse_says(8, get_adjective_insult_leader(DiploScratchF7E8), -1, -1);
-            parse_says(9, get_adjective_insult_faction(DiploScratchF7E8), -1, -1);
+            parse_says(8, get_adjective_insult_leader(DiploHelpFaction), -1, -1);
+            parse_says(9, get_adjective_insult_faction(DiploHelpFaction), -1, -1);
         } else {
             strcat(communicate_demand_suffix, "b");
             parse_says(8, get_noun_phrase(faction_id_with, 9), -1, -1);
-            parse_says(9, get_phrase(DiploScratchF7E8, 2), -1, -1);
+            parse_says(9, get_phrase(DiploHelpFaction, 2), -1, -1);
         }
     } else {
         communicate_demand_variant = 4;
@@ -7841,24 +7841,24 @@ if (DiploScratchF7E8 &&
                 DiploFrictionFactionIDWith == faction_id) {
                 DiploFriction += 4;
             }
-        } else if (DiploScratchFA4C && DiploFriction >= 10 && !DiploScratchFA98 &&
+        } else if (DiploEnemyAllyCount && DiploFriction >= 10 && !DiploScratchFA98 &&
                    PlayersData[faction_id_with].mil_strength_1 >
                        PlayersData[faction_id].mil_strength_1) {
             DiploScratchFA60 = 1;
         }
         net_treaty_on(faction_id, faction_id_with, 0x800000, 0);
         net_treaty_off(faction_id, faction_id_with, 0x1000000, 0);
-        DiploScratchF7B8 = DiploScratchF7E8;
+        DiploEnemyAlly = DiploHelpFaction;
     } else {
         diplo_lock(0);
         net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
         net_treaty_off(faction_id, faction_id_with, 0x800000, 0);
-        net_double_cross(faction_id, DiploScratchF7E8, faction_id_with, 1);
+        net_double_cross(faction_id, DiploHelpFaction, faction_id_with, 1);
         diplo_unlock();
-        DiploScratchFA8C = DiploScratchF7E8;
-        DiploScratchF7E8 = 0;
+        DiploAcceptedFaction = DiploHelpFaction;
+        DiploHelpFaction = 0;
         communicate_stack_20 = 1;
-        DiploScratchFA4C = 0;
+        DiploEnemyAllyCount = 0;
     }
     diplomacy_caption(faction_id, faction_id_with);
     goto communicate_menu_continuation;
@@ -7869,44 +7869,44 @@ if (DiploScratchF7E8 &&
 // the shared store tails; the image keeps the earliest (0x552331 and the
 // BOTHFRIEND join), as a compiler-made join does (w6b BACKEND 94.1; w3 r120:
 // xjmodel --inverse reports no direction mismatch at these sites).
-if (!DiploScratchFA60 && !DiploScratchFA70) {
-if (DiploScratchF7D4 &&
-    !(PlayersData[faction_id].diplo_treaties[DiploScratchF7D4] & 0x8000008) &&
-    (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchF7D4)) ||
+if (!DiploScratchFA60 && !DiploCanBetray) {
+if (DiploUnmetEnemy &&
+    !(PlayersData[faction_id].diplo_treaties[DiploUnmetEnemy] & 0x8000008) &&
+    (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploUnmetEnemy)) ||
      !auto_contact()) &&
     !(PlayersData[faction_id].diplo_treaties[faction_id_with] & 0x31) &&
     !great_satan(faction_id, 0) &&
     (PlayersData[faction_id].ranking <= 5 ||
      PlayersData[faction_id_with].ranking <= 4) &&
-    great_satan(DiploScratchF7D4, 0) +
-            (PlayersData[DiploScratchF7D4].ranking > PlayersData[faction_id].ranking) +
-            (DiploScratchFA54 == 0) + (IsMultiplayerNet == 0) >= 2 &&
+    great_satan(DiploUnmetEnemy, 0) +
+            (PlayersData[DiploUnmetEnemy].ranking > PlayersData[faction_id].ranking) +
+            (DiploPlayerPactCount == 0) + (IsMultiplayerNet == 0) >= 2 &&
     !(Players[faction_id].rule_flags & 0x80) &&
     !(Players[faction_id_with].rule_flags & 0x80) &&
     wants_to_speak(faction_id, faction_id_with)) {
-    parse_says(0, get_title(DiploScratchF7D4), -1, -1);
-    parse_says(1, get_name(DiploScratchF7D4), -1, -1);
-    parse_says(2, get_noun(DiploScratchF7D4), -1, -1);
-    parse_says(3, get_phrase(DiploScratchF7D4, 5), -1, -1);
+    parse_says(0, get_title(DiploUnmetEnemy), -1, -1);
+    parse_says(1, get_name(DiploUnmetEnemy), -1, -1);
+    parse_says(2, get_noun(DiploUnmetEnemy), -1, -1);
+    parse_says(3, get_phrase(DiploUnmetEnemy, 5), -1, -1);
     parse_says(4, get_pact_hood(faction_id, faction_id_with), -1, -1);
-    if (Players[DiploScratchF7E8].rule_flags & 0x80) {
+    if (Players[DiploHelpFaction].rule_flags & 0x80) {
         if (!X_pops("INTRODUCEENEMYALIEN", 0x100000,
                     FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
             goto communicate_menu_continuation;
         }
         diplo_lock(0);
-        net_set_treaty(faction_id, DiploScratchF7D4, 0x10000000, 1, 0);
+        net_set_treaty(faction_id, DiploUnmetEnemy, 0x10000000, 1, 0);
         pact_of_brotherhood(faction_id, faction_id_with);
         net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
         net_treaty_off(faction_id, faction_id_with, 0x800000, 0);
-        net_double_cross(faction_id, DiploScratchF7D4, faction_id_with, 1);
-        net_treaty_on(faction_id, DiploScratchF7D4, 0x8000008, 0);
+        net_double_cross(faction_id, DiploUnmetEnemy, faction_id_with, 1);
+        net_treaty_on(faction_id, DiploUnmetEnemy, 0x8000008, 0);
         diplo_unlock();
-        DiploScratchFA8C = DiploScratchF7D4;
-        DiploScratchF7D4 = 0;
-        DiploScratchF7E8 = 0;
+        DiploAcceptedFaction = DiploUnmetEnemy;
+        DiploUnmetEnemy = 0;
+        DiploHelpFaction = 0;
         communicate_stack_20 = 1;
-        DiploScratchFA4C = 0;
+        DiploEnemyAllyCount = 0;
         communicate_stack_34 = 1;
     } else {
         if (!X_pops("INTRODUCEENEMY", 0x100000,
@@ -7914,109 +7914,109 @@ if (DiploScratchF7D4 &&
             goto communicate_menu_continuation;
         }
         diplo_lock(0);
-        net_set_treaty(faction_id, DiploScratchF7D4, 0x10000000, 1, 0);
+        net_set_treaty(faction_id, DiploUnmetEnemy, 0x10000000, 1, 0);
         pact_of_brotherhood(faction_id, faction_id_with);
         net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
         net_treaty_off(faction_id, faction_id_with, 0x800000, 0);
-        net_double_cross(faction_id, DiploScratchF7D4, faction_id_with, 1);
-        net_treaty_on(faction_id, DiploScratchF7D4, 0x8000008, 0);
+        net_double_cross(faction_id, DiploUnmetEnemy, faction_id_with, 1);
+        net_treaty_on(faction_id, DiploUnmetEnemy, 0x8000008, 0);
         diplo_unlock();
-        DiploScratchFA8C = DiploScratchF7D4;
-        DiploScratchF7D4 = 0;
-        DiploScratchF7E8 = 0;
+        DiploAcceptedFaction = DiploUnmetEnemy;
+        DiploUnmetEnemy = 0;
+        DiploHelpFaction = 0;
         communicate_stack_20 = 1;
-        DiploScratchFA4C = 0;
+        DiploEnemyAllyCount = 0;
         communicate_stack_34 = 1;
     }
 }
 
-else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
-    !has_treaty(faction_id, DiploScratchFA38, 0x10) &&
-    (DiploScratchFA54 < 2 || great_satan(DiploScratchFA38, 0) ||
-     (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchFA38))) &&
-    wants_to_attack(faction_id_with, DiploScratchFA38, faction_id) &&
+else if (DiploUnmetFaction && !has_treaty(faction_id, faction_id_with, 0x31) &&
+    !has_treaty(faction_id, DiploUnmetFaction, 0x10) &&
+    (DiploPlayerPactCount < 2 || great_satan(DiploUnmetFaction, 0) ||
+     (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploUnmetFaction))) &&
+    wants_to_attack(faction_id_with, DiploUnmetFaction, faction_id) &&
     (PlayersData[faction_id].ranking <= 5 || PlayersData[faction_id_with].ranking <= 4 ||
-     great_satan(DiploScratchFA38, 0)) &&
-    (contiguous(faction_id, DiploScratchFA38, 0, 0) ||
-     !contiguous(faction_id_with, DiploScratchFA38, 0, 0)) &&
+     great_satan(DiploUnmetFaction, 0)) &&
+    (contiguous(faction_id, DiploUnmetFaction, 0, 0) ||
+     !contiguous(faction_id_with, DiploUnmetFaction, 0, 0)) &&
     wants_to_speak(faction_id, faction_id_with)) {
     parse_says(0, get_name(faction_id), -1, -1);
-    parse_says(1, get_title(DiploScratchFA38), -1, -1);
-    parse_says(2, get_name(DiploScratchFA38), -1, -1);
-    parse_says(3, get_adjective_insult_faction(DiploScratchFA38), -1, -1);
-    parse_says(4, get_phrase(DiploScratchFA38, 2), -1, -1);
+    parse_says(1, get_title(DiploUnmetFaction), -1, -1);
+    parse_says(2, get_name(DiploUnmetFaction), -1, -1);
+    parse_says(3, get_adjective_insult_faction(DiploUnmetFaction), -1, -1);
+    parse_says(4, get_phrase(DiploUnmetFaction, 2), -1, -1);
     parse_says(5, get_pact_hood(faction_id, faction_id_with), -1, -1);
-    parse_says(6, get_noun(DiploScratchFA38), -1, -1);
+    parse_says(6, get_noun(DiploUnmetFaction), -1, -1);
     if (!X_pops("BETRAYFRIEND", 0x100000,
                 FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
         goto communicate_menu_continuation;
     }
-    net_set_treaty(faction_id, DiploScratchFA38, 0x10000000, 1, 0);
+    net_set_treaty(faction_id, DiploUnmetFaction, 0x10000000, 1, 0);
     diplo_lock(0);
     pact_of_brotherhood(faction_id, faction_id_with);
     net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
     net_treaty_off(faction_id, faction_id_with, 0x800000, 0);
-    net_double_cross(faction_id, DiploScratchFA38, faction_id_with, 1);
-    net_treaty_on(faction_id, DiploScratchFA38, 0x8000008, 0);
+    net_double_cross(faction_id, DiploUnmetFaction, faction_id_with, 1);
+    net_treaty_on(faction_id, DiploUnmetFaction, 0x8000008, 0);
     diplo_unlock();
-    DiploScratchFA8C = DiploScratchFA38;
-    DiploScratchFA38 = 0;
-    DiploScratchF7E8 = 0;
+    DiploAcceptedFaction = DiploUnmetFaction;
+    DiploUnmetFaction = 0;
+    DiploHelpFaction = 0;
     communicate_stack_20 = 1;
-    DiploScratchFA4C = 0;
+    DiploEnemyAllyCount = 0;
     communicate_stack_34 = 1;
-} else if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x31) &&
-    !has_treaty(faction_id, DiploScratchF7C8, 0x10) &&
-    (DiploScratchFA54 < 2 || great_satan(DiploScratchF7C8, 0) ||
-     (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchF7C8))) &&
-    wants_to_attack(faction_id_with, DiploScratchF7C8, faction_id) &&
+} else if (DiploMutualFaction && !has_treaty(faction_id, faction_id_with, 0x31) &&
+    !has_treaty(faction_id, DiploMutualFaction, 0x10) &&
+    (DiploPlayerPactCount < 2 || great_satan(DiploMutualFaction, 0) ||
+     (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploMutualFaction))) &&
+    wants_to_attack(faction_id_with, DiploMutualFaction, faction_id) &&
     (PlayersData[faction_id].ranking <= 5 || PlayersData[faction_id_with].ranking <= 4 ||
-     great_satan(DiploScratchF7C8, 0)) &&
-    (contiguous(faction_id, DiploScratchF7C8, 0, 0) ||
-     !contiguous(faction_id_with, DiploScratchF7C8, 0, 0)) &&
+     great_satan(DiploMutualFaction, 0)) &&
+    (contiguous(faction_id, DiploMutualFaction, 0, 0) ||
+     !contiguous(faction_id_with, DiploMutualFaction, 0, 0)) &&
     wants_to_speak(faction_id, faction_id_with)) {
     parse_says(0, get_name(faction_id), -1, -1);
-    parse_says(1, get_title(DiploScratchF7C8), -1, -1);
-    parse_says(2, get_name(DiploScratchF7C8), -1, -1);
-    parse_says(3, get_adjective_insult_faction(DiploScratchF7C8), -1, -1);
-    parse_says(4, get_phrase(DiploScratchF7C8, 2), -1, -1);
+    parse_says(1, get_title(DiploMutualFaction), -1, -1);
+    parse_says(2, get_name(DiploMutualFaction), -1, -1);
+    parse_says(3, get_adjective_insult_faction(DiploMutualFaction), -1, -1);
+    parse_says(4, get_phrase(DiploMutualFaction, 2), -1, -1);
     parse_says(5, get_pact_hood(faction_id, faction_id_with), -1, -1);
-    parse_says(6, get_noun(DiploScratchF7C8), -1, -1);
+    parse_says(6, get_noun(DiploMutualFaction), -1, -1);
     if (!X_pops("BETRAYFRIEND", 0x100000,
                 FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
         goto communicate_menu_continuation;
     }
     diplo_lock(0);
-    net_set_treaty(faction_id, DiploScratchF7C8, 0x10000000, 1, 0);
+    net_set_treaty(faction_id, DiploMutualFaction, 0x10000000, 1, 0);
     pact_of_brotherhood(faction_id, faction_id_with);
     net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
     net_treaty_off(faction_id, faction_id_with, 0x800000, 0);
-    net_double_cross(faction_id, DiploScratchF7C8, faction_id_with, 1);
-    net_treaty_on(faction_id, DiploScratchF7C8, 0x8000008, 0);
+    net_double_cross(faction_id, DiploMutualFaction, faction_id_with, 1);
+    net_treaty_on(faction_id, DiploMutualFaction, 0x8000008, 0);
     diplo_unlock();
-    DiploScratchFA8C = DiploScratchF7C8;
-    DiploScratchF7C8 = 0;
-    DiploScratchF7E8 = 0;
+    DiploAcceptedFaction = DiploMutualFaction;
+    DiploMutualFaction = 0;
+    DiploHelpFaction = 0;
     communicate_stack_20 = 1;
-    DiploScratchFA4C = 0;
+    DiploEnemyAllyCount = 0;
     communicate_stack_34 = 1;
-} else if (DiploScratchF7D8 && !has_treaty(faction_id, faction_id_with, 0x31) &&
-    !has_treaty(faction_id, DiploScratchF7D8, 0x10000001) &&
-    !(PlayersData[faction_id].traded_maps & (1 << DiploScratchF7D8)) &&
-    (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchF7D8)) ||
-     (PlayersData[faction_id_with].traded_maps & (1 << DiploScratchF7D8))) &&
-    ((DiploScratchFAA8 >= 0 &&
+} else if (DiploPlayerEnemy && !has_treaty(faction_id, faction_id_with, 0x31) &&
+    !has_treaty(faction_id, DiploPlayerEnemy, 0x10000001) &&
+    !(PlayersData[faction_id].traded_maps & (1 << DiploPlayerEnemy)) &&
+    (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploPlayerEnemy)) ||
+     (PlayersData[faction_id_with].traded_maps & (1 << DiploPlayerEnemy))) &&
+    ((DiploTradeWantTech1 >= 0 &&
       !(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) ||
      PlayersData[faction_id].energy_reserves >=
          (GameDataStateStorage.fields_.turn_current_num_ >= 50 ? 50 : 25)) &&
     wants_to_speak(faction_id, faction_id_with)) {
     parse_says(0, get_title(faction_id), -1, -1);
     parse_says(1, get_name(faction_id), -1, -1);
-    parse_says(2, get_title(DiploScratchF7D8), -1, -1);
-    parse_says(3, get_name(DiploScratchF7D8), -1, -1);
-    parse_says(4, get_adjective(DiploScratchF7D8), -1, -1);
+    parse_says(2, get_title(DiploPlayerEnemy), -1, -1);
+    parse_says(3, get_name(DiploPlayerEnemy), -1, -1);
+    parse_says(4, get_adjective(DiploPlayerEnemy), -1, -1);
     clear();
-    say_tech(DiploScratchFAA8, 1);
+    say_tech(DiploTradeWantTech1, 1);
     parse_says(5, StringTemp, -1, -1);
     communicate_map_cost = GameDataStateStorage.fields_.turn_current_num_ >= 50 ? 50 : 25;
     parse_num(0, communicate_map_cost);
@@ -8027,40 +8027,40 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     } else {
         says("2");
     }
-    net_set_treaty(faction_id, DiploScratchF7D8, 0x10000000, 1, 0);
+    net_set_treaty(faction_id, DiploPlayerEnemy, 0x10000000, 1, 0);
     if (!X_pops(StringTemp, 0x100000,
                 FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
         goto communicate_menu_continuation;
     }
     net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
-    net_tech(faction_id_with, 9999, DiploScratchF7D8, 1);
-    net_tech(faction_id, 9999, DiploScratchF7D8, 1);
+    net_tech(faction_id_with, 9999, DiploPlayerEnemy, 1);
+    net_tech(faction_id, 9999, DiploPlayerEnemy, 1);
     if (PlayersData[faction_id].energy_reserves >= communicate_map_cost) {
         net_energy(faction_id, -communicate_map_cost, faction_id_with,
                    communicate_map_cost, 1);
     } else {
-        net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
+        net_tech(faction_id_with, DiploTradeWantTech1, faction_id, 1);
     }
-    DiploScratchFA48 = 1;
-    DiploScratchFAA8 = DiploScratchFA18;
-    DiploScratchFA18 = -1;
+    DiploMapsTraded = 1;
+    DiploTradeWantTech1 = DiploTradeWantTech2;
+    DiploTradeWantTech2 = -1;
     communicate_stack_20 = 1;
-    DiploScratchF7D8 = 0;
-} else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x30) &&
+    DiploPlayerEnemy = 0;
+} else if (DiploUnmetFaction && !has_treaty(faction_id, faction_id_with, 0x30) &&
     !has_project(4, faction_id) &&
-    !has_treaty(faction_id, DiploScratchFA38, 8) &&
-    (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchFA38)) ||
+    !has_treaty(faction_id, DiploUnmetFaction, 8) &&
+    (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploUnmetFaction)) ||
      !auto_contact()) &&
     wants_to_speak(faction_id, faction_id_with)) {
     int communicate_gift_kind = 0;
-    parse_says(2, get_title(DiploScratchFA38), -1, -1);
-    parse_says(3, get_name(DiploScratchFA38), -1, -1);
-    parse_says(4, get_noun(DiploScratchFA38), -1, -1);
-    parse_says(5, get_noun_phrase(DiploScratchFA38, 9), -1, -1);
+    parse_says(2, get_title(DiploUnmetFaction), -1, -1);
+    parse_says(3, get_name(DiploUnmetFaction), -1, -1);
+    parse_says(4, get_noun(DiploUnmetFaction), -1, -1);
+    parse_says(5, get_noun_phrase(DiploUnmetFaction, 9), -1, -1);
     choice = -1;
     best_value = 0;
     for (tech_id = 0; tech_id < MaxTechnologyNum; tech_id++) {
-        if (has_tech(tech_id, DiploScratchFA38) &&
+        if (has_tech(tech_id, DiploUnmetFaction) &&
             !has_tech(tech_id, faction_id) &&
             !has_tech(tech_id, faction_id_with)) {
             offer_value = tech_val(tech_id, faction_id, 1);
@@ -8089,19 +8089,19 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
             communicate_gift_kind = 0;
         }
     }
-    if (!communicate_gift_kind && DiploScratchFAA8 >= 0 &&
+    if (!communicate_gift_kind && DiploTradeWantTech1 >= 0 &&
         GameDataStateStorage.fields_.turn_current_num_ > 25 &&
         !(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
         communicate_gift_kind = 1;
         clear();
-        say_tech(DiploScratchFAA8, 1);
+        say_tech(DiploTradeWantTech1, 1);
         parse_says(6, StringTemp, -1, -1);
     }
     if (choice >= 0) {
         parse_say(8, Technology[choice].name, -1, -1);
     }
     clear();
-    if (Players[DiploScratchFA38].rule_flags & 0x80) {
+    if (Players[DiploUnmetFaction].rule_flags & 0x80) {
         says("METALIEN");
     } else {
         says("METFRIEND");
@@ -8114,55 +8114,55 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
                 FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
         goto communicate_menu_continuation;
     }
-    net_treaty_on(faction_id, DiploScratchFA38, 8, 0);
+    net_treaty_on(faction_id, DiploUnmetFaction, 8, 0);
     net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
     switch (communicate_gift_kind) {
     case 1:
         cause_friction(faction_id_with, faction_id, -1);
-        net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
-        DiploScratchFAA8 = -1;
+        net_tech(faction_id_with, DiploTradeWantTech1, faction_id, 1);
+        DiploTradeWantTech1 = -1;
         break;
     case 2:
         cause_friction(faction_id_with, faction_id, -1);
         net_energy(faction_id, -offer_value, faction_id_with, offer_value, 1);
         break;
     }
-} else if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x30) &&
-    !has_treaty(faction_id, DiploScratchF7C8, 0x10000001) &&
-    !(PlayersData[faction_id].traded_maps & (1 << DiploScratchF7C8)) &&
-    (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchF7C8)) ||
-     (PlayersData[faction_id_with].traded_maps & (1 << DiploScratchF7C8))) &&
-    has_treaty(faction_id, DiploScratchF7C8, 0x8000000) &&
-    DiploScratchFAA8 >= 0 && wants_to_speak(faction_id, faction_id_with)) {
-    net_maps(faction_id_with, DiploScratchF7C8, 1);
-    parse_says(2, get_title(DiploScratchF7C8), -1, -1);
-    parse_says(3, get_name(DiploScratchF7C8), -1, -1);
-    parse_says(4, get_adjective_insult_faction(DiploScratchF7C8), -1, -1);
-    parse_says(5, get_adjective(DiploScratchF7C8), -1, -1);
+} else if (DiploMutualFaction && !has_treaty(faction_id, faction_id_with, 0x30) &&
+    !has_treaty(faction_id, DiploMutualFaction, 0x10000001) &&
+    !(PlayersData[faction_id].traded_maps & (1 << DiploMutualFaction)) &&
+    (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploMutualFaction)) ||
+     (PlayersData[faction_id_with].traded_maps & (1 << DiploMutualFaction))) &&
+    has_treaty(faction_id, DiploMutualFaction, 0x8000000) &&
+    DiploTradeWantTech1 >= 0 && wants_to_speak(faction_id, faction_id_with)) {
+    net_maps(faction_id_with, DiploMutualFaction, 1);
+    parse_says(2, get_title(DiploMutualFaction), -1, -1);
+    parse_says(3, get_name(DiploMutualFaction), -1, -1);
+    parse_says(4, get_adjective_insult_faction(DiploMutualFaction), -1, -1);
+    parse_says(5, get_adjective(DiploMutualFaction), -1, -1);
     clear();
-    say_tech(DiploScratchFAA8, 1);
+    say_tech(DiploTradeWantTech1, 1);
     parse_says(6, StringTemp, -1, -1);
-    net_set_treaty(faction_id, DiploScratchF7C8, 0x10000000, 1, 0);
-    if (Players[DiploScratchF7C8].rule_flags & 0x80) {
+    net_set_treaty(faction_id, DiploMutualFaction, 0x10000000, 1, 0);
+    if (Players[DiploMutualFaction].rule_flags & 0x80) {
         if (X_pops("BOTHFRIENDALIEN", 0x100000, FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
             net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
             net_maps(faction_id, faction_id_with, 1);
-            net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
-            DiploScratchFA48 = 1;
-            DiploScratchFAA8 = DiploScratchFA18;
-            DiploScratchFA18 = -1;
+            net_tech(faction_id_with, DiploTradeWantTech1, faction_id, 1);
+            DiploMapsTraded = 1;
+            DiploTradeWantTech1 = DiploTradeWantTech2;
+            DiploTradeWantTech2 = -1;
             communicate_stack_20 = 1;
-            DiploScratchF7D8 = 0;
+            DiploPlayerEnemy = 0;
         }
     } else if (X_pops("BOTHFRIEND", 0x100000, FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
         net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
         net_maps(faction_id, faction_id_with, 1);
-        net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
-        DiploScratchFA48 = 1;
-        DiploScratchFAA8 = DiploScratchFA18;
-        DiploScratchFA18 = -1;
+        net_tech(faction_id_with, DiploTradeWantTech1, faction_id, 1);
+        DiploMapsTraded = 1;
+        DiploTradeWantTech1 = DiploTradeWantTech2;
+        DiploTradeWantTech2 = -1;
         communicate_stack_20 = 1;
-        DiploScratchF7D8 = 0;
+        DiploPlayerEnemy = 0;
     }
 } else if (!has_treaty(faction_id, faction_id_with, 0x30) && !has_project(4, faction_id_with) &&
     PlayersData[faction_id_with].energy_reserves >=
@@ -8215,7 +8215,7 @@ communicate_news_found:
 communicate_menu_continuation:
 if (!has_treaty(faction_id_with, faction_id, 3) && !DiploScratchFA98 &&
     !has_treaty(faction_id, faction_id_with, 0x2000000) && DiploScratchFA88 > 0 &&
-    DiploScratchFA60 && !DiploScratchFA70 && !IsMultiplayerNet &&
+    DiploScratchFA60 && !DiploCanBetray && !IsMultiplayerNet &&
     !communicate_stack_20 &&
     PlayersData[faction_id_with].mil_strength_1 > PlayersData[faction_id].mil_strength_1) {
     ransom_base = -1;
@@ -8255,11 +8255,11 @@ if (!(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
 }
 if ((great_satan(faction_id, 0) ||
      (PlayersData[faction_id].ranking >= 6 && PlayersData[faction_id_with].ranking <= 4 &&
-      !DiploScratchF7F0)) &&
-    !DiploScratchFA60 && !DiploScratchFA70 &&
+      !DiploRunawayLeader)) &&
+    !DiploScratchFA60 && !DiploCanBetray &&
     !has_agenda(faction_id, faction_id_with, 0x2000) &&
     (!has_treaty(faction_id, faction_id_with, 1) ||
-     (!(GameDataStateStorage.fields_.game_rules_ & 0x1000) && !DiploScratchF808))) {
+     (!(GameDataStateStorage.fields_.game_rules_ & 0x1000) && !DiploRivalWarCount))) {
     force_demand = 1;
     if (!DiploScratchFA88 && PlayersData[faction_id].energy_reserves >= 125) {
         DiploScratchFA88 = communicate_round_down_multiple(
@@ -8274,22 +8274,22 @@ if (mode) {
     }
 } else if (has_treaty(faction_id, faction_id_with, 1) && !communicate_stack_20 &&
            !has_agenda(faction_id, faction_id_with, 0x2000) &&
-           !(GameDataStateStorage.fields_.game_rules_ & 0x1000) && !DiploScratchF808 &&
-           ((DiploScratchFA64 && DiploScratchFA90) || DiploScratchFA78 > 4 ||
+           !(GameDataStateStorage.fields_.game_rules_ & 0x1000) && !DiploRivalWarCount &&
+           ((DiploNearEndgame && DiploRivalOutranks) || DiploReputation > 4 ||
             DiploFriction > 8)) {
     force_demand = 1;
 }
 if (DiploScratchFA88 > 0 &&
     PlayersData[faction_id].energy_reserves >= DiploScratchFA88 &&
     !communicate_stack_20 &&
-    ((!DiploScratchFA50 && !DiploScratchFAA0) || DiploScratchFA18 < 0) &&
+    ((!DiploExposedBaseCount && !DiploScratchFAA0) || DiploTradeWantTech2 < 0) &&
     !has_agenda(faction_id_with, faction_id, 0x2008) &&
-    (DiploScratchFA60 || !DiploScratchFA80) &&
-    (!has_treaty(faction_id, faction_id_with, 1) || DiploScratchFAA8 < 0 ||
+    (DiploScratchFA60 || !DiploConquestFear) &&
+    (!has_treaty(faction_id, faction_id_with, 1) || DiploTradeWantTech1 < 0 ||
      DiploScratchFA60) &&
-    ((DiploScratchFA60 && !DiploScratchFA70) || communicate_stack_38 ||
+    ((DiploScratchFA60 && !DiploCanBetray) || communicate_stack_38 ||
      (force_demand && PlayersData[faction_id].energy_reserves >= 125 &&
-      DiploScratchFAA8 < 0)) &&
+      DiploTradeWantTech1 < 0)) &&
     wants_to_speak(faction_id, faction_id_with)) {
     if (!has_treaty(faction_id_with, faction_id, 0x11)) {
         mention_prototypes(faction_id, faction_id_with);
@@ -8322,7 +8322,7 @@ if (DiploScratchFA88 > 0 &&
     if (great_satan(faction_id, 0) &&
         PlayersData[faction_id].mil_strength_1 >
             PlayersData[faction_id_with].mil_strength_1 * 4 / 3 &&
-        DiploScratchFA68 == 2) {
+        DiploPrevHostility == 2) {
         greeting_variant = 7;
     }
     if (has_treaty(faction_id_with, faction_id, 1)) {
@@ -8334,7 +8334,7 @@ if (DiploScratchFA88 > 0 &&
     if (has_treaty(faction_id_with, faction_id, 0x40)) {
         greeting_variant = 10;
     }
-    if (!DiploScratchFA60 && !DiploScratchFA68) {
+    if (!DiploScratchFA60 && !DiploPrevHostility) {
         mild_response = 1;
     }
     communicate_stack_3c = 1;
@@ -8388,16 +8388,16 @@ if (DiploScratchFA88 > 0 &&
     if (bribe_result == 2) {
         if (greeting_variant == 6) {
             if (random(0, 2) &&
-                (DiploScratchFA60 || (DiploScratchFA64 && DiploScratchFA90) ||
-                 DiploScratchFA50 || DiploScratchFAA0)) {
+                (DiploScratchFA60 || (DiploNearEndgame && DiploRivalOutranks) ||
+                 DiploExposedBaseCount || DiploScratchFAA0)) {
                 X_pops("HALFBRIBE", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
                 bribe_result = 0;
             }
         } else {
             communicate_bribe_weasel = 0;
-            if (great_satan(faction_id, 0) || (DiploScratchFA64 && DiploScratchFA90) ||
-                DiploScratchFA50 || DiploScratchFAA0 ||
+            if (great_satan(faction_id, 0) || (DiploNearEndgame && DiploRivalOutranks) ||
+                DiploExposedBaseCount || DiploScratchFAA0 ||
                 has_treaty(faction_id_with, faction_id, 0x20)) {
                 communicate_bribe_weasel =
                     has_treaty(faction_id_with, faction_id, 0x400) ? 1 : random(0, 3);
@@ -8445,11 +8445,11 @@ if (DiploScratchFA88 > 0 &&
 }
 communicate_post_contact_preparation:
 if (contact_eligible && !communicate_stack_20 &&
-    (DiploScratchFAA8 >= 0 || communicate_stack_38) && !DiploScratchFA70 &&
+    (DiploTradeWantTech1 >= 0 || communicate_stack_38) && !DiploCanBetray &&
     !DiploScratchFA98 &&
-    (DiploScratchFA68 ||
-     ((DiploScratchF7FC || PlayersData[faction_id_with].ranking >= 6) &&
-      PlayersData[faction_id].ranking >= 6 && !DiploScratchF7F0)) &&
+    (DiploPrevHostility ||
+     ((DiploRivalStrongPacts || PlayersData[faction_id_with].ranking >= 6) &&
+      PlayersData[faction_id].ranking >= 6 && !DiploRunawayLeader)) &&
     DiploFriction + PlayersData[faction_id_with].ai_fight * 2 >
         (5 - ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? 5
               : PlayersData[faction_id].diff_level)) / 2 + 10) {
@@ -8457,11 +8457,11 @@ if (contact_eligible && !communicate_stack_20 &&
 }
 if (DiploScratchFA60 && !communicate_stack_20 && !communicate_stack_38 &&
     !DiploScratchFA98 &&
-    ((!DiploScratchFA50 && !DiploScratchFAA0) || DiploScratchFA18 < 0) &&
+    ((!DiploExposedBaseCount && !DiploScratchFAA0) || DiploTradeWantTech2 < 0) &&
     DiploScratchFA88 > PlayersData[faction_id].energy_reserves &&
     (great_beelzebub(faction_id, 0) ||
      (PlayersData[faction_id].ranking >= 6 &&
-      (DiploScratchF7FC || PlayersData[faction_id_with].ranking >= 6)))) {
+      (DiploRivalStrongPacts || PlayersData[faction_id_with].ranking >= 6)))) {
     communicate_bribe_multiplier = 2;
     if (!(GameDataStateStorage.fields_.game_rules_ & 0x40)) {
         communicate_bribe_multiplier = 3;
@@ -8469,24 +8469,24 @@ if (DiploScratchFA60 && !communicate_stack_20 && !communicate_stack_38 &&
     if (!great_satan(faction_id, 0)) {
         communicate_bribe_multiplier++;
     }
-    if (DiploScratchFA88 > tech_val(DiploScratchFAA8, faction_id_with, 1) *
+    if (DiploScratchFA88 > tech_val(DiploTradeWantTech1, faction_id_with, 1) *
             ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8) *
             communicate_bribe_multiplier / 2) {
-        DiploScratchFAA8 = -1;
+        DiploTradeWantTech1 = -1;
         goto communicate_relation_later_action_dispatch;
     }
 }
 
 communicate_post_relation_menu:
-if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &&
+if (DiploTradeWantTech1 >= 0 && DiploTradeWantTech1 != 9999 && !communicate_stack_20 &&
     !communicate_stack_38 && !(GameDataStateStorage.fields_.game_rules_ & 0x2000000) &&
-    (!DiploScratchFAA0 || DiploScratchFA18 >= 0) &&
+    (!DiploScratchFAA0 || DiploTradeWantTech2 >= 0) &&
     (DiploScratchFAA0 < 2 ||
      PlayersData[faction_id_with].tech_ranking / 2 + DiploScratchFAA0 < PlayersData[faction_id].tech_ranking / 2) &&
     !has_agenda(faction_id_with, faction_id, 0x2008) &&
-    (!has_treaty(faction_id_with, faction_id, 0x40) || DiploScratchFA18 >= 0 ||
+    (!has_treaty(faction_id_with, faction_id, 0x40) || DiploTradeWantTech2 >= 0 ||
      PlayersData[faction_id_with].ranking > PlayersData[faction_id].ranking) &&
-    (DiploScratchFA60 || !DiploScratchFA80) &&
+    (DiploScratchFA60 || !DiploConquestFear) &&
     ((!DiploScratchFA98 && !has_treaty(faction_id_with, faction_id, 1)) ||
      force_demand) &&
     (PlayersData[faction_id_with].tech_commerce_bonus <=
@@ -8499,28 +8499,28 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
         mention_prototypes(faction_id, faction_id_with);
     }
     for (;;) {
-        if (DiploScratchFA18 >= 0 && !DiploScratchFA50 && !DiploScratchFAA0 &&
-            DiploScratchF7C4 && !has_treaty(faction_id_with, faction_id, 0x40)) {
-            swap(&DiploScratchFAA8, &DiploScratchFA18);
+        if (DiploTradeWantTech2 >= 0 && !DiploExposedBaseCount && !DiploScratchFAA0 &&
+            DiploTradeDeclined && !has_treaty(faction_id_with, faction_id, 0x40)) {
+            swap(&DiploTradeWantTech1, &DiploTradeWantTech2);
         }
         clear();
-        say_tech(DiploScratchFAA8, 1);
+        say_tech(DiploTradeWantTech1, 1);
         parse_says(0, StringTemp, -1, -1);
         parse_says(1, get_title(faction_id), -1, -1);
         parse_says(2, get_name(faction_id), -1, -1);
         parse_says(3, get_title(faction_id_with), -1, -1);
         parse_says(4, get_name(faction_id_with), -1, -1);
         parse_says(5, get_pact(faction_id_with), -1, -1);
-        if (DiploScratchFA18 >= 0) {
+        if (DiploTradeWantTech2 >= 0) {
             clear();
-            say_tech(DiploScratchFA18, 1);
+            say_tech(DiploTradeWantTech2, 1);
             parse_says(6, StringTemp, -1, -1);
         }
         clear();
         says("DEMANDTECH");
         choice = random(0, 3);
         if (!DiploScratchFA60) {
-            if (!DiploScratchFA68) {
+            if (!DiploPrevHostility) {
                 mild_response = 1;
             }
             choice = random(0, 3) + 9;
@@ -8543,21 +8543,21 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
             if (!PlayersData[faction_id].diplo_favors[faction_id_with] ||
                 PlayersData[faction_id].diplo_favors[faction_id_with] <=
                     PlayersData[faction_id].diplo_wrongs[faction_id_with]) {
-                if (DiploScratchFA1C >= 0) {
+                if (DiploTradeWantTech3 >= 0) {
                     clear();
-                    say_tech(DiploScratchFA1C, 1);
+                    say_tech(DiploTradeWantTech3, 1);
                     parse_says(8, StringTemp, -1, -1);
                     choice = 14;
                 }
-                if (DiploScratchFA28 >= 0) {
+                if (DiploTradeWantTech4 >= 0) {
                     clear();
-                    say_tech(DiploScratchFA28, 1);
+                    say_tech(DiploTradeWantTech4, 1);
                     parse_says(9, StringTemp, -1, -1);
                     choice = 15;
                 }
             }
             if (choice < 14) {
-                choice = (DiploScratchFA18 < 0) + 12;
+                choice = (DiploTradeWantTech2 < 0) + 12;
             }
         }
         say_num(choice);
@@ -8582,9 +8582,9 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
         if (choice >= 9 && choice < 12) {
             // Two statements: the image (0x554624) makes both inner calls before
             // pushing 25, and the Mac twin stores the quotient first (0x21BEE4).
-            communicate_tech_price = tech_val(DiploScratchFAA8, faction_id, 1) *
+            communicate_tech_price = tech_val(DiploTradeWantTech1, faction_id, 1) *
                     ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8) /
-                (bit_count(GameDataStateStorage.fields_.game_tech_achieved_[DiploScratchFAA8]) + 1);
+                (bit_count(GameDataStateStorage.fields_.game_tech_achieved_[DiploTradeWantTech1]) + 1);
             communicate_tech_price = communicate_round_down_multiple(communicate_tech_price + 24, 25);
             parse_num(0, communicate_tech_price);
             popup.start(StringTemp, 0x100000);
@@ -8635,10 +8635,10 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
             break;
         }
     communicate_tech_help:
-        help_topic(14, DiploScratchFAA8);
+        help_topic(14, DiploTradeWantTech1);
     }
     clear();
-    say_tech(DiploScratchFAA8, 1);
+    say_tech(DiploTradeWantTech1, 1);
     parse_says(0, StringTemp, -1, -1);
     parse_says(1, get_title(faction_id), -1, -1);
     parse_says(2, get_name(faction_id), -1, -1);
@@ -8646,7 +8646,7 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
     parse_says(4, get_name(faction_id_with), -1, -1);
     if (popup_result == 2) {
         if (PlayersData[faction_id_with].energy_reserves / 2 >= communicate_tech_price &&
-            tech_val(DiploScratchFAA8, faction_id_with, 1) *
+            tech_val(DiploTradeWantTech1, faction_id_with, 1) *
                     ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8) >
                 communicate_tech_price) {
             X_pops("AGREEDENERGY", 0x100000,
@@ -8662,9 +8662,9 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
         popup_result = -1;
         goto communicate_large_offer_zero_limit;
     } else if (popup_result == 3) {
-        if (!DiploScratchFA68 &&
+        if (!DiploPrevHostility &&
             tech_val(DiploScratchF800, faction_id_with, 1) * 2 / 3 <=
-                tech_val(DiploScratchFAA8, faction_id_with, 1)) {
+                tech_val(DiploTradeWantTech1, faction_id_with, 1)) {
             X_pops("AGREEDTECH", 0x100000,
                    FactionDiplomacyPortraits[faction_id_with], pop_wait);
             net_tech(faction_id, DiploScratchF800, faction_id_with, 0);
@@ -8678,21 +8678,21 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
         popup_result = -1;
     } else if (popup_result > 0) {
 communicate_tech_give:
-        net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
+        net_tech(faction_id_with, DiploTradeWantTech1, faction_id, 1);
         if (choice >= 15) {
-            net_tech(faction_id_with, DiploScratchFA28, faction_id, 1);
+            net_tech(faction_id_with, DiploTradeWantTech4, faction_id, 1);
         }
         if (choice >= 14) {
-            net_tech(faction_id_with, DiploScratchFA1C, faction_id, 1);
+            net_tech(faction_id_with, DiploTradeWantTech3, faction_id, 1);
             goto communicate_give_extra_tech;
         } else if (choice == 12) {
 communicate_give_extra_tech:
             choice = 6;
-        } else if ((DiploScratchFA50 || DiploScratchFAA0) && DiploScratchFA60 &&
-                   DiploScratchFA18 >= 0) {
+        } else if ((DiploExposedBaseCount || DiploScratchFAA0) && DiploScratchFA60 &&
+                   DiploTradeWantTech2 >= 0) {
             for (;;) {
                 clear();
-                say_tech(DiploScratchFAA8, 1);
+                say_tech(DiploTradeWantTech1, 1);
                 parse_says(0, StringTemp, -1, -1);
                 parse_says(1, get_title(faction_id), -1, -1);
                 parse_says(2, get_name(faction_id), -1, -1);
@@ -8707,19 +8707,19 @@ communicate_give_extra_tech:
                 if (popup_result <= 1) {
                     break;
                 }
-                help_topic(14, DiploScratchFA18);
+                help_topic(14, DiploTradeWantTech2);
             }
         }
         if (popup_result) {
-            DiploScratchFAA8 = DiploScratchFA18;
-            DiploScratchFA18 = -1;
+            DiploTradeWantTech1 = DiploTradeWantTech2;
+            DiploTradeWantTech2 = -1;
             if (choice == 6) {
-                net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
-                DiploScratchFAA8 = -1;
+                net_tech(faction_id_with, DiploTradeWantTech1, faction_id, 1);
+                DiploTradeWantTech1 = -1;
             }
             net_treaty_on(faction_id_with, faction_id, 0x5000000, 0);
             if (!has_treaty(faction_id_with, faction_id, 0x20)) {
-                DiploScratchFA70 = 0;
+                DiploCanBetray = 0;
             }
             communicate_stack_20 = 1;
             if (initial_war) {
@@ -8731,7 +8731,7 @@ communicate_give_extra_tech:
                 }
                 if (choice >= 9 && choice < 12) {
                     cause_friction(faction_id_with, faction_id,
-                                   -(tech_val(DiploScratchFAA8, faction_id_with, 1) / 2));
+                                   -(tech_val(DiploTradeWantTech1, faction_id_with, 1) / 2));
                     if (!PlayersData[faction_id].diplo_favors[faction_id_with] ||
                         PlayersData[faction_id].diplo_favors[faction_id_with] <
                             PlayersData[faction_id].integrity_blemishes) {
@@ -8753,7 +8753,7 @@ communicate_large_offer_zero_limit:
     net_treaty_off(faction_id_with, faction_id, 0x1000000, 0);
     communicate_stack_38 = 1;
     if (has_treaty(faction_id_with, faction_id, 1) && !popup_result) {
-        cause_friction(faction_id_with, faction_id, (DiploScratchFA78 * 2 + 3) / 5);
+        cause_friction(faction_id_with, faction_id, (DiploReputation * 2 + 3) / 5);
         PlayersData[faction_id_with].diplo_patience[faction_id]++;
     }
 communicate_tech_caption:
@@ -8761,13 +8761,13 @@ communicate_tech_caption:
 }
 communicate_relation_later_action_dispatch:
 if (has_treaty(faction_id, faction_id_with, 1)) {
-    DiploScratchF808++;
+    DiploRivalWarCount++;
 }
 if (!strcmp(Players[faction_id_with].filename, "MORGAN")) {
-    DiploScratchF808++;
+    DiploRivalWarCount++;
 }
 if (PlayersData[faction_id].energy_reserves > PlayersData[faction_id_with].energy_reserves &&
-    PlayersData[faction_id].energy_reserves >= 200 && DiploScratchFA78 < 4 &&
+    PlayersData[faction_id].energy_reserves >= 200 && DiploReputation < 4 &&
     (PlayersData[faction_id].energy_reserves >= PlayersData[faction_id_with].energy_reserves * 2 ||
      (has_treaty(faction_id, faction_id_with, 1) &&
       PlayersData[faction_id].ranking > PlayersData[faction_id_with].ranking)) &&
@@ -8779,10 +8779,10 @@ if (PlayersData[faction_id].energy_reserves > PlayersData[faction_id_with].energ
     !has_treaty(faction_id_with, faction_id, 0x20) &&
     !PlayersData[faction_id].loan_balance[faction_id_with] &&
     !PlayersData[faction_id_with].loan_balance[faction_id] &&
-    (PlayersData[faction_id_with].energy_reserves < (DiploScratchF808 * 5 + 5) * 20 ||
-     (DiploScratchF7E8 > 0 &&
+    (PlayersData[faction_id_with].energy_reserves < (DiploRivalWarCount * 5 + 5) * 20 ||
+     (DiploHelpFaction > 0 &&
       PlayersData[faction_id_with].energy_reserves <
-          PlayersData[DiploScratchF7E8].energy_reserves * 3 / 4)) &&
+          PlayersData[DiploHelpFaction].energy_reserves * 3 / 4)) &&
     wants_to_speak(faction_id, faction_id_with)) {
     int principal = PlayersData[faction_id].energy_reserves / 2;
     communicate_loan_limit = (PlayersData[faction_id_with].energy_surplus_total -
@@ -8849,7 +8849,7 @@ if (PlayersData[faction_id].energy_reserves > PlayersData[faction_id_with].energ
 
 communicate_large_offer_rejected:
 if (!mode && !communicate_stack_20 &&
-    (DiploScratchF7FC || !DiploScratchFA98 || has_treaty(faction_id_with, faction_id, 1) ||
+    (DiploRivalStrongPacts || !DiploScratchFA98 || has_treaty(faction_id_with, faction_id, 1) ||
      has_agenda(faction_id_with, faction_id, 0x400)) &&
     has_agenda(faction_id_with, faction_id, 1) &&
     !has_agenda(faction_id, faction_id_with, 0x2000)) {
@@ -8888,7 +8888,7 @@ if (has_treaty(faction_id_with, faction_id, 1)) {
          (PlayersData[faction_id_with].ranking < 5 &&
           (GameDataStateStorage.fields_.game_rules_ & 0x1000) &&
           GameDataStateStorage.fields_.turn_current_num_ >= 200)) &&
-        (!DiploScratchFA64 || !DiploScratchFA90 ||
+        (!DiploNearEndgame || !DiploRivalOutranks ||
          (GameDataStateStorage.fields_.game_rules_ & 0x1000))) {
         goto communicate_late_contact_rank_route_alt;
     }
@@ -8961,18 +8961,18 @@ communicate_late_contact_stack_done:
         DiploScratchFA60 = 0;
         PlayersData[faction_id].diplo_favors[faction_id_with]--;
     } else if (PlayersData[faction_id].ranking > PlayersData[faction_id_with].ranking &&
-               DiploScratchFA2C > PlayersData[faction_id].integrity_blemishes + DiploScratchF7FC &&
-               !DiploScratchFAA0 && !DiploScratchFA50 &&
+               DiploCapturedBases > PlayersData[faction_id].integrity_blemishes + DiploRivalStrongPacts &&
+               !DiploScratchFAA0 && !DiploExposedBaseCount &&
                has_treaty(faction_id_with, faction_id, 0x10) &&
                !has_agenda(faction_id_with, faction_id, 8) &&
                has_treaty(faction_id_with, faction_id, 0x2000)) {
         goto communicate_late_contact_special_war;
     }
 }
-if (DiploScratchFA4C && !has_treaty(faction_id, faction_id_with, 0x10) &&
-    ((DiploScratchFA60 && DiploScratchF7E8) ||
+if (DiploEnemyAllyCount && !has_treaty(faction_id, faction_id_with, 0x10) &&
+    ((DiploScratchFA60 && DiploHelpFaction) ||
      ((Players[faction_id_with].rule_flags & 0x80) &&
-      (Players[DiploScratchF7B8].rule_flags & 0x80)))) {
+      (Players[DiploEnemyAlly].rule_flags & 0x80)))) {
     wants_to_speak(faction_id, faction_id_with);
     net_set_treaty(faction_id_with, faction_id, 0x40, 1, 1);
     net_treaty_on(faction_id_with, faction_id, 0x10, 1);
@@ -8982,9 +8982,9 @@ if (DiploScratchFA4C && !has_treaty(faction_id, faction_id_with, 0x10) &&
     clear();
     parse_says(0, get_title(faction_id), -1, -1);
     parse_says(1, get_name(faction_id), -1, -1);
-    parse_says(2, get_title(DiploScratchF7B8), -1, -1);
-    parse_says(3, get_name(DiploScratchF7B8), -1, -1);
-    if ((Players[faction_id_with].rule_flags & 0x80) && (Players[DiploScratchF7B8].rule_flags & 0x80)) {
+    parse_says(2, get_title(DiploEnemyAlly), -1, -1);
+    parse_says(3, get_name(DiploEnemyAlly), -1, -1);
+    if ((Players[faction_id_with].rule_flags & 0x80) && (Players[DiploEnemyAlly].rule_flags & 0x80)) {
         X_pops("ALIENHATRED", 0x100000, FactionDiplomacyPortraits[faction_id_with], pop_wait);
     } else {
         X_pops("COLLABORATOR", 0x100000, FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -9002,7 +9002,7 @@ if (has_treaty(faction_id, faction_id_with, 0x00000006) == 0) {
     if (has_treaty(faction_id_with, faction_id, 0x00000010) != 0) {
         goto communicate_introduction_conversation; // native 0x00550522
     }
-    if (DiploScratchF7E4 <= 0) {
+    if (DiploSpokeTurn <= 0) {
         goto communicate_introduction_conversation; // native 0x00550529
     }
     if (has_treaty(faction_id_with, faction_id, 0x00002000) != 0) {
@@ -9032,7 +9032,7 @@ goto communicate_final_cleanup; // native 0x005587C8
 // has_treaty/has_agenda out of line, as every site after the budget runs out.
 communicate_introduction_conversation:
 proceed_with_contact =
-    DiploScratchF7E4 < 0 || mode ||
+    DiploSpokeTurn < 0 || mode ||
     has_treaty(faction_id_with, faction_id, 0x2000) ||
     has_agenda(faction_id_with, faction_id, 4);
 communicate_late_contact_vendetta_after_set_mode: // native 0x005559D0
@@ -9094,7 +9094,7 @@ if (initial_war != 0 && communicate_stack_20 != 0) {
     (void)net_treaty_on(faction_id_with, faction_id, 0x00000004, 1);
 }
 if (has_treaty(faction_id_with, faction_id, 0x00000002) == 0) {
-    if (DiploScratchFA8C == 0 ||
+    if (DiploAcceptedFaction == 0 ||
         has_treaty(faction_id_with, faction_id, 0x00000010) != 0) {
         goto communicate_special_war_rival_gates; // native 0x00556113
     }
@@ -9145,12 +9145,12 @@ if (war_flag < 0 ||
 // The rival scan retains one hit per faction and the original zero/one flags.
 communicate_pact_offer_fallthrough:
 {
-    if (DiploScratchFA78 >=
+    if (DiploReputation >=
         range(PlayersData[faction_id_with].tech_commerce_bonus -
                   PlayersData[faction_id].tech_commerce_bonus, 0, 99) +
             (strcmp(Players[faction_id_with].filename, "HIVE") == 0) +
             ((GameDataStateStorage.fields_.game_rules_ & 0x1000) != 0) +
-            (DiploScratchFA8C != 0) + 3) {
+            (DiploAcceptedFaction != 0) + 3) {
         goto communicate_special_war_rival_gates;
     }
 
@@ -9158,18 +9158,18 @@ communicate_pact_offer_fallthrough:
     if (PlayersData[faction_id].global_reputation <= 3) {
         communicate_rep_margin = PlayersData[faction_id].global_reputation;
     }
-    if (DiploScratchFA78 - communicate_rep_margin + DiploFriction >=
+    if (DiploReputation - communicate_rep_margin + DiploFriction >=
         (war_flag ? 11 : 6) +
             ((GameDataStateStorage.fields_.game_rules_ & 0x1000) != 0 &&
              (GameDataStateStorage.fields_.game_rules_ & 0x40) == 0) +
             range(PlayersData[faction_id_with].tech_commerce_bonus -
                       PlayersData[faction_id].tech_commerce_bonus + 1, 0, 99) +
-            (strcmp(Players[faction_id_with].filename, "HIVE") == 0) + (DiploScratchFA8C != 0)) {
+            (strcmp(Players[faction_id_with].filename, "HIVE") == 0) + (DiploAcceptedFaction != 0)) {
         goto communicate_special_war_rival_gates;
     }
     // 0x00555F5B: the all-high-rank inner test jumps back into the rank test
     // (re-tested, not threaded), so the rank test is one nested if.
-    if (rivals_with_shared_region == 0 || DiploScratchFA54 != 0 || DiploScratchF7FC != 0
+    if (rivals_with_shared_region == 0 || DiploPlayerPactCount != 0 || DiploRivalStrongPacts != 0
         || (DiploScratchFA98 == 0 && war_flag == 0 &&
             PlayersData[faction_id].ranking > 5 &&
             PlayersData[faction_id_with].ranking > 5)) {
@@ -9188,18 +9188,18 @@ communicate_pact_offer_fallthrough:
                      FactionDiplomacyPortraits[faction_id_with], pop_wait) != 0) {
         goto communicate_special_war_rival_gates;
     }
-    if (DiploScratchF7E8 != 0) {
+    if (DiploHelpFaction != 0) {
         parse_says(5, get_title(faction_id), -1, -1);
-        parse_says(6, get_noun(DiploScratchF7E8), -1, -1);
+        parse_says(6, get_noun(DiploHelpFaction), -1, -1);
         if (X_pops("GIMMEHELP", 0x100000,
                    FactionDiplomacyPortraits[faction_id_with], pop_wait) != 0) {
             diplo_lock(0);
-            net_double_cross(faction_id, DiploScratchF7E8, faction_id_with, 0);
+            net_double_cross(faction_id, DiploHelpFaction, faction_id_with, 0);
             net_treaty_off(faction_id, faction_id_with, 0x800000, 0);
-            net_set_treaty(faction_id, DiploScratchF7E8, 0x40, 1, 1);
+            net_set_treaty(faction_id, DiploHelpFaction, 0x40, 1, 1);
             diplo_unlock();
-            DiploScratchF7E8 = 0;
-            DiploScratchFA4C = 0;
+            DiploHelpFaction = 0;
+            DiploEnemyAllyCount = 0;
         } else if (DiploScratchFA98 == 0) {
             parse_says(2, get_pacts(faction_id, faction_id_with), -1, -1);
             X_pops("REJPACTNOHELP", 0x100000,
@@ -9217,7 +9217,7 @@ communicate_gimmehelp_done: // native 0x0055610C
 
 communicate_special_war_rival_gates: // native 0x00556113
 if (has_treaty(faction_id_with, faction_id, 0x00000010) == 0 ||
-    DiploScratchFA98 == 0 || DiploScratchFA78 > 2 ||
+    DiploScratchFA98 == 0 || DiploReputation > 2 ||
     has_treaty(faction_id_with, faction_id, 0x00040000) != 0 ||
     has_treaty(faction_id_with, faction_id, 0x02000000) != 0 ||
     has_agenda(faction_id_with, faction_id, 0x00002000) != 0 ||
@@ -9259,7 +9259,7 @@ net_set_treaty(faction_id_with, faction_id, 0x02000000, 1, 0);
 (void)diplomacy_caption(faction_id, faction_id_with);
 communicate_special_war_ransom_finish:
 if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, faction_id_with)) {
-    if (DiploScratchFA24 &&
+    if (DiploCanSurrender &&
         (has_agenda(faction_id_with, faction_id, 0x800) ||
          (has_treaty(faction_id_with, faction_id, 0x20) &&
           !random(0, 3 - (has_treaty(faction_id_with, faction_id, 0x400) != 0))))) {
@@ -9296,7 +9296,7 @@ if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, 
                 FactionDiplomacyPortraits[faction_id_with], pop_wait);
         }
     }
-    truce_demand = DiploScratchFA78 + 2;
+    truce_demand = DiploReputation + 2;
     if (has_treaty(faction_id_with, faction_id, 0x20)) {
         truce_demand += truce_demand;
     }
@@ -9305,13 +9305,13 @@ if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, 
     if (communicate_offer_result) {
         // Signed in the image (jl at 0x00556543).
         if (static_cast<int>(random(0, communicate_truce_limit)) >= DiploScratchFA98
-            && !DiploScratchFA24) {
+            && !DiploCanSurrender) {
             goto communicate_late_score_declined;
         }
         const int pending = DiploScratchF800;
         if (pending >= 0 &&
             DiploScratchFA98 >= tech_val(pending, faction_id_with, 1) / 2 &&
-            !DiploScratchFA24 && !DiploScratchFA70 &&
+            !DiploCanSurrender && !DiploCanBetray &&
             !(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
             for (;;) {
                 clear();
@@ -9331,8 +9331,8 @@ if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, 
                 goto communicate_late_truce_tech_complete;
             }
         }
-        if ((DiploScratchF800 < 0 || DiploScratchFA98 < 4) && !DiploScratchFA24 &&
-            !DiploScratchFA70) {
+        if ((DiploScratchF800 < 0 || DiploScratchFA98 < 4) && !DiploCanSurrender &&
+            !DiploCanBetray) {
             communicate_truce_energy = DiploScratchFA98 * 100;
             if (communicate_truce_energy >= PlayersData[faction_id_with].energy_reserves) {
                 communicate_truce_energy = PlayersData[faction_id_with].energy_reserves;
@@ -9382,7 +9382,7 @@ communicate_late_truce_tech_complete:
             if (Players[faction_id_with].rule_flags & 0x80) {
                 goto communicate_late_score_declined;
             }
-            if (!DiploScratchFA24) {
+            if (!DiploCanSurrender) {
                 if (DiploScratchFA98 < PlayersData[faction_id_with].current_num_bases) {
                     goto communicate_late_score_declined;
                 }
@@ -9459,7 +9459,7 @@ communicate_late_truce_tech_complete:
                 goto communicate_more_war;
             }
         }
-        DiploScratchF7E4 = GameDataStateStorage.fields_.turn_current_num_;
+        DiploSpokeTurn = GameDataStateStorage.fields_.turn_current_num_;
         communicate_stack_34 = 1;
     } else {
         communicate_stack_34 = 1;
@@ -9470,7 +9470,7 @@ communicate_late_truce_tech_complete:
     diplomacy_caption(faction_id, faction_id_with);
     parse_says(0, get_title(faction_id), -1, -1);
     parse_says(1, get_name(faction_id), -1, -1);
-    if (DiploScratchFA78 > 5) {
+    if (DiploReputation > 5) {
         X_pops("NOTORIETY", 0x100000,
                FactionDiplomacyPortraits[faction_id_with], pop_wait);
     }
@@ -9512,12 +9512,12 @@ if (contact_eligible != 0 &&
     // Native passes peer, actor, the combined 0x10004 treaty value, wait=1.
     net_treaty_on(faction_id_with, faction_id, 0x10004, 1); // 0x00556CFE
 }
-if (DiploScratchFA78 > 5 &&
+if (DiploReputation > 5 &&
     has_treaty(faction_id_with, faction_id, 0x20) != 0) {
-    if (DiploScratchF7E0 != 0 || DiploScratchFA3C != 0 ||
+    if (DiploRivalPactCount != 0 || DiploScratchFA3C != 0 ||
         PlayersData[faction_id_with].mil_strength_1 >
             PlayersData[faction_id].mil_strength_1) {
-        DiploScratchFA70 = 1; // 0x00556D63
+        DiploCanBetray = 1; // 0x00556D63
     }
 }
 // Continue with the independent bounded-action/rank gates at 0x00556D6D.
@@ -9550,7 +9550,7 @@ if (has_treaty(faction_id, faction_id_with, 2) == 0 &&
         const int actor_rank = PlayersData[faction_id].ranking;
         if (actor_rank <= 4 || PlayersData[faction_id_with].ranking <= 4) {
             offer_value = (offer_value + 1);
-            if (DiploScratchF7FC == 0) {
+            if (DiploRivalStrongPacts == 0) {
                 offer_value = (offer_value + 1);
             }
         }
@@ -9564,7 +9564,7 @@ if (communicate_late_offer_eligible != 0) {
     }
 }
 if (communicate_late_offer_eligible != 0) {
-    if ((DiploScratchFA78 + DiploScratchFA2C) >=
+    if ((DiploReputation + DiploCapturedBases) >=
         range(PlayersData[faction_id_with].tech_commerce_bonus -
               PlayersData[faction_id].tech_commerce_bonus, 0, 99) +
         (special_offer != 0 || strcmp(Players[faction_id_with].filename, "GAIANS") == 0 ? 1 : 0) +
@@ -9575,7 +9575,7 @@ if (communicate_late_offer_eligible != 0) {
 if (communicate_late_offer_eligible != 0 &&
     has_treaty(faction_id, faction_id_with, 0x20) != 0 &&
     (DiploScratchFA98 == 0 || special_offer == 0 ||
-     DiploScratchFA78 > 4)) {
+     DiploReputation > 4)) {
     communicate_late_offer_eligible = 0;
 }
 if (communicate_late_offer_eligible != 0 &&
@@ -9731,7 +9731,7 @@ if (!communicate_stack_34) {
         }
     }
 } else if (!has_treaty(faction_id_with, faction_id, 0x60) ||
-           (!mode && DiploScratchFA78 < 5)) {
+           (!mode && DiploReputation < 5)) {
     communicate_wronged_id = -1;
     best_value = 0;
     for (other_faction = 1; other_faction < 8; other_faction++) {
@@ -9765,7 +9765,7 @@ if (!communicate_stack_34) {
         mention_prototypes(faction_id, faction_id_with);
     }
 }
-DiploScratchF7B4 = 0;
+DiploSocConflict = 0;
 int ideology;
 for (ideology = 0; ideology < 1; ideology++) {
     if (Players[faction_id_with].soc_ideology_category[ideology] >= 0 &&
@@ -9782,7 +9782,7 @@ for (ideology = 0; ideology < 1; ideology++) {
             goto communicate_social_good;
         }
         if (pending_social_model) {
-            DiploScratchF7B4 = 1;
+            DiploSocConflict = 1;
             if (!DiploScratchFA98 &&
                 (!has_treaty(faction_id_with, faction_id, 1) ||
                  !has_treaty(faction_id_with, faction_id, 0x2000000))) {
@@ -9812,7 +9812,7 @@ communicate_late_social_terms_done: // native 0x0055792C
 // neutral start-only owner; its extent/lifecycle/meaning remain unknown.
 // Required locals: rival ID/counters, region ID, selected IDs/ratings and the
 // temporary region-hit booleans. Verify this section in the composed host body.
-if (DiploScratchF7B4 == 0) {
+if (DiploSocConflict == 0) {
     net_set_agenda(faction_id_with, faction_id, 1, 0, 1); // 0x557935
 }
 if (PlayersData[faction_id].atrocities != 0) {
@@ -10080,10 +10080,10 @@ if (has_treaty(faction_id_with, faction_id, 3) == 0) { // 0x558392
         mention_prototypes(faction_id, faction_id_with); // 0x558425
     }
 }
-if (DiploScratchFA4C != 0) { // 0x55842D
-    parse_says(0, get_title(DiploScratchF7B8), -1, -1);
-    parse_says(1, get_name(DiploScratchF7B8), -1, -1);
-    parse_says(2, get_adjective_insult_leader(DiploScratchF7B8), -1, -1);
+if (DiploEnemyAllyCount != 0) { // 0x55842D
+    parse_says(0, get_title(DiploEnemyAlly), -1, -1);
+    parse_says(1, get_name(DiploEnemyAlly), -1, -1);
+    parse_says(2, get_adjective_insult_leader(DiploEnemyAlly), -1, -1);
     X_pops("QUISLING", 0x00100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 }
@@ -10092,16 +10092,16 @@ if (DiploScratchFA4C != 0) { // 0x55842D
 // Supersedes v2 only for the approved typed start-only neutral owners at
 // 0x93FAD0 and 0x93FAD4. The owner proposal does not assert their allocation
 // extents beyond the separately admitted DWORD cells or infer their roles.
-DiploScratchFAD0 = 0; // native 0x5584AE
-DiploScratchFAD4 = 0; // native 0x5584B9
+DiploMenuFlagA = 0; // native 0x5584AE
+DiploMenuFlagB = 0; // native 0x5584B9
 communicate_patience_ptr =
     &PlayersData[faction_id_with].diplo_patience[faction_id];
 communicate_contact_faction_scan: // native re-entry 0x005584D2
 if (*communicate_patience_ptr < 0) {
     *communicate_patience_ptr = 0;
 }
-DiploScratchFA94 = -1;
-DiploScratchF7DC = -1;
+DiploCommonEnemy = -1;
+DiploPeaceFaction = -1;
 for (communicate_late_contact_rank = 1;
      communicate_late_contact_rank < MaxPlayerNum;
      ++communicate_late_contact_rank) {
@@ -10115,10 +10115,10 @@ for (communicate_late_contact_rank = 1;
         continue;
     }
     if (has_treaty(faction_id, communicate_late_contact_rank, 7) != 0) {
-        DiploScratchF7DC = communicate_late_contact_rank;
+        DiploPeaceFaction = communicate_late_contact_rank;
     }
     if (has_treaty(faction_id, communicate_late_contact_rank, 0x10) != 0) {
-        DiploScratchFA94 = communicate_late_contact_rank;
+        DiploCommonEnemy = communicate_late_contact_rank;
     }
 }
 if (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x800) != 0) {
@@ -10134,7 +10134,7 @@ if (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x800) 
         make_a_proposal(faction_id, faction_id_with,
                         communicate_late_contact_choice == 1);
         if (DiplomacyProposalMode == DIPLO_OFFER_LOAN) {
-            DiploScratchFAD0 = 0; // cross-jumped into case 7's copy (0x558701)
+            DiploMenuFlagA = 0; // cross-jumped into case 7's copy (0x558701)
         }
         break;
     case 3:
@@ -10173,10 +10173,10 @@ if (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x800) 
         call_off_vendetta(faction_id, faction_id_with);
         break;
     case 7:
-        DiploScratchFA34 = 12; // admitted start-only cell at 0x93FA34
+        DiploCurrentProposal = 12; // admitted start-only cell at 0x93FA34
         DiplomacyProposalMode = DIPLO_OFFER_GOODWILL;
         make_a_proposal(faction_id, faction_id_with, 1);
-        DiploScratchFAD0 = 0; // native 0x558701
+        DiploMenuFlagA = 0; // native 0x558701
         break;
     }
 }
@@ -10213,7 +10213,7 @@ net_agenda_off(faction_id_with, faction_id, 4, 0);
 net_set_agenda(faction_id_with, faction_id, 0x10,
                DiploScratchFAA0 != 0 && has_treaty(faction_id, faction_id_with, 0x11) == 0, 0);
 net_set_treaty(faction_id_with, faction_id, 0x400,
-               DiploScratchFA70 != 0 && has_treaty(faction_id, faction_id_with, 0x11) == 0, 1);
+               DiploCanBetray != 0 && has_treaty(faction_id, faction_id_with, 0x11) == 0, 1);
 if (concession != 0 || (DiploScratchFA60 != 0 &&
     has_treaty(faction_id, faction_id_with, 0x10) == 0)) {
     char &patience = PlayersData[faction_id_with].diplo_patience[faction_id];

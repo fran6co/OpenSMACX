@@ -420,8 +420,8 @@ int __cdecl get_sound_version() {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004C6000 sub_4c6000 0x004C6000-0x004C602A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed src/recovered/004c6000.cpp; docs/recovery/ghidra-functions.csv:1214; src/sound.h:SoundXOrdinal1CreateSound; src/wave.cpp/src/midi.cpp slot-0 calls"], "reason": "Image wrapper gates ordinal 1 on the existing wave-device release guard and forwards its three stack arguments to the typed slot-0 device-create callback; stack cleanup matches cdecl. The same signature is exercised by Midi/Wave call sites."}
-// symbol    ?sub_4c6000@@YAHPAPAVSound@@PBDH@Z
-int __cdecl sub_4c6000(Sound **device_slot,
+// symbol    ?soundx_create_sound@@YAHPAPAVSound@@PBDH@Z
+int __cdecl soundx_create_sound(Sound **device_slot,
                                  const char *filename,
                                   int mode) {
     if (WaveDeviceReleaseGuard == 0) {
@@ -435,8 +435,8 @@ int __cdecl sub_4c6000(Sound **device_slot,
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004C6030 sub_4c6030 0x004C6030-0x004C6052 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed src/recovered/004c6030.cpp and src/wave.h:func_wave_device_release; original image disassembly 0x004C6030-0x004C6052; src/sound.h:SoundXOrdinal2DeleteSound; src/midi.cpp:Midi::~Midi"], "reason": "The original wrapper tests the wave release guard, pushes one 32-bit argument, calls slot 1, explicitly cleans four stack bytes, and returns callback EAX. The shared contract is int cdecl(void*); Wave/Midi callers ignore EAX without changing the shared cell or calling convention."}
-// symbol    ?sub_4c6030@@YAHPAX@Z
-int __cdecl sub_4c6030(void *device) {
+// symbol    ?soundx_delete_sound@@YAHPAX@Z
+int __cdecl soundx_delete_sound(void *device) {
     if (WaveDeviceReleaseGuard == 0) {
         return 1;
     }
@@ -446,8 +446,8 @@ int __cdecl sub_4c6030(void *device) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004C6060 sub_4c6060 0x004C6060-0x004C6071 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/004c6060.cpp; docs/recovery/agent-structure-observations.csv:42; src/sound.cpp:SoundDllProcs ownership"], "reason": "Typed source zeros the eleven loader-owned export words, matching the seed block clear. Original seed has a zero-argument return; conservative neutral cdecl void spelling preserves observed no-argument use."}
-// symbol    ?sub_4c6060@@YAXXZ
-void __cdecl sub_4c6060() {
+// symbol    ?clear_sound_dll_procs@@YAXXZ
+void __cdecl clear_sound_dll_procs() {
     for (int ordinal = 0; ordinal < 11; ordinal++) {
         SoundDllProcs[ordinal] = 0;
     }
@@ -1775,7 +1775,7 @@ int Wave::dyna_load(char *fname) {
     // the device slot.
     int created;
     if (device_ == nullptr) {
-        created = sub_4c6000(&device_, fname, 1);
+        created = soundx_create_sound(&device_, fname, 1);
     } else {
         created = 0xC;
     }
@@ -5089,12 +5089,12 @@ int VoiceTx::init(unsigned long size, void *context, unsigned long flags) {
     int result = 0;
     unload();
     if (device_ == 0) {
-        result = sub_4c6000(&device_, 0, 7);
+        result = soundx_create_sound(&device_, 0, 7);
     }
     if (result == 0 && device_ != 0) {
         result = static_cast<VoiceTxDeviceInterface *>(device_)->init(size, context, flags);
         if (result != 0 && result != 0x10) {
-            sub_4c6030(device_);
+            soundx_delete_sound(device_);
             device_ = 0;
         }
         if (device_ != 0) {

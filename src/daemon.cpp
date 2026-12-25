@@ -294,7 +294,7 @@ int NetDaemonFileTransferProgress = 0;
 unsigned char *NetDaemonFileTransferReceiveBuffer = 0;
 
 // ORIGINAL: 0x0052DB70 sub_52db70 0x0052DB70-0x0052DB9C FILE BYTE_EXACT
-// symbol    ?sub_52db70@@YAHXZ
+// symbol    ?is_local_faction_net_turn@@YAHXZ
 // size      44 bytes
 // prototype
 // callers   0   call targets   0
@@ -302,7 +302,7 @@ unsigned char *NetDaemonFileTransferReceiveBuffer = 0;
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 // Shares the TU with current_server and hang_up, which both inline it.
-int __cdecl sub_52db70() {
+int __cdecl is_local_faction_net_turn() {
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) == 0) {
         return 0;
     }
@@ -313,9 +313,9 @@ int __cdecl sub_52db70() {
 }
 
 // ORIGINAL: 0x0052DBA0 ?current_server@@YAHXZ 0x0052DBA0-0x0052DBE6 BYTE_EXACT
-// The image inlines sub_52db70 here, hence the two spilled registers.
+// The image inlines is_local_faction_net_turn here, hence the two spilled registers.
 int __cdecl current_server() {
-    if (sub_52db70()) {
+    if (is_local_faction_net_turn()) {
         return 1;
     }
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0 && ConsoleControlTurnActive == 0) {
@@ -642,7 +642,7 @@ void NetDaemon::hang_up() {
     primary_state_.flags_ = 1;
     if (GameDataStateStorage.fields_.net_turn_flags_ & 0x10) {
         const int in_transit = ConsoleControlTurnActive;
-        if (sub_52db70() || in_transit != 0) {
+        if (is_local_faction_net_turn() || in_transit != 0) {
             if (in_transit != 0 &&
                 NetDaemonNet.primary_state_.leading_words_[0] == 0) goto L145;
             message_data(0x8301, 0, 0, 0, 0, 0);

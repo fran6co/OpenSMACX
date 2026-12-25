@@ -356,14 +356,14 @@ void __cdecl veh_sprite_draw(Sprite *, GraphicWin *owner, int vehicle,
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0048CF00 sub_48cf00 0x0048CF00-0x0048CF4A BYTE_EXACT
-// symbol    ?sub_48cf00@@YAHPAVBasePop@@H@Z
+// symbol    ?add_vehicle_sprite_choice@@YAHPAVBasePop@@H@Z
 
 // 0x0048CF00 is a cdecl operation with an explicit BasePop receiver, not a
 // member call. Its old exact seed and complete span remain in the mapping.
 // Retained seed facts: 74 bytes at 0x0048CF00..0x0048CF4A, zero mapped
 // callers, one direct target 0x006108E0; SpriteBox is the real +0x2240
 // subobject and the redraw callback slot is BasePop +0x3168.
-int __cdecl sub_48cf00(BasePop *owner, int vehicle) {
+int __cdecl add_vehicle_sprite_choice(BasePop *owner, int vehicle) {
     Sprite *const first_vehicle_sprite = &WorldVehicleTiles[0];
     if (!owner->picture_enabled()) {
         owner->set_caller_picture(first_vehicle_sprite);

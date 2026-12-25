@@ -1923,7 +1923,7 @@ void Console::oblit(int vehicle_id) { // 0x004D5D30
 // cursor and 4D5F95 loads arg1 as the sorted values. The body advances both by
 // four bytes and passes adjacent int cells to swap(int *, int *).
 // Moved from application_math.cpp: the image places this sort and
-// sub_4d5ff0 between oblit and goto_routine, inside this TU. Neither array's
+// sort_bases_by_name between oblit and goto_routine, inside this TU. Neither array's
 // application-level owner is identified; no direct native caller names one.
 // The original integer address arithmetic's invalid-pointer/address-wrap
 // domain and 32-bit count-1 overflow behavior are not resolved by this typed
@@ -1933,10 +1933,10 @@ Purpose: Bubble-sort one int array descending while applying the identical
          exchanges to a parallel array addressed relative to it.
 // ORIGINAL: 0x004D5F70 sub_4d5f70 0x004D5F70-0x004D5FE6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original4D5F70..4D5FE6; retired seed git:da8a4b7f:src/unrecovered/004d5f70.cpp records the same identity and spans.", "The pinned body calls integer swap at 0x628A50; the typed declaration and implementation are owned by general.h/general.cpp.", "The parallel array is reached by the same base-plus-index arithmetic the seed measured."], "reason": "Coverage transcription of the paired bubble sort with the source-owned integer swap; the parallel-array base stays an int because no owning array is named anywhere in the tree."}
-// symbol    ?sub_4d5f70@@YAXPAH0H@Z
+// symbol    ?sort_pairs_by_value_descending@@YAXPAH0H@Z
 Status: Coverage transcription - unclaimed body
 */
-void __cdecl sub_4d5f70(int *parallel, int *values, int count) {
+void __cdecl sort_pairs_by_value_descending(int *parallel, int *values, int count) {
     int swapped;
     do {
         swapped = 0;
@@ -1958,7 +1958,7 @@ Purpose: Bubble-sort an id list into base-name order: repeatedly walk the
 
 // ORIGINAL: 0x004D5FF0 sub_4d5ff0 0x004D5FF0-0x004D606E FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["The pinned routine repeatedly compares Bases[id].name_string using case-insensitive string comparison and swaps neighboring entries in the caller-owned id list.","The current Base array/count are source-owned in base.h/base.cpp; the global address-derived identity remains sub_4d5ff0, not a newly named Base method.","The one-element/negative-count early return, repeated bubble passes, comparator polarity, and caller-list mutation are preserved."],"reason":"Move the existing base-name id sort to the owner of its genuine Base storage while retaining the original global identity and exact comparison/swap control flow."}
-// symbol    ?sub_4d5ff0@@YAXPAH@Z
+// symbol    ?sort_bases_by_name@@YAXPAH@Z
 // size      126 bytes
 // prototype
 // callers   0   call targets   2
@@ -1969,7 +1969,7 @@ Return Value: n/a
 Status: Coverage transcription - unclaimed body
 */
 // DEC wraps at entry; the comparison latch reloads the live base count.
-void __cdecl sub_4d5ff0(int *id_list) {
+void __cdecl sort_bases_by_name(int *id_list) {
     int did_swap;
     do {
         did_swap = 0;
@@ -2257,7 +2257,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 }
             } while (changed);
         } else {
-            sub_4d5ff0(ids);
+            sort_bases_by_name(ids);
         }
         for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             const int id = ids[i];

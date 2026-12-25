@@ -800,7 +800,7 @@ Purpose: Range-and-parity screen test for one map coordinate: halve the
          computed band.
 
 // ORIGINAL: 0x004468F0 sub_4468f0 0x004468F0-0x0044695B FILE BYTE_EXACT
-// symbol    ?sub_4468f0@@YAHH@Z
+// symbol    ?map_half_column_in_view@@YAHH@Z
 // size      107 bytes
 // prototype
 // callers   0   call targets   0
@@ -811,7 +811,7 @@ Status: Coverage transcription - unclaimed body (direct transcription of
         the seed's materialised /O2 arithmetic; no caller in the product
         yet, so the body stands on its own disassembly).
 */
-int __cdecl sub_4468f0(int a1) {
+int __cdecl map_half_column_in_view(int a1) {
     const int center = MapWinTable[0]->center_x_ / 2;
     const int quarter = MapLongitudeBounds / 4;
     const int half_width = MapLongitudeBounds / 2;

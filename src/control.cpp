@@ -506,7 +506,7 @@ Purpose: Build one log line for the say-buffer: decimal the number,
 
 // ORIGINAL: 0x0051E6F0 sub_51e6f0 0x0051E6F0-0x0051E75A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned image 0x0051E6F0 full span", "original separator slot 0x00682820 is the existing BufferJoinSpace object; log_say_hex is source-owned in log.cpp"], "reason": "Home the original decimal/space/text concatenation and four-argument logger call without changing its call order or unsafe buffers."}
-// symbol    ?sub_51e6f0@@YAXPBDH@Z
+// symbol    ?log_say_value@@YAXPBDH@Z
 // size      106 bytes
 // prototype
 // callers   0   call targets   3
@@ -516,7 +516,7 @@ Purpose: Build one log line for the say-buffer: decimal the number,
 Return Value: n/a
 Status: Coverage transcription - claim pending re-measurement
 */
-void __cdecl sub_51e6f0(const char *text, int value) {
+void __cdecl log_say_value(const char *text, int value) {
     char line[0x100];
     clear(line);
     say_num(line, value);
@@ -571,7 +571,7 @@ void __cdecl do_checksums(int type) {
     NetDaemonNet.game_checksum(checksums);
 
     // WORKAROUND(inline): dead caller size; the image expands all 19
-    // sub_51e6f0 sites, ours refuses the last two without it (one to three
+    // log_say_value sites, ours refuses the last two without it (one to three
     // dead calls buy one site, four buy both).
     if (type == 99 && type == 98) {
         log_say(StringTemp, 0, 0, 0);
@@ -603,11 +603,11 @@ void __cdecl do_checksums(int type) {
         }
     }
 
-    sub_51e6f0("GAME checksum = ", checksums[0]);
-    sub_51e6f0("LEADERS checksum = ", checksums[1]);
-    sub_51e6f0("MAP checksum = ", checksums[2]);
-    sub_51e6f0("VEHICLES checksum = ", checksums[3]);
-    sub_51e6f0("BASES checksum = ", checksums[4]);
+    log_say_value("GAME checksum = ", checksums[0]);
+    log_say_value("LEADERS checksum = ", checksums[1]);
+    log_say_value("MAP checksum = ", checksums[2]);
+    log_say_value("VEHICLES checksum = ", checksums[3]);
+    log_say_value("BASES checksum = ", checksums[4]);
 
     log_say(" ", 0, 0, 0);
     int i;
@@ -617,38 +617,38 @@ void __cdecl do_checksums(int type) {
         says("Map SECTION ");
         say_num(i);
         says(" = ");
-        sub_51e6f0(StringTemp, *value++);
+        log_say_value(StringTemp, *value++);
     }
 
-    sub_51e6f0("Rules checksum = ", checksums[21]);
-    sub_51e6f0("Projects checksum = ", checksums[22]);
-    sub_51e6f0("Tech checksum = ", checksums[23]);
+    log_say_value("Rules checksum = ", checksums[21]);
+    log_say_value("Projects checksum = ", checksums[22]);
+    log_say_value("Tech checksum = ", checksums[23]);
 
     value = &checksums[24];
     for (i = 1; i < MaxPlayerNum; ++i) {
         clear();
         says(get_adjective(i));
         says(" checksum = ");
-        sub_51e6f0(StringTemp, *value++);
+        log_say_value(StringTemp, *value++);
     }
 
-    sub_51e6f0("Map climate checksum = ", checksums[31]);
-    sub_51e6f0("Map region checksum = ", checksums[32]);
-    sub_51e6f0("Map bit checksum = ", checksums[33]);
-    sub_51e6f0("Map contour checksum = ", checksums[34]);
-    sub_51e6f0("Map terr checksum = ", checksums[35]);
-    sub_51e6f0("Map bitwho[0] checksum = ", checksums[36]);
-    sub_51e6f0("Params checksum = ", checksums[37]);
+    log_say_value("Map climate checksum = ", checksums[31]);
+    log_say_value("Map region checksum = ", checksums[32]);
+    log_say_value("Map bit checksum = ", checksums[33]);
+    log_say_value("Map contour checksum = ", checksums[34]);
+    log_say_value("Map terr checksum = ", checksums[35]);
+    log_say_value("Map bitwho[0] checksum = ", checksums[36]);
+    log_say_value("Params checksum = ", checksums[37]);
 
     value = &checksums[38];
     for (i = 0; i < MaxPlayerNum; ++i) {
         clear();
         says(get_adjective(i));
         says(" Vehicles checksum = ");
-        sub_51e6f0(StringTemp, *value++);
+        log_say_value(StringTemp, *value++);
     }
 
-    sub_51e6f0("Bases checksum = ", checksums[46]);
+    log_say_value("Bases checksum = ", checksums[46]);
 }
 
 extern int SpockNotifyPending;
@@ -5332,7 +5332,7 @@ turn_skipped:
 }
 
 // ORIGINAL: 0x0052A980 sub_52a980 0x0052A980-0x0052A9A5 FILE BYTE_EXACT
-// symbol    ?sub_52a980@@YAHXZ
+// symbol    ?clear_prototypes_units_and_bases@@YAHXZ
 // size      37 bytes
 // prototype
 // callers   0   call targets   0
@@ -5362,7 +5362,7 @@ turn_skipped:
 //   build/byte-match/0052a980/unit.cpp
 // and score it with tools/agent_brief.py.
 // GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: sub_52a980  at 0x0052A980  (37 bytes)
+// subject: clear_prototypes_units_and_bases  at 0x0052A980  (37 bytes)
 //
 // A VERIFICATION ARTIFACT, not product source: classes are opaque and
 // globals are bound to fixed addresses, because both are byte-visible
@@ -5398,7 +5398,7 @@ turn_skipped:
 
 // Historical candidate note: the const-pointer spelling reproduced the old
 // fixed-address encoding; it is not the current typed-object implementation.
-int __cdecl sub_52a980() {
+int __cdecl clear_prototypes_units_and_bases() {
     // Signed 16-bit flags: VC6 narrows the clear to `and byte ptr [+0x30], 0xfe`.
     for (int prototype_id = 0; prototype_id < MaxVehProtoNum; ++prototype_id) {
         VehPrototype &prototype = VehPrototypes[prototype_id];
