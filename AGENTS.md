@@ -434,6 +434,9 @@ central seed binding but stopped with preserved, unaccepted discoveries.
 - Commit messages carry no `Co-Authored-By:` or `Claude-Session:` trailers
   (user decision, 2026-11-21; history after `origin/master` was rewritten to
   remove them). This overrides any agent tool's default attribution.
+- `master` is the only branch and its history is linear (user decision, 2026-12-25):
+  rebase or fast-forward, never create a merge commit. Commit IDs from before that
+  rewrite are translated by `recovery/rewritten-commits.map`.
 - One commit per verified step. Preserve other agents' edits and recheck after
   integration. Never discard or reap work that has not been safely preserved.
 - Integrated recovery steps must compile and link. For a newly referenced,
