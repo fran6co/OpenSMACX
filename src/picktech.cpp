@@ -423,10 +423,9 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             char *const triad_name = Triad[Chassis[chassis_id].triad];  // WORKAROUND(decl): candidate, see caps above
             says(StringTable.get(triad_name));
             strcat_space(StringTemp);
-            const int speed = Chassis[chassis_id].speed;  // WORKAROUND(decl): candidate, see caps above
-            say_num(speed);
+            say_num(Chassis[chassis_id].speed);
             paren_off(StringTemp);
-            // RECOVERY_LITERAL: v1 0x00686A14 0x00686A16 $SG59456 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A14 0x00686A16 $SG59455 0x00484C60
             says("}");
             UNK1(StringTemp);
         }
@@ -435,7 +434,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (int armor_id = 0; armor_id < MaxArmorNum; ++armor_id) {
         if (Armor[armor_id].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x00686A18 0x00686A1A $SG59462 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A18 0x00686A1A $SG59461 0x00484C60
             says("{");
             says(table_text(Armor[armor_id].name));
             strcat_space(StringTemp);
@@ -443,10 +442,9 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             if (Armor[armor_id].defense_rating < 0) {
                 say_label(0x310 / 4);
             } else {
-                const int defense = Armor[armor_id].defense_rating;  // WORKAROUND(decl): candidate, see caps above
-                say_num(defense);
+                say_num(Armor[armor_id].defense_rating);
                 paren_off(StringTemp);
-                // RECOVERY_LITERAL: v1 0x00686A1C 0x00686A1E $SG59466 0x00484C60
+                // RECOVERY_LITERAL: v1 0x00686A1C 0x00686A1E $SG59464 0x00484C60
                 says("}");
             }
             UNK1(StringTemp);
@@ -456,7 +454,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (int weapon_id = 0; weapon_id < MaxWeaponNum; ++weapon_id) {
         if (Weapon[weapon_id].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x00686A20 0x00686A22 $SG59472 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A20 0x00686A22 $SG59470 0x00484C60
             says("{");
             says(table_text(Weapon[weapon_id].name));
             strcat_space(StringTemp);
@@ -465,8 +463,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 if (Weapon[weapon_id].offense_rating < 0) {
                     say_label(0x310 / 4);
                 } else {
-                    const int offense = Weapon[weapon_id].offense_rating;  // WORKAROUND(decl): candidate, see caps above
-                    say_num(offense);
+                    say_num(Weapon[weapon_id].offense_rating);
                 }
             } else {
                 clear(text_buffer);
@@ -480,7 +477,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 say_num(cost);
             }
             paren_off(StringTemp);
-            // RECOVERY_LITERAL: v1 0x00686A24 0x00686A26 $SG59481 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A24 0x00686A26 $SG59478 0x00484C60
             says("}");
             UNK1(StringTemp);
         }
@@ -508,12 +505,12 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (int proto_id = 0; proto_id < MaxVehProtoFactionNum; ++proto_id) {
         if ((VehPrototypes[proto_id].flags & 1u) != 0 && VehPrototypes[proto_id].preq_tech == tech) {
             clear();
-            // RECOVERY_LITERAL: v1 0x00686A28 0x00686A2A $SG59493 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A28 0x00686A2A $SG59490 0x00484C60
             says("{");
             say_label(0x314 / 4);
             strcat_colon(StringTemp);
             says(VehPrototypes[proto_id].veh_name);
-            // RECOVERY_LITERAL: v1 0x00686A2C 0x00686A2E $SG59494 0x00484C60
+            // RECOVERY_LITERAL: v1 0x00686A2C 0x00686A2E $SG59491 0x00484C60
             says("}");
             UNK1(StringTemp);
         }

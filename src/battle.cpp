@@ -3222,25 +3222,19 @@ L_50835D:
         (Vehs[def_id].faction_id == ConsoleGlobal.faction_id_ &&
          (Vehs[def_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) != (VFLAG_LURKER | VFLAG_INVISIBLE)) ||
         (Vehs[def_id].visibility & (1 << ConsoleGlobal.faction_id_))) {
-        *(volatile int *)&any_visible = 1;
+        // WORKAROUND(type): storing through a pointer keeps any_visible in memory.
+        // The image stores it at [ebp-0x78] in each arm (0x50845B/0x508467) and
+        // reads it back for the `|=` (0x50849D); plain stores join in edx.
+        *(int *)&any_visible = 1;
     } else {
-        *(volatile int *)&any_visible = 0;
+        *(int *)&any_visible = 0;
     }
-    // WORKAROUND(volatile): the arm stores above are volatile. The image stores the immediates
-    // to [ebp-0x78] in each arm (0x50845B/0x508467), then reloads for the `|=` through a
-    // register (0x50849D: `mov ecx,[ebp+0x1c]; or ecx,eax`); plain stores join in edx
-    // and fold to `or [ebp+0x1c],edx`.
-
     // 0x50846E
     if (has_treaty(ConsoleGlobal.faction_id_, att_faction, DTREATY_PACT)
             ? (GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH)
             : (GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH)) {
         allow_interceptor |= any_visible;
     }
-    // WORKAROUND(volatile): a dead out-of-line call keeps `any_visible` address-taken
-    // (addrdead lever) and emits no code. The image stores it at [ebp-0x78]
-    // (0x50845B/0x508467) and reads it back for `|=` (0x50849D); ours kept it in edx.
-    if (0) memset(&any_visible, 0, 0);
 
     // 0x5084A8
     if (mode == 1) {

@@ -158,10 +158,7 @@ void QuayleWin::on_redraw() {
     } else {
       clear(temporary);
       says(temporary, "BOOKLIST");
-      // WORKAROUND(inline): the image loads the chapter into eax outside the
-      // round-robin cursor (a named value; the original's spelling is unknown).
-      const int chapter = chapter_;
-      say_num(temporary, chapter);
+      say_num(temporary, chapter_);
       parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
       parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
       parse_it("Holobook", temporary);

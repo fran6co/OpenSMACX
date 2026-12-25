@@ -1920,8 +1920,7 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         int ox = arrow_origin_x_;
         int tx = arrow_target_x_;
         int oy = arrow_origin_y_;
-        int color = PopupThemeWindowColor;
-        arrow_window_->window_line_raw(ox, oy, tx, ty, color, 2, 2);
+        arrow_window_->window_line_raw(ox, oy, tx, ty, PopupThemeWindowColor, 2, 2);
         int head = arrow2_origin_x_;
         if (head >= 0) {
             int hy = arrow2_origin_y_;

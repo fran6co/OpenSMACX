@@ -5203,23 +5203,23 @@ void Console::veh_key(int key, int character, int command) {
 // RECOVERY_LITERAL: v1 0x0068ACA0 0x0068ACA8 $SG67919 0x005178C0
 // RECOVERY_LITERAL: v1 0x0068ACA8 0x0068ACB0 $SG67921 0x005178C0
 // RECOVERY_LITERAL: v1 0x0068ACB0 0x0068ACB8 $SG67923 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACB8 0x0068ACBD $SG67929 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACC0 0x0068ACC2 $SG67930 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACC4 0x0068ACD5 $SG67931 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACD8 0x0068ACDA $SG67936 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACDC 0x0068ACDF $SG67937 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACE0 0x0068ACE3 $SG67938 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACE4 0x0068ACEB $SG67939 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACEC 0x0068ACF1 $SG67940 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACF4 0x0068ACFC $SG67941 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACFC 0x0068AD04 $SG67942 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD04 0x0068AD0B $SG67943 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD0C 0x0068AD12 $SG67944 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD14 0x0068AD27 $SG67945 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD28 0x0068AD32 $SG68029 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD34 0x0068AD3D $SG68038 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD40 0x0068AD48 $SG68157 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD48 0x0068AD52 $SG68160 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACB8 0x0068ACBD $SG67928 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACC0 0x0068ACC2 $SG67929 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACC4 0x0068ACD5 $SG67930 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACD8 0x0068ACDA $SG67934 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACDC 0x0068ACDF $SG67935 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACE0 0x0068ACE3 $SG67936 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACE4 0x0068ACEB $SG67937 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACEC 0x0068ACF1 $SG67938 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACF4 0x0068ACFC $SG67939 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACFC 0x0068AD04 $SG67940 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD04 0x0068AD0B $SG67941 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD0C 0x0068AD12 $SG67942 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD14 0x0068AD27 $SG67943 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD28 0x0068AD32 $SG68027 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD34 0x0068AD3D $SG68036 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD40 0x0068AD48 $SG68155 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD48 0x0068AD52 $SG68158 0x005178C0
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005178C0 0x0051B690 0x0051B6CA 0x00517923
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005178C0 0x0051B670 0x0051B690 0x00517929
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005178C0 0x0051B6DC 0x0051B739 0x00517FD7
@@ -6084,15 +6084,9 @@ int Console::on_key_click(int a1, int a2) {
                 say_num(static_cast<int>(Bases[enum_id].spec[1]));
                 says(" Spec 1");
                 report_log.say(StringTemp, 0, 0, 0, 0);
-                // WORKAROUND(decl): a named pointer to the facility bytes, so the load's address is
-                // symbol + symbol: built is numbered before facility and sorts second, giving the image's
-                // `mov al,[edi+esi+0x8c]` (0x519B9A, index first). Indexing Bases[enum_id] directly
-                // leaves the hoisted tree temporary first (`[esi+edi+0x8c]`). The Mac twin (0xAA64C)
-                // strength-reduces both loops to pointers, so it does not show the PC spelling.
-                const uint8_t *built = Bases[enum_id].facilities_built;
                 for (int facility = 0; facility < 9; ++facility) {
                     ::clear();
-                    say_num(built[facility]);
+                    say_num(Bases[enum_id].facilities_built[facility]);
                     says(" Fac");
                     say_num(facility);
                     report_log.say(StringTemp, 0, 0, 0, 0);
@@ -6101,45 +6095,44 @@ int Console::on_key_click(int a1, int a2) {
             report_log.say(" ", 0, 0, 0, 0);
             report_log.say("UNIT ENUMERATION", 0, 0, 0, 0);
             for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
-                Veh &vehicle = Vehs[veh_id];
                 report_log.say(" ", 0, 0, 0, 0);
                 ::clear();
                 say_num(veh_id);
                 space();
-                says(get_adjective(vehicle.faction_id));
+                says(get_adjective(Vehs[veh_id].faction_id));
                 space();
-                says(VehPrototypes[vehicle.proto_id].veh_name);
+                says(VehPrototypes[Vehs[veh_id].proto_id].veh_name);
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(vehicle.x);
+                say_num(Vehs[veh_id].x);
                 says(" X");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(vehicle.y);
+                say_num(Vehs[veh_id].y);
                 says(" Y");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(vehicle.proto_id);
+                say_num(Vehs[veh_id].proto_id);
                 says(" proto");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(vehicle.faction_id);
+                say_num(Vehs[veh_id].faction_id);
                 says(" who");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(vehicle.dmg_incurred);
+                say_num(Vehs[veh_id].dmg_incurred);
                 says(" damage");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(vehicle.morale);
+                say_num(Vehs[veh_id].morale);
                 says(" morale");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(vehicle.moves_expended);
+                say_num(Vehs[veh_id].moves_expended);
                 says(" moves");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(vehicle.home_base_id);
+                say_num(Vehs[veh_id].home_base_id);
                 says(" home");
                 report_log.say(StringTemp, 0, 0, 0, 0);
             }
@@ -6679,7 +6672,7 @@ void Console::menu_proc(int command) {
                 return;
             }
         }
-// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG68196 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG68194 0x0051BC70
         log_say_hex("Menu Event", command, 0, 0);
     }
 
@@ -6746,7 +6739,7 @@ void Console::menu_proc(int command) {
         }
         break;
     case 0x800: chat(0); break;
-// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG68239 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG68237 0x0051BC70
     case 0x801: X_pop("VOICEOVERDATA", &pop_wait); break;
     case 0x802: MultiWindow.on_button_clicked(2); break;
     case 0x803: custom_my_faction(); break;
@@ -6761,7 +6754,7 @@ void Console::menu_proc(int command) {
         if (edit_lock() == 0) {
             set_move(0);
         } else {
-// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG68249 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG68247 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         }
         break;
@@ -6839,7 +6832,7 @@ void Console::menu_proc(int command) {
     case 0x313:
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
-// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG68296 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG68294 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],

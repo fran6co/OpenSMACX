@@ -1360,10 +1360,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     } while ((row ? (bottom - top) * x_pixel : (bottom - top) * x_pixel)
              <= (y_pixel - top) * (right - left));
     row -= 2;
-    // WORKAROUND(volatile): test the flat bit before reloading the
-    // column (0x463274..0x463276). VC6 folds the helper's flat test.
-    *out_tile_x = (MapIsFlat & 1) ? tile_x
-        : wrap_map_x(static_cast<volatile int &>(tile_x));
+    *out_tile_x = wrap_map_x(tile_x);
     *out_tile_y = row;
     if (on_map(*out_tile_x, *out_tile_y)) {
         return 0;
@@ -3845,37 +3842,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG64483 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG64482 0x004688E0
             says("a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG64485 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG64484 0x004688E0
             says("d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG64487 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG64486 0x004688E0
             says("f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG64489 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG64488 0x004688E0
             says("c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG64491 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG64490 0x004688E0
             says("n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG64493 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG64492 0x004688E0
             says("^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG64495 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG64494 0x004688E0
             says("s");
             color = 0xFD;
             break;
@@ -4718,8 +4715,7 @@ void MapWin::draw_map(int draw_type) {
             // second web that loses to rect.top (pass 6) and is cut at the
             // *damage copy, so it was stored per arm; assigning the xrange
             // result straight back keeps one rect.right web, served early.
-            const int left = xrange(rect.left);  // WORKAROUND(decl): named local, see above
-            rect.left = left;
+            rect.left = xrange(rect.left);
             rect.right = xrange(rect.right);
             RECT *const damage = &vertical_damage_;
             *damage = rect;
@@ -4729,20 +4725,18 @@ void MapWin::draw_map(int draw_type) {
         }
 
         int current_pixel_x;
-        int &current_pixel_y = left_edge;
         tile_to_pixel(view_origin_x_, view_origin_y_,
-                      &current_pixel_x, &current_pixel_y);
+                      &current_pixel_x, &left_edge);
         // Conversion may change the origin. Cache it only after that call,
         // then retain the same tile through all four altitude queries.
         const int altitude_y = view_origin_y_;
-        int &altitude_x = right_edge;
-        altitude_x = view_origin_x_;
-        int altitude = get_alt(altitude_x, altitude_y, 4);
-        altitude += get_alt(altitude_x, altitude_y, 3);
-        altitude += get_alt(altitude_x, altitude_y, 2);
-        altitude += get_alt(altitude_x, altitude_y, 1);
+        right_edge = view_origin_x_;
+        int altitude = get_alt(right_edge, altitude_y, 4);
+        altitude += get_alt(right_edge, altitude_y, 3);
+        altitude += get_alt(right_edge, altitude_y, 2);
+        altitude += get_alt(right_edge, altitude_y, 1);
         // SAR rounds negative sums down, unlike signed division by four.
-        current_pixel_y += altitude >> 2;
+        left_edge += altitude >> 2;
 
         int old_pixel_x;
         int old_pixel_y;
@@ -4754,7 +4748,7 @@ void MapWin::draw_map(int draw_type) {
         old_pixel_y += altitude >> 2;
 
         const int dx = old_pixel_x - current_pixel_x;
-        const int dy = old_pixel_y - current_pixel_y;
+        const int dy = old_pixel_y - left_edge;
         // 46A8B8..46A8FA evaluates the four offsets left to right into
         // frame slots before converting `this` (null-checked) for the source.
         // dest_x is computed before dest_y (0x46A8E3 tests dx first).
@@ -6067,11 +6061,11 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG65467 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG65463 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG65486 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG65482 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {

@@ -4497,11 +4497,6 @@ setup:
     focus();
     // The untitled init overload (graphicwin.h): its inline parameters take
     // the width and height as the image does (0x4176B8 / 0x4176EC).
-    // WORKAROUND(inline): one dead statement of caller size; with the
-    // overload's /Ob2 spend the closing ??_DDialogs teardown (0x418A7C) is
-    // refused without it (budget left 32 < 57). Position-independent; the
-    // original spelling that carries this size is not identified.
-    if (0) { clear(); }
     picker_preview.init(0x17, 0, pixel_width() - 0x2E, pixel_height(),
                         0x01000020, this);
     buffer1_.copy(&picker_preview, 0x17, 0, 0, 0,
@@ -4633,10 +4628,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     clear();
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66631 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66630 0x00417040
                     says("RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66633 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66632 0x00417040
                     if (Rules.retool_exemption != 0) says("A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4675,7 +4670,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66653 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66652 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5009,7 +5004,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66810 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66809 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

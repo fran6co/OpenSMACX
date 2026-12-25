@@ -14919,3 +14919,8 @@ Such an accessor changes a shared header, so:
   still written by hand somewhere. Only convert to helpers the Mac build or an
   image copy confirms (has_treaty, bit_at, region_at, base_project, ...);
   is_human, is_alive, get_triad and the other invented names are not evidence.
+- Marked workarounds go stale: helper calls restored later can make them
+  unnecessary. build/recovery/ablate.py retries the plain form after every
+  mark (drop volatile, call through the name, alias to the variable, fold a
+  single-use local, drop dead statements); 13 marks fell this way on
+  2026-12-25. Rerun it after any batch that changes many bodies.

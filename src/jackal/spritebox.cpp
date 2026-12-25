@@ -508,11 +508,6 @@ void SpriteBox::draw_item(int position) {
     area.right = width + x;
     area.bottom = height + y;
     area.top = y;
-    // WORKAROUND(decl): the image's [idx+esi+K] order for area.left needs one
-    // more member reference before this point (MATCHING_GUIDE 3.4, member
-    // reference counter); no natural source read is found yet, so a folded
-    // self-assignment stands in for it.
-    field_4_ = field_4_;
     area.left = field_54_ + x + 4;
 
     static_cast<Buffer *>(static_cast<GraphicWin *>(parent))->copy(
