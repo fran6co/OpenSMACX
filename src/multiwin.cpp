@@ -338,7 +338,6 @@ void MultiWin::on_right_click(int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00478630.cpp", "src/multiwin.h", "src/faction.h", "src/maininterface.h", "historical/superseded rationale: The original row painter uses MultiWin's owned Spot, sprite array and first font, typed faction names and treaties, and shared chat colors. Network turn-state suffixes remain pending their global owners.", "pinned 0x478630..0x478BDB: icon variant 0/1/2 selection from MultiWindowContactStatusMask and channels_[1].trailing_words_[6], with vertical centering always using sprites2_[0].height()", "pinned 0x478851..0x478919 preserves the separate offline treaty route and tests target Players[faction_id].rule_flags RFLAG_AQUATIC for the 0x10 treaty", "pinned 0x478919..0x478B17 uses typed GameDataStateWindow, NetDaemonNet primary/channel/lock state, NetUpkeepPhase, and a captured channel-0 selection word; lock state is reread after PlayerLock::active()", "pinned literals 0x686788/78C/790/794/798/79C/7A0 decode as *, (*), (+), (-), (*), (?), (@)"], "reason": "Recover the complete original MultiWin row painter through its owned sprite/hotspot, player, game, network and string-table state. Keep the offline treaty branch distinct from the multiplayer status suffix and its later control-turn treaty gate; preserve original callback and repeated-read ordering."}
 // symbol    ?draw_player@MultiWin@@QAEXHHPAUtagRECT@@@Z
 void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
-  char number[80];
   set_font(&font1_, 0, 0, 0);
 
   RECT text_rect = *bounds;
@@ -387,8 +386,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
   set_text_color(ChatItemIdTable[faction_id], ChatShadowColors[faction_id], 1, 1);
 
   clear();
-  itoa(row, number, 10);
-  says(number);
+  say_num(row);
   say_period();
   parse_set(Players[faction_id].is_leader_female, 0);
   says(Players[faction_id].name_leader);
@@ -429,15 +427,13 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
         if (ConsoleControlTurnActive) {
           say_label(0x42C / 4);
           space();
-          itoa(NetUpkeepPhase, number, 10);
-          says(number);
+          say_num(NetUpkeepPhase);
         }
       } else if (ConsoleControlTurnActive) {
         says("*");
         say_label(0x42C / 4);
         space();
-        itoa(NetUpkeepPhase, number, 10);
-        says(number);
+        say_num(NetUpkeepPhase);
       } else if (turn_flags) {
         int net_turn_faction = GameDataStateStorage.fields_.net_turn_faction_;
         if (net_turn_faction == faction_id) {
@@ -501,7 +497,6 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
   int local_c;
   int minutes;
   unsigned int countdown_ms;
-  char number[80];
 
   const int council = TurnRedrawPending;
   if (draw_type != 0) {
@@ -553,12 +548,10 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     say_label(0x7e8 / 4);
     CharUpperA(StringTemp);
     say_colon();
-    itoa(minutes, number, 10);
-    says(number);
+    say_num(minutes);
     says(":");
     if (local_c <= 9) says("0");
-    itoa(local_c, number, 10);
-    says(number);
+    say_num(local_c);
     Buffer::set_text_color(0xe4, -1, 1, 1);
     Buffer::write_cent_l(StringTemp, bounds);
     if (local_10 == 0) {
@@ -585,8 +578,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     say_label(0x410 / 4);
     CharUpperA(StringTemp);
     space();
-    itoa(NetUpkeepPhase, number, 10);
-    says(number);
+    say_num(NetUpkeepPhase);
     Buffer::write_cent_l(StringTemp, bounds);
     goto done;
   }
@@ -646,12 +638,10 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
       clear();
       say_label(0xa04 / 4);
     } else {
-      itoa(minutes, number, 10);
-      says(number);
+      say_num(minutes);
       says(":");
       if (local_c <= 9) says("0");
-      itoa(local_c, number, 10);
-      says(number);
+      say_num(local_c);
     }
   }
 
@@ -665,7 +655,7 @@ done:
   MultiWindowLastSeconds = local_c;
 }
 
-// RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG61201 0x00479270
+// RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG61199 0x00479270
 static inline void format_time_bonus(int carets) {
     clear();
     space();
@@ -797,10 +787,8 @@ void MultiWin::draw(int draw_type) {
     say_label(0x80c / 4);
     say_colon();
     space();
-    char votes_text[80];
     const int votes = council_votes(ConsoleGlobal.faction_id_);
-    itoa(votes, votes_text, 10);
-    says(votes_text);
+    say_num(votes);
     set_text_color(0xff, -1, 1, 1);
     if (!(Players[ConsoleGlobal.faction_id_].rule_flags & 0x80)) {
       write_cent_text(StringTemp, 0, y + 10, 0x8a);

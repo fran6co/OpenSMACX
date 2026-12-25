@@ -270,7 +270,6 @@ Status: Coverage transcription - unclaimed body; the seed's offsets and
 void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                             int a4) {
     char *const buf = StringTemp;
-    char numbuf[80];
     char idbuf[64];
     int idx;
     char flushed;
@@ -344,8 +343,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             TechnologyHelpEntryName = record.offsv_1_name;
             strcat_space(buf);
             paren_on(buf);
-            itoa(record.speed, numbuf, 10);
-            strcat(buf, numbuf);
+            say_num(buf, record.speed);
             paren_off(buf);
             // The flush is written as in sections 3-5 (an a4 test around the
             // flushed read). The emitted code is the same as section 1's
@@ -402,8 +400,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                 // tail; label_text leaves it in ecx and keeps a second copy.
                 strcat(buf, label_get(0x310 / 4));
             } else if (Weapon[idx].mode < 3) {
-                itoa(Weapon[idx].offense_rating, numbuf, 10);
-                strcat(buf, numbuf);
+                say_num(buf, Weapon[idx].offense_rating);
             } else {
                 strcat(buf, label_get(0x200 / 4));
             }
@@ -454,8 +451,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (Armor[idx].defense_rating < 0) {
                 strcat(buf, label_get(0x310 / 4));
             } else {
-                itoa(Armor[idx].defense_rating, numbuf, 10);
-                strcat(buf, numbuf);
+                say_num(buf, Armor[idx].defense_rating);
             }
             paren_off(buf);
             if (a4 >= 0) {
@@ -1070,7 +1066,7 @@ void __cdecl help_faction(int id) {
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54714 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54713 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }

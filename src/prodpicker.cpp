@@ -322,9 +322,7 @@ void ProdPicker::draw_item(int item, int update) {
             says(label_get(185));
             says(StringTemp, " +");
             const int factor = prototype_factor(id);
-            char number[80];
-            itoa(factor, number, 10);
-            says(number);
+            say_num(factor);
             say_percent();
             write_cent_l(StringTemp, &cell);
         }
@@ -362,21 +360,19 @@ void ProdPicker::draw_item(int item, int update) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG62450 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG62447 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG62454 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG62455 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG62451 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG62452 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG62485 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG62486 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG62481 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG62482 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;
     char name[256];
     char stats[256];
     char effect[256];
-    char active[80];
-    char queued[80];
 
     prod_a_.init(0);
     prod_b_.init(0);
@@ -419,11 +415,9 @@ void ProdPicker::calculate() {
         says(name, VehPrototypes[id].veh_name);
         if (GameDataStateStorage.fields_.game_state_ & 0x80) {
             paren_on(name);
-            itoa(PlayersData[picker_faction_].proto_id_active[id], active, 10);
-            says(name, active);
+            say_num(name, PlayersData[picker_faction_].proto_id_active[id]);
             says(name, "/");
-            itoa(PlayersData[picker_faction_].proto_id_queue[id], queued, 10);
-            says(name, queued);
+            say_num(name, PlayersData[picker_faction_].proto_id_queue[id]);
             paren_off(name);
         }
 
@@ -512,9 +506,7 @@ void ProdPicker::calculate() {
             }
         }
         if (i == 0x45) {
-            char half[80];
-            itoa(range((BaseCurrent->surplus[RSC_MINERALS] + 1) / 2, 0, 9999), half, 10);
-            says(stats, half);
+            say_num(stats, range((BaseCurrent->surplus[RSC_MINERALS] + 1) / 2, 0, 9999));
             strcat_space(stats);
             says(stats, label_get(36));
             strcat_space(stats);
@@ -527,8 +519,7 @@ void ProdPicker::calculate() {
                 says(stats, "-");
             } else {
                 char turns[80];
-                itoa((cost + surplus - 1) / surplus, turns, 10);
-                says(stats, turns);
+                say_num(stats, (cost + surplus - 1) / surplus);
                 strcat_space(stats);
                 says(stats, label_get(49));
             }

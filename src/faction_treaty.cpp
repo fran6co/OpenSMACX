@@ -1622,11 +1622,9 @@ void __cdecl major_atrocity(int faction_id, int victim_id) {
         GenderDefault = Players[faction_id].noun_gender;
         PluralityDefault = Players[faction_id].is_noun_plural;
         parse_says(5, Players[faction_id].noun_faction, -1, -1);
-        char faction_text[80];
         clear();
         says("MAJORATROCITY");
-        itoa(faction_id != ConsoleGlobal.faction_id_, faction_text, 10);
-        says(faction_text);
+        say_num(faction_id != ConsoleGlobal.faction_id_);
         popp(ScriptPopupFile, StringTemp, 0, "council_sm.pcx", 0);
     }
 }

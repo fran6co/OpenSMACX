@@ -451,9 +451,7 @@ static __forceinline void prefs_put_inline(LPCSTR key_name, int value, BOOL tgl_
             }
         }
     } else {
-        char num_buf[80];
-        itoa(value, num_buf, 10);
-        says(num_buf);
+        say_num(value);
     }
     WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);
 }
@@ -491,7 +489,7 @@ void __cdecl prefs_put(LPCSTR key_name, int value, BOOL tgl_binary) {
 }
 #pragma auto_inline(on)
 
-// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51325 0x0059E5D0
+// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51324 0x0059E5D0
 /*
 Purpose: Save the most common preferences from memory to the game's ini. 
 // ORIGINAL: 0x0059E5D0 ?prefs_save@@YAXH@Z 0x0059E5D0-0x0059E946 BYTE_EXACT

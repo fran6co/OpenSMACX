@@ -328,7 +328,6 @@ Return Value: Offensive display string
 Status: Complete
 */
 void __cdecl say_offense(LPSTR stat, int proto_id) {
-    char num_buf[80];
     if (has_abil(proto_id, ABL_AIR_SUPERIORITY)) {
         strcat(stat, "<");
     }
@@ -336,8 +335,7 @@ void __cdecl say_offense(LPSTR stat, int proto_id) {
         paren_on(stat);
     }
     int off_rating = offense_proto(proto_id, -1, 0);
-    itoa(off_rating, num_buf, 10);
-    strcat(stat, num_buf);
+    say_num(stat, off_rating);
     if (has_abil(proto_id, ABL_DROP_POD)) {
         strcat(stat, "^");
     }
@@ -379,34 +377,32 @@ Return Value: Defense display string
 Status: Complete
 */
 void __cdecl say_defense(LPSTR stat, int proto_id) {
-    char num_buf[80];
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG64451 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG64449 0x0057D6D0
         strcat(stat, "<");
     }
     int def_rating = armor_proto(proto_id, -1, 0);
-    itoa(def_rating, num_buf, 10);
-    strcat(stat, num_buf);
+    say_num(stat, def_rating);
     if (has_abil(proto_id, ABL_COMM_JAMMER)) {
-// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG64454 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG64452 0x0057D6D0
         strcat(stat, "+");
     }
     if (has_abil(proto_id, ABL_TRANCE)) {
-// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG64456 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG64454 0x0057D6D0
         strcat(stat, "t");
     }
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG64458 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG64456 0x0057D6D0
         strcat(stat, ">");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_PULSE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_PULSE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG64461 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG64459 0x0057D6D0
         strcat(stat, "p");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_RESONANCE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_RESONANCE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG64464 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG64462 0x0057D6D0
         strcat(stat, "r");
     }
 }
@@ -436,35 +432,32 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl say_stats_3(LPSTR stat, int proto_id) {
-    char num_buf[80];
     int8_t off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
-// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG64472 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG64469 0x0057D7D0
         strcat(stat, "?"); // PSI
     } else if (off_rating >= 99) {
-// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG64475 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG64472 0x0057D7D0
         strcat(stat, "*");
     } else {
         say_offense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG64477 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG64474 0x0057D7D0
     strcat(stat, "-");
     if (get_proto_defense_rating(proto_id) < 0) {
-// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG64479 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG64476 0x0057D7D0
         strcat(stat, "?");
     } else {
         say_defense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG64481 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG64478 0x0057D7D0
     strcat(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
-    itoa(speed, num_buf, 10);
-    strcat(stat, num_buf);
+    say_num(stat, speed);
     if (VehPrototypes[proto_id].reactor_id > RECT_FISSION) {
-// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG64484 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG64481 0x0057D7D0
         strcat(stat, "*");
-        itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
-        strcat(stat, num_buf);
+        say_num(stat, VehPrototypes[proto_id].reactor_id);
     }
 }
 /*
@@ -490,7 +483,6 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl say_stats_2(LPSTR stat, int proto_id) {
-    char num_buf[80];
     int8_t off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
         strcat(stat, label_get(196)); // 'Psi'
@@ -507,8 +499,7 @@ void __cdecl say_stats_2(LPSTR stat, int proto_id) {
     }
     strcat(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
-    itoa(speed, num_buf, 10);
-    strcat(stat, num_buf);
+    say_num(stat, speed);
     if (get_proto_triad(proto_id) == TRIAD_SEA) {
         strcat_space(stat);
         strcat(stat, label_get(163)); // 'Sea'
@@ -519,8 +510,7 @@ void __cdecl say_stats_2(LPSTR stat, int proto_id) {
     }
     if (VehPrototypes[proto_id].reactor_id > 1) {
         strcat(stat, "*");
-        itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
-        strcat(stat, num_buf);
+        say_num(stat, VehPrototypes[proto_id].reactor_id);
     }
 }
 /*
@@ -560,7 +550,6 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl say_stats(LPSTR stat, int proto_id, LPSTR custom_spacer) {
-    char num_buf[80];
     if (VehPrototypes[proto_id].plan == PLAN_RECONNAISANCE && get_proto_triad(proto_id) == TRIAD_LAND && get_proto_offense_rating(proto_id) == 1 && get_proto_defense_rating(proto_id) == 1
         && !VehPrototypes[proto_id].ability_flags) {
         char *name = PlansFullName[3]; // 'Explore/Defense'
@@ -594,8 +583,7 @@ append_spacer:
             strcat(stat, StringTable.get(full_name));
             if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
                 paren_on(stat);
-                itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
-                strcat(stat, num_buf);
+                say_num(stat, VehPrototypes[proto_id].carry_capacity);
                 paren_off(stat);
             }
             if (get_proto_triad(proto_id)) { // sea, air
@@ -609,8 +597,7 @@ append_spacer:
         }
         if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
             paren_on(stat);
-            itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
-            strcat(stat, num_buf);
+            say_num(stat, VehPrototypes[proto_id].carry_capacity);
             paren_off(stat);
         }
         strcat_comma(stat);
@@ -627,8 +614,7 @@ append_spacer:
     }
     {
         int speed = speed_proto(proto_id) / Rules.move_rate_roads;
-        itoa(speed, num_buf, 10);
-        strcat(stat, num_buf);
+        say_num(stat, speed);
     }
 append_triad:
     if (get_proto_triad(proto_id) == TRIAD_SEA) {
@@ -643,8 +629,7 @@ append_triad:
         strcat_space(stat);
         paren_on(stat);
         strcat(stat, "*");
-        itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
-        strcat(stat, num_buf);
+        say_num(stat, VehPrototypes[proto_id].reactor_id);
         paren_off(stat);
     }
 }
@@ -1036,8 +1021,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                     char number[80];
                     strcat_space(output);
                     strcat(output, label_text(0xE5C / 4));
-                    itoa(2, number, 10);
-                    strcat(output, number);
+                    say_num(output, 2);
                 }
             }
             proto_id = -1;
@@ -1064,8 +1048,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                 char number[80];
                 strcat_space(alternate);
                 strcat(alternate, label_text(0xE5C / 4));
-                itoa(2, number, 10);
-                strcat(alternate, number);
+                say_num(alternate, 2);
             }
         }
         proto_id = -1;
@@ -3020,7 +3003,6 @@ static inline void dw_probe(int x) { if (x == 1) x = 8; if (x == 2) x = 9; if (x
 // TRIED: the two "layout" division computations (0x583F94-0x584054) simplified the signed-rounding cdq/and/sar idiom to a plain shift for the likely-positive case; the upgrade-candidate scan (0x5843D5-0x5843EB) approximated the per-slot style comparison rather than tracing every register precisely.
 int __cdecl design_workshop(int faction_id, int mode) {
     Popup popup;
-    char number[80];
     int slot;
 
     // Native mode zero skips the automatic-design search and enters the list.
@@ -3097,8 +3079,7 @@ again:
             says(label_get(0x160 / 4));
             say_colon();
             const int cost = cost_factor(faction_id, 1, -1) * VehPrototypes[prototype_id].cost;
-            itoa(cost, number, 10);
-            says(number);
+            say_num(cost);
             say_comma();
             say_stats(StringTemp, prototype_id, 0);
             popup.item(StringTemp, prototype_id);

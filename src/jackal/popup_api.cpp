@@ -842,7 +842,6 @@ int __cdecl pop_ask(char *text_file, char *text_label, int value,
 // fixed-slot bindings and no cast.
 
 int __cdecl pop_ask_number(char *label, int initial, int (__cdecl *callback)()) {
-    char number_text[80];
     const BOOL winVisible = PopupInstanceSlotA->is_visible();
     BasePop *pop = PopupInstanceSlotB;
     if (!winVisible) {
@@ -850,8 +849,7 @@ int __cdecl pop_ask_number(char *label, int initial, int (__cdecl *callback)()) 
     }
 
     clear();
-    itoa(initial, number_text, 10);
-    says(number_text);
+    say_num(initial);
 
     if (pop->start(PopupStartCaption, label, 9, StringTemp, 0x44, 0)) {
         return -1;
@@ -873,7 +871,6 @@ int __cdecl pop_ask_number(char *label, int initial, int (__cdecl *callback)()) 
 // symbol    ?pop_ask_number@@YAHPAD0P6AHXZ@Z
 int __cdecl pop_ask_number(char *caption, char *label,
                            int (__cdecl *callback)()) {
-    char number_text[80];
     const BOOL winVisible = PopupInstanceSlotA->is_visible();
     BasePop *pop = PopupInstanceSlotB;
     if (!winVisible) {
@@ -881,8 +878,7 @@ int __cdecl pop_ask_number(char *caption, char *label,
     }
 
     clear();
-    itoa(0, number_text, 10);
-    says(number_text);
+    say_num(0);
 
     if (pop->start(caption, label, 9, StringTemp, 0x44, 0)) {
         return -1;
@@ -916,7 +912,6 @@ int __cdecl pop_ask_number(char *caption, char *label,
 // label from [esp+0x6c], which is the first parameter, so a1 it is.
 
 int __cdecl pop_ask_number(char *label, int (__cdecl *callback)()) {
-    char number_text[80];
     const BOOL winVisible = PopupInstanceSlotA->is_visible();
     BasePop *pop = PopupInstanceSlotB;
     if (!winVisible) {
@@ -924,8 +919,7 @@ int __cdecl pop_ask_number(char *label, int (__cdecl *callback)()) {
     }
 
     clear();
-    itoa(0, number_text, 10);
-    says(number_text);
+    say_num(0);
 
     if (pop->start(PopupStartCaption, label, 9, StringTemp, 0x44, 0)) {
         return -1;
@@ -950,7 +944,6 @@ int __cdecl pop_ask_number(char *label, int (__cdecl *callback)()) {
 // symbol    ?pop_ask_number@@YAHPAD0HP6AHXZ@Z
 int __cdecl pop_ask_number(char *caption, char *label, int initial,
                            int (__cdecl *callback)()) {
-    char number_text[80];
     const BOOL winVisible = PopupInstanceSlotA->is_visible();
     BasePop *pop = PopupInstanceSlotB;
     if (!winVisible) {
@@ -958,8 +951,7 @@ int __cdecl pop_ask_number(char *caption, char *label, int initial,
     }
 
     clear();
-    itoa(initial, number_text, 10);
-    says(number_text);
+    say_num(initial);
 
     if (pop->start(caption, label, 9, StringTemp, 0x44, 0)) {
         return -1;

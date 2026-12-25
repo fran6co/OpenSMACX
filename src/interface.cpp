@@ -694,13 +694,13 @@ void __cdecl main_interface_timer_callback(int, void *);
 // This unit's own literals stay separate per use.
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x0045B550
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685364 0x00685366 $SG60755 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685368 0x0068536A $SG60756 0x0045B550
-// RECOVERY_LITERAL: v1 0x0068536C 0x0068536E $SG60785 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685370 0x00685372 $SG60788 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685374 0x00685376 $SG60789 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685378 0x0068537A $SG60790 0x0045B550
-// RECOVERY_LITERAL: v1 0x0068537C 0x0068537E $SG60795 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685364 0x00685366 $SG60754 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685368 0x0068536A $SG60755 0x0045B550
+// RECOVERY_LITERAL: v1 0x0068536C 0x0068536E $SG60784 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685370 0x00685372 $SG60787 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685374 0x00685376 $SG60788 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685378 0x0068537A $SG60789 0x0045B550
+// RECOVERY_LITERAL: v1 0x0068537C 0x0068537E $SG60794 0x0045B550
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0045B550 0x0045BBF8 0x0045BC24 0x0045B720
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x0045B550 0x0045BC24 0x0045BC42 0x0045B71A
 // ORIGINAL: 0x0045B550 ?draw_edit_pane@MainInterface@@QAEXXZ 0x0045B550-0x0045BBF7 FILE BYTE_EXACT
@@ -718,7 +718,6 @@ void MainInterface::draw_edit_pane() {
     const int x = rect.left;
     int y = rect.top;
     char line[256];
-    char number[80];
 
     clear(line);
     says(line, label_get(0x6A8 / 4));
@@ -754,8 +753,7 @@ void MainInterface::draw_edit_pane() {
     if (MapEditorBrushId == 1) {
         { LPSTR name = Labels.strings_ptr[0x688 / 4]; says(line, StringTable.get(name)); }
     } else {
-        itoa(MapEditorBrushId != 0 ? MapEditorBrushId - 1 : 0, number, 10);
-        says(line, number);
+        say_num(line, MapEditorBrushId != 0 ? MapEditorBrushId - 1 : 0);
     }
     MainInterfaceGlobal.Buffer::write_l(line, x, y);
     y += MainInterfaceGlobal.Buffer::text_line_height();
@@ -763,11 +761,9 @@ void MainInterface::draw_edit_pane() {
     clear(line);
     says(line, label_get(0xD7C / 4));
     strcat_colon(line);
-    itoa(MapLongitudeBounds / 2, number, 10);
-    says(line, number);
+    say_num(line, MapLongitudeBounds / 2);
     says(line, "x");
-    itoa(MapLatitudeBounds, number, 10);
-    says(line, number);
+    say_num(line, MapLatitudeBounds);
     strcat_space(line);
     if (MapIsFlat & 1) {
         says(line, label_get(0xD80 / 4));
@@ -882,10 +878,8 @@ void MainInterface::set_date(char *) {
     clear();
     say_label(0x90 / 4);
     say_colon();
-    char number[80];
-    itoa(static_cast<int>(static_cast<uint32_t>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
-          - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total), number, 10);
-    says(number);
+    say_num(static_cast<int>(static_cast<uint32_t>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
+          - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total));
     if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
     soft_update(&outline);
 }

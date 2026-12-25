@@ -775,13 +775,11 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
     BaseLabelFont = BaseDrawFontQueue.get_zoom(style, 1, 3, 1);
     if (!(flags & 0x40)) {
 
-        char number[80];
         char measure[80];
         char caption[80];
         clear(caption);
         clear(measure);
-        itoa(Bases[base_id].population_size, number, 10);
-        says(caption, number);
+        say_num(caption, Bases[base_id].population_size);
         says(measure, "8");
         if (Bases[base_id].population_size >= 10) {
             says(measure, "8");

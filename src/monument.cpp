@@ -280,7 +280,6 @@ int MonuWin::init() {
 // symbol    ?on_redraw@MonuWin@@UAEXXZ
 void MonuWin::on_redraw() {
   StringList description;
-  char number[80];
   int order[15];
   int i;
   int j;
@@ -741,8 +740,7 @@ void MonuWin::on_redraw() {
                  0x258, 0x168);
     } else {
       says("monbig");
-      itoa(type, number, 10);
-      says(number);
+      say_num(type);
       says(".pcx");
       panel.load_pcx(StringTemp, 0, 0xA, 0xEC);
       panel.copy(this, 0, 0, rects_3134_[2].left, rects_3134_[2].top,

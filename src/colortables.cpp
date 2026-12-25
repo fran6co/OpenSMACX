@@ -332,7 +332,6 @@ void __cdecl colortables_init() {
     int energy_weights[3];
     int explosion_colors[13][16];
     int explosion_weights[13][16];
-    char number[80];
     Buffer buffer;
     void *cache;
     unsigned char *out;
@@ -489,8 +488,7 @@ make_explosions:
         // bytes beside the say_num expansions' shared [ebp-0x138]).
         clear();
         says("explosions");
-        itoa(i, number, 10);
-        says(number);
+        say_num(i);
         says(".tmp");
         cache = file.create(StringTemp, sizeof(ExplosionRemaps[i]), 1);
         memcpy(cache, ExplosionRemaps[i], sizeof(ExplosionRemaps[i]));

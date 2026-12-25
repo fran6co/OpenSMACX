@@ -8991,8 +8991,8 @@ L_579201:
 // ---------------------------------------------------------------------------
 
 // RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG64638 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG64646 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG64649 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG64645 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG64648 0x00579240
 // ORIGINAL: 0x00579240 ?enemy_veh@@YAHH@Z 0x00579240-0x005794C8 BYTE_EXACT
 // LEVER (2026-11-07, enemy TU): byte-exact once (1) the faction is an int
 //        local passed through two identity switches before zoc_any - the
@@ -9089,10 +9089,8 @@ after_move:
     } else {
         char message[8];
         if (IsMultiplayerNet != 0) {
-            char number_text[0x50];
             clear(message);
-            itoa(veh_id, number_text, 10);
-            says(message, number_text);
+            say_num(message, veh_id);
             log_say("Enemy Vehicle ACTION", message, Vehs[veh_id].order,
                     Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
         }

@@ -129,7 +129,6 @@ void QuayleWin::on_redraw() {
   StringList strings;
   int faction = ConsoleGlobal.faction_id_;
   int page;
-  char number[0x50];
   char temporary[0x100];
   Buffer local_buffer;
 
@@ -162,8 +161,7 @@ void QuayleWin::on_redraw() {
       // WORKAROUND(inline): the image loads the chapter into eax outside the
       // round-robin cursor (a named value; the original's spelling is unknown).
       const int chapter = chapter_;
-      itoa(chapter, number, 10);
-      says(temporary, number);
+      say_num(temporary, chapter);
       parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
       parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
       parse_it("Holobook", temporary);
@@ -176,8 +174,7 @@ void QuayleWin::on_redraw() {
     // WORKAROUND(inline): as in the BOOKLIST arm, the image loads the chapter
     // into eax outside the round-robin cursor (MATCHING_GUIDE S7: a named value).
     const int artbox = chapter_;
-    itoa(artbox, number, 10);
-    says(number);
+    say_num(artbox);
     says(".pcx");
     local_buffer.load_pcx(StringTemp, 0, 10, 0xEC);
     local_buffer.draw(this, 9, illustration_rect_.left, illustration_rect_.top);
@@ -237,8 +234,7 @@ void QuayleWin::on_redraw() {
       for (page = 0; page <= page_; ++page) {
         clear(temporary);
         says(temporary, "BOOKLIST");
-        itoa(page, number, 10);
-        says(temporary, number);
+        say_num(temporary, page);
         parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
         parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
         parse_it("Holobook", temporary);
@@ -268,8 +264,7 @@ void QuayleWin::on_redraw() {
       for (page = page_; page >= 0; --page) {
         clear(temporary);
         says(temporary, "BOOKLIST");
-        itoa(page, number, 10);
-        says(temporary, number);
+        say_num(temporary, page);
         parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
         parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
         parse_it("Holobook", temporary);
@@ -292,8 +287,7 @@ void QuayleWin::on_redraw() {
     space();
     const int rating = get_rating(ConsoleGlobal.faction_id_,
                                   PlayersData[ConsoleGlobal.faction_id_].extension_words_[PD_SCORE]);
-    itoa(rating, number, 10);
-    says(number);
+    say_num(rating);
     says("%");
     set_font(ReportIfGlobal.font18_s2_, 0, 0, 0);
     set_text_color(0x9B, -1, 1, 1);

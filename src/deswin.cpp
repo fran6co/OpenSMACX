@@ -270,10 +270,8 @@ int SelectPartWin::draw_chassis(int a1, RECT *a2, int a3) {
         Buffer::set_font(&font1_, 0, 0, 0);
         Buffer::write_l(StringTemp, &rect);
 
-        char itoa_buf[80];
         clear();
-        itoa(Chassis[slot].speed, itoa_buf, 10);
-        says(itoa_buf);
+        say_num(Chassis[slot].speed);
         Buffer::set_font(&font2_, 0, 0, 0);
         Buffer::write_right_l(StringTemp, &rect);
     }
@@ -522,9 +520,7 @@ int SelectPartWin::draw_armor(int a1, RECT *a2, int a3) {
         if (Armor[slot].defense_rating < 0) {
             say_label(0x310 / 4);
         } else {
-            char itoa_buf[80];
-            itoa(Armor[slot].defense_rating, itoa_buf, 10);
-            says(itoa_buf);
+            say_num(Armor[slot].defense_rating);
         }
         Buffer::set_font(&font2_, 0, 0, 0);
         Buffer::write_right_l(StringTemp, &rect);
@@ -608,10 +604,8 @@ int SelectPartWin::draw_reactor(int a1, RECT *a2, int a3) {
         Buffer::write_l(StringTemp, &rect);
 
         Buffer::set_font(&font2_, 0, 0, 0);
-        char itoa_buf[80];
         clear();
-        itoa(slot, itoa_buf, 10);
-        says(itoa_buf);
+        say_num(slot);
         Buffer::write_right_l(StringTemp, &rect);
     }
     return !has_tech_failed;
@@ -1374,10 +1368,8 @@ void DesignWin::draw_info() {
         paren_on();
         say_label(0xE48 / 4);
         says(" #");
-        char number[80];
         int slot = protoID_ % 64 + 1;
-        itoa(slot, number, 10);
-        says(number);
+        say_num(slot);
         paren_off();
         CharUpperA(StringTemp);
     }
@@ -1722,7 +1714,7 @@ void DesignWin::draw_special_1(int redraw) {
     clear();
     say_label(0x228 / 4);
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63884 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63880 0x00435B30
     says("1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1768,7 +1760,7 @@ void DesignWin::draw_special_2(int redraw) {
     clear();
     say_label(0x228 / 4);
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63897 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63893 0x00435DE0
     says("2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -3826,7 +3818,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64708 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64704 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -4174,8 +4166,8 @@ void DesignWin::close() {
 
 // The two empty captions at 43CF77 and 43CFB2 have separate VC6 .bss
 // labels. Each holds a single NUL before the next aligned literal.
-// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64796 0x0043C270
-// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64798 0x0043C270
+// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64792 0x0043C270
+// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64794 0x0043C270
 // ORIGINAL: 0x0043C270 ?init@DesignWin@@QAEXXZ 0x0043C270-0x0043D0B7;0x006546C5-0x006546DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/0043c270.cpp", "image:0x0043c270; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // symbol    ?init@DesignWin@@QAEHXZ
@@ -5192,9 +5184,9 @@ void DesignWin::draw_flash() {
 
 // The three empty strcpy sources at 43E67A, 43E6AA and 43E82A follow
 // the button captions in the same unpooled literal sequence.
-// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG65045 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG65046 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG65062 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG65041 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG65042 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG65058 0x0043E490
 // ORIGINAL: 0x0043E490 ?setup_veh@DesignWin@@QAEXHH@Z 0x0043E490-0x0043E952 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x43E496,0x43E6D1;git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/0043e490.cpp"], "reason": "Original first argument is the prototype and second enables automatic component selection; real prototype records, component tables and shared design state preserve each branch."}
 // Exact once VehPrototype::flags is a signed 16-bit field: the image narrows

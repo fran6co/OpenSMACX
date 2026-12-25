@@ -333,7 +333,6 @@ int AlphaMenu::check(int veh_id) {
     int owner;
     int turns;
     int avail;
-    char turn_text[80];
 
     if (GameDataStateStorage.fields_.game_more_preferences_ & 0x200000) {
         show_menu_item(0, 0x52);
@@ -604,8 +603,7 @@ expansion_gate:
                     turns = action_terraform(veh_id, i, 0);
                     space();
                     paren_on();
-                    itoa(turns + 1, turn_text, 10);
-                    says(turn_text);
+                    say_num(turns + 1);
                     space();
                     if (turns == 1) {
                         say_label(0x30);

@@ -1526,7 +1526,6 @@ void BaseWin::draw_flash(int redraw_mode) {
     RECT saved_clip = MainInterfaceGlobal.current_clip();
     RECT area;
     BoxSpriteParams style;
-    char number[80];
     MainInterfaceGlobal.restore_clip();
     style = BoxKinds[3];
     style.edge3_ = 0;
@@ -1746,7 +1745,6 @@ void BaseWin::draw_production(int update_mode) {
     RECT saved_clip = MainInterfaceGlobal.current_clip();
     RECT content;
     BoxSpriteParams style;
-    char number[80];
 
     // The native body masks one copy of style 3 for the help and outer
     // frames, so the outer frame keeps the help frame's cleared right-hand
@@ -2466,11 +2464,9 @@ void BaseWin::draw_garrison(int update_mode) {
             say_stats_3(StringTemp, proto);
             if ((GameDataStateStorage.fields_.game_state_ & 0x40)
                 && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
-                char number[80];
                 space();
                 paren_on();
-                itoa(vehicle, number, 10);
-                says(number);
+                say_num(vehicle);
                 paren_off();
             }
             MainInterfaceGlobal.set_font(&font, nullptr, nullptr, nullptr);
@@ -2518,7 +2514,6 @@ static inline int commerce_color(int faction) { return ChatItemIdTable[faction];
 // TRIED: SEH-framed function with one real local object (`Font font;`, matching the single ??0Font/??1Font pair) reproduced via plain RAII, same as 0x004ADB70. Diverges at #12 (sim 0.53), not chased further given time. The "own faction" index scan, both box_sprite/set_font/ set_text_color RECT setups, and the tail (soft_update vs update on a1, restore clip) are a direct instruction-level transcription off raw disassembly. The per-faction commerce-report loop body (the `slot` loop building relation strings via write_l) and the military-score ELSE branch are adapted from Ghidra with real field offsets and real calls but approximated message-selection logic - not verified call-for-call against raw bytes given the remaining budget.
 void BaseWin::draw_commerce(int update_mode) {
     Font font;
-    char amount[80];
     // The image finds the current base's index first (0x4108A0..0x4108CA).
     int current_base_id;
     for (int candidate = 0; candidate < GameDataStateStorage.fields_.base_current_count_; ++candidate) {
@@ -2574,8 +2569,7 @@ void BaseWin::draw_commerce(int update_mode) {
             clear();
             Buffer::set_text_color(0xFF, -1, 1, 1);
             says("+");
-            itoa(score, amount, 10);
-            says(amount);
+            say_num(score);
             space();
             say_label(36);
             CharUpperA(StringTemp);
@@ -2613,8 +2607,7 @@ void BaseWin::draw_commerce(int update_mode) {
                 say_colon();
                 says("+");
                 int receipts = BaseCommerceReceipts[partner];
-                itoa(receipts, amount, 10);
-                says(amount);
+                say_num(receipts);
             }
             Buffer::write_l(StringTemp, x, row_y);
 
@@ -2636,10 +2629,8 @@ void BaseWin::draw_commerce(int update_mode) {
                     say_label(648);
                     space();
                     says("+");
-                    char partner_amount[80];
                     int partner_receipts = BaseCommercePartnerReceipts[partner];
-                    itoa(partner_receipts, partner_amount, 10);
-                    says(partner_amount);
+                    say_num(partner_receipts);
                     says(")");
                     Buffer::write_l(StringTemp, detail_x, detail_y);
                 }
@@ -2825,11 +2816,9 @@ void BaseWin::draw_nutrients(int update_mode) {
             says("!");
         }
     } else {
-        char number[80];
         turns = range(turns, 0, 9999);
         say_colon();
-        itoa(turns, number, 10);
-        says(number);
+        say_num(turns);
         space();
         says(turns != 1 ? label_get(49) : label_get(48));
     }
@@ -2856,7 +2845,6 @@ void BaseWin::draw_nutrients(int update_mode) {
 
 void BaseWin::draw_energy_alloc(int update_mode) {
     Font font;
-    char number[80];
     int faction = BaseCurrent->faction_id_current;
     int wide = Win::screen_width_ != 800;
     RECT *const content = &production_content_rect_;
@@ -2954,14 +2942,12 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Buffer::box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
     clear();
-    itoa(econ_pct * 10, number, 10);
-    says(number);
+    say_num(econ_pct * 10);
     say_percent();
     Buffer::write_right_l(StringTemp, &text);
     text.right = 376;
     clear();
-    itoa(econ, number, 10);
-    says(number);
+    say_num(econ);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
     clear();
@@ -2974,8 +2960,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 26;
     Buffer::set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
     clear();
-    itoa(econ_extra, number, 10);
-    says(number);
+    say_num(econ_extra);
     if (BaseCurrent->queue_production_id[0] == -69 && BaseCurrent->surplus[RSC_MINERALS] > 0) {
         says("*");
     }
@@ -2992,8 +2977,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 29;
     Buffer::set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
     clear();
-    itoa(econ_total, number, 10);
-    says(number);
+    say_num(econ_total);
     Buffer::write_right_l(StringTemp, &text);
 
     // Labs row (help rectangle 4).
@@ -3016,14 +3000,12 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Buffer::box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
     clear();
-    itoa(labs_pct * 10, number, 10);
-    says(number);
+    say_num(labs_pct * 10);
     say_percent();
     Buffer::write_right_l(StringTemp, &text);
     text.right = 376;
     clear();
-    itoa(labs, number, 10);
-    says(number);
+    say_num(labs);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
     clear();
@@ -3036,8 +3018,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 26;
     Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
     clear();
-    itoa(labs_extra, number, 10);
-    says(number);
+    say_num(labs_extra);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
@@ -3051,8 +3032,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 29;
     Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
     clear();
-    itoa(labs_total, number, 10);
-    says(number);
+    say_num(labs_total);
     Buffer::write_right_l(StringTemp, &text);
 
     // Psych row (help rectangle 3).
@@ -3075,14 +3055,12 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Buffer::box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
     clear();
-    itoa(psych_pct * 10, number, 10);
-    says(number);
+    say_num(psych_pct * 10);
     say_percent();
     Buffer::write_right_l(StringTemp, &text);
     text.right = 376;
     clear();
-    itoa(psych, number, 10);
-    says(number);
+    say_num(psych);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
     clear();
@@ -3095,8 +3073,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 26;
     Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
     clear();
-    itoa(psych_extra, number, 10);
-    says(number);
+    say_num(psych_extra);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
@@ -3110,8 +3087,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 29;
     Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
     clear();
-    itoa(psych_total, number, 10);
-    says(number);
+    say_num(psych_total);
     Buffer::write_right_l(StringTemp, &text);
 
     if (update_mode) GraphicWin::update(content, 0);
@@ -3913,9 +3889,7 @@ void BaseWin::draw_queue(int update_mode) {
             }
 
             clear();
-            char number[80];
-            itoa(queue_index, number, 10);
-            says(number);
+            say_num(queue_index);
             says(". ");
 
             RECT text_rect = row;
@@ -4676,10 +4650,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     clear();
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66650 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66642 0x00417040
                     says("RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66652 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66644 0x00417040
                     if (Rules.retool_exemption != 0) says("A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4718,7 +4692,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66672 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66664 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5052,7 +5026,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66829 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66821 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

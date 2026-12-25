@@ -94,11 +94,8 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
     int len;
     // Three separate buffers: the image's $NUMBER, $NUM and $HEX conversions
     // use distinct frame arrays.
-    char number_text[80];
-    char num_text[80];
-    char hex_text[80];
     while (1) {
-        // RECOVERY_LITERAL: v1 0x0069734C 0x0069734E $SG41641 0x00625880
+        // RECOVERY_LITERAL: v1 0x0069734C 0x0069734E $SG41638 0x00625880
         var = strstr(input, "$");
         if (!var) {
             break;
@@ -106,7 +103,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
         LPSTR next = var + 1;
         switch (*next) {
           case 'N':
-            // RECOVERY_LITERAL: v1 0x00697350 0x00697358 $SG41650 0x00625880
+            // RECOVERY_LITERAL: v1 0x00697350 0x00697358 $SG41647 0x00625880
             if (!strncmp(var, "$NUMBER", 7)) {
                 number = var[7] - '0';
                 if (number > 9) {
@@ -117,11 +114,10 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 output += len;
                 *output = 0;
                 input = var + 8;
-                itoa(ParseNumTable[number], number_text, 10);
-                strcat(output, number_text);
+                say_num(output, ParseNumTable[number]);
                 output += strlen(output);
                 continue;
-            // RECOVERY_LITERAL: v1 0x00697358 0x0069735D $SG41654 0x00625880
+            // RECOVERY_LITERAL: v1 0x00697358 0x0069735D $SG41651 0x00625880
             } else if (!strncmp(var, "$NUM", 4)) {
                 number = var[4] - '0';
                 if (number > 9) {
@@ -132,8 +128,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 output += len;
                 *output = 0;
                 input = var + 5;
-                itoa(ParseNumTable[number], num_text, 10);
-                strcat(output, num_text);
+                say_num(output, ParseNumTable[number]);
                 output += strlen(output);
                 continue;
             } else {
@@ -157,7 +152,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
             break;
 
           case 'H':
-            // RECOVERY_LITERAL: v1 0x00697360 0x00697365 $SG41661 0x00625880
+            // RECOVERY_LITERAL: v1 0x00697360 0x00697365 $SG41658 0x00625880
             if (!strncmp(var, "$HEX", 4)) {
                 // The image formats $HEX in decimal, like $NUM.
                 number = var[4] - '0';
@@ -169,8 +164,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 output += len;
                 *output = 0;
                 input = var + 5;
-                itoa(ParseNumTable[number], hex_text, 10);
-                strcat(output, hex_text);
+                say_num(output, ParseNumTable[number]);
                 output += strlen(output);
                 continue;
             } else {
@@ -207,7 +201,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
             memcpy(output, input, len);
             output += len;
             *output = 0;
-            // RECOVERY_LITERAL: v1 0x00697368 0x0069736A $SG41669 0x00625880
+            // RECOVERY_LITERAL: v1 0x00697368 0x0069736A $SG41666 0x00625880
             LPSTR end_bracket = strstr(var, ">");
             if (!end_bracket) {
                 input = next;
@@ -294,7 +288,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
           }
 
           case 'L':
-            // RECOVERY_LITERAL: v1 0x0069736C 0x00697373 $SG41724 0x00625880
+            // RECOVERY_LITERAL: v1 0x0069736C 0x00697373 $SG41721 0x00625880
             if (!strncmp(var, "$LINK<", 6)) {
                 len = var - input;
                 memcpy(output, input, len + 1);

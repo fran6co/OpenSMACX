@@ -86,9 +86,7 @@ void __cdecl say_reactor(char *text, int reactor_id, int with_detail) {
         LPSTR detail = strings->get(label);
         says(detail);
         strcat_colon(text);
-        char number[80];
-        itoa(reactor_id + 1, number, 10);
-        strcat(text, number);
+        say_num(text, reactor_id + 1);
         paren_off(text);
     }
 }
@@ -113,9 +111,7 @@ void __cdecl say_weapon(char *text, int weapon_id, int with_detail) {
                 label = Labels.strings_ptr[0x310 / 4];
                 strcat(output, strings->get(label));
             } else {
-                char number[80];
-                itoa(Weapon[weapon_id].offense_rating, number, 10);
-                strcat(output, number);
+                say_num(output, Weapon[weapon_id].offense_rating);
             }
             for (int i = 0; i < Weapon[weapon_id].mode; ++i) {
                 strcat(output, SayWeaponModeStarText);
@@ -148,9 +144,7 @@ void __cdecl say_armor(char *text, int armor_id, int with_detail) {
             LPSTR negative_label = Labels.strings_ptr[0x310 / 4];
             strcat(output, strings->get(negative_label));
         } else {
-            char number[80];
-            itoa(Armor[armor_id].defense_rating, number, 10);
-            strcat(output, number);
+            say_num(output, Armor[armor_id].defense_rating);
         }
         for (int i = 0; i < Armor[armor_id].mode; ++i) {
             strcat(output, SayArmorModeStarText);
@@ -174,9 +168,7 @@ void __cdecl say_chassis(char *text, int chassis_id, int with_detail) {
         LPSTR detail = strings->get(label);
         says(detail);
         strcat_colon(text);
-        char number[80];
-        itoa(Chassis[chassis_id].speed, number, 10);
-        strcat(text, number);
+        say_num(text, Chassis[chassis_id].speed);
         LPSTR triad_label;
         switch (Chassis[chassis_id].triad) {
         case 1:

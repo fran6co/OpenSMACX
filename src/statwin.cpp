@@ -490,7 +490,6 @@ static inline int status_damage_taken(int veh_id) {
 // punctuation and disputed row layout. Compiling this body does not establish
 // exact display behavior or byte restoration.
 void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
-    char digits[80];
     const int row_pitch = font_line_advance(font1_);
     MainInterfaceGlobal.set_font(&font1_, &font3_, &font2_, 0);
 
@@ -940,7 +939,6 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     int row_pitch = font_line_advance(font1_);
     MainInterfaceGlobal.set_font(&font1_, &font3_, &font2_, 0);
 
-    char digits[80];
     // 0x004B665E: max_width lives in [ebp-0x28]; that slot later holds
     // item_x + item_width (0x004B82C9, read 0x004B8401). The widest text
     // line is tracked after each write_l, as the Mac twin does
@@ -1072,8 +1070,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             say_colon();
             space();
             int crop = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
-            itoa(crop, digits, 10);
-            says(digits);
+            say_num(crop);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if ((map_loc(x, y)->val3 & ~0x3F) < 0x80
@@ -1090,8 +1087,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 say_label(0xfc4 / 4);
                 say_colon();
                 space();
-                itoa(crop + 1, digits, 10);
-                says(digits);
+                say_num(crop + 1);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             }
             line_y += row_pitch;
@@ -1100,8 +1096,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             say_colon();
             space();
             int minerals = mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
-            itoa(minerals, digits, 10);
-            says(digits);
+            say_num(minerals);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if (!(map_loc(x, y)->bit & (BIT_THERMAL_BORE | BIT_MONOLITH))
@@ -1116,8 +1111,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 say_colon();
                 space();
                 int mine_bonus = mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 1);
-                itoa(mine_bonus, digits, 10);
-                says(digits);
+                say_num(mine_bonus);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             }
             line_y += row_pitch;
@@ -1126,8 +1120,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             say_colon();
             space();
             int energy = energy_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
-            itoa(energy, digits, 10);
-            says(digits);
+            say_num(energy);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if (!(map_loc(x, y)->bit & (BIT_THERMAL_BORE | BIT_MONOLITH))
@@ -1141,8 +1134,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 say_colon();
                 space();
                 int energy_bonus = energy_yield(ConsoleGlobal.faction_id_, -1, x, y, 1);
-                itoa(energy_bonus, digits, 10);
-                says(digits);
+                say_num(energy_bonus);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             }
             line_y += row_pitch;
@@ -1186,8 +1178,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             }
             int elevation = elev_at(x, y);
             elevation = ABS(elevation);
-            itoa(elevation, digits, 10);
-            says(digits);
+            say_num(elevation);
             say_label(0x34 / 4);
             col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
@@ -1354,8 +1345,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
         clear();
         paren_on();
-        itoa(region_at(x, y), digits, 10);
-        says(digits);
+        say_num(region_at(x, y));
         paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
         // WORKAROUND(decl): a seventh compare-select site of the dead
@@ -1376,12 +1366,10 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         || line_y < area.bottom - row_pitch) {
         clear();
         paren_on();
-        itoa(x, digits, 10);
-        says(digits);
+        say_num(x);
         space();
         say_comma();
-        itoa(y, digits, 10);
-        says(digits);
+        say_num(y);
         paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
         MainInterfaceGlobal.write_right_l(StringTemp, area.right - 2,
@@ -1495,8 +1483,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 || (PlayersData[ConsoleGlobal.faction_id_]
                         .diplo_treaties[Vehs[v].faction_id] & 1))) {
             int turns = action_terraform(v, Vehs[v].order - 4, 0);
-            itoa(turns + 1, digits, 10);
-            says(digits);
+            say_num(turns + 1);
             space();
             // 0x004B85E5: two branch loads joined before one get call.
             says(table_text(turns != 1 ? Labels.strings_ptr[0xc4 / 4]
@@ -1509,11 +1496,9 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             }
             if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
                 && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
-                char id_digits[80];
                 space();
                 paren_on();
-                itoa(v, id_digits, 10);
-                says(id_digits);
+                say_num(v);
                 paren_off();
             }
             MainInterfaceGlobal.set_text_color(TextColourTable[20], TextColourTable[21], 1, 1);

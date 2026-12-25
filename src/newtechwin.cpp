@@ -303,25 +303,22 @@ int NewTechWin::on_key_click(int, int) {
 // symbol    ?on_group_clicked@NewTechWin@@UAEXHH@Z
 // TRIED: `#pragma function(strcat)` - without it VC6 inlines strcat as a scasb/movs sequence; with it plus a switch(a2){case 1: case 2:} (matching the dec/je/dec/jne shape) this reaches 0.96 mnemonic similarity, MISMATCH only on the final load()-call arg pushes.
 void NewTechWin::on_group_clicked(int, int group) {
-    char number[80];
     switch (group) {
     case 1:
         clear();
-// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59097 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59096 0x00483EB0
         says("TECH");
-        itoa(static_cast<int>(field_B24_), number, 10);
-        says(number);
+        say_num(static_cast<int>(field_B24_));
         stringBox2_.clear();
         stringBox2_.strings().load(DatalinkBlurbFile, StringTemp, 1, 0);
         break;
     case 2:
         clear();
-// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59100 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59099 0x00483EB0
         says("TECH");
-        itoa(static_cast<int>(field_B24_), number, 10);
-        says(number);
+        say_num(static_cast<int>(field_B24_));
         stringBox2_.clear();
-// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59102 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59101 0x00483EB0
         stringBox2_.strings().load("techlongs", StringTemp, 1, 0);
         break;
     default:

@@ -168,18 +168,15 @@ void MultiDebug::on_redraw() {
     GraphicWin::fill(0);
 
     char message[256];
-    char number[80];
     clear(message);
     says(message, "Host ID: ");
-    itoa(static_cast<int>(net_->host_player_id()), number, 10);
-    says(message, number);
+    say_num(message, static_cast<int>(net_->host_player_id()));
     Buffer::write_l(message, 3, 3);
     int y = 3 + Buffer::text_line_height();
 
     clear(message);
     says(message, "Local ID: ");
-    itoa(static_cast<int>(net_->local_player_id()), number, 10);
-    says(message, number);
+    say_num(message, static_cast<int>(net_->local_player_id()));
     Buffer::write_l(message, 3, y);
     y += (Buffer::text_line_height() * 3) / 2;
 
@@ -190,8 +187,7 @@ void MultiDebug::on_redraw() {
 
         int value_x = 3;
         clear(message);
-        itoa(index, number, 10);
-        says(message, number);
+        say_num(message, index);
         strcat_period(message);
         strcat_space(message);
         value_x = Buffer::write_l(message, value_x, y);
@@ -201,43 +197,33 @@ void MultiDebug::on_redraw() {
 
         // Keep the original independent conversions and fresh session reads.
         // A cached NetPlayer reference would outlive the intervening draws.
-        char guaranteed[80];
         clear(message);
         says(message, "Guaranteed count: ");
-        itoa(static_cast<int>(net_->player(index).guaranteed_count_), guaranteed, 10);
-        says(message, guaranteed);
+        say_num(message, static_cast<int>(net_->player(index).guaranteed_count_));
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
 
-        char sending[80];
         clear(message);
         says(message, "Sending: ");
-        itoa(static_cast<int>(net_->player(index).sending_), sending, 10);
-        says(message, sending);
+        say_num(message, static_cast<int>(net_->player(index).sending_));
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
 
-        char average[80];
         clear(message);
         says(message, "Average reply time: ");
-        itoa(static_cast<int>(net_->player(index).average_reply_time_), average, 10);
-        says(message, average);
+        say_num(message, static_cast<int>(net_->player(index).average_reply_time_));
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
 
-        char last[80];
         clear(message);
         says(message, "Last time: ");
-        itoa(static_cast<int>(net_->player(index).stamp_10_), last, 10);
-        says(message, last);
+        say_num(message, static_cast<int>(net_->player(index).stamp_10_));
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
 
-        char flags[80];
         clear(message);
         says(message, "Flags: ");
-        itoa(net_->player(index).flags_14_, flags, 10);
-        says(message, flags);
+        say_num(message, net_->player(index).flags_14_);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
     }

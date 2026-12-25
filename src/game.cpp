@@ -1719,11 +1719,9 @@ void __cdecl yearmotize(char *text) {
             !isdigit(p[4]) &&
             (p == text || !isdigit(p[-1]))) {
             char buf[80];
-            char year_str[80];
             clear(buf);
             const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
-            itoa(year, year_str, 10);
-            says(buf, year_str);
+            say_num(buf, year);
             p[0] = buf[0];
             p[1] = buf[1];
             p[2] = buf[2];
@@ -1756,8 +1754,8 @@ static inline int save_game_spend(int x)
 
 /*
 // The equal-name paths at 5AA47B and 5AA666 use separate empty sources.
-// RECOVERY_LITERAL: v1 0x00945D84 0x00945D85 $SG68491 0x005A9EB0
-// RECOVERY_LITERAL: v1 0x00945D88 0x00945D89 $SG68495 0x005A9EB0
+// RECOVERY_LITERAL: v1 0x00945D84 0x00945D85 $SG68490 0x005A9EB0
+// RECOVERY_LITERAL: v1 0x00945D88 0x00945D89 $SG68494 0x005A9EB0
 // ORIGINAL: 0x005A9EB0 ?save_game@@YAHH@Z 0x005A9EB0-0x005AAAA9;0x00661B40-0x00661E84 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:11b8fdc721ac4c20f82188e965534b73d61c8531:src/unrecovered/005a9eb0.cpp", "image:0x5a9eb0", "task:game-save-load-complete-oct5"], "reason": "Complete original orchestration uses one FileBox and one AlphaSave; the apparent stack widgets are its real embedded objects, not independent locals. Preserve original error/retry branches, first-dot filename handling, owned selected-buffer results and all body/EH spans. Source recovery is not exact constructor/unwind or linked fidelity proof."}
 // TRIED: time-boxed - the filename/faction/year string build, the FileBox/FileWin set_def_name/set_def_ext/add_filter/ add_def_ext setup, prefs_get/put, the is_visible-gated AlphaSave::save vs FileBox::save dispatch and do_all_draws are transcribed against the disassembly; the failure path (daemon-reserved-name checks, save_daemon, auto_save, NetDaemon::hang_up, a large session-struct zero-fill) is a deliberate stub. MISMATCH #0, prologue only.
@@ -2190,9 +2188,9 @@ int __cdecl load_map() {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00690F50 0x00690F53 $SG68645 0x005ABB90
-// RECOVERY_LITERAL: v1 0x00690F54 0x00690F56 $SG68650 0x005ABB90
-// RECOVERY_LITERAL: v1 0x00690F58 0x00690F63 $SG68654 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F50 0x00690F53 $SG68644 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F54 0x00690F56 $SG68649 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F58 0x00690F63 $SG68653 0x005ABB90
 // ORIGINAL: 0x005ABB90 ?save_map@@YAXXZ 0x005ABB90-0x005ABD0C;0x0066221F-0x00662234 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/005abb90.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover map-save dialog, selection, preference and save orchestration through lexical FileBox lifetime. Preserve both original spans including compiler cleanup; retain the seed."}
 // symbol    ?save_map@@YAXXZ
@@ -2226,7 +2224,7 @@ void __cdecl save_map() {
     save_map_daemon(name);
 }
 
-// RECOVERY_LITERAL: v1 0x00690F64 0x00690F8D $SG68657 0x005ABD10
+// RECOVERY_LITERAL: v1 0x00690F64 0x00690F8D $SG68656 0x005ABD10
 /*
 Purpose: Delete the initial auto-save game file.
 // ORIGINAL: 0x005ABD10 ?kill_auto_save@@YAXXZ 0x005ABD10-0x005ABD1C BYTE_EXACT
@@ -2318,7 +2316,7 @@ void __cdecl auto_save() {
 // RECOVERY_OBJECT: v1 0x00690D7C ?ScenEditorUndoPosition@@3HA
 int ScenEditorUndoPosition = 1; // 0x00690D7C
 
-// RECOVERY_LITERAL: v1 0x0069137C 0x0069139D $SG68692 0x005ABE40
+// RECOVERY_LITERAL: v1 0x0069137C 0x0069139D $SG68691 0x005ABE40
 /*
 Purpose: Load a Scenario Editor undo (type: 1) or redo (type: -1) auto-save. TODO: Revisit in the 
          future to fix some of the underlying issues with the undo/redo process.
@@ -2354,16 +2352,14 @@ void __cdecl load_undo(int type) {
     // just strcat x2, _itoa and load_daemon.
     clear();
     says("saves\\auto\\Scenario Editor Undo ");
-    char number[80];
-    itoa(ScenEditorUndoPosition, number, 10);
-    says(number);
+    say_num(ScenEditorUndoPosition);
     if (type > 0 && ScenEditorUndoPosition < 9) {
         ScenEditorUndoPosition++;
     }
     load_daemon(StringTemp, false);
 }
 
-// RECOVERY_LITERAL: v1 0x006913A0 0x006913C1 $SG68701 0x005ABEC0
+// RECOVERY_LITERAL: v1 0x006913A0 0x006913C1 $SG68699 0x005ABEC0
 /*
 Purpose: Remove all the existing Scenario Editor undo auto-saves.
 // ORIGINAL: 0x005ABEC0 ?wipe_undo@@YAXXZ 0x005ABEC0-0x005ABF14 BYTE_EXACT
@@ -2381,14 +2377,12 @@ void __cdecl wipe_undo() {
     for (int i = 9; i >= 1; i--) {
         clear();
         says("saves\\auto\\Scenario Editor Undo ");
-        char number[80];
-        itoa(i, number, 10);
-        says(number);
+        say_num(i);
         remove(StringTemp);
     }
 }
 
-// RECOVERY_LITERAL: v1 0x006913C4 0x006913E5 $SG68713 0x005ABF20
+// RECOVERY_LITERAL: v1 0x006913C4 0x006913E5 $SG68709 0x005ABF20
 /*
 Purpose: Handle the creation of an undo auto-save when certain Scenario Editor changes are made.
 // ORIGINAL: 0x005ABF20 ?auto_undo@@YAXXZ 0x005ABF20-0x005ABFEF BYTE_EXACT
@@ -2416,13 +2410,11 @@ void __cdecl auto_undo() {
     // [ebp-0x150] and [ebp-0x50], which is where `sub esp, 0x250` comes from.
     char previous[256];
     char current[256];
-    char number[80];
     previous[0] = 0;
     for (int i = 9; i >= 1; i--) {
         clear(current);
         says(current, "saves\\auto\\Scenario Editor Undo ");
-        itoa(i, number, 10);
-        says(current, number);
+        say_num(current, i);
         if (strlen(previous) == 0) {
             remove(current);
         } else {

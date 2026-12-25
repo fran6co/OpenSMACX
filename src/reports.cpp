@@ -7186,9 +7186,7 @@ void ReportIF::draw_ops() {
     clear();
     say_label(0xE4/4);
     say_colon();
-    char number[80];
-    itoa(PlayersData[report_faction_id_].energy_reserves, number, 10);
-    says(number);
+    say_num(PlayersData[report_faction_id_].energy_reserves);
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
     MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
@@ -7239,8 +7237,8 @@ void ReportIF::close_ops() {
     close_projects();
 }
 
-// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66228 0x004AA0B0
-// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66229 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66227 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66228 0x004AA0B0
 // ORIGINAL: 0x004AA0B0 ?draw_projects@ReportIf@@QAEXXZ 0x004AA0B0-0x004AA921;0x00659595-0x006595C9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa0b0.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/stringlist.h"], "reason": "Retained spans identify ReportIf's project renderer and its cleanup code. A real local StringList owns the selected-project description; source-owned project/base records, member rectangles and controls express the original panel relationships. Empty scratch-string starts do not establish their original bounds."}
 // symbol    ?draw_projects@ReportIF@@QAEXXZ
@@ -7287,11 +7285,9 @@ void ReportIF::draw_projects() {
         char copied_large[256];
         strcpy(copied_small, "");
         strcpy(copied_large, "");
-        char number[80];
         clear();
         says("HELPPROJ");
-        itoa(project, number, 10);
-        says(number);
+        say_num(project);
         if (description.load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
             if (rect_height(&draw_workspace_rect_)
                 < MainInterfaceGlobal.Buffer::write_strings_height(
@@ -7383,10 +7379,10 @@ void ReportIF::close_projects() {
 // (cw_gt probe); the original helper at this site is unknown.
 template <class A, class B> inline int cw_gt(A a, B b) { return a > b; }
 
-// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66269 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66270 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66308 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66309 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66267 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66268 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66306 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66307 0x004AA970
 // ORIGINAL: 0x004AA970 ?draw_sat@ReportIf@@QAEXXZ 0x004AA970-0x004AB54B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa970.cpp", "source:src/reportif.h", "source:src/reportwin.h"], "reason": "Retained original identity maps to ReportIf's satellite panel, including its member rectangles and ReportWin help-selection control. Original scratch addresses are empty-string source starts, not writable destination arrays with inferred bounds."}
 // symbol    ?draw_sat@ReportIF@@QAEXXZ

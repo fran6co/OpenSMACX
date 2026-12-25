@@ -1346,7 +1346,6 @@ int __cdecl goody_at(int x, int y) {
 // emitter computes declarations; it does not carry lessons.
 void __cdecl say_loc(char *text, int x, int y, int want_name, int trailer_mode,
                      int want_coords) {
-    char number[80];
     int base_id = base_at(x, y);
     if (want_name != 0) {
         if (base_id < 0) {
@@ -1377,19 +1376,16 @@ skip_first_check:
 trailer:
     if (trailer_mode == 1 || (trailer_mode == 2 && base_id < 0)) {
         paren_on(text);
-        itoa(x, number, 10);
-        strcat(text, number);
+        say_num(text, x);
         strcat_comma(text);
-        itoa(y, number, 10);
-        strcat(text, number);
+        say_num(text, y);
         paren_off(text);
 
         int flags = GameDataStateStorage.fields_.game_state_;
         if ((flags & 0x40) != 0 && (flags & 0x1000) != 0) {
             space();
             Map *tile = map_loc(x, y);
-            itoa(tile->region, number, 10);
-            says(number);
+            say_num(tile->region);
         }
     }
 }

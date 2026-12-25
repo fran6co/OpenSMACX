@@ -151,7 +151,7 @@ void DatalinkHeaderPad32();
 extern int MainInterfaceTileFlag;
 extern char *DatalinkBlurbFile;
 
-// RECOVERY_LITERAL: v1 0x0071F238 0x0071F239 $SG59850 0x00431180
+// RECOVERY_LITERAL: v1 0x0071F238 0x0071F239 $SG59821 0x00431180
 
 static inline void dl_body_colors(Datalink *self, int link_color) {
     self->set_text_color(0x98, -1, 1, 1);
@@ -1092,9 +1092,7 @@ void Datalink::set_cat_unit() {
             says(proto.veh_name);
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkCategoryIdSeparator);
-                char digits[80];
-                itoa(index + 30000, digits, 10);
-                says(digits);
+                say_num(index + 30000);
             }
             listBox_.item(StringTemp, index + 30000);
         }
@@ -1138,9 +1136,7 @@ void Datalink::set_cat_chassis() {
             says(StringTable.get(Chassis[index].offsv_1_name));
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkChassisIdSeparator);
-                char digits[80];
-                itoa(index + 40000, digits, 10);
-                says(digits);
+                say_num(index + 40000);
             }
             listBox_.item(StringTemp, index + 40000);
         }
@@ -1188,9 +1184,7 @@ void Datalink::set_cat_reactor() {
             says(StringTable.get(record->name));
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkReactorIdSeparator);
-                char digits[80];
-                itoa(id, digits, 10);
-                says(digits);
+                say_num(id);
             }
             listBox_.item(StringTemp, id);
         }
@@ -1231,9 +1225,7 @@ void Datalink::set_cat_weapon() {
             says(StringTable.get(Weapon[index].name));
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkWeaponIdSeparator);
-                char digits[80];
-                itoa(index + 60000, digits, 10);
-                says(digits);
+                say_num(index + 60000);
             }
             listBox_.item(StringTemp, index + 60000);
         }
@@ -1274,9 +1266,7 @@ void Datalink::set_cat_defense() {
             says(StringTable.get(Armor[index].name));
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkDefenseIdSeparator);
-                char digits[80];
-                itoa(index + 70000, digits, 10);
-                says(digits);
+                say_num(index + 70000);
             }
             listBox_.item(StringTemp, index + 70000);
         }
@@ -1317,9 +1307,7 @@ void Datalink::set_cat_ability() {
             says(StringTable.get(Ability[index].name));
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkAbilityIdSeparator);
-                char digits[80];
-                itoa(index + 80000, digits, 10);
-                says(digits);
+                say_num(index + 80000);
             }
             listBox_.item(StringTemp, index + 80000);
         }
@@ -1367,9 +1355,7 @@ void Datalink::set_cat_facility() {
             says(StringTable.get(record->name));
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkFacilityIdSeparator);
-                char digits[80];
-                itoa(id, digits, 10);
-                says(digits);
+                say_num(id);
             }
             listBox_.item(StringTemp, id);
         }
@@ -1424,9 +1410,7 @@ void Datalink::set_cat_project() {
             }
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkProjectIdSeparator);
-                char digits[80];
-                itoa(project_id, digits, 10);
-                says(digits);
+                say_num(project_id);
             }
             listBox_.item(StringTemp, project_id);
         }
@@ -1455,9 +1439,7 @@ static inline void category_entry(ListBox *list, LPSTR name, LPSTR separator, in
     says(StringTable.get(name));
     if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
         says(separator);
-        char digits[80];
-        itoa(id, digits, 10);
-        says(digits);
+        say_num(id);
     }
     list->item(StringTemp, id);
 }
@@ -1470,9 +1452,7 @@ static inline void category_entry_text(ListBox *list, LPSTR text, LPSTR separato
     says(text);
     if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
         says(separator);
-        char digits[80];
-        itoa(id, digits, 10);
-        says(digits);
+        say_num(id);
     }
     list->item(StringTemp, id);
 }
@@ -1550,9 +1530,7 @@ void Datalink::set_cat_concept() {
         says(TextBufferGetPtr);
         if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
             says(DatalinkConceptIdSeparator);
-            char digits[80];
-            itoa(index, digits, 10);
-            says(digits);
+            say_num(index);
         }
         listBox_.item(StringTemp, index++);
         text_get();
@@ -1603,9 +1581,7 @@ void Datalink::set_cat_adv_concept() {
         says(TextBufferGetPtr);
         if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
             says(DatalinkAdvConceptIdSeparator);
-            char digits[80];
-            itoa(index + 10000, digits, 10);
-            says(digits);
+            say_num(index + 10000);
         }
         const int id = index++;
         listBox_.item(StringTemp, 10000 + id);
@@ -1660,9 +1636,7 @@ void Datalink::set_cat_social() {
             says(StringTable.get(*choice_cursor));
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkSocialIdSeparator);
-                char digits[80];
-                itoa(id, digits, 10);
-                says(digits);
+                say_num(id);
             }
             listBox_.item(StringTemp, id);
         }
@@ -1709,9 +1683,7 @@ void Datalink::set_cat_effect() {
             says(SocialEffects[index].set2);
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 says(DatalinkEffectIdSeparator);
-                char digits[80];
-                itoa(index + 130000, digits, 10);
-                says(digits);
+                say_num(index + 130000);
             }
             listBox_.item(StringTemp, index + 130000);
         }
@@ -1764,9 +1736,7 @@ void Datalink::set_cat_faction() {
         says(player->formal_name_faction);
         if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
             says(DatalinkFactionIdSeparator);
-            char digits[80];
-            itoa(faction_id, digits, 10);
-            says(digits);
+            say_num(faction_id);
         }
         listBox_.item(StringTemp, faction_id);
     }
@@ -2274,11 +2244,9 @@ void Datalink::draw_unit() {
     say_tech(name, tech, 0);
     if (tech >= 0) {
         char link[256];
-        char number[80];
         clear(link);
         int link_id = tech + 140000;
-        itoa(link_id, number, 10);
-        says(link, number);
+        say_num(link, link_id);
         help_create_link(StringTemp, name, link);
     } else {
         says(name);
@@ -2324,7 +2292,6 @@ void Datalink::draw_chassis() {
     dl_upper_name(Chassis[id].offsv_1_name);
     write_cent_l(StringTemp, &title_rect_);
     rect.left += illustration_rect_.right - illustration_rect_.left + 3;
-    char number[80];
     description.init(0);
     clear();
     say_label(0x1C / 4);
@@ -2334,8 +2301,7 @@ void Datalink::draw_chassis() {
     says(StringTable.get(Triad[Chassis[id].triad]));
     space();
     const int speed = Chassis[id].speed;
-    itoa(speed, number, 10);
-    says(number);
+    say_num(speed);
     says("}");
     description.add(StringTemp, 0, 4);
     if (Chassis[id].cargo) {
@@ -2345,8 +2311,7 @@ void Datalink::draw_chassis() {
         space();
         says("{");
         const int cargo = Chassis[id].cargo;
-        itoa(cargo, number, 10);
-        says(number);
+        say_num(cargo);
         if (Chassis[id].triad == 1) {
             space();
             say_label(0xF34 / 4);
@@ -2362,8 +2327,7 @@ void Datalink::draw_chassis() {
         says("{");
         if (Chassis[id].range) {
             const int range = Chassis[id].range;
-            itoa(range, number, 10);
-            says(number);
+            say_num(range);
             space();
             says(Chassis[id].range == 1 ? label_get(0xC0 / 4)
                                                       : label_get(0xC4 / 4));
@@ -2379,8 +2343,7 @@ void Datalink::draw_chassis() {
     space();
     says("{");
     const int cost = Chassis[id].cost;
-    itoa(cost, number, 10);
-    says(number);
+    say_num(cost);
     says("}");
     description.add(StringTemp, 0, 4);
     clear();
@@ -2398,8 +2361,7 @@ void Datalink::draw_chassis() {
         // 0x0042DBEF forms the link id in a second register (lea), as a
         // named value does; `tech + 140000` as an argument adds in place.
         const int link_id = tech + 140000;
-        itoa(link_id, number, 10);
-        says(link, number);
+        say_num(link, link_id);
         help_create_link(StringTemp, name, link);
     } else {
         says(name);
@@ -2413,8 +2375,7 @@ void Datalink::draw_chassis() {
     write_strings(&description, rect.left, rect.top, rect.right - rect.left, 0);
     clear();
     says("CHASSISDESC");
-    itoa(id, number, 10);
-    says(number);
+    say_num(id);
     detail_box_.clear();
     if (detail_box_.strings().load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
         detail_box_.add_fixup();
@@ -2524,10 +2485,8 @@ void Datalink::draw_weapon() {
     parse_num(2, link);
     clear();
     says("HELPWEAPON");
-    char number[80];
     if (Weapon[id].offense_rating == Weapon[id].cost) {
-        itoa(2, number, 10);
-        says(number);
+        say_num(2);
     }
     description.init(0);
     description.load(DatalinkHelpFile, StringTemp, 1, 0);
@@ -2538,8 +2497,7 @@ void Datalink::draw_weapon() {
     write_strings(&description, rect.left, rect.top, rect.right - rect.left, 0);
     clear();
     says("WEAPONDESC");
-    itoa(id, number, 10); // 0x42E711 loads saved weapon id.
-    says(number);
+    say_num(id);
     detail_box_.clear();
     if (detail_box_.strings().load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
         detail_box_.add_fixup();
@@ -2603,9 +2561,7 @@ void Datalink::draw_defense() {
     clear();
     says("ARMORDESC");
     if (armor_id >= 9) {
-        char number[80];
-        itoa(armor_id, number, 10);
-        says(number);
+        say_num(armor_id);
     }
     detail_box_.clear();
     if (detail_box_.strings().load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
@@ -2785,9 +2741,7 @@ void Datalink::draw_project() {
     // (id - 70), not by the facility id.
     clear();
     says("HELPPROJ");
-    char number[80];
-    itoa(project, number, 10);
-    says(number);
+    say_num(project);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
     dl_body_colors(this, 0x96);
@@ -2798,8 +2752,7 @@ void Datalink::draw_project() {
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     clear();
     says("PROJECT");
-    itoa(project, number, 10);
-    says(number);
+    say_num(project);
     UNK7(DatalinkBlurbFile, StringTemp);
 }
 
@@ -2807,20 +2760,6 @@ void Datalink::draw_project() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:f2ebb605:src/unrecovered/00430090.cpp"], "reason": "The Datalink owner implements this original topic renderer through typed rules, real Buffer/Caviar members and constructed Popup/StringList lifetimes; original intervals and seed provenance remain restoration inputs."}
 // Historical scaffold experiment, retained from the replaced seed:
 // TRIED: Popup popup; (RAII) for the outer object, mechanical RD()-based field reads for the tech-tier/quotient-remainder lookups, itoa/strcat scratch buffer building, and the per-faction tally loop; deliberately did NOT model the second local object built by sub_4066c0 (Dialog/Dialogs/ StringStruct/Sprite/extra FlatButtons torn down around 0x430642) - its class is unrecoverable from this brief, so popup.close() + RAII stands in for that whole cascade. NO_COMPILE C2660 (set_font arg count) fixed first; MISMATCH #0 (prologue) not chased further.
-// WORKAROUND(inline): draw_social's image calls the first BasePop list's
-// ~StringList (0x004066C0) out of line at 0x00430642 and expands the second
-// one level (remove_all 0x0043068F, ~StringStruct 0x004306A8). Two calls of
-// this dead branchy spend reproduce that call sequence (2026-11-19: three now
-// call ~StringList at 0x004306A8 too; none leaves 59 of the image's 60 calls).
-// The repeated _itoa/strcat runs as a helper do not replace it (runscan
-// --try). The original's natural spend is not identified. With the title
-// written as one clear plus two appending arms (2026-11-26) two calls again
-// give the image's sequence (fe 54 -> 52).
-static inline void dl_social_budget_probe(int x) {
-    if (x == 1) x = 2;
-    if (x == 2) x = 3;
-    if (x == 3) x = 4;
-}
 void Datalink::draw_social() {
     Popup popup;
     int category = history_[0] / 5;
@@ -2852,12 +2791,9 @@ void Datalink::draw_social() {
     }
     clear();
     says("HELPSOC");
-    char number[80];
-    itoa(category, number, 10);
-    says(number);
+    say_num(category);
     if (model >= 0) {
-        itoa(model, number, 10);
-        says(number);
+        say_num(model);
     }
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -2897,8 +2833,7 @@ void Datalink::draw_social() {
                 const int value = SocialCategories[category].model_effect[model].values_[i];
                 if (value != 0) {
                     clear();
-                    itoa(value, number, 10);
-                    says(number);
+                    say_num(value);
                     // 0x0043041E tests the buffer address before strlen: the
                     // guarded full-length writer.
                     write_right_l(StringTemp, x, y);
@@ -2913,8 +2848,8 @@ void Datalink::draw_social() {
             }
         }
     }
-    dl_social_budget_probe(0);  // WORKAROUND(inline): see the helper
-    dl_social_budget_probe(0);  // WORKAROUND(inline): see the helper
+  // WORKAROUND(inline): see the helper
+  // WORKAROUND(inline): see the helper
 }
 
 // ORIGINAL: 0x00430770 ?draw_effect@Datalink@@QAEXXZ 0x00430770-0x00430B30;0x00653AD6-0x00653BA8 BYTE_EXACT
@@ -2934,9 +2869,7 @@ void Datalink::draw_effect() {
     write_cent_l(StringTemp, &title_rect_);
     clear();
     says("HELPEFFECT");
-    char number[80];
-    itoa(entry, number, 10);
-    says(number);
+    say_num(entry);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
     set_text_color(0x98, -1, 1, 1);
@@ -2957,7 +2890,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG59772 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG59744 0x00430B30
     says("TECH");
 }
 
@@ -2982,9 +2915,7 @@ static inline void draw_technology(Datalink &panel, Font &title_font,
     // One "TECH" object serves both this body (0x00430BF5) and the copy
     // draw_entry expands (0x0042C1F7): both push 0x006834D8.
     append_tech_topic();
-    char number[80];
-    itoa(topic, number, 10);
-    says(number);
+    say_num(topic);
     panel.UNK7(DatalinkBlurbFile, StringTemp);
 }
 
@@ -3155,7 +3086,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG59851 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG59822 0x00431180
     says("HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3164,14 +3095,12 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     clear();
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG59852 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG59823 0x00431180
     says("HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG59853 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG59854 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG59824 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG59825 0x00431180
     says(land ? "LAND" : "SEA");
-    char number[80];
-    itoa(action, number, 10);
-    says(number);
+    say_num(action);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
     set_text_color(0x98, -1, 1, 1);

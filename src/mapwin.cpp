@@ -2975,7 +2975,6 @@ LAB_00465605:;
     // tests StringTemp's address before strlen at 0x46675D, 0x466844,
     // 0x466970 and 0x466A94) on one frame RECT ([ebp-0xA4]).
     if (window != 0) {
-        char numbuf[80];
         if ((a6 & 4) != 0) {
             StringTemp[0] = 0;
             uVar12 = site_at(a7, a8, 0);
@@ -3847,46 +3846,44 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG64484 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG64483 0x004688E0
             says("a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG64486 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG64485 0x004688E0
             says("d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG64488 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG64487 0x004688E0
             says("f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG64490 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG64489 0x004688E0
             says("c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG64492 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG64491 0x004688E0
             says("n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG64494 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG64493 0x004688E0
             says("^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG64496 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG64495 0x004688E0
             says("s");
             color = 0xFD;
             break;
         }
 
         const int16_t priority = PlayersData[faction].goals[goal_index].priority;
-        char number[80];
-        itoa(ABS(priority), number, 10);
-        says(number);
+        say_num(ABS(priority));
 
         Buffer::set_text_color(color, 0, 1, 1);
         Buffer::set_font(&font_b_, 0, 0, 0);
@@ -4205,7 +4202,6 @@ void MapWin::draw_legend() {
                      (tile_pixel_height_ * 2) / 3, 1);
     // The image's 0x90-byte local frame holds this 0x50-byte conversion
     // buffer immediately before its 0x28-byte Font object (0x469746/0x46976d).
-    char direction_text[0x50];
 
     for (int direction = 0; direction < 8; ++direction) {
         // Reloaded at the loop head in the original; drawing callbacks may
@@ -4224,8 +4220,7 @@ void MapWin::draw_legend() {
         tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
         StringTemp[0] = '\0';
         const int label = MapDirectionPermutation[direction];
-        itoa(label, direction_text, 10);
-        says(direction_text);
+        say_num(label);
         Buffer::set_text_color(0xFF, 0, 1, 1);
         Buffer::write_cent(&legend_font, StringTemp, pixel_x, pixel_y,
                            tile_pixel_width_, tile_pixel_height_);
@@ -6075,11 +6070,11 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG65470 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG65467 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG65489 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG65486 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
@@ -6848,16 +6843,12 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                 say_colon();
                 say_label(412);
                 says(" = ");
-                char number[80];
-                itoa(MapMovementCost / Rules.move_rate_roads, number, 10);
-                says(number);
+                say_num(MapMovementCost / Rules.move_rate_roads);
                 if (MapMovementCost % Rules.move_rate_roads != 0) {
                     space();
-                    itoa(MapMovementCost % Rules.move_rate_roads, number, 10);
-                    says(number);
+                    say_num(MapMovementCost % Rules.move_rate_roads);
                     says("/");
-                    itoa(Rules.move_rate_roads, number, 10);
-                    says(number);
+                    say_num(Rules.move_rate_roads);
                 }
 
                 ConsoleGlobal.cover_window_.set_text_color(0x9f, 0x41, 1, 1);
@@ -7741,9 +7732,7 @@ void MapWin::init(int mode, int update) {
         if (map_view_index_ != 0) {
             space();
             says("#");
-            char number[80];
-            itoa(map_view_index_ + 1, number, 10);
-            says(number);
+            say_num(map_view_index_ + 1);
         } else {
             StringTemp[0] = '\0';
             parse_set(Players[ConsoleGlobal.faction_id_].noun_gender, Players[ConsoleGlobal.faction_id_].is_noun_plural);

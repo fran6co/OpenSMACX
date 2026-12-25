@@ -895,12 +895,10 @@ void CouncWin::draw_leader(int factionID) {
     if (static_cast<int>(proposal_id_) <= 1 && leader_tech_[factionID] != 0 &&
         is_alive(factionID) &&
         PlayersData[factionID].major_atrocities == 0) {
-        char number[80];
         clear();
         badgeRect.top -= 0x14;
         badgeRect.bottom -= 0x14;
-        itoa(leader_tech_[factionID], number, 10);
-        says(number);
+        say_num(leader_tech_[factionID]);
         // space()'s " " is the shared COMDAT literal apopup.cpp keeps
         // (strings.h); the image pushes 0x00682820 here (0x004263B5).
         // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00425DB0

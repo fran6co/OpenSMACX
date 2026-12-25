@@ -1773,13 +1773,11 @@ int __cdecl eliminate_player(int faction, int conqueror) {
     says("WIPEOUT");
     if (!conqueror) {
         char number[80];
-        itoa(2, number, 10);
-        says(number);
+        say_num(2);
     } else {
         if (conqueror == ConsoleGlobal.faction_id_) says("YOU");
         char number[80];
-        itoa(restored != 0, number, 10);
-        says(number);
+        say_num(restored != 0);
     }
     char portrait[80];
     clear(portrait);
