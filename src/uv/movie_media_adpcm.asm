@@ -75,7 +75,7 @@ _DATA ENDS
 _TEXT SEGMENT DWORD PUBLIC 'CODE'
 
 ; ORIGINAL: 0x005CE640 sub_5ce640 0x005CE640-0x005CE6E3 FILE BYTE_EXACT
-; symbol    ?sub_5ce640@@YAXHPAEPAFHPAH2@Z
+; symbol    ?media_decode_ima_mono@@YAXHPAEPAFHPAH2@Z
 ; size      163 bytes
 ; prototype
 ; callers   0   call targets   0
@@ -100,7 +100,7 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
 ; is `pushal` (0x60), which VC6 never emits for any C++ body; this is a
 ; handwritten_asm finding, so the ceiling is semantic equivalence.
 ; Hand-written asm (EA uV decoder module): pushad/popad + leave.
-?sub_5ce640@@YAXHPAEPAFHPAH2@Z PROC PUBLIC
+?media_decode_ima_mono@@YAXHPAEPAFHPAH2@Z PROC PUBLIC
         push ebp
         mov ebp, esp
         pushad
@@ -167,10 +167,10 @@ m5ce640_5ce6d5:
 m5ce640_5ce6dc:
         mov edx, 0ffff8000h
         jmp m5ce640_5ce68e
-?sub_5ce640@@YAXHPAEPAFHPAH2@Z ENDP
+?media_decode_ima_mono@@YAXHPAEPAFHPAH2@Z ENDP
 
 ; ORIGINAL: 0x005CE6E3 sub_5ce6e3 0x005CE6E3-0x005CE85A FILE BYTE_EXACT
-; symbol    ?sub_5ce6e3@@YAXPAEPAFHPAH2@Z
+; symbol    ?media_decode_ima_stereo@@YAXPAEPAFHPAH2@Z
 ; TRIED: earlier homed into general.cpp (original TU unproved) 2026-09-03 and reverted for one reason:
 ; its fixed-address bindings have no naming evidence. image_data.py reads
 ; 5 of them and every one is zero at load - runtime-filled lookup tables
@@ -189,7 +189,7 @@ m5ce640_5ce6dc:
 ; flags     frame;hidden;sp_ready;purged_ok
 ; calls     (none)
 ; Hand-written asm (EA uV decoder module): pushad/popad + leave.
-?sub_5ce6e3@@YAXPAEPAFHPAH2@Z PROC PUBLIC
+?media_decode_ima_stereo@@YAXPAEPAFHPAH2@Z PROC PUBLIC
         push ebp
         mov ebp, esp
         pushad
@@ -295,7 +295,7 @@ m5ce6e3_5ce846:
 m5ce6e3_5ce850:
         mov edx, 0ffff8000h
         jmp m5ce6e3_5ce7ac
-?sub_5ce6e3@@YAXPAEPAFHPAH2@Z ENDP
+?media_decode_ima_stereo@@YAXPAEPAFHPAH2@Z ENDP
 
 _TEXT ENDS
 END

@@ -38,13 +38,13 @@
 #include <stdlib.h>
 
 // Naked owners assembled in movie_media_decoder.cpp.
-extern "C" void __cdecl sub_5d271d(unsigned int *src, unsigned char *dst,
+extern "C" void __cdecl media_double_pixels(unsigned int *src, unsigned char *dst,
                                    int count);
-extern "C" int __cdecl sub_5d427c(unsigned short *samples, unsigned char *steps,
+extern "C" int __cdecl media_refpack_decode(unsigned short *samples, unsigned char *steps,
                                   int a3);
 
 // ORIGINAL: 0x005D3980 sub_5d3980 0x005D3980-0x005D3DF0 FILE BYTE_EXACT
-// symbol    ?sub_5d3980@@YIHPAUMediaRuntime@@PAE@Z
+// symbol    ?media_decode_motion_packet@@YIHPAUMediaRuntime@@PAE@Z
 // TRIED: __fastcall(int *, unsigned int *) direct transcription of the Ghidra decompile (malloc/free node-buffer growth, 10-bit signed coefficient unpack, memcpy raw blocks, 2-bit nibble pixel expansion, two helper calls); diverges at insn #4 in the prologue register-save order, not in control flow
 // working copy - scaffold materialised by --work
 // size      1136 bytes
@@ -71,7 +71,7 @@ static inline DWORD movie_packet_read16(const unsigned char *p) {
     }
 }
 
-int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
+int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *packet) {
     // The image homes flagOK at -4, the four read16 cursors at -8,
     // the raw block count at -0x14 and packed_count at -0x18. The packet's block count
     // and its later byte size are different locals whose dead homes can pack;
@@ -85,7 +85,7 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
     runtime->owned_heap_638 = previous_frame;
 
     const DWORD motion_count = movie_packet_read16(p0);
-    runtime->decoder_packet_value_620 = motion_count;
+    runtime->motion_vector_count = motion_count;
     const unsigned char *p2 = packet + 2;
     DWORD blocks = movie_packet_read16(p2);
     runtime->decoder_packet_value_624 = blocks;
@@ -167,7 +167,7 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         }
 
         const int *const rows = runtime->motion_row_offsets +
-                                runtime->descriptor->output_height_60;
+                                runtime->descriptor->output_height;
         for (int i = 0; i < static_cast<int>(motion_count); ++i) {
             runtime->motion_pixel_offsets[i] =
                 rows[runtime->motion_coordinates[i].y] +
@@ -226,27 +226,27 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
 
         // WORKAROUND(decl): reuse the spent raw count for the frame count.
         // At 0x5D3D7D VC6 copies ECX to ESI before multiplying by EAX.
-        blocks = (runtime->descriptor->output_width_64 *
-                  runtime->descriptor->output_height_60) >> 4;
+        blocks = (runtime->descriptor->output_width *
+                  runtime->descriptor->output_height) >> 4;
         if ((index_width * blocks + 0x1f) & 0xffffffe0) {
-            sub_5d439f(runtime->motion_block_indices, data + bytes,
+            media_unpack_block_indices(runtime->motion_block_indices, data + bytes,
                        blocks, index_width);
         }
-        sub_5d4448(runtime->motion_block_indices, runtime->owned_heap_63c,
+        media_compose_motion_frame(runtime->motion_block_indices, runtime->owned_heap_63c,
                    runtime->owned_heap_638,
-                   runtime->decoder_packet_value_620,
+                   runtime->motion_vector_count,
                    runtime->motion_pixel_offsets,
                    runtime->decoded_pixel_blocks,
-                   runtime->descriptor->output_width_64,
-                   runtime->descriptor->output_width_64 >> 2,
-                   runtime->descriptor->output_height_60 >> 2);
+                   runtime->descriptor->output_width,
+                   runtime->descriptor->output_width >> 2,
+                   runtime->descriptor->output_height >> 2);
         result = flagOK;
     }
     return result;
 }
 
 // ORIGINAL: 0x005D3DF0 sub_5d3df0 0x005D3DF0-0x005D3F48 FILE BYTE_EXACT
-// symbol    ?sub_5d3df0@@YIHPAUMediaRuntime@@PAE@Z
+// symbol    ?media_start_motion_frame@@YIHPAUMediaRuntime@@PAE@Z
 // size      344 bytes
 // prototype
 // callers   ?   call targets   3
@@ -257,13 +257,13 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
 // REWRITTEN 2026-11-07 as plain field arithmetic (0.905). The `result` local
 //        gives the image's `mov eax, ebx` return and stack-homed frame_base;
 //        the residual is scheduling (xor ebx and mov eax,1 placement).
-int __fastcall sub_5d3df0(MediaRuntime *runtime, unsigned char *frame_base) {
+int __fastcall media_start_motion_frame(MediaRuntime *runtime, unsigned char *frame_base) {
   int result = 0;
-  const DWORD saved_index = runtime->unresolved_word_61c;
+  const DWORD saved_index = runtime->palette_entry_count;
   // The image divides the aligned area as signed (cdq) below.
   const int allocation_size =
-      (runtime->descriptor->output_width_64 *
-           runtime->descriptor->output_height_60 + 0x0f) & 0xfffffff0;
+      (runtime->descriptor->output_width *
+           runtime->descriptor->output_height + 0x0f) & 0xfffffff0;
 
   if (runtime->owned_heap_638 != 0) {
     free(runtime->owned_heap_638);
@@ -285,20 +285,20 @@ int __fastcall sub_5d3df0(MediaRuntime *runtime, unsigned char *frame_base) {
   runtime->owned_heap_638 = static_cast<unsigned char *>(malloc(allocation_size));
   runtime->owned_heap_63c = static_cast<unsigned char *>(malloc(allocation_size));
   runtime->motion_row_offsets = static_cast<int *>(
-      malloc(runtime->descriptor->output_height_60 << 3));
+      malloc(runtime->descriptor->output_height << 3));
   runtime->motion_block_indices = static_cast<unsigned int *>(
       malloc(allocation_size / 16 << 2));
 
   if (runtime->owned_heap_638 != 0 && runtime->owned_heap_63c != 0 &&
       runtime->motion_row_offsets != 0 && runtime->motion_block_indices != 0) {
-    int value = -static_cast<int>(runtime->descriptor->output_width_64 *
-                                  runtime->descriptor->output_height_60);
+    int value = -static_cast<int>(runtime->descriptor->output_width *
+                                  runtime->descriptor->output_height);
     for (DWORD index = 0;
-         index < runtime->descriptor->output_height_60 * 2; ++index) {
+         index < runtime->descriptor->output_height * 2; ++index) {
       runtime->motion_row_offsets[index] = value;
-      value += runtime->descriptor->output_width_64;
+      value += runtime->descriptor->output_width;
     }
-    sub_5d427c(reinterpret_cast<unsigned short *>(
+    media_refpack_decode(reinterpret_cast<unsigned short *>(
                    frame_base + (saved_index + 4) * 3),
                runtime->owned_heap_638, 1);
     result = 1;
@@ -307,7 +307,7 @@ int __fastcall sub_5d3df0(MediaRuntime *runtime, unsigned char *frame_base) {
 }
 
 // ORIGINAL: 0x005D3F50 sub_5d3f50 0x005D3F50-0x005D4014 FILE BYTE_EXACT
-// symbol    @sub_5d3f50@4
+// symbol    @media_build_palette_words@4
 // TRIED: signature cdecl() -> fastcall(int *param_1); evidence: ecx read directly at entry (dereferenced once for an object pointer, re-read every loop iteration), no stack access, plain `ret` (no callee-pop). Dropped Ghidra's explicit `& 0x1f` shift masks per the known lever (extra `and`); still MISMATCH at #4, likely register-allocation/prologue shape for the three precomputed shift amounts.
 // working copy - scaffold materialised by --work
 // size      196 bytes
@@ -318,7 +318,7 @@ int __fastcall sub_5d3df0(MediaRuntime *runtime, unsigned char *frame_base) {
 // calls     (none)
 
 
-extern "C" void __fastcall sub_5d3f50(MediaRuntime *runtime) {
+extern "C" void __fastcall media_build_palette_words(MediaRuntime *runtime) {
     const unsigned int shift_red = 8 - runtime->descriptor->pixel_format.red_bits;
     const unsigned int shift_green = 8 - runtime->descriptor->pixel_format.green_bits;
     const unsigned int shift_blue = 8 - runtime->descriptor->pixel_format.blue_bits;
@@ -330,16 +330,16 @@ extern "C" void __fastcall sub_5d3f50(MediaRuntime *runtime) {
         result |= (d->palette_rgb_triplets_b0[index * 3 + 2] >> shift_blue) << d->pixel_format.blue_shift;
         if (d->flags & 0x40)
             result |= result << 0x10;
-        d->palette_lookup_3b0.entries[index] = result;
+        d->palette_lookup.entries[index] = result;
     }
 }
 
 // ORIGINAL: 0x005D4020 sub_5d4020 0x005D4020-0x005D4231 FILE BYTE_EXACT
-// symbol    ?sub_5d4020@@YIXPAUMediaRuntime@@PAE1H@Z
+// symbol    ?media_write_motion_frame@@YIXPAUMediaRuntime@@PAE1H@Z
 // REWRITTEN 2026-11-07 from the image (0.93): for-loops, intrinsic memcpy
 //        rows, flags&0x40 picks the dword path first. Residual: the image
 //        homes dest on the stack in the 8-bit path; here it stays in edx.
-// TRIED: not chased past the first instruction (MISMATCH #0 'push' vs 'sub', 62% mnemonic similarity) - __fastcall(this, dest, int, int) reproduces the `ret 8` pop count and the edx-as-second- register-arg evidence (no `mov ebp,esp` frame, `[esp+0x10]` live from entry with no stack spill) but the prologue's register-save order still differs. Structurally follows the raw disassembly's three shapes (mode==8 raw copy via sub_5d271d, else 2-byte-per-pixel CLUT unrolled x8, else 4-byte-per-pixel CLUT unrolled x8).
+// TRIED: not chased past the first instruction (MISMATCH #0 'push' vs 'sub', 62% mnemonic similarity) - __fastcall(this, dest, int, int) reproduces the `ret 8` pop count and the edx-as-second- register-arg evidence (no `mov ebp,esp` frame, `[esp+0x10]` live from entry with no stack spill) but the prologue's register-save order still differs. Structurally follows the raw disassembly's three shapes (mode==8 raw copy via media_double_pixels, else 2-byte-per-pixel CLUT unrolled x8, else 4-byte-per-pixel CLUT unrolled x8).
 // working copy - scaffold materialised by --work
 // size      529 bytes
 // prototype
@@ -349,7 +349,7 @@ extern "C" void __fastcall sub_5d3f50(MediaRuntime *runtime) {
 // calls     0x005D271D
 
 
-void __fastcall sub_5d4020(MediaRuntime *runtime, unsigned char *dest,
+void __fastcall media_write_motion_frame(MediaRuntime *runtime, unsigned char *dest,
                            unsigned char *unusedStackArg, int destStride) {
     unsigned char *src = runtime->owned_heap_638;
     DWORD row;
@@ -357,25 +357,25 @@ void __fastcall sub_5d4020(MediaRuntime *runtime, unsigned char *dest,
     if (runtime->descriptor->pixel_format.total_component_bits == 8) {
         unsigned char *d8 = dest;
         if ((runtime->descriptor->flags & 0x40) != 0) {
-            sub_5d271d(reinterpret_cast<unsigned int *>(src), d8,
-                       static_cast<int>(runtime->descriptor->output_width_64 *
-                                        runtime->descriptor->output_height_60));
+            media_double_pixels(reinterpret_cast<unsigned int *>(src), d8,
+                       static_cast<int>(runtime->descriptor->output_width *
+                                        runtime->descriptor->output_height));
             return;
         }
-        for (row = 0; row < runtime->descriptor->output_height_60; ++row) {
-            memcpy(d8, src, runtime->descriptor->output_width_64);
-            src += runtime->descriptor->output_width_64;
+        for (row = 0; row < runtime->descriptor->output_height; ++row) {
+            memcpy(d8, src, runtime->descriptor->output_width);
+            src += runtime->descriptor->output_width;
             d8 += (destStride >> 2) * 4;
         }
         return;
     }
 
-    const DWORD *const clut = runtime->descriptor->palette_lookup_3b0.entries;
+    const DWORD *const clut = runtime->descriptor->palette_lookup.entries;
     if ((runtime->descriptor->flags & 0x40) != 0) {
         DWORD *out = reinterpret_cast<DWORD *>(dest);
-        for (row = 0; row < runtime->descriptor->output_height_60; ++row) {
+        for (row = 0; row < runtime->descriptor->output_height; ++row) {
             for (DWORD column = 0;
-                 column < runtime->descriptor->output_width_64; column += 8) {
+                 column < runtime->descriptor->output_width; column += 8) {
                 out[0] = clut[src[0]];
                 out[1] = clut[src[1]];
                 out[2] = clut[src[2]];
@@ -387,15 +387,15 @@ void __fastcall sub_5d4020(MediaRuntime *runtime, unsigned char *dest,
                 src += 8;
                 out += 8;
             }
-            out += (destStride - runtime->descriptor->output_width_64 * 4) >> 2;
+            out += (destStride - runtime->descriptor->output_width * 4) >> 2;
         }
         return;
     }
 
     unsigned short *out = reinterpret_cast<unsigned short *>(dest);
-    for (row = 0; row < runtime->descriptor->output_height_60; ++row) {
+    for (row = 0; row < runtime->descriptor->output_height; ++row) {
         for (DWORD column = 0;
-             column < runtime->descriptor->output_width_64; column += 8) {
+             column < runtime->descriptor->output_width; column += 8) {
             out[0] = static_cast<unsigned short>(clut[src[0]]);
             out[1] = static_cast<unsigned short>(clut[src[1]]);
             out[2] = static_cast<unsigned short>(clut[src[2]]);
@@ -407,6 +407,6 @@ void __fastcall sub_5d4020(MediaRuntime *runtime, unsigned char *dest,
             src += 8;
             out += 8;
         }
-        out += (destStride - runtime->descriptor->output_width_64 * 2) >> 1;
+        out += (destStride - runtime->descriptor->output_width * 2) >> 1;
     }
 }

@@ -191,14 +191,14 @@ void __cdecl purge_trailing(LPSTR input);
 //
 // The image keeps the AVI decoder's own helpers in this range, immediately
 // below `mem_get` (0x005D4510), and they call each other freely - the IDCT
-// butterfly (sub_5d2b20) is called from the macroblock loop (sub_5cfaed), the
-// bitstream reader (sub_5d0d82) from the coefficient shuffler, and so on.
+// butterfly (media_idct_second_pass) is called from the macroblock loop (media_decode_tile_32), the
+// bitstream reader (media_read_block) from the coefficient shuffler, and so on.
 // Declaring them HERE, ahead of any of the definitions, is what lets each one
 // be homed in its own commit: an artifact whose body calls a sibling that has
 // not been homed yet would otherwise fail the link and be reverted whole.
 // ---------------------------------------------------------------------------
 
-// IMA ADPCM audio. sub_5ce640 decodes a run of 4-bit nibbles; its two state
+// IMA ADPCM audio. media_decode_ima_mono decodes a run of 4-bit nibbles; its two state
 // words (the predictor and the step index) live in the caller's frame and are
 // read AND written, so they travel as pointers.
 // Original access window 0x00693794..0x00694E24, not a claim that this was
@@ -214,12 +214,12 @@ struct MediaAdpcmStorage {
 };
 extern MediaAdpcmStorage MediaAdpcmTables;
 
-void __cdecl sub_5ce640(int first_sample, unsigned char *codes, short *samples,
+void __cdecl media_decode_ima_mono(int first_sample, unsigned char *codes, short *samples,
                         int sample_total, int *predictor, int *step_index);
-void __cdecl sub_5ce6e3(unsigned char *param_3, short *param_4, int param_5,
+void __cdecl media_decode_ima_stereo(unsigned char *param_3, short *param_4, int param_5,
                         int *param_6, int *param_7);
-void __cdecl sub_5ced1d(int *esi_ptr);
-void __cdecl sub_5cee80(int *src);
+void __cdecl media_mad_idct_first_pass(int *esi_ptr);
+void __cdecl media_mad_idct_second_pass(int *src);
 int __cdecl enemy_veh(int faction);
 void __cdecl enemy_turn(int faction);
 int __cdecl enemy_move(int veh_id);
@@ -228,48 +228,48 @@ int __cdecl enemy_move(int veh_id);
 // here. Repeating a free-function declaration is legal, unlike a class's.
 void __cdecl synch_veh(int veh_id);
 int __cdecl action(int veh_id);
-void __cdecl sub_5cef8a(unsigned char *row_base, int stride_arg);
-int __cdecl sub_5ceb12(const unsigned char *srcA,
+void __cdecl media_mad_idct_block(unsigned char *row_base, int stride_arg);
+int __cdecl media_write_row_pair_8(const unsigned char *srcA,
                        const unsigned char *srcB, unsigned int *dst);
-void __cdecl sub_5cfaed(unsigned char *compressed, unsigned char *destination,
+void __cdecl media_decode_tile_32(unsigned char *compressed, unsigned char *destination,
                         int row_pitch_bytes);
-void __cdecl sub_5d02cc(unsigned char *, void *, int);
+void __cdecl media_decode_tile_16(unsigned char *, void *, int);
 struct MediaRuntime;
 struct MediaDecodedPixelBlock4x4;
 struct MediaDecoderContext;
-void __cdecl sub_5d1278(unsigned char *base, int stride, MediaDecoderContext *context);
-void __cdecl sub_5d1466(unsigned char *base, int stride, MediaDecoderContext *context);
-void __cdecl sub_5d1654(unsigned char *base, int stride, MediaDecoderContext *context);
-void __cdecl sub_5d1842(unsigned char *base, int stride, MediaDecoderContext *context);
-void __cdecl sub_5d1a30(unsigned char *base, int stride, MediaDecoderContext *context);
+void __cdecl media_decode_block_8(unsigned char *base, int stride, MediaDecoderContext *context);
+void __cdecl media_decode_block_16_table(unsigned char *base, int stride, MediaDecoderContext *context);
+void __cdecl media_decode_block_32_table(unsigned char *base, int stride, MediaDecoderContext *context);
+void __cdecl media_decode_block_16(unsigned char *base, int stride, MediaDecoderContext *context);
+void __cdecl media_decode_block_32(unsigned char *base, int stride, MediaDecoderContext *context);
 // Normalized from pinned caller reaching definitions: ESI is data/coefficient
 // row, EDI is the paired selector row (streams at DWORD offsets 0 and 64),
 // and EBP is packed output. These are semantic C++ contracts, not the
 // original register-only internal ABI.
-void __cdecl sub_5d1b88(unsigned int *packed_output, int *data_row,
+void __cdecl media_write_row_32_table(unsigned int *packed_output, int *data_row,
                         int *selector_pair);
-void __cdecl sub_5d2037(int *data_row, int *selector_pair,
+void __cdecl media_write_row_16_table(int *data_row, int *selector_pair,
                         unsigned int *packed_output);
-void __cdecl sub_5d2761(unsigned int *src, unsigned int *dst, int count);
-int __cdecl sub_5d2834(unsigned int *param_1, int *param_2, int param_3);
-int __cdecl sub_5d2901(int *param_1, int *param_2, int *param_3, int param_4);
-void __fastcall sub_5d2e70(unsigned char *coefficient_block,
+void __cdecl media_convert_pixels(unsigned int *src, unsigned int *dst, int count);
+int __cdecl media_convert_pixels_doubled(unsigned int *param_1, int *param_2, int param_3);
+int __cdecl media_convert_pixels_averaged(int *param_1, int *param_2, int *param_3, int param_4);
+void __fastcall media_decode_macroblock(unsigned char *coefficient_block,
                            unsigned char *temporary_block, int row_width);
 int __fastcall decode_mad_frame(MediaRuntime *runtime,
                                 const unsigned char *compressed,
                                 unsigned char *destination,
                                 unsigned long output_pitch, int record_kind);
-int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet);
-int __fastcall sub_5d3df0(MediaRuntime *runtime, unsigned char *frame_base);
-void __fastcall sub_5d4020(MediaRuntime *runtime, unsigned char *dest,
+int __fastcall media_decode_motion_packet(MediaRuntime *runtime, unsigned char *packet);
+int __fastcall media_start_motion_frame(MediaRuntime *runtime, unsigned char *frame_base);
+void __fastcall media_write_motion_frame(MediaRuntime *runtime, unsigned char *dest,
                            unsigned char *unusedStackArg, int destStride);
-extern "C" void __cdecl sub_5d439f(unsigned int *scratch_words,
+extern "C" void __cdecl media_unpack_block_indices(unsigned int *scratch_words,
                         const unsigned char *compressed, int count, int width);
-extern "C" void __cdecl sub_5d4448(const unsigned int *index_words, unsigned char *previous_frame,
+extern "C" void __cdecl media_compose_motion_frame(const unsigned int *index_words, unsigned char *previous_frame,
                         unsigned char *current_frame, int run_limit,
                         int *motion_offsets, MediaDecodedPixelBlock4x4 *block_scratch,
                         int pitch, int run_count, int height_groups);
-void __cdecl sub_5d4240(unsigned char *);
+void __cdecl media_set_vga_palette(unsigned char *);
 
 // DirectSound/DirectDraw bring-up and teardown for the movie window.
 int __cdecl init_direct_draw(int bit_depth);

@@ -19,11 +19,11 @@ add_library(uv STATIC
 # /INCLUDE, but IDCT then follows the decoders. The remaining three members
 # follow naturally. The original mechanism for ordering them is unknown.
 target_link_options(uv INTERFACE
-    "$<$<CONFIG:Release>:/INCLUDE:_sub_5cb610>"
-    "$<$<CONFIG:Release>:/INCLUDE:?sub_5ce6e3@@YAXPAEPAFHPAH2@Z>"
+    "$<$<CONFIG:Release>:/INCLUDE:_media_is_playing>"
+    "$<$<CONFIG:Release>:/INCLUDE:?media_decode_ima_stereo@@YAXPAEPAFHPAH2@Z>"
     "$<$<CONFIG:Release>:/INCLUDE:?decode_coefficients@movie_decoder_huffman@@YAHXZ>"
-    "$<$<CONFIG:Release>:/INCLUDE:@sub_5cf120@4>"
-    "$<$<CONFIG:Release>:/INCLUDE:?sub_5d02cc@@YAXPAEPAXH@Z>")
+    "$<$<CONFIG:Release>:/INCLUDE:@media_hresult_text@4>"
+    "$<$<CONFIG:Release>:/INCLUDE:?media_decode_tile_16@@YAXPAEPAXH@Z>")
 
 target_compile_definitions(uv PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
 target_compile_options(uv PRIVATE

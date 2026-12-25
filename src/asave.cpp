@@ -17,7 +17,6 @@
 // kind      game
 #define DIALOG_LAYOUT_SETTERS2  // stand-in: Dialog::set_requested_columns (dialog.h)
 #include "stdafx.h"
-#include "graphicwin.h"
 #include "alphasave.h"
 #include "console.h"
 #include "alpha.h"

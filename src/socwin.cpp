@@ -29,7 +29,6 @@
 #include "sprite.h"
 #include "buffer.h"
 #include "rectangle_operations.h"
-#include "win.h"
 #include "subinterface.h"
 #include "game.h"
 #include "strings.h"

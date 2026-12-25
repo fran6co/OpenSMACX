@@ -14,14 +14,14 @@
 #include <string.h>
 
 int __fastcall media_component_mask_bits_31(uint32_t value);
-extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
+extern "C" void __cdecl media_decode_adpcm_stereo(int count, int *cursor,
                                    int *left_predictor, int *left_accumulator,
                                    int *right_predictor, int *right_accumulator,
                                    BYTE *input, unsigned int *output_cursor);
-extern "C" void __cdecl sub_5cdb90(int count, int *cursor, int *predictor,
+extern "C" void __cdecl media_decode_adpcm_mono(int count, int *cursor, int *predictor,
                                    int *accumulator, BYTE *input,
                                    unsigned int *output_cursor);
-extern "C" int __cdecl sub_5cd2d0(DWORD *destination, int quality);
+extern "C" int __cdecl media_build_scale_table(DWORD *destination, int quality);
 
 // Media SDK dependencies, distinct from recovered application function bodies.
 // RECOVERY_IMPORT: v1 __imp__InterlockedExchange@8 KERNEL32.dll name:InterlockedExchange
@@ -31,7 +31,7 @@ extern "C" int __cdecl sub_5cd2d0(DWORD *destination, int quality);
 // RECOVERY_IMPORT: v1 __imp__mmioRead@12 WINMM.dll name:mmioRead
 
 // Typed dispatcher/waiter contracts owned by this translation unit.
-extern "C" int __fastcall sub_5ca310(MediaRuntime *runtime, int payload_bytes);
+extern "C" int __fastcall media_read_audio(MediaRuntime *runtime, int payload_bytes);
 // Product-owned declarations below use the actual owner headers so C++
 // linkage is not accidentally changed to C by this draft.
 
@@ -42,7 +42,7 @@ extern "C" int __fastcall sub_5ca310(MediaRuntime *runtime, int payload_bytes);
 
 // Mapped output worker implemented below; this forward declaration supplies
 // the CRT thread-entry contract, not a seed-only or placeholder dependency.
-extern "C" void __cdecl sub_5cdfa0(void *runtime);
+extern "C" void __cdecl media_audio_thread(void *runtime);
 
 // Hand-written 16.16 fixed multiply with carry rounding (imul; shl/shr; adc),
 // inlined from an asm helper that returns EAX.
@@ -110,23 +110,23 @@ extern "C" signed char media_adpcm_index_adjust[8];
 // RECOVERY_OBJECT: v2 0x00693794 0x00694E24 ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A 0x005CE6E3
 extern MediaAdpcmStorage MediaAdpcmTables;
 
-int __fastcall sub_5cdad0(IDirectDraw2 *, IDirectDrawSurface2 **, int, int, int);
-void __cdecl sub_5cd3b0(char, char, char, char, char, char,
+int __fastcall media_create_offscreen_surface(IDirectDraw2 *, IDirectDrawSurface2 **, int, int, int);
+void __cdecl media_fill_block_32(char, char, char, char, char, char,
                         int *, unsigned int);
-extern "C" void __cdecl sub_5cd560(signed char, signed char, signed char,
+extern "C" void __cdecl media_fill_block_16(signed char, signed char, signed char,
                                     signed char, signed char, signed char,
                                     int *, unsigned int);
-extern "C" void __fastcall sub_5cd8d0(MediaRuntime *, unsigned char *,
+extern "C" void __fastcall media_decode_frame_16(MediaRuntime *, unsigned char *,
                                       unsigned char *, unsigned char *, unsigned int);
-extern "C" void __fastcall sub_5cd980(MediaRuntime *, unsigned char *,
+extern "C" void __fastcall media_decode_frame_32(MediaRuntime *, unsigned char *,
                                       unsigned char *, unsigned char *, unsigned int);
-extern "C" void __fastcall sub_5cda30(MediaRuntime *, unsigned char *,
+extern "C" void __fastcall media_decode_frame_8(MediaRuntime *, unsigned char *,
                                       unsigned char *, unsigned char *, unsigned int);
-void __cdecl sub_5cfaed(unsigned char *, BYTE *, int);
-extern "C" void __fastcall sub_5d3f50(MediaRuntime *);
+void __cdecl media_decode_tile_32(unsigned char *, BYTE *, int);
+extern "C" void __fastcall media_build_palette_words(MediaRuntime *);
 
 // The DirectDraw pixel format's component counts and shifts, inlined into
-// sub_5cbe30. Written through the MediaPixelFormat pointer (the image loads
+// media_setup_surfaces. Written through the MediaPixelFormat pointer (the image loads
 // red, then green, for the total and adds blue between them; spelled through
 // descriptor->pixel_format in the caller the operands come out green first).
 static inline void media_set_pixel_format(MediaPixelFormat *pf, const DDPIXELFORMAT *ddpf) {
@@ -234,7 +234,7 @@ static inline int release_stream(MediaRuntime *runtime) {
   return 0;
 }
 
-// WORKAROUND(inline): the success path of sub_5cae80 as an expanded inline
+// WORKAROUND(inline): the success path of media_open_movie as an expanded inline
 // helper. Evidence: the image lays that path out after the shared `return 0`
 // exit (0x005CAED3 follows the exit at 0x005CAECC) and its zero returns jump
 // back to that exit (0x005CAEF8, 0x005CAF29, 0x005CB034), while _endthread
@@ -249,12 +249,12 @@ static inline MediaDescriptor *media_start_playback(MediaDescriptor *descriptor,
                                                     MediaRuntime *runtime) {
   descriptor->runtime = runtime;
   setup_sound_device(runtime);
-  sub_5cbe30(runtime);
+  media_setup_surfaces(runtime);
   InterlockedExchange(&runtime->descriptor->state, 0);
   if (descriptor != 0) { // native check follows earlier dereferences
     descriptor->runtime->protocol_gate = 1;
     if ((descriptor->flags & 0x00010000) != 0) {
-      uintptr_t thread = _beginthread(sub_5caab0, 0, descriptor);
+      uintptr_t thread = _beginthread(media_worker_thread, 0, descriptor);
       descriptor->beginthread_result = (DWORD)thread;
       if (thread != (uintptr_t)-1) { // native failure does not free runtime
         LONG *state = &descriptor->state;
@@ -269,16 +269,16 @@ static inline MediaDescriptor *media_start_playback(MediaDescriptor *descriptor,
     } else {
       // Synchronous playback. The image reads the background flag through
       // the runtime's descriptor before the play loop (0x005CAF5B), inlines
-      // sub_5cae00, and ends a background caller's thread like sub_5caab0.
+      // release_stream_resources, and ends a background caller's thread like media_worker_thread.
       runtime = descriptor->runtime;
       DWORD background_flag = runtime->descriptor->flags & 0x00010000;
-      sub_5cb220(descriptor);
+      media_play_loop(descriptor);
       if (runtime->protocol_gate != 0) {
         MediaRuntime *r = descriptor->runtime;
         r->descriptor->elapsed_ticks = r->end_ticks - r->start_ticks;
         release_stream(r);
         r->release_session_interfaces();
-        r->sub_5cc710();
+        r->release_session_buffers();
         InterlockedExchange(&r->descriptor->state, 6);
         InterlockedExchange((LONG *)&r->descriptor->runtime, 0);
         free(r);
@@ -291,10 +291,10 @@ static inline MediaDescriptor *media_start_playback(MediaDescriptor *descriptor,
 
 static inline void media_worker_loop(MediaDescriptor *self) {
   MediaRuntime *r = self->runtime;
-  int (MediaRuntime::*const start_output)() = &MediaRuntime::sub_5ce2b0;
-  int (MediaRuntime::*const stop_output)() = &MediaRuntime::sub_5ce2f0;
+  int (MediaRuntime::*const start_output)() = &MediaRuntime::start_audio_thread;
+  int (MediaRuntime::*const stop_output)() = &MediaRuntime::stop_audio_thread;
   int (MediaRuntime::*const release_buffer)() = &MediaRuntime::release_playback_buffer;
-  void (MediaRuntime::*const swap_buffers)() = &MediaRuntime::sub_5cbbc0;
+  void (MediaRuntime::*const swap_buffers)() = &MediaRuntime::swap_frame_surfaces;
   if ((r->descriptor->flags & 0x00030000) == 0x00030000)
     SetThreadPriority(GetCurrentThread(), (int)r->descriptor->priority);
 
@@ -317,7 +317,7 @@ static inline void media_worker_loop(MediaDescriptor *self) {
       if (observed != 2) continue;
 
       Sleep(0);
-      sub_5ca970(r);
+      media_refill_stream(r);
       if (r->buffer_setup_finished == 0 &&
           r->descriptor->stream_gate_7c != 0) {
         r->create_playback_buffer();
@@ -325,12 +325,12 @@ static inline void media_worker_loop(MediaDescriptor *self) {
       }
       if (record->payload != 0) {
         if (r->descriptor->progress_value <= 2) {
-          sub_5cc940(r, record);
-          sub_5cb6c0(r);
+          media_present_record(r, record);
+          media_present_frame(r);
         } else {
           DWORD kind = record->kind;
           if (kind == 2 || kind == 1 || kind == 6 || kind == 5)
-            sub_5cc940(r, record);
+            media_present_record(r, record);
         }
         if ((r->descriptor->flags & 0x00040000) != 0 && r->descriptor->callback != 0 &&
             r->descriptor->callback() != 0)
@@ -386,14 +386,14 @@ static inline void media_worker_loop(MediaDescriptor *self) {
 // candidate only; FourCC values and record-kind values stay numeric because
 // no codec/library attribution is established by these branches.
 // ORIGINAL: 0x005C9EC0 sub_5c9ec0 0x005C9EC0-0x005CA230 BYTE_EXACT
-// symbol    @sub_5c9ec0@4
+// symbol    @media_read_chunk@4
 // kind      game
-// TRIED: sub_5ca230/5ca310/5ca6c0 are __thiscall members of the object this function receives in ecx (mov ecx,esi before each direct call); the three `// indirect` sites are all the same cached mmioRead(HMMIO,HPSTR,LONG) stdcall pointer loaded from g_0066936c once and called through a register.
+// TRIED: read_payload/5ca310/5ca6c0 are __thiscall members of the object this function receives in ecx (mov ecx,esi before each direct call); the three `// indirect` sites are all the same cached mmioRead(HMMIO,HPSTR,LONG) stdcall pointer loaded from g_0066936c once and called through a register.
 // TRIED: transcribed the fourcc/cch big-endian header decode as explicit byte shifts (buf[0..3], buf[4..7]) and the branch tree as goto-labelled ifs mirroring Ghidra 1:1; compiles and is structurally faithful but only 0.44 mnemonic similarity (996 vs 876 bytes) - did not reverse-engineer the exact esp-relative overlapping-load pattern the original uses to build the two big-endian dwords, nor match the alloca'd buffer's exact size.
 // The retained continuity mapping reaches 0x005CA230; the old seed
 // ended at 0x005CA22C. Preserve this historical extent discrepancy
 // rather than silently treating either as fresh boundary proof.
-extern "C" int __fastcall sub_5c9ec0(MediaRuntime *runtime) {
+extern "C" int __fastcall media_read_chunk(MediaRuntime *runtime) {
   BYTE header_and_payload[0xc00c];
   LONG read = mmioRead(runtime->descriptor->stream,
                        (HPSTR)header_and_payload, 8);
@@ -419,40 +419,40 @@ extern "C" int __fastcall sub_5c9ec0(MediaRuntime *runtime) {
   switch (type) {
   case 0x66325655: // bytes: 66 32 56 55
   case 0x54514970: // bytes: 54 51 49 70
-    return runtime->sub_5ca230((int)payload_bytes, 4);
+    return runtime->read_payload((int)payload_bytes, 4);
   case 0x6544414d:
   case 0x4d414465:
-    return runtime->sub_5ca230((int)payload_bytes, 7);
+    return runtime->read_payload((int)payload_bytes, 7);
   case 0x66564754:
   case 0x54475666:
-    return runtime->sub_5ca230((int)payload_bytes, 2);
+    return runtime->read_payload((int)payload_bytes, 2);
   case 0x6b44414d:
   case 0x4d41446b:
-    return runtime->sub_5ca230((int)payload_bytes, 5);
+    return runtime->read_payload((int)payload_bytes, 5);
   case 0x6656554d:
   case 0x54475170:
-    return runtime->sub_5ca230((int)payload_bytes, 3);
+    return runtime->read_payload((int)payload_bytes, 3);
   case 0x684e5331:
     return runtime->parse_initial_format((int)payload_bytes);
   case 0x6b564754:
   case 0x5447566b:
-    return runtime->sub_5ca230((int)payload_bytes, 1);
+    return runtime->read_payload((int)payload_bytes, 1);
   case 0x6d44414d:
   case 0x4d41446d:
-    return runtime->sub_5ca230((int)payload_bytes, 6);
+    return runtime->read_payload((int)payload_bytes, 6);
   case 0x6c484353:
   case 0x5343486c:
     return runtime->parse_initial_format((int)payload_bytes);
   case 0x43444e53:
   case 0x534e4443: {
     if (runtime->descriptor->stream_gate_7c == 0) return -2;
-    return sub_5ca310(runtime, (int)payload_bytes);
+    return media_read_audio(runtime, (int)payload_bytes);
   }
   case 0x644e5331:
   case 0x5343446c:
   case 0x6c444353: {
     if (runtime->descriptor->stream_gate_7c == 0) return -2;
-    return sub_5ca310(runtime, (int)payload_bytes);
+    return media_read_audio(runtime, (int)payload_bytes);
   }
   case 0x44414553: {
     read = mmioRead(runtime->descriptor->stream,
@@ -466,7 +466,7 @@ extern "C" int __fastcall sub_5c9ec0(MediaRuntime *runtime) {
     runtime->format_parameter_5c = 0x10;
     runtime->format_parameter_54 = 2;
     runtime->playback_frequency = 0x5622;
-    runtime->format_dispatch_60 = 0x0a;
+    runtime->format_dispatch = 0x0a;
     return 0;
   }
   case 0x6c434353:
@@ -500,7 +500,7 @@ Purpose: Advance the mmio ring buffer by one read: when the pending offset
 // Typed owner implementation; native ABI/output, original reference targets
 // and exceptional behavior remain restoration obligations, not owner stubs.
 // ORIGINAL: 0x005CA230 sub_5ca230 0x005CA230-0x005CA308 BYTE_EXACT
-// symbol    ?sub_5ca230@MediaRuntime@@QAIHHH@Z
+// symbol    ?read_payload@MediaRuntime@@QAIHHH@Z
 // size      216 bytes
 // prototype int (__fastcall sub_5ca230)(int *ring, int size, int kind)
 // callers   1   call targets   0
@@ -512,7 +512,7 @@ Status: Exact. The entry `push ecx` is the frame slot `size` spills to once
         the interlocked counters are volatile fields (seed TRIED had
         called it unreproducible).
 */
-int __fastcall MediaRuntime::sub_5ca230(int size, int kind) {
+int __fastcall MediaRuntime::read_payload(int size, int kind) {
   if (input_ring_current + size >= input_ring_base + 1200000)
     input_ring_current = input_ring_base;
 
@@ -536,9 +536,9 @@ int __fastcall MediaRuntime::sub_5ca230(int size, int kind) {
 
 // Register evidence: runtime in ECX, encoded byte count in EDX.
 // ORIGINAL: 0x005CA310 sub_5ca310 0x005CA310-0x005CA6BC BYTE_EXACT
-// symbol    @sub_5ca310@8
+// symbol    @media_read_audio@8
 // kind      game
-// TRIED: __fastcall(ecx,edx) two-arg signature + large local buffer for __alloca_probe reaches MISMATCH #3 (prologue); several output scratch locals (sub_5cdd10/5cdb90/5ce6e3 args) use fresh locals rather than the exact original stack slot, since those callees are opaque and their slot placement doesn't affect this body.
+// TRIED: __fastcall(ecx,edx) two-arg signature + large local buffer for __alloca_probe reaches MISMATCH #3 (prologue); several output scratch locals (media_decode_adpcm_stereo/5cdb90/5ce6e3 args) use fresh locals rather than the exact original stack slot, since those callees are opaque and their slot placement doesn't affect this body.
 // Rewritten from the image: the frame is a 0xC000-byte packet buffer read
 // at its start (the old body read every header field 4 bytes late), the
 // switch cases sit in the image's block order (0x0A, 7, 0), the ADPCM
@@ -546,7 +546,7 @@ int __fastcall MediaRuntime::sub_5ca230(int size, int kind) {
 // and an unknown format leaves output_bytes uninitialized, as the image's
 // stack reload shows. Exact once read_counter, output_counter and the
 // producer cursors are volatile fields (movie_media.h).
-extern "C" int __fastcall sub_5ca310(MediaRuntime *r, int byte_count) {
+extern "C" int __fastcall media_read_audio(MediaRuntime *r, int byte_count) {
   BYTE buffer[0xc000];
   int output_bytes;
   if (r->output_counter == 0 &&
@@ -557,12 +557,12 @@ extern "C" int __fastcall sub_5ca310(MediaRuntime *r, int byte_count) {
   if (read == 0) { r->stream_eof = 1; return -1; }
   if (read == -1) return -2;
 
-  switch (r->format_dispatch_60) {
+  switch (r->format_dispatch) {
   case 0x0a:
     output_bytes = byte_count * 4;
     if (r->decoded_ring_current + output_bytes >= r->decoded_ring_base + 0x493e0)
       r->decoded_ring_current = r->decoded_ring_base;
-    sub_5ce6e3(buffer, (short *)r->decoded_ring_current, byte_count,
+    media_decode_ima_stereo(buffer, (short *)r->decoded_ring_current, byte_count,
                &r->decoder_state_3e8, &r->decoder_state_3f0);
     break;
   case 7:
@@ -576,7 +576,7 @@ extern "C" int __fastcall sub_5ca310(MediaRuntime *r, int byte_count) {
       if (r->decoded_ring_current + output_bytes >= r->decoded_ring_base + 0x493e0)
         r->decoded_ring_current = r->decoded_ring_base;
       unsigned int output = (unsigned int)r->decoded_ring_current;
-      sub_5cdd10(output_bytes / 4, &cursor, &r->decoder_state_3d8,
+      media_decode_adpcm_stereo(output_bytes / 4, &cursor, &r->decoder_state_3d8,
                  &r->decoder_state_3e0, &r->decoder_state_3dc,
                  &r->decoder_state_3e4, buffer + 0xc, &output);
     } else {
@@ -589,7 +589,7 @@ extern "C" int __fastcall sub_5ca310(MediaRuntime *r, int byte_count) {
       if (r->decoded_ring_current + output_bytes >= r->decoded_ring_base + 0x493e0)
         r->decoded_ring_current = r->decoded_ring_base;
       unsigned int output = (unsigned int)r->decoded_ring_current;
-      sub_5cdb90(output_bytes / 4, &cursor, &r->decoder_state_3d8,
+      media_decode_adpcm_mono(output_bytes / 4, &cursor, &r->decoder_state_3d8,
                  &r->decoder_state_3e0, buffer + 0xc, &output);
     }
     break;
@@ -650,7 +650,7 @@ int __fastcall MediaRuntime::parse_initial_format(int byte_count) {
   format_parameter_5c = 0x10;
   format_parameter_54 = 1;
   playback_frequency = 0x5622;
-  format_dispatch_60 = 0;
+  format_dispatch = 0;
 
   unsigned int count;
   int value;
@@ -674,7 +674,7 @@ int __fastcall MediaRuntime::parse_initial_format(int byte_count) {
       break;
     case 0x83:
       media_read_signed_field(p, count, value);
-      format_dispatch_60 = (DWORD)value;
+      format_dispatch = (DWORD)value;
       break;
     default: media_read_field(p, count, value); break;
     }
@@ -683,16 +683,16 @@ int __fastcall MediaRuntime::parse_initial_format(int byte_count) {
 }
 
 // ORIGINAL: 0x005CA970 sub_5ca970 0x005CA970-0x005CAAA1 BYTE_EXACT
-// symbol    @sub_5ca970@4
+// symbol    @media_refill_stream@4
 // kind      game
-extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime) {
+extern "C" void __fastcall media_refill_stream(MediaRuntime *runtime) {
   MediaDescriptor &d = *runtime->descriptor;
   LONG no_handle = -1;
   if (runtime->channel_state == no_handle) {
     if ((d.flags & 0x00008000) != 0) {
       Sleep(0);
       mmioSeek(runtime->descriptor->stream, runtime->channel_seek_position, SEEK_SET);
-      runtime->channel_state = sub_5c9ec0(runtime);
+      runtime->channel_state = media_read_chunk(runtime);
     } else {
       runtime->channel_state = no_handle;
     }
@@ -703,14 +703,14 @@ extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime) {
       runtime->pending_read_records >= 0x16)
     return;
 
-  int result = sub_5c9ec0(runtime);
+  int result = media_read_chunk(runtime);
   runtime->channel_poll_result = result;
   switch (result) {
   case -1:
     if ((runtime->descriptor->flags & 0x00008000) != 0) {
       Sleep(0);
       mmioSeek(runtime->descriptor->stream, runtime->channel_seek_position, SEEK_SET);
-      runtime->channel_state = sub_5c9ec0(runtime);
+      runtime->channel_state = media_read_chunk(runtime);
     } else {
       runtime->channel_state = no_handle;
     }
@@ -718,7 +718,7 @@ extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime) {
 
   case 1:
     if (runtime->descriptor->stream_gate_7c != 0) {
-      runtime->channel_state = sub_5c9ec0(runtime);
+      runtime->channel_state = media_read_chunk(runtime);
       if (runtime->channel_state == 1) runtime->descriptor->stream_gate_7c = 0;
     }
     return;
@@ -726,7 +726,7 @@ extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime) {
   case 2:
     if (runtime->descriptor->stream_gate_80 == 0 ||
         runtime->pending_output_records < 0x16)
-      runtime->channel_state = sub_5c9ec0(runtime);
+      runtime->channel_state = media_read_chunk(runtime);
     return;
 
   default:
@@ -735,11 +735,11 @@ extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime) {
 }
 
 // ORIGINAL: 0x005CAAB0 sub_5caab0 0x005CAAB0-0x005CADF9 BYTE_EXACT
-// symbol    _sub_5caab0
+// symbol    _media_worker_thread
 // kind      game
-// TRIED: nullary extern "C" __cdecl per the contract head - IDA's own guess (void*) matches the disassembly's [esp+0x14] read, so landed as sub_5caab0(void *param); this is a _beginthread worker (GetCurrentThread/SetThreadPriority/InterlockedXxx/ Sleep/GetTickCount/_endthread). sub_5cXXXXX helpers retyped __fastcall(void*[, void*]) to match their ecx/edx-only call sites (no stack pushes); slots 9/12 are COM-style (explicit self push). The former mismatch at instruction 168 was caused by reading shared output_lock_word as non-volatile; its volatile field type now matches the original stack-slot reload sequence.
-extern "C" void __cdecl sub_5caab0(void *argument) {
-  // Same shape as MediaDescriptor::sub_5cb220: fields go through
+// TRIED: nullary extern "C" __cdecl per the contract head - IDA's own guess (void*) matches the disassembly's [esp+0x14] read, so landed as media_worker_thread(void *param); this is a _beginthread worker (GetCurrentThread/SetThreadPriority/InterlockedXxx/ Sleep/GetTickCount/_endthread). sub_5cXXXXX helpers retyped __fastcall(void*[, void*]) to match their ecx/edx-only call sites (no stack pushes); slots 9/12 are COM-style (explicit self push). The former mismatch at instruction 168 was caused by reading shared output_lock_word as non-volatile; its volatile field type now matches the original stack-slot reload sequence.
+extern "C" void __cdecl media_worker_thread(void *argument) {
+  // Same shape as MediaDescriptor::media_play_loop: fields go through
   // r->descriptor, reloaded at each use.
   MediaRuntime *r = ((MediaDescriptor *)argument)->runtime;
   DWORD background_flag = r->descriptor->flags & 0x00010000;
@@ -747,9 +747,9 @@ extern "C" void __cdecl sub_5caab0(void *argument) {
   if (r->protocol_gate != 0) {
     MediaRuntime *owner = ((MediaDescriptor *)argument)->runtime;
     owner->descriptor->elapsed_ticks = owner->end_ticks - owner->start_ticks;
-    owner->sub_5cae00();
+    owner->release_stream_resources();
     owner->release_session_interfaces();
-    owner->sub_5cc710();
+    owner->release_session_buffers();
     InterlockedExchange(&owner->descriptor->state, 6);
     InterlockedExchange((LONG *)&owner->descriptor->runtime, 0);
     free(owner);
@@ -758,16 +758,16 @@ extern "C" void __cdecl sub_5caab0(void *argument) {
 }
 
 // ORIGINAL: 0x005CAE00 sub_5cae00 0x005CAE00-0x005CAE79 BYTE_EXACT
-// symbol    ?sub_5cae00@MediaRuntime@@QAEHXZ
+// symbol    ?release_stream_resources@MediaRuntime@@QAEHXZ
 // kind      game
-int MediaRuntime::sub_5cae00() {
+int MediaRuntime::release_stream_resources() {
   return release_stream(this);
 }
 
 // ORIGINAL: 0x005CAE80 sub_5cae80 0x005CAE80-0x005CB046 BYTE_EXACT
-// symbol    _sub_5cae80
+// symbol    _media_open_movie
 // kind      game
-// TRIED: 0x005CB050's scaffolded prototype takes only one fastcall param, but the real callee reads its object from EDX (`mov esi, edx` at its own entry) with ECX dead - called here through an explicit fastcall(LPSTR, int*) function-pointer cast rather than by name, since a second extern "C" declaration for the same symbol conflicts. The four thiscall callees (sub_5ce340/sub_5cbe30/sub_5cb220/sub_5ce450/ sub_5cc710) are similarly unreachable by name (VC6 C4234 on a free __thiscall) and go through the Dummy member-function- pointer trick. Landing the closest control-flow-faithful form (divergence starts at instruction #12, inside the calloc/zero preamble).
+// TRIED: 0x005CB050's scaffolded prototype takes only one fastcall param, but the real callee reads its object from EDX (`mov esi, edx` at its own entry) with ECX dead - called here through an explicit fastcall(LPSTR, int*) function-pointer cast rather than by name, since a second extern "C" declaration for the same symbol conflicts. The four thiscall callees (sub_5ce340/media_setup_surfaces/media_play_loop/sub_5ce450/ release_session_buffers) are similarly unreachable by name (VC6 C4234 on a free __thiscall) and go through the Dummy member-function- pointer trick. Landing the closest control-flow-faithful form (divergence starts at instruction #12, inside the calloc/zero preamble).
 // NOTE (2026-12-03): nested if/else with one shared `return 0` at the end
 //        puts that exit right after the free path, as the image does
 //        (0x005CAECC; the 0x005CAE97 je lands there). Before: the free path
@@ -780,7 +780,7 @@ int MediaRuntime::sub_5cae00() {
 //        the free path fell into its own epilogue copy (`xor eax,eax` ahead
 //        of the pops, MATCHING_GUIDE S3) and the zero returns used the
 //        last exit (fe 6).
-extern "C" MediaDescriptor *__cdecl sub_5cae80(
+extern "C" MediaDescriptor *__cdecl media_open_movie(
     LPSTR filename, HWND window, MediaDescriptor *descriptor) {
   MediaRuntime *runtime = (MediaRuntime *)calloc(1, 0x660);
   if (runtime != 0) {
@@ -800,7 +800,7 @@ extern "C" MediaDescriptor *__cdecl sub_5cae80(
 // ORIGINAL: 0x005CB050 sub_5cb050 0x005CB050-0x005CB220 BYTE_EXACT
 // symbol    ?initialize_stream@MediaRuntime@@SIHPADPAU1@@Z
 // kind      game
-// TRIED: sub_5c9ec0 is catalogued nullary cdecl but the disassembly sets `ecx = esi` (this=a2) before every call - a free __thiscall declaration is C4234, so it is reached through the Dummy member-function-pointer trick. The four mmio* Windows multimedia calls go through fixed-address function-pointer globals rather than by name, since the catalogue does not model them. Landing the closest control-flow-faithful form (divergence starts at instruction #6, on the mmio-open guard).
+// TRIED: media_read_chunk is catalogued nullary cdecl but the disassembly sets `ecx = esi` (this=a2) before every call - a free __thiscall declaration is C4234, so it is reached through the Dummy member-function-pointer trick. The four mmio* Windows multimedia calls go through fixed-address function-pointer globals rather than by name, since the catalogue does not model them. Landing the closest control-flow-faithful form (divergence starts at instruction #6, on the mmio-open guard).
 int __fastcall MediaRuntime::initialize_stream(LPSTR filename,
                                                MediaRuntime *runtime) {
   MediaRuntime &r = *runtime;
@@ -845,12 +845,12 @@ int __fastcall MediaRuntime::initialize_stream(LPSTR filename,
 
   if (r.descriptor->stream_gate_7c != 0) {
     while (r.pending_output_records < 0x15) {
-      if (sub_5c9ec0(runtime) == -1) break;
-      if (sub_5c9ec0(runtime) == -1) break;
+      if (media_read_chunk(runtime) == -1) break;
+      if (media_read_chunk(runtime) == -1) break;
     }
   } else {
     while (r.pending_read_records < 0x14) {
-      if (sub_5c9ec0(runtime) == -1) break;
+      if (media_read_chunk(runtime) == -1) break;
     }
   }
   r.descriptor->stream_gate_80 =
@@ -859,15 +859,15 @@ int __fastcall MediaRuntime::initialize_stream(LPSTR filename,
 }
 
 // ORIGINAL: 0x005CB220 sub_5cb220 0x005CB220-0x005CB60B BYTE_EXACT
-// symbol    @sub_5cb220@4
+// symbol    @media_play_loop@4
 // kind      game
 // TRIED: __thiscall member (class Sub5cb220Obj) with `this` reassigned to *(int**)this, matching Ghidra's structure closely; BOTH indirect calls (slots 9 and 12) are COM-style (interface pushed as an explicit stack arg, not passed in ecx) despite the brief's emitter flagging only slot 9 - confirmed by the raw asm's "push eax; call [ecx+0x30]" shape for slot 12 too, per LEVER 3. MISMATCH #0 (frame layout), not chased further.
-extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor) {
+extern "C" void __fastcall media_play_loop(MediaDescriptor *descriptor) {
   // Every field goes through r->descriptor, reloaded at each use.
   MediaRuntime *r = descriptor->runtime;
   if ((r->descriptor->flags & 0x00030000) == 0x00030000)
     SetThreadPriority(GetCurrentThread(), (int)r->descriptor->priority);
-  if (r->sub_5ce2b0() != 0) goto finish_worker;
+  if (r->start_audio_thread() != 0) goto finish_worker;
 
   r->descriptor->progress_value = 0;
   InterlockedExchange(&r->descriptor->state, 1);
@@ -891,7 +891,7 @@ extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor) {
       if ((r->descriptor->flags & 0x00008000) != 0) {
         Sleep(0);
         mmioSeek(r->descriptor->stream, r->channel_seek_position, SEEK_SET);
-        r->channel_state = sub_5c9ec0(r);
+        r->channel_state = media_read_chunk(r);
       } else {
         r->channel_state = -1;
       }
@@ -899,28 +899,28 @@ extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor) {
     }
     if (r->pending_output_records < 0x16 &&
         r->pending_read_records < 0x16) {
-      int result = sub_5c9ec0(r);
+      int result = media_read_chunk(r);
       r->channel_poll_result = result;
       switch (result) {
       case -1:
         if ((r->descriptor->flags & 0x00008000) != 0) {
           Sleep(0);
           mmioSeek(r->descriptor->stream, r->channel_seek_position, SEEK_SET);
-          r->channel_state = sub_5c9ec0(r);
+          r->channel_state = media_read_chunk(r);
         } else {
           r->channel_state = -1;
         }
         break;
       case 1:
         if (r->descriptor->stream_gate_7c != 0) {
-          r->channel_state = sub_5c9ec0(r);
+          r->channel_state = media_read_chunk(r);
           if (r->channel_state == 1) r->descriptor->stream_gate_7c = 0;
         }
         break;
       case 2:
         if (r->descriptor->stream_gate_80 == 0 ||
             r->pending_output_records < 0x16)
-          r->channel_state = sub_5c9ec0(r);
+          r->channel_state = media_read_chunk(r);
         break;
       }
     }
@@ -932,12 +932,12 @@ extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor) {
     }
     if (record->payload != 0) {
       if (r->descriptor->progress_value <= 2) {
-        sub_5cc940(r, record);
-        sub_5cb6c0(r);
+        media_present_record(r, record);
+        media_present_frame(r);
       } else {
         DWORD kind = record->kind;
         if (kind == 2 || kind == 1 || kind == 6 || kind == 5)
-          sub_5cc940(r, record);
+          media_present_record(r, record);
       }
       if ((r->descriptor->flags & 0x00040000) != 0 && r->descriptor->callback != 0 &&
           r->descriptor->callback() != 0)
@@ -946,7 +946,7 @@ extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor) {
       record->byte_count = 0;
       InterlockedIncrement(&r->read_consumer_cursor);
       InterlockedDecrement((LONG *)&r->pending_read_records);
-      r->sub_5cbbc0();
+      r->swap_frame_surfaces();
     }
 
     InterlockedIncrement(&r->descriptor->progress_counter);
@@ -980,16 +980,16 @@ extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor) {
   }
 
   r->end_ticks = GetTickCount();
-  r->sub_5ce2f0();
+  r->stop_audio_thread();
 finish_worker:
   r->release_playback_buffer();
   InterlockedExchange(&r->descriptor->state, 5);
 }
 
 // ORIGINAL: 0x005CB610 sub_5cb610 0x005CB610-0x005CB652 BYTE_EXACT
-// symbol    _sub_5cb610
+// symbol    _media_is_playing
 // kind      game
-extern "C" int __cdecl sub_5cb610(MediaDescriptor *d) {
+extern "C" int __cdecl media_is_playing(MediaDescriptor *d) {
   if (d->runtime != 0) {
     const volatile LONG &observed_state = d->state;
     if (d->runtime->protocol_gate != 0) return observed_state != 6;
@@ -999,9 +999,9 @@ extern "C" int __cdecl sub_5cb610(MediaDescriptor *d) {
 }
 
 // ORIGINAL: 0x005CB660 sub_5cb660 0x005CB660-0x005CB6BF BYTE_EXACT
-// symbol    _sub_5cb660
+// symbol    _media_stop
 // kind      game
-extern "C" int __cdecl sub_5cb660(MediaDescriptor *d) {
+extern "C" int __cdecl media_stop(MediaDescriptor *d) {
   MediaRuntime *runtime = d->runtime;
   DWORD protocol_gate = 0;
   if (runtime != 0) protocol_gate = runtime->protocol_gate;
@@ -1016,10 +1016,10 @@ extern "C" int __cdecl sub_5cb660(MediaDescriptor *d) {
 }
 
 // ORIGINAL: 0x005CB6C0 sub_5cb6c0 0x005CB6C0-0x005CBAD1 BYTE_EXACT
-// symbol    @sub_5cb6c0@4
+// symbol    @media_present_frame@4
 // kind      game
 // TRIED: the generated VCall shim (thiscall dispatch) - every indirect call here pushes the receiver explicitly before `call [reg+off]` (confirmed on all 16 call sites), so COM-style raw vtable-slot casts were used instead; case1/case2/case4 bodies transcribed from the disassembly (Ghidra under-reports some arg counts, e.g. slot 0x14/0x58/0x80 calls, corrected from raw asm). Diverges at instruction #0 (prologue register allocation).
-extern "C" void __fastcall sub_5cb6c0(MediaRuntime *runtime) {
+extern "C" void __fastcall media_present_frame(MediaRuntime *runtime) {
   DWORD flags = runtime->descriptor->flags;
   BYTE *palette_entries = runtime->descriptor->palette_entries_28;
   if ((flags & 0x00000800) != 0) return;
@@ -1042,34 +1042,34 @@ extern "C" void __fastcall sub_5cb6c0(MediaRuntime *runtime) {
     RECT source;
     source.left = 0;
     source.top = 0;
-    source.right = (LONG)(runtime->descriptor->output_width_64 - 1);
-    source.bottom = (LONG)(runtime->descriptor->output_height_60 - 1);
+    source.right = (LONG)(runtime->descriptor->output_width - 1);
+    source.bottom = (LONG)(runtime->descriptor->output_height - 1);
     RECT destination;
-    destination.left = (LONG)runtime->output_rect_left_14;
-    destination.top = (LONG)runtime->output_rect_top_18;
-    destination.right = (LONG)(runtime->output_rect_left_14 + runtime->output_rect_extent_0c);
-    destination.bottom = (LONG)(runtime->output_rect_top_18 + runtime->output_rect_height_10);
+    destination.left = (LONG)runtime->output_rect_left;
+    destination.top = (LONG)runtime->output_rect_top;
+    destination.right = (LONG)(runtime->output_rect_left + runtime->output_rect_extent);
+    destination.bottom = (LONG)(runtime->output_rect_top + runtime->output_rect_height);
     if (target->IsLost() == DDERR_SURFACELOST && target->Restore() != DD_OK)
       return;
 
     DWORD row;
     if ((runtime->descriptor->flags & 0x00000020) != 0) {
-      for (row = 0; row < runtime->descriptor->output_height_60; row += 2) {
-        destination.top = (LONG)(runtime->output_rect_top_18 + row);
-        destination.bottom = (LONG)(runtime->output_rect_top_18 + row + 1);
+      for (row = 0; row < runtime->descriptor->output_height; row += 2) {
+        destination.top = (LONG)(runtime->output_rect_top + row);
+        destination.bottom = (LONG)(runtime->output_rect_top + row + 1);
         source.top = (LONG)(row >> 1);
         source.bottom = (LONG)((row >> 1) + 1);
         target->Blt(&destination, runtime->descriptor->surface_1c, &source, DDBLT_WAIT, 0);
       }
     } else if ((runtime->descriptor->flags & 0x00000010) != 0) {
-      for (row = 0; row < runtime->descriptor->output_height_60; row += 2) {
-        destination.top = (LONG)(runtime->output_rect_top_18 + row);
-        destination.bottom = (LONG)(runtime->output_rect_top_18 + row + 1);
+      for (row = 0; row < runtime->descriptor->output_height; row += 2) {
+        destination.top = (LONG)(runtime->output_rect_top + row);
+        destination.bottom = (LONG)(runtime->output_rect_top + row + 1);
         source.top = (LONG)(row >> 1);
         source.bottom = (LONG)((row >> 1) + 1);
         target->Blt(&destination, runtime->descriptor->surface_1c, &source, DDBLT_WAIT, 0);
-        destination.top = (LONG)(row + runtime->output_rect_top_18 + 1);
-        destination.bottom = (LONG)(row + runtime->output_rect_top_18 + 2);
+        destination.top = (LONG)(row + runtime->output_rect_top + 1);
+        destination.bottom = (LONG)(row + runtime->output_rect_top + 2);
         target->Blt(&destination, runtime->descriptor->surface_1c, &source, DDBLT_WAIT, 0);
       }
     } else {
@@ -1086,10 +1086,10 @@ extern "C" void __fastcall sub_5cb6c0(MediaRuntime *runtime) {
       locked.dwSize = sizeof(locked);
       if (runtime->descriptor->surface_1c->Lock(0, &locked, DDLOCK_WAIT, 0) == DD_OK) {
         DWORD *destination_row = (DWORD *)locked.lpSurface;
-        DWORD row_dwords = runtime->descriptor->output_width_64 * 2 / 4;
+        DWORD row_dwords = runtime->descriptor->output_width * 2 / 4;
         DWORD *source_row = (DWORD *)runtime->owned_heap_638;
         int destination_pitch = locked.lPitch / 4;
-        for (DWORD row = 0; row < runtime->descriptor->output_height_60;
+        for (DWORD row = 0; row < runtime->descriptor->output_height;
              ++row, destination_row += destination_pitch, source_row += row_dwords) {
           for (DWORD i = 0; i < row_dwords; i += 8) {
             destination_row[i] = source_row[i];
@@ -1108,17 +1108,17 @@ extern "C" void __fastcall sub_5cb6c0(MediaRuntime *runtime) {
     break;
   case 4: {
     if ((flags & 0x00001000) != 0)
-      runtime->descriptor->draw_device_10->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, 0);
+      runtime->descriptor->draw_device->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, 0);
     RECT source;
     source.left = 0;
     source.top = 0;
-    source.right = (LONG)(runtime->descriptor->output_width_64 - 1);
-    source.bottom = (LONG)(runtime->descriptor->output_height_60 - 1);
+    source.right = (LONG)(runtime->descriptor->output_width - 1);
+    source.bottom = (LONG)(runtime->descriptor->output_height - 1);
     RECT destination;
-    destination.left = (LONG)runtime->output_rect_left_14;
-    destination.top = (LONG)runtime->output_rect_top_18;
-    destination.right = (LONG)(runtime->output_rect_left_14 + runtime->output_rect_extent_0c);
-    destination.bottom = (LONG)(runtime->output_rect_top_18 + runtime->output_rect_height_10);
+    destination.left = (LONG)runtime->output_rect_left;
+    destination.top = (LONG)runtime->output_rect_top;
+    destination.right = (LONG)(runtime->output_rect_left + runtime->output_rect_extent);
+    destination.bottom = (LONG)(runtime->output_rect_top + runtime->output_rect_height);
     if (runtime->descriptor->surface_1c->IsLost() == DDERR_SURFACELOST &&
         runtime->descriptor->surface_1c->Restore() != DD_OK)
       return;
@@ -1137,7 +1137,7 @@ extern "C" void __fastcall sub_5cb6c0(MediaRuntime *runtime) {
       return;
     }
     HRESULT result = runtime->descriptor->surface_14->Flip(0, DDFLIP_WAIT);
-    if (result != DD_OK) OutputDebugStringA(sub_5cf120(result));
+    if (result != DD_OK) OutputDebugStringA(media_hresult_text(result));
   }
 }
 
@@ -1160,17 +1160,17 @@ int __fastcall MediaRuntime::update_overlay(int show) {
   // The pinned call passes the runtime output rectangle as lpDestRect and
   // the whole overlay surface (0,0,width-1,height-1) as lpSrcRect.
   RECT destination_rectangle;
-  destination_rectangle.top = static_cast<LONG>(output_rect_top_18);
-  destination_rectangle.left = static_cast<LONG>(output_rect_left_14);
-  destination_rectangle.bottom = static_cast<LONG>(output_rect_top_18 + output_rect_height_10);
-  destination_rectangle.right = static_cast<LONG>(output_rect_left_14 + output_rect_extent_0c);
+  destination_rectangle.top = static_cast<LONG>(output_rect_top);
+  destination_rectangle.left = static_cast<LONG>(output_rect_left);
+  destination_rectangle.bottom = static_cast<LONG>(output_rect_top + output_rect_height);
+  destination_rectangle.right = static_cast<LONG>(output_rect_left + output_rect_extent);
 
   MediaDescriptor *const output = descriptor;
   RECT source_rectangle;
   source_rectangle.top = 0;
   source_rectangle.left = 0;
-  source_rectangle.right = static_cast<LONG>(output->output_width_64 - 1U);
-  source_rectangle.bottom = static_cast<LONG>(output->output_height_60 - 1U);
+  source_rectangle.right = static_cast<LONG>(output->output_width - 1U);
+  source_rectangle.bottom = static_cast<LONG>(output->output_height - 1U);
 
   const HRESULT result = output->surface_1c->UpdateOverlay(
       &source_rectangle, output->surface_14, &destination_rectangle, flags, &effects);
@@ -1211,7 +1211,7 @@ Purpose: After a read-record event, update the associated media descriptor.
 //            same (measured); the divergence is edx-vs-esi register choice
 //            at the very first load, before any branch, so it is register
 //            allocation rather than a source shape this tree controls.
-// symbol    ?sub_5cbbc0@MediaRuntime@@QAEXXZ
+// symbol    ?swap_frame_surfaces@MediaRuntime@@QAEXXZ
 // size      53 bytes
 // prototype
 // callers   2   call targets   0
@@ -1221,7 +1221,7 @@ Purpose: After a read-record event, update the associated media descriptor.
 Return Value: n/a
 Status: Complete
 */
-void MediaRuntime::sub_5cbbc0() {
+void MediaRuntime::swap_frame_surfaces() {
     // The first word of MediaRuntime is its descriptor pointer. Pinned
     // 0x5CBBC0 swaps descriptor +0x1c/+0x20 only when queue kind is 1,
     // then independently swaps +0x4c/+0x50 when descriptor flags contain
@@ -1236,20 +1236,20 @@ void MediaRuntime::sub_5cbbc0() {
     }
     view = descriptor;
     if ((view->flags & 0x800U) != 0) {
-        BYTE *previous_alternate = view->provided_output_alternate_50;
-        view->provided_output_alternate_50 = view->provided_output_base_4c;
+        BYTE *previous_alternate = view->provided_output_alternate;
+        view->provided_output_alternate = view->provided_output_base;
         view = descriptor;
-        view->provided_output_base_4c = previous_alternate;
+        view->provided_output_base = previous_alternate;
     }
 }
 
 // ECX, EDX plus eight stack arguments; 5CC150 supplies exactly this layout.
 // ORIGINAL: 0x005CBC00 sub_5cbc00 0x005CBC00-0x005CBE2A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover packed components using full-word widths, the original negative-C saturation and the sum of all three component widths; preserve the unused stack argument and selected VC6/x86 shift behavior.","evidence":["The complete 205-instruction leaf at 5CBC00..5CBE2A reads incoming stack slots +4,+12,+16,+20,+24,+28,+32, never +8, and retains RET 0x20 for all eight stack arguments.","Pinned 5CBE00/5CBE08/5CBE0F load incoming +16/+20/+12 after accounting for the 0x14 frame and saved registers: the final test sums the B/C/A widths, not the unused +8 argument.","Pinned 5CBD45 compares rounded C against its lower bound; 5CBD47 accepts values at or above it, otherwise 5CBD49 reaches 5CBD6F MOV EBX,ECX before the signed borrow test at 5CBD71.","Pinned full-word width loads feed direct CL shifts, and per-component maxima remain live through final packing; the existing caller derives nonnegative channel popcounts with a total of 15 or 16."]}
-// symbol    @sub_5cbc00@40
+// symbol    @media_pack_components@40
 // kind      game
 // TRIED: IDA's 8-arg __stdcall guess; disasm shows ecx/edx as real args (fastcall, 10 logical params) and Ghidra's final-sum check param_5+param_6+param_7 is wrong - raw disasm reads [esp+0x2c](param_4)+[esp+0x34](param_6)+[esp+0x38](param_7). Prologue register/stack-frame shape (#0 sub vs push) not chased.
-extern "C" int __fastcall sub_5cbc00(
+extern "C" int __fastcall media_pack_components(
     int sample, int component_a, int component_b, int unused,
     int component_a_bits, int component_b_bits, int component_c_bits,
     int component_a_shift, int component_b_shift, int component_c_shift) {
@@ -1307,20 +1307,20 @@ extern "C" int __fastcall sub_5cbc00(
 
 // Native receiver is MediaRuntime; its first pointer is MediaDescriptor*.
 // ORIGINAL: 0x005CBE30 sub_5cbe30 0x005CBE30-0x005CC14A BYTE_EXACT
-// symbol    @sub_5cbe30@4
+// symbol    @media_setup_surfaces@4
 // kind      game
 // TRIED: MISMATCH #9 lea/push - thiscall member with local array frame layout differs from the original's; register/stack allocation for the two 91-int DDCAPS scratch buffers does not reproduce the original's `sub esp, 0x364` + rep-stosd shape byte-for-byte.
 // LEVER: `descriptor->` re-read at each use except one cached pointer for the
 //        pixel-format block; red/green counts written out, the helper called
 //        for blue (so this caller must not inline it), signed shift masks.
-//        The image passes this runtime in EDX to the fastcall sub_5cc450.
-extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime) {
+//        The image passes this runtime in EDX to the fastcall build_clamp_tables.
+extern "C" void __fastcall media_setup_surfaces(MediaRuntime *runtime) {
   if (runtime->descriptor->stream_gate_80 != 0) return;
 
-  if (runtime->descriptor->draw_device_10 == 0 && runtime->descriptor->draw_query_interface_0c != 0) {
+  if (runtime->descriptor->draw_device == 0 && runtime->descriptor->draw_query_interface != 0) {
     runtime->release_interface_10 = 1;
-    runtime->descriptor->draw_query_interface_0c->QueryInterface(
-        IID_IDirectDraw2, (void **)&runtime->descriptor->draw_device_10);
+    runtime->descriptor->draw_query_interface->QueryInterface(
+        IID_IDirectDraw2, (void **)&runtime->descriptor->draw_device);
   }
 
   int result_kind;
@@ -1331,11 +1331,11 @@ extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime) {
     caps_a.dwSize = 0x16c;
     memset(&caps_b, 0, sizeof(caps_b));
     caps_b.dwSize = 0x16c;
-    if (runtime->descriptor->draw_device_10->GetCaps(&caps_a, &caps_b) == DD_OK) {
-      if ((runtime->descriptor->capability_options_08 & 2) != 0 &&
+    if (runtime->descriptor->draw_device->GetCaps(&caps_a, &caps_b) == DD_OK) {
+      if ((runtime->descriptor->capability_options & 2) != 0 &&
           (caps_a.dwCaps & 0x2000) != 0 && (caps_a.dwCaps & 0x4000) != 0) {
         result_kind = 2;
-      } else if ((runtime->descriptor->capability_options_08 & 4) != 0 &&
+      } else if ((runtime->descriptor->capability_options & 4) != 0 &&
                  (caps_a.dwCaps & 0x100) != 0 &&
                  (caps_a.dwCaps & 0x200) != 0) {
         result_kind = 4;
@@ -1357,8 +1357,8 @@ extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime) {
     memset(&surface_description, 0, sizeof(surface_description));
     surface_description.dwSize = sizeof(surface_description);
     if (runtime->descriptor->surface_14->GetSurfaceDesc(&surface_description) == DD_OK) {
-      runtime->surface_width_004 = surface_description.dwWidth;
-      runtime->surface_height_008 = surface_description.dwHeight;
+      runtime->surface_width = surface_description.dwWidth;
+      runtime->surface_height = surface_description.dwHeight;
     }
 
     MediaDescriptor *d = runtime->descriptor;
@@ -1378,7 +1378,7 @@ extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime) {
     if (runtime->descriptor->pixel_format.total_component_bits == 8 &&
         (runtime->descriptor->flags & 0x04000000) == 0) {
       runtime->descriptor->palette_entries_28 = (BYTE *)malloc(0x400);
-      runtime->descriptor->draw_device_10->CreatePalette(
+      runtime->descriptor->draw_device->CreatePalette(
           0x44, (LPPALETTEENTRY)runtime->descriptor->palette_entries_28, &runtime->descriptor->palette_24, 0);
       memset(runtime->descriptor->palette_entries_28, 0, 0x400);
       runtime->descriptor->surface_14->SetPalette(runtime->descriptor->palette_24);
@@ -1389,7 +1389,7 @@ extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime) {
 
   if (runtime->descriptor->pixel_format.total_component_bits == 0x10 ||
       runtime->descriptor->pixel_format.total_component_bits == 0x0f) {
-    sub_5cc150(0xff, (int)runtime->descriptor->pixel_format.red_bits,
+    media_build_component_words(0xff, (int)runtime->descriptor->pixel_format.red_bits,
                (int)runtime->descriptor->pixel_format.green_bits,
                (int)runtime->descriptor->pixel_format.blue_bits,
                (int)runtime->descriptor->pixel_format.red_shift,
@@ -1398,7 +1398,7 @@ extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime) {
   } else {
     media_build_chroma_tables(0xff);
   }
-  runtime->descriptor->pixel_format.sub_5cc450(runtime);
+  runtime->descriptor->pixel_format.build_clamp_tables(runtime);
 
   for (int input = -0x200; input < 0x200; ++input) {
     int clamped = input;
@@ -1413,31 +1413,31 @@ extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime) {
 
 // Native caller passes ECX, EDX and five stack dwords; writes all three banks.
 // ORIGINAL: 0x005CC150 sub_5cc150 0x005CC150-0x005CC2A9 BYTE_EXACT
-// symbol    @sub_5cc150@28
+// symbol    @media_build_component_words@28
 // kind      game
 // TRIED: catalogue head is stdcall(a1..a5) but the body reads ecx/edx directly as real values at entry (mov ebx,edx; mov edi,ecx) - PROPOSAL: __fastcall(ecxArg, edxArg, a1..a5); ret 0x14 cleans exactly the 5 stack ints, consistent with fastcall. Call-site argument order for the 2nd/3rd loops was cross-checked against the ghidra decompile's param_1..param_7 (fastcall) naming, which also confirms two of the fixed-point angle computations per loop are dead (computed, never read by the callee).
 // The original sets no return value (EAX keeps the last result); callers
 // ignore it. The shared declaration stays int.
 #pragma warning(disable : 4716)
-extern "C" int __fastcall sub_5cc150(int ecx_arg, int edx_arg, int a1,
+extern "C" int __fastcall media_build_component_words(int ecx_arg, int edx_arg, int a1,
                                      int a2, int a3, int a4, int a5) {
   DWORD *words = movie_media_conversion_tables.packed_component_words;
   int index;
   for (index = 0; index < 128; ++index) {
     int angle = (int)(signed char)((index << 1) + 1) + 0x80;
-    words[index] = (DWORD)sub_5cbc00(angle, angle, angle, ecx_arg, edx_arg,
+    words[index] = (DWORD)media_pack_components(angle, angle, angle, ecx_arg, edx_arg,
                         a1, a2, a3, a4, a5);
   }
   for (index = 0; index < 128; ++index) {
     int first = media_fixed_mul(-0x5816, (signed char)((index << 1) + 1));
     int second = media_fixed_mul(0x1c5a1, (signed char)((index << 1) + 1));
-    words[256 + index] = (DWORD)sub_5cbc00(0, first, second, 0, edx_arg,
+    words[256 + index] = (DWORD)media_pack_components(0, first, second, 0, edx_arg,
                         a1, a2, a3, a4, a5);
   }
   for (index = 0; index < 128; ++index) {
     int first = media_fixed_mul(0x166e9, (signed char)((index << 1) + 1));
     int second = media_fixed_mul(-0xb6cf, (signed char)((index << 1) + 1));
-    words[128 + index] = (DWORD)sub_5cbc00(first, second, 0, 0, edx_arg,
+    words[128 + index] = (DWORD)media_pack_components(first, second, 0, 0, edx_arg,
                         a1, a2, a3, a4, a5);
   }
 }
@@ -1540,10 +1540,10 @@ int __fastcall media_component_mask_bits_31(uint32_t value) {
 // The receiver is the embedded MediaPixelFormat subobject at descriptor +2C.
 // 5CBE30 explicitly computes ECX as descriptor+0x2c before this call.
 // ORIGINAL: 0x005CC450 sub_5cc450 0x005CC450-0x005CC70D BYTE_EXACT
-// symbol    ?sub_5cc450@MediaPixelFormat@@QAIXPAUMediaRuntime@@@Z
+// symbol    ?build_clamp_tables@MediaPixelFormat@@QAIXPAUMediaRuntime@@@Z
 // kind      game
 // TRIED: __thiscall member over a PixelFormat-like struct (bit counts at self+0/4/8, shifts at self+0xc/0x10/0x14, a flag at self+0x1c). Loop 1 builds three 512-entry float-derived tables (0x9c6f2c/772c/7f2c) from clamped index -0x100..0xff using six FPU constants at fixed .rdata addresses (dereferenced as plain float/double loads, not transcribed as literals since their bit patterns are unknown); loops 2-4 build three 256-entry integer shift/clamp tables (0x9c872c/8bf4/ 900c) per RGB channel from the struct fields. Ghidra's `__ftol()` no-arg calls were replaced with ordinary `(int)` casts on the FPU expressions, which is what the compiler lowers to `call __ftol` itself. Compiles and matches the first 26 instructions (all of the integer clamp/index setup); diverges at #26 (`fld` vs `lea`) once the FPU stack scheduling for the three-way `fld st(0)` duplication starts - x87 stack scheduling, not source form, and not chased further given the size of the function.
-void __fastcall MediaPixelFormat::sub_5cc450(MediaRuntime *) {
+void __fastcall MediaPixelFormat::build_clamp_tables(MediaRuntime *) {
   for (int value = -0x100; value < 0x100; ++value) {
     int clamped = value;
     if (clamped < -0x40) clamped = -0x40;
@@ -1615,10 +1615,10 @@ void __fastcall MediaPixelFormat::sub_5cc450(MediaRuntime *) {
 }
 
 // ORIGINAL: 0x005CC710 sub_5cc710 0x005CC710-0x005CC856 BYTE_EXACT
-// symbol    ?sub_5cc710@MediaRuntime@@QAEXXZ
+// symbol    ?release_session_buffers@MediaRuntime@@QAEXXZ
 // kind      game
 // TRIED: the four vtable-slot-2 calls read `push piVar1; mov ecx, [piVar1]; call dword ptr [ecx+8]` - a plain function-pointer call taking one explicit pointer argument, NOT a thiscall dispatch (the receiver never lands in ecx before the call), so these are cdecl function-pointer casts, not virtual calls through an introduced class. `sub_5cbae0` similarly cannot be called by name (catalogued unmangled with no CRT_SIGNATURES entry, so declfix leaves it nullary - C2660 direct, C2733 redeclared) and the real call passes `this` in ecx and a literal 0 in edx with no stack push, i.e. __fastcall(void*, int); routed through a __fastcall function-pointer cast. Best reached: MISMATCH, edit_count 4, 338 bytes vs 326, mnemonic similarity ~0.98.
-void MediaRuntime::sub_5cc710() {
+void MediaRuntime::release_session_buffers() {
   if (teardown_gate_3c != 0) {
     if (decoded_pixel_blocks != 0) { free(decoded_pixel_blocks); decoded_pixel_blocks = 0; }
     if (motion_coordinates != 0) { free(motion_coordinates); motion_coordinates = 0; }
@@ -1643,8 +1643,8 @@ void MediaRuntime::sub_5cc710() {
       descriptor->surface_1c = 0;
     }
     if (release_interface_10 != 0) {
-      descriptor->draw_device_10->Release();
-      descriptor->draw_device_10 = 0;
+      descriptor->draw_device->Release();
+      descriptor->draw_device = 0;
       release_interface_10 = 0;
     }
     teardown_gate_3c = 0;
@@ -1656,12 +1656,12 @@ void MediaRuntime::sub_5cc710() {
 // surface, queries Surface2, applies source-blit color key {1,1}, then
 // publishes the queried surface only on success.
 // ORIGINAL: 0x005CC860 sub_5cc860 0x005CC860-0x005CC935 BYTE_EXACT
-// symbol    @sub_5cc860@20
+// symbol    @media_create_overlay_surface@20
 // kind      game
 // TRIED: __stdcall(int,int,int) per IDA's guess - entry reads ecx/edx directly with no matching stack slot, so this is __fastcall with param_1/param_2 in ecx/edx. The three vtable-style calls push their receiver as an explicit stack arg rather than loading it into ecx, so they are plain function-pointer calls through *(vtable+off), not C++ virtual dispatch; exact stack slot reuse for the WSA-shaped struct (0x6c/0x1007/0x80/0x20/4) not nailed down byte-for-byte.
 // LEVER: both failures share one Release tail and the result local; the
 //        color key flag is DDCKEY_DESTOVERLAY (push 4), not SRCBLT.
-extern "C" int __fastcall sub_5cc860(IDirectDraw2 *provider,
+extern "C" int __fastcall media_create_overlay_surface(IDirectDraw2 *provider,
                                      IDirectDrawSurface2 **output,
                                      int width, int height, int fourcc) {
   DDSURFACEDESC description;
@@ -1705,9 +1705,9 @@ extern "C" int __fastcall sub_5cc860(IDirectDraw2 *provider,
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005CC940 0x005CD28C 0x005CD2A8 0x005CC985
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005CC940 0x005CD2A8 0x005CD2C4 0x005CCE0D
 // ORIGINAL: 0x005CC940 sub_5cc940 0x005CC940-0x005CD28C BYTE_EXACT
-// symbol    @sub_5cc940@8
+// symbol    @media_present_record@8
 // kind      game
-// TRIED: a DirectDraw surface-format-change/blit handler (COM vtable dispatch through IDirectDrawSurface-shaped interfaces, confirmed by the 0x887601c2/DDERR_SURFACELOST-style comparisons and the guidance's own COM-dispatch note). Landed: __fastcall signature (ecx=param_1, edx=param_2, matches `mov eax,edx; mov esi,ecx` at entry), the first switch's dispatch table resolved directly from the image at 0x5CD28C (parsed the PE section table by hand since no RESOLVED JUMP TABLE section was printed for this address: index->target is 0->0x5CC9D4, 1->0x5CC9EF, 2->0x5CC98C, 3->0x5CC9A7, 4..6->0x5CC9DD), the geometry/clip-flag field arithmetic (param_1[3..6]), the COM CreateSurface/QueryInterface/TestCooperativeLevel/Restore/Lock call sequence with real vtable slot numbers (0x10/0x14/0x18/0x1c/0x20 => the emitter's own slots 5,6,13,24,25,27,32) and real arguments, and the second switch's call-out shape to the already-catalogued blit helpers (sub_5cd8d0/5cd980/5cda30/5d35b0/5d4020/5d3980/5d3df0/5d3f50). Case 3 of the second switch is a pixel-format converter that packs 1/3/6 source bytes into 32-bit BGRA-ish words via byte-granularity CONCAT31 before calling sub_5cd560/5cd3b0 (16bpp) or sub_5d02cc/5cfaed (raw copy) - left as a placeholder (TRIED) rather than guess the per-run-type byte layout without more time.
+// TRIED: a DirectDraw surface-format-change/blit handler (COM vtable dispatch through IDirectDrawSurface-shaped interfaces, confirmed by the 0x887601c2/DDERR_SURFACELOST-style comparisons and the guidance's own COM-dispatch note). Landed: __fastcall signature (ecx=param_1, edx=param_2, matches `mov eax,edx; mov esi,ecx` at entry), the first switch's dispatch table resolved directly from the image at 0x5CD28C (parsed the PE section table by hand since no RESOLVED JUMP TABLE section was printed for this address: index->target is 0->0x5CC9D4, 1->0x5CC9EF, 2->0x5CC98C, 3->0x5CC9A7, 4..6->0x5CC9DD), the geometry/clip-flag field arithmetic (param_1[3..6]), the COM CreateSurface/QueryInterface/TestCooperativeLevel/Restore/Lock call sequence with real vtable slot numbers (0x10/0x14/0x18/0x1c/0x20 => the emitter's own slots 5,6,13,24,25,27,32) and real arguments, and the second switch's call-out shape to the already-catalogued blit helpers (media_decode_frame_16/5cd980/5cda30/5d35b0/5d4020/5d3980/5d3df0/5d3f50). Case 3 of the second switch is a pixel-format converter that packs 1/3/6 source bytes into 32-bit BGRA-ish words via byte-granularity CONCAT31 before calling media_fill_block_16/5cd3b0 (16bpp) or media_decode_tile_16/5cfaed (raw copy) - left as a placeholder (TRIED) rather than guess the per-run-type byte layout without more time.
 // Rewritten from the image: flags 0x400 set takes the FourCC path and clear
 // the CreateSurface path (the old body had them swapped); the fill colour is
 // 1; the FourCC array and CreateSurface descriptor stay uninitialized; the
@@ -1718,7 +1718,7 @@ extern "C" int __fastcall sub_5cc860(IDirectDraw2 *provider,
 // with case 3's step/row_phase; the scale table uses a linear subscript.
 // Left: surface/alternate frame slots swapped, the 0x08000000 Lock path's
 // duplicated assignment tail, and the case-3 register choice (0.95).
-extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
+extern "C" void __fastcall media_present_record(MediaRuntime *runtime,
                                      MediaQueueRecord *record) {
   // Native callers 5CABE8/5CAC11/5CB460/5CB489 do not consume EAX.
   BYTE *packet = record->payload;
@@ -1745,31 +1745,31 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     RECT fill_rectangle;
   } dd;
   memset(&dd.locked, 0, sizeof(dd.locked));
-  runtime->selected_record_kind_39c = record_kind;
+  runtime->selected_record_kind = record_kind;
   dd.locked.dwSize = sizeof(dd.locked);
 
   switch (record_kind) {
   case 3:
-    runtime->descriptor->output_width_64 = *(SHORT *)packet;
-    runtime->descriptor->output_height_60 = *(SHORT *)(packet + 2);
-    runtime->record_scale_byte_048 = packet[4];
+    runtime->descriptor->output_width = *(SHORT *)packet;
+    runtime->descriptor->output_height = *(SHORT *)(packet + 2);
+    runtime->record_scale_byte = packet[4];
     break;
   case 4:
-    runtime->descriptor->output_width_64 = *(SHORT *)packet;
-    runtime->descriptor->output_height_60 = *(SHORT *)(packet + 2);
-    runtime->record_scale_byte_048 = packet[4];
+    runtime->descriptor->output_width = *(SHORT *)packet;
+    runtime->descriptor->output_height = *(SHORT *)(packet + 2);
+    runtime->record_scale_byte = packet[4];
     runtime->record_option_040 = packet[7] & 2;
     runtime->record_option_044 = packet[7] & 1;
     break;
   case 1:
-    sub_5cd750(runtime, packet);
+    media_read_frame_header(runtime, packet);
     break;
   case 5:
   case 6:
   case 7: {
     const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(packet);
-    runtime->descriptor->output_width_64 = frame->width;
-    runtime->descriptor->output_height_60 = frame->height;
+    runtime->descriptor->output_width = frame->width;
+    runtime->descriptor->output_height = frame->height;
     break;
   }
   }
@@ -1781,28 +1781,28 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
   // its key stays 0x18007 (sg r108).
   // WORKAROUND(decl): the first top_18 store is dead (the later one replaces
   // it); it only keeps top_18 mentioned before left_14. Emits no code.
-  runtime->output_rect_top_18 = 0;
-  runtime->output_rect_left_14 = 0;
-  runtime->output_rect_top_18 = 0;
-  runtime->output_rect_extent_0c = runtime->descriptor->output_width_64;
-  runtime->output_rect_height_10 = runtime->descriptor->output_height_60;
-  if ((runtime->descriptor->flags & 0x40) != 0) runtime->output_rect_extent_0c <<= 1;
+  runtime->output_rect_top = 0;
+  runtime->output_rect_left = 0;
+  runtime->output_rect_top = 0;
+  runtime->output_rect_extent = runtime->descriptor->output_width;
+  runtime->output_rect_height = runtime->descriptor->output_height;
+  if ((runtime->descriptor->flags & 0x40) != 0) runtime->output_rect_extent <<= 1;
   if ((runtime->descriptor->flags & 0x10) != 0 || (runtime->descriptor->flags & 0x20) != 0)
-    runtime->output_rect_height_10 <<= 1;
+    runtime->output_rect_height <<= 1;
   if ((runtime->descriptor->flags & 0x04) != 0)
-    runtime->output_rect_left_14 =
-        (int)(runtime->surface_width_004 - runtime->output_rect_extent_0c) >> 1;
+    runtime->output_rect_left =
+        (int)(runtime->surface_width - runtime->output_rect_extent) >> 1;
   if ((runtime->descriptor->flags & 0x08) != 0)
-    runtime->output_rect_top_18 =
-        (int)(runtime->surface_height_008 - runtime->output_rect_height_10) >> 1;
+    runtime->output_rect_top =
+        (int)(runtime->surface_height - runtime->output_rect_height) >> 1;
   if ((runtime->descriptor->flags & 0x01) != 0)
-    runtime->output_rect_left_14 += runtime->descriptor->geometry_offset_x_68;
+    runtime->output_rect_left += runtime->descriptor->geometry_offset_x;
   if ((runtime->descriptor->flags & 0x02) != 0)
-    runtime->output_rect_top_18 += runtime->descriptor->geometry_offset_y_6c;
+    runtime->output_rect_top += runtime->descriptor->geometry_offset_y;
   if ((runtime->descriptor->flags & 0x80) != 0)
-    runtime->output_rect_extent_0c = runtime->descriptor->geometry_width_override_70;
+    runtime->output_rect_extent = runtime->descriptor->geometry_width_override;
   if ((runtime->descriptor->flags & 0x100) != 0)
-    runtime->output_rect_height_10 = runtime->descriptor->geometry_height_override_74;
+    runtime->output_rect_height = runtime->descriptor->geometry_height_override;
 
   if ((runtime->descriptor->flags & 0x800) == 0) {
     DWORD fourcc_count;
@@ -1810,32 +1810,32 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     fourcc_count = 0x40;
     if ((runtime->descriptor->flags & 0x400) != 0) {
       if (runtime->queue_record_kind != 1 && runtime->descriptor->surface_1c == 0) {
-        if (runtime->descriptor->draw_device_10->GetFourCCCodes(
+        if (runtime->descriptor->draw_device->GetFourCCCodes(
                 &fourcc_count, dd.fourcc_codes) == DD_OK) {
           if (runtime->queue_record_kind == 4) {
-            if (sub_5cdad0(runtime->descriptor->draw_device_10,
+            if (media_create_offscreen_surface(runtime->descriptor->draw_device,
                            &runtime->descriptor->surface_1c,
-                           (int)runtime->descriptor->output_width_64,
-                           (int)runtime->descriptor->output_height_60,
+                           (int)runtime->descriptor->output_width,
+                           (int)runtime->descriptor->output_height,
                            0x32595559) != 0)
               runtime->queue_record_kind = 1;
-          } else if (sub_5cc860(runtime->descriptor->draw_device_10,
+          } else if (media_create_overlay_surface(runtime->descriptor->draw_device,
                                 &runtime->descriptor->surface_1c,
-                                (int)runtime->descriptor->output_width_64,
-                                (int)runtime->descriptor->output_height_60,
+                                (int)runtime->descriptor->output_width,
+                                (int)runtime->descriptor->output_height,
                                 0x32595559) != 0) {
             runtime->queue_record_kind = 1;
           } else {
             runtime->owned_heap_638 = (BYTE *)malloc(
-                runtime->descriptor->output_width_64 *
-                runtime->descriptor->output_height_60 * 2);
+                runtime->descriptor->output_width *
+                runtime->descriptor->output_height * 2);
             memset(&dd.fill_effects, 0, sizeof(dd.fill_effects));
             dd.fill_effects.dwSize = sizeof(dd.fill_effects);
             dd.fill_effects.dwFillColor = 1;
-            dd.fill_rectangle.left = runtime->output_rect_left_14;
-            dd.fill_rectangle.right = runtime->output_rect_extent_0c + dd.fill_rectangle.left;
-            dd.fill_rectangle.top = runtime->output_rect_top_18;
-            dd.fill_rectangle.bottom = runtime->output_rect_height_10 + dd.fill_rectangle.top;
+            dd.fill_rectangle.left = runtime->output_rect_left;
+            dd.fill_rectangle.right = runtime->output_rect_extent + dd.fill_rectangle.left;
+            dd.fill_rectangle.top = runtime->output_rect_top;
+            dd.fill_rectangle.bottom = runtime->output_rect_height + dd.fill_rectangle.top;
             runtime->descriptor->surface_14->Blt(&dd.fill_rectangle, 0, 0, 0x01000400,
                                                  &dd.fill_effects);
             runtime->output_handle_candidate = 1;
@@ -1850,15 +1850,15 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       dd.surface_description.ddsCaps.dwCaps = 0x40;
       if ((runtime->descriptor->flags & 0x180) != 0)
         dd.surface_description.ddsCaps.dwCaps = 0x840;
-      dd.surface_description.dwWidth = runtime->descriptor->output_width_64;
-      dd.surface_description.dwHeight = runtime->descriptor->output_height_60;
+      dd.surface_description.dwWidth = runtime->descriptor->output_width;
+      dd.surface_description.dwHeight = runtime->descriptor->output_height;
       if ((runtime->descriptor->flags & 0x40) != 0)
         dd.surface_description.dwWidth *= 2;
-      if (runtime->descriptor->draw_device_10->CreateSurface(
+      if (runtime->descriptor->draw_device->CreateSurface(
               &dd.surface_description, &created, 0) == DD_OK) {
         created->QueryInterface(IID_IDirectDrawSurface2,
                                 (void **)&runtime->descriptor->surface_1c);
-        if (runtime->descriptor->draw_device_10->CreateSurface(
+        if (runtime->descriptor->draw_device->CreateSurface(
                 &dd.surface_description, &created, 0) == DD_OK)
           created->QueryInterface(IID_IDirectDrawSurface2,
                                   (void **)&runtime->descriptor->surface_20);
@@ -1917,7 +1917,7 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     case 2:
       // 0x005CCD42: [ebp-0xc] stored before [ebp-4], as in the Lock tails.
       alternate = surface = runtime->owned_heap_638;
-      pitch = runtime->descriptor->output_width_64 << 1;
+      pitch = runtime->descriptor->output_width << 1;
       break;
     case 4:
       if (runtime->descriptor->surface_1c->Lock(0, &dd.locked, DDLOCK_WAIT, 0) != DD_OK)
@@ -1928,16 +1928,16 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       break;
     }
   } else {
-    surface = runtime->descriptor->provided_output_base_4c;
-    alternate = runtime->descriptor->provided_output_alternate_50;
-    pitch = runtime->descriptor->output_width_64 << 1;
+    surface = runtime->descriptor->provided_output_base;
+    alternate = runtime->descriptor->provided_output_alternate;
+    pitch = runtime->descriptor->output_width << 1;
     if ((runtime->descriptor->flags & 0x40) != 0) pitch <<= 1;
   }
 
-  switch (runtime->selected_record_kind_39c) {
+  switch (runtime->selected_record_kind) {
   case 3: {
     // Same block scale table as 5CD2D0's caller set, built inline here.
-    const int complement = 100 - (int)runtime->record_scale_byte_048;
+    const int complement = 100 - (int)runtime->record_scale_byte;
     const int first = complement * 22 / 100 + 8;
     const int last = complement * 50 / 100 + 10;
     const int step = last - first;
@@ -1959,14 +1959,14 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     // Offset the surface using the original pitch. Both formats start the
     // row loop after the optional pitch doubling (0x5CCEF4, 0x5CD006).
     if ((runtime->descriptor->flags & 0x40) != 0) {
-      surface += runtime->output_rect_top_18 * pitch +
-                 runtime->output_rect_left_14 * 4;
+      surface += runtime->output_rect_top * pitch +
+                 runtime->output_rect_left * 4;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
       BYTE *row = surface;
       source = packet + 8;
-      for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
+      for (DWORD block_y = 0; block_y < runtime->descriptor->output_height;
            row += pitch / 4 * 64, block_y += 16) {
-        for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
+        for (DWORD block_x = 0; block_x < runtime->descriptor->output_width;
              block_x += 16) {
           // The block address is derived from the column, not stepped as a
           // second variable: VC6's strength-reduced induction variable sets
@@ -1975,19 +1975,19 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
           BYTE *const block = row + block_x * 4;
           int run = *source++;
           if (run > 12) {
-            sub_5cfaed(source, block, (int)pitch);
+            media_decode_tile_32(source, block, (int)pitch);
           } else {
             switch (run) {
             case 3:
-              sub_5cd3b0(source[0], source[0], source[0], source[0], source[1],
+              media_fill_block_32(source[0], source[0], source[0], source[0], source[1],
                          source[2], (int *)block, pitch);
               break;
             case 6:
-              sub_5cd3b0(source[0], source[1], source[2], source[3], source[4],
+              media_fill_block_32(source[0], source[1], source[2], source[3], source[4],
                          source[5], (int *)block, pitch);
               break;
             case 12:
-              sub_5cd3b0(source[0], source[2], source[4], source[6], source[8],
+              media_fill_block_32(source[0], source[2], source[4], source[6], source[8],
                          source[10], (int *)block, pitch);
               break;
             }
@@ -1996,31 +1996,31 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
         }
       }
     } else {
-      surface += runtime->output_rect_top_18 * pitch +
-                 runtime->output_rect_left_14 * 2;
+      surface += runtime->output_rect_top * pitch +
+                 runtime->output_rect_left * 2;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
       BYTE *row = surface;
       source = packet + 8;
-      for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
+      for (DWORD block_y = 0; block_y < runtime->descriptor->output_height;
            row += pitch / 2 * 32, block_y += 16) {
-        for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
+        for (DWORD block_x = 0; block_x < runtime->descriptor->output_width;
              block_x += 16) {
           BYTE *const block = row + block_x * 2;
           int run = *source++;
           if (run > 12) {
-            sub_5d02cc(source, block, (int)pitch);
+            media_decode_tile_16(source, block, (int)pitch);
           } else {
             switch (run) {
             case 3:
-              sub_5cd560(source[0], source[0], source[0], source[0], source[1],
+              media_fill_block_16(source[0], source[0], source[0], source[0], source[1],
                          source[2], (int *)block, pitch);
               break;
             case 6:
-              sub_5cd560(source[0], source[1], source[2], source[3], source[4],
+              media_fill_block_16(source[0], source[1], source[2], source[3], source[4],
                          source[5], (int *)block, pitch);
               break;
             case 12:
-              sub_5cd560(source[0], source[2], source[4], source[6], source[8],
+              media_fill_block_16(source[0], source[2], source[4], source[6], source[8],
                          source[10], (int *)block, pitch);
               break;
             }
@@ -2032,45 +2032,45 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     break;
   }
   case 4:
-    sub_5cd2d0(runtime->decoder_context_3f8.block_transform_weights,
-               (int)runtime->record_scale_byte_048);
+    media_build_scale_table(runtime->decoder_context.block_transform_weights,
+               (int)runtime->record_scale_byte);
     if (runtime->queue_record_kind != 1) {
       // A const function pointer keeps the image's real call to 5CDA30.
       void (__fastcall *const decode_blocks)(MediaRuntime *, BYTE *, BYTE *,
-                                             BYTE *, unsigned int) = sub_5cda30;
+                                             BYTE *, unsigned int) = media_decode_frame_8;
       decode_blocks(runtime, packet + 8, surface, alternate, pitch);
     } else if ((runtime->descriptor->flags & 0x40) == 0 &&
                runtime->descriptor->pixel_format.total_component_bits <= 0x10) {
       // surface is advanced in place (it is dead after the switch): the image computes
       // the destination before the 0x30 test (0x5CD146-0x5CD156) and passes surface's
       // own web, with no separate destination local (fe 54 -> 16, sg r27).
-      surface += runtime->output_rect_top_18 * pitch + runtime->output_rect_left_14 * 2;
+      surface += runtime->output_rect_top * pitch + runtime->output_rect_left * 2;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
-      sub_5cd8d0(runtime, packet + 8, surface,
+      media_decode_frame_16(runtime, packet + 8, surface,
                  alternate, pitch);
     } else {
-      surface += runtime->output_rect_top_18 * pitch + runtime->output_rect_left_14 * 4;
+      surface += runtime->output_rect_top * pitch + runtime->output_rect_left * 4;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
-      sub_5cd980(runtime, packet + 8, surface,
+      media_decode_frame_32(runtime, packet + 8, surface,
                  alternate, pitch);
     }
     break;
   case 1:
-    sub_5d3df0(runtime, packet);
+    media_start_motion_frame(runtime, packet);
     if (runtime->descriptor->pixel_format.total_component_bits != 8)
-      sub_5d3f50(runtime);
-    sub_5d4020(runtime, surface, alternate, (int)pitch);
+      media_build_palette_words(runtime);
+    media_write_motion_frame(runtime, surface, alternate, (int)pitch);
     break;
   case 2:
-    sub_5d3980(runtime, packet);
-    sub_5d4020(runtime, surface, alternate, (int)pitch);
+    media_decode_motion_packet(runtime, packet);
+    media_write_motion_frame(runtime, surface, alternate, (int)pitch);
     break;
   case 5:
   case 6:
   case 7:
     // The image passes the packet and surface base unadjusted.
     decode_mad_frame(runtime, packet, surface, pitch,
-                     (int)runtime->selected_record_kind_39c);
+                     (int)runtime->selected_record_kind);
     break;
   }
 
@@ -2099,14 +2099,14 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
 // below are read from the pinned initial image with their float/double widths.
 // ORIGINAL: 0x005CD2D0 sub_5cd2d0 0x005CD2D0-0x005CD3A2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Preserve the original eight-by-eight coefficient walk and signed fixed-point rounding; retain the observed first-coefficient result under the existing integer ABI without asserting an original nominal return type.","evidence":["Pinned 5CD306/5CD367/5CD38E use signed IMUL into EDX:EAX; SHL EDX,16 and SHR EAX,16 combine product bits 16..47, and ADC EAX,EDX adds the carry from original product bit 15 before the DWORD store.","Pinned 5CD2E2 homes the quality-100 path's eight-row latch in the dead quality argument; the non-100 arm advances its coefficient cursor by 0x20 after eight elements until 0x100 bytes are consumed.","Pinned 5CD39A stores the final fixed-point result into destination[0], and the epilogue retains that value in EAX through RET; the mapped caller at 5CC940 does not consume it. The old fabricated zero return is not the observed register result."]}
-// symbol    _sub_5cd2d0
+// symbol    _media_build_scale_table
 // kind      game
 // TRIED: homed into general.cpp (its real TU) 2026-09-03 and reverted for one reason:
 // TRIED: `long long` (VC6 has none, use __int64); flat 64-iter loop instead of nested 8x8 do/while counted down
 // The original sets no return value (EAX keeps the last result); callers
 // ignore it. The shared declaration stays int.
 #pragma warning(disable : 4716)
-extern "C" int __cdecl sub_5cd2d0(DWORD *destination, int quality) {
+extern "C" int __cdecl media_build_scale_table(DWORD *destination, int quality) {
   if (quality == 100) {
     for (int row = 0; row < 8; ++row) {
       for (int column = 0; column != 8; ++column) {
@@ -2144,7 +2144,7 @@ Purpose: Fill one 8x8-block-pair frame fragment with the flat color the six
 // Typed owner implementation; native ABI/output, original reference targets
 // and exceptional behavior remain restoration obligations, not owner stubs.
 // ORIGINAL: 0x005CD3B0 sub_5cd3b0 0x005CD3B0-0x005CD556 BYTE_EXACT
-// symbol    ?sub_5cd3b0@@YAXDDDDDDPAHI@Z
+// symbol    ?media_fill_block_32@@YAXDDDDDDPAHI@Z
 // size      422 bytes
 // prototype void (__cdecl sub_5cd3b0)(char, char, char, char, char, char, int *, unsigned int)
 // callers   1   call targets   0
@@ -2154,7 +2154,7 @@ Purpose: Fill one 8x8-block-pair frame fragment with the flat color the six
 Status: Coverage transcription - unclaimed body (register allocation for the
         four fill loops differs past instruction 3; seed TRIED).
 */
-void __cdecl sub_5cd3b0(char luma_top_left, char luma_top_right, char luma_bottom_left, char luma_bottom_right,
+void __cdecl media_fill_block_32(char luma_top_left, char luma_top_right, char luma_bottom_left, char luma_bottom_right,
                         char chroma_first, char chroma_second, int *plane,
                         unsigned int stride_arg) {
     DWORD *const words = movie_media_conversion_tables.packed_component_words;
@@ -2204,7 +2204,7 @@ void __cdecl sub_5cd3b0(char luma_top_left, char luma_top_right, char luma_botto
 // setup owner: scale[0], packed bank 0, and packed banks 1/2. It indexes 128
 // entries in each packed bank and writes four 16-byte-wide, eight-row blocks.
 // ORIGINAL: 0x005CD560 sub_5cd560 0x005CD560-0x005CD74D BYTE_EXACT
-// symbol    _sub_5cd560
+// symbol    _media_fill_block_16
 // kind      game
 // TRIED: homed into general.cpp (its real TU) 2026-09-03 and reverted for one reason:
 // TRIED: (none - lands as MISMATCH #2 movsx/mov, likely helper-function extraction changing register scheduling around the sign-extend widen)
@@ -2212,9 +2212,9 @@ void __cdecl sub_5cd3b0(char luma_top_left, char luma_top_right, char luma_botto
 // 16.16 multiply, the components homed through the argument slot at
 // [ebp+0x18]/[ebp+0x1c] as a FIXMUL macro would, and 16-bit packing loops
 // (mov bx,dx; shl ebx,16; mov bx,dx) that no C spelling reproduces (vc6alloc
-// README, sub_5cd560 rounds 1-3); the fourth loop packs with si and counts in
+// README, media_fill_block_16 rounds 1-3); the fourth loop packs with si and counts in
 // edx where the first three use dx and the [ebp+0x1c] counter.
-extern "C" __declspec(naked) void __cdecl sub_5cd560(
+extern "C" __declspec(naked) void __cdecl media_fill_block_16(
     signed char component0, signed char component1, signed char component2,
     signed char component3, signed char component4, signed char component5,
     int *destination_words, unsigned int pitch) {
@@ -2404,8 +2404,8 @@ extern "C" __declspec(naked) void __cdecl sub_5cd560(
 }
 
 // ORIGINAL: 0x005CD750 sub_5cd750 0x005CD750-0x005CD8C5 BYTE_EXACT
-// TRIED: `extern "C" int __cdecl sub_5cd750()` fallback head; the entry `mov esi,ecx / mov [ebp-4],edx` with no stack reads is __fastcall(int*, uint*), so the signature was changed.
-// symbol    @sub_5cd750@8
+// TRIED: `extern "C" int __cdecl media_read_frame_header()` fallback head; the entry `mov esi,ecx / mov [ebp-4],edx` with no stack reads is __fastcall(int*, uint*), so the signature was changed.
+// symbol    @media_read_frame_header@8
 // kind      game
 // Hand-written unaligned word read (asm evidence: push/pop ecx around the
 // block and the neg/lea [8*ecx+0x20] shift count are not VC6 output). It
@@ -2427,14 +2427,14 @@ inline DWORD media_read_word(const BYTE *bytes) {
 }
 #pragma warning(default : 4035)
 
-extern "C" void __fastcall sub_5cd750(MediaRuntime *runtime,
+extern "C" void __fastcall media_read_frame_header(MediaRuntime *runtime,
                                       BYTE *packet) {
-  runtime->descriptor->output_width_64 = media_read_word(packet);
-  runtime->descriptor->output_height_60 = media_read_word(packet + 2);
-  runtime->unresolved_word_618 = media_read_word(packet + 4);
-  runtime->unresolved_word_61c = media_read_word(packet + 6);
+  runtime->descriptor->output_width = media_read_word(packet);
+  runtime->descriptor->output_height = media_read_word(packet + 2);
+  runtime->palette_first_index = media_read_word(packet + 4);
+  runtime->palette_entry_count = media_read_word(packet + 6);
 
-  for (int row = 0; row < (int)runtime->unresolved_word_61c; ++row) {
+  for (int row = 0; row < (int)runtime->palette_entry_count; ++row) {
     const DWORD scale = runtime->descriptor->setup_value_78;
     DWORD first = (DWORD)packet[row * 3 + 12] * scale / 100;
     DWORD second = (DWORD)packet[row * 3 + 13] * scale / 100;
@@ -2451,32 +2451,32 @@ extern "C" void __fastcall sub_5cd750(MediaRuntime *runtime,
 // ORIGINAL: 0x005CD8D0 sub_5cd8d0 0x005CD8D0-0x005CD97B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x5cd8d0 reloads runtime descriptor after each block helper before the width bound and after each row before the height bound; runtime +0x40 is reread for every block.", "The destination flows to packed byte/pixel writers without a disjointness contract. Output can therefore replace the runtime descriptor pointer or format option; no in-tree deliberate alias is asserted.", "Preserve the original helper branches, unchecked accesses, predictor/input initialization, sixteen-pixel steps and this format's distinct block/row byte strides."], "reason": "Retain live descriptor bounds and per-block format selection across caller-owned pixel output, matching the original sibling decoder loop rather than freezing the owner."}
 // TRIED: the given `__stdcall(int,int,int)` head - disasm reads edx with no prior init (a real 2nd register param) and `push ecx` at entry is pure stack reservation, not `this` preservation; rewrote as `__fastcall(int*,int,int,int,uint)` matching Ghidra's 5-param read, with differently-named cdecl externs for the two nullary-scaffolded callees. MISMATCH #4 push/mov, prologue register shape only.
-// symbol    @sub_5cd8d0@20
+// symbol    @media_decode_frame_16@20
 // kind      game
-extern "C" void __fastcall sub_5cd8d0(MediaRuntime *runtime,
+extern "C" void __fastcall media_decode_frame_16(MediaRuntime *runtime,
                                       BYTE *compressed, BYTE *destination,
                                       BYTE *unused, unsigned int pitch) {
   // The second fastcall argument arrives in EDX and is retained in +5F8.
   // The unused fourth logical argument remains present for the native stack
   // cleanup and is deliberately not repurposed.
-  runtime->decoder_context_3f8.predictor_500 = 0;
-  runtime->decoder_context_3f8.predictor_4fc = 0;
-  runtime->decoder_context_3f8.predictor_4f8 = 0;
-  runtime->decoder_context_3f8.compressed_input_200 = compressed;
-  runtime->decoder_context_3f8.bit_position_204 = 0;
+  runtime->decoder_context.predictor_500 = 0;
+  runtime->decoder_context.predictor_4fc = 0;
+  runtime->decoder_context.predictor_4f8 = 0;
+  runtime->decoder_context.compressed_input = compressed;
+  runtime->decoder_context.bit_position_204 = 0;
   (void)unused;
   BYTE *row_destination = destination;
-  for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
+  for (DWORD block_y = 0; block_y < runtime->descriptor->output_height;
        block_y += 0x10) {
     BYTE *block_destination = row_destination;
-    for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
+    for (DWORD block_x = 0; block_x < runtime->descriptor->output_width;
          block_x += 0x10) {
       if (runtime->record_option_040 != 0) {
-        sub_5d1466(block_destination, (int)pitch,
-                   &runtime->decoder_context_3f8);
+        media_decode_block_16_table(block_destination, (int)pitch,
+                   &runtime->decoder_context);
       } else {
-        sub_5d1842(block_destination, (int)pitch,
-                   &runtime->decoder_context_3f8);
+        media_decode_block_16(block_destination, (int)pitch,
+                   &runtime->decoder_context);
       }
       block_destination += 0x20;
     }
@@ -2486,29 +2486,29 @@ extern "C" void __fastcall sub_5cd8d0(MediaRuntime *runtime,
 
 // ORIGINAL: 0x005CD980 sub_5cd980 0x005CD980-0x005CDA2C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x5cd980 reloads runtime descriptor after each block helper before the width bound and after each row before the height bound; runtime +0x40 is reread for every block.", "The destination flows to packed byte/pixel writers without a disjointness contract. Output can therefore replace the runtime descriptor pointer or format option; no in-tree deliberate alias is asserted.", "Preserve the original helper branches, unchecked accesses, predictor/input initialization, sixteen-pixel steps and this format's distinct block/row byte strides."], "reason": "Retain live descriptor bounds and per-block format selection across caller-owned pixel output, matching the original sibling decoder loop rather than freezing the owner."}
-// symbol    @sub_5cd980@20
+// symbol    @media_decode_frame_32@20
 // kind      game
-extern "C" void __fastcall sub_5cd980(MediaRuntime *runtime,
+extern "C" void __fastcall media_decode_frame_32(MediaRuntime *runtime,
                                       BYTE *compressed, BYTE *destination,
                                       BYTE *unused, unsigned int pitch) {
-  runtime->decoder_context_3f8.predictor_500 = 0;
-  runtime->decoder_context_3f8.predictor_4fc = 0;
-  runtime->decoder_context_3f8.predictor_4f8 = 0;
-  runtime->decoder_context_3f8.compressed_input_200 = compressed;
-  runtime->decoder_context_3f8.bit_position_204 = 0;
+  runtime->decoder_context.predictor_500 = 0;
+  runtime->decoder_context.predictor_4fc = 0;
+  runtime->decoder_context.predictor_4f8 = 0;
+  runtime->decoder_context.compressed_input = compressed;
+  runtime->decoder_context.bit_position_204 = 0;
   (void)unused;
   BYTE *row_destination = destination;
-  for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
+  for (DWORD block_y = 0; block_y < runtime->descriptor->output_height;
        block_y += 0x10) {
     BYTE *block_destination = row_destination;
-    for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
+    for (DWORD block_x = 0; block_x < runtime->descriptor->output_width;
          block_x += 0x10) {
       if (runtime->record_option_040 != 0) {
-        sub_5d1654(block_destination, (int)pitch,
-                   &runtime->decoder_context_3f8);
+        media_decode_block_32_table(block_destination, (int)pitch,
+                   &runtime->decoder_context);
       } else {
-        sub_5d1a30(block_destination, (int)pitch,
-                   &runtime->decoder_context_3f8);
+        media_decode_block_32(block_destination, (int)pitch,
+                   &runtime->decoder_context);
       }
       block_destination += 0x40;
     }
@@ -2519,27 +2519,27 @@ extern "C" void __fastcall sub_5cd980(MediaRuntime *runtime,
 // ORIGINAL: 0x005CDA30 sub_5cda30 0x005CDA30-0x005CDAC4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x5CDA30 reloads runtime descriptor after each 0x5D1278 call before the width test and after the inner loop before the height test.", "The packed-output helper 0x5D2536 writes through the supplied byte destination using memcpy. The flags 0x800 path in 0x5CC940 takes caller-owned provided_output_base_4c without a no-alias contract, so output can alter descriptor storage or the runtime descriptor pointer.", "No in-tree caller is shown deliberately creating that alias; preserve its defined source effects without asserting that normal playback exercises it. Context initialization, pitch/block increments and unchecked dereferences remain unchanged."], "reason": "Retain live descriptor bounds around each pixel-block decode instead of caching a descriptor reference across output stores. This preserves the original permitted alias effects and unchecked loop behavior."}
 // TRIED: nothing forced the `push ecx`-as-spill-slot / `pop ecx` prologue trick the original uses for one local; plain locals compile 6 bytes shorter (142 vs 148), diverging early
-// symbol    @sub_5cda30@20
+// symbol    @media_decode_frame_8@20
 // kind      game
-extern "C" void __fastcall sub_5cda30(MediaRuntime *runtime,
+extern "C" void __fastcall media_decode_frame_8(MediaRuntime *runtime,
                                       BYTE *compressed, BYTE *destination,
                                       BYTE *unused, unsigned int pitch) {
-  runtime->decoder_context_3f8.compressed_input_200 = compressed;
-  runtime->decoder_context_3f8.bit_position_204 = 0;
-  runtime->decoder_context_3f8.predictor_500 = 0;
-  runtime->decoder_context_3f8.predictor_4fc = 0;
-  runtime->decoder_context_3f8.predictor_4f8 = 0;
+  runtime->decoder_context.compressed_input = compressed;
+  runtime->decoder_context.bit_position_204 = 0;
+  runtime->decoder_context.predictor_500 = 0;
+  runtime->decoder_context.predictor_4fc = 0;
+  runtime->decoder_context.predictor_4f8 = 0;
   (void)unused;
   // The image reloads pitch from its incoming stack slot at 0x5CDA95 per row.
   const volatile unsigned int &pitch_reload = pitch;
   BYTE *row_destination = destination;
-  for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
+  for (DWORD block_y = 0; block_y < runtime->descriptor->output_height;
        block_y += 0x10) {
     BYTE *block_destination = row_destination;
-    for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
+    for (DWORD block_x = 0; block_x < runtime->descriptor->output_width;
          block_x += 0x10) {
-      sub_5d1278(block_destination, (int)pitch,
-                 &runtime->decoder_context_3f8);
+      media_decode_block_8(block_destination, (int)pitch,
+                 &runtime->decoder_context);
       block_destination += 0x20;
     }
     row_destination += pitch_reload / 2 * 32;
@@ -2558,7 +2558,7 @@ Purpose: Create the codec's draw/audio surface through COM: QueryInterface
 // Typed owner implementation; native ABI/output, original reference targets
 // and exceptional behavior remain restoration obligations, not owner stubs.
 // ORIGINAL: 0x005CDAD0 sub_5cdad0 0x005CDAD0-0x005CDB83 BYTE_EXACT
-// symbol    ?sub_5cdad0@@YIHPAUIDirectDraw2@@PAPAUIDirectDrawSurface2@@HHH@Z
+// symbol    ?media_create_offscreen_surface@@YIHPAUIDirectDraw2@@PAPAUIDirectDrawSurface2@@HHH@Z
 // size      179 bytes
 // prototype int (__fastcall sub_5cdad0)(int *, int *, int, int, int)
 // callers   1   call targets   0
@@ -2567,7 +2567,7 @@ Purpose: Create the codec's draw/audio surface through COM: QueryInterface
 // calls     (none)
 // indirect  0x005CDB3E 0x005CDB56 0x005CDB73
 */
-int __fastcall sub_5cdad0(IDirectDraw2 *provider,
+int __fastcall media_create_offscreen_surface(IDirectDraw2 *provider,
                           IDirectDrawSurface2 **out_slot,
                           int width, int height, int format_tail) {
   DDSURFACEDESC description;
@@ -2595,13 +2595,13 @@ int __fastcall sub_5cdad0(IDirectDraw2 *provider,
 }
 
 // ORIGINAL: 0x005CDB90 sub_5cdb90 0x005CDB90-0x005CDD0C BYTE_EXACT
-// symbol    _sub_5cdb90
+// symbol    _media_decode_adpcm_mono
 // kind      game
 // TRIED: homed into general.cpp (its real TU) 2026-09-03 and reverted for one reason:
-// TRIED: `extern "C" ... sub_5cdb90()` fallback head; the disasm's no-`push ebp` esp-relative frame with 6 stack reads matches IDA's 6-arg guess, so the signature was changed to (int, int*, int*, int*, int, unsigned int*). #0 mismatch is the `sub esp,0x10` prologue vs the compiler's own frame shape.
+// TRIED: `extern "C" ... media_decode_adpcm_mono()` fallback head; the disasm's no-`push ebp` esp-relative frame with 6 stack reads matches IDA's 6-arg guess, so the signature was changed to (int, int*, int*, int*, int, unsigned int*). #0 mismatch is the `sub esp,0x10` prologue vs the compiler's own frame shape.
 // The image reuses the input argument as the walking byte pointer; each
 // sample is computed in a temporary and only then stored to the channel.
-extern "C" void __cdecl sub_5cdb90(int count, int *cursor, int *predictor,
+extern "C" void __cdecl media_decode_adpcm_mono(int count, int *cursor, int *predictor,
                                    int *accumulator, BYTE *input,
                                    unsigned int *output_cursor) {
   input += (*cursor * 15) / 28;
@@ -2645,16 +2645,16 @@ extern "C" void __cdecl sub_5cdb90(int count, int *cursor, int *predictor,
 }
 
 // ORIGINAL: 0x005CDD10 sub_5cdd10 0x005CDD10-0x005CDF93 BYTE_EXACT
-// symbol    _sub_5cdd10
+// symbol    _media_decode_adpcm_stereo
 // kind      game
 // TRIED: homed into general.cpp (its real TU) 2026-09-03 and reverted for one reason:
 // TRIED: literal Ghidra-shaped transcription (8 int/ptr params, void return, do/while outer + for inner, saturating clamps) compiles and is logically faithful but MISMATCHes at instruction #0: original has no `push ebp; mov ebp,esp` frame (ebp is a plain register-allocated variable across the whole function, /Oy-style), so register allocation diverges from the very first instruction. Not chased further - large heavily-optimized leaf arithmetic function, register scheduling not source-form.
 // Each block is a two-byte header (filter codes, then shifts) and 14 byte
 // pairs; a pair's first byte holds the first left/right samples (high/low
 // nibble), its second byte the next two. Arguments 3/4 are the left
-// channel's (predictor, accumulator), 5/6 the right's, as for sub_5cdb90.
+// channel's (predictor, accumulator), 5/6 the right's, as for media_decode_adpcm_mono.
 // The input argument is the walking pointer, as in 5CDB90.
-extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
+extern "C" void __cdecl media_decode_adpcm_stereo(int count, int *cursor,
                                    int *left_predictor, int *left_accumulator,
                                    int *right_predictor, int *right_accumulator,
                                    BYTE *input, unsigned int *output_cursor) {
@@ -2672,7 +2672,7 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
       unsigned int hi = header >> 4;
       input = input + 2;
       unsigned int lo = header & 0xf;
-      // Table a is read first, as in sub_5cdb90 (the image stores it first,
+      // Table a is read first, as in media_decode_adpcm_mono (the image stores it first,
       // edx). coef is a local numbered after left_prev, so the commutative
       // sort puts it first at 0x5CDE1D's imul (BACKEND g11 r91; reusing the
       // parameter count, #8, sorted it second).
@@ -2726,18 +2726,18 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
 // CRT worker entry. Its active fields are the pending output ring and the
 // DirectSound buffer interface already established by the descriptor owner.
 // ORIGINAL: 0x005CDFA0 sub_5cdfa0 0x005CDFA0-0x005CE2B0 BYTE_EXACT
-// symbol    _sub_5cdfa0
+// symbol    _media_audio_thread
 // kind      game
 // TRIED: the brief's parameterless contract - disasm reads one cdecl stack arg at entry+4 (matches IDA's void*) and never touches ecx, so this takes a void* param, not zero args. COM slots 4/11/19/20 on the interface at *(*self+0x5c) are exactly IDirectSoundBuffer::GetCurrentPosition/Lock/Unlock/Restore; ignored Ghidra's InterlockedExchange/Increment/Decrement names for the four 0x6690xx/0x669100 calls - those are wrong guesses at an unresolved fixed address, not real symbols.
 // The worker re-reads every shared cursor at each use (the image reloads a
 // field straight after storing it), so it sees the runtime as volatile;
 // the COM calls go through a plain alias (their loads schedule freely).
 // Cursor comparisons and the modulo are signed.
-extern "C" void __cdecl sub_5cdfa0(void *argument) {
+extern "C" void __cdecl media_audio_thread(void *argument) {
   volatile MediaRuntime *r = (volatile MediaRuntime *)argument;
   MediaRuntime *self = (MediaRuntime *)argument;
   Sleep(10);
-  if (InterlockedExchange(const_cast<LONG *>(&r->sync_word_3b0), 1) != 0) {
+  if (InterlockedExchange(const_cast<LONG *>(&r->audio_thread_signal), 1) != 0) {
     do {
       if (r->buffer_setup_finished != 0) {
         DWORD write_position;
@@ -2809,34 +2809,34 @@ extern "C" void __cdecl sub_5cdfa0(void *argument) {
       }
       InterlockedIncrement(const_cast<LONG *>(&r->worker_wakeup_counter));
       Sleep(10);
-    } while (InterlockedExchange(const_cast<LONG *>(&r->sync_word_3b0), 1) != 0);
+    } while (InterlockedExchange(const_cast<LONG *>(&r->audio_thread_signal), 1) != 0);
   }
   _endthread();
 }
 
 // Caller/native receiver evidence identifies this as a MediaRuntime method.
 // ORIGINAL: 0x005CE2B0 sub_5ce2b0 0x005CE2B0-0x005CE2F0 BYTE_EXACT
-// symbol    ?sub_5ce2b0@MediaRuntime@@QAEHXZ
+// symbol    ?start_audio_thread@MediaRuntime@@QAEHXZ
 // kind      game
-int MediaRuntime::sub_5ce2b0() {
-  InterlockedExchange(&sync_word_3b0, 1);
-  uintptr_t thread = _beginthread(sub_5cdfa0, 0, this);
-  beginthread_result_3b4 = (DWORD)thread;
+int MediaRuntime::start_audio_thread() {
+  InterlockedExchange(&audio_thread_signal, 1);
+  uintptr_t thread = _beginthread(media_audio_thread, 0, this);
+  audio_thread = (DWORD)thread;
   SetThreadPriority((HANDLE)thread, 2);
-  return beginthread_result_3b4 == 0;
+  return audio_thread == 0;
 }
 
 // ORIGINAL: 0x005CE2F0 sub_5ce2f0 0x005CE2F0-0x005CE336 BYTE_EXACT
-// symbol    ?sub_5ce2f0@MediaRuntime@@QAEHXZ
+// symbol    ?stop_audio_thread@MediaRuntime@@QAEHXZ
 // kind      game
-int MediaRuntime::sub_5ce2f0() {
-  if (beginthread_result_3b4 != 0) {
-    InterlockedExchange(&sync_word_3b0, 0);
-    LONG observed = InterlockedExchange(&sync_word_3b0, 0);
+int MediaRuntime::stop_audio_thread() {
+  if (audio_thread != 0) {
+    InterlockedExchange(&audio_thread_signal, 0);
+    LONG observed = InterlockedExchange(&audio_thread_signal, 0);
     if (observed == 0) {
       do {
         Sleep(10);
-        observed = InterlockedExchange(&sync_word_3b0, 0);
+        observed = InterlockedExchange(&audio_thread_signal, 0);
       } while (observed == 0);
     }
     return 0;

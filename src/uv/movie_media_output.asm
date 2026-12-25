@@ -8,9 +8,9 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
 
 ; ORIGINAL: 0x005D4240 sub_5d4240 0x005D4240-0x005D427C FILE BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x005D4240-0x005D427C: complete60-byte listing performs cli, selects DAC index0, writes256 RGB triplets from four-byte-spaced input, then sti", "build/recovery/palette-intrinsic-control-oct6.cpp: VC6 pragma intrinsic control has no unresolved helpers and emits physical cli/out/sti; it does not execute privileged I/O", "src/general.h: existing free __cdecl sub_5d4240(unsigned char*) declaration; source preserves that ABI rather than fabricating a Palette receiver or caller", "src/general.cpp: existing DOS/conio includes were specifically retained for this hardware routine"], "reason": "Own the original VGA DAC operation in the existing general hardware-helper TU. Preserve index selection, 256 four-byte-stride RGB conversions, output order and interrupt enable; retain the original full span/history while explicitly leaving pushad/popad volatile-register restoration as a native exactness obligation. No hardware port access is run by the host control."}
-; symbol    ?sub_5d4240@@YAXPAE@Z
+; symbol    ?media_set_vga_palette@@YAXPAE@Z
 ; Hand-written assembly routine: pushad/cli/out to the VGA DAC/sti/popad/leave.
-?sub_5d4240@@YAXPAE@Z PROC PUBLIC
+?media_set_vga_palette@@YAXPAE@Z PROC PUBLIC
         push ebp
         mov ebp, esp
         push esi
@@ -42,10 +42,10 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
         pop esi
         leave
         ret
-?sub_5d4240@@YAXPAE@Z ENDP
+?media_set_vga_palette@@YAXPAE@Z ENDP
 
 ; ORIGINAL: 0x005D427C sub_5d427c 0x005D427C-0x005D439F FILE BYTE_EXACT
-; symbol    _sub_5d427c
+; symbol    _media_refpack_decode
 ; TRIED: entry uses pushal/popal (all eight registers saved and restored) around the whole body with cld and only rep movsb/ rep movsd inside, which VC6 never emits for ordinary compiled C++ - this is very likely inline assembly in the original source, which the rules here bar reproducing. Transcribed Ghidra's decompilation (already a faithful read of the byte stream) into plain C++ instead: a byte-oriented decoder that walks a control word one bit at a time, alternating literal dword/byte copies from the source with back-reference copies from already-written output, matching an LZ-style unpacker. No `__asm`; this compiles but will not reach the original's register-saving shape.
 ; size      291 bytes
 ; callers   1   call targets   0
@@ -53,7 +53,7 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
 ; flags     frame;hidden;sp_ready;purged_ok
 ; calls     (none)
 ; Hand-written asm (EA uV decoder module): pushad/popad + leave, cld/rep movsb.
-_sub_5d427c PROC PUBLIC
+_media_refpack_decode PROC PUBLIC
         push ebp
         mov ebp, esp
         add esp, -4
@@ -178,10 +178,10 @@ m5d427c_5d435c:
         or cl, dl
         jns m5d427c_5d42cc
         jmp m5d427c_5d42f4
-_sub_5d427c ENDP
+_media_refpack_decode ENDP
 
 ; ORIGINAL: 0x005D439F sub_5d439f 0x005D439F-0x005D4448 FILE BYTE_EXACT
-; symbol    _sub_5d439f
+; symbol    _media_unpack_block_indices
 ; size      169 bytes
 ; prototype
 ; callers   1   call targets   0
@@ -194,7 +194,7 @@ _sub_5d427c ENDP
 ; buffers and two counts in four dword stack slots, with no ecx receiver;
 ; the tail supplies no return value.
 ; Hand-written asm (EA uV decoder module): saves ecx/edx, shrd.
-_sub_5d439f PROC PUBLIC
+_media_unpack_block_indices PROC PUBLIC
         push esi
         push edi
         push ebp
@@ -268,10 +268,10 @@ m5d439f_5d443e:
         pop edi
         pop esi
         ret
-_sub_5d439f ENDP
+_media_unpack_block_indices ENDP
 
 ; ORIGINAL: 0x005D4448 sub_5d4448 0x005D4448-0x005D44FC FILE BYTE_EXACT
-; symbol    _sub_5d4448
+; symbol    _media_compose_motion_frame
 ; TRIED: byte-exact - `pushal`/`popal` at entry has no C++ spelling (documented wall). Landed the nested do/while-with-goto gather loop structurally instead: 9 stack args, an outer per-run counter reset from a saved [ebp+0x24] and an inner index-table lookup vs a direct 16-byte-stride struct-array fallback.
 ; size      180 bytes
 ; prototype
@@ -282,7 +282,7 @@ _sub_5d439f ENDP
 ; The unsigned index allocation is consumed as signed native indices; memcpy
 ; preserves the original bit patterns and signed comparisons without aligned typed loads.
 ; Hand-written asm (EA uV decoder module): pushad/popad + leave.
-_sub_5d4448 PROC PUBLIC
+_media_compose_motion_frame PROC PUBLIC
         push ebp
         mov ebp, esp
         add esp, -0ch
@@ -359,7 +359,7 @@ m5d4448_5d44ee:
         pop ebx
         leave
         ret
-_sub_5d4448 ENDP
+_media_compose_motion_frame ENDP
 
 _TEXT ENDS
 END

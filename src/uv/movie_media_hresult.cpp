@@ -140,9 +140,9 @@ MediaHResultText media_setup_errors[] = {
 };
 
 // ORIGINAL: 0x005CF120 sub_5cf120 0x005CF120-0x005CF144 BYTE_EXACT
-// symbol    @sub_5cf120@4
+// symbol    @media_hresult_text@4
 // kind      game
-extern "C" char *__fastcall sub_5cf120(int code) {
+extern "C" char *__fastcall media_hresult_text(int code) {
   for (unsigned int i = 0;
        i < sizeof(media_hresult_texts) / sizeof(media_hresult_texts[0]);
        ++i) {

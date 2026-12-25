@@ -253,7 +253,7 @@ Purpose: Decode one 64-coefficient block for the movie codec: dequant the DC
          than 8 bits remain, and publishing the cursor/accumulator/count back
          to their slots on the way out.
 
-// symbol    ?sub_5cf150@@YAHXZ
+// symbol    ?media_load_block@@YAHXZ
 // size      416 bytes
 // prototype int (__cdecl sub_5cf150)(void)
 // callers   3   call targets   0
@@ -322,15 +322,15 @@ typedef unsigned char uint8;
 // evidence the anonymous-global rule asks for.
 //
 // Three 512-entry word tables indexed by three DISJOINT 9-bit fields of one
-// accumulated sum - sub_5d2761 forms `(sum >> 23)`, `(sum >> 11) & 0x1ff` and
+// accumulated sum - media_convert_pixels forms `(sum >> 23)`, `(sum >> 11) & 0x1ff` and
 // `sum & 0x1ff` and adds one entry from each - plus a 256-entry byte remap
-// that sub_5ceb12 packs two at a time into each output word.
+// that media_write_row_pair_8 packs two at a time into each output word.
 
 // A second tier of the same family, named from the lane each one indexes.
-// sub_5d2834 / sub_5d2901 build a sum and pull one entry per BYTE lane out of
+// media_convert_pixels_doubled / media_convert_pixels_averaged build a sum and pull one entry per BYTE lane out of
 // it - `[sum >> 0x18]`, `[sum & 0xff]`, `[(sum >> 8) & 0xff]` - so each of
 // these is a 256-entry-per-byte-value contribution table for one lane.
-// sub_5d1b88 / sub_5d2037 index these three by three DIFFERENT coefficient
+// media_write_row_32_table / media_write_row_16_table index these three by three DIFFERENT coefficient
 // streams rather than by byte lanes: `data[i]`, `tables[i]` and
 // `tables[0x40 + i]` respectively.
 
@@ -340,9 +340,9 @@ typedef unsigned char uint8;
 
 // Existing mapped product helpers share this decoder source owner.
 // Keep one implementation of the pixel-lane decoding arithmetic.
-extern "C" void __fastcall sub_5d2d20(BYTE *src, int mode, int stride,
+extern "C" void __fastcall media_add_bias_block(BYTE *src, int mode, int stride,
                                       BYTE *dst, int adjust);
-void __fastcall sub_5d2e00(BYTE *src, int byte_offset, int stride,
+void __fastcall media_copy_bias_block(BYTE *src, int byte_offset, int stride,
                            BYTE *dst, int adjust);
 
 // The macroblock decoder 0x005D2E70 and its frame driver 0x005D35B0 (its
@@ -419,27 +419,27 @@ inline int media_fixed_mul(int factor, int value) {
     if (movie_decoder_huffman::decode_coefficients() == 1) {                                  \
       MOVIE_FILL_BLOCK(block, 0x10)                                          \
     } else {                                                                 \
-      sub_5cef8a(block, 0x10);                                               \
+      media_mad_idct_block(block, 0x10);                                               \
     }                                                                        \
   } else {                                                                   \
     MOVIE_BLOCK_CODE(adjust)                                                 \
-    sub_5d2d20(source, delta_mode, row_width, block, adjust - 0x40);         \
+    media_add_bias_block(source, delta_mode, row_width, block, adjust - 0x40);         \
   }
 #define MOVIE_CHROMA_BLOCK(bit, block, plane)                                \
   if ((flags & (bit)) == 0) {                                                \
     if (movie_decoder_huffman::decode_coefficients() == 1) {                                  \
       MOVIE_FILL_BLOCK(block, 8)                                             \
     } else {                                                                 \
-      sub_5cef8a(block, 8);                                                  \
+      media_mad_idct_block(block, 8);                                                  \
     }                                                                        \
   } else {                                                                   \
     MOVIE_BLOCK_CODE(adjust)                                                 \
-    sub_5d2e00(coefficient_block, (plane), row_width, block, adjust - 0x40); \
+    media_copy_bias_block(coefficient_block, (plane), row_width, block, adjust - 0x40); \
   }
 
 // ORIGINAL: 0x005D2D20 sub_5d2d20 0x005D2D20-0x005D2DF2 FILE BYTE_EXACT
-// symbol    @sub_5d2d20@20
-// TRIED: `extern "C" int __stdcall sub_5d2d20(int a1, int a2, int a3)` per the given def head - `test edx,edx` and `lea eax,[ecx+7]` read both registers with no matching stack loads, so two args (src ptr in ecx, mode in edx) are __fastcall register params, not part of a 3-int __stdcall; changed to `void __fastcall(char*,int,int,char*,char)` with 5 total params (2 register + 3 stack), void return (eax never set). `int step = stride * 4;` hoisted above the `if` (matching the unconditional `lea edi,[eax*4]` before the branch) gets close; best found is 83.6% mnemonic similarity (`--dir` picked /O1 framed over /O2 frameless) - remaining diff is a 4-instruction reorder of which register (edx vs ecx) holds `dst` while `adjust`/`i` are set up, which is register-allocation scheduling, not a control-flow gap.
+// symbol    @media_add_bias_block@20
+// TRIED: `extern "C" int __stdcall media_add_bias_block(int a1, int a2, int a3)` per the given def head - `test edx,edx` and `lea eax,[ecx+7]` read both registers with no matching stack loads, so two args (src ptr in ecx, mode in edx) are __fastcall register params, not part of a 3-int __stdcall; changed to `void __fastcall(char*,int,int,char*,char)` with 5 total params (2 register + 3 stack), void return (eax never set). `int step = stride * 4;` hoisted above the `if` (matching the unconditional `lea edi,[eax*4]` before the branch) gets close; best found is 83.6% mnemonic similarity (`--dir` picked /O1 framed over /O2 frameless) - remaining diff is a 4-instruction reorder of which register (edx vs ecx) holds `dst` while `adjust`/`i` are set up, which is register-allocation scheduling, not a control-flow gap.
 // working copy - scaffold materialised by --work
 // size      210 bytes
 // prototype
@@ -469,7 +469,7 @@ typedef unsigned char uint8;
 // `src` (ecx) and `mode` (edx) are __fastcall register args; `stride`,
 // `dst` and `adjust` are the three stack args the `ret 0xc` pops - see
 // TRIED above for the signature evidence.
-extern "C" void __fastcall sub_5d2d20(BYTE *src, int mode, int stride,
+extern "C" void __fastcall media_add_bias_block(BYTE *src, int mode, int stride,
                                       BYTE *dst, int adjust) {
     int step = stride * 4;
     BYTE *p;
@@ -514,7 +514,7 @@ extern "C" void __fastcall sub_5d2d20(BYTE *src, int mode, int stride,
 }
 
 // ORIGINAL: 0x005D2E00 sub_5d2e00 0x005D2E00-0x005D2E6E FILE BYTE_EXACT
-// symbol    ?sub_5d2e00@@YIXPAEHH0H@Z
+// symbol    ?media_copy_bias_block@@YIXPAEHH0H@Z
 // working copy - scaffold materialised by --work
 // size      110 bytes
 // prototype
@@ -546,7 +546,7 @@ typedef unsigned char uint8;
 // single byte - matches `ret 0xc` (3 stack slots popped by the callee).
 // a1 and a4 are pointers the census's H was only guessing at; the body adds a
 // byte offset to each, which is the proof.
-void __fastcall sub_5d2e00(BYTE *source_plane, int source_offset, int row_stride, BYTE *output, int bias) {
+void __fastcall media_copy_bias_block(BYTE *source_plane, int source_offset, int row_stride, BYTE *output, int bias) {
     BYTE *src = source_plane + source_offset;
     int stride = row_stride * 8;
     BYTE *dst = output + 6;
@@ -575,9 +575,9 @@ void __fastcall sub_5d2e00(BYTE *source_plane, int source_offset, int row_stride
 // it and VC6 kept four refill stores the image drops (521 vs 517).
 // ORIGINAL: 0x005D2E70 sub_5d2e70 0x005D2E70-0x005D35A4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["recovery/tasks/movie-decoder-owner-oct5.json", "pinned caller/body and shared-storage review; fresh VC6 public symbol", "Seed extent is 0x734 bytes. Preserve the 12-byte interval [0x005D35A4,0x005D35B0) as unresolved; do not extend this binding to the next mapped function. Normalize the original ECX/EDX/stack flow to typed pointers and one stack width."], "reason": "Faithful semantic media decoder owner recovery with normalized custom-register helper interfaces. Original identities, spans and historical findings retained; no matching, runtime or game acceptance granted."}
-// symbol    ?sub_5d2e70@@YIXPAE0H@Z
-// TRIED: MISMATCH #0 'sub' vs 'push' (prologue itself diverges). JPEG- style Huffman bitstream decoder for 6 DCT-ish blocks (4 at stride-0x10, 2 at stride-8), each either memset from a fill value or decoded via a shared Huffman-table walk; factored the identical block body into decode_or_fill()/fill_block() and the repeated "refill bit buffer if count<0x10" idiom into a REFILL macro, both landed in this file (not a separate helper unit). Retargeted the signature from the emitter's own guessed `__stdcall(int)` to `void __fastcall(int,int,int)` to match Ghidra's ecx/edx/stack-arg reading and the `ret 4` epilogue (one stack-passed int, callee-cleaned) - did not close the prologue gap. `sub_5cef8a`/`sub_5cea09` are declared 0-arg/ unknown-arity in the scaffold but called with 2/4 args in the disassembly; bypassed via raw __stdcall function-pointer casts to the same addresses rather than editing the conflicting extern declarations.
-void __fastcall sub_5d2e70(BYTE *coefficient_block,
+// symbol    ?media_decode_macroblock@@YIXPAE0H@Z
+// TRIED: MISMATCH #0 'sub' vs 'push' (prologue itself diverges). JPEG- style Huffman bitstream decoder for 6 DCT-ish blocks (4 at stride-0x10, 2 at stride-8), each either memset from a fill value or decoded via a shared Huffman-table walk; factored the identical block body into decode_or_fill()/fill_block() and the repeated "refill bit buffer if count<0x10" idiom into a REFILL macro, both landed in this file (not a separate helper unit). Retargeted the signature from the emitter's own guessed `__stdcall(int)` to `void __fastcall(int,int,int)` to match Ghidra's ecx/edx/stack-arg reading and the `ret 4` epilogue (one stack-passed int, callee-cleaned) - did not close the prologue gap. `media_mad_idct_block`/`media_write_macroblock_8` are declared 0-arg/ unknown-arity in the scaffold but called with 2/4 args in the disassembly; bypassed via raw __stdcall function-pointer casts to the same addresses rather than editing the conflicting extern declarations.
+void __fastcall media_decode_macroblock(BYTE *coefficient_block,
                            BYTE *temporary_block, int row_width) {
   BYTE *const luma = LumaBlockOutput;
   BYTE *const chroma = ChromaBlockOutput;
@@ -619,7 +619,7 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
   MOVIE_CHROMA_BLOCK(0x10, chroma, 1)
   MOVIE_CHROMA_BLOCK(0x20, chroma + 0x100, 0)
 
-  sub_5cea09(luma, chroma, temporary_block, row_width * 4);
+  media_write_macroblock_8(luma, chroma, temporary_block, row_width * 4);
 }
 
 // Earlier recovery replaced the mapped 005D35B0 sentinel in movie_media.cpp.
@@ -634,15 +634,15 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
                                 DWORD output_pitch, int record_kind) {
   if (DecoderPlanesAllocated == 0) {
     DecoderPlanesAllocated = 1;
-    runtime->decoder_coefficient_plane_654 = static_cast<unsigned int *>(
-        calloc(1, runtime->descriptor->output_width_64 *
-                      runtime->descriptor->output_height_60 * sizeof(unsigned int)));
-    runtime->decoder_temporary_plane_a_658 = static_cast<unsigned int *>(
-        calloc(1, runtime->descriptor->output_width_64 *
-                      runtime->descriptor->output_height_60 * sizeof(unsigned int)));
-    runtime->decoder_temporary_plane_b_65c = static_cast<unsigned int *>(
-        calloc(1, runtime->descriptor->output_width_64 *
-                      runtime->descriptor->output_height_60 * sizeof(unsigned int)));
+    runtime->decoder_coefficient_plane = static_cast<unsigned int *>(
+        calloc(1, runtime->descriptor->output_width *
+                      runtime->descriptor->output_height * sizeof(unsigned int)));
+    runtime->decoder_temporary_plane_a = static_cast<unsigned int *>(
+        calloc(1, runtime->descriptor->output_width *
+                      runtime->descriptor->output_height * sizeof(unsigned int)));
+    runtime->decoder_temporary_plane_b = static_cast<unsigned int *>(
+        calloc(1, runtime->descriptor->output_width *
+                      runtime->descriptor->output_height * sizeof(unsigned int)));
   }
 
   const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(compressed);
@@ -742,34 +742,34 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
   }
 
   unsigned int *source = record_kind == 7
-      ? runtime->decoder_temporary_plane_b_65c
-      : runtime->decoder_temporary_plane_a_658;
+      ? runtime->decoder_temporary_plane_b
+      : runtime->decoder_temporary_plane_a;
   unsigned int *const row_plane = record_kind != 7
-      ? runtime->decoder_temporary_plane_a_658
-      : runtime->decoder_temporary_plane_b_65c;
+      ? runtime->decoder_temporary_plane_a
+      : runtime->decoder_temporary_plane_b;
   BYTE *destination = output;
-  for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 16) {
-    DWORD width = runtime->descriptor->output_width_64;
+  for (DWORD y = 0; y < runtime->descriptor->output_height; y += 16) {
+    DWORD width = runtime->descriptor->output_width;
     for (DWORD x = 0; x < width; x += 16) {
       const DWORD half = (width * y + x) >> 1;
-      sub_5d2e70(reinterpret_cast<BYTE *>(runtime->decoder_coefficient_plane_654 + half),
+      media_decode_macroblock(reinterpret_cast<BYTE *>(runtime->decoder_coefficient_plane + half),
                  reinterpret_cast<BYTE *>(row_plane + half), width);
-      width = runtime->descriptor->output_width_64;
+      width = runtime->descriptor->output_width;
     }
   }
 
-  for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
-    sub_5d2761(source, reinterpret_cast<unsigned int *>(destination),
-               runtime->descriptor->output_width_64 >> 1);
+  for (DWORD row = 0; row < runtime->descriptor->output_height - 1; ++row) {
+    media_convert_pixels(source, reinterpret_cast<unsigned int *>(destination),
+               runtime->descriptor->output_width >> 1);
     destination += output_pitch;
-    source += runtime->descriptor->output_width_64 >> 1;
+    source += runtime->descriptor->output_width >> 1;
   }
 
   if (record_kind != 7) {
-    unsigned int *const coefficient = runtime->decoder_coefficient_plane_654;
-    runtime->decoder_coefficient_plane_654 =
-        runtime->decoder_temporary_plane_a_658;
-    runtime->decoder_temporary_plane_a_658 = coefficient;
+    unsigned int *const coefficient = runtime->decoder_coefficient_plane;
+    runtime->decoder_coefficient_plane =
+        runtime->decoder_temporary_plane_a;
+    runtime->decoder_temporary_plane_a = coefficient;
   }
   return 0;
 }

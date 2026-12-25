@@ -156,7 +156,7 @@ void __cdecl OutputPixelRow16(MediaConversionTableStorage &tables,
 // Normalized body of the 16-call row packer at 005CEA09.  The original
 // routine seeds ESI/EDI/EBP from these explicit pointer arguments and then
 // advances them through sixteen calls to the adjacent 005CEB12 helper.
-void __cdecl sub_5cea09(const BYTE *component_rows,
+void __cdecl media_write_macroblock_8(const BYTE *component_rows,
                         const BYTE *chroma_rows,
                         BYTE *destination, int row_pitch_bytes);
 
@@ -164,14 +164,14 @@ void __cdecl sub_5cea09(const BYTE *component_rows,
 // Semantic decoder bodies normalized from the shared-register 5D0AAB/5D0D82
 // flow. Six block outputs occupy observed interleaved positions in the one
 // caller-owned 0x800-byte scratch frame.
-DWORD __cdecl sub_5d0aab(MediaDecoderContext *context, DWORD *scratch_words,
+DWORD __cdecl media_read_macroblock(MediaDecoderContext *context, DWORD *scratch_words,
                          const BYTE *input, DWORD bit_position);
-DWORD __cdecl sub_5d0d82(MediaDecoderContext *context, DWORD predictor_value,
+DWORD __cdecl media_read_block(MediaDecoderContext *context, DWORD predictor_value,
                          const BYTE *input, BYTE *destination,
                          int row_pitch_bytes, DWORD bit_position);
 
-extern "C" void __cdecl sub_5d29e1(int *source, int *destination);
-extern "C" void __cdecl sub_5d2c0a(int *destination, int *source);
+extern "C" void __cdecl media_idct_first_pass(int *source, int *destination);
+extern "C" void __cdecl media_idct_second_pass_scaled(int *destination, int *source);
 
 // Existing product helper ABIs. Their definitions stay in the current owners.
 struct MediaTransformRegisterContinuation {
@@ -180,17 +180,17 @@ struct MediaTransformRegisterContinuation {
   LONG ecx_available_bits;     // shared bit count returned in ECX
   int edi_coefficient_index;   // local transform index returned in EDI
 };
-MediaTransformRegisterContinuation __cdecl sub_5cf150();
-MediaTransformRegisterContinuation __cdecl sub_5cf2f0(
+MediaTransformRegisterContinuation __cdecl media_load_block();
+MediaTransformRegisterContinuation __cdecl media_load_macroblock(
     const BYTE *bit_buffer, DWORD bit_position,
     MediaDecoderContext &context);
-extern "C" void __cdecl sub_5d29e1(int *source, int *destination);
-extern "C" void __cdecl sub_5d2b20(int *destination, int *source);
+extern "C" void __cdecl media_idct_first_pass(int *source, int *destination);
+extern "C" void __cdecl media_idct_second_pass(int *destination, int *source);
 
-void __cdecl sub_5cfaed(unsigned char *compressed, BYTE *destination,
+void __cdecl media_decode_tile_32(unsigned char *compressed, BYTE *destination,
                         int row_pitch_bytes);
-void __cdecl sub_5d02cc(unsigned char *compressed, void *destination,
+void __cdecl media_decode_tile_16(unsigned char *compressed, void *destination,
                         int row_pitch_bytes);
 
-extern "C" void __fastcall sub_5cd750(MediaRuntime *runtime,
+extern "C" void __fastcall media_read_frame_header(MediaRuntime *runtime,
                                       BYTE *packet);

@@ -199,10 +199,10 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
 
 ; ORIGINAL: 0x005CEA09 sub_5cea09 0x005CEA09-0x005CEB12 FILE BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence": ["recovery/tasks/movie-decoder-owner-oct5.json", "pinned caller/body and shared-storage review; fresh VC6 public symbol", "Preserve the 16-call source-row and output-pitch progression while calling the mapped C++ 5CEB12 implementation for every row; do not inline a second lookup algorithm."], "reason": "Faithful semantic media decoder owner recovery with normalized custom-register helper interfaces. Original identities, spans and historical findings retained; no matching, runtime or game acceptance granted."}
-; symbol    ?sub_5cea09@@YAXPBE0PAEH@Z
-; TRIED: byte-exactness is not reachable in standard C++ here - the 16 calls to sub_5ceb12() take NO explicit arguments; the original threads state between them entirely through the callee-saved registers esi/edi/ebp (incremented by 0x40/ 0x20/a caller-stack value between calls), which is a register-level calling convention no C++ source can express without __asm (forbidden). Landed as 16 unrolled calls with `void` return (the disassembly never sets eax before `ret`, contradicting the `int` in the given contract head) and the 4 IDA-guessed int parameters, unused since nothing in valid C++ can route them into esi/edi/ebp for the callee.
+; symbol    ?media_write_macroblock_8@@YAXPBE0PAEH@Z
+; TRIED: byte-exactness is not reachable in standard C++ here - the 16 calls to media_write_row_pair_8() take NO explicit arguments; the original threads state between them entirely through the callee-saved registers esi/edi/ebp (incremented by 0x40/ 0x20/a caller-stack value between calls), which is a register-level calling convention no C++ source can express without __asm (forbidden). Landed as 16 unrolled calls with `void` return (the disassembly never sets eax before `ret`, contradicting the `int` in the given contract head) and the 4 IDA-guessed int parameters, unused since nothing in valid C++ can route them into esi/edi/ebp for the callee.
 ; Hand-written asm (EA uV decoder module): saves ecx/edx, passes esi/edi/ebp to a register-convention callee.
-?sub_5cea09@@YAXPBE0PAEH@Z PROC PUBLIC
+?media_write_macroblock_8@@YAXPBE0PAEH@Z PROC PUBLIC
         push ebx
         push ecx
         push edx
@@ -214,74 +214,74 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
         mov ebp, dword ptr [esp + 24h]
         xor ecx, ecx
         xor edx, edx
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         mov eax, dword ptr [esp + 28h]
         add esi, 40h
         add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
-        mov eax, dword ptr [esp + 28h]
-        add esi, 40h
-        add edi, 20h
-        add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
-        mov eax, dword ptr [esp + 28h]
-        add esi, 40h
-        add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         mov eax, dword ptr [esp + 28h]
         add esi, 40h
         add edi, 20h
         add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         mov eax, dword ptr [esp + 28h]
         add esi, 40h
         add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
-        mov eax, dword ptr [esp + 28h]
-        add esi, 40h
-        add edi, 20h
-        add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
-        mov eax, dword ptr [esp + 28h]
-        add esi, 40h
-        add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         mov eax, dword ptr [esp + 28h]
         add esi, 40h
         add edi, 20h
         add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         mov eax, dword ptr [esp + 28h]
         add esi, 40h
         add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
-        mov eax, dword ptr [esp + 28h]
-        add esi, 40h
-        add edi, 20h
-        add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
-        mov eax, dword ptr [esp + 28h]
-        add esi, 40h
-        add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         mov eax, dword ptr [esp + 28h]
         add esi, 40h
         add edi, 20h
         add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         mov eax, dword ptr [esp + 28h]
         add esi, 40h
         add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         mov eax, dword ptr [esp + 28h]
         add esi, 40h
         add edi, 20h
         add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         mov eax, dword ptr [esp + 28h]
         add esi, 40h
         add ebp, eax
-        call ?sub_5ceb12@@YAHPBE0PAI@Z
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
+        mov eax, dword ptr [esp + 28h]
+        add esi, 40h
+        add edi, 20h
+        add ebp, eax
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
+        mov eax, dword ptr [esp + 28h]
+        add esi, 40h
+        add ebp, eax
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
+        mov eax, dword ptr [esp + 28h]
+        add esi, 40h
+        add edi, 20h
+        add ebp, eax
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
+        mov eax, dword ptr [esp + 28h]
+        add esi, 40h
+        add ebp, eax
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
+        mov eax, dword ptr [esp + 28h]
+        add esi, 40h
+        add edi, 20h
+        add ebp, eax
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
+        mov eax, dword ptr [esp + 28h]
+        add esi, 40h
+        add ebp, eax
+        call ?media_write_row_pair_8@@YAHPBE0PAI@Z
         pop ebp
         pop edi
         pop esi
@@ -289,10 +289,10 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
         pop ecx
         pop ebx
         ret
-?sub_5cea09@@YAXPBE0PAEH@Z ENDP
+?media_write_macroblock_8@@YAXPBE0PAEH@Z ENDP
 
 ; ORIGINAL: 0x005CEB12 sub_5ceb12 0x005CEB12-0x005CED1D FILE BYTE_EXACT
-; symbol    ?sub_5ceb12@@YAHPBE0PAI@Z
+; symbol    ?media_write_row_pair_8@@YAHPBE0PAI@Z
 ; TRIED: no C-callable convention passes 3 pointers in esi/edi/ebp with zero prologue and no stack args - the original has no `push ebp`/frame at all and even leaves ecx/edx's high 24 bits as whatever the caller left them (Ghidra's CONCAT31 "uVar1/uVar2" tracking), which only a hand-written leaf/tail-continuation does. Landed as a real 3-pointer function reproducing the LUT-pack arithmetic; first divergence is the (unavoidable) prologue itself.
 ; working copy - scaffold materialised by --work
 ; size      523 bytes
@@ -306,7 +306,7 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
 ; Hand-written asm (EA uV decoder module): no prologue, esi/edi/ebp register inputs.
 ; Hand-written asm: no prologue, esi/edi/ebp register inputs, and eight stores
 ; spelled [ebp*1+disp32] (89 04 2D), the form the original assembler emitted.
-?sub_5ceb12@@YAHPBE0PAI@Z PROC PUBLIC
+?media_write_row_pair_8@@YAHPBE0PAI@Z PROC PUBLIC
         xor ebx, ebx
         xor eax, eax
         mov al, byte ptr [esi + 2]
@@ -445,17 +445,17 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
         xor ebx, ebx
         mov dword ptr [ebp*1 + 1ch], eax
         ret
-?sub_5ceb12@@YAHPBE0PAI@Z ENDP
+?media_write_row_pair_8@@YAHPBE0PAI@Z ENDP
 
 
 ; ORIGINAL: 0x005CED1D sub_5ced1d 0x005CED1D-0x005CEE80 FILE BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"reason":"The historical 0x005CEF8A bound included the complete separate sub_5cee80 transform. End this transform at its terminal RET; preserve both identities and their independently implemented behavior and unresolved ABI/precision obligations.","evidence":["pinned:0x005CED1D-0x005CEE80 complete instruction decode ending with RET at 0x005CEE7F; no branch leaves this body","pinned:independent sub_5cee80 begins exactly at 0x005CEE80, with its own complete 0x005CEE80-0x005CEF8A mapping","source:src/movie_media_decoder.cpp separate transform bodies; IDA and Ghidra agree on both entry/return boundaries"]}
-; symbol    ?sub_5ced1d@@YAXPAH@Z
+; symbol    ?media_mad_idct_first_pass@@YAXPAH@Z
 ; size      355 bytes
 ; kind      game
 ; calls     (none)
 ; Hand-written asm (EA uV decoder module): no prologue, esi/edi register inputs.
-?sub_5ced1d@@YAXPAH@Z PROC PUBLIC
+?media_mad_idct_first_pass@@YAXPAH@Z PROC PUBLIC
         mov ebx, dword ptr [esi + 14h]
         mov eax, dword ptr [esi + 0ch]
         mov ecx, dword ptr [esi + 4]
@@ -555,10 +555,10 @@ m5ced1d_5cee54:
         mov dword ptr [edi + 0d8h], eax
         mov dword ptr [edi + 0fch], eax
         ret
-?sub_5ced1d@@YAXPAH@Z ENDP
+?media_mad_idct_first_pass@@YAXPAH@Z ENDP
 
 ; ORIGINAL: 0x005CEE80 sub_5cee80 0x005CEE80-0x005CEF8A FILE BYTE_EXACT
-; symbol    ?sub_5cee80@@YAXPAH@Z
+; symbol    ?media_mad_idct_second_pass@@YAXPAH@Z
 ; size      266 bytes
 ; prototype void (__cdecl sub_5cee80)(int *src)
 ; callers   1   call targets   0
@@ -566,7 +566,7 @@ m5ced1d_5cee54:
 ; flags     hidden;sp_ready;purged_ok
 ; calls     (none)
 ; Hand-written asm (EA uV decoder module): no prologue, esi/edi register inputs.
-?sub_5cee80@@YAXPAH@Z PROC PUBLIC
+?media_mad_idct_second_pass@@YAXPAH@Z PROC PUBLIC
         mov ebx, dword ptr [esi + 14h]
         mov eax, dword ptr [esi + 0ch]
         mov ecx, dword ptr [esi + 4]
@@ -642,10 +642,10 @@ m5ced1d_5cee54:
         mov dword ptr [edi + 18h], eax
         mov dword ptr [edi + 1ch], edx
         ret
-?sub_5cee80@@YAXPAH@Z ENDP
+?media_mad_idct_second_pass@@YAXPAH@Z ENDP
 
 ; ORIGINAL: 0x005CEF8A sub_5cef8a 0x005CEF8A-0x005CF11D FILE BYTE_EXACT
-; symbol    ?sub_5cef8a@@YAXPAEH@Z
+; symbol    ?media_mad_idct_block@@YAXPAEH@Z
 ; size      403 bytes
 ; prototype void (__cdecl sub_5cef8a)(int, int)
 ; callers   1   call targets   2
@@ -653,7 +653,7 @@ m5ced1d_5cee54:
 ; flags     hidden;sp_ready;purged_ok
 ; calls     0x005CED1D 0x005CEE80
 ; Hand-written asm (EA uV decoder module): saves ecx/edx, passes esi/edi to register-convention callees.
-?sub_5cef8a@@YAXPAEH@Z PROC PUBLIC
+?media_mad_idct_block@@YAXPAEH@Z PROC PUBLIC
         push ebx
         push ecx
         push edx
@@ -667,74 +667,74 @@ m5ced1d_5cee54:
         push eax
         mov esi, offset ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 2ch
-        call ?sub_5ced1d@@YAXPAH@Z
+        call ?media_mad_idct_first_pass@@YAXPAH@Z
         mov esi, offset ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A + 20h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 30h
-        call ?sub_5ced1d@@YAXPAH@Z
+        call ?media_mad_idct_first_pass@@YAXPAH@Z
         mov esi, offset ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A + 40h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 34h
-        call ?sub_5ced1d@@YAXPAH@Z
+        call ?media_mad_idct_first_pass@@YAXPAH@Z
         mov esi, offset ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A + 60h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 38h
-        call ?sub_5ced1d@@YAXPAH@Z
+        call ?media_mad_idct_first_pass@@YAXPAH@Z
         mov esi, offset ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A + 80h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 3ch
-        call ?sub_5ced1d@@YAXPAH@Z
+        call ?media_mad_idct_first_pass@@YAXPAH@Z
         mov esi, offset ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A + 0a0h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 40h
-        call ?sub_5ced1d@@YAXPAH@Z
+        call ?media_mad_idct_first_pass@@YAXPAH@Z
         mov esi, offset ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A + 0c0h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 44h
-        call ?sub_5ced1d@@YAXPAH@Z
+        call ?media_mad_idct_first_pass@@YAXPAH@Z
         mov esi, offset ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A + 0e0h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 48h
-        call ?sub_5ced1d@@YAXPAH@Z
+        call ?media_mad_idct_first_pass@@YAXPAH@Z
         pop eax
         mov esi, offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 2ch
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], eax
-        call ?sub_5cee80@@YAXPAH@Z
+        call ?media_mad_idct_second_pass@@YAXPAH@Z
         mov eax, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h]
         mov edx, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A]
         add eax, edx
         mov esi, offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 50h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], eax
-        call ?sub_5cee80@@YAXPAH@Z
+        call ?media_mad_idct_second_pass@@YAXPAH@Z
         mov eax, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h]
         mov edx, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A]
         add eax, edx
         mov esi, offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 74h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], eax
-        call ?sub_5cee80@@YAXPAH@Z
+        call ?media_mad_idct_second_pass@@YAXPAH@Z
         mov eax, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h]
         mov edx, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A]
         add eax, edx
         mov esi, offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 98h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], eax
-        call ?sub_5cee80@@YAXPAH@Z
+        call ?media_mad_idct_second_pass@@YAXPAH@Z
         mov eax, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h]
         mov edx, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A]
         add eax, edx
         mov esi, offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 0bch
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], eax
-        call ?sub_5cee80@@YAXPAH@Z
+        call ?media_mad_idct_second_pass@@YAXPAH@Z
         mov eax, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h]
         mov edx, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A]
         add eax, edx
         mov esi, offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 0e0h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], eax
-        call ?sub_5cee80@@YAXPAH@Z
+        call ?media_mad_idct_second_pass@@YAXPAH@Z
         mov eax, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h]
         mov edx, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A]
         add eax, edx
         mov esi, offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 104h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], eax
-        call ?sub_5cee80@@YAXPAH@Z
+        call ?media_mad_idct_second_pass@@YAXPAH@Z
         mov eax, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h]
         mov edx, dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A]
         add eax, edx
         mov esi, offset ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 128h
         mov dword ptr [?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A + 4h], eax
-        call ?sub_5cee80@@YAXPAH@Z
+        call ?media_mad_idct_second_pass@@YAXPAH@Z
         pop ebp
         pop edi
         pop esi
@@ -742,7 +742,7 @@ m5ced1d_5cee54:
         pop ecx
         pop ebx
         ret
-?sub_5cef8a@@YAXPAEH@Z ENDP
+?media_mad_idct_block@@YAXPAEH@Z ENDP
 
 _TEXT ENDS
 END

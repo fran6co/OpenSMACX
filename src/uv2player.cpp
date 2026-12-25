@@ -113,12 +113,12 @@ int UV2Player::exec(char *movie_file, int width, int height, int flags) {
         return 1;
     }
 
-    media_.draw_query_interface_0c = direct_draw_;
-    media_.draw_device_10 = direct_draw2_;
+    media_.draw_query_interface = direct_draw_;
+    media_.draw_device = direct_draw2_;
     media_.surface_14 = primary_surface_;
     media_.surface_18 = back_buffer_surface_;
     media_.flags |= 0x0BA11600;
-    media_.capability_options_08 = 5;
+    media_.capability_options = 5;
 
     // This address is stored at descriptor+0xB0 (player+0x1D8), not in the
     // distinct C callback slot at +0xAC. The member-pointer view is a union
@@ -143,7 +143,7 @@ int UV2Player::exec(char *movie_file, int width, int height, int flags) {
     }
 
     UV2PlayerQuitRequested = 0;
-    media_session_ = sub_5cae80(movie_file, HandleMain, &media_);
+    media_session_ = media_open_movie(movie_file, HandleMain, &media_);
     if (media_session_ != 0) {
         MSG message;
         do {
@@ -155,13 +155,13 @@ int UV2Player::exec(char *movie_file, int width, int height, int flags) {
                             message.wParam == VK_ESCAPE ||
                             message.wParam == VK_SPACE) {
                             UV2PlayerQuitRequested = 1;
-                            sub_5cb660(media_session_);
+                            media_stop(media_session_);
                         }
                         break;
                     case WM_LBUTTONDOWN:
                     case WM_RBUTTONDOWN:
                         UV2PlayerQuitRequested = 1;
-                        sub_5cb660(media_session_);
+                        media_stop(media_session_);
                         break;
                     }
                 } else {
@@ -170,7 +170,7 @@ int UV2Player::exec(char *movie_file, int width, int height, int flags) {
                 }
             }
             Sleep(30);
-        } while (sub_5cb610(media_session_) != 0);
+        } while (media_is_playing(media_session_) != 0);
     }
 
     if (UV2PlayerQuitRequested == 0) {

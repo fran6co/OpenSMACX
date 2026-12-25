@@ -57,7 +57,7 @@ struct MediaPixelFormat {
   DWORD total_component_bits;                        // +48
 
   // 5CBE30 passes its runtime in EDX (5CC0F2); 5CC450 never reads it.
-  void __fastcall sub_5cc450(MediaRuntime *unused_runtime); // ORIGINAL 005CC450
+  void __fastcall build_clamp_tables(MediaRuntime *unused_runtime); // ORIGINAL 005CC450
 };
 
 struct MediaPaletteLookupStorage {
@@ -70,26 +70,26 @@ typedef char media_palette_lookup_storage_extent_check[
 // Existing seed identity at 0x005CC940 is an unmangled fastcall free
 // function. A product migration can narrow its int* parameters to these
 // evidence-backed object views while preserving the C-linkage identity.
-extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
+extern "C" void __fastcall media_present_record(MediaRuntime *runtime,
                                      MediaQueueRecord *record);
-extern "C" int __fastcall sub_5cbc00(int ecx_arg, int edx_arg,
+extern "C" int __fastcall media_pack_components(int ecx_arg, int edx_arg,
                                      int stack_1, int stack_2, int stack_3,
                                      int stack_4, int stack_5, int stack_6,
                                      int stack_7, int stack_8);
-extern "C" int __fastcall sub_5cc150(int ecx_arg, int edx_arg,
+extern "C" int __fastcall media_build_component_words(int ecx_arg, int edx_arg,
                                      int stack_1, int stack_2, int stack_3,
                                      int stack_4, int stack_5);
 extern "C" void __fastcall media_build_chroma_tables(int selected_component);
-extern "C" char *__fastcall sub_5cf120(int code);
+extern "C" char *__fastcall media_hresult_text(int code);
 
 typedef int (__cdecl *MediaCallback)(void);
 
 struct MediaDescriptor {
   MediaRuntime *runtime;                         // +00
   DWORD flags;                                   // +04
-  DWORD capability_options_08;                    // +08; tested before DirectDraw GetCaps
-  IUnknown *draw_query_interface_0c;              // +0c; QueryInterface receiver
-  IDirectDraw2 *draw_device_10;                   // +10; QI for IID_IDirectDraw2 at 66FC38
+  DWORD capability_options;                    // +08; tested before DirectDraw GetCaps
+  IUnknown *draw_query_interface;              // +0c; QueryInterface receiver
+  IDirectDraw2 *draw_device;                   // +10; QI for IID_IDirectDraw2 at 66FC38
   IDirectDrawSurface2 *surface_14;                // +14; DirectDraw consumer
   IDirectDrawSurface2 *surface_18;                // +18; DirectDraw consumer
   IDirectDrawSurface2 *surface_1c;                // +1c; created/QI surface
@@ -97,21 +97,21 @@ struct MediaDescriptor {
   IDirectDrawPalette *palette_24;                 // +24; CreatePalette/SetEntries
   BYTE *palette_entries_28;                       // +28; allocated 0x400 bytes
   MediaPixelFormat pixel_format;                // +2c..+4b; passed as 5CC450 receiver
-  BYTE *provided_output_base_4c;                 // +4c; selected without Lock
+  BYTE *provided_output_base;                 // +4c; selected without Lock
   // 5CBBC0 swaps this address into +4c before the next record conversion.
   // The provided-buffer stride is derived from width/pixel mode, not +50.
-  BYTE *provided_output_alternate_50;            // +50; alternating output buffer
+  BYTE *provided_output_alternate;            // +50; alternating output buffer
   IDirectSound *sound_device;                    // +54
   // Setup5CE340 queries this optional buffer; teardown5CE450 releases it.
   // The parsed playback rate is MediaRuntime+58, a different object's field.
   IDirectSoundBuffer *source_buffer_58;          // +58; optional caller buffer
   IDirectSoundBuffer *play_buffer;               // +5c
-  DWORD output_height_60;                        // +60; DirectDraw loop/rectangle bound
-  DWORD output_width_64;                         // +64; DirectDraw rectangle bound
-  LONG geometry_offset_x_68;                     // +68; added to centered left edge
-  LONG geometry_offset_y_6c;                     // +6c; added to centered top edge
-  DWORD geometry_width_override_70;               // +70; replaces computed width
-  DWORD geometry_height_override_74;              // +74; replaces computed height
+  DWORD output_height;                        // +60; DirectDraw loop/rectangle bound
+  DWORD output_width;                         // +64; DirectDraw rectangle bound
+  LONG geometry_offset_x;                     // +68; added to centered left edge
+  LONG geometry_offset_y;                     // +6c; added to centered top edge
+  DWORD geometry_width_override;               // +70; replaces computed width
+  DWORD geometry_height_override;              // +74; replaces computed height
   DWORD setup_value_78;                           // +78; initialized to 100 when flag clear
   DWORD stream_gate_7c;                          // +7c
   DWORD stream_gate_80;                          // +80
@@ -133,7 +133,7 @@ struct MediaDescriptor {
     MediaKeyPollMember key_poll_member_b0;     // exec-time member callback
     BYTE palette_rgb_triplets_b0[0x300];       // +b0..+3af; 256 RGB triplets
   };
-  MediaPaletteLookupStorage palette_lookup_3b0; // +3b0..+7b3
+  MediaPaletteLookupStorage palette_lookup; // +3b0..+7b3
 };
 
 struct MediaQueueRecord {
@@ -153,7 +153,7 @@ struct MediaDecoderContext {
   DWORD predictor_4fc;                     // +104
   DWORD predictor_500;                     // +108
   BYTE unresolved_original_storage_10c_1ff[0xf4]; // +10C..1FF
-  const BYTE *compressed_input_200;         // +200
+  const BYTE *compressed_input;         // +200
   DWORD bit_position_204;                   // +204
 };
 typedef char media_decoder_context_extent_check[
@@ -184,26 +184,26 @@ struct MediaRuntime {
   int release_session_interfaces();    // 005CE450
   int release_playback_buffer();       // 005CE620
   int __fastcall parse_initial_format(int byte_count); // 005CA6C0; byte count in EDX
-  int __fastcall sub_5ca230(int payload_bytes, int record_kind);
+  int __fastcall read_payload(int payload_bytes, int record_kind);
   // Original 005CBAE0: runtime in ECX, show/hide selection in EDX.
   int __fastcall update_overlay(int show);
 
   // Existing mapped/seed dependencies, deliberately declarations only here.
   // Their original identities and current source homes are listed in the
   // companion dependency note; no placeholder implementations are supplied.
-  int sub_5ce2b0();
-  int sub_5ce2f0();
-  int sub_5cae00();
-  void sub_5cbbc0();
-  void sub_5cc710();
+  int start_audio_thread();
+  int stop_audio_thread();
+  int release_stream_resources();
+  void swap_frame_surfaces();
+  void release_session_buffers();
 
   MediaDescriptor *descriptor;                   // +000
-  DWORD surface_width_004;                        // +004; SurfaceDesc.dwWidth
-  DWORD surface_height_008;                       // +008; SurfaceDesc.dwHeight
-  DWORD output_rect_extent_0c;                    // +00c; added to left edge
-  DWORD output_rect_height_10;                   // +010; destination rectangle height
-  DWORD output_rect_left_14;                      // +014
-  DWORD output_rect_top_18;                       // +018
+  DWORD surface_width;                        // +004; SurfaceDesc.dwWidth
+  DWORD surface_height;                       // +008; SurfaceDesc.dwHeight
+  DWORD output_rect_extent;                    // +00c; added to left edge
+  DWORD output_rect_height;                   // +010; destination rectangle height
+  DWORD output_rect_left;                      // +014
+  DWORD output_rect_top;                       // +018
   BYTE *input_ring_base;                          // +01c; 1,200,000 bytes
   BYTE *decoded_ring_base;                        // +020; 300,000 bytes
   BYTE *input_ring_current;                       // +024
@@ -215,13 +215,13 @@ struct MediaRuntime {
   LONG teardown_gate_3c;                          // +03c; guards release group
   DWORD record_option_040;                          // +040; payload byte7 bit1 for kind4
   DWORD record_option_044;                          // +044; payload byte7 bit0 for kind4
-  DWORD record_scale_byte_048;                      // +048; payload byte4 for kind3/4
+  DWORD record_scale_byte;                      // +048; payload byte4 for kind3/4
   DWORD queue_record_kind;                        // +04c; values 1,2,4 dispatched
   DWORD output_handle_candidate;                  // +050; passed to helper/reset
   DWORD format_parameter_54;                      // +054; parser-written; decoder-read
   DWORD playback_frequency;                       // +058
   DWORD format_parameter_5c;                      // +05c; parser-written; decoder-read
-  DWORD format_dispatch_60;                       // +060; parser-written; dispatches 0/7/10
+  DWORD format_dispatch;                       // +060; parser-written; dispatches 0/7/10
   MediaQueueRecord output_records[24];            // +064..+1e3
   MediaQueueRecord read_records[24];              // +1e4..+363
   // +364/+380/+384 are shared with the media worker thread; the image
@@ -232,7 +232,7 @@ struct MediaRuntime {
   volatile DWORD playback_cursor;                 // +36c
   LONG output_consumer_cursor;                    // +370
   // The producer cursors and the two record counters are read at every use
-  // by sub_5ca230/sub_5ca310 (0x005CA295, 0x005CA660): volatile, like the
+  // by read_payload/media_read_audio (0x005CA295, 0x005CA660): volatile, like the
   // pending_*_records counters they are incremented with.
   volatile LONG output_producer_cursor;           // +374
   LONG read_consumer_cursor;                      // +378
@@ -244,13 +244,13 @@ struct MediaRuntime {
   volatile LONG output_lock_word;                 // +390
   BYTE unresolved_original_storage_394_397[4];    // +394..+397
   volatile LONG stream_eof;                       // +398
-  DWORD selected_record_kind_39c;                    // +39c; copied from record +0c
+  DWORD selected_record_kind;                    // +39c; copied from record +0c
   LONG channel_state;                             // +3a0
   LONG channel_poll_result;                       // +3a4
   LONG channel_seek_position;                     // +3a8
   LONG worker_wakeup_counter;                     // +3ac; interlocked increments
-  LONG sync_word_3b0;                             // +3b0; Interlocked access
-  DWORD beginthread_result_3b4;                  // +3b4; do not assume HANDLE
+  LONG audio_thread_signal;                             // +3b0; Interlocked access
+  DWORD audio_thread;                  // +3b4; do not assume HANDLE
   DWORD synthetic_playback_cursor;                // +3b8
   DWORD synthetic_cursor_mode;                    // +3bc
   DWORD emulated_device;                          // +3c0
@@ -271,14 +271,14 @@ struct MediaRuntime {
   DWORD decoder_state_3ec;                       // +3ec; uninterpreted neighboring storage
   int decoder_state_3f0;                         // +3f0; packed step byte offsets
   DWORD decoder_state_3f4;                       // +3f4; uninterpreted neighboring storage
-  MediaDecoderContext decoder_context_3f8;       // +3f8..+5ff
+  MediaDecoderContext decoder_context;       // +3f8..+5ff
   BYTE unresolved_original_storage_600_607[8];   // +600..+607
   DWORD start_ticks;                              // +608
   DWORD end_ticks;                                // +60c
   BYTE unresolved_original_storage_610_617[8];    // +610..+617
-  DWORD unresolved_word_618;                     // +618; native store/read
-  DWORD unresolved_word_61c;                     // +61c; native store/loop bound
-  DWORD decoder_packet_value_620;                  // +620; 5D3980 payload DWORD >> 16
+  DWORD palette_first_index;                     // +618; native store/read
+  DWORD palette_entry_count;                     // +61c; native store/loop bound
+  DWORD motion_vector_count;                  // +620; 5D3980 payload DWORD >> 16
   DWORD decoder_packet_value_624;                  // +624; 5D3980 payload DWORD >> 16
   DWORD decoder_packet_value_628;                  // +628; 5D3980 payload DWORD >> 16
   DWORD decoder_packet_value_62c;                  // +62c; 5D3980 payload DWORD >> 16
@@ -295,9 +295,9 @@ struct MediaRuntime {
   MediaDecodedPixelBlock4x4 *decoded_pixel_blocks; // +648; decoder_capacity_634 blocks
   MediaMotionCoordinate *motion_coordinates;     // +64c; decoder_capacity_630 pairs
   int *motion_pixel_offsets;                     // +650; decoder_capacity_630 signed entries
-  unsigned int *decoder_coefficient_plane_654;    // +654; 32-bit cells, width*height*4 bytes
-  unsigned int *decoder_temporary_plane_a_658;    // +658; same shape
-  unsigned int *decoder_temporary_plane_b_65c;    // +65c; same shape
+  unsigned int *decoder_coefficient_plane;    // +654; 32-bit cells, width*height*4 bytes
+  unsigned int *decoder_temporary_plane_a;    // +658; same shape
+  unsigned int *decoder_temporary_plane_b;    // +65c; same shape
 };
 
 typedef char media_descriptor_extent_check[
@@ -333,23 +333,23 @@ typedef char media_runtime_extent_check[
 typedef char media_motion_block_indices_offset_check[
     offsetof(MediaRuntime, motion_block_indices) == 0x640 ? 1 : -1];
 typedef char media_runtime_decoder_state_offsets_check[
-    offsetof(MediaRuntime, decoder_context_3f8) == 0x3f8 &&
-    offsetof(MediaRuntime, decoder_context_3f8) +
+    offsetof(MediaRuntime, decoder_context) == 0x3f8 &&
+    offsetof(MediaRuntime, decoder_context) +
             offsetof(MediaDecoderContext, predictor_4f8) == 0x4f8 &&
-    offsetof(MediaRuntime, decoder_context_3f8) +
+    offsetof(MediaRuntime, decoder_context) +
             offsetof(MediaDecoderContext, predictor_4fc) == 0x4fc &&
-    offsetof(MediaRuntime, decoder_context_3f8) +
+    offsetof(MediaRuntime, decoder_context) +
             offsetof(MediaDecoderContext, predictor_500) == 0x500 &&
-    offsetof(MediaRuntime, decoder_context_3f8) +
-            offsetof(MediaDecoderContext, compressed_input_200) == 0x5f8 &&
-    offsetof(MediaRuntime, decoder_context_3f8) +
+    offsetof(MediaRuntime, decoder_context) +
+            offsetof(MediaDecoderContext, compressed_input) == 0x5f8 &&
+    offsetof(MediaRuntime, decoder_context) +
             offsetof(MediaDecoderContext, bit_position_204) == 0x5fc &&
-            offsetof(MediaRuntime, unresolved_word_618) == 0x618 &&
-            offsetof(MediaRuntime, unresolved_word_61c) == 0x61c
+            offsetof(MediaRuntime, palette_first_index) == 0x618 &&
+            offsetof(MediaRuntime, palette_entry_count) == 0x61c
         ? 1
         : -1];
 typedef char media_runtime_decoder_allocation_state_offsets_check[
-    offsetof(MediaRuntime, decoder_packet_value_620) == 0x620 &&
+    offsetof(MediaRuntime, motion_vector_count) == 0x620 &&
     offsetof(MediaRuntime, decoder_packet_value_624) == 0x624 &&
     offsetof(MediaRuntime, decoder_packet_value_628) == 0x628 &&
     offsetof(MediaRuntime, decoder_packet_value_62c) == 0x62c &&
@@ -358,29 +358,29 @@ typedef char media_runtime_decoder_allocation_state_offsets_check[
     offsetof(MediaRuntime, owned_heap_638) == 0x638
         ? 1 : -1];
 typedef char media_descriptor_decoder_palette_offset_check[
-    offsetof(MediaDescriptor, palette_lookup_3b0) == 0x3b0 ? 1 : -1];
+    offsetof(MediaDescriptor, palette_lookup) == 0x3b0 ? 1 : -1];
 typedef char media_record_extent_check[
     sizeof(MediaQueueRecord) == 0x10 ? 1 : -1];
 
 // Existing product-owned mapped callees implemented in movie_media.cpp.
-extern "C" int __fastcall sub_5c9ec0(MediaRuntime *runtime);
-extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime);
+extern "C" int __fastcall media_read_chunk(MediaRuntime *runtime);
+extern "C" void __fastcall media_refill_stream(MediaRuntime *runtime);
 // ORIGINAL 0x005CE340: a free fastcall function, not a MediaRuntime member
 // (the thiscall member form misplaces the final `xor eax,eax`).
 extern "C" int __fastcall setup_sound_device(MediaRuntime *runtime);
-extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime);
-extern "C" void __fastcall sub_5cb6c0(MediaRuntime *runtime);
+extern "C" void __fastcall media_setup_surfaces(MediaRuntime *runtime);
+extern "C" void __fastcall media_present_frame(MediaRuntime *runtime);
 // ORIGINAL 0x005CB220: the descriptor arrives in ECX.
-extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor);
+extern "C" void __fastcall media_play_loop(MediaDescriptor *descriptor);
 
 // ORIGINAL 0x005CAE80: returns the same embedded descriptor passed at arg 3.
-extern "C" MediaDescriptor *__cdecl sub_5cae80(
+extern "C" MediaDescriptor *__cdecl media_open_movie(
     LPSTR filename, HWND window, MediaDescriptor *descriptor);
-extern "C" int __cdecl sub_5cb610(MediaDescriptor *descriptor);
-extern "C" int __cdecl sub_5cb660(MediaDescriptor *descriptor);
-extern "C" void __cdecl sub_5caab0(void *descriptor);
+extern "C" int __cdecl media_is_playing(MediaDescriptor *descriptor);
+extern "C" int __cdecl media_stop(MediaDescriptor *descriptor);
+extern "C" void __cdecl media_worker_thread(void *descriptor);
 
 // Normalized packed-row interface: caller-owned DWORD scratch and byte output.
 // The original helper uses private registers; this declaration is not its ABI.
-void __cdecl sub_5d2536(DWORD *coefficient_row, DWORD *selector_pair,
+void __cdecl media_write_row_8(DWORD *coefficient_row, DWORD *selector_pair,
                         BYTE *packed_output);
