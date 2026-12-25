@@ -14949,3 +14949,21 @@ Such an accessor changes a shared header, so:
   order in the arms (x + W or W + x) makes no difference. With the if body,
   time_warp matches using xrange plus an in-place `x = a; x = f(x);`.
   Next idea: a body between the two that keeps the arm's own result slot.
+- has_project() / redundant() / facility_avail (2026-12-25), solved but not
+  landed. tech.cpp is exact with no probe and no forced twin when
+  has_project() reads `int base_id = base_project(project_id);` (base_project
+  moved above it) and redundant() is seven `if (facility_id == F &&
+  has_project(P, faction_id)) return TRUE;` tests ending in `return FALSE`.
+  No other has_project body tried does this. Whole tree: seven other functions
+  move. base_production is exact again with a nested range test
+  (`>= FAC_COVERT_OPS_CENTER`, then `<= 41`) and project_base[] read directly
+  at the ALREADYPROJECT test. Open, in differing instructions: proposal_menu 1,
+  battle_compute 2, order_veh 3, base_build 4, probe 7 (parse_set not
+  rechecked), enemies_treaty 42 (exact if spying() is `if (...) return TRUE;
+  return FALSE;`, but then enemies_war is 119 off). They are register-order
+  ties: `!= 0` around almost any condition closes proposal_menu and
+  battle_compute, which is not evidence for a source form. Header symbol
+  shifts of 0-12 and unused locals in the helpers close none of them.
+- prefs_get(int) (2026-12-25): a helper that a caller expands at most sites and
+  calls at one is a cost question. Search its body (named result, library calls
+  against the string helpers) before splitting it into twins.
