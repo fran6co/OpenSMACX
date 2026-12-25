@@ -58,7 +58,7 @@ class FileWin {
   // ecx set up, so `Class::method()` is the only legal spelling.
   static int init_class();   // 00614D90
   int init(char *unused, GraphicWin *parent, FileWinConstruct *parameters);
-  void on_double_clicked(int a1);
+  void on_double_clicked(int item_id);
   void on_button_clicked(int button_id);
   int populate_directory(char *directory);
   char *save();

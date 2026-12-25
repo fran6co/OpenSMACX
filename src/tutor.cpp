@@ -1535,7 +1535,7 @@ tour_cleanup:
     // Written after the cleanup: the image's literals for this block follow
     // TOURFORMDONE although the block is laid out first.
 tour_menu:
-    if (TutWinClimateGate945830) {
+    if (WorldClimateWindowEnabled) {
         WorldClimateWorldWin.show_all();
     }
     do_all_draws();

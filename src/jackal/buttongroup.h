@@ -25,7 +25,7 @@
 class ButtonGroup {
  public:
   // Dispatch a click through the group's source-owned buttons and window.
-  int button_click(int a1);
+  int button_click(int clicked_id);
 
  public:
   ButtonGroup();

@@ -34,7 +34,7 @@ __declspec(naked) void vox_detect_cpu() {
         xor eax, ecx
         mov byte ptr [g_vox_renderer_rank], 0
         mov byte ptr [cpu_maker_], 0
-        je cpu_63e946
+        je cpu_done
         push ecx
         popfd
         mov byte ptr [g_vox_renderer_rank], 1
@@ -45,54 +45,54 @@ __declspec(naked) void vox_detect_cpu() {
         pushfd
         pop eax
         xor eax, ecx
-        je cpu_63e946
+        je cpu_done
         mov eax, 0
         cpuid
         cmp dword ptr [vox_vendor_intel], ebx
-        jne cpu_63e8d0
+        jne cpu_not_intel
         cmp dword ptr [vox_vendor_intel+4], edx
-        jne cpu_63e8d0
+        jne cpu_not_intel
         cmp dword ptr [vox_vendor_intel+8], ecx
-        jne cpu_63e8d0
+        jne cpu_not_intel
         mov byte ptr [cpu_maker_], 1
-        jmp cpu_63e8ef
-cpu_63e8d0:
+        jmp cpu_check_family
+cpu_not_intel:
         cmp dword ptr [vox_vendor_amd], ebx
-        jne cpu_63e8ef
+        jne cpu_check_family
         cmp dword ptr [vox_vendor_amd+4], edx
-        jne cpu_63e8ef
+        jne cpu_check_family
         cmp dword ptr [vox_vendor_amd+8], ecx
-        jne cpu_63e8ef
+        jne cpu_check_family
         mov byte ptr [cpu_maker_], 2
-cpu_63e8ef:
+cpu_check_family:
         cmp eax, 1
-        jl cpu_63e946
+        jl cpu_done
         mov eax, 1
         cpuid
         shr eax, 8
         and eax, 0xf
         cmp eax, 5
-        je cpu_63e914
+        je cpu_family_5
         cmp eax, 6
-        je cpu_63e92e
+        je cpu_family_6
         mov byte ptr [g_vox_renderer_rank], 0
-        jmp cpu_63e946
-cpu_63e914:
+        jmp cpu_done
+cpu_family_5:
         test edx, 0x800000
-        jne cpu_63e925
+        jne cpu_family_5_mmx
         mov byte ptr [g_vox_renderer_rank], 2
-        jmp cpu_63e946
-cpu_63e925:
+        jmp cpu_done
+cpu_family_5_mmx:
         mov byte ptr [g_vox_renderer_rank], 3
-        jmp cpu_63e946
-cpu_63e92e:
+        jmp cpu_done
+cpu_family_6:
         test edx, 0x800000
-        jne cpu_63e93f
+        jne cpu_family_6_mmx
         mov byte ptr [g_vox_renderer_rank], 4
-        jmp cpu_63e946
-cpu_63e93f:
+        jmp cpu_done
+cpu_family_6_mmx:
         mov byte ptr [g_vox_renderer_rank], 5
-cpu_63e946:
+cpu_done:
         pop edi
         pop esi
         pop edx

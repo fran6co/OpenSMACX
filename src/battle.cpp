@@ -685,7 +685,7 @@ Return Value: Basic offense
 Status: Complete
 */
 int __cdecl get_basic_offense(int veh_id_atk, int veh_id_def, int psi_combat_type,
-                              BOOL is_bombard, BOOL unk_tgl) { // art/duel related? Is off of def?
+                              BOOL is_bombard, BOOL is_defender) { // art/duel related? Is off of def?
     int faction_id_atk = Vehs[veh_id_atk].faction_id;
     int morale = faction_id_atk ? morale_veh(veh_id_atk, true, 0)
         : morale_alien(veh_id_atk, veh_id_def >= 0 ? Vehs[veh_id_def].faction_id : -1);
@@ -715,7 +715,7 @@ int __cdecl get_basic_offense(int veh_id_atk, int veh_id_def, int psi_combat_typ
             }
             morale -= morale_active;
         }
-        if (unk_tgl) {
+        if (is_defender) {
             int morale_pending = PlayersData[faction_id_atk].soc_effect_pending.values_[SocialEffect::MORALE];
             if (morale_pending >= 2 && morale_pending <= 3) {
                 morale++;
@@ -733,7 +733,7 @@ int __cdecl get_basic_offense(int veh_id_atk, int veh_id_def, int psi_combat_typ
             }
         }
     }
-    if (unk_tgl) {
+    if (is_defender) {
         morale = range(morale, 1, 6);
     }
     int morale_factor = morale + 6;
@@ -741,7 +741,7 @@ int __cdecl get_basic_offense(int veh_id_atk, int veh_id_def, int psi_combat_typ
     if (psi_combat_type) {
         offense = psi_factor_expanded(offense, faction_id_atk, true, false);
     }
-    VehBattleInitialMorale[unk_tgl != 0] = morale;
+    VehBattleInitialMorale[is_defender != 0] = morale;
     return offense * morale_factor * 4;
 }
 
@@ -3091,7 +3091,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
                 // above the jne (0x507E19, 0x5082F8) and cross-jumps the two calls
                 // into 0x508358 (bf2 r106; a shared label kept the load inside).
                 g_BattleWin.pulse_timer();
-                goto L_50835D;
+                goto resolve_nerve_gas;
             }
             // 0x507E26
             g_BattleWin.pulse_timer();
@@ -3107,7 +3107,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
 
         // 0x507E7E: GOODIDEA
         if (!(GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_CONFIRM_ODDS_BF_ATTACKING)) {
-            goto L_50835D;
+            goto resolve_nerve_gas;
         }
         g_BattleWin.set_iface_mode();
         g_BattleWin.clear();
@@ -3184,11 +3184,11 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             return 1;
         }
         g_BattleWin.pulse_timer();   // merged with the BADIDEA arm's call (0x508358)
-        goto L_50835D;
+        goto resolve_nerve_gas;
     }
-    goto L_50835D;
+    goto resolve_nerve_gas;
 
-L_50835D:
+resolve_nerve_gas:
     // 0x50835D: shared post-prompt tail
     if (nerve_gas) {
         atrocity(att_faction, def_faction, base_id >= 0, 0);
@@ -3773,7 +3773,7 @@ L_50835D:
     husk_energy = 0;
     bombard_boomed = 0;
     if (captured != 0 || disengaged != 0) {
-        goto L_50b203;
+        goto collect_husk_energy;
     }
     if (atk_left != 0) {
         // 0x50A478: the attacker won
@@ -3914,7 +3914,7 @@ L_50835D:
                     if (eliminate_player(def_faction, att_faction)) {
                         pact_report = 0;
                     }
-                    goto L_50aebf;
+                    goto check_invasion;
                 }
                 // 0x50ADF8
                 Bases[base_id].faction_pop_size_intel[att_faction] = Bases[base_id].population_size;
@@ -3948,13 +3948,13 @@ L_50835D:
                     if (eliminate_player(def_faction, att_faction)) {
                         pact_report = 0;
                     }
-                    goto L_50aebf;
+                    goto check_invasion;
                 } else {
                     // 0x50AEB2
                     spot_base(base_id, att_faction);
                 }
             }
-L_50aebf:
+check_invasion:
             // 0x50AEBF
             if (veh_who(target_x, target_y) < 0
                 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << def_faction))
@@ -4022,7 +4022,7 @@ L_50aebf:
         treaty_on(att_faction, def_faction, DTREATY_WANT_TO_TALK);
     }
 
-L_50b203:
+collect_husk_energy:
     // 0x50B203: energy from native kills, and angering neighbouring natives
     if (atk_left != 0 && husk_energy != 0) {
         PlayersData[att_faction].energy_reserves += husk_energy;

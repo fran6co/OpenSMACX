@@ -1178,13 +1178,13 @@ Purpose: Hand a three-argument ramp to the wrapped device, through vtable slot
 Return Value: n/a
 Status: Complete
 */
-void Sound::ramp(int a1, int a2, unsigned int a3) {
+void Sound::ramp(int start_volume, int end_volume, unsigned int duration) {
     // The wrapped device, named: it is this class's own member, not an
     // offset to be walked.
     if (!device_) {
         return;
     }
-    sound_device(device_)->ramp(a1, a2, a3);
+    sound_device(device_)->ramp(start_volume, end_volume, duration);
 }
 
 
@@ -2260,9 +2260,9 @@ Purpose: Ask the wrapped device for a time value through its vtable slot 0xB4,
 Return Value: the device's answer, or 0 when no device is wrapped
 Status: Complete
 */
-int Wave::get_time(uint32_t a1) {
+int Wave::get_time(uint32_t format) {
     if (device_) {
-        return wave_playback_device(device_)->get_time(a1);
+        return wave_playback_device(device_)->get_time(format);
     }
     return 0;
 }
@@ -2351,12 +2351,12 @@ Purpose: Describe a device into the caller's buffer through the wrapped
 Return Value: the device's answer, or 1 when no device is wrapped
 Status: Complete
 */
-int Wave::get_device_description(char *a1, int a2, int a3) {
+int Wave::get_device_description(char *buffer, int buffer_size, int device_id) {
     if (device_) {
-        return wave_playback_device(device_)->get_device_description(a1, a2, a3);
+        return wave_playback_device(device_)->get_device_description(buffer, buffer_size, device_id);
     }
-    if (a3) {
-        *a1 = '\0';
+    if (device_id) {
+        *buffer = '\0';
     }
     return 1;
 }
@@ -3015,10 +3015,10 @@ Purpose: ?add_switch_range@Midi@@QAEHKK@Z - forward 2 argument(s) to slot 0x108 
 Return Value: the delegate's, or 0x13 when the member is null
 Status: Complete
 */
-int Midi::add_switch_range(unsigned long a1, unsigned long a2) {
+int Midi::add_switch_range(unsigned long first, unsigned long last) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->add_switch_range(a1, a2);
+        return delegate->add_switch_range(first, last);
     }
     return 0x13;
 }
@@ -3059,10 +3059,10 @@ Purpose: ?map_patch@Midi@@QAEHPADKK@Z - forward 3 argument(s) to slot 0xdc of th
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::map_patch(char *a1, unsigned long a2, unsigned long a3) {
+int Midi::map_patch(char *name, unsigned long bank, unsigned long patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->map_patch(a1, a2, a3);
+        return delegate->map_patch(name, bank, patch);
     }
     return 0x14;
 }
@@ -3081,10 +3081,10 @@ Purpose: ?map_patch@Midi@@QAEHPADK@Z - forward 2 argument(s) to slot 0xd8 of the
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::map_patch(char *a1, unsigned long a2) {
+int Midi::map_patch(char *name, unsigned long patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->map_patch(a1, a2);
+        return delegate->map_patch(name, patch);
     }
     return 0x14;
 }
@@ -3155,10 +3155,10 @@ Purpose: ?set_track@Midi@@QAEHPAEK@Z - forward 2 argument(s) to slot 0x84 of the
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_track(uint8_t *a1, unsigned long a2) {
+int Midi::set_track(uint8_t *tracks, unsigned long count) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_track(a1, a2);
+        return delegate->set_track(tracks, count);
     }
     return 0x14;
 }
@@ -3221,10 +3221,10 @@ Purpose: ?set_active_tracks@Midi@@QAEHKK@Z - forward 2 argument(s) to slot 0x94 
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_active_tracks(unsigned long a1, unsigned long a2) {
+int Midi::set_active_tracks(unsigned long low_mask, unsigned long high_mask) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_active_tracks(a1, a2);
+        return delegate->set_active_tracks(low_mask, high_mask);
     }
     return 0x14;
 }
@@ -3243,10 +3243,10 @@ Purpose: ?set_active_tracks@Midi@@QAEHI@Z - forward 1 argument(s) to slot 0x90 o
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_active_tracks(unsigned int a1) {
+int Midi::set_active_tracks(unsigned int mask) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_active_tracks(a1);
+        return delegate->set_active_tracks(mask);
     }
     return 0x14;
 }
@@ -3363,10 +3363,10 @@ Purpose: ?set_active_range_lo@Midi@@QAEHII@Z - forward 2 argument(s) to slot 0xa
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_active_range_lo(unsigned int a1, unsigned int a2) {
+int Midi::set_active_range_lo(unsigned int first, unsigned int last) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_active_range_lo(a1, a2);
+        return delegate->set_active_range_lo(first, last);
     }
     return 0x14;
 }
@@ -3385,10 +3385,10 @@ Purpose: ?set_active_range_hi@Midi@@QAEHII@Z - forward 2 argument(s) to slot 0xa
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_active_range_hi(unsigned int a1, unsigned int a2) {
+int Midi::set_active_range_hi(unsigned int first, unsigned int last) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_active_range_hi(a1, a2);
+        return delegate->set_active_range_hi(first, last);
     }
     return 0x14;
 }
@@ -3516,10 +3516,10 @@ Purpose: ?set_patch@Midi@@QAEHII@Z - forward 2 argument(s) to slot 0x128 of the
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_patch(unsigned int a1, unsigned int a2) {
+int Midi::set_patch(unsigned int channel, unsigned int patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->set_patch(a1, a2);
+        return delegate->set_patch(channel, patch);
     }
     return 0x14;
 }
@@ -3851,10 +3851,10 @@ Purpose: ?get_time@Midi@@QAEHK@Z - forward 1 argument(s) to slot 0xd4 of the
 Return Value: the delegate's, or 0x0 when the member is null
 Status: Complete
 */
-int Midi::get_time(unsigned long a1) {
+int Midi::get_time(unsigned long format) {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate != nullptr) {
-        return delegate->get_time(a1);
+        return delegate->get_time(format);
     }
     return 0;
 }

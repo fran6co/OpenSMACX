@@ -84,7 +84,7 @@ class Sound : public Patch {
   virtual int set_fade(unsigned long fade);        // slot 0 (0x4C6580)
   // Slot 1 is inherited from Patch (0x4482F0).
   virtual ~Sound();                                // slot 2 (0x4C92D0 ??_GSound)
-  virtual int UNK1(int a1);                        // slot 3 (0x4C6430)
+  virtual int UNK1(int);                        // slot 3 (0x4C6430)
   virtual int load(const char *fname);             // slot 4 (0x4C6280)
   virtual int unload();                            // slot 5 (0x4C6440)
   // VC6 emits an overload group in reverse declaration order. These two
@@ -93,10 +93,10 @@ class Sound : public Patch {
   virtual int play(unsigned int effect);           // slot 6 (0x4C64A0)
   virtual int stop();                              // slot 8 (0x4C64D0)
   virtual int fade();                              // slot 10 (0x4C65E0)
-  virtual void fade(unsigned long a1);             // slot 9 (0x4C6600)
+  virtual void fade(unsigned long duration);             // slot 9 (0x4C6600)
   virtual int fade_in();                           // slot 12 (0x4C6620)
-  virtual void fade_in(unsigned int a1);           // slot 11 (0x4C6660)
-  virtual void ramp(int a1, int a2, unsigned int a3);  // slot 13 (0x4C6640)
+  virtual void fade_in(unsigned int duration);           // slot 11 (0x4C6660)
+  virtual void ramp(int start_volume, int end_volume, unsigned int duration);  // slot 13 (0x4C6640)
   virtual int release();                           // slot 14 (0x4C64F0)
   virtual int get_game_hwnd() = 0;                 // slot 15 is pure in the pinned Sound table
   virtual void set_volume(int volume);             // slot 16 (0x4C6510)

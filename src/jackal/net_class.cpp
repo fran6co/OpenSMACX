@@ -83,7 +83,6 @@
 #include "stdafx.h"
 #include <process.h>
 #include <mmsystem.h>
-#include <new>
 #include <cstring>
 #include "net_state.h"
 

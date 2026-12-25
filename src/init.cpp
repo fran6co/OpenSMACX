@@ -170,8 +170,8 @@ GraphicWin *OpeningWindow = 0;
 int UnusedStartupFlag = 0;
 // RECOVERY_OBJECT: v1 0x0094582C ?UnusedStartupValue@@3HA
 int UnusedStartupValue = 0;
-// RECOVERY_OBJECT: v2 0x00945830 0x00945834 ?TutWinClimateGate945830@@3HA 0x004BD365
-int TutWinClimateGate945830 = 0;
+// RECOVERY_OBJECT: v4 0x00945830 0x00945834 ?TutWinClimateGate945830@@3HA 0x004BD365 target ?WorldClimateWindowEnabled@@3HA
+int WorldClimateWindowEnabled = 0;
 
 // ORIGINAL: 0x00584D00 _$E56 0x00584D00-0x00584D16 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x00682644 selects init 0x00584D00, which registers exit callback 0x00584D20.", "Original init span 0x00584D00-0x00584D16 and exit span 0x00584D20-0x00584D2A are independently disassembled; both identify receiver 0x00945780 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E56 via .CRT$XCU, relocating to g_TOP_MENU_WAVE, Wave construction, paired local fini _$E54 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original startup operation to the genuine compiler-emitted lifetime of source-owned g_TOP_MENU_WAVE. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}

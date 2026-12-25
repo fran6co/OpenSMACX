@@ -52,7 +52,7 @@ void __cdecl social_select(int faction_id);
 class SocialWin : public GraphicWin, public SubInterface {
  public:
   // homed from 004b1ff0.cpp
-  void allocate_energy(int a1, int a2);
+  void allocate_energy(int allocation_id, int percent);
 
  public:
   // 0x004AEBF0 ?UNK1@SocialWin@@QAEXHH@Z. Recomputes the social model for one
@@ -109,7 +109,7 @@ class SocialWin : public GraphicWin, public SubInterface {
 
  public:
   // 0x004B1EC0 ?on_mouse_move@SocialWin@@QAEXHH@Z.
-  void on_mouse_move(int a1, int a2);
+  void on_mouse_move(int mouse_x, int mouse_y);
 
  public:
   // 0x004B17A0 ?on_button_text_draw@SocialWin@@QAEHPAUGraphicWin@@PADH@Z.
@@ -130,11 +130,11 @@ class SocialWin : public GraphicWin, public SubInterface {
 
  public:
   // homed from 004af310.cpp
-  void draw_social(int a1);
+  void draw_social(int category);
 
  public:
   // homed from 004b1b30.cpp
-  void bubble_me_elmo2(char * a1, int a2, int a3);
+  void bubble_me_elmo2(char * text, int x, int y);
 
  public:
   void hide();
@@ -155,13 +155,13 @@ class SocialWin : public GraphicWin, public SubInterface {
   void UNK3();
   void on_iface_left_click(int x, int y);
   void on_iface_right_click(int x, int y);
-  void on_iface_left_down(int a1, int a2);
-  void on_iface_mouse_move(int a1, int a2);
-  void on_iface_mouse_leave(int a1, int a2);
-  void on_iface_right_down(int a1, int a2);
-  void on_iface_selected(int a1, int a2);
-  void on_iface_left_double_click(int a1, int a2);
-  void on_iface_right_double_click(int a1, int a2);
+  void on_iface_left_down(int x_coord, int y_coord);
+  void on_iface_mouse_move(int mouse_x, int mouse_y);
+  void on_iface_mouse_leave(int mouse_x, int mouse_y);
+  void on_iface_right_down(int mouse_x, int mouse_y);
+  void on_iface_selected(int code, int mode);
+  void on_iface_left_double_click(int xCoord, int yCoord);
+  void on_iface_right_double_click(int xCoord, int yCoord);
   void on_iface_scrolled(int, int) override;
   void on_iface_scrolling(int, int) override;
   void on_iface_left_up(int, int) override;
@@ -170,8 +170,8 @@ class SocialWin : public GraphicWin, public SubInterface {
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
                                     RECT *) override;
   void on_iface_button_clicked(int button_id) override;
-  void on_iface_button_toggled(int a1, int a2);
-  void on_iface_group_clicked(int a1, int a2, int a3);
+  void on_iface_button_toggled(int button_id, int toggled);
+  void on_iface_group_clicked(int group, int x_coord, int y_coord);
 
   // Storage the image proves is here: its own methods reach 0x2C28.
   // Extent only - this class carries no size assertion, and the bound is a floor.

@@ -1419,9 +1419,9 @@ int Buffer::draw_dest(Buffer *destination, int transparent_in, int x, int y,
 // calls     0x005E6652
 // indirect  0x005D8BD7
 
-int Buffer::draw_dest(Buffer * a1, int a2, int a3, int a4, int a5, int a6, unsigned char * a7) {
-    setup_buff_sprite(a2);
-    int result = sprite_image_.draw_dest(a1, a2, a3, a4, a5, a6, a7);
+int Buffer::draw_dest(Buffer * destination, int transparent, int x, int y, int numerator, int denominator, unsigned char * table) {
+    setup_buff_sprite(transparent);
+    int result = sprite_image_.draw_dest(destination, transparent, x, y, numerator, denominator, table);
     release_buff_sprite();
     return result;
 }
@@ -1637,9 +1637,9 @@ int Buffer::prefer_active_palette_ = 1;
 // calls     0x005E8FA5
 // indirect  0x005D9567
 
-int Buffer::draw_multi_table_dest(Buffer * a1, int a2, int a3, int a4, int a5, int a6, ColorTable * a7) {
-    setup_buff_sprite(a2);
-    int result = sprite_image_.draw_multi_table_dest(a1, a2, a3, a4, a5, a6, a7);
+int Buffer::draw_multi_table_dest(Buffer * destination, int transparent, int x, int y, int numerator, int denominator, ColorTable * table) {
+    setup_buff_sprite(transparent);
+    int result = sprite_image_.draw_multi_table_dest(destination, transparent, x, y, numerator, denominator, table);
     release_buff_sprite();
     return result;
 }
@@ -2788,7 +2788,7 @@ Purpose: Write a vertical column of single-character centred lines: each
          fits the rectangle's height.
 // ORIGINAL: 0x005DB450 sub_5db450 0x005DB450-0x005DB571 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original5DB469 saves receiver RECT20, the real Buffer rect1_ clip; the prior free scaffold saved RECT30 instead.", "Original5DB450 calls Buffer set_clip and centered length writer per character; Font metrics/default source are genuine owned members, with original clip restore and null-area behavior retained."], "reason": "Rehome the vertical text writer to its actual Buffer receiver and natural existing text/Font APIs."}
-// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DB450..5DB571; retired seed git:da8a4b7f:src/unrecovered/005db450.cpp records the same identity and spans with its receiver-analysis TRIED note kept below.", "The receiver is a Buffer (rect1_ at +0x30, font1_ at +0x52C); the two public members used are set_clip and the five-int write_cent_l, and the default font comes from font.h's FontDefault at 0x009BB484. rect1_ and font1_ are spelled as documented offsets because this free function is not a member or friend of Buffer.", "The line-advance arithmetic (line_height_ when the font's unk_1_ is negative, height_ + unk_1_ otherwise, then shrunk against the font's own height_) is Font's private layout at +0xC/+0x10 with unk_1_ at +0, exactly as the seed measured."], "reason": "Coverage transcription of the vertical caption writer with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
+// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DB450..5DB571; retired seed git:da8a4b7f:src/unrecovered/005db450.cpp records the same identity and spans with its receiver-analysis TRIED note kept below.", "The receiver is a Buffer (rect1_ at +0x30, font1_ at +0x52C); the two public members used are set_clip and the five-int write_cent_l, and the default font comes from font.h's FontDefault at 0x009BB484. rect1_ and font1_ are spelled as documented offsets because this free function is not a member or friend of Buffer.", "The line-advance arithmetic (line_height_ when the font's height_offset_ is negative, height_ + height_offset_ otherwise, then shrunk against the font's own height_) is Font's private layout at +0xC/+0x10 with height_offset_ at +0, exactly as the seed measured."], "reason": "Coverage transcription of the vertical caption writer with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
 // symbol    ?write_vertical@Buffer@@QAEHPADPAUtagRECT@@@Z
 // TRIED: the fallback stack-only signature has the wrong arity - the real function reads ecx as a Buffer receiver (rect1_ at 0x20, font1_ at 0x52c, both matching Buffer's already-catalogued layout), then a text pointer and a RECT pointer on the stack. It draws each character of the text into a one-byte local buffer and calls write_cent_l once per character, advancing y by the font's line height each time - a vertical column of single-character lines, not a normal horizontal string write. Landed as a free stdcall function taking the receiver explicitly, rather than a Buffer member, because a new top-level type declared here to carry the method would truncate the region this file's own extractor reads at that type's own closing brace, before the real definition.
 Status: Coverage transcription - unclaimed body
@@ -3293,8 +3293,8 @@ int Buffer::wrap_cent(Font * font_override, char * text, int x_coord,
             }
             Font *font = fonts_[0];
             int lineHeight;
-            if (font->unk_1_ >= 0) {
-                lineHeight = font->height_ + font->unk_1_;
+            if (font->height_offset_ >= 0) {
+                lineHeight = font->height_ + font->height_offset_;
             }
             else {
                 lineHeight = font->line_height_;
@@ -4343,7 +4343,7 @@ THE MEASURER'S TWIN. `text_width` walks the same markup and the same four
 fonts; this one draws it, and additionally OWNS THE LINK TABLE: `$LINK<`
 opens a region, `=` captures its label into `link_labels_[link_count_ - 1]`, and each
 completed run is handed to `spot_` as a hit rectangle whose height comes from
-the link font - `unk_1_` when negative, `height_ + unk_1_` when not, which is
+the link font - `height_offset_` when negative, `height_ + height_offset_` when not, which is
 the same reading `Win::flip` needs for its bubble.
 
 Twenty links is the ceiling, and the image says so out loud: a twenty-first
@@ -4472,13 +4472,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
 
         // THE LINK'S HIT REGION, recorded only while a `$LINK<` run is open.
         // The height is the link font's, and `font4_` falling back to
-        // `font1_` is the image's own guard - `unk_1_` when negative,
-        // `height_ + unk_1_` when not.
+        // `font1_` is the image's own guard - `height_offset_` when negative,
+        // `height_ + height_offset_` when not.
         if (write_font_slot_ == 3 && link_count_ < 20) {
             Font *const link_font = fonts_[3] ? fonts_[3] : fonts_[0];
             if (link_font) {
-                const int height = link_font->unk_1_ >= 0
-                    ? link_font->height_ + link_font->unk_1_
+                const int height = link_font->height_offset_ >= 0
+                    ? link_font->height_ + link_font->height_offset_
                     : link_font->line_height_;
                 spot_.add(link_count_ - 1, 0, run_x, y_coord,
                           x - run_x, height);
@@ -4495,8 +4495,8 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
     if (write_font_slot_ == 3 && link_count_ < 20) {
         Font *const link_font = fonts_[3] ? fonts_[3] : fonts_[0];
         if (link_font) {
-            const int height = link_font->unk_1_ >= 0
-                ? link_font->height_ + link_font->unk_1_
+            const int height = link_font->height_offset_ >= 0
+                ? link_font->height_ + link_font->height_offset_
                 : link_font->line_height_;
             spot_.add(link_count_ - 1, 0, run_x, y_coord,
                       x - run_x, height);
@@ -5271,8 +5271,8 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
         }
         Font *font = this->fonts_[0];
         int advance;
-        if (font->unk_1_ >= 0) {
-            advance = font->height_ + font->unk_1_;
+        if (font->height_offset_ >= 0) {
+            advance = font->height_ + font->height_offset_;
         } else {
             advance = font->line_height_;
         }
@@ -5327,8 +5327,8 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
         }
         Font *font = fonts_[0];
         int lineH;
-        if (font->unk_1_ >= 0) {
-            lineH = font->height_ + font->unk_1_;
+        if (font->height_offset_ >= 0) {
+            lineH = font->height_ + font->height_offset_;
         } else {
             lineH = font->line_height_;
         }
@@ -5404,8 +5404,8 @@ int Buffer::wrap_right(char *text, RECT *area) {
             }
             Font *f = fonts_[0];
             int heightAdd;
-            if (f->unk_1_ >= 0) {
-                heightAdd = f->height_ + f->unk_1_;
+            if (f->height_offset_ >= 0) {
+                heightAdd = f->height_ + f->height_offset_;
             } else {
                 heightAdd = f->line_height_;
             }
@@ -5577,7 +5577,7 @@ int Buffer::wrap_height_flying_flush() {
             fonts_[0] = FontDefault;
         }
         Font *font = fonts_[0];
-        int height = (font->unk_1_ >= 0) ? font->height_ + font->unk_1_
+        int height = (font->height_offset_ >= 0) ? font->height_ + font->height_offset_
                                           : font->line_height_;
         Buffer::flying_y_ += height;
         field_18_++;

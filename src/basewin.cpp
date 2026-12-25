@@ -41,24 +41,19 @@
 #include "stdafx.h"
 #include "sprite.h"
 #include "wave.h"
-#include <mmsystem.h>
 #include "xpops.h"
-#include "map.h"
-#include "faction.h"
 #include "lock.h"
+#include "strings.h"
 #include <cstdint>
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "game.h"
-#include "basewin.h"
-#include "win.h"
-#include "interface_fonts.h"
-#include "random.h"
 #include "rectangle_operations.h"
 #include "prodpicker.h"
 #include "pulldown.h"
 #include "reportwin.h"
 #include "fx.h"
 #include "technology.h"
+#include "random.h"
 #include "alpha.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
 // set_base/best_specialist (base.h), parse_says (general.h), radius_move
@@ -67,30 +62,30 @@
 #include "subinterface.h"
 #include "statuswin.h"
 #include <cstring>
-#include "netdaemon.h"
-#include "console.h"
-#include "popup.h"
+#include "messagewin.h"
+#include <vfw.h>
 #include "datalink.h"
 #include "veh.h"
 #include "interlude.h"
 #include "interface_palette.h"
 #include "wave_device.h"
 #include "infowin.h"
+#include "console.h"
 #include "mapwin.h"
 #include "font_metrics.h"
+#include "win.h"
 #include "apopup.h"
 #include "tutwin.h"
 #include "log.h"
-#include "strings.h"
 #include "worldwin.h"
 #include "text.h"
 #include "popmenu.h"
+#include "netdaemon.h"
 #include "win_pointer.h"
 #include "council.h"
 #include "reportif.h"
+#include "interface_fonts.h"
 #include "base.h"
-#include <vfw.h>
-#include "messagewin.h"
 
 // The exception maps precede the constructor even though the linker
 // places the shared inline destructor bodies after the ordinary methods.
@@ -950,8 +945,8 @@ Status: Complete
 // prototype records types, never names. Renaming UNK2 from them would invent a
 // meaning at one remove from an invention. (vehID/right/is_double were tried
 // here and reverted for exactly that reason.)
-void BaseWin::on_garrison_click(int a1, int a2, int a3, int a4) {
-    garrison_click(a1, a2, a3, a4);
+void BaseWin::on_garrison_click(int vehicle_id, int x, int y, int right) {
+    garrison_click(vehicle_id, x, y, right);
 }
 
 // Original interface table 0x0066A3B8 slot 14 targets this shared complete body.
@@ -2267,7 +2262,7 @@ draw_map:
 // 0040FCC0..004103A7, EH cleanup00651AF8..00651B0D.
 // ORIGINAL: 0x0040FCC0 ?draw_facilities@BaseWin@@QAEXH@Z 0x0040FCC0-0x004103A7;0x00651AF8-0x00651B0D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0040FCC0; retired seed provenance git:ac469904:src/unrecovered/0040fcc0.cpp; all original spans and historical obligations retained.", "image:41E8D0 initializes existing Font/FlatButton/Sprite/RECT and Caviar camera members; 420A70 tears down the same declaration order.", "image:41AF5B supplies ConsoleGlobal GraphicWin virtual-base receiver939444; qualified Console callback leaves the result intact.", "image:40B8F8 borrows the vehicle-ID pointer in NetDaemon row1 payload; normal menu cancel-1 reads inherited GraphicWinA0C. Undefined icon-spacing/invalid-index/modal-borrow inputs remain explicit."], "reason": "Genuine BaseWin owner with actual members, automatic base/member lifetimes and native callback receivers, not fixed executable-address forwarding or raw self-offset access."}
-// TRIED: automatic `Font font;` local (real ctor/dtor from the class, matching draw_psych's precedent) to get the compiler-generated SEH try-finally frame, instead of hand-rolled ExceptionList plumbing; VCall::slot001 retyped to take an int (Scroll vtable slot 1 dispatch with arg 0). Traced the real bytes (not just Ghidra, which mislabels several stack slots by a constant in the Font-adjacent region) for the rowHeight formula ((font.unk_1_>=0) ? font.height_+font.unk_1_ : font.line_height_) and the Spot::add(facId,2,left,y,width,rowHeight) arg order. Not chased to byte-exact given size (1788 bytes / SEH frame).
+// TRIED: automatic `Font font;` local (real ctor/dtor from the class, matching draw_psych's precedent) to get the compiler-generated SEH try-finally frame, instead of hand-rolled ExceptionList plumbing; VCall::slot001 retyped to take an int (Scroll vtable slot 1 dispatch with arg 0). Traced the real bytes (not just Ghidra, which mislabels several stack slots by a constant in the Font-adjacent region) for the rowHeight formula ((font.height_offset_>=0) ? font.height_+font.height_offset_ : font.line_height_) and the Spot::add(facId,2,left,y,width,rowHeight) arg order. Not chased to byte-exact given size (1788 bytes / SEH frame).
 void BaseWin::draw_facilities(int update_mode) {
     Font font;
     RECT outer = facilities_help_rect_;
@@ -3797,14 +3792,14 @@ void BaseWin::draw_queue(int update_mode) {
 
         if (Win::screen_width_ == 0x320) {
             row_font.init(DefaultFontFace, 10, 0);
-            row_font.unk_1_ = 4;
+            row_font.height_offset_ = 4;
             compact_font.init(DefaultFontFace, 8, 0);
-            compact_font.unk_1_ = 4;
+            compact_font.height_offset_ = 4;
         } else {
             row_font.init(DefaultFontFace, 12, 0);
-            row_font.unk_1_ = 4;
+            row_font.height_offset_ = 4;
             compact_font.init(DefaultFontFace, 10, 0);
-            compact_font.unk_1_ = 4;
+            compact_font.height_offset_ = 4;
         }
         spot1_.kill_type(8);
 

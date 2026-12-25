@@ -48,7 +48,7 @@ class BaseButton : public GraphicWin {
   // 0x00607B30  ?timer_callback@BaseButton@@QAEXH@Z - public, __thiscall,
   // void(int). The static timer callback receives this button as borrowed
   // void* context and dispatches its stage here.
-  void timer_callback(int a1);
+  void timer_callback(int stage);
   // 0x00607B10, shared by BaseButton and FlatButton timers (Mac
   // BaseButton::timer_callback_daemon): static, borrowed-owner context.
   static void __cdecl timer_callback_daemon(int stage, void *context);

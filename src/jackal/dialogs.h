@@ -57,7 +57,7 @@ class Dialogs : public ListBox,
 
  public:
   // 0x00612B80, a pending_bodies forwarder.
-  void on_mouse_move(int a1, int a2);
+  void on_mouse_move(int mouse_x, int mouse_y);
 
  public:
   // HISTORICAL RECEIVER NOTE (2026-09-06): the archived event bodies read
@@ -69,15 +69,15 @@ class Dialogs : public ListBox,
   // use its five declared direct bases; no executable or byte-offset view is
   // used. on_scroll_create and pass_dialog_focus now use the real shared
   // GraphicWin state and source-owned parent operations in dialogs.cpp.
-  void on_mouse_leave(int a1, int a2);
+  void on_mouse_leave(int x, int y);
 
  public:
   // 0x00612C20, kind-dispatched through typed base views in dialogs.cpp.
-  void on_left_down(int a1, int a2);
+  void on_left_down(int x, int y);
 
  public:
   // 0x00612D60, kind-dispatched through typed base views in dialogs.cpp.
-  void on_left_double_click(int a1, int a2);
+  void on_left_double_click(int x, int y);
 
  public:
   // 0x00612E80, recovered in dialogs.cpp.
@@ -89,11 +89,11 @@ class Dialogs : public ListBox,
 
  public:
   // 0x006130E0, kind-dispatched through typed base views in dialogs.cpp.
-  void on_dialog_focus(int a1);
+  void on_dialog_focus(int focus_id);
 
  public:
   // 0x00612FE0, kind-dispatched through typed base views in dialogs.cpp.
-  int attach(GraphicWin *a1, int a2, int a3, int a4);
+  int attach(GraphicWin *parent, int x, int y, int flags);
   // Kind-selecting attachment entry at 0x00612970.
   int attach(int kind, GraphicWin *parent, int x, int y, int flags);
 

@@ -54,7 +54,7 @@ class CouncWin : public GraphicWin, public SubInterface {
   int on_key_click(int key, int flags) override;
   void draw_info();
   void init(int proposal, int faction_id);
-  void on_mouse_leave(int a1, int a2);
+  void on_mouse_leave(int mouse_x, int mouse_y);
   void on_mouse_move(int x, int y);
   // VC6 emits the implicit constructor at 0x00428620 after the destructor.
   // NO DECLARED DESTRUCTOR, and that is not an omission: the image's
@@ -68,17 +68,17 @@ class CouncWin : public GraphicWin, public SubInterface {
   // the source-owned lifetime operation.
   void on_group_clicked(int a1, int a2) override;
   void on_button_passover(int a1, int a2) override;
-  void on_iface_left_click(int a1, int a2);
-  void on_iface_right_click(int a1, int a2);
-  void on_iface_left_down(int a1, int a2);
-  void on_iface_right_down(int a1, int a2);
-  void on_iface_mouse_move(int a1, int a2);
-  void on_iface_mouse_leave(int a1, int a2);
-  void on_iface_selected(int a1, int a2);
-  void on_iface_left_double_click(int a1, int a2);
-  void on_iface_right_double_click(int a1, int a2);
-  void on_iface_button_toggled(int a1, int a2);
-  void on_iface_group_clicked(int a1, int a2, int a3);
+  void on_iface_left_click(int xCoord, int yCoord);
+  void on_iface_right_click(int x, int y);
+  void on_iface_left_down(int x_coord, int y_coord);
+  void on_iface_right_down(int mouse_x, int mouse_y);
+  void on_iface_mouse_move(int mouse_x, int mouse_y);
+  void on_iface_mouse_leave(int mouse_x, int mouse_y);
+  void on_iface_selected(int code, int mode);
+  void on_iface_left_double_click(int xCoord, int yCoord);
+  void on_iface_right_double_click(int xCoord, int yCoord);
+  void on_iface_button_toggled(int button_id, int toggled);
+  void on_iface_group_clicked(int group, int x_coord, int y_coord);
 
   // ---- slots CouncWin leaves at the interface's shared no-ops -------------
   // Its own table (0x66AA94) holds 0x00404260 - the three-byte `ret 8` every

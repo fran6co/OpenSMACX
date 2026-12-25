@@ -1496,7 +1496,7 @@ void SocialWin::on_right_click(int x, int y) {
 // calls     0x004AEBF0 0x004AF110 0x0062B870
 // indirect  0x004B1D59
 */
-void SocialWin::on_group_clicked(int a1, int hit_id) {
+void SocialWin::on_group_clicked(int group_id, int hit_id) {
     if (hit_id >= 0x11 && hit_id < 0x1b) {
         hit_id -= 0x11;
         if (hit_id >= 3) {
@@ -2299,9 +2299,9 @@ void SocialWin::init(int faction_id) {
         font4_.init(DefaultLargeFontFace, 0xe, 1);
         font5_.init(DefaultFontFace, 0xc, 0);
         font6_.init(DefaultFontFace, 0xb, 1);
-        font6_.unk_1_ = 3;
+        font6_.height_offset_ = 3;
         font7_.init(DefaultFontFace, 0xb, 0);
-        font7_.unk_1_ = 3;
+        font7_.height_offset_ = 3;
         font8_.init(DefaultLargeFontFace, 0xe, 1);
         font9_.init(DefaultLargeFontFace, 0xe, 1);
     } else {
@@ -2311,9 +2311,9 @@ void SocialWin::init(int faction_id) {
         font4_.init(DefaultLargeFontFace, 0xe, 1);
         font5_.init(DefaultFontFace, 0xc, 0);
         font6_.init(DefaultFontFace, 0xb, 1);
-        font6_.unk_1_ = 3;
+        font6_.height_offset_ = 3;
         font7_.init(DefaultFontFace, 0xb, 0);
-        font7_.unk_1_ = 3;
+        font7_.height_offset_ = 3;
         font8_.init(DefaultLargeFontFace, 0xe, 1);
         font9_.init(DefaultLargeFontFace, 0xe, 1);
     }

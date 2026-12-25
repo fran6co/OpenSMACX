@@ -85,12 +85,12 @@ static_assert(sizeof(EdgeScan) == 0x3C, "cached edge record stride");
 class Texture {
  public:
   // homed from 00622db0.cpp
-  void draw_trans_3(Buffer *buffer, Vert *verts, int *zvals, int a4,
-                   Vert *edgeVerts, int a6);
+  void draw_trans_3(Buffer *buffer, Vert *verts, int *zvals, int count,
+                   Vert *edgeVerts, int fill_color);
 
  public:
   // homed from 00619d80.cpp
-  void draw_trans2(Buffer *buffer, Vert *verts, int a3);
+  void draw_trans2(Buffer *buffer, Vert *verts, int use_eight_vertices);
 
  public:
   Texture();
@@ -140,17 +140,17 @@ class Texture {
   // color's low byte and odd rows copied, keeping color-key holes in both.
   void draw_color_key(Buffer *buffer, Vert *verts, int count, Vert *uv,
                       int color);
-  void draw(Buffer *buffer, Vert *verts, int *zvals, int a4, Vert *edgeVerts);
-  void draw_trans(Buffer *buffer, Vert *verts, int *zvals, int a4,
+  void draw(Buffer *buffer, Vert *verts, int *zvals, int count, Vert *edgeVerts);
+  void draw_trans(Buffer *buffer, Vert *verts, int *zvals, int count,
                   Vert *edgeVerts);
   void draw_mask_dest(Buffer *buffer, Vert *verts, uint8_t *remap,
-                      uint8_t *a4, int count, Vert *edgeVerts);
+                      uint8_t *palette, int count, Vert *edgeVerts);
   void draw_coast(Buffer *buffer, Vert *verts, int *zvals, Texture *coast,
                   uint8_t *remap, int count, Vert *edgeVerts);
-  void draw(Buffer *buffer, Vert *verts, int *zvals, int a4, Vert *edgeVerts,
+  void draw(Buffer *buffer, Vert *verts, int *zvals, int count, Vert *edgeVerts,
             int lightThresh);
   void draw_coast(Buffer *buffer, Vert *verts, int *zvals, Texture *coast,
-                  uint8_t *remap, int count, Vert *edgeVerts, int a8);
+                  uint8_t *remap, int count, Vert *edgeVerts, int fill_color);
   static int setup_edge_gouraud(EdgeScan *edge, int index);
   static int setup_edge(EdgeScan *edge, int index);
 

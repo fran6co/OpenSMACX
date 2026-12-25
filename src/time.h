@@ -162,8 +162,8 @@ extern Time PlayTimer; // 0x00939E88
 void __cdecl start_timers();
 // Original global timer callbacks and their shared state, all owned by console.cpp (the Console TU,
 // 0x0050EA40..0x0050F45E between its startup thunks and Console::Console).
-void __cdecl blink_timer(int a1);
-void __cdecl turn_timer(int a1);
+void __cdecl blink_timer(int timer_id);
+void __cdecl turn_timer(int timer_id);
 // Index in BattleStateWords (veh.h). The timer callbacks test the same
 // word at 0x00915620 that boom sets and battle_init clears.
 static const int BattleTimerHold = 3;

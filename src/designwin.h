@@ -76,7 +76,7 @@ class DesignWin : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0043c0f0.cpp
-  void construct_armor(int a1);
+  void construct_armor(int draw_mode);
 
  public:
   // homed from 0043c0a0.cpp
@@ -92,21 +92,21 @@ class DesignWin : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0043d0c0.cpp
-  void show(int a1);
+  void show(int show_flags);
 
  public:
   // homed from 00439eb0.cpp
-  void delete_abil(int a1);
+  void delete_abil(int ability);
 
  public:
   // homed from 00439670.cpp
-  void bubble_me_elmo2(char *a1, int a2, int a3);
+  void bubble_me_elmo2(char *text, int mouse_x, int mouse_y);
 
  public:
   // The shared body both select_special_N thunks tail into:
   // ?select_special@DesignWin@@QAEXH@Z at 0x0043AC70, still an original body,
   // so this is a declaration only, resolved at link time.
-  void select_special(int a1);
+  void select_special(int which);
   void select_special_2();
   void select_special_1();
   // 0x0043C1A0, homed into deswin.cpp. desktop_close closes the
@@ -127,7 +127,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   ~DesignWin();
   void UNK1();
   void on_iface_left_down(int, int);
-  void on_mouse_leave(int a1, int a2);
+  void on_mouse_leave(int x, int y);
   void on_iface_right_down(int, int);
   void on_iface_selected(int, int);
   void on_iface_left_double_click(int, int);
@@ -176,7 +176,7 @@ class DesignWin : public GraphicWin, public SubInterface {
 
   // 0x00439A20 ?on_key_click@DesignWin@@QAEHHH@Z - keyboard scrolling of the
   // prototype stack and the shared slot-44 button keys.
-  int on_key_click(int a1, int a2);
+  int on_key_click(int character, int key);
 
   // 0x0043D490 ?center_stack@DesignWin@@QAEXHH@Z - scroll the stack window so
   // proto_id sits five rows from the top.

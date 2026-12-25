@@ -131,7 +131,7 @@ class Wave : public Sound {
   virtual void init(char *group_id, unsigned long flags);  // 34
   // VC6 groups overloads at their first declaration and emits new slots in
   // reverse overload order. Keep the inherited overload in this group too.
-  virtual int load(char *a1, unsigned long a2);      // 36
+  virtual int load(char *source_name, unsigned long load_flags);      // 36
   virtual int load();                              // 35
   int load(const char *fname);                     // inherited 4
   virtual int play(int effect);                    // 37
@@ -139,14 +139,14 @@ class Wave : public Sound {
   virtual int set_pitch(int pitch);                // 38
   virtual int set_bufflimit(unsigned int limit);    // 39
   virtual int set_asdr();                          // 40
-  virtual int set_attack(unsigned int a1, unsigned int a2, unsigned int a3);   // 41
-  virtual int set_sustain(unsigned int a1, unsigned int a2, unsigned int a3);  // 42
-  virtual int set_decay(unsigned int a1, unsigned int a2, unsigned int a3);    // 43
-  virtual int set_release(unsigned int a1, unsigned int a2, unsigned int a3);  // 44
-  virtual int get_time(uint32_t a1);                // 45
+  virtual int set_attack(unsigned int, unsigned int, unsigned int);   // 41
+  virtual int set_sustain(unsigned int, unsigned int, unsigned int);  // 42
+  virtual int set_decay(unsigned int, unsigned int, unsigned int);    // 43
+  virtual int set_release(unsigned int, unsigned int, unsigned int);  // 44
+  virtual int get_time(uint32_t format);                // 45
   virtual int get_current_marker();                // 46
   virtual int get_ndevices();                      // 47
-  virtual int get_device_description(char *a1, int a2, int a3);  // 48
+  virtual int get_device_description(char *buffer, int buffer_size, int device_id);  // 48
   virtual int get_ms_length();                     // 49
   virtual int is_hwbuffer();                       // 50
   virtual int set_position3d(float x, float y, float z);  // 51

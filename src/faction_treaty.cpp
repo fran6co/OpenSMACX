@@ -369,7 +369,7 @@ Return Value: Does the faction want to attack target? true/false
 Status: Complete - testing
 */
 BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_ally) {
-    BOOL unk_tgl = false;
+    BOOL target_at_war = false;
     uint32_t peace_faction_id = 0;
     if (Players[faction_id].rule_flags & RFLAG_ALIEN
         && Players[faction_id_tgt].rule_flags & RFLAG_ALIEN) {
@@ -427,7 +427,7 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
                     return false;
                 }
                 if (has_treaty(faction_id_tgt, i, DTREATY_VENDETTA)) {
-                    unk_tgl = true;
+                    target_at_war = true;
                     want_to_attack -= (has_surrender ? 4 : 2);
                 }
             }
@@ -441,7 +441,7 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
             return false;
         }
     }
-    if (PlayersData[faction_id].ai_fight < 0 && !unk_tgl && GameDataStateStorage.fields_.faction_rankings_[7] != faction_id_tgt) {
+    if (PlayersData[faction_id].ai_fight < 0 && !target_at_war && GameDataStateStorage.fields_.faction_rankings_[7] != faction_id_tgt) {
         return false;
     }
     int factor_count = 0;

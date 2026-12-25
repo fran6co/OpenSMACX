@@ -19,8 +19,8 @@ _SELFMOD SEGMENT PARA PUBLIC 'CODE'
 ; separately catalogued shared self-modifying setup helper begins.
 ; ORIGINAL: 0x00666FD0 sub_666fd0 0x00666FD0-0x0066731C BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "build/recovery/caviar-owner-refresh-oct6/shadow-666fd0-boundary-evidence.md:217-reachable-instructions-831-bytes-13-padding-bytes", "source:src/caviar_raster_kernels.inc:caviar_shadow_kernel_candidate", "docs/recovery/ida9-functions.csv:neighbor-shared-helper-0x0066731C-0x00667375"], "reason": "Recover the contained-shadow callback on the genuine Caviar render record; local wrapper name is descriptive, not an original decorated symbol. Pinned reachable CFG and eight relocated dispatch pointers establish the entry; terminal branch ends exactly where the independently catalogued setup helper begins. Shared source kernel implements the callback, with x87 exceptional and allocation/lifetime fidelity still unresolved."}
-; symbol    ?caviar_original_666fd0@@YAXHHIPBEH@Z
-?caviar_original_666fd0@@YAXHHIPBEH@Z PROC PUBLIC
+; symbol    ?caviar_shadow_contained@@YAXHHIPBEH@Z
+?caviar_shadow_contained@@YAXHHIPBEH@Z PROC PUBLIC
           push ebp
           push esi
           push edi
@@ -241,7 +241,7 @@ L66730B:: mov byte ptr [ecx + 1020304h], dl
           dec esp
           jne L6672DD
           jmp L667143
-?caviar_original_666fd0@@YAXHHIPBEH@Z ENDP
+?caviar_shadow_contained@@YAXHHIPBEH@Z ENDP
 
 ; 0x0066731C-0x00667375: the contained-shadow patcher. The four setup stubs
 ; (sub_63aee0/63af00/63af20/63af40) tail-jump here after their own three

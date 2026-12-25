@@ -437,12 +437,12 @@ Purpose: Find the menu whose id matches and forward three arguments to its
 Return Value: PullDown::UNK3's, or 0xB when no entry matches
 Status: Complete
 */
-int Menu::UNK5(int menu_id, int a2, int a3, int a4) {
+int Menu::UNK5(int menu_id, int item_id, int value, int option) {
     const int index = id_to_index(menu_id);
     if (index == -1) {
         return 0xB;
     }
-    return entries_[index].pull_down->UNK3(a2, a3, a4);
+    return entries_[index].pull_down->UNK3(item_id, value, option);
 }
 
 

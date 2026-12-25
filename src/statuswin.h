@@ -48,7 +48,7 @@ class StatusWin {
   void redraw();
   // 0x004B6570, 8885 original bytes. The typed HUD renderer is owned here;
   // redraw() and navigation call it by name.
-  void draw_status(int a1, int a2, int a3, int a4, int a5);
+  void draw_status(int veh, int second_veh, int attack_odds, int x, int flags_or_seen);
 
  public:
   void close();
@@ -58,12 +58,12 @@ class StatusWin {
   // homed MainInterface handlers can call them by name - the image reaches
   // these on the process-wide StatusWin at 0x008C5568.
   void on_left_click(int x, int y);            // 0x004B8E40
-  void on_right_click(int a1, int a2, int a3); // 0x004B9010
+  void on_right_click(int x, int y, int); // 0x004B9010
   void on_left_double_click(int x, int y);     // 0x004B8990
   void on_redraw();                            // 0x004B8890
-  void draw(int a1, int a2, int a3, int a4, int a5);  // 0x004B8830
+  void draw(int tile_x, int tile_y, int city_index, int unit_index, int mode);  // 0x004B8830
   void reset_active();                         // 0x004B6530
-  void draw_active(int a1, int a2, int a3);    // 0x004B4CF0
+  void draw_active(int vehicle_id, int base_id, int add_spot);    // 0x004B4CF0
   void arrow_left();                           // 0x004B89C0
   void arrow_right();                          // 0x004B8BD0
   void init();                                 // 0x004B9FC0

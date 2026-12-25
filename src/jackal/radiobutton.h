@@ -46,11 +46,11 @@ class RadioButton : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x0060E320: implemented in radiobut.cpp.
-  void on_mouse_move(int a1, int a2);
+  void on_mouse_move(int x, int y);
 
  public:
   // 0x0060DE10: implemented in radiobut.cpp.
-  void on_left_down(int a1, int a2);
+  void on_left_down(int x, int y);
 
  public:
   // 0x0060E1E0, recovered in radiobut.cpp.
@@ -62,15 +62,15 @@ class RadioButton : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x0060D1F0: complete attach behavior is owned in radiobut.cpp.
-  int attach(GraphicWin * a1, int a2, int a3, int a4);
+  int attach(GraphicWin * parent, int x, int y, int flags);
 
  public:
   // `static`: the image's name ends in `QAA` - a public member declared
   // __cdecl, taking no receiver - and jackal_init_real calls it with no
   // ecx set up, so `Class::method()` is the only legal spelling.
   static int init_class();   // 0060E4D0
-  void on_mouse_leave(int a1, int a2);
-  void on_dialog_focus(int a1);
+  void on_mouse_leave(int mouse_x, int mouse_y);
+  void on_dialog_focus(int is_focused);
   // 0x0060D380: complete dimensions behavior is owned in radiobut.cpp;
   // Dialogs::calculate_dimensions (0x006132A0) calls it for kind 0x10.
   int calculate_dimensions();

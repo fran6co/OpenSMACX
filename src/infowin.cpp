@@ -160,8 +160,8 @@ void InfoWin::setup_text() {
     int j;
     int best;
 
-    if (font_.unk_1_ >= 0) {
-        row_pitch = font_.pixel_height() + font_.unk_1_;
+    if (font_.height_offset_ >= 0) {
+        row_pitch = font_.pixel_height() + font_.height_offset_;
     } else {
         row_pitch = font_.line_height();
     }
@@ -1237,7 +1237,7 @@ void InfoWin::init() {
     } else {
         font_.init(const_cast<char *>(DefaultFontFace), 12, 0);
     }
-    font_.unk_1_ = 4;
+    font_.height_offset_ = 4;
 
     RECT pane = MainInterfaceGlobal.info_panel_frame();
     // The image narrows by 0x20 first, then insets every edge by 7.

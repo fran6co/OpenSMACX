@@ -93,9 +93,9 @@ class MapWin : public virtual GraphicWin {
   friend int __cdecl setup_player(int, int, int);
  public:
   // 0x004632D0, the terrain polygon renderer; see the note after the class.
-  static int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3,
-                                      int a4, int a5, int a6, int a7, int a8,
-                                      int a9, int a10);
+  static int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zoom,
+                                      int viewer_faction, int radius_index, int draw_flags, int tile_x, int tile_y,
+                                      int draw_x, int draw_y);
   // homed from 00463040.cpp
   int pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                     int *out_tile_y);
@@ -173,11 +173,11 @@ class MapWin : public virtual GraphicWin {
 
  public:
   // 0x0046ED30, source-owned capture and timer setup.
-  void on_left_down(int a1, int a2);
+  void on_left_down(int x_coord, int y_coord);
 
  public:
   // 0x0046F8C0, source-owned map button dispatcher.
-  void on_button_clicked(int a1);
+  void on_button_clicked(int button);
 
  public:
   // 0x0046B310, source-owned visible-region focus.
@@ -191,7 +191,7 @@ class MapWin : public virtual GraphicWin {
 
  public:
   // 0x0046D5D0, source-owned waypoint, editor and action dispatcher.
-  void click(int a1, int a2, int a3);
+  void click(int pixel_x, int pixel_y, int button);
   // 0x0046C0D0 builds and dispatches the typed map context menu.
   int right_menu(int tile_x, int tile_y, int screen_x, int screen_y);
 
@@ -218,13 +218,13 @@ class MapWin : public virtual GraphicWin {
   void clear_terrain();
   // OVERLOAD BLOCK homed from the archive in the mapwin homing pass. Each
   // body lives beside its marker in mapwin.cpp.
-  int compute_clip(int a1, int a2, int a3, RECT *a4);
-  void draw_tile(int a1, int a2, int a3);
-  void tile_to_pixel(int a1, int a2, int *a3, int *a4);
+  int compute_clip(int x, int y, int radius, RECT *clip);
+  void draw_tile(int tile_x, int tile_y, int draw_type);
+  void tile_to_pixel(int tile_x, int tile_y, int *pixel_x, int *pixel_y);
   void init_dummy();
   void init(int mode, int update);
   void init(RECT *bounds, char *caption, int flags);
-  int get_alt(int a1, int a2, int a3);
+  int get_alt(int x, int y, int corner);
   // 0x00470550 and 0x00470790, homed from the archive in the mapwin homing
   // pass. get_brighting returns one corner's cached brightness in the
   // twelve-byte terrain record owned_ points at (FF means "uncached";
@@ -249,8 +249,8 @@ class MapWin : public virtual GraphicWin {
   // map with a nonzero fourth argument. gen_map drives the visible map in
   // three scans (terrain, vehicles, overlays) plus base names, legend and
   // wars; its bodies live beside their markers in mapwin.cpp.
-  void gen_tile(int x, int y, int a3, int a4);
-  void gen_map(int a1, int a2);
+  void gen_tile(int x, int y, int viewer_faction, int draw_units);
+  void gen_map(int viewer_faction, int skip_units);
   // 0x00466CA0, source-owned vehicle painter. The pushes at
   // 0x00468CA3..AD and 0x0046A023..32 fix this five-argument shape.
   void draw_vehicles(int x, int y, int pixel_x, int pixel_y, int draw_type);
@@ -658,7 +658,7 @@ int __cdecl gen_window_terrain(MapWin *window, int zoom, int faction,
 // image emits; defined at the end of src/mapwin.cpp.
 void __cdecl draw_map(int draw_type);
 // Free helpers implemented in mapwin.cpp (distinct from MapWin::draw_radius).
-void __cdecl draw_radius(int x_coord, int y_coord, int a3, int draw_type);
+void __cdecl draw_radius(int x_coord, int y_coord, int radius, int draw_type);
 void __cdecl mapwin_terrain_fixup();
 
 // ?terrain_fixup@@YAXPAUMapWin@@@Z at 0x004711A0 - not yet recovered, a

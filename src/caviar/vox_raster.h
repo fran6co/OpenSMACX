@@ -6,27 +6,27 @@
 #define vox_free_slot (caviar_callbacks.io_release_)
 
 // Raster callbacks provided by the self-modifying assembly modules.
-void __cdecl caviar_original_6647f0(
+void __cdecl caviar_s1a_contained(
     int32_t, int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
-void __cdecl caviar_original_664000(
+void __cdecl caviar_s1a_clipped(
     int32_t, int32_t, int32_t, const int32_t *, uint32_t,
     const uint8_t *, int32_t);
-void __cdecl caviar_original_665640(
+void __cdecl caviar_s1o_contained(
     int32_t, int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
-void __cdecl caviar_original_664e50(
+void __cdecl caviar_s1o_clipped(
     int32_t, int32_t, int32_t, const int32_t *, uint32_t,
     const uint8_t *, int32_t);
-void __cdecl caviar_original_666440(
+void __cdecl caviar_s2a_contained(
     int32_t, int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
-void __cdecl caviar_original_665ca0(
+void __cdecl caviar_s2a_clipped(
     int32_t, int32_t, int32_t, const int32_t *, uint32_t,
     const uint8_t *, int32_t);
-void __cdecl caviar_original_667b20(
+void __cdecl caviar_s2o_contained(
     int32_t, int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
-void __cdecl caviar_original_667380(
+void __cdecl caviar_s2o_clipped(
     int32_t, int32_t, int32_t, const int32_t *, uint32_t,
     const uint8_t *, int32_t);
-void __cdecl caviar_original_666a80(
+void __cdecl caviar_shadow_clipped(
     int32_t, int32_t, const int32_t *, uint32_t,
     const uint8_t *, int32_t);
 void __cdecl vox_render_setup_hf();
@@ -41,15 +41,15 @@ void __cdecl VXR_GetObjectDirtyRect(
 extern "C" void __cdecl set_transform(const VOX_Matrix *);
 extern "C" void __cdecl find_box_ex(const short *, const short *, int *);
 
-void __cdecl caviar_original_666989();
-void __cdecl caviar_original_66638f();
-void __cdecl caviar_original_6646fb();
-void __cdecl caviar_original_664d51();
-void __cdecl caviar_original_668069();
-void __cdecl caviar_original_667a6f();
-void __cdecl caviar_original_665ba1();
-void __cdecl caviar_original_66554b();
-void __cdecl caviar_original_666f68();
+void __cdecl caviar_s2a_contained_patch();
+void __cdecl caviar_s2a_clipped_patch();
+void __cdecl caviar_s1a_clipped_patch();
+void __cdecl caviar_s1a_contained_patch();
+void __cdecl caviar_s2o_contained_patch();
+void __cdecl caviar_s2o_clipped_patch();
+void __cdecl caviar_s1o_contained_patch();
+void __cdecl caviar_s1o_clipped_patch();
+void __cdecl caviar_shadow_clipped_patch();
 // 0x0066731C: the contained-shadow patcher in src/caviar_shadow_contained.asm,
 // the shared tail the four setup stubs below jump into. Its bytes are the
 // stubs' second span; it has no mapping of its own.

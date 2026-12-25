@@ -78,7 +78,7 @@ extern const int BaseRadiusOffsetY[21];  // 0x0066A1F4
 class BaseWin : public GraphicWin, public SubInterface {
  public:
   // homed from 004103b0.cpp
-  void draw_garrison(int a1);
+  void draw_garrison(int update_mode);
   // 0x00415DD0 selects the focused base for current-base computation.
   void focus();
   // 0x00415E60 also changes the focused base, then invalidates its computed id.
@@ -86,7 +86,7 @@ class BaseWin : public GraphicWin, public SubInterface {
 
  public:
   // homed from 00420a40.cpp
-  int on_nc_hittest(int a1, int a2);
+  int on_nc_hittest(int hit_x, int hit_y);
   // 0x0041A920. Centre the map on a base: Console::base_me asks it for the
   // base under the cursor's last position. Its body remains explicitly
   // unfinished in basewin.cpp.
@@ -102,24 +102,24 @@ class BaseWin : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0041de60.cpp
-  void on_iface_left_down(int a1, int a2);
+  void on_iface_left_down(int xCoord, int yCoord);
 
  public:
   // 0x004090C0. Reverse radius lookup, see the tables above.
-  int radius_index_of(int a1);
+  int radius_index_of(int radius_index);
   // 0x00416540. The catalogue's `PAD` is `char *`; the scaffold spelled the
   // same parameter `int8 *`, a typedef only it declared.
   void bubble_me_elmo2(char *text, int x, int y);
   // homed from 0041b110.cpp
-  void on_left_down(int a1, int a2);
+  void on_left_down(int xCoord, int yCoord);
 
  public:
   // homed from 0041afd0.cpp
-  void on_left_up(int a1, int a2);
+  void on_left_up(int xCoord, int yCoord);
 
  public:
   // homed from 00411980.cpp
-  void draw_energy_alloc(int a1);
+  void draw_energy_alloc(int update_mode);
 
  public:
   // 0x004165D0, a pending_bodies forwarder: the three click handlers
@@ -131,9 +131,9 @@ class BaseWin : public GraphicWin, public SubInterface {
   // the tree DISCARDS them (designwin, diplopop, datalink, battlewin,
   // socialwin all spell the body `(int, int)`), so nothing here says what
   // they carry.
-  void click(int a1, int a2, int right, int is_double);
+  void click(int x, int y, int right, int is_double);
   // 0x004160F0, a pending_bodies forwarder.
-  void iface_click(int a1, int a2, int right, int is_double);
+  void iface_click(int x, int y, int right, int is_double);
   // Original 0x0040C850: select full or deferred panel publication.
   void draw_supported(int update_mode);
  public:
@@ -145,7 +145,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   virtual void on_scrolled(int code, int position);
   virtual void on_scrolling(int code, int position);
   // The four stay scaffold - see the note on the body in basewin.cpp.
-  void on_garrison_click(int a1, int a2, int a3, int a4);
+  void on_garrison_click(int vehicle_id, int x, int y, int right);
 
   // THE BASE SCREEN'S OWN PANELS AND HANDLERS, declared ahead of their
   // homing. Every one of these calls at least one sibling (draw_pop calls
@@ -160,28 +160,28 @@ class BaseWin : public GraphicWin, public SubInterface {
                  int talents, int drones, int super_drones);  // 0x00408720
   void draw_psych();                                    // 0x00408B20
   void draw_support();                                  // 0x00408EB0
-  int farm_get(int a1, int a2);                         // 0x00409100
-  void queue_click(int a1, int a2, int a3, int a4);     // 0x00409200
-  void farm_click(int a1, int a2, int a3);              // 0x0040A1D0
-  void pop_click(int a1, int a2, int a3, int a4);       // 0x0040A880
-  void facilities_click(int a1, int a2, int a3, int a4); // 0x0040C070
-  void draw_flash(int a1);                              // 0x0040D250
-  void draw_production(int a1);                         // 0x0040E360
-  void draw_farm(int a1);                               // 0x0040F0F0
-  void draw_commerce(int a1);                           // 0x00410870
-  void draw_nutrients(int a1);                          // 0x00411240
-  void draw_expenses(int a1);                           // 0x00412AA0
-  void draw_pop(int a1);                                // 0x00414B40
-  void draw_misc(int a1);                               // 0x00415730
-  void draw_info(int a1);                               // 0x00415B20
-  void gov_on(int a1);                                  // 0x00415F70
+  int farm_get(int farm_x, int farm_y);                         // 0x00409100
+  void queue_click(int row, int x, int y, int right);     // 0x00409200
+  void farm_click(int x, int y, int);              // 0x0040A1D0
+  void pop_click(int position, int, int, int);       // 0x0040A880
+  void facilities_click(int facility, int, int, int); // 0x0040C070
+  void draw_flash(int redraw_mode);                              // 0x0040D250
+  void draw_production(int update_mode);                         // 0x0040E360
+  void draw_farm(int update_mode);                               // 0x0040F0F0
+  void draw_commerce(int update_mode);                           // 0x00410870
+  void draw_nutrients(int update_mode);                          // 0x00411240
+  void draw_expenses(int update_mode);                           // 0x00412AA0
+  void draw_pop(int update_mode);                                // 0x00414B40
+  void draw_misc(int update_mode);                               // 0x00415730
+  void draw_info(int update_mode);                               // 0x00415B20
+  void gov_on(int priorities);                                  // 0x00415F70
   void gov_activate();                                  // 0x00415F00
-  void recompute(int a1);                               // 0x00416D90
-  void add_queue(int a1, int a2);                       // 0x00416DE0
-  void delete_queue(int a1);                            // 0x00416FB0
-  void production(int a1, int a2);                      // 0x00417040
+  void recompute(int);                               // 0x00416D90
+  void add_queue(int production_id, int insert);                       // 0x00416DE0
+  void delete_queue(int index);                            // 0x00416FB0
+  void production(int queue_slot, int from_network);                      // 0x00417040
   void hurry();                                         // 0x00418DF0
-  int governor(int a1);                                 // 0x00419A90
+  int governor(int settings_only);                                 // 0x00419A90
   void prev();                                          // 0x0041A010
   void next();                                          // 0x0041A160
   void rename();                                        // 0x0041A2B0
@@ -189,17 +189,17 @@ class BaseWin : public GraphicWin, public SubInterface {
   void base_killed(int baseID);                         // 0x0041A620
   void check_base(int base_id);                         // 0x0041A7A0
   void check_loc(int x, int y, int radius);              // 0x0041A7E0
-  void check_veh(int a1);                               // 0x0041A8B0
+  void check_veh(int veh_id);                               // 0x0041A8B0
   // Primary vtable66A40C+44 selects original41B1F0. Win names this
   // two-coordinate feedback slot separately from its four-argument router.
   virtual void on_mouse_move(int xCoord, int yCoord);  // 0x0041B1F0
   void staple_the_bastards();                           // 0x0041B4F0
   void base_editor_fac();                               // 0x0041B790
   void base_editor_proj();                              // 0x0041BBC0
-  void base_editor_copy(int a1);                        // 0x0041C240
+  void base_editor_copy(int copy_to);                        // 0x0041C240
   void base_editor();                                   // 0x0041C7A0
-  void on_button_clicked(int a1);                       // 0x0041D500
-  void on_iface_left_up(int a1, int a2);                // 0x0041DD10
+  void on_button_clicked(int button_id);                       // 0x0041D500
+  void on_iface_left_up(int xCoord, int yCoord);                // 0x0041DD10
   // The two interface-table slots that follow are declared in the slot block
   // below with the rest of the table: slot 8 0x0041DF50, slot 9 0x0041E3E0.
   void on_redraw();                                     // 0x0041E790
@@ -210,7 +210,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   // the final argument selecting the right-button path (original40B140).
   void garrison_click(int vehicle_id, int x, int y, int right);  // 0x0040B140
   int on_key_click(int repeat, int key) override;  // 0x0041AF50
-  void draw_facilities(int a1);                            // 0x0040FCC0
+  void draw_facilities(int update_mode);                            // 0x0040FCC0
   // 0x0041E560  ?update_gov_buttons@BaseWin@@QAEXXZ - public, __thiscall,
   // void(). Declared ahead of its own homing because on_redraw reaches it, so
   // the two cannot land in one batch while the declaration is missing.
@@ -219,7 +219,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   // The queue panel of the base screen. Declared ahead of its own homing for
   // the same reason: queue_click, add_queue, on_iface_mouse_move and
   // on_redraw all call it, so its declaration has to exist first.
-  void draw_queue(int a1);
+  void draw_queue(int update_mode);
   void show(int visible);
   BaseWin();
   // Original 0x00420A70: genuine member/base teardown is compiler-emitted.
@@ -245,17 +245,17 @@ class BaseWin : public GraphicWin, public SubInterface {
   void UNK4();
   void UNK6();
   void UNK7();
-  void UNK5(int a1);
+  void UNK5(int);
   // SAME REFUSAL, SAME EVIDENCE, for the two ints each of these carries: all
   // four bodies are bare returns that discard both arguments, and the
   // catalogue's own prototype line spells them `(BaseWin* this, int, int)` -
   // unnamed. The method names are real (they come out of the mangled
   // symbols); the parameter names are not, and the bare returns are the proof
   // that the image never reads them either.
-  void on_button_toggled(int a1, int a2);
-  void on_mouse_leave(int a1, int a2);
-  void on_iface_right_down(int a1, int a2);
-  void on_iface_selected(int a1, int a2);
+  void on_button_toggled(int button_id, int toggled);
+  void on_mouse_leave(int x, int y);
+  void on_iface_right_down(int mouse_x, int mouse_y);
+  void on_iface_selected(int code, int mode);
   void on_iface_left_click(int xCoord, int yCoord);
   void on_iface_right_click(int xCoord, int yCoord);
   void on_iface_left_double_click(int xCoord, int yCoord);
@@ -287,20 +287,20 @@ class BaseWin : public GraphicWin, public SubInterface {
   // the override spells it as the call it is. `vslot_45` is Win's own name for
   // that slot; it is what the override has to carry to reach offset 0xb4 (see
   // the note on vslot_13 below, and CouncWin's vslot_44 for the same finding).
-  void on_iface_button_toggled(int a1, int a2);          // slot 15 0x0041E530
+  void on_iface_button_toggled(int button_id, int toggled);          // slot 15 0x0041E530
   // Slot 2 - 0x0041DCB0, 20 bytes: `mov eax,[ecx] / call [eax+4]` forwards
   // both arguments to this same table's slot 1, on_iface_scrolled. The
   // interface has no scrolling of its own; it hands the scroll on. The body
   // was a delegation_thunks redirect before the derivation; it is a member
   // here now, and the redirect is gone.
-  void on_iface_scrolling(int a1, int a2);               // slot 2  0x0041DCB0
+  void on_iface_scrolling(int code, int pos);               // slot 2  0x0041DCB0
   // Slot 0 - 0x0041DAD0. The interface-mode entry point selects the panel and
   // visibility sequence implemented through BaseWin's owned members.
   void on_status(int mode);                              // slot 0  0x0041DAD0
   // Slots 8 and 9 - pointer movement and leave handling. They override PURE
   // slots and use the BaseWin entry subobject and its typed state.
   void on_iface_mouse_move(int xCoord, int yCoord);      // slot 8  0x0041DF50
-  void on_iface_mouse_leave(int a1, int a2);             // slot 9  0x0041E3E0
+  void on_iface_mouse_leave(int mouse_x, int mouse_y);             // slot 9  0x0041E3E0
   // Slot 13 - 0x0041E510, 29 bytes, no direct caller anywhere in .text: it is
   // only ever reached through the table. The catalogue names it
   // on_iface_button_clicked, at interface slot13 (0x34). Its body dispatches the

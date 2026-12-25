@@ -78,7 +78,7 @@ class EditGroup : public virtual GraphicWin, public virtual Dialog {
   // 0x00611F80, a pending_bodies forwarder. DipEdit::on_button_clicked drives
   // it twice on the EditGroup subobject BasePop carries at 0x22C8, once per
   // prompt field: (caption, buffer, character limit).
-  int edit(char *a1, char *a2, int a3);
+  int edit(char *label_text, char *initial_text, int limit_value);
   // 0x006120D0, still FILE-only in src/unrecovered/006120d0.cpp. DECLARATION
   // ONLY, added because BasePop::start (0x00601BF0) calls it by name on the
   // EditGroup subobject Dialogs carries - the access costs nothing and the

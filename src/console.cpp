@@ -213,8 +213,8 @@ int __cdecl resource_yield(int x, int y, int resource_kind, int faction_id, int 
 void __cdecl hall_of_fame(int is_retire);                        // 0x0044AE50 ?hall_of_fame@@YAXH@Z
 void __cdecl show_replay();                               // 0x005ADBF0 ?show_replay@@YAXXZ
 void __cdecl design_new_veh(int faction_id, int proto_id);              // 0x00583CB0 ?design_new_veh@@YAXHH@Z
-void __cdecl message_veh(int veh_id, int a2, int a3, int a4); // 0x00592E10 ?message_veh@@YAXHHHH@Z
-void __cdecl message_landmark(int landmark_id, int a2, char *text, int a4, int a5, int a6, int a7); // 0x00593110
+void __cdecl message_veh(int veh_id, int payload_10, int payload_14, int target); // 0x00592E10 ?message_veh@@YAXHHHH@Z
+void __cdecl message_landmark(int landmark_id, int target, char *text, int payload_10, int payload_14, int payload_18, int payload_1C); // 0x00593110
 void __cdecl monument(int base_id);                            // 0x00476A50 ?monument@@YAXH@Z
 void __cdecl quayle(int base_id);                              // 0x00496670 ?quayle@@YAXH@Z
 

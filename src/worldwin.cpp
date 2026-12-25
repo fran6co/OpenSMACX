@@ -485,7 +485,7 @@ void WorldWin::clear_terrain() {
 // indirect  0x004C45F5
 Status: Complete
 */
-void WorldWin::set_center(int a1, int a2) {
+void WorldWin::set_center(int x, int y) {
     on_redraw();
     GraphicWin::soft_update();
 }

@@ -1229,7 +1229,7 @@ Status: Complete
 //            /Ob0-based and bonus_at's body already does not get folded in
 //            there regardless of the forwarder. Not added.
 
-int __cdecl bonus_at(int x, int y, int UNUSED(unk_val)) {
+int __cdecl bonus_at(int x, int y, int UNUSED(unused_value)) {
     uint32_t bit = bit_at(x, y);
     int alt = alt_at(x, y);
     if (!(bit & BIT_RSC_BONUS)) {
@@ -1403,7 +1403,7 @@ Purpose: Clear the map's site values in a radius from the tile.
 Return Value: n/a
 Status: Complete
 */
-void __cdecl site_radius(int x, int y, int UNUSED(unk_val)) {
+void __cdecl site_radius(int x, int y, int UNUSED(unused_value)) {
     for (int i = 0; i < 21; i++) {
         int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
         int y_radius = y + RadiusOffsetY[i];

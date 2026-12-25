@@ -67,7 +67,7 @@ class Datalink : public GraphicWin, public SubInterface {
   void draw_entry();
   Datalink();
   ~Datalink();
-  int encode_link(int a1, int a2);
+  int encode_link(int category, int entry);
   // 0x0042A0B0 parses a decimal topic id and writes its category and entry.
   void decode_link(char *text, int *category, int *entry);
   // The catalogue's DatalinkID spelling is reconstructed, not original-type
@@ -87,18 +87,18 @@ class Datalink : public GraphicWin, public SubInterface {
   void close();
   void on_left_click(int a1, int a2) override;
   void on_group_clicked(int a1, int a2) override;
-  void on_mouse_move(int a1, int a2);
-  void on_iface_left_click(int a1, int a2);
-  void on_iface_right_click(int a1, int a2);
-  void on_iface_left_down(int a1, int a2);
-  void on_iface_right_down(int a1, int a2);
-  void on_iface_mouse_move(int a1, int a2);
-  void on_iface_mouse_leave(int a1, int a2);
-  void on_iface_selected(int a1, int a2);
-  void on_iface_left_double_click(int a1, int a2);
-  void on_iface_right_double_click(int a1, int a2);
-  void on_iface_button_clicked(int a1);
-  void on_iface_button_toggled(int a1, int a2);
+  void on_mouse_move(int x, int y);
+  void on_iface_left_click(int xCoord, int yCoord);
+  void on_iface_right_click(int x, int y);
+  void on_iface_left_down(int x_coord, int y_coord);
+  void on_iface_right_down(int mouse_x, int mouse_y);
+  void on_iface_mouse_move(int mouse_x, int mouse_y);
+  void on_iface_mouse_leave(int mouse_x, int mouse_y);
+  void on_iface_selected(int code, int mode);
+  void on_iface_left_double_click(int xCoord, int yCoord);
+  void on_iface_right_double_click(int xCoord, int yCoord);
+  void on_iface_button_clicked(int button_id);
+  void on_iface_button_toggled(int button_id, int toggled);
 
   // 0x00429300 ?init@Datalink@@QAEXXZ - the whole-window bring-up.
   void init();

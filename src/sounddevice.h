@@ -80,18 +80,18 @@ static_assert(sizeof(SoundDeviceBase) == 0x20,
 
 class Midi_Device : public SoundDeviceBase {
  public:
-  virtual int create_device(unsigned long a1);
+  virtual int create_device(unsigned long flags);
   virtual int delete_device();
   virtual void timer_unhook();
   virtual int init(void *window, unsigned long backends);
   virtual int release();
   virtual int get_ndevices();
-  virtual int select(unsigned long a1);
-  virtual int get_description(unsigned long a1, char *a2, unsigned long a3);
+  virtual int select(unsigned long device_index);
+  virtual int get_description(unsigned long device_index, char *description, unsigned long capacity);
   virtual void set_volume(unsigned int volume);
   virtual int get_volume();
   virtual void set_pan(int pan);
-  virtual int fade(unsigned int a1);
+  virtual int fade(unsigned int effect_id);
   virtual int stop();
   virtual void update_sound();
   virtual void set_rate(unsigned int rate);
@@ -112,14 +112,14 @@ static_assert(sizeof(Midi_Device) == 0x20,
 
 class Wave_In_Device : public SoundDeviceBase {
  public:
-  virtual int create_device(unsigned long a1);
+  virtual int create_device(unsigned long flags);
   virtual int delete_device();
   virtual void timer_unhook();
   virtual int init(void *window, unsigned long backends);
   virtual int release();
   virtual int get_ndevices();
-  virtual int select(unsigned long a1);
-  virtual int get_description(unsigned long a1, char *a2, unsigned long a3);
+  virtual int select(unsigned long device_index);
+  virtual int get_description(unsigned long device_index, char *description, unsigned long capacity);
   virtual void set_volume(unsigned int);
   virtual int get_volume();
   virtual void set_pan(int);
@@ -134,7 +134,7 @@ class Wave_In_Device : public SoundDeviceBase {
   virtual void restart();
   Wave_In_Device();
   ~Wave_In_Device();
-  virtual int get_caps(unsigned int a1);
+  virtual int get_caps(unsigned int);
   virtual void reset_time_past();
   virtual int start_record();
   virtual int end_record();

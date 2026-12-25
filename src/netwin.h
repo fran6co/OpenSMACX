@@ -341,8 +341,8 @@ class NetWin : public GraphicWin {
   void on_button_clicked(int clicked_id); // 0x0047B450
   void on_left_click(int x, int y) override; // 0x0047B760
   int on_key_click(int a, int b);
-  void on_mouse_move(int a1, int a2);
-  void on_mouse_leave(int a1, int a2);
+  void on_mouse_move(int x, int y);
+  void on_mouse_leave(int x, int y);
   // 0x0047B380. Resolves the colour byte a faction list draws its player
   // rows with: the static table's entry for the faction, or the first index
   // no earlier faction's record and no other player's copy claims.

@@ -477,7 +477,7 @@ void __cdecl rocky_set(int x, int y, int rocky);
 void __cdecl code_set(int x, int y, int code);
 int __cdecl minerals_at(int x, int y);
 int __cdecl goody_at(int x, int y);
-void __cdecl site_radius(int x, int y, int UNUSED(unk_val) unk_val);
+void __cdecl site_radius(int x, int y, int UNUSED(unused_value) unused_value);
 int __cdecl new_landmark(int x, int y, LPCSTR name);
 BOOL __cdecl valid_landmark(int x, int y, int faction_id);
 void __cdecl kill_landmark(int x, int y);
@@ -825,7 +825,7 @@ inline int cursor_dist(int x1, int y1, int x2, int y2) {
 }
 
 // Resource bonus queries use the canonical provider in map_grid.cpp.
-int __cdecl bonus_at(int x, int y, int unk_val);
+int __cdecl bonus_at(int x, int y, int unused_value);
 
 #include "game.h"
 #include "faction.h"   // MaxPlayerNum, which base_who inlines

@@ -26,23 +26,19 @@
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include <cstring>
 #include "stringstruct.h"
-#include "net_class.h"
 #include <shellapi.h>
 #include "ambience.h"
 #include "menu.h"
+#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
-#include "text.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
-#include "dialogs.h"
-#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "rectangle_operations.h"
 #include "popup.h"
+#include "text.h"
 #include "basebutton.h"
 #include "sprite.h"
-#include "font.h"
 #include "graphicwin.h"
-#include <vfw.h>
 #include "lock.h"
 #include "buffer.h"
 #include "sprite.h"
@@ -51,8 +47,10 @@
 #include "scroll.h"
 #include "popup_fonts.h"
 #include "map.h"
+#include <vfw.h>
 #include "game.h"
 #include "palette.h"
+#include "font.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
 #include "console.h"

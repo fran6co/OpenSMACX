@@ -16,9 +16,9 @@ _SELFMOD SEGMENT PARA PUBLIC 'CODE'
 
 ; SEED HISTORY (prior excluded record): 0x00667380 sub_667380 0x00667380-0x00667A6F EXCLUDED S2d; hidden;sp_ready;purged_ok
 ; ORIGINAL: 0x00667380 sub_667380 0x00667380-0x00667A6F BYTE_EXACT
-; symbol    ?caviar_original_667380@@YAXHHHPBHIPBEH@Z
+; symbol    ?caviar_s2o_clipped@@YAXHHHPBHIPBEH@Z
 ; kind      game
-?caviar_original_667380@@YAXHHHPBHIPBEH@Z PROC PUBLIC
+?caviar_s2o_clipped@@YAXHHHPBHIPBEH@Z PROC PUBLIC
           push ebp
           push esi
           push edi
@@ -447,14 +447,14 @@ L667A60:  add edi, 3
           dec esp
           jne L6679DA
           jmp L667618
-?caviar_original_667380@@YAXHHHPBHIPBEH@Z ENDP
+?caviar_s2o_clipped@@YAXHHHPBHIPBEH@Z ENDP
 
 ; SEED HISTORY: former 0x00667A6F record sub_667a6f was BODY/EXCLUDED S2d; flags=hidden;sp_ready;purged_ok; kind=game; span=0x00667A6F..0x00667B17; 168-byte seed; catalogued direct callers=1, call targets=none; no BYTE_EXACT or SEMANTIC claim. The old exclusion note called these EH funclets; the pinned bodies return normally. Measurement still refuses for undocumented _SELFMOD range 0x00664000..0x00669000. The setup writes executable-page immediates; the replacement publishes typed state instead.
 ; kind      game
 ; ORIGINAL: 0x00667A6F sub_667a6f 0x00667A6F-0x00667B17 BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_draw_scene copies descriptor slots 0/1/2, 3/4/5 and active ramp/palette before setup callback", "source:src/caviar.h:VoxRenderRecord::ramp_a_ptr_ is the per-record depth-row pointer table", "source:src/caviar_raster_kernels.inc:typed setup stages bind record depth rows, part inputs/output lanes, and shadow destination", "build/recovery/next-game-coverage-oct5/caviar-kernel-closure-oct6.md:original four setup call orders", "docs/recovery/ida9-functions.csv:shared helper 0x0066731C-0x00667375 remains a separate retained span on setup callback records"], "reason": "Replace this EXCLUDED S2d immediate-patch helper with a mapped typed setup operation. The four public setup callbacks preserve the pinned helper order; no executable-page writes are retained."}
-; symbol    ?caviar_original_667a6f@@YAXXZ
-?caviar_original_667a6f@@YAXXZ PROC PUBLIC
+; symbol    ?caviar_s2o_clipped_patch@@YAXXZ
+?caviar_s2o_clipped_patch@@YAXXZ PROC PUBLIC
           mov eax, dword ptr [vox_active_colour_table]
           mov dword ptr [L6675A2 + 4], eax
           mov dword ptr [L66782C + 4], eax
@@ -491,7 +491,7 @@ L667A60:  add edi, 3
           mov dword ptr [L6675E5 + 3], eax
           mov dword ptr [L66794E + 3], eax
           ret
-?caviar_original_667a6f@@YAXXZ ENDP
+?caviar_s2o_clipped_patch@@YAXXZ ENDP
 
 _SELFMOD ENDS
 

@@ -1668,7 +1668,7 @@ void CouncWin::init(int proposal, int faction_id) {
             font2_.init(DefaultLargeFontFace, 0xe, 1);
             font1_.init(DefaultLargeFontFace, 0xe, 1);
             font3_.init(DefaultLargeFontFace, 0xc, 1);
-            font3_.unk_1_ = 5;
+            font3_.height_offset_ = 5;
             font4_.init(DefaultLargeFontFace, 0xc, 1);
             font5_.init(DefaultLargeFontFace, 0xe, 1);
         } else {
@@ -1676,7 +1676,7 @@ void CouncWin::init(int proposal, int faction_id) {
             font2_.init(DefaultLargeFontFace, 0xe, 1);
             font1_.init(DefaultLargeFontFace, 0xe, 1);
             font3_.init(DefaultLargeFontFace, 0xc, 1);
-            font3_.unk_1_ = 5;
+            font3_.height_offset_ = 5;
             font4_.init(DefaultLargeFontFace, 0xc, 1);
             font5_.init(DefaultLargeFontFace, 0xe, 1);
         }

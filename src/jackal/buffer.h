@@ -235,7 +235,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // read. Keep these receiver-free in this source model. The historical QAG
   // identities do not distinguish a static operation from a member with an
   // unused ECX receiver, so static here is not a provenance claim.
-  static int __stdcall load_tga(const char * a1, Palette * a2, int a3, int a4);
+  static int __stdcall load_tga(const char * source_name, Palette * target_palette, int tgl, int bitmap_height);
   // 0x005D7B20 - `?load_tga@Buffer@@QAGHPBD@Z`, the one-argument overload:
   // forwards to the four-argument loader above with no palette and the full
   // 256-entry colour count.
@@ -472,8 +472,8 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
                 int colour, int numerator, int denominator);
   // As with TGA, the pinned BMP wrappers use only explicit stack arguments;
   // the original identity does not resolve static versus unused-ECX member.
-  static int __stdcall load_bmp(const char *filename, Palette *palette, int a3,
-                                int a4);
+  static int __stdcall load_bmp(const char *filename, Palette *palette, int tgl,
+                                int bitmap_height);
   // 0x005D7C80 - `?load_bmp@Buffer@@QAGHPBD@Z`, the one-argument overload:
   // the same forwarder shape as the one-argument load_tga above.
   static int __stdcall load_bmp(const char *filename);
@@ -506,7 +506,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // subtracts one from right/bottom, as in the original remapping path.
   int map_colors(int left, int top, int right, int bottom, unsigned char *table);
   int map_colors(RECT *area, unsigned char *table);
-  int write_strings_height(StringList *strings, int a2, int a3);
+  int write_strings_height(StringList *strings, int width, int flags);
   // (left, top, width, height) from the two recovered call sites, which pass
   // `left, top, right - left, 0` - the writer lays a StringList out from that
   // origin and clips on the height.
@@ -517,8 +517,8 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   int dotted_box(RECT *area, int color);
   void dotted_hline(int x1, int x2, int y, int color);
   void dotted_vline(int x, int y1, int y2, int color);
-  void line(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8,
-           int a9);
+  void line(int x1, int y1, int x2, int y2, int first_color, int second_color, int pattern_on, int pattern_off,
+           int phase);
   void line(int x1, int y1, int x2, int y2, int color);
   void fill_line(int x1, int y1, int x2, int y2, char fill_colour);
   // THE PATTERNED RUN PAIR, 0x005E10C0 and 0x005E1350
@@ -532,10 +532,10 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   void vline(int x, int y1, int y2, int first_color, int second_color,
              int pattern_on, int pattern_off, int phase);
   int put_pixel(int x, int y, int color);
-  int change_color(int a1, int a2);
-  int change_color(RECT *area, int a2, int a3);
+  int change_color(int old_color, int new_color);
+  int change_color(RECT *area, int find_color, int replace_color);
   // Both overloads above expand the rectangle form in buffer.cpp.
-  int change_color(int a1, int a2, int a3, int a4, int a5, int a6);
+  int change_color(int area_x, int area_y, int area_width, int area_height, int old_color, int new_color);
   static int get_pcx_dimensions(const char *filename, int *width, int *height);
   int write_pcx(char *filename);
   int write_bmp(char *filename);

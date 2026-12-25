@@ -416,7 +416,7 @@ Purpose: Paint land to assist in the creation of the world terrain.
 //        drops to a plain `and eax, 7`.
 // TRIED: not chased past this MISMATCH plateau - remaining gap starts in
 //            the prologue frame-size (image reserves 3 stack dwords, this
-//            tree keeps `unk_val` in a register alone).
+//            tree keeps `unused_value` in a register alone).
 // size      246 bytes
 // prototype void (__cdecl ?paint_land@@YAXHHHH@Z)(int xCoord, int yCoord, int altitude, int radius)
 // callers   2   call targets   2
@@ -432,18 +432,18 @@ void __cdecl paint_land(int x, int y, int altitude, int radius) {
     do {
         int x_rad_base = x;
         int y_rad_base = y;
-        int unk_val = 0;
+        int attempts = 0;
         int search = -1;
         do {
             brush(x_rad_base, y_rad_base, altitude);
             int offset = rand() % 8 | 1;
             if (offset == search) {
-                if (++unk_val > MapLandCoverage * MapLandCoverage + 2) {
-                    offset = (offset - MapLandCoverage * MapLandCoverage + unk_val - 2) & 7;
+                if (++attempts > MapLandCoverage * MapLandCoverage + 2) {
+                    offset = (offset - MapLandCoverage * MapLandCoverage + attempts - 2) & 7;
                 }
             } else {
                 search = offset;
-                unk_val = 0;
+                attempts = 0;
             }
             x_rad_base = wrap_map_x(x_rad_base + VehMoveDeltaX[offset]);
             y_rad_base += VehMoveDeltaY[offset];

@@ -168,7 +168,7 @@ void __cdecl bung_momma() {
     const int screen_width = Win::screen_width_;
     const int box_width = screen_width - 0x140;
     Font *const font = MainInterfaceGlobal.tertiary_font();
-    const int font_mode = font->unk_1_;
+    const int font_mode = font->height_offset_;
     const int rows = font_mode >= 0
         ? font_mode + font->pixel_height()
         : font->line_height();

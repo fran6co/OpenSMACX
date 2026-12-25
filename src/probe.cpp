@@ -751,7 +751,7 @@ choose_probe_action:
                     action = 7;
                 }
                 if (ai_action_dispatched) {
-                    goto L_59fb64;
+                    goto confirm_action;
                 }
                 if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
                     if (action != 1
@@ -798,7 +798,7 @@ choose_probe_action:
         action = -1;
     }
 
-L_59fb64:
+confirm_action:
     if (!action && (NetDaemonNet.action_mode_ & 2)) {
         if (!(has_treaty(faction, faction_tgt, 0x1000))) {
             set_treaty(faction, faction_tgt, 0x1000, 1);
@@ -890,7 +890,7 @@ L_59fb64:
                 if (menu_choice == 1) {
                     diff_modifier++;
                     tech_id = -1;
-                    goto L_5a2dcd;
+                    goto resolve_mission;
                 }
             }
         }
@@ -898,7 +898,7 @@ L_59fb64:
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 action = (has_treaty(faction, faction_tgt, 0x30))
                     ? 2 : 0;
-                goto L_59fb64;
+                goto confirm_action;
             }
             if (faction == ConsoleGlobal.faction_id_
                 && (NetDaemonNet.action_mode_ & 2)) {
@@ -906,7 +906,7 @@ L_59fb64:
                 return 0;
             }
         }
-        goto L_5a2dcd;
+        goto resolve_mission;
     } else if (action == 3) {
         if (Bases[base_id].state & 0x400000) {
             diff_modifier++;
@@ -976,7 +976,7 @@ L_59fb64:
             if (!sabotage_id
                 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 action = Bases[base_id].population_size > 3 ? 4 : 0;
-                goto L_59fb64;
+                goto confirm_action;
             }
         }
     }
@@ -999,7 +999,7 @@ L_59fb64:
             menu_choice = (Vehs[veh_id].probe_action >> PROBE_CHOICE_SHIFT) & 1;
         }
         if (!menu_choice) {
-            goto L_5a2dcd;
+            goto resolve_mission;
         }
     }
     diff_modifier++;
@@ -1038,7 +1038,7 @@ L_59fb64:
         sabotage_id = Vehs[veh_id].probe_sabotage_id;
     }
     if (sabotage_id == SABOTAGE_ABORT) {
-        goto L_5a2dcd;
+        goto resolve_mission;
     }
     if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
         if (faction == ConsoleGlobal.faction_id_
@@ -1065,7 +1065,7 @@ L_59fb64:
         }
     }
     } else {
-        goto L_5a2dcd;
+        goto resolve_mission;
     }
     // ---- 5a0d96: last statement of the human player arm of action 2
     diff_modifier++;
@@ -1337,7 +1337,7 @@ L_59fb64:
         if (cost < 0) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 action = 1;
-                goto L_59fb64;
+                goto confirm_action;
             }
             return 0;
         }
@@ -1384,7 +1384,7 @@ L_59fb64:
         case 3:
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 action = 1;
-                goto L_59fb64;
+                goto confirm_action;
             }
             if (faction == ConsoleGlobal.faction_id_
                 && (NetDaemonNet.action_mode_ & 1)) {
@@ -1449,7 +1449,7 @@ L_59fb64:
     }
 
     // ---- 5a2dcd: shared resolution ----
-L_5a2dcd:
+resolve_mission:
     int home_base_id;
     int framed_faction = 0;
     if ((action < 6 && action > 0) || action == 8) {
@@ -1547,7 +1547,7 @@ L_5a2dcd:
                     busted_action = action;
                 }
                 kill(veh_id);
-                goto L_5a4b15;
+                goto finish_mission;
             }
         } else if (ProbeTargetHasHSA && (probe_time() & 1)) {
             framed_faction = -framed_faction;
@@ -1562,7 +1562,7 @@ L_5a2dcd:
                 busted_action = action;
             }
             kill(veh_id);
-            goto L_5a4b15;
+            goto finish_mission;
         }
     }
 
@@ -1892,7 +1892,7 @@ L_5a2dcd:
         if (diff_modifier) {
             return 1;
         }
-        goto L_5a4b28;
+        goto check_incident;
     }
     {
         int reloc_base;
@@ -2064,11 +2064,11 @@ L_5a2dcd:
             }
         }
     }
-L_5a4b15:
+finish_mission:
     if (action == 0) {
         return 1;
     }
-L_5a4b28:
+check_incident:
     if (!has_treaty(faction, faction_tgt, 7)) {
         return 1;
     }

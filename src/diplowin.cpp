@@ -208,7 +208,7 @@ void __cdecl restore_chat_history(int faction_id, int faction_id_with) {
   }
 }
 
-extern int DiploDefaultFlag93A968;
+extern int DiploWinUsedThisTurn;
 
 // ORIGINAL: 0x004411F0 sub_4411f0 0x004411F0-0x00441241 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:typed-offer-tamper-reset-owners", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x4411f0", "historical seed:src/recovered/units/004411f0.cpp; identity/spans/claims and useful discoveries retained; seed retirement requires fresh verification."], "reason": "Reset the two directed offer cells through the existing typed owner, preserving interleaved count/state write order and payload. Original has two stack ints, no receiver and no meaningful return; caller reachability remains unknown. Seed spelling lesson: full symmetric index expressions preserve native register allocation better than hoisted temporary indices; evidence is not a requirement to use fixed addresses."}
@@ -1813,8 +1813,8 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   DiploOffersDirty = 0;
   if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) == 2)
     GameDataStateStorage.fields_.turn_control_duration_milliseconds_ *= 2;
-  if (DiploDefaultFlag93A968 == 0)
-    DiploDefaultFlag93A968 = 1;
+  if (DiploWinUsedThisTurn == 0)
+    DiploWinUsedThisTurn = 1;
 
   if (IsMultiplayerNet == 0 && IsMultiplayerPBEM == 0) {
     if (rand() % 2 == 0) {

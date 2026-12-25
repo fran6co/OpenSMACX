@@ -19,53 +19,53 @@
 #include "vox_engine.h"
 
 // 0x00666FD0: assembled from src/caviar_shadow_contained.asm.
-void __cdecl caviar_original_666fd0( int32_t x, int32_t y, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_shadow_contained( int32_t x, int32_t y, uint32_t count, const uint8_t *stream, int32_t flags);
 
 // 0x00666989: assembled from src/caviar_part_s2a_contained.asm.
-void __cdecl caviar_original_666989();
+void __cdecl caviar_s2a_contained_patch();
 
 // 0x0066638F: assembled from src/caviar_part_s2a_clipped.asm.
-void __cdecl caviar_original_66638f();
+void __cdecl caviar_s2a_clipped_patch();
 
 // 0x006646FB: assembled from src/caviar_part_s1a_clipped.asm.
-void __cdecl caviar_original_6646fb();
+void __cdecl caviar_s1a_clipped_patch();
 
 // 0x00664D51: assembled from src/caviar_part_s1a_contained.asm.
-void __cdecl caviar_original_664d51();
+void __cdecl caviar_s1a_contained_patch();
 
 // 0x00668069: assembled from src/caviar_part_s2o_contained.asm.
-void __cdecl caviar_original_668069();
+void __cdecl caviar_s2o_contained_patch();
 
 // 0x00667A6F: assembled from src/caviar_part_s2o_clipped.asm.
-void __cdecl caviar_original_667a6f();
+void __cdecl caviar_s2o_clipped_patch();
 
 // 0x00665BA1: assembled from src/caviar_part_s1o_contained.asm.
-void __cdecl caviar_original_665ba1();
+void __cdecl caviar_s1o_contained_patch();
 
 // 0x0066554B: assembled from src/caviar_part_s1o_clipped.asm.
-void __cdecl caviar_original_66554b();
+void __cdecl caviar_s1o_clipped_patch();
 
 // 0x00666F68: assembled from src/caviar_shadow_clipped.asm.
-void __cdecl caviar_original_666f68();
+void __cdecl caviar_shadow_clipped_patch();
 
 // 0x006647F0: assembled from src/caviar_part_s1a_contained.asm.
-void __cdecl caviar_original_6647f0( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s1a_contained( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
 // 0x00664000: assembled from src/caviar_part_s1a_clipped.asm.
-void __cdecl caviar_original_664000( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s1a_clipped( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
 // 0x00665640: assembled from src/caviar_part_s1o_contained.asm.
-void __cdecl caviar_original_665640( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s1o_contained( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
 // 0x00664E50: assembled from src/caviar_part_s1o_clipped.asm.
-void __cdecl caviar_original_664e50( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s1o_clipped( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
 // 0x00666440: assembled from src/caviar_part_s2a_contained.asm.
-void __cdecl caviar_original_666440( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s2a_contained( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
 // 0x00665CA0: assembled from src/caviar_part_s2a_clipped.asm.
-void __cdecl caviar_original_665ca0( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s2a_clipped( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
 // 0x00667B20: assembled from src/caviar_part_s2o_contained.asm.
-void __cdecl caviar_original_667b20( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s2o_contained( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
 // 0x00667380: assembled from src/caviar_part_s2o_clipped.asm.
-void __cdecl caviar_original_667380( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s2o_clipped( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
 // 0x00666A80: assembled from src/caviar_shadow_clipped.asm.
-void __cdecl caviar_original_666a80( int32_t x, int32_t y, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
+void __cdecl caviar_shadow_clipped( int32_t x, int32_t y, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
 #include "vector.h"
 // This library keeps its intrinsics (built /O2 on its own; the image has
 // inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
@@ -335,23 +335,23 @@ void __cdecl set_pentium_callbacks(VoxRenderRecord *record) {
     switch (type) {
     case 1:
         if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
-            typed->part_contained_ = &caviar_original_665640;
-            typed->part_clipped_ = &caviar_original_664e50;
+            typed->part_contained_ = &caviar_s1o_contained;
+            typed->part_clipped_ = &caviar_s1o_clipped;
             typed->setup_callback_ = &vox_render_setup_ib;
         } else {
-            typed->part_contained_ = &caviar_original_6647f0;
-            typed->part_clipped_ = &caviar_original_664000;
+            typed->part_contained_ = &caviar_s1a_contained;
+            typed->part_clipped_ = &caviar_s1a_clipped;
             typed->setup_callback_ = &vox_render_setup_if;
         }
         break;
     case 2:
         if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
-            typed->part_contained_ = &caviar_original_667b20;
-            typed->part_clipped_ = &caviar_original_667380;
+            typed->part_contained_ = &caviar_s2o_contained;
+            typed->part_clipped_ = &caviar_s2o_clipped;
             typed->setup_callback_ = &vox_render_setup_hb;
         } else {
-            typed->part_contained_ = &caviar_original_666440;
-            typed->part_clipped_ = &caviar_original_665ca0;
+            typed->part_contained_ = &caviar_s2a_contained;
+            typed->part_clipped_ = &caviar_s2a_clipped;
             typed->setup_callback_ = &vox_render_setup_hf;
         }
         break;
@@ -359,8 +359,8 @@ void __cdecl set_pentium_callbacks(VoxRenderRecord *record) {
         break;
     }
 
-    typed->shadow_contained_ = &caviar_original_666fd0;
-    typed->shadow_clipped_ = &caviar_original_666a80;
+    typed->shadow_contained_ = &caviar_shadow_contained;
+    typed->shadow_clipped_ = &caviar_shadow_clipped;
 }
 
 /*
@@ -379,23 +379,23 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record) {
     switch (type) {
     case 1:
         if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
-            typed->part_contained_ = &caviar_original_665640;
-            typed->part_clipped_ = &caviar_original_664e50;
+            typed->part_contained_ = &caviar_s1o_contained;
+            typed->part_clipped_ = &caviar_s1o_clipped;
             typed->setup_callback_ = &vox_render_setup_ib;
         } else {
-            typed->part_contained_ = &caviar_original_6647f0;
-            typed->part_clipped_ = &caviar_original_664000;
+            typed->part_contained_ = &caviar_s1a_contained;
+            typed->part_clipped_ = &caviar_s1a_clipped;
             typed->setup_callback_ = &vox_render_setup_if;
         }
         break;
     case 2:
         if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
-            typed->part_contained_ = &caviar_original_667b20;
-            typed->part_clipped_ = &caviar_original_667380;
+            typed->part_contained_ = &caviar_s2o_contained;
+            typed->part_clipped_ = &caviar_s2o_clipped;
             typed->setup_callback_ = &vox_render_setup_hb;
         } else {
-            typed->part_contained_ = &caviar_original_666440;
-            typed->part_clipped_ = &caviar_original_665ca0;
+            typed->part_contained_ = &caviar_s2a_contained;
+            typed->part_clipped_ = &caviar_s2a_clipped;
             typed->setup_callback_ = &vox_render_setup_hf;
         }
         break;
@@ -403,8 +403,8 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record) {
         break;
     }
 
-    typed->shadow_contained_ = &caviar_original_666fd0;
-    typed->shadow_clipped_ = &caviar_original_666a80;
+    typed->shadow_contained_ = &caviar_shadow_contained;
+    typed->shadow_clipped_ = &caviar_shadow_clipped;
 }
 
 
@@ -418,9 +418,9 @@ OPENSMACX_NOINLINE
 // TRIED: `int` return (no eax set before final ret, changed to `void`); address range carries a _SELFMOD (copy-protection) span, so the harness's authoritative check REFUSES any body here regardless of content - MISMATCH is the best obtainable signal via --dir.
 // kind      game
 void __cdecl vox_render_setup_hf() {
-    caviar_original_666989();
-    caviar_original_66638f();
-    caviar_original_666f68();
+    caviar_s2a_contained_patch();
+    caviar_s2a_clipped_patch();
+    caviar_shadow_clipped_patch();
     caviar_shadow_contained_patch();
 }
 
@@ -433,9 +433,9 @@ OPENSMACX_NOINLINE
 // TRIED: nothing to rule out on tier - REFUSED here is unconditional (SELFMOD span), verified with a `return 0;` stub scoring MISMATCH while the correct tail-call form scores REFUSED.
 // kind      game
 void __cdecl vox_render_setup_if() {
-    caviar_original_664d51();
-    caviar_original_6646fb();
-    caviar_original_666f68();
+    caviar_s1a_contained_patch();
+    caviar_s1a_clipped_patch();
+    caviar_shadow_clipped_patch();
     caviar_shadow_contained_patch();
 }
 
@@ -447,9 +447,9 @@ OPENSMACX_NOINLINE
 // symbol    ?vox_render_setup_hb@@YAXXZ
 // kind      game
 void __cdecl vox_render_setup_hb() {
-    caviar_original_668069();
-    caviar_original_667a6f();
-    caviar_original_666f68();
+    caviar_s2o_contained_patch();
+    caviar_s2o_clipped_patch();
+    caviar_shadow_clipped_patch();
     caviar_shadow_contained_patch();
 }
 
@@ -462,9 +462,9 @@ OPENSMACX_NOINLINE
 // TRIED: straight-line body after the 3 calls. The original's own tail is a `jmp` into a block shared with another caller (spans two disjoint ranges); inlining it here compiles to `mov` straight-through instead of the shared-tail `jmp`.
 // kind      game
 void __cdecl vox_render_setup_ib() {
-    caviar_original_665ba1();
-    caviar_original_66554b();
-    caviar_original_666f68();
+    caviar_s1o_contained_patch();
+    caviar_s1o_clipped_patch();
+    caviar_shadow_clipped_patch();
     caviar_shadow_contained_patch();
 }
 

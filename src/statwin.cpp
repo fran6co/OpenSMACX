@@ -371,7 +371,7 @@ void say_orders(int veh_id) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x00618F40
 
-// font.h's `int unk_1_; // height offset? set outside of class function`:
+// font.h's `int height_offset_; // height offset? set outside of class function`:
 // this is that outside setter. The offsets are the embedded Fonts' own starts
 // (font1_ 0x1530, font2_ 0x1558, font3_ 0x1580), so the int written is each
 // Font's first member.
@@ -384,9 +384,9 @@ void StatusWin::init_fonts() {
         font3_.init(DefaultFontFace, size, 1);
     }
     if (Win::screen_width_ != 800) {
-        font1_.unk_1_ = 4;
-        font2_.unk_1_ = 4;
-        font3_.unk_1_ = 4;
+        font1_.height_offset_ = 4;
+        font2_.height_offset_ = 4;
+        font3_.height_offset_ = 4;
     }
 }
 

@@ -90,7 +90,7 @@ class PullDown : public GraphicWin {
   }
   int id_to_index(int id);
 
-  void on_mouse_leave(int a1, int a2);
+  void on_mouse_leave(int x, int y);
 
   // Resolves the widest item into width_. Only add_item (0x005F8BB6) and
   // rename_item (0x005F9028) reach it in the whole image, so it stays beside

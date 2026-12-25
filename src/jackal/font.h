@@ -47,7 +47,7 @@ class Font {
   // the public Font::close() mapping remains defined in font.cpp.
   void release_resources() {
     // IMAGE ORDER: height_ before line_height_, as in the constructor.
-    unk_1_ = -1;
+    height_offset_ = -1;
     height_ = 0;
     line_height_ = 0;
     ascent_ = 0;
@@ -90,7 +90,7 @@ class Font {
   // the image computes both arms straight into the caller's variable; two
   // returns leave a copy whose source stays live (BACKEND 58).
   int line_advance() const {
-    const int adjustment = unk_1_;
+    const int adjustment = height_offset_;
     return adjustment >= 0
         ? static_cast<int>(static_cast<unsigned int>(height_)
                            + static_cast<unsigned int>(adjustment))
@@ -111,13 +111,13 @@ class Font {
   friend class Buffer;
   // Menu::requested_height reads the resolved font's height directly.
   friend class Menu;
-  // `Win::flip` derives the bubble's line advance from these - `unk_1_`
-  // when it is negative, `height_ + unk_1_` when it is not.
+  // `Win::flip` derives the bubble's line advance from these - `height_offset_`
+  // when it is negative, `height_ + height_offset_` when it is not.
   friend class Win;
   // `BasePop::calculate_dimensions` (0x00603800) reads button_font1_'s
   // height_ to scale the popup's row pitch (`mov edx,[eax+0x10]` at
   // 0x00603A50). Compile-time access only: no offset moves and no emitted
-  // byte changes, the same edit this header made for unk_1_.
+  // byte changes, the same edit this header made for height_offset_.
   friend class BasePop;
 
  public:
@@ -127,7 +127,7 @@ class Font {
   // the access this comment already described, now spelled so the
   // caller can be written honestly. Access control is compile-time only,
   // so nothing about the layout or the emitted bytes moves.
-  int unk_1_;  // 0x0000, height offset - StatusWin sets it through
+  int height_offset_;  // 0x0000, height offset - StatusWin sets it through
                // font1_/font2_/font3_'s own starts, which is where the
                // offset comes from. The walk from here closes exactly on
                // sizeof(Font) == 0x28.

@@ -346,8 +346,8 @@ int Path::zoc_path(int x, int y, int faction_id) {
 //     with the treaty/truce masks, so every base owned by faction 1-7 doubles
 //     the penalty, even when that faction is absent from both masks.
 */
-int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int faction_id, int unk1,
-               int unk2) {
+int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int faction_id, int move_flags,
+               int last_dir) {
     (void)(MapLongitude); // WORKAROUND(decl): code-neutral first mention fixes two id-ordered load ties (idlever, BACKEND 54)
     (void)(MapArea); // WORKAROUND(decl): first mention
     int best_cost = 2000000000;
@@ -355,7 +355,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     // clears proto_id (territory mode exempts it), and the base owner of the
     // 21-tile scan, which only runs outside territory mode.
     int owner;
-    if (unk1 & 0x200) {
+    if (move_flags & 0x200) {
         owner = proto_id;
         proto_id = 0;
     }
@@ -363,14 +363,14 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     BOOL speed_max = speed_proto(proto_id) == Rules.move_rate_roads;
     if (is_sea) {
         // 0x0059A5A7 masks AL only; higher routing flags remain intact.
-        unk1 &= ~0xc0;
+        move_flags &= ~0xc0;
     }
-    if ((unk1 & 0x40) && faction_id > 0 && proto_id >= 0
+    if ((move_flags & 0x40) && faction_id > 0 && proto_id >= 0
         // 0x0059A5BD pushes 4: the original tests ABL_CLOAKED here.
         && has_abil(proto_id, ABL_CLOAKED)) {
-        unk1 &= ~0x40;
+        move_flags &= ~0x40;
     }
-    BOOL threat = unk1 & 0x80;
+    BOOL threat = move_flags & 0x80;
     // One neighbour pair for every radius scan (the threat loops, the artifact
     // carrier's unexplored scan and both 21-tile base scans); the reconstruction
     // walks its steps in x_cur/y_cur. The scans' map_loc loads the map width
@@ -390,7 +390,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     int self_bit;
     int dst_threat_mode;
     int cur_threat_mode;
-    if ((unk1 & 0x80) && faction_id > 0) {
+    if ((move_flags & 0x80) && faction_id > 0) {
         int region_dst = region_at(x_dst, y_dst);
         mask_treaty = 0;
         mask_truce = 0;
@@ -440,14 +440,14 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     int queue_cost;
     if (x_dst == x_dst_ && y_dst == y_dst_
         && VehPrototypes[proto_id].plan == VehPrototypes[proto_id_].plan
-        && unk1 == unk_ && faction_id == faction_id_2_) {
+        && move_flags == unk_ && faction_id == faction_id_2_) {
         if (map_table_[((int)MapLongitudeBounds >> 1) * y_src + (x_src >> 1)]) {
             goto reconstruct;
         }
     } else {
         memset(map_table_, 0, MapArea * sizeof(*map_table_));
         x_dst_ = x_dst;
-        unk_ = unk1;
+        unk_ = move_flags;
         y_dst_ = y_dst;
         proto_id_ = proto_id;
         faction_id_2_ = faction_id;
@@ -478,7 +478,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             // 0x0059A8E0 joins the queue tail; cheaper queued routes remain.
             continue;
         }
-        if ((unk1 & 0x40) && faction_id > 0 && queue_cost > 1) {
+        if ((move_flags & 0x40) && faction_id > 0 && queue_cost > 1) {
             if (is_ocean(x_cur, y_cur)) {
                 zoc = 0;
             } else {
@@ -544,21 +544,21 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                     }
                 }
             }
-            if ((unk1 & 0x2) && !(bit_at(x_next, y_next) & BIT_ROAD)
+            if ((move_flags & 0x2) && !(bit_at(x_next, y_next) & BIT_ROAD)
                 && base_who(x_next, y_next) < 0) {
                 continue; // roads and bases only
             }
-            if ((unk1 & 0x4) && (bit_at(x_next, y_next) & BIT_FUNGUS)
+            if ((move_flags & 0x4) && (bit_at(x_next, y_next) & BIT_FUNGUS)
                 && (map_loc(x_next, y_next)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
                 continue;
             }
             int new_cost;
-            if (unk1 & 0x1) {
+            if (move_flags & 0x1) {
                 new_cost = queue_cost + 1;
             } else {
                 int hex = hex_cost(proto_id, faction_id, x_next, y_next, x_cur, y_cur,
                     speed_max);
-                if (unk1 & 0x8) {
+                if (move_flags & 0x8) {
                     hex = max(hex, Rules.move_rate_roads - 1);
                 }
                 new_cost = hex * 16 + queue_cost + 8;
@@ -570,20 +570,20 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                     new_cost += Rules.move_rate_roads;
                 }
             }
-            if ((unk1 & 0x10) && (bit_at(x_next, y_next) & BIT_FUNGUS)
+            if ((move_flags & 0x10) && (bit_at(x_next, y_next) & BIT_FUNGUS)
                 && (map_loc(x_next, y_next)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
                 new_cost += Rules.move_rate_roads * 6;
             }
             if (faction_id >= 0) {
-                if (unk1 & 0x200) {
+                if (move_flags & 0x200) {
                     int territory_next = map_loc(x_next, y_next)->territory;
                     if (faction_id != (map_loc(x_next, y_next)->territory) && owner != territory_next) {
                         if (territory_next < 0) {
-                            if (unk1 & 0x400) {
+                            if (move_flags & 0x400) {
                                 continue; // no man's land
                             }
                         } else {
-                            if (!(unk1 & 0x800)) {
+                            if (!(move_flags & 0x800)) {
                                 continue;
                             }
                             uint32_t treaty_mine
@@ -605,7 +605,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                         && !has_treaty(faction_id, owner_next, DTREATY_PACT)) {
                         continue;
                     }
-                    if ((unk1 & 0x40) && faction_id > 0 && owner_next < 0
+                    if ((move_flags & 0x40) && faction_id > 0 && owner_next < 0
                         && (zoc || territory_dist(x_next, y_next, x_dst, y_dst) > 2)
                         && zoc_path(x_next, y_next, faction_id)) {
                         new_cost += 1000;
@@ -740,7 +740,7 @@ reconstruct:
     {
         int best_dir = -1;
         int best_score = 2000000000;
-        if ((unk1 & 0x40) && faction_id > 0) {
+        if ((move_flags & 0x40) && faction_id > 0) {
             if (is_ocean(x_src, y_src)) {
                 zoc = 0;
             } else {
@@ -774,9 +774,9 @@ reconstruct:
             if (!queue_cost) {
                 continue;
             }
-            if (!(unk1 & 0x1)) {
+            if (!(move_flags & 0x1)) {
                 int hex = hex_cost(proto_id, faction_id, x_src, y_src, x_cur, y_cur, speed_max);
-                if (unk1 & 0x8) {
+                if (move_flags & 0x8) {
                     hex = max(hex, Rules.move_rate_roads - 1);
                 }
                 queue_cost += hex * 16;
@@ -789,13 +789,13 @@ reconstruct:
                     queue_cost += Rules.move_rate_roads;
                 }
             }
-            if (faction_id >= 0 && !(unk1 & 0x200)) {
+            if (faction_id >= 0 && !(move_flags & 0x200)) {
                 int owner_next = veh_who(x_cur, y_cur); // vehicle-stack owner
                 if (owner_next >= 0 && owner_next != faction_id
                     && !has_treaty(faction_id, owner_next, DTREATY_PACT)) {
                     continue;
                 }
-                if ((unk1 & 0x40) && faction_id > 0
+                if ((move_flags & 0x40) && faction_id > 0
                     && (zoc || territory_dist(x_cur, y_cur, x_dst, y_dst) > 2)
                     && owner_next < 0 && zoc_path(x_cur, y_cur, faction_id)) {
                     queue_cost += 1000;
@@ -897,7 +897,7 @@ reconstruct:
                     }
                 }
             }
-            if (unk2 >= 0 && unk2 < 8 && i == (unk2 ^ 4)) {
+            if (last_dir >= 0 && last_dir < 8 && i == (last_dir ^ 4)) {
                 queue_cost += Rules.move_rate_roads * 20; // do not double back
             }
             int score = queue_cost * 2 + (i & 1); // prefer cardinal steps on ties

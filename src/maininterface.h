@@ -150,16 +150,16 @@ class MainInterface : public GraphicWin, public SubInterface {
   Sprite &interface_up_sprite() { return sprites13_[0]; }
   const RECT &info_frame_rect() const { return info_panel_frame_; }
   // homed from 00459680.cpp
-  int init(int a1);
+  int init(int file_name);
 
  public:
 
   // homed from 0045c600.cpp
-  void on_scrolled(int a1, int a2);
+  void on_scrolled(int code, int pos);
 
  public:
   // homed from 0045d2a0.cpp
-  void set_alert(int a1);
+  void set_alert(int is_active);
 
  public:
   // homed from 0045ca00.cpp
@@ -167,7 +167,7 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045c9c0.cpp
-  void on_mouse_leave(int a1, int a2);
+  void on_mouse_leave(int mouse_x, int mouse_y);
 
  public:
   // homed from 0045c940.cpp
@@ -175,7 +175,7 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045c980.cpp
-  void on_mouse_move(int a1, int a2);
+  void on_mouse_move(int mouse_x, int mouse_y);
 
  public:
   // homed from 0045c8f0.cpp
@@ -187,7 +187,7 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045c870.cpp
-  void on_button_toggled(int a1, int a2);
+  void on_button_toggled(int button_id, int toggled);
 
  public:
   // homed from 0045c830.cpp
@@ -195,11 +195,11 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045c7c0.cpp
-  void on_right_down(int a1, int a2);
+  void on_right_down(int mouse_x, int mouse_y);
 
  public:
   // homed from 0045c780.cpp
-  void on_left_down(int a1, int a2);
+  void on_left_down(int mouse_x, int mouse_y);
 
  public:
   // homed from 0045c740.cpp
@@ -211,35 +211,35 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045c6c0.cpp
-  void on_left_up(int a1, int a2);
+  void on_left_up(int mouse_x, int mouse_y);
 
  public:
   // homed from 0045c680.cpp
-  void on_right_double_click(int a1, int a2);
+  void on_right_double_click(int mouse_x, int mouse_y);
 
  public:
   // homed from 0045c640.cpp
-  void on_left_double_click(int a1, int a2);
+  void on_left_double_click(int mouse_x, int mouse_y);
 
  public:
   // homed from 0045c5c0.cpp
-  void on_scrolling(int a1, int a2);
+  void on_scrolling(int code, int pos);
 
  public:
   // homed from 0045c290.cpp
-  void restore_back(int a1);
+  void restore_back(int reset_clip);
 
  public:
   // 0x0045C800. Looks the active interface up in the registry and hands the
   // button id to its slot 13. The window event handlers dispatch the same way
   // - on_left_click, on_button_pressed and friends all read ActiveIfaceId,
   // then IfaceIdToSlot, then IfaceRegistry.
-  void on_button_clicked(int a1);
+  void on_button_clicked(int button_id);
 
  public:
   // 0x0045C180. Time's tick dispatcher: case 0 stops time1_, case 1 steps
   // the alert counter and unions rect1_ with rect2_.
-  void timer_callback_daemon(int a1);
+  void timer_callback_daemon(int timer_id);
 
  public:
   // 0x0045BE80: redraw date and available energy for the current interface.
@@ -268,32 +268,32 @@ class MainInterface : public GraphicWin, public SubInterface {
   // field_A1C_; BaseWin::on_iface_scrolled tests `a1 != 2` and copies a2.
   // The first is switched on, the second is kept - a code and a position.
   void on_iface_scrolled(int code, int pos);
-  void on_iface_scrolling(int a1, int a2);
+  void on_iface_scrolling(int code, int pos);
   void on_iface_left_up(int, int) override;
-  void on_iface_button_toggled(int a1, int a2);
-  void on_iface_right_double_click(int a1, int a2);
+  void on_iface_button_toggled(int button_id, int toggled);
+  void on_iface_right_double_click(int xCoord, int yCoord);
   void on_iface_selected(int, int) override;
   void on_iface_left_double_click(int, int) override;
   int on_iface_dialog_back_draw(GraphicWin *) override;
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
                                     RECT *) override;
   // 0x0045CA40, secondary slot0: show/hide owned interface controls.
-  void on_status(int a1);
-  int on_iface_button_pressed(int a1);
+  void on_status(int active);
+  int on_iface_button_pressed(int button_id);
   // 0x0045D170: genuine slot13 override, also reached by qualified calls.
-  void on_iface_button_clicked(int a1);
+  void on_iface_button_clicked(int button);
   // The rest of the interface table - slots 3, 4, 5, 7, 8, 9 and 16. All
   // seven take the ENTRY as their receiver, and all seven reach the front's
   // members through the -0xA14 the compiler emits on its own now that the
   // entry is a declared base: spot_ is entry+0x24620, iface_redraw_pending_
   // entry+0x20CD8, and redraw_complete is called on entry-0xA14.
-  void on_iface_left_click(int a1, int a2);       // 0x0045CDC0, slot 3
-  void on_iface_right_click(int a1, int a2);      // 0x0045CE80, slot 4
-  void on_iface_left_down(int a1, int a2);        // 0x0045CF40, slot 5
-  void on_iface_right_down(int a1, int a2);       // 0x0045CF80, slot 7
-  void on_iface_mouse_move(int a1, int a2);       // 0x0045D000, slot 8
-  void on_iface_mouse_leave(int a1, int a2);      // 0x0045D110, slot 9
-  void on_iface_group_clicked(int a1, int a2, int a3);  // 0x0045CCB0, slot 16
+  void on_iface_left_click(int x, int y);       // 0x0045CDC0, slot 3
+  void on_iface_right_click(int x, int y);      // 0x0045CE80, slot 4
+  void on_iface_left_down(int mouse_x, int mouse_y);        // 0x0045CF40, slot 5
+  void on_iface_right_down(int mouse_x, int mouse_y);       // 0x0045CF80, slot 7
+  void on_iface_mouse_move(int mouse_x, int mouse_y);       // 0x0045D000, slot 8
+  void on_iface_mouse_leave(int mouse_x, int mouse_y);      // 0x0045D110, slot 9
+  void on_iface_group_clicked(int group, int x_coord, int selected);  // 0x0045CCB0, slot 16
   // 0x0045C0F0 ?set_message@MainInterface@@QAEXPADHHHH@Z. The three ints
   // after the text are read by no instruction in the body - only the char *
   // reaches string_box_ and the desktop's MessageWin.

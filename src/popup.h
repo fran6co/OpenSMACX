@@ -99,7 +99,7 @@ class Popup : public BasePop {
   virtual void on_adjust_button_width();
   // Six-argument start returns the text-load result, retrying the original
   // file if the alien-script redirect fails.
-  int start(char *a1, const char *a2, int a3, char *a4, int a5,
+  int start(char *text_file, const char *text_label, int value, char *override_text, int flags,
              GraphicWin *owner);
   // MEASURED inline (0x0043EF70): custom_my_faction's inlined editor_who copy
   // calls this out of line while standalone editor_who calls the six-argument

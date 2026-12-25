@@ -273,7 +273,7 @@ void ProdPicker::draw_item(int item, int update) {
     offset_rect(&area, 0, 5);
     wrap_cent(prod_a_.current_text(), &area);
 
-    font3_.unk_1_ = 3;
+    font3_.height_offset_ = 3;
     set_text_color(0xA1, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
     area = cell;

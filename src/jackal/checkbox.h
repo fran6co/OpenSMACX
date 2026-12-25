@@ -73,11 +73,11 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x0060FBB0: implemented in checkbox.cpp.
-  void on_mouse_move(int a1, int a2);
+  void on_mouse_move(int x_coord, int y_coord);
 
  public:
   // 0x0060F700: implemented in checkbox.cpp.
-  void on_left_down(int a1, int a2);
+  void on_left_down(int x, int y);
 
  public:
   // 0x0060FA80, recovered in checkbox.cpp.
@@ -89,7 +89,7 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x0060E800: implemented in checkbox.cpp.
-  int attach(GraphicWin * a1, int a2, int a3, int a4);
+  int attach(GraphicWin * parent, int x, int y, int flags);
 
  public:
   // 0x0060ECE0. BasePop::write_check reaches it on the CheckBox at its own
@@ -99,8 +99,8 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
   // __cdecl, taking no receiver - and jackal_init_real calls it with no
   // ecx set up, so `Class::method()` is the only legal spelling.
   static int init_class();   // 0060FC60
-  void on_mouse_leave(int a1, int a2);
-  void on_dialog_focus(int a1);
+  void on_mouse_leave(int mouse_x, int mouse_y);
+  void on_dialog_focus(int is_focused);
   // The catalogue's @H@Z at 0x0060E670 describes VC6's hidden most-derived
   // flag, not a source parameter. The emitted symbol is mapped in the TU.
   // Historical rejected interpretation below; superseded by the real bases.

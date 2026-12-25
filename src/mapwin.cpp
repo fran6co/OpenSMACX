@@ -1536,7 +1536,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     uint32_t moisture_or_visible;
     int32_t outline_color;
     Map *neighbor;
-    uint32_t uVar16b;
+    uint32_t wreck_part;
 
     // Own early epilogue at 0x463322: the on_map inline's last test falls
     // through into the `return 0` (Random destroyed via 0x625740).
@@ -1866,7 +1866,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
             }
         }
 
-        goto LAB_00466c32;
+        goto restore_draw_state;
     }
 
     // Four triangle fans, three vertices apiece (463E99-463F8B).
@@ -1877,7 +1877,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     surface_variant = local_rand.get(0, 2);
     skip_terrain = draw_flags & 0x10000000;
     if (skip_terrain != 0) {
-        goto LAB_00465605;
+        goto set_draw_scale;
     }
     for (tri = 0; tri < 4; ++tri) {
         for (corner = 0; corner < 3; ++corner) {
@@ -2561,7 +2561,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
         }
     }
 
-LAB_00465605:;
+set_draw_scale:;
     // THE SENSOR SWEEP: the distance class between the map focus tile and
     // this tile (and each corner) decides whether the tile outline joins
     // the sweep display (Buffer::line at 0x465A3B). The image re-derives
@@ -2576,7 +2576,7 @@ LAB_00465605:;
         (viewer_faction >= 0 && (PlayersData[viewer_faction].flags & 0x200) == 0 &&
          (MapTiles[MapLongitude * tile_y + half_tile_x].visibility &
           (1 << viewer_faction)) == 0)) {
-        goto LAB_00466c32;
+        goto restore_draw_state;
     }
     if ((GameDataStateStorage.fields_.game_preferences_ & 0x200) != 0 && scan_x_or_flag == 0) {
         moisture_or_visible = MapTiles[MapLongitude * tile_y + half_tile_x].val3 & 7;
@@ -2861,8 +2861,8 @@ LAB_00465605:;
         // (tail-merged calls), not one through a selected pointer.
         moisture_or_visible = MapTiles[MapLongitude * tile_y + half_tile_x].visible[0];
         if ((moisture_or_visible & 0x80004000) == 0x4000 && ExpansionEnabled != 0) {
-            uVar16b = moisture_or_visible & 0xff000000;
-            if (uVar16b == 0) {
+            wreck_part = moisture_or_visible & 0xff000000;
+            if (wreck_part == 0) {
                 if (goody_at(tile_x, tile_y) != 0) {
                     WreckUnityDebrisUiImages[0].draw(
                         buffer,
@@ -2872,11 +2872,11 @@ LAB_00465605:;
                         buffer,
                         draw_x, draw_y);
                 }
-            } else if ((int)uVar16b < 0x8000000) {
+            } else if ((int)wreck_part < 0x8000000) {
                 WreckUnityDebrisUiImages[(int)moisture_or_visible >> 0x18].draw(
                     buffer,
                     draw_x, draw_y);
-            } else if (uVar16b == 0x8000000) {
+            } else if (wreck_part == 0x8000000) {
                 if (goody_at(tile_x, tile_y) != 0) {
                     WreckUnityDebrisUiImages[8].draw(
                         buffer,
@@ -2886,7 +2886,7 @@ LAB_00465605:;
                         buffer,
                         draw_x, draw_y);
                 }
-            } else if (uVar16b == 0xa000000) {
+            } else if (wreck_part == 0xa000000) {
                 if (goody_at(tile_x, tile_y) != 0) {
                     WreckUnityDebrisUiImages[9].draw(
                         buffer,
@@ -2896,19 +2896,19 @@ LAB_00465605:;
                         buffer,
                         draw_x, draw_y);
                 }
-            } else if (uVar16b == 0xc000000) {
+            } else if (wreck_part == 0xc000000) {
                 WreckUnityDebrisUiImages[10].draw(
                     buffer,
                     draw_x, draw_y);
-            } else if (uVar16b == 0xf000000) {
+            } else if (wreck_part == 0xf000000) {
                 WreckUnityDebrisUiImages[11].draw(
                     buffer,
                     draw_x, draw_y);
-            } else if (uVar16b == 0x10000000) {
+            } else if (wreck_part == 0x10000000) {
                 WreckUnityDebrisUiImages[12].draw(
                     buffer,
                     draw_x, draw_y);
-            } else if (uVar16b == 0x13000000) {
+            } else if (wreck_part == 0x13000000) {
                 if (goody_at(tile_x, tile_y) != 0) {
                     WreckUnityDebrisUiImages[13].draw(
                         buffer,
@@ -2918,7 +2918,7 @@ LAB_00465605:;
                         buffer,
                         draw_x, draw_y);
                 }
-            } else if (uVar16b == 0x14000000) {
+            } else if (wreck_part == 0x14000000) {
                 WreckUnityDebrisUiImages[14].draw(
                     buffer,
                     draw_x, draw_y);
@@ -3040,9 +3040,9 @@ LAB_00465605:;
         }
     }
     result = 1;
-    goto LAB_00466c32;
+    goto restore_draw_state;
 
-LAB_00466c32:;
+restore_draw_state:;
     // THE COMMON EXIT.
     if (0 < MapWinCaptionScale && window != 0) {
         window->field_8_ = 99999;
@@ -4249,13 +4249,13 @@ void MapWin::draw_wars() {
             max_width = width;
         }
         // Loop advances read font_b_ fields straight off this.
-        y += (font_b_.unk_1_ >= 0 ? font_b_.pixel_height() + font_b_.unk_1_ : font_b_.line_height());
+        y += (font_b_.height_offset_ >= 0 ? font_b_.pixel_height() + font_b_.height_offset_ : font_b_.line_height());
     }
 
     // The image never initialises letter before the grid loop.
     char letter;
-    if (font_b_.unk_1_ >= 0) {
-        y = font_b_.pixel_height() + font_b_.unk_1_;
+    if (font_b_.height_offset_ >= 0) {
+        y = font_b_.pixel_height() + font_b_.height_offset_;
     } else {
         y = font_b_.line_height();
     }
@@ -4280,7 +4280,7 @@ void MapWin::draw_wars() {
             Buffer::write_l(StringTemp, x, y);
             x += character_width;
         }
-        y += (font_b_.unk_1_ >= 0 ? font_b_.pixel_height() + font_b_.unk_1_ : font_b_.line_height());
+        y += (font_b_.height_offset_ >= 0 ? font_b_.pixel_height() + font_b_.height_offset_ : font_b_.line_height());
     }
 }
 

@@ -417,8 +417,8 @@ int GraphicWin::init(RECT *bounds, char *caption, int flags, Win *parent,
 // Historical seed ABI proposal (superseded by the pinned entry/ret evidence): the old free-function spellings explored stdcall/fastcall versus a thiscall member and noted VC6's free-function __thiscall restriction. The original entry uses ECX as GraphicWin this, keeps all nine explicit integers on the stack, and returns with ret 0x24; the source member below represents that observed ABI without an adapter.
 // Historical TRIED: the prior fastcall transcription's bit-test caching experiments reached MISMATCH (5 edits, 345 emitted bytes versus 325, about 0.92 mnemonic similarity); that result is not a semantic or ABI proof.
 // TRIED: reading `*(uint*)(base+0x98)` twice (once per bit test) added an extra `mov` vs the original's single load reused by both `test al,N`; caching it in a local did not change the rebuilt bytes, so the remaining divergence is scheduling, not this. Best reached: MISMATCH, edit_count 5, 345 bytes vs 325, mnemonic similarity ~0.92.
-int GraphicWin::reinitialize(int a1, int a2, int width, int height,
-                             int a5, int flags, int a7, int a8, int a9) {
+int GraphicWin::reinitialize(int x, int y, int width, int height,
+                             int caption, int flags, int parent, int menu, int border) {
     close();
     if ((flags & 0x30000000) != 0) {
         frame_top_left_ = GraphicWin::default_top_left_;
@@ -434,7 +434,7 @@ int GraphicWin::reinitialize(int a1, int a2, int width, int height,
         frame_noncaption_middle_ = GraphicWin::default_noncaption_middle_;
     }
 
-    int result = Win::UNK1(a1, a2, width, height, a5, flags, a7, a8, a9);
+    int result = Win::UNK1(x, y, width, height, caption, flags, parent, menu, border);
     if (result == 0) {
         graphic_owner_ = this;
         compute_min_size();

@@ -60,8 +60,8 @@ class ReportWin : public GraphicWin {
   void draw_score();
   void draw_intel();
   void start_attack(int attacker, int target, int attack, int defense);
-  void on_mouse_move(int a1, int a2);
-  void on_mouse_leave(int a1, int a2);
+  void on_mouse_move(int x, int y);
+  void on_mouse_leave(int x, int y);
   // 0x0049B220 highlights report-category buttons and redraws their lab
   // connectors on this window or Datalink's canvas.
   void on_button_passover(int button_id, int state) override;

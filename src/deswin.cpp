@@ -4177,11 +4177,11 @@ int DesignWin::init() {
     SubInterface::register_iface(1);
 
     font1_.init(DefaultFontFace, 10, 0);
-    font1_.unk_1_ = 3;
+    font1_.height_offset_ = 3;
     font2_.init(DefaultFontFace, 12, 1);
-    font2_.unk_1_ = 5;
+    font2_.height_offset_ = 5;
     font3_.init(DefaultFontFace, 16, 1);
-    font3_.unk_1_ = 4;
+    font3_.height_offset_ = 4;
 
     set_rectangle_dimensions(&vehicle_panel_rect_, 0x8C, 9, 0x1C3 - 0x8C, 0x140 - 9);
     set_rectangle_dimensions(&component_panel_rects_[component_panel_chassis],
@@ -4472,7 +4472,7 @@ int DesignWin::init() {
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
 
-void DesignWin::show(int a1) {
+void DesignWin::show(int show_flags) {
     if (!is_visible()) {
         ambience(0xD3);
         set_iface_mode();

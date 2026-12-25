@@ -549,12 +549,12 @@ class Caviar {
                               int fill, ColorTable *bits, int flags);
   int render_mono(Buffer *buffer, int centre_x, int centre_y, int colour,
                   int flags);
-  int UNK4(int a1, int a2, int a3, int a4);
-  void UNK5(int a1, int a2);
-  void UNK6(int a1, int a2);
-  void UNK7(int a1, int a2);
-  void UNK9(int a1, int a2, int a3);
-  void UNK12(int a1, int a2, int a3);
+  int UNK4(int, int, int, int);
+  void UNK5(int, int);
+  void UNK6(int, int);
+  void UNK7(int, int);
+  void UNK9(int, int, int);
+  void UNK12(int, int, int);
   void set_background(int menu_id);
   void set_scene_offset(float offset_x, float offset_y, float offset_z);
   void set_scene_rotation(float x, float y, float z);

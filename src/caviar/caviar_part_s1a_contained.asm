@@ -19,9 +19,9 @@ _SELFMOD SEGMENT PARA PUBLIC 'CODE'
 ; following SEED HISTORY line retains that former classification and flags.
 ; SEED HISTORY (prior excluded record): 0x006647F0 sub_6647f0 0x006647F0-0x00664D51 EXCLUDED S2d; hidden;sp_ready;purged_ok
 ; ORIGINAL: 0x006647F0 sub_6647f0 0x006647F0-0x00664D51 BYTE_EXACT
-; symbol    ?caviar_original_6647f0@@YAXHHHIPBEH@Z
+; symbol    ?caviar_s1a_contained@@YAXHHHIPBEH@Z
 ; kind      game
-?caviar_original_6647f0@@YAXHHHIPBEH@Z PROC PUBLIC
+?caviar_s1a_contained@@YAXHHHIPBEH@Z PROC PUBLIC
           push ebp
           push esi
           push edi
@@ -349,13 +349,13 @@ L664D43:  rol edx, 10h
           dec esp
           jne L664CDC
           jmp L664A47
-?caviar_original_6647f0@@YAXHHHIPBEH@Z ENDP
+?caviar_s1a_contained@@YAXHHHIPBEH@Z ENDP
 
 ; SEED HISTORY: former 0x00664D51 record sub_664d51 was BODY/EXCLUDED S2d; flags=hidden;sp_ready;purged_ok; kind=game; span=0x00664D51..0x00664E43; 242-byte seed; catalogued direct callers=1, call targets=none; no BYTE_EXACT or SEMANTIC claim. The old exclusion note called these EH funclets; the pinned bodies return normally. Measurement still refuses for undocumented _SELFMOD range 0x00664000..0x00669000. The setup writes executable-page immediates; the replacement publishes typed state instead.
 ; kind      game
 ; ORIGINAL: 0x00664D51 sub_664d51 0x00664D51-0x00664E43 BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_draw_scene copies descriptor slots 0/1/2, 3/4/5 and active ramp/palette before setup callback", "source:src/caviar.h:VoxRenderRecord::ramp_a_ptr_ is the per-record depth-row pointer table", "source:src/caviar_raster_kernels.inc:typed setup stages bind record depth rows, part inputs/output lanes, and shadow destination", "build/recovery/next-game-coverage-oct5/caviar-kernel-closure-oct6.md:original four setup call orders", "docs/recovery/ida9-functions.csv:shared helper 0x0066731C-0x00667375 remains a separate retained span on setup callback records"], "reason": "Replace this EXCLUDED S2d immediate-patch helper with a mapped typed setup operation. The four public setup callbacks preserve the pinned helper order; no executable-page writes are retained."}
-; symbol    ?caviar_original_664d51@@YAXXZ
+; symbol    ?caviar_s1a_contained_patch@@YAXXZ
 ; TRIED: this was carried as `EXCLUDED S2a` (C++ EH unwind funclet) by a prior
 ;   bulk pass, but the disassembly contradicts that ground:
 ;   docs/EXCLUSIONS.md 2a's own definition is "no frame of its own ... no
@@ -368,7 +368,7 @@ L664D43:  rol edx, 10h
 ;   not by matching the population's own test. Un-excluded here so the
 ;   body below can be measured.
 ; TRIED: combining the two `+= g_9be6b4` adds into one expression (`value + g_9be6b4 + g_9be6b4`) vs. splitting them into two statements - VC6 lowers both to the same `lea`/`mov` pair either way (original is two separate `add`); tried both, identical rebuilt bytes. Kept split as the more faithful source form. First divergence #18 add/mov (mnemonic similarity 0.92, 4 edit blocks, none of them affecting this expression's semantics).
-?caviar_original_664d51@@YAXXZ PROC PUBLIC
+?caviar_s1a_contained_patch@@YAXXZ PROC PUBLIC
           mov eax, dword ptr [vox_active_colour_table]
           mov dword ptr [L6649CC + 2], eax
           mov dword ptr [L6649D8 + 2], eax
@@ -420,7 +420,7 @@ L664D43:  rol edx, 10h
           mov eax, dword ptr [vox_setup_depth_row_step]
           mov dword ptr [L66499C + 2], eax
           ret
-?caviar_original_664d51@@YAXXZ ENDP
+?caviar_s1a_contained_patch@@YAXXZ ENDP
 
 _SELFMOD ENDS
 

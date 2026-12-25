@@ -58,8 +58,8 @@
 class TutWin : public Popup {
  public:
   // The callout is hosted by the primary MapWin's virtual GraphicWin base.
-  int tut_win(GraphicWin *owner, const char *text, int a3, int a4,
-              Sprite *sprite, int a6, int a7, int a8);
+  int tut_win(GraphicWin *owner, const char *text, int x, int y,
+              Sprite *sprite, int flags, int arrow_x, int arrow_y);
   void tour1();
   void tour5();
   void tour6();
@@ -88,7 +88,7 @@ class TutWin : public Popup {
   // the compiler-generated base/member lifetime calls follow this body.
   ~TutWin();
   void reset_state();
-  void set_arrow_window(Win *a1);
+  void set_arrow_window(Win *window);
   int do_base(RECT *rect, const char *text, int flag);
   int do_iface(RECT *rect, const char *text, int flag);
   int do_soc(RECT *rect, const char *text, int flag);
@@ -193,7 +193,7 @@ extern uint32_t TutWinShownFlag;
 extern int TutWinTourPending;
 int __cdecl tut_check(int flag);
 int __cdecl tut_check2(int flag);
-extern int TutWinClimateGate945830;
+extern int WorldClimateWindowEnabled;
 
 
 // THE FIXED WINDOWS THE FOUR rect HELPERS CENTRE ONTO ARE REAL OBJECTS.

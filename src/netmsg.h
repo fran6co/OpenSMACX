@@ -39,7 +39,7 @@
   // seam that stood in for them cost the caller `call [ptr]`.
 class NetMsg : public Popup {
  public:
-  NetMsg(int a1, int a2, int a3);
+  NetMsg(int x, int y, int linger_time);
   // No destructor is declared: the image's ??1NetMsg (0x0047ADA0) is
   // compiler-generated - it stages no NetMsg tables before Time and Popup
   // teardown, which a user-declared destructor (even an empty one) does.

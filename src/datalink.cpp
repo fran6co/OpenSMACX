@@ -114,6 +114,7 @@ void DatalinkHeaderPad29();
 void DatalinkHeaderPad30();
 void DatalinkHeaderPad31();
 void DatalinkHeaderPad32();
+#include "council.h"  // source-owned Proposal table and its original eleven-entry bound
 #include "subinterface.h"
 #include "datalink.h"
 #include "interface_fonts.h"
@@ -138,9 +139,7 @@ void DatalinkHeaderPad32();
 #include "reportif.h"
 #include "technology.h"
 #include "console.h"
-#include "council.h"  // source-owned Proposal table and its original eleven-entry bound
 #include "terraforming.h"
-#include "texture.h"
 #include "font_metrics.h"
 #include "help_link.h"
 #include <vfw.h>
@@ -588,7 +587,7 @@ void Datalink::init() {
         secondary_body_font_.init(DefaultFontFace, 14, 0);
         link_font_.init(DefaultFontFace, 14, 5);
         auxiliary_font8_.init(DefaultFontFace, 10, 0);
-        auxiliary_font8_.unk_1_ = 4;
+        auxiliary_font8_.height_offset_ = 4;
         font2_.init(DefaultFontFace, 12, 0);
     } else {
         auxiliary_font10_.init(DefaultFontFace, 14, 4);

@@ -49,7 +49,7 @@ class InfoWin {
 
  public:
   // 0x00459150, timed pane reveal/advance callback; implemented in infowin.cpp.
-  void timer_proc(int a1);
+  void timer_proc(int timer_id);
   // The timer's C callback has no receiver. The historical Q-prefixed label
   // does not override the stack-only callback ABI seen at 0x00459260.
   static void __cdecl timer_daemon(int tick);
@@ -65,7 +65,7 @@ class InfoWin {
   // 0x004589C0: menu rows are chosen from the two-pane state table, and
   // the selected action either switches a pane or opens help. Kept
   // out-of-line after on_right_click to preserve its direct call.
-  void right_menu(int a1, int a2);
+  void right_menu(int x, int y);
   void UNK1();
   void on_redraw();
   const RECT &bounds() const { return bounds_; }
@@ -77,7 +77,7 @@ class InfoWin {
   // reset() additionally advances the pane through timer_proc(1).
   void clear_pending_timer() { timer_pending_ = 0; }
   void reset();
-  void change(int a1);
+  void change(int);
   void UNK3(int menu_id, int item_id);
 
   // THE REST OF THE CLASS, declared ahead of their homing. Each of these
@@ -87,15 +87,15 @@ class InfoWin {
   // moving and reverts the whole batch on the first undeclared name.
   // Arity and return type come off the image's mangled symbols.
   void setup_text();                                  // 0x00456300
-  void draw_text(int a1);                             // 0x00458420
+  void draw_text(int pane);                             // 0x00458420
   void draw_pane();                                        // 0x004588B0
   // The catalog's UNK4 at 0x00458D60 only configures the global panel RECT
   // and sets its initialization bit. No caller or vtable slot names it;
   // `configure_panel_bounds` is a behavior-based source name.
   void configure_panel_bounds();                       // 0x00458D60
   int state_valid(int state);                         // 0x00458DC0
-  void set_state(int a1, int a2);                     // 0x00458F10
-  void timer_change(int a1);                          // 0x00458FF0
+  void set_state(int state, int hide_text);                     // 0x00458F10
+  void timer_change(int);                          // 0x00458FF0
   void init();                                        // 0x004592A0
 
  private:

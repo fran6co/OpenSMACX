@@ -35,7 +35,7 @@ class WorldWin : public GraphicWin {
  public:
   void init_bounds();
   void right_menu(int x, int y);
-  void click(int a1, int a2, int button, int is_double);
+  void click(int x, int y, int button, int is_double);
   void draw_box();
   virtual void on_redraw();
   int pixel_to_tile(int pixel_x, int pixel_y, int *tile_x, int *tile_y);
@@ -48,7 +48,7 @@ class WorldWin : public GraphicWin {
  public:
   void follow_center(int xCoord, int yCoord);
   void focus(int x_coord, int y_coord);
-  void set_center(int a1, int a2);
+  void set_center(int x, int y);
   void set_detail_map();
   void set_world_map();
   void show_all();
@@ -57,7 +57,7 @@ class WorldWin : public GraphicWin {
   // Implicit destruction owns mapWin_, both Buffers and the GraphicWin base.
   // Its naturally emitted 0x004C4A70 identity is mapped in worldwin.cpp.
   void clear_terrain();
-  void on_left_double_click(int a1, int a2);
+  void on_left_double_click(int x, int y);
   void on_left_click(int a1, int a2) override;
   void on_right_click(int a, int b) override;
 

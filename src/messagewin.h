@@ -44,8 +44,8 @@ extern int MessageWinTextBackground;
   */
 class MessageWin : public Sprite {
  public:
-  void UNK1(int a1, int a2, int a3, int a4, int a5);
-  void UNK4(int a1);
+  void UNK1(int, int, int, int, int);
+  void UNK4(int);
   // 0x004718C0 ?on_selected@MessageWin@@QAEXHH@Z. MainInterface's interface
   // events are delivered here: on_iface_selected (0x0045D140) is
   // `mov ecx, 0x7f67f8 / call 0x4718c0`, the pop-up-menu handler for a right

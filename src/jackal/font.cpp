@@ -71,7 +71,7 @@ int Font::FontInitCount = 0;
 Font::Font() {
     // IMAGE ORDER. An initialiser list runs in DECLARATION order,
     // and the image does not write the fields in that order.
-    unk_1_ = -1;
+    height_offset_ = -1;
     is_fot_set_ = 0;
     font_obj_ = nullptr;
     height_ = 0;
@@ -176,7 +176,7 @@ int Font::init(LPCSTR font_name, int height, int style) {
         // than calling out to it. LEVER: guard clause polarity - the image
         // falls through into this (the `else` arm originally) rather than
         // jumping to it, so the condition is inverted to match.
-        unk_1_ = -1;
+        height_offset_ = -1;
         height_ = 0;
         line_height_ = 0;
         ascent_ = 0;
@@ -335,7 +335,7 @@ Status: Complete
 
 void Font::close() {        // 00619230
     // IMAGE ORDER: height_ before line_height_, as in the constructor.
-    unk_1_ = -1;
+    height_offset_ = -1;
     height_ = 0;
     line_height_ = 0;
     ascent_ = 0;

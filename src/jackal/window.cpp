@@ -4121,8 +4121,8 @@ of its statements are wrong:
   fixes the signature, and nobody did.
 
   it never advanced the y between bubble lines - `top += 0`. The image adds
-  a line height derived from the font: `unk_1_` if it is negative, and
-  `height_ + unk_1_` if it is not.
+  a line height derived from the font: `height_offset_` if it is negative, and
+  `height_ + height_offset_` if it is not.
 
 A fourth thing about it is not a defect but reads as one: the block after
 the bubble names its locals `top` and `right` for 0x9B6E40 and 0x9B6E3C,
@@ -4176,8 +4176,8 @@ void __cdecl Win::flip(RECT *area) {
                 Win::frame_image_.write_cent_text(
                     line, Win::bubble_rect_.left, y,
                     Win::bubble_rect_.right - Win::bubble_rect_.left);
-                y += (Win::bubble_font_->unk_1_ >= 0
-                          ? Win::bubble_font_->pixel_height() + Win::bubble_font_->unk_1_
+                y += (Win::bubble_font_->height_offset_ >= 0
+                          ? Win::bubble_font_->pixel_height() + Win::bubble_font_->height_offset_
                           : Win::bubble_font_->line_height());
                 if (split != nullptr) {
                     *split = '^';
@@ -9063,8 +9063,8 @@ void Win::set_bubble_text(char * text, RECT * rect) {
     } while (caret != 0);
     Font *const font = Win::bubble_font_;
     int line_height;
-    if (font->unk_1_ >= 0) {
-        line_height = font->height_ + font->unk_1_;
+    if (font->height_offset_ >= 0) {
+        line_height = font->height_ + font->height_offset_;
     } else {
         line_height = font->line_height_;
     }

@@ -423,7 +423,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int faction_bit;
     int group_count_at_entry;
     int automated;
-    // BUG(original): battle jumps to L_598cb9 skip the animation decision.
+    // BUG(original): battle jumps to finish_arrival skip the animation decision.
     // VC6 reuses automated's slot, so clock_wait reads it at 0x598D8E.
     int animate;
     int eligible;
@@ -473,7 +473,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
 
         // A probe can change the defending stack before a passenger retries.
         // Only a tile without a base can take that path (0x595080).
-L_5949b3:
+resume_move:
         automated = (Vehs[veh_id].state & VSTATE_AUTOMATED)
             || (Vehs[veh_id].state & VSTATE_EXPLORE);
         const int triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
@@ -609,7 +609,7 @@ L_5949b3:
                 goto done;
             veh_skip(veh_id);
             Vehs[veh_id].state &= ~0x40U;
-            goto L_598cb9;
+            goto finish_arrival;
         }
 
         Vehs[veh_id].state |= 4;
@@ -1154,7 +1154,7 @@ check_combat:
                     dest_y = src_y;
                     stayed_after_battle = 1;
                     goody = 0;
-                    goto L_598cb9;
+                    goto finish_arrival;
                 default:
                     selector = 0;
                     break;
@@ -1224,7 +1224,7 @@ check_terrain:
                             goto done;
                         veh_id = chosen;
                         Vehs[chosen].order = ORDER_NONE;
-                        goto L_5949b3;
+                        goto resume_move;
                     }
                 }
             }
@@ -1722,8 +1722,8 @@ check_terrain:
             if (triad == TRIAD_LAND && src_ocean && !dest_ocean) {
                 PlayersData[faction].region_total_combat_vehs[region]++;
             }
-            // falls into L_598cb9
-L_598cb9:
+            // falls into finish_arrival
+finish_arrival:
             if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0)
                 veh_demote(veh_id);
             if (!faction) {

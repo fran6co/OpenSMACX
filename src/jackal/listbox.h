@@ -201,16 +201,16 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x0060CBC0, implemented in listbox.cpp.
-  void on_mouse_move(int a1, int a2);
+  void on_mouse_move(int x, int y);
 
  public:
   // 0x0060AA60, implemented in listbox.cpp.
-  void on_left_down(int a1, int a2);
+  void on_left_down(int x, int y);
 
  public:
   // 0x0060C710, source-owned typed callback body in listbox.cpp. The retained
   // seed preserves its historical matching obligation during restoration.
-  void on_left_double_click(int a1, int a2);
+  void on_left_double_click(int x, int y);
 
  public:
   // 0x0060AF90, the typed ListBox body is defined in listbox.cpp.
@@ -219,7 +219,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
  public:
   // 0x0060A670, implemented in listbox.cpp. The receiver/layout spelling
   // remains a structural recovery obligation; this is not a seed forwarder.
-  int attach(GraphicWin * a1, int a2, int a3, int a4);
+  int attach(GraphicWin * parent_window, int origin_x, int origin_y, int window_flags);
 
  public:
   // 0x0060C5D0, implemented in listbox.cpp as an ordinary ListBox-front
@@ -265,7 +265,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   int calculate_dimensions();
 
  public:
-  void on_mouse_leave(int a1, int a2);
+  void on_mouse_leave(int mouse_x, int mouse_y);
   // DECLARATION-ONLY (2026-09-03), for the same reason as ~ListBox below and
   // from the same evidence. Editor_diplomacy (console.cpp) builds a stack
   // DipEdit, and the image's inlined DipEdit constructor reaches this member

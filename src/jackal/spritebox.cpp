@@ -243,9 +243,9 @@ int SpriteBox::init(int file_name) {
 
 // ORIGINAL: 0x00610440 ?init@SpriteBox@@QAEHHHHHH@Z 0x00610440-0x00610471 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["Pinned image 0x00610440-0x00610471 calls SpriteBox::close at 0x00610280, then forwards all five integer arguments to Dialog::init through the virtual-base displacement in vbtable[2].","src/dialog.h declares Dialog::init(int,int,int,int,int)."],"reason":"Preserve the seed wrapper as a typed SpriteBox member; C++ performs the virtual Dialog base adjustment and the qualified base call forwards the original arguments."}
-int SpriteBox::init(int a1, int a2, int a3, int a4, int a5) {
+int SpriteBox::init(int left, int top, int right, int bottom, int heap_size) {
     close();
-    return Dialog::init(a1, a2, a3, a4, a5);
+    return Dialog::init(left, top, right, bottom, heap_size);
 }
 
 
@@ -305,11 +305,11 @@ int SpriteBox::init(Heap *file_name) {
 // calls     0x00609730 0x00610280
 Status: Complete
 */
-int SpriteBox::init(int a1, int a2, int a3, int a4, Heap * a5) {
+int SpriteBox::init(int left, int top, int right, int bottom, Heap * heap) {
     close();
     // Original 0x6104D0 forwards all five arguments to 0x609730 through
     // the virtual Dialog base; close still precedes receiver adjustment.
-    return Dialog::init(a1, a2, a3, a4, a5);
+    return Dialog::init(left, top, right, bottom, heap);
 }
 
 // ORIGINAL: 0x00610510 ?init@SpriteBox@@QAEHPAUHeap@@PAUHeap@@@Z 0x00610510-0x00610532 BYTE_EXACT

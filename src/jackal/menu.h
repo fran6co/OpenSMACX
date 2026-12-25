@@ -55,7 +55,7 @@ class Menu : public GraphicWin {
   void hide_menus();
   void on_mouse_move(int a1, int a2) override;
   // The slot-17 callback is an 18-byte forwarder to this owner tracker.
-  void mouse_move(int a1, int a2);
+  void mouse_move(int x, int y);
   int UNK2(int a);
   int UNK5(int a, int b, int c, int d);
   int item_id_to_index(int menu_id, int item_id);

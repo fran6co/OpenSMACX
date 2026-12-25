@@ -116,7 +116,7 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x00610540, a pending_bodies forwarder.
-  int attach(GraphicWin * a1, int a2, int a3, int a4);
+  int attach(GraphicWin * parent, int x, int y, int flags);
 
  public:
   void on_right_down(int a, int b);
@@ -125,23 +125,23 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   void on_right_up(int a, int b);
   void on_right_click(int a, int b) override;
  public:
-  void on_dialog_focus(int a1);
+  void on_dialog_focus(int is_focused);
   void close();
   // 0x006108E0, recovered as the typed SpriteList and Dialog-item producer.
   // The original caller remains evidence; no fixed-address forwarding remains.
-  int sprite(Sprite *a1, char *a2, int a3);
+  int sprite(Sprite *row_sprite, char *text, int id);
   int init(RECT* group_id, int flags);
   int init(int file_name);
   int init(Heap *file_name);
   // 0x00610440: forward the five integer arguments to the virtual Dialog base.
-  int init(int a1, int a2, int a3, int a4, int a5);
+  int init(int left, int top, int right, int bottom, int heap_size);
   // 0x00610510: image arguments are RECT* and Heap* (catalogue's first
   // parameter spelling is wrong); forward both unchanged to Dialog.
   int init(RECT *rect, Heap *heap);
   // 0x006104D0  ?init@SpriteBox@@QAEHHHHHPAUHeap@@@Z - the five-argument
   // overload, recovered and byte-exact. It was the only one of the four with
   // no declaration, which is why its body could not be integrated.
-  int init(int a1, int a2, int a3, int a4, Heap *a5);
+  int init(int left, int top, int right, int bottom, Heap *heap);
   // ??0SpriteBox@@QAE@H@Z at 0x0060FF00. The `int` is NOT a user parameter -
   // VC6 supplies its hidden most-derived flag for the real virtual bases.
   SpriteBox();

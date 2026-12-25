@@ -39,12 +39,12 @@ class SetupWin : public GraphicWin {
  public:
 // RECOVERY_GENERATED: v1 vtable 0x0066D8E8 0x0066DA50 ??_7SetupWin@@6BWin@@@ 0x004AD957
   // RECOVERY_GENERATED: v1 vtable 0x0066D8E0 0x0066D8E8 ??_7SetupWin@@6BBuffer@@@ 0x004AD95D
-  int do_menu(char* a1, int a2, int a3);
+  int do_menu(char* caption, int menu_kind, int flags);
   int do_menu(Popup *popup, int menu_kind, int flags);
   // 0x004ADB70  ?do_menu_rightside@SetupWin@@QAEHPADH@Z - public, __thiscall,
   // int(char*, int), unrecovered. Declared so do_menu, which reaches it with a
   // direct `call rel32`, can name it.
-  int do_menu_rightside(char* a1, int a2);
+  int do_menu_rightside(char* filename, int flags);
   void on_mouse_move(int x, int y) override;
   void on_left_click(int x, int y) override;
   void draw_item(int position, int selected);
@@ -57,8 +57,8 @@ class SetupWin : public GraphicWin {
   ~SetupWin() { close(); }
   int scale_to_width(int pos);
   int scale_to_height(int pos);
-  int UNK3(int a1);
-  int UNK4(int a1);
+  int UNK3(int);
+  int UNK4(int);
 
   // Storage the image proves is here: its own methods reach 0xA1C.
   // Extent only - this class carries no size assertion, and the bound is a floor.

@@ -97,14 +97,14 @@ class Wave_Device : public SoundDeviceBase {
  public:
   Wave_Device();
   ~Wave_Device();
-  virtual int create_device(unsigned long a1);                         // 0
+  virtual int create_device(unsigned long device_flags);                         // 0
   virtual int delete_device();                                         // 1
   virtual void timer_unhook();                                            // 2
   virtual int init(void *group_id, unsigned long flags);               // 3
   virtual int release();                                               // 4
   virtual int get_ndevices();                                          // 5
-  virtual int select(unsigned long a1);                                // 6
-  virtual int get_description(unsigned long a1, char *a2, unsigned long a3); // 7
+  virtual int select(unsigned long device_index);                                // 6
+  virtual int get_description(unsigned long device_index, char *description, unsigned long capacity); // 7
   virtual void set_volume(unsigned int volume);                        // 8; 32-bit ABI, nominal type varies in old identities
   virtual int get_volume();                                            // 9
   virtual void set_pan(int);                                           // 10

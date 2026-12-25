@@ -255,8 +255,8 @@ int NetDaemonWaitTicks = 0;
 // Zero storage the image reserves here without any reference; name inferred.
 // RECOVERY_OBJECT: v1 0x0093A964 ?UnusedControlFlag@@3HA
 int UnusedControlFlag = 0;
-// RECOVERY_OBJECT: v2 0x0093A968 0x0093A96C ?DiploDefaultFlag93A968@@3HA 0x004449AF
-int DiploDefaultFlag93A968 = 0;
+// RECOVERY_OBJECT: v4 0x0093A968 0x0093A96C ?DiploDefaultFlag93A968@@3HA 0x004449AF target ?DiploWinUsedThisTurn@@3HA
+int DiploWinUsedThisTurn = 0;
 // Combat updates50A4A7/50A4B5 and50AF1B/50AF2D index these eight words.
 // Turn display527CEE/527D0F passes them to WONLOST; reset51E3C0 clears all.
 // RECOVERY_OBJECT: v2 0x0093A96C 0x0093A98C ?FactionTurnCombatWins@@3PAHA 0x0051E3C0
@@ -2771,7 +2771,7 @@ class Demo : public GraphicWin { public:
     int init();
     virtual void redraw();
     virtual void on_left_down(int x, int y);
-    int on_key(int a1, int a2);
+    int on_key(int, int key);
     void toggle_and_repaint();
     static void __cdecl timer_callback(int self);
 
@@ -4608,7 +4608,7 @@ void __cdecl net_upkeep() {
 
     CommlinkPending = 0;
     DiplomacyWindow.close();
-    DiploDefaultFlag93A968 = 0;
+    DiploWinUsedThisTurn = 0;
     NetUpkeepPhase = 0;
     TurnUpkeepPhase = 1;
     NetDaemonNet.primary_state_.trailing_words_[8] = 0;
@@ -5087,11 +5087,11 @@ void __cdecl net_end_of_turn() {
                     static_cast<int>(NetDaemonNet.factions_waiting_mask()),
                     GameDataStateStorage.fields_.lock_masks_.human_mask_, 0);
         } else {
-            goto handle_93e8c0;
+            goto wait_for_players;
         }
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-handle_93e8c0:
+wait_for_players:
         if ((GameDataStateStorage.fields_.game_state_ & 2u) == 0) {
             return;
         }

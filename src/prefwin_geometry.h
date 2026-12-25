@@ -24,10 +24,10 @@
  * constant-initialized; the ordered dynamic output initializers are
  * defined by their source owner in prefwin_geometry.cpp. */
 
-extern int32_t PrefWinGeometryConstant_686B6C;
-extern int32_t PrefWinGeometryConstant_686B70;
-extern int32_t PrefWinGeometryConstant_686B74;
-extern int32_t PrefWinGeometryConstant_686B78;
+extern int32_t PrefWinFrameMarginX;
+extern int32_t PrefWinFrameMarginY;
+extern int32_t PrefWinPanelGapX;
+extern int32_t PrefWinPanelGapY;
 extern int32_t PrefWinDisplayWidth;
 extern int32_t PrefWinDisplayHeight;
 extern int32_t PrefWinButtonWidth;

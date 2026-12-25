@@ -179,7 +179,7 @@ Status: Complete
 */
 void __cdecl make_proto(int proto_id, int chassis_id, int weapon_id, int armor_id,
                         int ability, int reactor_id) {
-    int unk_local_1 = 0; // TODO: Identify
+    int obsolete_state = 0; // TODO: Identify
     BOOL cond3 = false;
     BOOL cond2 = false;
     BOOL cond1 = false;
@@ -228,10 +228,10 @@ void __cdecl make_proto(int proto_id, int chassis_id, int weapon_id, int armor_i
             }
         }
         if (cond1 && cond2 && cond3) {
-            unk_local_1 = 1;
+            obsolete_state = 1;
             if (proto_id_loop >= MaxVehProtoFactionNum
                 && VehPrototypes[proto_id_loop].flags & 0x10) {
-                unk_local_1 = 3;
+                obsolete_state = 3;
             }
         }
     }
@@ -315,9 +315,9 @@ void __cdecl make_proto(int proto_id, int chassis_id, int weapon_id, int armor_i
     }
     // set final values
     VehPrototypes[proto_id].flags = PROTO_ACTIVE;
-    if (unk_local_1) {
+    if (obsolete_state) {
         VehPrototypes[proto_id].flags = 0x105;
-        if (unk_local_1 & 2) {
+        if (obsolete_state & 2) {
             VehPrototypes[proto_id].flags = 0x115;
         }
     }

@@ -53,7 +53,7 @@ class DiploPop : public GraphicWin, public SubInterface {
   // 0x004406F0
   void release_modal();
   // homed from 0043f290.cpp
-  void on_button_clicked(int a1);
+  void on_button_clicked(int button_id);
 
  public:
   // homed from 0043f5c0.cpp
@@ -62,7 +62,7 @@ class DiploPop : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0043f140.cpp
-  void show(int a1);
+  void show(int visible);
 
  public:
   // homed from 0043f0f0.cpp

@@ -7,7 +7,7 @@
 // Buffer string writing in buffer.cpp; its original member, header-COMDAT,
 // or free-helper provider form remains unproved.
 inline int font_line_advance(const Font &font) {
-  const int adjustment = font.unk_1_;
+  const int adjustment = font.height_offset_;
   if (adjustment >= 0) {
     return static_cast<int>(static_cast<unsigned int>(font.pixel_height()) +
                             static_cast<unsigned int>(adjustment));

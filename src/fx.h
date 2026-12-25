@@ -38,9 +38,9 @@ class FX {
   void init();
 
  public:
-  void fade(int a1);
-  void release(int a1);
-  void stop(int a1);
+  void fade(int effect_id);
+  void release(int effect_id);
+  void stop(int effect_id);
   void set_pitch(int effect, int pitch);
   void engine_pitch(int pitch);
 

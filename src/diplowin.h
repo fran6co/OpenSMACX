@@ -58,11 +58,11 @@ class DiploWin : public GraphicWin, public SubInterface {
 
  public:
   // homed from 00441490.cpp
-  void add_offer(int a1, int a2, int a3);
+  void add_offer(int side, int offer_type, int offer_value);
 
  public:
   // homed from 004413f0.cpp
-  void kill_offer(int a1, int a2);
+  void kill_offer(int side, int offer_index);
 
  public:
   void hide();
@@ -78,22 +78,22 @@ class DiploWin : public GraphicWin, public SubInterface {
   void on_iface_group_clicked(int, int, int) override;
   int on_iface_dialog_back_draw(GraphicWin *) override;
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) override;
-  void clear_offers(int a1);
+  void clear_offers(int offer_side);
   void UNK5();
   void clear_offer_states();
-  void UNK4(int a1);
-  void on_iface_left_click(int a1, int a2);
-  void on_iface_left_up(int a1, int a2);
-  void on_iface_right_click(int a1, int a2);
-  void on_iface_left_down(int a1, int a2);
-  void on_iface_right_down(int a1, int a2);
-  void on_iface_mouse_move(int a1, int a2);
-  void on_iface_mouse_leave(int a1, int a2);
-  void on_iface_selected(int a1, int a2);
-  void on_iface_left_double_click(int a1, int a2);
-  void on_iface_right_double_click(int a1, int a2);
-  void on_iface_button_clicked(int a1);
-  void on_iface_button_toggled(int a1, int a2);
+  void UNK4(int);
+  void on_iface_left_click(int xCoord, int yCoord);
+  void on_iface_left_up(int xCoord, int yCoord);
+  void on_iface_right_click(int x, int y);
+  void on_iface_left_down(int x_coord, int y_coord);
+  void on_iface_right_down(int mouse_x, int mouse_y);
+  void on_iface_mouse_move(int mouse_x, int mouse_y);
+  void on_iface_mouse_leave(int mouse_x, int mouse_y);
+  void on_iface_selected(int code, int mode);
+  void on_iface_left_double_click(int xCoord, int yCoord);
+  void on_iface_right_double_click(int xCoord, int yCoord);
+  void on_iface_button_clicked(int button_id);
+  void on_iface_button_toggled(int button_id, int toggled);
 
  public:
   // Public: NetDaemon::process_message stores and tests both offer lanes
@@ -426,7 +426,7 @@ class DiploWin : public GraphicWin, public SubInterface {
 };
 
 void __cdecl clear_hotseat_chat();
-void __cdecl save_chat_history(int a1, int a2);
+void __cdecl save_chat_history(int first_faction, int second_faction);
 void __cdecl restore_chat_history(int faction_id, int faction_id_with);
 
 extern DiploWin DiplomacyWindow;

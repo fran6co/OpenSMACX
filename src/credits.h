@@ -35,12 +35,12 @@ class Credits : public GraphicWin {
  public:
   Credits();
   ~Credits();
-  void on_left_down(int a1, int a2);
+  void on_left_down(int x, int y);
   void on_right_down(int a, int b);
-  void on_mouse_move(int a1, int a2);
+  void on_mouse_move(int x, int y);
   virtual int on_key_click(int repeat, int key);
   virtual void on_left_click(int x, int y) override;
-  void on_button_clicked(int a1);
+  void on_button_clicked(int button_id);
 
   // Lifecycle and timer methods recovered from the Credits-owned image
   // functions. The callback's no-argument overload advances the text frame;
@@ -51,7 +51,7 @@ class Credits : public GraphicWin {
   void close();
   void draw_credits();
   void timer_callback_daemon();
-  static void __cdecl timer_callback_daemon(int a1);
+  static void __cdecl timer_callback_daemon(int credits_window);
 
   // Storage the image proves is here: its own methods reach 0xA18.
   // Extent only - this class carries no size assertion, and the bound is a floor.

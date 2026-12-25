@@ -10858,14 +10858,14 @@ void Texture::draw_trans_cached_or_fill(Buffer *buf, Vert *verts, int *zvals, in
 
 // ---- callees, declared and never defined (a definition would be inlined) ----
 
-void Texture::draw_flat_cached_or_fill(Buffer *a1, Vert *a2, int a3, Vert *a4, TextureStore *a5,
-                         int a6) {
+void Texture::draw_flat_cached_or_fill(Buffer *buffer, Vert *verts, int count, Vert *edge_verts, TextureStore *cache,
+                         int color) {
     // 0x00624CA0, 40 bytes, `ret 0x18`. The sixth argument is the -1 sentinel, the
     // same idiom `draw2` and `draw_coast_flat_or_fill` carry: when it is -1 the first five
     // are forwarded to the affine rasteriser at 0x00620A10, otherwise the
     // function is a bare `ret 0x18`.
-    if (a6 == -1) {
-        draw_flat_cached(a1, a2, a3, a4, a5);
+    if (color == -1) {
+        draw_flat_cached(buffer, verts, count, edge_verts, cache);
     }
 }
 

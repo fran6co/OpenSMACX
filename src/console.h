@@ -291,7 +291,7 @@ class Console : public MapWin {
   // (Corrected 2026-09-26: the catalogue and the partition place the mangled
   // name at 0x004D9AD0, span 0x004D9AD0-0x004D9DB4; the older 0x004E0A50 here
   // was editor_paints' homed address.)
-  int editor_who(int a1, int a2);
+  int editor_who(int default_faction, int first_faction);
   // 0x00511480 ?set_view@Console@@QAEXH@Z - the view-mode setter every editor
   // toggle drives. Declared ahead of its own body landing because
   // editor_lock2 calls it; the pending_bodies forwarder goes when it homes.
@@ -508,7 +508,7 @@ class Console : public MapWin {
   int edit_lock();
   void set_adv_preferences();
   void editor_undo();
-  void update_data(int a1);
+  void update_data(int change_flags);
   int focus(int x_coord, int y_coord, int faction_id);
 
  private:

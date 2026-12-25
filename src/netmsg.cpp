@@ -72,11 +72,11 @@ Purpose: Construct the Popup base and the embedded Time, then install
 Return Value: n/a
 Status: Complete
 */
-inline NetMsg::NetMsg(int a1, int a2, int a3) {
-    position_x_ = a1;
-    position_y_ = a2;
+inline NetMsg::NetMsg(int x, int y, int linger_time) {
+    position_x_ = x;
+    position_y_ = y;
     is_showing_ = 0;
-    linger_time_ = a3;
+    linger_time_ = linger_time;
 }
 
 // Definition order follows the original NETMSG1, then NETMSG2 constructors.

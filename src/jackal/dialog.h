@@ -187,7 +187,7 @@ class Dialog {
   // The five-argument one, which the recovered SpriteBox::init (0x006104D0)
   // tail-forwards to. Its absence was the only thing stopping that body from
   // being integrated out of src/recovered/.
-  int init(int a1, int a2, int a3, int a4, Heap *a5);
+  int init(int left, int top, int right, int bottom, Heap *heap);
   // ?init@Dialog@@QAEHHHHHPAUHeap@@@Z  0x00609730
   //
   // Remaining initializer seeds are separate recovery work. StringStruct owns

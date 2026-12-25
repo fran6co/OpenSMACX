@@ -1419,26 +1419,26 @@ extern "C" void __fastcall media_setup_surfaces(MediaRuntime *runtime) {
 // The original sets no return value (EAX keeps the last result); callers
 // ignore it. The shared declaration stays int.
 #pragma warning(disable : 4716)
-extern "C" int __fastcall media_build_component_words(int ecx_arg, int edx_arg, int a1,
-                                     int a2, int a3, int a4, int a5) {
+extern "C" int __fastcall media_build_component_words(int component_scale, int red_bits, int green_bits,
+                                     int blue_bits, int red_shift, int green_shift, int blue_shift) {
   DWORD *words = movie_media_conversion_tables.packed_component_words;
   int index;
   for (index = 0; index < 128; ++index) {
     int angle = (int)(signed char)((index << 1) + 1) + 0x80;
-    words[index] = (DWORD)media_pack_components(angle, angle, angle, ecx_arg, edx_arg,
-                        a1, a2, a3, a4, a5);
+    words[index] = (DWORD)media_pack_components(angle, angle, angle, component_scale, red_bits,
+                        green_bits, blue_bits, red_shift, green_shift, blue_shift);
   }
   for (index = 0; index < 128; ++index) {
     int first = media_fixed_mul(-0x5816, (signed char)((index << 1) + 1));
     int second = media_fixed_mul(0x1c5a1, (signed char)((index << 1) + 1));
-    words[256 + index] = (DWORD)media_pack_components(0, first, second, 0, edx_arg,
-                        a1, a2, a3, a4, a5);
+    words[256 + index] = (DWORD)media_pack_components(0, first, second, 0, red_bits,
+                        green_bits, blue_bits, red_shift, green_shift, blue_shift);
   }
   for (index = 0; index < 128; ++index) {
     int first = media_fixed_mul(0x166e9, (signed char)((index << 1) + 1));
     int second = media_fixed_mul(-0xb6cf, (signed char)((index << 1) + 1));
-    words[128 + index] = (DWORD)media_pack_components(first, second, 0, 0, edx_arg,
-                        a1, a2, a3, a4, a5);
+    words[128 + index] = (DWORD)media_pack_components(first, second, 0, 0, red_bits,
+                        green_bits, blue_bits, red_shift, green_shift, blue_shift);
   }
 }
 #pragma warning(default : 4716)
