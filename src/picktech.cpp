@@ -119,10 +119,6 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     char text_buffer[256];
     if (tech < 0) return 0;
 
-    // WORKAROUND(decl): __assume: emits no bytes; it restates the guard above and shifts the
-    // allocator's weights so the later blocks take the image's registers and call order
-    // (0x4852FD-0x4854F6, the 0x485394 itoa call). fe 137 -> 100. nm's lever.
-    __assume(tech >= 0);
     page_state_ = 0;
     Buffer::set_text_color(MessageWinTextColor, 0, 1, 1);
     Buffer::set_text_color2(MessageWinTextColor, 0, 1, 1);

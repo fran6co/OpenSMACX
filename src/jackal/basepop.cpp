@@ -1777,14 +1777,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
     }
     int x;
     int y;
-    // WORKAROUND(type): VC6 shares integer zero with the external_window_
-    // clear at 0x60277C. Positive float zero gives the immediate dword store
-    // at 0x602638 without reserving EBX for the intervening comparisons.
-    // WORKAROUND(volatile): keep the modal return in [esp+0x1C] at 0x60371A.
-    union {
-        float initial;
-        volatile int modal;
-    } answer = {0.0f};
+    int answer = 0;
 
     // The item count uses the Dialog virtual base at 0x602632. The image
     // computes &dialogs_ for attach at 0x602BC7.
@@ -2161,11 +2154,11 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             Win *const saved_focus = WinModalFocus;
             WinModalFocus = this;
             if (external_window_ != 0) {
-                answer.modal = external_window_->set_modal(
+                answer = external_window_->set_modal(
                     (popup_flags_ >> 0x15) & 1, callback,
                     static_cast<Win *>(0));
             } else {
-                answer.modal = set_modal((popup_flags_ >> 0x15) & 1,
+                answer = set_modal((popup_flags_ >> 0x15) & 1,
                                         callback, static_cast<Win *>(0));
             }
             WinModalFocus = saved_focus;
