@@ -14910,3 +14910,8 @@ Such an accessor changes a shared header, so:
   compile and looks like a refusal).
 - The image has one "EDITORWHO" literal although editor_who is both called and
   expanded: a shared literal means a single inline body in the original.
+- Ruled out: map_menu keeps both probes with the short start("MAPMENU"), with
+  the random planet rules written in place, and with either set_value order.
+  control_turn converts any one of its four name blocks to get_title/get_name/
+  get_noun but not two: the closing spend is then too large and no smaller one
+  fits, so another expansion is still missing there.
