@@ -2976,7 +2976,7 @@ LAB_00465605:;
     // 0x466970 and 0x466A94) on one frame RECT ([ebp-0xA4]).
     if (window != 0) {
         if ((a6 & 4) != 0) {
-            StringTemp[0] = 0;
+            ::clear();
             uVar12 = site_at(a7, a8, 0);
             say_num(uVar12);
             const int half_width = quarter_width << 1;
@@ -2993,7 +2993,7 @@ LAB_00465605:;
             }
         }
         if ((a6 & 0x4000) != 0) {
-            StringTemp[0] = 0;
+            ::clear();
             // 0x466793 expands Path::get inline ((MapLongitudeBounds >> 1)
             // row stride).
             say_num(Paths.get(a7, a8));
@@ -3018,7 +3018,7 @@ LAB_00465605:;
                 (MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7];
             window->set_text_color(color, 0, 1, 1);
             window->set_font(&window->font_b_, 0, 0, 0);
-            StringTemp[0] = 0;
+            ::clear();
             say_num((MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7);
             window->write_cent_l(StringTemp, &text_rect);
         }
@@ -3032,7 +3032,7 @@ LAB_00465605:;
                 (MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7];
             window->set_text_color(color, 0, 1, 1);
             window->set_font(&window->font_b_, 0, 0, 0);
-            StringTemp[0] = 0;
+            ::clear();
             say_num((MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7);
             window->write_cent_l(StringTemp, &text_rect);
         }
@@ -3828,7 +3828,7 @@ void MapWin::gen_overlays(int x, int y) {
         // The image resets the shared text buffer, then in omniscient view
         // prepends only the faction noun's FIRST character: it truncates
         // StringTemp at index 1 right after the strcat.
-        StringTemp[0] = '\0';
+        ::clear();
         if (omniscient) {
             says(get_noun(faction));
             StringTemp[1] = '\0';
@@ -4217,7 +4217,7 @@ void MapWin::draw_legend() {
         int pixel_x;
         int pixel_y;
         tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
-        StringTemp[0] = '\0';
+        ::clear();
         const int label = MapDirectionPermutation[direction];
         say_num(label);
         Buffer::set_text_color(0xFF, 0, 1, 1);
@@ -4241,7 +4241,7 @@ void MapWin::draw_wars() {
 
     for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         int width = character_width;
-        StringTemp[0] = '\0';
+        ::clear();
         says(get_noun(faction));
         say_colon();
         Buffer::set_text_color(InfoFactionTextColors[faction], 0, 1, 1);
@@ -6141,7 +6141,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
         parse_says(1, Bases[target_base].name_string, -1, -1);
         popup.start(PopupStartCaption, "DESTTRIAD2", -1, nullptr, 0x40, nullptr);
         for (int triad = 0; triad < MaxTriadNum; ++triad) {
-            StringTemp[0] = '\0';
+            ::clear();
             says(table_text(Triad[triad]));
             space();
             paren_on();
@@ -6825,7 +6825,7 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                               feedback_triad_, feedback_repeat_, 3, 5, 1);
                 }
 
-                StringTemp[0] = '\0';
+                ::clear();
                 // One strcat per arm: the image pops this strcat's arguments
                 // on their own (add esp, 8) before the next call, which only
                 // happens when the call ends an arm; the arms then cross-jump.
@@ -7107,7 +7107,7 @@ void MapWin::main_caption() {
 // ORIGINAL: 0x0046FB20 ?standard_caption@MapWin@@QAEXXZ 0x0046FB20-0x0046FB7B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retained original 0x0046FB20 seed; MapWin mode field and virtual GraphicWin/Win base; Labels and StringTemp source owners"], "reason": "Home the map window caption in the typed MapWin owner translation unit"}
 void MapWin::standard_caption() {
-    StringTemp[0] = '\0';
+    ::clear();
     LPSTR text;
     if ((view_flags_ & 0x40000000U) != 0) {
         text = Labels.strings_ptr[0x100];
@@ -7718,7 +7718,7 @@ void MapWin::init(int mode, int update) {
         }
     }
 
-    StringTemp[0] = '\0';
+    ::clear();
     if (mode != 0) {
         if (mode != 3) {
             say_label(0x1E);
@@ -7732,7 +7732,7 @@ void MapWin::init(int mode, int update) {
             says("#");
             say_num(map_view_index_ + 1);
         } else {
-            StringTemp[0] = '\0';
+            ::clear();
             parse_set(Players[ConsoleGlobal.faction_id_].noun_gender, Players[ConsoleGlobal.faction_id_].is_noun_plural);
             says(Players[ConsoleGlobal.faction_id_].formal_name_faction);
             say_colon();

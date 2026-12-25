@@ -234,7 +234,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
                     diplomacy_ends(faction_id, other_id);
                     return;
                 }
-                StringTemp[0] = 0;
+                ::clear();
                 parse_says(0, get_title(faction_id), -1, -1);
                 parse_says(1, get_name(faction_id), -1, -1);
                 parse_says(2, get_adjective_insult_faction(faction_id), -1, -1);
@@ -1063,7 +1063,7 @@ void Console::disband(int veh_id) {
     field_23BE4_ = 0;
     const int base_id = base_at(veh_x, veh_y);
     parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
-    StringTemp[0] = 0;
+    ::clear();
     says("DISBAND");
     if (base_id < 0) says("2");
 
@@ -1194,10 +1194,10 @@ void Console::activate(int x, int y, int current_selection) {
             log_say("VEH ORDERS", vehicle, 0, 0);
             if (Vehs[vehicle].order > 2 && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x40000)) {
                 parse_says(0, VehPrototypes[Vehs[vehicle].proto_id].veh_name, -1, -1);
-                StringTemp[0] = 0;
+                ::clear();
                 say_orders(vehicle);
                 parse_says(1, StringTemp, -1, -1);
-                StringTemp[0] = 0;
+                ::clear();
                 says("VEHORDERS");
                 if (Vehs[vehicle].order >= 4 && Vehs[vehicle].order < 24) {
                     parse_num(0, action_terraform(vehicle, Vehs[vehicle].order - 4, 0) + 1);
@@ -1261,7 +1261,7 @@ activate:
 // out: as a helper call it moves nothing and costs 12 rows). The original
 // helper's name and home are unknown.
 static inline void terraform_say_tech(int tech) {
-    StringTemp[0] = 0;
+    ::clear();
     say_tech(StringTemp, tech, 0);
     parse_says(0, StringTemp, -1, -1);
 }
@@ -1428,7 +1428,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
     if ((volcano_state & 0x80000002u) == 2u &&
         ((Terraforming[terraform_id].bit & 0x208000u) != 0 ||
          (volcano_state & 0xFF000000u) == 0)) {
-        StringTemp[0] = 0;
+        ::clear();
         says("NOTONVOLCANO");
         if ((Terraforming[terraform_id].bit & 0x208000u) == 0) {
             says("1");
@@ -3486,11 +3486,11 @@ void DipEdit::on_button_clicked(int button_id) {
         popup.start(PopupStartCaption, "EDITATROCITY", -1, nullptr, 0x44,
                     nullptr);
 
-        StringTemp[0] = '\0';
+        ::clear();
         say_num(PlayersData[faction_index_].atrocities);
         popup.dialogs().edit(label_text(877), StringTemp, 20);
 
-        StringTemp[0] = '\0';
+        ::clear();
         say_num(PlayersData[faction_index_].major_atrocities);
         popup.dialogs().edit(label_text(878), StringTemp, 20);
 
@@ -3899,7 +3899,7 @@ void DipEdit::init(int faction_index) {
     box_sprite(&rect, &BoxKinds[9]);
 
     // The window title: "<label 866> <faction noun>", upper-cased in place.
-    StringTemp[0] = 0;
+    ::clear();
     say_label(866);
     space();
     const int faction = faction_index_;
@@ -3940,7 +3940,7 @@ void DipEdit::init(int faction_index) {
         if (i == static_cast<int>(faction_index_)) {
             continue;
         }
-        StringTemp[0] = 0;
+        ::clear();
         says(get_noun(i));
         list_box_.item(StringTemp, i);
         if (selected_target_ == static_cast<int>(faction_index_)) {
@@ -4490,7 +4490,7 @@ void Console::editor_scen_victory() {
 // Only the last field goes through this helper: the image's /Ob2 budget
 // leaves the early-return Popup teardown's StringList dtors out of line.
 static inline void parse_say_num(int index, int value) {
-    StringTemp[0] = 0;
+    ::clear();
     say_num(value);
     parse_says(index, StringTemp, -1, -1);
 }
@@ -4515,22 +4515,22 @@ void Console::editor_scen_param() {
 
     auto_undo();
 
-    StringTemp[0] = 0;
+    ::clear();
     say_num(ScenarioSave.objective_req_victory);
     parse_says(0, StringTemp, -1, -1);
-    StringTemp[0] = 0;
+    ::clear();
     say_num(ScenarioSave.objectives_sudden_death_victory);
     parse_says(1, StringTemp, -1, -1);
-    StringTemp[0] = 0;
+    ::clear();
     say_num(ScenarioSave.objective_achieve_points);
     parse_says(2, StringTemp, -1, -1);
-    StringTemp[0] = 0;
+    ::clear();
     say_num(ScenarioSave.victory_achieve_bonus_points);
     parse_says(3, StringTemp, -1, -1);
-    StringTemp[0] = 0;
+    ::clear();
     say_num(ScenarioSave.starting_mission_year);
     parse_says(4, StringTemp, -1, -1);
-    StringTemp[0] = 0;
+    ::clear();
     say_num(ScenarioSave.ending_mission_year);
     parse_says(5, StringTemp, -1, -1);
     parse_say_num(6, GameDataStateStorage.fields_.sunspot_duration_);
@@ -4632,7 +4632,7 @@ void Console::editor_diff() {
     auto_undo();
     popup.start(PopupStartCaption, "EDITORDIFF", -1, nullptr, 0x40);
     for (int i = 0; i < MaxDiffNum; ++i) {
-        StringTemp[0] = 0;
+        ::clear();
         says(table_text(Difficulty[i]));
         popup.item(StringTemp, i);
     }
@@ -4925,7 +4925,7 @@ again:
             if (!(VehPrototypes[proto_idx].flags & 1u)) continue;
             if (ScenarioVehicleMode || veh_avail(proto_idx, ScenarioVehicleFaction, -1) ||
                 proto_idx < MaxVehProtoFactionNum) {
-                StringTemp[0] = 0;
+                ::clear();
                 says(VehPrototypes[proto_idx].veh_name);
                 popup.item(StringTemp, proto_idx);
                 if (proto_idx == ScenarioPreviousPrototype) popup.set_value(proto_idx);
@@ -5039,7 +5039,7 @@ void Console::editor_view() {
         if (!is_alive(faction)) {
             continue;
         }
-        StringTemp[0] = 0;
+        ::clear();
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         strcat(StringTemp, Players[faction].formal_name_faction);
         paren_on();
@@ -5242,7 +5242,7 @@ again:
             if (tech_id >= MaxTechnologyNum || entry.preq_tech[0] < TechNone || entry.preq_tech[1] < TechNone) {
                 continue;
             }
-            StringTemp[0] = 0;
+            ::clear();
             say_tech(StringTemp, tech_id, 0);
             says("|");
             append_editor_tech_status(tech_id);
@@ -5628,7 +5628,7 @@ void Console::editor_terrain() {
         if (Terraforming[index].bit == 0) {
             continue;
         }
-        StringTemp[0] = 0;
+        ::clear();
         says(StringTable.get(Terraforming[index].name[0]));
         // stand-in: named local keeps name_sea's load in eax ahead of `mov ecx, StringTable` (pattern 133).
         char *name_sea = Terraforming[index].name[1];

@@ -5394,7 +5394,7 @@ void ReportIF::on_status(int mode) {
 
         // Seven category buttons (0x4A42B8..0x4A4391).
         for (int topic = 0; topic <= 6; ++topic) {
-            StringTemp[0] = 0;
+            clear();
             strcat(StringTemp, label_get(0x2B1 + topic));
             flatButtonsB_[topic].init(0, topic + 2, report_category_positions_[topic],
                            report_category_center_, spritesA_[0].width(),
@@ -5410,7 +5410,7 @@ void ReportIF::on_status(int mode) {
         // Report frame and the two window buttons beneath it (0x4A4397..0x4A454F).
         RECT &panel = window.energy_panel_rect_;
         RECT &frame = window.report_frame_rect_;
-        StringTemp[0] = 0;
+        clear();
         // WORKAROUND(decl): the in-place adjustments keep the vertical edges
         // in eax, the left edge in edx and the panel width in edi (0x4A439D).
         const LONG &top = panel.bottom + 7;
@@ -5437,7 +5437,7 @@ void ReportIF::on_status(int mode) {
         window.flatButton3_.init(StringTemp, 1, &draw_workspace_rect_, &window, 0);
         window.flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton3_.GraphicWin::redraw();
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x299));
         set_rectangle_dimensions(&draw_workspace_rect_, center + 1, frame.top,
                                  center - frame.left - 1, 20);
@@ -5450,7 +5450,7 @@ void ReportIF::on_status(int mode) {
         draw_y_ = main_panel_rect_.top + 9;
         draw_width_ = rect_width(&main_panel_rect_) - 18;
         buttonGroup1_.init(2, 0);
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x175));
         // The image halves draw_width_ signed (cdq/sar 0x4A45B0); the casts on
         // the int field are kept for the unit's symbol counter.
@@ -5459,7 +5459,7 @@ void ReportIF::on_status(int mode) {
         flatButton1_.init(StringTemp, 0x92, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton1_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton1_.hide();
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x176));
         set_rectangle_dimensions(&draw_workspace_rect_,
                                  draw_x_ + static_cast<int>(draw_width_) / 2 + 1, draw_y_,
@@ -5476,14 +5476,14 @@ void ReportIF::on_status(int mode) {
         draw_y_ = main_panel_rect_.top + 9;
         draw_width_ = rect_width(&main_panel_rect_) - 18;
         buttonGroup2_.init(4, 0);
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x1EE));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_,
                                  static_cast<int>(draw_width_) / 2 - 1, 20);
         flatButton3_.init(StringTemp, 0xD0A, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton3_.hide();
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x2AA));
         set_rectangle_dimensions(&draw_workspace_rect_,
                                  draw_x_ + static_cast<int>(draw_width_) / 2 + 1, draw_y_,
@@ -5500,14 +5500,14 @@ void ReportIF::on_status(int mode) {
         draw_y_ = line_advance_ + panel.top + 11;
         draw_width_ = rect_width(&panel) - 6;
         window.buttonGroup1_.init(4, 0);
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x2E8));
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                         draw_x_ + static_cast<int>(draw_width_) / 3 - 2, draw_y_ + 20);
         window.flatButton4_.init(StringTemp, 0x8B3, &draw_workspace_rect_, &window, 0);
         window.flatButton4_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton4_.BaseButton::hide();
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x2E9));
         set_rect(&draw_workspace_rect_, draw_x_ + static_cast<int>(draw_width_) / 3,
                         draw_y_, draw_x_ + static_cast<int>(draw_width_) / 3 * 2,
@@ -5515,7 +5515,7 @@ void ReportIF::on_status(int mode) {
         window.flatButton5_.init(StringTemp, 0x8B4, &draw_workspace_rect_, &window, 0);
         window.flatButton5_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton5_.BaseButton::hide();
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x3F));
         set_rect(&draw_workspace_rect_,
                         draw_x_ + static_cast<int>(draw_width_) / 3 * 2 + 2, draw_y_,
@@ -5534,14 +5534,14 @@ void ReportIF::on_status(int mode) {
         draw_y_ = line_advance_ + panel.top + 11;
         draw_width_ = rect_width(&panel) - 6;
         window.buttonGroup2_.init(6, 0);
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x32C));
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
                         draw_x_ + static_cast<int>(draw_width_) / 2 - 1, draw_y_ + 20);
         window.flatButton7_.init(StringTemp, 0xD3C, &draw_workspace_rect_, &window, 0);
         window.flatButton7_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton7_.BaseButton::hide();
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x32D));
         set_rect(&draw_workspace_rect_, draw_x_ + static_cast<int>(draw_width_) / 2 + 1,
                         draw_y_, draw_x_ + draw_width_, draw_y_ + 20);
@@ -5553,7 +5553,7 @@ void ReportIF::on_status(int mode) {
         window.buttonGroup2_.set(0xD3C, 1);
 
         // Full-width window button (0x4A4E1C..0x4A4EFA).
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(0x32E));
         set_rect(&draw_workspace_rect_, frame.left, panel.bottom - 26,
                         frame.right, panel.bottom - 6);
@@ -5567,14 +5567,14 @@ void ReportIF::on_status(int mode) {
         draw_x_ = main_panel_rect_.left + 9;
         draw_y_ = main_panel_rect_.top + 35;
         draw_width_ = rect_width(&main_panel_rect_) - 18;
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(SelectAllLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton5_.init(StringTemp, SelectAllBasesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton5_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton5_.hide();
         draw_y_ += 22;
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(GovernorLabel));
         space();
         strcat(StringTemp, label_get(ExploreLabel));
@@ -5583,7 +5583,7 @@ void ReportIF::on_status(int mode) {
         flatButton6_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton6_.hide();
         draw_y_ += 22;
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(GovernorLabel));
         space();
         strcat(StringTemp, label_get(DiscoverLabel));
@@ -5592,7 +5592,7 @@ void ReportIF::on_status(int mode) {
         flatButton7_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton7_.hide();
         draw_y_ += 22;
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(GovernorLabel));
         space();
         strcat(StringTemp, label_get(BuildLabel));
@@ -5601,7 +5601,7 @@ void ReportIF::on_status(int mode) {
         flatButton8_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton8_.hide();
         draw_y_ += 22;
-        StringTemp[0] = 0;
+        clear();
         says(label_get(GovernorLabel));
         space();
         strcat(StringTemp, label_get(ConquerLabel));
@@ -5610,14 +5610,14 @@ void ReportIF::on_status(int mode) {
         flatButton9_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton9_.hide();
         draw_y_ += 22;
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(GovernorAdvancedLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton10_.init(StringTemp, GovernorAdvancedButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton10_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton10_.hide();
         draw_y_ += 22;
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(GovernorOffLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton11_.init(StringTemp, GovernorOffButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
@@ -5628,21 +5628,21 @@ void ReportIF::on_status(int mode) {
         draw_x_ = right_frame_rect_.left + 9;
         draw_y_ = right_frame_rect_.top + 32;
         draw_width_ = rect_width(&right_frame_rect_) - 18;
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(SelectAllLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton12_.init(StringTemp, SelectAllPrototypesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton12_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton12_.hide();
         draw_y_ += 22;
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(AutomateUnitsLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
         flatButton14_.init(StringTemp, AutomateUnitsButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton14_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton14_.hide();
         draw_y_ += 22;
-        StringTemp[0] = 0;
+        clear();
         strcat(StringTemp, label_get(CancelOrdersLabel));
         CharUpperA(StringTemp);
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);

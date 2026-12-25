@@ -59,7 +59,7 @@ const char *PrefsSection = "Alpha Centauri";       // 0x006900D0
 // WORKAROUND(noinline): expanded twin of prefs_get(LPCSTR, int, BOOL); see
 // the out-of-line definition below.
 inline int __cdecl prefs_get_inline(LPCSTR key_name, int default_value, BOOL use_default) {
-    StringTemp[0] = 0;
+    clear();
     say_num(default_value);
     if (use_default) {
         strcpy(TextBufferGetPtr, StringTemp);

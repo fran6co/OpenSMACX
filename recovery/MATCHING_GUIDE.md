@@ -14903,3 +14903,10 @@ Such an accessor changes a shared header, so:
   function as a whole; the ones that refuse keep the raw call.
 - Ruled out: a `iSomeFlag_ & 1` reader on Win (int, BOOL or uint32_t) fits all
   its sites but does not replace the probes of get_mouse_window or show.
+- Hand-written helper bodies to look for: `parse_set(gender)` followed by a
+  read of a name field is get_title/get_name/get_noun/get_insult_leader;
+  `StringTemp[0] = 0` is `clear()`, which must be written `::clear()` inside
+  any Win-derived class (Win has its own clear(), so the plain call fails to
+  compile and looks like a refusal).
+- The image has one "EDITORWHO" literal although editor_who is both called and
+  expanded: a shared literal means a single inline body in the original.

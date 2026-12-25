@@ -852,7 +852,7 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
     pop.start(a1);
 
     int total = pop.unit_ids_.num();
-    *StringTemp = 0;
+    clear();
     pop.unit_ids_.seek_pos(-1);
 
     int i;

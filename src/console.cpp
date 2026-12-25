@@ -2477,7 +2477,7 @@ void Console::give_hints() {
             Chassis[VehPrototypes[proto_id].chassis_id].speed == 2 &&
             Weapon[VehPrototypes[proto_id].weapon_id].offense_rating != 0 &&
             tut_check(0x2000000) != 0) {
-            StringTemp[0] = '\0';
+            ::clear();
             say_stats_3(StringTemp, Vehs[selected_vehicle_].proto_id);
             parse_says(1, StringTemp, -1, -1);
             proto_id = Vehs[selected_vehicle_].proto_id;
@@ -2494,7 +2494,7 @@ void Console::give_hints() {
             Chassis[VehPrototypes[proto_id].chassis_id].speed == 1 &&
             Weapon[VehPrototypes[proto_id].weapon_id].offense_rating > 1 &&
             can_arty(proto_id, 1) == 0 && tut_check(0x40000000) != 0) {
-            StringTemp[0] = '\0';
+            ::clear();
             say_stats_3(StringTemp, Vehs[selected_vehicle_].proto_id);
             parse_says(1, StringTemp, -1, -1);
             proto_id = Vehs[selected_vehicle_].proto_id;
@@ -2509,7 +2509,7 @@ void Console::give_hints() {
         proto_id = Vehs[selected_vehicle_].proto_id;
         if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_LAND &&
             can_arty(proto_id, 1) != 0 && tut_check(0x80000000u) != 0) {
-            StringTemp[0] = '\0';
+            ::clear();
             proto_id = Vehs[selected_vehicle_].proto_id;
             parse_says(0, VehPrototypes[proto_id].veh_name, -1, -1);
             TutorialWindow.tut_map("ARTYUNIT", cursor_x, cursor_y, selected_vehicle_,
@@ -2552,7 +2552,7 @@ void Console::give_hints() {
                     PlayersData[faction_id_].total_mil_veh > 3 ||
                     PlayersData[faction_id_].proto_id_active[current_proto] > 1) && enemy_move(-1 - selected_vehicle_) != 0 &&
                         (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x800000u) == 0) != 0) {
-                        StringTemp[0] = '\0';
+                        ::clear();
                         say_stats_3(StringTemp, Vehs[selected_vehicle_].proto_id);
                         parse_says(2, StringTemp, -1, -1);
                         parse_says(0, base.name_string, -1, -1);
@@ -4883,7 +4883,7 @@ void Console::show_scen_objectives() {
     PluralityDefault = Players[ConsoleGlobal.faction_id_].is_noun_plural;
     parse_says(3, Players[ConsoleGlobal.faction_id_].noun_faction, -1, -1);
 
-    StringTemp[0] = 0;
+    ::clear();
     say_year(StringTemp);
     parse_says(4, StringTemp, -1, -1);
     parse_says(0, StringTemp, -1, -1);
@@ -4926,7 +4926,7 @@ void Console::governor_directives() { // 0x00516DA0
         return;
     }
 
-    StringTemp[0] = 0;
+    ::clear();
     // The image mutates BaseCurrent, the selected-base pointer, while
     // walking the owner's base records; it does not retarget it per record.
     for (int owned_base_id = 0; owned_base_id < GameDataStateStorage.fields_.base_current_count_; ++owned_base_id) {

@@ -557,7 +557,7 @@ void DatalinkSelectionQueue::dispatch_matching(int entry_id) {
       if (matched_count++ == 0) {
         first_match_index = index;
       }
-      StringTemp[0] = 0;
+      ::clear();
 
       if (entries_[index].category == 5 && entries_[index].value >= 0x46) {
         entries_[index].category = 10;
