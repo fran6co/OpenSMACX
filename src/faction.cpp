@@ -2396,12 +2396,12 @@ void __cdecl pact_ends(int faction_id, int partner_id) {
         int use_withdraw;
         if (faction_id == ConsoleGlobal.faction_id_) {
             say_faction_noun(0, partner_id);
-            parse_says(1, Players[partner_id].adj_name_faction, -1, -1);
+            parse_says(1, get_adjective(partner_id), -1, -1);
             use_withdraw = withdraw[0];
             parse_num(0, use_withdraw);
         } else {
             say_faction_noun(0, faction_id);
-            parse_says(1, Players[faction_id].adj_name_faction, -1, -1);
+            parse_says(1, get_adjective(faction_id), -1, -1);
             use_withdraw = withdraw[1];
             parse_num(0, use_withdraw);
         }
@@ -2491,7 +2491,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
         GenderDefault = Players[faction_id_with].is_leader_female;
         PluralityDefault = 0;
         parse_says(2, Players[faction_id_with].name_leader, -1, -1);
-        parse_says(3, Players[faction_id_with].adj_name_faction, -1, -1);
+        parse_says(3, get_adjective(faction_id_with), -1, -1);
 // RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG62901 0x0053CAF0
         X_pop(TutorialPopupCaption, "PACT", nullptr);
     }
@@ -2566,7 +2566,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
         GenderDefault = Players[faction_id_with].noun_gender;
         PluralityDefault = Players[faction_id_with].is_noun_plural;
         parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
-        parse_says(1, Players[faction_id_with].adj_name_faction, -1, -1);
+        parse_says(1, get_adjective(faction_id_with), -1, -1);
 // RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG62916 0x0053CE10
         NetMsgPrimary.pop("TIMETOLEAVE", 5000, 0, nullptr);
     }
@@ -2617,10 +2617,8 @@ static void say_faction_noun(int slot, const int &faction) {
 // 2026-11-20: the former const-reference stand-in is dead here; say_faction_noun
 // still needs its own).
 static void say_leader(int title_slot, int name_slot, int faction) {
-    parse_set(Players[faction].is_leader_female, 0);
-    parse_says(title_slot, Players[faction].title_leader, -1, -1);
-    parse_set(Players[faction].is_leader_female, 0);
-    parse_says(name_slot, Players[faction].name_leader, -1, -1);
+    parse_says(title_slot, get_title(faction), -1, -1);
+    parse_says(name_slot, get_name(faction), -1, -1);
 }
 
 // RECOVERY_LITERAL: v1 0x0068D62C 0x0068D630 $SG62946 0x0053D360
@@ -2637,8 +2635,8 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
     say_leader(0, 1, faction_id);
     say_leader(2, 3, other_faction_id);
     say_faction_noun(4, other_faction_id);
-    parse_says(8, Players[other_faction_id].adj_name_faction, -1, -1);
-    parse_says(9, Players[faction_id].adj_leader, -1, -1);
+    parse_says(8, get_adjective(other_faction_id), -1, -1);
+    parse_says(9, get_adjective_leader(faction_id), -1, -1);
 
     clear();
     says("INTRO");
@@ -2687,7 +2685,7 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
                 parse_says(6, get_noun_phrase(faction_id, 8), -1, -1);
                 break;
             case 1:
-                parse_says(5, Players[faction_id].adj_insult_faction, -1, -1);
+                parse_says(5, get_adjective_insult_faction(faction_id), -1, -1);
                 parse_says(6, get_phrase(faction_id, 3), -1, -1);
                 break;
             case 2:
@@ -2697,9 +2695,8 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
                 parse_says(8, get_phrase(faction_id, 6), -1, -1);
                 break;
             case 4:
-                parse_says(5, Players[faction_id].adj_insult_leader, -1, -1);
-                parse_set(Players[faction_id].is_leader_female, 0);
-                parse_says(6, Players[faction_id].insult_leader, -1, -1);
+                parse_says(5, get_adjective_insult_leader(faction_id), -1, -1);
+                parse_says(6, get_insult_leader(faction_id), -1, -1);
                 parse_says(8, get_phrase(faction_id, 6), -1, -1);
                 break;
             }
@@ -2714,17 +2711,17 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
                 break;
             case 1:
                 parse_says(9, favorable ? Players[faction_id].adj_leader :
-                           Players[faction_id].adj_insult_leader, -1, -1);
+                           get_adjective_insult_leader(faction_id), -1, -1);
                 break;
             case 2:
                 parse_says(5, favorable ? Players[faction_id].adj_faction :
-                           Players[faction_id].adj_insult_faction, -1, -1);
+                           get_adjective_insult_faction(faction_id), -1, -1);
                 break;
             case 3:
                 parse_says(9, favorable ? Players[faction_id].adj_leader :
-                           Players[faction_id].adj_insult_leader, -1, -1);
+                           get_adjective_insult_leader(faction_id), -1, -1);
                 parse_says(5, favorable ? Players[faction_id].adj_faction :
-                           Players[faction_id].adj_insult_faction, -1, -1);
+                           get_adjective_insult_faction(faction_id), -1, -1);
                 break;
             }
         }
@@ -3431,7 +3428,7 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
         says("PROTO");
     } else if (mode == 0xD) {
         says("COMMLINK");
-        parse_says(0, Players[DiploScratchFA5C].adj_name_faction, -1, -1);
+        parse_says(0, get_adjective(DiploScratchFA5C), -1, -1);
     } else {
         says("TECH");
     }
@@ -3537,10 +3534,8 @@ int __cdecl energy_trade(int faction, int other) {
         if (!offer_technology) {
             goto reject_energy;
         }
-        parse_set(Players[faction].is_leader_female, FALSE);
-        parse_says(0, Players[faction].title_leader, -1, -1);
-        parse_set(Players[faction].is_leader_female, FALSE);
-        parse_says(1, Players[faction].name_leader, -1, -1);
+        parse_says(0, get_title(faction), -1, -1);
+        parse_says(1, get_name(faction), -1, -1);
         if (DiploScratchFAA8 < 0 || !strcmp(Players[other].filename, "BELIEVE")) {
             X_pops("REJSELLNONE", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             return 0;
@@ -3657,10 +3652,8 @@ reject_energy:
         parse_num(0, principal);
         parse_num(1, periods);
         parse_num(2, payment);
-        parse_set(Players[faction].is_leader_female, FALSE);
-        parse_says(0, Players[faction].title_leader, -1, -1);
-        parse_set(Players[faction].is_leader_female, FALSE);
-        parse_says(1, Players[faction].name_leader, -1, -1);
+        parse_says(0, get_title(faction), -1, -1);
+        parse_says(1, get_name(faction), -1, -1);
         clear();
         says(loan_key);
         say_num((periods != 1) + 1);
@@ -4386,10 +4379,8 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         && !DiploScratchFA70;
     diplomacy_caption(myFac, otherFac);
     parse_says(0, get_pact(myFac), -1, -1);
-    parse_set(Players[myFac].is_leader_female, 0);
-    parse_says(1, Players[myFac].title_leader, -1, -1);
-    parse_set(Players[myFac].is_leader_female, 0);
-    parse_says(2, Players[myFac].name_leader, -1, -1);
+    parse_says(1, get_title(myFac), -1, -1);
+    parse_says(2, get_name(myFac), -1, -1);
     if (DiplomacyProposalMode == DIPLO_OFFER_THREAT) {
         if (DiploScratchFA24) {
             net_set_treaty(otherFac, myFac, 0x2000000, 1, 0);
@@ -4489,8 +4480,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         offer_made = 1;
         int response;
         for (;;) {
-            parse_set(Players[otherFac].is_leader_female, 0);
-            parse_says(1, Players[otherFac].title_leader, -1, -1);
+            parse_says(1, get_title(otherFac), -1, -1);
             clear();
             say_tech(StringTemp, DiploScratchFAA8, 1);
             parse_says(2, StringTemp, -1, -1);
@@ -4525,8 +4515,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
             || DiplomacyProposalMode == DIPLO_OFFER_NAME_PRICE)) {
         offer_made = 1;
         parse_num(0, cap);
-        parse_set(Players[otherFac].is_leader_female, 0);
-        parse_says(1, Players[otherFac].title_leader, -1, -1);
+        parse_says(1, get_title(otherFac), -1, -1);
         clear();
         says("GIMMEENERGY");
         say_num(random(0, 2));
@@ -4556,10 +4545,8 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         return 1;
     }
     if (partner_id && !DiploScratchFA8C) {
-        parse_set(Players[myFac].is_leader_female, 0);
-        parse_says(5, Players[myFac].title_leader, -1, -1);
-        parse_set(Players[partner_id].noun_gender, Players[partner_id].is_noun_plural);
-        parse_says(6, Players[partner_id].noun_faction, -1, -1);
+        parse_says(5, get_title(myFac), -1, -1);
+        parse_says(6, get_noun(partner_id), -1, -1);
         if (!X_pops("GIMMEHELP", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait)) {
             if (strength_gap
                 || ((int)GameDataStateStorage.fields_.faction_rankings_[7] == myFac
@@ -4637,13 +4624,10 @@ int __cdecl propose_treaty(int actor, int other)
     if (has_agenda(actor, other, 0x2000)) {
         accepted = 0;
     }
-    parse_set(Players[actor].is_leader_female, 0);
-    parse_says(0, Players[actor].name_leader, -1, -1);
-    parse_set(Players[actor].is_leader_female, 0);
-    parse_says(1, Players[actor].title_leader, -1, -1);
-    parse_set(Players[actor].noun_gender, Players[actor].is_noun_plural);
-    parse_says(2, Players[actor].noun_faction, -1, -1);
-    parse_says(3, Players[actor].adj_name_faction, -1, -1);
+    parse_says(0, get_name(actor), -1, -1);
+    parse_says(1, get_title(actor), -1, -1);
+    parse_says(2, get_noun(actor), -1, -1);
+    parse_says(3, get_adjective(actor), -1, -1);
     if (!accepted) {
         if (DiploScratchFA78 > 4 && (DiploScratchFA98 || DiploFriction <= 2)
             && !(has_treaty(other, actor, 0x20))) {
@@ -4656,8 +4640,7 @@ int __cdecl propose_treaty(int actor, int other)
         // Literal order (HATE before AHEAD and REJTREATY) gives the source
         // chain; VC6 lays the HATE arm out last.
         if (has_treaty(other, actor, 0x20) || DiploScratchFA78 > 4) {
-            parse_set(Players[actor].is_leader_female, 0);
-            parse_says(4, Players[actor].insult_leader, -1, -1);
+            parse_says(4, get_insult_leader(actor), -1, -1);
             X_pops("REJTREATYHATE", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             return 1;
         }
@@ -4733,8 +4716,7 @@ int __cdecl propose_treaty(int actor, int other)
         offer_made = 1;
         int response;
         for (;;) {
-            parse_set(Players[other].is_leader_female, 0);
-            parse_says(1, Players[other].title_leader, -1, -1);
+            parse_says(1, get_title(other), -1, -1);
             clear();
             say_tech(StringTemp, DiploScratchFAA8, 1);
             parse_says(2, StringTemp, -1, -1);
@@ -4768,8 +4750,7 @@ int __cdecl propose_treaty(int actor, int other)
             || (DiplomacyProposalMode == DIPLO_OFFER_GOODWILL && DiploFriction < 10))) {
         offer_made = 1;
         parse_num(0, treaty_score);
-        parse_set(Players[other].is_leader_female, 0);
-        parse_says(1, Players[other].title_leader, -1, -1);
+        parse_says(1, get_title(other), -1, -1);
         clear();
         says("GIMMEENERGY");
         int pick = random(0, 2);
@@ -4813,10 +4794,8 @@ int __cdecl propose_treaty(int actor, int other)
         DiploScratchF7E8 = 0;
     }
     if (partner_id && !DiploScratchFA8C) {
-        parse_set(Players[actor].is_leader_female, 0);
-        parse_says(5, Players[actor].title_leader, -1, -1);
-        parse_set(Players[partner_id].noun_gender, Players[partner_id].is_noun_plural);
-        parse_says(6, Players[partner_id].noun_faction, -1, -1);
+        parse_says(5, get_title(actor), -1, -1);
+        parse_says(6, get_noun(partner_id), -1, -1);
         if (!X_pops("GIMMEHELP", 0x100000, FactionDiplomacyPortraits[other], pop_wait)) {
             if ((partner_threat
                     || (int)GameDataStateStorage.fields_.faction_rankings_[7] == actor
@@ -4846,7 +4825,7 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
 
     if ((!has_treaty(faction_id, faction_id_with, DTREATY_PACT) && DiploFriction > 0) ||
         DiploFriction > 4) {
-        parse_says(0, Players[faction_id_with].adj_name_faction, -1, -1);
+        parse_says(0, get_adjective(faction_id_with), -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
 // RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG63850 0x00545D60
@@ -5631,10 +5610,8 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             return 2;
         }
         diplomacy_caption(faction_id, against_id);
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(0, Players[faction_id].title_leader, -1, -1);
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(1, Players[faction_id].name_leader, -1, -1);
+        parse_says(0, get_title(faction_id), -1, -1);
+        parse_says(1, get_name(faction_id), -1, -1);
         clear();
         says("NEVER");
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[against_id], pop_wait);
@@ -5653,14 +5630,10 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
                 return 2;
             }
-            parse_set(Players[faction_id].is_leader_female, 0);
-            parse_says(0, Players[faction_id].title_leader, -1, -1);
-            parse_set(Players[faction_id].is_leader_female, 0);
-            parse_says(1, Players[faction_id].name_leader, -1, -1);
-            parse_set(Players[withdrawal_target].is_leader_female, 0);
-            parse_says(2, Players[withdrawal_target].title_leader, -1, -1);
-            parse_set(Players[withdrawal_target].is_leader_female, 0);
-            parse_says(3, Players[withdrawal_target].name_leader, -1, -1);
+            parse_says(0, get_title(faction_id), -1, -1);
+            parse_says(1, get_name(faction_id), -1, -1);
+            parse_says(2, get_title(withdrawal_target), -1, -1);
+            parse_says(3, get_name(withdrawal_target), -1, -1);
             X_pops("RUNNINGDOG", 0x100000, FactionDiplomacyPortraits[against_id], pop_wait);
             DiploScratchFA70 = 0;
             PlayersData[faction_id].diplo_spoke[against_id] = GameDataStateStorage.fields_.turn_current_num_;
@@ -5680,10 +5653,8 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
                 return 1;
             }
-            parse_set(Players[faction_id].is_leader_female, 0);
-            parse_says(0, Players[faction_id].title_leader, -1, -1);
-            parse_set(Players[faction_id].is_leader_female, 0);
-            parse_says(1, Players[faction_id].name_leader, -1, -1);
+            parse_says(0, get_title(faction_id), -1, -1);
+            parse_says(1, get_name(faction_id), -1, -1);
             X_pops("NOWAYJOSE", 0x100000, FactionDiplomacyPortraits[against_id], pop_wait);
             return 1;
         }
@@ -5692,8 +5663,7 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
                 return 1;
             }
             territory_notice = 1;
-            parse_set(Players[faction_id].is_leader_female, 0);
-            parse_says(0, Players[faction_id].title_leader, -1, -1);
+            parse_says(0, get_title(faction_id), -1, -1);
             if (X_pops("TURNABOUT", 0x100000, FactionDiplomacyPortraits[against_id], pop_wait)) {
                 if (IsMultiplayerNet) {
                     log_say(DiploLabelSendingWITHDRAWAL, against_id, faction_id, 0);
@@ -5714,9 +5684,8 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
         result = do_withdrawal(faction_id, against_id);
     }
     if (!territory_notice && GameDataStateStorage.fields_.sunspot_duration_ <= 0) {
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(0, Players[faction_id].name_leader, -1, -1);
-        parse_says(1, Players[faction_id].adj_leader, -1, -1);
+        parse_says(0, get_name(faction_id), -1, -1);
+        parse_says(1, get_adjective_leader(faction_id), -1, -1);
         if (result) {
             uint32_t treaties = PlayersData[faction_id].diplo_treaties[against_id];
             if (treaties & DTREATY_PACT) {
@@ -5765,10 +5734,8 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
             treaty_on(other_faction_id, faction_id, 0x10);
         }
         diplomacy_caption(faction_id, other_faction_id);
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(0, Players[faction_id].title_leader, -1, -1);
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(1, Players[faction_id].name_leader, -1, -1);
+        parse_says(0, get_title(faction_id), -1, -1);
+        parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, get_noun_phrase(faction_id, 8), -1, -1);
         clear();
         says("PROVOKED");
@@ -5821,10 +5788,8 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     int did_action = 0;
     if (DiploScratchFA34 == 8) {
         if (PlayersData[other_faction_id].diplo_treaties[DiploScratchFA5C] & DTREATY_VENDETTA) {
-            parse_set(Players[DiploScratchFA5C].is_leader_female, 0);
-            parse_says(0, Players[DiploScratchFA5C].title_leader, -1, -1);
-            parse_set(Players[DiploScratchFA5C].is_leader_female, 0);
-            parse_says(1, Players[DiploScratchFA5C].name_leader, -1, -1);
+            parse_says(0, get_title(DiploScratchFA5C), -1, -1);
+            parse_says(1, get_name(DiploScratchFA5C), -1, -1);
             X_pops("REJWARALREADY", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             return;
         }
@@ -5840,12 +5805,9 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
                     && PlayersData[DiploScratchFA5C].ranking > PlayersData[faction_id].ranking)
                 || (PlayersData[DiploScratchFA5C].ranking > PlayersData[faction_id].ranking
                     && PlayersData[DiploScratchFA5C].ranking > PlayersData[other_faction_id].ranking)) {
-                parse_set(Players[DiploScratchFA5C].is_leader_female, 0);
-                parse_says(0, Players[DiploScratchFA5C].title_leader, -1, -1);
-                parse_set(Players[DiploScratchFA5C].is_leader_female, 0);
-                parse_says(1, Players[DiploScratchFA5C].name_leader, -1, -1);
-                parse_set(Players[DiploScratchFA5C].noun_gender, Players[DiploScratchFA5C].is_noun_plural);
-                parse_says(2, Players[DiploScratchFA5C].noun_faction, -1, -1);
+                parse_says(0, get_title(DiploScratchFA5C), -1, -1);
+                parse_says(1, get_name(DiploScratchFA5C), -1, -1);
+                parse_says(2, get_noun(DiploScratchFA5C), -1, -1);
                 parse_says(3, get_pact(faction_id), -1, -1);
                 X_pops("WARPACT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
                 net_double_cross(other_faction_id, DiploScratchFA5C, faction_id, 1);
@@ -5861,12 +5823,9 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
             && PlayersData[faction_id].mil_strength_1 * DiploScratchFA98
                 > PlayersData[DiploScratchFA5C].mil_strength_1 * PlayersData[DiploScratchFA5C].mil_strength_1
                     / (PlayersData[other_faction_id].mil_strength_1 + 1)) {
-            parse_set(Players[DiploScratchFA5C].is_leader_female, 0);
-            parse_says(0, Players[DiploScratchFA5C].title_leader, -1, -1);
-            parse_set(Players[DiploScratchFA5C].is_leader_female, 0);
-            parse_says(1, Players[DiploScratchFA5C].name_leader, -1, -1);
-            parse_set(Players[DiploScratchFA5C].noun_gender, Players[DiploScratchFA5C].is_noun_plural);
-            parse_says(2, Players[DiploScratchFA5C].noun_faction, -1, -1);
+            parse_says(0, get_title(DiploScratchFA5C), -1, -1);
+            parse_says(1, get_name(DiploScratchFA5C), -1, -1);
+            parse_says(2, get_noun(DiploScratchFA5C), -1, -1);
             X_pops("WARTHREAT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             net_double_cross(other_faction_id, DiploScratchFA5C, faction_id, 1);
             did_action = 1;
@@ -5874,10 +5833,8 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     }
 offers:
     if (demand && DiploScratchFA34 == 6) {
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(0, Players[faction_id].title_leader, -1, -1);
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(1, Players[faction_id].name_leader, -1, -1);
+        parse_says(0, get_title(faction_id), -1, -1);
+        parse_says(1, get_name(faction_id), -1, -1);
         parse_num(0, demand);
         X_pops("EXTORTENERGY", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         int energy_debit = -demand;
@@ -5899,7 +5856,7 @@ offers:
         did_action = 1;
     }
     if (DiploScratchFA98 && DiploScratchFA34 == 13) {
-        parse_says(0, Players[DiploScratchFA5C].adj_name_faction, -1, -1);
+        parse_says(0, get_adjective(DiploScratchFA5C), -1, -1);
         X_pops("EXTORTCOMMLINK", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         int tech_id = DiploScratchFA5C + 0x59;
         if (IsMultiplayerNet) {
@@ -5912,8 +5869,7 @@ offers:
         did_action = 1;
     }
     if (DiploScratchF800 >= 0 && DiploScratchFA98 && DiploScratchFA34 == 4) {
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(0, Players[faction_id].title_leader, -1, -1);
+        parse_says(0, get_title(faction_id), -1, -1);
         clear();
         say_tech(StringTemp, DiploScratchF800, 1);
         parse_says(1, StringTemp, -1, -1);
@@ -5940,10 +5896,8 @@ offers:
                     && (PlayersData[faction_id].region_total_bases[region]
                             < PlayersData[other_faction_id].region_total_bases[region]
                         || PlayersData[other_faction_id].region_total_bases[region] > base_count / 2))) {
-                parse_set(Players[faction_id].is_leader_female, 0);
-                parse_says(0, Players[faction_id].title_leader, -1, -1);
-                parse_set(Players[faction_id].is_leader_female, 0);
-                parse_says(1, Players[faction_id].name_leader, -1, -1);
+                parse_says(0, get_title(faction_id), -1, -1);
+                parse_says(1, get_name(faction_id), -1, -1);
                 X_pops("BASENOCEDE", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
                 return;
             }
@@ -6001,10 +5955,8 @@ truce:
                 || PlayersData[faction_id].tech_ranking > PlayersData[other_faction_id].tech_ranking)
             && !(PlayersData[other_faction_id].diplo_treaties[faction_id] & 0x2000000)
             && PlayersData[faction_id].ranking >= 5) {
-            parse_set(Players[faction_id].is_leader_female, 0);
-            parse_says(0, Players[faction_id].title_leader, -1, -1);
-            parse_set(Players[faction_id].is_leader_female, 0);
-            parse_says(1, Players[faction_id].name_leader, -1, -1);
+            parse_says(0, get_title(faction_id), -1, -1);
+            parse_says(1, get_name(faction_id), -1, -1);
             parse_says(2, get_pact(faction_id), -1, -1);
             X_pops("ENDPACT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             log_say(DiploLabelGettingDIPLOMATICLOCK, 0, 0, 0);
@@ -6023,8 +5975,7 @@ truce:
             log_say(DiploLabelReleasingDIPLOMATICLOCK, 0, 0, 0);
             NetDaemonNet.unlock();
         }
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(0, Players[faction_id].name_leader, -1, -1);
+        parse_says(0, get_name(faction_id), -1, -1);
         X_pops("FEND", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return;
     }
@@ -6048,18 +5999,14 @@ truce:
         int pick = random(0, 2);
         itoa(pick, number, 10);
         says(number);
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(0, Players[faction_id].title_leader, -1, -1);
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(1, Players[faction_id].name_leader, -1, -1);
+        parse_says(0, get_title(faction_id), -1, -1);
+        parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, get_noun_phrase(faction_id, 8), -1, -1);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return;
     }
-    parse_set(Players[faction_id].is_leader_female, 0);
-    parse_says(0, Players[faction_id].title_leader, -1, -1);
-    parse_set(Players[faction_id].is_leader_female, 0);
-    parse_says(1, Players[faction_id].name_leader, -1, -1);
+    parse_says(0, get_title(faction_id), -1, -1);
+    parse_says(1, get_name(faction_id), -1, -1);
     X_pops("IGNORE", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
 }
 
@@ -6479,8 +6426,7 @@ void __cdecl call_off_vendetta(int faction_id, int faction_id_with) {
 int __cdecl diplomacy_menu(int faction_id, int faction_id_with) {
     Popup popup;
     PopupDialogFactionID = faction_id_with;
-    parse_set(Players[faction_id].is_leader_female, 0);
-    parse_says(0, Players[faction_id].name_leader, -1, -1);
+    parse_says(0, get_name(faction_id), -1, -1);
     parse_says(1, get_pact_hood(faction_id, faction_id_with), -1, -1);
     diplomacy_caption(faction_id, faction_id_with);
 

@@ -1673,7 +1673,7 @@ int __cdecl break_treaty(int faction_id, int target_faction_id,
         parse_says(2, Players[target_faction_id].noun_faction, -1, -1);
 
         parse_says(3, get_pact_hood(faction_id, target_faction_id), -1, -1);
-        parse_says(4, Players[target_faction_id].adj_name_faction, -1, -1);
+        parse_says(4, get_adjective(target_faction_id), -1, -1);
 
         flags = PlayersData[faction_id].diplo_treaties[target_faction_id];
         if ((flags & 1) != 0) {

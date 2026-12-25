@@ -632,7 +632,7 @@ void __cdecl do_checksums(int type) {
     value = &checksums[24];
     for (i = 1; i < MaxPlayerNum; ++i) {
         clear();
-        says(Players[i].adj_name_faction);
+        says(get_adjective(i));
         says(" checksum = ");
         sub_51e6f0(StringTemp, *value++);
     }
@@ -648,7 +648,7 @@ void __cdecl do_checksums(int type) {
     value = &checksums[38];
     for (i = 0; i < MaxPlayerNum; ++i) {
         clear();
-        says(Players[i].adj_name_faction);
+        says(get_adjective(i));
         says(" Vehicles checksum = ");
         sub_51e6f0(StringTemp, *value++);
     }
@@ -2309,15 +2309,12 @@ void __cdecl interlude(int id, char *text, int mode, int ending) {
     if (id == 20) {
         parse_num(1, static_cast<int>(game_year(turn) - game_year(0)) / 100);
     }
-    parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
-    parse_says(0, Players[ConsoleGlobal.faction_id_].title_leader, -1, -1);
-    parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
-    parse_says(1, Players[ConsoleGlobal.faction_id_].name_leader, -1, -1);
+    parse_says(0, get_title(ConsoleGlobal.faction_id_), -1, -1);
+    parse_says(1, get_name(ConsoleGlobal.faction_id_), -1, -1);
     parse_says(8, Players[ConsoleGlobal.faction_id_].assistant_name, -1, -1);
     parse_says(9, Players[ConsoleGlobal.faction_id_].scientist_name, -1, -1);
     clear();
-    parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
-    says(Players[ConsoleGlobal.faction_id_].name_leader);
+    says(get_name(ConsoleGlobal.faction_id_));
     CharLowerA(StringTemp);
     parse_says(3, StringTemp, -1, -1);
 
@@ -2371,7 +2368,7 @@ void __cdecl interlude(int id, char *text, int mode, int ending) {
         if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) return;
     }
     interlude_spend(0);
-    interlude_spend(0);
+    
     GameDataStateStorage.fields_.game_interlude_flags_ |= 1 << id;
     clear();
     says("INTERLUDE");
@@ -4085,13 +4082,10 @@ void __cdecl faction_upkeep(int faction_id) {
             PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] = corner_market(faction_id);
             const int cost = corner_market(faction_id);
             PlayersData[faction_id].energy_reserves -= cost;
-            parse_set(Players[faction_id].is_leader_female, 0);
-            parse_says(0, Players[faction_id].title_leader, -1, -1);
-            parse_set(Players[faction_id].is_leader_female, 0);
-            parse_says(1, Players[faction_id].name_leader, -1, -1);
-            parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-            parse_says(2, Players[faction_id].noun_faction, -1, -1);
-            parse_says(3, Players[faction_id].adj_name_faction, -1, -1);
+            parse_says(0, get_title(faction_id), -1, -1);
+            parse_says(1, get_name(faction_id), -1, -1);
+            parse_says(2, get_noun(faction_id), -1, -1);
+            parse_says(3, get_adjective(faction_id), -1, -1);
             parse_num(0, game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN]));
             popp(ScriptPopupFile, "CORNERWARNING", 0, "econwin_sm.pcx", 0);
         }

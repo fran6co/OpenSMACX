@@ -1154,12 +1154,9 @@ reroll:
                 && !(Players[other].rule_flags & RFLAG_ALIEN)) {
                 treaty_on(faction_id, other, DTREATY_COMMLINK);
                 if (is_local) {
-                    parse_set(Players[other].is_leader_female, 0);
-                    parse_says(0, Players[other].title_leader, -1, -1);
-                    parse_set(Players[other].is_leader_female, 0);
-                    parse_says(1, Players[other].name_leader, -1, -1);
-                    parse_set(Players[other].noun_gender, Players[other].is_noun_plural);
-                    parse_says(2, Players[other].noun_faction, -1, -1);
+                    parse_says(0, get_title(other), -1, -1);
+                    parse_says(1, get_name(other), -1, -1);
+                    parse_says(2, get_noun(other), -1, -1);
                     if (is_sea) {
                         veh_battle_msg("GOODYCOMM", "supply_sm.pcx");
                     } else {

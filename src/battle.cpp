@@ -349,10 +349,8 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
 
     const int nearest_base = base_find(x, y);
     if (faction != ConsoleGlobal.faction_id_ && nearest_base >= 0) {
-        parse_set(Players[faction].is_leader_female, 0);
-        parse_says(0, Players[faction].title_leader, -1, -1);
-        parse_set(Players[faction].is_leader_female, 0);
-        parse_says(1, Players[faction].name_leader, -1, -1);
+        parse_says(0, get_title(faction), -1, -1);
+        parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
         parse_says(3, Bases[nearest_base].name_string, -1, -1);
 
@@ -2181,9 +2179,7 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
             PlayersData[Vehs[killer_id].faction_id].flags |= 0x1000;
             GenderDefault = Players[Vehs[killer_id].faction_id].is_leader_female;
             parse_says(6, Players[Vehs[killer_id].faction_id].name_leader, -1, -1);
-            parse_set(Players[Vehs[killer_id].faction_id].noun_gender,
-                      Players[Vehs[killer_id].faction_id].is_noun_plural);
-            parse_says(7, Players[Vehs[killer_id].faction_id].noun_faction, -1, -1);
+            parse_says(7, get_noun(Vehs[killer_id].faction_id), -1, -1);
             interlude(6, Bases[base_id].name_string, 1, 0);
         }
     }

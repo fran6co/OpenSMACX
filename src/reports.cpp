@@ -3702,7 +3702,7 @@ void ReportWin::draw_projects() {
     Buffer::box_sprite(&title, &BoxKinds[1]);
     clear();
     says("[");
-    says(Players[viewer].adj_name_faction);
+    says(get_adjective(viewer));
     CharUpperA(StringTemp);
     space();
     say_label(0xAD0 / 4);
@@ -3867,7 +3867,7 @@ void ReportWin::draw_sat() {
     Buffer::box_sprite(&title, &BoxKinds[1]);
     clear();
     says("[");
-    says(Players[faction_id].adj_name_faction);
+    says(get_adjective(faction_id));
     CharUpperA(StringTemp);
     space();
     say_label(0xAD4 / 4);
@@ -4329,7 +4329,7 @@ void ReportWin::draw_security() {
     const int rows = (energy_panel_rect_.bottom - row.top) / 43;
     clear();
     says("[");
-    says(Players[faction_id].adj_name_faction);
+    says(get_adjective(faction_id));
     CharUpperA(StringTemp);
     space();
     say_label(0xAD8 / 4);
@@ -4460,7 +4460,7 @@ void ReportWin::draw_score() {
     Buffer::box_sprite(&body, &BoxKinds[1]);
     clear();
     says("[");
-    says(Players[faction].adj_name_faction);
+    says(get_adjective(faction));
     CharUpperA(StringTemp);
     space();
     say_label(0xADC / 4);
@@ -4700,7 +4700,7 @@ void ReportWin::draw_intel() {
     Buffer::box_sprite(&body, &BoxKinds[1]);
     clear();
     says("[");
-    says(Players[viewer].adj_name_faction);
+    says(get_adjective(viewer));
     CharUpperA(StringTemp);
     space();
     says(label_get(0xAE0 / 4));
@@ -6479,7 +6479,7 @@ void ReportIF::draw_labs() {
     clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    says(Players[report_faction_id_].adj_name_faction);
+    says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
     say_label(0x2B1);
@@ -6792,7 +6792,7 @@ void ReportIF::draw_energy() {
     clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    says(Players[report_faction_id_].adj_name_faction);
+    says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
     say_label(0x2B2);
@@ -7168,7 +7168,7 @@ void ReportIF::draw_ops() {
     clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    says(Players[report_faction_id_].adj_name_faction);
+    says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
     say_label(0xACC/4);
@@ -7792,7 +7792,7 @@ void ReportIF::draw_security() {
     clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    says(Players[report_faction_id_].adj_name_faction);
+    says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
     say_label(0x2B6);
@@ -7870,7 +7870,7 @@ void ReportIF::draw_score() {
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
 
-    says(Players[report_faction_id_].adj_name_faction);
+    says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
     say_label(0x2B7);
@@ -7984,7 +7984,7 @@ void ReportIF::draw_intel() {
     clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    says(Players[report_faction_id_].adj_name_faction);
+    says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
     say_label(0x2B8);

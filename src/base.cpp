@@ -1302,7 +1302,7 @@ void __cdecl base_kill(int base_id) {
         if (faction_id == ConsoleGlobal.faction_id_) {
             popp(ScriptPopupFile, "CORNERFOILED", 0, "econwin_sm.pcx", 0);
         } else {
-            parse_says(0, Players[faction_id].adj_name_faction, -1, -1);
+            parse_says(0, get_adjective(faction_id), -1, -1);
             popp(ScriptPopupFile, "CORNERTHEMFOILED", 0, "econwin_sm.pcx", 0);
         }
     }
@@ -1504,12 +1504,9 @@ void __cdecl base_change(int base_id, int production_id) {
     if (!old_relevant || (old_count && base_project(-previous - 70) == -1)) {
         if (!(PlayersData[faction].secret_project_intel[word] & mask)) {
             if (GameDataStateStorage.fields_.sunspot_duration_ > 0 && project != 31) return;
-            parse_set(Players[faction].is_leader_female, 0);
-            parse_says(0, Players[faction].title_leader, -1, -1);
-            parse_set(Players[faction].is_leader_female, 0);
-            parse_says(1, Players[faction].name_leader, -1, -1);
-            parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-            parse_says(2, Players[faction].noun_faction, -1, -1);
+            parse_says(0, get_title(faction), -1, -1);
+            parse_says(1, get_name(faction), -1, -1);
+            parse_says(2, get_noun(faction), -1, -1);
             parse_say(3, Facility[facility].name, -1, -1);
             if (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & 1) {
                 wave_it(36);
@@ -1529,11 +1526,10 @@ void __cdecl base_change(int base_id, int production_id) {
                 && Bases[other].queue_production_id[0] == previous)
                 Bases[other].queue_production_id[0] = Bases[base_id].queue_production_id[0];
         if (GameDataStateStorage.fields_.sunspot_duration_ > 0) return;
-        parse_says(0, Players[faction].adj_name_faction, -1, -1);
+        parse_says(0, get_adjective(faction), -1, -1);
         // RulesFacility's existing name field is already an LPSTR.
         parse_say(1, Facility[ABS(previous)].name, -1, -1);
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        parse_says(2, Players[faction].noun_faction, -1, -1);
+        parse_says(2, get_noun(faction), -1, -1);
         parse_say(3, Facility[facility].name, -1, -1);
         popp(ScriptPopupFile, "CHANGEPROJECT", 0, "secproj_sm.pcx", 0);
         PlayersData[faction].secret_project_intel[word] |= mask;
@@ -6588,7 +6584,7 @@ production_again:
     // ---- Completion report ----
     if (faction_id == ConsoleGlobal.faction_id_ || facility_id >= FAC_SUBSPACE_GENERATOR) {
         parse_say(1, Facility[facility_id].name, -1, -1);
-        parse_says(2, Players[faction_id].adj_name_faction, -1, -1);
+        parse_says(2, get_adjective(faction_id), -1, -1);
         if (faction_id == ConsoleGlobal.faction_id_) {
             if (facility_id == FAC_SUBSPACE_GENERATOR) {
                 interlude(38, 0, 1, 0);
@@ -7143,7 +7139,7 @@ void __cdecl base_hurry() {
             < cost_factor(BaseCurrent->faction_id_current, 1, -1) * Facility[facility_index].cost) {
         return;
     }
-    parse_says(0, Players[BaseCurrent->faction_id_current].adj_name_faction, -1, -1);
+    parse_says(0, get_adjective(BaseCurrent->faction_id_current), -1, -1);
     parse_say(1, Facility[facility_index].name, -1, -1);
     popp(ScriptPopupFile, "DONEPROJECT", 0, "secproj_sm.pcx", nullptr);
 }
@@ -7664,7 +7660,7 @@ void __cdecl drone_riot() {
         MapWinTable[0]->set_center(x, y, 1);
         draw_map(1);
         parse_says(0, BaseCurrent->name_string, -1, -1);
-        parse_says(2, Players[target].adj_name_faction, -1, -1);
+        parse_says(2, get_adjective(target), -1, -1);
         if (!(GameDataStateStorage.fields_.game_state_ & 1)
             || GameDataStateStorage.fields_.game_state_ & 8) {
             popp(ScriptPopupFile, "DRONEREVOLT", 0, "baseobl_sm.pcx", 0);
@@ -8201,8 +8197,7 @@ void __cdecl base_ecology() {
                 popp(ScriptPopupFile, "TRIGGERWARMING", 0, "searis_sm.pcx", nullptr);
                 return;
             }
-            parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-            parse_says(0, Players[faction].noun_faction, -1, -1);
+            parse_says(0, get_noun(faction), -1, -1);
             popp(ScriptPopupFile, "TRIGGERWARMING2", 0, "searis_sm.pcx", nullptr);
             return;
         }

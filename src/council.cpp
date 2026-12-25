@@ -800,14 +800,11 @@ int __cdecl council_get_vote(int faction, int proposal, int target_faction) {
 // defaults. Keep the leader and faction forms in the same order the native
 // council announcement prepares them.
 static void council_parse_leader(int faction_id) {
-    parse_set(Players[faction_id].is_leader_female, FALSE);
-    parse_says(0, Players[faction_id].title_leader, -1, -1);
+    parse_says(0, get_title(faction_id), -1, -1);
 
-    parse_set(Players[faction_id].is_leader_female, FALSE);
-    parse_says(1, Players[faction_id].name_leader, -1, -1);
+    parse_says(1, get_name(faction_id), -1, -1);
 
-    parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-    parse_says(2, Players[faction_id].noun_faction, -1, -1);
+    parse_says(2, get_noun(faction_id), -1, -1);
 }
 
 /*

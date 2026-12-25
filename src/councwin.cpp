@@ -823,14 +823,12 @@ void CouncWin::draw_leader(int factionID) {
     Buffer::set_font(&font3_, 0, 0, 0);
 
     clear();
-    parse_set(Players[factionID].is_leader_female, 0);
-    says(Players[factionID].title_leader);
+    says(get_title(factionID));
     Buffer::write_cent_l(StringTemp, centerX, textY);
 
     textY += font_line_advance(font3_);
     clear();
-    parse_set(Players[factionID].is_leader_female, 0);
-    says(Players[factionID].name_leader);
+    says(get_name(factionID));
     Buffer::write_cent_l(StringTemp, centerX, textY);
 
     RECT badgeRect = rect;
@@ -881,8 +879,7 @@ void CouncWin::draw_leader(int factionID) {
                 Buffer::set_text_color(ChatItemIdTable[leader_label_kind_[factionID]], -1, 1, 1);
                 {
                     const int voted = static_cast<int>(leader_label_kind_[factionID]);
-                    parse_set(Players[voted].is_leader_female, 0);
-                    says(Players[voted].name_leader);
+                    says(get_name(voted));
                 }
                 break;
             }
@@ -954,8 +951,7 @@ redraw:
             say_label(0xe10 / 4);
             say_colon();
             const int leader = static_cast<int>(proposal_target_);
-            parse_set(Players[leader].is_leader_female, 0);
-            says(Players[leader].name_leader);
+            says(get_name(leader));
         } else {
             char *description = Proposal[proposal_id_].description;
             says(StringTable.get(description));
@@ -976,8 +972,7 @@ redraw:
                 continue;
             }
             clear();
-            parse_set(Players[faction].is_leader_female, 0);
-            says(Players[faction].name_leader);
+            says(get_name(faction));
             say_colon();
             int votes = 0;
             for (int voter = 1; voter < MaxPlayerNum; ++voter) {
@@ -1107,8 +1102,7 @@ void CouncWin::on_redraw() {
                 say_label(0xe10 / 4);
                 say_colon();
                 const int faction = proposal_target_;
-                parse_set(Players[faction].is_leader_female, 0);
-                says(Players[faction].name_leader);
+                says(get_name(faction));
                 says("!!!");
                 Buffer::set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
             } else {
@@ -1116,8 +1110,7 @@ void CouncWin::on_redraw() {
             }
         } else {
             const int faction = proposal_target_;
-            parse_set(Players[faction].is_leader_female, 0);
-            says(Players[faction].name_leader);
+            says(get_name(faction));
             space();
             say_label(
                 GameDataStateStorage.fields_.governor_faction_ == static_cast<int>(governor_at_open_)
@@ -1857,14 +1850,10 @@ void CouncWin::init(int proposal, int faction_id) {
                 if (amount && PlayersData[candidate].energy_reserves >= amount) {
                     parse_num(0, amount);
                     diplomacy_caption(local, candidate);
-                    parse_set(Players[local].is_leader_female, 0);
-                    parse_says(0, Players[local].title_leader, -1, -1);
-                    parse_set(Players[local].is_leader_female, 0);
-                    parse_says(1, Players[local].name_leader, -1, -1);
-                    parse_set(Players[candidate].is_leader_female, 0);
-                    parse_says(2, Players[candidate].title_leader, -1, -1);
-                    parse_set(Players[candidate].is_leader_female, 0);
-                    parse_says(3, Players[candidate].name_leader, -1, -1);
+                    parse_says(0, get_title(local), -1, -1);
+                    parse_says(1, get_name(local), -1, -1);
+                    parse_says(2, get_title(candidate), -1, -1);
+                    parse_says(3, get_name(candidate), -1, -1);
                     clock_wait(500);
                     if (X_pops("VOTEFORME", 0, FactionDiplomacyPortraits[candidate], nullptr)) {
                         PlayersData[candidate].energy_reserves -= amount;
@@ -1884,14 +1873,10 @@ void CouncWin::init(int proposal, int faction_id) {
                 say_tech(StringTemp, DiploScratchF80C, 0);
                 parse_says(5, StringTemp, -1, -1);
                 diplomacy_caption(local, candidate);
-                parse_set(Players[local].is_leader_female, 0);
-                parse_says(0, Players[local].title_leader, -1, -1);
-                parse_set(Players[local].is_leader_female, 0);
-                parse_says(1, Players[local].name_leader, -1, -1);
-                parse_set(Players[candidate].is_leader_female, 0);
-                parse_says(2, Players[candidate].title_leader, -1, -1);
-                parse_set(Players[candidate].is_leader_female, 0);
-                parse_says(3, Players[candidate].name_leader, -1, -1);
+                parse_says(0, get_title(local), -1, -1);
+                parse_says(1, get_name(local), -1, -1);
+                parse_says(2, get_title(candidate), -1, -1);
+                parse_says(3, get_name(candidate), -1, -1);
                 clock_wait(500);
                 if (X_pops("VOTEFORMETECH", 0, FactionDiplomacyPortraits[candidate], nullptr)) {
                     done = 1;

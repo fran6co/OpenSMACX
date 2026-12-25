@@ -3830,8 +3830,7 @@ void MapWin::gen_overlays(int x, int y) {
         // StringTemp at index 1 right after the strcat.
         StringTemp[0] = '\0';
         if (omniscient) {
-            parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-            says(Players[faction].noun_faction);
+            says(get_noun(faction));
             StringTemp[1] = '\0';
         }
 
@@ -4243,8 +4242,7 @@ void MapWin::draw_wars() {
     for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         int width = character_width;
         StringTemp[0] = '\0';
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        says(Players[faction].noun_faction);
+        says(get_noun(faction));
         say_colon();
         Buffer::set_text_color(InfoFactionTextColors[faction], 0, 1, 1);
         width = Buffer::write_l(StringTemp, width, y);

@@ -2207,7 +2207,7 @@ void __cdecl planetfall(int faction_id) {
     GenderDefault = Players[faction_id].is_leader_female;
     PluralityDefault = 0;
     parse_says(3, Players[faction_id].name_leader, -1, -1);
-    parse_says(0, Players[faction_id].adj_name_faction, -1, -1);
+    parse_says(0, get_adjective(faction_id), -1, -1);
 
     GenderDefault = Players[faction_id].noun_gender;
     PluralityDefault = Players[faction_id].is_noun_plural;
@@ -3879,13 +3879,9 @@ int __cdecl multiplayer_init(int startup_mode) {
         if (ControlTurnPhase == 0) planetfall(ConsoleGlobal.faction_id_);
 
         if (NetWinSessionData.fields_.mode_ == 3) {
-            parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
-            parse_says(1, Players[ConsoleGlobal.faction_id_].title_leader, -1, -1);
-            parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
-            parse_says(2, Players[ConsoleGlobal.faction_id_].name_leader, -1, -1);
-            parse_set(Players[ConsoleGlobal.faction_id_].noun_gender,
-                      Players[ConsoleGlobal.faction_id_].is_noun_plural);
-            parse_says(3, Players[ConsoleGlobal.faction_id_].noun_faction, -1, -1);
+            parse_says(1, get_title(ConsoleGlobal.faction_id_), -1, -1);
+            parse_says(2, get_name(ConsoleGlobal.faction_id_), -1, -1);
+            parse_says(3, get_noun(ConsoleGlobal.faction_id_), -1, -1);
             clear();
             say_label(0);
             space();

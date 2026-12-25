@@ -349,7 +349,7 @@ again:
     if (Vehs[first_vehicle_id].faction_id
         && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && !Language) {
         // says() here gives the image's extra round-robin temporary (0x422315).
-        says(Players[Vehs[first_vehicle_id].faction_id].adj_name_faction);
+        says(get_adjective(Vehs[first_vehicle_id].faction_id));
         space();
     }
     says(VehPrototypes[Vehs[first_vehicle_id].proto_id].veh_name);
@@ -357,11 +357,9 @@ again:
         && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && Language) {
         space();
         paren_on();
-        parse_set(Players[Vehs[first_vehicle_id].faction_id].noun_gender,
-                  Players[Vehs[first_vehicle_id].faction_id].is_noun_plural);
         // A plain strcat here: says() at this row costs 42 fe rows (parse_set's
         // stores are scheduled around its argument).
-        strcat(StringTemp, Players[Vehs[first_vehicle_id].faction_id].noun_faction);
+        strcat(StringTemp, get_noun(Vehs[first_vehicle_id].faction_id));
         paren_off();
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x80) {

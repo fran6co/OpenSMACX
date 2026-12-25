@@ -87,7 +87,7 @@ char * __cdecl sub_58f4f0(char *output, int faction_id, int plurality, int gende
     }
 // RECOVERY_LITERAL: v1 0x0068FA88 0x0068FA8A $SG53730 0x0058F4F0
     says(buffer, ":");
-    says(buffer, Players[faction_id].adj_name_faction);
+    says(buffer, get_adjective(faction_id));
 // RECOVERY_LITERAL: v1 0x0068FA8C 0x0068FA8E $SG53731 0x0058F4F0
     says(buffer, ">");
     parse_string(buffer, parsed);

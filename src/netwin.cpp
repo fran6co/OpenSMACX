@@ -2730,9 +2730,9 @@ void NetWin::config_players() {
         strcpy(NetWinLobbyRows.rows_[i].formal_faction_name_, Players[i].formal_name_faction);
         strcpy(NetWinLobbyRows.rows_[i].noun_faction_,
                StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
-        strcpy(NetWinLobbyRows.rows_[i].adjective_faction_, Players[i].adj_name_faction);
+        strcpy(NetWinLobbyRows.rows_[i].adjective_faction_, get_adjective(i));
         strcpy(NetWinLobbyRows.rows_[i].leader_title_, Players[i].title_leader);
-        strcpy(NetWinLobbyRows.rows_[i].adjective_leader_, Players[i].adj_leader);
+        strcpy(NetWinLobbyRows.rows_[i].adjective_leader_, get_adjective_leader(i));
         NetWinLobbyRows.rows_[i].tail_[0] = static_cast<uint8_t>(Players[i].is_leader_female);
     }
 }
@@ -3292,9 +3292,9 @@ void NetWin::prepare_game() {
                 strcpy(Players[faction].name_leader, row.leader_name_);
                 strcpy(Players[faction].formal_name_faction, row.formal_faction_name_);
                 strcpy(Players[faction].noun_faction, row.noun_faction_);
-                strcpy(Players[faction].adj_name_faction, row.adjective_faction_);
+                strcpy(get_adjective(faction), row.adjective_faction_);
                 strcpy(Players[faction].title_leader, row.leader_title_);
-                strcpy(Players[faction].adj_leader, row.adjective_leader_);
+                strcpy(get_adjective_leader(faction), row.adjective_leader_);
                 Players[faction].is_leader_female = row.tail_[0];
             }
         }

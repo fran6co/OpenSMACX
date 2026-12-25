@@ -225,7 +225,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
                 parse_says(0, get_adjective(other_id), -1, -1);
                 parse_says(1, get_title(faction_id), -1, -1);
                 parse_says(2, get_name(faction_id), -1, -1);
-                parse_says(3, Players[faction_id].adj_insult_faction, -1, -1);
+                parse_says(3, get_adjective_insult_faction(faction_id), -1, -1);
                 if (!x_pops_minimal((map_loc(x, y)->climate & ~0x1F) < 0x60
                                         ? "THISLANDISMYLAND2"
                                         : "THISLANDISMYLAND",
@@ -237,8 +237,8 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
                 StringTemp[0] = 0;
                 parse_says(0, get_title(faction_id), -1, -1);
                 parse_says(1, get_name(faction_id), -1, -1);
-                parse_says(2, Players[faction_id].adj_insult_faction, -1, -1);
-                parse_says(3, Players[faction_id].adj_leader, -1, -1);
+                parse_says(2, get_adjective_insult_faction(faction_id), -1, -1);
+                parse_says(3, get_adjective_leader(faction_id), -1, -1);
                 parse_says(4, get_phrase(other_id, 13), -1, -1);
                 parse_says(5, get_noun_phrase(faction_id, 10), -1, -1);
                 says("BULLY");
@@ -3473,8 +3473,7 @@ void DipEdit::on_button_clicked(int button_id) {
         do_check();
     } else if (button_id == 2) {
         const int faction = faction_index_;
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        parse_says(0, Players[faction].noun_faction, -1, -1);
+        parse_says(0, get_noun(faction), -1, -1);
         if (X_pop_ask_number("EDITINTEGRITY",
                 PlayersData[faction_index_].integrity_blemishes,
                 0) == 0) {
@@ -3483,8 +3482,7 @@ void DipEdit::on_button_clicked(int button_id) {
         }
     } else if (button_id == 3) {
         const int faction = faction_index_;
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        parse_says(0, Players[faction].noun_faction, -1, -1);
+        parse_says(0, get_noun(faction), -1, -1);
         popup.start(PopupStartCaption, "EDITATROCITY", -1, nullptr, 0x44,
                     nullptr);
 
@@ -5319,7 +5317,7 @@ void Console::editor_energy() {
     auto_undo();
     const int faction = editor_who(ConsoleGlobal.faction_id_, 1);
     if (faction >= 0) {
-        parse_says(0, Players[faction].adj_name_faction, -1, -1);
+        parse_says(0, get_adjective(faction), -1, -1);
         // The prompt loop walks factions 1..7: each pass re-derives the
         // parser's gender default from that faction's leader record and feeds
         // the faction label and that faction's current energy reserve to the
@@ -5369,9 +5367,7 @@ void Console::editor_reload() {
     PopupStylePreset = 6;
     popup.start(PopupStartCaption, "EDITORWHO", -1, nullptr, 0x40);
     for (int faction_entry = 1; faction_entry < MaxPlayerNum; ++faction_entry) {
-        parse_set(Players[faction_entry].noun_gender,
-                  Players[faction_entry].is_noun_plural);
-        popup.dialogs().item(Players[faction_entry].noun_faction, faction_entry);
+        popup.dialogs().item(get_noun(faction_entry), faction_entry);
     }
     const int faction = popup.exec(0, nullptr);
     PopupStylePreset = 0;

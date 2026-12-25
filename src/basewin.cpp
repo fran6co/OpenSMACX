@@ -2572,8 +2572,7 @@ void BaseWin::draw_commerce(int update_mode) {
             wrote_row = 1;
             const int row_y = y + row * row_pitch;
             clear();
-            parse_set(Players[partner].noun_gender, Players[partner].is_noun_plural);
-            says(Players[partner].noun_faction);
+            says(get_noun(partner));
             Buffer::set_text_color(commerce_color(partner), -1, 1, 1);  // WORKAROUND(inline): see commerce_color
             CharUpperA(StringTemp);
             if (PlayersData[faction].sanction_turns == 0
@@ -4035,8 +4034,7 @@ void BaseWin::draw_info(int update_mode) {
         space();
         paren_on();
         const int faction = BaseCurrent->faction_id_current;
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        says(Players[faction].noun_faction);
+        says(get_noun(faction));
         paren_off();
     }
     CharUpperA(StringTemp);

@@ -541,8 +541,7 @@ void SocialWin::draw_faction_basal() {
 
     clear();
     const int faction = factionID_;
-    parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-    says(Players[faction].noun_faction);
+    says(get_noun(faction));
     CharUpperA(StringTemp);
     Buffer::set_font(&font1_, 0, 0, 0);
     Buffer::set_text_color(0x9f, -1, 1, 1);

@@ -1826,7 +1826,7 @@ void __cdecl action_oblit(int veh_id, int base_id) {
     GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
     parse_says(1, Players[ConsoleGlobal.faction_id_].title_leader, -1, -1);
 
-    parse_says(2, Players[base_former].adj_name_faction, -1, -1);
+    parse_says(2, get_adjective(base_former), -1, -1);
 
     PluralityDefault = 0;
     GenderDefault = Players[veh_faction].is_leader_female;
@@ -2174,12 +2174,9 @@ void __cdecl action_tectonic(int vehicle_id, int x, int y) {
     attacker = Vehs[vehicle_id].faction_id;
     kill(vehicle_id);
     if (attacker != ConsoleGlobal.faction_id_ && base_id >= 0) {
-        parse_set(Players[attacker].is_leader_female, 0);
-        parse_says(0, Players[attacker].title_leader, -1, -1);
-        parse_set(Players[attacker].is_leader_female, 0);
-        parse_says(1, Players[attacker].name_leader, -1, -1);
-        parse_set(Players[attacker].noun_gender, Players[attacker].is_noun_plural);
-        parse_says(2, Players[attacker].noun_faction, -1, -1);
+        parse_says(0, get_title(attacker), -1, -1);
+        parse_says(1, get_name(attacker), -1, -1);
+        parse_says(2, get_noun(attacker), -1, -1);
         parse_says(3, Bases[base_id].name_string, -1, -1);
         popp(ScriptPopupFile, "TECTONICMISSILE", 0, "tectonic_sm.pcx", nullptr);
     }
@@ -2222,13 +2219,9 @@ void __cdecl action_tectonic(int vehicle_id, int x, int y) {
         // The original reads the killed unit's slot here.
         if (focused_on_event) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
-            parse_set(Players[Vehs[vehicle_id].faction_id].is_leader_female, 0);
-            parse_says(1, Players[Vehs[vehicle_id].faction_id].title_leader, -1, -1);
-            parse_set(Players[Vehs[vehicle_id].faction_id].is_leader_female, 0);
-            parse_says(2, Players[Vehs[vehicle_id].faction_id].name_leader, -1, -1);
-            parse_set(Players[Vehs[vehicle_id].faction_id].noun_gender,
-                      Players[Vehs[vehicle_id].faction_id].is_noun_plural);
-            parse_says(3, Players[Vehs[vehicle_id].faction_id].noun_faction, -1, -1);
+            parse_says(1, get_title(Vehs[vehicle_id].faction_id), -1, -1);
+            parse_says(2, get_name(Vehs[vehicle_id].faction_id), -1, -1);
+            parse_says(3, get_noun(Vehs[vehicle_id].faction_id), -1, -1);
             popp(ScriptPopupFile, "TECMOFIED", 0, "tectonic_sm.pcx", nullptr);
         }
         ++TectonicDetonationCount[Vehs[vehicle_id].faction_id];
@@ -2287,12 +2280,9 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
     SoundFX.play(0x54, Vehs[vehicle_id].x, Vehs[vehicle_id].y);
     kill(vehicle_id);
     if (attacker != ConsoleGlobal.faction_id_ && base_id >= 0) {
-        parse_set(Players[attacker].is_leader_female, 0);
-        parse_says(0, Players[attacker].title_leader, -1, -1);
-        parse_set(Players[attacker].is_leader_female, 0);
-        parse_says(1, Players[attacker].name_leader, -1, -1);
-        parse_set(Players[attacker].noun_gender, Players[attacker].is_noun_plural);
-        parse_says(2, Players[attacker].noun_faction, -1, -1);
+        parse_says(0, get_title(attacker), -1, -1);
+        parse_says(1, get_name(attacker), -1, -1);
+        parse_says(2, get_noun(attacker), -1, -1);
         parse_says(3, Bases[base_id].name_string, -1, -1);
         popp(ScriptPopupFile, "FUNGALMISSILE", 0, "fungpayld_sm.pcx", nullptr);
     }
@@ -2371,13 +2361,9 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
     WorldClimateWorldWin.redraw_flags_ |= 4;
     if (focused_on_spread) {
         parse_says(0, Bases[base_id].name_string, -1, -1);
-        parse_set(Players[Vehs[vehicle_id].faction_id].is_leader_female, 0);
-        parse_says(1, Players[Vehs[vehicle_id].faction_id].title_leader, -1, -1);
-        parse_set(Players[Vehs[vehicle_id].faction_id].is_leader_female, 0);
-        parse_says(2, Players[Vehs[vehicle_id].faction_id].name_leader, -1, -1);
-        parse_set(Players[Vehs[vehicle_id].faction_id].noun_gender,
-                  Players[Vehs[vehicle_id].faction_id].is_noun_plural);
-        parse_says(3, Players[Vehs[vehicle_id].faction_id].noun_faction, -1, -1);
+        parse_says(1, get_title(Vehs[vehicle_id].faction_id), -1, -1);
+        parse_says(2, get_name(Vehs[vehicle_id].faction_id), -1, -1);
+        parse_says(3, get_noun(Vehs[vehicle_id].faction_id), -1, -1);
         popp(ScriptPopupFile, "FUNGMOTIZED", 0, "fungpayld_sm.pcx", nullptr);
     }
 }
@@ -2474,12 +2460,9 @@ void __cdecl action_give(int vehicle_id, int faction_id) {
     draw_radius(x, y, 3, 2);
     if (faction_id == ConsoleGlobal.faction_id_) {
         parse_says(0, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name, -1, -1);
-        parse_set(Players[original_owner].is_leader_female, 0);
-        parse_says(1, Players[original_owner].title_leader, -1, -1);
-        parse_set(Players[original_owner].is_leader_female, 0);
-        parse_says(2, Players[original_owner].name_leader, -1, -1);
-        parse_set(Players[original_owner].noun_gender, Players[original_owner].is_noun_plural);
-        parse_says(3, Players[original_owner].noun_faction, -1, -1);
+        parse_says(1, get_title(original_owner), -1, -1);
+        parse_says(2, get_name(original_owner), -1, -1);
+        parse_says(3, get_noun(original_owner), -1, -1);
         ConsoleGlobal.focus(x, y, original_owner);
         const int base_id = base_find(x, y);
         if (base_id >= 0) {
@@ -2579,7 +2562,7 @@ void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) 
             parse_say(6, Facility[65 + type].name, -1, -1);
         }
         // Native 4CF606 selects Player + 0x304, the faction adjective.
-        parse_says(7, Players[target].adj_name_faction, -1, -1);
+        parse_says(7, get_adjective(target), -1, -1);
     }
 
     // Original CRT rand, signed idiv remainder, exactly once after parsing.

@@ -4854,7 +4854,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             }
             break;
         case 2: {
-            parse_says(0, Players[project_faction].adj_name_faction, -1, -1);
+            parse_says(0, get_adjective(project_faction), -1, -1);
             const int related_facility = FacilitySPStart + related_id;
             parse_say(1, Facility[related_facility].name, -1, -1);
             parse_says(2, get_noun(project_faction), -1, -1);

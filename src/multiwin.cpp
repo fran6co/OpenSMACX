@@ -244,12 +244,10 @@ void MultiWin::on_right_click(int x, int y) {
     clear();
     say_label(0x9F0 / 4);
     space();
-    parse_set(Players[faction].is_leader_female, 0);
-    char *const title = Players[faction].title_leader;
+    char *const title = get_title(faction);
     says(title);
     space();
-    parse_set(Players[faction].is_leader_female, 0);
-    char *const name = Players[faction].name_leader;
+    char *const name = get_name(faction);
     says(name);
     menu.add_item(1, StringTemp);
     menu.add_item(2, StringTable.get(Labels.strings_ptr[0x9F4 / 4]));
@@ -279,12 +277,9 @@ void MultiWin::on_right_click(int x, int y) {
     if (action < 0) return;
 
     if (!is_alive(static_cast<uint32_t>(faction))) {
-        parse_set(Players[faction].is_leader_female, 0);
-        parse_says(0, Players[faction].title_leader, -1, -1);
-        parse_set(Players[faction].is_leader_female, 0);
-        parse_says(1, Players[faction].name_leader, -1, -1);
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        parse_says(2, Players[faction].noun_faction, -1, -1);
+        parse_says(0, get_title(faction), -1, -1);
+        parse_says(1, get_name(faction), -1, -1);
+        parse_says(2, get_noun(faction), -1, -1);
         // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG61010 0x00478150
         NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
         return;
@@ -388,8 +383,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
   clear();
   say_num(row);
   say_period();
-  parse_set(Players[faction_id].is_leader_female, 0);
-  says(Players[faction_id].name_leader);
+  says(get_name(faction_id));
   write_l(StringTemp, &text_rect);
 
   clear();

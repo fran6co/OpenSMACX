@@ -138,16 +138,13 @@ int FameWin::init() {
   for (int i = 0; i < MaxPlayerNum - 1; ++i) {
     const int faction = i + 1;
     clear();
-    parse_set(Players[faction].is_leader_female, FALSE);
-    says(Players[faction].title_leader);
+    says(get_title(faction));
     space();
-    parse_set(Players[faction].is_leader_female, FALSE);
-    says(Players[faction].name_leader);
+    says(get_name(faction));
     space();
     say_label(180);
     space();
-    parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-    says(Players[faction].noun_faction);
+    says(get_noun(faction));
 
     FlatButton &button = flatButtons1_[i];
     set_rectangle_dimensions(&cell_rect_,
@@ -606,20 +603,17 @@ void FameWin::try_to_add_me() {
 
   {
     const int faction = factionID_;
-    parse_set(Players[faction].is_leader_female, FALSE);
-    strncpy(record.leader_title, Players[faction].title_leader,
+    strncpy(record.leader_title, get_title(faction),
             sizeof(record.leader_title));
   }
   {
     const int faction = factionID_;
-    parse_set(Players[faction].is_leader_female, FALSE);
-    strncpy(record.leader_name, Players[faction].name_leader,
+    strncpy(record.leader_name, get_name(faction),
             sizeof(record.leader_name));
   }
   {
     const int faction = factionID_;
-    parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-    strncpy(record.faction_noun, Players[faction].noun_faction,
+    strncpy(record.faction_noun, get_noun(faction),
             sizeof(record.faction_noun));
   }
 

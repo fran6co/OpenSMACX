@@ -191,7 +191,7 @@ void __cdecl say_tech(LPSTR output, int tech_id, BOOL category_lvl) {
     } else if (tech_id < 97) {
         int faction_id = tech_id - MaxTechnologyNum;
         if (!Language) {
-            strcat(output, Players[faction_id].adj_name_faction);
+            strcat(output, get_adjective(faction_id));
             strcat_space(output);
             strcat(output, label_get(487)); // 'Comm Frequency'
         } else {
@@ -921,7 +921,7 @@ void __cdecl tech_secret(int tech_id, int faction_id) {
     // RulesTechnology::name is the loader-owned string address, not an
     // ordinal.
     parse_say(0, Technology[tech_id].name, -1, -1);
-    parse_says(1, Players[faction_id].adj_name_faction, -1, -1);
+    parse_says(1, get_adjective(faction_id), -1, -1);
     clear();
     // The independent tech_achieved announcement at 5BC490 appends the
     // same caption prefix from 6916F0; retain that shared literal identity.
