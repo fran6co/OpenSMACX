@@ -40,59 +40,59 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
-#include "win.h"
 #include "sprite.h"
+#include "wave.h"
 #include <mmsystem.h>
 #include "faction.h"
 #include "lock.h"
 #include "popmenu.h"
-#include "interface_fonts.h"
+#include "win.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
+#include "interface_fonts.h"
 #include "prodpicker.h"
-#include "font_metrics.h"
 #include "netdaemon.h"
 #include "reportwin.h"
 #include "fx.h"
 #include "technology.h"
+#include "alpha.h"
 #include "basewin.h"
 #include "subinterface.h"
-#include "rectangle_operations.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
 // set_base/best_specialist (base.h), parse_says (general.h), radius_move
 // (map.h), do_all_draws (temp.h), text_open (text.h), and construct the
 // BasePop/Popup popups outright.
-#include "base.h"
+#include "rectangle_operations.h"
 #include "statuswin.h"
-#include "basepop.h"
-#include "datalink.h"
-#include "council.h"
 #include <cstring>
 #include "map.h"
 #include "console.h"
 #include "general.h"
 #include "popup.h"
-#include "tutwin.h"
+#include "datalink.h"
 #include "veh.h"
 #include "xpops.h"
-#include "alpha.h"
 #include "pulldown.h"
+#include "interlude.h"
+#include "wave_device.h"
 #include "interface_palette.h"
 #include "game.h"
+#include "font_metrics.h"
 #include "random.h"
+#include "basepop.h"
 #include "apopup.h"
 #include "mapwin.h"
+#include "tutwin.h"
 #include "log.h"
 #include "infowin.h"
-#include "interlude.h"
 #include "strings.h"
 #include "worldwin.h"
-#include <vfw.h>
 #include "text.h"
 #include "win_pointer.h"
 #include <cstdint>
+#include "council.h"
 #include "reportif.h"
-#include "wave.h"
-#include "wave_device.h"
+#include "base.h"
+#include <vfw.h>
 #include "messagewin.h"
 
 // The exception maps precede the constructor even though the linker
@@ -542,32 +542,6 @@ static inline void refresh_base(BaseWin &window) {
 static const int FirstQueueRow = 2;
 static const int LastQueueSlot = ProductionQueueSize - 1;
 
-static inline void remove_queue_entry(BaseWin &window, int index) {
-    if (index > static_cast<int>(BaseCurrent->queue_size)) {
-        int selected = --window.selected_queue_slot_;
-        if (selected <= 1) {
-            selected = 1;
-        }
-        window.selected_queue_slot_ = selected;
-        return;
-    }
-    if (index < LastQueueSlot) {
-        for (int slot = index; slot < LastQueueSlot; ++slot) {
-            BaseCurrent->queue_production_id[slot] =
-                BaseCurrent->queue_production_id[slot + 1];
-        }
-    }
-    --BaseCurrent->queue_size;
-    const int count = static_cast<int>(BaseCurrent->queue_size);
-    if (window.selected_queue_slot_ > count) {
-        int selected = count;
-        if (selected <= 1) {
-            selected = 1;
-        }
-        window.selected_queue_slot_ = selected;
-    }
-    window.draw_queue(1);
-}
 
 static inline void leave_base_view(BaseWin &window) {
     const int visible = TutWinBaseWindow.is_visible();
@@ -583,7 +557,7 @@ static inline void leave_base_view(BaseWin &window) {
 
 // WORKAROUND(inline): queue_click's copy of delete_queue (0x00416FB0). The
 // image expands this code there (0x00409897), but charges it less /Ob2 budget
-// than remove_queue_entry: with delete_queue itself queue_click's closing
+// than the method: with delete_queue itself queue_click's closing
 // ~PopMenu teardown has 12 budget left and calls ??_DStringList twice, where
 // the image expands the first (0x00409546: ~StringList called, HeapNew's
 // teardown inline). production pins delete_queue's own size (its closing
@@ -1090,12 +1064,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG65234 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG65216 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG65238 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG65220 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1123,12 +1097,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG65249 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG65231 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG65253 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG65235 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1139,7 +1113,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG65261 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG65243 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4467,7 +4441,20 @@ void BaseWin::add_queue(int production_id, int insert) {
 // ORIGINAL: 0x00416FB0 ?delete_queue@BaseWin@@QAEXH@Z 0x00416FB0-0x0041703C FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00416FB0-0x0041703C removes one queue entry, shifts later ids, clamps the selected index to at least one, and redraws the queue", "source:src/base.h:Base::queue_size", "source:src/base.h:Base::queue_production_id"], "reason": "Delete a selected production queue entry through the typed Base queue representation; the drawing dependency remains explicitly unfinished."}
 void BaseWin::delete_queue(int index) {
-    remove_queue_entry(*this, index);
+    if (index > BaseCurrent->queue_size) {
+        --selected_queue_slot_;
+        selected_queue_slot_ = max(selected_queue_slot_, 1);
+        return;
+    }
+    for (int slot = index; slot < LastQueueSlot; ++slot) {
+        BaseCurrent->queue_production_id[slot] = BaseCurrent->queue_production_id[slot + 1];
+    }
+    --BaseCurrent->queue_size;
+    const int count = BaseCurrent->queue_size;
+    if (selected_queue_slot_ > count) {
+        selected_queue_slot_ = max(count, 1);
+    }
+    draw_queue(1);
 }
 
 // Production selection uses the real picker, queue, retool dialog and UI owners.
@@ -4571,7 +4558,7 @@ setup:
                 }
                 return;
             }
-            remove_queue_entry(*this, selected_queue_slot_);
+            delete_queue(selected_queue_slot_);
             draw_queue(1);
             break;
         case 5:
@@ -4650,10 +4637,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     clear();
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66642 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66631 0x00417040
                     says("RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66644 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66633 0x00417040
                     if (Rules.retool_exemption != 0) says("A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4692,7 +4679,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66664 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66653 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5026,7 +5013,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66821 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66810 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
