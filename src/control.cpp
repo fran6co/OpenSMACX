@@ -891,7 +891,7 @@ void __cdecl random_events(int mode) {
             if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << column)) {
                 for (int row = 1; row < 8; row++) {
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << row))
-                        && !(PlayersData[row].diplo_treaties[column] & 0x30)) {
+                        && !has_treaty(row, column, 0x30)) {
                         set_treaty(row, column, 0xC00, 0);
                     }
                 }
@@ -1341,7 +1341,7 @@ void __cdecl random_events(int mode) {
             if (!on_map(mode, ty)) {
                 continue;
             }
-            if (!(map_loc(mode, ty)->bit & BIT_SOLAR_TIDAL)) {
+            if (!(bit_at(mode, ty) & BIT_SOLAR_TIDAL)) {
                 continue;
             }
             if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
@@ -1564,7 +1564,7 @@ void __cdecl random_events(int mode) {
             if (is_ocean(x2, y2)) {
                 continue;
             }
-            if (!(map_loc(x2, y2)->bit & (BIT_FOREST | BIT_FARM))) {
+            if (!(bit_at(x2, y2) & (BIT_FOREST | BIT_FARM))) {
                 continue;
             }
             if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
@@ -1637,7 +1637,7 @@ void __cdecl random_events(int mode) {
             if (is_ocean(x2, y2)) {
                 continue;
             }
-            if (!(map_loc(x2, y2)->bit & BIT_MINE)) {
+            if (!(bit_at(x2, y2) & BIT_MINE)) {
                 continue;
             }
             if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
@@ -1791,7 +1791,7 @@ void __cdecl random_events(int mode) {
             if (!is_ocean(x2, y2)) {
                 continue;
             }
-            if (!(map_loc(x2, y2)->bit & BIT_FARM)) {
+            if (!(bit_at(x2, y2) & BIT_FARM)) {
                 continue;
             }
             if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
@@ -1802,7 +1802,7 @@ void __cdecl random_events(int mode) {
             if (owner >= 0 && owner != faction) {
                 continue;
             }
-            if ((map_loc(x2, y2)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+            if (is_ocean(x2, y2)) {
                 continue;
             }
             if (faction == ConsoleGlobal.faction_id_
@@ -1857,7 +1857,7 @@ void __cdecl random_events(int mode) {
             if (!is_ocean(x2, y2)) {
                 continue;
             }
-            if (!(map_loc(x2, y2)->bit & BIT_MINE)) {
+            if (!(bit_at(x2, y2) & BIT_MINE)) {
                 continue;
             }
             if (!(PlayersData[faction].flags & PFLAG_MAP_REVEALED)
@@ -1868,7 +1868,7 @@ void __cdecl random_events(int mode) {
             if (owner >= 0 && owner != faction) {
                 continue;
             }
-            if ((map_loc(x2, y2)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+            if (is_ocean(x2, y2)) {
                 continue;
             }
             if (faction == ConsoleGlobal.faction_id_
@@ -1961,8 +1961,8 @@ void __cdecl alien_fauna() {
 
         const BOOL ocean = is_ocean(x, y);
         if (ocean) {
-            if (!(map_loc(x, y)->bit & BIT_FARM)) continue;
-        } else if (!(map_loc(x, y)->bit & BIT_FOREST)) {
+            if (!(bit_at(x, y) & BIT_FARM)) continue;
+        } else if (!(bit_at(x, y) & BIT_FOREST)) {
             continue;
         }
 
@@ -2040,9 +2040,9 @@ void __cdecl alien_fauna() {
             x = rnd(MapLongitudeBounds, "ALIEN0");
             y = rnd(MapLatitudeBounds, "ALIEN1");
             x = (y & 1) - (x & 1) + x;  // no on_map check in the original
-            region = map_loc(x, y)->region;
+            region = region_at(x, y);
             if (++attempt >= 1000) break;
-        } while (!(((map_loc(x, y)->bit & BIT_FUNGUS) &&
+        } while (!(((bit_at(x, y) & BIT_FUNGUS) &&
                     (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) ||
                    (is_ocean(x, y) && anything_at(x, y) < 0 && !bad_reg(region) &&
                     Continents[region].tile_count >= 50)));
@@ -2138,7 +2138,7 @@ void __cdecl alien_fauna() {
         }
         if (owner >= 0 ||
             BaseFindDist <= 1 || BaseFindDist >= 6 ||
-            !(map_loc(x, y)->bit & BIT_FUNGUS) ||
+            !(bit_at(x, y) & BIT_FUNGUS) ||
             (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF ||
             goody_at(x, y)) continue;
         int veh_id;
@@ -2177,9 +2177,9 @@ void __cdecl alien_fauna() {
             x2 = wrap_map_x(tx);
             y2 = y + RadiusOffsetY[direction];
         } while (!on_map(x2, y2) ||
-                 !(map_loc(x2, y2)->bit & BIT_FUNGUS) ||
+                 !(bit_at(x2, y2) & BIT_FUNGUS) ||
                  (map_loc(x2, y2)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF ||
-                 map_loc(x2, y2)->region != region ||
+                 region_at(x2, y2) != region ||
                  anything_at(x2, y2) > 0);
 
         int veh_id;
@@ -3109,7 +3109,7 @@ int __cdecl end_of_game(int check_victory) {
                 PlayersData[faction_id].flags |= PlayerGeneratorWin;
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     EndgameExitReason = EndgameReason16;
-                } else if ((PlayersData[faction_id].diplo_treaties[ConsoleGlobal.faction_id_] & 1) != 0 &&
+                } else if ((has_treaty(faction_id, ConsoleGlobal.faction_id_, 1)) != 0 &&
                            (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) != 0) {
                     if (EndgameExitReason != EndgameReason16) {
                         EndgameExitReason = EndgameReason17;
@@ -3131,7 +3131,7 @@ int __cdecl end_of_game(int check_victory) {
                 PlayersData[faction_id].flags |= PlayerConquestWin;
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     EndgameExitReason = EndgameReason12;
-                } else if ((PlayersData[faction_id].diplo_treaties[ConsoleGlobal.faction_id_] & 1) != 0 &&
+                } else if ((has_treaty(faction_id, ConsoleGlobal.faction_id_, 1)) != 0 &&
                            (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) != 0) {
                     if (EndgameExitReason != EndgameReason12) {
                         EndgameExitReason = EndgameReason13;
@@ -3194,7 +3194,7 @@ int __cdecl end_of_game(int check_victory) {
         }
         if ((flags & PlayerEndgameFlagB) != 0 &&
             (winner == 0 ||
-             (PlayersData[winner].diplo_treaties[ConsoleGlobal.faction_id_] & 1) != 0 ||
+             (has_treaty(winner, ConsoleGlobal.faction_id_, 1)) != 0 ||
              winner == ConsoleGlobal.faction_id_)) {
             winner = faction_id;
         }
@@ -3271,7 +3271,7 @@ int __cdecl end_of_game(int check_victory) {
     case EndgameReason11:
         parse_player_identity(winner);
         popp(ScriptPopupFile,
-             (PlayersData[winner].diplo_treaties[ConsoleGlobal.faction_id_] & 0x40020u) != 0
+             (has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u)) != 0
                  ? "DIPLOMATICLOSE2" : "DIPLOMATICLOSE",
              0, "dipvic_sm.pcx", 0);
         break;
@@ -3285,7 +3285,7 @@ int __cdecl end_of_game(int check_victory) {
     case EndgameReason14:
         parse_player_identity(winner);
         popp(ScriptPopupFile,
-             (PlayersData[winner].diplo_treaties[ConsoleGlobal.faction_id_] & 0x40020u) != 0
+             (has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u)) != 0
                  ? "ECONOMICLOSE2" : "ECONOMICLOSE",
              0, "econwin_sm.pcx", 0);
         break;
@@ -3637,8 +3637,8 @@ void __cdecl repair_phase(int faction_id) {
         }
         if (Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD) {
             if (base_who(x, y) >= 0
-                || (get_triad(veh_id) == TRIAD_LAND && (map_loc(x, y)->bit & BIT_BUNKER))
-                || (get_triad(veh_id) == TRIAD_AIR && (map_loc(x, y)->bit & BIT_AIRBASE))) {
+                || (get_triad(veh_id) == TRIAD_LAND && (bit_at(x, y) & BIT_BUNKER))
+                || (get_triad(veh_id) == TRIAD_AIR && (bit_at(x, y) & BIT_AIRBASE))) {
                 Vehs[veh_id].state &= ~VSTATE_ATTACKED_IN_FIELD;
             }
         }
@@ -3667,10 +3667,10 @@ void __cdecl repair_phase(int faction_id) {
             if (whose_territory(faction_id, x, y, NULL, false) == faction_id) {
                 repair_rate++;
             }
-            if (get_triad(veh_id) == TRIAD_AIR && (map_loc(x, y)->bit & BIT_AIRBASE)) {
+            if (get_triad(veh_id) == TRIAD_AIR && (bit_at(x, y) & BIT_AIRBASE)) {
                 repair_rate++;
             }
-            if (get_triad(veh_id) == TRIAD_LAND && (map_loc(x, y)->bit & BIT_BUNKER)) {
+            if (get_triad(veh_id) == TRIAD_LAND && (bit_at(x, y) & BIT_BUNKER)) {
                 repair_rate++;
             }
         }
@@ -3963,7 +3963,7 @@ void __cdecl production_phase(int faction_id) {
     for (int i = 1; i < MaxPlayerNum; i++) {
         if (i != faction_id && is_alive(i) && is_alive(faction_id)
             && PlayersData[faction_id].loan_balance[i] && !PlayersData[i].sanction_turns) {
-            if (PlayersData[faction_id].diplo_treaties[i] & DTREATY_VENDETTA) {
+            if (has_treaty(faction_id, i, DTREATY_VENDETTA)) {
                 PlayersData[faction_id].loan_balance[i] += PlayersData[faction_id].loan_payment[i];
             } else {
                 int payment = PlayersData[faction_id].loan_payment[i];

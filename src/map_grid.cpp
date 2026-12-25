@@ -556,14 +556,14 @@ void __cdecl alt_set(int x, int y, int altitude) {
         } else if (!is_water) {
             // Raised land can gain one rocky level; lowered land can lose one.
             if (altitude > old_altitude) {
-                int rocky = map_loc(x, y)->val3 >> 6;
+                int rocky = rocky_at(x, y);
                 if (rocky < ROCKINESS_ROCKY &&
                     rocky + 1 <= altitude - ALT_SHORE_LINE &&
                     !rnd(rocky + 4, "MAP1")) {
                     rocky_set(x, y, rocky + 1);
                 }
             } else if (altitude < old_altitude) {
-                int rocky = map_loc(x, y)->val3 >> 6;
+                int rocky = rocky_at(x, y);
                 if (rocky != ROCKINESS_FLAT &&
                     rocky > altitude - ALT_SHORE_LINE &&
                     rnd(rocky + 1, "MAP2")) {
@@ -1590,7 +1590,7 @@ void __cdecl delete_landmark(int x, int y) {
         return;
     }
     bit2_set(x, y, 0x80, 0);
-    const int type = map_loc(x, y)->visible[0] >> 24;
+    const int type = code_at(x, y);
     if (type < 0) {
         return;
     }
@@ -1686,7 +1686,7 @@ void __cdecl fixup_landmarks() {
                 continue;
             }
             // Native5929F3 uses SAR, not an unsigned top-byte extraction.
-            int type = map_loc(x, y)->visible[0] >> 24;
+            int type = code_at(x, y);
             if (type >= 0) {
                 continue;
             }

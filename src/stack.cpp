@@ -317,7 +317,7 @@ BOOL __cdecl want_to_wake(int faction_id, int veh_id, int spotted_veh_id) {
         int base_faction_id = base_who(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
         if (base_faction_id >= 0
             && (((uint32_t)base_faction_id == Vehs[veh_id].faction_id)
-                || (PlayersData[Vehs[veh_id].faction_id].diplo_treaties[base_faction_id] & DTREATY_PACT))) {
+                || has_treaty(Vehs[veh_id].faction_id, base_faction_id, DTREATY_PACT))) {
             return false;
         }
     }

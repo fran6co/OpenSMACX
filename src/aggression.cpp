@@ -73,8 +73,8 @@ void __cdecl intervention(int target_faction, int actor_faction) {
 
         // LockEnableMask byte +1 (native 0x009A64E9) is the faction-alive mask.
         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << candidate)) == 0) continue;
-        if ((PlayersData[candidate].diplo_treaties[target_faction] & 1u) == 0) continue;
-        if ((PlayersData[candidate].diplo_treaties[actor_faction] & 0x11u) != 0) continue;
+        if ((has_treaty(candidate, target_faction, 1u)) == 0) continue;
+        if ((has_treaty(candidate, actor_faction, 0x11u)) != 0) continue;
 
         GenderDefault = Players[candidate].noun_gender;
         PluralityDefault = Players[candidate].is_noun_plural;
@@ -172,7 +172,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
         }
         PlayersData[faction_id].diplo_favors[victim_id]++;
     }
-    if (PlayersData[faction_id].diplo_treaties[partner_id] & 1) {
+    if (has_treaty(faction_id, partner_id, 1)) {
         if (!(PlayersData[faction_id].diplo_agenda[partner_id] & 0x20)) {
             // A value copy, stored back directly: a store through an int&
             // kills the human-mask global's range here, so L241's test
@@ -197,7 +197,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
                 if (PlayersData[partner_id].diplo_agenda[faction_id] & 0x400) {
                     set_agenda(partner_id, faction_id, 0x800, 1);
                 }
-                if (PlayersData[partner_id].diplo_treaties[faction_id] & 0x20) {
+                if (has_treaty(partner_id, faction_id, 0x20)) {
                     set_agenda(partner_id, faction_id, 0x400, 1);
                 }
                 set_treaty(partner_id, faction_id, 0x20, 1);
@@ -208,8 +208,8 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
         return;
     }
     if (!(PlayersData[faction_id].diplo_agenda[partner_id] & 0x20)) {
-        if (PlayersData[faction_id].diplo_treaties[partner_id] & 6) {
-            if (!(PlayersData[faction_id].diplo_treaties[partner_id] & 0x10000)) {
+        if (has_treaty(faction_id, partner_id, 6)) {
+            if (!has_treaty(faction_id, partner_id, 0x10000)) {
                 int reputation = PlayersData[faction_id].global_reputation;
                 PlayersData[faction_id].global_reputation = reputation - 1 < 0 ? 0 : reputation - 1;
                 if ((great_satan(faction_id, 0)
@@ -231,7 +231,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
                 if (PlayersData[partner_id].diplo_agenda[faction_id] & 0x400) {
                     set_agenda(partner_id, faction_id, 0x800, 1);
                 }
-                if (PlayersData[partner_id].diplo_treaties[faction_id] & 0x20) {
+                if (has_treaty(partner_id, faction_id, 0x20)) {
                     set_agenda(partner_id, faction_id, 0x400, 1);
                 }
                 set_treaty(partner_id, faction_id, 0x20, 1);
@@ -241,7 +241,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
                 if (PlayersData[partner_id].diplo_agenda[faction_id] & 0x400) {
                     set_agenda(partner_id, faction_id, 0x800, 1);
                 }
-                if (PlayersData[partner_id].diplo_treaties[faction_id] & 0x20) {
+                if (has_treaty(partner_id, faction_id, 0x20)) {
                     set_agenda(partner_id, faction_id, 0x400, 1);
                 }
                 set_treaty(partner_id, faction_id, 0x20, 1);
@@ -269,7 +269,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0050c2e0.cpp retained signature/extents and complete seed; no historical claim copied", "Coordinator full pinned original instruction decode 0050C2E0..0050C332, typed source owner fields and corrected original call/branch evidence", "recovery/tests/test_airdrop_network.py actual-body directional treaty and network reentrancy controls; not linked/runtime/game acceptance"], "reason": "Test target-faction treaty entry for acting faction, conditionally invoke double_cross then unconditionally treaty_on. Existing double_cross remains unfinished; original-direction lookup and service order retained."}
 int __cdecl act_of_aggression(int faction_id, int target_faction_id) {
     int result = 0;
-    if ((PlayersData[target_faction_id].diplo_treaties[faction_id] & 7U) != 0) {
+    if ((has_treaty(target_faction_id, faction_id, 7U)) != 0) {
         double_cross(faction_id, target_faction_id, -1);
         result = 1;
     }

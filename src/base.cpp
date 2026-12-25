@@ -477,7 +477,7 @@ int __cdecl base_find(int x, int y, int faction_id, int region, int faction_id_2
             if (faction_id >= 0) {
                 if (base->faction_id_current != faction_id) {
                     if (faction_id_2 == -2) {
-                        if (!(PlayersData[faction_id].diplo_treaties[base->faction_id_current] & DTREATY_PACT)) {
+                        if (!has_treaty(faction_id, base->faction_id_current, DTREATY_PACT)) {
                             continue;
                         }
                     } else if (faction_id_2 < 0 || faction_id_2 != base->faction_id_current) {
@@ -533,8 +533,7 @@ int __cdecl whose_territory(int faction_id, int x, int y, int *base_id,
         return faction_id;
     }
     if (!ignore_comm && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
-        if ((PlayersData[faction_id].diplo_treaties[owner]
-             & (DTREATY_COMMLINK | DTREATY_UNK_8000000))
+        if (has_treaty(faction_id, owner, (DTREATY_COMMLINK | DTREATY_UNK_8000000))
             != (DTREATY_COMMLINK | DTREATY_UNK_8000000)) {
             return -1; // owner unknown to faction
         }
@@ -567,7 +566,7 @@ int __cdecl base_territory(int faction_id, int x, int y) {
     int base_id;
     int owner = whose_territory(faction_id, x, y, &base_id, false);
     if (owner >= 0 && faction_id != (uint32_t)owner && (is_human(faction_id) || is_human(owner))
-        && (PlayersData[faction_id].diplo_treaties[owner] & DTREATY_VENDETTA) == 0) {
+        && (has_treaty(faction_id, owner, DTREATY_VENDETTA)) == 0) {
         return base_id;
     }
     return -1;
@@ -1152,7 +1151,7 @@ int __cdecl base_init(int faction_id, int x, int y) {
     if (GameDataStateStorage.fields_.base_current_count_ >= 512) {
         return -1;
     }
-    int region = map_loc(x, y)->region;
+    int region = region_at(x, y);
     bit_set(x, y, BIT_BASE_IN_TILE, TRUE);
     owner_set(x, y, faction_id);
     synch_bit(x, y, faction_id);
@@ -1365,9 +1364,9 @@ void __cdecl base_kill(int base_id) {
     InterfaceMessageWin.listBox_.item_list_.kill(base_id | 0x40000000);
     InterfaceMessageWin.listBox_.update_changes();
     for (i = 0; i < MaxSecretProjectNum; i++) {
-        if (GameDataStateStorage.fields_.secret_project_.project_base[i] == base_id) {
+        if (base_project(i) == base_id) {
             GameDataStateStorage.fields_.secret_project_.project_base[i] = -2;
-        } else if (GameDataStateStorage.fields_.secret_project_.project_base[i] > base_id) {
+        } else if (base_project(i) > base_id) {
             GameDataStateStorage.fields_.secret_project_.project_base[i]--;
         }
     }
@@ -1508,7 +1507,7 @@ void __cdecl base_change(int base_id, int production_id) {
             parse_says(1, get_name(faction), -1, -1);
             parse_says(2, get_noun(faction), -1, -1);
             parse_say(3, Facility[facility].name, -1, -1);
-            if (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & 1) {
+            if (has_treaty(ConsoleGlobal.faction_id_, faction, 1)) {
                 wave_it(36);
             } else {
                 wave_it(38);
@@ -1868,7 +1867,7 @@ void __cdecl farm_compute() {
             for (; veh_id >= 0; veh_id = Vehs[veh_id].next_veh_id_stack) {
                 int owner = Vehs[veh_id].faction_id;
                 if (owner >= 0 && owner != faction && farm_veh_visible(veh_id, faction)
-                    && !(PlayersData[faction].diplo_treaties[owner] & 3)) {
+                    && !has_treaty(faction, owner, 3)) {
                     FarmStatus[position] |= 8;
                 }
             }
@@ -1877,7 +1876,7 @@ void __cdecl farm_compute() {
         // head. Do not turn this into a new friendly-occupant exemption.
         int territory = whose_territory(faction, x, y, 0, 0);
         if (territory >= 0 && territory != faction
-            && ((PlayersData[faction].diplo_treaties[territory] & 3)
+            && (has_treaty(faction, territory, 3)
                 || veh_id < 0 || Vehs[veh_id].faction_id != faction)) {
             FarmStatus[position] |= 0x20;
         }
@@ -3151,14 +3150,14 @@ void __cdecl base_support() {
             // The original evaluates the police rating (with the Brood Pit bonus and
             // its inlined bitmask()) twice: once per arm.
             if (PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::POLICE]
-                    + has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2 == -3) {
+                    + has_fac_built(FAC_BROOD_PIT) * 2 == -3) {
                 if (BaseCurrentVehPacifismCount == 1) {
                     Vehs[veh_id].state |= VSTATE_PACIFISM_FREE_SKIP;
                 } else {
                     Vehs[veh_id].state |= VSTATE_PACIFISM_DRONE;
                 }
             } else if (PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::POLICE]
-                           + has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2 < -3) {
+                           + has_fac_built(FAC_BROOD_PIT) * 2 < -3) {
                 Vehs[veh_id].state |= VSTATE_PACIFISM_DRONE;
             }
         }
@@ -3208,7 +3207,7 @@ Status: Complete
 void __cdecl base_nutrient() {
     uint32_t faction_id = BaseCurrent->faction_id_current;
     BaseCurrentGrowthRate = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::GROWTH];
-    if (has_fac(FAC_CHILDREN_CRECHE, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_CHILDREN_CRECHE)) {
         BaseCurrentGrowthRate += 2; // +2 on growth scale
     }
     if (BaseCurrent->state & BSTATE_GOLDEN_AGE_ACTIVE) {
@@ -3414,7 +3413,7 @@ int __cdecl black_market(int energy) {
     if (BaseUpkeepStage == 1) {
         for (int j = 0; j <= 8; j++) {
             int ineff = j;
-            if (has_fac(FAC_CHILDREN_CRECHE, BaseIDCurrentSelected, 0)) {
+            if (has_fac_built(FAC_CHILDREN_CRECHE)) {
                 ineff -= 2; // +2 on efficiency scale
             }
             if (ineff >= 8) {
@@ -3425,7 +3424,7 @@ int __cdecl black_market(int energy) {
         }
     }
     int ineffciency = 4 - PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::EFFICIENCY];
-    if (has_fac(FAC_CHILDREN_CRECHE, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_CHILDREN_CRECHE)) {
         ineffciency -= 2; // +2 on efficiency scale
     }
     if (ineffciency >= 8) {
@@ -3555,10 +3554,10 @@ void __cdecl base_psych() {
     int fac_talents = 0;
     psych_facilities(faction, &fac_drones, &fac_talents);
     // One variable ([ebp-0x48]) receives all three built-facility tests.
-    if (has_fac(FAC_RESEARCH_HOSPITAL, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_RESEARCH_HOSPITAL)) {
         fac_drones--;
     }
-    if (has_fac(FAC_NANOHOSPITAL, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_NANOHOSPITAL)) {
         fac_drones--;
     }
     int proj_talents = 0;
@@ -3568,7 +3567,7 @@ void __cdecl base_psych() {
     if (has_project(SP_CLINICAL_IMMORTALITY, faction)) {
         proj_talents += 2;
     }
-    BOOL punishment = has_fac(FAC_PUNISHMENT_SPHERE, BaseIDCurrentSelected, 0);
+    BOOL punishment = has_fac_built(FAC_PUNISHMENT_SPHERE);
 
     for (int i = 8; i >= 0; i--) {
         int talent;
@@ -3589,7 +3588,7 @@ void __cdecl base_psych() {
                 police = j - 6;
             } else {
                 police = PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-                    + 2 * has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0);
+                    + 2 * has_fac_built(FAC_BROOD_PIT);
                 if (i) {
                     continue;
                 }
@@ -3973,8 +3972,8 @@ void __cdecl base_energy() {
         if (partner == faction) {
             continue;
         }
-        if (!(PlayersData[faction].diplo_treaties[partner] & DTREATY_TREATY)
-            && !(PlayersData[partner].diplo_treaties[faction] & DTREATY_TREATY)) {
+        if (!has_treaty(faction, partner, DTREATY_TREATY)
+            && !has_treaty(partner, faction, DTREATY_TREATY)) {
             continue;
         }
         if (!PlayersData[partner].current_num_bases) {
@@ -3994,7 +3993,7 @@ void __cdecl base_energy() {
         int partner_receipt =
             ((PlayersData[partner].tech_commerce_bonus + 1) * value + divisor / 2) / divisor;
         value = ((PlayersData[faction].tech_commerce_bonus + 1) * value + divisor / 2) / divisor;
-        if (!(PlayersData[faction].diplo_treaties[partner] & DTREATY_PACT)) {
+        if (!has_treaty(faction, partner, DTREATY_PACT)) {
             value /= 2;
             partner_receipt /= 2;
         }
@@ -4021,7 +4020,7 @@ void __cdecl base_energy() {
             }
         }
         for (int project = 0; project < 64; project++) {
-            if (GameDataStateStorage.fields_.secret_project_.project_base[project] == base_index) {
+            if (base_project(project) == base_index) {
                 value += 5;
             }
         }
@@ -4074,46 +4073,46 @@ void __cdecl base_energy() {
         }
     }
     BaseCurrent->energy_total_[2] += Players[faction].rule_research;
-    if (has_fac(FAC_BIOLOGY_LAB, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_BIOLOGY_LAB)) {
         BaseCurrent->energy_total_[2] += 2;
     }
 
     int labs_mult = 4;
     int economy_mult = 4;
     int psych_mult = 4;
-    if (has_fac(FAC_ENERGY_BANK, BaseIDCurrentSelected, 0)
+    if (has_fac_built(FAC_ENERGY_BANK)
         || has_project(SP_PLANETARY_ENERGY_GRID, faction)) {
         economy_mult = 6;
     }
-    if (has_fac(FAC_NETWORK_NODE, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_NETWORK_NODE)) {
         labs_mult = 6;
     }
-    if (has_fac(FAC_HOLOGRAM_THEATRE, BaseIDCurrentSelected, 0)
-        || (has_fac(FAC_NETWORK_NODE, BaseIDCurrentSelected, 0)
+    if (has_fac_built(FAC_HOLOGRAM_THEATRE)
+        || (has_fac_built(FAC_NETWORK_NODE)
             && has_project(SP_VIRTUAL_WORLD, faction))) {
         psych_mult = 6;
     }
-    if (has_fac(FAC_RESEARCH_HOSPITAL, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_RESEARCH_HOSPITAL)) {
         psych_mult++;
         labs_mult += 2;
     }
-    if (has_fac(FAC_NANOHOSPITAL, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_NANOHOSPITAL)) {
         psych_mult++;
         labs_mult += 2;
     }
-    if (has_fac(FAC_TREE_FARM, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_TREE_FARM)) {
         psych_mult += 2;
         economy_mult += 2;
     }
-    if (has_fac(FAC_HYBRID_FOREST, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_HYBRID_FOREST)) {
         psych_mult += 2;
         economy_mult += 2;
     }
-    if (has_fac(FAC_FUSION_LAB, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_FUSION_LAB)) {
         economy_mult += 2;
         labs_mult += 2;
     }
-    if (has_fac(FAC_QUANTUM_LAB, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_QUANTUM_LAB)) {
         economy_mult += 2;
         labs_mult += 2;
     }
@@ -4242,8 +4241,7 @@ int __cdecl base_connect(int priority) {
         int dist = cursor_dist(BaseCurrent->x, BaseCurrent->y, Bases[i].x, Bases[i].y);
         if (Bases[i].faction_id_current != BaseCurrent->faction_id_current) {
             if (dist > 5
-                || !(PlayersData[BaseCurrent->faction_id_current]
-                         .diplo_treaties[Bases[i].faction_id_current] & DTREATY_PACT)) {
+                || !has_treaty(BaseCurrent->faction_id_current, Bases[i].faction_id_current, DTREATY_PACT)) {
                 continue;
             }
             dist += MapLongitudeBounds;
@@ -4286,15 +4284,14 @@ int __cdecl base_connect(int priority) {
                 }
                 int owner;
                 if (base_who(x, y) < 0
-                    && (!(map_loc(x, y)->bit & BIT_FUNGUS)
+                    && (!(bit_at(x, y) & BIT_FUNGUS)
                         || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF
                         || has_tech(Rules.tech_build_roads_fungus, BaseCurrent->faction_id_current)
                         || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0],
                                     BaseCurrent->faction_id_current))
                     && ((owner = veh_who(x, y)) < 0
                         || owner == BaseCurrent->faction_id_current
-                        || (PlayersData[BaseCurrent->faction_id_current].diplo_treaties[owner]
-                            & DTREATY_PACT))
+                        || has_treaty(BaseCurrent->faction_id_current, owner, DTREATY_PACT))
                     // The image tests the zone of control with `dec eax; jns`.
                     && zoc_sea(x, y, BaseCurrent->faction_id_current) - 1 < 0
                     && ((owner = whose_territory(BaseCurrent->faction_id_current, x, y,
@@ -4303,10 +4300,9 @@ int __cdecl base_connect(int priority) {
                         // BUG(original): the treaty is read from the territory
                         // owner's row (PlayersData[territory].diplo_treaties[faction]),
                         // the transpose of the vehicle-owner test above.
-                        || (PlayersData[owner].diplo_treaties[BaseCurrent->faction_id_current]
-                            & DTREATY_PACT))
-                    && (!(map_loc(x, y)->bit & BIT_ROAD)
-                        || ((map_loc(x, y)->bit & BIT_MAGTUBE)
+                        || has_treaty(owner, BaseCurrent->faction_id_current, DTREATY_PACT))
+                    && (!(bit_at(x, y) & BIT_ROAD)
+                        || ((bit_at(x, y) & BIT_MAGTUBE)
                             && has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0],
                                         BaseCurrent->faction_id_current)))) {
                     best_dist = dist;
@@ -4478,7 +4474,7 @@ void __cdecl base_terraform(int force_improve) {
     for (i = 0; i < 21; i++) {
         x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
         y = BaseCurrent->y + RadiusOffsetY[i];
-        if (!on_map(x, y) || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+        if (!on_map(x, y) || is_ocean(x, y)) {
             continue;
         }
         if (whose_territory(faction, x, y, NULL, FALSE) != faction) {
@@ -4600,7 +4596,7 @@ void __cdecl base_terraform(int force_improve) {
             best = score;
         }
     }
-    if (on_map(site_x, site_y) && map_loc(site_x, site_y)->region == best_region) {
+    if (on_map(site_x, site_y) && region_at(site_x, site_y) == best_region) {
         add_goal(faction, AI_GOAL_TERRAFORM_WATER, 2, site_x, site_y, BaseIDCurrentSelected);
     }
 
@@ -4691,7 +4687,7 @@ void __cdecl base_terraform(int force_improve) {
 
     // Choose the square to improve and the borehole, condenser and raise-land sites.
     int high_tiles = 0;
-    int home_region = map_loc(BaseCurrent->x, BaseCurrent->y)->region;
+    int home_region = region_at(BaseCurrent->x, BaseCurrent->y);
     int bore_x;
     int bore_y;
     int cond_x;
@@ -4704,7 +4700,7 @@ void __cdecl base_terraform(int force_improve) {
         if (!on_map(x, y)) {
             continue;
         }
-        uint32_t items = map_loc(x, y)->bit;
+        uint32_t items = bit_at(x, y);
         if (items & BIT_MONOLITH) {
             continue;
         }
@@ -4721,11 +4717,11 @@ void __cdecl base_terraform(int force_improve) {
             && !has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0], faction)) {
             continue;
         }
-        if ((map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE
+        if (is_ocean(x, y)
             && !(force_improve && (Players[faction].rule_flags & RFLAG_AQUATIC))) {
             continue;
         }
-        if (map_loc(x, y)->region != home_region) {
+        if (region_at(x, y) != home_region) {
             continue;
         }
         int zoc = zoc_move(x, y, faction);
@@ -4736,7 +4732,7 @@ void __cdecl base_terraform(int force_improve) {
                 continue;
             }
             // BUG(original): zoc 0 reads diplo_treaties[-1] (0x004ED6FA).
-            if (PlayersData[faction].diplo_treaties[zoc] & 0xC30) {
+            if (has_treaty(faction, zoc, 0xC30)) {
                 continue;
             }
             if (anything_at(x, y) >= 0) {
@@ -4756,9 +4752,9 @@ void __cdecl base_terraform(int force_improve) {
         int mine_or_bore = (items & BIT_MINE) || (items & BIT_THERMAL_BORE);
         uint32_t improvements = items & 0x1E00050;
         int food = crop_yield(faction, -1, x, y, TRUE);
-        int rocky = map_loc(x, y)->val3 >> 6;
+        int rocky = rocky_at(x, y);
         int bonus = bonus_at(x, y, 0);
-        food_want = (map_loc(x, y)->climate >> 3) & 3;
+        food_want = climate_at(x, y);
         int sensor = is_sensor(x, y);
         sq = map_loc(x, y);
         items = sq->bit;
@@ -4781,10 +4777,10 @@ void __cdecl base_terraform(int force_improve) {
                 if (has_tech(Terraforming[TERRA_SOIL_ENR].prerequisite_tech[0], faction)) {
                     score++;
                 }
-                if (has_fac(FAC_TREE_FARM, BaseIDCurrentSelected, 0)) {
+                if (has_fac_built(FAC_TREE_FARM)) {
                     score--;
                 }
-                if (has_fac(FAC_HYBRID_FOREST, BaseIDCurrentSelected, 0)) {
+                if (has_fac_built(FAC_HYBRID_FOREST)) {
                     score--;
                 }
                 if (score > 4) {
@@ -4855,7 +4851,7 @@ void __cdecl base_terraform(int force_improve) {
                 if (rocky == 2) {
                     value -= 3;
                 }
-                if (map_loc(x, y)->bit & BIT_FOREST) {
+                if (bit_at(x, y) & BIT_FOREST) {
                     value /= 2;
                 }
                 score = range(energy_need * 2, 1, 99) * value;
@@ -4927,7 +4923,7 @@ void __cdecl base_terraform(int force_improve) {
                 for (int k = RadiusRange[r - 1]; k < RadiusRange[r]; k++) {
                     int x2 = wrap_map_x(x + RadiusOffsetX[k]);
                     int y2 = y + RadiusOffsetY[k];
-                    if (!on_map(x2, y2) || (map_loc(x2, y2)->climate >> 5) >= level) {
+                    if (!on_map(x2, y2) || (alt_at(x2, y2)) >= level) {
                         continue;
                     }
                     found = TRUE;
@@ -5049,7 +5045,7 @@ void __cdecl base_terraform(int force_improve) {
             if (bonus > 1) {
                 value += 3;
             }
-            uint32_t items3 = map_loc(x, y)->bit;
+            uint32_t items3 = bit_at(x, y);
             if (items3 & BIT_RIVER) {
                 value += energy_need + 1;
             }
@@ -5185,7 +5181,7 @@ void __cdecl base_terraform(int force_improve) {
                 break;
               case ORDER_FARM:
                 map_loc(x, y)->bit |= BIT_FARM | BIT_ROAD;
-                if (!(map_loc(x, y)->climate & 7) && (map_loc(x, y)->climate & ~0x1F) <= 0x60) {
+                if (!(temp_at(x, y)) && (map_loc(x, y)->climate & ~0x1F) <= 0x60) {
                     map_loc(x, y)->bit |= BIT_MINE;
                 } else {
                     map_loc(x, y)->bit |= BIT_SOLAR_TIDAL;
@@ -5282,8 +5278,7 @@ void __cdecl base_terraform(int force_improve) {
                 int base_id = base_find(x, y);
                 if (base_id < 0 || base_id == BaseIDCurrentSelected
                     || (faction != Bases[base_id].faction_id_current
-                        && !(PlayersData[faction].diplo_treaties[Bases[base_id].faction_id_current]
-                             & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)))) {
+                        && !has_treaty(faction, Bases[base_id].faction_id_current, (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)))) {
                     if ((!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
                          || (faction == ConsoleGlobal.faction_id_
                              && (GameDataStateStorage.fields_.game_preferences_
@@ -5485,7 +5480,7 @@ int __cdecl base_growth() {
                 continue;
             }
             if ((bit_at(x2, y2) & BIT_FOREST)
-                && has_fac(FAC_TREE_FARM, BaseIDCurrentSelected, 0)) {
+                && has_fac_built(FAC_TREE_FARM)) {
                 continue;
             }
             int bits = bit_at(x2, y2);
@@ -6271,7 +6266,7 @@ production_again:
             morale = morale_mod(BaseIDCurrentSelected, faction_id,
                 Chassis[VehPrototypes[proto_id].chassis_id].triad);
             if (VehPrototypes[proto_id].weapon_id == 21) {
-                if (has_fac(FAC_COVERT_OPS_CENTER, BaseIDCurrentSelected, 0)) {
+                if (has_fac_built(FAC_COVERT_OPS_CENTER)) {
                     morale += 2;
                 }
                 if (has_project(SP_NETHACK_TERMINUS, faction_id)) {
@@ -6473,7 +6468,7 @@ production_again:
         }
         return;
     }
-    if (project_id < 0 && has_fac(facility_id, BaseIDCurrentSelected, 0)) {
+    if (project_id < 0 && has_fac_built(facility_id)) {
         if (base_queue(BaseIDCurrentSelected)) {
             goto production_again;
         }
@@ -6998,7 +6993,7 @@ void __cdecl base_hurry() {
     int x = BaseCurrent->x;
     // The image multiplies `mov eax, y; imul eax, [MapLongitude]` (0x004F408D):
     // the y argument is the field expression, CSE'd with the local above.
-    int region = map_loc(x, BaseCurrent->y)->region;
+    int region = region_at(x, BaseCurrent->y);
 
     if (production_id >= 0) {
         if (VehPrototypes[production_id].plan == PLAN_COLONIZATION
@@ -7037,7 +7032,7 @@ void __cdecl base_hurry() {
         if (planet_buster2(production_id) && !PlayersData[faction].planet_busters) {
             for (int i = 1; i < MaxPlayerNum; i++) {
                 if (i != faction
-                    && (PlayersData[faction].diplo_treaties[i] & DTREATY_VENDETTA)
+                    && has_treaty(faction, i, DTREATY_VENDETTA)
                     && PlayersData[i].major_atrocities
                     && PlayersData[faction].major_atrocities
                         <= PlayersData[i].major_atrocities) {
@@ -7050,7 +7045,7 @@ void __cdecl base_hurry() {
             / ((PlayersData[faction].ai_power + PlayersData[faction].ai_wealth + 1) * 5);
         if (BaseCurrent->drone_total > BaseCurrent->talent_total
             && PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-                   + 2 * has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) <= -2
+                   + 2 * has_fac_built(FAC_BROOD_PIT) <= -2
             && facility_index < FacilitySPStart) {
             // BUG(original): the remaining cost is multiplied by 2 for a human
             // faction and by 0 for an AI one, so AI bases never hurry here.
@@ -7065,8 +7060,7 @@ void __cdecl base_hurry() {
         hurry = PlayersData[faction].energy_reserves / 50;
         for (int i = 1; i < MaxPlayerNum; i++) {
             if (i != faction
-                && (PlayersData[faction].diplo_treaties[i]
-                    & (DTREATY_VENDETTA | DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM))
+                && has_treaty(faction, i, (DTREATY_VENDETTA | DTREATY_WANT_REVENGE | DTREATY_ATROCITY_VICTIM))
                 // BUG(original): indexes faction i's region_total_bases by the
                 // faction number i, not by a region.
                 && (PlayersData[i].region_total_bases[i] || is_human(i))) {
@@ -7232,7 +7226,7 @@ void __cdecl base_check_support() {
     }
     // The image reads POLICE (+0x260) here, as base_doctors does.
     if (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-            + 2 * has_fac(0x23, BaseIDCurrentSelected, 0) > -3) {
+            + 2 * has_fac_built(0x23) > -3) {
         return;
     }
     if (BaseCurrent->drone_total <= BaseCurrent->talent_total
@@ -7334,7 +7328,7 @@ void __cdecl base_research() {
 
     const int faction_id = BaseCurrent->faction_id_current;
     int points = BaseCurrent->energy_total_[2];
-    if (has_fac(FAC_PUNISHMENT_SPHERE, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_PUNISHMENT_SPHERE)) {
         points /= 2;
     }
     if (GameDataStateStorage.fields_.turn_current_num_
@@ -7396,11 +7390,11 @@ void __cdecl drone_riot() {
     }
     // Continued riots: chance to destroy a facility.
     int odds = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::POLICE]
-        + has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2 + 7;
+        + has_fac_built(FAC_BROOD_PIT) * 2 + 7;
     if (rnd(odds, "RIOT")) {
         return;
     }
-    if (has_fac(FAC_HEADQUARTERS, BaseIDCurrentSelected, 0)) {
+    if (has_fac_built(FAC_HEADQUARTERS)) {
         return;
     }
     if (PlayersData[faction_id].current_num_bases <= 1) {
@@ -7433,7 +7427,7 @@ void __cdecl drone_riot() {
                 break;
             }
         }
-    } while (!(facility_id > 1 && has_fac(facility_id, BaseIDCurrentSelected, 0) && removable)
+    } while (!(facility_id > 1 && has_fac_built(facility_id) && removable)
         && ++attempt <= tries);
     if (attempt <= tries) {
         set_fac(facility_id, BaseIDCurrentSelected, false);
@@ -7447,7 +7441,7 @@ void __cdecl drone_riot() {
     }
     // Severe police state: a human base may defect to another faction.
     if (PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::POLICE]
-        + has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2 > -3) {
+        + has_fac_built(FAC_BROOD_PIT) * 2 > -3) {
         return;
     }
     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
@@ -7873,7 +7867,7 @@ Status: Complete
 void __cdecl base_maint() {
     uint32_t faction_id = BaseCurrent->faction_id_current;
     for (int fac = 1; fac < FacilitySPStart; fac++) {
-        if (has_fac(fac, BaseIDCurrentSelected, 0)) {
+        if (has_fac_built(fac)) {
             int maint = fac_maint(fac, faction_id);
             if (has_project(SP_SELF_AWARE_COLONY, faction_id)) {
                 maint += (PlayersData[faction_id].flags & PFLAG_SELF_AWARE_COLONY_LOST_MAINT) != 0;
@@ -8050,7 +8044,7 @@ void __cdecl base_ecology() {
         }
         bit_set(x, y, BIT_FUNGUS, true);
         bit_set(x, y, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, false);
-        if ((map_loc(x, y)->climate >> 5) < ALT_OCEAN_SHELF) {
+        if ((alt_at(x, y)) < ALT_OCEAN_SHELF) {
             world_alt_set(x, y, ALT_OCEAN_SHELF, false);
         }
         if (is_known(x, y, ConsoleGlobal.faction_id_)

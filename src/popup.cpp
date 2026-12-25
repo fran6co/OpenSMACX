@@ -294,7 +294,7 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
             && IsMultiplayerNet == 0) {
             // Nerve stapling needs POLICE >= 0, a Brood Pit adding 2.
             if (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-                    + has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2 >= 0) {
+                    + has_fac_built(FAC_BROOD_PIT) * 2 >= 0) {
                 popup.item(StringTable.get(Labels.strings_ptr[0x7AC / 4]), 3);
             }
         }

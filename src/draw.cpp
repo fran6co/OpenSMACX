@@ -793,8 +793,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         int hidden = veh_who(x, y) >= 0;
         if (!hidden) {
             int visible =
-                (PlayersData[Bases[base_id].faction_id_current]
-                     .diplo_treaties[ConsoleGlobal.faction_id_] & 1)
+                (has_treaty(Bases[base_id].faction_id_current, ConsoleGlobal.faction_id_, 1))
                 || spying(Bases[base_id].faction_id_current)
                 || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                 || (PlayersData[ConsoleGlobal.faction_id_].flags & PFLAG_MAP_REVEALED)

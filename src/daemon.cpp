@@ -2888,8 +2888,7 @@ int NetDaemon::veh_drop(int veh_id, int x, int y) {
     int base_id = base_at(x, y);
     if (base_id >= 0
         && Bases[base_id].faction_id_current != Vehs[veh_id].faction_id
-        && (PlayersData[Vehs[veh_id].faction_id]
-                .diplo_treaties[Bases[base_id].faction_id_current] & 1U) == 0) {
+        && (has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, 1U)) == 0) {
         if (veh_who(x, y) >= 0) {
             goto airdrop;
         }
@@ -3917,8 +3916,8 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             if (outgoing) {
                 wire.patience[0] = PlayersData[a2].diplo_patience[a3];
                 wire.patience[1] = PlayersData[a3].diplo_patience[a2];
-                wire.friction[0] = PlayersData[a2].diplo_friction[a3];
-                wire.friction[1] = PlayersData[a3].diplo_friction[a2];
+                wire.friction[0] = friction_level(a2, a3);
+                wire.friction[1] = friction_level(a3, a2);
                 wire.reputation[0] = PlayersData[a2].global_reputation;
                 wire.reputation[1] = PlayersData[a3].global_reputation;
                 wire.favors[0] = PlayersData[a2].diplo_favors[a3];

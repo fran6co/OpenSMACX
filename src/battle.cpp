@@ -2395,7 +2395,7 @@ void __cdecl invasions(int base_id) {
     for (int i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
         uint32_t veh_faction_id = Vehs[i].faction_id;
         if (veh_faction_id && !is_human(veh_faction_id) && veh_faction_id != faction_id_base
-            && !(PlayersData[veh_faction_id].diplo_treaties[faction_id_base] & DTREATY_TREATY)) {
+            && !has_treaty(veh_faction_id, faction_id_base, DTREATY_TREATY)) {
             if (is_ocean(Vehs[i].x, Vehs[i].y) && veh_cargo(i) && stack_check(i, 3, TRIAD_LAND, -1, -1)) {
                 int proximity = vector_dist(base_x, base_y, Vehs[i].x, Vehs[i].y);
                 if (proximity <= (int)speed(i, false)) {

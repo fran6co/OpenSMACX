@@ -985,8 +985,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 // neighbour scan is guarded by `if (!seen)`; this form lays
                 // the shared a5 = 1 block inside the loop as the image does
                 // (0x004B681B/0x004B6821).
-                a5 = (PlayersData[Bases[base_id].faction_id_current]
-                          .diplo_treaties[ConsoleGlobal.faction_id_] & 1)
+                a5 = has_treaty(Bases[base_id].faction_id_current, ConsoleGlobal.faction_id_, 1)
                     || spying(Bases[base_id].faction_id_current);
                 if (!a5) {
                     // The image homes the base x in col's slot [ebp-0x14] (0x4B67E9)
@@ -1204,7 +1203,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 line_y += row_pitch;
             }
             MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
-            int rocky = map_loc(x, y)->val3 >> 6;
+            int rocky = rocky_at(x, y);
             if (alt >= 0) {
                 clear();
                 say_label(0x164 / 4 + rocky);
@@ -1214,7 +1213,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             }
             if (max_width <= col) max_width = col;
             if (alt >= 0) {
-                say_label(0x50 / 4 + ((map_loc(x, y)->climate >> 3) & 3));
+                say_label(0x50 / 4 + (climate_at(x, y)));
                 col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                 if (max_width <= col) max_width = col;
                 line_y += row_pitch;
@@ -1283,7 +1282,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     strcat(StringTemp, StringTable.get(Natural[15].name_short));
                 }
                 if ((bit2_at(x, y) & BIT2_FRESH)
-                    && (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+                    && is_ocean(x, y)) {
                     strcat(StringTemp, StringTable.get(Natural[7].name_short));
                 }
                 if ((bit2_at(x, y) & 0x80000400) == BIT2_GEOTHERMAL) {
@@ -1480,8 +1479,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         if (Vehs[v].order >= 4 && Vehs[v].order < 0x18
             && (Vehs[v].faction_id == ConsoleGlobal.faction_id_
                 || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-                || (PlayersData[ConsoleGlobal.faction_id_]
-                        .diplo_treaties[Vehs[v].faction_id] & 1))) {
+                || has_treaty(ConsoleGlobal.faction_id_, Vehs[v].faction_id, 1))) {
             int turns = action_terraform(v, Vehs[v].order - 4, 0);
             say_num(turns + 1);
             space();
@@ -1725,7 +1723,7 @@ void StatusWin::on_left_click(int x, int y) {
             if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
                 || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
                 || spying(Bases[base_id].faction_id_current)
-                || (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[Bases[base_id].faction_id_current] & 1) != 0) {
+                || (has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1)) != 0) {
                 TutWinBaseWindow.zoom(base_id, 0);
                 return;
             }
@@ -1829,7 +1827,7 @@ void StatusWin::on_right_click(int x, int y, int) {
                 if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                     || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
                     || spying(Bases[base_id].faction_id_current)
-                    || (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[Bases[base_id].faction_id_current] & 1)) {
+                    || has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1)) {
                     menu.add_item(5, StringTable.get(Labels.strings_ptr[0x894 / 4]));
                 }
                 if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_

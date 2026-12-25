@@ -2233,7 +2233,7 @@ void __cdecl planetfall(int faction_id) {
         parse_num(0, turn);
         for (int project = 0; project < MaxSecretProjectNum; ++project) {
             // Open-coded has_project: the image materializes the owner test.
-            int base_id = GameDataStateStorage.fields_.secret_project_.project_base[project];
+            int base_id = base_project(project);
             BOOL owned;
             if (base_id < 0) {
                 owned = false;
@@ -2874,7 +2874,7 @@ edit_names:
                         }
                         {
                             char *label = StringTable.get(Labels.strings_ptr[177]);
-                            faction_adjective = Players[faction].adj_name_faction;
+                            faction_adjective = get_adjective(faction);
                             popup.dialogs().EditGroup::edit(label, faction_adjective, 0x17);
                         }
                         {
@@ -2884,7 +2884,7 @@ edit_names:
                         }
                         {
                             char *label = StringTable.get(Labels.strings_ptr[484]);
-                            leader_adjective = Players[faction].adj_leader;
+                            leader_adjective = get_adjective_leader(faction);
                             popup.dialogs().EditGroup::edit(label, leader_adjective, 0x17);
                         }
                         {
@@ -3017,7 +3017,7 @@ edit_names_expansion:
                         }
                         {
                             char *label = StringTable.get(Labels.strings_ptr[177]);
-                            faction_adjective = Players[picked].adj_name_faction;
+                            faction_adjective = get_adjective(picked);
                             popup.dialogs().EditGroup::edit(label, faction_adjective, 0x17);
                         }
                         {
@@ -3027,7 +3027,7 @@ edit_names_expansion:
                         }
                         {
                             char *label = StringTable.get(Labels.strings_ptr[484]);
-                            leader_adjective = Players[picked].adj_leader;
+                            leader_adjective = get_adjective_leader(picked);
                             popup.dialogs().EditGroup::edit(label, leader_adjective, 0x17);
                         }
                         {

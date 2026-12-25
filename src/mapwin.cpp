@@ -909,7 +909,7 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
             && (map_loc(x_below, y_below)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
             detail -= 3;
         }
-    } else if ((map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+    } else if (is_ocean(x, y)) {
         // Water looking for land.
         for (int i = 0; i < 3; i++) {
             int x_scan = wrap_map_x(x + VehMoveDeltaX[(corner * 2 - 4 + i) & 7]);
@@ -929,7 +929,7 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
             int x_scan = wrap_map_x(x + VehMoveDeltaX[(corner * 2 - 4 + i) & 7]);
             int y_scan = y + VehMoveDeltaY[(corner * 2 - 4 + i) & 7];
             if (on_map(x_scan, y_scan)
-                && (map_loc(x_scan, y_scan)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+                && is_ocean(x_scan, y_scan)) {
                 if (point == 1 && !i) {
                     return alt_shore_detail(corner, 67, 57, 57, 67);
                 } else if (point == 3 && i == 2) {
@@ -3354,7 +3354,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
     int fallback = 0;
     if (triad == 0) {
         // Original467481/483: equal regions RETAIN flag0 (path mode).
-        if (map_loc(x1, y1)->region != map_loc(x2, y2)->region) {
+        if (region_at(x1, y1) != region_at(x2, y2)) {
             fallback = 1;
         }
     } else if (triad == 1) {
@@ -3365,14 +3365,14 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
                 if (!port_to_port(base1, base2)) {
                     fallback = 1;
                 }
-            } else if (!base_on_sea(base1, map_loc(x2, y2)->region)) {
+            } else if (!base_on_sea(base1, region_at(x2, y2))) {
                 fallback = 1;
             }
         } else if (base2 >= 0) {
-            if (!base_on_sea(base2, map_loc(x1, y1)->region)) {
+            if (!base_on_sea(base2, region_at(x1, y1))) {
                 fallback = 1;
             }
-        } else if (map_loc(x1, y1)->region != map_loc(x2, y2)->region) {
+        } else if (region_at(x1, y1) != region_at(x2, y2)) {
             fallback = 1;
         }
     } else if (triad == 2) {
@@ -3634,7 +3634,7 @@ void MapWin::draw_base_names() {
             if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0 &&
                 (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 &&
                 zoom_offset_ > -4) {
-                const int region = map_loc(Bases[base_id].x, Bases[base_id].y)->region;
+                const int region = region_at(Bases[base_id].x, Bases[base_id].y);
                 // 0x0046812E: the line reuses the name buffer.
                 text[0] = '\0';
                 paren_on(text);
@@ -5403,7 +5403,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     changed = 1;
                     break;
                 case 1: {
-                    const int rocky = map_loc(x, y)->val3 >> 6;
+                    const int rocky = rocky_at(x, y);
                     if (erase != 0) {
                         rocky_set(x, y, range(rocky - 1, 0, 2));
                     } else {
@@ -5734,8 +5734,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
             Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_ ||
             spying(Bases[base_id].faction_id_current) != 0 ||
-            (PlayersData[ConsoleGlobal.faction_id_]
-                 .diplo_treaties[Bases[base_id].faction_id_current] & 1U) != 0) {
+            (has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1U)) != 0) {
             menu.add_item(5, StringTable.get(Labels.strings_ptr[0x894 / 4]));
         }
         // 0x0046C632: owner is tested before the omniscient bit, and the
@@ -7421,7 +7420,7 @@ int MapWin::get_alt(int x, int y, int corner) {
             break;
         }
         sum += get_alt(nx, ny, 0);
-        alt_sum += map_loc(nx, ny)->climate >> 5;
+        alt_sum += alt_at(nx, ny);
         if (++count >= 4) {
             break;
         }

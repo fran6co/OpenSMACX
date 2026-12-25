@@ -156,12 +156,12 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         NetMsgPrimary.pop("NOTINTRIAD", 5000, 0, nullptr);
         return;
     }
-    if ((map_loc(x, y)->bit & BIT_FUNGUS) &&
+    if ((bit_at(x, y) & BIT_FUNGUS) &&
         (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
         NetMsgPrimary.pop("FUNGUSDANGUS", 5000, 0, nullptr);
         return;
     }
-    if (map_loc(x, y)->bit & BIT_MONOLITH) {
+    if (bit_at(x, y) & BIT_MONOLITH) {
         NetMsgPrimary.pop("NOTONMONOLITH", 5000, 0, nullptr);
         return;
     }
@@ -192,22 +192,20 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         int other_id = whose_territory(faction_id, x, y, nullptr, nullptr);
         if (PlayersData[faction_id].current_num_bases && other_id >= 0 &&
             other_id != faction_id &&
-            !(PlayersData[faction_id].diplo_treaties[other_id] &
-              DTREATY_VENDETTA)) {
+            !has_treaty(faction_id, other_id, DTREATY_VENDETTA)) {
             parse_says(0, get_title(faction_id), -1, -1);
             parse_says(1, get_pact_hood(faction_id, other_id), -1, -1);
             parse_says(2, get_noun(other_id), -1, -1);
             parse_says(3, get_adjective(other_id), -1, -1);
             parse_says(5, get_title(other_id), -1, -1);
             parse_says(6, get_name(other_id), -1, -1);
-            if (PlayersData[faction_id].diplo_treaties[other_id] & DTREATY_PACT) {
+            if (has_treaty(faction_id, other_id, DTREATY_PACT)) {
                 NetMsgPrimary.pop((map_loc(x, y)->climate & ~0x1F) < 0x60 ? "TERRPACT2"
                                                             : "TERRPACT",
                                   5000, 0, nullptr);
                 return;
             }
-            if (PlayersData[faction_id].diplo_treaties[other_id] &
-                DTREATY_TREATY) {
+            if (has_treaty(faction_id, other_id, DTREATY_TREATY)) {
                 if (!X_pop((map_loc(x, y)->climate & ~0x1F) < 0x60 ? "TERRTREATY2"
                                                      : "TERRTREATY",
                            nullptr)) {
@@ -312,7 +310,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         }
         return;
     }
-    if ((map_loc(x, y)->bit & BIT_FUNGUS) &&
+    if ((bit_at(x, y) & BIT_FUNGUS) &&
         (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
         NetDaemonNet.unlock_veh();
         NetMsgPrimary.pop("FUNGUSDANGUS", 5000, 0, nullptr);
@@ -321,7 +319,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         }
         return;
     }
-    if (map_loc(x, y)->bit & BIT_MONOLITH) {
+    if (bit_at(x, y) & BIT_MONOLITH) {
         NetDaemonNet.unlock_veh();
         NetMsgPrimary.pop("NOTONMONOLITH", 5000, 0, nullptr);
         if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
@@ -835,14 +833,14 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
 void Console::sentry(int vehicle_id, int parameter) { // 0x004D2220
     if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR
         && base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) < 0
-        && (map_loc(Vehs[vehicle_id].x, Vehs[vehicle_id].y)->bit & BIT_AIRBASE) == 0
+        && (bit_at(Vehs[vehicle_id].x, Vehs[vehicle_id].y) & BIT_AIRBASE) == 0
         && stack_check(vehicle_id, 6, 0x80, -1, -1) == 0) {
         return;
     }
 
     if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_LAND
         && base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) < 0
-        && (map_loc(Vehs[vehicle_id].x, Vehs[vehicle_id].y)->bit & BIT_AIRBASE) == 0) {
+        && (bit_at(Vehs[vehicle_id].x, Vehs[vehicle_id].y) & BIT_AIRBASE) == 0) {
         // veh_top(vehicle_id), expanded in place by the image.
         int leader_id = vehicle_id;
         if (vehicle_id >= 0) {
@@ -954,10 +952,8 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
     int recipient_faction = whose_territory(ConsoleGlobal.faction_id_, x, y,
                                              nullptr, nullptr);
     if (recipient_faction == faction_id_ || recipient_faction < 0 ||
-        (PlayersData[faction_id_].diplo_treaties[recipient_faction] &
-         DTREATY_COMMLINK) == 0 ||
-        (PlayersData[faction_id_].diplo_treaties[recipient_faction] &
-         DTREATY_VENDETTA) != 0) {
+        (has_treaty(faction_id_, recipient_faction, DTREATY_COMMLINK)) == 0 ||
+        (has_treaty(faction_id_, recipient_faction, DTREATY_VENDETTA)) != 0) {
         if (Vehs[vehicle_id].proto_id >= 0x40 ||
             (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating >= 0 &&
              Vehs[vehicle_id].proto_id != 0xF)) {
@@ -969,7 +965,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
     }
 
     if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR &&
-        base_who(x, y) < 0 && (map_loc(x, y)->bit & BIT_AIRBASE) == 0) {
+        base_who(x, y) < 0 && (bit_at(x, y) & BIT_AIRBASE) == 0) {
         NetDaemonNet.unlock_veh();
         NetMsgPrimary.pop("CANTGIVEAIR", 5000, 0, nullptr);
         return;
@@ -2291,7 +2287,7 @@ void Console::go_to(int subject, int order, int grouped) {
                     continue;
                 }
             } else {
-                const int base_region = map_loc(Bases[id].x, Bases[id].y)->region;
+                const int base_region = region_at(Bases[id].x, Bases[id].y);
                 if (triad == TRIAD_SEA) {
                     if (ocean) {
                         if (!base_on_sea(id, region)) {
@@ -2865,9 +2861,7 @@ void Console::set_bombing_run(int veh_id, int x_coord, int y_coord) {
     // The gate is the base owner's diplomacy word: no vendetta against that
     // faction, no bombing run.
     if (base_id < 0 ||
-        (PlayersData[Vehs[veh_id].faction_id]
-             .diplo_treaties[Bases[base_id].faction_id_current] &
-         DTREATY_VENDETTA) == 0) {
+        (has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, DTREATY_VENDETTA)) == 0) {
         NetMsgPrimary.pop("NOBOMB", 5000, 0, 0);
         return;
     }
@@ -3632,11 +3626,11 @@ Status: Complete
 */
 void DipEdit::set_treaty_bit(int bit) {
     if (check_box_.get_state_id(bit)) {
-        if (!(PlayersData[faction_index_].diplo_treaties[selected_target_] & bit)) {
+        if (!has_treaty(faction_index_, selected_target_, bit)) {
             set_treaty(faction_index_, selected_target_, bit, TRUE);
         }
     } else {
-        if (PlayersData[faction_index_].diplo_treaties[selected_target_] & bit) {
+        if (has_treaty(faction_index_, selected_target_, bit)) {
             set_treaty(faction_index_, selected_target_, bit, FALSE);
         }
     }
@@ -3728,12 +3722,12 @@ void DipEdit::read_check() {
     // this TU's /Ob2 the helper calls above inline, and this block's size sets
     // the budget so the six calls below stay out of line, as in the image.
     if (check_box_.get_state_id(DTREATY_WANT_TO_TALK)) {
-        if (!(PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_WANT_TO_TALK)) {
+        if (!has_treaty(faction_index_, selected_target_, DTREATY_WANT_TO_TALK)) {
             set_treaty(faction_index_, selected_target_,
                        DTREATY_WANT_TO_TALK, TRUE);
         }
     } else {
-        if (PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_WANT_TO_TALK) {
+        if (has_treaty(faction_index_, selected_target_, DTREATY_WANT_TO_TALK)) {
             set_treaty(faction_index_, selected_target_,
                        DTREATY_WANT_TO_TALK, FALSE);
         }
@@ -3750,7 +3744,7 @@ void DipEdit::read_check() {
     set_agenda_bit(DTREATY_COMMLINK);
     sync_agenda_bit(DTREATY_WANT_TO_TALK);
 
-    if (PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_HAVE_SURRENDERED) {
+    if (has_treaty(faction_index_, selected_target_, DTREATY_HAVE_SURRENDERED)) {
         treaty_on(faction_index_, selected_target_, DTREATY_PACT);
         // 0xc20 == DTREATY_WANT_REVENGE | DTREATY_SHALL_BETRAY | 0x800, the
         // three-bit treaty mask surrender clears; no name covers the 0x800.
@@ -3765,7 +3759,7 @@ void DipEdit::read_check() {
         treaty_on(faction_index_, selected_target_, DTREATY_VENDETTA);
     }
 
-    if (!(PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_WANT_REVENGE)) {
+    if (!has_treaty(faction_index_, selected_target_, DTREATY_WANT_REVENGE)) {
         // 0xc00 == DTREATY_SHALL_BETRAY | 0x800.
         set_agenda(faction_index_, selected_target_, 0xc00, FALSE);
     }
@@ -3793,27 +3787,27 @@ void DipEdit::do_check() {
     CheckBox *const cb = &check_box_;
 
     cb->set_state_id(DTREATY_COMMLINK,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_COMMLINK);
+        has_treaty(faction_index_, selected_target_, DTREATY_COMMLINK));
     cb->set_state_id(DTREATY_VENDETTA,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_VENDETTA);
+        has_treaty(faction_index_, selected_target_, DTREATY_VENDETTA));
     cb->set_state_id(DTREATY_TRUCE,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_TRUCE);
+        has_treaty(faction_index_, selected_target_, DTREATY_TRUCE));
     cb->set_state_id(DTREATY_TREATY,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_TREATY);
+        has_treaty(faction_index_, selected_target_, DTREATY_TREATY));
     cb->set_state_id(DTREATY_PACT,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_PACT);
+        has_treaty(faction_index_, selected_target_, DTREATY_PACT));
     cb->set_state_id(DTREATY_HAVE_INFILTRATOR,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_HAVE_INFILTRATOR);
+        has_treaty(faction_index_, selected_target_, DTREATY_HAVE_INFILTRATOR));
     cb->set_state_id(DTREATY_WANT_TO_TALK,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_WANT_TO_TALK);
+        has_treaty(faction_index_, selected_target_, DTREATY_WANT_TO_TALK));
     cb->set_state_id(DTREATY_WANT_REVENGE,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_WANT_REVENGE);
+        has_treaty(faction_index_, selected_target_, DTREATY_WANT_REVENGE));
     cb->set_state_id(DTREATY_HAVE_SURRENDERED,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_HAVE_SURRENDERED);
+        has_treaty(faction_index_, selected_target_, DTREATY_HAVE_SURRENDERED));
     cb->set_state_id(DTREATY_SHALL_BETRAY,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_SHALL_BETRAY);
+        has_treaty(faction_index_, selected_target_, DTREATY_SHALL_BETRAY));
     cb->set_state_id(DTREATY_ATROCITY_VICTIM,
-        PlayersData[faction_index_].diplo_treaties[selected_target_] & DTREATY_ATROCITY_VICTIM);
+        has_treaty(faction_index_, selected_target_, DTREATY_ATROCITY_VICTIM));
 
     // The second table view, eight uint32_t elements (0x20 bytes) further
     // into the same SpyingStatusTable storage.
@@ -6251,10 +6245,10 @@ void Console::editor_natural(int place) {
         if (!(fresh & BIT2_FRESH) || !is_ocean(x, y)) {
             return;
         }
-        const int region = map_loc(x, y)->region;
+        const int region = region_at(x, y);
         for (int row = 0; row < static_cast<int>(MapLatitudeBounds); ++row) {
             for (int column = row & 1; column < static_cast<int>(MapLongitudeBounds); column += 2) {
-                if (map_loc(column, row)->region == region) {
+                if (region_at(column, row) == region) {
                     bit2_set(column, row, BIT2_FRESH, 0);
                     const int landmark = find_landmark(column, row, 1);
                     if (landmark >= 0 &&

@@ -189,7 +189,7 @@ void __cdecl quick_zoc(int x_src, int y_src, int faction_id, int x_dst, int y_ds
             int owner = veh_who(x_radius, y_radius);
             if (owner >= 0 && owner != faction_id
                 && is_ocean(x_radius, y_radius) == is_src_ocean
-                && !(PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)) {
+                && !has_treaty(faction_id, owner, DTREATY_PACT)) {
                 int proximity = vector_dist(x_radius, y_radius, x_dst, y_dst);
                 if (proximity >= search_zoc) {
                     search_zoc = proximity;

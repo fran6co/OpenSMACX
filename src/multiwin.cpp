@@ -252,9 +252,9 @@ void MultiWin::on_right_click(int x, int y) {
     menu.add_item(1, StringTemp);
     menu.add_item(2, StringTable.get(Labels.strings_ptr[0x9F4 / 4]));
 
-    if (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & 7) {
+    if (has_treaty(ConsoleGlobal.faction_id_, faction, 7)) {
         menu.add_separator(0x63);
-        if (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & 1)
+        if (has_treaty(ConsoleGlobal.faction_id_, faction, 1))
             menu.add_item(8, StringTable.get(Labels.strings_ptr[0xE20 / 4]));
         else
             menu.add_item(9, StringTable.get(Labels.strings_ptr[0xE24 / 4]));
@@ -751,7 +751,7 @@ void MultiWin::draw(int draw_type) {
       if (ConsoleGlobal.faction_id_ == faction) continue;
       if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction))) continue;
       if (!(GameDataStateStorage.fields_.game_state_ & 0x80) &&
-          !(PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & 8) &&
+          !has_treaty(ConsoleGlobal.faction_id_, faction, 8) &&
           !has_project(SP_EMPATH_GUILD, ConsoleGlobal.faction_id_) &&
           !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction) && auto_contact())) continue;
 

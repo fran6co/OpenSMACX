@@ -233,7 +233,7 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
             int owner = Bases[base_id].faction_id_current;
             // a pact partner's base counts under 'One For All'
             if (owner != faction_id
-                && !((PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)
+                && !(has_treaty(faction_id, owner, DTREATY_PACT)
                     && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) {
                 continue;
             }
@@ -247,7 +247,7 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
             }
             int owner = Bases[base_id].faction_id_current;
             if (owner != faction_id
-                && !((PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)
+                && !(has_treaty(faction_id, owner, DTREATY_PACT)
                     && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) {
                 continue;
             }
@@ -316,7 +316,7 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
     }
     if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_SP_COUNT_OBJ) {
         for (int i = 0; i < MaxSecretProjectNum; i++) {
-            int base_id = GameDataStateStorage.fields_.secret_project_.project_base[i];
+            int base_id = base_project(i);
             if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
                 total++;
             }
@@ -326,7 +326,7 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
     if (count_pact_factions && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)) {
         for (int other_id = 1; other_id < MaxPlayerNum; other_id++) {
             if (faction_id != other_id
-                && (PlayersData[faction_id].diplo_treaties[other_id] & DTREATY_PACT)) {
+                && has_treaty(faction_id, other_id, DTREATY_PACT)) {
                 total += num_objectives(other_id, false);
             }
         }
@@ -370,7 +370,7 @@ int __cdecl most_objectives(int *faction_id_out, int *pact_count_out) {
             if (pact_count_out != 0) {
                 if (count > best_count) {
                     *pact_count_out = 0;
-                } else if ((PlayersData[faction_id].diplo_treaties[best_faction] & DTREATY_PACT) == 0
+                } else if ((has_treaty(faction_id, best_faction, DTREATY_PACT)) == 0
                            || (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) == 0) {
                     ++*pact_count_out;
                 }
@@ -443,7 +443,7 @@ BOOL __cdecl ascending(int UNUSED(faction_id) faction_id) {
 
 // has_project() over the plain project_base array: the image walks a pointer.
 static inline BOOL rankings_has_project(int project_id, int faction_id) {
-    int base_id = GameDataStateStorage.fields_.secret_project_.project_base[project_id];
+    int base_id = base_project(project_id);
     if (base_id < 0) {
         return false;
     }
@@ -671,7 +671,7 @@ void __cdecl rankings(int apply_ranks) {
         GameDataStateStorage.fields_.game_state_ |= STATE_UNK_200;
         int vendetta_count = 0;
         for (faction_id = 1; faction_id < MaxPlayerNum; faction_id++) {
-            if (PlayersData[faction_id].diplo_treaties[target_id] & DTREATY_VENDETTA) {
+            if (has_treaty(faction_id, target_id, DTREATY_VENDETTA)) {
                 vendetta_count++;
             }
         }
@@ -695,7 +695,7 @@ void __cdecl rankings(int apply_ranks) {
             } else {
                 weight = PlayersData[target_id].diff_level;
             }
-            int revenge = PlayersData[target_id].diplo_treaties[faction_id] & DTREATY_WANT_REVENGE;
+            int revenge = has_treaty(target_id, faction_id, DTREATY_WANT_REVENGE);
             int urge = (reputation(target_id, faction_id)
                 + (climactic_battle() ? 4 : 0)
                 + ((PlayersData[faction_id].extension_words_[PD_FLAGS_EXT] & PFLAGEXT_SHAMELESS_BETRAY_HUMANS) ? 4 : 0)
@@ -728,7 +728,7 @@ void __cdecl rankings(int apply_ranks) {
 // has_project with the project table indexed as a plain array: the image
 // walks it with an absolute pointer, which the operator[] spelling loses.
 static inline BOOL compute_score_has_project(int project_id, int faction_id) {
-    int base_id = GameDataStateStorage.fields_.secret_project_.project_base[project_id];
+    int base_id = base_project(project_id);
     if (base_id < 0) {
         return false;
     }
@@ -755,7 +755,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
                 } else if ((treaty & 1) && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
                     items[0] += Bases[base].population_size / 2;
                 }
-            } else if ((PlayersData[faction].diplo_treaties[owner] & 1)
+            } else if (has_treaty(faction, owner, 1)
                        && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
                 items[0] += Bases[base].population_size;
             } else {
@@ -809,7 +809,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
         for (int other = 1; other < 8; ++other) {
             // Invalid/no leader leaves index -1, as in the original. Do not
             // hide that malformed-state access or the possible zero divisor.
-            if (leader != other && (PlayersData[other].diplo_treaties[leader] & 1)) {
+            if (leader != other && has_treaty(other, leader, 1)) {
                 aggregate += PlayersData[other].pop_total;
                 GameDataStateStorage.fields_.transcendence_score_weights_[other] = PlayersData[other].pop_total;
                 if (other == faction) own_weight += PlayersData[other].pop_total;
@@ -831,8 +831,8 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             const int population = Bases[base].population_size;
             total_population += population;
             const int owner = Bases[base].faction_id_current;
-            if (owner == faction || ((PlayersData[owner].diplo_treaties[faction] & 1)
-                && (PlayersData[owner].diplo_treaties[faction] & 0x2000000)))
+            if (owner == faction || (has_treaty(owner, faction, 1)
+                && has_treaty(owner, faction, 0x2000000)))
                 matching_population += population;
         }
         if (total_population)
@@ -855,13 +855,13 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
         } else {
             for (int other = 1; other < 8; ++other) {
                 if (PlayersData[other].flags & 0x20000) {
-                    if ((PlayersData[faction].diplo_treaties[other] & 1) && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
+                    if (has_treaty(faction, other, 1) && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
                         int bonus = 600 - GameDataStateStorage.fields_.turn_current_num_;
                         if (bonus < 100) bonus = 100;
                         items[7] = bonus;
                     }
                 } else if (PlayersData[other].flags & 0x40000) {
-                    if ((PlayersData[faction].diplo_treaties[other] & 1) && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
+                    if (has_treaty(faction, other, 1) && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
                         int bonus = 600 - GameDataStateStorage.fields_.turn_current_num_;
                         if (bonus < 100) bonus = 100;
                         items[7] = bonus;

@@ -912,8 +912,7 @@ void __cdecl sub_539970() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned5399A0..539B6B; existing inactive diplomacy-presentation task evidence retained; counterpart Player noun fields and PlayerData20CC treaty strides independently decoded; literal68D594 is the bounded separator. Host source-body controls cover mood thresholds, bidirectional pact/surrender and post-parse visibility."], "reason": "Recover complete diplomacy caption in its faction owner with genuine treaty/noun/mood/scratch data and the actual visible-popup draw operation. Preserve native friction clamp, label predicate, parse defaults and redraw ordering."}
 void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
     int mood = 0;
-    if ((PlayersData[faction_id].diplo_treaties[faction_id_with] &
-         DTREATY_VENDETTA) != 0 &&
+    if ((has_treaty(faction_id, faction_id_with, DTREATY_VENDETTA)) != 0 &&
         DiploFriction < 15) {
         DiploFriction = 15;
         mood = 5;
@@ -944,12 +943,9 @@ void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
 
     const bool use_special_label =
         (mood == 0 && DiploScratchFA98 != 0 &&
-         (PlayersData[faction_id].diplo_treaties[faction_id_with] &
-          DTREATY_PACT) == 0) ||
-        ((PlayersData[faction_id_with].diplo_treaties[faction_id] &
-          DTREATY_PACT) != 0 &&
-         (PlayersData[faction_id_with].diplo_treaties[faction_id] &
-          DTREATY_HAVE_SURRENDERED) != 0);
+         (has_treaty(faction_id, faction_id_with, DTREATY_PACT)) == 0) ||
+        ((has_treaty(faction_id_with, faction_id, DTREATY_PACT)) != 0 &&
+         (has_treaty(faction_id_with, faction_id, DTREATY_HAVE_SURRENDERED)) != 0);
     if (use_special_label) {
         says(caption, label_get(0x1E8));
     } else {
@@ -1388,7 +1384,7 @@ void __cdecl mention_prototypes(int faction_id, int faction_id_with) {
     clear();
     says("PROTO");
 
-    if (PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT) {
+    if (has_treaty(faction_id, faction_id_with, DTREATY_PACT)) {
         VehPrototypes[selected_proto].flags |= PROTO_UNK_20;
         says("PACT");
         return;
@@ -1712,7 +1708,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         DiploScratchFA3C = 0;
         DiploScratchF7F0 = 1;
     }
-    DiploFriction = PlayersData[other].diplo_friction[faction];
+    DiploFriction = friction_level(other, faction);
     int blemishes = range(PlayersData[faction].integrity_blemishes
         - PlayersData[faction].diplo_favors[other], 0, 99);
     DiploScratchFA78 = blemishes;
@@ -2063,7 +2059,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (ideology > 1 && !DiploScratchFA98) {
         DiploFriction += 5;
     }
-    agenda = PlayersData[other].diplo_agenda[faction] & 0x200;
+    agenda = has_agenda(other, faction, 0x200);
     if (agenda) {
         DiploScratchFA60 = 1;
     }
@@ -2190,14 +2186,14 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
             int strength = PlayersData[other].mil_strength_1;
             DiploScratchFA9C += (strength / 2 + PlayersData[ally].mil_strength_1) * 2 / (strength + 1);
             if (FactionDiplomacyFlags[other] & 0x40) {
-                if ((PlayersData[faction].diplo_treaties[ally] & 0x18) == 8 && PlayersData[ally].mil_strength_1 > strength) {
+                if ((has_treaty(faction, ally, 0x18)) == 8 && PlayersData[ally].mil_strength_1 > strength) {
                     DiploScratchF7E8 = ally;
                 }
-            } else if (!(PlayersData[faction].diplo_treaties[ally] & 0x10)
-                && ((PlayersData[faction].diplo_treaties[ally] & 8) || has_treaty(faction, other, 1))
+            } else if (!has_treaty(faction, ally, 0x10)
+                && (has_treaty(faction, ally, 8) || has_treaty(faction, other, 1))
                 && (!has_treaty(ally, faction, 1) || !has_treaty(ally, faction, 0x2000000))) {
                 DiploScratchF7E8 = ally;
-            } else if (!DiploScratchF7E8 && update && !(PlayersData[faction].diplo_treaties[ally] & 8)
+            } else if (!DiploScratchF7E8 && update && !has_treaty(faction, ally, 8)
                 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit)) {
                 if (PlayersData[ally].mil_strength_1 > strength || !wants_to_attack(other, ally, 0) || DiploScratchFA98) {
                     DiploScratchF7D4 = ally;
@@ -2703,24 +2699,24 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
         } else {
             choice = random(0, 4);
             const int favorable =
-                (PlayersData[faction_id].diplo_treaties[other_faction_id] & 1) ||
+                (has_treaty(faction_id, other_faction_id, 1)) ||
                 !DiploScratchFA60;
             switch (choice) {
             case 0:
                 parse_says(5, get_noun_phrase(faction_id, favorable ? 9 : 10), -1, -1);
                 break;
             case 1:
-                parse_says(9, favorable ? Players[faction_id].adj_leader :
+                parse_says(9, favorable ? get_adjective_leader(faction_id) :
                            get_adjective_insult_leader(faction_id), -1, -1);
                 break;
             case 2:
-                parse_says(5, favorable ? Players[faction_id].adj_faction :
+                parse_says(5, favorable ? get_adjective_faction(faction_id) :
                            get_adjective_insult_faction(faction_id), -1, -1);
                 break;
             case 3:
-                parse_says(9, favorable ? Players[faction_id].adj_leader :
+                parse_says(9, favorable ? get_adjective_leader(faction_id) :
                            get_adjective_insult_leader(faction_id), -1, -1);
-                parse_says(5, favorable ? Players[faction_id].adj_faction :
+                parse_says(5, favorable ? get_adjective_faction(faction_id) :
                            get_adjective_insult_faction(faction_id), -1, -1);
                 break;
             }
@@ -2735,7 +2731,7 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
                      FactionDiplomacyPortraits[other_faction_id], pop_wait);
     }
     if (PlayersData[faction_id].planet_busters &&
-        !(PlayersData[faction_id].diplo_treaties[other_faction_id] & 0x4000)) {
+        !has_treaty(faction_id, other_faction_id, 0x4000)) {
         clear();
         says("PLANETBUSTER");
         int busters = (PlayersData[other_faction_id].planet_busters != 0) + 1;
@@ -5467,7 +5463,7 @@ Status: Coverage transcription - unclaimed body
 */
 int __cdecl dont_withdrawal(int faction_id, int against_id) {
     PopupDialogFactionID = against_id;
-    if ((PlayersData[faction_id].diplo_treaties[against_id] & 0x800000) == 0) {
+    if ((has_treaty(faction_id, against_id, 0x800000)) == 0) {
         return 0;
     }
     for (int index = 0; index < GameDataStateStorage.fields_.vehicle_current_count_; ++index) {
@@ -5506,7 +5502,7 @@ int __cdecl dont_withdrawal(int faction_id, int against_id) {
         if (owner == faction_id || owner == against_id || owner == 0) {
             continue;
         }
-        if ((PlayersData[against_id].diplo_treaties[owner] & 0x10) == 0) {
+        if ((has_treaty(against_id, owner, 0x10)) == 0) {
             continue;
         }
         const uint32_t pair = PlayersData[faction_id].diplo_treaties[owner];
@@ -5594,8 +5590,8 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
     int territory_notice = 0;
     PopupDialogFactionID = against_id;
     diplomacy_caption(faction_id, against_id);
-    if (!(PlayersData[against_id].diplo_treaties[faction_id] & 0x200)
-        && !(PlayersData[against_id].diplo_treaties[faction_id] & DTREATY_PACT)
+    if (!has_treaty(against_id, faction_id, 0x200)
+        && !has_treaty(against_id, faction_id, DTREATY_PACT)
         && (DiploScratchFA70 || DiploScratchFAA0
             || (DiploFriction > (DiploScratchFA68 ? 5 : 15) && !DiploScratchFA98))) {
         if (IsMultiplayerNet) {
@@ -5617,9 +5613,9 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[against_id], pop_wait);
         return 2;
     }
-    if (!(PlayersData[faction_id].diplo_treaties[against_id] & DTREATY_PACT)) {
+    if (!has_treaty(faction_id, against_id, DTREATY_PACT)) {
         int withdrawal_target = dont_withdrawal(faction_id, against_id);
-        if (withdrawal_target && PlayersData[faction_id].diplo_treaties[against_id] & DTREATY_TREATY) {
+        if (withdrawal_target && has_treaty(faction_id, against_id, DTREATY_TREATY)) {
             if (IsMultiplayerNet) {
                 log_say(DiploLabelSendingDOUBLECROSS, against_id, faction_id, -1);
                 message_data(0x2440, 0, against_id, faction_id, -1, 0);
@@ -5640,14 +5636,14 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             return 2;
         }
     }
-    if (!(PlayersData[faction_id].diplo_treaties[against_id] & DTREATY_TREATY)) {
+    if (!has_treaty(faction_id, against_id, DTREATY_TREATY)) {
         PlayersData[against_id].diplo_friction[faction_id]
             = range(PlayersData[against_id].diplo_friction[faction_id] + 1, 0, 20);
         if (DiploFrictionFactionID == (uint32_t)against_id
             && DiploFrictionFactionIDWith == (uint32_t)faction_id) {
             DiploFriction++;
         }
-        if (PlayersData[against_id].diplo_treaties[faction_id] & 0x20 || DiploScratchFA70
+        if (has_treaty(against_id, faction_id, 0x20) || DiploScratchFA70
             || DiploScratchFAA0 || DiploScratchFA78 > DiploScratchFA98 + 3
             || (DiploScratchFA68 && !DiploScratchFA98)) {
             if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
@@ -5713,10 +5709,10 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
 void __cdecl threaten(int faction_id, int other_faction_id) {
     PopupDialogFactionID = other_faction_id;
     int mood;
-    if (PlayersData[other_faction_id].diplo_treaties[faction_id] & DTREATY_VENDETTA) {
+    if (has_treaty(other_faction_id, faction_id, DTREATY_VENDETTA)) {
         mood = 1;
-    } else if (PlayersData[other_faction_id].diplo_treaties[faction_id] & DTREATY_PACT) {
-        mood = (PlayersData[other_faction_id].diplo_treaties[faction_id] & 0x2000000) ? 500 : 6;
+    } else if (has_treaty(other_faction_id, faction_id, DTREATY_PACT)) {
+        mood = (has_treaty(other_faction_id, faction_id, 0x2000000)) ? 500 : 6;
     } else {
         mood = ((PlayersData[other_faction_id].diplo_treaties[faction_id] >> 1) & 1)
             - (DiploFriction + 3) / 8 + 3;
@@ -5745,7 +5741,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return;
     }
-    if (PlayersData[faction_id].diplo_treaties[other_faction_id] & DTREATY_PACT && !DiploScratchFA98) {
+    if (has_treaty(faction_id, other_faction_id, DTREATY_PACT) && !DiploScratchFA98) {
         int rank = PlayersData[faction_id].ranking;
         if (rank <= 5 && PlayersData[other_faction_id].ranking >= 6 && DiploScratchFA34 != 8) {
             int value = PlayersData[other_faction_id].tech_ranking / 2 - PlayersData[faction_id].tech_ranking / 2
@@ -5757,7 +5753,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
             } else if (DiploScratchFA34 == 6) {
                 value += PlayersData[other_faction_id].ai_wealth - PlayersData[other_faction_id].ai_power;
             }
-            if (PlayersData[other_faction_id].diplo_treaties[faction_id] & 0x2000000 && value < 4) {
+            if (has_treaty(other_faction_id, faction_id, 0x2000000) && value < 4) {
                 value = 4;
             } else {
                 value = range(value, 0, 999);
@@ -5765,8 +5761,8 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
             DiploScratchFA98 = value;
         }
     }
-    if (PlayersData[other_faction_id].diplo_treaties[faction_id] & DTREATY_PACT
-        && PlayersData[other_faction_id].diplo_treaties[faction_id] & 0x2000000 && DiploScratchFA98 < 2) {
+    if (has_treaty(other_faction_id, faction_id, DTREATY_PACT)
+        && has_treaty(other_faction_id, faction_id, 0x2000000) && DiploScratchFA98 < 2) {
         DiploScratchFA98 = 2;
     }
     int demand = (GameDataStateStorage.fields_.turn_current_num_ - DiploScratchF7E4) * DiploScratchFA98 * 25 / 16;
@@ -5787,21 +5783,21 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     diplomacy_caption(faction_id, other_faction_id);
     int did_action = 0;
     if (DiploScratchFA34 == 8) {
-        if (PlayersData[other_faction_id].diplo_treaties[DiploScratchFA5C] & DTREATY_VENDETTA) {
+        if (has_treaty(other_faction_id, DiploScratchFA5C, DTREATY_VENDETTA)) {
             parse_says(0, get_title(DiploScratchFA5C), -1, -1);
             parse_says(1, get_name(DiploScratchFA5C), -1, -1);
             X_pops("REJWARALREADY", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             return;
         }
-        if (PlayersData[faction_id].diplo_treaties[other_faction_id] & DTREATY_PACT
-            && ((PlayersData[faction_id].diplo_treaties[DiploScratchFA5C] & DTREATY_VENDETTA
-                    && !(PlayersData[other_faction_id].diplo_treaties[DiploScratchFA5C] & DTREATY_PACT))
-                || PlayersData[other_faction_id].diplo_treaties[faction_id] & 0x2000000)) {
+        if (has_treaty(faction_id, other_faction_id, DTREATY_PACT)
+            && ((has_treaty(faction_id, DiploScratchFA5C, DTREATY_VENDETTA)
+                    && !has_treaty(other_faction_id, DiploScratchFA5C, DTREATY_PACT))
+                || has_treaty(other_faction_id, faction_id, 0x2000000))) {
             if (wants_to_attack(other_faction_id, DiploScratchFA5C, 0)
                 || wants_to_attack(DiploScratchFA5C, other_faction_id, 0)
-                || PlayersData[other_faction_id].diplo_treaties[faction_id] & 0x2000000
+                || has_treaty(other_faction_id, faction_id, 0x2000000)
                 || (PlayersData[other_faction_id].ranking <= 4 && PlayersData[faction_id].ranking >= 6)
-                || (PlayersData[faction_id].diplo_treaties[DiploScratchFA5C] & 0x20
+                || (has_treaty(faction_id, DiploScratchFA5C, 0x20)
                     && PlayersData[DiploScratchFA5C].ranking > PlayersData[faction_id].ranking)
                 || (PlayersData[DiploScratchFA5C].ranking > PlayersData[faction_id].ranking
                     && PlayersData[DiploScratchFA5C].ranking > PlayersData[other_faction_id].ranking)) {
@@ -5817,9 +5813,9 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
                 goto offers;
             }
         }
-        if (DiploScratchFA98 && !(PlayersData[other_faction_id].diplo_treaties[DiploScratchFA5C] & DTREATY_PACT)
-            && (PlayersData[faction_id].diplo_treaties[other_faction_id] & DTREATY_TREATY
-                || !(PlayersData[other_faction_id].diplo_treaties[DiploScratchFA5C] & DTREATY_TREATY))
+        if (DiploScratchFA98 && !has_treaty(other_faction_id, DiploScratchFA5C, DTREATY_PACT)
+            && (has_treaty(faction_id, other_faction_id, DTREATY_TREATY)
+                || !has_treaty(other_faction_id, DiploScratchFA5C, DTREATY_TREATY))
             && PlayersData[faction_id].mil_strength_1 * DiploScratchFA98
                 > PlayersData[DiploScratchFA5C].mil_strength_1 * PlayersData[DiploScratchFA5C].mil_strength_1
                     / (PlayersData[other_faction_id].mil_strength_1 + 1)) {
@@ -5886,12 +5882,12 @@ offers:
         did_action = 1;
     }
     if (DiploScratchFA34 == 9) {
-        if (PlayersData[other_faction_id].diplo_treaties[faction_id] & DTREATY_PACT) {
+        if (has_treaty(other_faction_id, faction_id, DTREATY_PACT)) {
             int region = region_at(Bases[DiploScratchFA7C].x, Bases[DiploScratchFA7C].y);
             int base_count;
-            if (!(PlayersData[other_faction_id].diplo_treaties[faction_id] & 0x2000000)
+            if (!has_treaty(other_faction_id, faction_id, 0x2000000)
                 || (base_count = PlayersData[other_faction_id].current_num_bases) <= 1
-                || (PlayersData[faction_id].diplo_agenda[other_faction_id] & 0x1000
+                || (has_agenda(faction_id, other_faction_id, 0x1000)
                     && Bases[DiploScratchFA7C].faction_id_former != faction_id
                     && (PlayersData[faction_id].region_total_bases[region]
                             < PlayersData[other_faction_id].region_total_bases[region]
@@ -5921,7 +5917,7 @@ offers:
             parse_says(0, Bases[DiploScratchFA7C].name_string, -1, -1);
             net_cede_base(DiploScratchFA7C, faction_id, 1);
             X_pops("BASEOK", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
-            if (!(PlayersData[other_faction_id].diplo_treaties[faction_id] & 0x2000000)) {
+            if (!has_treaty(other_faction_id, faction_id, 0x2000000)) {
                 if (IsMultiplayerNet) {
                     log_say(DiploLabelSendingSETTREATY, other_faction_id, faction_id, 0x20);
                     message_data(0x2443, 0, other_faction_id, faction_id, 0x20, 1);
@@ -5937,7 +5933,7 @@ offers:
     }
     if (did_action) {
 truce:
-        if (PlayersData[faction_id].diplo_treaties[other_faction_id] & DTREATY_TREATY) {
+        if (has_treaty(faction_id, other_faction_id, DTREATY_TREATY)) {
             return;
         }
         if (IsMultiplayerNet) {
@@ -5949,11 +5945,11 @@ truce:
         treaty_on(other_faction_id, faction_id, 4);
         return;
     }
-    if (PlayersData[other_faction_id].diplo_treaties[faction_id] & DTREATY_PACT) {
+    if (has_treaty(other_faction_id, faction_id, DTREATY_PACT)) {
         if ((DiploScratchFA68 || DiploScratchFA3C || DiploFriction > 10)
             && (PlayersData[faction_id].ranking > PlayersData[other_faction_id].ranking
                 || PlayersData[faction_id].tech_ranking > PlayersData[other_faction_id].tech_ranking)
-            && !(PlayersData[other_faction_id].diplo_treaties[faction_id] & 0x2000000)
+            && !has_treaty(other_faction_id, faction_id, 0x2000000)
             && PlayersData[faction_id].ranking >= 5) {
             parse_says(0, get_title(faction_id), -1, -1);
             parse_says(1, get_name(faction_id), -1, -1);
@@ -6069,8 +6065,8 @@ int __cdecl suggest_plan(int faction_id, int faction_id_2) {
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
         int faction_id_base = Bases[i].faction_id_current;
         if (faction_id_base != faction_id && faction_id_base != faction_id_2
-            && (PlayersData[faction_id].diplo_treaties[faction_id_base] & DTREATY_VENDETTA)
-            && (PlayersData[faction_id_2].diplo_treaties[faction_id_base] & DTREATY_VENDETTA)) {
+            && has_treaty(faction_id, faction_id_base, DTREATY_VENDETTA)
+            && has_treaty(faction_id_2, faction_id_base, DTREATY_VENDETTA)) {
             if (Bases[i].faction_id_current == faction_id || ((1 << faction_id) & Bases[i].visibility)) {
                 int cost = 0;
                 if (PlayersData[faction_id].x_target >= 0) {
@@ -6384,7 +6380,7 @@ void __cdecl call_off_vendetta(int faction_id, int faction_id_with) {
     parse_says(0, Players[chosen].title_leader, -1, -1);
     parse_set(Players[chosen].is_leader_female, 0);
     parse_says(1, Players[chosen].name_leader, -1, -1);
-    parse_says(2, Players[chosen].adj_insult_faction, -1, -1);
+    parse_says(2, get_adjective_insult_faction(chosen), -1, -1);
     say_faction_noun(3, chosen);
 
     if (has_treaty(faction_id_with, chosen, 0x20) != 0 ||
@@ -6571,7 +6567,7 @@ int __cdecl value_of_base(int base_id, int faction_id_req, int faction_id_res,
         }
     }
     for (int proj = 0; proj < MaxSecretProjectNum; proj++) {
-        if (GameDataStateStorage.fields_.secret_project_.project_base[proj] == base_id) {
+        if (base_project(proj) == base_id) {
             value += Facility[FacilitySPStart + proj].cost * 25;
         }
     }
@@ -6733,7 +6729,7 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
         return 1;
     }
 
-    if ((PlayersData[faction_id_req].diplo_treaties[faction_id_res] & 0x20u) != 0 &&
+    if ((has_treaty(faction_id_req, faction_id_res, 0x20u)) != 0 &&
         DiplomacyProposalMode != DIPLO_OFFER_THREAT) {
         X_pops("NEVERBASESWAP", 0x100000,
                FactionDiplomacyPortraits[faction_id_req], pop_wait);

@@ -1305,8 +1305,8 @@ void TutWin::tour() {
             }
             int special_tile = (goody_at(x, y) || bonus_at(x, y, 0) || (bit_at(x, y) & BIT_MONOLITH)) ? 1 : 0;
             yield = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
-            bits = map_loc(x, y)->bit;
-            elevated = map_loc(x, y)->bit & 0x80;
+            bits = bit_at(x, y);
+            elevated = bit_at(x, y) & 0x80;
             if (bits & BIT_FUNGUS) {
                 fungus = 1;
                 if ((map_loc(x, y)->climate & ~0x1F) >= 0x40) {
@@ -1369,7 +1369,7 @@ void TutWin::tour() {
                     }
                 }
             }
-            int level = map_loc(x, y)->climate >> 5;
+            int level = alt_at(x, y);
             if (level == 3) {
                 score = yield + ((((4 - lower) * 2 - fungus - special_tile) * 2 - higher) - elevated) * 8;
                 if ((map_loc(x, y)->val3 & ~0x3F) > 0x40) {
@@ -1386,10 +1386,10 @@ void TutWin::tour() {
                 peak_x = x;
                 peak_y = y;
             }
-            int temperature = map_loc(x, y)->climate & 7;
+            int temperature = temp_at(x, y);
             // The image computes both from one climate byte here (0x4BD16E..0x4BD176:
             // `and edx,7` / `shr esi,3; and esi,3`), as does the Mac twin (r5, 0x1E072C).
-            int rainfall = (map_loc(x, y)->climate >> 3) & 3;
+            int rainfall = climate_at(x, y);
             // The tile is map_loc(x, y) at each read, not a `Map *tile` local: the image keeps
             // the tile pointer in the home of the earlier map_loc temporaries ([ebp-0x10],
             // 0x4BD0EE), and `lower` and `higher` get homes of their own (-0x3C, -0x44).
@@ -1400,7 +1400,7 @@ void TutWin::tour() {
             } else {
                 ridge = 0;
             }
-            score = ridge - rough * 3 - (map_loc(x, y)->val3 >> 6) - elevated
+            score = ridge - rough * 3 - (rocky_at(x, y)) - elevated
                     + (8 - lower) * 2;
             if (score > temp_score[temperature]) {
                 temp_x[temperature] = x;

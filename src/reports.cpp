@@ -3003,7 +3003,7 @@ void ReportWin::draw_energy() {
         rect1_.top += report_line_height_;
         rect1_.top += report_line_height_;
         clear();
-        if (PlayersData[faction].diplo_treaties[other] & 0x10) {
+        if (has_treaty(faction, other, 0x10)) {
             says("*");
             say_label(0x604 / 4);
             space();
@@ -4716,7 +4716,7 @@ void ReportWin::draw_intel() {
     rect1_.bottom = rect1_.right;
     const int subject = ReportIfGlobal.report_selection_;
     const int informed = (GameDataStateStorage.fields_.game_state_ & 0x80) || spying(subject) ||
-        (PlayersData[viewer].diplo_treaties[subject] & 1);
+        (has_treaty(viewer, subject, 1));
     FactionDiplomacyPortraits[subject]->draw(this, rect1_.left, rect1_.top);
     const int text_x = rect1_.left + 158;
     clear();
@@ -4866,22 +4866,22 @@ void ReportWin::draw_intel() {
                        rect1_.top + shown * report_line_height_);
     }
     for (int faction = 1; faction < 8; ++faction) {
-        if (faction == subject || !(PlayersData[subject].diplo_treaties[faction] & 8) ||
+        if (faction == subject || !has_treaty(subject, faction, 8) ||
             !(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction)) ||
-            (!informed && faction != viewer && !(PlayersData[viewer].diplo_treaties[faction] & 1))) continue;
+            (!informed && faction != viewer && !has_treaty(viewer, faction, 1))) continue;
         clear();
-        if (PlayersData[subject].diplo_treaties[faction] & 0x10) {
+        if (has_treaty(subject, faction, 0x10)) {
             say_label(0x358 / 4); space();
             say_label(0x5C8 / 4);
-        } else if (PlayersData[subject].diplo_treaties[faction] & 1) {
+        } else if (has_treaty(subject, faction, 1)) {
             says(get_pact(subject)); space();
             say_label(0x43C / 4);
-        } else if (PlayersData[subject].diplo_treaties[faction] & 2) {
+        } else if (has_treaty(subject, faction, 2)) {
             // Mac twin: each arm writes its own 0x5CC tail (VC6 cross-jumps them).
             say_label(0x350 / 4); space();
             say_label(0x5CC / 4);
         } else {
-            if (PlayersData[subject].diplo_treaties[faction] & 0x10000) { say_label(0x5D0 / 4); space(); }
+            if (has_treaty(subject, faction, 0x10000)) { say_label(0x5D0 / 4); space(); }
             say_label(0x354 / 4); space();
             say_label(0x5CC / 4);
         }
@@ -5692,7 +5692,7 @@ void ReportIF::on_status(int mode) {
         window.field_59B0_ = 1;
         int visible[7];
         for (int faction = 1; faction < 8; ++faction) {
-            if ((PlayersData[faction].diplo_treaties[ConsoleGlobal.faction_id_] & 1)
+            if (has_treaty(faction, ConsoleGlobal.faction_id_, 1)
                 || spying(faction) || faction == ConsoleGlobal.faction_id_
                 || (GameDataStateStorage.fields_.game_state_ & 0x80)) {
                 visible[faction - 1] = 1;
@@ -6023,7 +6023,7 @@ void ReportIF::on_iface_selected(int item, int) {
                         if (BaseCurrent->facilities_built[facility / 8] & (1 << (facility % 8)))
                             ++value;
                     for (int project = 0; project < 64; ++project)
-                        if (GameDataStateStorage.fields_.secret_project_.project_base[project] == base)
+                        if (base_project(project) == base)
                             value += 5;
                     break;
                 }
@@ -7321,7 +7321,7 @@ void ReportIF::draw_projects() {
     {
         // Named pointer: the image forms the field address in one lea and
         // reuses eax (0x004AA4F7); a Player * or get_adjective() does not.
-        char *name = Players[report_faction_id_].adj_name_faction;
+        char *name = get_adjective(report_faction_id_);
         says(name);
     }
     CharUpperA(StringTemp);
@@ -7484,7 +7484,7 @@ void ReportIF::draw_sat() {
     {
         // Named pointer as in draw_projects: the field address in one lea;
         // the image's instruction count (900) needs it.
-        char *name = Players[report_faction_id_].adj_name_faction;
+        char *name = get_adjective(report_faction_id_);
         says(name);
     }
     CharUpperA(StringTemp);

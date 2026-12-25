@@ -151,8 +151,7 @@ int __cdecl terraform_cost(int x, int y, int faction_id) {
         int cursor_distance = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y);
         cost *= range(cursor_distance, 1, 100);
         if (base_id_prox >= 0
-            && (PlayersData[faction_id].diplo_treaties[
-                    Bases[base_id_prox].faction_id_current] & DTREATY_PACT) == 0) {
+            && (has_treaty(faction_id, Bases[base_id_prox].faction_id_current, DTREATY_PACT)) == 0) {
             int num_prox = (cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y)
                 * (Bases[base_id_prox].population_size + 2)) / 3;
             int denom_prox = (cursor_dist(x, y, Bases[base_id_prox].x, Bases[base_id_prox].y)
@@ -207,7 +206,7 @@ int __cdecl action_build(int veh_id, char *base_name) {
     log_say("Action Base", x, y, faction_id);
 // RECOVERY_LITERAL: v1 0x00687B6C 0x00687B7D $SG64386 0x004C96E0
     log_say("Action Base Turn", GameDataStateStorage.fields_.turn_current_num_, 0, 0);
-    if ((map_loc(x, y)->val3 >> 6) > 1) {
+    if ((rocky_at(x, y)) > 1) {
         rocky_set(x, y, 1);
     }
     if (faction_id == ConsoleGlobal.faction_id_
@@ -447,7 +446,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         }
         break;
     case TERRA_SOLAR_TIDAL:
-        base_time += (map_loc(x, y)->val3 >> 6) * base_time / 2;
+        base_time += (rocky_at(x, y)) * base_time / 2;
         break;
     }
 
@@ -485,7 +484,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
 
     veh_skip(veh_id);
     Vehs[veh_id].terraforming_turns += turns_accum;
-    if (map_loc(x, y)->bit & BIT_BASE_IN_TILE) {
+    if (bit_at(x, y) & BIT_BASE_IN_TILE) {
         const int owner = map_loc(x, y)->val2 & 0xF;
         if (owner < 8 && owner >= 0) {
             Vehs[veh_id].order = ORDER_NONE;
@@ -504,7 +503,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         }
     }
 
-    const uint32_t had_forest = map_loc(x, y)->bit & BIT_FOREST;
+    const uint32_t had_forest = bit_at(x, y) & BIT_FOREST;
     bit_set(x, y, Terraforming[action].bit_incompatible, 0);
     bit_set(x, y, Terraforming[action].bit, 1);
     synch_bit(x, y, faction);
@@ -529,8 +528,8 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         draw_map(1);
         break;
     case TERRA_LEVEL_TERRAIN:
-        if (map_loc(x, y)->val3 >> 6) {
-            rocky_set(x, y, (map_loc(x, y)->val3 >> 6) - 1);
+        if (rocky_at(x, y)) {
+            rocky_set(x, y, (rocky_at(x, y)) - 1);
             site_radius(x, y, 0);
         }
         break;
@@ -556,8 +555,8 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
     }
 
     // A cleared forest yields minerals to the home (or nearest) base.
-    if (had_forest && !(map_loc(x, y)->bit & BIT_FOREST)
-        && (map_loc(x, y)->climate >> 5) >= ALT_SHORE_LINE && action != TERRA_RAISE_LAND) {
+    if (had_forest && !(bit_at(x, y) & BIT_FOREST)
+        && (alt_at(x, y)) >= ALT_SHORE_LINE && action != TERRA_RAISE_LAND) {
         int near_base = Vehs[veh_id].home_base_id;
         if (near_base >= 0 || (near_base = base_find(x, y, faction)) >= 0) {
             Bases[near_base].minerals_accumulated += Rules.minerals_harvesting_forest;
@@ -579,8 +578,8 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         if (TerraformAffectedFaction >= 0
             && !((1 << TerraformAffectedFaction) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_
-            && !(PlayersData[faction].diplo_treaties[TerraformAffectedFaction] & 0x11)) {
-            if (PlayersData[TerraformAffectedFaction].diplo_treaties[faction] & 0x20) {
+            && !has_treaty(faction, TerraformAffectedFaction, 0x11)) {
+            if (has_treaty(TerraformAffectedFaction, faction, 0x20)) {
                 set_treaty(TerraformAffectedFaction, faction, 0x400, 1);
             } else {
                 cause_friction(TerraformAffectedFaction, faction, 5);
@@ -830,14 +829,14 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
     } else {
         uint32_t target_bits;
         if (bits > 0) {
-            bits &= map_loc(x, y)->bit;
+            bits &= bit_at(x, y);
             target_bits = bits;
             if (!bits) {
                 goto finish_destroy;
             }
             bit_set(x, y, bits, 0);
         } else {
-            target_bits = map_loc(x, y)->bit;
+            target_bits = bit_at(x, y);
         }
         if (!has_abil(Vehs[veh_id].proto_id, ABL_FUNGICIDAL)) {
             target_bits &= ~0x20;
@@ -893,7 +892,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
                     NetMsgPrimary.pop("BOMBARDSUCCEEDED", 5000, 0, 0);
                 }
                 if (owner >= 0 && owner != faction_id
-                    && PlayersData[faction_id].diplo_treaties[owner] & DTREATY_COMMLINK
+                    && has_treaty(faction_id, owner, DTREATY_COMMLINK)
                     && is_known(x, y, owner)) {
                     synch_bit(x, y, owner);
                     add_goal(owner, 0, 5, Vehs[veh_id].x, Vehs[veh_id].y, -1);
@@ -1087,13 +1086,13 @@ void __cdecl action_road_to(int veh_id) {
     const int y = Vehs[veh_id].y;
     const int x_goal = Vehs[veh_id].waypoint_x[0];
     const int y_goal = Vehs[veh_id].waypoint_y[0];
-    if ((map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE || !on_map(x_goal, y_goal)) {
+    if (is_ocean(x, y) || !on_map(x_goal, y_goal)) {
         Vehs[veh_id].order = ORDER_NONE;
     } else {
         // The image's altitude bound here is the ocean shelf, not the shoreline.
         // Mac order of the x/y/goal reads; map_loc per use, as the Mac
         // recomputes the tile address (a named tile local rotates the slots).
-        if (map_loc(x, y)->bit & BIT_FUNGUS && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
+        if (bit_at(x, y) & BIT_FUNGUS && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
             && !has_tech(Rules.tech_build_roads_fungus, faction_id)
             && has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0], faction_id)
             && base_who(x, y) < 0) {
@@ -1107,10 +1106,10 @@ void __cdecl action_road_to(int veh_id) {
             }
             return;
         }
-        if ((!(map_loc(x, y)->bit & BIT_FUNGUS) || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF
+        if ((!(bit_at(x, y) & BIT_FUNGUS) || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF
                 || has_tech(Rules.tech_build_roads_fungus, faction_id))
             && base_who(x, y) < 0) {
-            uint32_t bits = map_loc(x, y)->bit;
+            uint32_t bits = bit_at(x, y);
             if (!(bits & BIT_ROAD)) {
                 if (IsMultiplayerNet && !ConsoleControlTurnActive) {
                     message_data(0x2405, 0, veh_id, ORDER_ROAD, Vehs[veh_id].order, 0);
@@ -1233,7 +1232,7 @@ int __cdecl action_home(int veh_id, int flags) {
         * (Chassis[VehPrototypes[proto_id].chassis_id].range - Vehs[veh_id].terraforming_turns - 1) + moves_left;
     if (Chassis[VehPrototypes[proto_id].chassis_id].range == 1) {
         const int power = (VehPrototypes[proto_id].plan == PLAN_ALIEN_ARTIFACT)
-            ? 1 : range(VehPrototypes[proto_id].reactor_id, 1, 100) * 10;
+            ? 1 : reactor_power(VehPrototypes[proto_id].reactor_id);
         int hp_left = range(power - Vehs[veh_id].dmg_incurred, 0, 9999);
         reach += (int)speed(veh_id, false)
             * ((hp_left - 1) / VehPrototypes[Vehs[veh_id].proto_id].reactor_id);
@@ -1243,7 +1242,7 @@ int __cdecl action_home(int veh_id, int flags) {
     for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
         const int base_faction = Bases[base_id].faction_id_current;
         if (base_faction != faction_id
-            && !(PlayersData[faction_id].diplo_treaties[base_faction] & DTREATY_PACT)) {
+            && !has_treaty(faction_id, base_faction, DTREATY_PACT)) {
             continue; // not ours and not a pact partner's
         }
         switch (get_triad(veh_id)) {
@@ -1321,7 +1320,7 @@ int __cdecl action_home(int veh_id, int flags) {
             }
             const int occupier = veh_who(x_radius, y_radius);
             if (occupier >= 0 && occupier != faction_id
-                && !(PlayersData[faction_id].diplo_treaties[occupier] & DTREATY_PACT)) {
+                && !has_treaty(faction_id, occupier, DTREATY_PACT)) {
                 continue; // someone else is sitting on it
             }
             if (!is_human(faction_id)) {
@@ -1419,7 +1418,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         }
         return 0;
     }
-    if ((map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+    if (is_ocean(x, y)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
             if (Players[faction_id].rule_flags & 0x80u) {
 // RECOVERY_LITERAL: v1 0x00687E70 0x00687E7F $SG64874 0x004CC360
@@ -1699,7 +1698,7 @@ void __cdecl action_arty(int veh_id, int x, int y) {
         return;
     }
     if (Vehs[target].faction_id == Vehs[veh_id].faction_id
-        || PlayersData[Vehs[veh_id].faction_id].diplo_treaties[Vehs[target].faction_id] & DTREATY_PACT) {
+        || has_treaty(Vehs[veh_id].faction_id, Vehs[target].faction_id, DTREATY_PACT)) {
         return;
     }
     const int direction = radius_move(Vehs[veh_id].x, Vehs[veh_id].y,
@@ -1752,7 +1751,7 @@ void __cdecl action_destruct(int veh_id) {
             if (veh_id_kill >= 0) {
               for (;;) {
             int threshold = (VehPrototypes[Vehs[veh_id_kill].proto_id].plan == PLAN_ALIEN_ARTIFACT)
-                ? 1 : range(VehPrototypes[Vehs[veh_id_kill].proto_id].reactor_id, 1, 100) * 10;
+                ? 1 : reactor_power(VehPrototypes[Vehs[veh_id_kill].proto_id].reactor_id);
                 if (Vehs[veh_id_kill].dmg_incurred >= threshold) {
                     stack_veh(veh_id_kill, 1);
                     stack_kill(veh_id_kill);
@@ -1921,7 +1920,7 @@ int __cdecl valid_patrol(int veh_id, int x, int y) {
     }
     uint8_t triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
     if (triad == TRIAD_LAND) {
-        if (map_loc(x, y)->region != map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->region) {
+        if (region_at(x, y) != region_at(Vehs[veh_id].x, Vehs[veh_id].y)) {
             return false;
         }
     } else if (triad == TRIAD_SEA) {
@@ -1932,25 +1931,25 @@ int __cdecl valid_patrol(int veh_id, int x, int y) {
                 if (!port_to_port(base_veh, base_dst)) {
                     return false;
                 }
-            } else if (!base_on_sea(base_veh, map_loc(x, y)->region)) {
+            } else if (!base_on_sea(base_veh, region_at(x, y))) {
                 return false;
             }
         } else if (base_dst >= 0) {
-            if (!base_on_sea(base_dst, map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->region)) {
+            if (!base_on_sea(base_dst, region_at(Vehs[veh_id].x, Vehs[veh_id].y))) {
                 return false;
             }
-        } else if (map_loc(x, y)->region != map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->region) {
+        } else if (region_at(x, y) != region_at(Vehs[veh_id].x, Vehs[veh_id].y)) {
             return false;
         }
     } else if (triad == TRIAD_AIR
                && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
-        if (base_at(Vehs[veh_id].x, Vehs[veh_id].y) || map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->bit & BIT_AIRBASE) {
+        if (base_at(Vehs[veh_id].x, Vehs[veh_id].y) || bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & BIT_AIRBASE) {
             base_veh = 1;
         } else {
             base_veh = 0;
         }
         int landing_dst;
-        if (base_at(x, y) || map_loc(x, y)->bit & BIT_AIRBASE) {
+        if (base_at(x, y) || bit_at(x, y) & BIT_AIRBASE) {
             landing_dst = 1;
         } else {
             landing_dst = 0;
@@ -2196,7 +2195,7 @@ void __cdecl action_tectonic(int vehicle_id, int x, int y) {
             continue;
         }
         const int defender = Vehs[veh_id_def].faction_id;
-        if (attacker == defender || PlayersData[attacker].diplo_treaties[defender] & DTREATY_PACT
+        if (attacker == defender || has_treaty(attacker, defender, DTREATY_PACT)
             || hit_faction[defender]) {
             continue;
         }
@@ -2301,7 +2300,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
             continue;
         }
         const int defender = Vehs[veh_id_def].faction_id;
-        if (attacker == defender || PlayersData[attacker].diplo_treaties[defender] & DTREATY_PACT
+        if (attacker == defender || has_treaty(attacker, defender, DTREATY_PACT)
             || hit_faction[defender]) {
             continue;
         }
@@ -2533,7 +2532,7 @@ void __cdecl action_gate(int veh_id, int base_id) {
 // ORIGINAL: 0x004CF480 ?action_sat_attack@@YAXHHHH@Z 0x004CF480-0x004CF73E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/004cf480.cpp", "image:0x004CF480-0x004CF73E complete instructions and outcome literals", "source:src/faction.h:PlayerData satellite array", "source:src/reportif.h", "source:src/maininterface.h"], "reason": "Recover orbital attack effects in the vehicle-action domain using real faction diplomacy, grammar, indexed satellite counters and report state. Original CRT randomness, parsing order, unchecked satellite indexing and popup outcomes are retained; existing popup and diplomacy seams remain separate obligations."}
 void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) {
-    if (!(PlayersData[attacker].diplo_treaties[target] & 0x10))
+    if (!has_treaty(attacker, target, 0x10))
         double_cross(attacker, target, -1);
 
     if (attacker == ConsoleGlobal.faction_id_ || target == ConsoleGlobal.faction_id_) {

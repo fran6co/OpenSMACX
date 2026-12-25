@@ -670,7 +670,7 @@ void __cdecl world_erosion() {
                     }
                     if (alt == 3) {
                         flag = 0;
-                        region = map_loc(x, y)->region;
+                        region = region_at(x, y);
                         for (i = 0; i < 16; ++i) {
                             int nx = wrap_map_x(x + RadiusOffsetX[i + 9]);
                             int ny = y + RadiusOffsetY[i + 9];
@@ -1050,8 +1050,8 @@ void __cdecl world_rivers() {
     }
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-            if (!(map_loc(x, y)->bit & BIT_RIVERBED)
-                || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+            if (!(bit_at(x, y) & BIT_RIVERBED)
+                || is_ocean(x, y)) {
                 continue;
             }
             // A fresh source: forget every earlier river's path first.
@@ -1063,7 +1063,7 @@ void __cdecl world_rivers() {
             int river_dir = random(0, 4);
             int cur_x = x;
             int cur_y = y;
-            int band = map_loc(x, y)->climate >> 5;
+            int band = alt_at(x, y);
             int contour = map_loc(x, y)->contour;
             // Mac twin order: the walk counters first (steps, joined,
             // to_sea), then the loop-top group the PC build has rotated
@@ -1074,7 +1074,7 @@ void __cdecl world_rivers() {
             map_loc(x, y)->visible[0] |= 0x800000;
             int step_parity = 1;
             int hill_run = 1;    // tiles walked at this altitude
-            while (!(map_loc(cur_x, cur_y)->bit & BIT_THERMAL_BORE)) {
+            while (!(bit_at(cur_x, cur_y) & BIT_THERMAL_BORE)) {
                 int cand_weight[3];
                 int cand_dir[3];
                 int cand_split[3];
@@ -1122,7 +1122,7 @@ void __cdecl world_rivers() {
                             for (int j = 0; j < 4; j++) {
                                 jx = wrap_map_x(RiverStepX[j] + next_x);
                                 jy = RiverStepY[j] + next_y;
-                                if (on_map(jx, jy) && (map_loc(jx, jy)->bit & BIT_RIVERBED)) {
+                                if (on_map(jx, jy) && (bit_at(jx, jy) & BIT_RIVERBED)) {
                                     rivers++;
                                 }
                             }
@@ -1212,7 +1212,7 @@ void __cdecl world_rivers() {
                     // The new band is stored before the compare (0x5C3DD5): a
                     // separate `alt` compared first is a candidate of its own.
                     const int old_band = band;
-                    band = map_loc(cur_x, cur_y)->climate >> 5;
+                    band = alt_at(cur_x, cur_y);
                     if (band != old_band) {
                         hill_run = 0;
                     }
@@ -1239,7 +1239,7 @@ void __cdecl world_rivers() {
             to_sea = 0;
         river_done:
             if (band >= 3
-                && !(map_loc(cur_x, cur_y)->bit & BIT_RIVER)
+                && !(bit_at(cur_x, cur_y) & BIT_RIVER)
                 && to_sea
                 && anything_at(cur_x, cur_y) < 0) {
                 map_loc(cur_x, cur_y)->bit |= BIT_RIVER_LAKE;
@@ -1459,7 +1459,7 @@ void __cdecl world_temperature() {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x00591A80
 void __cdecl world_UNK1(int x, int y) {
-    int rainfall = ((map_loc(x, y)->climate >> 3) & 3) + 1;
+    int rainfall = (climate_at(x, y)) + 1;
     climate_set(x, y, range(rainfall, 0, 2));
 }
 
@@ -1491,7 +1491,7 @@ void __cdecl world_rainfall() {
     int y;
     for (y = 0; y < MapLatitudeBounds; y++) {
         for (x = y & 1; x < MapLongitudeBounds; x += 2) {
-            if (map_loc(x, y)->bit & BIT_CONDENSER) {
+            if (bit_at(x, y) & BIT_CONDENSER) {
                 for (i = 0; i < 9; i++) {
                     int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
                     int y_radius = y + RadiusOffsetY[i];
@@ -1986,7 +1986,7 @@ void __cdecl world_analysis() {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2, ++flag_tile) {
             int region = region_at(x, y);
             if (alt_at(x, y) >= ALT_SHORE_LINE && climate_at(x, y)
-                && (map_loc(x, y)->val3 >> 6) < 2
+                && (rocky_at(x, y)) < 2
                 && (!(bit_at(x, y) & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)) {
                 Continents[region].open_terrain++;
             }

@@ -535,7 +535,7 @@ void __cdecl monolith(int veh_id) {
         }
     } else {
         value = rnd(32, "GOODY1");
-        if (!(map_loc(x, y)->bit & 0x02000000u) || GameDataStateStorage.fields_.turn_current_num_ < 100) {
+        if (!(bit_at(x, y) & 0x02000000u) || GameDataStateStorage.fields_.turn_current_num_ < 100) {
             value = 1;
             bit_set(x, y, 0x02000000, 1);
         }
@@ -1149,7 +1149,7 @@ reroll:
         if (!rnd(4, "GOODYCOMM")) {
             const int other = rnd(7, "GOODYCOMM2") + 1;
             if (other != faction_id
-                && !(PlayersData[faction_id].diplo_treaties[other] & DTREATY_COMMLINK)
+                && !has_treaty(faction_id, other, DTREATY_COMMLINK)
                 && is_alive(other) && !is_human(other) && is_human(faction_id)
                 && !(Players[other].rule_flags & RFLAG_ALIEN)) {
                 treaty_on(faction_id, other, DTREATY_COMMLINK);

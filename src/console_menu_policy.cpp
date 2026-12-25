@@ -457,8 +457,8 @@ expansion_gate:
         owner = whose_territory(ConsoleGlobal.faction_id_, Vehs[veh_id].x,
                                 Vehs[veh_id].y, NULL, 0);
         if ((owner >= 0 && owner != ConsoleGlobal.faction_id_ &&
-             (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[owner] & DTREATY_COMMLINK) &&
-             !(PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[owner] & DTREATY_VENDETTA)) ||
+             (has_treaty(ConsoleGlobal.faction_id_, owner, DTREATY_COMMLINK)) &&
+             !has_treaty(ConsoleGlobal.faction_id_, owner, DTREATY_VENDETTA)) ||
             (Vehs[veh_id].proto_id < MaxVehProtoFactionNum &&
              (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 ||
               Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER))) {
@@ -590,9 +590,9 @@ expansion_gate:
                 // farm test into the unavailable row (0x46196D) and defers the
                 // road and terrain_avail tests; the available row's "|"
                 // literal (0x685470) also precedes the unavailable one.
-                if (i == 1 && !(map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->bit & BIT_FARM)) {
+                if (i == 1 && !(bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & BIT_FARM)) {
                     avail = 0;
-                } else if (i == 6 && !(map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->bit & BIT_ROAD)) {
+                } else if (i == 6 && !(bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & BIT_ROAD)) {
                     avail = 0;
                 } else {
                     avail = terrain_avail(i, sea, ConsoleGlobal.faction_id_);
@@ -615,8 +615,8 @@ expansion_gate:
                     says(table_text(Terraforming[i].shortcuts));
                     rename_menu_item(9, i + 0x900, StringTemp);
                     show_menu_item(9, i + 0x900);
-                    if ((i != 1 || (map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->bit & BIT_FARM)) &&
-                        (i != 6 || (map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->bit & BIT_ROAD))) {
+                    if ((i != 1 || (bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & BIT_FARM)) &&
+                        (i != 6 || (bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & BIT_ROAD))) {
                         enable_menu_item(9, i + 0x900);
                     } else {
                         disable_menu_item(9, i + 0x900);

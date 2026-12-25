@@ -2246,8 +2246,8 @@ void Console::turn_hints() { // 0x00511800
 
     for (int other_faction = 1; other_faction < MaxPlayerNum; ++other_faction) {
         if (faction_id != other_faction &&
-            (PlayersData[faction_id].diplo_treaties[other_faction] & DTREATY_COMMLINK) &&
-            (PlayersData[faction_id].diplo_treaties[other_faction] & DTREATY_VENDETTA)) {
+            (has_treaty(faction_id, other_faction, DTREATY_COMMLINK)) &&
+            (has_treaty(faction_id, other_faction, DTREATY_VENDETTA))) {
             if (tut_check(0x80) == 0) {
                 return;
             }
@@ -2383,8 +2383,8 @@ void Console::give_hints() {
                     continue;
                 }
                 // Both region bytes are read after the viewport checks.
-                const int region = map_loc(x, y)->region;
-                if (region != map_loc(cursor_x, cursor_y)->region) {
+                const int region = region_at(x, y);
+                if (region != region_at(cursor_x, cursor_y)) {
                     continue;
                 }
                 // Mac form: faction_id_ is the argument and is read again for the
@@ -2399,7 +2399,7 @@ void Console::give_hints() {
                 if (!is_known(x, y, faction_id_)) {
                     continue;
                 }
-                if ((map_loc(x, y)->bit & 0x20u) != 0 &&
+                if ((bit_at(x, y) & 0x20u) != 0 &&
                     alt_at(x, y) >= ALT_OCEAN_SHELF) {
                     continue;
                 }
@@ -2684,8 +2684,8 @@ void Console::give_hints() {
         // `test [eax+8],81E02850h` (0x512E23), but the two-test IL is what
         // moves the allocation to the image's (`this` edi and cursor_x esi
         // from the entry on; 530 -> 128 rows).
-        if ((map_loc(x, y)->bit & 0x81E00850u) != 0 ||
-            (map_loc(x, y)->bit & BIT_MONOLITH) != 0) {
+        if ((bit_at(x, y) & 0x81E00850u) != 0 ||
+            (bit_at(x, y) & BIT_MONOLITH) != 0) {
             continue;
         }
         if (goody_at(x, y) != 0) {
@@ -2726,7 +2726,7 @@ void Console::give_hints() {
     // local with the int mask (`xor ecx,ecx; mov cl; mov eax,ecx; and al,0E0h`,
     // the short encoding of `and eax,-20h`, then dword compares; `& 0xE0`
     // loads without the zero extension); the land arm comes first.
-    if ((map_loc(cursor_x, cursor_y)->bit & 0x20u) != 0) {
+    if ((bit_at(cursor_x, cursor_y) & 0x20u) != 0) {
         const int altitude = map_loc(cursor_x, cursor_y)->climate & ~0x1F;
         if (altitude >= 0x40) {
             if (altitude >= 0x60) {
@@ -2753,7 +2753,7 @@ void Console::give_hints() {
         (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x10000u) == 0) {
         int site = site_at(cursor_x, cursor_y, 0);
         if (!(site < 4 &&
-            site < PlayersData[faction_id_].region_best_site[map_loc(cursor_x, cursor_y)->region])) {
+            site < PlayersData[faction_id_].region_best_site[region_at(cursor_x, cursor_y)])) {
         for (int site_i = 0; site_i < 21; ++site_i) {
             const int x = wrap_map_x(cursor_x + RadiusOffsetX[site_i]);
             const int y = cursor_y + RadiusOffsetY[site_i];
@@ -5949,7 +5949,7 @@ int Console::on_key_click(int a1, int a2) {
                 }
                 for (other = 0; other < MaxPlayerNum; ++other) {
                     ::clear();
-                    say_num(PlayersData[faction_id].diplo_friction[other]);
+                    say_num(friction_level(faction_id, other));
                     says(" Friction with ");
                     says(get_noun(other));
                     report_log.say(StringTemp, 0, 0, 0, 0);
@@ -6253,7 +6253,7 @@ int Console::on_key_click(int a1, int a2) {
             if (a2 - '0' >= ConsoleGlobal.faction_id_) {
                 ++faction;
             }
-            if ((PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & DTREATY_COMMLINK) != 0 ||
+            if ((has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_COMMLINK)) != 0 ||
                 (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
                 has_project(4, ConsoleGlobal.faction_id_) ||
                 ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) && auto_contact() != 0)) {

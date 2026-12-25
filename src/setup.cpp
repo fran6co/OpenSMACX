@@ -540,7 +540,7 @@ void __cdecl time_warp() {
         int project;
         do {
             project = rnd(8, "SETUPPROJ");
-        } while (GameDataStateStorage.fields_.secret_project_.project_base[project] != SP_Unbuilt
+        } while (base_project(project) != SP_Unbuilt
                  || project == 4
                  || (project == 5 && !strcmp(Players[faction_id].filename, "HIVE")));
         GameDataStateStorage.fields_.secret_project_.project_base[project] = base_id;
@@ -563,7 +563,7 @@ void __cdecl time_warp() {
                     int cy = RadiusOffsetY[offset + 25] + y;
                     if (!on_map(cx, cy)) continue;
                     Map *tile = map_loc(cx, cy);
-                    if ((map_loc(cx, cy)->bit & BIT_FUNGUS)
+                    if ((bit_at(cx, cy) & BIT_FUNGUS)
                         && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) continue;
                     if (((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE
                          && !(Players[faction_id].rule_flags & RFLAG_AQUATIC))
@@ -737,7 +737,7 @@ void __cdecl time_warp() {
                     px = wrap_map_x(VehMoveDeltaX[step] + px);
                     py += VehMoveDeltaY[step];
                     if (px == x && py == y) break;
-                    if (base_who(px, py) < 0 && !(map_loc(px, py)->bit & BIT_ROAD)) {
+                    if (base_who(px, py) < 0 && !(bit_at(px, py) & BIT_ROAD)) {
                         map_loc(px, py)->bit |= BIT_ROAD;
                         synch_bit(px, py, faction_id);
                     }
@@ -770,7 +770,7 @@ void __cdecl time_warp() {
                 int quality = 1;
                 int rocky = map_loc(tx, ty)->val3 & ~0x3F;
                 if (rocky < 0x80) quality = 2;
-                if (map_loc(tx, ty)->bit & BIT_ROAD) quality += 2;
+                if (bit_at(tx, ty) & BIT_ROAD) quality += 2;
                 if (rocky == 0x40 && (map_loc(tx, ty)->climate & 0x18)
                     && max(0, alt_at(tx, ty) - 2))
                     quality += 2;
@@ -799,7 +799,7 @@ void __cdecl balance() {
         int vehicle_id = veh_find(0, 0, faction_id, -1);
         vehicles_by_faction[faction_id] = vehicle_id;
         if (vehicle_id >= 0) {
-            if (map_loc(Vehs[vehicle_id].x, Vehs[vehicle_id].y)->region >= 0x40) {
+            if (region_at(Vehs[vehicle_id].x, Vehs[vehicle_id].y) >= 0x40) {
                 vehicles_by_faction[faction_id] =
                     veh_find(Vehs[vehicle_id].x, Vehs[vehicle_id].y, faction_id, vehicle_id);
             }
@@ -821,7 +821,7 @@ void __cdecl balance() {
         }
         x = Vehs[vehicle_id].x;
         y = Vehs[vehicle_id].y;
-        const int region = map_loc(x, y)->region;
+        const int region = region_at(x, y);
         int nearest = 9999;
         for (int other_id = 1; other_id < MaxPlayerNum; ++other_id) {
             if (faction_id == other_id) {
@@ -833,7 +833,7 @@ void __cdecl balance() {
             }
             const int other_x = Vehs[other_vehicle].x;
             const int other_y = Vehs[other_vehicle].y;
-            if (region != map_loc(other_x, other_y)->region) {
+            if (region != region_at(other_x, other_y)) {
                 continue;
             }
             const int dist = vector_dist(x, y, other_x, other_y) * 25 * 128 / MapArea;
@@ -929,7 +929,7 @@ void __cdecl balance() {
             if (!on_map(tile_x, tile_y)) {
                 continue;
             }
-            if (goody_at(tile_x, tile_y) && !(map_loc(tile_x, tile_y)->bit & 0x0C000000u)) {
+            if (goody_at(tile_x, tile_y) && !(bit_at(tile_x, tile_y) & 0x0C000000u)) {
                 --faction_scores[faction_id];
             }
             if (placed < 2 && deficit - count >= 3 && !((count ^ placed) & 1)) {
@@ -973,17 +973,17 @@ void __cdecl scenario_setup() {
                 x++;
             }
             if (get_proto_triad(Vehs[vehicle_id].proto_id) != TRIAD_AIR
-                && ((map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE)
+                && is_ocean(x, y)
                     != (get_proto_triad(Vehs[vehicle_id].proto_id) == TRIAD_SEA)
                 && counter < 0x26DE) {
                 continue;
             }
             if ((Vehs[vehicle_id].flags & VFLAG_START_RAND_MONOLITH)
-                && !(map_loc(x, y)->bit & BIT_MONOLITH) && counter < 0x26AC) {
+                && !(bit_at(x, y) & BIT_MONOLITH) && counter < 0x26AC) {
                 continue;
             }
             if ((Vehs[vehicle_id].flags & VFLAG_START_RAND_FUNGUS)
-                && !((map_loc(x, y)->bit & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= 0x40)
+                && !((bit_at(x, y) & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= 0x40)
                 && counter < 0x26AC) {
                 continue;
             }
@@ -1309,10 +1309,10 @@ search:
             // 5B1888: the sea test precedes map_loc; each arm forms the tile
             // and compares altitude as a dword (`& ~0x1F`).
             if (Players[faction].rule_flags & 0x100) {
-                if ((map_loc(candidate_x, candidate_y)->bit & 0x20) && (map_loc(candidate_x, candidate_y)->climate & ~0x1F) >= 0x40) continue;
-                score += (2 - (map_loc(candidate_x, candidate_y)->climate >> 5)) * 2;
+                if ((bit_at(candidate_x, candidate_y) & 0x20) && (map_loc(candidate_x, candidate_y)->climate & ~0x1F) >= 0x40) continue;
+                score += (2 - (alt_at(candidate_x, candidate_y))) * 2;
             } else {
-                if ((map_loc(candidate_x, candidate_y)->bit & 0x20) && (map_loc(candidate_x, candidate_y)->climate & ~0x1F) >= 0x40) continue;
+                if ((bit_at(candidate_x, candidate_y) & 0x20) && (map_loc(candidate_x, candidate_y)->climate & ~0x1F) >= 0x40) continue;
                 if ((map_loc(candidate_x, candidate_y)->climate & ~0x1F) < 0x60 || (map_loc(candidate_x, candidate_y)->val3 & ~0x3F) > 0x40
                     || !(map_loc(candidate_x, candidate_y)->climate & 0x18)) continue;
             }
@@ -1343,7 +1343,7 @@ search:
             sea = Players[faction].rule_flags & 0x100;
             int bad_altitude = sea
                 ? (map_loc(x, y)->climate & ~0x1F) > 0x40 : is_ocean(x, y);
-            if (bad_altitude || ((map_loc(x, y)->bit & 0x20) && (map_loc(x, y)->climate & ~0x1F) >= 0x40)
+            if (bad_altitude || ((bit_at(x, y) & 0x20) && (map_loc(x, y)->climate & ~0x1F) >= 0x40)
                 || (!sea && (map_loc(x, y)->val3 & ~0x3F) > 0x40)) goto search;
             // 5B1B93: 12 on a respawn, 6 when fresh; BaseFindDist on the left.
             // [S4] 5B1BAB: `imul eax,ebx` keeps MapAreaSqRoot in ebx for the
@@ -1423,10 +1423,10 @@ search:
                     int nx = wrap_x_in_place(candidate_x + VehMoveDeltaX[neighbor]);
                     int ny = candidate_y + VehMoveDeltaY[neighbor];
                     if (!on_map(nx, ny)) continue;
-                    if (Players[faction].rule_flags & 0x100) quality += 2 - (map_loc(nx, ny)->climate >> 5);
+                    if (Players[faction].rule_flags & 0x100) quality += 2 - (alt_at(nx, ny));
                     else {
                         // 5B21D9: int compare (jl) of the shifted altitude.
-                        if ((map_loc(nx, ny)->climate >> 5) < ALT_SHORE_LINE) { ++quality; break; }
+                        if ((alt_at(nx, ny)) < ALT_SHORE_LINE) { ++quality; break; }
                     }
                 }
                 if (quality > best) { best = quality; best_offset = attempts; }
@@ -1457,12 +1457,12 @@ search:
         for (int survivor = 1; survivor < 8; ++survivor) {
             if (!is_alive(survivor)) continue;
             ++survivors;
-            if (!IsMultiplayerNet && (PlayersData[survivor].diplo_treaties[ConsoleGlobal.faction_id_] & 1)
-                && (PlayersData[survivor].diplo_treaties[ConsoleGlobal.faction_id_] & 0x2000000)) {
+            if (!IsMultiplayerNet && has_treaty(survivor, ConsoleGlobal.faction_id_, 1)
+                && has_treaty(survivor, ConsoleGlobal.faction_id_, 0x2000000)) {
                 --survivors;
                 continue;
             }
-            if (survivor != top_faction && (PlayersData[survivor].diplo_treaties[top_faction] & 1)
+            if (survivor != top_faction && has_treaty(survivor, top_faction, 1)
                 && (GameDataStateStorage.fields_.game_rules_ & 0x1000) && partners < 2) ++partners;
         }
         if (faction == ConsoleGlobal.faction_id_) {
@@ -1793,7 +1793,7 @@ int __cdecl eliminate_player(int faction, int conqueror) {
         && conqueror == ConsoleGlobal.faction_id_ && !restored) {
         amovie_project(Players[faction].filename);
     } else if (restored && !IsMultiplayerNet && conqueror == ConsoleGlobal.faction_id_) {
-        int chance = (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & 0x1000) ? 2 : 4;
+        int chance = (has_treaty(ConsoleGlobal.faction_id_, faction, 0x1000)) ? 2 : 4;
         if (!bounded_crt_random(chance)) {
             int first = veh_find(0, 0, faction, -1);
             if (first >= 0) {

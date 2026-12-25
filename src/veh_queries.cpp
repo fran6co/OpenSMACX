@@ -390,14 +390,14 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
         return vehicle_id;
     }
     int region = tile->region;
-    if (map_loc(PlayersData[faction].x_target, PlayersData[faction].y_target)->region != region) {
+    if (region_at(PlayersData[faction].x_target, PlayersData[faction].y_target) != region) {
         return vehicle_id;
     }
     int enemy_faction = -1;
     int enemy_bases = 0;
     for (int i = 1; i < MaxPlayerNum; i++) {
         // The original scores this faction's own region count, not the rival's.
-        if (i != faction && PlayersData[faction].diplo_treaties[i] & DTREATY_VENDETTA
+        if (i != faction && has_treaty(faction, i, DTREATY_VENDETTA)
             && PlayersData[faction].region_total_bases[region] > enemy_bases) {
             enemy_bases = PlayersData[faction].region_total_bases[region];
             enemy_faction = i;
@@ -1033,10 +1033,10 @@ int __cdecl speed(int veh_id, BOOL skip_morale) {
             // twice: the image shares one prototype address across the
             // triad, plan and reactor reads, which proto_power(veh_id) breaks.
             int power = range((VehPrototypes[proto_id].plan == PLAN_ALIEN_ARTIFACT)
-                ? 1 : range(VehPrototypes[proto_id].reactor_id, 1, 100) * 10, 1, 99);
+                ? 1 : reactor_power(VehPrototypes[proto_id].reactor_id), 1, 99);
             int moves = speed_val / Rules.move_rate_roads;
             speed_val = (moves * range(((VehPrototypes[proto_id].plan == PLAN_ALIEN_ARTIFACT)
-                ? 1 : range(VehPrototypes[proto_id].reactor_id, 1, 100) * 10)
+                ? 1 : reactor_power(VehPrototypes[proto_id].reactor_id))
                 - Vehs[veh_id].dmg_incurred, 0, 9999) + power - 1) / power;
             speed_val = range(speed_val, (triad == TRIAD_SEA) ? 2 : 1, 999) * Rules.move_rate_roads;
         }

@@ -14915,3 +14915,7 @@ Such an accessor changes a shared header, so:
   control_turn converts any one of its four name blocks to get_title/get_name/
   get_noun but not two: the closing spend is then too large and no smaller one
   fits, so another expansion is still missing there.
+- build/recovery/bodies.py lists every one-line header helper whose body is
+  still written by hand somewhere. Only convert to helpers the Mac build or an
+  image copy confirms (has_treaty, bit_at, region_at, base_project, ...);
+  is_human, is_alive, get_triad and the other invented names are not evidence.

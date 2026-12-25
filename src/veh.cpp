@@ -2365,8 +2365,7 @@ void __cdecl consider_designs(int faction_id) {
                 uint32_t mask = (PlayersData[faction_id].diff_level >= DLVL_THINKER
                     || GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)
                     ? DTREATY_VENDETTA : 0;
-                if (!(PlayersData[faction_id].diplo_treaties[i]
-                      & (mask | DTREATY_WANT_REVENGE))) {
+                if (!has_treaty(faction_id, i, (mask | DTREATY_WANT_REVENGE))) {
                     continue;
                 }
             }

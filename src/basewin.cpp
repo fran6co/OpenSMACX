@@ -407,7 +407,7 @@ void BaseWin::draw_psych() {
             case 3:
                 say_label(325
                     + (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-                        + has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2 <= -2));
+                        + has_fac_built(FAC_BROOD_PIT) * 2 <= -2));
                 break;
             case 4:
                 say_label(327);
@@ -1180,7 +1180,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 popp(ScriptPopupFile, "NOTPROJECT", 0, "secproj_sm.pcx", 0);
                 return;
             }
-            if (!has_fac(facility, BaseIDCurrentSelected, 0)) {
+            if (!has_fac_built(facility)) {
                 if (Players[faction].rule_flags & 0x80) {
                     popp(ScriptPopupFile, "DONTHAVEFAC", 0, "alfacblt_sm.pcx", 0);
                     return;
@@ -1417,7 +1417,7 @@ void BaseWin::draw_supported(int update_mode) {
             // b100 (#9a) keep pieces, and the veh_draw push (b52) and the has_fac /
             // convoy blocks go to memory. The image's esi piece runs from the push
             // to the latch's `add esi` (0x40CF5E); icon_x#4b holds esi at b76/b92/b95.
-            const int facility = has_fac(35, BaseIDCurrentSelected, 0);
+            const int facility = has_fac_built(35);
             total += (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE] + 2 * facility <= -5) ? 2 : 1;
         }
         if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 10 && Vehs[vehicle_id].order == 3) {
@@ -1440,7 +1440,7 @@ void BaseWin::draw_supported(int update_mode) {
                 // twin (0x73224..0x732B8) spells the bound as the same 2 : 1
                 // ternary as the support total above (code-identical here).
                 for (int i = 0; i < ((PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-                         + 2 * has_fac(35, BaseIDCurrentSelected, 0) <= -5) ? 2 : 1); ++i) {
+                         + 2 * has_fac_built(35) <= -5) ? 2 : 1); ++i) {
                     UiPeaceSignIcons[1].draw(&MainInterfaceGlobal, icon_x, icon_y);
                     icon_x += icon_pitch;
                 }
@@ -1683,7 +1683,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
     if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
         || (GameDataStateStorage.fields_.game_state_ & 0x80)
-        || (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[Vehs[vehicle_id].faction_id] & 1)) {
+        || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, 1)) {
         clear();
         say_orders(vehicle_id);
         y = MainInterfaceGlobal.wrap(StringTemp, x, y, area.right - area.left);
@@ -1977,7 +1977,7 @@ void BaseWin::draw_production(int update_mode) {
         }
 
         if (facility_id >= 0
-            && (has_fac(facility_id, BaseIDCurrentSelected, 0)
+            && (has_fac_built(facility_id)
                 || (facility_id >= 0x46
                     && base_project(facility_id - FacilitySPStart) == BaseIDCurrentSelected))) {
             clear();
@@ -2562,8 +2562,7 @@ void BaseWin::draw_commerce(int update_mode) {
     } else {
         for (int partner = 1, row = 0; partner < MaxPlayerNum; ++partner) {
             if (faction == partner
-                || (PlayersData[faction].diplo_treaties[partner]
-                    & (DTREATY_PACT | DTREATY_TREATY)) == 0
+                || (has_treaty(faction, partner, (DTREATY_PACT | DTREATY_TREATY))) == 0
                 || (BaseCommerceReceipts[partner] == 0
                     && BaseCommercePartnerReceipts[partner] == 0)
                 || (Players[partner].rule_flags & RFLAG_ALIEN) != 0) {
@@ -2590,8 +2589,7 @@ void BaseWin::draw_commerce(int update_mode) {
             if (PlayersData[faction].sanction_turns == 0
                 && PlayersData[partner].sanction_turns == 0) {
                 // 0x410EE3: the pact test rereads BaseCurrent's faction.
-                says((PlayersData[BaseCurrent->faction_id_current].diplo_treaties[partner]
-                        & DTREATY_PACT) != 0 ? label_get(645) : label_get(644));
+                says((has_treaty(BaseCurrent->faction_id_current, partner, DTREATY_PACT)) != 0 ? label_get(645) : label_get(644));
                 detail_x = Buffer::write_l(StringTemp, detail_x, detail_y);
                 if (BaseCommercePartnerReceipts[partner] != BaseCommerceReceipts[partner]) {
                     const int partner_color = ChatItemIdTable[partner];
@@ -4190,7 +4188,7 @@ void BaseWin::iface_click(int x, int y, int right, int is_double) {
     focus();
     const int faction = BaseCurrent->faction_id_current;
     if (faction != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-        && !(PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & 1)
+        && !has_treaty(ConsoleGlobal.faction_id_, faction, 1)
         && type != 6) return;
     if (is_double) return;
     if (press_spot_type_ == 0 && type == 1) {
@@ -4325,7 +4323,7 @@ void BaseWin::click(int x, int y, int right, int is_double) {
     focus();
     const int faction = BaseCurrent->faction_id_current;
     if (faction != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-        && !(PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & 1)
+        && !has_treaty(ConsoleGlobal.faction_id_, faction, 1)
         && type != 6) return;
     if (is_double) return;
     switch (type) {

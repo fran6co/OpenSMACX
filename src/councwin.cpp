@@ -555,7 +555,7 @@ void CouncWin::on_left_click(int x, int y) {
         // gives vote the dead y home slot, so native 0x4253CA reads y there.
         goto check_selection;
     }
-    if ((PlayersData[clicked_faction].diplo_treaties[ConsoleGlobal.faction_id_] & 0x30) != 0) {
+    if ((has_treaty(clicked_faction, ConsoleGlobal.faction_id_, 0x30)) != 0) {
         parse_says(0, get_title(clicked_faction), -1, -1);
         parse_says(1, get_name(clicked_faction), -1, -1);
         X_pop("BUYNOTALK", pop_wait);
@@ -1843,7 +1843,7 @@ void CouncWin::init(int proposal, int faction_id) {
                 if (DiploFriction >= 15) continue;
                 if (DiploScratchFA60) continue;
                 if (done) continue;
-                if (PlayersData[candidate].diplo_treaties[local] & 0x40c31) continue;
+                if (has_treaty(candidate, local, 0x40c31)) continue;
                 const int amount = min(PlayersData[candidate].energy_reserves * 3 / 4,
                     GameDataStateStorage.fields_.turn_current_num_
                     + PlayersData[candidate].current_num_bases * 5) / 25 * 25;

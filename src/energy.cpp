@@ -116,7 +116,7 @@ void __cdecl energy_compute(int faction_id, int recompute_bases) {
 
     for (int other = 1; other < 8; ++other) {
         if (other == faction_id || !is_alive(other) || !is_alive(faction_id) ||
-            (PlayersData[faction_id].diplo_treaties[other] & 0x10u)) continue;
+            (has_treaty(faction_id, other, 0x10u))) continue;
 
         if (PlayersData[faction_id].loan_balance[other] &&
             !PlayersData[other].sanction_turns) {

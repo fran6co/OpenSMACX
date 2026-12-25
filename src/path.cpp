@@ -182,8 +182,7 @@ int Path::zoc_path(int x, int y, int faction_id) {
             int owner = veh_who(x_radius, y_radius);
             if (owner >= 0 && (uint32_t)owner != faction_id 
                 && is_ocean(x_radius, y_radius) == is_ocean_tile
-                && !(PlayersData[faction_id].diplo_treaties[owner]
-                     & (DTREATY_VENDETTA | DTREATY_PACT))) {
+                && !has_treaty(faction_id, owner, (DTREATY_VENDETTA | DTREATY_PACT))) {
                 if (!is_human(faction_id)) {
                     return owner + 1;
                 }
@@ -392,7 +391,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     int dst_threat_mode;
     int cur_threat_mode;
     if ((unk1 & 0x80) && faction_id > 0) {
-        int region_dst = map_loc(x_dst, y_dst)->region;
+        int region_dst = region_at(x_dst, y_dst);
         mask_treaty = 0;
         mask_truce = 0;
         mask_vendetta = 0;
@@ -545,11 +544,11 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                     }
                 }
             }
-            if ((unk1 & 0x2) && !(map_loc(x_next, y_next)->bit & BIT_ROAD)
+            if ((unk1 & 0x2) && !(bit_at(x_next, y_next) & BIT_ROAD)
                 && base_who(x_next, y_next) < 0) {
                 continue; // roads and bases only
             }
-            if ((unk1 & 0x4) && (map_loc(x_next, y_next)->bit & BIT_FUNGUS)
+            if ((unk1 & 0x4) && (bit_at(x_next, y_next) & BIT_FUNGUS)
                 && (map_loc(x_next, y_next)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
                 continue;
             }
@@ -571,7 +570,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                     new_cost += Rules.move_rate_roads;
                 }
             }
-            if ((unk1 & 0x10) && (map_loc(x_next, y_next)->bit & BIT_FUNGUS)
+            if ((unk1 & 0x10) && (bit_at(x_next, y_next) & BIT_FUNGUS)
                 && (map_loc(x_next, y_next)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
                 new_cost += Rules.move_rate_roads * 6;
             }
@@ -593,8 +592,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                                 && !(treaty_mine & (DTREATY_PACT | DTREATY_VENDETTA))) {
                                 continue;
                             }
-                            if (!(PlayersData[territory_next].diplo_treaties[faction_id]
-                                    & (DTREATY_PACT | DTREATY_VENDETTA))
+                            if (!has_treaty(territory_next, faction_id, (DTREATY_PACT | DTREATY_VENDETTA))
                                 && is_human(territory_next)) {
                                 continue;
                             }
@@ -685,7 +683,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                             }
                         }
                         if (get_proto_triad(proto_id) == TRIAD_SEA
-                            && (map_loc(x_next, y_next)->climate >> 5) < ALT_SHORE_LINE
+                            && (alt_at(x_next, y_next)) < ALT_SHORE_LINE
                             && base_who(x_next, y_next) < 0) {
                             // open water without a base: stand off enemy artillery
                             // the direction counter doubles as the artillery radius index: it leaves
@@ -743,7 +741,7 @@ reconstruct:
         int best_dir = -1;
         int best_score = 2000000000;
         if ((unk1 & 0x40) && faction_id > 0) {
-            if ((map_loc(x_src, y_src)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+            if (is_ocean(x_src, y_src)) {
                 zoc = 0;
             } else {
                 zoc = zoc_path(x_src, y_src, faction_id);
@@ -876,7 +874,7 @@ reconstruct:
                         }
                     }
                     if (get_proto_triad(proto_id) == TRIAD_SEA
-                        && (map_loc(x_cur, y_cur)->climate >> 5) < ALT_SHORE_LINE
+                        && (alt_at(x_cur, y_cur)) < ALT_SHORE_LINE
                         && base_who(x_cur, y_cur) < 0) {
                         // open water without a base: stand off enemy artillery
                         // the direction counter doubles as the artillery radius index: it leaves

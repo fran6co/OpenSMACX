@@ -111,7 +111,7 @@ int __cdecl garrison_check(int base_id) {
     int region = region_at(Bases[base_id].x, Bases[base_id].y);
     int sp_count = 0;
     for (int project = 0; project < MaxSecretProjectNum; project++) {
-        if (GameDataStateStorage.fields_.secret_project_.project_base[project] == base_id) {
+        if (base_project(project) == base_id) {
             sp_count++;
         }
     }
@@ -1694,12 +1694,12 @@ over, and both survivors are equivalences rather than untested behaviour.
 */
 void __cdecl set_course(int veh_id, char type, int x, int y) {
     Veh &veh = Vehs[veh_id];
-    int veh_region = map_loc(veh.x, veh.y)->region;
+    int veh_region = region_at(veh.x, veh.y);
     int base_id = base_at(veh.x, veh.y);
     Map *destination = map_loc(x, y);
     int dst_region = destination->region;
     if (veh_region == dst_region
-        && (map_loc(veh.x, veh.y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+        && is_ocean(veh.x, veh.y)) {
         go_to(veh_id, type, x, y);
         return;
     }
@@ -1753,7 +1753,7 @@ void __cdecl assemble_passengers(int base_id, int mode, int priority) {
     const int x = Bases[base_id].x;
     const int y = Bases[base_id].y;
     const int faction_id = Bases[base_id].faction_id_current;
-    const int region = map_loc(x, y)->region;
+    const int region = region_at(x, y);
     int disconnected_factions = 0;
 
     for (int other_faction = 1; other_faction < MaxPlayerNum; ++other_faction) {
@@ -1834,7 +1834,7 @@ int __cdecl can_convoy(int x, int y) {
     }
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
         const int base_y = Bases[i].y;
-        if (vector_dist(x_dist(x, Bases[i].x), abs(y - base_y)) <= 2) {
+        if (vector_dist(x, y, Bases[i].x, base_y) <= 2) {
             const int dir = radius_move(Bases[i].x, Bases[i].y, x, y, 0x15);
             if (dir >= 0 && (Bases[i].resource_sqr_radius & (1 << dir)) != 0) {
                 return 0;
@@ -1961,14 +1961,14 @@ int __cdecl good_sensor(int faction_id, int x, int y) {
     if (!reasons || bonus_at(x, y, 0) || base_who(x, y) >= 0) {
         return false;
     }
-    if (map_loc(x, y)->bit & (BIT_MONOLITH | BIT_CONDENSER | BIT_THERMAL_BORE)
-        || map_loc(x, y)->bit & (BIT_MINE | BIT_SOLAR_TIDAL)) {
+    if (bit_at(x, y) & (BIT_MONOLITH | BIT_CONDENSER | BIT_THERMAL_BORE)
+        || bit_at(x, y) & (BIT_MINE | BIT_SOLAR_TIDAL)) {
         return false;
     }
     if (rocky_at(x, y) > 1 || !climate_at(x, y)) {
         return true;   // rocky or arid
     }
-    return (map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF;
+    return (bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF;
 }
 
 
@@ -2011,7 +2011,7 @@ int __cdecl sub_565160(int faction_id, int tile_x, int tile_y) {
             if (base_id >= 0) {
                 int owner = Bases[base_id].faction_id_current;
                 if (owner == faction_id
-                    || PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT) {
+                    || has_treaty(faction_id, owner, DTREATY_PACT)) {
                     found = base_id;
                     if (owner == faction_id) {
                         break;
@@ -2208,7 +2208,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
             return terrain_avail(TERRA_RAISE_LAND, true, faction_id)
                 ? ORDER_TERRAFORM_UP : ORDER_NONE;
         }
-        if (map_loc(x, y)->bit & BIT_THERMAL_BORE) {
+        if (bit_at(x, y) & BIT_THERMAL_BORE) {
             return ORDER_NONE;
         }
         if (!has_farm
@@ -2250,10 +2250,10 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
                     if (!is_ocean(x_radius, y_radius)) {
                         continue;   // land
                     }
-                    if (map_loc(x_radius, y_radius)->bit & BIT_MINE) {
+                    if (bit_at(x_radius, y_radius) & BIT_MINE) {
                         mine_count++;
                     }
-                    if (map_loc(x_radius, y_radius)->bit & BIT_SOLAR_TIDAL) {
+                    if (bit_at(x_radius, y_radius) & BIT_SOLAR_TIDAL) {
                         solar_count++;
                     }
                 }
@@ -2598,7 +2598,7 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
         base_id = base_at(x_def, y_def);
     }
     const int region_plan =
-        PlayersData[faction_id].region_base_plan[map_loc(x_def, y_def)->region];
+        PlayersData[faction_id].region_base_plan[region_at(x_def, y_def)];
 
     if (base_id < 0) {
         const int cost_def = VehPrototypes[Vehs[veh_id_def].proto_id].cost;
@@ -2819,7 +2819,7 @@ int __cdecl alien_base(int veh_id, int x, int y) {
             continue;
         }
         const int base_y = Bases[base_id].y;
-        int value = vector_dist(x_dist(x, Bases[base_id].x), abs(y - base_y)) * 32
+        int value = vector_dist(x, y, Bases[base_id].x, base_y) * 32
             / (Bases[base_id].intake_2[RSC_MINERALS] + Bases[base_id].intake_2[RSC_ENERGY] + 32);
         const int veh_id_at = veh_at(Bases[base_id].x, Bases[base_id].y);
         if (stack_check(veh_id_at, STACK_PLAN, PLAN_ALIEN_ARTIFACT, -1, -1)) {
@@ -2993,10 +2993,10 @@ int __cdecl alien_move(int veh_id) {
                 continue;
             }
             if (anything_at(x2, y2) < 0) {
-                if (is_ocean(x2, y2) || !(map_loc(x2, y2)->bit & (BombardableImprovements | BIT_ROAD))) {
+                if (is_ocean(x2, y2) || !(bit_at(x2, y2) & (BombardableImprovements | BIT_ROAD))) {
                     continue;
                 }
-                score = (map_loc(x2, y2)->bit & BIT_SENSOR_ARRAY) ? 32 : 2;
+                score = (bit_at(x2, y2) & BIT_SENSOR_ARRAY) ? 32 : 2;
                 if (!i) {
                     score = 0;
                 }
@@ -3053,7 +3053,7 @@ int __cdecl alien_move(int veh_id) {
             if (best_offset >= 25 && anything_at(x2, y2) >= 0) {
                 dir_selected = -1;
             }
-        } else if (stack_check(veh_id, STACK_ARTILLERY, -1, -1, -1) <= 1 && map_loc(x, y)->bit & BIT_UNK_4000) {
+        } else if (stack_check(veh_id, STACK_ARTILLERY, -1, -1, -1) <= 1 && bit_at(x, y) & BIT_UNK_4000) {
             dir_selected = -1;
         }
     }
@@ -3099,7 +3099,7 @@ int __cdecl alien_move(int veh_id) {
                 score += 999;
             }
         }
-        uint32_t bits = map_loc(x2, y2)->bit;
+        uint32_t bits = bit_at(x2, y2);
         score += bit_count(bits & 0x80208054) * 4;
         if (GameDataStateStorage.fields_.diff_level_current_ > 2) {
             score += (bits & BIT_MONOLITH && !(Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED)) ? 8 : 0;
@@ -3142,14 +3142,14 @@ int __cdecl alien_move(int veh_id) {
         int level = (GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)
             ? 5 : PlayersData[Bases[base_id].faction_id_current].diff_level;
         if (rnd(level + 1, "ALIENACTION2")) {
-            if (map_loc(x, y)->bit & 0x80E88058) {
+            if (bit_at(x, y) & 0x80E88058) {
                 action_destroy(veh_id, 0, -1, -1);
                 return 0;
             }
         }
     }
     if (best_score < 999 && !Vehs[veh_id].moves_expended && Vehs[veh_id].dmg_incurred) {
-        if (!(map_loc(x, y)->bit & BIT_FUNGUS) || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) {
+        if (!(bit_at(x, y) & BIT_FUNGUS) || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) {
             retreat = (retreat + 1) / 2;
         }
         if (rnd(retreat + 1, "ALIENREPAIR")) {
@@ -3442,7 +3442,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         if (!on_map(x, y)) {
                             continue;
                         }
-                        if ((map_loc(x, y)->bit & BIT_FUNGUS)
+                        if ((bit_at(x, y) & BIT_FUNGUS)
                             && alt_at(x, y) >= ALT_OCEAN_SHELF) {
                             continue;
                         }
@@ -3695,7 +3695,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
                         && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 1
                         && base_who(target_x = Vehs[unit_id].x, target_y = Vehs[unit_id].y) < 0
-                        && !(map_loc(target_x, target_y)->bit & BIT_AIRBASE)
+                        && !(bit_at(target_x, target_y) & BIT_AIRBASE)
                         && !stack_check(escort_id = static_cast<const volatile int &>(unit_id),
                                         STACK_ABILITY, ABL_CARRIER, -1, -1)
                         && !range(speed(escort_id, false) - Vehs[unit_id].moves_expended, 0, max_moves)
@@ -3777,7 +3777,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 } else {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_AIR_SUPERIORITY
                         || base_who(Vehs[unit_id].x, Vehs[unit_id].y) >= 0
-                        || (map_loc(Vehs[unit_id].x, Vehs[unit_id].y)->bit & BIT_AIRBASE)) {
+                        || (bit_at(Vehs[unit_id].x, Vehs[unit_id].y) & BIT_AIRBASE)) {
                         goto next_intercept_unit;
                     }
                 }

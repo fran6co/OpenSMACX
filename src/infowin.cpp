@@ -340,13 +340,13 @@ void InfoWin::setup_text() {
             say_special(text, table_text(Mood[get_mood(DiploFriction)]), other);
             strcpy(row_text_[pane][k++], text);
             text[0] = 0;
-            if (PlayersData[faction].diplo_treaties[other] & 1) {
+            if (has_treaty(faction, other, 1)) {
                 strcat(text, label_get(0xD3));
-            } else if (PlayersData[faction].diplo_treaties[other] & 2) {
+            } else if (has_treaty(faction, other, 2)) {
                 strcat(text, label_get(0xD4));
-            } else if (PlayersData[faction].diplo_treaties[other] & 4) {
+            } else if (has_treaty(faction, other, 4)) {
                 strcat(text, label_get(0xD5));
-            } else if (PlayersData[faction].diplo_treaties[other] & 0x10) {
+            } else if (has_treaty(faction, other, 0x10)) {
                 strcat(text, label_get(0xD6));
             }
             // The image tests the buffer address itself (0x00456EE2), not its
@@ -1059,7 +1059,7 @@ int InfoWin::state_valid(int state) {
             if (GameDataStateStorage.fields_.turn_current_num_ >= 50 || PlayersData[ConsoleGlobal.faction_id_].diff_level >= DLVL_TALENT) {
                 for (int faction = 1; faction < MaxPlayerNum; ++faction) {
                     if (faction != ConsoleGlobal.faction_id_ &&
-                        (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & DTREATY_COMMLINK)) {
+                        (has_treaty(ConsoleGlobal.faction_id_, faction, DTREATY_COMMLINK))) {
                         return 1;
                     }
                 }
