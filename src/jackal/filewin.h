@@ -66,15 +66,15 @@ class FileWin {
   FileWin();
   ~FileWin() { close(); }
   void UNK6();
-  void UNK1();
+  void clear_selection();
   void UNK2(int pos);
   int set_directory(char *directory);
   int prepare_sprites();
-  void UNK5();
+  void cancel_dialog();
   // 0x006146A0: implemented confirmation path over the owned selected-path
   // buffers, controls and modal focus state. The original method name remains
   // unknown; the complete body does not imply matching or runtime acceptance.
-  void UNK4();
+  void accept_name();
   // 0x00613900: owned cleanup, called before compiler-managed destruction.
   void close();
   int add_def_ext(char *extension);
@@ -111,7 +111,7 @@ class FileWin {
   // RECOVERY_MEMBER: v1 FileWin extension_filters_ 0x518 0x00614360
   char extension_filters_[5][5];  // 0x518..0x530
   char directory_[0x107];  // 0x531: bounded path storage
-  uint32_t field_638_;  // 0x638
+  uint32_t dialog_result_;  // 0x638
   GraphicWin *modal_window_;  // 0x63C: init parent and Dialog attachment target
   // Inferred names: populate_directory 0x00614DD0 matches without budget
   // stand-ins only when it reads these two through inline accessors.

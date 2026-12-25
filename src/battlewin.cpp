@@ -81,7 +81,7 @@ void BattleWin::init() {
     offset_rect(&pane, pane.right - pane.left + 3, 0);
     pane.right = MainInterfaceGlobal.rect4_.right - 4;
     battle_rects_[3] = pane;
-    field_4_ = 10;
+    interface_id_ = 10;
 
     SubInterfaceTable[10] = this;
 }

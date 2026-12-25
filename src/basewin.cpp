@@ -43,20 +43,23 @@
 #include "wave.h"
 #include <mmsystem.h>
 #include "xpops.h"
+#include "map.h"
 #include "faction.h"
 #include "lock.h"
 #include <cstdint>
-#include "infowin.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
+#include "game.h"
+#include "basewin.h"
 #include "win.h"
 #include "interface_fonts.h"
+#include "random.h"
+#include "rectangle_operations.h"
 #include "prodpicker.h"
-#include "netdaemon.h"
+#include "pulldown.h"
 #include "reportwin.h"
 #include "fx.h"
 #include "technology.h"
 #include "alpha.h"
-#include "basewin.h"
 // Homed BaseWin bodies call the free helpers the archive binds by address:
 // set_base/best_specialist (base.h), parse_says (general.h), radius_move
 // (map.h), do_all_draws (temp.h), text_open (text.h), and construct the
@@ -64,22 +67,18 @@
 #include "subinterface.h"
 #include "statuswin.h"
 #include <cstring>
-#include "map.h"
+#include "netdaemon.h"
 #include "console.h"
-#include "general.h"
 #include "popup.h"
 #include "datalink.h"
 #include "veh.h"
-#include "pulldown.h"
 #include "interlude.h"
 #include "interface_palette.h"
-#include "game.h"
 #include "wave_device.h"
-#include "font_metrics.h"
-#include "random.h"
-#include "basepop.h"
-#include "apopup.h"
+#include "infowin.h"
 #include "mapwin.h"
+#include "font_metrics.h"
+#include "apopup.h"
 #include "tutwin.h"
 #include "log.h"
 #include "strings.h"
@@ -90,7 +89,6 @@
 #include "council.h"
 #include "reportif.h"
 #include "base.h"
-#include "rectangle_operations.h"
 #include <vfw.h>
 #include "messagewin.h"
 
@@ -474,6 +472,7 @@ const int BaseRadiusOffsetY[21] = {
 
 /*
 // ORIGINAL: 0x004090C0 ?UNK1@BaseWin@@QAEHH@Z 0x004090C0-0x004090FA FILE BYTE_EXACT
+// symbol    ?radius_index_of@BaseWin@@QAEHH@Z
 // LEVER: the tables this indexes had to become real storage. The scaffold
 // bound them `extern int g_a1a0_tbl[]` with no definition anywhere in the
 // tree, so homing reverted on LNK2001 every time; naming them (map.h's own
@@ -484,7 +483,7 @@ const int BaseRadiusOffsetY[21] = {
 // prove 0x66A1A0 and 0x66A1F4 a constant 0x54 apart and rotate the loop
 // around one walking pointer, which the image does not do.
 */
-int BaseWin::UNK1(int radius_index) {
+int BaseWin::radius_index_of(int radius_index) {
     for (int i = 0; i < 0x15; i++) {
         if (BaseRadiusOffsetX[radius_index] == RadiusOffsetX[i] &&
             BaseRadiusOffsetY[radius_index] == RadiusOffsetY[i]) {
@@ -935,6 +934,7 @@ void BaseWin::pop_click(int position, int, int, int) {
 
 /*
 // ORIGINAL: 0x0040B120 ?UNK2@BaseWin@@QAEXHHHH@Z 0x0040B120-0x0040B13C BYTE_EXACT
+// symbol    ?on_garrison_click@BaseWin@@QAEXHHHH@Z
 // size      28 bytes
 // prototype void (__thiscall ?UNK2@BaseWin@@QAEXHHHH@Z)(BaseWin* this, int, int, int, int)
 // callers   0   call targets   1
@@ -950,7 +950,7 @@ Status: Complete
 // prototype records types, never names. Renaming UNK2 from them would invent a
 // meaning at one remove from an invention. (vehID/right/is_double were tried
 // here and reverted for exactly that reason.)
-void BaseWin::UNK2(int a1, int a2, int a3, int a4) {
+void BaseWin::on_garrison_click(int a1, int a2, int a3, int a4) {
     garrison_click(a1, a2, a3, a4);
 }
 
@@ -1804,7 +1804,7 @@ void BaseWin::draw_production(int update_mode) {
                                 0.000699999975040555f);
             caviar_.set_scene_rotation(
                 // The image converts this counter with a signed fild.
-                static_cast<float>(field_1E670_ + 0x1e) *
+                static_cast<float>(animation_step_ + 0x1e) *
                     0.017444444820284843f,
                 0.0f, 0.0f);
             caviar_.render(&MainInterfaceGlobal, center_x, text_y, 0);
@@ -2109,7 +2109,7 @@ draw_map:
             y = BaseCurrent->y + dy;
             if (!on_map(x, y)) continue;
             // 0x40F2E9: the inlined UNK1 radius lookup (miss -> 0).
-            const int radius = UNK1(tile);
+            const int radius = radius_index_of(tile);
             if (FarmStatus[radius] & 2) continue;
             px = dx * tile_w + origin_x;
             const int py = dy * half_tile + origin_y;
@@ -2151,7 +2151,7 @@ draw_map:
             const int dy = BaseRadiusOffsetY[tile];
             y = base->y + dy;
             if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < longitude) {
-                const int radius = UNK1(tile);
+                const int radius = radius_index_of(tile);
                 if (!(FarmStatus[radius] & 2)
                     && (base->resource_sqr_radius & (1u << radius))) {
                     // The column offset by index, as for x (no dx local: with one
@@ -4075,10 +4075,11 @@ void BaseWin::focus() {
 
 // ORIGINAL: 0x00415E60 ?UNK3@BaseWin@@QAEXH@Z 0x00415E60-0x00415EFB BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00415E60-0x00415EFB stores its argument in BaseWin+0x40B0C, invalidates BaseComputedID at 0x00689374, compares Base::resource_sqr_radius before and after set_base/base_compute, and conditionally locks/unlocks the selected multiplayer base.", "source:src/basewin.h", "source:src/base.h", "source:src/base.cpp", "source:src/game.h", "source:src/console.h", "source:src/netdaemon.h"], "reason": "Recover the focused-base selection entry through typed BaseWin/Base state and the existing NetDaemon API, preserving its cache invalidation and conditional lock behavior."}
+// symbol    ?focus_base@BaseWin@@QAEXH@Z
 // SEED LEVER: legacy table[i*77] is Bases[i].resource_sqr_radius at +0x78
 // in the 0x134-byte Base record. focusedBaseID_ is at +0x40B0C; the earlier
 // scaffold's pad-derived field name was based on the wrong +0x40B10 offset.
-void BaseWin::UNK3(int base_id) {
+void BaseWin::focus_base(int base_id) {
     focusedBaseID_ = base_id;
     BaseComputedID = -1;
     focus();
@@ -4089,7 +4090,7 @@ void BaseWin::UNK3(int base_id) {
 void BaseWin::gov_activate() {
     if (BaseCurrent->governor & GOV_ACTIVE) {
         if (BaseCurrent->governor & GOV_MANAGES_PRODUCTION) {
-            BaseCurrent->state &= ~BSTATE_UNK_8000000000;
+            BaseCurrent->state &= ~BSTATE_UNK_80000000;
             BaseCurrent->queue_size = 0;
             base_reset(BaseIDCurrentSelected, 1);
         }
@@ -4846,7 +4847,7 @@ void BaseWin::hurry() {
         CurrentFactionEnergyReserves -= cost;
         if (IsMultiplayerNet) synch_energy(faction_id);
     }
-    field_40B38_ = mineral_cost;
+    shown_mineral_cost_ = mineral_cost;
     BaseCurrent->minerals_accumulated_2 = mineral_cost;
     BaseCurrent->minerals_accumulated = mineral_cost;
     BaseCurrent->production_id_last = BaseCurrent->queue_production_id[0];
@@ -5115,7 +5116,7 @@ void BaseWin::zoom(int base_id, int wait) {
     int y;
     hover_vehicle_ = -1;
     TutorialWindow.reset();
-    UNK3(base_id);
+    focus_base(base_id);
 
     BaseCurrent->state &= ~BSTATE_UNK_10;
     zoom_wait_pending_ = 1;
@@ -5132,7 +5133,7 @@ void BaseWin::zoom(int base_id, int wait) {
         redraw();
     }
     MainInterfaceGlobal.GraphicWin::redraw();
-    field_1E670_ = 0;
+    animation_step_ = 0;
 
     // Original 0x0041AA4B..0x0041AE02 tutorial checks publish stages and
     // callouts through the existing Base/PlayerData/TutWin/Map owners. The
@@ -5227,7 +5228,7 @@ void BaseWin::zoom(int base_id, int wait) {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0041AE40-0x0041AF12"], "reason": "Recover the original base-selection/cache operation with source-owned state and typed fields. The archived seed remains an obligation until this product definition is freshly remeasured."}
 void BaseWin::soft_zoom(int base_id) {
     if (!Win::is_visible()) {
-        UNK3(base_id);
+        focus_base(base_id);
         displayed_production_id_ = Bases[base_id].queue_production_id[0];
         return;
     }
@@ -6832,8 +6833,8 @@ void BaseWin::update_gov_buttons() {
         flatButtons_[4].set(1);
     } else {
         flatButtons_[4].set(0);
-        if (flatButtons_[4].field_A74_) {
-            flatButtons_[4].field_A74_ = 0;
+        if (flatButtons_[4].is_hovered_) {
+            flatButtons_[4].is_hovered_ = 0;
             flatButtons_[4].redraw();
         }
     }
@@ -6843,8 +6844,8 @@ void BaseWin::update_gov_buttons() {
         flatButtons_[5].set(1);
     } else {
         flatButtons_[5].set(0);
-        if (flatButtons_[5].field_A74_) {
-            flatButtons_[5].field_A74_ = 0;
+        if (flatButtons_[5].is_hovered_) {
+            flatButtons_[5].is_hovered_ = 0;
             flatButtons_[5].redraw();
         }
     }
@@ -6854,8 +6855,8 @@ void BaseWin::update_gov_buttons() {
         flatButtons_[6].set(1);
     } else {
         flatButtons_[6].set(0);
-        if (flatButtons_[6].field_A74_) {
-            flatButtons_[6].field_A74_ = 0;
+        if (flatButtons_[6].is_hovered_) {
+            flatButtons_[6].is_hovered_ = 0;
             flatButtons_[6].redraw();
         }
     }
@@ -6865,8 +6866,8 @@ void BaseWin::update_gov_buttons() {
         flatButtons_[7].set(1);
     } else {
         flatButtons_[7].set(0);
-        if (flatButtons_[7].field_A74_) {
-            flatButtons_[7].field_A74_ = 0;
+        if (flatButtons_[7].is_hovered_) {
+            flatButtons_[7].is_hovered_ = 0;
             flatButtons_[7].redraw();
         }
     }
@@ -7096,7 +7097,7 @@ void BaseWin::init() {
     spot2_.init(200);
     spot1_.init(200);
     caviar_.init();
-    caviar_.set_field_A4(0);
+    caviar_.set_shadow_enabled(0);
     camera_angles_.values[0] = 0.0f;
     camera_angles_.values[1] = 0.0f;
     camera_angles_.values[2] = 0.785f;
@@ -7258,9 +7259,9 @@ void BaseWin::init() {
     flatButtons_[4].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
         &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
         &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
-    flatButtons_[4].field_ABC_[0] = TextColourTable[62];
-    flatButtons_[4].field_ABC_[1] = TextColourTable[63];
-    flatButtons_[4].field_ABC_[2] = TextColourTable[64];
+    flatButtons_[4].state_text_color_[0] = TextColourTable[62];
+    flatButtons_[4].state_text_color_[1] = TextColourTable[63];
+    flatButtons_[4].state_text_color_[2] = TextColourTable[64];
     flatButtons_[4].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC08 / 4]));
     clear();
     say_label(0x828 / 4);
@@ -7270,9 +7271,9 @@ void BaseWin::init() {
     flatButtons_[5].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
         &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
         &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
-    flatButtons_[5].field_ABC_[0] = TextColourTable[62];
-    flatButtons_[5].field_ABC_[1] = TextColourTable[63];
-    flatButtons_[5].field_ABC_[2] = TextColourTable[64];
+    flatButtons_[5].state_text_color_[0] = TextColourTable[62];
+    flatButtons_[5].state_text_color_[1] = TextColourTable[63];
+    flatButtons_[5].state_text_color_[2] = TextColourTable[64];
     flatButtons_[5].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC0C / 4]));
     clear();
     say_label(0xA54 / 4);
@@ -7281,9 +7282,9 @@ void BaseWin::init() {
     flatButtons_[18].init(0, 18, &rect16_, this, 0);
     flatButtons_[18].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flatButtons_[18].set_bubble_text(StringTemp);
-    flatButtons_[18].field_ABC_[0] = TextColourTable[65];
-    flatButtons_[18].field_ABC_[1] = TextColourTable[66];
-    flatButtons_[18].field_ABC_[2] = TextColourTable[67];
+    flatButtons_[18].state_text_color_[0] = TextColourTable[65];
+    flatButtons_[18].state_text_color_[1] = TextColourTable[66];
+    flatButtons_[18].state_text_color_[2] = TextColourTable[67];
     clear();
     say_label(0x724 / 4);
     CharUpperA(StringTemp);
@@ -7292,9 +7293,9 @@ void BaseWin::init() {
     flatButtons_[8].set_slice_icons(&IfaceBasewinGraphics[0], &IfaceBasewinGraphics[3], &IfaceBasewinGraphics[6],
         &IfaceBasewinGraphics[1], &IfaceBasewinGraphics[4], &IfaceBasewinGraphics[7],
         &IfaceBasewinGraphics[2], &IfaceBasewinGraphics[5], &IfaceBasewinGraphics[8]);
-    flatButtons_[8].field_ABC_[0] = TextColourTable[65];
-    flatButtons_[8].field_ABC_[1] = TextColourTable[66];
-    flatButtons_[8].field_ABC_[2] = TextColourTable[67];
+    flatButtons_[8].state_text_color_[0] = TextColourTable[65];
+    flatButtons_[8].state_text_color_[1] = TextColourTable[66];
+    flatButtons_[8].state_text_color_[2] = TextColourTable[67];
     flatButtons_[8].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC18 / 4]));
     clear();
     say_label(0xA54 / 4);
@@ -7303,9 +7304,9 @@ void BaseWin::init() {
     flatButtons_[19].init(0, 19, &rect17_, this, 0);
     flatButtons_[19].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flatButtons_[19].set_bubble_text(StringTemp);
-    flatButtons_[19].field_ABC_[0] = TextColourTable[65];
-    flatButtons_[19].field_ABC_[1] = TextColourTable[66];
-    flatButtons_[19].field_ABC_[2] = TextColourTable[67];
+    flatButtons_[19].state_text_color_[0] = TextColourTable[65];
+    flatButtons_[19].state_text_color_[1] = TextColourTable[66];
+    flatButtons_[19].state_text_color_[2] = TextColourTable[67];
     clear();
     say_label(0x82C / 4);
     CharUpperA(StringTemp);
@@ -7314,9 +7315,9 @@ void BaseWin::init() {
     flatButtons_[6].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
         &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
         &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
-    flatButtons_[6].field_ABC_[0] = TextColourTable[62];
-    flatButtons_[6].field_ABC_[1] = TextColourTable[63];
-    flatButtons_[6].field_ABC_[2] = TextColourTable[64];
+    flatButtons_[6].state_text_color_[0] = TextColourTable[62];
+    flatButtons_[6].state_text_color_[1] = TextColourTable[63];
+    flatButtons_[6].state_text_color_[2] = TextColourTable[64];
     flatButtons_[6].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC10 / 4]));
     clear();
     say_label(0x830 / 4);
@@ -7326,9 +7327,9 @@ void BaseWin::init() {
     flatButtons_[7].set_slice_icons(&IfaceBasewinGraphics[9], &IfaceBasewinGraphics[12], &IfaceBasewinGraphics[15],
         &IfaceBasewinGraphics[10], &IfaceBasewinGraphics[13], &IfaceBasewinGraphics[16],
         &IfaceBasewinGraphics[11], &IfaceBasewinGraphics[14], &IfaceBasewinGraphics[17]);
-    flatButtons_[7].field_ABC_[0] = TextColourTable[62];
-    flatButtons_[7].field_ABC_[1] = TextColourTable[63];
-    flatButtons_[7].field_ABC_[2] = TextColourTable[64];
+    flatButtons_[7].state_text_color_[0] = TextColourTable[62];
+    flatButtons_[7].state_text_color_[1] = TextColourTable[63];
+    flatButtons_[7].state_text_color_[2] = TextColourTable[64];
     flatButtons_[7].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC14 / 4]));
     clear();
     say_label(0xA58 / 4);

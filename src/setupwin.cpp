@@ -99,6 +99,7 @@ Purpose: Scale the argument by the field at 0xA14 and divide by 1024.
          The owner header declares field_A14_ and field_A18_ at these offsets.
          This body reads field_A14_ directly; its semantic name remains unknown.
 // ORIGINAL: 0x004ADA80 ?UNK1@SetupWin@@QAEHH@Z 0x004ADA80-0x004ADA9D BYTE_EXACT
+// symbol    ?scale_to_width@SetupWin@@QAEHH@Z
 // size      29 bytes
 // prototype int (__thiscall ?UNK1@SetupWin@@QAEHH@Z)(SetupWin* this, int)
 // callers   0   call targets   0
@@ -108,7 +109,7 @@ Purpose: Scale the argument by the field at 0xA14 and divide by 1024.
 Return Value: (field_A14 * a1) / 1024, truncated toward zero
 Status: Complete
 */
-int SetupWin::UNK1(int pos) {
+int SetupWin::scale_to_width(int pos) {
     const int32_t scale = static_cast<int32_t>(screen_width_);
     return static_cast<int32_t>(static_cast<uint32_t>(scale)
                                 * static_cast<uint32_t>(pos)) / 1024;
@@ -130,6 +131,7 @@ Purpose: As UNK1, over the field at 0xA18 and dividing by 768.
          plausible account of what these two scale and is NOT what the recovery
          rests on; the arithmetic is.
 // ORIGINAL: 0x004ADAA0 ?UNK2@SetupWin@@QAEHH@Z 0x004ADAA0-0x004ADAC4 BYTE_EXACT
+// symbol    ?scale_to_height@SetupWin@@QAEHH@Z
 // size      36 bytes
 // prototype int (__thiscall ?UNK2@SetupWin@@QAEHH@Z)(SetupWin* this, int)
 // callers   0   call targets   0
@@ -139,7 +141,7 @@ Purpose: As UNK1, over the field at 0xA18 and dividing by 768.
 Return Value: (field_A18 * a1) / 768, truncated toward zero
 Status: Complete
 */
-int SetupWin::UNK2(int pos) {
+int SetupWin::scale_to_height(int pos) {
     const int32_t scale = static_cast<int32_t>(screen_height_);
     return static_cast<int32_t>(static_cast<uint32_t>(scale)
                                 * static_cast<uint32_t>(pos)) / 768;

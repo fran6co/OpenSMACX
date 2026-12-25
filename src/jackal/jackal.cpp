@@ -205,7 +205,7 @@ Status: Complete
 */
 
 void __cdecl jackal_close() {
-    sub_62d100();
+    release_direct_draw();
     Time::close_class();
     WinDisplayInit.teardown();
     CheckButton::close_class();

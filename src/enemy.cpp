@@ -118,7 +118,7 @@ int __cdecl garrison_check(int base_id) {
     }
     int garrison = (sp_count + 2) / 3 + (Bases[base_id].population_size + 1) / 4 + 1;
     if (has_fac(FAC_HEADQUARTERS, base_id, 0)
-        || bit_at(Bases[base_id].x, Bases[base_id].y) & BIT_UNK_40000000
+        || bit_at(Bases[base_id].x, Bases[base_id].y) & BIT_DOUBLE_SEA
         || is_objective(base_id)) {
         garrison++;
     }
@@ -3054,7 +3054,7 @@ int __cdecl alien_move(int veh_id) {
             if (best_offset >= 25 && anything_at(x2, y2) >= 0) {
                 dir_selected = -1;
             }
-        } else if (stack_check(veh_id, STACK_ARTILLERY, -1, -1, -1) <= 1 && bit_at(x, y) & BIT_UNK_4000) {
+        } else if (stack_check(veh_id, STACK_ARTILLERY, -1, -1, -1) <= 1 && bit_at(x, y) & BIT_CANAL_COAST) {
             dir_selected = -1;
         }
     }
@@ -4157,7 +4157,7 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
             }
             if (!at_climax(faction_id) || PlayersData[faction_id].ai_fight < 0
                 || !(GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)) {
-                if (has_treaty(faction_id, target_faction, DTREATY_UNK_80000)) {
+                if (has_treaty(faction_id, target_faction, DTREATY_MAJOR_ATROCITY_VICTIM)) {
                     if (PlayersData[faction_id].major_atrocities >= PlayersData[target_faction].major_atrocities
                         && PlayersData[faction_id].mil_strength_1 * 2 >= PlayersData[target_faction].mil_strength_1
                         && !at_climax(faction_id)) {
@@ -5934,7 +5934,7 @@ L_56e62d:
     } else if (!home_dist && !retreat && region_plan
         && stack_check(veh_id, STACK_ARTILLERY, -1, -1, -1) <= 1
         && triad != TRIAD_SEA
-        && ((map_loc(x, y)->bit & BIT_UNK_4000) || region_plan != 2)) {
+        && ((map_loc(x, y)->bit & BIT_CANAL_COAST) || region_plan != 2)) {
         goto L_578b34;
     }
 
@@ -7794,7 +7794,7 @@ L_574a7e:
                                 continue;
                             }
                             diplomacy_check(owner, faction_id, 0);
-                            if (!DiploScratchFA60 && !DiploScratchFA3C) {
+                            if (!DiploHostility && !DiploGreatSatan) {
                                 continue;
                             }
                         } else if (has_treaty(faction_id, owner, 4)) {

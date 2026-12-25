@@ -33,16 +33,16 @@ class SelectPartWin : public GraphicWin {
 
   // RECOVERY_MEMBER: v2 SelectPartWin scroll_ Scroll 0xA14 0x004328B0
   Scroll scroll_;                 // +0x0A14
-  int field_2B60_;               // first visible index
-  int field_2B64_;               // visible cell count
+  int first_part_;               // first visible index
+  int parts_per_page_;               // visible cell count
   // RECOVERY_MEMBER: v1 SelectPartWin faction_id_ 0x2B68 0x00434006
   int faction_id_;
-  int field_2B6C_;               // cells per row
-  int field_2B70_;
-  int field_2B74_;               // total entry count
+  int parts_per_row_;               // cells per row
+  int rows_per_page_;
+  int part_count_;               // total entry count
   int field_2B78_;
   int field_2B7C_;
-  int field_2B80_;               // highlighted index
+  int selected_part_;               // highlighted index
   // RECOVERY_MEMBER: v1 SelectPartWin part_kind_ 0x2B84 0x0043402D
   int part_kind_;
   // RECOVERY_MEMBER: v1 SelectPartWin chassis_id_ 0x2B88 0x0043400F
@@ -67,7 +67,7 @@ class SelectPartWin : public GraphicWin {
   // argument. No consumer of this pointer has been established.
   // RECOVERY_MEMBER: v1 SelectPartWin palette_ 0x4644 0x0043403F
   unsigned char *palette_;
-  int field_4648_;               // draw/hover result
+  int selected_part_drawn_;               // draw/hover result
 };
 
 static_assert(sizeof(SelectPartWin) == 0x464C,

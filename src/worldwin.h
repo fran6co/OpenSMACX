@@ -33,7 +33,7 @@
 class WorldWin : public GraphicWin {
   friend class MapWin;  // MapWin::init identifies the embedded world map.
  public:
-  void UNK1();
+  void init_bounds();
   void right_menu(int x, int y);
   void click(int a1, int a2, int button, int is_double);
   void draw_box();

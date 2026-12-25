@@ -137,8 +137,8 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
   int init(int left, int top, int right, int bottom, Heap *heap) { close(); return Dialog::init(left, top, right, bottom, heap); }
   int init(Heap *heap) { close(); return Dialog::init(heap); }
 
-  void UNK1(int pos);
-  int UNK2(int pos);
+  void flip_position(int pos);
+  int is_position_checked(int pos);
   void set_state_pos(int pos, int state);
   void set_state_id(int id, int value);
   // 0x0060EA10: find the item by id and toggle its bit in Dialog's shared
@@ -163,7 +163,7 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
   // The vbtable pointer is EMITTED by the compiler now.
   // Signed row cursor: original 0x60F90C..0x60F941 clamps decrement and
   // increment with signed comparisons; 0x60F980..0x60F993 repairs negatives.
-  int field_4_;  // 0x0004
+  int focused_position_;  // 0x0004
   // Key handling loads and invokes this cell at original 0x0060F9BD/0x0060F9D1.
   // Registration/producer remains unknown; the selected-position word is passed.
   // RECOVERY_MEMBER: v1 CheckBox key_notification_callback_ 0x8 0x0060F8B0

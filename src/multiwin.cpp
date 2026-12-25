@@ -206,12 +206,12 @@ void MultiWin::on_left_click(int x, int y) {
         const uint32_t bit = 1u << faction;
         if (MultiWindowContactStatusMask & bit) {
             MultiWindowContactStatusMask &= ~bit;
-            NetDaemonNet.field_1BD0_ |= bit;
+            NetDaemonNet.chat_recipient_mask_ |= bit;
             draw(0);
             return;
         }
-        if (NetDaemonNet.field_1BD0_ & bit) {
-            NetDaemonNet.field_1BD0_ &= ~bit;
+        if (NetDaemonNet.chat_recipient_mask_ & bit) {
+            NetDaemonNet.chat_recipient_mask_ &= ~bit;
             draw(0);
             return;
         }
@@ -301,10 +301,10 @@ void MultiWin::on_right_click(int x, int y) {
         if (mask & bit) {
             mask &= ~bit;
             MultiWindowContactStatusMask = mask;
-            NetDaemonNet.field_1BD0_ |= bit;
+            NetDaemonNet.chat_recipient_mask_ |= bit;
             draw(0);
-        } else if (NetDaemonNet.field_1BD0_ & bit) {
-            NetDaemonNet.field_1BD0_ &= ~bit;
+        } else if (NetDaemonNet.chat_recipient_mask_ & bit) {
+            NetDaemonNet.chat_recipient_mask_ &= ~bit;
             draw(0);
         } else {
             MultiWindowContactStatusMask |= bit;
@@ -354,9 +354,9 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
 
   uint32_t selected_turn_word;
   if (ConsoleControlTurnActive) {
-    selected_turn_word = NetDaemonNet.field_1B6C_;
+    selected_turn_word = NetDaemonNet.turn_sent_mask_;
   } else {
-    selected_turn_word = NetDaemonNet.field_1B68_;
+    selected_turn_word = NetDaemonNet.turn_done_mask_;
   }
   if (IsMultiplayerNet &&
       (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
@@ -365,7 +365,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
     if (MultiWindowContactStatusMask & (1 << faction_id)) {
       variant = 1;
     } else {
-      variant = (NetDaemonNet.field_1BD0_ & (1 << faction_id)) ? 2 : 0;
+      variant = (NetDaemonNet.chat_recipient_mask_ & (1 << faction_id)) ? 2 : 0;
     }
     sprites2_[variant].draw(canvas, icon_rect.left,
                          (icon_rect.bottom - sprites2_[0].height() - icon_rect.top) / 2
@@ -442,7 +442,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
             if (NetDaemonNet.locks_.records_[faction_id].active()) {
               says("(?)");
             } else if (NetDaemonNet.primary_state_.leading_words_[0] &&
-                       NetDaemonNet.field_1B7C_ && faction_bit) {
+                       NetDaemonNet.open_channel_mask_ && faction_bit) {
               says("(@)");
             }
           }
@@ -809,7 +809,8 @@ void MultiWin::on_redraw() { draw(0); }
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00479900 ?UNK2@MultiWin@@QAEXXZ 0x00479900-0x00479964 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00479900.cpp", "image:terranx_original.exe:0x00479900", "source:src/maininterface.h:SubInterfaceTable and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
-void MultiWin::UNK2() {
+// symbol    ?measure_layout@MultiWin@@QAEXXZ
+void MultiWin::measure_layout() {
     const int row_height = sprite5_.height();
     const int footer_height = sprite7_.height();
     const int header_height = sprite3_.height();
@@ -1009,9 +1010,9 @@ void MultiWin::init() {
         flat_button2_.set_report_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
         // 0x0047A28E: the colours are stored this-relative, not through
         // set_slice_colours' receiver register.
-        flat_button2_.field_ABC_[0] = 0x65;
-        flat_button2_.field_ABC_[1] = 0x41;
-        flat_button2_.field_ABC_[2] = 0x41;
+        flat_button2_.state_text_color_[0] = 0x65;
+        flat_button2_.state_text_color_[1] = 0x41;
+        flat_button2_.state_text_color_[2] = 0x41;
         flat_button2_.redraw();
         top -= sprite7_.height();
     }
@@ -1024,9 +1025,9 @@ void MultiWin::init() {
         flat_button1_.hide();
         flat_button1_.set_report_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
         // 0x0047A34E: stored this-relative, as for flat_button2_.
-        flat_button1_.field_ABC_[0] = 0x65;
-        flat_button1_.field_ABC_[1] = 0x41;
-        flat_button1_.field_ABC_[2] = 0x41;
+        flat_button1_.state_text_color_[0] = 0x65;
+        flat_button1_.state_text_color_[1] = 0x41;
+        flat_button1_.state_text_color_[2] = 0x41;
         flat_button1_.redraw();
     }
 

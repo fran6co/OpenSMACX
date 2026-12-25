@@ -460,8 +460,8 @@ int __cdecl veh_pick(int veh_id, const char *label, int flags) {
 
     popup.picture_scale_ = 1;
     popup.picture_divisor_ = 2;
-    popup.dialogs().SpriteBox::field_1C_ = 1;
-    popup.dialogs().SpriteBox::field_20_ = 2;
+    popup.dialogs().SpriteBox::scale_numerator_ = 1;
+    popup.dialogs().SpriteBox::scale_denominator_ = 2;
 
     int listed_count = 0;
     // The stack walk is an inline expansion (0x48D175..0x48D1A6) in

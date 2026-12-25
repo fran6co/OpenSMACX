@@ -23,7 +23,7 @@
 
 struct BufferSpecialText;
 
-int __cdecl sub_62d100();
+int __cdecl release_direct_draw();
 
 class Palette;
 class Sprite;
@@ -664,8 +664,8 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // the DIB's dimensions for the final BitBlt.
   friend class Win;
   // Shared display init/teardown own ScreenBuffer's borrowed COM handles.
-  friend int __cdecl sub_62cd50(int bit_depth);
-  friend int __cdecl sub_62d100();
+  friend int __cdecl init_direct_draw(int bit_depth);
+  friend int __cdecl release_direct_draw();
 
   // Caviar::init_class reads the two voxel scene surfaces' `dib_bits_` into
   // its render record - the image reads BufferA/BufferB + 0x54 by fixed

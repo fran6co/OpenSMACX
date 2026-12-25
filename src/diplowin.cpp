@@ -140,7 +140,7 @@ Purpose: Publish the (a1,a2) id pair into the 0x30-byte dialog entry slot
 
 // ORIGINAL: 0x00441040 sub_441040 0x00441040-0x004410F1 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["DiploWin owns stringBox_ at +0xA388; StringBox::stringList_ is at +0x2B70, giving the exact original StringList receiver at DiplomacyWindow+0xCEF8 = 0x00747BD0.", "The pinned words 0x747BD8/BC/E0/E4 therefore map to StringList head_/current_/entry_count_/current_position_; 0x737CD8 is the typed 8x8 destination list table."], "reason": "Move the global callback into the owner of both the observed source StringList member and destination transcript array; preserve cursor caching, pair-index arithmetic, target-field writes and add order."}
-// symbol    ?sub_441040@@YAXHH@Z
+// symbol    ?save_chat_history@@YAXHH@Z
 // TRIED: void __cdecl(int a1, int a2), direct linked-list walk transcription; diverges at #29 mov vs cmp, not chased further
 // size      177 bytes
 // prototype
@@ -154,7 +154,7 @@ Status: Coverage transcription - unclaimed body; the walk now goes through
 */
 
 
-void __cdecl sub_441040(int first_faction, int second_faction) {
+void __cdecl save_chat_history(int first_faction, int second_faction) {
     StringList &source = DiplomacyWindow.shared_string_box().strings();
     if (first_faction > second_faction) {
         swap(&first_faction, &second_faction);
@@ -177,7 +177,7 @@ Purpose: Refill one hot-seat chat view: order the two record indices, clear
 
 // ORIGINAL: 0x00441100 sub_441100 0x00441100-0x004411EC FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["diplowin.cpp owns the direct DiploWin::exec caller, the shared DiplomacyWindow StringBox/EditBox and the typed DiplomacyChatHistory array.", "The original implementation clears both shared controls, normalizes the pair, then reads the last three entries from the selected list in its existing order."], "reason": "Move the complete externally named callback from the catch-all leaf TU into the owning diplomacy TU; retain normalization, clear order, loop bounds and typed list/control behavior."}
-// symbol    ?sub_441100@@YAXHH@Z
+// symbol    ?restore_chat_history@@YAXHH@Z
 // TRIED: signature had no params in the fallback head (IDA guessed 2 stack ints, confirmed by [ebp+8]/[ebp+0xc] reads before any push, and no meaningful eax at ret so void not int - both changed). Landed at MISMATCH (90% mnemonic similarity, 11 edits).
 // size      236 bytes
 // prototype
@@ -192,7 +192,7 @@ Status: The body now lives beside the real DiplomacyWindow StringBox/EditBox
 */
 // The shared window is the typed DiplomacyWindow object; its saved entries are
 // held in the 8x8 StringList table at the observed 0x737CD8 storage region.
-void __cdecl sub_441100(int faction_id, int faction_id_with) {
+void __cdecl restore_chat_history(int faction_id, int faction_id_with) {
   if (faction_id > faction_id_with)
     swap(&faction_id, &faction_id_with);
   DiplomacyWindow.shared_string_box().clear();
@@ -256,7 +256,8 @@ void __cdecl DiploWin::string_callback(int faction_id, int unused) {
 }
 
 // ORIGINAL: 0x004412D0 ?UNK1@DiploWin@@QAEXXZ 0x004412D0-0x004412ED BYTE_EXACT
-void DiploWin::UNK1() {
+// symbol    ?clear_chat@DiploWin@@QAEXXZ
+void DiploWin::clear_chat() {
     stringBox_.clear();
     editBox_.set_text(0);
 }
@@ -279,6 +280,7 @@ void DiploWin::new_chat(char *text, int faction_id) {
 /*
 Purpose: Clear the two cached values at 0xA24 and 0xA28.
 // ORIGINAL: 0x004413B0 ?UNK2@DiploWin@@QAEXXZ 0x004413B0-0x004413BE BYTE_EXACT
+// symbol    ?clear_offer_states@DiploWin@@QAEXXZ
 // size      14 bytes
 // prototype void (__thiscall ?UNK2@DiploWin@@QAEXXZ)(DiploWin* this)
 // callers   0   call targets   0
@@ -288,7 +290,7 @@ Purpose: Clear the two cached values at 0xA24 and 0xA28.
 Return Value: n/a
 Status: Complete
 */
-void DiploWin::UNK2() {
+void DiploWin::clear_offer_states() {
     for (int side = 0; side != 2; ++side) {
         offer_state_[side] = 0;
     }
@@ -312,6 +314,7 @@ Purpose: Clear one entry of the array at 0xA1C, then clear the two words at
          compiler effects remain a restoration obligation, not a valid
          C++ array-domain claim.
 // ORIGINAL: 0x004413C0 ?UNK3@DiploWin@@QAEXH@Z 0x004413C0-0x004413E2 BYTE_EXACT
+// symbol    ?clear_offers@DiploWin@@QAEXH@Z
 // size      34 bytes
 // prototype void (__thiscall ?UNK3@DiploWin@@QAEXH@Z)(DiploWin* this, int)
 // callers   0   call targets   0
@@ -321,7 +324,7 @@ Purpose: Clear one entry of the array at 0xA1C, then clear the two words at
 Return Value: n/a
 Status: Complete
 */
-void DiploWin::UNK3(int offer_side) {
+void DiploWin::clear_offers(int offer_side) {
     offer_count_[offer_side] = 0;
     for (int side = 0; side != 2; ++side) {
         offer_state_[side] = 0;
@@ -353,7 +356,7 @@ void DiploWin::kill_offer(int side, int offer_index) {
         }
         offer_count_[side]--;
         DiploOffersDirty = 1;
-        UNK2();
+        clear_offer_states();
         redraw();
     }
 }
@@ -409,7 +412,7 @@ found:
     {
         offer_type_[side][i] = offer_type;
         offer_value_[side][i] = offer_value;
-        UNK2();
+        clear_offer_states();
         if (side == 0) {
             message_data(0x1506, faction_id_with_,
                         offer_type, offer_value, side, side);
@@ -1753,9 +1756,9 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   editBox_.set_frame_width(0);
   editBox_.set_text_color(ChatItemIdTable[faction_id_],
                           ChatShadowColors[faction_id_], 1, 1);
-  editBox_.set_field_B20(0x41);
-  editBox_.set_field_B24(ChatItemIdTable[faction_id_]);
-  editBox_.set_field_B14(0x80);
+  editBox_.set_text_background(0x41);
+  editBox_.set_text_foreground(ChatItemIdTable[faction_id_]);
+  editBox_.set_max_length(0x80);
 
   // 0x444754: computed and never read (dead stores into rc in the image).
   // The Mac writes left, right, top, bottom: expand_rect, not four edits.
@@ -1790,7 +1793,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   editBox_.set_text(0);
 
   if (IsMultiplayerPBEM != 0) {
-    sub_441100(faction_id_, faction_id_with_);
+    restore_chat_history(faction_id_, faction_id_with_);
     for (side = 0; side < 2; ++side) {
       offer_count_[side] = OfferResetCells[faction_id_][faction_id_with_].count_[side];
       offer_state_[side] = OfferResetCells[faction_id_][faction_id_with_].state_[side];
@@ -1802,8 +1805,8 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
       }
     }
   } else {
-    UNK3(0);
-    UNK3(1);
+    clear_offers(0);
+    clear_offers(1);
   }
 
   CommlinkPending = 1;
@@ -1842,7 +1845,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   set_modal(0, pop_expire, &MainInterfaceGlobal);
 
   if (IsMultiplayerPBEM != 0) {
-    sub_441040(faction_id_, faction_id_with_);
+    save_chat_history(faction_id_, faction_id_with_);
 
     // Each side is stored twice: in the local cell as seen from here, and
     // mirrored into the counterpart's cell with the parties swapped.

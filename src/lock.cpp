@@ -296,9 +296,9 @@ Return Value: n/a
 Status: Complete
 */
 void Lock::clear() {
-    field_E0_ = 0;
-    field_E4_ = 0;
-    field_E8_ = 0;
+    global_owner_ = 0;
+    global_held_ = 0;
+    global_reply_ = 0;
     for (int record = 0; record < 8; ++record) {
         // IMAGE ORDER: both entries' flag/second/first, THEN the record's
         // own flag byte last - not the record's flag first.
@@ -356,9 +356,9 @@ Return Value: n/a
 Status: Complete
 */
 void Lock::unlock(int slot) {
-    if (field_E0_ == static_cast<uint32_t>(slot)) {
-        field_E0_ = 0;
-        field_E4_ = 0;
+    if (global_owner_ == static_cast<uint32_t>(slot)) {
+        global_owner_ = 0;
+        global_held_ = 0;
     }
     PlayerLock &record = records_[slot];
     for (int entry = 0; entry < 2; ++entry) {
@@ -386,12 +386,12 @@ void Lock::check_global() {
     if (current_server() == 0) {
         return;
     }
-    if (field_E4_ == 0) {
+    if (global_held_ == 0) {
         return;
     }
     for (int index = 1; index < 8; ++index) {
         // Skip the record whose slot IS the global lock's own owner.
-        if (index == static_cast<int>(field_E0_)) {
+        if (index == static_cast<int>(global_owner_)) {
             continue;
         }
         for (int entry = 0; entry < 2; ++entry) {
@@ -402,8 +402,8 @@ void Lock::check_global() {
     }
     // IMAGE ORDER: field_E4_ cleared BEFORE the call, though its arguments
     // are already pushed by then.
-    field_E4_ = 0;
-    message_data(0x1205, static_cast<int>(field_E0_), 0, 0, 0, 0);
+    global_held_ = 0;
+    message_data(0x1205, static_cast<int>(global_owner_), 0, 0, 0, 0);
 }
 
 
@@ -426,15 +426,15 @@ int Lock::check_global_2(int owner) {
     if (current_server() == 0) {
         return 0;
     }
-    if (field_E4_ == 0) {
+    if (global_held_ == 0) {
         return 0;
     }
-    if (static_cast<uint32_t>(owner) != field_E0_) {
+    if (static_cast<uint32_t>(owner) != global_owner_) {
         return 0;
     }
     for (int index = 1; index < 8; ++index) {
         // Skip the record whose slot IS the global lock's own owner.
-        if (index == static_cast<int>(field_E0_)) {
+        if (index == static_cast<int>(global_owner_)) {
             continue;
         }
         for (int entry = 0; entry < 2; ++entry) {
@@ -443,7 +443,7 @@ int Lock::check_global_2(int owner) {
             }
         }
     }
-    field_E4_ = 0;
+    global_held_ = 0;
     return 1;
 }
 
@@ -463,11 +463,11 @@ Return Value: 0 on success, 1 when another owner holds the lock
 Status: Complete
 */
 int Lock::global_lock(int owner) {
-    if (field_E0_ != 0 && field_E0_ != static_cast<uint32_t>(owner)) {
+    if (global_owner_ != 0 && global_owner_ != static_cast<uint32_t>(owner)) {
         return 1;
     }
-    field_E0_ = static_cast<uint32_t>(owner);
-    field_E4_ = 1;
+    global_owner_ = static_cast<uint32_t>(owner);
+    global_held_ = 1;
     return 0;
 }
 
@@ -496,7 +496,7 @@ Status: Complete
 */
 int Lock::lock(int slot, int flags, int first_x, int first_y, int second_flags, int second_x, int second_y) {
     // Refuse when another owner already holds the global lock.
-    if (field_E0_ != 0 && field_E0_ != static_cast<uint32_t>(slot)) {
+    if (global_owner_ != 0 && global_owner_ != static_cast<uint32_t>(slot)) {
         return 1;
     }
     const int take_global = flags & 2;
@@ -523,15 +523,15 @@ failed:
             record.entries_[entry].unlock(slot);
         }
         record.active_ = 0;
-        if (field_E0_ == static_cast<uint32_t>(slot)) {
-            field_E4_ = 0;
-            field_E0_ = 0;
+        if (global_owner_ == static_cast<uint32_t>(slot)) {
+            global_held_ = 0;
+            global_owner_ = 0;
         }
         return 1;
     }
 
-    if (take_global && current_server() != 0 && field_E4_ != 0) {
-        const uint32_t owner = field_E0_;
+    if (take_global && current_server() != 0 && global_held_ != 0) {
+        const uint32_t owner = global_owner_;
         for (int index = 1; index < 8; ++index) {
             if (static_cast<uint32_t>(index) == owner) {
                 continue;
@@ -542,7 +542,7 @@ failed:
                 }
             }
         }
-        field_E4_ = 0;
+        global_held_ = 0;
         message_data(0x1205, static_cast<int>(owner), 0, 0, 0, 0);
     }
     return 0;
@@ -587,7 +587,7 @@ Return Value: 1 when a lock is engaged, 0 otherwise
 Status: Complete
 */
 int Lock::any_locks() {
-    if (field_E0_ != 0) {
+    if (global_owner_ != 0) {
         return 1;
     }
     const GameDataLockMaskBytes mask = GameDataStateStorage.fields_.lock_masks_;

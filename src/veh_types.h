@@ -298,7 +298,7 @@ enum VehFlagsBitfield {
 };
 
 enum VehStateBitfield {
-    VSTATE_UNK_1 = 0x1,
+    VSTATE_IN_TRANSPORT = 0x1,
     VSTATE_UNK_2 = 0x2,
     VSTATE_FOUGHT_THIS_TURN = 0x4, // inferred (H11): set on combatants in battle; repair skips them
     VSTATE_ATTACKED_IN_FIELD = 0x8, // inferred (H13): battle_fight sets it on a defender hit outside a base; repair_phase clears it at a base, bunker or airbase

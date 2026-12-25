@@ -51,18 +51,18 @@ class Menu : public GraphicWin {
  public:
   void on_left_down(int x, int y) override;
   void on_left_up(int xCoord, int yCoord) override;
-  void UNK1();
+  void clear_entries();
   void hide_menus();
   void on_mouse_move(int a1, int a2) override;
   // The slot-17 callback is an 18-byte forwarder to this owner tracker.
   void mouse_move(int a1, int a2);
   int UNK2(int a);
   int UNK5(int a, int b, int c, int d);
-  int UNK11(int menu_id, int item_id);
-  int UNK6(int menu_id);
-  int UNK7(int menu_id);
-  int UNK8(int menu_id);
-  int UNK9(int menu_id);
+  int item_id_to_index(int menu_id, int item_id);
+  int hide_entry(int menu_id);
+  int show_entry(int menu_id);
+  int disable_entry(int menu_id);
+  int enable_entry(int menu_id);
   int UNK4(int a, int b, int c);
   Menu();
   static void set_def_font(Font *font);
@@ -74,7 +74,7 @@ class Menu : public GraphicWin {
   int on_key_click(int repeat, int key) override;
   void on_redraw() override;
   int add_menu(int menu_id, char *text, int left_justified);
-  int UNK10(int menu_id, char *text);
+  int set_entry_text(int menu_id, char *text);
   void set_menu_proc(MenuProc proc);
   void menu_event(int id);
   int id_to_index(int id);
@@ -88,7 +88,7 @@ class Menu : public GraphicWin {
   int add_menu_item(int menu_id, int item_id, char *text);
   int add_separator(int menu_id, int item_id);
   int rename_menu_item(int menu_id, int item_id, char *text);
-  int UNK12(int menu_id, int item_id);
+  int item_index_to_id(int menu_id, int item_id);
 
  private:
   // AlphaMenu::on_adjust_pulldown_pos is an inherited-owner operation: the
@@ -103,8 +103,8 @@ class Menu : public GraphicWin {
   int count_;
   uint32_t field_A1C_;  // 0x0a1c
   uint32_t field_A20_;
-  int field_A24_;  // selected entry index; -1 means no selected menu
-  uint32_t field_A28_;
+  int open_index_;  // selected entry index; -1 means no selected menu
+  uint32_t menu_flags_;
   Spot spot_;
   MenuEntry entries_[15];
 

@@ -80,23 +80,23 @@ static int listbox_frame_edge_count(uint32_t stored_count) {
 // RECOVERY_BINDING: v1 {"evidence": ["promoted historical seed src/recovered/units/00609db0.cpp", "Original constructor/destructor direct-call receivers and unwind stages"], "reason": "609DB0 calls GraphicWin and Dialog constructors only for the hidden most-derived ABI flag, then stores own defaults. Genuine virtual bases synthesize this flag; it is not an explicit int source parameter."}
 // symbol    ??0ListBox@@QAE@XZ
 ListBox::ListBox() {
-    field_4_ = 0;
-    field_8_ = 0;
-    field_10_ = ListBoxDefault10;
-    field_14_ = ListBoxDefault14;
-    field_18_ = 0;
-    field_1C_ = 0;
-    field_20_ = 0;
-    field_24_ = ListBoxDefault24;
-    field_28_ = ListBoxCloseDynamicDefault;
-    field_2C_ = ListBoxDefault2C;
+    multiple_selection_ = 0;
+    selection_changed_ = 0;
+    row_text_color_ = ListBoxDefault10;
+    selected_fill_color_ = ListBoxDefault14;
+    first_visible_ = 0;
+    visible_count_ = 0;
+    content_extent_ = 0;
+    selected_frame_upper_ = ListBoxDefault24;
+    selected_frame_lower_ = ListBoxCloseDynamicDefault;
+    frame_thickness_ = ListBoxDefault2C;
     draw_callback_ = 0;
     write_callback_ = 0;
     fill_callback_ = 0;
     selection_callback_ = 0;
     double_click_callback_ = 0;
     frame_width_ = 1;
-    field_C_ = 0;
+    scroll_axes_ = 0;
 }
 
 /*
@@ -181,16 +181,16 @@ void ListBox::close() {
     // The Dialog::frame_width_ = 1 store
     // below is reached through the runtime vbtable displacement, as the
     // image does - its access-and-naming pass is the recorded follow-up.
-    field_4_ = 0;
-    field_8_ = 0;
-    field_18_ = 0;
-    field_1C_ = 0;
-    field_20_ = 0;
-    field_24_ = ListBoxDefault24;
-    field_28_ = ListBoxCloseDynamicDefault;     // 0x009B8EE0
-    field_2C_ = ListBoxDefault2C;
-    field_10_ = ListBoxDefault10;
-    field_14_ = ListBoxDefault14;
+    multiple_selection_ = 0;
+    selection_changed_ = 0;
+    first_visible_ = 0;
+    visible_count_ = 0;
+    content_extent_ = 0;
+    selected_frame_upper_ = ListBoxDefault24;
+    selected_frame_lower_ = ListBoxCloseDynamicDefault;     // 0x009B8EE0
+    frame_thickness_ = ListBoxDefault2C;
+    row_text_color_ = ListBoxDefault10;
+    selected_fill_color_ = ListBoxDefault14;
     // Dialog::frame_width_ = 1, re-arming it through the virtual base as a
     // plain member write.
     frame_width_ = 1;
@@ -199,7 +199,7 @@ void ListBox::close() {
     fill_callback_ = 0;
     selection_callback_ = 0;
     double_click_callback_ = 0;
-    field_C_ = 0;
+    scroll_axes_ = 0;
 }
 
 /*
@@ -254,7 +254,7 @@ found:
 void ListBox::set_selected_pos(int position, int notify) {
     int moved = 0;
     // An unchanged position with no pending change returns without redraw.
-    if (position == Dialog::selected_position_ && field_8_ == 0) {
+    if (position == Dialog::selected_position_ && selection_changed_ == 0) {
         return;
     }
 
@@ -262,29 +262,29 @@ void ListBox::set_selected_pos(int position, int notify) {
     if (position >= 0) {
         // The scroll position is updated in place; the step is re-read
         // every iteration.
-        while (Dialog::selected_position_ < field_18_) {
+        while (Dialog::selected_position_ < first_visible_) {
             moved = 1;
-            field_18_ -= Dialog::column_count_ > 1 ? Dialog::row_count_ : 1;
-            if (field_18_ < 0) {
-                field_18_ = 0;
+            first_visible_ -= Dialog::column_count_ > 1 ? Dialog::row_count_ : 1;
+            if (first_visible_ < 0) {
+                first_visible_ = 0;
             }
         }
-        if (Dialog::item_list_.num() <= static_cast<int>(field_1C_)) {
-            field_18_ = 0;
+        if (Dialog::item_list_.num() <= static_cast<int>(visible_count_)) {
+            first_visible_ = 0;
         } else {
             while (Dialog::selected_position_ >=
-                   static_cast<int>(field_18_ + field_1C_)) {
-                field_18_ += Dialog::column_count_ > 1 ? Dialog::row_count_ : 1;
+                   static_cast<int>(first_visible_ + visible_count_)) {
+                first_visible_ += Dialog::column_count_ > 1 ? Dialog::row_count_ : 1;
                 moved = 1;
             }
         }
 
         if (moved != 0 &&
-            Dialog::item_list_.num() > static_cast<int>(field_1C_)) {
+            Dialog::item_list_.num() > static_cast<int>(visible_count_)) {
             if (Dialog::column_count_ > 1) {
-                set_horz_pos(field_18_);
+                set_horz_pos(first_visible_);
             } else {
-                set_vert_pos(field_18_);
+                set_vert_pos(first_visible_);
             }
         }
 
@@ -337,7 +337,7 @@ Purpose: Recompute the list's layout metrics from the Dialog entry list: the
 // rather than holding adjusted base references across that call.
 int ListBox::calculate_dimensions() {
     if (Dialog::item_list_.num() == 0) return 7;
-    field_C_ = 0;
+    scroll_axes_ = 0;
 
     Buffer::set_text_color(Dialog::text_color_a_, Dialog::text_color_b_,
                           Dialog::text_color_c_, Dialog::text_color_d_);
@@ -361,7 +361,7 @@ int ListBox::calculate_dimensions() {
     if (max_width == 0) max_width = static_cast<int>(Dialog::requested_width_);
 
     // Use unsigned intermediates for the original x86 dword wraparound.
-    Dialog::item_width_ = Dialog::cell_spacing_ + 2u + field_2C_ * 2u
+    Dialog::item_width_ = Dialog::cell_spacing_ + 2u + frame_thickness_ * 2u
                      + Dialog::glyph_width_ + static_cast<uint32_t>(max_width);
     if (static_cast<int32_t>(Dialog::fixed_item_height_) == -1)
         Dialog::item_height_ = static_cast<uint32_t>(Buffer::text_line_height())
@@ -408,19 +408,19 @@ int ListBox::calculate_dimensions() {
         || (tmp = static_cast<int>(Dialog::requested_height_), tmp == 0)) {
         Dialog::laid_out_height_ = static_cast<uint32_t>(Dialog::item_height_)
                          * static_cast<uint32_t>(Dialog::row_count_)
-                         - Dialog::cell_spacing_ + Dialog::field_3C_
-                         + Dialog::field_38_;
+                         - Dialog::cell_spacing_ + Dialog::bottom_inset_
+                         + Dialog::top_inset_;
     } else {
         Dialog::laid_out_height_ = static_cast<uint32_t>(tmp);
-        uint32_t rows_numerator = Dialog::laid_out_height_ - Dialog::field_3C_
-                                - Dialog::field_38_ + Dialog::cell_spacing_;
+        uint32_t rows_numerator = Dialog::laid_out_height_ - Dialog::bottom_inset_
+                                - Dialog::top_inset_ + Dialog::cell_spacing_;
         Dialog::row_count_ = static_cast<int32_t>(rows_numerator)
                           / static_cast<int32_t>(Dialog::item_height_);
         if ((iFlags_ & 0x40) == 0) {
             int columns = Dialog::column_count_;
             uint32_t product = static_cast<uint32_t>(Dialog::row_count_)
                              * static_cast<uint32_t>(Dialog::column_count_);
-            if (static_cast<int32_t>(product) < static_cast<int32_t>(field_20_)) {
+            if (static_cast<int32_t>(product) < static_cast<int32_t>(content_extent_)) {
                 if (columns > 1) {
                     Dialog::laid_out_height_ = static_cast<uint32_t>(Dialog::requested_height_)
                                      - static_cast<uint32_t>(ScrollBarThickness);
@@ -437,8 +437,8 @@ int ListBox::calculate_dimensions() {
 
     Dialog::item_height_ -= Dialog::cell_spacing_;
     int margin = Dialog::cell_spacing_;
-    uint32_t height_numerator = Dialog::laid_out_height_ - Dialog::field_3C_
-                              - Dialog::field_38_ + Dialog::cell_spacing_;
+    uint32_t height_numerator = Dialog::laid_out_height_ - Dialog::bottom_inset_
+                              - Dialog::top_inset_ + Dialog::cell_spacing_;
     uint32_t height_denominator = Dialog::item_height_ + Dialog::cell_spacing_;
     if (static_cast<int32_t>(Dialog::item_list_.num())
         <= static_cast<int32_t>(height_numerator)
@@ -458,19 +458,19 @@ int ListBox::calculate_dimensions() {
 
     uint32_t total_bits = static_cast<uint32_t>(Dialog::row_count_)
                         * static_cast<uint32_t>(Dialog::column_count_);
-    field_1C_ = total_bits;
+    visible_count_ = total_bits;
     int total = static_cast<int32_t>(total_bits);
-    if (static_cast<int32_t>(field_20_) > total) {
+    if (static_cast<int32_t>(content_extent_) > total) {
         if (1 < Dialog::column_count_) {
             if ((iFlags_ & 0x40) == 0)
                 Dialog::laid_out_height_ += ScrollBarThickness;
-            field_C_ |= 1;
+            scroll_axes_ |= 1;
         } else {
             if ((iFlags_ & 0x40) == 0)
                 Dialog::laid_out_width_ += ScrollBarThickness;
             if (Dialog::style_bits(2) != 0)
                 Dialog::item_width_ -= ScrollBarThickness / Dialog::column_count_;
-            field_C_ |= 2;
+            scroll_axes_ |= 2;
         }
     }
     return 0;
@@ -520,7 +520,7 @@ int ListBox::attach(GraphicWin *parent_window, int origin_x, int origin_y, int w
     Dialog::window_x_ = origin_x;
     Dialog::window_y_ = origin_y;
 
-    if (static_cast<int32_t>(field_20_) > static_cast<int32_t>(field_1C_)) {
+    if (static_cast<int32_t>(content_extent_) > static_cast<int32_t>(visible_count_)) {
         if (Dialog::column_count_ > 1) {
             flags |= 4;
         } else {
@@ -553,20 +553,20 @@ int ListBox::attach(GraphicWin *parent_window, int origin_x, int origin_y, int w
     }
 
     if (Dialog::item_list_.num() == 0) {
-        field_18_ = 0;
+        first_visible_ = 0;
     } else {
         while (static_cast<int32_t>(Dialog::selected_position_)
-               >= static_cast<int32_t>(field_18_ + field_1C_)) {
-            field_18_ += static_cast<uint32_t>(
+               >= static_cast<int32_t>(first_visible_ + visible_count_)) {
+            first_visible_ += static_cast<uint32_t>(
                 Dialog::column_count_ > 1 ? Dialog::row_count_ : 1);
         }
     }
 
-    if (static_cast<int32_t>(field_20_) > static_cast<int32_t>(field_1C_)) {
+    if (static_cast<int32_t>(content_extent_) > static_cast<int32_t>(visible_count_)) {
         if (Dialog::column_count_ > 1) {
-            set_horz_pos(field_18_);
+            set_horz_pos(first_visible_);
         } else {
-            set_vert_pos(field_18_);
+            set_vert_pos(first_visible_);
         }
     }
 
@@ -587,8 +587,8 @@ int ListBox::attach(GraphicWin *parent_window, int origin_x, int origin_y, int w
         static_cast<int>(Dialog::text_color_3d_));
     Buffer::set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
 
-    set_vert_pos(field_18_);
-    set_horz_pos(field_18_ / Dialog::column_count_);
+    set_vert_pos(first_visible_);
+    set_horz_pos(first_visible_ / Dialog::column_count_);
 
     return 0;
 }
@@ -672,7 +672,7 @@ static inline int listbox_current_lines(ClassList<StringStruct> *list) {
 void ListBox::on_left_down(int x, int y) {
     Win::callback_window_ = get_parent();
     if (Dialog::item_list_.num() == 0) return;
-    y -= Dialog::field_38_;
+    y -= Dialog::top_inset_;
     if (y < 0) return;
 
     int position;
@@ -682,7 +682,7 @@ void ListBox::on_left_down(int x, int y) {
                        * Dialog::row_count_
                    + y / (Dialog::item_height_ + Dialog::cell_spacing_);
     } else {
-        this->Dialog::item_list_.seek_pos(field_18_ - 1);
+        this->Dialog::item_list_.seek_pos(first_visible_ - 1);
         position = 0;
         for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
@@ -693,10 +693,10 @@ void ListBox::on_left_down(int x, int y) {
         --position;
     }
     if (position >= visible_item_capacity()) return;
-    const int clicked = field_18_ + position;
+    const int clicked = first_visible_ + position;
     if (clicked >= Dialog::item_list_.num()) return;
 
-    if (field_4_ != 0 && clicked != selected_pos()) {
+    if (multiple_selection_ != 0 && clicked != selected_pos()) {
         if (!(GetAsyncKeyState(VK_CONTROL) & 0x8000)) {
             // Without Ctrl the old selection is cleared first.
             this->Dialog::item_list_.seek_pos(-1);
@@ -754,7 +754,7 @@ int ListBox::on_key_down(int key) {
         ++columns_needed;
     }
     const int last_visible =
-        static_cast<int>(field_1C_) + field_18_ - 1;
+        static_cast<int>(visible_count_) + first_visible_ - 1;
     if (Dialog::selected_position_ == -1) {
         Dialog::selected_position_ = 0;
     }
@@ -763,8 +763,8 @@ int ListBox::on_key_down(int key) {
     // own read. With one local for both, old_top gets no register in the arms
     // and count keeps ebx (frame 0x10 against the image's 0x14); the Mac twin
     // keeps one register for both. A copy of old_top is propagated away.
-    const int entry_top = field_18_;
-    const int old_top = field_18_;
+    const int entry_top = first_visible_;
+    const int old_top = first_visible_;
 
     switch (key) {
     case VK_UP:
@@ -773,24 +773,24 @@ int ListBox::on_key_down(int key) {
             return 1;
         }
         Dialog::selected_position_ = Dialog::selected_position_ - 1;
-        if (static_cast<int>(field_1C_) < count
-            && Dialog::selected_position_ < field_18_) {
+        if (static_cast<int>(visible_count_) < count
+            && Dialog::selected_position_ < first_visible_) {
             if (Dialog::column_count_ == 1) {
-                field_18_ = static_cast<uint32_t>(Dialog::selected_position_);
+                first_visible_ = static_cast<uint32_t>(Dialog::selected_position_);
             } else {
-                field_18_ -= static_cast<uint32_t>(Dialog::row_count_);
+                first_visible_ -= static_cast<uint32_t>(Dialog::row_count_);
             }
         }
         break;
 
     case VK_DOWN:
     case VK_NUMPAD2:
-        if (static_cast<int>(field_1C_) < count) {
+        if (static_cast<int>(visible_count_) < count) {
             if (Dialog::column_count_ == 1) {
                 if (Dialog::selected_position_ + 1 > old_top + Dialog::row_count_ - 1
                     || Dialog::selected_position_ == count - 1) {
                     if (old_top < count - 1) {
-                        field_18_ = old_top + 1;
+                        first_visible_ = old_top + 1;
                     }
                 }
             } else {
@@ -799,11 +799,11 @@ int ListBox::on_key_down(int key) {
                     // From the saved top, not a re-read of field_18_: the
                     // image adds row_count to old_top's register and stores
                     // it (0x0060B0CC, and 0x0060B192/0x0060B1AE in VK_RIGHT).
-                    field_18_ = old_top + Dialog::row_count_;
+                    first_visible_ = old_top + Dialog::row_count_;
                 }
                 if (Dialog::selected_position_ == count - 1
-                    && field_18_ < (columns_needed - 1) * Dialog::row_count_) {
-                    field_18_ += static_cast<uint32_t>(Dialog::row_count_);
+                    && first_visible_ < (columns_needed - 1) * Dialog::row_count_) {
+                    first_visible_ += static_cast<uint32_t>(Dialog::row_count_);
                 }
             }
         }
@@ -820,9 +820,9 @@ int ListBox::on_key_down(int key) {
         if (Dialog::selected_position_ >= Dialog::row_count_) {
             Dialog::selected_position_ = Dialog::selected_position_ - Dialog::row_count_;
         }
-        if (static_cast<int>(field_1C_) < count
-            && Dialog::selected_position_ < field_18_) {
-            field_18_ -= static_cast<uint32_t>(Dialog::row_count_);
+        if (static_cast<int>(visible_count_) < count
+            && Dialog::selected_position_ < first_visible_) {
+            first_visible_ -= static_cast<uint32_t>(Dialog::row_count_);
         }
         break;
 
@@ -831,16 +831,16 @@ int ListBox::on_key_down(int key) {
         if (Dialog::column_count_ == 1) {
             return 0;
         }
-        if (static_cast<int>(field_1C_) < count) {
+        if (static_cast<int>(visible_count_) < count) {
             if (Dialog::selected_position_ >= (Dialog::column_count_ - 1) * Dialog::row_count_
                                     + old_top) {
                 if (old_top + Dialog::row_count_ <= count - 1) {
-                    field_18_ = old_top + Dialog::row_count_;
+                    first_visible_ = old_top + Dialog::row_count_;
                 }
             } else if (Dialog::selected_position_ >= (columns_needed - 1) * Dialog::row_count_
                                            + old_top
                        && old_top < (columns_needed - 1) * Dialog::row_count_) {
-                field_18_ += static_cast<uint32_t>(Dialog::row_count_);
+                first_visible_ += static_cast<uint32_t>(Dialog::row_count_);
             }
         }
         if (Dialog::selected_position_ < (columns_needed - 1) * Dialog::row_count_) {
@@ -872,12 +872,12 @@ int ListBox::on_key_down(int key) {
     }
     }
 
-    if (Dialog::selected_position_ < field_18_
-        || Dialog::selected_position_ >= static_cast<int>(field_1C_ + field_18_)) {
-        field_18_ = static_cast<uint32_t>(Dialog::selected_position_);
+    if (Dialog::selected_position_ < first_visible_
+        || Dialog::selected_position_ >= static_cast<int>(visible_count_ + first_visible_)) {
+        first_visible_ = static_cast<uint32_t>(Dialog::selected_position_);
     }
-    set_vert_pos(field_18_);
-    set_horz_pos(field_18_ / Dialog::column_count_);
+    set_vert_pos(first_visible_);
+    set_horz_pos(first_visible_ / Dialog::column_count_);
     if (selection_callback_ != 0) {
         selection_callback_(Dialog::get_selected_id());
     }
@@ -892,14 +892,14 @@ int ListBox::on_key_down(int key) {
             child->play();
         }
     }
-    if (field_18_ != entry_top) {
+    if (first_visible_ != entry_top) {
         redraw();
         return 1;
     }
     if (old_selected != Dialog::selected_position_) {
-        ListBoxDrawOffset = old_selected - field_18_;
+        ListBoxDrawOffset = old_selected - first_visible_;
         draw_item(old_selected);
-        ListBoxDrawOffset = Dialog::selected_position_ - field_18_;
+        ListBoxDrawOffset = Dialog::selected_position_ - first_visible_;
         draw_item(Dialog::selected_position_);
     }
     GraphicWin::soft_update();
@@ -934,13 +934,13 @@ void ListBox::draw_item(int index) {
     // the callback result and selection flag reuse later.
     RECT row;
     set_rectangle_dimensions(&row, 0, 0, Dialog::item_width_, Dialog::item_height_);
-    offset_rect(&row, Dialog::margin_, Dialog::field_38_);
+    offset_rect(&row, Dialog::margin_, Dialog::top_inset_);
     row.right -= Dialog::margin_ * 2;
 
     if (Dialog::requested_columns_ == 1) {
         int occupied = 0;
-        this->Dialog::item_list_.seek_pos(field_18_ - 1);
-        const int steps = index - field_18_;
+        this->Dialog::item_list_.seek_pos(first_visible_ - 1);
+        const int steps = index - first_visible_;
         for (int i = 0; i < steps; ++i) {
             occupied += this->Dialog::item_list_.next_lines();
         }
@@ -955,9 +955,9 @@ void ListBox::draw_item(int index) {
         // 0x0060B71C..0x0060B775 applies the column offset before it divides
         // again for the row offset: two offset_rect calls, each recomputing
         // index - field_18_, as the Mac build does.
-        offset_rect(&row, (index - field_18_) / Dialog::row_count_
+        offset_rect(&row, (index - first_visible_) / Dialog::row_count_
                 * (static_cast<int>(Dialog::item_width_) + Dialog::cell_spacing_), 0);
-        offset_rect(&row, 0, (index - field_18_) % Dialog::row_count_
+        offset_rect(&row, 0, (index - first_visible_) % Dialog::row_count_
                 * (static_cast<int>(Dialog::item_height_) + Dialog::cell_spacing_));
     }
 
@@ -966,7 +966,7 @@ void ListBox::draw_item(int index) {
     }
 
     int selected;
-    if (field_4_ == 0) {
+    if (multiple_selection_ == 0) {
         selected = Dialog::selected_position_ == index;
     } else {
         this->Dialog::item_list_.seek_pos(index);
@@ -977,7 +977,7 @@ void ListBox::draw_item(int index) {
     int callback_result = 0;
     if (fill_callback_ != 0) {
         callback_result = fill_callback_(this, Dialog::pos_to_id(index),
-            field_18_ + ListBoxDrawOffset, &row);
+            first_visible_ + ListBoxDrawOffset, &row);
     }
 
     Buffer::set_text_color(Dialog::text_color_a_, Dialog::text_color_b_,
@@ -998,12 +998,12 @@ void ListBox::draw_item(int index) {
     } else {
         Buffer::set_clip(&row);
         // 60B9C7..60BAEB keeps the explicit/default emphasis arms distinct.
-        if (field_10_ != static_cast<uint32_t>(-1)) {
-            Buffer::set_text_color(static_cast<int>(field_10_), Dialog::text_color_b_,
+        if (row_text_color_ != static_cast<uint32_t>(-1)) {
+            Buffer::set_text_color(static_cast<int>(row_text_color_), Dialog::text_color_b_,
                                    Dialog::text_color_c_, Dialog::text_color_d_);
-            Buffer::set_text_color2(static_cast<int>(field_10_), Dialog::text_color_2b_,
+            Buffer::set_text_color2(static_cast<int>(row_text_color_), Dialog::text_color_2b_,
                                     Dialog::text_color_2c_, Dialog::text_color_2d_);
-            Buffer::set_text_color3(static_cast<int>(field_10_), Dialog::text_color_3b_,
+            Buffer::set_text_color3(static_cast<int>(row_text_color_), Dialog::text_color_3b_,
                                     Dialog::text_color_3c_, Dialog::text_color_3d_);
         } else {
             Buffer::set_text_color(static_cast<int>(Dialog::edit_fill_color_), Dialog::text_color_b_,
@@ -1057,7 +1057,7 @@ void ListBox::draw_item(int index) {
     if (draw_callback_ != 0) {
         CurrentListBoxDraw = this;
         draw_callback_(this, item_id,
-                       field_18_ + ListBoxDrawOffset,
+                       first_visible_ + ListBoxDrawOffset,
                        row.left, row.top, row.bottom - row.top);
     }
 
@@ -1072,7 +1072,7 @@ void ListBox::draw_item(int index) {
     // path returns at 60BF3B; the selected path continues to its border.
     if (selected == 0) {
         {
-            const int pad = static_cast<int>(field_2C_) + 1;
+            const int pad = static_cast<int>(frame_thickness_) + 1;
             row.left += static_cast<int>(Dialog::glyph_width_) + pad;
             row.right -= pad;
         }
@@ -1099,7 +1099,7 @@ void ListBox::draw_item(int index) {
 
         // Both original text arms restore the inset before the final clip.
         {
-            const int pad = static_cast<int>(field_2C_) + 1;
+            const int pad = static_cast<int>(frame_thickness_) + 1;
             row.left -= pad;
             row.right += pad;
         }
@@ -1110,13 +1110,13 @@ void ListBox::draw_item(int index) {
         if (callback_result == 0
             && Win::is_dialog_focus() != 0) {
             Buffer::set_clip(&row);
-            if (field_14_ != static_cast<uint32_t>(-1)) {
-                GraphicWin::fill(&row, static_cast<int>(field_14_));
+            if (selected_fill_color_ != static_cast<uint32_t>(-1)) {
+                GraphicWin::fill(&row, static_cast<int>(selected_fill_color_));
             }
         }
 
         {
-            const int pad = static_cast<int>(field_2C_) + 1;
+            const int pad = static_cast<int>(frame_thickness_) + 1;
             row.left += static_cast<int>(Dialog::glyph_width_) + pad;
             row.right -= pad;
         }
@@ -1143,16 +1143,16 @@ void ListBox::draw_item(int index) {
 
         // Both original text arms restore the inset before the final clip.
         {
-            const int pad = static_cast<int>(field_2C_) + 1;
+            const int pad = static_cast<int>(frame_thickness_) + 1;
             row.left -= pad;
             row.right += pad;
         }
         row.left -= static_cast<int>(Dialog::glyph_width_);
         Buffer::set_clip(&row);
         if (callback_result == 0) {
-            for (int edge = 0; edge < static_cast<int>(field_2C_); ++edge) {
-                Buffer::box(&row, static_cast<int>(field_24_),
-                            static_cast<int>(field_28_));
+            for (int edge = 0; edge < static_cast<int>(frame_thickness_); ++edge) {
+                Buffer::box(&row, static_cast<int>(selected_frame_upper_),
+                            static_cast<int>(selected_frame_lower_));
                 expand_rect(&row, -1, -1);
             }
         }
@@ -1167,7 +1167,8 @@ void ListBox::draw_item(int index) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0060C1E0 0x0060C340 0x0060C350 0x0060C264
 // ORIGINAL: 0x0060C1E0 ?UNK1@ListBox@@QAEXH@Z 0x0060C1E0-0x0060C33F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0060c1e0.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
-void ListBox::UNK1(int direction) {
+// symbol    ?shift_rows@ListBox@@QAEXH@Z
+void ListBox::shift_rows(int direction) {
     // The image restores the clip before dispatching, so an out-of-range
     // direction still restores it and then copies nothing.
     Buffer::restore_clip();
@@ -1247,14 +1248,14 @@ void ListBox::on_redraw() {
     }
 
     if (Dialog::item_list_.num() == 0) return;
-    this->Dialog::item_list_.seek_pos(field_18_ - 1);
+    this->Dialog::item_list_.seek_pos(first_visible_ - 1);
 
     ListBoxDrawOffset = 0;
     for (int column = 0; column < Dialog::column_count_; ++column) {
         for (int row = 0; row < Dialog::row_count_; ++row) {
-            draw_item(field_18_ + ListBoxDrawOffset);
+            draw_item(first_visible_ + ListBoxDrawOffset);
             if (++ListBoxDrawOffset
-                == Dialog::item_list_.num() - field_18_) {
+                == Dialog::item_list_.num() - first_visible_) {
                 break;
             }
         }
@@ -1297,21 +1298,21 @@ void ListBox::on_scrolling(int a, int b) {
     Win::callback_window_ = get_parent();
 
     const int top_entry = Dialog::selected_position_;
-    const int old_position = field_18_;
+    const int old_position = first_visible_;
     if (a != -2) {
         if (a == -1) {
-            field_18_ = static_cast<uint32_t>(b);
+            first_visible_ = static_cast<uint32_t>(b);
         }
     } else {
-        field_18_ = static_cast<uint32_t>(Dialog::row_count_)
+        first_visible_ = static_cast<uint32_t>(Dialog::row_count_)
                          * static_cast<uint32_t>(b);
     }
 
     if (ListBoxGlobalDDC != 0) {
-        set_selected_pos(field_18_, 1);
+        set_selected_pos(first_visible_, 1);
     }
 
-    if (field_18_ != old_position) {
+    if (first_visible_ != old_position) {
         redraw();
     } else {
         if (top_entry != Dialog::selected_position_) {
@@ -1436,6 +1437,7 @@ Purpose: Find the list entry whose text case-insensitively matches the given
 
 // ORIGINAL: 0x0060C7D0 ?UNK2@ListBox@@QAEHPAD@Z 0x0060C7D0-0x0060C920 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x60C7D4..0x60C7DC obtains the Dialog virtual-base view and tests its StringList count at Dialog+0xCC; subsequent head/current/position accesses are +0xC4/+0xC8/+0xD0.", "StringStructEntry declares next at +0x0C, previous at +0x10 and payload at +0x08; StringStructEntry::string_payload()->text is the declared payload path for the original [entry+8][+4] text read.", "Pinned 0x60C867..0x60C86C explicitly zeroes EAX then loads [EAX+4] when current is nonnull but head is null. The source keeps the original absolute address-4 read in that malformed-state branch; it is not normalized or claimed as a source-owned global.", "Pinned calls 0x644F3A and 0x64FD20 are the original abs and _strcmpi callees; loop count reloads, cursor order, early returns and current-position restoration are retained.", "ListBox already declares UNK2 and genuinely virtually inherits Dialog; src/listbox.cpp is the existing implementation TU for ListBox list behavior."], "reason": "Transfer the existing ListBox member into its implementation TU, replacing verified Dialog/StringList/entry/payload offset accesses with the declared owners while retaining original branches, reload order, CRT calls and address-4 malformed-state behavior. The retained MISMATCH remains an exactness obligation."}
+// symbol    ?find_text@ListBox@@QAEHPAD@Z
 // size      336 bytes
 // prototype int (__thiscall ?UNK2@ListBox@@QAEHPAD@Z)(ListBox* this, char*)
 // callers   2   call targets   2
@@ -1447,7 +1449,7 @@ Its negative-distance guard runs after resetting current to head and retains
 both original abs calls. Dialog's virtual-base path is reacquired after the
 string comparison; a malformed list still reads a null payload's text field.
 */
-int ListBox::UNK2(char *text) {
+int ListBox::find_text(char *text) {
     if (Dialog::item_list_.entry_count_ == 0) {
         return -1;
     }
@@ -1498,7 +1500,7 @@ int ListBox::item(char *text, int id) {
         height = 1;
     }
 
-    field_20_ += height;
+    content_extent_ += height;
 
     StringList &entries = Dialog::item_list_;
     return entries.add(text, id, 0, height);
@@ -1529,11 +1531,11 @@ int ListBox::update_changes() {
 
     Dialog::get_selected_id();
 
-    int old_child_count = field_C_;
+    int old_child_count = scroll_axes_;
     int old_selected = Dialog::selected_position_;
     calculate_dimensions();
 
-    if (old_child_count != field_C_) {
+    if (old_child_count != scroll_axes_) {
         int flags = static_cast<int>(iFlags_);
         GraphicWin *parent = static_cast<GraphicWin *>(get_parent());
         int result = this->ListBox::attach(
@@ -1651,7 +1653,7 @@ void ListBox::on_mouse_move(int x, int y) {
     int position;
     if (Dialog::item_list_.num() == 0) return;
     const int previous_hover = static_cast<int>(Dialog::hover_index_);
-    y -= Dialog::field_38_;
+    y -= Dialog::top_inset_;
     if (y < 0) return;
 
     if (Dialog::column_count_ != 1) {
@@ -1660,7 +1662,7 @@ void ListBox::on_mouse_move(int x, int y) {
                        * Dialog::row_count_
                    + y / (Dialog::item_height_ + Dialog::cell_spacing_);
     } else {
-        this->Dialog::item_list_.seek_pos(field_18_ - 1);
+        this->Dialog::item_list_.seek_pos(first_visible_ - 1);
         position = 0;
         for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
@@ -1671,21 +1673,21 @@ void ListBox::on_mouse_move(int x, int y) {
         --position;
     }
 
-    const int hovered = field_18_ + position;
+    const int hovered = first_visible_ + position;
     if (hovered >= Dialog::item_list_.num()) return;
     if (hovered == Dialog::selected_position_) {
         if (static_cast<int>(Dialog::hover_index_) == -1) return;
         Dialog::hover_index_ = static_cast<uint32_t>(-1);
-        ListBoxDrawOffset = previous_hover - field_18_;
+        ListBoxDrawOffset = previous_hover - first_visible_;
         draw_item(previous_hover);
     } else {
         Dialog::hover_index_ = static_cast<uint32_t>(hovered);
         if (static_cast<int>(Dialog::hover_index_) == previous_hover) return;
         if (previous_hover != -1) {
-            ListBoxDrawOffset = previous_hover - field_18_;
+            ListBoxDrawOffset = previous_hover - first_visible_;
             draw_item(previous_hover);
         }
-        ListBoxDrawOffset = static_cast<int>(Dialog::hover_index_) - field_18_;
+        ListBoxDrawOffset = static_cast<int>(Dialog::hover_index_) - first_visible_;
         draw_item(static_cast<int>(Dialog::hover_index_));
         GraphicWin::soft_update();
         return;

@@ -315,25 +315,25 @@ Status: Complete
 Scroll::Scroll() {
     // Both vtable stores are the compiler's now that Buffer is a real base of
     // GraphicWin; it puts them where the image does.
-    field_A14_ = ScrollDefaultFlags;
+    scroll_flags_ = ScrollDefaultFlags;
     border_color_ = ScrollCloseStaticDefaults.border_color;
     range_reversed_ = 0;
     range_minimum_ = static_cast<int>(ScrollDefaultPosition);
     range_maximum_ = ScrollCloseStaticDefaults.range_maximum;
     position_ = static_cast<int>(ScrollDefaultPosition);
-    field_A30_ = ScrollCloseStaticDefaults.field_A30;
-    field_A3C_ = 0xFFFFFFFFU;
-    field_A38_ = 0;
-    field_A34_ = ScrollCloseStaticDefaults.field_A34;
+    repeat_delay_ = ScrollCloseStaticDefaults.field_A30;
+    drag_position_ = 0xFFFFFFFFU;
+    last_step_time_ = 0;
+    repeat_rate_ = ScrollCloseStaticDefaults.field_A34;
     paging_ = ScrollCloseStaticDefaults.paging;
-    field_A44_ = 0;
+    page_direction_ = 0;
     thumb_rect_.left = 0;
     thumb_rect_.top = 0;
     thumb_rect_.right = 0;
     thumb_rect_.bottom = 0;
     field_A48_ = ScrollCloseStaticDefaults.field_A48;
     color_ = ScrollCloseStaticDefaults.color;
-    field_A64_ = ScrollCloseStaticDefaults.field_A64;
+    track_color_ = ScrollCloseStaticDefaults.field_A64;
     bevel_thickness_ = ScrollCloseStaticDefaults.bevel_thickness;
     bevel_upper_ = ScrollCloseStaticDefaults.bevel_upper;
     bevel_lower_ = ScrollCloseStaticDefaults.bevel_lower;
@@ -345,7 +345,7 @@ Scroll::Scroll() {
         sprite_down_[index] = ScrollDefaultSpriteDown[index];
     }
     thumb_sprite_ = ScrollDefaultThumb;
-    field_A78_ = ScrollDefaultBackground;
+    track_sprite_ = ScrollDefaultBackground;
     chapter_ = 0;
     field_2148_ = 0;
 }
@@ -423,25 +423,25 @@ Return Value: n/a
 Status: Complete; embedded FlatButton close redirects are source-owned
 */
 void Scroll::close() {
-    field_A14_ = ScrollDefaultFlags;
+    scroll_flags_ = ScrollDefaultFlags;
     border_color_ = ScrollCloseStaticDefaults.border_color;
     range_reversed_ = 0;
     range_minimum_ = static_cast<int>(ScrollDefaultPosition);
     range_maximum_ = ScrollCloseStaticDefaults.range_maximum;
     position_ = static_cast<int>(ScrollDefaultPosition);
-    field_A3C_ = 0xFFFFFFFFU;
-    field_A38_ = 0;
-    field_A30_ = ScrollCloseStaticDefaults.field_A30;
-    field_A34_ = ScrollCloseStaticDefaults.field_A34;
+    drag_position_ = 0xFFFFFFFFU;
+    last_step_time_ = 0;
+    repeat_delay_ = ScrollCloseStaticDefaults.field_A30;
+    repeat_rate_ = ScrollCloseStaticDefaults.field_A34;
     paging_ = ScrollCloseStaticDefaults.paging;
-    field_A44_ = 0;
+    page_direction_ = 0;
     thumb_rect_.left = 0;
     thumb_rect_.top = 0;
     thumb_rect_.right = 0;
     thumb_rect_.bottom = 0;
     field_A48_ = ScrollCloseStaticDefaults.field_A48;
     color_ = ScrollCloseStaticDefaults.color;
-    field_A64_ = ScrollCloseStaticDefaults.field_A64;
+    track_color_ = ScrollCloseStaticDefaults.field_A64;
     bevel_thickness_ = ScrollCloseStaticDefaults.bevel_thickness;
     bevel_upper_ = ScrollCloseStaticDefaults.bevel_upper;
     bevel_lower_ = ScrollCloseStaticDefaults.bevel_lower;
@@ -453,7 +453,7 @@ void Scroll::close() {
         sprite_down_[index] = ScrollDefaultSpriteDown[index];
     }
     thumb_sprite_ = ScrollDefaultThumb;
-    field_A78_ = ScrollDefaultBackground;
+    track_sprite_ = ScrollDefaultBackground;
     chapter_ = 0;
     field_2148_ = 0;
 
@@ -487,8 +487,8 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
     // callers inline it); a local const pointer keeps VC6 from inlining it.
     RECT *(__cdecl *const expand_rect)(RECT *, int, int) = ::expand_rect;
     close();
-    field_A14_ |= static_cast<uint32_t>(options);
-    field_A18_ = static_cast<uint32_t>(setting);
+    scroll_flags_ |= static_cast<uint32_t>(options);
+    scroll_id_ = static_cast<uint32_t>(setting);
     range_minimum_ = 0;
 
     Sprite **first_icons;
@@ -514,7 +514,7 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
     }
 
     int flags = 0;
-    if (field_A14_ & 1U) {
+    if (scroll_flags_ & 1U) {
         flags = 0x80000;
     }
     int result;
@@ -529,7 +529,7 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
         return result;
     }
 
-    if ((field_A14_ & 2U) == 0U) {
+    if ((scroll_flags_ & 2U) == 0U) {
         if (border_color_ != -1) {
             result = flat_button_left_.init(nullptr, 1, 1, 1, bar_thickness_ - 2,
                                             bar_thickness_ - 2, this, 0);
@@ -548,8 +548,8 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
         *reinterpret_cast<volatile uint32_t *>(&flat_button_left_.bevel_thickness_) = bevel_thickness_;
         *reinterpret_cast<volatile uint32_t *>(&flat_button_left_.bevel_upper_) = bevel_upper_;
         flat_button_left_.bevel_lower_ = bevel_lower_;
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_left_.field_AA0_) = 0;
-        flat_button_left_.field_A44_ = 0x32;
+        *reinterpret_cast<volatile uint32_t *>(&flat_button_left_.minimum_press_time_) = 0;
+        flat_button_left_.repeat_interval_ = 0x32;
         flat_button_left_.redraw();
 
         if (border_color_ == -1) {
@@ -576,12 +576,12 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
         *reinterpret_cast<volatile uint32_t *>(&flat_button_right_.bevel_thickness_) = bevel_thickness_;
         *reinterpret_cast<volatile uint32_t *>(&flat_button_right_.bevel_upper_) = bevel_upper_;
         flat_button_right_.bevel_lower_ = bevel_lower_;
-        *reinterpret_cast<volatile uint32_t *>(&flat_button_right_.field_AA0_) = 0;
-        flat_button_right_.field_A44_ = 0x32;
+        *reinterpret_cast<volatile uint32_t *>(&flat_button_right_.minimum_press_time_) = 0;
+        flat_button_right_.repeat_interval_ = 0x32;
         flat_button_right_.redraw();
     }
 
-    field_A3C_ = 0xFFFFFFFFU;
+    drag_position_ = 0xFFFFFFFFU;
     position_ = range_minimum_;
     show(0);
     ScrollNonClientInit = 0;
@@ -1215,7 +1215,7 @@ void Scroll::on_mouse_move(int x, int y) {
 
     ListBoxGlobalDDC = 0;
     const int saved_position = position_;
-    if (field_A44_ == 0) {
+    if (page_direction_ == 0) {
         const int extent = thumb_rect_.right - thumb_rect_.left;
         int denominator = -(extent * 3);
         if (border_color_ != -1) {
@@ -1229,7 +1229,7 @@ void Scroll::on_mouse_move(int x, int y) {
             }
             position_ = (x - (extent >> 1)) * (range_maximum_ - range_minimum_)
                         / denominator + range_minimum_;
-            field_A3C_ = x;
+            drag_position_ = x;
         } else {
             denominator -= dib_.bmiHeader.biHeight;
             y -= extent;
@@ -1239,12 +1239,12 @@ void Scroll::on_mouse_move(int x, int y) {
             const int next = (y - (extent >> 1)) * (range_maximum_ - range_minimum_)
                         / denominator + range_minimum_;
             position_ = next;
-            field_A3C_ = y;
+            drag_position_ = y;
         }
         position_ = max(range_minimum_, min(range_maximum_, position_));
     } else {
-        const int elapsed = timeGetTime() - field_A38_;
-        if (field_A38_ != 0 && elapsed < field_A30_ * 2) {
+        const int elapsed = timeGetTime() - last_step_time_;
+        if (last_step_time_ != 0 && elapsed < repeat_delay_ * 2) {
             if (get_lbutton_state() == 0) {
                 return;
             }
@@ -1252,28 +1252,28 @@ void Scroll::on_mouse_move(int x, int y) {
             PostMessageA(HandleMain, WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
             return;
         }
-        if (field_A38_ == 0) {
-            field_A38_ = timeGetTime();
+        if (last_step_time_ == 0) {
+            last_step_time_ = timeGetTime();
         }
 
         if (dib_.bmiHeader.biWidth > -dib_.bmiHeader.biHeight) {
-            if (x > thumb_rect_.right && static_cast<int>(field_A44_) > 0) {
+            if (x > thumb_rect_.right && static_cast<int>(page_direction_) > 0) {
                 position_ += paging_;
                 if (position_ > range_maximum_) {
                     position_ = range_maximum_;
                 }
-            } else if (x < thumb_rect_.left && static_cast<int>(field_A44_) < 0) {
+            } else if (x < thumb_rect_.left && static_cast<int>(page_direction_) < 0) {
                 position_ -= paging_;
                 if (position_ < range_minimum_) {
                     position_ = range_minimum_;
                 }
             }
-        } else if (y > thumb_rect_.bottom && static_cast<int>(field_A44_) > 0) {
+        } else if (y > thumb_rect_.bottom && static_cast<int>(page_direction_) > 0) {
             position_ += paging_;
             if (position_ > range_maximum_) {
                 position_ = range_maximum_;
             }
-        } else if (y < thumb_rect_.top && static_cast<int>(field_A44_) < 0) {
+        } else if (y < thumb_rect_.top && static_cast<int>(page_direction_) < 0) {
             position_ -= paging_;
             if (position_ < range_minimum_) {
                 position_ = range_minimum_;
@@ -1289,15 +1289,15 @@ void Scroll::on_mouse_move(int x, int y) {
     Win::callback_window_ = win_parent_;
     if (saved_position != position_) {
         if (range_reversed_ == 0U) {
-            win_parent_->on_scrolling(field_A18_, position_);
+            win_parent_->on_scrolling(scroll_id_, position_);
             if (field_2148_ != nullptr) {
-                field_2148_(field_A18_, position_);
+                field_2148_(scroll_id_, position_);
             }
         } else {
             win_parent_->on_scrolling(
-                field_A18_, range_minimum_ - position_ + range_maximum_);
+                scroll_id_, range_minimum_ - position_ + range_maximum_);
             if (field_2148_ != nullptr) {
-                field_2148_(field_A18_,
+                field_2148_(scroll_id_,
                             range_minimum_ - position_ + range_maximum_);
             }
         }
@@ -1319,27 +1319,27 @@ void Scroll::on_left_down(int x, int y) {
     }
     if (dib_.bmiHeader.biWidth > -dib_.bmiHeader.biHeight) {
         if (x < thumb_rect_.left) {
-            field_A44_ = 0xffffffffU;
-            field_A38_ = 0;
+            page_direction_ = 0xffffffffU;
+            last_step_time_ = 0;
             on_mouse_move(x, y);
         } else if (x > thumb_rect_.right) {
-            field_A44_ = 1;
-            field_A38_ = 0;
+            page_direction_ = 1;
+            last_step_time_ = 0;
             on_mouse_move(x, y);
         } else {
-            field_A44_ = 0;
+            page_direction_ = 0;
         }
     } else {
         if (y < thumb_rect_.top) {
-            field_A44_ = 0xffffffffU;
-            field_A38_ = 0;
+            page_direction_ = 0xffffffffU;
+            last_step_time_ = 0;
             on_mouse_move(x, y);
         } else if (y > thumb_rect_.bottom) {
-            field_A44_ = 1;
-            field_A38_ = 0;
+            page_direction_ = 1;
+            last_step_time_ = 0;
             on_mouse_move(x, y);
         } else {
-            field_A44_ = 0;
+            page_direction_ = 0;
         }
     }
 
@@ -1400,14 +1400,14 @@ void Scroll::on_mousewheel_down(int delta) {
 
     if (delta != 0) {
         if (range_reversed_ == 0U) {
-            win_parent_->on_scrolled(field_A18_, position_);
+            win_parent_->on_scrolled(scroll_id_, position_);
             if (chapter_ != nullptr) {
-                chapter_(field_A18_, position_);
+                chapter_(scroll_id_, position_);
             }
         } else {
-            win_parent_->on_scrolled(field_A18_, (range_minimum_ - position_) + range_maximum_);
+            win_parent_->on_scrolled(scroll_id_, (range_minimum_ - position_) + range_maximum_);
             if (chapter_ != nullptr) {
-                chapter_(field_A18_, (range_minimum_ - position_) + range_maximum_);
+                chapter_(scroll_id_, (range_minimum_ - position_) + range_maximum_);
             }
         }
         Sound *const target = win_parent_->legacy_sound_32();
@@ -1416,7 +1416,7 @@ void Scroll::on_mousewheel_down(int delta) {
         }
     }
 
-    field_A3C_ = 0xFFFFFFFFU;
+    drag_position_ = 0xFFFFFFFFU;
     redraw();
 }
 
@@ -1441,15 +1441,15 @@ void Scroll::on_mousewheel_up(int delta) {
 
     if (delta != 0) {
         if (range_reversed_ == 0U) {
-            win_parent_->on_scrolled(field_A18_, position_);
+            win_parent_->on_scrolled(scroll_id_, position_);
             if (chapter_ != nullptr) {
-                chapter_(field_A18_, position_);
+                chapter_(scroll_id_, position_);
             }
         } else {
-            win_parent_->on_scrolled(field_A18_,
+            win_parent_->on_scrolled(scroll_id_,
                                     (range_minimum_ - position_) + range_maximum_);
             if (chapter_ != nullptr) {
-                chapter_(field_A18_,
+                chapter_(scroll_id_,
                             (range_maximum_ - position_) + range_minimum_);
             }
         }
@@ -1459,7 +1459,7 @@ void Scroll::on_mousewheel_up(int delta) {
         }
     }
 
-    field_A3C_ = 0xFFFFFFFFU;
+    drag_position_ = 0xFFFFFFFFU;
     redraw();
 }
 
@@ -1517,15 +1517,15 @@ int Scroll::on_key_click(int, int key) {
         // Native606625 chooses the mapping branch before the virtual callback;
         // 606655/60668B reload its values afterward without retesting reversal.
         if (range_reversed_ == 0U) {
-            win_parent_->on_scrolled(field_A18_, position_);
+            win_parent_->on_scrolled(scroll_id_, position_);
             if (chapter_ != nullptr) {
-                chapter_(field_A18_, position_);
+                chapter_(scroll_id_, position_);
             }
         } else {
-            win_parent_->on_scrolled(field_A18_,
+            win_parent_->on_scrolled(scroll_id_,
                                     (range_maximum_ - position_) + range_minimum_);
             if (chapter_ != nullptr) {
-                chapter_(field_A18_,
+                chapter_(scroll_id_,
                             (range_maximum_ - position_) + range_minimum_);
             }
         }
@@ -1535,7 +1535,7 @@ int Scroll::on_key_click(int, int key) {
             target->play();
         }
 
-        field_A3C_ = 0xFFFFFFFFU;
+        drag_position_ = 0xFFFFFFFFU;
         redraw();
     }
 done:
@@ -1556,7 +1556,7 @@ Purpose: Paint the arrow buttons, track, optional pattern and the thumb's
 void Scroll::on_redraw() {
     flat_button_left_.redraw();
     flat_button_right_.redraw();
-    fill(field_A64_);
+    fill(track_color_);
 
     if (border_color_ != -1) {
         const int color = static_cast<unsigned char>(border_color_);
@@ -1565,10 +1565,10 @@ void Scroll::on_redraw() {
 
     RECT thumb;
     compute_thumb_rect(&thumb);
-    fill(&thumb, field_A64_);
+    fill(&thumb, track_color_);
 
-    if (field_A78_ != nullptr) {
-        Buffer::tile(field_A78_, 0, 0, 0, 0,
+    if (track_sprite_ != nullptr) {
+        Buffer::tile(track_sprite_, 0, 0, 0, 0,
                      dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight);
     }
 
@@ -1626,11 +1626,11 @@ int Scroll::on_button_pressed(int button_id) {
     // All original exits converge on 0x00606B08, whose epilogue sets EAX=1.
     if (win_parent_ != nullptr) {
         const DWORD start_time = timeGetTime();
-        if (field_A38_ == 0 ||
-            static_cast<int>(timeGetTime() - static_cast<DWORD>(field_A38_)) >=
-                field_A30_) {
-            if (field_A38_ == 0) {
-                field_A38_ = static_cast<int>(timeGetTime());
+        if (last_step_time_ == 0 ||
+            static_cast<int>(timeGetTime() - static_cast<DWORD>(last_step_time_)) >=
+                repeat_delay_) {
+            if (last_step_time_ == 0) {
+                last_step_time_ = static_cast<int>(timeGetTime());
             }
 
             ListBoxGlobalDDC = 0;
@@ -1651,14 +1651,14 @@ int Scroll::on_button_pressed(int button_id) {
             Win::callback_window_ = win_parent_;
             if (old_position != position_) {
                 if (range_reversed_ == 0U) {
-                    win_parent_->on_scrolling(field_A18_, position_);
+                    win_parent_->on_scrolling(scroll_id_, position_);
                     if (field_2148_ != nullptr) {
-                        field_2148_(field_A18_, position_);
+                        field_2148_(scroll_id_, position_);
                     }
                 } else {
-                    win_parent_->on_scrolling(field_A18_, (range_maximum_ - position_) + range_minimum_);
+                    win_parent_->on_scrolling(scroll_id_, (range_maximum_ - position_) + range_minimum_);
                     if (field_2148_ != nullptr) {
-                        field_2148_(field_A18_, (range_maximum_ - position_) + range_minimum_);
+                        field_2148_(scroll_id_, (range_maximum_ - position_) + range_minimum_);
                     }
                 }
                 // After notification 0x00606AB2 reloads the live parent.
@@ -1668,10 +1668,10 @@ int Scroll::on_button_pressed(int button_id) {
                 }
             }
 
-            field_A3C_ = 0xFFFFFFFFU;
+            drag_position_ = 0xFFFFFFFFU;
             redraw();
             const DWORD elapsed = timeGetTime() - start_time;
-            const DWORD duration = 1000U / static_cast<DWORD>(field_A34_);
+            const DWORD duration = 1000U / static_cast<DWORD>(repeat_rate_);
             if (elapsed < duration) {
                 Sleep(duration - elapsed);
             }
@@ -1689,7 +1689,7 @@ void Scroll::on_button_clicked(int button_id) {
         return;
     }
 
-    field_A38_ = 0;
+    last_step_time_ = 0;
     Win::callback_window_ = parent;
     ListBoxGlobalDDC = 0;
 
@@ -1709,15 +1709,15 @@ void Scroll::on_button_clicked(int button_id) {
     // The original chooses the mapping branch once, before notification.
     // Callbacks can change the values, but not that already chosen branch.
     if (range_reversed_ == 0U) {
-        win_parent_->on_scrolled(field_A18_, position_);
+        win_parent_->on_scrolled(scroll_id_, position_);
         if (chapter_ != nullptr) {
-            chapter_(field_A18_, position_);
+            chapter_(scroll_id_, position_);
         }
     } else {
-        win_parent_->on_scrolled(field_A18_,
+        win_parent_->on_scrolled(scroll_id_,
                                 (range_maximum_ - position_) + range_minimum_);
         if (chapter_ != nullptr) {
-            chapter_(field_A18_,
+            chapter_(scroll_id_,
                         (range_maximum_ - position_) + range_minimum_);
         }
     }
@@ -1727,7 +1727,7 @@ void Scroll::on_button_clicked(int button_id) {
         target->play();
     }
 
-    field_A3C_ = 0xFFFFFFFFU;
+    drag_position_ = 0xFFFFFFFFU;
     redraw();
 }
 
@@ -1806,12 +1806,12 @@ void Scroll::compute_thumb_rect(RECT *rect) {
         offset_rect(rect, 1, 1);
     }
     const LONG extent = rect->right - rect->left;
-    if (field_A3C_ == -1) {
+    if (drag_position_ == -1) {
         // The Mac computes the adjustment in each arm (`subfic -1` and
         // `mulli -3; addi -1`); VC6 then keeps -1 in ebx.
         LONG thumb_offset;
         LONG adjustment;
-        if ((field_A14_ & 2) != 0) {
+        if ((scroll_flags_ & 2) != 0) {
             thumb_offset = 0;
             adjustment = -1 - extent;
         } else {
@@ -1839,28 +1839,28 @@ void Scroll::compute_thumb_rect(RECT *rect) {
         // `far_edge << 1` is the Mac's slwi; `* 2` loses the image's
         // `lea [h + far*2]; neg` in the height arm.
         // The Mac build works on the member itself: each arm re-reads it.
-        if ((field_A14_ & 2) != 0) {
+        if ((scroll_flags_ & 2) != 0) {
             const LONG far_edge = rect->left + extent;
-            field_A3C_ += extent >> 1;
+            drag_position_ += extent >> 1;
             if (pixel_width() > pixel_height()) {
-                field_A3C_ = max(0, min(static_cast<LONG>(field_A3C_), pixel_width() - far_edge));
-                offset_rect(rect, static_cast<LONG>(field_A3C_), 0);
+                drag_position_ = max(0, min(static_cast<LONG>(drag_position_), pixel_width() - far_edge));
+                offset_rect(rect, static_cast<LONG>(drag_position_), 0);
             } else {
-                field_A3C_ = max(0, min(static_cast<LONG>(field_A3C_), pixel_height() - far_edge));
-                offset_rect(rect, 0, static_cast<LONG>(field_A3C_));
+                drag_position_ = max(0, min(static_cast<LONG>(drag_position_), pixel_height() - far_edge));
+                offset_rect(rect, 0, static_cast<LONG>(drag_position_));
             }
         } else {
             const LONG far_edge = rect->left + extent;
-            field_A3C_ += extent >> 1;
+            drag_position_ += extent >> 1;
             if (pixel_width() > pixel_height()) {
-                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), pixel_width() - (far_edge << 1)));
-                offset_rect(rect, static_cast<LONG>(field_A3C_), 0);
+                drag_position_ = max(far_edge, min(static_cast<LONG>(drag_position_), pixel_width() - (far_edge << 1)));
+                offset_rect(rect, static_cast<LONG>(drag_position_), 0);
             } else {
-                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), pixel_height() - (far_edge << 1)));
-                offset_rect(rect, 0, static_cast<LONG>(field_A3C_));
+                drag_position_ = max(far_edge, min(static_cast<LONG>(drag_position_), pixel_height() - (far_edge << 1)));
+                offset_rect(rect, 0, static_cast<LONG>(drag_position_));
             }
         }
-        field_A3C_ = -1;
+        drag_position_ = -1;
     }
     *thumb = *rect;
 }

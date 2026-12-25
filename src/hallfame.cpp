@@ -215,7 +215,7 @@ void FameWin::on_redraw() {
   }
   flatButton3_.show(0);
 
-  int faction = buttonGroup_.field_84_;
+  int faction = buttonGroup_.active_button_id_;
   i = static_cast<int>(selectedRecord_);
   clear();
   says("hof_");

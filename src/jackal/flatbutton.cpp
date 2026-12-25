@@ -228,11 +228,11 @@ Status: Complete
 FlatButton::FlatButton() {
     // BaseButton has already constructed its GraphicWin and Time members.
     // Reconstructing it here would also overwrite the FlatButton table stage.
-    field_A18_ = 0;
+    toggled_ = 0;
     field_A14_ = 0;
-    field_AB8_ = 0xFFFFFFFFU;
+    visual_state_ = 0xFFFFFFFFU;
     for (int index = 0; index < 3; ++index) {
-        field_ABC_[index] = 0xFFFFFFFFU;
+        state_text_color_[index] = 0xFFFFFFFFU;
         config[index] = FlatButtonDefaultLeftTiles[index];
         config[3 + index] = FlatButtonDefaultRightTiles[index];
         config[6 + index] = FlatButtonDefaultTopTiles[index];
@@ -242,7 +242,7 @@ FlatButton::FlatButton() {
         config[18 + index] = FlatButtonDefaultBottomLeft[index];
         config[21 + index] = FlatButtonDefaultBottomRight[index];
         config[24 + index] = FlatButtonDefaultCenterTiles[index];
-        field_AD4_[index] = 0;
+        state_sprite_[index] = 0;
         border_styles_[index] = 0;
     }
 }
@@ -320,12 +320,12 @@ cleanup; load_interface owns the shared default-table producer.
 */
 void FlatButton::close() {
     time1_.close();
-    field_A18_ = 0;
+    toggled_ = 0;
     field_A14_ = 0;
-    field_AB8_ = 0xFFFFFFFFU;
+    visual_state_ = 0xFFFFFFFFU;
     BaseButton::close();
     for (int column = 0; column < 3; ++column) {
-        field_ABC_[column] = 0xFFFFFFFFU;
+        state_text_color_[column] = 0xFFFFFFFFU;
         config[column] = FlatButtonDefaultLeftTiles[column];
         config[column + 3] = FlatButtonDefaultRightTiles[column];
         config[column + 6] = FlatButtonDefaultTopTiles[column];
@@ -335,7 +335,7 @@ void FlatButton::close() {
         config[column + 18] = FlatButtonDefaultBottomLeft[column];
         config[column + 21] = FlatButtonDefaultBottomRight[column];
         config[column + 24] = FlatButtonDefaultCenterTiles[column];
-        field_AD4_[column] = nullptr;
+        state_sprite_[column] = nullptr;
         border_styles_[column] = 0;
     }
 }
@@ -371,17 +371,17 @@ void FlatButton::on_redraw() {
   // a state variable defined from the field first is one web through the
   // test and takes ebx ahead of the sprite count.
   int state;
-  if (static_cast<int>(field_AB8_) >= 0 && static_cast<int>(field_AB8_) < 3) {
-    state = static_cast<int>(field_AB8_);
-  } else if (field_A9C_ == 0 && field_A18_ == 0) {
-    state = field_A74_ != 0;
+  if (static_cast<int>(visual_state_) >= 0 && static_cast<int>(visual_state_) < 3) {
+    state = static_cast<int>(visual_state_);
+  } else if (is_pressed_ == 0 && toggled_ == 0) {
+    state = is_hovered_ != 0;
   } else {
     state = 2;
   }
 
-  if (field_AD4_[state] != 0) {
-    field_AD4_[state]->draw(this, (dib_.bmiHeader.biWidth - field_AD4_[state]->width()) / 2,
-                            -((field_AD4_[state]->height() + dib_.bmiHeader.biHeight) / 2),
+  if (state_sprite_[state] != 0) {
+    state_sprite_[state]->draw(this, (dib_.bmiHeader.biWidth - state_sprite_[state]->width()) / 2,
+                            -((state_sprite_[state]->height() + dib_.bmiHeader.biHeight) / 2),
                             1, 1);
   } else if (border_styles_[state] != 0) {
     box_sprite(&rectangle, border_styles_[state]);
@@ -442,18 +442,18 @@ void FlatButton::on_redraw() {
     }
   } else {
     int count = 0;
-    if (field_A94_ != 0xFFFFFFFFU) {
-      box(&rectangle, static_cast<int>(field_A94_), static_cast<int>(field_A94_));
+    if (frame_color_ != 0xFFFFFFFFU) {
+      box(&rectangle, static_cast<int>(frame_color_), static_cast<int>(frame_color_));
       expand_rect(&rectangle, -1, -1);
       // The image tests `not edx; test dh,0x10` on the parent's flags
       // (0x00608238); the Mac twin reads win_parent_ and iFlags_ directly.
       if ((~win_parent_->iFlags_ & 0x1000) && is_dialog_focus() != 0) {
-        box(&rectangle, static_cast<int>(field_A94_), static_cast<int>(field_A94_));
+        box(&rectangle, static_cast<int>(frame_color_), static_cast<int>(frame_color_));
         expand_rect(&rectangle, -1, -1);
         count = 1;
       }
     }
-    if (field_A9C_ == 0) {
+    if (is_pressed_ == 0) {
       while (count < bevel_thickness_) {
         box(&rectangle, static_cast<int>(bevel_upper_), static_cast<int>(bevel_lower_));
         expand_rect(&rectangle, -1, -1);
@@ -470,13 +470,13 @@ void FlatButton::on_redraw() {
   }
 
   if (name_ != 0) {
-    const int text_color = static_cast<int>(field_ABC_[state]);
+    const int text_color = static_cast<int>(state_text_color_[state]);
     if (text_color >= 0) {
       set_text_color(text_color, -1, 1, 1);
     }
     if (get_parent() != 0
         && get_parent()->on_button_text_draw(this, name_,
-                                                static_cast<int>(field_A78_)) == 0) {
+                                                static_cast<int>(button_id_)) == 0) {
       const int shift = wrap_height(name_, rect_width(&rectangle) - 6)
           - text_line_height() + text_height();
       const int y = (rect_height(&rectangle) - shift) / 2 + rectangle.top;
@@ -527,20 +527,20 @@ void FlatButton::on_mouse_move(int x, int y) {
     hit_rect.top = static_cast<int32_t>(static_cast<uint32_t>(hit_rect.top) + dy);
     hit_rect.bottom = static_cast<int32_t>(static_cast<uint32_t>(hit_rect.bottom) + dy);
     if (in_box(x, y, &hit_rect) == 0) {
-        if (field_A74_ == 1) {
+        if (is_hovered_ == 1) {
             time1_.stop();
             if (bubble_text_ != 0) Win::clear_bubble_text();
-            field_A74_ = 0;
+            is_hovered_ = 0;
             if (win_parent_ != 0) {
-                win_parent_->on_button_passover(static_cast<int>(field_A78_), 0);
+                win_parent_->on_button_passover(static_cast<int>(button_id_), 0);
             }
             redraw();
         }
-    } else if (field_A74_ == 0) {
+    } else if (is_hovered_ == 0) {
         if (Win::button_hover_hook_ != 0) Win::button_hover_hook_();
-        field_A74_ = 1;
+        is_hovered_ = 1;
         if (win_parent_ != 0) {
-            win_parent_->on_button_passover(static_cast<int>(field_A78_), 1);
+            win_parent_->on_button_passover(static_cast<int>(button_id_), 1);
         }
         if (bubble_text_ != 0) {
             time1_.init(timer_callback_daemon, 0,
@@ -564,15 +564,15 @@ void FlatButton::on_mouse_leave(int x, int y) {
         return;
     }
 
-    if (field_A74_ == 1) {
+    if (is_hovered_ == 1) {
         time1_.stop();
         if (bubble_text_ != nullptr) {
             Win::clear_bubble_text();
         }
         Win *const buddy = win_parent_;
-        field_A74_ = 0;
+        is_hovered_ = 0;
         if (buddy != nullptr) {
-            buddy->on_button_passover(static_cast<int>(field_A78_), 0);
+            buddy->on_button_passover(static_cast<int>(button_id_), 0);
         }
         redraw();
     }

@@ -91,7 +91,7 @@ enum DiplomacyTreatyBitfield {
     DTREATY_UNK_10000 = 0x10000,
     DTREATY_UNK_20000 = 0x20000,
     DTREATY_ATROCITY_VICTIM = 0x40000,
-    DTREATY_UNK_80000 = 0x80000,
+    DTREATY_MAJOR_ATROCITY_VICTIM = 0x80000,
     DTREATY_UNK_100000 = 0x100000,
     DTREATY_UNK_200000 = 0x200000,
     DTREATY_UNK_400000 = 0x400000,
@@ -980,9 +980,9 @@ void __cdecl buy_council_vote(int, int, int, int);
 void __cdecl battle_plans(int faction_a, int faction_b);
 
 // Technology offers shared with the Council, probe and AI routines.
-extern int DiploScratchF800, DiploScratchF80C;
-extern int DiploScratchFA60;
-extern int DiploScratchFA3C, DiploScratchFA88, DiploScratchFA98, DiploScratchFAA0;
+extern int DiploTradeOfferTech1, DiploTradeOfferTech2;
+extern int DiploHostility;
+extern int DiploGreatSatan, DiploTributeDemand, DiploFearScale, DiploAttackChance;
 void __cdecl tech_analysis(int faction_id, int faction_id_with);
 void __cdecl diplomacy_caption(int faction_id, int faction_id_with);
 int __cdecl wants_to_speak(int faction_id, int other_faction_id);

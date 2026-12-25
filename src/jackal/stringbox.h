@@ -43,8 +43,8 @@ class StringBox : public GraphicWin {
   void on_scrolling(int code, int position);
   int add_special(char *text);
   void close();
-  void UNK1(int id);
-  void UNK2(int first_bound, int second_bound);
+  void remove_by_id(int id);
+  void remove_ids_outside(int first_bound, int second_bound);
   void clip_ids(unsigned long count);
 
  public:

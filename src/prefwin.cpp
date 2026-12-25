@@ -1203,10 +1203,10 @@ void PrefWin::init() {
   volumeSFXToggle_.set_font_redraw(&TutWinBaseWindow.font1_);
   volumeMusicToggle_.set_font_redraw(&TutWinBaseWindow.font1_);
   // Stores at 0x48F771: main, voice, sfx, music (+0x15820,+0x16EB8,+0x1636C,+0x17A04).
-  volumeMainToggle_.field_A18_ = 0;
-  volumeVoiceToggle_.field_A18_ = 0;
-  volumeSFXToggle_.field_A18_ = 0;
-  volumeMusicToggle_.field_A18_ = 0;
+  volumeMainToggle_.toggled_ = 0;
+  volumeVoiceToggle_.toggled_ = 0;
+  volumeSFXToggle_.toggled_ = 0;
+  volumeMusicToggle_.toggled_ = 0;
   volumeMainToggle_.hide();
   volumeVoiceToggle_.hide();
   volumeSFXToggle_.hide();
@@ -1230,9 +1230,9 @@ void PrefWin::init() {
   okButton_.set_font_redraw(&TutWinBaseWindow.font1_);
   cancelButton_.set_font_redraw(&TutWinBaseWindow.font1_);
   // Stores at 0x48F956: restore, ok, cancel (+0x1909C,+0x1A734,+0x19BE8).
-  restoreDefaultButton_.field_A18_ = 0;
-  okButton_.field_A18_ = 0;
-  cancelButton_.field_A18_ = 0;
+  restoreDefaultButton_.toggled_ = 0;
+  okButton_.toggled_ = 0;
+  cancelButton_.toggled_ = 0;
   restoreDefaultButton_.hide();
   okButton_.hide();
   cancelButton_.hide();
@@ -1241,7 +1241,7 @@ void PrefWin::init() {
   moreButton_.init(StringTable.get(Labels.strings_ptr[0x1100 / 4]), 0x5E, PrefWinOptionLeft,
       PrefWinSettingsPanelY + PrefWinOptionPanelExtentY - 0x17,  // ? 0x48F9AE lea [eax+ecx-0x17], eax=857898, ecx=8578A4
       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight, preference_window(), 0);
-  moreButton_.field_A18_ = 0;  // +0x1B280
+  moreButton_.toggled_ = 0;  // +0x1B280
   moreButton_.hide();
   hide();  // 0x48F9E7: VIRTUAL dispatch through this's vtable slot 2, not Win::hide()
 }
@@ -1276,10 +1276,10 @@ void PrefWin::display(int page) {
   Buffer::box_sprite(&inner, &BoxKinds[9]);
   Buffer::box_sprite(&buttons, &BoxKinds[18]);
   get_preferences();
-  volumeMainToggle_.field_A18_ = 0;
-  if (volumeMusicToggle_.field_A18_) volumeMainToggle_.field_A18_ = 1;
-  if (volumeVoiceToggle_.field_A18_) volumeMainToggle_.field_A18_ = 1;
-  if (volumeSFXToggle_.field_A18_) volumeMainToggle_.field_A18_ = 1;
+  volumeMainToggle_.toggled_ = 0;
+  if (volumeMusicToggle_.toggled_) volumeMainToggle_.toggled_ = 1;
+  if (volumeVoiceToggle_.toggled_) volumeMainToggle_.toggled_ = 1;
+  if (volumeSFXToggle_.toggled_) volumeMainToggle_.toggled_ = 1;
   change_volume_button_text(0x55);
   redraw_option();
   redraw_volume();
@@ -1522,9 +1522,9 @@ void PrefWin::set_preferences() {
   if (audioVisPrefCheckBox_.get_state_id(0x44)) prefsAVPending_ |= PREF_AV_SLIDING_WINDOWS;
   if (audioVisPrefCheckBox_.get_state_id(0x45)) morePrefsAVPending_ |= MPREF_AV_SLIDING_SCROLLBARS;
   if (audioVisPrefCheckBox_.get_state_id(0x16)) morePrefsAVPending_ |= MPREF_AV_WHOLE_VEH_BLINKS;
-  if (volumeVoiceToggle_.field_A18_) morePrefsAVPending_ |= MPREF_AV_VOLUME_VOICE_TOGGLE;
-  if (volumeSFXToggle_.field_A18_) prefsAVPending_ |= PREF_AV_VOLUME_SFX_TOGGLE;
-  if (volumeMusicToggle_.field_A18_) prefsAVPending_ |= PREF_AV_VOLUME_MUSIC_TOGGLE;
+  if (volumeVoiceToggle_.toggled_) morePrefsAVPending_ |= MPREF_AV_VOLUME_VOICE_TOGGLE;
+  if (volumeSFXToggle_.toggled_) prefsAVPending_ |= PREF_AV_VOLUME_SFX_TOGGLE;
+  if (volumeMusicToggle_.toggled_) prefsAVPending_ |= PREF_AV_VOLUME_MUSIC_TOGGLE;
   if (warnPrefCheckBox_.get_state_id(0x2B)) warningsPending_ |= WARN_STOP_NEW_FAC_BUILT;
   if (warnPrefCheckBox_.get_state_id(0x2C)) warningsPending_ |= WARN_STOP_NON_COMBAT_VEH_BUILT;
   if (warnPrefCheckBox_.get_state_id(0x2D)) warningsPending_ |= WARN_STOP_COMBAT_VEH_BUILT;
@@ -1712,25 +1712,25 @@ void PrefWin::get_preferences() {
     switch (id) {
       case 0x3F:
         if (more & bit) {
-          volumeVoiceToggle_.field_A18_ = 1;
+          volumeVoiceToggle_.toggled_ = 1;
         } else {
-          volumeVoiceToggle_.field_A18_ = 0;
+          volumeVoiceToggle_.toggled_ = 0;
         }
         change_volume_button_text(0x57);
         break;
       case 0x3E:
         if (prefs & bit) {
-          volumeSFXToggle_.field_A18_ = 1;
+          volumeSFXToggle_.toggled_ = 1;
         } else {
-          volumeSFXToggle_.field_A18_ = 0;
+          volumeSFXToggle_.toggled_ = 0;
         }
         change_volume_button_text(0x56);
         break;
       case 0x3D:
         if (prefs & bit) {
-          volumeMusicToggle_.field_A18_ = 1;
+          volumeMusicToggle_.toggled_ = 1;
         } else {
-          volumeMusicToggle_.field_A18_ = 0;
+          volumeMusicToggle_.toggled_ = 0;
         }
         change_volume_button_text(0x58);
         break;
@@ -1909,10 +1909,10 @@ void PrefWin::on_button_clicked(int button_id) {
       warningsPending_ = default_warn();
       prefsMapPending_ = default_prefs();
       morePrefsMapPending_ = default_prefs2();
-      volumeMainToggle_.field_A18_ = 1;
-      volumeVoiceToggle_.field_A18_ = 1;
-      volumeSFXToggle_.field_A18_ = 1;
-      volumeMusicToggle_.field_A18_ = 1;
+      volumeMainToggle_.toggled_ = 1;
+      volumeVoiceToggle_.toggled_ = 1;
+      volumeSFXToggle_.toggled_ = 1;
+      volumeMusicToggle_.toggled_ = 1;
       volumeMainScroll_.set_pos(0x7F);
       WaveOutput.set_volume(0x7F);
       volumeVoiceScroll_.set_pos(0x7F);
@@ -1958,25 +1958,25 @@ void PrefWin::redraw_volume() {
 void PrefWin::change_volume_button_text(int button_id) {
   switch (button_id) {
     case 0x57:
-      if (!volumeVoiceToggle_.field_A18_)
+      if (!volumeVoiceToggle_.toggled_)
         volumeVoiceToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43A]));
       else
         volumeVoiceToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43B]));
       return;
     case 0x56:
-      if (!volumeSFXToggle_.field_A18_)
+      if (!volumeSFXToggle_.toggled_)
         volumeSFXToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43C]));
       else
         volumeSFXToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43D]));
       return;
     case 0x58:
-      if (!volumeMusicToggle_.field_A18_)
+      if (!volumeMusicToggle_.toggled_)
         volumeMusicToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43E]));
       else
         volumeMusicToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43F]));
       return;
     case 0x55:
-      if (!volumeMainToggle_.field_A18_)
+      if (!volumeMainToggle_.toggled_)
         volumeMainToggle_.set_name(StringTable.get(Labels.strings_ptr[0x438]));
       else
         volumeMainToggle_.set_name(StringTable.get(Labels.strings_ptr[0x439]));
@@ -1993,48 +1993,48 @@ void PrefWin::change_volume_button_text(int button_id) {
 void PrefWin::change_volume_button_state(int button_id) {
   switch (button_id) {
     case 0x57: {
-      if (volumeVoiceToggle_.field_A18_) {
-        volumeVoiceToggle_.field_A18_ = 0;
+      if (volumeVoiceToggle_.toggled_) {
+        volumeVoiceToggle_.toggled_ = 0;
         WaveOutput.disable_group(0);
         return;
       }
-      const int main_selected = volumeMainToggle_.field_A18_;
-      volumeVoiceToggle_.field_A18_ = 1;
+      const int main_selected = volumeMainToggle_.toggled_;
+      volumeVoiceToggle_.toggled_ = 1;
       if (!main_selected) {
-        volumeMainToggle_.field_A18_ = 1;
+        volumeMainToggle_.toggled_ = 1;
         change_volume_button_text(0x55);
       }
       WaveOutput.enable_group(0);
       return;
     }
     case 0x56: {
-      if (volumeSFXToggle_.field_A18_) {
+      if (volumeSFXToggle_.toggled_) {
         WaveOutput.disable_group(1);
-        volumeSFXToggle_.field_A18_ = 0;
+        volumeSFXToggle_.toggled_ = 0;
         return;
       }
-      const int main_selected = volumeMainToggle_.field_A18_;
-      volumeSFXToggle_.field_A18_ = 1;
+      const int main_selected = volumeMainToggle_.toggled_;
+      volumeSFXToggle_.toggled_ = 1;
       if (!main_selected) {
-        volumeMainToggle_.field_A18_ = 1;
+        volumeMainToggle_.toggled_ = 1;
         change_volume_button_text(0x55);
       }
       WaveOutput.enable_group(1);
       return;
     }
     case 0x58: {
-      if (volumeMusicToggle_.field_A18_) {
+      if (volumeMusicToggle_.toggled_) {
         if (FactionMusic) {
           delete FactionMusic;
           FactionMusic = nullptr;
         }
-        volumeMusicToggle_.field_A18_ = 0;
+        volumeMusicToggle_.toggled_ = 0;
         return;
       }
-      const int main_selected = volumeMainToggle_.field_A18_;
-      volumeMusicToggle_.field_A18_ = 1;
+      const int main_selected = volumeMainToggle_.toggled_;
+      volumeMusicToggle_.toggled_ = 1;
       if (!main_selected) {
-        volumeMainToggle_.field_A18_ = 1;
+        volumeMainToggle_.toggled_ = 1;
         change_volume_button_text(0x55);
       }
       GameDataStateStorage.fields_.game_preferences_ |= PREF_AV_VOLUME_MUSIC_TOGGLE;
@@ -2043,19 +2043,19 @@ void PrefWin::change_volume_button_state(int button_id) {
       return;
     }
     case 0x55:
-      if (volumeMainToggle_.field_A18_) {
-        volumeMainToggle_.field_A18_ = 0;
-        volumeMusicToggle_.field_A18_ = 0;
-        volumeVoiceToggle_.field_A18_ = 0;
-        volumeSFXToggle_.field_A18_ = 0;
+      if (volumeMainToggle_.toggled_) {
+        volumeMainToggle_.toggled_ = 0;
+        volumeMusicToggle_.toggled_ = 0;
+        volumeVoiceToggle_.toggled_ = 0;
+        volumeSFXToggle_.toggled_ = 0;
         WaveOutput.disable();
         GameDataStateStorage.fields_.game_preferences_ &= ~0xC00u;
         GameDataStateStorage.fields_.game_more_preferences_ &= ~0x4000u;
       } else {
-        volumeMainToggle_.field_A18_ = 1;
-        volumeMusicToggle_.field_A18_ = 1;
-        volumeVoiceToggle_.field_A18_ = 1;
-        volumeSFXToggle_.field_A18_ = 1;
+        volumeMainToggle_.toggled_ = 1;
+        volumeMusicToggle_.toggled_ = 1;
+        volumeVoiceToggle_.toggled_ = 1;
+        volumeSFXToggle_.toggled_ = 1;
         WaveOutput.enable();
       }
       change_volume_button_text(0x58);

@@ -23,8 +23,8 @@
 // symbol    _$E113
 // WORKAROUND(decl): see listbox.h; MessageWin::init writes ListBox state directly.
 #define LISTBOX_FRIEND_MESSAGEWIN
-#define DIALOG_LAYOUT_SETTERS   // stand-in: Dialog::set_field_34 (dialog.h)
-#define DIALOG_LAYOUT_SETTERS2  // stand-in: Dialog::set_field_4C/6C (dialog.h)
+#define DIALOG_LAYOUT_SETTERS   // stand-in: Dialog::set_glyph_width (dialog.h)
+#define DIALOG_LAYOUT_SETTERS2  // stand-in: Dialog::set_requested_columns/6C (dialog.h)
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "messagewin.h"
@@ -162,7 +162,8 @@ Status: Complete
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00471470 ?UNK2@MessageWin@@QAEHHPADH@Z 0x00471470-0x004714C2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00471470.cpp", "image:0x00471470"], "reason": "The archived receiver and list insertion call chain identify this MessageWin variant; its first and last arguments are unused in the seed."}
-int MessageWin::UNK2(int, char *text, int) {
+// symbol    ?add_base_message@MessageWin@@QAEHHPADH@Z
+int MessageWin::add_base_message(int, char *text, int) {
     const int id = BaseIDCurrentSelected | 0x20000000;
     ++ConsoleGlobal.message_count_;
     listBox_.item(text, id);
@@ -177,8 +178,8 @@ int MessageWin::UNK2(int, char *text, int) {
 // ORIGINAL: 0x004714D0 ?UNK3@MessageWin@@QAEHHHPAD@Z 0x004714D0-0x0047152B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004714d0.cpp", "image:0x004714D0"], "reason": "The archived MessageWin list variant packs map coordinates; its ret 0x10 proves a fourth unused stack argument absent from the catalogue prototype."}
 // TRIED: the scaffolding's 3-arg UNK3 declaration can't express the `ret 0x10` 4th unused stack param, so wrote a 4-arg shim method on a derived class instead; diverges at #6 (lea vs mov)
-// symbol    ?UNK3@MessageWin@@QAEHHHPADH@Z
-int MessageWin::UNK3(int x, int y, char *text, int) {
+// symbol    ?add_tile_message@MessageWin@@QAEHHHPADH@Z
+int MessageWin::add_tile_message(int x, int y, char *text, int) {
     const int id = (MapLongitudeBounds * y + x) | 0x80000000;
     ++ConsoleGlobal.message_count_;
     listBox_.item(text, id);
@@ -213,7 +214,7 @@ void MessageWin::add_message(char *text, int item_id) {
 
         listBox_.item_list_.seek_id(listBox_.pos_to_id(0));
 
-        listBox_.field_20_ -= current_message_height(listBox_.item_list_);
+        listBox_.content_extent_ -= current_message_height(listBox_.item_list_);
         listBox_.item_list_.remove_current();
     }
     listBox_.update_changes();
@@ -311,7 +312,7 @@ void MessageWin::on_selected(int code, int) {
     if (remove) {
         --ConsoleGlobal.message_count_;
         listBox_.item_list_.seek_pos(listBox_.selected_position_);
-        listBox_.field_20_ -= current_message_height(listBox_.item_list_);
+        listBox_.content_extent_ -= current_message_height(listBox_.item_list_);
         listBox_.item_list_.remove_current();
         InterfaceMessageWin.listBox_.set_selected_pos(-1, 1);
         InterfaceMessageWin.listBox_.update_changes();
@@ -358,19 +359,19 @@ int MessageWin::init() {
     *rect = MainInterfaceGlobal.message_bounds_;
 
     listBox_.init(rect, static_cast<Heap *>(0));
-    listBox_.Dialog::field_38_ = 3;
-    listBox_.Dialog::field_3C_ = 3;
+    listBox_.Dialog::top_inset_ = 3;
+    listBox_.Dialog::bottom_inset_ = 3;
     listBox_.Dialog::set_edit_fill_color(0);
     listBox_.set_dialog_font(&font_, &font_, &font_);
-    listBox_.field_2C_ = 0;
-    listBox_.field_10_ = 0;
+    listBox_.frame_thickness_ = 0;
+    listBox_.row_text_color_ = 0;
     listBox_.clear_selection_index();
     listBox_.set_dialog_text_color(0, -1, 1, 1);
     listBox_.set_dialog_text_color2(255, -1, 1, 1);
     listBox_.set_dialog_text_color3(255, -1, 1, 1);
-    listBox_.Dialog::set_field_4C(1);
+    listBox_.Dialog::set_requested_columns(1);
     listBox_.set_dialog_field_48((rect->bottom - rect->top) / 5);
-    listBox_.Dialog::set_field_34((rect->bottom - rect->top) / 4);
+    listBox_.Dialog::set_glyph_width((rect->bottom - rect->top) / 4);
     listBox_.draw_callback_ = &MessageWin::listbox_draw;
     listBox_.fill_callback_ = &MessageWin::listbox_fill;
     listBox_.set_write_callback(&MessageWin::listbox_write);

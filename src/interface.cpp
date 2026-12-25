@@ -226,7 +226,7 @@ int MainInterface::init(int) {
     field_216E8_ = 0;
     iface_redraw_pending_ = 0;
     multiwin_visibility_state_ = 0;
-    field_4_ = 0;
+    interface_id_ = 0;
     spot_.init(1);
     // No SetRect: every rectangle is stored field by field. field_D7C_ and
     // rect4_ are set in both arms (Mac witness: each arm opens with the 213
@@ -527,9 +527,9 @@ int MainInterface::init(int) {
     flat_button_[3].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flat_button_[3].set_font_redraw(&font1_);
     flat_button_[3].set_text_color(64, -1, 1, 1);
-    flat_button_[3].field_ABC_[0] = 101;
-    flat_button_[3].field_ABC_[1] = 65;
-    flat_button_[3].field_ABC_[2] = 65;
+    flat_button_[3].state_text_color_[0] = 101;
+    flat_button_[3].state_text_color_[1] = 65;
+    flat_button_[3].state_text_color_[2] = 65;
     flat_button_[3].redraw();
     flat_button_[3].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC3C / 4]));
     flat_button_[4].init(StringTable.get(Labels.strings_ptr[0x83C / 4]), 1004, &multiplayer_button_rect_,
@@ -537,9 +537,9 @@ int MainInterface::init(int) {
     flat_button_[4].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flat_button_[4].set_font_redraw(&font1_);
     flat_button_[4].set_text_color(64, -1, 1, 1);
-    flat_button_[4].field_ABC_[0] = 101;
-    flat_button_[4].field_ABC_[1] = 65;
-    flat_button_[4].field_ABC_[2] = 65;
+    flat_button_[4].state_text_color_[0] = 101;
+    flat_button_[4].state_text_color_[1] = 65;
+    flat_button_[4].state_text_color_[2] = 65;
     flat_button_[4].redraw();
     flat_button_[4].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC40 / 4]));
     flat_button_[6].init(0, 1006, &rect2_, this, 0);
@@ -709,7 +709,7 @@ void __cdecl main_interface_timer_callback(int, void *);
 // for extra find_font arguments; original45B5B7..45B5E5 retains all three.
 // TRIED: the 30-way switch is transcribed from the actual jump table (0x0045BBF8) and case table (0x0045BC24) read out of the image with pefile, not hand-decoded, so the VALUES it produces should be right even though the emitted `cmp`/`jmp` shape won't match a real jump table; find_font's three call sites each push one more dword than the declared 2-int signature consumes (`add esp,8` after three pushes) - the extra value is dropped rather than guessed at.
 void MainInterface::draw_edit_pane() {
-    if (Win::screen_width_ < 1024 || MainInterfaceGlobal.button_group_[0].field_84_ != 1002) return;
+    if (Win::screen_width_ < 1024 || MainInterfaceGlobal.button_group_[0].active_button_id_ != 1002) return;
     RECT rect = editor_text_rect_;
     MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[22], TextColourTable[23], 1, 1);
     MainInterfaceGlobal.Buffer::set_font(find_font(10, 0), find_font(10, 2), find_font(10, 1), 0);
@@ -805,7 +805,7 @@ void MainInterface::on_redraw() {
     if (SubInterfaceSlots[ActiveIfaceIdStorage] != 0) return;
     restore_back(1);
     RECT rect = info_panel_frame_;
-    switch (button_group_[0].field_84_ - 1000) {
+    switch (button_group_[0].active_button_id_ - 1000) {
     case 0: {
         expand_rect(&rect, -4, -4);
         box_sprite(&rect, &BoxKinds[3]);
@@ -1060,7 +1060,7 @@ void MainInterface::restore_back(int reset_clip) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045c3a0.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
 void MainInterface::redraw_complete() {
     if (SubInterfaceSlots[ActiveIfaceIdStorage] != 0
-        && MainInterfaceGlobal.field_4_ != 10) return;
+        && MainInterfaceGlobal.interface_id_ != 10) return;
     char text[256];
     RECT button_rect;
     MainInterfaceGlobal.set_text_color(0x65, -1, 1, 1);
@@ -2392,7 +2392,7 @@ void MainInterface::on_status(int active) {
                 flat_button_[button].hide();
                 continue;
             }
-            if (button >= 11 && button < InterfaceButtonCount && button_group_[0].field_84_ != 1002) {
+            if (button >= 11 && button < InterfaceButtonCount && button_group_[0].active_button_id_ != 1002) {
                 flat_button_[button].hide();
                 continue;
             }
@@ -2401,7 +2401,7 @@ void MainInterface::on_status(int active) {
         on_redraw();
         ConsoleStatusWin.on_redraw();
         WorldClimateWorldWin.show_all();
-        if (MainInterfaceGlobal.button_group_[0].field_84_ == 1000)
+        if (MainInterfaceGlobal.button_group_[0].active_button_id_ == 1000)
             InterfaceMessageWin.listBox_.show(0);
         button_group_[1].set(1006, 1);
         string_box_.show(0);
@@ -2555,7 +2555,7 @@ void MainInterface::on_iface_left_click(int x, int y) {
         return;
     }
     if (in_box(x, y, &ConsoleInfoWin.bounds()) &&
-        button_group_[0].field_84_ == 0x3E9) {
+        button_group_[0].active_button_id_ == 0x3E9) {
         ConsoleInfoWin.on_left_click(x, y);
     }
 }
@@ -2585,7 +2585,7 @@ void MainInterface::on_iface_right_click(int x, int y) {
         return;
     }
     if (in_box(x, y, &ConsoleInfoWin.bounds()) &&
-        button_group_[0].field_84_ == 0x3E9) {
+        button_group_[0].active_button_id_ == 0x3E9) {
         ConsoleInfoWin.on_right_click(x, y);
     }
 }
@@ -2833,7 +2833,7 @@ void SubInterface::delete_iface_mode() {
 // ORIGINAL: 0x0045D310 ?set_iface_mode@SubInterface@@QAEXXZ 0x0045D310-0x0045D37D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0045d310.cpp", "image:terranx_original.exe:0x0045D310", "source:src/maininterface.h:SubInterfaceTable and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
 void SubInterface::set_iface_mode() {
-    int mode = static_cast<int>(field_4_);
+    int mode = static_cast<int>(interface_id_);
     const int current = SubInterfaceSlots[ActiveIfaceIdStorage];
     if (current == mode) {
         return;
@@ -2842,17 +2842,17 @@ void SubInterface::set_iface_mode() {
         return;
     }
     // The image repeats the mode/current comparison here.
-    if (static_cast<int>(field_4_) != current) {
+    if (static_cast<int>(interface_id_) != current) {
         SubInterface *previous = SubInterfaceTable[current];
         ++ActiveIfaceIdStorage;
-        SubInterfaceSlots[ActiveIfaceIdStorage] = static_cast<int>(field_4_);
+        SubInterfaceSlots[ActiveIfaceIdStorage] = static_cast<int>(interface_id_);
         if (previous != 0) {
             previous->on_status(0);
         }
     }
     MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     // Both callbacks may change the receiver's mode or registry entry.
-    mode = static_cast<int>(field_4_);
+    mode = static_cast<int>(interface_id_);
     SubInterface *next = SubInterfaceTable[mode];
     if (next != 0) {
         next->on_status(1);
@@ -2895,11 +2895,11 @@ inline int MainInterface::on_iface_dialog_item_back_draw(GraphicWin *, int, int,
 void SubInterface::release_iface_mode() {
     int depth = ActiveIfaceIdStorage;
     if (depth != 0) {
-        if (SubInterfaceSlots[depth] != static_cast<int>(field_4_)) {
+        if (SubInterfaceSlots[depth] != static_cast<int>(interface_id_)) {
             // Remove every buried occurrence, scanning downward after each
             // shift. The original does not stop after the first match.
             for (int index = depth - 1; index >= 1; --index) {
-                if (SubInterfaceSlots[index] == static_cast<int>(field_4_)) {
+                if (SubInterfaceSlots[index] == static_cast<int>(interface_id_)) {
                     for (int move = index; move < depth; ++move) {
                         SubInterfaceSlots[move] = SubInterfaceSlots[move + 1];
                     }
@@ -2910,7 +2910,7 @@ void SubInterface::release_iface_mode() {
         } else {
             --depth;
             ActiveIfaceIdStorage = depth;
-            const int mode = static_cast<int>(field_4_);
+            const int mode = static_cast<int>(interface_id_);
             const int next_mode = SubInterfaceSlots[depth];
             if (mode != next_mode) {
                 SubInterface *previous = SubInterfaceTable[mode];

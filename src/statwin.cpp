@@ -362,6 +362,7 @@ void say_orders(int veh_id) {
 // Fixed-slot bindings carried from 004b4990.cpp
 
 // ORIGINAL: 0x004B4990 ?UNK1@StatusWin@@QAEXXZ 0x004B4990-0x004B4A1E FILE BYTE_EXACT
+// symbol    ?init_fonts@StatusWin@@QAEXXZ
 // working copy - scaffold materialised by --work
 // size      142 bytes
 // prototype void (__thiscall ?UNK1@StatusWin@@QAEXXZ)(StatusWin* this)
@@ -374,7 +375,7 @@ void say_orders(int veh_id) {
 // this is that outside setter. The offsets are the embedded Fonts' own starts
 // (font1_ 0x1530, font2_ 0x1558, font3_ 0x1580), so the int written is each
 // Font's first member.
-void StatusWin::UNK1() {
+void StatusWin::init_fonts() {
     int size = (Win::screen_width_ != 800) ? 12 : 10;
     if (size != font_size_) {
         font_size_ = size;
@@ -468,7 +469,8 @@ void __cdecl draw_my_dest(int vehicle_id) {
 
 // ORIGINAL: 0x004B4CD0 ?UNK2@StatusWin@@QAEXXZ 0x004B4CD0-0x004B4CE4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x004B4CD0-0x004B4CE4: store -1 at 0x006874C4, set ECX 0x00937118, tail-call Win::hide."], "reason": "Home the destination hide operation over the typed destination vehicle state and ConsoleGlobal.cover_window_."}
-void StatusWin::UNK2() {
+// symbol    ?hide_cover_window@StatusWin@@QAEXXZ
+void StatusWin::hide_cover_window() {
     DestinationVehicleId = -1;
     ConsoleGlobal.cover_window_.Win::hide();
 }
@@ -715,10 +717,10 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             draw_my_dest(vehicle_id);
             ConsoleGlobal.cover_window_.Win::show(0);
         } else {
-            UNK2();
+            hide_cover_window();
         }
     } else {
-        UNK2();
+        hide_cover_window();
     }
 
     MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
@@ -1539,7 +1541,7 @@ typedef int (__stdcall *UnionRectFn)(RECT *, const RECT *, const RECT *);
 // indirect  0x004B8946 0x004B8955
 
 void StatusWin::on_redraw() {
-    UNK1();
+    init_fonts();
     draw_status(-1, -1, -1, -1, 0);
 
     RECT rect;
@@ -1564,8 +1566,8 @@ Return Value: n/a
 Status: Complete
 */
 void StatusWin::reset() {
-    if (field_15D4_) {
-        field_15D4_ = 0;
+    if (battle_report_shown_) {
+        battle_report_shown_ = 0;
         g_BattleWin.release_iface_mode();
     }
 }
@@ -1644,8 +1646,9 @@ void StatusWin::arrow_right() {
 
 // ORIGINAL: 0x004B8DF0 ?UNK3@StatusWin@@QAEXXZ 0x004B8DF0-0x004B8E31 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The historical body tests StatusWin offsets +0x15BC and +0x15C0; statuswin.h maps these to iUnitIndex_ and iCityIndex_.", "The store at 0x0093928C is ConsoleGlobal.selected_vehicle_ (Console offset +0x23BDC), and the remaining dispatches match veh_wake, Console::set_move, and TutWinBaseWindow.zoom.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/004b8df0.cpp"], "reason": "Home the compact selected-unit/base action in StatusWin using the recovered members and process-owned C++ objects. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// symbol    ?activate_shown@StatusWin@@QAEXXZ
 // kind      game
-void StatusWin::UNK3() {
+void StatusWin::activate_shown() {
     const int unit_id = iUnitIndex_;
     if (unit_id >= 0) {
         veh_wake(unit_id);
@@ -1665,8 +1668,8 @@ void StatusWin::UNK3() {
 void StatusWin::on_left_click(int x, int y) {
     if (fInOnClick_ == 0) {
         ConsoleInfoWin.reset();
-        if (field_15D4_ != 0) {
-            field_15D4_ = 0;
+        if (battle_report_shown_ != 0) {
+            battle_report_shown_ = 0;
             g_BattleWin.release_iface_mode();
         }
         TutWinBaseWindow.cancel_zoom_wait();
@@ -1945,6 +1948,7 @@ void StatusWin::on_right_click(int x, int y, int) {
 /*
 // ORIGINAL: 0x004B9E90 ?UNK4@StatusWin@@QAEXXZ 0x004B9E90-0x004B9E9D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Include the StatusFlags writeback and return in the complete original body; preserve existing behavior and historical matching notes without granting a claim.","evidence":["pinned:0x004B9E90 reads0x00939ED8, ORs bit0x20, writes back at0x004B9E97 and returns at0x004B9E9C; padding starts0x004B9E9D","source:StatusWin::UNK4 updates the source-owned StatusFlags object"]}
+// symbol    ?mark_initialized@StatusWin@@QAEXXZ
 // TRIED: the scaffold bound the word as `static int *const g_00939ed8`, which
 //        hid its meaning. It is now the source-owned PanelInitState object.
 // TRIED: 2026-09-03 homing pass, 4 spellings (declared `int` storage, inline
@@ -1959,7 +1963,7 @@ void StatusWin::on_right_click(int x, int y, int) {
 //        unverifiable rather than mismatches forever: the body is the
 //        faithful 3 instructions.
 */
-void StatusWin::UNK4() {
+void StatusWin::mark_initialized() {
     PanelInitState |= 0x20;
 }
 
@@ -1986,7 +1990,7 @@ Status: Complete
 // former `inline` stand-in is gone. Other units (console, battle, mapwin)
 // call the copy at 0x004B9EA0.
 void StatusWin::redraw() {
-    UNK1();
+    init_fonts();
     draw_status(-1, -1, -1, -1, 0);
     RECT localRect;
     UnionRect(&localRect, &MainInterfaceGlobal.status_hit_rect(),
@@ -2047,7 +2051,7 @@ void StatusWin::init() {
     active_base_ = -1;
     active_vehicle_ = -1;
     font_size_ = -1;
-    field_15D4_ = 0;
+    battle_report_shown_ = 0;
 
     if ((PanelInitState & 0x20u) == 0) {
         PanelInitState |= 0x20u;
@@ -2055,7 +2059,7 @@ void StatusWin::init() {
 
     spot_.init(0x18);
     caviar_.init();
-    caviar_.set_field_A4(0);
+    caviar_.set_shadow_enabled(0);
 
     camera_angles_.values[1] = 0.0f;
     camera_angles_.values[2] = 0.785f;

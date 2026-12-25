@@ -441,7 +441,7 @@ class Console : public MapWin {
 
  public:
   void cursor_next(int x_coord, int y_coord);
-  int sub_510c90(int x_coord, int y_coord);
+  int move_cursor_to(int x_coord, int y_coord);
 
  public:
   void editor_polar();
@@ -594,7 +594,7 @@ class Console : public MapWin {
   // RECOVERY_MEMBER: v1 Console field_23BE4_ 0x23BE4 0x0050F460
   uint32_t field_23BE4_;  // 0x23BE4
   // RECOVERY_MEMBER: v1 Console field_23BE8_ 0x23BE8 0x0050F460
-  uint32_t field_23BE8_;  // 0x23BE8
+  uint32_t player_turn_active_;  // 0x23BE8
  private:
   uint32_t garrison_selection_marked_;  // 0x23BEC, provisional: mark_garrison_selection() sets it
   // Provisional name: vehicle_order_ui_state() returns it by reference

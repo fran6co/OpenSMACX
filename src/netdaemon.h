@@ -377,16 +377,16 @@ class NetDaemon : public AlphaNet {
   // (0x00531EA9) with direct members.
   union {
     struct {
-      uint32_t field_1B68_;           // cleared by the constructor
-      uint32_t field_1B6C_;
-      int field_1B70_;
+      uint32_t turn_done_mask_;           // cleared by the constructor
+      uint32_t turn_sent_mask_;
+      int lock_reply_;
       uint32_t action_mode_;          // 0x1B74, process_message reads it
       int *locked_veh_;               // 0x1B78, borrowed vehicle-ID slot (lock_veh)
-      uint32_t field_1B7C_;           // the faction mask hang_up ANDs against
+      uint32_t open_channel_mask_;           // the faction mask hang_up ANDs against
       uint32_t faction_masks_[8];     // 0x1B80, one wait mask per faction
-      uint32_t field_1BA0_;           // the diplomacy-channel flag close_channel clears
-      int32_t field_1BA4_;            // signed: open_channel tests >= 2 with jl
-      uint32_t field_1BA8_;
+      uint32_t channel_requested_;           // the diplomacy-channel flag close_channel clears
+      int32_t channel_reply_;            // signed: open_channel tests >= 2 with jl
+      uint32_t awaited_opcode_;
       uint32_t lock_held_;            // 0x1BAC
       uint32_t exec_pending_;         // 0x1BB0
       // Provisional name: automated_lock 0x00531150 sets it while it waits for
@@ -394,15 +394,15 @@ class NetDaemon : public AlphaNet {
       // input while set
       uint32_t automated_lock_active_;
       uint32_t synch_pending_;        // 0x1BB8
-      uint32_t field_1BBC_;
-      uint32_t field_1BC0_;           // end_of_event tests and clears it
+      uint32_t pending_faction_mask_;
+      uint32_t exec_lock_pending_;           // end_of_event tests and clears it
       uint32_t veh_locked_;           // 0x1BC4
       int lock_word_1BC8_;            // 0x1BC8
       int move_requests_;             // 0x1BCC, maybe_lock's repeat count
-      uint32_t field_1BD0_;           // the constructor stores 0xFF here
+      uint32_t chat_recipient_mask_;           // the constructor stores 0xFF here
       uint32_t field_1BD4_;
-      uint32_t field_1BD8_;
-      uint32_t field_1BDC_;
+      uint32_t latest_turn_word_;
+      uint32_t transfer_aborted_;
     };
     LockStateEntry channels_[2];
   };
@@ -414,11 +414,11 @@ class NetDaemon : public AlphaNet {
   // global (0x0093E978), constructed by its own initializer.
 };
 static_assert(sizeof(NetDaemon) == 0x1BE8, "NetDaemon ends before the saved slots");
-static_assert(offsetof(NetDaemon, field_1B68_) == 0x1B68, "flat channel words start");
+static_assert(offsetof(NetDaemon, turn_done_mask_) == 0x1B68, "flat channel words start");
 static_assert(offsetof(NetDaemon, action_mode_) == 0x1B74, "flat action mode");
 static_assert(offsetof(NetDaemon, locked_veh_) == 0x1B78, "flat vehicle slot");
 static_assert(offsetof(NetDaemon, faction_masks_) == 0x1B80, "flat faction masks");
-static_assert(offsetof(NetDaemon, field_1BA0_) == 0x1BA0, "flat diplomacy flag");
+static_assert(offsetof(NetDaemon, channel_requested_) == 0x1BA0, "flat diplomacy flag");
 static_assert(offsetof(NetDaemon, lock_held_) == 0x1BAC, "flat lock flag");
 static_assert(offsetof(NetDaemon, synch_pending_) == 0x1BB8, "flat synch wait flag");
 static_assert(offsetof(NetDaemon, move_requests_) == 0x1BCC, "flat move request count");

@@ -1924,7 +1924,7 @@ int __cdecl world_site(int x, int y, BOOL is_ocean_site) {
             score += 4;
         }
     }
-    if (radius_tile->bit & (BIT_UNK_4000 | BIT_UNK_40000000)) {
+    if (radius_tile->bit & (BIT_CANAL_COAST | BIT_DOUBLE_SEA)) {
         score += 4;
     }
     if (is_ocean_site) {
@@ -1991,7 +1991,7 @@ void __cdecl world_analysis() {
                 Continents[region].open_terrain++;
             }
             uint32_t *const tile_bit = &flag_tile->bit; // bit_set, inlined: the image writes
-            *tile_bit &= ~(BIT_UNK_40000000 | BIT_UNK_4000); // it out here, not a call
+            *tile_bit &= ~(BIT_DOUBLE_SEA | BIT_CANAL_COAST); // it out here, not a call
             if (!is_ocean(x, y)) {                                 // correctly for all bit_*
                 int search_val = -1;
                 int count_val2 = 0;
@@ -2006,7 +2006,7 @@ void __cdecl world_analysis() {
                                 search_val = is_ocean_radius;
                                 count_val2++;
                                 if (count_val2 >= 4 && Continents[region].tile_count >= 80) {
-                                    *tile_bit |= BIT_UNK_40000000; // bit_set, inlined
+                                    *tile_bit |= BIT_DOUBLE_SEA; // bit_set, inlined
                                 }
                             }
                         } else {
@@ -2021,13 +2021,13 @@ void __cdecl world_analysis() {
                                     region_radius < MaxRegionLandNum && region_radius != region
                                     && Continents[region_radius].tile_count >= 40
                                     && Continents[region].tile_count >= 40)) {
-                                *tile_bit |= BIT_UNK_4000; // bit_set, inlined
+                                *tile_bit |= BIT_CANAL_COAST; // bit_set, inlined
                             }
                         }
                     }
                 }
                 if (count_val1 < 4) {
-                    *tile_bit &= ~BIT_UNK_40000000; // bit_set, inlined
+                    *tile_bit &= ~BIT_DOUBLE_SEA; // bit_set, inlined
                 }
             }
         }

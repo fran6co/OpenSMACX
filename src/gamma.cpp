@@ -156,7 +156,7 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
 
     scroll_.init(&rect3_, this, 0, 0);
     scroll_.set_border_color(0);
-    scroll_.set_field_A64(0xF8);
+    scroll_.set_track_color(0xF8);
     scroll_.field_A48_ = 7;
     scroll_.set_button_color(7);
     scroll_.set_bevel_thickness(2);
@@ -178,12 +178,12 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
     pushButton1_.set_bevel_upper(7);
     pushButton1_.bevel_lower_ = 0;
     pushButton1_.bevel_thickness_ = 2;
-    ok->field_AC8_ = 0;
-    ok->field_AEC_ = 0;
-    ok->field_AC0_ = 0;
-    ok->field_AE4_ = 0;
-    ok->field_ACC_ = 0;
-    ok->field_AF0_ = 0;
+    ok->top_left_corner_ = 0;
+    ok->pressed_top_left_ = 0;
+    ok->top_edge_ = 0;
+    ok->pressed_top_edge_ = 0;
+    ok->top_right_corner_ = 0;
+    ok->pressed_top_right_ = 0;
     pushButton1_.redraw();
 
     PushButton *cancel = &pushButton2_;
@@ -194,12 +194,12 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
     pushButton2_.set_bevel_upper(7);
     pushButton2_.bevel_lower_ = 0;
     pushButton2_.bevel_thickness_ = 2;
-    cancel->field_AC8_ = 0;
-    cancel->field_AEC_ = 0;
-    cancel->field_AC0_ = 0;
-    cancel->field_AE4_ = 0;
-    cancel->field_ACC_ = 0;
-    cancel->field_AF0_ = 0;
+    cancel->top_left_corner_ = 0;
+    cancel->pressed_top_left_ = 0;
+    cancel->top_edge_ = 0;
+    cancel->pressed_top_edge_ = 0;
+    cancel->top_right_corner_ = 0;
+    cancel->pressed_top_right_ = 0;
     cancel->redraw();
 
     show(1);

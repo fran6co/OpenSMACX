@@ -463,7 +463,7 @@ void __cdecl blink_timer(int timer_id) {
 
     // One clear-and-return exit serves both the idle and the turn-exit tests
     // (0x0050EADF stores the immediate zero once).
-    if ((ConsoleGlobal.field_23BE8_ == 0
+    if ((ConsoleGlobal.player_turn_active_ == 0
          && (IsMultiplayerNet == 0 || (GameDataStateStorage.fields_.game_state_ & 2) == 0))
         || ExitTurnLoop != 0) {
         ConsoleGlobal.field_23BFC_ = 0;
@@ -1002,7 +1002,7 @@ Console::Console()
     field_23BC8_ = static_cast<uint32_t>(-1);
     cursor_active_ = 0;
     field_23BE4_ = 0;
-    field_23BE8_ = 0;
+    player_turn_active_ = 0;
     vehicle_order_ui_state_ = 0;
     field_23BF4_ = 0;
     survey_mode_ = 0;
@@ -1866,8 +1866,8 @@ void Console::next_cursor() {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00510C90 sub_510c90 0x00510C90-0x00510CE0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00510c90.cpp", "source:src/console.h", "source:src/mapwin.h"], "reason": "The retained exact seed shows an unchanged Console receiver, two tile coordinates, and the overlay-clear, redraw, cursor-next call sequence. The image supplies no semantic name."}
-// symbol    ?sub_510c90@Console@@QAEHHH@Z
-int Console::sub_510c90(int x_coord, int y_coord) {
+// symbol    ?move_cursor_to@Console@@QAEHHH@Z
+int Console::move_cursor_to(int x_coord, int y_coord) {
     const int had_survey = survey_mode_;
     cursor_blink_phase_ = 0;
     if (had_survey != 0) {
@@ -1980,7 +1980,7 @@ void Console::ready() {
     ready_from_start_ = 0;
     if (selected_vehicle_ < 0 || !ConsoleGlobal.cursor_active_) return;
     if (!Vehs[selected_vehicle_].order || Vehs[selected_vehicle_].order >= 24) {
-        sub_510c90(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+        move_cursor_to(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
         ConsoleInfoWin.change(0);
         ConsoleStatusWin.redraw();
         MapWinTable[0]->main_caption();
@@ -2132,7 +2132,7 @@ void Console::set_move(int force_update) {
         if (Vehs[visible_vehicle_id].moves_expended == 0 && IsMultiplayerNet == 0) {
             spot_all(visible_vehicle_id, 0);
         }
-        sub_510c90(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+        move_cursor_to(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
 
         if (did_reset) {
             ConsoleInfoWin.change(0);
@@ -3002,7 +3002,7 @@ int Console::veh_turn() { // 0x00513B90
         if (field_23BE4_ == 0 && vehicle_order_ui_state_ != 2) {
             goto finish_turn;
         }
-        if (field_23BE8_ == 0 || ExitTurnLoop != 0 ||
+        if (player_turn_active_ == 0 || ExitTurnLoop != 0 ||
             end_of_game(0) != 0 ||
             (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x800u) != 0)) {
             goto finish_turn;
@@ -3144,7 +3144,7 @@ void Console::end_of_turn() {
     const int saved_group_count = GameDataStateStorage.fields_.vehicle_current_count_;
 
     while (ConsoleGlobal.cursor_active_ == 0 && field_23BE4_ != 0 &&
-           field_23BE8_ != 0 && ExitTurnLoop == 0) {
+           player_turn_active_ != 0 && ExitTurnLoop == 0) {
         if (end_of_game(0) != 0) break;
         if (saved_group_count != GameDataStateStorage.fields_.vehicle_current_count_) break;
 
@@ -3203,7 +3203,7 @@ void Console::human_turn() {
     alpha_menu_.check(selected_vehicle_);
     ConsoleStatusWin.reset();
     ConsoleInfoWin.reset();
-    field_23BE8_ = 1;
+    player_turn_active_ = 1;
     field_23D24_ = 0;
 
     if (ControlTurnPhase != 0) {
@@ -3255,9 +3255,9 @@ void Console::human_turn() {
             } else if (field_23BF4_ == 0) {
                 // The helper can run callbacks; native reloads the selection
                 // after the eligibility callback and before reading its tile.
-                // sub_510c90 (0x00510C90, no image callers) expands here
+                // move_cursor_to (0x00510C90, no image callers) expands here
                 // with the same code as the former written-out copy.
-                sub_510c90(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
+                move_cursor_to(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
                 // cursor_next may dispatch callbacks that change the live
                 // selection; native reloads selected_vehicle_ afterward.
                 if (vehicle_order_ui_state_ == 0 || Vehs[selected_vehicle_].order != 0x18) {
@@ -3285,7 +3285,7 @@ void Console::human_turn() {
             if (TutWinBaseWindow.is_visible() || ReportWinGlobal.is_visible()) {
                 GameDataStateStorage.fields_.game_state_ |= 4u;
             }
-            field_23BE8_ = 1;
+            player_turn_active_ = 1;
             const int lock_result = edit_lock();
             if (lock_result == 0) {
                 const bool manual_stop =
@@ -3293,7 +3293,7 @@ void Console::human_turn() {
                     IsMultiplayerNet == 0 && IsMultiplayerPBEM == 0 &&
                     flush_cache != 0 && (GameDataStateStorage.fields_.game_state_ & 4u) == 0;
                 if (manual_stop) {
-                    field_23BE8_ = 0;
+                    player_turn_active_ = 0;
                 } else if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_PAUSE_END_TURN) == 0 ||
                            IsMultiplayerNet != 0) {
                     parse_num(0, static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_)));
@@ -3301,7 +3301,7 @@ void Console::human_turn() {
                                      0x1388, 0, nullptr);
                 }
             }
-            if (field_23BE8_ == 0) {
+            if (player_turn_active_ == 0) {
                 break;
             }
 
@@ -3353,7 +3353,7 @@ void Console::human_turn() {
         if (cursor_blink_phase_ != 0) {
             ::draw_cursor();
         }
-        if (field_23BE8_ == 0 || ExitTurnLoop != 0 ||
+        if (player_turn_active_ == 0 || ExitTurnLoop != 0 ||
             (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x800u) != 0) ||
             end_of_game(0) != 0) {
             break;
@@ -3363,7 +3363,7 @@ void Console::human_turn() {
 finish_turn:
     ambience(0x1E);
     flush_input();
-    field_23BE8_ = 0;
+    player_turn_active_ = 0;
     go_reset();
 }
 
@@ -3401,7 +3401,7 @@ int Console::set_cursor(int x_coord, int y_coord) {
     if (!on_map(x_coord, y_coord)) {
         return 1;
     }
-    sub_510c90(x_coord, y_coord);
+    move_cursor_to(x_coord, y_coord);
     ConsoleStatusWin.redraw();
     cursor_blink_phase_ = 1;
     field_23BFC_ = 1;
@@ -4265,7 +4265,7 @@ void Console::chat(int target_faction) {
 
     NetDaemon &network = NetDaemonNet;
     if (ConsoleControlTurnActive &&
-        (network.field_1B6C_ & (1 << ConsoleGlobal.faction_id_)) == 0 &&
+        (network.turn_sent_mask_ & (1 << ConsoleGlobal.faction_id_)) == 0 &&
         network.primary_state_.trailing_words_[3] == 0) {
         NetMsgPrimary.pop("FINISHUPKEEP", 1000, 0, 0);
         return;
@@ -4284,7 +4284,7 @@ void Console::chat(int target_faction) {
     // Literal order (ALL(2) at 0x68A91C before "Sent CHAT" at 0x68A930) puts
     // the broadcast arm first in the source; VC6 lays it out last.
     if (network.primary_state_.session_phase_ < 2
-        || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & network.field_1BD0_) == GameDataStateStorage.fields_.lock_masks_.human_mask_) {
+        || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & network.chat_recipient_mask_) == GameDataStateStorage.fields_.lock_masks_.human_mask_) {
         message_chat(0x4e00, 0, message);
         log_say("Sent CHAT ALL(2)", message, 0, 0, 0);
     } else {
@@ -4296,7 +4296,7 @@ void Console::chat(int target_faction) {
             } else if (CommlinkPending) {
                 if (faction != DiplomacyWindow.faction_id_with_) continue;
             } else if (!TurnRedrawPending &&
-                       !(network.field_1BD0_ & bit)) {
+                       !(network.chat_recipient_mask_ & bit)) {
                 continue;
             }
             message_chat(0x1e00, faction, message);
@@ -4806,7 +4806,7 @@ void Console::end_my_turn() {
         }
     }
 
-    if (field_23BE8_ == 0) return;
+    if (player_turn_active_ == 0) return;
     if ((game_flags & 2) == 0) {
         set_move(1);
         if (ConsoleGlobal.cursor_active_ != 0) {
@@ -4822,7 +4822,7 @@ void Console::end_my_turn() {
     GameDataStateStorage.fields_.game_state_ |= 2u;
     const int current_selection = selected_vehicle_;
     field_23BE4_ = 0;
-    field_23BE8_ = 0;
+    player_turn_active_ = 0;
     focus_vehicle_ = current_selection;
 }
 
@@ -4851,7 +4851,7 @@ void Console::show_scen_objectives() {
 // ORIGINAL: 0x00516DA0 ?governor_directives@Console@@QAEXXZ 0x00516DA0-0x00517033 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 00516DA0; retained seed src/recovered/units/00516da0.cpp", "Native516DC7/516E0E/516E97 uses ConsoleGlobal faction for eligibility/base scanning. Native516EBB..516FC9 repeatedly writes BaseCurrent->governor, not each visited base. Advanced settings use receiver faction at+23BD4; preserve this original behavior rather than silently fixing it.", "recovery/tasks/console-scenario-owner-wave.json; native scope expansions retain the original task baseline"], "reason": "Recover the complete Console command into its genuine owner using typed state and existing lifecycle/network APIs. Preserve original spans and retained seed evidence; this binding is not a byte, reference or runtime acceptance claim."}
 void Console::governor_directives() { // 0x00516DA0
-    if (ConsoleControlTurnActive != 0 || field_23BE8_ == 0 ||
+    if (ConsoleControlTurnActive != 0 || player_turn_active_ == 0 ||
         !is_human(ConsoleGlobal.faction_id_)) {
         return;
     }
@@ -5266,7 +5266,7 @@ int Console::on_key_click(int typed_char, int key_code) {
     if (((key_code == 0x0D || typed_char == ' ') &&
          (NetMsgPrimary.is_active() || NetMsgSecondary.is_active() ||
           MainInterfaceGlobal.input_gate_state() != 0 ||
-          (MainInterfaceGlobal.button_group(0).field_84_ == 0x3E8 &&
+          (MainInterfaceGlobal.button_group(0).active_button_id_ == 0x3E8 &&
            TutWinBaseWindow.is_visible() == 0))) ||
         (key_code == 0x0D &&
          (ConsoleGlobal.alpha_menu_.is_visible() != 0 ||
@@ -5507,7 +5507,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             consumed = 1;
             break;
         }
-    } else if (MainInterfaceGlobal.button_group(0).field_84_ == 0x3E8) {
+    } else if (MainInterfaceGlobal.button_group(0).active_button_id_ == 0x3E8) {
         MainInterfaceGlobal.button_group(0).button_click(0x3E9);
     }
 
@@ -6288,7 +6288,7 @@ int Console::on_key_click(int typed_char, int key_code) {
     case 0x1000D: {
         if ((GameDataStateStorage.fields_.game_state_ & STATE_UNK_2) != 0 && edit_lock() == 0) {
             field_23BE4_ = 0;
-            field_23BE8_ = 0;
+            player_turn_active_ = 0;
             break;
         }
         const int base_id = base_at(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -7037,7 +7037,7 @@ void Console::close() {
     field_23BC8_ = 0xffffffff;
     cursor_active_ = 0;
     field_23BE4_ = 0;
-    field_23BE8_ = 0;
+    player_turn_active_ = 0;
     vehicle_order_ui_state_ = 0;
     field_23BF4_ = 0;
     survey_mode_ = 0;

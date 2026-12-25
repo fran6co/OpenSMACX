@@ -272,12 +272,12 @@ extern "C" void __cdecl sub_5d4448(const unsigned int *index_words, unsigned cha
 void __cdecl sub_5d4240(unsigned char *);
 
 // DirectSound/DirectDraw bring-up and teardown for the movie window.
-int __cdecl sub_62cd50(int bit_depth);
-HDC __cdecl sub_62d160();
-void __cdecl sub_62d1a0();
-int __cdecl sub_62d0f0();
-void __cdecl sub_62d1e0(RECT *rect);
-void __cdecl sub_62d2c0();
+int __cdecl init_direct_draw(int bit_depth);
+HDC __cdecl get_direct_draw_dc();
+void __cdecl release_direct_draw_dc();
+int __cdecl choose_direct_draw_device();
+void __cdecl set_back_buffer_clip(RECT *rect);
+void __cdecl reset_back_buffer_clip();
 
 // Source-owned original helper; identity and behavior evidence are in its TU.
 void __cdecl read_and_parse_text_line();

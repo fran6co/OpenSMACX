@@ -82,7 +82,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   // 0x00415DD0 selects the focused base for current-base computation.
   void focus();
   // 0x00415E60 also changes the focused base, then invalidates its computed id.
-  void UNK3(int base_id);
+  void focus_base(int base_id);
 
  public:
   // homed from 00420a40.cpp
@@ -106,7 +106,7 @@ class BaseWin : public GraphicWin, public SubInterface {
 
  public:
   // 0x004090C0. Reverse radius lookup, see the tables above.
-  int UNK1(int a1);
+  int radius_index_of(int a1);
   // 0x00416540. The catalogue's `PAD` is `char *`; the scaffold spelled the
   // same parameter `int8 *`, a typedef only it declared.
   void bubble_me_elmo2(char *text, int x, int y);
@@ -145,7 +145,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   virtual void on_scrolled(int code, int position);
   virtual void on_scrolling(int code, int position);
   // The four stay scaffold - see the note on the body in basewin.cpp.
-  void UNK2(int a1, int a2, int a3, int a4);
+  void on_garrison_click(int a1, int a2, int a3, int a4);
 
   // THE BASE SCREEN'S OWN PANELS AND HANDLERS, declared ahead of their
   // homing. Every one of these calls at least one sibling (draw_pop calls
@@ -423,7 +423,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   VOX_Vect camera_angles_;  // 0x1E640
   // RECOVERY_MEMBER: v2 BaseWin camera_rotation_ VOX_Matrix 0x1E64C 0x0041E8D0
   VOX_Matrix camera_rotation_;  // 0x1E64C
-  int field_1E670_;  // 0x1E670
+  int animation_step_;  // 0x1E670
   MapWin mapWin_;  // 0x1E674
   uint32_t field_40AF4_;  // 0x40AF4
   uint32_t field_40AF8_;  // 0x40AF8
@@ -465,7 +465,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   // projects) when updating the base without displaying the window.
   // RECOVERY_MEMBER: v1 BaseWin displayed_production_id_ 0x40B34 0x0041AE40
   int displayed_production_id_;
-  uint32_t field_40B38_;  // 0x40B38
+  uint32_t shown_mineral_cost_;  // 0x40B38
   uint32_t field_40B3C_;  // 0x40B3C
   uint32_t field_40B40_;  // 0x40B40
   // Provisional name: on_left_down 0x0041B110 stores the press x;

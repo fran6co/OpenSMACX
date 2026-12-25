@@ -1507,7 +1507,7 @@ int __cdecl load_daemon(LPCSTR path, int linearize_contours) {
                 }
             }
             ConsoleGlobal.field_23BE4_ = 0;
-            ConsoleGlobal.field_23BE8_ = 0;
+            ConsoleGlobal.player_turn_active_ = 0;
             result = 4;
             if (game_data(file, 0) != 0) {
                 if (GameDataLoadStatusWord != 0) {

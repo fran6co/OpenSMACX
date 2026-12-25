@@ -305,7 +305,8 @@ void StringBox::clear() {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x006298B0 ?UNK1@StringBox@@QAEXH@Z 0x006298B0-0x0062997B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/unrecovered/006298b0.cpp", "src/stringbox.h", "src/stringstruct.h", "src/recovered/units/00629490.cpp"], "reason": "Remove the first StringList entry with the requested ID, preserve its cursor effects, and re-fit visible rows."}
-void StringBox::UNK1(int id) {
+// symbol    ?remove_by_id@StringBox@@QAEXH@Z
+void StringBox::remove_by_id(int id) {
     StringList &list = stringList_;
     if (list.head_ != 0) {
         const int count = list.entry_count_;
@@ -347,7 +348,8 @@ void StringBox::UNK1(int id) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00629980 ?UNK2@StringBox@@QAEXHH@Z 0x00629980-0x00629A63 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/unrecovered/00629980.cpp", "src/stringbox.h", "src/stringstruct.h", "src/recovered/units/00629490.cpp"], "reason": "Retain IDs in the original descending-bound interval and remove other entries, preserving the changing-count list walk."}
-void StringBox::UNK2(int first_bound, int second_bound) {
+// symbol    ?remove_ids_outside@StringBox@@QAEXHH@Z
+void StringBox::remove_ids_outside(int first_bound, int second_bound) {
     StringList &list = stringList_;
     if (list.head_ != 0) {
         int visited = 0;

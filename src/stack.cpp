@@ -1288,7 +1288,7 @@ int __cdecl stack_veh(int veh_id, int mode) {
         stack_sort(veh_id);
     } else {
         for (i = veh_top(veh_id); i >= 0; i = Vehs[i].next_veh_id_stack) {
-            Vehs[i].state &= ~VSTATE_UNK_1; // so this call's boarding flags start clean
+            Vehs[i].state &= ~VSTATE_IN_TRANSPORT; // so this call's boarding flags start clean
         }
     }
     // One FALSE store per failed test, cross-jumped into one by VC6: the
@@ -1385,14 +1385,14 @@ int __cdecl stack_veh(int veh_id, int mode) {
             default:
                 continue;
             }
-            if (board && (mode || !(Vehs[i].state & VSTATE_UNK_1))) {
+            if (board && (mode || !(Vehs[i].state & VSTATE_IN_TRANSPORT))) {
                 sleep(i);
                 Vehs[i].waypoint_x[0] = (int16_t)veh_id;
                 if (mode) {
                     veh_drop(veh_lift(i), -2, -2);
                     Vehs[i].state &= ~VSTATE_HAS_FACING;
                 } else {
-                    Vehs[i].state |= VSTATE_UNK_1;
+                    Vehs[i].state |= VSTATE_IN_TRANSPORT;
                 }
                 if (carrier_left > 0) {
                     carrier_left--;

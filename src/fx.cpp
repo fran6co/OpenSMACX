@@ -422,7 +422,7 @@ void __cdecl popup_wave_callback(BasePopTextBlock *popup, int) {
     if (index < 0) {
         return;
     }
-    if (!popup->field_108_) {
+    if (!popup->volume_) {
         return;
     }
     if (index >= 0x2D) {

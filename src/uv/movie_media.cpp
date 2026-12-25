@@ -328,7 +328,7 @@ static inline void media_worker_loop(MediaDescriptor *self) {
           sub_5cc940(r, record);
           sub_5cb6c0(r);
         } else {
-          DWORD kind = record->field_0c;
+          DWORD kind = record->kind;
           if (kind == 2 || kind == 1 || kind == 6 || kind == 5)
             sub_5cc940(r, record);
         }
@@ -336,7 +336,7 @@ static inline void media_worker_loop(MediaDescriptor *self) {
             r->descriptor->callback() != 0)
           break;
         record->payload = 0;
-        record->field_04 = 0;
+        record->byte_count = 0;
         InterlockedIncrement(&r->read_consumer_cursor);
         InterlockedDecrement((LONG *)&r->pending_read_records);
         (r->*swap_buffers)();
@@ -525,8 +525,8 @@ int __fastcall MediaRuntime::sub_5ca230(int size, int kind) {
   // them at every use (0x005CA295, 0x005CA2C4) and loads the record count
   // before the slot index.
   read_records[read_producer_cursor % 0x18].payload = input_ring_current;
-  read_records[read_producer_cursor % 0x18].field_0c = static_cast<DWORD>(kind);
-  read_records[read_producer_cursor % 0x18].field_08 = static_cast<DWORD>(read_counter);
+  read_records[read_producer_cursor % 0x18].kind = static_cast<DWORD>(kind);
+  read_records[read_producer_cursor % 0x18].sequence = static_cast<DWORD>(read_counter);
   input_ring_current += size;
   InterlockedIncrement((LONG *)&read_producer_cursor);
   InterlockedIncrement((LONG *)&pending_read_records);
@@ -623,9 +623,9 @@ extern "C" int __fastcall sub_5ca310(MediaRuntime *r, int byte_count) {
   // before the slot store.
   int slot = r->output_producer_cursor % 24;
   r->output_records[slot].payload = r->decoded_ring_current;
-  r->output_records[slot].field_04 = (DWORD)output_bytes;
-  r->output_records[slot].field_08 = (DWORD)r->read_counter;
-  r->output_records[slot].field_0c = (DWORD)r->output_counter;
+  r->output_records[slot].byte_count = (DWORD)output_bytes;
+  r->output_records[slot].sequence = (DWORD)r->read_counter;
+  r->output_records[slot].kind = (DWORD)r->output_counter;
   r->decoded_ring_current += output_bytes;
   InterlockedIncrement((LONG *)&r->output_producer_cursor);
   InterlockedIncrement((LONG *)&r->pending_output_records);
@@ -935,7 +935,7 @@ extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor) {
         sub_5cc940(r, record);
         sub_5cb6c0(r);
       } else {
-        DWORD kind = record->field_0c;
+        DWORD kind = record->kind;
         if (kind == 2 || kind == 1 || kind == 6 || kind == 5)
           sub_5cc940(r, record);
       }
@@ -943,7 +943,7 @@ extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor) {
           r->descriptor->callback() != 0)
         break;
       record->payload = 0;
-      record->field_04 = 0;
+      record->byte_count = 0;
       InterlockedIncrement(&r->read_consumer_cursor);
       InterlockedDecrement((LONG *)&r->pending_read_records);
       r->sub_5cbbc0();
@@ -1722,7 +1722,7 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
                                      MediaQueueRecord *record) {
   // Native callers 5CABE8/5CAC11/5CB460/5CB489 do not consume EAX.
   BYTE *packet = record->payload;
-  const DWORD record_kind = record->field_0c;
+  const DWORD record_kind = record->kind;
   BYTE *surface = 0;
   BYTE *alternate = 0;
   DWORD pitch; // the image leaves it unset for other queue kinds
@@ -2759,7 +2759,7 @@ extern "C" void __cdecl sub_5cdfa0(void *argument) {
           available = (LONG)(write_position - r->playback_cursor +
                              r->playback_buffer_bytes);
         LONG consumer = r->output_consumer_cursor;
-        if (available >= (LONG)((MediaQueueRecord *)r->output_records)[consumer % 24].field_04) {
+        if (available >= (LONG)((MediaQueueRecord *)r->output_records)[consumer % 24].byte_count) {
           // The record view is non-volatile: the image schedules its field
           // loads freely (payload reloaded only after the first memcpy).
           MediaQueueRecord *record =
@@ -2769,12 +2769,12 @@ extern "C" void __cdecl sub_5cdfa0(void *argument) {
           if (r->pending_output_records != 0) {
             if (r->synthetic_cursor_mode == 0) {
               HRESULT result = self->descriptor->play_buffer->Lock(
-                  r->playback_cursor, record->field_04, &first, &first_bytes,
+                  r->playback_cursor, record->byte_count, &first, &first_bytes,
                   &second, &second_bytes, 0);
               while (result != DS_OK) {
                 self->descriptor->play_buffer->Restore();
                 result = self->descriptor->play_buffer->Lock(
-                    r->playback_cursor, record->field_04, &first, &first_bytes,
+                    r->playback_cursor, record->byte_count, &first, &first_bytes,
                     &second, &second_bytes, 0);
               }
               memcpy(first, record->payload, first_bytes);
@@ -2783,14 +2783,14 @@ extern "C" void __cdecl sub_5cdfa0(void *argument) {
               self->descriptor->play_buffer->Unlock(first, first_bytes, second, second_bytes);
             }
             r->playback_cursor =
-                (LONG)(r->playback_cursor + record->field_04) %
+                (LONG)(r->playback_cursor + record->byte_count) %
                 (LONG)r->playback_buffer_bytes;
             InterlockedIncrement(const_cast<LONG *>(&r->output_consumer_cursor));
             InterlockedExchange(const_cast<LONG *>(&r->output_lock_word),
-                                (LONG)record->field_08);
+                                (LONG)record->sequence);
             InterlockedDecrement(const_cast<LONG *>(&r->pending_output_records));
             record->payload = 0;
-            record->field_04 = 0;
+            record->byte_count = 0;
           } else {
             if (r->synthetic_cursor_mode == 0
                 && self->descriptor->play_buffer->Lock(

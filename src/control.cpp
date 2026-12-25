@@ -2454,7 +2454,7 @@ void __cdecl set_time_controls() {
     }
 
     const int event_bonus = TimeControl[GameDataStateStorage.fields_.time_controls_selection_].event *
-        static_cast<int>(NetDaemonNet.field_1BD8_);
+        static_cast<int>(NetDaemonNet.latest_turn_word_);
     if (active_factions != 0) {
         seconds = max(seconds, (weighted_base_count + eligible_vehicle_support) / active_factions + event_bonus);
     }
@@ -4376,7 +4376,7 @@ void __cdecl control_turn() {
                         if (display_player_messages(ConsoleGlobal.faction_id_) != 0) {
                             MainInterfaceGlobal.button_group(0).set(0x3E8, 1);
                         }
-                        if (MainInterfaceGlobal.button_group(0).field_84_ == 0x3E8) {
+                        if (MainInterfaceGlobal.button_group(0).active_button_id_ == 0x3E8) {
                             InterfaceMessageWin.listBox_.Win::show(0);
                         }
                         ConsoleGlobal.update_data(0);
@@ -4543,7 +4543,7 @@ Status: Coverage transcription - unclaimed body, seed
         git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00528ea0.cpp retained.
 */
 int __cdecl net_upkeep_phase(int phase) {
-    uint32_t &sent_mask = NetDaemonNet.field_1B6C_;
+    uint32_t &sent_mask = NetDaemonNet.turn_sent_mask_;
     int &ack_mask = NetDaemonNet.primary_state_.trailing_words_[7];
 
     sent_mask |= 1u << ConsoleGlobal.faction_id_;
@@ -4999,7 +4999,7 @@ static inline void net_skip_absent_turn() {
 }
 void __cdecl net_not_my_turn() {
     ConsoleGlobal.field_23BE4_ = 0;
-    ConsoleGlobal.field_23BE8_ = 1;
+    ConsoleGlobal.player_turn_active_ = 1;
     ConsoleGlobal.set_view(0);
     MultiWindow.draw(0);
     NetDaemonNet.factions_waiting_mask() |=
@@ -5011,7 +5011,7 @@ void __cdecl net_not_my_turn() {
         net_skip_absent_turn();
     }
     ConsoleGlobal.field_23BE4_ = 0;
-    ConsoleGlobal.field_23BE8_ = 0;
+    ConsoleGlobal.player_turn_active_ = 0;
 }
 
 
@@ -5031,7 +5031,7 @@ void __cdecl net_end_of_turn() {
 // RECOVERY_LITERAL: v1 0x0068BD9C 0x0068BDB8 $SG69948 0x00529F30
     log_say("Entering 'end of turn' loop",
             static_cast<int>(NetDaemonNet.factions_waiting_mask()),
-            NetDaemonNet.field_1B68_,
+            NetDaemonNet.turn_done_mask_,
             GameDataStateStorage.fields_.game_state_ & 2u);
     SoundFX.play(0x22);
     GameDataStateStorage.fields_.game_state_ |= 2u;
@@ -5042,7 +5042,7 @@ void __cdecl net_end_of_turn() {
     if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
         NetDaemonNet.factions_waiting_mask() |= 1u << local_faction;
     }
-    NetDaemonNet.field_1B68_ |= 1u << local_faction;
+    NetDaemonNet.turn_done_mask_ |= 1u << local_faction;
     MultiWindow.draw(0);
 
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
@@ -5061,7 +5061,7 @@ void __cdecl net_end_of_turn() {
                  GameDataStateStorage.fields_.lock_masks_.human_mask_) == 0 &&
                 (NetDaemonNet.primary_state_.leading_words_[0] == 0 ||
                  (NetDaemonNet.locks_.any_locks() == 0 &&
-                  NetDaemonNet.field_1B7C_ == 0))) {
+                  NetDaemonNet.open_channel_mask_ == 0))) {
                 break;
             }
             if (ExitTurnLoop != 0 || (GameDataStateStorage.fields_.game_state_ & 2u) == 0) {
@@ -5128,7 +5128,7 @@ proceed_next_turn:
 // RECOVERY_LITERAL: v1 0x0068BDDC 0x0068BDFC $SG69991 0x00529F30
     log_say("--- Proceeding to next turn ---", 0, 0, 0);
     NetDaemonNet.primary_state_.trailing_words_[7] = 0;
-    NetDaemonNet.field_1B6C_ = 0;
+    NetDaemonNet.turn_sent_mask_ = 0;
     NetUpkeepPhase = 0;
     ConsoleControlTurnActive = 1;
     if (TutWinBaseWindow.is_visible() != 0) {
@@ -5207,13 +5207,13 @@ void __cdecl net_control_turn() {
 // RECOVERY_LITERAL: v1 0x0068BE78 0x0068BE92 $SG70019 0x0052A2E0
         log_say("(Clearing turn semaphore)",
                 NetDaemonNet.primary_state_.trailing_words_[6],
-                NetDaemonNet.field_1B68_, 0);
+                NetDaemonNet.turn_done_mask_, 0);
         NetDaemonNet.primary_state_.trailing_words_[6] = 0;
-        NetDaemonNet.field_1B68_ = 0;
+        NetDaemonNet.turn_done_mask_ = 0;
         NetDaemonNet.primary_state_.trailing_words_[0] = 1;
         // The adjacent 0x93E968 store is distinct from the message count and
         // precedes it in the image.
-        NetDaemonNet.field_1BD8_ = 0;
+        NetDaemonNet.latest_turn_word_ = 0;
         NetDaemonNet.network_message_count() = 0;
         NextTurnReady = 0;
         InterfaceMessageWin.clear();

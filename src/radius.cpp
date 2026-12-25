@@ -30,8 +30,8 @@ LPSTR Compass[MaxCompassNum];      // 0x00945D48
 // Radius and compass operations precede the report window in the Mac build.
 // ORIGINAL: 0x005A6510 sub_5a6510 0x005A6510-0x005A6594 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/005a6510.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover direction-sign lookup through the genuine nine-entry movement tables and historical C linkage. Preserve the exact seed obligation; new matching claims require native recording."}
-// symbol    ?sub_5a6510@@YAHHH@Z
-int __cdecl sub_5a6510(int x, int y) {
+// symbol    ?direction_of_offset@@YAHHH@Z
+int __cdecl direction_of_offset(int x, int y) {
     int direction_x = (x > 0) ? 1 : (x >= 0) - 1;
     int direction_y = (y > 0) ? 1 : (y >= 0) - 1;
     for (int i = 0; i < 9; i++) {
@@ -133,5 +133,5 @@ int __cdecl compass_move(int x_src, int y_src, int x_dst, int y_dst) {
     if (x_radius_off > ((int)MapLongitudeBounds / 2)) {
         x_radius_off -= MapLongitudeBounds;
     }
-    return sub_5a6510(x_radius_off, y_dst - y_src);
+    return direction_of_offset(x_radius_off, y_dst - y_src);
 }

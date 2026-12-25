@@ -706,7 +706,7 @@ int __cdecl pops(char *caption, char *label, int value, char *override_text,
     }
 
     PopupWriteCheckState = pop->read_check();
-    ConsoleGroupAction = pop->field_3100_;
+    ConsoleGroupAction = pop->pressed_button_id_;
     if ((flags & 0x300) == 0) {
         pop->close();
     }
@@ -821,7 +821,7 @@ int __cdecl pop_ask(char *text_file, char *text_label, int value,
     if (pop->external_window_ == 0) {
         do_all_draws();
     }
-    ConsoleGroupAction = pop->field_3100_;
+    ConsoleGroupAction = pop->pressed_button_id_;
     pop->close();
     return execResult;
 }
@@ -860,7 +860,7 @@ int __cdecl pop_ask_number(char *label, int initial, int (__cdecl *callback)()) 
     if (pop->external_window_ == 0) {
         do_all_draws();
     }
-    ConsoleGroupAction = pop->field_3100_;
+    ConsoleGroupAction = pop->pressed_button_id_;
     ParseNumTable[0] = atoi(ParseStrBuffer[0].str);
     pop->close();
     return execResult;
@@ -888,7 +888,7 @@ int __cdecl pop_ask_number(char *caption, char *label,
     if (pop->external_window_ == 0) {
         do_all_draws();
     }
-    ConsoleGroupAction = pop->field_3100_;
+    ConsoleGroupAction = pop->pressed_button_id_;
     ParseNumTable[0] = atoi(ParseStrBuffer[0].str);
     pop->close();
     return execResult;
@@ -930,7 +930,7 @@ int __cdecl pop_ask_number(char *label, int (__cdecl *callback)()) {
     if (pop->external_window_ == 0) {
         do_all_draws();
     }
-    ConsoleGroupAction = pop->field_3100_;
+    ConsoleGroupAction = pop->pressed_button_id_;
     ParseNumTable[0] = atoi(ParseStrBuffer[0].str);
     pop->close();
     return execResult;
@@ -962,7 +962,7 @@ int __cdecl pop_ask_number(char *caption, char *label, int initial,
     if (pop->external_window_ == 0) {
         do_all_draws();
     }
-    ConsoleGroupAction = pop->field_3100_;
+    ConsoleGroupAction = pop->pressed_button_id_;
     ParseNumTable[0] = atoi(ParseStrBuffer[0].str);
     pop->close();
     return execResult;

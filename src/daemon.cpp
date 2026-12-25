@@ -650,11 +650,11 @@ void NetDaemon::hang_up() {
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
         locks_.records_[ConsoleGlobal.faction_id_].clear();
-        if (locks_.field_E0_ == ConsoleGlobal.faction_id_) {
-            locks_.field_E4_ = 0;
-            locks_.field_E0_ = 0;
+        if (locks_.global_owner_ == ConsoleGlobal.faction_id_) {
+            locks_.global_held_ = 0;
+            locks_.global_owner_ = 0;
         }
-        field_1B7C_ &=
+        open_channel_mask_ &=
             ~faction_masks_[ConsoleGlobal.faction_id_];
         message_data(0x4b00, 0, 0, 0, 0, 0);
     }
@@ -744,7 +744,7 @@ void NetDaemon::on_player_deleted(char *, unsigned long id) {
     parse_says(0, "?", -1, -1);
     if (NetHostChangeSlot == id) {
         server_left = 1;
-        NetDaemonNet.field_1BDC_ = 1;
+        NetDaemonNet.transfer_aborted_ = 1;
     }
 
     // A miss leaves slot == player_count_ + 1; the original indexes the
@@ -762,7 +762,7 @@ void NetDaemon::on_player_deleted(char *, unsigned long id) {
                 GameDataStateStorage.fields_.lock_masks_.human_mask_ &=
                     ~(1 << process_slots_[slot].state_.identity_);
             }
-            field_1BBC_ &= ~(1 << process_slots_[slot].state_.identity_);
+            pending_faction_mask_ &= ~(1 << process_slots_[slot].state_.identity_);
             if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0
                 && NetDaemonNet.primary_state_.leading_words_[0] != 0
                 && GameDataStateStorage.fields_.net_turn_faction_
@@ -783,10 +783,10 @@ void NetDaemon::on_player_deleted(char *, unsigned long id) {
 player_found:
 
     locks_.records_[process_slots_[slot].state_.identity_].clear();
-    field_1B7C_ &= ~faction_masks_[process_slots_[slot].state_.identity_];
-    if (locks_.field_E0_ == process_slots_[slot].state_.identity_) {
-        locks_.field_E0_ = 0;
-        locks_.field_E4_ = 0;
+    open_channel_mask_ &= ~faction_masks_[process_slots_[slot].state_.identity_];
+    if (locks_.global_owner_ == process_slots_[slot].state_.identity_) {
+        locks_.global_owner_ = 0;
+        locks_.global_held_ = 0;
     }
 
     if ((net_turn_is_local()
@@ -852,10 +852,10 @@ player_found:
         if (NetWinDialog.is_visible()) NetWinDialog.on_button_clicked(-2);
         exec_pending_ = 0;
         synch_pending_ = 0;
-        field_1BA8_ = 0;
-        field_1B70_ = 2;
+        awaited_opcode_ = 0;
+        lock_reply_ = 2;
         NetPlayerDropped = 1;
-        locks_.field_E8_ = 1;
+        locks_.global_reply_ = 1;
     }
     NetWinDialog.on_redraw();
     int server_slot;
@@ -1128,7 +1128,7 @@ int NetDaemon::send_files() {
     // Function scope: the image homes it at [ebp-0x2C] above ready_count
     // ([ebp-0x34]); a block-local declaration swaps the two slots.
     unsigned long compressed_capacity;
-    NetDaemonNet.field_1BDC_ = 0;
+    NetDaemonNet.transfer_aborted_ = 0;
     const int local_index = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
     NetDaemonNet.file_index_records_ =
         static_cast<NetDaemonFileIndexRecord *>(mem_get(0x11C00));
@@ -1236,7 +1236,7 @@ int NetDaemon::send_files() {
         unsigned char *const payload = send_buffer->payload;
         for (int file_index = 0; file_index < file_count; ++file_index) {
             if ((GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0) {
-                NetDaemonNet.field_1BDC_ = 1;
+                NetDaemonNet.transfer_aborted_ = 1;
                 goto cleanup;
             }
             const uint32_t ready_flags =
@@ -1310,9 +1310,9 @@ int NetDaemon::send_files() {
         send_message(reinterpret_cast<char *>(&control), 0x20, 0);
     } else {
         while (NetDaemonFileTransferMode != 3
-               && NetDaemonNet.field_1BDC_ == 0) {
+               && NetDaemonNet.transfer_aborted_ == 0) {
             if ((GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0) {
-                NetDaemonNet.field_1BDC_ = 1;
+                NetDaemonNet.transfer_aborted_ = 1;
                 pop_close();
                 break;
             }
@@ -1328,7 +1328,7 @@ cleanup:
     if (NetDaemonNet.file_index_records_ != 0) free(NetDaemonNet.file_index_records_);
     NetDaemonNet.file_index_records_ = 0;
     NetDaemonFileTransferMode = 0;
-    return static_cast<int>(NetDaemonNet.field_1BDC_);
+    return static_cast<int>(NetDaemonNet.transfer_aborted_);
 }
 
 uint32_t __cdecl random(int min, int max);
@@ -1881,13 +1881,13 @@ int NetDaemon::wait(char *message, uint32_t *state, int value, int timeout) {
 int NetDaemon::open_channel(int payload_10, int payload_14) {
 
   if (IsMultiplayerNet != 0) {
-    if (field_1BA0_ != 0) {
+    if (channel_requested_ != 0) {
       return 1;
     }
 
     log_say("Client requesting Diplo Channel", ConsoleGlobal.faction_id_, 0, 0);
-    field_1BA0_ = 1;
-    field_1BA4_ = 0;
+    channel_requested_ = 1;
+    channel_reply_ = 0;
 
     message_data(0x8240, 0, payload_10, payload_14, 0, 0);
 
@@ -1897,7 +1897,7 @@ int NetDaemon::open_channel(int payload_10, int payload_14) {
     const DWORD start_time = timeGetTime_();
 
     int sentAwait = 0;
-    while (field_1BA4_ == 0) {
+    while (channel_reply_ == 0) {
       if (ExitTurnLoop != 0) {
         break;
       }
@@ -1925,8 +1925,8 @@ int NetDaemon::open_channel(int payload_10, int payload_14) {
     NetDaemonNet.action_mode_ = savedE904;
     (NetBusyCount)--;
 
-    if (field_1BA4_ >= 2) {
-      field_1BA0_ = 0;
+    if (channel_reply_ >= 2) {
+      channel_requested_ = 0;
       return 1;
     }
   }
@@ -1949,7 +1949,7 @@ void NetDaemon::close_channel() {
     if (IsMultiplayerNet != 0) {
         message_data(0x8241, 0, 0, 0, 0, 0);
         // 0x1BA0 is lock_state_[1].dword_[14].
-        field_1BA0_ = 0;
+        channel_requested_ = 0;
     }
 }
 
@@ -1983,8 +1983,8 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
     }
 
     lock_held_ = 1;
-    field_1B70_ = 0;
-    locks_.field_E8_ = 0;
+    lock_reply_ = 0;
+    locks_.global_reply_ = 0;
 
     log_say((char *)"Client requesting lock", ConsoleGlobal.faction_id_, x, y);
     message_lock(0x2210, target, x, y, payload_18, payload_1C, scratch, 0);
@@ -1993,7 +1993,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
     NetBusyCount = NetBusyCount + 1;
     unsigned long t0 = timeGetTime();
     int waited = 0;
-    while (field_1B70_ == 0) {
+    while (lock_reply_ == 0) {
         if (ExitTurnLoop != 0) {
             break;
         }
@@ -2020,7 +2020,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
     NetDaemonNet.action_mode_ = scratch;
     NetBusyCount = NetBusyCount - 1;
 
-    if (field_1B70_ == 1) {
+    if (lock_reply_ == 1) {
         lock_word_1BC8_ = 0;
         if ((unsigned char)target & 2) {
             scratch = NetDaemonNet.action_mode_;
@@ -2028,7 +2028,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
             unsigned long t0b = timeGetTime();
             target = (int)t0b;
             int waited2 = 0;
-            while (locks_.field_E8_ == 0) {
+            while (locks_.global_reply_ == 0) {
                 if (ExitTurnLoop != 0) {
                     break;
                 }
@@ -2057,14 +2057,14 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
         if (NetPlayerDropped == 0) {
             return 0;
         }
-        field_1B70_ = 2;
+        lock_reply_ = 2;
     }
 
     if (veh_locked_ == 0) {
         // Native INC wraps, while its JG/JLE comparisons interpret signed bits.
         if (++lock_word_1BC8_ > 0
-            || field_1B70_ > 2) {
-            const char *msg = (field_1B70_ == 2) ? (const char *)"NOLOCK" : (const char *)"NOLOCKGLOBAL";
+            || lock_reply_ > 2) {
+            const char *msg = (lock_reply_ == 2) ? (const char *)"NOLOCK" : (const char *)"NOLOCKGLOBAL";
             NetMsgPrimary.pop(msg, 5000, 2, (const char *)0);
             lock_word_1BC8_ = 0;
         }
@@ -2095,7 +2095,7 @@ int NetDaemon::add_lock(int target, int x, int y) {
     }
 
     log_say("Client requesting ADD LOCK", ConsoleGlobal.faction_id_, 0, 0);
-    field_1B70_ = 0;
+    lock_reply_ = 0;
     message_lock(0x2215, target, x, y, 0, -1, -1, 0);
 
     int savedVal = NetDaemonNet.action_mode_;
@@ -2107,7 +2107,7 @@ int NetDaemon::add_lock(int target, int x, int y) {
     NetMsg *netMsg = &NetMsgPrimary;
     Lock &lock = locks_;
 
-    while (field_1B70_ == 0) {
+    while (lock_reply_ == 0) {
         if (ExitTurnLoop != 0) {
             break;
         }
@@ -2133,10 +2133,10 @@ int NetDaemon::add_lock(int target, int x, int y) {
 
     NetDaemonNet.action_mode_ = savedVal;
     --NetBusyCount;
-    if (field_1B70_ != 1) {
+    if (lock_reply_ != 1) {
         netMsg->pop("NOLOCK", 5000, 2, 0);
     }
-    return field_1B70_ != 1;
+    return lock_reply_ != 1;
 }
 
 // Fixed-slot bindings carried from 00530aa0.cpp
@@ -2157,15 +2157,15 @@ int NetDaemon::add_global() {
         return 0;
     }
     NetPlayerDropped = 0;
-    field_1B70_ = 0;
-    locks_.field_E8_ = 0;
+    lock_reply_ = 0;
+    locks_.global_reply_ = 0;
     message_data(0x2211, 0, 0, 0, 0, 0);
     int saved_e904 = NetDaemonNet.action_mode_;
     NetBusyCount = NetBusyCount + 1;
     unsigned long start_time1 = timeGetTime();
 
     int warned1 = 0;
-    while (field_1B70_ == 0) {
+    while (lock_reply_ == 0) {
         if (ExitTurnLoop != 0) break;
         if (!warned1) {
             unsigned long now = timeGetTime();
@@ -2189,11 +2189,11 @@ int NetDaemon::add_global() {
     NetDaemonNet.action_mode_ = saved_e904;
     NetBusyCount = NetBusyCount - 1;
 
-    if (field_1B70_ == 1) {
+    if (lock_reply_ == 1) {
         NetBusyCount = NetBusyCount + 1;
         unsigned long start_time2 = timeGetTime();
         int warned2 = 0;
-        while (locks_.field_E8_ == 0) {
+        while (locks_.global_reply_ == 0) {
             if (ExitTurnLoop != 0) break;
             if (!warned2) {
                 unsigned long now = timeGetTime();
@@ -2220,14 +2220,14 @@ int NetDaemon::add_global() {
             lock_word_1BC8_ = 0;
             return 0;
         }
-        field_1B70_ = 2;
+        lock_reply_ = 2;
     }
 
     if (veh_locked_ == 0) {
         // Native INC wraps, while its JG/JLE comparisons interpret signed bits.
         if (++lock_word_1BC8_ > 0
-            || field_1B70_ > 2) {
-            const char *msg = (field_1B70_ == 2) ? "NOLOCK" : "NOLOCKGLOBAL";
+            || lock_reply_ > 2) {
+            const char *msg = (lock_reply_ == 2) ? "NOLOCK" : "NOLOCKGLOBAL";
             NetMsgPrimary.pop(msg, 5000, 2, 0);
             lock_word_1BC8_ = 0;
         }
@@ -2397,7 +2397,7 @@ int NetDaemon::lock_veh(int *veh_id, int target, int payload_1C,
                       payload_1C, payload_20);
     if (result == 0 && *veh_id >= 0) {
         exec_pending_ = 1;
-        field_1BC0_ = 0;
+        exec_lock_pending_ = 0;
         return 0;
     }
     locked_veh_ = 0;
@@ -2653,13 +2653,13 @@ void NetDaemon::await_synch() {
 
 void NetDaemon::await_diplo(int opcode) {
     if (IsMultiplayerNet != 0) {
-        field_1BA8_ = opcode;
+        awaited_opcode_ = opcode;
         log_say("Awaiting DIPLO event", ConsoleGlobal.faction_id_, 0, 0);
         int32_t saved = NetDaemonNet.action_mode_;
         (NetBusyCount)++;
         unsigned int start_time = timeGetTime();
         int timed_out = 0;
-        while (field_1BA8_ == opcode) {
+        while (awaited_opcode_ == opcode) {
             if (ExitTurnLoop != 0) {
                 break;
             }
@@ -2686,10 +2686,10 @@ void NetDaemon::await_diplo(int opcode) {
         }
         NetDaemonNet.action_mode_ = saved;
         (NetBusyCount)--;
-        if (field_1BA8_ == 0) {
+        if (awaited_opcode_ == 0) {
             log_say("Received DIPLO acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
         }
-        field_1BA8_ = 0;
+        awaited_opcode_ = 0;
     }
 }
 
@@ -3026,9 +3026,9 @@ void NetDaemon::end_of_event(int faction_id, int turn_value) {
         deletion_list_.set_sequence_bits(turn_value);
     }
     if (faction_id == ConsoleGlobal.faction_id_) {
-        if (field_1BC0_ != 0) {
+        if (exec_lock_pending_ != 0) {
             log_say("Remaining Locked2", 0, 0, 0);
-            field_1BC0_ = 0;
+            exec_lock_pending_ = 0;
             message_data(0x2214, 0, 0, 0, 0, 0);
             return;
         }
@@ -3804,7 +3804,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
             // loop give 256-435 rows, none with both.
             // Resolved by the Mac twin's element loop for model_effect (case SyncSocialCategories).
             if (header->index == total - 1) {
-                field_1BBC_ &= ~(1 << header->faction);
+                pending_faction_mask_ &= ~(1 << header->faction);
                 i = total - 1;
             } else {
                 i = total - 1;
@@ -4866,47 +4866,47 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x1201:
         log_say("From Server: LOCK OK", 0, 0, 0);
-        field_1B70_ = 1;
+        lock_reply_ = 1;
         NetDaemonProgressInterval = 0;
         NetDaemonProgressLastTick = 0;
         break;
 
     case 0x2216:
         log_say("From Server: LOCK OK GLOBAL", 0, 0, 0);
-        field_1B70_ = 1;
+        lock_reply_ = 1;
         NetDaemonProgressInterval = 0;
         NetDaemonProgressLastTick = 0;
-        locks_.field_E8_ = 1;
+        locks_.global_reply_ = 1;
         break;
 
     case 0x1202:
         log_say("From Server: LOCK FAILED", 0, 0, 0);
-        field_1B70_ = 2;
+        lock_reply_ = 2;
         progress_backoff();
         break;
 
     case 0x1203:
         log_say("From Server: LOCK FAILED GLOBAL", 0, 0, 0);
-        field_1B70_ = 3;
+        lock_reply_ = 3;
         progress_backoff();
         break;
 
     case 0x1204:
         log_say("From Server: LOCK FAILED UPKEEP", 0, 0, 0);
-        field_1B70_ = 4;
+        lock_reply_ = 4;
         progress_backoff();
         break;
 
     case 0x1205:
         log_say("From Server: GLOBAL LOCK READY", 0, 0, 0);
-        locks_.field_E8_ = 1;
+        locks_.global_reply_ = 1;
         break;
 
     case 0x1206:
-        log_say("From Server: EXEC DONE", field_1BC0_, 0, 0);
-        if (field_1BC0_) {
+        log_say("From Server: EXEC DONE", exec_lock_pending_, 0, 0);
+        if (exec_lock_pending_) {
             log_say("Remaining locked", 0, 0, 0);
-            field_1BC0_ = 0;
+            exec_lock_pending_ = 0;
             message_data(0x2214, 0, 0, 0, 0, 0);
         } else {
             exec_pending_ = 0;
@@ -4930,7 +4930,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                         packet->payload_14_, *(int *)(message + 0x24),
                         packet->payload_1C_, *(int *)(message + 0x20))) {
             log_say("(Sending: Lock Failed)", 0, 0, 0);
-            message_data(0x1202 + (locks_.field_E0_ != 0), who, 0, 0, 0, 0);
+            message_data(0x1202 + (locks_.global_owner_ != 0), who, 0, 0, 0, 0);
             break;
         }
         log_say("(Sending: Lock OK)", 0, 0, 0);
@@ -4948,7 +4948,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case 0x2211:
         log_say("From Client: LOCK GLOBAL", who, 0, 0);
         if (locks_.global_lock(who)) {
-            message_data(0x1202 + (locks_.field_E0_ != 0), who, 0, 0, 0, 0);
+            message_data(0x1202 + (locks_.global_owner_ != 0), who, 0, 0, 0, 0);
             break;
         }
         message_data(0x1201, who, 0, 0, 0, 0);
@@ -5016,12 +5016,12 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x1208:
         log_say("From Server: ADD LOCK FAIL", 0, 0, 0);
-        field_1B70_ = 2;
+        lock_reply_ = 2;
         break;
 
     case 0x1207:
         log_say("From Server: ADD LOCK OK", 0, 0, 0);
-        field_1B70_ = 1;
+        lock_reply_ = 1;
         break;
 
     case 0x4309: {
@@ -5054,7 +5054,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case 0x2301: case 0x8301: {
         unsigned int done_bit = 1 << who;
         primary_state_.trailing_words_[6] |= done_bit;
-        field_1B68_ |= done_bit;
+        turn_done_mask_ |= done_bit;
         if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) == 0) {
             for (slot = 1; slot <= player_count_; slot++) {
                 int target = process_slots_[slot].state_.identity_;
@@ -5083,7 +5083,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             break;
         }
         if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_
-                      & ~field_1B68_) != 1) {
+                      & ~turn_done_mask_) != 1) {
             break;
         }
         if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) <= 2) {
@@ -5092,7 +5092,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         // Mac witness: the report is written inside the search loop.
         for (slow_faction = 1; slow_faction < 8; slow_faction++) {
             if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << slow_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << slow_faction))
-                && !(field_1B68_ & (1 << slow_faction))) {
+                && !(turn_done_mask_ & (1 << slow_faction))) {
                 parse_says(0, get_title(slow_faction), -1, -1);
                 parse_says(1, get_name(slow_faction), -1, -1);
                 parse_says(2, get_noun(slow_faction), -1, -1);
@@ -5119,15 +5119,15 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         if (packet->payload_18_ == GameDataStateStorage.fields_.turn_current_num_) {
             if (packet->payload_14_) {
-                field_1B68_ |= 1 << packet->payload_10_;
+                turn_done_mask_ |= 1 << packet->payload_10_;
                 if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_
-                              & ~field_1B68_) == 1
+                              & ~turn_done_mask_) == 1
                     && bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 2) {
                     // Mac witness: the report is written inside the search
                     // loop, which breaks out to the shared redraw.
                     for (slow_faction = 1; slow_faction < 8; ++slow_faction) {
                         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << slow_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << slow_faction))
-                            && !(field_1B68_ & (1 << slow_faction))) {
+                            && !(turn_done_mask_ & (1 << slow_faction))) {
                             parse_says(0, get_title(slow_faction), -1, -1);
                             parse_says(1, get_name(slow_faction), -1, -1);
                             parse_says(2, get_noun(slow_faction), -1, -1);
@@ -5142,7 +5142,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                     }
                 }
             } else {
-                field_1B68_ &= ~(1 << packet->payload_10_);
+                turn_done_mask_ &= ~(1 << packet->payload_10_);
             }
         }
         MultiWindow.draw(0);
@@ -5151,7 +5151,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x4301:
         my_srand(packet->timestamp_);
-        field_1B68_ = 0xFF;
+        turn_done_mask_ = 0xFF;
         primary_state_.trailing_words_[6] = 0xFF;
         MultiWindow.draw(0);
         log_say("From Server: NEXT TURN", GameDataStateStorage.fields_.turn_current_num_,
@@ -5173,7 +5173,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                     GameDataStateStorage.fields_.turn_current_num_, 0);
         }
         unsigned int bit = 1 << who;
-        field_1B6C_ |= bit;
+        turn_sent_mask_ |= bit;
         if (!(primary_state_.trailing_words_[7] & bit)) {
             primary_state_.trailing_words_[7] |= bit;
             for (slot = 1; slot <= player_count_; ++slot) {
@@ -5193,7 +5193,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         log_say("From Server: UPKEEP INFO", packet->payload_10_, packet->payload_14_,
                 packet->payload_18_);
         if (!NetDaemonNet.primary_state_.leading_words_[0]) {
-            field_1B6C_ |= 1 << packet->payload_10_;
+            turn_sent_mask_ |= 1 << packet->payload_10_;
             MultiWindow.draw(0);
         }
         break;
@@ -5208,7 +5208,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                     GameDataStateStorage.fields_.turn_current_num_, 0);
         }
         my_srand(packet->timestamp_);
-        field_1B6C_ = 0xFF;
+        turn_sent_mask_ = 0xFF;
         primary_state_.trailing_words_[7] = 0xFF;
         MultiWindow.draw(0);
         NetDaemonProgressInterval = 0;
@@ -5223,8 +5223,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case 0x4305:
         log_say("From Server: MSG_EVENTS", who, packet->payload_10_, 0);
         // 0x93E968 = NetDaemonNet + 0x1BD8, signed compare (jg)
-        if ((int)NetDaemonNet.field_1BD8_ <= packet->payload_10_) {
-            NetDaemonNet.field_1BD8_ = packet->payload_10_;
+        if ((int)NetDaemonNet.latest_turn_word_ <= packet->payload_10_) {
+            NetDaemonNet.latest_turn_word_ = packet->payload_10_;
         }
         break;
 
@@ -5263,8 +5263,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x1101:
     case 0x4101: {
-        unsigned int old_pending = field_1BBC_;
-        field_1BBC_ = (1 << packet->faction_) | old_pending;
+        unsigned int old_pending = pending_faction_mask_;
+        pending_faction_mask_ = (1 << packet->faction_) | old_pending;
         // A synchronization request: the same header synch() builds and reads.
         synch(reinterpret_cast<SyncHeaderPrefix *>(message)->opcode,
               packet->payload_14_, packet->payload_18_, packet->payload_1C_,
@@ -5272,7 +5272,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         if (old_pending) {
             break;
         }
-        while (field_1BBC_) {
+        while (pending_faction_mask_) {
             unsigned long from;
             unsigned long size;
             char *next = (char *)NetDaemonNet.get(&from, &size);
@@ -5315,7 +5315,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 || NetDaemonNet.primary_state_.leading_words_[0])
             && packet->payload_10_ == GameDataStateStorage.fields_.turn_current_num_) {
             NetDaemonNet.factions_waiting_mask() &= ~(1 << ConsoleGlobal.faction_id_);
-            NetDaemonNet.field_1B68_ &= ~(1 << ConsoleGlobal.faction_id_);
+            NetDaemonNet.turn_done_mask_ &= ~(1 << ConsoleGlobal.faction_id_);
             GameDataStateStorage.fields_.game_state_ &= ~2;
         }
         MultiWindow.draw(0);
@@ -5562,10 +5562,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x8240: {
         unsigned int open_mask = (1u << packet->payload_10_) | (1u << packet->payload_14_);
-        int newly_opened = (open_mask & field_1B7C_) == 0;
+        int newly_opened = (open_mask & open_channel_mask_) == 0;
         if (newly_opened) {
             faction_masks_[who] = open_mask;
-            field_1B7C_ |= open_mask;
+            open_channel_mask_ |= open_mask;
         }
         log_say("Received OPEN CHANNEL request", who, packet->payload_10_,
                 packet->payload_14_);
@@ -5643,18 +5643,18 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x1240:
         if (packet->payload_10_) {
-            field_1BA4_ = 1;
+            channel_reply_ = 1;
             log_say("Received OPEN CHANNEL SUCCESS", 0, 0, 0);
         } else {
-            field_1BA4_ = 2;
+            channel_reply_ = 2;
             log_say("Received OPEN CHANNEL FAILED", 0, 0, 0);
         }
         break;
 
     case 0x8241:
-        field_1B7C_ &= ~faction_masks_[who];
+        open_channel_mask_ &= ~faction_masks_[who];
         log_say("Received CLOSE CHANNEL", who, faction_masks_[who],
-                field_1B7C_);
+                open_channel_mask_);
         faction_masks_[who] = 0;
         break;
 
@@ -6094,10 +6094,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     }
 
     // A reply that completes the pending channel request clears its marker.
-    if (field_1BA8_ && (packet->opcode_ & 0x4000)
-        && packet->opcode_ == (field_1BA8_ | 0x4000)
+    if (awaited_opcode_ && (packet->opcode_ & 0x4000)
+        && packet->opcode_ == (awaited_opcode_ | 0x4000)
         && packet->faction_ == ConsoleGlobal.faction_id_) {
-        field_1BA8_ = 0;
+        awaited_opcode_ = 0;
     }
 }
 

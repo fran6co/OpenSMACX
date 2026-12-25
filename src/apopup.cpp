@@ -31,21 +31,20 @@
 #include "menu.h"
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "sprite.h"
+#include "text.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "basebutton.h"
-#include "interface_fonts.h"
 #include "sprite.h"
-#include "lock.h"
 #include "graphicwin.h"
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
+#include "lock.h"
 #include "alpha.h"
 #include "palette.h"
 #include "buffer.h"
 #include "veh.h"
 #include <vfw.h>
 #include "scroll.h"
-#include "text.h"
 #include "popup_fonts.h"
 #include "dialogs.h"
 #include "interface_sounds.h"
@@ -61,7 +60,6 @@
 #include "net_class.h"
 #include "mapwin.h"     // MainInterfaceGlobal - the iface window at 0x007AE820
 #include "rectangle_operations.h"
-#include "pulldown.h"
 #include "diplopop.h"
 
 // Queues StringTemp with an id on a deferred message list.
@@ -425,7 +423,7 @@ void Popup::show(int requested_mode) {
         return;
     }
 
-    const int auto_hide_mode = field_30AC_ / 10000;
+    const int auto_hide_mode = auto_hide_value_ / 10000;
     if (auto_hide_mode == 1000) {
         Win::show(requested_mode);
         return;
@@ -494,7 +492,7 @@ void Popup::show(int requested_mode) {
 
 void Popup::hide() {
     if (is_visible()) {
-        const int auto_hide_selector = field_30AC_ / 10000;
+        const int auto_hide_selector = auto_hide_value_ / 10000;
         // The 1000 selector's own hide-and-return arm is what makes the image
         // save edi in the prologue (deferred-save rule).
         if (auto_hide_selector == 1000) {
@@ -571,7 +569,7 @@ int Popup::calculate_dimensions() {
         && (mode == 0 || mode == 5)) {
         mode = 6;
     }
-    field_30AC_ += mode * 10000;
+    auto_hide_value_ += mode * 10000;
     if (TurnRedrawPending != 0 || mode == 6) popup_flags_ |= 0x200000;
 
     // Tier i of the a/b colour slots takes the table's pair 2i, 2i+1.
@@ -672,7 +670,7 @@ int Popup::calculate_dimensions() {
 
 void Popup::on_post_window_init() {
     if (external_window_ == 0
-        && field_30AC_ / 10000 != 1000) {
+        && auto_hide_value_ / 10000 != 1000) {
         dialogs_.RadioButton::unchecked_sprite_ = 0;
         dialogs_.RadioButton::checked_sprite_ = 0;
         set_border_thickness(0);
@@ -681,7 +679,7 @@ void Popup::on_post_window_init() {
             top_inset_ = 0x1a;
             iFlags_ |= WinFlagHitTestIndirect;
         }
-        if (field_30B0_ != 0) {
+        if (button_count_ != 0) {
             set_bottom_border_thickness(0);
         } else {
             set_bottom_border_thickness(0);
@@ -772,7 +770,7 @@ Return Value: n/a
 Status: Complete
 */
 void Popup::on_adjust_button_width() {
-    const int32_t scaled = field_30AC_ / 10000;
+    const int32_t scaled = auto_hide_value_ / 10000;
     if (scaled != 1000) {
         button_height_ = 20;
     }
@@ -782,7 +780,7 @@ void Popup::on_adjust_button_width() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:db6d1ed8:src/recovered/units/00405050.cpp;src/basepop.h:field_30AC_"], "reason": "Popup button-placement adjustment reads its inherited auto-hide mode and external window pointer, matching the original owner fields"}
 // symbol    ?on_adjust_button_placement@Popup@@UAEXPAH00@Z
 void Popup::on_adjust_button_placement(int *, int *y, int *) {
-    if (field_30AC_ / 10000 != 1000) {
+    if (auto_hide_value_ / 10000 != 1000) {
         if (external_window_ != 0) {
             *y = -30;
         } else {
@@ -810,13 +808,13 @@ int Popup::on_link_clicked(int id, char *link) {
     if (link == 0) {
         return 1;
     }
-// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG62441 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG62271 0x004050A0
     if (stricmp(link, "homelink") == 0) {
         ExitTurnLoop = 1;
         fallout();
         ShowWindow(HandleMain, 0);
-// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG62443 0x004050A0
-// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG62442 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG62273 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG62272 0x004050A0
         ::ShellExecuteA(0, "open", "http:\\\\www.firaxis.com", 0, 0, 1);
         return 1;
     }
@@ -970,7 +968,7 @@ int __cdecl POP3(const char *section, const char *unused, int recipient,
 // fixed-slot bindings and no cast of this.
 
 int Popup::on_exec() {
-    const int value = field_30AC_;
+    const int value = auto_hide_value_;
     if (value / 10000 == 1000 || value % 10000 == 0) {
         return 1;
     }
@@ -1074,7 +1072,7 @@ Status: Coverage transcription - unclaimed body, seed
 
 int Popup::on_dialog_item_back_draw(GraphicWin *canvas, int, int sprite_id, RECT *bounds) {
     if (canvas == 0 || bounds == 0 ||
-        field_30AC_ / 10000 == 1000) {
+        auto_hide_value_ / 10000 == 1000) {
         return 0;
     }
 
@@ -1110,7 +1108,7 @@ int Popup::on_dialog_item_back_draw(GraphicWin *canvas, int, int sprite_id, RECT
 // symbol    ?on_draw_background@Popup@@UAEHXZ
 // TRIED: structural transcription (branch-local Buffer* target, register-vs-global box_sprite receiver per branch) compiles and matches to instr #6 (prologue push/mov order for callee-saved regs); moving the `self` cast local closer to first use did not change it.
 int Popup::on_draw_background() {
-  const int type = field_30AC_ / 10000;
+  const int type = auto_hide_value_ / 10000;
   if (type == 1000) {
     return 0;
   }
@@ -1153,16 +1151,16 @@ int Popup::on_draw_background() {
       window->write_cent_l(owned_text_, &title);
     }
 
-    int x = margin_left_ + picture_inset_x_ + field_21C8_ + padding_;
+    int x = margin_left_ + picture_inset_x_ + picture_width_ + padding_;
     int y = margin_top_ + padding_;
     anchor.left = x;
     anchor.right = outer.right - 10;
-    anchor.bottom = field_30D4_ + y;
+    anchor.bottom = text_height_ + y;
     anchor.top = y;
     anchor.left -= 3;
     anchor.top -= 3;
     anchor.right += 3;
-    if (field_30D4_ != 0) {
+    if (text_height_ != 0) {
       window->box_sprite(&anchor, &BoxKinds[0]);
     }
     outer = anchor;
@@ -1214,20 +1212,20 @@ int Popup::on_draw_background() {
     write_cent_l(owned_text_, &title);
   }
 
-  int x = margin_left_ + picture_inset_x_ + field_21C8_ + padding_;
+  int x = margin_left_ + picture_inset_x_ + picture_width_ + padding_;
   int y = margin_top_ + padding_;
   anchor.left = x;
   anchor.top = y;
   anchor.right = outer.right - 10;
-  anchor.bottom = y + field_30D4_;
+  anchor.bottom = y + text_height_;
   if (type == 6 || type == 2) {
     anchor.right -= 9;
   }
   expand_rect(&anchor, 3, 3);
   anchor.bottom -= 3;
-  if (field_30D4_ != 0) {
+  if (text_height_ != 0) {
     box_sprite(&anchor, &BoxKinds[0]);
-    y += button_gap_ + field_30D4_;
+    y += button_gap_ + text_height_;
   }
 
   if (control_x_ >= 0) {
@@ -1240,7 +1238,7 @@ int Popup::on_draw_background() {
   if (dialogs_.kind_ != -1) {
     set_rectangle_dimensions(&description, x, y, dialogs_.Dialog::laid_out_width_,
                              dialogs_.Dialog::laid_out_height_);
-    if (field_30D4_ != 0) {
+    if (text_height_ != 0) {
       description.left -= 3;
       description.right += 3;
       description.left = anchor.left;
@@ -1248,7 +1246,7 @@ int Popup::on_draw_background() {
     }
   }
 
-  if (field_30D4_ != 0) {
+  if (text_height_ != 0) {
     if (dialogs_.kind_ != -1 && caller_sprite_ == 0) {
       UnionRect(&outer, &description, &anchor);
     } else {
@@ -1292,7 +1290,7 @@ int Popup::on_draw_background() {
 //   of the rectangle walk while this tree loads them at first use.
 
 Scroll *Popup::on_listbox_scroll_create() {
-    if (field_30AC_ / 10000 == 1000) {
+    if (auto_hide_value_ / 10000 == 1000) {
         return 0;
     }
     scroll_normal();
@@ -1321,7 +1319,7 @@ Scroll *Popup::on_listbox_scroll_create() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:db6d1ed8:src/recovered/units/00406330.cpp;src/popup.cpp:scroll_hide"], "reason": "Popup owns the scroll lifecycle callback and forwards visibility cleanup to the existing scroll_hide helper"}
 // symbol    ?on_listbox_scroll_delete@Popup@@UAEPAVScroll@@PAV2@@Z
 Scroll *Popup::on_listbox_scroll_delete(Scroll *scroll) {
-    if (field_30AC_ / 10000 == 1000) {
+    if (auto_hide_value_ / 10000 == 1000) {
         return scroll;
     }
     if (Win::is_visible()) {
@@ -1364,7 +1362,7 @@ Scroll *Popup::on_listbox_scroll_delete(Scroll *scroll) {
 int Popup::start(char *text_file, const char *text_label, int value,
                  char *override_text, int flags, GraphicWin *owner_window) {
     if (strcmp(text_file, ScriptPopupFile) != 0
-// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG62617 0x00406380
+// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG62447 0x00406380
         && strcmp(text_file, "SCRIPT.txt") != 0) {
         return BasePop::start(text_file, text_label, value, override_text, flags,
                               owner_window);
@@ -1372,8 +1370,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled == 0) goto fallback;
-// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG62624 0x00406380
-// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG62623 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG62454 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG62453 0x00406380
         FILE *const fp = fopen("alienIscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -1387,8 +1385,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
     if (PopupDialogFactionID <= 0 || PopupDialogFactionID >= 8) goto fallback;
     if ((Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) == 0) goto fallback;
     {
-// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG62639 0x00406380
-// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG62638 0x00406380
+// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG62469 0x00406380
+// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG62468 0x00406380
         FILE *const fp = fopen("alienuscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);

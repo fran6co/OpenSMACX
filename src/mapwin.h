@@ -103,7 +103,7 @@ class MapWin : public virtual GraphicWin {
  public:
   // homed from 00462980.cpp
   void calculate_dimensions();
-  void UNK5(int panel);
+  void layout_panel(int panel);
 
  public:
   // homed from 0046fe00.cpp
@@ -115,7 +115,7 @@ class MapWin : public virtual GraphicWin {
 
  public:
   // homed from 0046fce0.cpp
-  void UNK7();
+  void invalidate_all_brightness();
   // Altitude-only whole-cache invalidation. Descriptive recovered name;
   // the original caller and method spelling remain unknown.
   void clear_all_altitude();
@@ -163,7 +163,7 @@ class MapWin : public virtual GraphicWin {
                         int triad, int pattern_on, int pattern_off, int cover);
   void editor(int tile_x, int tile_y, int erase);
   // 0x0046C020 applies the selected editor tool, then refreshes map windows.
-  void UNK4(int tile_x, int tile_y);
+  void finish_editing(int tile_x, int tile_y);
 
  public:
   // 0x0046EB90 delegates to go_reset, including its reentrant capture cleanup.
@@ -285,16 +285,16 @@ class MapWin : public virtual GraphicWin {
   // separately. Genuine C++ supplies both stages for a complete MapWin, and
   // only the own part when destroying a MapWin base of Console/PlanWin.
   ~MapWin() { clear(0); }
-  int UNK1();
+  int is_main_view();
   void UNK3();
   // 0x0046FC80, homed from the archive. Walks RadiusRange/RadiusOffsetX/Y
   // (map.h) clearing only brightness. The original ignores x/y and uses
   // offsets around owned_ directly, including potentially negative indices.
-  void UNK6(int UNUSED(x) x, int UNUSED(y) y, int radius);
+  void invalidate_brightness(int UNUSED(x) x, int UNUSED(y) y, int radius);
   // 0x0046FB90, homed from the archive. Same three radius tables, walked to
   // reset the 0xC-stride visibility record `owned_` points at.
   void clear_alt(int x, int y, int radius);
-  void UNK8(int x, int y, int radius);
+  void invalidate_terrain(int x, int y, int radius);
   void do_image_buttons();
   void main_caption();
   void standard_caption();

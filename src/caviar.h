@@ -471,9 +471,9 @@ class Caviar {
   friend class StatusWin;
   // Vehicle assembly starts a new instance list without releasing any of
   // the renderer's allocated slots or loaded model definitions.
-  void reset_objects() { field_13CC_ = 0; }
+  void reset_objects() { instance_count_ = 0; }
   void close();   // 0x00617020
-  void UNK11(float *out1, float *out2, float *out3);
+  void get_scene_offset(float *out1, float *out2, float *out3);
   Caviar();
   // 0x00616DE0. Builds the 200-instance table and seeds the scene state: the
   // three allocations per instance, the rotation, the clipping defaults and
@@ -555,12 +555,12 @@ class Caviar {
   void UNK7(int a1, int a2);
   void UNK9(int a1, int a2, int a3);
   void UNK12(int a1, int a2, int a3);
-  void UNK8(int menu_id);
-  void UNK10(float offset_x, float offset_y, float offset_z);
+  void set_background(int menu_id);
+  void set_scene_offset(float offset_x, float offset_y, float offset_z);
   void set_scene_rotation(float x, float y, float z);
   // ProdPicker::exec writes this existing one-byte state immediately after
   // initialization; keep the byte private while exposing that observed store.
-  void set_field_A4(int value) { scene_context_.shadow_enabled_ = static_cast<uint8_t>(value); }
+  void set_shadow_enabled(int value) { scene_context_.shadow_enabled_ = static_cast<uint8_t>(value); }
   VOX_Vect &light_vector() { return scene_context_.light_vector_; }
   VOX_Vect &shadow_vector() { return scene_context_.shadow_vector_; }
   // 0x00618DA0. The engine's per-object callback: fills the handle's colour
@@ -605,7 +605,7 @@ class Caviar {
   // Fields are carved out of the opaque span rather than appended, keeping
   // the total at the pinned 0x14D0 - the static_assert below is what verifies
   // the carving did not shift anything.
-  uint32_t field_4_;  // 0x4
+  uint32_t state_flags_;  // 0x4
   uint8_t field_8_[0xC];  // 0x8
   // 0x14. The Buffer set_buffer stores and render draws into - named from
   // the setter that writes it (0x006183F0 `mov dword ptr [ecx + 0x14], eax`
@@ -635,7 +635,7 @@ class Caviar {
   // `camera_view_.camera_` spelling below lands on the offsets set_camera_direct
   // measured.
   VoxCameraBlock camera_view_;
-  int32_t field_108_;
+  int32_t background_id_;
   // THE STEP TABLE. Two dwords per drawn instance, copied out of the record's
   // +0x2C entry the instance was built from; 0x10C + 200*8 is 0x74C, so it is
   // exactly 200 long and 0x13CC is the count in use.
@@ -650,7 +650,7 @@ class Caviar {
   // RECOVERY_MEMBER: v1 Caviar instance_palettes_ 0x10AC 0x00617920
   uint8_t *instance_palettes_[200]; // 0x10AC; 200 Win32 pointers end at 0x13CC
   // RECOVERY_MEMBER: v1 Caviar field_13CC_ 0x13CC 0x004C1D20
-  uint32_t field_13CC_;  // 0x13CC
+  uint32_t instance_count_;  // 0x13CC
   // The last observed field access ends at 0x13D0. All six containing
   // windows leave another 0x100 bytes before their next field. The global
   // renderer has the same 0x14D0 extent on Windows and Mac. Type unknown.

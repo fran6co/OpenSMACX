@@ -87,8 +87,8 @@ void PickTech::close() {
 // seed accesses; Buffer is GraphicWin's real secondary base, not a byte view.
 // ORIGINAL: 0x00484B80 ?UNK1@PickTech@@QAEXPAD@Z 0x00484B80-0x00484C5D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00484B80; source:src/leaf_recoveries.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
-// symbol    ?UNK1@PickTech@@QAEXPAD@Z
-void PickTech::UNK1(char *text) {
+// symbol    ?write_page_line@PickTech@@QAEXPAD@Z
+void PickTech::write_page_line(char *text) {
     int line_height;
     if (page_state_ == 0) {
         Buffer::set_font(&header_font_, &header_font_, &header_font_, 0);
@@ -274,7 +274,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             says(table_text(Technology[i].name));
             // RECOVERY_LITERAL: v1 0x006869BC 0x006869BE $SG59383 0x00484C60
             says("]");
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 
@@ -297,7 +297,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             say_label(0x4dc / 4);
             // RECOVERY_LITERAL: v1 0x006869CC 0x006869CE $SG59394 0x00484C60
             if (page_state_ == 0) says("}");
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 
@@ -312,7 +312,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             says(table_text(Citizen[i].singular_name));
             // RECOVERY_LITERAL: v1 0x006869D4 0x006869D6 $SG59402 0x00484C60
             if (page_state_ == 0) says("}");
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 
@@ -324,7 +324,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             says(table_text(Ability[i].name));
             // RECOVERY_LITERAL: v1 0x006869DC 0x006869DE $SG59410 0x00484C60
             if (page_state_ == 0) says("}");
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 
@@ -342,7 +342,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 says(table_text(Order[row + 4].order[model]));
                 // RECOVERY_LITERAL: v1 0x006869E4 0x006869E6 $SG59424 0x00484C60
                 if (page_state_ == 0) says("}");
-                UNK1(StringTemp);
+                write_page_line(StringTemp);
             }
         }
     }
@@ -354,7 +354,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         say_label(0x460 / 4);
         // RECOVERY_LITERAL: v1 0x006869EC 0x006869EE $SG59427 0x00484C60
         says("}");
-        UNK1(StringTemp);
+        write_page_line(StringTemp);
     }
     if (tech == Rules.tech_three_minerals_sqr) {
         clear();
@@ -363,7 +363,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         say_label(0x45c / 4);
         // RECOVERY_LITERAL: v1 0x006869F4 0x006869F6 $SG59430 0x00484C60
         says("}");
-        UNK1(StringTemp);
+        write_page_line(StringTemp);
     }
     if (tech == Rules.tech_three_nutrients_sqr) {
         clear();
@@ -372,7 +372,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         say_label(0x458 / 4);
         // RECOVERY_LITERAL: v1 0x006869FC 0x006869FE $SG59433 0x00484C60
         says("}");
-        UNK1(StringTemp);
+        write_page_line(StringTemp);
     }
 
     // Facility.pre_req spans ordinary facilities and their in-place
@@ -391,7 +391,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             }
             // RECOVERY_LITERAL: v1 0x00686A04 0x00686A06 $SG59444 0x00484C60
             if (i < FacilitySPStart || page_state_ == 0) says("}");
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 
@@ -407,7 +407,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 says(StringTable.get(name));
                 // RECOVERY_LITERAL: v1 0x00686A0C 0x00686A0E $SG59456 0x00484C60
                 says("}");
-                UNK1(StringTemp);
+                write_page_line(StringTemp);
             }
         }
     }
@@ -427,7 +427,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             paren_off(StringTemp);
             // RECOVERY_LITERAL: v1 0x00686A14 0x00686A16 $SG59464 0x00484C60
             says("}");
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 
@@ -447,7 +447,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 // RECOVERY_LITERAL: v1 0x00686A1C 0x00686A1E $SG59473 0x00484C60
                 says("}");
             }
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 
@@ -479,7 +479,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             paren_off(StringTemp);
             // RECOVERY_LITERAL: v1 0x00686A24 0x00686A26 $SG59487 0x00484C60
             says("}");
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 
@@ -498,7 +498,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat_colon(StringTemp);
             say_num(reactor_id + 1);
             paren_off(StringTemp);
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 
@@ -512,7 +512,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             says(VehPrototypes[proto_id].veh_name);
             // RECOVERY_LITERAL: v1 0x00686A2C 0x00686A2E $SG59500 0x00484C60
             says("}");
-            UNK1(StringTemp);
+            write_page_line(StringTemp);
         }
     }
 

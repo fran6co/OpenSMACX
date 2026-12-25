@@ -2275,7 +2275,7 @@ L_5a4b28:
     if (has_treaty(faction, faction_tgt, 1)) {
         if (action == 1
             && PlayersData[faction_tgt].tech_ranking > PlayersData[faction].tech_ranking
-            && PlayersData[faction].ranking < 6 && !DiploScratchFA3C) {
+            && PlayersData[faction].ranking < 6 && !DiploGreatSatan) {
             cause_friction(faction_tgt, faction, rnd(4, "PROBEFRICT"));
             if (faction == ConsoleGlobal.faction_id_) {
                 clear();
@@ -2306,12 +2306,12 @@ L_5a4b28:
     } else if (!has_treaty(faction_tgt, faction, 0x20) && action < 6
                && (((action == 1 || action == 5)
                     && PlayersData[faction_tgt].tech_ranking > PlayersData[faction].tech_ranking
-                    && PlayersData[faction].ranking < 6 && !DiploScratchFA3C
+                    && PlayersData[faction].ranking < 6 && !DiploGreatSatan
                     && rnd(8, 0))
                    || ((action == 2 || action == 4)
-                       && ((DiploScratchFA98 && !DiploScratchFA3C)
+                       && ((DiploFearScale && !DiploGreatSatan)
                            || (PlayersData[faction_tgt].ranking > PlayersData[faction].ranking
-                               && !DiploScratchFA88 && rnd(8, 0)))))) {
+                               && !DiploTributeDemand && rnd(8, 0)))))) {
         cause_friction(faction_tgt, faction, rnd(4, 0));
         if (faction == ConsoleGlobal.faction_id_) {
             clear();

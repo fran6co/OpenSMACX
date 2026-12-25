@@ -1040,6 +1040,7 @@ Purpose: Report whether this object IS the process-wide Console.
          recovery already declared, and the comparison is written against the
          name rather than the literal.
 // ORIGINAL: 0x00462960 ?UNK1@MapWin@@QAEHXZ 0x00462960-0x0046296C BYTE_EXACT
+// symbol    ?is_main_view@MapWin@@QAEHXZ
 // size      12 bytes
 // prototype int (__thiscall ?UNK1@MapWin@@QAEHXZ)(MapWin* this)
 // callers   0   call targets   0
@@ -1049,7 +1050,7 @@ Purpose: Report whether this object IS the process-wide Console.
 Return Value: 1 when this is ConsoleGlobal, 0 otherwise
 Status: Complete
 */
-int MapWin::UNK1() {
+int MapWin::is_main_view() {
     return this == static_cast<MapWin *>(&ConsoleGlobal) ? 1 : 0;
 }
 
@@ -1173,7 +1174,7 @@ void MapWin::calculate_dimensions() {
         clear_all_altitude();
     }
     if (zoom_offset_ != static_cast<int>(cached_zoom_offset_)) {
-        UNK7();
+        invalidate_all_brightness();
         clear_all_altitude();
         cached_zoom_offset_ = zoom_offset_;
         int size = tile_pixel_height_ * 5 / 16;
@@ -5593,9 +5594,10 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
 
 // ORIGINAL: 0x0046C020 ?UNK4@MapWin@@QAEXHH@Z 0x0046C020-0x0046C0C9 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/0046c020.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// symbol    ?finish_editing@MapWin@@QAEXHH@Z
 // kind      game
 // LEVER: table walk over 0x7D3C3C..0x7D3C5C needed its own `extern MapWin *g_7d3c3c_tbl[]` (pointer-increment do/while, `p == g_7d3c3c_tbl` for the first-element special case) instead of the scaffold's fixed-address `int *const g_007d3c3c`.
-void MapWin::UNK4(int tile_x, int tile_y) {
+void MapWin::finish_editing(int tile_x, int tile_y) {
     editor(tile_x, tile_y, static_cast<int>(editor_drag_ & 2));
     editor_drag_ = 0;
 
@@ -5947,7 +5949,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         }
         GameDataStateStorage.fields_.game_state_ |= 2U;
         ConsoleGlobal.field_23BE4_ = static_cast<uint32_t>(net_mask);
-        ConsoleGlobal.field_23BE8_ = static_cast<uint32_t>(net_mask);
+        ConsoleGlobal.player_turn_active_ = static_cast<uint32_t>(net_mask);
         break;
     case 0xA:
         help_any();
@@ -6115,7 +6117,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
     if (editor_drag_ != 0) {
         // 0x0046D94B..9B3 is UNK4 (0x0046C020) expanded: its first
         // ::draw_map stays a call, the second expands (pass-2 sites).
-        UNK4(tile_x, tile_y);
+        finish_editing(tile_x, tile_y);
         return;
     }
 
@@ -7024,7 +7026,7 @@ Purpose: Fill one map panel's sub-rectangle record from the Console window's
 
 // ORIGINAL: 0x0046FA20 ?UNK5@MapWin@@QAEXH@Z 0x0046FA20-0x0046FB10 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0046FA20-0x0046FB10","pinned Console constructor 0x0050F460 installs vbtable 0x0066EF04 at the complete-object start; its second entry is 0x23D94, the Console virtual GraphicWin base","GraphicWin is the virtual base of MapWin and inherits Win then Buffer; sizeof(Win)=0x444 and Buffer::dib_ is +0x7C, so DIB header biWidth/biHeight are +0x4C4/+0x4C8 within GraphicWin","original 0x0046FA4B/51 and 0x0046FAA2/BF access ConsoleGlobal plus the loaded virtual-base displacement plus 0x4C8/0x4C4; explicit source conversion names that actual GraphicWin/Buffer member path","original 0x0046FA34/40/AC/D3 reads distinct dwords 0x008EA0B8 and 0x008EA0B0; both are zero in pinned initial image storage and the original body reads each twice","pinned caller search finds the direct MapWin::init call at 0x00470BA1; caller search covers mapped spans only"],"reason":"Move the original nonvirtual MapWin layout writer into its genuine class owner. Access Console's live DIB through its measured virtual GraphicWin base and Buffer member, while keeping the two separately owned address-bound geometry words and every original panel calculation/latch operation. This is a source-ownership proposal only: current VC6 emitted-member lowering and the unknown writers/semantic names of the two zero-filled geometry words still require native/reference qualification."}
-// symbol    ?UNK5@MapWin@@QAEXH@Z
+// symbol    ?layout_panel@MapWin@@QAEXH@Z
 // TRIED: nothing yet - MISMATCH #5 xor/push (78% mnemonic sim). `this` is unused throughout (thiscall receiver never touched).
 // TRIED: 0x00915B74/0x00915B78/0x00939F48 are all used as index-table bases (`[reg + addr]`), so declared as `extern int Table[]`/`extern Rec4 OutputTable[]` rather than fixed-address globals, matching the lever note.
 // Historical scaffold emission (superseded by typed member owner): ?MapWin_UNK5@@YIXPAVMapWin@@PAXH@Z
@@ -7055,7 +7057,7 @@ Status: Coverage transcription - unclaimed body, seed
 // 0x008EA0B8 reads are WorldClimateWorldWin (0x008E9F60) + 0x150 / + 0x158,
 // its Win::client_rect_.top / .bottom (client_rect_ is Win + 0x14C), inside
 // the 0x239D4-byte WorldWin rather than two separate words.
-void MapWin::UNK5(int panel) {
+void MapWin::layout_panel(int panel) {
     if (panel != 0) {
         const int width = ConsoleGlobal.dib_.bmiHeader.biWidth;
         set_rectangle_dimensions(&MapPanelRects[panel],
@@ -7200,6 +7202,7 @@ void MapWin::clear_all_altitude() {
 }
 
 // ORIGINAL: 0x0046FC80 ?UNK6@MapWin@@QAEXHHH@Z 0x0046FC80-0x0046FCD3 FILE BYTE_EXACT
+// symbol    ?invalidate_brightness@MapWin@@QAEXHHH@Z
 // TRIED: naming the three tables `static int *const` - /O2 then folds the
 //   0x66F440-0x66EFBC pair into one walking pointer with an `add`, which the
 //   image never does: it keeps each table as its own SIB-indexed base. Spelled
@@ -7218,7 +7221,7 @@ void MapWin::clear_all_altitude() {
 //   address is a per-TU constant and the +1 becomes a displacement instead of
 //   part of an absolute base. An `extern` RadiusRange would give the image's
 //   disp32 shape but moves the array's linkage in every TU that uses it.
-void MapWin::UNK6(int UNUSED(x) x, int UNUSED(y) y, int radius) {
+void MapWin::invalidate_brightness(int UNUSED(x) x, int UNUSED(y) y, int radius) {
     if (owned_ != 0) {
         int i = 0;
         int count = RadiusRange[radius + 1];
@@ -7241,6 +7244,7 @@ void MapWin::UNK6(int UNUSED(x) x, int UNUSED(y) y, int radius) {
 }
 
 // ORIGINAL: 0x0046FCE0 ?UNK7@MapWin@@QAEXXZ 0x0046FCE0-0x0046FD1A FILE BYTE_EXACT
+// symbol    ?invalidate_all_brightness@MapWin@@QAEXXZ
 // size      58 bytes
 // prototype void (__thiscall ?UNK7@MapWin@@QAEXXZ)(MapWin* this)
 // callers   0   call targets   0
@@ -7250,7 +7254,7 @@ void MapWin::UNK6(int UNUSED(x) x, int UNUSED(y) y, int radius) {
 // Original 0x0046FCE8/0x0046FD09 tests and reloads signed MapArea.
 // Only brightness bytes 0..3 are reset; the five altitude bytes and
 // terrain/detail fields remain untouched.
-void MapWin::UNK7() {
+void MapWin::invalidate_all_brightness() {
     if (owned_ != 0) {
         for (int i = 0; i < MapArea; ++i) {
             for (int j = 0; j < 4; ++j) {
@@ -7263,7 +7267,8 @@ void MapWin::UNK7() {
 // The original invalidates brightness around the cache origin, then resets
 // altitude data around the requested tile. UNK6 owns the first typed walk.
 // ORIGINAL: 0x0046FD20 ?UNK8@MapWin@@QAEXHHH@Z 0x0046FD20-0x0046FD83 FILE BYTE_EXACT
-void MapWin::UNK8(int x, int y, int radius) {
+// symbol    ?invalidate_terrain@MapWin@@QAEXHHH@Z
+void MapWin::invalidate_terrain(int x, int y, int radius) {
     if (owned_ != 0) {
         int i = 0;
         const int count = RadiusRange[radius + 1];
@@ -7293,7 +7298,7 @@ void MapWin::UNK8(int x, int y, int radius) {
 // their terrain/detail state. A nonpositive signed MapArea does no writes.
 
 void MapWin::clear_terrain() {
-    UNK7();
+    invalidate_all_brightness();
     if (owned_ != 0) {
         for (int altitude_entry = 0; altitude_entry < MapArea;
              ++altitude_entry) {
@@ -7696,7 +7701,7 @@ void MapWin::init(int mode, int update) {
         const int index = map_view_index_;
         if (index < (IsMultiplayerNet != 0) + 1) {
             if ((MapPanelDirtyMask & (1 << index)) == 0) {
-                UNK5(index);
+                layout_panel(index);
             }
             bounds = MapPanelRects[map_view_index_];
             if (map_view_index_ != 0) {

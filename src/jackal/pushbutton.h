@@ -56,24 +56,24 @@ class PushButton : public BaseButton {
   virtual void on_redraw();  // original Win slot 12, 0x0062C110
 
  private:
-  Sprite *field_AB8_;  // 0xAB8
-  Sprite *field_ABC_;  // 0xABC
-  Sprite *field_AC0_;  // 0xAC0
-  Sprite *field_AC4_;  // 0xAC4
-  Sprite *field_AC8_;  // 0xAC8
-  Sprite *field_ACC_;  // 0xACC
-  Sprite *field_AD0_;  // 0xAD0
-  Sprite *field_AD4_;  // 0xAD4
-  Sprite *field_AD8_;  // 0xAD8
-  Sprite *field_ADC_;  // 0xADC
-  Sprite *field_AE0_;  // 0xAE0
-  Sprite *field_AE4_;  // 0xAE4
-  Sprite *field_AE8_;  // 0xAE8
-  Sprite *field_AEC_;  // 0xAEC
-  Sprite *field_AF0_;  // 0xAF0
-  Sprite *field_AF4_;  // 0xAF4
-  Sprite *field_AF8_;  // 0xAF8
-  Sprite *field_AFC_;  // 0xAFC, the IDB's last member; the class ends 0xB00
+  Sprite *left_edge_;  // 0xAB8
+  Sprite *right_edge_;  // 0xABC
+  Sprite *top_edge_;  // 0xAC0
+  Sprite *bottom_edge_;  // 0xAC4
+  Sprite *top_left_corner_;  // 0xAC8
+  Sprite *top_right_corner_;  // 0xACC
+  Sprite *bottom_left_corner_;  // 0xAD0
+  Sprite *bottom_right_corner_;  // 0xAD4
+  Sprite *center_piece_;  // 0xAD8
+  Sprite *pressed_left_edge_;  // 0xADC
+  Sprite *pressed_right_edge_;  // 0xAE0
+  Sprite *pressed_top_edge_;  // 0xAE4
+  Sprite *pressed_bottom_edge_;  // 0xAE8
+  Sprite *pressed_top_left_;  // 0xAEC
+  Sprite *pressed_top_right_;  // 0xAF0
+  Sprite *pressed_bottom_left_;  // 0xAF4
+  Sprite *pressed_bottom_right_;  // 0xAF8
+  Sprite *pressed_center_;  // 0xAFC, the IDB's last member; the class ends 0xB00
 };
 static_assert(sizeof(PushButton) == 0xB00, "probe");
 

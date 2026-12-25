@@ -3040,9 +3040,9 @@ again:
     popup.dialogs().set_draw_callback(&hq_list_draw);
     const int zoom = WorkshopPreviewZoom;
     int width = by_zoom(132, WorkshopPreviewZoom);
-    popup.dialogs().set_field_34(width * 2 + 3);
+    popup.dialogs().set_glyph_width(width * 2 + 3);
     popup.dialogs().fixed_item_height_ = by_zoom(75, zoom);
-    popup.dialogs().set_field_50(8);
+    popup.dialogs().set_max_rows(8);
 
     for (int row = 0; row < 128; ++row) {
         const int prototype_id = ProtoSortIds[row];

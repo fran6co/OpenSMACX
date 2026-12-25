@@ -268,9 +268,9 @@ void QuayleWin::on_redraw() {
         list_box_.item(StringTemp, page);
       }
       ListBox *list = &list_box_;
-      list_box_.field_2C_ = 0;
-      list_box_.field_14_ = static_cast<uint32_t>(-1);
-      list_box_.set_list_field_8(1);
+      list_box_.frame_thickness_ = 0;
+      list_box_.selected_fill_color_ = static_cast<uint32_t>(-1);
+      list_box_.set_selection_changed(1);
       list_box_.Dialog::frame_width_ = 0;
       list->ListBox::attach(this, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
       list_box_.set_selected_pos(0, 1);

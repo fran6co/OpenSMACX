@@ -78,7 +78,7 @@ class Dialog {
   virtual int attach(GraphicWin *a1, int a2, int a3, int a4) = 0;
   virtual void on_redraw() = 0;
   void attach_at_stored_position(GraphicWin *window, int flags);
-  int UNK2(int window, int message, int wparam, int lparam);
+  int forward_focus_change(int window, int message, int wparam, int lparam);
   // 0x00608F50: reusable, non-virtual reset. The control families call this
   // directly; it clears entries before resetting their heap and settings.
   void close();
@@ -231,11 +231,11 @@ class Dialog {
   // each arm (`lea ecx,[edx+esi+0x21D0]`) and share one `mov [ecx+0x2C],eax`
   // after the join: a Dialog member called on the virtual base, not a
   // qualified field store.
-  void set_field_2C(int value) { requested_width_ = value; }
-  void set_field_30(int value) { requested_height_ = value; }
+  void set_requested_width(int value) { requested_width_ = value; }
+  void set_requested_height(int value) { requested_height_ = value; }
   uint32_t glyph_width_;  // 0x34, provisional: CheckBox layout takes the wider check sprite when 0
-  int field_38_;
-  int field_3C_;
+  int top_inset_;
+  int bottom_inset_;
   int margin_;  // 0x40, provisional: CheckBox/SpriteBox layout subtract it twice from the width
   int cell_spacing_;  // 0x44, provisional: gap added between item cells (CheckBox/SpriteBox layout)
   uint32_t fixed_item_height_;  // 0x48, provisional: -1 = item height from sprites/text (CheckBox layout)
@@ -246,20 +246,20 @@ class Dialog {
   // `lea reg,[ebp+reg-base]` of the Dialog virtual base right after its
   // +0x34 and +0x50 stores in design_workshop (0x584000, 0x584054) but not
   // after +0x48 (0x584039): inline setters (guide 3.2). Names unknown.
-  void set_field_34(uint32_t value) { glyph_width_ = value; }
-  void set_field_50(uint32_t value) { max_rows_ = value; }
+  void set_glyph_width(uint32_t value) { glyph_width_ = value; }
+  void set_max_rows(uint32_t value) { max_rows_ = value; }
 #endif
 #ifdef DIALOG_LAYOUT_SETTERS3
   // WORKAROUND(decl): per-unit guard. Datalink::init leaves the dead
   // `lea eax,[eax+esi+0xF628]` of listBox_'s Dialog virtual base right
   // after its +0x44 store (0x00429BBA) but not after +0xB4. Name unknown.
-  void set_field_44(uint32_t value) { cell_spacing_ = value; }
+  void set_cell_spacing(uint32_t value) { cell_spacing_ = value; }
 #endif
 #ifdef DIALOG_LAYOUT_SETTERS2
   // WORKAROUND(decl): per-unit guard. MessageWin::init leaves the same dead
   // `lea reg,[reg+esi+0x64]` after its +0x6C and +0x4C stores (0x471E27,
   // 0x471EA9) but not after +0x38/+0x3C/+0x48/+0xB4. Names unknown.
-  void set_field_4C(int value) { requested_columns_ = value; }
+  void set_requested_columns(int value) { requested_columns_ = value; }
   void set_edit_fill_color(uint32_t value) { edit_fill_color_ = value; }
 #endif
   // Grid dimensions: +0x54 is the signed column count and +0x58 the signed

@@ -93,15 +93,15 @@ Status: Complete
 SpriteBox::SpriteBox() {
     // spots_ is constructed before list_, as in the original. The list's
     // remaining virtual surface needs recovery; do not stage its tables here.
-    field_4_ = 0;
-    field_1C_ = 1;
-    field_20_ = 1;
-    field_54_ = 0;
-    field_58_ = 0;
-    field_5C_ = 0;
-    field_60_ = 0;
+    highlight_selected_ = 0;
+    scale_numerator_ = 1;
+    scale_denominator_ = 1;
+    sprite_width_ = 0;
+    sprite_height_ = 0;
+    label_width_ = 0;
+    label_height_ = 0;
     redraw_callback_ = 0;
-    field_68_ = 0;
+    click_callback_ = 0;
     left_down_callback_ = 0;
     left_up_callback_ = 0;
     right_click_callback_ = 0;
@@ -110,7 +110,7 @@ SpriteBox::SpriteBox() {
     double_click_callback_ = 0;
     right_double_click_callback_ = 0;
 
-    field_8_ = SpriteBoxDefaultField8;
+    highlight_color_ = SpriteBoxDefaultField8;
 
     // The buffer-default calls, spelled as the qualified base calls they are:
     // the receiver the old hand walks computed (GraphicWin vbase through the
@@ -193,15 +193,15 @@ SpriteBox::~SpriteBox() {
 void SpriteBox::close() {
     GraphicWin::close();
     Dialog::close();
-    field_4_ = 0;
-    field_1C_ = 1;
-    field_20_ = 1;
-    field_54_ = 0;
-    field_58_ = 0;
-    field_5C_ = 0;
-    field_60_ = 0;
+    highlight_selected_ = 0;
+    scale_numerator_ = 1;
+    scale_denominator_ = 1;
+    sprite_width_ = 0;
+    sprite_height_ = 0;
+    label_width_ = 0;
+    label_height_ = 0;
     redraw_callback_ = 0;
-    field_68_ = 0;
+    click_callback_ = 0;
     left_down_callback_ = 0;
     left_up_callback_ = 0;
     right_click_callback_ = 0;
@@ -213,7 +213,7 @@ void SpriteBox::close() {
     list_.close();
 
     spots_.shutdown();
-    field_8_ = SpriteBoxDefaultField8;
+    highlight_color_ = SpriteBoxDefaultField8;
     Buffer::set_text_color(DialogStyleDefaults[5], DialogStyleDefaults[8],
                            DialogStyleDefaults[11], DialogStyleDefaults[14]);
     Buffer::set_text_color2(DialogStyleDefaults[6], DialogStyleDefaults[9],
@@ -350,8 +350,8 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     // (0x00610613), then stored to rect.right after the call (0x00610650).
     RECT rect;
     const int cell_height = Dialog::item_height_;
-    const int right = field_54_;
-    const int top = abs(cell_height - field_58_) >> 1;
+    const int right = sprite_width_;
+    const int top = abs(cell_height - sprite_height_) >> 1;
     rect.left = 0;
     rect.top = top;
     rect.right = right;
@@ -366,8 +366,8 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
             if (list_.current_position_ == list_.num() - 1) break;
         }
         if (list_.current_position_ == list_.num() - 1) break;
-        rect.top = abs(Dialog::item_height_ - field_58_) >> 1;
-        rect.bottom = field_58_;
+        rect.top = abs(Dialog::item_height_ - sprite_height_) >> 1;
+        rect.bottom = sprite_height_;
         const int gap = Dialog::cell_spacing_ + Dialog::item_width_;
         rect.left += gap;
         rect.right += gap;
@@ -421,33 +421,33 @@ int SpriteBox::calculate_dimensions() {
     set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
     set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
 
-    field_5C_ = 0;
-    field_54_ = 0;
-    field_58_ = 0;
+    label_width_ = 0;
+    sprite_width_ = 0;
+    sprite_height_ = 0;
     // Both lists advance before each read, from wherever their cursors
     // stand; the first item measured is the one after the current entry.
     for (int i = list_.num(); i > 0; --i) {
         // The image reads payload+4 even without a list head.
         Sprite *const sprite = next_sprite(list_);
         char *const label = Dialog::item_list_.next_text();
-        int width = sprite->width() * static_cast<int>(field_1C_)
-                    / static_cast<int>(field_20_);
-        if (field_54_ > width) width = field_54_;
-        field_54_ = width;
-        int height = sprite->height() * static_cast<int>(field_1C_)
-                     / static_cast<int>(field_20_);
-        if (field_58_ > height) height = field_58_;
-        field_58_ = height;
+        int width = sprite->width() * static_cast<int>(scale_numerator_)
+                    / static_cast<int>(scale_denominator_);
+        if (sprite_width_ > width) width = sprite_width_;
+        sprite_width_ = width;
+        int height = sprite->height() * static_cast<int>(scale_numerator_)
+                     / static_cast<int>(scale_denominator_);
+        if (sprite_height_ > height) height = sprite_height_;
+        sprite_height_ = height;
         int label_width = text_width(label);
-        if (static_cast<int>(field_5C_) > label_width) label_width = field_5C_;
-        field_5C_ = label_width;
+        if (static_cast<int>(label_width_) > label_width) label_width = label_width_;
+        label_width_ = label_width;
     }
 
-    field_60_ = text_line_height();
-    int row_height = field_58_;
-    if (static_cast<int>(field_60_) > row_height) row_height = field_60_;
+    label_height_ = text_line_height();
+    int row_height = sprite_height_;
+    if (static_cast<int>(label_height_) > row_height) row_height = label_height_;
     Dialog::item_height_ = Dialog::cell_spacing_ + row_height;
-    Dialog::item_width_ = field_5C_ + Dialog::margin_ * 2 + field_54_;
+    Dialog::item_width_ = label_width_ + Dialog::margin_ * 2 + sprite_width_;
     Dialog::row_count_ = list_.num() < Dialog::max_rows_
         ? list_.num() : Dialog::max_rows_;
     if ((Dialog::style_bits_ & 1) != 0 && Dialog::requested_height_ != 0) {
@@ -508,7 +508,7 @@ void SpriteBox::draw_item(int position) {
     area.right = width + x;
     area.bottom = height + y;
     area.top = y;
-    area.left = field_54_ + x + 4;
+    area.left = sprite_width_ + x + 4;
 
     static_cast<Buffer *>(static_cast<GraphicWin *>(parent))->copy(
         static_cast<Buffer *>(this),
@@ -517,14 +517,14 @@ void SpriteBox::draw_item(int position) {
         x, y, Dialog::item_width_, Dialog::item_height_);
 
     y += (static_cast<int>(Dialog::item_height_) -
-          current_list_sprite(list_)->height() * static_cast<int>(field_1C_) / static_cast<int>(field_20_)) / 2;
-    x += (field_54_ -
+          current_list_sprite(list_)->height() * static_cast<int>(scale_numerator_) / static_cast<int>(scale_denominator_)) / 2;
+    x += (sprite_width_ -
           // This one read goes through the guarded entry helper (the head
           // test twice, as StringStruct::current_entry has it), which keeps
           // every link of the chase in eax (0x00610E1B).
-          guarded_list_sprite(list_)->width() * static_cast<int>(field_1C_) / static_cast<int>(field_20_)) / 2;
-    const int scale_numerator = static_cast<int>(field_1C_);
-    const int scale_denominator = static_cast<int>(field_20_);
+          guarded_list_sprite(list_)->width() * static_cast<int>(scale_numerator_) / static_cast<int>(scale_denominator_)) / 2;
+    const int scale_numerator = static_cast<int>(scale_numerator_);
+    const int scale_denominator = static_cast<int>(scale_denominator_);
     if (redraw_callback_ == 0) {
         current_list_sprite(list_)->draw(static_cast<Buffer *>(this), x, y,
                          scale_numerator, scale_denominator);
@@ -538,11 +538,11 @@ void SpriteBox::draw_item(int position) {
         set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
     }
 
-    if (Dialog::selected_position_ == position && field_4_ != 0) {
-        box(x, ++y, x + current_list_sprite(list_)->width() * static_cast<int>(field_1C_) /
-                          static_cast<int>(field_20_) - 1,
+    if (Dialog::selected_position_ == position && highlight_selected_ != 0) {
+        box(x, ++y, x + current_list_sprite(list_)->width() * static_cast<int>(scale_numerator_) /
+                          static_cast<int>(scale_denominator_) - 1,
             static_cast<int>(Dialog::item_height_) + y - 3,
-            static_cast<int>(field_8_), static_cast<int>(field_8_));
+            static_cast<int>(highlight_color_), static_cast<int>(highlight_color_));
     }
 
     // The guarded two-argument writer: the image forms the Buffer receiver
@@ -593,7 +593,7 @@ void SpriteBox::on_left_click(int x, int y) {
     int item_id;  // not initialized by the original; it lives in y's slot
     if (spots_.check(x, y, &item_id, 0) == -1) return;
 
-    if (field_68_ != 0) callback_result = field_68_(item_id);
+    if (click_callback_ != 0) callback_result = click_callback_(item_id);
 
     const int previous = Dialog::selected_position_;
     Dialog::selected_position_ = id_to_pos(item_id);

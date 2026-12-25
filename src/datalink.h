@@ -67,9 +67,9 @@ class Datalink : public GraphicWin, public SubInterface {
   void draw_entry();
   Datalink();
   ~Datalink();
-  int UNK1(int a1, int a2);
+  int encode_link(int a1, int a2);
   // 0x0042A0B0 parses a decimal topic id and writes its category and entry.
-  void UNK2(char *text, int *category, int *entry);
+  void decode_link(char *text, int *category, int *entry);
   // The catalogue's DatalinkID spelling is reconstructed, not original-type
   // proof. The pinned caller passes a scalar category output to exec(unsigned).
   void parse_id(int id, uint32_t *out_category, int *out_remainder);
@@ -81,7 +81,7 @@ class Datalink : public GraphicWin, public SubInterface {
   void push_history(int category, int facility);
   void pop_history();
   void UNK6();
-  void UNK7(char *file, char *section);
+  void show_blurb(char *file, char *section);
   void UNK8();
   void UNK9();
   void close();

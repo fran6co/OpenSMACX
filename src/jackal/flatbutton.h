@@ -40,7 +40,7 @@ class FlatButton : public BaseButton {
   friend class DesignWin;
  public:
   FlatButton();
-  int field_AB8() const { return static_cast<int>(field_AB8_); }
+  int visual_state() const { return static_cast<int>(visual_state_); }
   // DEFINED IN-CLASS so enclosing destructors can expand it, which is what
   // the image does: ??1DipEdit carries five expanded copies (the
   // 0x669754/0x66974c stage pair, `call ?close@FlatButton`, `call
@@ -61,21 +61,21 @@ class FlatButton : public BaseButton {
   // ReportIF::report writes the per-page state at FlatButton+0xAB8 before
   // redrawing its seven category controls (original 0x004A3950).
   void set_report_page_state(int state) {
-    field_AB8_ = static_cast<uint32_t>(state);
+    visual_state_ = static_cast<uint32_t>(state);
   }
   // Scroll60569A..6056A6 and6057A1..6057AD write the borrowed arrow
   // sprites to +AD4/+AD8/+ADC, the same run consumed by on_redraw.
   // These are not AutoSound's unrelated +28/+2C/+30 settings.
   void set_scroll_icons(Sprite *normal, Sprite *hover, Sprite *pressed) {
-    field_AD4_[0] = normal;
-    field_AD4_[1] = hover;
-    field_AD4_[2] = pressed;
+    state_sprite_[0] = normal;
+    state_sprite_[1] = hover;
+    state_sprite_[2] = pressed;
   }
   // ReportIF and Scroll both use this real borrowed-sprite run.
   void set_report_icons(Sprite *normal, Sprite *hover, Sprite *pressed) {
-    field_AD4_[0] = normal;
-    field_AD4_[1] = hover;
-    field_AD4_[2] = pressed;
+    state_sprite_[0] = normal;
+    state_sprite_[1] = hover;
+    state_sprite_[2] = pressed;
   }
   void set_slice_icons(Sprite *left_normal, Sprite *left_hover, Sprite *left_pressed,
                        Sprite *middle_normal, Sprite *middle_hover, Sprite *middle_pressed,
@@ -98,18 +98,18 @@ class FlatButton : public BaseButton {
   }
 
  private:
-  uint32_t field_AB8_;  // 0x0ab8
+  uint32_t visual_state_;  // 0x0ab8
   // Original 607CF0 walks three columns, resetting each of these runs.
   // PUBLIC data: BaseWin::init (0x41FFE5..0x420171) and MultiWin's init
   // store these three colours as direct member stores on the embedded
   // buttons, not through set_slice_colours' receiver.
  public:
-  uint32_t field_ABC_[3];
+  uint32_t state_text_color_[3];
   BoxSpriteParams *border_styles_[3];  // 0xAC8, borrowed style records
  private:
   // ReportIf4A431B..432F stores three borrowed Sprite pointers here;
   // constructor/close clear them without destroying the sprites.
-  Sprite *field_AD4_[3];
+  Sprite *state_sprite_[3];
  public:
   // Nine borrowed sprite groups, each with three state columns. The complete
   // redraw null-tests/dereferences all27slots; defaults and BasePop copy the

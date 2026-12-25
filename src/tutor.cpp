@@ -183,6 +183,7 @@ TutWin::TutWin() {
 Purpose: Reset the tutorial window - four fields to zero, four to -1, and the
          shared shown-marker cleared with them.
 // ORIGINAL: 0x004BA720 ?UNK1@TutWin@@QAEXXZ 0x004BA720-0x004BA761 BYTE_EXACT
+// symbol    ?reset_state@TutWin@@QAEXXZ
 // size      65 bytes
 // prototype void (__thiscall ?UNK1@TutWin@@QAEXXZ)(TutWin* this)
 // callers   1   call targets   0
@@ -192,7 +193,7 @@ Purpose: Reset the tutorial window - four fields to zero, four to -1, and the
 Return Value: n/a
 Status: Complete
 */
-void TutWin::UNK1() {
+void TutWin::reset_state() {
     arrow_window_ = 0;
     arrow_shown_ = 0;
     map_tile_y_ = -1;
@@ -1664,7 +1665,7 @@ void TutWin::on_move(int x, int y) {
 /*
 Purpose: Store a single value at 0x53D4.
 // ORIGINAL: 0x004BDDD0 ?UNK3@TutWin@@QAEXH@Z 0x004BDDD0-0x004BDDE0 BYTE_EXACT
-// symbol    ?UNK3@TutWin@@QAEXPAVWin@@@Z
+// symbol    ?set_arrow_window@TutWin@@QAEXPAVWin@@@Z
 // size      16 bytes
 // prototype void (__thiscall ?UNK3@TutWin@@QAEXH@Z)(TutWin* this, int)
 // callers   0   call targets   0
@@ -1674,7 +1675,7 @@ Purpose: Store a single value at 0x53D4.
 Return Value: n/a
 Status: Complete
 */
-void TutWin::UNK3(Win *window) {
+void TutWin::set_arrow_window(Win *window) {
     arrow_window_ = window;
 }
 
@@ -1692,10 +1693,10 @@ int TutWin::reset() {
         hide();
         arrow_window_->on_update();
         do_all_draws();
-        UNK1();
+        reset_state();
         return 1;
     }
-    UNK1();
+    reset_state();
     return 0;
 }
 

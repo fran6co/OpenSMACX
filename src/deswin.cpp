@@ -36,35 +36,31 @@
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
 #include "sprite.h"
-#include "font_metrics.h"
 #include "base.h"       // cost_factor and upgrade_prototype
 #include "designwin.h"
-#include "interface_fonts.h"
-#include "map.h"
 #include "wave.h"
 #include "selectpartwin.h"
-#include "win.h"
 #include "worldwin.h"
+#include "alpha.h"      // Labels - the label-id block on_left_click reads
 #include "faction.h"
-#include "game.h"
 #include "interface_palette.h"
 #include "mapwin.h"     // the virtual GraphicWin host for the design tutorial
 #include "popup.h"
-#include "basepop.h"
 #include "stdafx.h"
 #include "fx.h"         // workshop selection effect
 #include "interface_sounds.h"
 #include "netmsg.h"     // existing network-message dependency
+#include "console.h"    // ConsoleGlobal.faction_id_ is the local faction
+#include "interface_fonts.h"
 #include "technology.h"
 #include "text.h"       // the design preset labels are read from its script
 
 #include "general.h"
 #include "veh.h"
 #include "tutwin.h"     // TutorialWindow - the tutorial popup every click dismisses
-#include "alpha.h"      // Labels - the label-id block on_left_click reads
+#include "font_metrics.h"
 #include "netdaemon.h"  // synch_proto, message_data, NetDaemonNet
 #include "xpops.h"      // x_pop_caption_label
-#include "console.h"    // ConsoleGlobal.faction_id_ is the local faction
 #include "rectangle_operations.h"
 #include <cstring>
 #include <vfw.h>
@@ -149,11 +145,11 @@ Status: Coverage transcription - unclaimed body, seed
         git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004328b0.cpp retained.
 */
 SelectPartWin::SelectPartWin() {
-    field_2B6C_ = 0;
-    field_2B70_ = 0;
-    field_2B80_ = 0;
-    field_4648_ = 0;
-    field_2B60_ = 0;
+    parts_per_row_ = 0;
+    rows_per_page_ = 0;
+    selected_part_ = 0;
+    selected_part_drawn_ = 0;
+    first_part_ = 0;
 }
 
 // Constructor 0x4328B0 installs these two compiler-owned tables. Their
@@ -189,12 +185,12 @@ Return Value: n/a
 Status: Complete
 */
 void SelectPartWin::close() {
-    field_2B60_ = 0;
-    field_2B6C_ = 0;
-    field_2B70_ = 0;
-    field_2B80_ = 0;
+    first_part_ = 0;
+    parts_per_row_ = 0;
+    rows_per_page_ = 0;
+    selected_part_ = 0;
     faction_id_ = -1;
-    field_4648_ = 0;
+    selected_part_drawn_ = 0;
     GraphicWin::close();
     buffer_.close();
 }
@@ -621,30 +617,30 @@ int SelectPartWin::draw_reactor(int part_index, RECT *cell, int is_selected) {
 void SelectPartWin::on_mouse_move(int x, int y) {
     // Nested range tests (not one &&-chain) give the image's register choice.
     if (x >= 4 && y >= 4) {
-        if (x < field_2B6C_ * 108 + 4) {
-            if (y < field_2B70_ * 94 + 4) {
-                int next = (y - 4) / 94 * field_2B6C_ + (x - 4) / 108 + field_2B60_;
-                if (next == field_2B80_) return;
-                if (next >= field_2B74_) {
-                    if (field_2B80_ >= 0) draw_part(field_2B80_, 0);
+        if (x < parts_per_row_ * 108 + 4) {
+            if (y < rows_per_page_ * 94 + 4) {
+                int next = (y - 4) / 94 * parts_per_row_ + (x - 4) / 108 + first_part_;
+                if (next == selected_part_) return;
+                if (next >= part_count_) {
+                    if (selected_part_ >= 0) draw_part(selected_part_, 0);
                 } else {
-                    field_4648_ = draw_part(next, 1);
-                    if (field_2B80_ >= 0) {
-                        draw_part(field_2B80_, 0);
+                    selected_part_drawn_ = draw_part(next, 1);
+                    if (selected_part_ >= 0) {
+                        draw_part(selected_part_, 0);
                     }
-                    field_2B80_ = next;
+                    selected_part_ = next;
                     on_update();
                     return;
                 }
-                field_4648_ = 0;
-                field_2B80_ = -1;
+                selected_part_drawn_ = 0;
+                selected_part_ = -1;
                 return;
             }
         }
     }
-    if (field_2B80_ >= 0) draw_part(field_2B80_, 0);
-    field_4648_ = 0;
-    field_2B80_ = -1;
+    if (selected_part_ >= 0) draw_part(selected_part_, 0);
+    selected_part_drawn_ = 0;
+    selected_part_ = -1;
 }
 
 // 0x00433940 on_left_up: release the pointer capture and modal state after
@@ -655,7 +651,7 @@ void SelectPartWin::on_mouse_move(int x, int y) {
 // symbol    ?on_left_up@SelectPartWin@@UAEXHH@Z
 void SelectPartWin::on_left_up(int x, int y) {
     on_mouse_move(x, y);
-    if (field_4648_ != 0) {
+    if (selected_part_drawn_ != 0) {
         if (Win::pointer_owner3_ == this) {
             Win::pointer_owner3_ = 0;
             on_lose_mouse_capture();
@@ -664,7 +660,7 @@ void SelectPartWin::on_left_up(int x, int y) {
         release_modal();
         return;
     }
-    field_2B80_ = -1;
+    selected_part_ = -1;
     if (Win::pointer_owner3_ == this) {
         Win::pointer_owner3_ = 0;
         on_lose_mouse_capture();
@@ -678,8 +674,8 @@ void SelectPartWin::on_left_up(int x, int y) {
 // ORIGINAL: 0x004339C0 ?on_redraw@SelectPartWin@@UAEXXZ 0x004339C0-0x00433A02 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original seed at git:85463515:src/recovered/units/004339c0.cpp; its original spans and historical obligations are retained.", "SelectPartWin constructor 0x004328B0 establishes GraphicWin, Scroll+0xA14, Caviar+0x2B9C, Buffer+0x406C and Font members+0x45F4/+0x461C."], "reason": "The SelectPartWin primary vtable at 0x0066B2B8 selects this original body in slot 12; the real GraphicWin-derived override retains its provisional inherited name."}
 void SelectPartWin::on_redraw() {
-    for (int i = field_2B60_; i < field_2B60_ + field_2B64_; ++i) {
-        draw_part(i, field_2B80_ == i);
+    for (int i = first_part_; i < first_part_ + parts_per_page_; ++i) {
+        draw_part(i, selected_part_ == i);
     }
 }
 
@@ -715,8 +711,8 @@ Status: Coverage transcription - unclaimed body; historical seed at
         blocks exactly as the image's table cells do.
 */
 int SelectPartWin::on_key_click(int, int key) {
-    const int first_cached = field_2B60_;
-    const int highlight = field_2B80_;
+    const int first_cached = first_part_;
+    const int highlight = selected_part_;
 
     // Case blocks follow the image's block order. Scroll's position/paging
     // are read through its inline accessors: a direct member read lets VC6
@@ -725,7 +721,7 @@ int SelectPartWin::on_key_click(int, int key) {
     // forms as [per_row + row_start - 1] (0x00433B65).
     switch (key - 13) {
         case 14:  // 27, escape: drop the selection, then release modal
-            field_2B80_ = -1;
+            selected_part_ = -1;
             release_modal();
             break;
         case 0:  // 13, Enter: release modal
@@ -733,31 +729,31 @@ int SelectPartWin::on_key_click(int, int key) {
             break;
         case 25:   // 38, up
         case 91: { // 104, numpad 8
-            const int per_row = field_2B6C_;
+            const int per_row = parts_per_row_;
             if (highlight < per_row) return 1;
             do {
-                field_2B80_ -= per_row;
-            } while (field_2B80_ >= first_cached + field_2B64_);
-            if (field_2B80_ < first_cached) {
-                field_2B60_ = first_cached - per_row;
+                selected_part_ -= per_row;
+            } while (selected_part_ >= first_cached + parts_per_page_);
+            if (selected_part_ < first_cached) {
+                first_part_ = first_cached - per_row;
                 scroll_.set_pos(scroll_.position() - 1);
             }
             break;
         }
         case 27:   // 40, down
         case 85: { // 98, numpad 2
-            const int per_row = field_2B6C_;
-            const int count = field_2B74_;
+            const int per_row = parts_per_row_;
+            const int count = part_count_;
             if (highlight > count - per_row - 1) {
-                if (count <= field_2B64_) return 1;
+                if (count <= parts_per_page_) return 1;
                 scroll_.set_pos(scroll_.position() + 1);
-                field_2B60_ = field_2B6C_ * scroll_.position();
+                first_part_ = parts_per_row_ * scroll_.position();
             } else {
                 do {
-                    field_2B80_ += per_row;
-                } while (field_2B80_ < first_cached);
-                if (field_2B80_ >= first_cached + field_2B64_) {
-                    field_2B60_ = first_cached + per_row;
+                    selected_part_ += per_row;
+                } while (selected_part_ < first_cached);
+                if (selected_part_ >= first_cached + parts_per_page_) {
+                    first_part_ = first_cached + per_row;
                     scroll_.set_pos(scroll_.position() + 1);
                 }
             }
@@ -765,62 +761,62 @@ int SelectPartWin::on_key_click(int, int key) {
         }
         case 24:   // 37, left
         case 87: { // 100, numpad 4
-            const int row_start = highlight / field_2B6C_ * field_2B6C_;
-            int limit = row_start + field_2B6C_ - 1;
-            if (limit >= field_2B74_ - 1) {
-                limit = field_2B74_ - 1;
+            const int row_start = highlight / parts_per_row_ * parts_per_row_;
+            int limit = row_start + parts_per_row_ - 1;
+            if (limit >= part_count_ - 1) {
+                limit = part_count_ - 1;
             }
             const int target = highlight - 1;
-            field_2B80_ = target;
-            field_2B80_ = (target < row_start || limit < row_start)
+            selected_part_ = target;
+            selected_part_ = (target < row_start || limit < row_start)
                 ? row_start : (target > limit ? limit : target);
             break;
         }
         case 26:   // 39, right
         case 89: { // 102, numpad 6
-            const int row_start = highlight / field_2B6C_ * field_2B6C_;
-            int limit = row_start + field_2B6C_ - 1;
-            if (limit >= field_2B74_ - 1) {
-                limit = field_2B74_ - 1;
+            const int row_start = highlight / parts_per_row_ * parts_per_row_;
+            int limit = row_start + parts_per_row_ - 1;
+            if (limit >= part_count_ - 1) {
+                limit = part_count_ - 1;
             }
             const int target = highlight + 1;
-            field_2B80_ = target;
-            field_2B80_ = (target < row_start || limit < row_start)
+            selected_part_ = target;
+            selected_part_ = (target < row_start || limit < row_start)
                 ? row_start : (target > limit ? limit : target);
             break;
         }
         case 22: {  // 35, end: highlight the last entry, re-anchor its row
-            const int count = field_2B74_;
-            field_2B80_ = count - 1;
-            if (field_2B64_ < count) {
-                field_2B60_ = field_2B6C_ * ((count - 1) / field_2B6C_ + 1)
-                    - field_2B64_;
+            const int count = part_count_;
+            selected_part_ = count - 1;
+            if (parts_per_page_ < count) {
+                first_part_ = parts_per_row_ * ((count - 1) / parts_per_row_ + 1)
+                    - parts_per_page_;
             }
             break;
         }
         case 23:  // 36, home: clear both anchor slots
-            field_2B60_ = 0;
-            field_2B80_ = 0;
+            first_part_ = 0;
+            selected_part_ = 0;
             break;
         case 20:  // 33, page up
-            if (field_2B74_ <= field_2B64_) return 1;
+            if (part_count_ <= parts_per_page_) return 1;
             scroll_.set_pos(scroll_.position() - scroll_.paging());
-            field_2B60_ = field_2B6C_ * scroll_.position();
+            first_part_ = parts_per_row_ * scroll_.position();
             break;
         case 21:  // 34, page down
-            if (field_2B74_ <= field_2B64_) return 1;
+            if (part_count_ <= parts_per_page_) return 1;
             scroll_.set_pos(scroll_.paging() + scroll_.position());
-            field_2B60_ = field_2B6C_ * scroll_.position();
+            first_part_ = parts_per_row_ * scroll_.position();
             break;
         default:
             break;
     }
 
-    if (first_cached != field_2B60_) {
+    if (first_cached != first_part_) {
         redraw();
-    } else if (highlight != field_2B80_) {
+    } else if (highlight != selected_part_) {
         draw_part(highlight, 0);
-        field_4648_ = draw_part(field_2B80_, 1);
+        selected_part_drawn_ = draw_part(selected_part_, 1);
     }
     on_update();
     return 1;
@@ -857,15 +853,15 @@ Status: Coverage transcription - unclaimed body; historical seed at
         git:85463515:src/unrecovered/00433d60.cpp.
 */
 int SelectPartWin::draw_part(int part_index, int is_selected) {
-    if (part_index >= field_2B60_ && part_index < field_2B60_ + field_2B64_) {
-        int top = (part_index - field_2B60_) / field_2B6C_ * 94 + 4;
-        int x = (part_index - field_2B60_) % field_2B6C_ * 108 + 4;
+    if (part_index >= first_part_ && part_index < first_part_ + parts_per_page_) {
+        int top = (part_index - first_part_) / parts_per_row_ * 94 + 4;
+        int x = (part_index - first_part_) % parts_per_row_ * 108 + 4;
         RECT rect;
         rect.left = x + 23;
         rect.top = top;
         rect.right = x + 128;
         rect.bottom = top + 91;
-        if (part_index >= field_2B74_) {
+        if (part_index >= part_count_) {
             Buffer::tile(&TutWinBaseWindow.sprite6_, rect.left, rect.top,
                          rect.left, rect.top, rect.right - rect.left,
                          rect.bottom - rect.top);
@@ -901,7 +897,7 @@ int SelectPartWin::draw_part(int part_index, int is_selected) {
 // RECOVERY_BINDING: v1 {"evidence": ["Original seed at git:85463515:src/recovered/00433f30.cpp; its original spans and historical obligations are retained.", "SelectPartWin constructor 0x004328B0 establishes GraphicWin, Scroll+0xA14, Caviar+0x2B9C, Buffer+0x406C and Font members+0x45F4/+0x461C."], "reason": "The SelectPartWin primary vtable at 0x0066B2B8 selects this original body in slot 48; the real GraphicWin-derived override retains its provisional inherited name."}
 // symbol    ?on_scrolled@SelectPartWin@@UAEXHH@Z
 void SelectPartWin::on_scrolled(int, int row) {
-    field_2B60_ = field_2B6C_ * row;
+    first_part_ = parts_per_row_ * row;
     redraw();
 }
 
@@ -954,7 +950,7 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
     }
 
     caviar_.init();
-    caviar_.set_field_A4(0);
+    caviar_.set_shadow_enabled(0);
     font1_.init(DefaultFontFace, 10, 0);
     font2_.init(DefaultFontFace, 12, 1);
     Buffer::set_font(&font1_, 0, 0, 0);
@@ -978,44 +974,44 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
     vector = VehLightDirMap;
     caviar_.scene_context_.shadow_vector_ = vector;
     caviar_.scene_context_.light_vector_ = vector;
-    field_2B74_ = 0;
+    part_count_ = 0;
 
     switch (kind) {
         case 0: {
             // The image's loop end is the row-9 address (cmp eax,0x94A8CE),
             // so every chassis, the missile included, is counted.
             for (int i = 0; i < MaxChassisNum; ++i) {
-                if (Chassis[i].preq_tech >= -1) ++field_2B74_;
+                if (Chassis[i].preq_tech >= -1) ++part_count_;
             }
             break;
         }
         case 1: {
             for (int i = 0; i < MaxWeaponNum; ++i) {
-                if (Weapon[i].preq_tech >= -1) ++field_2B74_;
+                if (Weapon[i].preq_tech >= -1) ++part_count_;
             }
             break;
         }
         case 2: {
             if (Chassis[chassis].missile) {
-                field_2B74_ = 1;
+                part_count_ = 1;
             } else {
                 for (int i = 0; i < MaxArmorNum; ++i) {
-                    if (Armor[i].preq_tech >= -1) ++field_2B74_;
+                    if (Armor[i].preq_tech >= -1) ++part_count_;
                 }
             }
             break;
         }
         case 3: {
             for (int i = 0; i < MaxReactorNum; ++i) {
-                if (Reactor[i].preq_tech >= -1) ++field_2B74_;
+                if (Reactor[i].preq_tech >= -1) ++part_count_;
             }
             break;
         }
     }
 
-    field_2B6C_ = 5;
-    field_2B70_ = 4;
-    field_2B64_ = 0x14;
+    parts_per_row_ = 5;
+    rows_per_page_ = 4;
+    parts_per_page_ = 0x14;
 
     const int width = TutWinDesWindow.pixel_width();
     const int height = TutWinDesWindow.pixel_height();
@@ -1029,44 +1025,44 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
     frame.bottom = height;
     Buffer::box_sprite(&frame, &box);
 
-    if (field_2B74_ > 0x12) {
+    if (part_count_ > 0x12) {
         scroll_.init(Buffer::pixel_width() - 0x2b,
                      0x15, 0x18, 0xf6,
                      static_cast<Win *>(this), 0, 1);
         scroll_.hide();
-        scroll_.set_range(0, field_2B74_ / field_2B6C_ - field_2B70_ + 2);
-        scroll_.set_paging(field_2B70_ - 1);
-        scroll_.set_field_A30(0);
+        scroll_.set_range(0, part_count_ / parts_per_row_ - rows_per_page_ + 2);
+        scroll_.set_paging(rows_per_page_ - 1);
+        scroll_.set_repeat_delay(0);
         scroll_.redraw();
     }
 
-    field_2B60_ = 0;
-    while (selected >= field_2B60_ + field_2B64_) {
-        field_2B60_ += field_2B6C_;
-        scroll_.set_pos(field_2B60_ / field_2B6C_);
+    first_part_ = 0;
+    while (selected >= first_part_ + parts_per_page_) {
+        first_part_ += parts_per_row_;
+        scroll_.set_pos(first_part_ / parts_per_row_);
     }
-    for (int index = field_2B60_;
-         index < field_2B60_ + field_2B64_; ++index) {
+    for (int index = first_part_;
+         index < first_part_ + parts_per_page_; ++index) {
         draw_part(index, selected == index);
     }
 
-    field_2B80_ = selected;
-    if (field_2B64_ < field_2B74_) {
+    selected_part_ = selected;
+    if (parts_per_page_ < part_count_) {
         scroll_show(this, &scroll_);
     }
     set_modal(1, pop_wait, 0);
-    if (field_2B64_ < field_2B74_) {
+    if (parts_per_page_ < part_count_) {
         scroll_hide(this, &scroll_);
     }
     scroll_.show(0);
     hide();
     do_all_draws();
 
-    if (field_2B80_ >= 0 && field_4648_ != 0) {
+    if (selected_part_ >= 0 && selected_part_drawn_ != 0) {
         if (kind == 3) {
-            ++field_2B80_;
+            ++selected_part_;
         }
-        return field_2B80_;
+        return selected_part_;
     }
     return saved_selection;
 }
@@ -1187,6 +1183,7 @@ void DesignWin::UNK1() {
 // ==== coverage batch: 004345d0 / 00439960 / 00439a20 / 0043d490 ============
 
 // ORIGINAL: 0x004345D0 ?UNK2@DesignWin@@QAEHH@Z 0x004345D0-0x00434649 FILE BYTE_EXACT
+// symbol    ?matches_prototype@DesignWin@@QAEHH@Z
 // size      121 bytes
 // prototype int (__thiscall ?UNK2@DesignWin@@QAEHH@Z)(DesignWin* this, int protoID)
 // callers   0   call targets   0
@@ -1198,7 +1195,7 @@ void DesignWin::UNK1() {
 // currently holds. The seed's opaque `g_design_table` at 0x9AB888 is
 // VehPrototypes shifted past veh_name: 0x9AB888 is [0].ability_flags and
 // 0x9AB88C..[.F] the chassis/weapon/armor/reactor bytes.
-int DesignWin::UNK2(int proto_id) {
+int DesignWin::matches_prototype(int proto_id) {
     return protoChassisType_ == VehPrototypes[proto_id].chassis_id
         && protoWeaponType_ == VehPrototypes[proto_id].weapon_id
         && protoArmorType_ == VehPrototypes[proto_id].armor_id
@@ -1214,6 +1211,7 @@ enum { PreviewPrototype = 63, PreviewZoom = 14 };
 // icon_offset and uint32 ability_flags types owned by VehPrototype itself.
 
 // ORIGINAL: 0x00434650 ?UNK3@DesignWin@@QAEXXZ 0x00434650-0x00434691 FILE BYTE_EXACT
+// symbol    ?store_preview@DesignWin@@QAEXXZ
 // size      65 bytes
 // prototype void (__thiscall ?UNK3@DesignWin@@QAEXXZ)(DesignWin* this)
 // callers   0   call targets   0
@@ -1279,7 +1277,7 @@ enum { PreviewPrototype = 63, PreviewZoom = 14 };
 //    near miss from a wrong body.
 
 
-void DesignWin::UNK3() {
+void DesignWin::store_preview() {
     VehPrototypes[PreviewPrototype].chassis_id = static_cast<uint8_t>(protoChassisType_);
     VehPrototypes[PreviewPrototype].weapon_id = static_cast<uint8_t>(protoWeaponType_);
     VehPrototypes[PreviewPrototype].armor_id = static_cast<uint8_t>(protoArmorType_);
@@ -1313,7 +1311,7 @@ void DesignWin::draw_info() {
 
     clear();
     if (protoID_ < 0x40) {
-        if (UNK2(protoID_)) {
+        if (matches_prototype(protoID_)) {
             say_label(0xE44 / 4);
         } else {
             say_label(0xE54 / 4);
@@ -1321,7 +1319,7 @@ void DesignWin::draw_info() {
     } else if ((VehPrototypes[protoID_].flags & PROTO_ACTIVE)
                && !(VehPrototypes[protoID_].obsolete_factions
                     & (1 << factionID_))) {
-        if (UNK2(protoID_)) {
+        if (matches_prototype(protoID_)) {
             say_label(0xE50 / 4);
         } else {
             // Look for a replacement prototype in the faction's own block.
@@ -1810,10 +1808,10 @@ void DesignWin::draw_vehicle(int redraw) {
 
     ++anim_tick_;
 
-    if ((VehPrototypes[protoID_].icon_offset >= 0 && UNK2(protoID_))
+    if ((VehPrototypes[protoID_].icon_offset >= 0 && matches_prototype(protoID_))
         || (Weapon[protoWeaponType_].icon >= 0 && protoChassisType_ == 0)) {
         // 0x43618e
-        UNK3();
+        store_preview();
         VehPrototypes[PreviewPrototype].icon_offset = VehPrototypes[protoID_].icon_offset;
         int veh_id = veh_fake(PreviewPrototype, factionID_);          // [ebp-0x28]
         // Image: test scale; jle -> constant, so the computed arm comes first.
@@ -1859,7 +1857,7 @@ void DesignWin::draw_vehicle(int redraw) {
     dest.left += 0x2d;                                    // image: mov eax,0x2d; add/sub
     dest.right -= 0x2d;
 
-    if (protoID_ < 0x40 && UNK2(protoID_)) {
+    if (protoID_ < 0x40 && matches_prototype(protoID_)) {
         says(VehPrototypes[protoID_].veh_name);
     } else if (strlen(prototype_name_) != 0
                && (VehPrototypes[protoID_].flags & 2) != 0) {
@@ -1877,7 +1875,7 @@ void DesignWin::draw_vehicle(int redraw) {
     // Mac twin: only src.top takes the result, then a whole `dest = src`
     // copy (the image's dest.top store carries the same value).
     src.top = Buffer::wrap_cent(StringTemp, &dest);
-    UNK3();
+    store_preview();
     dest = src;
     dest.top = dest.bottom - font_line_advance(font3_);
     n = font_line_advance(font3_) * -3;                   // lea [4*x]; sub; neg
@@ -2045,7 +2043,7 @@ void DesignWin::draw_vehicle(int redraw) {
     // 0x436e99: protoID_ loaded once; the image recomputes the row index for
     // the expanded UNK2 (its parameter), as at the name test above.
     if ((VehPrototypes[protoID_].obsolete_factions & (1 << factionID_))  // byte test cl,dl
-        && UNK2(protoID_)) {
+        && matches_prototype(protoID_)) {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
         Buffer::set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
         if ((static_cast<int>(anim_tick_) / 12) % 3) {        // signed: imul 0x2aaaaaab; sar 1
@@ -4237,7 +4235,7 @@ int DesignWin::init() {
     // The vehicle preview uses the same camera set-up as DesignWin's palette
     // icon renderer earlier in this file.
     caviar_.init();
-    caviar_.set_field_A4(0);
+    caviar_.set_shadow_enabled(0);
     float angles[3] = {0.0f, 0.0f, 0.785f};
     VOX_Matrix rotation;
     caviar_apply_rotation(angles, &rotation);
@@ -4445,11 +4443,11 @@ int DesignWin::init() {
     flatButtons_[23].set_scroll_icons(&MainInterfaceGlobal.sprites12_[0],
         &MainInterfaceGlobal.sprites12_[1], &MainInterfaceGlobal.sprites12_[2]);
     flatButtons_[23].redraw();
-    flatButtons_[23].set_field_A44(100);
+    flatButtons_[23].set_repeat_interval(100);
     flatButtons_[24].set_scroll_icons(&MainInterfaceGlobal.sprites12_[3],
         &MainInterfaceGlobal.sprites12_[4], &MainInterfaceGlobal.sprites12_[5]);
     flatButtons_[24].redraw();
-    flatButtons_[24].set_field_A44(100);
+    flatButtons_[24].set_repeat_interval(100);
     return 1;
 }
 
@@ -5055,11 +5053,11 @@ void DesignWin::draw_flash() {
     Font stat_font;
     Font title_font;
 
-    UNK3();
+    store_preview();
 
     // The scratch row stands for the selected prototype while it is unchanged.
     int shown = static_cast<int>(hover_spot_);
-    if (shown == 0x3F && UNK2(protoID_)) {
+    if (shown == 0x3F && matches_prototype(protoID_)) {
         shown = protoID_;
     }
     const int owner = shown / 64;

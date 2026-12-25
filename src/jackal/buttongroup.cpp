@@ -35,8 +35,8 @@ Status: Complete
 */
 ButtonGroup::ButtonGroup() {
     count_ = 0;
-    field_8C_ = 0;
-    field_90_ = 0;
+    group_id_ = 0;
+    suppress_notify_ = 0;
     for (int i = 0; i < 32; i++) {
         buttons_[i] = 0;
     }
@@ -58,8 +58,8 @@ Status: Complete
 OPENSMACX_NOINLINE
 void ButtonGroup::close() {
     count_ = 0;
-    field_8C_ = 0;
-    field_90_ = 0;
+    group_id_ = 0;
+    suppress_notify_ = 0;
     for (int i = 0; i < 32; i++) {
         buttons_[i] = 0;
     }
@@ -80,13 +80,13 @@ Status: Complete
 */
 void ButtonGroup::init(int group_id, int flags) {
     count_ = 0;
-    field_90_ = 0;
+    suppress_notify_ = 0;
     for (int i = 0; i < 32; i++) {
         buttons_[i] = 0;
     }
-    field_8C_ = static_cast<uint32_t>(group_id);
-    field_84_ = -2;
-    field_88_ = static_cast<uint32_t>(flags);
+    group_id_ = static_cast<uint32_t>(group_id);
+    active_button_id_ = -2;
+    group_flags_ = static_cast<uint32_t>(flags);
 }
 
 /*
@@ -129,10 +129,10 @@ Status: Complete
 */
 int ButtonGroup::set(int button_id, int notify) {
     if (!notify) {
-        field_90_ = 1;
+        suppress_notify_ = 1;
     }
     const int result = button_click(button_id);
-    field_90_ = 0;
+    suppress_notify_ = 0;
     return result;
 }
 
@@ -169,8 +169,8 @@ int ButtonGroup::button_click(int clicked_id) {
     int total = count_;
     if (total > 0) {
         for (int index = 0; index < total; ++index) {
-            const uint32_t button_id = buttons_[index]->field_A78_;
-            if (button_id == field_84_) {
+            const uint32_t button_id = buttons_[index]->button_id_;
+            if (button_id == active_button_id_) {
                 active_index = index;
                 found_active = 1;
             }
@@ -181,15 +181,15 @@ int ButtonGroup::button_click(int clicked_id) {
         }
     }
 
-    const uint32_t flags = field_88_;
+    const uint32_t flags = group_flags_;
     if ((flags & 2) != 0) {
-        if (field_84_ == clicked_id) {
-            field_84_ = -1;
+        if (active_button_id_ == clicked_id) {
+            active_button_id_ = -1;
             found_clicked = 0;
         }
     }
 
-    if (field_84_ != clicked_id || (flags & 1) != 0) {
+    if (active_button_id_ != clicked_id || (flags & 1) != 0) {
         if (found_active != 0) {
             buttons_[active_index]->set(0);
             buttons_[active_index]->redraw();
@@ -197,31 +197,31 @@ int ButtonGroup::button_click(int clicked_id) {
         if (found_clicked != 0) {
             buttons_[clicked_index]->set(1);
             buttons_[clicked_index]->redraw();
-            field_84_ = clicked_id;
+            active_button_id_ = clicked_id;
         } else {
-            field_84_ = -1;
+            active_button_id_ = -1;
         }
 
-        if (field_90_ == 0 && count_ != 0) {
+        if (suppress_notify_ == 0 && count_ != 0) {
             // Original 0x62B9CE follows buttons_[0] to its inherited Win
             // parent member (+0xC4). The public accessor owns that read;
             // preserve the original direct dereference without a null guard.
             buttons_[0]->get_parent()->on_group_clicked(
-                found_active ? static_cast<int>(buttons_[active_index]->field_A78_) : -1,
-                found_clicked ? static_cast<int>(buttons_[clicked_index]->field_A78_) : -1);
+                found_active ? static_cast<int>(buttons_[active_index]->button_id_) : -1,
+                found_clicked ? static_cast<int>(buttons_[clicked_index]->button_id_) : -1);
             if (count_ != 0) {
                 buttons_[0]->get_parent()->on_group_clicked(
-                    static_cast<int>(field_8C_),
-                    found_active ? static_cast<int>(buttons_[active_index]->field_A78_) : -1,
-                    found_clicked ? static_cast<int>(buttons_[clicked_index]->field_A78_) : -1);
+                    static_cast<int>(group_id_),
+                    found_active ? static_cast<int>(buttons_[active_index]->button_id_) : -1,
+                    found_clicked ? static_cast<int>(buttons_[clicked_index]->button_id_) : -1);
             }
         }
     }
 
     total = count_;
     for (int index = 0; index < total; ++index) {
-        if (buttons_[index]->field_A74_ != 0) {
-            buttons_[index]->field_A74_ = 0;
+        if (buttons_[index]->is_hovered_ != 0) {
+            buttons_[index]->is_hovered_ = 0;
             buttons_[index]->redraw();
         }
         total = count_;

@@ -59,7 +59,7 @@ class SocialWin : public GraphicWin, public SubInterface {
   // category: stores the chosen model, redraws it, copies the working
   // socEffect_ into socEffectOrig_, runs social_calc against both the window's
   // own blocks and the player's, then recomputes energy.
-  void UNK1(int soc_category, int soc_model);
+  void choose_model(int soc_category, int soc_model);
 
  public:
   // 0x004AF110 ?maximize_effect@SocialWin@@QAEXH@Z. Maximize one effect column

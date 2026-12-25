@@ -47,7 +47,7 @@ class UV2Player {
   // it as the text section key. The next independently used field is +104.
   // RECOVERY_MEMBER: v1 UV2Player movie_name_ 0x0 0x004BEA50
   char movie_name_[0x104];  // 0x000..0x104
-  uint32_t field_104_;  // 0x104
+  uint32_t play_flags_;  // 0x104
   IDirectDraw *direct_draw_;  // 0x108
   IDirectDraw2 *direct_draw2_;  // 0x10C
   IDirectDrawSurface2 *primary_surface_;  // 0x110

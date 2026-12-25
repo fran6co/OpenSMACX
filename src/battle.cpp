@@ -3079,7 +3079,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             g_BattleWin.set_iface_mode();
             g_BattleWin.clear();
             ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 0);
-            ConsoleStatusWin.set_field_15D4(1);
+            ConsoleStatusWin.set_battle_report_shown(1);
             parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
             parse_says(0, Players[ConsoleGlobal.faction_id_].title_leader, -1, -1);
             parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
@@ -3112,7 +3112,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         g_BattleWin.set_iface_mode();
         g_BattleWin.clear();
         ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 0);
-        ConsoleStatusWin.set_field_15D4(1);
+        ConsoleStatusWin.set_battle_report_shown(1);
         parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
         parse_says(0, Players[ConsoleGlobal.faction_id_].title_leader, -1, -1);
         parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
@@ -3306,7 +3306,7 @@ L_50835D:
                 g_BattleWin.set_iface_mode();
                 g_BattleWin.clear();
                 ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
-                ConsoleStatusWin.set_field_15D4(1);
+                ConsoleStatusWin.set_battle_report_shown(1);
                 flush_input();
                 // 0x50889E: inlined veh_down (`test; jl`, then movsx/test)
                 if (keep == 0 || Vehs[def_id].dmg_incurred != keep || veh_down(def_id) < 0) {
@@ -3386,7 +3386,7 @@ L_50835D:
         g_BattleWin.set_iface_mode();
         g_BattleWin.clear();
         ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, mode);
-        ConsoleStatusWin.set_field_15D4(1);
+        ConsoleStatusWin.set_battle_report_shown(1);
         flush_input();
         if (!HIBYTE(GetAsyncKeyState(VK_SHIFT)) && !(mode & 1)) {   // 0x508C49: mov cl,ah
             veh_scoot(veh_id, src_x, src_y, dir, 1);

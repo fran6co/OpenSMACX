@@ -152,6 +152,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
  *          remain zero.
 // ORIGINAL: 0x004AEBF0 ?UNK1@SocialWin@@QAEXHH@Z 0x004AEBF0-0x004AECD2 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recompute the selected faction's pending social model through its existing PlayerData members. Keep each row lookup at the original call site and retain global rereads after energy_compute. The final social_calc call has five arguments, not an omitted stack-residue argument.","evidence":["source:PlayersData begins at 0x0096C9E0 with PlayerData stride 0x20CC; pending category/effect members +0x228/+0x24C resolve to original 0x0096CC08/0x0096CC2C","pinned:0x004AEC65 addresses the pending effect row;0x004AECB6/0x004AECBC address pending effect/category after energy_compute","pinned:third social_calc arguments are pushed at 0x004AEC86,0x004AECA2,0x004AECA9,0x004AECC2 and0x004AECC3; both trailing flags are zero;0x004AECC9 cleans the complete deferred 0x44-byte call-argument area"]}
+// symbol    ?choose_model@SocialWin@@QAEXHH@Z
 // size      226 bytes
 // prototype void (__thiscall ?UNK1@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
 // callers   2   call targets   3
@@ -159,7 +160,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x00445130 0x004AF310 0x005B4210
 */
-void SocialWin::UNK1(int soc_category, int soc_model) {
+void SocialWin::choose_model(int soc_category, int soc_model) {
     field_A1C_ = 0xFFFFFFFFU;
     socCategory_.models_[soc_category] = soc_model;
     draw_social(soc_category);
@@ -324,7 +325,7 @@ void SocialWin::maximize_effect(int effect_id) {
             }
         }
         buttonGroups_[category].set(best_model + category * 4, 1);
-        UNK1(category, best_model);
+        choose_model(category, best_model);
     }
     redraw();
     effectMaximize_ = -1;
@@ -1325,7 +1326,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
     int y_center = (rect.bottom - effectIcons_[0].height() - rect.top) / 2;
 
     int flag;
-    switch (flatButtons_[button_id].field_AB8()) {
+    switch (flatButtons_[button_id].visual_state()) {
     case 0:
         flag = 1;
         break;
@@ -1339,7 +1340,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
         if (flatButtons_[button_id].selected_state() != 0) {
             flag = 0;
         } else {
-            flag = (flatButtons_[button_id].field_A74() == 0) ? 1 : 0;
+            flag = (flatButtons_[button_id].is_hovered() == 0) ? 1 : 0;
         }
         break;
     }
@@ -1508,7 +1509,7 @@ void SocialWin::on_group_clicked(int a1, int hit_id) {
     if (hit_id >= 0 && hit_id < 0x10) {
         int model = hit_id % 4;
         int category = hit_id / 4;
-        UNK1(category, model);
+        choose_model(category, model);
         if (effectMaximize_ == -1 && resetting_ == 0) {
             buttonGroup_.set(-1, 1);
             redraw();

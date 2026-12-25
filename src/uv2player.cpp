@@ -97,7 +97,7 @@ int UV2Player::exec(char *movie_file, int width, int height, int flags) {
     }
     CharUpperA(movie_name_);
 
-    field_104_ = flags;
+    play_flags_ = flags;
     if (prefs_get("8BitMovieSound", 0, 0) == 0) {
         WaveOutput.suspend();
     } else {

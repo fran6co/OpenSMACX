@@ -45,7 +45,7 @@ class NetMsg : public Popup {
   // teardown, which a user-declared destructor (even an empty one) does.
   void close();
   // No out-of-line copy exists in the image; its callers expand it.
-  bool is_active() const { return field_5384_ != 0; }
+  bool is_active() const { return is_showing_ != 0; }
   void on_button_clicked(int button_id);
   // 0x0047A890: real receiver-owned popup implementation in netmsg.cpp.
   // Declared so the diplomacy bodies can name it: every one of them reaches
@@ -57,10 +57,10 @@ class NetMsg : public Popup {
 
  private:
   static void __cdecl timer_daemon(int token);
-  uint32_t field_537C_;  // 0x537C, seeded from the constructor's a1
-  uint32_t field_5380_;  // 0x5380, seeded from the constructor's a2
-  int32_t field_5384_;   // 0x5384, seeded 0
-  int32_t field_5388_;   // 0x5388, seeded from the constructor's a3 - was
+  uint32_t position_x_;  // 0x537C, seeded from the constructor's a1
+  uint32_t position_y_;  // 0x5380, seeded from the constructor's a2
+  int32_t is_showing_;   // 0x5384, seeded 0
+  int32_t linger_time_;   // 0x5388, seeded from the constructor's a3 - was
                           // `unmapped_5388_[4]`; the constructor stores a
                           // real dword there (`mov [esi+0x5388], edx`).
   Time timer_;

@@ -32,17 +32,17 @@
 struct BasePopTextBlock {
   char text[0x104];  // 0x0000
   int field_104_;    // 0x0104
-  int field_108_;    // 0x0108
-  int field_10C_;    // 0x010C
-  int field_110_;    // 0x0110
-  int field_114_;    // 0x0114
+  int volume_;    // 0x0108
+  int fade_time_;    // 0x010C
+  int pitch_;    // 0x0110
+  int pan_;    // 0x0114
 };
 
 static_assert(sizeof(BasePopTextBlock) == 0x118,
               "BasePopTextBlock layout must match the original executable");
 static_assert(offsetof(BasePopTextBlock, field_104_) == 0x104,
               "BasePopTextBlock first number must follow the text");
-static_assert(offsetof(BasePopTextBlock, field_114_) == 0x114,
+static_assert(offsetof(BasePopTextBlock, pan_) == 0x114,
               "BasePopTextBlock last number must end the block");
 
 // FX::init installs popup_wave_callback into the default at 0x009B8CF8.
@@ -105,7 +105,7 @@ class BasePop : public GraphicWin {
   // homed from 00604410.cpp
   int on_key_down(int key);
   // Console::go_to reads the original +0x3100 input-poll state after exec.
-  uint32_t input_poll_state() const { return field_3100_; }
+  uint32_t input_poll_state() const { return pressed_button_id_; }
 
  public:
   // start expands this for plain text lines.
@@ -114,7 +114,7 @@ class BasePop : public GraphicWin {
   int button(char *text);
   // EVIDENCE-FREE as a name, for the same reason the marker on
   // BasePop::UNK1 gives: the image names it nowhere.
-  int UNK1(char *text);  int set_cancel_text(char *text);  // 0x00601820, set_ok_text's twin
+  int set_owned_text(char *text);  int set_cancel_text(char *text);  // 0x00601820, set_ok_text's twin
   // 0x00601A40, owned_text_'s setter
 
   /* THE OBJECT, 0x3230 BYTES, as the recovered bodies now read it. Every
@@ -287,7 +287,7 @@ class BasePop : public GraphicWin {
   // carry the meaning - it measures the widest string the popup is going to
   // draw (the two captions and every item), and answers 0 when the caller
   // never opened the popup's text at all.
-  int UNK2();
+  int measure_buttons();
   int on_key_click(int a, int b);
   int on_key_up(int a) override;
   void set_string_color(int c1, int c2, int c3, int c4);
@@ -362,7 +362,7 @@ class BasePop : public GraphicWin {
 #endif
   void set_loc(int x, int y);
   // NetMsg preserves the original local-popup auto-hide value at +0x30AC.
-  void set_auto_hide_value(uint32_t value) { field_30AC_ = value; }
+  void set_auto_hide_value(uint32_t value) { auto_hide_value_ = value; }
   void set_width(int width);
   // 0x00603800, homed from 00603800.cpp beside its marker. Lays the popup's
   // text out and hands the result to Dialogs::calculate_dimensions twice.
@@ -450,7 +450,7 @@ class BasePop : public GraphicWin {
   uint32_t field_A58_;
   FlatButton flat_button1_;
   FlatButton flat_button2_;
-  uint32_t field_20F4_;
+  uint32_t queued_button_count_;
   // EIGHT ZEROED DWORDS at 0x20F8, ONE writer and ONE meaning: the ctor's
   // `lea edi,[ebp+0x20f8]; mov ecx,8; xor eax,eax` is a single `rep stosd`
   // (0x006018xx), so this is a block the class clears, not eight separate
@@ -479,13 +479,13 @@ class BasePop : public GraphicWin {
   // is handed to fill the popup's background with, ahead of the same body's
   // draw of `field_214C_`. Seeded from BasePopDefaultField2148[0] by the ctor
   // and close() exactly as `field_214C_` below is from [1].
-  Sprite *field_2148_;  // 0x2148
+  Sprite *background_sprite_;  // 0x2148
   // THE BACKGROUND SPRITE, the partner of field_2148_ above. on_redraw draws
   // it into the popup's buffer when the popup has no external window, and
   // reads its iSpriteWidth_/iSpriteHeight_/iWidth_/iHeight_ to centre it -
   // four Sprite fields, so a Sprite * and not the uint32_t it was typed
   // before. Seeded from BasePopDefaultField2148[1].
-  Sprite *field_214C_;  // 0x214c
+  Sprite *center_sprite_;  // 0x214c
   // The popup's ITEM-TEXT list, carved 2026-08-30 beside unit_ids_ below on
   // the identical evidence: 0x30 = sizeof(StringList), and the ctor's stores
   // for this block are StringList's two-stage construction (the same
@@ -527,7 +527,7 @@ class BasePop : public GraphicWin {
   // Provisional name: calculate_dimensions 0x00601BF0 copies it (x1.5 on wide
   // screens) into button_gap_
   int default_button_gap_;
-  int field_21C8_;
+  int picture_width_;
   // Signed optional X coordinate; -1 is the original unset sentinel (+0x21CC).
   // Provisional name: exec 0x00602600 attaches the dialog control at this x;
   // -1 = right after the drawn text
@@ -638,8 +638,8 @@ class BasePop : public GraphicWin {
   // Provisional name: BasePop::exec 0x00602600 tests its option bits (0x20,
   // 0x40, 0x400, 0x4100, 0x8000, 0x400000 ...)
   uint32_t popup_flags_;
-  int field_30AC_;
-  int field_30B0_;
+  int auto_hide_value_;
+  int button_count_;
   // Provisional name: BasePop::exec 0x00602600 resolves loc_a_ (0x1000 =
   // centred, negative = from the right) into it
   uint32_t popup_x_;
@@ -652,7 +652,7 @@ class BasePop : public GraphicWin {
   // Provisional name: BasePop::exec 0x00602600 passes it to GraphicWin::init
   // as the height and centres with it
   int popup_height_;
-  uint32_t field_30C4_;
+  uint32_t dialogs_height_;
   uint32_t field_30C8_;
   // Provisional name: BasePop::exec 0x00602600 passes it as the width of each
   // FlatButton row button
@@ -660,7 +660,7 @@ class BasePop : public GraphicWin {
   // Provisional name: BasePop::exec 0x00602600 passes it as the height of each
   // FlatButton row button
   uint32_t button_height_;
-  int field_30D4_;
+  int text_height_;
   // Provisional name: calculate_dimensions 0x00601BF0 stores the caller
   // picture's scaled width + padding; text starts after it
   int picture_inset_x_;
@@ -683,7 +683,7 @@ class BasePop : public GraphicWin {
   uint32_t margin_right_;
   int loc_a_;
   int loc_b_;
-  uint32_t field_3100_;
+  uint32_t pressed_button_id_;
   // PUBLIC: veh_pick (0x0048D14E..0x0048D16C) and tech_achieved (0x005BB978)
   // store the sprite layout pair straight into the popup.
  public:
@@ -694,7 +694,7 @@ class BasePop : public GraphicWin {
   // caller picture size by it
   int picture_divisor_;
  private:
-  uint32_t field_310C_;
+  uint32_t background_color_;
   // THE FOUR STRING FONTS, 0x3110 + 4*n: close() and init() seed them from
   // BasePopDefaultStringFonts[n] and set_string_font installs a caller's four.
   Font *string_font1_;  // 0x3110
@@ -764,15 +764,15 @@ class BasePop : public GraphicWin {
   // THE 0x31A0 ROW, from BasePopButtonDefaults at 0x00696F54: one byte
   // button color followed by the three dword bevel defaults. The three
   // bytes 0x31a1..0x31a3 are not accessed by the pinned code.
-  uint8_t field_31A0_;   // 0x31a0 = button_color = 247
+  uint8_t button_color_;   // 0x31a0 = button_color = 247
   uint8_t field_31A1_;   // 0x31a1
   uint8_t field_31A2_;   // 0x31a2
   uint8_t field_31A3_;   // 0x31a3
-  uint32_t field_31A4_;  // 0x31a4 = bevel_upper = 7
-  uint32_t field_31A8_;  // 0x31a8 = bevel_lower = 248
-  uint32_t field_31AC_;  // 0x31ac = bevel_thickness = 2
-  uint32_t field_31B0_;  // 0x31b0 = BasePopDefaultField31B0[0]
-  uint32_t field_31B4_;  // 0x31b4 = BasePopDefaultField31B0[1]
+  uint32_t button_bevel_upper_;  // 0x31a4 = bevel_upper = 7
+  uint32_t button_bevel_lower_;  // 0x31a8 = bevel_lower = 248
+  uint32_t button_bevel_thickness_;  // 0x31ac = bevel_thickness = 2
+  uint32_t button_frame_color_;  // 0x31b0 = BasePopDefaultField31B0[0]
+  uint32_t button_frame_color_alt_;  // 0x31b4 = BasePopDefaultField31B0[1]
   // Nine groups of three borrowed Sprite pointers. Constructor/close copy
   // matching slots from the defaults; exec publishes all 27
   // slots to FlatButton, whose redraw supplies the pointer consumers.

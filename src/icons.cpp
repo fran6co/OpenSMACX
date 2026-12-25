@@ -3545,8 +3545,8 @@ VOX_Vect VehGunDeltaMount;    // 0x007AC1B0
 
 // ORIGINAL: 0x00450DE0 sub_450de0 0x00450DE0-0x00450E2D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450de0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450de0 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
-// symbol    ?sub_450de0@@YAHPAVSprite@@HH@Z
-int __cdecl sub_450de0(Sprite *sprite, int x, int y) {
+// symbol    ?pcx_sprite_100x50@@YAHPAVSprite@@HH@Z
+int __cdecl pcx_sprite_100x50(Sprite *sprite, int x, int y) {
     Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
     buffer->change_color(0x106, 0x109);
@@ -3555,8 +3555,8 @@ int __cdecl sub_450de0(Sprite *sprite, int x, int y) {
 
 // ORIGINAL: 0x00450E30 sub_450e30 0x00450E30-0x00450E7D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450e30.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450e30 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
-// symbol    ?sub_450e30@@YAHPAVSprite@@HH@Z
-int __cdecl sub_450e30(Sprite *sprite, int x, int y) {
+// symbol    ?pcx_sprite_100x62@@YAHPAVSprite@@HH@Z
+int __cdecl pcx_sprite_100x62(Sprite *sprite, int x, int y) {
     Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
     buffer->change_color(0x106, 0x109);
@@ -3565,8 +3565,8 @@ int __cdecl sub_450e30(Sprite *sprite, int x, int y) {
 
 // ORIGINAL: 0x00450E80 sub_450e80 0x00450E80-0x00450ECD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450e80.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450e80 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
-// symbol    ?sub_450e80@@YAHPAVSprite@@HH@Z
-int __cdecl sub_450e80(Sprite *sprite, int x, int y) {
+// symbol    ?pcx_sprite_100x75@@YAHPAVSprite@@HH@Z
+int __cdecl pcx_sprite_100x75(Sprite *sprite, int x, int y) {
     Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
     buffer->change_color(0x106, 0x109);
@@ -3575,8 +3575,8 @@ int __cdecl sub_450e80(Sprite *sprite, int x, int y) {
 
 // ORIGINAL: 0x00450ED0 sub_450ed0 0x00450ED0-0x00450F21 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/units/00450ed0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450ed0 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
-// symbol    ?sub_450ed0@@YAHPAVSprite@@HHHH@Z
-int __cdecl sub_450ed0(Sprite *sprite, int x, int y,
+// symbol    ?pcx_sprite@@YAHPAVSprite@@HHHH@Z
+int __cdecl pcx_sprite(Sprite *sprite, int x, int y,
                        int width, int height) {
     Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
@@ -3586,8 +3586,8 @@ int __cdecl sub_450ed0(Sprite *sprite, int x, int y,
 
 // ORIGINAL: 0x00450F30 sub_450f30 0x00450F30-0x00450F81 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/units/00450f30.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450f30 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
-// symbol    ?sub_450f30@@YAXPAVSprite@@HHHH@Z
-void __cdecl sub_450f30(Sprite *sprite, int x, int y,
+// symbol    ?pcx_sprite_no_result@@YAXPAVSprite@@HHHH@Z
+void __cdecl pcx_sprite_no_result(Sprite *sprite, int x, int y,
                         int width, int height) {
     Buffer *buffer = &PcxParseTemp1Surface;
     buffer->change_color(0x107, 0x109);
@@ -3597,8 +3597,8 @@ void __cdecl sub_450f30(Sprite *sprite, int x, int y,
 
 // ORIGINAL: 0x00450F90 sub_450f90 0x00450F90-0x00450FB0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: git:0055b26d54f1ca15f91ee7b0cd93b1e99441cfe2:src/recovered/00450f90.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x450f90 complete native body and call ordering.", "source:src/buffer.cpp:g_PCX_PARSE_TEMP_BUFFER1 binds original storage 0x00798668; source:src/graphicwin.h:public Buffer secondary base supplies the original +0x444 draw receiver adjustment."], "reason": "Sprite/Texture extraction helper using the real shared PCX scratch Buffer; preserve palette remap order, native dimensions and result contract."}
-// symbol    ?sub_450f90@@YAHPAVTexture@@HH@Z
-int __cdecl sub_450f90(Texture *texture, int x, int y) {
+// symbol    ?pcx_texture_56x56@@YAHPAVTexture@@HH@Z
+int __cdecl pcx_texture_56x56(Texture *texture, int x, int y) {
     return texture->extract(&PcxParseTemp1Surface, x, y, 0x38, 0x38, 0);
 }
 
@@ -3976,7 +3976,7 @@ void __cdecl load_terrain() {
 
     // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG60315 0x00451C50
     PcxParseTemp1Surface.load_pcx("RAINFALL.PCX", 0, 10, 236);
-    sub_450ed0(&RainDoubleTileSymbols[0], 1, 52, 100, 100);
+    pcx_sprite(&RainDoubleTileSymbols[0], 1, 52, 100, 100);
     remapped[0].extract(&PcxParseTemp1Surface, 265, 2, 333, 113, 56, 0);
     // Each sampled byte is stored before the next get_pixel call.
     coast = CoastPaletteValues;
@@ -4010,84 +4010,84 @@ void __cdecl load_terrain() {
 
     // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG60340 0x00451C50
     PcxParseTemp1Surface.load_pcx("glow.pcx", 0, 0, 256);
-    sub_450e30(&UiGlowImages[0], 1, 1);
-    sub_450e30(&UiGlowImages[1], 102, 1);
+    pcx_sprite_100x62(&UiGlowImages[0], 1, 1);
+    pcx_sprite_100x62(&UiGlowImages[1], 102, 1);
     PcxParseTemp1Surface.load_pcx("TER1WRECK.PCX", 0, 10, 236);
-    sub_450e30(&WreckUnityDebrisUiImages[13], 26, 21);
-    sub_450e30(&WreckUnityDebrisUiImages[10], 127, 21);
-    sub_450e30(&WreckUnityDebrisUiImages[14], 228, 21);
-    sub_450e30(&WreckUnityDebrisUiImages[6], 26, 84);
-    sub_450e30(&WreckUnityDebrisUiImages[7], 127, 84);
-    sub_450e30(&WreckUnityDebrisUiImages[8], 228, 84);
-    sub_450e30(&WreckUnityDebrisUiImages[5], 26, 147);
-    sub_450e30(&WreckUnityDebrisUiImages[0], 127, 147);
-    sub_450e30(&WreckUnityDebrisUiImages[1], 228, 147);
-    sub_450e30(&WreckUnityDebrisUiImages[4], 26, 210);
-    sub_450e30(&WreckUnityDebrisUiImages[3], 127, 210);
-    sub_450e30(&WreckUnityDebrisUiImages[2], 228, 210);
-    sub_450e30(&WreckUnityDebrisUiImages[12], 26, 273);
-    sub_450e30(&WreckUnityDebrisUiImages[9], 127, 273);
-    sub_450e30(&WreckUnityDebrisUiImages[11], 228, 273);
-    sub_450e30(&MarkerWreckUnityWreckageAltSprites[0], 329, 147);
-    sub_450e30(&MarkerWreckUnityWreckageAltSprites[1], 430, 147);
-    sub_450e30(&MarkerWreckUnityWreckageAltSprites[2], 329, 210);
-    sub_450e30(&MarkerWreckUnityWreckageAltSprites[3], 430, 210);
-    sub_450e30(&FossilFieldRidgeDrawings[5], 329, 21);
-    sub_450e30(&FossilFieldRidgeDrawings[0], 430, 21);
-    sub_450e30(&FossilFieldRidgeDrawings[1], 531, 21);
-    sub_450e30(&FossilFieldRidgeDrawings[4], 329, 84);
-    sub_450e30(&FossilFieldRidgeDrawings[3], 430, 84);
-    sub_450e30(&FossilFieldRidgeDrawings[2], 531, 84);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[13], 26, 21);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[10], 127, 21);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[14], 228, 21);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[6], 26, 84);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[7], 127, 84);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[8], 228, 84);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[5], 26, 147);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[0], 127, 147);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[1], 228, 147);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[4], 26, 210);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[3], 127, 210);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[2], 228, 210);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[12], 26, 273);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[9], 127, 273);
+    pcx_sprite_100x62(&WreckUnityDebrisUiImages[11], 228, 273);
+    pcx_sprite_100x62(&MarkerWreckUnityWreckageAltSprites[0], 329, 147);
+    pcx_sprite_100x62(&MarkerWreckUnityWreckageAltSprites[1], 430, 147);
+    pcx_sprite_100x62(&MarkerWreckUnityWreckageAltSprites[2], 329, 210);
+    pcx_sprite_100x62(&MarkerWreckUnityWreckageAltSprites[3], 430, 210);
+    pcx_sprite_100x62(&FossilFieldRidgeDrawings[5], 329, 21);
+    pcx_sprite_100x62(&FossilFieldRidgeDrawings[0], 430, 21);
+    pcx_sprite_100x62(&FossilFieldRidgeDrawings[1], 531, 21);
+    pcx_sprite_100x62(&FossilFieldRidgeDrawings[4], 329, 84);
+    pcx_sprite_100x62(&FossilFieldRidgeDrawings[3], 430, 84);
+    pcx_sprite_100x62(&FossilFieldRidgeDrawings[2], 531, 84);
     // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG60342 0x00451C50
     PcxParseTemp1Surface.load_pcx("TER1.PCX", 0, 10, 236);
     scratch.init(100, 62, 0, 0);
     for (n = 0, x = 1; n < 3; ++n, x += 101) {
-        sub_450e30(&TerrainWhiteOrangeYellowCellTiles[n * 2], x, 447);
-        sub_450e30(&TerrainWhiteOrangeYellowCellTiles[n * 2 + 1], x, 579);
+        pcx_sprite_100x62(&TerrainWhiteOrangeYellowCellTiles[n * 2], x, 447);
+        pcx_sprite_100x62(&TerrainWhiteOrangeYellowCellTiles[n * 2 + 1], x, 579);
     }
     for (n = 0, x = 1; n < 3; ++n, x += 101) {
-        sub_450e30(&MapBottomLeftTileImages[n * 3], x, 510);
-        sub_450e30(&MapBottomLeftTileImages[n * 3 + 1], x, 642);
-        sub_450e30(&MapBottomLeftTileImages[n * 3 + 2], x, 705);
+        pcx_sprite_100x62(&MapBottomLeftTileImages[n * 3], x, 510);
+        pcx_sprite_100x62(&MapBottomLeftTileImages[n * 3 + 1], x, 642);
+        pcx_sprite_100x62(&MapBottomLeftTileImages[n * 3 + 2], x, 705);
     }
-    sub_450e30(&TerrainUnusedAnimatedPictures2[1], 506, 1);
-    sub_450e30(&IfaceTerrainMineCel, 607, 64);
-    sub_450e30(&TerrainMiningPlatformShape, 506, 64);
-    sub_450e30(&TerSolarCollectorImage, 607, 127);
-    sub_450e30(&WorldTerrainTidalHarnessSprite, 506, 127);
-    sub_450e30(&SpriteTerrainTutorialBlank, 506, 190);
-    sub_450e30(&InterfaceTerrainKelpFarmPicture, 607, 190);
-    sub_450e30(&BunkerAnimSprite, 506, 316);
-    sub_450e30(&WorldAirbaseSprite, 607, 316);
-    sub_450e30(&MapSensorArrayTile, 708, 316);
+    pcx_sprite_100x62(&TerrainUnusedAnimatedPictures2[1], 506, 1);
+    pcx_sprite_100x62(&IfaceTerrainMineCel, 607, 64);
+    pcx_sprite_100x62(&TerrainMiningPlatformShape, 506, 64);
+    pcx_sprite_100x62(&TerSolarCollectorImage, 607, 127);
+    pcx_sprite_100x62(&WorldTerrainTidalHarnessSprite, 506, 127);
+    pcx_sprite_100x62(&SpriteTerrainTutorialBlank, 506, 190);
+    pcx_sprite_100x62(&InterfaceTerrainKelpFarmPicture, 607, 190);
+    pcx_sprite_100x62(&BunkerAnimSprite, 506, 316);
+    pcx_sprite_100x62(&WorldAirbaseSprite, 607, 316);
+    pcx_sprite_100x62(&MapSensorArrayTile, 708, 316);
     for (n = 0, y = 453; n < 5; ++n, y += 63) {
-        sub_450e30(&TerrainUnusedMapSprites1[n], 620, y);
-        sub_450e30(&PicturesUiTerrainSoilEnricher[n], 822, y);
-        sub_450e30(&IfaceTerrainFarmPictures[n], 923, y);
+        pcx_sprite_100x62(&TerrainUnusedMapSprites1[n], 620, y);
+        pcx_sprite_100x62(&PicturesUiTerrainSoilEnricher[n], 822, y);
+        pcx_sprite_100x62(&IfaceTerrainFarmPictures[n], 923, y);
     }
-    sub_450e30(&CondenserIfaceSymbol, 506, 253);
-    sub_450e30(&UiLandEchelonMirrorSprite, 607, 253);
-    sub_450e30(&TerrainBoreholeBitmap, 708, 253);
-    sub_450e30(&TerrainBoreholeClusterSprite, 708, 190);
-    sub_450e30(&GraphicsTerrainLandmarkResource[4], 822, 253);
-    sub_450e30(&GraphicsTerrainLandmarkResource[5], 822, 190);
-    sub_450e30(&SmTerrainManifoldNexusIcons[3], 478, 632);
-    sub_450e30(&SmTerrainManifoldNexusIcons[2], 478, 695);
-    sub_450e30(&SmTerrainManifoldNexusIcons[4], 579, 632);
-    sub_450e30(&SmTerrainManifoldNexusIcons[0], 579, 695);
-    sub_450e30(&SmTerrainManifoldNexusIcons[5], 680, 632);
-    sub_450e30(&SmTerrainManifoldNexusIcons[1], 680, 695);
+    pcx_sprite_100x62(&CondenserIfaceSymbol, 506, 253);
+    pcx_sprite_100x62(&UiLandEchelonMirrorSprite, 607, 253);
+    pcx_sprite_100x62(&TerrainBoreholeBitmap, 708, 253);
+    pcx_sprite_100x62(&TerrainBoreholeClusterSprite, 708, 190);
+    pcx_sprite_100x62(&GraphicsTerrainLandmarkResource[4], 822, 253);
+    pcx_sprite_100x62(&GraphicsTerrainLandmarkResource[5], 822, 190);
+    pcx_sprite_100x62(&SmTerrainManifoldNexusIcons[3], 478, 632);
+    pcx_sprite_100x62(&SmTerrainManifoldNexusIcons[2], 478, 695);
+    pcx_sprite_100x62(&SmTerrainManifoldNexusIcons[4], 579, 632);
+    pcx_sprite_100x62(&SmTerrainManifoldNexusIcons[0], 579, 695);
+    pcx_sprite_100x62(&SmTerrainManifoldNexusIcons[5], 680, 632);
+    pcx_sprite_100x62(&SmTerrainManifoldNexusIcons[1], 680, 695);
     for (n = 0, y = 253; n < 3; ++n, y += 63) {
-        sub_450e30(&LandSeaLandResourceSymbols[n * 4 + 2], 1, y);
-        sub_450e30(&LandSeaLandResourceSymbols[n * 4 + 3], 102, y);
-        sub_450e30(&LandSeaLandResourceSymbols[n * 4], 203, y);
-        sub_450e30(&LandSeaLandResourceSymbols[n * 4 + 1], 304, y);
+        pcx_sprite_100x62(&LandSeaLandResourceSymbols[n * 4 + 2], 1, y);
+        pcx_sprite_100x62(&LandSeaLandResourceSymbols[n * 4 + 3], 102, y);
+        pcx_sprite_100x62(&LandSeaLandResourceSymbols[n * 4], 203, y);
+        pcx_sprite_100x62(&LandSeaLandResourceSymbols[n * 4 + 1], 304, y);
     }
     // Pairs swapped: slots 1, 0, 3, 2, 5, 4.
     for (x = 418, n = 0; n < 6; x += 101, ++n) {
-        sub_450e30(&TerrainUnityPodInterfaceGraphics[(n / 2) * 2 + !(n & 1)], x, 379);
+        pcx_sprite_100x62(&TerrainUnityPodInterfaceGraphics[(n / 2) * 2 + !(n & 1)], x, 379);
     }
-    sub_450e30(&AnimTerrainMonolithSprite, 304, 1);
+    pcx_sprite_100x62(&AnimTerrainMonolithSprite, 304, 1);
     PcxParseTemp1Surface.close();
 }
 
@@ -4307,8 +4307,8 @@ void __cdecl load_flags() {
     int faction;
     int x;
     for (x = 1, kind = 0; kind < 7; x += 24, ++kind) {
-        sub_450ed0(&source[kind][0], x, 700, 23, 30);
-        sub_450ed0(&source[kind][1], x, 731, 23, 30);
+        pcx_sprite(&source[kind][0], x, 700, 23, 30);
+        pcx_sprite(&source[kind][1], x, 731, 23, 30);
     }
     for (faction = 0; faction < 8; ++faction) {
         for (kind = 0; kind < 7; ++kind) {
@@ -4323,8 +4323,8 @@ void __cdecl load_flags() {
     }
     sheet.load_pcx("FLAGS.PCX", 0, 10, 236);
     for (x = 1, kind = 0; kind < 7; x += 24, ++kind) {
-        sub_450ed0(&source[kind][0], x, 1, 23, 30);
-        sub_450ed0(&source[kind][1], x, 32, 23, 30);
+        pcx_sprite(&source[kind][0], x, 1, 23, 30);
+        pcx_sprite(&source[kind][1], x, 32, 23, 30);
     }
     for (faction = 0; faction < 8; ++faction) {
         // Original tests the rule bit directly, not the expansion-aware helper.
@@ -4430,7 +4430,7 @@ void __cdecl load_vehicles() {
                 source_x = 716;
                 source_y = 233;
             }
-            sub_450e80(&WorldVehicleTiles[chassis * 8 + variant], source_x, source_y);
+            pcx_sprite_100x75(&WorldVehicleTiles[chassis * 8 + variant], source_x, source_y);
             Chassis[chassis].sprite_flag_y_off[variant] = 0;
             Chassis[chassis].sprite_flag_x_off[variant] = 0;
             Chassis[chassis].sprite_unk1_y_off[variant] = 0;
@@ -4504,17 +4504,17 @@ void __cdecl load_icons() {
     for (row = 0; row < 4; ++row) {
         source_x = 1;
         for (column = 0; column < 4; ++column) {
-            sub_450ed0(&TerIconSprites[row * 4 + column], source_x, source_y, 22, 22);
+            pcx_sprite(&TerIconSprites[row * 4 + column], source_x, source_y, 22, 22);
             source_x += 23;
         }
         source_y += 23;
     }
 
-    sub_450ed0(&NullYieldTerSprite, 1, 174, 22, 22);
+    pcx_sprite(&NullYieldTerSprite, 1, 174, 22, 22);
 
     source_y = 220;
     for (row = 0; row < 2; ++row) {
-        sub_450ed0(&UiPeaceSignIcons[row], 1, source_y, 22, 22);
+        pcx_sprite(&UiPeaceSignIcons[row], 1, source_y, 22, 22);
         source_y += 23;
     }
 
@@ -4522,25 +4522,25 @@ void __cdecl load_icons() {
     for (row = 0; row < 4; ++row) {
         source_x = 174;
         for (column = 0; column < 8; ++column) {
-            sub_450ed0(&ResourceIfaceImages[row * 8 + column], source_x, source_y, 40, 40);
+            pcx_sprite(&ResourceIfaceImages[row * 8 + column], source_x, source_y, 40, 40);
             source_x += 41;
         }
         source_y += 41;
     }
     buffer.load_pcx("TER1WRECK.PCX", 0, 10, 236);
-    sub_450ed0(&RedAlFacePic, 768, 148, 28, 42);
+    pcx_sprite(&RedAlFacePic, 768, 148, 28, 42);
 
     // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG60601 0x004547E0
     buffer.load_pcx("ICONS.PCX", 0, 10, 236);
-    sub_450de0(&TileSquareUiIcon, 1, 1);
+    pcx_sprite_100x50(&TileSquareUiIcon, 1, 1);
 
-    sub_450ed0(&SmallRedMaleHeadTile, 46, 303, 33, 30);
+    pcx_sprite(&SmallRedMaleHeadTile, 46, 303, 33, 30);
 
     source_x = 104;
     source_y = 1;
     for (row = 0; row < 4; ++row) {
         for (column = 0; column < 3; ++column) {
-            sub_450ed0(&g_SCROLL_BAR_ARROW_ICON_SPRITES[row * 3 + column], source_x, source_y, 24, 24);
+            pcx_sprite(&g_SCROLL_BAR_ARROW_ICON_SPRITES[row * 3 + column], source_x, source_y, 24, 24);
             source_x += 25;
         }
         source_y += 25;
@@ -4549,30 +4549,30 @@ void __cdecl load_icons() {
 
     // Original EDI is reset to 104 after the final arrow row; the filler
     // source X is not the previous row's final icon or its one-past position.
-    sub_450ed0(&ScrollBarFillerCels, source_x, 101, 18, 18);
+    pcx_sprite(&ScrollBarFillerCels, source_x, 101, 18, 18);
 
     source_x = 192;
     source_y = 1;
     for (row = 0; row < 4; ++row) {
         for (column = 0; column < 3; ++column) {
-            sub_450ed0(&UiScrollBarSmallArrowsIcons[row * 3 + column], source_x, source_y, 10, 10);
+            pcx_sprite(&UiScrollBarSmallArrowsIcons[row * 3 + column], source_x, source_y, 10, 10);
             source_x += 11;
         }
         source_y += 11;
         source_x = 192;
     }
 
-    sub_450ed0(&ScrollBarSmFillerDrawing, 225, 1, 10, 10);
+    pcx_sprite(&ScrollBarSmFillerDrawing, 225, 1, 10, 10);
 
     source_x = 320;
     for (column = 0; column < 4; ++column) {
-        sub_450ed0(&SilverMenuTiles[column], source_x, 1, 15, 15);
+        pcx_sprite(&SilverMenuTiles[column], source_x, 1, 15, 15);
         source_x += 16;
     }
 
-    sub_450ed0(&SilverCheckboxAnimatedPictures[0], 320, 20, 16, 16);
+    pcx_sprite(&SilverCheckboxAnimatedPictures[0], 320, 20, 16, 16);
 
-    sub_450ed0(&SilverCheckboxAnimatedPictures[1], 337, 20, 16, 16);
+    pcx_sprite(&SilverCheckboxAnimatedPictures[1], 337, 20, 16, 16);
 
     // Every service result above is deliberately ignored, including failed
     // loads and extractions. Close occurs only after all 86 extraction attempts.
@@ -4679,7 +4679,7 @@ void __cdecl load_cursors() {
                 hot_y = row;
             }
         }
-        sub_450ed0(&Cursors[cursor], x, 1, 32, 32);
+        pcx_sprite(&Cursors[cursor], x, 1, 32, 32);
         CursorHotspotX[cursor] = hot_x;
         CursorHotspotY[cursor] = hot_y;
         x += 33;
@@ -4691,45 +4691,45 @@ void __cdecl load_cursors() {
     int specialist;
     for (mood = 0; mood < 4; ++mood) {
         for (int variant = 0; variant < 2; ++variant) {
-            sub_450ed0(&CitizenLargeCursorSprites[mood + 4 * variant], x, 501, 38, 48);
+            pcx_sprite(&CitizenLargeCursorSprites[mood + 4 * variant], x, 501, 38, 48);
             x += 39;
         }
     }
     for (specialist = 0; specialist < 7; ++specialist) {
-        sub_450ed0(&SpecialistLargeCursorAnimatedSprites[specialist], x, 501, 38, 48);
+        pcx_sprite(&SpecialistLargeCursorAnimatedSprites[specialist], x, 501, 38, 48);
         x += 39;
     }
 
     x = 44;
     for (mood = 0; mood < 4; ++mood) {
         for (int variant = 0; variant < 2; ++variant) {
-            sub_450ed0(&CitizenSmallPointerSprites[mood + 4 * variant], x, 458, 30, 38);
+            pcx_sprite(&CitizenSmallPointerSprites[mood + 4 * variant], x, 458, 30, 38);
             x += 31;
         }
     }
     for (specialist = 0; specialist < 7; ++specialist) {
-        sub_450ed0(&SpecialistMiniCursorGraphics[specialist], x, 458, 30, 38);
+        pcx_sprite(&SpecialistMiniCursorGraphics[specialist], x, 458, 30, 38);
         x += 31;
     }
 
     PcxParseTemp1Surface.load_pcx("ALIENCIT.PCX", 0, 10, 236);
     x = 1;
     for (mood = 0; mood < 4; ++mood) {
-        sub_450ed0(&AlienPopSmallCursorSymbols[mood], x, 1, 30, 38);
+        pcx_sprite(&AlienPopSmallCursorSymbols[mood], x, 1, 30, 38);
         x += 31;
     }
     for (specialist = 0; specialist < 7; ++specialist) {
-        sub_450ed0(&MapAlienSpecialistSmallCursorGraphics[specialist], x, 1, 30, 38);
+        pcx_sprite(&MapAlienSpecialistSmallCursorGraphics[specialist], x, 1, 30, 38);
         x += 31;
     }
 
     x = 1;
     for (mood = 0; mood < 4; ++mood) {
-        sub_450ed0(&AlienCitizenLargePointerPictures[mood], x, 41, 38, 48);
+        pcx_sprite(&AlienCitizenLargePointerPictures[mood], x, 41, 38, 48);
         x += 39;
     }
     for (specialist = 0; specialist < 7; ++specialist) {
-        sub_450ed0(&MapAlienSpecialistBigCursorPictures[specialist], x, 41, 38, 48);
+        pcx_sprite(&MapAlienSpecialistBigCursorPictures[specialist], x, 41, 38, 48);
         x += 39;
     }
     PcxParseTemp1Surface.close();
@@ -4886,17 +4886,17 @@ void __cdecl load_interface(int mode) {
         IfaceColorTable[i] = canvas.get_pixel(SwatchX, y);
 
     canvas.change_color(0x108, 0x109);
-    sub_450ed0(&InterfaceGeneralWindowTopLeftGlyph, FrameLeftX, FrameTopY, FrameLeftWidth, FrameTopHeight);
-    sub_450ed0(&IfaceMainWindowTopRightSprite, FrameRightX, FrameTopY, FrameRightWidth, FrameTopHeight);
-    sub_450ed0(&InterfaceCommonWindowBottomLeftTile, FrameLeftX, FrameBottomY, FrameLeftWidth, FrameBottomHeight);
-    sub_450ed0(&InterfaceGeneralWindowsLowerRightSprite, FrameRightX, FrameBottomY, FrameRightWidth, FrameBottomHeight);
-    sub_450ed0(&InterfaceGeneralWindowUpperMiddleImage, FrameCenterX, FrameTopY, FrameCenterWidth, FrameTopHeight);
-    sub_450ed0(&InterfaceCommonWindowLowerMiddleSprite, FrameCenterX, FrameBottomY, FrameCenterWidth, FrameBottomHeight);
-    sub_450ed0(&IfaceGeneralPanelMiddleLeftPicture, FrameLeftX, FrameMiddleY, FrameLeftWidth, FrameMiddleHeight);
-    sub_450ed0(&InterfaceGeneralWindowMiddleRightCel, FrameRightX, FrameMiddleY, FrameRightWidth, FrameMiddleHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_LEFT_SPRITE, FrameLeftX, NonCaptionY, NonCaptionLeftWidth, NonCaptionHeight);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE, NonCaptionCenterX, NonCaptionY, NonCaptionCenterWidth, NonCaptionHeight);
-    sub_450ed0(&IfaceGeneralWindowsUncaptionedRightIcon, NonCaptionRightX, NonCaptionY, NonCaptionRightWidth, NonCaptionHeight);
+    pcx_sprite(&InterfaceGeneralWindowTopLeftGlyph, FrameLeftX, FrameTopY, FrameLeftWidth, FrameTopHeight);
+    pcx_sprite(&IfaceMainWindowTopRightSprite, FrameRightX, FrameTopY, FrameRightWidth, FrameTopHeight);
+    pcx_sprite(&InterfaceCommonWindowBottomLeftTile, FrameLeftX, FrameBottomY, FrameLeftWidth, FrameBottomHeight);
+    pcx_sprite(&InterfaceGeneralWindowsLowerRightSprite, FrameRightX, FrameBottomY, FrameRightWidth, FrameBottomHeight);
+    pcx_sprite(&InterfaceGeneralWindowUpperMiddleImage, FrameCenterX, FrameTopY, FrameCenterWidth, FrameTopHeight);
+    pcx_sprite(&InterfaceCommonWindowLowerMiddleSprite, FrameCenterX, FrameBottomY, FrameCenterWidth, FrameBottomHeight);
+    pcx_sprite(&IfaceGeneralPanelMiddleLeftPicture, FrameLeftX, FrameMiddleY, FrameLeftWidth, FrameMiddleHeight);
+    pcx_sprite(&InterfaceGeneralWindowMiddleRightCel, FrameRightX, FrameMiddleY, FrameRightWidth, FrameMiddleHeight);
+    pcx_sprite(&g_IFACE_GENERAL_WINDOWS_NONCAP_LEFT_SPRITE, FrameLeftX, NonCaptionY, NonCaptionLeftWidth, NonCaptionHeight);
+    pcx_sprite(&g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE, NonCaptionCenterX, NonCaptionY, NonCaptionCenterWidth, NonCaptionHeight);
+    pcx_sprite(&IfaceGeneralWindowsUncaptionedRightIcon, NonCaptionRightX, NonCaptionY, NonCaptionRightWidth, NonCaptionHeight);
 
     NCSprites defaults;
     defaults.top_left = &InterfaceGeneralWindowTopLeftGlyph;
@@ -5002,9 +5002,9 @@ void __cdecl load_interface(int mode) {
     for (int group = 0; group < 3; ++group) {
         for (int member = 0; member < 3; ++member) {
             const int row = group * 3 + member;
-            sub_450ed0(&IfaceBasewinGraphics[row * 3], 0x40, 1 + row * 21, 3, 20);
-            sub_450ed0(&IfaceBasewinGraphics[row * 3 + 1], 0x44, 1 + row * 21, 0x43, 20);
-            sub_450ed0(&IfaceBasewinGraphics[row * 3 + 2], 0x88, 1 + row * 21, 3, 20);
+            pcx_sprite(&IfaceBasewinGraphics[row * 3], 0x40, 1 + row * 21, 3, 20);
+            pcx_sprite(&IfaceBasewinGraphics[row * 3 + 1], 0x44, 1 + row * 21, 0x43, 20);
+            pcx_sprite(&IfaceBasewinGraphics[row * 3 + 2], 0x88, 1 + row * 21, 3, 20);
         }
     }
     int icon_y = 1;

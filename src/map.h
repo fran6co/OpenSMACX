@@ -82,7 +82,7 @@ enum TerrainBit {  // was `: uint32_t`; C++11, and the compiler picks unsigned a
     BIT_BUNKER = 0x800,
     BIT_BASE_RADIUS = 0x1000, // production radius; 21 tiles per base (20 surrounding + base tile)
     BIT_MONOLITH = 0x2000,
-    BIT_UNK_4000 = 0x4000, // continent + single tile island off coast, used by AI; boundary?
+    BIT_CANAL_COAST = 0x4000, // continent + single tile island off coast, used by AI; boundary?
     BIT_FARM = 0x8000,
     BIT_ENERGY_RSC = 0x10000,
     BIT_MINERAL_RSC = 0x20000,
@@ -98,7 +98,7 @@ enum TerrainBit {  // was `: uint32_t`; C++11, and the compiler picks unsigned a
     BIT_UNK_8000000 = 0x8000000, // related to pods
     BIT_SUPPLY_POD = 0x10000000,
     BIT_NUTRIENT_RSC = 0x20000000,
-    BIT_UNK_40000000 = 0x40000000, // ?
+    BIT_DOUBLE_SEA = 0x40000000, // ?
     BIT_SENSOR_ARRAY = 0x80000000,
 };
 

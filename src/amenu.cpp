@@ -81,7 +81,7 @@ int AlphaMenu::init(Win *parent) {
   // AlphaMenu installs the two actual cdecl callbacks before any menus open.
   PullDownFieldF38Default = &AlphaMenu::fill_func;
   PullDownFieldF3CDefault = &AlphaMenu::backfill_func;
-  field_A28_ = 5;
+  menu_flags_ = 5;
 
   int result;
   int frame_y;
@@ -187,7 +187,7 @@ void AlphaMenu::on_redraw() {
   int y = sprite1_.height();
   int i;
   for (i = 0; i < count_; ++i) {
-    if (i == field_A24_) {
+    if (i == open_index_) {
       sprites_[2].draw(this, 0, y, 1, 1);
     } else if (i == MenuSelection) {
       sprites_[1].draw(this, 0, y, 1, 1);
@@ -200,7 +200,7 @@ void AlphaMenu::on_redraw() {
   for (i = 0; i < count_; ++i) {
     if ((entries_[i].flags & 1) == 0) continue;
 
-    if (i == field_A24_) {
+    if (i == open_index_) {
       if (entries_[i].flags & 2)
         Buffer::set_text_color(TextColourTable[34], TextColourTable[35], 1, 1);
       else
@@ -238,7 +238,7 @@ void AlphaMenu::on_redraw() {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00403550.cpp"], "reason": "The original menu mouse body updates Menu spot selection and Win pointer capture through the inherited slot-17 callback, whose product spelling is on_mouse_move."}
 // symbol    ?on_mouse_move@AlphaMenu@@UAEXHH@Z
 void AlphaMenu::on_mouse_move(int x, int y) {
-    if (field_A24_ != -1) {
+    if (open_index_ != -1) {
         Menu::on_mouse_move(x, y);
     } else {
         grab_pointer();
@@ -287,10 +287,10 @@ int AlphaMenu::requested_height() {
 // kind      game
 // symbol    ?on_adjust_pulldown_pos@AlphaMenu@@UAEXPAH0@Z
 void AlphaMenu::on_adjust_pulldown_pos(int *x, int *y) {
-    if (field_A24_ != -1) {
+    if (open_index_ != -1) {
         const RECT outer_rect_snapshot = outer_rect_;
         *x = outer_rect_snapshot.right;
-        *y = spot_.get_rect_at(field_A24_).top + border_thickness_
+        *y = spot_.get_rect_at(open_index_).top + border_thickness_
             + outer_rect_snapshot.top;
     }
 }

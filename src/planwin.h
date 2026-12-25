@@ -106,7 +106,7 @@ class PlanWin : public MapWin {
   void back_redraw();
   void close();
   void blink();
-  void UNK1();
+  void restore_background();
 
  private:
   // 0x21A68. THE FOUR BYTES MAPWIN NO LONGER NAMES. MapWin used to declare
@@ -150,4 +150,4 @@ static_assert(sizeof(PlanWin) == 0x22A64, "PlanWin layout must match terranx.exe
 extern PlanWin PlanWindow;
 
 void __cdecl battle_routine(int base_id);
-void __cdecl sub_54dc90(int base_id);
+void __cdecl show_plan_for_base(int base_id);

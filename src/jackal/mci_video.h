@@ -47,7 +47,7 @@ class MCIVideo {
   // 7 member(s) from the IDA database, 2 named; it starts a member at 0x0, which is where src/ ends.
 
   // RECOVERY_MEMBER: v1 MCIVideo field_0_ 0x0 0x00600320
-  uint32_t field_0_;  // 0x0
+  uint32_t state_flags_;  // 0x0
   // The pinned ctor/load/play/stop/status paths access the device ID as a
   // WORD at +4. No observed access gives +6..+7 a meaning; retain those bytes
   // untouched rather than initializing or interpreting them.

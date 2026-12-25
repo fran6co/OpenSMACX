@@ -3940,7 +3940,7 @@ void DipEdit::init(int faction_index) {
 
     list_box_.edit_fill_color_ = 9;
     list_box_.clear_style_bits(4);
-    list_box_.set_list_field_2C(0);
+    list_box_.set_frame_thickness(0);
     list_box_.cell_spacing_ = 0;
     list_box_.frame_width_ = 0;
     list_box_.set_dialog_font(&font_, 0, 0);
@@ -5571,7 +5571,7 @@ void Console::editor_paints(int paint_id) {
         }
         result = paint_id + 0x3f9;
     }
-    if (MainInterfaceGlobal.button_group(2).field_84_ != result) {
+    if (MainInterfaceGlobal.button_group(2).active_button_id_ != result) {
         MainInterfaceGlobal.button_group(2).set(result, 1);
     }
 }
@@ -5656,7 +5656,7 @@ void Console::editor_set_brush() {
     MainInterfaceGlobal.draw_edit_pane();
     if (Win::screen_width_ != 0x320) {
         const int brush_button = MapEditorBrushId + 0x40C;
-        if (MainInterfaceGlobal.button_group(3).field_84_ != brush_button) {
+        if (MainInterfaceGlobal.button_group(3).active_button_id_ != brush_button) {
             MainInterfaceGlobal.button_group(3).set(brush_button, 1);
         }
     }

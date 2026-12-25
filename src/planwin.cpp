@@ -293,6 +293,7 @@ void PlanWin::on_redraw() {
 /*
 Purpose: Restore the window's backing image from the plan window's own buffer.
 // ORIGINAL: 0x0048B3C0 ?UNK1@PlanWin@@QAEXXZ 0x0048B3C0-0x0048B3EF BYTE_EXACT
+// symbol    ?restore_background@PlanWin@@QAEXXZ
 // size      47 bytes
 // prototype void (__thiscall ?UNK1@PlanWin@@QAEXXZ)(PlanWin* this)
 // callers   0   call targets   1
@@ -305,7 +306,7 @@ Status: Complete
 The height is passed negated. That is the original's, not a transcription
 slip: it loads the buffer's field at 0x84 and runs `neg edx` before pushing.
 */
-void PlanWin::UNK1() {
+void PlanWin::restore_background() {
     copy(&buffer_, 0, 0, pixel_width(), pixel_height());
 }
 

@@ -50,7 +50,7 @@ struct NetWinLobbyRow {
   uint32_t owner_;                  // +178
 
   // Empty-row stores; an inline boundary in the image (storage init,
-  // config_players, NetDaemon::on_player_added, sub_47b1d0).
+  // config_players, NetDaemon::on_player_added, send_lobby_row).
   void reset() {
     owner_ = 0;
     prefix_ = -1;
@@ -257,7 +257,7 @@ void __cdecl send_all_player_packets(int target);
 void __cdecl send_session_packet(int slot, int target);
 void __cdecl send_session2_packet(int slot, int target);
 void __cdecl send_faction_data(int slot);
-void __cdecl sub_47b1d0(int faction_id, void *payload);
+void __cdecl send_lobby_row(int faction_id, void *payload);
 
  /*
   * MessageFactionData
@@ -365,7 +365,7 @@ class NetWin : public GraphicWin {
   void new_chat(char *message, int slot);
   // 0x0047FE80. Paints the three dialog panel sprites through the Buffer at
   // +0x444.
-  void UNK3();
+  void draw_setup_boxes();
   // 0x00481DA0. Copies one faction record's name/title block into the
   // lobby row carried in the packet, or just resets +0x45 for slot -1.
   void fill_player(NetWinLobbyRow *lobby_row, int slot);

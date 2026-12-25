@@ -111,7 +111,7 @@ Menu::Menu() {
     proc_ = nullptr;
     count_ = 0;
     field_A20_ = 0;
-    field_A24_ = -1;
+    open_index_ = -1;
     for (int i = 0; i < 15; i++) {
         entries_[i].text = nullptr;
         entries_[i].id = -1;
@@ -167,7 +167,7 @@ Menu::~Menu() {
     proc_ = nullptr;
     count_ = 0;
     field_A20_ = 0;
-    field_A24_ = -1;
+    open_index_ = -1;
 }
 
 // ORIGINAL: 0x005FADD0 ?init@Menu@@QAEHPAUWin@@@Z 0x005FADD0-0x005FAE69 BYTE_EXACT
@@ -176,7 +176,7 @@ Menu::~Menu() {
 int Menu::init(Win *owner) {
     if (owner == 0) return 3;
 
-    field_A28_ = 0;
+    menu_flags_ = 0;
     if (MenuDefaultFont == 0) {
         MenuDefaultFont = FontDefault;
         if (MenuDefaultFont == 0) return 7;
@@ -202,7 +202,8 @@ int Menu::init(Win *owner) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x005FAE70 ?UNK1@Menu@@QAEXXZ 0x005FAE70-0x005FAED8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/005fae70.cpp", "source:src/menu.h", "source:src/menu.cpp"], "reason": "Clear Menu-owned entry text, IDs, flags, mnemonics and PullDowns, then reset only the Menu scalar state that the retained seed clears; keep the GraphicWin base alive."}
-void Menu::UNK1() {
+// symbol    ?clear_entries@Menu@@QAEXXZ
+void Menu::clear_entries() {
     for (int i = 0; i < 15; ++i) {
         if (entries_[i].text != nullptr) {
             free(entries_[i].text);
@@ -219,7 +220,7 @@ void Menu::UNK1() {
     proc_ = nullptr;
     count_ = 0;
     field_A20_ = 0;
-    field_A24_ = -1;
+    open_index_ = -1;
 }
 
 // RECOVERY_OBJECT: v1 0x00696E30 ?MenuDefaultColor1@@3HA
@@ -457,6 +458,7 @@ int Menu::UNK5(int menu_id, int a2, int a3, int a4) {
 Purpose: Find the menu whose id matches and clear bit 0 of its entry's flag byte,
          then let the window repaint itself. An unknown menu answers 0xB.
 // ORIGINAL: 0x005FB2A0 ?UNK6@Menu@@QAEHH@Z 0x005FB2A0-0x005FB300 BYTE_EXACT
+// symbol    ?hide_entry@Menu@@QAEHH@Z
 // size      96 bytes
 // prototype int (__thiscall ?UNK6@Menu@@QAEHH@Z)(Menu* this, int)
 // callers   0   call targets   0
@@ -474,7 +476,7 @@ Verification note: the repaint is a virtual dispatch on THIS object's own
          before compiled to the same two instructions and is gone, with its
          `reinterpret_cast` of `this`.
 */
-int Menu::UNK6(int menu_id) {
+int Menu::hide_entry(int menu_id) {
     const int index = id_to_index(menu_id);
     if (index == -1) {
         return 0xB;
@@ -506,6 +508,7 @@ int Menu::hide_menu_item(int menu_id, int item_id) {
 Purpose: Find the menu whose id matches and set bit 0 of its entry's flag byte,
          then let the window repaint itself. An unknown menu answers 0xB.
 // ORIGINAL: 0x005FB360 ?UNK7@Menu@@QAEHH@Z 0x005FB360-0x005FB3C0 BYTE_EXACT
+// symbol    ?show_entry@Menu@@QAEHH@Z
 // size      96 bytes
 // prototype int (__thiscall ?UNK7@Menu@@QAEHH@Z)(Menu* this, int)
 // callers   0   call targets   0
@@ -523,7 +526,7 @@ Verification note: the repaint is a virtual dispatch on THIS object's own
          before compiled to the same two instructions and is gone, with its
          `reinterpret_cast` of `this`.
 */
-int Menu::UNK7(int menu_id) {
+int Menu::show_entry(int menu_id) {
     const int index = id_to_index(menu_id);
     if (index == -1) {
         return 0xB;
@@ -555,6 +558,7 @@ int Menu::show_menu_item(int menu_id, int item_id) {
 Purpose: Find the menu whose id matches and set bit 1 of its entry's flag byte,
          then let the window repaint itself. An unknown menu answers 0xB.
 // ORIGINAL: 0x005FB420 ?UNK8@Menu@@QAEHH@Z 0x005FB420-0x005FB480 BYTE_EXACT
+// symbol    ?disable_entry@Menu@@QAEHH@Z
 // size      96 bytes
 // prototype int (__thiscall ?UNK8@Menu@@QAEHH@Z)(Menu* this, int)
 // callers   0   call targets   0
@@ -572,7 +576,7 @@ Verification note: the repaint is a virtual dispatch on THIS object's own
          before compiled to the same two instructions and is gone, with its
          `reinterpret_cast` of `this`.
 */
-int Menu::UNK8(int menu_id) {
+int Menu::disable_entry(int menu_id) {
     const int index = id_to_index(menu_id);
     if (index == -1) {
         return 0xB;
@@ -604,6 +608,7 @@ int Menu::disable_menu_item(int menu_id, int item_id) {
 Purpose: Find the menu whose id matches and clear bit 1 of its entry's flag byte,
          then let the window repaint itself. An unknown menu answers 0xB.
 // ORIGINAL: 0x005FB4E0 ?UNK9@Menu@@QAEHH@Z 0x005FB4E0-0x005FB540 BYTE_EXACT
+// symbol    ?enable_entry@Menu@@QAEHH@Z
 // size      96 bytes
 // prototype int (__thiscall ?UNK9@Menu@@QAEHH@Z)(Menu* this, int)
 // callers   0   call targets   0
@@ -621,7 +626,7 @@ Verification note: the repaint is a virtual dispatch on THIS object's own
          before compiled to the same two instructions and is gone, with its
          `reinterpret_cast` of `this`.
 */
-int Menu::UNK9(int menu_id) {
+int Menu::enable_entry(int menu_id) {
     const int index = id_to_index(menu_id);
     if (index == -1) {
         return 0xB;
@@ -651,9 +656,9 @@ int Menu::enable_menu_item(int menu_id, int item_id) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x005FB5A0 ?UNK10@Menu@@QAEHHPAD@Z 0x005FB5A0-0x005FB6FD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/005fb5a0.cpp", "image:Menu6700B0/AlphaMenu66ED88/PullDown66FF40 constructor-selected primary tables; Buffer secondary subobject+444", "recovery/tasks/popup-font-configuration-owner-closure.json"], "reason": "Recover this complete operation in its genuine Menu/PullDown owner, using native constructor-selected virtual dispatch, real members and shared source-owned dependencies; preserve original identity, retained seed and historical restoration obligations."}
-// symbol    ?UNK10@Menu@@QAEHHPAD@Z
+// symbol    ?set_entry_text@Menu@@QAEHHPAD@Z
 // TRIED: the vtable call at [vtable]+0x170 (ordinal 92, nullary) has no auto-emitted VCall shim for this address, so a small local shim (VCall92) declares the 93 ordinals it needs by position; a bare __thiscall function-pointer cast is C4234 on VC6. Landed at 0.57 mnemonic similarity - the mnemonic- for-mnemonic transcription of the ampersand/mnemonic-marker string logic is right, register scheduling around the reused ebx/ebp/edi is not.
-int Menu::UNK10(int menu_id, char *text) {
+int Menu::set_entry_text(int menu_id, char *text) {
     if (!text) return 3;
 
     const int index = id_to_index(menu_id);
@@ -763,7 +768,7 @@ void Menu::set_menu_proc(MenuProc proc) {
 // symbol    ?menu_event@Menu@@QAEXH@Z
 void Menu::menu_event(int id) {
     hide_menus();
-    if (!(field_A28_ & 4)) hide();
+    if (!(menu_flags_ & 4)) hide();
     if (proc_) {
         proc_(id);
         if (win_parent_) {
@@ -779,6 +784,7 @@ Purpose: Find the menu whose id matches and answer the item index its
          PullDown holds for the item id. An unknown menu answers -1, and so
          does a table that runs out before matching.
 // ORIGINAL: 0x005FB8E0 ?UNK11@Menu@@QAEHHH@Z 0x005FB8E0-0x005FB930 BYTE_EXACT
+// symbol    ?item_id_to_index@Menu@@QAEHHH@Z
 // size      80 bytes
 // prototype int (__thiscall ?UNK11@Menu@@QAEHHH@Z)(Menu* this, int, int)
 // callers   0   call targets   1
@@ -788,7 +794,7 @@ Purpose: Find the menu whose id matches and answer the item index its
 Return Value: PullDown::id_to_index's, or -1 when no entry matches
 Status: Complete
 */
-int Menu::UNK11(int menu_id, int item_id) {
+int Menu::item_id_to_index(int menu_id, int item_id) {
     const int index = id_to_index(menu_id);
     if (index == -1) {
         return -1;
@@ -802,10 +808,11 @@ Purpose: Find the menu whose id matches and answer the id its PullDown holds
          in the item slot. An unknown menu answers -1, and so does a table that
          runs out before matching.
 // ORIGINAL: 0x005FB930 ?UNK12@Menu@@QAEHHH@Z 0x005FB930-0x005FB981 BYTE_EXACT
+// symbol    ?item_index_to_id@Menu@@QAEHHH@Z
 Return Value: the entry's PullDown item id, or -1 when nothing matches
 Status: Complete
 */
-int Menu::UNK12(int menu_id, int item_id) {
+int Menu::item_index_to_id(int menu_id, int item_id) {
     const int index = id_to_index(menu_id);
     if (index == -1 || item_id >= 64) {
         return -1;
@@ -880,7 +887,7 @@ void Menu::compute() {
 // RECOVERY_BINDING: v1 {"evidence": ["Retained 0x005FBAC0 seed, typed MenuEntry and PullDown item storage, Spot, callback, window parent and task helpers"], "reason": "Home the Menu release and selected-item dispatch in its owner translation unit"}
 // symbol    ?on_left_up@Menu@@UAEXHH@Z
 void Menu::on_left_up(int xCoord, int yCoord) {
-    if (field_A24_ == -1) {
+    if (open_index_ == -1) {
         return;
     }
 
@@ -888,7 +895,7 @@ void Menu::on_left_up(int xCoord, int yCoord) {
         return;
     }
 
-    const int highlighted = field_A24_;
+    const int highlighted = open_index_;
     hide_menus();
     do_all_draws();
 
@@ -921,29 +928,29 @@ void Menu::on_left_down(int x, int y) {
     MenuSelection = -1;
     int new_index;
     if (spot_.check(x, y, &new_index, 0) == -1) {
-        if (field_A24_ == -1) return;
-    } else if (field_A24_ == new_index) {
+        if (open_index_ == -1) return;
+    } else if (open_index_ == new_index) {
         // A successful Spot::check can name no open menu; that path skips
         // the close and joins the hide test.
-        if (field_A24_ == -1) goto hide_menu;
+        if (open_index_ == -1) goto hide_menu;
     } else {
         hide_menus();
-        field_A24_ = new_index;
+        open_index_ = new_index;
         x = spot_.get_rect_at(new_index).left - text_width(" ");
         y = pixel_height();
         client_to_screen(&x, &y);
         redraw();
         MenuPullDownInputOrigin = 0;
         on_adjust_pulldown_pos(&x, &y); // native Menu slot 94
-        entries_[field_A24_].pull_down->show(x, y, 0);
+        entries_[open_index_].pull_down->show(x, y, 0);
         return;
     }
 
     {
         // hide_menus() without its guard: every path here has a menu open.
-        PullDown **old_menu_slot = &entries_[field_A24_].pull_down;
+        PullDown **old_menu_slot = &entries_[open_index_].pull_down;
         (*old_menu_slot)->hide();
-        field_A24_ = -1;
+        open_index_ = -1;
         MenuSelection = -1;
         redraw();
         flush_input();
@@ -951,7 +958,7 @@ void Menu::on_left_down(int x, int y) {
         do_all_tasks(this);
     }
 hide_menu:
-    if ((field_A28_ & 4) == 0) hide();
+    if ((menu_flags_ & 4) == 0) hide();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -959,7 +966,7 @@ hide_menu:
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/005fbdb0.cpp", "image:Menu6700B0/AlphaMenu66ED88/PullDown66FF40 constructor-selected primary tables; Buffer secondary subobject+444", "recovery/tasks/popup-font-configuration-owner-closure.json"], "reason": "Recover this complete operation in its genuine Menu/PullDown owner, using native constructor-selected virtual dispatch, real members and shared source-owned dependencies; preserve original identity, retained seed and historical restoration obligations."}
 // symbol    ?mouse_move@Menu@@QAEXHH@Z
 void Menu::mouse_move(int x, int y) {
-    if (field_A24_ == -1) return;
+    if (open_index_ == -1) return;
     if (MenuLastMouseX == x && MenuLastMouseY == y) return;
     MenuLastMouseX = x;
     MenuLastMouseY = y;
@@ -970,11 +977,11 @@ void Menu::mouse_move(int x, int y) {
     ScreenToClient(HandleMain, &point);
     int new_index;
     if (spot_.check(point.x, point.y, &new_index, 0) == -1 ||
-        field_A24_ == new_index || (field_A28_ & 1) != 0)
+        open_index_ == new_index || (menu_flags_ & 1) != 0)
         return;
 
-    entries_[field_A24_].pull_down->hide();
-    field_A24_ = new_index;
+    entries_[open_index_].pull_down->hide();
+    open_index_ = new_index;
     point.x = spot_.get_rect_at(new_index).left - text_width(" ");
     point.y = pixel_height();
     ClientToScreen(HandleMain, &point);
@@ -982,7 +989,7 @@ void Menu::mouse_move(int x, int y) {
     x = point.x;
     y = point.y;
     on_adjust_pulldown_pos(&x, &y); // native Menu slot 94
-    entries_[field_A24_].pull_down->show(x, y, 0);
+    entries_[open_index_].pull_down->show(x, y, 0);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -998,7 +1005,7 @@ void Menu::mouse_move(int x, int y) {
 // reloads field_A24_ after flush/redraw at 5FC1F7. Keep the cell address, not
 // its current pointer value or field_A24_, across those reentrant boundaries.
 int Menu::on_key_click(int repeat, int key) {
-    int selected_menu = field_A24_;
+    int selected_menu = open_index_;
     const int no_menu = -1;
     // One POINT for the arrow and mnemonic paths (the Mac twin's single
     // 0x48(r1) slot); each arrow arm writes the move out and VC6 cross-jumps
@@ -1006,12 +1013,12 @@ int Menu::on_key_click(int repeat, int key) {
     POINT point;
     // The Mac twin calls hide_menus at every close (0x12, Enter, Escape and
     // the mnemonic switch); VC6 expands the same-unit inline here.
-    if (field_A24_ != no_menu && (key & 0xFFFBFFFF) == 0x12) {
+    if (open_index_ != no_menu && (key & 0xFFFBFFFF) == 0x12) {
         hide_menus();
         return 1;
     }
 
-    if (field_A24_ != no_menu) {
+    if (open_index_ != no_menu) {
         switch (key) {
         case 0x0D: {
             hide_menus();
@@ -1026,7 +1033,7 @@ int Menu::on_key_click(int repeat, int key) {
                 // here while ours auto-inlines it; the original spent the /Ob2
                 // budget elsewhere (source unknown).
                 (this->*&Menu::hide_menus)();
-                if ((field_A28_ & 4) == 0) hide();
+                if ((menu_flags_ & 4) == 0) hide();
                 MenuProc callback = proc_;
                 if (callback) {
                     callback(item_id);
@@ -1075,17 +1082,17 @@ search_menu_mnemonics:
             && *entries_[index].mnemonic != toupper(repeat)) continue;
 
         hide_menus();
-        field_A24_ = index;
+        open_index_ = index;
         // The image pushes this function's own unpooled " " (0x696E58, after
         // on_left_down's 0x696E50 and mouse_move's 0x696E54) at 0x5FC18A.
         // RECOVERY_LITERAL: v1 0x00696E58 0x00696E5A $SG48766 0x005FBF00
-        point.x = spot_.get_rect_at(field_A24_).left - text_width(" ");
+        point.x = spot_.get_rect_at(open_index_).left - text_width(" ");
         point.y = pixel_height();  // 5FC1B8: neg of the raw height field
         ClientToScreen(HandleMain, &point);
         flush_input();
         redraw();
         MenuPullDownInputOrigin = 1;
-        entries_[field_A24_].pull_down->show(point.x, point.y, 0);
+        entries_[open_index_].pull_down->show(point.x, point.y, 0);
         return 1;
     }
     return 0;
@@ -1116,13 +1123,13 @@ void Menu::on_redraw() {
         char *text = entries_[i].text;
         char *mnemonic = entries_[i].mnemonic;
         int width = text_width(text);
-        if (i == field_A24_) {
+        if (i == open_index_) {
             if (entries_[i].flags & 2) {
                 set_text_color(MenuDefaultColor1, -1, 1, 1);
             } else {
                 set_text_color(MenuDefaultColor2, -1, 1, 1);
             }
-            fill(spot_.get_rect_at(field_A24_).left - margin, 0, width,
+            fill(spot_.get_rect_at(open_index_).left - margin, 0, width,
                  rect.bottom - rect.top, MenuDefaultSelectionColor);
         } else {
             if (entries_[i].flags & 2) {
@@ -1188,13 +1195,13 @@ void Menu::adjust() {
 // RECOVERY_BINDING: v1 {"evidence": ["Retained 0x005FC620 seed, typed MenuEntry and PullDown owners, MenuSelection source global, redraw and task-pump callees", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/005fc620.cpp"], "reason": "Home the highlighted pull-down close sequence in Menu owner source Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
 void Menu::hide_menus() {
-    if (field_A24_ == -1) {
+    if (open_index_ == -1) {
         return;
     }
 
-    PullDown *&pull_down = entries_[field_A24_].pull_down;
+    PullDown *&pull_down = entries_[open_index_].pull_down;
     pull_down->hide();
-    field_A24_ = -1;
+    open_index_ = -1;
     MenuSelection = -1;
     redraw();
     flush_input();

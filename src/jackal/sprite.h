@@ -435,9 +435,9 @@ extern int SpriteRasterYDeltas[SpriteScalingTableCount];  // 0x009B4760
 
 // Original draw callback and shared PCX scratch-buffer extraction helpers.
 void __cdecl sprite_draw_func(Sprite *sprite, GraphicWin *owner, int unused, int x, int y);
-int __cdecl sub_450de0(Sprite *sprite, int x, int y);
-int __cdecl sub_450e30(Sprite *sprite, int x, int y);
-int __cdecl sub_450e80(Sprite *sprite, int x, int y);
-int __cdecl sub_450ed0(Sprite *sprite, int x, int y, int width, int height);
-void __cdecl sub_450f30(Sprite *sprite, int x, int y, int width, int height);
-int __cdecl sub_450f90(Texture *texture, int x, int y);
+int __cdecl pcx_sprite_100x50(Sprite *sprite, int x, int y);
+int __cdecl pcx_sprite_100x62(Sprite *sprite, int x, int y);
+int __cdecl pcx_sprite_100x75(Sprite *sprite, int x, int y);
+int __cdecl pcx_sprite(Sprite *sprite, int x, int y, int width, int height);
+void __cdecl pcx_sprite_no_result(Sprite *sprite, int x, int y, int width, int height);
+int __cdecl pcx_texture_56x56(Texture *texture, int x, int y);

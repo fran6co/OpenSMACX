@@ -68,7 +68,7 @@ class DesignWin : public GraphicWin, public SubInterface {
 
  public:
   // homed from 00434650.cpp
-  void UNK3();
+  void store_preview();
 
  public:
   // homed from 0043c130.cpp
@@ -168,7 +168,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   // 0x004345D0 ?UNK2@DesignWin@@QAEHH@Z - true when VehPrototypes[proto_id]
   // holds exactly the chassis/weapon/armor/reactor/ability set the editor
   // currently has selected.
-  int UNK2(int proto_id);
+  int matches_prototype(int proto_id);
 
   // 0x00439960 ?on_left_click@DesignWin@@QAEXHH@Z - a click on the prototype
   // palette (spot2_) picks the component the spot type names.

@@ -341,7 +341,7 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   flatButton3_.hide();
 
   listBox_.init(&list_area_rect_, 0);
-  listBox_.field_2C_ = 0;
+  listBox_.frame_thickness_ = 0;
   listBox_.clear_selection_index();
   listBox_.Dialog::frame_width_ = 0;
   listBox_.Dialog::margin_ = 0;
@@ -421,7 +421,7 @@ void PickWin::on_redraw() {
   int list_x = list_area_rect_.left - 10;
   int join_x = (list_x + play_selected_rect_.right) / 2;
 
-  if (buttonGroup_.field_84_ == 0x105) {
+  if (buttonGroup_.active_button_id_ == 0x105) {
     Buffer::vline(center_x, play_random_rect_.bottom - 2, line_y - 2, 0xE0);
     Buffer::put_pixel(center_x + 1, line_y - 1, 0xE0);
     Buffer::hline(center_x + 2, join_x, line_y, 0xE0);
@@ -560,7 +560,7 @@ void PickWin::on_button_clicked(int button) {
       }
     }
     listBox_.init(&list_area_rect_, 0);
-    listBox_.field_2C_ = 0;
+    listBox_.frame_thickness_ = 0;
     listBox_.clear_selection_index();
     listBox_.Dialog::frame_width_ = 0;
     listBox_.Dialog::margin_ = 0;
@@ -599,10 +599,10 @@ void PickWin::on_button_clicked(int button) {
   }
 
   case 0x108:
-    picked_faction_ = static_cast<uint32_t>(buttonGroup_.field_84_ == 0x105
+    picked_faction_ = static_cast<uint32_t>(buttonGroup_.active_button_id_ == 0x105
         ? static_cast<int>(group_selection_)
         : listBox_.Dialog::get_selected_id());
-    random_pick_ = buttonGroup_.field_84_ == 0x105 ? 0x105 : 0;
+    random_pick_ = buttonGroup_.active_button_id_ == 0x105 ? 0x105 : 0;
     release_modal();
     break;
 
@@ -643,7 +643,7 @@ void PickWin::on_button_clicked(int button) {
       const int rows = static_cast<int>(custom_faction_count_);
       menu.dialogs().item(StringTemp, rows + 14);
       const int chosen = menu.exec(x, y, 0);
-      flatButtons10_[button - 0x3039].field_A74_ = 0;
+      flatButtons10_[button - 0x3039].is_hovered_ = 0;
       flatButtons10_[button - 0x3039].redraw();
       if (chosen == -1) break;
 
@@ -657,7 +657,7 @@ void PickWin::on_button_clicked(int button) {
         read_faction(faction);
       }
       listBox_.init(&list_area_rect_, 0);
-      listBox_.field_2C_ = 0;
+      listBox_.frame_thickness_ = 0;
     listBox_.clear_selection_index();
       listBox_.Dialog::frame_width_ = 0;
       listBox_.Dialog::margin_ = 0;

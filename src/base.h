@@ -236,7 +236,7 @@ enum BaseStateBitfield {
     BSTATE_UNK_10 = 0x10,
     BSTATE_UNK_20 = 0x20,
     BSTATE_RESEARCH_DATA_STOLEN = 0x40,
-    BSTATE_UNK_80 = 0x80,
+    BSTATE_SKIP_RENAME = 0x80,
     BSTATE_UNK_100 = 0x100,
     BSTATE_FACILITY_SCRAPPED = 0x200, // Only one facility can be scrapped/recycled per turn
     BSTATE_ARTIFACT_LINKED = 0x400, // Alien Artifact linked to Network Node
@@ -248,7 +248,7 @@ enum BaseStateBitfield {
     BSTATE_TERRA_WANT_MINERALS = 0x2000,
     BSTATE_TERRA_WANT_NUTRIENTS = 0x4000,
     BSTATE_UNK_8000 = 0x8000,
-    BSTATE_UNK_10000 = 0x10000,
+    BSTATE_RENAME_BASE = 0x10000,
     BSTATE_GENETIC_PLAGUE_INTRO = 0x20000,
     BSTATE_ASSISTANT_KILLER_HOME = 0x40000, // Veh home base (or closest) of Assistant worm killer
     BSTATE_UNK_80000 = 0x80000,
@@ -263,7 +263,7 @@ enum BaseStateBitfield {
     BSTATE_NET_LOCKED = 0x10000000,
     BSTATE_PSI_GATE_USED = 0x20000000,
     BSTATE_PRODUCTION_HURRIED = 0x40000000,
-    BSTATE_UNK_8000000000 = 0x80000000,
+    BSTATE_UNK_80000000 = 0x80000000,
 };
 
 enum BaseEventBitfield {

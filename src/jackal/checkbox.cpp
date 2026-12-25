@@ -106,7 +106,7 @@ Status: Complete
 CheckBox::CheckBox() {
     // VC6 owns virtual-base construction and derived table setup under its
     // hidden most-derived flag. The body initializes this class's own state.
-    field_4_ = 0;
+    focused_position_ = 0;
     key_notification_callback_ = 0;
     double_click_callback_ = 0;
     checked_sprite_ = CheckBoxDefault2;
@@ -206,7 +206,7 @@ void CheckBox::close() {
     // compiler's dispatch for a virtual-base member call reads it at run
     // time exactly as the old hand walk did, so the embedded case still
     // reaches the right subobjects.
-    field_4_ = 0;
+    focused_position_ = 0;
     key_notification_callback_ = 0;
     double_click_callback_ = 0;
     checked_sprite_ = CheckBoxDefault2;
@@ -300,6 +300,7 @@ Purpose: Toggle one bit of the state word - clear it when set, set it when
          five bits by the hardware; `pos & 31` states that rather than relying
          on C++ shift-overflow, which is undefined rather than truncating.
 // ORIGINAL: 0x0060EB50 ?UNK1@CheckBox@@QAEXH@Z 0x0060EB50-0x0060EB7D BYTE_EXACT
+// symbol    ?flip_position@CheckBox@@QAEXH@Z
 // size      45 bytes
 // prototype void (__thiscall ?UNK1@CheckBox@@QAEXH@Z)(CheckBox* this, int)
 // callers   0   call targets   0
@@ -309,7 +310,7 @@ Purpose: Toggle one bit of the state word - clear it when set, set it when
 Return Value: n/a
 Status: Complete
 */
-void CheckBox::UNK1(int pos) {
+void CheckBox::flip_position(int pos) {
     // Preserve the original VC6/x86 variable-shift lowering: SHL masks
     // counts to five bits, including negative/large ordinals. These raw
     // shifts are target-specific C++, not portable out-of-range shifts.
@@ -397,6 +398,7 @@ Purpose: Report whether one bit of the state word is set. Returns the MASKED
          further narrowing, so a caller testing it against 1 would read a
          different answer than the original gives.
 // ORIGINAL: 0x0060ECC0 ?UNK2@CheckBox@@QAEHH@Z 0x0060ECC0-0x0060ECE0 BYTE_EXACT
+// symbol    ?is_position_checked@CheckBox@@QAEHH@Z
 // size      32 bytes
 // prototype int (__thiscall ?UNK2@CheckBox@@QAEHH@Z)(CheckBox* this, int)
 // callers   0   call targets   0
@@ -406,7 +408,7 @@ Purpose: Report whether one bit of the state word is set. Returns the MASKED
 Return Value: the state word masked to the requested bit
 Status: Complete
 */
-int CheckBox::UNK2(int pos) {
+int CheckBox::is_position_checked(int pos) {
     const uint32_t mask = 1U << static_cast<uint32_t>(pos);
     return static_cast<int>(selected_position_ & mask);
 }
@@ -618,9 +620,9 @@ void CheckBox::on_left_down(int x, int y) {
     const int position = (x / cell_width) * rows + y / cell_height;
     const int id = Dialog::pos_to_id(position);
     flip_state_id(id);
-    if (Dialog::pos_to_id(field_4_) != id) {
-        draw_item(field_4_, UNK2(field_4_), 0);
-        field_4_ = Dialog::id_to_pos(id);
+    if (Dialog::pos_to_id(focused_position_) != id) {
+        draw_item(focused_position_, is_position_checked(focused_position_), 0);
+        focused_position_ = Dialog::id_to_pos(id);
     }
     WinNotificationCallback callback = key_notification_callback_;
     if (callback != 0) callback(box->selected_position_);
@@ -667,39 +669,39 @@ Status: Source-owned member body; behavior retained, exactness not measured
 int CheckBox::on_key_down(int key) {
     CheckBox *const box = this;
     Win::callback_window_ = win_parent_;
-    draw_item(static_cast<int>(field_4_),
-              static_cast<int>((1u << field_4_) & box->selected_position_),
+    draw_item(static_cast<int>(focused_position_),
+              static_cast<int>((1u << focused_position_) & box->selected_position_),
               0);
 
     switch (key) {
     case 0x26:
     case 0x68:
-        --field_4_;
-        field_4_ = field_4_ > 0 ? field_4_ : 0;
+        --focused_position_;
+        focused_position_ = focused_position_ > 0 ? focused_position_ : 0;
         break;
     case 0x28:
     case 0x62: {
-        ++field_4_;
-        field_4_ = field_4_ < Dialog::item_list_.num() - 1
-            ? field_4_ : Dialog::item_list_.num() - 1;
+        ++focused_position_;
+        focused_position_ = focused_position_ < Dialog::item_list_.num() - 1
+            ? focused_position_ : Dialog::item_list_.num() - 1;
         break;
     }
     case 0x25:
     case 0x64:
-        field_4_ += Dialog::row_count_;
-        if (field_4_ >= Dialog::item_list_.num()) {
-            field_4_ -= Dialog::row_count_;
+        focused_position_ += Dialog::row_count_;
+        if (focused_position_ >= Dialog::item_list_.num()) {
+            focused_position_ -= Dialog::row_count_;
         }
         break;
     case 0x27:
     case 0x66:
-        field_4_ -= Dialog::row_count_;
-        if (field_4_ < 0) {
-            field_4_ += Dialog::row_count_;
+        focused_position_ -= Dialog::row_count_;
+        if (focused_position_ < 0) {
+            focused_position_ += Dialog::row_count_;
         }
         break;
     case 0x20:
-        UNK1(field_4_);
+        flip_position(focused_position_);
         break;
     default:
         return 0;
@@ -709,8 +711,8 @@ int CheckBox::on_key_down(int key) {
     if (callback != 0) {
         callback(static_cast<int>(box->selected_position_));
     }
-    draw_item(static_cast<int>(field_4_),
-              static_cast<int>((1u << field_4_) & box->selected_position_),
+    draw_item(static_cast<int>(focused_position_),
+              static_cast<int>((1u << focused_position_) & box->selected_position_),
               1);
     soft_update();
     return 1;
@@ -769,7 +771,7 @@ void CheckBox::on_redraw() {
     for (int position = 0; position < Dialog::item_list_.num(); ++position) {
         draw_item(position,
                   static_cast<int>(box->selected_position_ & (1u << static_cast<uint32_t>(position))),
-                  field_4_ == static_cast<uint32_t>(position));
+                  focused_position_ == static_cast<uint32_t>(position));
     }
 }
 

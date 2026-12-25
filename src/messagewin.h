@@ -60,8 +60,8 @@ class MessageWin : public Sprite {
   // parameter is base.cpp's BaseIDCurrentSelected read at the call site.
   void add_base(int base_id, char *text, Sprite *source);
   // The two short insertion variants share the MessageWin list and count.
-  int UNK2(int unused, char *text, int unused2);
-  int UNK3(int x, int y, char *text, int unused);
+  int add_base_message(int unused, char *text, int unused2);
+  int add_tile_message(int x, int y, char *text, int unused);
   void clear();
   // Returns 0: the image ends `xor eax, eax` before the epilogue.
   int init();

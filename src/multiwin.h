@@ -38,7 +38,7 @@ class MultiWin : public GraphicWin {
   void show();
   void hide();
   void init();
-  void UNK2();
+  void measure_layout();
   unsigned int panel_open() const { return panel_open_; }
 
  private:

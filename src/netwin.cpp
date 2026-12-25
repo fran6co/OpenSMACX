@@ -253,7 +253,7 @@ Purpose: Broadcast one faction's 0x2F04 data packet to the other player:
 
 // ORIGINAL: 0x0047B1D0 sub_47b1d0 0x0047B1D0-0x0047B25C FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The helper sends through NetDaemonNet to NetDaemonNet.host_player_id() and uses the same 0x17C lobby payload/0x18C message contract as the neighboring NetWin packet senders.", "No direct mapped caller is known; this transfer retains the externally callable identity and does not infer a caller."], "reason": "Move this source-owned packet helper alongside its established NetWin senders; retain prefix-before-copy ordering, positive-faction/null-payload guard and the original unclaimed caller status."}
-// symbol    ?sub_47b1d0@@YAXHPAX@Z
+// symbol    ?send_lobby_row@@YAXHPAX@Z
 // size      140 bytes
 // prototype
 // callers   0   call targets   2
@@ -263,7 +263,7 @@ Purpose: Broadcast one faction's 0x2F04 data packet to the other player:
 Return Value: n/a
 Status: Coverage transcription - unclaimed body
 */
-void __cdecl sub_47b1d0(int faction_id, void *payload) {
+void __cdecl send_lobby_row(int faction_id, void *payload) {
     NetWinLobbySinglePacket packet;
     packet.row_.reset();
     if (faction_id >= 1 && payload != 0) {
@@ -523,8 +523,8 @@ void NetWin::on_button_clicked(int clicked_id) {
     } else {
         memcpy(&row, &NetWinLobbyRows.rows_[local_slot], sizeof(row));
         row.ready_or_occupied_ = row.ready_or_occupied_ == 0;
-        // 47B6AF: sub_47b1d0 inlined, its row reset and null test included.
-        sub_47b1d0(local_slot, &row);
+        // 47B6AF: send_lobby_row inlined, its row reset and null test included.
+        send_lobby_row(local_slot, &row);
     }
 }
 
@@ -770,8 +770,8 @@ void NetWin::pick_player() {
             strnicmp(gender_text, StringTable.get(Labels.strings_ptr[0xB8C / 4]), 1) == 0);
     }
 
-    // Native 47C1E8..47C268: sub_47b1d0 inline.
-    sub_47b1d0(slot, &updated);
+    // Native 47C1E8..47C268: send_lobby_row inline.
+    send_lobby_row(slot, &updated);
     return;
     pick_player_tail_site();  // WORKAROUND(inline): see pick_player_tail_site
 }
@@ -846,10 +846,10 @@ void NetWin::pick_faction(int slot) {
     NetWinLobbyRows.rows_[slot].faction_or_color_ =
         static_cast<int8_t>(previous);
 
-    // Native 47C811 copies the restored row, then runs sub_47b1d0 inline.
+    // Native 47C811 copies the restored row, then runs send_lobby_row inline.
     memcpy(&updated, &NetWinLobbyRows.rows_[slot], 0x17C);
     updated.faction_or_color_ = static_cast<int8_t>(chosen_faction);
-    sub_47b1d0(slot, &updated);
+    send_lobby_row(slot, &updated);
 }
 
 /*
@@ -886,7 +886,7 @@ Status: Compiler-generated CheckBox complete-object destructor, emitted from
 // branchy spend placed after the BADPASSWORD return reproduces that unwind
 // topology; the original's natural spend there is not identified. Two
 // five-test probes also leave the image's inline NetWinLobbyRow::reset in
-// the sub_47b1d0 expansion (eight-test probes call it out of line).
+// the send_lobby_row expansion (eight-test probes call it out of line).
 static inline void pick_pass_budget_probe(int x) {
     if (x == 1) x = 2;
     if (x == 2) x = 3;
@@ -983,7 +983,7 @@ int NetWin::pick_pass(int payload) {
     }
     NetWinLobbyRows.rows_[slot].owner_ = entered_hash;
     memcpy(&updated.payload_, &NetWinLobbyRows.rows_[slot], 0x17C);
-    sub_47b1d0(slot, &updated.payload_);
+    send_lobby_row(slot, &updated.payload_);
     return 1;
 }
 
@@ -1014,8 +1014,8 @@ void NetWin::pick_diff(int slot) {
     if (answer >= 0) {
         row.field_2_ = static_cast<uint8_t>(answer);
     }
-    // 47D081: sub_47b1d0 inlined, its row reset and null test included.
-    sub_47b1d0(slot, &row);
+    // 47D081: send_lobby_row inlined, its row reset and null test included.
+    send_lobby_row(slot, &row);
 }
 
 // ORIGINAL: 0x0047D300 ?pick_map@NetWin@@QAEXXZ 0x0047D300-0x0047E003;0x00656BC5-0x00656D9D BYTE_EXACT
@@ -1793,6 +1793,7 @@ Purpose: Paint the three setup-dialog panel sprites: the map's ocean colours
          the pair beside it).
 // ORIGINAL: 0x0047FE80 ?UNK3@NetWin@@QAEXXZ 0x0047FE80-0x0047FEC6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/0047fe80.cpp"], "reason": "Retain the existing source implementation and complete original mapping. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// symbol    ?draw_setup_boxes@NetWin@@QAEXXZ
 // size      70 bytes
 // prototype void (__thiscall ?UNK3@NetWin@@QAEXXZ)(NetWin* this)
 // callers   2   call targets   3
@@ -1806,7 +1807,7 @@ Return Value: n/a
 Status: Coverage transcription; the historical claim now lives on this owner,
         not on a duplicate scaffold. Current exactness remains unproved.
 */
-void NetWin::UNK3() {
+void NetWin::draw_setup_boxes() {
     Buffer::box_sprite(&setup_rects_[45],
                        &BoxKinds[3]);
     Buffer::box_sprite(&setup_rects_[44],
@@ -2532,7 +2533,7 @@ void NetWin::on_redraw() {
     }
 
     draw_custom_rules();
-    UNK3();
+    draw_setup_boxes();
     draw_player_names();
     draw_diffs();
     draw_factions();
@@ -3101,9 +3102,9 @@ int NetWin::exec() {
     editBox_.set_fill_color(9);
     editBox_.frame_width_ = 0;
     editBox_.Buffer::set_text_color(0xE1, -1, 1, 1);
-    editBox_.set_field_B20(0x41);
-    editBox_.set_field_B24(0xE1);
-    editBox_.set_field_B14(0x80);
+    editBox_.set_text_background(0x41);
+    editBox_.set_text_foreground(0xE1);
+    editBox_.set_max_length(0x80);
     editBox_.show(0);
 
     // Mac build (2000-05-03): one StringTable.get per arm; VC6 cross-jumps

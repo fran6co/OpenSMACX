@@ -78,7 +78,7 @@
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00630c30.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "SDK session descriptor fields populate ledger borrowed fields and call401D80; synchronous borrow target."}
 // symbol    ?enumerate_session_callback@@YGHPBUDPSESSIONDESC2@@PAKKPAX@Z
 
-// WORKAROUND(decl): per-unit guard for Dialog::set_field_4C (dialog.h); session_picker_dialog leaves its dead receiver lea (0x0063158C).
+// WORKAROUND(decl): per-unit guard for Dialog::set_requested_columns (dialog.h); session_picker_dialog leaves its dead receiver lea (0x0063158C).
 #define DIALOG_LAYOUT_SETTERS2
 #include "stdafx.h"
 #include <process.h>
@@ -410,7 +410,7 @@ void Net::broadcast_player_table() {
     if (local_player_id_ != host_player_id_) {
         return;
     }
-    const int count = field_6DC_;
+    const int count = player_count_;
     if (count == 0) {
         return;
     }
@@ -443,12 +443,12 @@ Net::Net() {
     poll_time_DC_ = 0;
     poll_timeout_E0_ = 0x4E20;
     NetDirectPlay = 0;
-    field_6DC_ = 0;
+    player_count_ = 0;
     local_player_id_ = 0;
     host_player_id_ = 0;
     buffer_6E0_ = 0;
-    field_6E4_ = 0;
-    field_6FC_ = 0xC8;
+    max_packet_size_ = 0;
+    reply_timeout_ = 0xC8;
     for (int player = 0; player != 16; ++player) {
         players_[player].player_id_ = 0;
         players_[player].guaranteed_count_ = 0;
@@ -456,14 +456,14 @@ Net::Net() {
         players_[player].flags_14_ = 0;
         players_[player].stamp_10_ = 0;
     }
-    field_6D4_ = 0x64;
+    latency_ = 0x64;
     voice_flags_D8_ = 0;
-    field_E4_ = 1;
+    next_sequence_ = 1;
     // Original 0x0062D8A3..0x0062D8AC initializes the window's voice inputs.
     voice_hotkey_48_ = 0;
     voice_hotkey_4c_ = 0;
     voice_target_50_ = 0;
-    field_54_ = 0;
+    voice_active_ = 0;
     thread_info_.owner_ = 0;
     thread_info_.buffer_ = 0;
     thread_info_.direct_play_ = 0;
@@ -495,8 +495,8 @@ Status: Complete
 */
 int Net::init(_GUID *guid, int option_a, int option_b) {
     close();
-    field_44_ = option_b;
-    field_6E4_ = 0x2000;
+    session_version_ = option_b;
+    max_packet_size_ = 0x2000;
     void *buffer = mem_get(0x2000);
     buffer_6E0_ = buffer;
     if (buffer == 0) {
@@ -635,7 +635,7 @@ int Net::check_for_lobby(char *app_name, _GUID *guid, int option_a,
     HRESULT queried;
 
     if (app_name != 0) {
-        field_44_ = option_b;
+        session_version_ = option_b;
         // The image calls strchr twice and tests only the second result.
         strchr(app_name, '/');
         cursor = strchr(app_name, '/');
@@ -840,7 +840,7 @@ int Net::start_voice(unsigned long key) {
         return 7;
     }
     if ((voice_flags_D8_ & 0x60000000) == 0) {
-        field_54_ = 0;
+        voice_active_ = 0;
         voice_key_D4_ = key;
         voice_tx_.start();
         voice_flags_D8_ |= 0x20000000;
@@ -863,7 +863,7 @@ int Net::start_voice(long key) {
     return 7;
   }
   if ((voice_flags_D8_ & 0x60000000) == 0) {
-    field_54_ = 1;
+    voice_active_ = 1;
     voice_key_D4_ = static_cast<uint32_t>(key);
     voice_tx_.start();
     voice_flags_D8_ |= 0x20000000;
@@ -939,7 +939,7 @@ void Net::close() {
     local_player_id_ = 0;
     host_player_id_ = 0;
     poll_time_DC_ = 0;
-    field_6DC_ = 0;
+    player_count_ = 0;
 
     if (NetDirectPlay != 0) {
         EnterCriticalSection(&thread_info_.receive_lock_);
@@ -994,8 +994,8 @@ void Net::close() {
         free_if_set(buffer_6E0_);
         buffer_6E0_ = 0;
     }
-    field_6E4_ = 0;
-    field_6FC_ = 0xC8;
+    max_packet_size_ = 0;
+    reply_timeout_ = 0xC8;
     voice_flags_D8_ = 0;
     for (int player = 0; player != 16; ++player) {
         players_[player].player_id_ = 0;
@@ -1010,11 +1010,11 @@ void Net::close() {
     queue_10c_.close();
     queue_130_.close();
     memset(&service_provider_guid_, 0, sizeof(service_provider_guid_));
-    field_E4_ = 1;
+    next_sequence_ = 1;
     voice_hotkey_48_ = 0;
     voice_hotkey_4c_ = 0;
     voice_target_50_ = 0;
-    field_54_ = 0;
+    voice_active_ = 0;
 }
 
 
@@ -1126,7 +1126,7 @@ int Net::join_service(ServiceStruct *service) {
             ++player;
             --count;
         } while (count != 0);
-        field_6D4_ = NetServiceCaps.dwLatency;
+        latency_ = NetServiceCaps.dwLatency;
     } else {
         NetPlayer *player = players_;
         int count = 16;
@@ -1135,7 +1135,7 @@ int Net::join_service(ServiceStruct *service) {
             ++player;
             --count;
         } while (count != 0);
-        field_6D4_ = 100;
+        latency_ = 100;
     }
     return 0;
 }
@@ -1319,15 +1319,15 @@ int Net::join_session(SessionStruct *session, char *player_name,
         // teardown the image lays out after close() (0x0062EA28); written as
         // separate returns they shared one pop_caption tail and the teardown
         // moved to the first failure site.
-        if (static_cast<int>(descriptor->dwUser1) > static_cast<int>(field_44_)) {
-            parse_num(0, field_44_);
+        if (static_cast<int>(descriptor->dwUser1) > static_cast<int>(session_version_)) {
+            parse_num(0, session_version_);
             parse_num(1, requested.dwUser1);
             older_version_font.init("Times New Roman", 0xE, 0);
             older_version_shadow.init("Times New Roman", 0xE, 2);
             pop_caption("jackal.txt", "CLIENTOLDERVERSION", 0);
             NetDirectPlay->Close();
-        } else if (static_cast<int>(descriptor->dwUser1) < static_cast<int>(field_44_)) {
-            parse_num(0, field_44_);
+        } else if (static_cast<int>(descriptor->dwUser1) < static_cast<int>(session_version_)) {
+            parse_num(0, session_version_);
             parse_num(1, requested.dwUser1);
             older_version_font.init("Times New Roman", 0xE, 0);
             older_version_shadow.init("Times New Roman", 0xE, 2);
@@ -1378,7 +1378,7 @@ int Net::join_session(SessionStruct *session, char *player_name,
             }
 
             if (local_player_id_ == host_player_id_) {
-                sub_632cc0(player_name, static_cast<int>(local_player_id_),
+                add_player(player_name, static_cast<int>(local_player_id_),
                            static_cast<unsigned char>(player_data & 0xFF));
             }
 
@@ -1420,14 +1420,14 @@ int Net::join_session(SessionStruct *session, char *player_name,
             free(live);
 
             const DWORD start_time = timeGetTime();
-            while (field_6DC_ == 0 && timeGetTime() - start_time < 10000) {
+            while (player_count_ == 0 && timeGetTime() - start_time < 10000) {
                 do_task();
             }
             // if/else (success last) with the opening guard as two separate
             // returns: the image lays the success return after close() and
             // hosts the return-0 teardown after close() (MATCHING_GUIDE 3.7,
             // host orientation; 22 -> 2 rows).
-            if (field_6DC_ == 0) {
+            if (player_count_ == 0) {
                 close();
             } else {
                 return static_cast<int>(local_player_id_);
@@ -1510,7 +1510,7 @@ SessionStruct *Net::create_session(char *name, int max_players, char *password) 
     desc.dwMaxPlayers = max_players;
     desc.lpszPasswordA =
         password != 0 && *password != 0 ? password : 0;
-    desc.dwUser1 = field_44_;
+    desc.dwUser1 = session_version_;
     desc.lpszSessionNameA = name;
 
     if (NetDirectPlay->Open(&desc, DPOPEN_CREATE) != 0) {
@@ -1635,7 +1635,7 @@ int Net::add_to_group(long group, unsigned long member) {
 }
 
 // ORIGINAL: 0x0062EE00 sub_62ee00 0x0062EE00-0x0062EE1C BYTE_EXACT
-// symbol    ?sub_62ee00@@YGHHH@Z
+// symbol    ?remove_player_from_group@@YGHHH@Z
 // size      29 bytes
 // prototype int (__stdcall sub_62ee00)(int, int)
 // callers   1   call targets   1
@@ -1644,7 +1644,7 @@ int Net::add_to_group(long group, unsigned long member) {
 // The catalogue has no name for this one, so the tree keeps the address name
 // and the free __stdcall spelling. The original returns zero for a null
 // interface, otherwise the DeletePlayerFromGroup HRESULT unchanged.
-int __stdcall sub_62ee00(int first, int second) {
+int __stdcall remove_player_from_group(int first, int second) {
   IDirectPlay2 *const direct_play = NetDirectPlay;
   int result = reinterpret_cast<int>(direct_play);
   if (direct_play != 0) {
@@ -1708,7 +1708,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
     wait_handles[0] = thread_info_.events_[0];
     wait_handles[1] = thread_info_.events_[1];
 
-    if (NetDirectPlay == 0 || size < 0 || size > field_6E4_) {
+    if (NetDirectPlay == 0 || size < 0 || size > max_packet_size_) {
         return 0;
     }
     check_polling();
@@ -1717,12 +1717,12 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
         if (group_id == static_cast<long>(local_player_id_)) {
             queue_10c_.add(data, static_cast<unsigned long>(size),
                            local_player_id_, 0, 0xFFFFFFFFUL);
-            return static_cast<int>(field_E4_);
+            return static_cast<int>(next_sequence_);
         }
         if (group_id == 0) {
             queue_10c_.add(data, static_cast<unsigned long>(size),
                            local_player_id_, group_id, 0xFFFFFFFFUL);
-            if (field_6DC_ < 2)
+            if (player_count_ < 2)
                 goto finish;
         }
     }
@@ -1736,7 +1736,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
     NetPacketEnvelope *const header =
         reinterpret_cast<NetPacketEnvelope *>(packet);
     if ((flags & 1) != 0) {
-        header->sequence_4_ = ++field_E4_;
+        header->sequence_4_ = ++next_sequence_;
     } else {
         header->sequence_4_ = 0;
     }
@@ -1882,7 +1882,7 @@ done:
     free(packet);
     }
 finish:
-    return static_cast<int>(field_E4_);
+    return static_cast<int>(next_sequence_);
 }
 
 
@@ -1901,7 +1901,7 @@ int Net::send_group_flagged(void *data, int size, long target,
     wait_handles[0] = thread_info_.events_[0];
     wait_handles[1] = thread_info_.events_[1];
 
-    if (NetDirectPlay == 0 || size < 0 || size > field_6E4_) {
+    if (NetDirectPlay == 0 || size < 0 || size > max_packet_size_) {
         return 0;
     }
     check_polling();
@@ -1911,12 +1911,12 @@ int Net::send_group_flagged(void *data, int size, long target,
         if (target == static_cast<long>(local_player_id_)) {
             queue_10c_.add(data, static_cast<unsigned long>(size),
                            local_player_id_, 0, 0xFFFFFFFFUL);
-            return static_cast<int>(field_E4_);
+            return static_cast<int>(next_sequence_);
         }
         if (target == 0) {
             queue_10c_.add(data, static_cast<unsigned long>(size),
                            local_player_id_, target, 0xFFFFFFFFUL);
-            if (field_6DC_ < 2)
+            if (player_count_ < 2)
                 goto finish;
         }
     }
@@ -1930,7 +1930,7 @@ int Net::send_group_flagged(void *data, int size, long target,
     NetPacketEnvelope *const header =
         reinterpret_cast<NetPacketEnvelope *>(packet);
     if ((flags & 1) != 0) {
-        header->sequence_4_ = ++field_E4_;
+        header->sequence_4_ = ++next_sequence_;
     } else {
         header->sequence_4_ = 0;
     }
@@ -2076,7 +2076,7 @@ done:
     free(packet);
     }
 finish:
-    return static_cast<int>(field_E4_);
+    return static_cast<int>(next_sequence_);
 }
 
 
@@ -2121,7 +2121,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
     wait_handles[1] = thread_info_.events_[1];
 
     if (NetDirectPlay == 0 || data_size < 0 ||
-        data_size > field_6E4_) {
+        data_size > max_packet_size_) {
         return 0;
     }
     check_polling();
@@ -2130,12 +2130,12 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
         if (target == local_player_id_) {
             queue_10c_.add(data, static_cast<unsigned long>(data_size),
                            local_player_id_, 0, 0xFFFFFFFFUL);
-            return static_cast<int>(field_E4_);
+            return static_cast<int>(next_sequence_);
         }
         if (target == 0) {
             queue_10c_.add(data, static_cast<unsigned long>(data_size),
                            local_player_id_, target, 0xFFFFFFFFUL);
-            if (field_6DC_ < 2)
+            if (player_count_ < 2)
                 goto finish;
         }
     }
@@ -2149,7 +2149,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
     NetPacketEnvelope *const header =
         reinterpret_cast<NetPacketEnvelope *>(packet);
     if ((flags & 1) != 0) {
-        header->sequence_4_ = ++field_E4_;
+        header->sequence_4_ = ++next_sequence_;
     } else {
         header->sequence_4_ = 0;
     }
@@ -2364,7 +2364,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
     free(packet);
     }
 finish:
-    return static_cast<int>(field_E4_);
+    return static_cast<int>(next_sequence_);
 }
 
 
@@ -2386,7 +2386,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
         MessageBoxA(0, "Oh no! NULL pointer!!", "Net::send", 0);
         return 0;
     }
-    if (data_size <= 0 || data_size > field_6E4_) {
+    if (data_size <= 0 || data_size > max_packet_size_) {
         MessageBoxA(0, "Oh no! data_size is weird!", "Net::send", 0);
         return 0;
     }
@@ -2396,12 +2396,12 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
         if (target == local_player_id_) {
             queue_10c_.add(data, static_cast<unsigned long>(data_size),
                            local_player_id_, 0, 0xFFFFFFFFUL);
-            return static_cast<int>(field_E4_);
+            return static_cast<int>(next_sequence_);
         }
         if (target == 0) {
             queue_10c_.add(data, static_cast<unsigned long>(data_size),
                            local_player_id_, target, 0xFFFFFFFFUL);
-            if (field_6DC_ < 2)
+            if (player_count_ < 2)
                 goto finish;
         }
     }
@@ -2414,7 +2414,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
     NetPacketEnvelope *const header =
         reinterpret_cast<NetPacketEnvelope *>(packet);
     if ((flags & 1) != 0) {
-        header->sequence_4_ = ++field_E4_;
+        header->sequence_4_ = ++next_sequence_;
     } else {
         header->sequence_4_ = 0;
     }
@@ -2641,24 +2641,24 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
     free(packet);
     }
 finish:
-    return static_cast<int>(field_E4_);
+    return static_cast<int>(next_sequence_);
 }
 
 // ORIGINAL: 0x00630980 sub_630980 0x00630980-0x006309BA BYTE_EXACT
-// symbol    ?sub_630980@Net@@QAEPAXPAIPAH@Z
+// symbol    ?peek_received@Net@@QAEPAXPAIPAH@Z
 // size      59 bytes
-// Historical seed prototype: int (__thiscall sub_630980)(Net* this, int, int)
+// Historical seed prototype: int (__thiscall peek_received)(Net* this, int, int)
 // Historical catalogue: callers 1, call targets 1; not reachability proof.
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// The sender's twin of sub_630a40 above: hand the message to the 0x10C queue's
+// The sender's twin of get_received_from above: hand the message to the 0x10C queue's
 // own reader and answer the buffer's address on success.
 // LEVER: the two guards SHARE one exit here (`je 0x6309b5` twice, one
-//   xor/ret tail), which is the chained `||` shape - unlike sub_630a40 above,
+//   xor/ret tail), which is the chained `||` shape - unlike get_received_from above,
 //   whose image gives each guard its own inline `ret 8` and so wants two
 //   separate `if`s. Measured both ways: chained 20/20 BYTE_EXACT, separate
 //   guards 2/19 with the branch polarity flipped. 2026-09-04.
-void *Net::sub_630980(unsigned int *key_out, int *length_out) {
+void *Net::peek_received(unsigned int *key_out, int *length_out) {
   if (NetDirectPlay == 0 || key_out == 0) {
     return 0;
   }
@@ -2667,18 +2667,18 @@ void *Net::sub_630980(unsigned int *key_out, int *length_out) {
 }
 
 // ORIGINAL: 0x006309C0 sub_6309c0 0x006309C0-0x006309FD BYTE_EXACT
-// symbol    ?sub_6309c0@Net@@QAEPAXHPAH@Z
+// symbol    ?peek_received_from@Net@@QAEPAXHPAH@Z
 // size      61 bytes
-// Historical seed prototype: int (__thiscall sub_6309c0)(Net* this, int, int)
+// Historical seed prototype: int (__thiscall peek_received_from)(Net* this, int, int)
 // Historical catalogue: callers 1, call targets 1; not reachability proof.
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// LEVER: the mirror image of sub_630980 above, and the guards are the one
+// LEVER: the mirror image of peek_received above, and the guards are the one
 //   thing that differs - HERE the image gives each guard its own inline
 //   `xor/ret 8`, so the two tests stay SEPARATE; chaining them shared one
 //   tail and flipped the polarity (2/19). Same body, opposite branch shape,
 //   on two functions 64 bytes apart. Measured both ways, 2026-09-04.
-void *Net::sub_6309c0(int key, int *length_out) {
+void *Net::peek_received_from(int key, int *length_out) {
   if (NetDirectPlay == 0) {
     return 0;
   }
@@ -2715,9 +2715,9 @@ void *Net::get(unsigned long *a, unsigned long *b) {
 }
 
 // ORIGINAL: 0x00630A40 sub_630a40 0x00630A40-0x00630A7D BYTE_EXACT
-// symbol    ?sub_630a40@Net@@QAEPAXHPAH@Z
+// symbol    ?get_received_from@Net@@QAEPAXHPAH@Z
 // size      62 bytes
-// Historical seed prototype: int (__thiscall sub_630a40)(Net* this, int, int)
+// Historical seed prototype: int (__thiscall get_received_from)(Net* this, int, int)
 // Historical catalogue: callers 1, call targets 1; not reachability proof.
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -2727,7 +2727,7 @@ void *Net::get(unsigned long *a, unsigned long *b) {
 // BUFFER's address when the read landed and zero when it did not - the
 // image's `neg/sbb/and eax, 0x9bc4bc` tail, which is why the guard has to be
 // an `extern` object and not a folded literal.
-void *Net::sub_630a40(int key, int *length_out) {
+void *Net::get_received_from(int key, int *length_out) {
   if (NetDirectPlay == 0) {
     return 0;
   }
@@ -2769,7 +2769,7 @@ void *Net::read_queue_head_until_timeout(unsigned long *key_out,
         return 0;
     }
     const DWORD start = timeGetTime();
-    while (timeGetTime() - start < field_6FC_) {
+    while (timeGetTime() - start < reply_timeout_) {
         if (queue_10c_.get(NetGetScratch, key_out, 0, length_out) != 0) {
             return NetGetScratch;
         }
@@ -2799,7 +2799,7 @@ Status: Complete
 void *Net::read_queue_key_until_timeout(int key, int *length_out) {
     if (NetDirectPlay != 0 && key != 0) {
         const DWORD start = timeGetTime();
-        while (timeGetTime() - start < field_6FC_) {
+        while (timeGetTime() - start < reply_timeout_) {
             if (queue_10c_.get(NetGetScratch, key, 0, length_out) != 0) {
                 return NetGetScratch;
             }
@@ -2837,7 +2837,7 @@ void Net::receive_directplay_messages(int player_id) {
         do {
             // The native loop restores the input player id before each call,
             // even though Receive writes through this same local.
-            DWORD size = field_6E4_;
+            DWORD size = max_packet_size_;
             DPID counterpart = local_player_id_;
             working_id = static_cast<DPID>(player_id);
             if (player_id == 0) {
@@ -3112,7 +3112,7 @@ create:
     // Dialogs' vbtable, then writes 1 to Dialog::requested_columns_ through the
     // inline setter: the dead `lea eax,[ecx+esi+0x21D0]` after the store
     // (0x0063158C) is the setter's receiver, as in MessageWin::init.
-    popup->dialogs_.Dialog::set_field_4C(1);
+    popup->dialogs_.Dialog::set_requested_columns(1);
     ParseStrBuffer[0].str[0] = 0;
     ParseStrBuffer[1].str[0] = 0;
     ParseStrBuffer[2].str[0] = 0;
@@ -3291,7 +3291,7 @@ void Net::process_voice() {
         }
         _MMIOINFO *packet = voice_tx_.get_next_buffer();
         if (packet != 0) {
-            if (field_54_ != 0) {
+            if (voice_active_ != 0) {
                 send_group_flagged(packet->pchBuffer,
                            static_cast<int>(packet->pchEndRead - packet->pchBuffer),
                            voice_key_D4_, 0x100, 0);
@@ -3825,7 +3825,7 @@ int Net::drop_player(unsigned long key, int reason) {
         on_host_inherited();
     }
 
-    --field_6DC_;
+    --player_count_;
     on_player_deleted(name, key);
 
     // The voice receiver loses this player's entry: walk from its cursor,
@@ -3897,7 +3897,7 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
     // 6327FD retains this pointer across Receive, even if the provider changes
     // the record's buffer member while filling the originally supplied block.
     unsigned char *const bytes = static_cast<unsigned char *>(thread_info->buffer_);
-    DWORD size = net->field_6E4_;
+    DWORD size = net->max_packet_size_;
     DWORD from = 0;
     DWORD to = net->local_player_id_;
     const HRESULT receive_result = thread_info->direct_play_->Receive(
@@ -3957,7 +3957,7 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
                 // payload if that recheck fails.
                 JackalVoiceRx *const voice = receivers.current_entry();
                 const int level = voice->get_nbuffers();
-                if ((net->field_6DC_ - 1) * level < 0xC8) {
+                if ((net->player_count_ - 1) * level < 0xC8) {
                     voice->add_buffer(&voice_packet);
                 }
                 if ((get_sound_version() & 1) != 0) {
@@ -3976,7 +3976,7 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
 
         switch (packet->type_flags_ & 6) {
         case 2:
-            if (packet->sequence_4_ == net->field_E4_) {
+            if (packet->sequence_4_ == net->next_sequence_) {
                 for (index = 0; index < 16; ++index) {
                     if (from == net->players_[index].player_id_) break;
                 }
@@ -4015,8 +4015,8 @@ done:
 // ORIGINAL: 0x00632CC0 sub_632cc0 0x00632CC0-0x00632DAA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:fead284e13c4cac2dacc71d8ecff3b70b78f329e:src/unrecovered/00632cc0.cpp", "Historical seed spelling sub_632cc0; current source mapping sub_632cc0; emitted symbol ?sub_632cc0@Net@@QAEHPADHE@Z.", "Pinned632CE8/632CED skips slot initialization at index16 but continues632D2B count/broadcast and632D4F callback. The fixed 0x58-byte row formula computes ID at receiver+6D4 and name at receiver+6E9; these alias existing field_6D4_ and one byte into guid_6E8_. No seventeenth row is allocated.", "Pinned632D6E reloads the callback-visible row ID before JackalVoiceRx::add_player632D7D."], "reason": "Recover player insertion through the real sixteen-row owner and preserve the native full-table fallthrough and fresh callback-visible ID read. The C++ index-16 member access remains outside the declared array while retaining the original computed addresses; historical safety rejection remains in Git for the later improvement milestone. Original spans, claims and seed findings remain; no exactness or acceptance claim."}
 // TRIED: bare `strcat` intrinsic-expands to strlen(scasb)+memcpy; `#pragma function(strcat)` forces the real call. ecx is `this` (not the stdcall the IDA guess implied) - rewritten as a thiscall member of a throwaway class taking (char*, int, unsigned char), matching the "ret 0xc" 3-stack-arg cleanup. do-while / for over the 16-slot search loop UNROLLS the first iteration (duplicated body) under /O2, which the original does not show; `while(true){...; if(cond) break;}` keeps a single instance matching the original's layout, but still emits `jge` where the original has `jl` at the loop's back edge - flipping the break condition's polarity didn't change it. 84% mnemonic match, single divergence region.
-// symbol    ?sub_632cc0@Net@@QAEHPADHH@Z
-int Net::sub_632cc0(char *text, int id, int flag) {
+// symbol    ?add_player@Net@@QAEHPADHH@Z
+int Net::add_player(char *text, int id, int flag) {
     int index = 0;
     while (index < 16) {
         const uint32_t row_id = players_[index].player_id_;
@@ -4035,7 +4035,7 @@ int Net::sub_632cc0(char *text, int id, int flag) {
         if ((flag & 1) != 0) host_player_id_ = static_cast<uint32_t>(id);
     }
 
-    ++field_6DC_;
+    ++player_count_;
     if (local_player_id_ == host_player_id_) broadcast_player_table();
     // The native callback indexes the same 0x58-byte row formula even when
     // index is 16. That preserves the original full-table read from +6D4 and
@@ -4105,7 +4105,7 @@ void Net::handle_sys_msg() {
                 // (byte test on entry); the loop index is an integer.
                 for (int seen = 0; seen < message->table_.count_; ++seen) {
                     // The image passes the whole flags DWORD (int parameter).
-                    sub_632cc0(message->table_.records_[seen].name_,
+                    add_player(message->table_.records_[seen].name_,
                                message->table_.records_[seen].id_,
                                message->table_.records_[seen].flags_);
                 }
@@ -4128,7 +4128,7 @@ void Net::handle_sys_msg() {
                 unsigned char *text =
                     static_cast<unsigned char *>(message->lpData);
                 int first = text != 0 ? text[0] : 0;
-                sub_632cc0(reinterpret_cast<DPNAME *>(NetPlayerNameRecord)->lpszLongNameA, message->dpId,
+                add_player(reinterpret_cast<DPNAME *>(NetPlayerNameRecord)->lpszLongNameA, message->dpId,
                     first);
             }
             break;
@@ -4242,7 +4242,7 @@ int Net::check_message(unsigned long player, unsigned long stamp) {
 // symbol    ?add@?$ClassList@VJackalVoiceRx@@@@QAEHH@Z
 // body src/jackal/stringstruct.h
 // The Mac's ClassList<JackalVoiceRx>::add(int): the template body,
-// instantiated here by Net::sub_632cc0's call.
+// instantiated here by Net::add_player's call.
 
 
 

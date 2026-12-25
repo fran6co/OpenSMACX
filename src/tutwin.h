@@ -87,8 +87,8 @@ class TutWin : public Popup {
   // 0x004BE7D0. The typed Popup/BasePop hierarchy owns the teardown chain;
   // the compiler-generated base/member lifetime calls follow this body.
   ~TutWin();
-  void UNK1();
-  void UNK3(Win *a1);
+  void reset_state();
+  void set_arrow_window(Win *a1);
   int do_base(RECT *rect, const char *text, int flag);
   int do_iface(RECT *rect, const char *text, int flag);
   int do_soc(RECT *rect, const char *text, int flag);

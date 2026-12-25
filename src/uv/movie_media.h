@@ -138,9 +138,9 @@ struct MediaDescriptor {
 
 struct MediaQueueRecord {
   BYTE *payload; // +00
-  DWORD field_04; // +04; size-like on output records, producer unresolved on read records
-  DWORD field_08; // +08; producer-stored counter snapshot
-  DWORD field_0c; // +0c; ring-specific kind/snapshot role
+  DWORD byte_count; // +04; size-like on output records, producer unresolved on read records
+  DWORD sequence; // +08; producer-stored counter snapshot
+  DWORD kind; // +0c; ring-specific kind/snapshot role
 };
 
 // Native 5D0AAB/5D0D82 share this exact context from ESI: 64 weight DWORDs,

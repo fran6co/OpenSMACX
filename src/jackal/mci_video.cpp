@@ -69,7 +69,7 @@ void MCIVideo::close() {
                        reinterpret_cast<DWORD_PTR>(&closeParams));
         mciId_ = 0;
         ActiveVideoPlayer = 0;
-        field_0_ &= ~1u;
+        state_flags_ &= ~1u;
     }
 
     mciId_ = 0;
@@ -82,9 +82,9 @@ void MCIVideo::close() {
 // Superseded seed deleted; binding references retain historical provenance.
 // ORIGINAL: 0x005FFE40 sub_5ffe40 0x005FFE40-0x005FFE78 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:mci-message-helper-owner original identity/spans and historical claims retained from src/recovered/005ffe40.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x5ffe40 complete native body; bare RET and observed EAX forwarding.", "source:src/alphamovie.cpp MciVideoCallbackWindow 9B8194 set by MCIVideo::load, distinct from ActiveVideoPlayer 9B8190."], "reason": "Recover the complete MCI message helper with the existing callback HWND and actual SDK import. Unsigned low-word packing preserves native bit patterns without signed-shift undefined behavior. Names and unused first-argument interpretation remain provisional; original callers/registration are unresolved."}
-// symbol    ?sub_5ffe40@@YAJPAUHWND__@@IHHH@Z
+// symbol    ?forward_key_down@@YAJPAUHWND__@@IHHH@Z
 // kind      game
-LRESULT __cdecl sub_5ffe40(HWND, WPARAM virtual_key, int forward_event,
+LRESULT __cdecl forward_key_down(HWND, WPARAM virtual_key, int forward_event,
                           int low_payload, int high_payload) {
     LRESULT result = forward_event;
     if (forward_event != 0) {
@@ -100,9 +100,9 @@ LRESULT __cdecl sub_5ffe40(HWND, WPARAM virtual_key, int forward_event,
 // Superseded seed deleted; binding references retain historical provenance.
 // ORIGINAL: 0x005FFE80 sub_5ffe80 0x005FFE80-0x005FFEBD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:mci-message-helper-owner original identity/spans and historical claims retained from src/recovered/units/005ffe80.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x5ffe80 complete native body; bare RET and observed EAX forwarding.", "source:src/alphamovie.cpp MciVideoCallbackWindow 9B8194 set by MCIVideo::load, distinct from ActiveVideoPlayer 9B8190."], "reason": "Recover the complete MCI message helper with the existing callback HWND and actual SDK import. Unsigned low-word packing preserves native bit patterns without signed-shift undefined behavior. Names and unused first-argument interpretation remain provisional; original callers/registration are unresolved."}
-// symbol    ?sub_5ffe80@@YAJPAUHWND__@@HHHI@Z
+// symbol    ?forward_left_button@@YAJPAUHWND__@@HHHI@Z
 // kind      game
-LRESULT __cdecl sub_5ffe80(HWND, int double_click, int x, int y,
+LRESULT __cdecl forward_left_button(HWND, int double_click, int x, int y,
                            WPARAM keys) {
     const uint32_t packed =
         (static_cast<uint32_t>(static_cast<uint16_t>(y)) << 16)
@@ -128,7 +128,7 @@ LRESULT CALLBACK MciVideoWindowProc(HWND window, UINT message,
         return 0;
     case 0x3b9:
         if (ActiveVideoPlayer != 0) {
-            ActiveVideoPlayer->field_0_ &= ~1u;
+            ActiveVideoPlayer->state_flags_ &= ~1u;
         }
         break;
     default:
@@ -253,7 +253,7 @@ int MCIVideo::play() {
         return 1;
     }
 
-    field_0_ |= 1;
+    state_flags_ |= 1;
     return 0;
 }
 
@@ -272,7 +272,7 @@ void MCIVideo::stop() {
                        reinterpret_cast<DWORD_PTR>(&closeParams));
         mciId_ = 0;
         ActiveVideoPlayer = 0;
-        field_0_ &= ~1u;
+        state_flags_ &= ~1u;
     }
 }
 
@@ -293,7 +293,7 @@ int MCIVideo::status() {
 // symbol    ?is_playing@MCIVideo@@QAEHXZ
 // kind      game
 int MCIVideo::is_playing() {
-    return static_cast<int>(field_0_ & 1U);
+    return static_cast<int>(state_flags_ & 1U);
 }
 
 

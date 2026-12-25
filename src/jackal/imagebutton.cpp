@@ -177,12 +177,12 @@ void ImageButton::on_redraw() {
     fill(static_cast<int>(color_));
 
     int bevel_count = 0;
-    if (field_A94_ != 0xFFFFFFFFU) {
-        box(&rectangle, static_cast<int>(field_A94_), static_cast<int>(field_A94_));
+    if (frame_color_ != 0xFFFFFFFFU) {
+        box(&rectangle, static_cast<int>(frame_color_), static_cast<int>(frame_color_));
         expand_rect(&rectangle, -1, -1);
         if (is_dialog_focus() != 0) {
-            box(&rectangle, static_cast<int>(field_A94_),
-                static_cast<int>(field_A94_));
+            box(&rectangle, static_cast<int>(frame_color_),
+                static_cast<int>(frame_color_));
             expand_rect(&rectangle, -1, -1);
             bevel_count = 1;
         }
@@ -200,7 +200,7 @@ void ImageButton::on_redraw() {
              - bevel_thickness_) >> 1;
     }
 
-    if (field_A9C_ == 0) {
+    if (is_pressed_ == 0) {
         while (bevel_count < bevel_thickness_) {
             box(&rectangle, static_cast<int>(bevel_upper_),
                 static_cast<int>(bevel_lower_));

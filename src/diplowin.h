@@ -49,7 +49,7 @@ class DiploWin : public GraphicWin, public SubInterface {
   void draw_who();
   void draw_whom();
   void draw_offers();
-  void UNK1();
+  void clear_chat();
   void new_chat(char *text, int faction_id);
   static void __cdecl string_callback(int faction_id, int unused);
   void exec(int faction_id, int faction_id_with);
@@ -78,9 +78,9 @@ class DiploWin : public GraphicWin, public SubInterface {
   void on_iface_group_clicked(int, int, int) override;
   int on_iface_dialog_back_draw(GraphicWin *) override;
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) override;
-  void UNK3(int a1);
+  void clear_offers(int a1);
   void UNK5();
-  void UNK2();
+  void clear_offer_states();
   void UNK4(int a1);
   void on_iface_left_click(int a1, int a2);
   void on_iface_left_up(int a1, int a2);
@@ -426,8 +426,8 @@ class DiploWin : public GraphicWin, public SubInterface {
 };
 
 void __cdecl clear_hotseat_chat();
-void __cdecl sub_441040(int a1, int a2);
-void __cdecl sub_441100(int faction_id, int faction_id_with);
+void __cdecl save_chat_history(int a1, int a2);
+void __cdecl restore_chat_history(int faction_id, int faction_id_with);
 
 extern DiploWin DiplomacyWindow;
 extern StringList DiplomacyChatHistory[8][8];

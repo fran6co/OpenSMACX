@@ -319,9 +319,9 @@ class ReportIF : public SubInterface {
   // to the first when the clicked group id is 4. Their meanings remain
   // unresolved; retain neutral names until the shared state is understood.
   // RECOVERY_MEMBER: v1 ReportIF field_1E240_ 0x1E240 0x004A3494
-  int32_t field_1E240_;  // 0x1E240
+  int32_t group_selection_;  // 0x1E240
   // RECOVERY_MEMBER: v1 ReportIF field_1E244_ 0x1E244 0x004A3494
-  int32_t field_1E244_;  // 0x1E244
+  int32_t triad_filter_;  // 0x1E244
   // RECOVERY_MEMBER: v1 ReportIF animation_state_ 0x1E248 0x004A4060
   int32_t animation_state_;  // 0x1E248; seed compares it with signed -1
   // RECOVERY_MEMBER: v1 ReportIF animation_x_ 0x1E24C 0x004A4060

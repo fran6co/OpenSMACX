@@ -644,8 +644,8 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     says(label, liberated ? "LIBERATE" : "SEIZE");
     says(label, "BASE");
     if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def)) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) && base_id >= 0
-        && !(Bases[base_id].state & BSTATE_UNK_80) && !liberated) {
-        Bases[base_id].state |= BSTATE_UNK_10000;
+        && !(Bases[base_id].state & BSTATE_SKIP_RENAME) && !liberated) {
+        Bases[base_id].state |= BSTATE_RENAME_BASE;
     }
 
     if (faction_id == ConsoleGlobal.faction_id_ || faction_id_def == ConsoleGlobal.faction_id_) {

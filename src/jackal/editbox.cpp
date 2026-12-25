@@ -100,20 +100,20 @@ call on an already constructed member.
 */
 EditBox::EditBox() {
     text_[0] = 0;
-    field_B14_ = 0xA;
+    max_length_ = 0xA;
     frame_color1_ = EditBoxDefaultB28;
     frame_color2_ = EditBoxDefaultB2C;
     frame_width_ = EditBoxDefaultB30;
-    field_B34_ = EditBoxDefaultB34;
+    text_inset_ = EditBoxDefaultB34;
     fill_color_ = EditBoxDefaultB1C;
-    field_B20_ = EditBoxDefaultB20;
-    field_B24_ = EditBoxDefaultB24;
-    field_B38_ = 0;
-    field_B40_ = 0;
-    field_B44_ = 0;
-    field_B48_ = 0;
-    field_B18_ = 0;
-    field_B3C_ = 0;
+    text_background_ = EditBoxDefaultB20;
+    text_foreground_ = EditBoxDefaultB24;
+    modifier_keys_ = 0;
+    selection_start_ = 0;
+    cursor_ = 0;
+    overwrite_mode_ = 0;
+    first_visible_ = 0;
+    focus_flags_ = 0;
 }
 
 
@@ -142,20 +142,20 @@ Status: Complete
 
 void EditBox::close() {
     text_[0] = 0;
-    field_B14_ = 0xa;
+    max_length_ = 0xa;
     frame_color1_ = EditBoxDefaultB28;
     frame_color2_ = EditBoxDefaultB2C;
     frame_width_ = EditBoxDefaultB30;
-    field_B34_ = EditBoxDefaultB34;
+    text_inset_ = EditBoxDefaultB34;
     fill_color_ = EditBoxDefaultB1C;
-    field_B20_ = EditBoxDefaultB20;
-    field_B24_ = EditBoxDefaultB24;
-    field_B38_ = 0;
-    field_B40_ = 0;
-    field_B44_ = 0;
-    field_B48_ = 0;
-    field_B18_ = 0;
-    field_B3C_ = 0;
+    text_background_ = EditBoxDefaultB20;
+    text_foreground_ = EditBoxDefaultB24;
+    modifier_keys_ = 0;
+    selection_start_ = 0;
+    cursor_ = 0;
+    overwrite_mode_ = 0;
+    first_visible_ = 0;
+    focus_flags_ = 0;
 
     time_.close();
     GraphicWin::close();
@@ -170,21 +170,21 @@ void EditBox::close() {
 // symbol    ?init@EditBox@@QAEHHHHHPAVWin@@H@Z
 int EditBox::init(int x, int y, int width, int height, Win *parent,
                   int focus_wrap) {
-    field_B14_ = 10;
+    max_length_ = 10;
     text_[0] = 0;
     frame_color1_ = EditBoxDefaultB28;
     frame_color2_ = EditBoxDefaultB2C;
     frame_width_ = EditBoxDefaultB30;
-    field_B34_ = EditBoxDefaultB34;
+    text_inset_ = EditBoxDefaultB34;
     fill_color_ = EditBoxDefaultB1C;
-    field_B20_ = EditBoxDefaultB20;
-    field_B24_ = EditBoxDefaultB24;
-    field_B38_ = 0;
-    field_B40_ = 0;
-    field_B44_ = 0;
-    field_B48_ = 0;
-    field_B18_ = 0;
-    field_B3C_ = 0;
+    text_background_ = EditBoxDefaultB20;
+    text_foreground_ = EditBoxDefaultB24;
+    modifier_keys_ = 0;
+    selection_start_ = 0;
+    cursor_ = 0;
+    overwrite_mode_ = 0;
+    first_visible_ = 0;
+    focus_flags_ = 0;
 
     time_.close();
     GraphicWin::close();
@@ -202,13 +202,13 @@ int EditBox::init(int x, int y, int width, int height, Win *parent,
     Buffer::set_text_color(EditBoxTextColor1, EditBoxTextColor2,
                            EditBoxTextColor3, EditBoxTextColor4);
     Win::set_cursor(0x7f01);
-    field_B40_ = 0;
-    field_B44_ = strlen(text_);
+    selection_start_ = 0;
+    cursor_ = strlen(text_);
     redraw();
     time_.init(caret_callback, reinterpret_cast<int>(this), 0x1f4, 5);
     redraw();
-    if (focus_wrap) field_B3C_ |= 1;
-    else field_B3C_ &= ~1u;
+    if (focus_wrap) focus_flags_ |= 1;
+    else focus_flags_ &= ~1u;
     return 0;
 }
 
@@ -245,19 +245,19 @@ Status: Source-owned member body; behavior retained, exactness not measured
 */
 void EditBox::set_text(char *text) {
     if (text_ != 0) {
-        field_B18_ = 0;
+        first_visible_ = 0;
         text_[0] = 0;
         if (text != 0) {
             while (strlen(text) != 0) {
-                if (strlen(text) <= field_B14_) {
+                if (strlen(text) <= max_length_) {
                     break;
                 }
                 text[strlen(text) - 1] = 0;
             }
             strcat(text_, text);
         }
-        field_B40_ = 0;
-        field_B44_ = static_cast<uint32_t>(strlen(text_));
+        selection_start_ = 0;
+        cursor_ = static_cast<uint32_t>(strlen(text_));
         redraw();
     }
 }
@@ -272,7 +272,7 @@ void EditBox::set_text(char *text) {
 
 void EditBox::on_redraw() {
     char masked[256];
-    if (field_B3C_ & 2) {
+    if (focus_flags_ & 2) {
         masked[0] = 0;
         strcat(masked, text_);
         for (char *p = masked; *p; ++p) {
@@ -286,53 +286,53 @@ void EditBox::on_redraw() {
         Buffer::box(&area, frame_color1_, frame_color2_);
         expand_rect(&area, -1, -1);
     }
-    expand_rect(&area, frame_width_ - field_B34_, frame_width_);
+    expand_rect(&area, frame_width_ - text_inset_, frame_width_);
     const int y = -(Buffer::text_line_height() + dib_.bmiHeader.biHeight) >> 1;
-    if (field_B48_) {
+    if (overwrite_mode_) {
         int x;
-        if (field_B3C_ & 2) {
-            x = Buffer::text_width(masked, field_B44_ - field_B18_);
+        if (focus_flags_ & 2) {
+            x = Buffer::text_width(masked, cursor_ - first_visible_);
         } else {
-            x = Buffer::text_width(text_ + field_B18_, field_B44_ - field_B18_);
+            x = Buffer::text_width(text_ + first_visible_, cursor_ - first_visible_);
         }
-        x += field_B34_;
+        x += text_inset_;
         Buffer::vline(x, y, Buffer::text_line_height() + y,
                       foreground_color());
     }
     Buffer::set_clip(&area);
-    if (field_B3C_ & 2) {
+    if (focus_flags_ & 2) {
         Buffer::write_l(masked, &area);
     } else {
-        Buffer::write_l(text_ + field_B18_, &area);
+        Buffer::write_l(text_ + first_visible_, &area);
     }
 
-    if (field_B40_ != field_B44_) {
+    if (selection_start_ != cursor_) {
         int x;
         int width;
-        if (field_B40_ > field_B44_) {
-            if (field_B3C_ & 2) {
-                x = Buffer::text_width(masked, field_B44_ - field_B18_);
-                x += field_B34_;
-                width = Buffer::text_width(masked, field_B40_ - field_B44_);
+        if (selection_start_ > cursor_) {
+            if (focus_flags_ & 2) {
+                x = Buffer::text_width(masked, cursor_ - first_visible_);
+                x += text_inset_;
+                width = Buffer::text_width(masked, selection_start_ - cursor_);
             } else {
-                x = Buffer::text_width(text_ + field_B18_, field_B44_ - field_B18_);
-                x += field_B34_;
-                width = Buffer::text_width(text_ + field_B44_, field_B40_ - field_B44_);
+                x = Buffer::text_width(text_ + first_visible_, cursor_ - first_visible_);
+                x += text_inset_;
+                width = Buffer::text_width(text_ + cursor_, selection_start_ - cursor_);
             }
         } else {
-            const int start = max(field_B40_, field_B18_);
-            if (field_B3C_ & 2) {
-                x = Buffer::text_width(masked, start - field_B18_);
-                x += field_B34_;
-                width = Buffer::text_width(masked, field_B44_ - field_B40_);
+            const int start = max(selection_start_, first_visible_);
+            if (focus_flags_ & 2) {
+                x = Buffer::text_width(masked, start - first_visible_);
+                x += text_inset_;
+                width = Buffer::text_width(masked, cursor_ - selection_start_);
             } else {
-                x = Buffer::text_width(text_ + field_B18_, start - field_B18_);
-                x += field_B34_;
-                width = Buffer::text_width(text_ + start, field_B44_ - field_B40_);
+                x = Buffer::text_width(text_ + first_visible_, start - first_visible_);
+                x += text_inset_;
+                width = Buffer::text_width(text_ + start, cursor_ - selection_start_);
             }
         }
-        const int foreground = field_B24_ != -1 ? field_B24_ : foreground_color();
-        const int background = field_B20_ != -1 ? field_B20_ : fill_color_;
+        const int foreground = text_foreground_ != -1 ? text_foreground_ : foreground_color();
+        const int background = text_background_ != -1 ? text_background_ : fill_color_;
         const int temporary = foreground + 1;
         Buffer::change_color(x, y, width, Buffer::text_line_height(), fill_color_, temporary);
         Buffer::change_color(x, y, width, Buffer::text_line_height(), foreground_color(), background);
@@ -347,48 +347,48 @@ void EditBox::on_redraw() {
 // symbol    ?on_key_click@EditBox@@UAEHHH@Z
 int EditBox::on_key_click(int character, int) {
     if (character >= 0 && character < 0x20) return 0;
-    if (strlen(text_) == field_B14_ && field_B40_ == field_B44_) {
+    if (strlen(text_) == max_length_ && selection_start_ == cursor_) {
         MessageBeep(0);
         return 1;
     }
     char ch = static_cast<char>(character);
-    if (field_B40_ != field_B44_) {
-        if (field_B40_ < field_B44_) {
-            text_[field_B40_] = ch;
-            if (field_B44_ - field_B40_ > 1) {
-                memmove(text_ + field_B40_ + 1,
-                    text_ + field_B44_,
-                    strlen(text_ + field_B44_) + 1);
+    if (selection_start_ != cursor_) {
+        if (selection_start_ < cursor_) {
+            text_[selection_start_] = ch;
+            if (cursor_ - selection_start_ > 1) {
+                memmove(text_ + selection_start_ + 1,
+                    text_ + cursor_,
+                    strlen(text_ + cursor_) + 1);
             }
-            field_B44_ = field_B40_ + 1;
+            cursor_ = selection_start_ + 1;
         } else {
-            text_[field_B44_] = ch;
-            if (field_B40_ - field_B44_ > 1) {
-                memmove(text_ + field_B44_ + 1,
-                    text_ + field_B40_,
-                    strlen(text_ + field_B40_) + 1);
+            text_[cursor_] = ch;
+            if (selection_start_ - cursor_ > 1) {
+                memmove(text_ + cursor_ + 1,
+                    text_ + selection_start_,
+                    strlen(text_ + selection_start_) + 1);
             }
-            ++field_B44_;
+            ++cursor_;
         }
-        field_B40_ = field_B44_;
+        selection_start_ = cursor_;
     } else {
         if (strlen(text_) == 255) {
             MessageBeep(0);
             return 1;
         }
-        if (text_[field_B44_]) {
-            memmove(text_ + field_B44_ + 1, text_ + field_B44_,
-                    strlen(text_ + field_B44_) + 1);
+        if (text_[cursor_]) {
+            memmove(text_ + cursor_ + 1, text_ + cursor_,
+                    strlen(text_ + cursor_) + 1);
         } else {
-            text_[field_B44_ + 1] = 0;
+            text_[cursor_ + 1] = 0;
         }
-        text_[field_B44_] = ch;
-        ++field_B44_;
-        ++field_B40_;
+        text_[cursor_] = ch;
+        ++cursor_;
+        ++selection_start_;
         // Only collapsed insertion reaches 615803's text_fits loop.
         // Both nonempty-selection branches jump straight to 615824/redraw;
         // the preserved seed incorrectly placed this loop after all branches.
-        while (!text_fits()) ++field_B18_;
+        while (!text_fits()) ++first_visible_;
     }
     redraw();
     return 1;
@@ -404,37 +404,37 @@ int EditBox::on_key_click(int character, int) {
 // symbol    ?on_key_down@EditBox@@UAEHH@Z
 int EditBox::on_key_down(int key) {
     if (key == 9) return 0;
-    field_B38_ = 0;
-    if (key & 0x10000) field_B38_ |= 1;
-    if (key & 0x20000) field_B38_ |= 2;
+    modifier_keys_ = 0;
+    if (key & 0x10000) modifier_keys_ |= 1;
+    if (key & 0x20000) modifier_keys_ |= 2;
     switch (key & 0xffff) {
     case 0x27:
     case 0x66: {
         int delta;
-        if (!(field_B38_ & 2)) {
+        if (!(modifier_keys_ & 2)) {
             delta = 1;
-        } else if (text_[field_B44_] == ' ') {
+        } else if (text_[cursor_] == ' ') {
             delta = 1;
         } else {
-            char *found = strchr(&text_[field_B44_], ' ');
+            char *found = strchr(&text_[cursor_], ' ');
             if (found) {
-                delta = found - &text_[field_B44_] + 1;
+                delta = found - &text_[cursor_] + 1;
             } else {
-                delta = strlen(&text_[field_B44_]);
+                delta = strlen(&text_[cursor_]);
             }
         }
-        field_B44_ += delta;
-        if (!text_[field_B44_ - 1]) {
-            if (strlen(text_) == field_B14_) {
+        cursor_ += delta;
+        if (!text_[cursor_ - 1]) {
+            if (strlen(text_) == max_length_) {
                 MessageBeep(0);
                 return 1;
             }
-            text_[field_B44_ - 1] = ' ';
-            text_[field_B44_] = 0;
+            text_[cursor_ - 1] = ' ';
+            text_[cursor_] = 0;
         }
-        while (!text_fits()) ++field_B18_;
+        while (!text_fits()) ++first_visible_;
         // 615985 rereads this flag after the text_fits calls.
-        if (!(field_B38_ & 1)) field_B40_ = field_B44_;
+        if (!(modifier_keys_ & 1)) selection_start_ = cursor_;
         redraw();
         break;
     }
@@ -442,18 +442,18 @@ int EditBox::on_key_down(int key) {
     case 0x64: {
         // The cursor position and the step are separate variables: with one
         // variable VC6 forms `text_ - p` first; 0x615A24 forms `pos - p`.
-        int pos = field_B44_;
+        int pos = cursor_;
         int delta = pos;
         if (!pos) {
-            if (!(field_B38_ & 1)) {
-                field_B40_ = 0;
+            if (!(modifier_keys_ & 1)) {
+                selection_start_ = 0;
                 redraw();
                 return 1;
             } else {
                 return 1;
             }
         }
-        unsigned int flags = field_B38_;
+        unsigned int flags = modifier_keys_;
         if (!(flags & 2)) {
             delta = 1;
         } else {
@@ -465,82 +465,82 @@ int EditBox::on_key_down(int key) {
                 if (p) delta = &text_[pos] - p;
             }
         }
-        field_B44_ -= delta;
-        if (field_B44_ < field_B18_) field_B18_ = field_B44_;
-        if (!(flags & 1)) field_B40_ = field_B44_;
+        cursor_ -= delta;
+        if (cursor_ < first_visible_) first_visible_ = cursor_;
+        if (!(flags & 1)) selection_start_ = cursor_;
         redraw();
         break;
     }
     case 8:
-        if (field_B38_) {
+        if (modifier_keys_) {
             MessageBeep(0);
             return 1;
         }
-        if (field_B44_ != field_B40_) {
-            if (field_B40_ < field_B44_) {
-                memmove(&text_[field_B40_], &text_[field_B44_], strlen(&text_[field_B44_]) + 1);
-                field_B44_ = field_B40_ + 1;
+        if (cursor_ != selection_start_) {
+            if (selection_start_ < cursor_) {
+                memmove(&text_[selection_start_], &text_[cursor_], strlen(&text_[cursor_]) + 1);
+                cursor_ = selection_start_ + 1;
             } else {
-                memmove(&text_[field_B44_], &text_[field_B40_], strlen(&text_[field_B40_]) + 1);
-                ++field_B44_;
+                memmove(&text_[cursor_], &text_[selection_start_], strlen(&text_[selection_start_]) + 1);
+                ++cursor_;
             }
         } else {
-            if (!field_B44_) {
+            if (!cursor_) {
                 MessageBeep(0);
                 return 1;
             }
-            if (text_[field_B44_]) {
-                memmove(&text_[field_B44_ - 1], &text_[field_B44_], strlen(&text_[field_B44_]) + 1);
+            if (text_[cursor_]) {
+                memmove(&text_[cursor_ - 1], &text_[cursor_], strlen(&text_[cursor_]) + 1);
             } else {
-                text_[field_B44_ - 1] = 0;
+                text_[cursor_ - 1] = 0;
             }
         }
-        --field_B44_;
-        field_B40_ = field_B44_;
-        if (field_B44_ < field_B18_) field_B18_ = field_B44_;
+        --cursor_;
+        selection_start_ = cursor_;
+        if (cursor_ < first_visible_) first_visible_ = cursor_;
         redraw();
         break;
     case 0x2e:
-        if (field_B38_) {
+        if (modifier_keys_) {
             MessageBeep(0);
             return 1;
         }
-        if (field_B44_ != field_B40_) {
-            if (field_B40_ < field_B44_) {
-                memmove(&text_[field_B40_], &text_[field_B44_], strlen(&text_[field_B44_]) + 1);
-                field_B44_ = field_B40_;
+        if (cursor_ != selection_start_) {
+            if (selection_start_ < cursor_) {
+                memmove(&text_[selection_start_], &text_[cursor_], strlen(&text_[cursor_]) + 1);
+                cursor_ = selection_start_;
             } else {
-                memmove(&text_[field_B44_], &text_[field_B40_], strlen(&text_[field_B40_]) + 1);
+                memmove(&text_[cursor_], &text_[selection_start_], strlen(&text_[selection_start_]) + 1);
             }
         } else {
-            if (!text_[field_B44_]) {
+            if (!text_[cursor_]) {
                 MessageBeep(0);
                 return 1;
             }
-            memmove(&text_[field_B44_], &text_[field_B44_ + 1], strlen(&text_[field_B44_ + 1]) + 1);
+            memmove(&text_[cursor_], &text_[cursor_ + 1], strlen(&text_[cursor_ + 1]) + 1);
         }
-        field_B40_ = field_B44_;
-        if (field_B44_ < field_B18_) field_B18_ = field_B44_;
+        selection_start_ = cursor_;
+        if (cursor_ < first_visible_) first_visible_ = cursor_;
         redraw();
         break;
     case 0x24:
-        field_B44_ = 0;
-        if (!(field_B38_ & 1)) field_B40_ = 0;
-        field_B18_ = 0;
+        cursor_ = 0;
+        if (!(modifier_keys_ & 1)) selection_start_ = 0;
+        first_visible_ = 0;
         redraw();
         return 1;
     case 0x23: {
-        field_B44_ = strlen(text_);
-        if (!(field_B38_ & 1)) field_B40_ = field_B44_;
-        char *p = &text_[field_B44_];
+        cursor_ = strlen(text_);
+        if (!(modifier_keys_ & 1)) selection_start_ = cursor_;
+        char *p = &text_[cursor_];
         while (p > text_) {
             int available = dib_.bmiHeader.biWidth;
             int width = Buffer::text_width(p);
-            if (width >= available - field_B34_ * 2) break;
+            if (width >= available - text_inset_ * 2) break;
             --p;
         }
         if (p != text_) ++p;
-        field_B18_ = static_cast<int>(p - text_);
+        first_visible_ = static_cast<int>(p - text_);
         redraw();
         return 1;
     }
@@ -563,7 +563,7 @@ void EditBox::on_dialog_focus(int focused) {
         time_.start();
     } else {
         stop_edit_timer(&time_);
-        field_B48_ = 0;
+        overwrite_mode_ = 0;
     }
     redraw();
 }
@@ -574,7 +574,7 @@ void EditBox::on_dialog_focus(int focused) {
 // symbol    ?caret_callback@EditBox@@SAXH@Z
 void __cdecl EditBox::caret_callback(int edit_box_address) {
     EditBox *const box = reinterpret_cast<EditBox *>(edit_box_address);
-    box->field_B48_ = box->field_B48_ == 0;
+    box->overwrite_mode_ = box->overwrite_mode_ == 0;
     box->redraw();
 }
 
@@ -585,9 +585,9 @@ void __cdecl EditBox::caret_callback(int edit_box_address) {
 // symbol    ?on_left_down@EditBox@@UAEXHH@Z
 void EditBox::on_left_down(int x, int) {
     grab_pointer();
-    field_B44_ = text_position(x);
+    cursor_ = text_position(x);
     if ((GetAsyncKeyState(VK_SHIFT) & 0x8000) == 0) {
-        field_B40_ = field_B44_;
+        selection_start_ = cursor_;
     }
     redraw();
 }
@@ -605,7 +605,7 @@ void EditBox::on_left_up(int x, int) {
     if (Win::pointer_owner4_ == this) {
         Win::pointer_owner4_ = 0;
     }
-    field_B44_ = text_position(x);
+    cursor_ = text_position(x);
     redraw();
 }
 
@@ -617,7 +617,7 @@ void EditBox::on_left_up(int x, int) {
 void EditBox::on_mouse_move(int x, int) {
     if (Win::pointer_owner3_ == this ||
         (Win::pointer_owner4_ == this && Win::pointer_owner3_ != 0 && Win::pointer_owner4_ != 0)) {
-        field_B44_ = text_position(x);
+        cursor_ = text_position(x);
         redraw();
     }
 }
@@ -630,23 +630,23 @@ void EditBox::on_mouse_move(int x, int) {
 // symbol    ?text_fits@EditBox@@QAEHXZ
 int EditBox::text_fits() {
     char masked[256];
-    if (field_B3C_ & 2) {
+    if (focus_flags_ & 2) {
         masked[0] = 0;
         strcat(masked, text_);
         for (char *p = masked; *p; ++p) *p = '*';
     }
-    if (field_B3C_ & 2) {
+    if (focus_flags_ & 2) {
         int available = dib_.bmiHeader.biWidth;
         int width = Buffer::text_width(masked,
-            field_B44_ - field_B18_);
-        if (width >= available - field_B34_ * 2) {
+            cursor_ - first_visible_);
+        if (width >= available - text_inset_ * 2) {
             return 0;
         }
     } else {
         int available = dib_.bmiHeader.biWidth;
-        int width = Buffer::text_width(text_ + field_B18_,
-            field_B44_ - field_B18_);
-        if (width >= available - field_B34_ * 2) {
+        int width = Buffer::text_width(text_ + first_visible_,
+            cursor_ - first_visible_);
+        if (width >= available - text_inset_ * 2) {
             return 0;
         }
     }
@@ -660,17 +660,17 @@ int EditBox::text_fits() {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00616030.cpp", "Pinned original EditBox table66A038 and direct call/branch evidence"], "reason": "EditBox owns this table override or its direct text helper: pinned primary table66A038 slots12,17,20,21,25,26,51,64 and original direct-call receivers establish ownership. Use existing Win slot signatures without changing their order; text_position returns the EAX index consumed by callers despite the catalogue void label."}
 // symbol    ?text_position@EditBox@@QAEHH@Z
 int EditBox::text_position(int x) {
-    if (x < field_B34_) return field_B18_;
-    x -= field_B34_;
+    if (x < text_inset_) return first_visible_;
+    x -= text_inset_;
     char masked[256];
     char *text;
-    if (field_B3C_ & 2) {
+    if (focus_flags_ & 2) {
         masked[0] = 0;
         strcat(masked, text_);
         for (char *p = masked; *p; ++p) *p = '*';
         text = masked;
     } else {
-        text = text_ + field_B18_;
+        text = text_ + first_visible_;
     }
     if (*text == 0) return 0;
     const int length = static_cast<int>(strlen(text));
@@ -679,9 +679,9 @@ int EditBox::text_position(int x) {
         if (Buffer::text_width(text, count) > x) break;
         ++count;
     }
-    if (count < field_B44_)
-        return field_B18_ + count - 1;
-    return field_B18_ + count;
+    if (count < cursor_)
+        return first_visible_ + count - 1;
+    return first_visible_ + count;
 }
 
 // 616140. Qualified base calls are required: ordinary virtual calls recurse.
@@ -691,7 +691,7 @@ int EditBox::text_position(int x) {
 // symbol    ?pass_dialog_focus@EditBox@@UAEXXZ
 void EditBox::pass_dialog_focus() {
     if (win_parent_ == 0) return;
-    if ((field_B3C_ & 1) != 0 &&
+    if ((focus_flags_ & 1) != 0 &&
         win_parent_->list_.pos() == win_parent_->list_.num() - 1) {
         win_parent_->list_.seek_pos(0);
         win_parent_->Win::pass_dialog_focus();

@@ -22,7 +22,7 @@ public:
     virtual void on_left_click(int x, int y) override;
     // Native66CFCC+22*4→486110. Win's inherited name is still neutral.
     virtual void on_right_click(int x, int y);
-    void UNK1(char *text);
+    void write_page_line(char *text);
     int draw_item(int item, int selected);
     int draw_tech(int tech, RECT *rect, int flags);
     int pick(int faction, int mode, int count, char *section_id);

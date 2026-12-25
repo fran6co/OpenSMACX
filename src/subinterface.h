@@ -49,13 +49,13 @@ class SubInterface {
                                              RECT *) = 0;             // 18
 
  protected:
-  uint32_t field_4_;  // 0x4, used by set_iface_mode/release_iface_mode
+  uint32_t interface_id_;  // 0x4, used by set_iface_mode/release_iface_mode
 };
 
 extern SubInterface *SubInterfaceTable[12];
 
 inline void SubInterface::register_iface(int slot) {
-  field_4_ = slot;
+  interface_id_ = slot;
   SubInterfaceTable[slot] = this;
 }
 

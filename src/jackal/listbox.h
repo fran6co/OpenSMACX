@@ -126,7 +126,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // through ListBox's GraphicWin virtual base in the original image.
   bool has_scroll_flags() const { return (iFlags_ & 0xC) != 0; }
   // ListBox layout computes this existing capacity as visible rows * columns.
-  int visible_item_capacity() const { return static_cast<int>(field_1C_); }
+  int visible_item_capacity() const { return static_cast<int>(visible_count_); }
 
   typedef void (__cdecl *DrawCallback)(GraphicWin *, int, int, int, int, int);
   typedef int (__cdecl *WriteCallback)(GraphicWin *, int, int, RECT *, char *);
@@ -142,15 +142,15 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   void set_draw_callback(DrawCallback draw) { draw_callback_ = draw; }
   // ReportIF 0x004AC140 sets the text palette before inserting rows, then
   // clears selection/row state afterwards. Keep those two effects separate.
-  void set_report_text_color(int color) { field_10_ = color; }
+  void set_report_text_color(int color) { row_text_color_ = color; }
   void reset_report_selection() {
-    field_2C_ = 0;
-    field_14_ = static_cast<uint32_t>(-1);
+    frame_thickness_ = 0;
+    selected_fill_color_ = static_cast<uint32_t>(-1);
   }
   // ReportIF::draw_intel 0x004AC140 stores the selection index through the
   // ListBox object right after a direct field_2C_ store, before the
   // vbtable load (mov [esi+0xa2fc],eax; mov [esi+0xa2e4],-1).
-  void clear_selection_index() { field_14_ = static_cast<uint32_t>(-1); }
+  void clear_selection_index() { selected_fill_color_ = static_cast<uint32_t>(-1); }
   // Provisional name: empty the rows and reset the selection/scroll state.
   // Written whole at three sites in three units (MessageWin::clear
   // 0x004717A0, Datalink::set_cat 0x0042A2C0, FileWin::populate_directory
@@ -162,8 +162,8 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   void clear_items() {
     item_list_.remove_all();
     selected_position_ = 0;
-    field_18_ = 0;
-    field_20_ = 0;
+    first_visible_ = 0;
+    content_extent_ = 0;
   }
   // WORKAROUND(decl): names are ours (the fields are unnamed; the Mac
   // inlines the store). One-value inline setters are alias barriers: the
@@ -171,8 +171,8 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // 0x004DB3A2, Datalink::init 0x00429BAA: +0x2C; FileWin::init 0x00613B21,
   // QuayleWin::on_redraw 0x004961B0: +0x08), where a plain member store lets
   // VC6 hoist the vbptr load above it.
-  void set_list_field_8(uint32_t value) { field_8_ = value; }
-  void set_list_field_2C(uint32_t value) { field_2C_ = value; }
+  void set_selection_changed(uint32_t value) { selection_changed_ = value; }
+  void set_frame_thickness(uint32_t value) { frame_thickness_ = value; }
   // ReportIF's lab color callback does not replace drawing/filling hooks.
   void set_write_callback(WriteCallback callback) { write_callback_ = callback; }
   void set_selection_callback(WinNotificationCallback callback) {
@@ -236,10 +236,10 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // 0x0060C7D0 ?UNK2@ListBox@@QAEHPAD@Z (336 bytes), implemented in
   // listbox.cpp using Dialog::item_list_ and LinkListEntry's real links.
   // Its malformed head-null/current-nonnull arm retains the pinned [4] read.
-  int UNK2(char *text);
+  int find_text(char *text);
   // 0x0060C1E0, implemented in listbox.cpp. Direction 0..3 selects the
   // four-way row-surface scroll/copy operation.
-  void UNK1(int direction);
+  void shift_rows(int direction);
  public:
   // 0x0060C920, implemented in listbox.cpp.
   int item(char *text, int index);
@@ -314,32 +314,32 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
 
  private:
   // 0x00 is the vbtable pointer, EMITTED by the compiler now.
-  uint32_t field_4_;              // 0x04
-  uint32_t field_8_;              // 0x08
-  uint32_t field_C_;              // 0x0C
-  uint32_t field_10_;             // 0x10
-  uint32_t field_14_;             // 0x14
+  uint32_t multiple_selection_;              // 0x04
+  uint32_t selection_changed_;              // 0x08
+  uint32_t scroll_axes_;              // 0x0C
+  uint32_t row_text_color_;             // 0x10
+  uint32_t selected_fill_color_;             // 0x14
  public:
   // PUBLIC for the same reason field_2C_ below is: Datalink::set_cat clears
   // both straight after emptying the entry list (`mov [esi+0x18], eax` /
   // `mov [esi+0x20], eax`, 0x0042A3C1..0x0042A3C6), with no ListBox call in
   // between, so the stores have to be spelled from outside the class. Access
   // is compile-time only; the static_assert pins the layout.
-  int field_18_;                  // 0x18
+  int first_visible_;                  // 0x18
  private:
-  uint32_t field_1C_;             // 0x1C
+  uint32_t visible_count_;             // 0x1C
  public:
-  uint32_t field_20_;             // 0x20
+  uint32_t content_extent_;             // 0x20
  private:
-  uint32_t field_24_;             // 0x24
-  uint32_t field_28_;             // 0x28
+  uint32_t selected_frame_upper_;             // 0x24
+  uint32_t selected_frame_lower_;             // 0x28
  public:
   // PUBLIC, like Dialog's own carved-out fields: DipEdit::init clears this
   // through the ListBox front (`mov dword ptr [esi+0xa78], eax` at
   // 0x004DB39C) with no call in between, so the access has to be spelled
   // from outside the class. Access is compile-time only; the static_assert
   // below pins the layout.
-  uint32_t field_2C_;             // 0x2C
+  uint32_t frame_thickness_;             // 0x2C
  private:
   DrawCallback draw_callback_;    // 0x30
   WriteCallback write_callback_;  // 0x34

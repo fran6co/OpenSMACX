@@ -61,9 +61,9 @@ class Scroll : public GraphicWin {
   int position() const { return position_; }
   int paging() const { return paging_; }
   void set_paging(int value) { paging_ = value; }
-  void set_field_A30(int value) { field_A30_ = static_cast<uint32_t>(value); }
+  void set_repeat_delay(int value) { repeat_delay_ = static_cast<uint32_t>(value); }
   // Gamma::exec 0x005C9086 stores this word before the next call's pushes: a named setter parameter.
-  void set_field_A64(int value) { field_A64_ = value; }
+  void set_track_color(int value) { track_color_ = value; }
   void compute_thumb_rect(RECT *rect);
   void set_thumb_rect();
 
@@ -88,32 +88,32 @@ class Scroll : public GraphicWin {
   // live range, position, paging and bar-thickness words directly.
   friend class StringBox;
 
-  uint32_t field_A14_;  // 0x0a14
-  uint32_t field_A18_;
+  uint32_t scroll_flags_;  // 0x0a14
+  uint32_t scroll_id_;
   int border_color_;
   int range_minimum_;
   int range_maximum_;
   uint32_t range_reversed_;
   int position_;
-  int field_A30_;
-  uint32_t field_A34_;
-  uint32_t field_A38_;
-  uint32_t field_A3C_;
+  int repeat_delay_;
+  uint32_t repeat_rate_;
+  uint32_t last_step_time_;
+  uint32_t drag_position_;
   int paging_;
-  uint32_t field_A44_;
+  uint32_t page_direction_;
   uint32_t field_A48_;
   RECT thumb_rect_;
   uint32_t color_;
   int bar_thickness_;
   // Gamma::exec writes palette index 0xF8 here; this word is not a Buffer*.
   // RECOVERY_MEMBER: v1 Scroll field_A64_ 0xA64 0x005C8E60
-  int field_A64_;
+  int track_color_;
   uint32_t bevel_thickness_;
   uint32_t bevel_upper_;
   uint32_t bevel_lower_;
   // RECOVERY_MEMBER: v3 Scroll thumb_sprite_ Sprite* 0xA74 0x006066F0
   Sprite *thumb_sprite_;
-  Sprite *field_A78_;
+  Sprite *track_sprite_;
   Sprite *sprite_left_[3];
   Sprite *sprite_up_[3];
   Sprite *sprite_right_[3];

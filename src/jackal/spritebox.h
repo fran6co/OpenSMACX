@@ -165,9 +165,9 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   // 0x0 is this object's own vbtable pointer, EMITTED by the compiler.
   // BasePop::exec writes this mode at 0x602BD2 before attaching Dialogs;
   // its SpriteBox base is Dialogs+0x70. Access does not change the layout.
-  uint32_t field_4_;  // 0x4
+  uint32_t highlight_selected_;  // 0x4
  private:
-  uint32_t field_8_;  // 0x8
+  uint32_t highlight_color_;  // 0x8
   uint8_t field_C_[0x4];  // 0xC
   // Constructed at complete-object +0x10 before list_ (0x0060FF64), then
   // destroyed at GraphicWin-relative -0x7C (0x00610252). Its lifetime is
@@ -180,8 +180,8 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   // them (Dialogs+0x225c/0x2260) with no call in between, so the access has
   // to be spelled from outside the class. Access is compile-time only; the
   // static_assert below pins the layout.
-  uint32_t field_1C_;  // 0x1C
-  uint32_t field_20_;  // 0x20
+  uint32_t scale_numerator_;  // 0x1C
+  uint32_t scale_denominator_;  // 0x20
  private:
   // SpriteBox's embedded sprite list; Dialog::item_list_ remains a distinct
   // StringList of StringStructPayload objects.
@@ -189,16 +189,16 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   // RECOVERY_MEMBER: v2 SpriteBox list_ SpriteList 0x24 0x006108E0
   SpriteList list_;  // 0x24
  private:
-  int field_54_;  // 0x54
-  int field_58_;  // 0x58
-  uint32_t field_5C_;  // 0x5C
-  uint32_t field_60_;  // 0x60
+  int sprite_width_;  // 0x54
+  int sprite_height_;  // 0x58
+  uint32_t label_width_;  // 0x5C
+  uint32_t label_height_;  // 0x60
  public:
   // PUBLIC: BasePop::calculate_dimensions stores the sprite redraw callback
   // (Dialogs+0x22a4) and its two config slots (0x22a8/0x22c0) straight into
   // these, with no call in between. Access is compile-time only.
   DrawCallback redraw_callback_;  // 0x64
-  ClickCallback field_68_;  // original item-click callback at 0x68
+  ClickCallback click_callback_;  // original item-click callback at 0x68
  private:
   // GraphicWin callback receivers are +0x8C; native left handlers read
   // -0x20 and -0x1C respectively, identifying these complete-object slots.

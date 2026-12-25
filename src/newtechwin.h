@@ -77,8 +77,8 @@ class NewTechWin : public GraphicWin {
   RECT ok_button_rect_;  // 0xAF4
   RECT prev_button_rect_;  // 0xB04
   RECT next_button_rect_;  // 0xB14
-  uint32_t field_B24_;  // 0xB24
-  uint32_t field_B28_;  // 0xB28
+  uint32_t technology_id_;  // 0xB24
+  uint32_t other_faction_id_;  // 0xB28
   FlatButton flatButtons_[3];  // 0xB2C
   ButtonGroup buttonGroup_;  // 0x2D10
   StringBox stringBoxes_[4];  // 0x2DA4, 4 * sizeof(StringBox) == 0xAE80

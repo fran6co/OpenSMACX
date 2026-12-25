@@ -199,18 +199,18 @@ int EditGroup::attach(GraphicWin *parent, int x, int y, int flags) {
 
             // Original 0x611DD2 tests AH bit 0x10 of Dialog::style_bits_.
             if ((Dialog::style_bits_ & 0x1000) != 0) {
-                boxes_[index]->field_B3C_ |= 2;
+                boxes_[index]->focus_flags_ |= 2;
             }
             boxes_[index]->set_text_color(Dialog::text_color_a_, Dialog::text_color_b_,
                                           Dialog::text_color_c_, Dialog::text_color_d_);
             boxes_[index]->set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
-            boxes_[index]->field_B14_ = limits_[index];
+            boxes_[index]->max_length_ = limits_[index];
             boxes_[index]->set_text(text_buffers_[index]);
             boxes_[index]->fill_color_ = Dialog::edit_fill_color_;
             boxes_[index]->frame_color1_ = frame_color1_;
             boxes_[index]->frame_color2_ = frame_color2_;
             boxes_[index]->frame_width_ = frame_width_;
-            boxes_[index]->field_B34_ = Dialog::margin_;
+            boxes_[index]->text_inset_ = Dialog::margin_;
             boxes_[index]->select_all();
             boxes_[index]->show(0);
 

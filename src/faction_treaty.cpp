@@ -1771,7 +1771,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
                 continue;
             }
             diplomacy_check(i, faction_id, 0);
-            if (DiploScratchFAA0) {
+            if (DiploAttackChance) {
                 if (has_treaty(faction_id, i, 0x20)
                     || (PlayersData[faction_id].extension_words_[PD_FLAGS_EXT] & 0x20)
                     || (PlayersData[i].diff_level > 4 && (GameDataStateStorage.fields_.game_rules_ & 0x40))) {
@@ -1824,7 +1824,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
                 && !has_treaty(faction_id, i, DTREATY_VENDETTA)) {
                 if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
                     diplomacy_check(i, faction_id, 0);
-                    if (DiploScratchFA60 || has_treaty(faction_id, i, 0x20)
+                    if (DiploHostility || has_treaty(faction_id, i, 0x20)
                         || DiploFriction + PlayersData[i].integrity_blemishes * 2 + score
                                >= (9 - PlayersData[faction_id].ai_fight) * 2) {
                         if (has_treaty(faction_id, i, DTREATY_TREATY)) {

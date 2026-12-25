@@ -501,15 +501,15 @@ BasePop::BasePop() {
         }
     }
 
-    field_21C8_ = 0;
+    picture_width_ = 0;
     control_x_ = -1;
     ok_text_ = 0;
     cancel_text_ = 0;
     owner_window_ = this;
-    field_20F4_ = 0;
+    queued_button_count_ = 0;
     selected_id_ = 0;
     popup_flags_ = 0;
-    field_30AC_ = 0;
+    auto_hide_value_ = 0;
     value_ = -1;
     // Eight contiguous dwords: VC6 turns this loop into the image's
     // `rep stosd` (a memset call schedules the edi setup differently).
@@ -527,18 +527,18 @@ BasePop::BasePop() {
     sprite_.close();
 
     caller_sprite_ = 0;
-    field_214C_ = BasePopDefaultField2148[1];
-    field_2148_ = BasePopDefaultField2148[0];
-    field_30B0_ = 0;
+    center_sprite_ = BasePopDefaultField2148[1];
+    background_sprite_ = BasePopDefaultField2148[0];
+    button_count_ = 0;
     popup_x_ = 0;
     popup_y_ = 0;
     popup_width_ = 0;
     popup_height_ = 0;
-    field_30C4_ = 0;
+    dialogs_height_ = 0;
     field_30C8_ = 0;
     button_width_ = 0;
     button_height_ = 0;
-    field_30D4_ = 0;
+    text_height_ = 0;
     picture_inset_x_ = 0;
     picture_inset_y_ = 0;
     padding_ = 0;
@@ -549,10 +549,10 @@ BasePop::BasePop() {
     margin_right_ = 0;
     loc_a_ = 0x1000;
     loc_b_ = 0x1000;
-    field_3100_ = 0;
+    pressed_button_id_ = 0;
     picture_scale_ = BasePopDefaultField3104[0];
     picture_divisor_ = BasePopDefaultField3104[1];
-    field_310C_ = BasePopDefaultField3104[2];
+    background_color_ = BasePopDefaultField3104[2];
     string_font1_ = BasePopDefaultStringFonts[0];
     string_color_a_ = static_cast<int>(BasePopDefaultStringColors[0][0]);
     string_color_b_ = static_cast<int>(BasePopDefaultStringColors[1][0]);
@@ -591,12 +591,12 @@ BasePop::BasePop() {
     button_color_3b_ = static_cast<int>(BasePopDefaultButtonColors[1][2]);
     button_color_3c_ = static_cast<int>(BasePopDefaultButtonColors[2][2]);
     button_color_3d_ = static_cast<int>(BasePopDefaultButtonColors[3][2]);
-    field_31A0_ = BasePopButtonDefaults[BasePopButtonSetting::Color].color;
-    field_31A4_ = BasePopButtonDefaults[BasePopButtonSetting::Upper].value;
-    field_31A8_ = BasePopButtonDefaults[BasePopButtonSetting::Lower].value;
-    field_31AC_ = BasePopButtonDefaults[BasePopButtonSetting::Thickness].value;
-    field_31B0_ = BasePopDefaultField31B0[0];
-    field_31B4_ = BasePopDefaultField31B0[1];
+    button_color_ = BasePopButtonDefaults[BasePopButtonSetting::Color].color;
+    button_bevel_upper_ = BasePopButtonDefaults[BasePopButtonSetting::Upper].value;
+    button_bevel_lower_ = BasePopButtonDefaults[BasePopButtonSetting::Lower].value;
+    button_bevel_thickness_ = BasePopButtonDefaults[BasePopButtonSetting::Thickness].value;
+    button_frame_color_ = BasePopDefaultField31B0[0];
+    button_frame_color_alt_ = BasePopDefaultField31B0[1];
     fallback_parent_window_ = 0;
     fallback_parent_window_ = BasePopDefaultField322C;
     external_window_ = BasePopDefaultExternalWindow;
@@ -679,7 +679,7 @@ void BasePop::close() {
     dialogs_.EditGroup::close();
     GraphicWin::close();
 
-    field_20F4_ = 0;
+    queued_button_count_ = 0;
     sprite_.close();
     caller_sprite_ = 0;
     selected_id_ = 0;
@@ -689,7 +689,7 @@ void BasePop::close() {
         free_if_set(owned_text_);
         owned_text_ = 0;
     }
-    field_21C8_ = 0;
+    picture_width_ = 0;
     control_x_ = -1;
 
     // Original601070/601082 dispatch each embedded button's close.
@@ -714,16 +714,16 @@ void BasePop::close() {
     default_padding_ = BasePopDefaultField21C0[0];
     default_button_gap_ = BasePopDefaultField21C0[1];
 
-    field_30B0_ = 0;
+    button_count_ = 0;
     popup_x_ = 0;
     popup_y_ = 0;
     popup_width_ = 0;
     popup_height_ = 0;
-    field_30C4_ = 0;
+    dialogs_height_ = 0;
     field_30C8_ = 0;
     button_width_ = 0;
     button_height_ = 0;
-    field_30D4_ = 0;
+    text_height_ = 0;
     picture_inset_x_ = 0;
     picture_inset_y_ = 0;
     padding_ = 0;
@@ -733,14 +733,14 @@ void BasePop::close() {
     margin_left_ = 0;
     margin_right_ = 0;
     popup_flags_ = 0;
-    field_30AC_ = 0;
+    auto_hide_value_ = 0;
     loc_a_ = 0x1000;
     loc_b_ = 0x1000;
-    field_3100_ = 0;
+    pressed_button_id_ = 0;
 
     picture_scale_ = BasePopDefaultField3104[0];
     picture_divisor_ = BasePopDefaultField3104[0];
-    field_310C_ = BasePopDefaultField3104[2];
+    background_color_ = BasePopDefaultField3104[2];
     string_font1_ = BasePopDefaultStringFonts[0];
     string_color_a_ = BasePopDefaultStringColors[0][0];
     string_color_b_ = BasePopDefaultStringColors[1][0];
@@ -780,16 +780,16 @@ void BasePop::close() {
     button_color_3b_ = BasePopDefaultButtonColors[1][2];
     button_color_3c_ = BasePopDefaultButtonColors[2][2];
     button_color_3d_ = BasePopDefaultButtonColors[3][2];
-    field_31A4_ = BasePopButtonDefaults[BasePopButtonSetting::Upper].value;
-    field_31A8_ = BasePopButtonDefaults[BasePopButtonSetting::Lower].value;
-    field_31AC_ = BasePopButtonDefaults[BasePopButtonSetting::Thickness].value;
-    field_31B0_ = BasePopDefaultField31B0[0];
-    field_31B4_ = BasePopDefaultField31B0[1];
-    field_214C_ = BasePopDefaultField2148[1];
-    field_2148_ = BasePopDefaultField2148[0];
+    button_bevel_upper_ = BasePopButtonDefaults[BasePopButtonSetting::Upper].value;
+    button_bevel_lower_ = BasePopButtonDefaults[BasePopButtonSetting::Lower].value;
+    button_bevel_thickness_ = BasePopButtonDefaults[BasePopButtonSetting::Thickness].value;
+    button_frame_color_ = BasePopDefaultField31B0[0];
+    button_frame_color_alt_ = BasePopDefaultField31B0[1];
+    center_sprite_ = BasePopDefaultField2148[1];
+    background_sprite_ = BasePopDefaultField2148[0];
     fallback_parent_window_ = 0;
     fallback_parent_window_ = BasePopDefaultField322C;
-    field_31A0_ = BasePopButtonDefaults[BasePopButtonSetting::Color].color;
+    button_color_ = BasePopButtonDefaults[BasePopButtonSetting::Color].color;
 
     external_window_ = BasePopDefaultExternalWindow;
     default_loc_a_ = BasePopDefaultLocX;
@@ -1048,11 +1048,12 @@ int BasePop::button(char *text) {
     if ( list->add(text, 0) != 0) {
         return 1;
     }
-    ++field_20F4_;
+    ++queued_button_count_;
     return 0;
 }
 
 // ORIGINAL: 0x00601A40 ?UNK1@BasePop@@QAEHPAD@Z 0x00601A40-0x00601AB1 FILE BYTE_EXACT
+// symbol    ?set_owned_text@BasePop@@QAEHPAD@Z
 // size      113 bytes
 // prototype int (__thiscall ?UNK1@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
 // callers   0   call targets   4
@@ -1065,7 +1066,7 @@ int BasePop::button(char *text) {
 //         frees the old heap string, allocates `strlen(text) + 1`, and
 //         strcat's the new text in.
 
-int BasePop::UNK1(char *text) {
+int BasePop::set_owned_text(char *text) {
     if (text == 0) {
         return 3;
     }
@@ -1151,9 +1152,9 @@ void BasePop::set_height(int height) {
     // gone. Measured BYTE_EXACT here.
     if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
         Win::screen_width_ >= 0x400) {
-        dialogs_.set_field_30((height * 3) / 2);
+        dialogs_.set_requested_height((height * 3) / 2);
     } else {
-        dialogs_.set_field_30(height);
+        dialogs_.set_requested_height(height);
     }
 }
 
@@ -1188,9 +1189,9 @@ void BasePop::set_width(int width) {
     // `list_box_.Dialog::style_bits_ &= ~4` is the same form.
     if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
         Win::screen_width_ >= 0x400) {
-        dialogs_.set_field_2C((width * 3) / 2);
+        dialogs_.set_requested_width((width * 3) / 2);
     } else {
-        dialogs_.set_field_2C(width);
+        dialogs_.set_requested_width(width);
     }
 }
 
@@ -1419,7 +1420,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
             if (strnicmp(tok + 1, "caption", 7) == 0) {
                 purge_spaces(tok + 8);
                 purge_leading(tok + 8);
-                UNK1(tok + 8);
+                set_owned_text(tok + 8);
                 continue;
             }
             if (strnicmp(tok + 1, "checkbox", 8) == 0) {
@@ -1470,7 +1471,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
             if (strnicmp(tok + 1, "extra", 5) == 0) {
                 purge_spaces(tok + 6);
                 purge_leading(tok + 6);
-                field_30AC_ = atoi(tok + 6);
+                auto_hide_value_ = atoi(tok + 6);
                 continue;
             }
             // The five sound directives come in a/b pairs: a '2' right after
@@ -1503,7 +1504,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 }
                 purge_spaces(token);
                 purge_leading(token);
-                text_block_[which].field_108_ = atol(token);
+                text_block_[which].volume_ = atol(token);
                 continue;
             }
             if (strnicmp(tok + 1, "pitch", 5) == 0) {
@@ -1516,7 +1517,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 }
                 purge_spaces(token);
                 purge_leading(token);
-                text_block_[which].field_110_ = atoi(token);
+                text_block_[which].pitch_ = atoi(token);
                 continue;
             }
             if (strnicmp(tok + 1, "fade", 4) == 0) {
@@ -1529,7 +1530,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 }
                 purge_spaces(token);
                 purge_leading(token);
-                text_block_[which].field_10C_ = atol(token);
+                text_block_[which].fade_time_ = atol(token);
                 continue;
             }
             if (strnicmp(tok + 1, "pan", 3) == 0) {
@@ -1542,7 +1543,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 }
                 purge_spaces(token);
                 purge_leading(token);
-                text_block_[which].field_114_ = atoi(token);
+                text_block_[which].pan_ = atoi(token);
                 continue;
             }
             if (strnicmp(tok + 1, "sprite", 6) == 0) {
@@ -1714,18 +1715,18 @@ Purpose: Run the popup modally: size and position it, lay out its two caption
 // while ECX holds the show receiver at 0x602F54..0x602F9A.
 inline void BasePop::apply_button_bevel() {
   FlatButton *button = &flat_button1_;
-  const uint32_t color = field_31A0_;
+  const uint32_t color = button_color_;
   button->color_ = color;
-  const uint32_t bevel_upper = field_31A4_;
+  const uint32_t bevel_upper = button_bevel_upper_;
   button->bevel_upper_ = bevel_upper;
-  const uint32_t bevel_lower = field_31A8_;
+  const uint32_t bevel_lower = button_bevel_lower_;
   button->bevel_lower_ = bevel_lower;
-  const uint32_t bevel_thickness = field_31AC_;
+  const uint32_t bevel_thickness = button_bevel_thickness_;
   button->bevel_thickness_ = bevel_thickness;
-  const uint32_t field_A94 = field_31B0_;
-  button->field_A94_ = field_A94;
-  const uint32_t field_A98 = field_31B4_;
-  button->field_A98_ = field_A98;
+  const uint32_t field_A94 = button_frame_color_;
+  button->frame_color_ = field_A94;
+  const uint32_t field_A98 = button_frame_color_alt_;
+  button->frame_color_alt_ = field_A98;
 }
 
 // WORKAROUND(volatile): the three button paths at 0x602D6B, 0x6030E1 and
@@ -1948,7 +1949,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         // Attach the selected control below the freshly drawn text. The original
         // ignores attachment failure and still publishes the shared window.
         y = static_cast<int>(PopupLastDrawnBottom);
-        if (field_30D4_ != 0) {
+        if (text_height_ != 0) {
             y += button_gap_;
         }
         if (control_x_ < 0) {
@@ -1960,7 +1961,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             if ((popup_flags_ & 0x800000) != 0) {
                 dialogs_.Dialog::style_bits_ |= 0x1000;
             }
-            dialogs_.SpriteBox::field_4_ = exec_attach_flags(popup_flags_) & 0x800;  // WORKAROUND(inline): see exec_attach_flags
+            dialogs_.SpriteBox::highlight_selected_ = exec_attach_flags(popup_flags_) & 0x800;  // WORKAROUND(inline): see exec_attach_flags
             dialogs_.Dialogs::attach(
                 dialogs_.kind_, owner_window_, x, y,
                 static_cast<int>((popup_style_ & 0x40) | 0x80000));
@@ -1988,7 +1989,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                         x = flags - (button_gap_ + static_cast<int>(button_width_));
                     } else {
                         x = flags + (button_gap_ + static_cast<int>(button_width_)) *
-                                        static_cast<int>(field_20F4_);
+                                        static_cast<int>(queued_button_count_);
                     }
                 }
 
@@ -2035,7 +2036,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             // THE ITEM ROWS ALWAYS RESTART FROM THE ORIGIN.
             x = flags;
             if (flags < 0) {
-                x = flags - button_step() * (field_30B0_ - 1);
+                x = flags - button_step() * (button_count_ - 1);
             }
 
             // ONE ROW PER ITEM. item_buttons_ is the row the ctor clears with its
@@ -2064,12 +2065,12 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                                                       button_color_2c_, button_color_2d_);
                 item_buttons_[index]->set_text_color3(button_color_3a_, button_color_3b_,
                                                       button_color_3c_, button_color_3d_);
-                item_buttons_[index]->color_ = field_31A0_;
-                item_buttons_[index]->bevel_upper_ = field_31A4_;
-                item_buttons_[index]->bevel_lower_ = field_31A8_;
-                item_buttons_[index]->bevel_thickness_ = field_31AC_;
-                item_buttons_[index]->field_A94_ = field_31B0_;
-                item_buttons_[index]->field_A98_ = field_31B4_;
+                item_buttons_[index]->color_ = button_color_;
+                item_buttons_[index]->bevel_upper_ = button_bevel_upper_;
+                item_buttons_[index]->bevel_lower_ = button_bevel_lower_;
+                item_buttons_[index]->bevel_thickness_ = button_bevel_thickness_;
+                item_buttons_[index]->frame_color_ = button_frame_color_;
+                item_buttons_[index]->frame_color_alt_ = button_frame_color_alt_;
                 item_buttons_[index]->show(0);
                 x += button_step();
             }
@@ -2077,7 +2078,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             if ((popup_flags_ & 0x40) != 0) {
                 x = flags;
                 if (flags >= 0) {
-                    x = flags + button_step() * (field_30B0_ - 1);
+                    x = flags + button_step() * (button_count_ - 1);
                 }
 
                 // THE CANCEL CAPTION, or the default. The fallback sizes for
@@ -2125,12 +2126,12 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 BasePop *button_owner;
                 BasePop *&popup = button_owner;
                 popup = this;
-                popup->flat_button2_.color_ = field_31A0_;
-                popup->flat_button2_.bevel_upper_ = field_31A4_;
-                popup->flat_button2_.bevel_lower_ = field_31A8_;
-                popup->flat_button2_.bevel_thickness_ = field_31AC_;
-                popup->flat_button2_.field_A94_ = field_31B0_;
-                popup->flat_button2_.field_A98_ = field_31B4_;
+                popup->flat_button2_.color_ = button_color_;
+                popup->flat_button2_.bevel_upper_ = button_bevel_upper_;
+                popup->flat_button2_.bevel_lower_ = button_bevel_lower_;
+                popup->flat_button2_.bevel_thickness_ = button_bevel_thickness_;
+                popup->flat_button2_.frame_color_ = button_frame_color_;
+                popup->flat_button2_.frame_color_alt_ = button_frame_color_alt_;
                 flat_button2_.show(0);
             }
         }
@@ -2289,12 +2290,12 @@ int BasePop::calculate_dimensions() {
 
     // THE TWO ROW-COUNT GROWS: one for the fallout bit, one for a popup that
     // is neither wide-screen-scaled nor hyperlinked.
-    field_30B0_ = field_20F4_;
+    button_count_ = queued_button_count_;
     if ((popup_flags_ & 0x40) != 0) {
-        ++field_30B0_;
+        ++button_count_;
     }
     if ((popup_flags_ & 0x10100) == 0) {
-        ++field_30B0_;
+        ++button_count_;
     }
 
     // The dialog's inset: the wide-screen 3/2 grow applies only when the
@@ -2375,7 +2376,7 @@ int BasePop::calculate_dimensions() {
         const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
                           - default_right - left;
         dialogs_.Dialog::requested_width_ = width;
-        const int shrink = field_30B0_ != 0 ? button_height_ : 0;
+        const int shrink = button_count_ != 0 ? button_height_ : 0;
         // WORKAROUND(decl): subtract through a reference to load the
         // bottom margin before the top one at 0x603AAB and 0x603AB1.
         int available_height = dialog_height_;
@@ -2418,7 +2419,7 @@ int BasePop::calculate_dimensions() {
             popup_width_ = offset;
         }
     }
-    field_30C4_ = dialogs_.Dialog::laid_out_height_;
+    dialogs_height_ = dialogs_.Dialog::laid_out_height_;
     // The kind decides which sub-dialog this popup configures. `double_click`
     // is the notification each of the three slots receives.
     // WORKAROUND(inline): these six dialogs() calls keep the side
@@ -2446,13 +2447,13 @@ int BasePop::calculate_dimensions() {
         }
         break;
       case 9:
-        dialogs().SpriteBox::field_68_ =
+        dialogs().SpriteBox::click_callback_ =
             sprite_click_callback_;
         dialogs().SpriteBox::double_click_callback_ =
             sprite_double_click_callback_;
         dialogs_.SpriteBox::set_redraw_callback(redraw_callback_);
-        dialogs_.SpriteBox::field_20_ = picture_divisor_;               // 0x2260
-        dialogs().SpriteBox::field_1C_ = picture_scale_;               // 0x225c
+        dialogs_.SpriteBox::scale_denominator_ = picture_divisor_;               // 0x2260
+        dialogs().SpriteBox::scale_numerator_ = picture_scale_;               // 0x225c
         break;
       default:
         if (value_ != -1) {
@@ -2471,16 +2472,16 @@ int BasePop::calculate_dimensions() {
     // it to every wrap call that follows.
     unit_ids_.seek_pos(0);
     const int text_left =
-        popup_width_ - picture_inset_x_ - field_21C8_ - padding_ * 2;
+        popup_width_ - picture_inset_x_ - picture_width_ - padding_ * 2;
 
     int wrap_kind = unit_ids_.current_flags();
-    field_30D4_ = 0;
+    text_height_ = 0;
     if (wrap_kind == 3) {
-        field_30D4_ += owner_window_->text_line_height();
+        text_height_ += owner_window_->text_line_height();
         owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
     } else if (wrap_kind == 2) {
         char *text = unit_ids_.current_text();
-        field_30D4_ += owner_window_->wrap_height(text, text_left);
+        text_height_ += owner_window_->wrap_height(text, text_left);
         owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
     } else {
         char *text = unit_ids_.current_text();
@@ -2498,13 +2499,13 @@ int BasePop::calculate_dimensions() {
         // current entry's text afresh (`head_ ? payload->text : 0`).
         int kind = unit_ids_.current_flags();
         if (kind != 0) {
-            field_30D4_ += owner_window_->wrap_height_flying_flush();
+            text_height_ += owner_window_->wrap_height_flying_flush();
             if (kind == 2) {
-                field_30D4_ += wrap_height(text, text_left);
+                text_height_ += wrap_height(text, text_left);
                 owner_window_->wrap_height_flying(static_cast<char *>(0),
                                                   text_left);
             } else if (kind == 3) {
-                field_30D4_ += owner_window_->text_line_height();
+                text_height_ += owner_window_->text_line_height();
                 owner_window_->wrap_height_flying(static_cast<char *>(0),
                                                   text_left);
             } else {
@@ -2515,17 +2516,17 @@ int BasePop::calculate_dimensions() {
         }
     }
 
-    field_30D4_ += owner_window_->wrap_height_flying_flush();
-    const int text_height = field_30D4_;
+    text_height_ += owner_window_->wrap_height_flying_flush();
+    const int text_height = text_height_;
 
-    if (field_30B0_ != 0) {
+    if (button_count_ != 0) {
         // One row of slack per line, rounded to the font's four-byte grid.
         button_height_ = (button_height * 8 - button_height) / 4;
         // SIGNED: the image divides with `cdq / idiv`, and the fields are
         // stored as unsigned dwords, so every operand is widened here.
         button_width_ =
-            (popup_width_ - padding_ * 2 - (field_30B0_ - 1) * button_gap_) /
-            field_30B0_;
+            (popup_width_ - padding_ * 2 - (button_count_ - 1) * button_gap_) /
+            button_count_;
     } else {
         button_height_ = 0;
         button_width_ = 0;
@@ -2561,10 +2562,10 @@ int BasePop::calculate_dimensions() {
         const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
                           - margin_left_ - right_margin;
         dialogs_.Dialog::requested_width_ = width;
-        int top = field_30D4_ > static_cast<int>(picture_inset_y_)
-                     ? field_30D4_
+        int top = text_height_ > static_cast<int>(picture_inset_y_)
+                     ? text_height_
                      : static_cast<int>(picture_inset_y_);
-        int height = dialog_height_ - (field_30B0_ != 0 ? button_height_ : 0) -
+        int height = dialog_height_ - (button_count_ != 0 ? button_height_ : 0) -
                      top - margin_bottom_ - margin_top_;
         if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
             Win::screen_width_ >= 0x400) {
@@ -2580,15 +2581,15 @@ int BasePop::calculate_dimensions() {
         popup_width_ = dialog_width_;
         popup_height_ = dialog_height_;
         if (dialogs_.kind_ == -1) {
-            field_30C4_ = 0;
+            dialogs_height_ = 0;
             dialogs_.Dialog::laid_out_height_ = 0;
         }
     } else {
-        int top = field_30D4_ > static_cast<int>(picture_inset_y_)
-                     ? field_30D4_
+        int top = text_height_ > static_cast<int>(picture_inset_y_)
+                     ? text_height_
                      : static_cast<int>(picture_inset_y_);
-        popup_height_ = field_30C4_ + padding_ * 2 + top + button_height_;
-        if (field_30C4_ != 0) {
+        popup_height_ = dialogs_height_ + padding_ * 2 + top + button_height_;
+        if (dialogs_height_ != 0) {
             popup_height_ += button_gap_;
         }
         if (button_height_ != 0) {
@@ -2608,7 +2609,7 @@ int BasePop::calculate_dimensions() {
     edge += picture_inset_x_;
     BasePopLastRightEdge = edge;
     PopupLastDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
-                         padding_ + field_30D4_ + margin_top_;
+                         padding_ + text_height_ + margin_top_;
     return 0;
 }
 
@@ -2653,10 +2654,10 @@ void BasePop::on_button_clicked(int button_id) {
         // Both close commands end the modal pump.
         // fall through
     case -1:
-        field_3100_ = 0;
+        pressed_button_id_ = 0;
         break;
     default:
-        field_3100_ = button_id;
+        pressed_button_id_ = button_id;
         break;
     }
     if ((popup_flags_ & 0x100) == 0) {
@@ -2839,7 +2840,7 @@ void __cdecl BasePop::double_click(int button_id) {
                     }
                 }
             }
-            pop->field_3100_ = 0;
+            pop->pressed_button_id_ = 0;
             if ((flags & 0x100) == 0) {
                 // Release the modal receiver: an attached external window,
                 // or the popup itself. This is not a redraw or teardown.
@@ -3627,7 +3628,7 @@ void BasePop::on_redraw() {
     clear_links();
 
     const int border = padding_;
-    int right = padding_ + margin_left_ + field_21C8_;
+    int right = padding_ + margin_left_ + picture_width_;
     // The same edge before the external-window position is folded in - the
     // pair the clamps at the end measure the text height against. Two names
     // for it, because the clamps read the base while the draws read the one
@@ -3640,27 +3641,27 @@ void BasePop::on_redraw() {
         if (on_draw_background() == 0) {
             // The background: tile the popup's own picture when there is one
             // and the popup is drawing into itself, otherwise a flat fill.
-            if (field_2148_ != 0 && external_window_ == 0) {
-                tile(field_2148_, 0, 0, 0, 0, dib_.bmiHeader.biWidth,
+            if (background_sprite_ != 0 && external_window_ == 0) {
+                tile(background_sprite_, 0, 0, 0, 0, dib_.bmiHeader.biWidth,
                      -dib_.bmiHeader.biHeight);
             } else {
-                GraphicWin::fill(field_310C_);
+                GraphicWin::fill(background_color_);
             }
         }
 
-        if (external_window_ == 0 && field_214C_ != 0 &&
-            field_214C_->iSpriteWidth_ < dib_.bmiHeader.biWidth &&
-            field_214C_->iSpriteHeight_ < -dib_.bmiHeader.biHeight) {
+        if (external_window_ == 0 && center_sprite_ != 0 &&
+            center_sprite_->iSpriteWidth_ < dib_.bmiHeader.biWidth &&
+            center_sprite_->iSpriteHeight_ < -dib_.bmiHeader.biHeight) {
             // Centred on the surface, its height measured against the DIB's
             // top-down (negative) biHeight.
-            field_214C_->draw(
-                static_cast<Buffer *>(this), field_214C_->cTransparentIndex_,
+            center_sprite_->draw(
+                static_cast<Buffer *>(this), center_sprite_->cTransparentIndex_,
                 // The image divides this centring term signed (cdq/sub/sar
                 // at 0x00604BD9): field_21C8_ is an int.
-                (dib_.bmiHeader.biWidth - field_214C_->iWidth_ -
-                 field_21C8_) / 2 +
-                    field_21C8_,
-                -((field_214C_->iHeight_ + dib_.bmiHeader.biHeight) / 2), 1, 1);
+                (dib_.bmiHeader.biWidth - center_sprite_->iWidth_ -
+                 picture_width_) / 2 +
+                    picture_width_,
+                -((center_sprite_->iHeight_ + dib_.bmiHeader.biHeight) / 2), 1, 1);
         }
     } else {
         on_draw_background();
@@ -3689,9 +3690,9 @@ void BasePop::on_redraw() {
     }
 
     right += picture_inset_x_;
-    if (field_30D4_ == 0) {
+    if (text_height_ == 0) {
         // No text to lay out: publish the picture's extent and stop.
-        BasePopLastRightEdge = right - picture_inset_x_ - field_21C8_;
+        BasePopLastRightEdge = right - picture_inset_x_ - picture_width_;
         // Both clamps compare signed in the image (jle at 0x00604CBD, jg at
         // 0x00604E29): picture_inset_y_ is an int.
         if (bottom > picture_inset_y_ + own_bottom) {
@@ -3716,11 +3717,11 @@ void BasePop::on_redraw() {
                             string_font4_);
 
     const int text_left = -padding_ * 2 - margin_right_ + popup_width_ -
-                          picture_inset_x_ - margin_left_ - field_21C8_;
+                          picture_inset_x_ - margin_left_ - picture_width_;
     const int height = owner_window_->write_strings(&unit_ids_, right, bottom,
                                                     text_left, 0);
 
-    BasePopLastRightEdge = right - picture_inset_x_ - field_21C8_;
+    BasePopLastRightEdge = right - picture_inset_x_ - picture_width_;
     // The floor is a max-style ternary: the image stores height first and
     // then the floor over it, reading picture_inset_y_ before the first store.
     PopupLastDrawnBottom = height > picture_inset_y_ + own_bottom
@@ -3757,6 +3758,7 @@ BasePop *BasePop::basepop_alloc() {
 /*
 Purpose: Measure the widest string the popup will draw.
 // ORIGINAL: 0x00604EA0 ?UNK2@BasePop@@QAEHXZ 0x00604EA0-0x0060500A FILE BYTE_EXACT
+// symbol    ?measure_buttons@BasePop@@QAEHXZ
 // size      362 bytes
 // prototype int (__thiscall ?UNK2@BasePop@@QAEHXZ)(BasePop* this)
 // callers   0   call targets   2
@@ -3810,8 +3812,8 @@ Purpose: Measure the widest string the popup will draw.
 // `abs` of a constant folds away under /O2, so seek_pos's two calls can only
 // be reached through a pointer - the same spelling stringstruct.cpp uses.
 
-int BasePop::UNK2() {
-    if (field_30B0_ == 0) {
+int BasePop::measure_buttons() {
+    if (button_count_ == 0) {
         return 0;
     }
 

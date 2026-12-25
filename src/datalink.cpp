@@ -1,4 +1,4 @@
-#define DIALOG_LAYOUT_SETTERS3  // stand-in: see set_field_44 in dialog.h
+#define DIALOG_LAYOUT_SETTERS3  // stand-in: see set_cell_spacing in dialog.h
 /*
  * OpenSMACX - an open source clone of Sid Meier's Alpha Centauri.
  * Copyright (C) 2013-2021 Brendan Casey
@@ -79,7 +79,7 @@ void DatalinkTopPad41();
 // sort_descending, auto_save_debug, sub_63bb20, ...) left general.h and the
 // other headers. fe sweep 2026-11-19, 0-63 pads: exact at 21-51, 53-56, no other
 // function of the unit changes. Re-tune after header batches.
-// After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 32-33, so 33.
+// After the ListBox one-value setters (listbox.h set_selection_changed/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 32-33, so 33.
 // HEADER-PADS: function DatalinkHeaderPad
 void DatalinkHeaderPad0();
 void DatalinkHeaderPad1();
@@ -605,7 +605,7 @@ void Datalink::init() {
     }
 
     caviar_.init();
-    caviar_.set_field_A4(0);
+    caviar_.set_shadow_enabled(0);
     float angles[3];
     angles[0] = 0.0f;
     angles[1] = 0.0f;
@@ -661,9 +661,9 @@ void Datalink::init() {
     expand_rect(&rect, -3, -3);
 
     listBox_.init(&rect, static_cast<Heap *>(0));
-    listBox_.field_8_ = 1;
-    listBox_.set_list_field_2C(0);
-    listBox_.set_field_44(0);
+    listBox_.selection_changed_ = 1;
+    listBox_.set_frame_thickness(0);
+    listBox_.set_cell_spacing(0);
     listBox_.frame_width_ = 0;
     listBox_.set_dialog_font(&font2_, 0, 0);
     listBox_.attach(static_cast<GraphicWin *>(this), rect.left, rect.top,
@@ -782,6 +782,7 @@ Purpose: Combine two values as `a1 * 10000 + a2`.
 
          Touches no field; both operands are arguments.
 // ORIGINAL: 0x0042A020 ?UNK1@Datalink@@QAEHHH@Z 0x0042A020-0x0042A03E BYTE_EXACT
+// symbol    ?encode_link@Datalink@@QAEHHH@Z
 // size      30 bytes
 // prototype int (__thiscall ?UNK1@Datalink@@QAEHHH@Z)(Datalink* this, int, int)
 // callers   0   call targets   0
@@ -791,7 +792,7 @@ Purpose: Combine two values as `a1 * 10000 + a2`.
 Return Value: a1 * 10000 + a2, wrapping at 32 bits
 Status: Complete
 */
-int Datalink::UNK1(int category, int entry) {
+int Datalink::encode_link(int category, int entry) {
     return static_cast<int32_t>(static_cast<uint32_t>(category) * 10000U
                                 + static_cast<uint32_t>(entry));
 }
@@ -859,8 +860,8 @@ Purpose: Parse a decimal Datalink id into its category and entry components.
 
 // ORIGINAL: 0x0042A0B0 ?UNK2@Datalink@@QAEXPADPAHPAH@Z 0x0042A0B0-0x0042A0F1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0042A0B0-0x0042A0F1 calls atoi then stores quotient and remainder; git:85463515:src/recovered/units/0042a0b0.cpp contains the historical analysis and source:src/datalink.cpp:parse_id implements the matching numeric split"], "reason": "The product Datalink parser owns this text-to-category/remainder operation; its original span and name are preserved in Git provenance."}
-// symbol    ?UNK2@Datalink@@QAEXPADPAH1@Z
-void Datalink::UNK2(char *text, int *category, int *entry) {
+// symbol    ?decode_link@Datalink@@QAEXPADPAH1@Z
+void Datalink::decode_link(char *text, int *category, int *entry) {
     const int id = atoi(text);
     const int quotient = id / 10000;
     *category = quotient;
@@ -1975,8 +1976,8 @@ void Datalink::UNK6() {
 
 // ORIGINAL: 0x0042BEB0 ?UNK7@Datalink@@QAEXPADPAD@Z 0x0042BEB0-0x0042BEFA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x42BEB0", "git:b7076e2d4a242bc54aa68d9b48b52eacc10f2ec0:src/recovered/0042beb0.cpp"], "reason": "Recover the seed identity as a typed Datalink member using real window, font, list, and popup lifetimes."}
-// symbol    ?UNK7@Datalink@@QAEXPAD0@Z
-void Datalink::UNK7(char *file, char *section) {
+// symbol    ?show_blurb@Datalink@@QAEXPAD0@Z
+void Datalink::show_blurb(char *file, char *section) {
     if (MainInterfaceTileFlag) {
         blurb_box_.clear();
         blurb_box_.strings().load(file, section, 1, 0);
@@ -2700,7 +2701,7 @@ void Datalink::draw_facility() {
     strcat(StringTemp, "HELPFAC");
     itoa(id, number, 10);
     says(number);
-    UNK7(DatalinkBlurbFile, StringTemp);
+    show_blurb(DatalinkBlurbFile, StringTemp);
 }
 
 // ORIGINAL: 0x0042FAD0 ?draw_project@Datalink@@QAEXXZ 0x0042FAD0-0x00430087;0x00653927-0x006539F9 BYTE_EXACT
@@ -2751,7 +2752,7 @@ void Datalink::draw_project() {
     clear();
     says("PROJECT");
     say_num(project);
-    UNK7(DatalinkBlurbFile, StringTemp);
+    show_blurb(DatalinkBlurbFile, StringTemp);
 }
 
 // ORIGINAL: 0x00430090 ?draw_social@Datalink@@QAEXXZ 0x00430090-0x00430765;0x006539F9-0x00653AD6 BYTE_EXACT
@@ -2914,7 +2915,7 @@ static inline void draw_technology(Datalink &panel, Font &title_font,
     // draw_entry expands (0x0042C1F7): both push 0x006834D8.
     append_tech_topic();
     say_num(topic);
-    panel.UNK7(DatalinkBlurbFile, StringTemp);
+    panel.show_blurb(DatalinkBlurbFile, StringTemp);
 }
 
 // ORIGINAL: 0x00430B30 ?draw_tech@Datalink@@QAEXXZ 0x00430B30-0x00430C76 BYTE_EXACT
@@ -2964,7 +2965,7 @@ void Datalink::draw_faction() {
         set_wrap_width(0);
     }
     popup.start(file, "BLURB", -1, 0, 0, 0);
-    UNK7(file, "BLURB");
+    show_blurb(file, "BLURB");
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00431180 0x00431D54 0x00431DA4 0x004312BF

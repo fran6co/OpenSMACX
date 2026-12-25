@@ -142,8 +142,8 @@ Dialog::Dialog() {
     requested_height_ = DialogField30Default;
     selected_position_ = 0;
     hover_index_ = -1;
-    field_38_ = 0;
-    field_3C_ = 0;
+    top_inset_ = 0;
+    bottom_inset_ = 0;
     margin_ = DialogField40Default;
     cell_spacing_ = DialogStyleDefaults[1];
     glyph_width_ = DialogField34Default;
@@ -261,8 +261,8 @@ void Dialog::close() {
     requested_height_ = DialogField30Default;
     selected_position_ = 0;
     hover_index_ = -1;
-    field_38_ = 0;
-    field_3C_ = 0;
+    top_inset_ = 0;
+    bottom_inset_ = 0;
     margin_ = DialogField40Default;
     cell_spacing_ = DialogStyleDefaults[1];
     fixed_item_height_ = -1;
@@ -868,8 +868,8 @@ int Dialog::pos_to_id(int position) {
 
 // ORIGINAL: 0x00609BF0 ?UNK2@Dialog@@QAEXHHHH@Z 0x00609BF0-0x00609C60 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/recovered/units/00609bf0.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x00609bf0; physical VC6 COFF emitted symbol ?UNK2@Dialog@@QAEXHHHH@Z."]}
-// symbol    ?UNK2@Dialog@@QAEHHHHH@Z
-int Dialog::UNK2(int window, int message, int wparam, int lparam) {
+// symbol    ?forward_focus_change@Dialog@@QAEHHHHH@Z
+int Dialog::forward_focus_change(int window, int message, int wparam, int lparam) {
     HWND hwnd = reinterpret_cast<HWND>(static_cast<LONG_PTR>(window));
     if (static_cast<UINT>(message) >= WM_SETFOCUS &&
         static_cast<UINT>(message) <= WM_KILLFOCUS) {

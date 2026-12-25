@@ -438,8 +438,8 @@ Caviar::Caviar() {
         slots_[i].instance_vector_ = 0;
         slots_[i].instance_matrix_ = 0;
     }
-    field_108_ = 0x461C4000;
-    field_13CC_ = 0;
+    background_id_ = 0x461C4000;
+    instance_count_ = 0;
     scene_scale_ = 0.6666667f;
 }
 
@@ -491,8 +491,8 @@ int Caviar::init() {
         }
     }
 
-    field_13CC_ = 0;
-    field_108_ = 0x42C80000;
+    instance_count_ = 0;
+    background_id_ = 0x42C80000;
     // WORKAROUND(decl): A separate x pointer keeps VC6 from moving the
     // instance_steps_ store ahead of the push at the normalization call.
     float *shadow_x = scene_context_.shadow_vector_.values;
@@ -572,7 +572,7 @@ int Caviar::init() {
     scene_context_.shadow_enabled_ = 1;
     *reinterpret_cast<uint32_t *>(&scene_context_.shadow_vector_.values[2]) = z;
     scene_context_.shadow_origin_adjustment_ = 0;
-    field_4_ |= 1;
+    state_flags_ |= 1;
     return 0;
 }
 
@@ -614,7 +614,7 @@ void Caviar::close() {
         }
     }
 
-    field_4_ = 0;
+    state_flags_ = 0;
     scene_scale_ = 2.0f / 3.0f;
 }
 
@@ -648,13 +648,13 @@ Status: Complete
 */
 int Caviar::render_scene(Buffer *buffer, int flags) {
     CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
-    if ((field_4_ & 1) == 0) {
+    if ((state_flags_ & 1) == 0) {
         return 7;
     }
     if (buffer == 0) {
         return 0x10;
     }
-    if (field_13CC_ == 0) {
+    if (instance_count_ == 0) {
         return 0;
     }
     camera_view_.bounds_.values_[0] = 0;
@@ -664,7 +664,7 @@ int Caviar::render_scene(Buffer *buffer, int flags) {
     camera_view_.bounds_.values_[4] = 0x100;
     camera_view_.bounds_.values_[5] = 0x100;
     buffer_ = buffer;
-    scene_context_.state_.instance_count_ = field_13CC_;
+    scene_context_.state_.instance_count_ = instance_count_;
     scene_context_.state_.draw_flags_ = 1;
     scene_context_.projection_offset_x_ = 0;
     scene_context_.projection_offset_y_ = 0;
@@ -769,16 +769,16 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
     VOX_Matrix saved;
     VoxRenderRecord *record;
 
-    if ((field_4_ & 1) == 0) {
+    if ((state_flags_ & 1) == 0) {
         return 7;
     }
     if (buffer == 0) {
         return 7;
     }
-    if (field_13CC_ == 0) {
+    if (instance_count_ == 0) {
         return 0;
     }
-    if (field_4_ & 0x20) {
+    if (state_flags_ & 0x20) {
         camera_view_.camera_.scaling = camera_view_.camera_.scaling + camera_view_.camera_.scaling;
     }
 
@@ -790,7 +790,7 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
     camera_view_.bounds_.values_[5] = 0x100;
     // DEFECT FIXED 2026-09-06: the image stores the instance count here
     // (0x617292), not the Buffer.
-    scene_context_.state_.instance_count_ = field_13CC_;
+    scene_context_.state_.instance_count_ = instance_count_;
     buffer_ = buffer;
     scene_context_.state_.draw_flags_ = 1;
     if (flags & 2) {
@@ -865,7 +865,7 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
         UnionRect(&state.scene_rect_, &scene,
                   &state.scene_rect_);
         if (scene_context_.shadow_enabled_ != 0) {
-            if (field_4_ & 0x20) {
+            if (state_flags_ & 0x20) {
                 CaviarSceneBuffers::shadow().draw_dest_source(
                     buffer, 0, centre_x - 0x40, centre_y - 0x40, 1, 2,
                     static_cast<unsigned char *>(state.created_->shadow_table_));
@@ -880,7 +880,7 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
     buffer->free_data(1);
 
     if ((flags & 8) == 0) {
-        if (field_4_ & 0x20) {
+        if (state_flags_ & 0x20) {
             CaviarSceneBuffers::colour().draw(buffer, 9, centre_x - 0x40, centre_y - 0x40, 1, 2);
         } else {
             CaviarSceneBuffers::colour().draw(buffer, 9, left, top, 1, 1);
@@ -940,9 +940,9 @@ Status: Complete
 int Caviar::render_mono(Buffer *buffer, int centre_x, int centre_y,
                          int colour, int flags) {
     memset(CaviarSceneBuffers::render_colour_source_, colour & 0xff, 0x1800);
-    field_4_ |= 8;
+    state_flags_ |= 8;
     int result = render(buffer, centre_x, centre_y, flags);
-    field_4_ &= ~0x08;
+    state_flags_ &= ~0x08;
     return result;
 }
 
@@ -976,9 +976,9 @@ int Caviar::render_with_colour_table(Buffer *buffer, int centre_x,
         return 0x10;
     }
     CaviarSceneBuffers::caviar_current_setup_.render_argument_ = colour_table;
-    field_4_ |= 0x10;
+    state_flags_ |= 0x10;
     int result = render(buffer, centre_x, centre_y, render_flags);
-    field_4_ &= 0xffffffef;
+    state_flags_ &= 0xffffffef;
     return result;
 }
 
@@ -1045,14 +1045,14 @@ int Caviar::add_object(CaviarData *definition, CaviarData *geometry,
     int count = definition->record_->part_count_;
     step %= geometry->record_->step_count_;
     for (int index = 0; index < count; ++index) {
-        if (field_13CC_ == 200) {
+        if (instance_count_ == 200) {
             return 1;
         }
         VOX_VectAdd(geometry->record_->parts_[index].vectors_[step].values,
-                   offset->values, slots_[field_13CC_].instance_vector_->values);
-        instance_palettes_[field_13CC_] = definition->record_->palette_ + 0x302;
-        instance_steps_[field_13CC_] = definition->record_->steps_[index];
-        ++field_13CC_;
+                   offset->values, slots_[instance_count_].instance_vector_->values);
+        instance_palettes_[instance_count_] = definition->record_->palette_ + 0x302;
+        instance_steps_[instance_count_] = definition->record_->steps_[index];
+        ++instance_count_;
     }
     return 0;
 }
@@ -1091,14 +1091,14 @@ int Caviar::add_object(CaviarData *definition, uint8_t *object,
     int count = definition->record_->part_count_;
     step %= geometry->record_->step_count_;
     for (int index = 0; index < count; ++index) {
-        if (field_13CC_ == 200) {
+        if (instance_count_ == 200) {
             return 1;
         }
         VOX_VectAdd(geometry->record_->parts_[index].vectors_[step].values,
-                   offset->values, slots_[field_13CC_].instance_vector_->values);
-        instance_palettes_[field_13CC_] = object;
-        instance_steps_[field_13CC_] = definition->record_->steps_[index];
-        ++field_13CC_;
+                   offset->values, slots_[instance_count_].instance_vector_->values);
+        instance_palettes_[instance_count_] = object;
+        instance_steps_[instance_count_] = definition->record_->steps_[index];
+        ++instance_count_;
     }
     return 0;
 }
@@ -1132,17 +1132,17 @@ int Caviar::add_object(CaviarData *definition, VOX_Vect *offset, int step) {
     int count = record->part_count_;
     step %= record->step_count_;
     for (int index = 0; index < count; ++index) {
-        if (field_13CC_ == 200) {
+        if (instance_count_ == 200) {
             return 1;
         }
-        *slots_[field_13CC_].instance_colour_ = definition->record_->parts_[index].colours_[step];
+        *slots_[instance_count_].instance_colour_ = definition->record_->parts_[index].colours_[step];
         VOX_VectAdd(definition->record_->parts_[index].vectors_[step].values, offset->values,
-                   slots_[field_13CC_].instance_vector_->values);
-        *slots_[field_13CC_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
+                   slots_[instance_count_].instance_vector_->values);
+        *slots_[instance_count_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
 
-        instance_palettes_[field_13CC_] = definition->record_->palette_ + 0x302;
-        instance_steps_[field_13CC_] = definition->record_->steps_[index];
-        ++field_13CC_;
+        instance_palettes_[instance_count_] = definition->record_->palette_ + 0x302;
+        instance_steps_[instance_count_] = definition->record_->steps_[index];
+        ++instance_count_;
     }
     return 0;
 }
@@ -1189,16 +1189,16 @@ int Caviar::add_object(CaviarData *definition, uint8_t *object,
     int count = record->part_count_;
     step %= record->step_count_;
     for (int index = 0; index < count; ++index) {
-        if (field_13CC_ == 200) {
+        if (instance_count_ == 200) {
             return 1;
         }
-        *slots_[field_13CC_].instance_colour_ = definition->record_->parts_[index].colours_[step];
+        *slots_[instance_count_].instance_colour_ = definition->record_->parts_[index].colours_[step];
         VOX_VectAdd(definition->record_->parts_[index].vectors_[step].values, offset->values,
-                   slots_[field_13CC_].instance_vector_->values);
-        *slots_[field_13CC_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
-        instance_palettes_[field_13CC_] = object;
-        instance_steps_[field_13CC_] = definition->record_->steps_[index];
-        ++field_13CC_;
+                   slots_[instance_count_].instance_vector_->values);
+        *slots_[instance_count_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
+        instance_palettes_[instance_count_] = object;
+        instance_steps_[instance_count_] = definition->record_->steps_[index];
+        ++instance_count_;
     }
     return 0;
 }
@@ -1232,15 +1232,15 @@ int Caviar::add_object(CaviarData *definition, CaviarData *geometry, int step) {
     int count = definition->record_->part_count_;
     step %= geometry->record_->step_count_;
     for (int index = 0; index < count; ++index) {
-        if (field_13CC_ == 200) {
+        if (instance_count_ == 200) {
             return 1;
         }
-        *slots_[field_13CC_].instance_colour_ = geometry->record_->parts_[index].colours_[step];
-        *slots_[field_13CC_].instance_vector_ = geometry->record_->parts_[index].vectors_[step];
-        *slots_[field_13CC_].instance_matrix_ = geometry->record_->parts_[index].matrices_[step];
-        instance_palettes_[field_13CC_] = definition->record_->palette_ + 0x302;
-        instance_steps_[field_13CC_] = definition->record_->steps_[index];
-        ++field_13CC_;
+        *slots_[instance_count_].instance_colour_ = geometry->record_->parts_[index].colours_[step];
+        *slots_[instance_count_].instance_vector_ = geometry->record_->parts_[index].vectors_[step];
+        *slots_[instance_count_].instance_matrix_ = geometry->record_->parts_[index].matrices_[step];
+        instance_palettes_[instance_count_] = definition->record_->palette_ + 0x302;
+        instance_steps_[instance_count_] = definition->record_->steps_[index];
+        ++instance_count_;
     }
     return 0;
 }
@@ -1276,15 +1276,15 @@ int Caviar::add_object(CaviarData *definition, uint8_t *object,
     int count = definition->record_->part_count_;
     step %= geometry->record_->step_count_;
     for (int index = 0; index < count; ++index) {
-        if (field_13CC_ == 200) {
+        if (instance_count_ == 200) {
             return 1;
         }
-        *slots_[field_13CC_].instance_colour_ = geometry->record_->parts_[index].colours_[step];
-        *slots_[field_13CC_].instance_vector_ = geometry->record_->parts_[index].vectors_[step];
-        *slots_[field_13CC_].instance_matrix_ = geometry->record_->parts_[index].matrices_[step];
-        instance_palettes_[field_13CC_] = object;
-        instance_steps_[field_13CC_] = definition->record_->steps_[index];
-        ++field_13CC_;
+        *slots_[instance_count_].instance_colour_ = geometry->record_->parts_[index].colours_[step];
+        *slots_[instance_count_].instance_vector_ = geometry->record_->parts_[index].vectors_[step];
+        *slots_[instance_count_].instance_matrix_ = geometry->record_->parts_[index].matrices_[step];
+        instance_palettes_[instance_count_] = object;
+        instance_steps_[instance_count_] = definition->record_->steps_[index];
+        ++instance_count_;
     }
     return 0;
 }
@@ -1315,15 +1315,15 @@ int Caviar::add_object(CaviarData *definition, int step) {
     int count = record->part_count_;
     step %= record->step_count_;
     for (int index = 0; index < count; ++index) {
-        if (field_13CC_ == 200) {
+        if (instance_count_ == 200) {
             return 1;
         }
-        *slots_[field_13CC_].instance_colour_ = definition->record_->parts_[index].colours_[step];
-        *slots_[field_13CC_].instance_vector_ = definition->record_->parts_[index].vectors_[step];
-        *slots_[field_13CC_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
-        instance_palettes_[field_13CC_] = definition->record_->palette_ + 0x302;
-        instance_steps_[field_13CC_] = definition->record_->steps_[index];
-        ++field_13CC_;
+        *slots_[instance_count_].instance_colour_ = definition->record_->parts_[index].colours_[step];
+        *slots_[instance_count_].instance_vector_ = definition->record_->parts_[index].vectors_[step];
+        *slots_[instance_count_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
+        instance_palettes_[instance_count_] = definition->record_->palette_ + 0x302;
+        instance_steps_[instance_count_] = definition->record_->steps_[index];
+        ++instance_count_;
     }
     return 0;
 }
@@ -1355,15 +1355,15 @@ int Caviar::add_object(CaviarData *definition, uint8_t *object, int step) {
     int count = record->part_count_;
     step %= record->step_count_;
     for (int index = 0; index < count; ++index) {
-        if (field_13CC_ == 200) {
+        if (instance_count_ == 200) {
             return 1;
         }
-        *slots_[field_13CC_].instance_colour_ = definition->record_->parts_[index].colours_[step];
-        *slots_[field_13CC_].instance_vector_ = definition->record_->parts_[index].vectors_[step];
-        *slots_[field_13CC_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
-        instance_palettes_[field_13CC_] = object;
-        instance_steps_[field_13CC_] = definition->record_->steps_[index];
-        ++field_13CC_;
+        *slots_[instance_count_].instance_colour_ = definition->record_->parts_[index].colours_[step];
+        *slots_[instance_count_].instance_vector_ = definition->record_->parts_[index].vectors_[step];
+        *slots_[instance_count_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
+        instance_palettes_[instance_count_] = object;
+        instance_steps_[instance_count_] = definition->record_->steps_[index];
+        ++instance_count_;
     }
     return 0;
 }
@@ -1446,6 +1446,7 @@ void Caviar::UNK7(int, int) {
 /*
 Purpose: Store a single value at 0x108.
 // ORIGINAL: 0x00618280 ?UNK8@Caviar@@QAEXH@Z 0x00618280-0x0061828D BYTE_EXACT
+// symbol    ?set_background@Caviar@@QAEXH@Z
 // size      13 bytes
 // prototype void (__thiscall ?UNK8@Caviar@@QAEXH@Z)(Caviar* this, int)
 // callers   0   call targets   0
@@ -1455,8 +1456,8 @@ Purpose: Store a single value at 0x108.
 Return Value: n/a
 Status: Complete
 */
-void Caviar::UNK8(int menu_id) {
-    field_108_ = menu_id;
+void Caviar::set_background(int menu_id) {
+    background_id_ = menu_id;
 }
 
 /*
@@ -1511,7 +1512,7 @@ void Caviar::set_camera_direct(const VOX_Vect *camera, const VOX_Matrix *matrix)
 /*
 Purpose: Store three values into the triplet at 0x2C.
 // ORIGINAL: 0x00618320 ?UNK10@Caviar@@QAEXHHH@Z 0x00618320-0x00618338 BYTE_EXACT
-// symbol    ?UNK10@Caviar@@QAEXMMM@Z
+// symbol    ?set_scene_offset@Caviar@@QAEXMMM@Z
 //           (the three arguments are typed float because the fields they fill
 //           are the floats render subtracts the camera offset from; the
 //           catalogue spells them H, and either way the store is one dword.)
@@ -1524,7 +1525,7 @@ Purpose: Store three values into the triplet at 0x2C.
 Return Value: n/a
 Status: Complete
 */
-void Caviar::UNK10(float offset_x, float offset_y, float offset_z) {
+void Caviar::set_scene_offset(float offset_x, float offset_y, float offset_z) {
     scene_context_.state_.scene_offset_.values[0] = offset_x;
     scene_context_.state_.scene_offset_.values[1] = offset_y;
     scene_context_.state_.scene_offset_.values[2] = offset_z;
@@ -1545,7 +1546,7 @@ Purpose: Read back the three values at 0x2C, 0x30 and 0x34, skipping any output
          the parameters are typed that way here because that is what the body
          does with them.
 // ORIGINAL: 0x00618340 ?UNK11@Caviar@@QAEXHHH@Z 0x00618340-0x0061836A BYTE_EXACT
-// symbol    ?UNK11@Caviar@@QAEXPAM00@Z
+// symbol    ?get_scene_offset@Caviar@@QAEXPAM00@Z
 //           (the three outputs are typed float*, the same dwords the image
 //           copies - its catalogue spells them H, which no pointer can be.)
 // size      42 bytes
@@ -1557,7 +1558,7 @@ Purpose: Read back the three values at 0x2C, 0x30 and 0x34, skipping any output
 Return Value: n/a
 Status: Complete
 */
-void Caviar::UNK11(float *out1, float *out2, float *out3) {
+void Caviar::get_scene_offset(float *out1, float *out2, float *out3) {
     if (out1) {
         *out1 = scene_context_.state_.scene_offset_.values[0];
     }
@@ -1665,7 +1666,7 @@ Purpose: Point the renderer at a Buffer and reset the six channel bounds to
 Return Value: 0, 7 when the renderer is off, 0x10 when the Buffer is null.
 */
 int Caviar::set_buffer(Buffer *buffer) {
-    if ((field_4_ & 1) == 0) {
+    if ((state_flags_ & 1) == 0) {
         return 7;
     }
     if (buffer == 0) {
@@ -2219,9 +2220,9 @@ void __cdecl Caviar::object_start(VOX_ScnRenderHnd *handle, long instance,
                                   int32_t *bounds, VOX_Vect *direction) {
     CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
     Caviar &self = *state.renderer_;
-    if (self.field_4_ & 8) {
+    if (self.state_flags_ & 8) {
         memcpy(handle->colour_table_, CaviarSceneBuffers::render_colour_source_, 0x1800);
-    } else if (self.field_4_ & 0x10) {
+    } else if (self.state_flags_ & 0x10) {
         memcpy(handle->colour_table_, state.render_argument_, 0x1800);
     } else {
         memcpy(handle->colour_table_, self.instance_palettes_[instance], 0x1800);

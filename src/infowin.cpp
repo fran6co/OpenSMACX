@@ -860,7 +860,8 @@ void InfoWin::draw_text(int pane) {
 // unconditional for every valid InfoWin object.
 // ORIGINAL: 0x004588B0 ?UNK2@InfoWin@@QAEXXZ 0x004588B0-0x004588FE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004588b0.cpp", "source:src/infowin.h", "source:src/game.cpp:InterfaceBoxStyles", "source:src/buffer.h:BoxSpriteParams"], "reason": "Home the active-pane refresh with its embedded rectangle, shared buffer, and source-owned box style; preserve the measured legacy claim while replacing opaque offsets with InfoWin members."}
-void InfoWin::UNK2() {
+// symbol    ?draw_pane@InfoWin@@QAEXXZ
+void InfoWin::draw_pane() {
     MainInterfaceGlobal.box_sprite(&pane_rects_[active_pane_],
                                    &BoxKinds[18]);
     // The original tests the pane-state array address, not its contents.
@@ -1109,7 +1110,7 @@ void InfoWin::set_state(int state, int hide_text) {
     visible_characters_[0] = hide_text != 0 ? 0 : text_lengths_[0] + 1;
     visible_characters_[1] = hide_text != 0 ? 0 : text_lengths_[1] + 1;
     timer_pending_ = 0;
-    UNK2();
+    draw_pane();
 }
 
 // Advance the selected information pane through its valid display states,
@@ -1144,7 +1145,7 @@ void InfoWin::timer_change(int) {
     visible_characters_[0] = 0;
     visible_characters_[1] = 0;
     timer_pending_ = 0;
-    UNK2();
+    draw_pane();
 }
 
 // Reveal the active pane until it has reached its timed limit. The final

@@ -164,12 +164,12 @@ class Texture {
   //   * the `setup_edge` group interpolates position only, flat colour;
   //   * the `setup_edge_gouraud` group adds a per-pixel interpolant
   //     (u/v, or a light value on top);
-  //   * `sub_625080` sets up Gouraud polygon edges through TextureStore's
+  //   * `setup_edge_gouraud_cached` sets up Gouraud polygon edges through TextureStore's
   //     independent geometry/light cache channels.
   // Names marked with an address are this tree's, not the image's: those
   // bodies carry no symbol in the shipped binary, so the name says what the
   // body does and the address is the only handle the catalogue has.
-  void draw_below_cutoff(Buffer *buffer, Vert *verts, int *zvals, int count,
+  void draw_upper_threshold_trans(Buffer *buffer, Vert *verts, int *zvals, int count,
                          Vert *edgeVerts, int light_thresh);                    // 0x0061AC60
   // Alternating-row depth-cutoff fill; fillColor == -1 delegates to the
   // ordinary cutoff rasterizer. UVs are coordinate pairs, not opaque words.
@@ -179,54 +179,54 @@ class Texture {
   // THE SIX THE CATALOGUE NEVER NAMED. Their members keep the address-derived
   // name the catalogue gave them - it is the only handle the archive has for
   // them, and homing looks the definition up by it. What they are:
-  //   sub_61b780  gouraud affine rasteriser; `mode` picks the 4- or
+  //   draw_trans_quad  gouraud affine rasteriser; `mode` picks the 4- or
   //               8-vertex vertex-array base at 0x0c / 0x2c
-  //   sub_61c630  per-span fill across two textures with a shade table
-  //   sub_61cb50  dual-texture remap raster over Buffer rows; mode selects
+  //   draw_coast_flat  per-span fill across two textures with a shade table
+  //   draw_coast_flat_quad  dual-texture remap raster over Buffer rows; mode selects
   //               the four-corner or eight-point UV perimeter.
-  //   sub_61d990  gouraud-lit draw over a second texture's shade table
-  //   sub_61df60  per-vertex Gouraud light, mask/remap and palette compositor
-  //   sub_61f0d0  gouraud family, hands each span to sub_620100
-  //   sub_620a10  affine rasteriser, setup_edge family + sub_624eb0
-  //   sub_622200  cached-edge family: four sub_625080 setup call sites
-  void sub_61b780(Buffer *bufParam, Vert *verts, int *zvals, int mode);
-  void sub_61c630(Buffer *bufIn, Vert *verts, Texture *texB, uint8_t *shadeTable,
+  //   draw_coast_quad  gouraud-lit draw over a second texture's shade table
+  //   draw_coast_threshold  per-vertex Gouraud light, mask/remap and palette compositor
+  //   draw_coast_lookup_quad  gouraud family, hands each span to setup_edge_shaded
+  //   draw_flat_cached  affine rasteriser, setup_edge family + setup_edge_cached
+  //   draw_coast_cached  cached-edge family: four setup_edge_gouraud_cached setup call sites
+  void draw_trans_quad(Buffer *bufParam, Vert *verts, int *zvals, int mode);
+  void draw_coast_flat(Buffer *bufIn, Vert *verts, Texture *texB, uint8_t *shadeTable,
                   int vertCount, Vert *edge_vertices);
-  void sub_61cb50(Buffer *buffer, Vert *vertices, Texture *shade,
+  void draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shade,
                  unsigned char *remap, int use_eight_vertices);
-  void sub_61d990(Buffer *buffer, Vert *vertArray, int *zvals, Texture *texB,
+  void draw_coast_quad(Buffer *buffer, Vert *vertArray, int *zvals, Texture *texB,
                  uint8_t *table, int wideFlag);
-  void sub_61df60(Buffer *buffer, Vert *vertices, int *zvals,
+  void draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
                  Texture *mask_texture, unsigned char *remap, int count,
                  Vert *uv, int threshold, unsigned char *palette);
   // Shade source exposes only its leading pixel-pointer cell, not a proved
   // Texture object. Lookup reads DWORDs at byte offsets, unlike remap's stride.
-  void sub_61f0d0(Buffer *param_2, Vert *param_3, int *param_4,
+  void draw_coast_lookup_quad(Buffer *param_2, Vert *param_3, int *param_4,
                   const void *shade_source, const uint32_t *remap,
                   const unsigned char *lookup_bytes, int param_8);
-  // The final pointer is the shared ten-record cache consumed by sub_624eb0;
+  // The final pointer is the shared ten-record cache consumed by setup_edge_cached;
   // flags_ selects geometry-cache replay/fill and next_record_ is its cursor.
-  void sub_620a10(Buffer *bufParam, Vert *vertsParam, int countParam,
+  void draw_flat_cached(Buffer *bufParam, Vert *vertsParam, int countParam,
                   Vert *edgeVerts, TextureStore *cache);
   // 0x0061D090: receiver loads and RET 0x10 establish Texture this + four
   // stack arguments; this replaces the old free-function catalogue shape.
-  void sub_61d090(Buffer *buffer, Vert *vertices, int *zvals, unsigned int flag);
-  void sub_622200(Buffer *buffer, Vert *vertices, int *zvals,
+  void draw_quad(Buffer *buffer, Vert *vertices, int *zvals, unsigned int flag);
+  void draw_coast_cached(Buffer *buffer, Vert *vertices, int *zvals,
                   Texture *shade_texture, unsigned char *remap, int count,
                   Vert *edge_vertices, TextureStore *cache);
   // 0x00623F50. Seven stack arguments, the seventh the -1 sentinel that selects the
   // forward into the span filler - the same idiom `draw2` carries.
-  void sub_623f50(Buffer *buffer, Vert *verts, Texture *texB,
+  void draw_coast_flat_or_fill(Buffer *buffer, Vert *verts, Texture *texB,
                   uint8_t *shadeTable, int vertCount, Vert *edge_vertices,
                   int sentinel);
   // 0x00624CA0. Six stack arguments, with the fifth a TextureStore* and the
   // sixth the -1 sentinel. Vertex-pointer contracts follow the callee's
   // accesses; source-generated historical signatures were only hypotheses.
-  void sub_624ca0(Buffer *buffer, Vert *verts, int count, Vert *edge_vertices,
+  void draw_flat_cached_or_fill(Buffer *buffer, Vert *verts, int count, Vert *edge_vertices,
                   TextureStore *cache, int sentinel);
-  void sub_6212b0(Buffer *buf, Vert *verts, int *zvals, int count,
+  void draw_trans_cached(Buffer *buf, Vert *verts, int *zvals, int count,
                   Vert *edgeVerts, TextureStore *cache);                       // 0x006212B0
-  void sub_622810(Buffer *buf, Vert *verts, int *zvals, int count,
+  void draw_threshold_cached(Buffer *buf, Vert *verts, int *zvals, int count,
                   Vert *edgeVerts, int light_thresh,
                   TextureStore *cache);                              // 0x00622810
 
@@ -239,9 +239,9 @@ class Texture {
   // __stdcall free functions the archive had them as. The arities below are
   // read off the image, not the archive: each wrapper's `ret N` is N dwords
   // and its callee's own `ret` accounts for the N-1 forwarded arguments
-  // (sub_6212b0 ret 0x18 for sub_624c70's 7, sub_622200's 8 for
-  // sub_624d00's 9, and so on), so the two ends agree for the first time.
-  void sub_624c70(Buffer *buf, Vert *verts, int *zvals, int count,
+  // (draw_trans_cached ret 0x18 for draw_trans_cached_or_fill's 7, draw_coast_cached's 8 for
+  // draw_coast_cached_or_fill's 9, and so on), so the two ends agree for the first time.
+  void draw_trans_cached_or_fill(Buffer *buf, Vert *verts, int *zvals, int count,
                   Vert *edgeVerts, TextureStore *cache,
                   int sentinel);                                 // 0x00624C70
   // The sentinel overload forwards only for -1; the cache owns ten
@@ -249,14 +249,14 @@ class Texture {
   void draw_cached_lit(Buffer *buf, Vert *verts, int *zvals, int count,
                         Vert *edgeVerts, TextureStore *cache,
                         int sentinel);                                 // 0x00624CD0
-  void sub_624d00(Buffer *buffer, Vert *vertices, int *zvals,
+  void draw_coast_cached_or_fill(Buffer *buffer, Vert *vertices, int *zvals,
                   Texture *shade_texture, unsigned char *remap, int count,
                   Vert *edge_vertices, TextureStore *cache,
                   int sentinel);                                  // 0x00624D00
-  void sub_624d40(Buffer *buf, Vert *verts, int *zvals, int count,
+  void draw_threshold_cached_or_fill(Buffer *buf, Vert *verts, int *zvals, int count,
                   Vert *edgeVerts, int light_thresh,
                   TextureStore *cache, int sentinel);            // 0x00624D40
-  void sub_624630(Buffer *buffer, Vert *vertices, int *zvals,
+  void draw_coast_threshold_or_fill(Buffer *buffer, Vert *vertices, int *zvals,
                  Texture *mask_texture, unsigned char *remap, int count,
                  Vert *uv, int threshold, unsigned char *palette, int sentinel);
   // 0x00621870: cached Gouraud polygon, keyed borrowed storage and
@@ -272,8 +272,8 @@ class Texture {
   int iHeight_;
   // THE TWO VERTEX-ARRAY BASES, 0x0c and 0x2c. Evidenced three ways: the
   // rasterisers take a base off `this` at one of exactly those two offsets
-  // and index it as Vert[4] or Vert[8] (`sub_61d990` and
-  // `sub_61cb50` both pick `+0xc` with a vertex count of 4 and `+0x2c` with
+  // and index it as Vert[4] or Vert[8] (`draw_coast_quad` and
+  // `draw_coast_flat_quad` both pick `+0xc` with a vertex count of 4 and `+0x2c` with
   // 8); `extract` fills the whole 0x60 bytes between 0x0c and 0x6c with
   // exactly 24 ints; and 0x0c + 4*8 is 0x2c, 0x2c + 8*8 is 0x6c, which is
   // `borrowed_` below. What goes in them is `extract`'s to say: `corners_`
@@ -339,7 +339,7 @@ class TextureStore {
   // the two arrays through the vector-construction helper.
   TextureStore();
   ~TextureStore();
-  EdgeScan *sub_6252c0();
+  EdgeScan *next_edge_record();
 
   // Source names express the cache protocol, not recovered debug names.
   // 625139/6251AC/62523B read flag bits; 6250E0..6250FA advances and wraps

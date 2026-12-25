@@ -196,7 +196,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
   list_box_bounds_ = parameters->list_box_bounds_;
 
   edit_box_.init(&edit_box_bounds_, static_cast<Win *>(parent), 0);
-  edit_box_.field_B14_ = 0x104;
+  edit_box_.max_length_ = 0x104;
   // The image forms the receiver (lea ecx) before reading its vtable through
   // ecx: show is called through a pointer to the box.
   EditBox *const edit = &edit_box_;
@@ -223,7 +223,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
     return result;
   }
 
-  list_box_.set_list_field_8(1);
+  list_box_.set_selection_changed(1);
   list_box_.glyph_width_ =
       (regular_file_glyph_.width() * 3) / 2;
   list_box_.set_draw_callback(&FileWin::filebox_draw);
@@ -277,7 +277,7 @@ char *FileWin::save() {
         return 0;
     }
 
-    field_638_ = 0x64;
+    dialog_result_ = 0x64;
     GetCurrentDirectoryA(260, current_directory_);
     clear(previous_directory_);
     says(previous_directory_, current_directory_);
@@ -305,7 +305,7 @@ char *FileWin::save() {
         WIN32_FIND_DATAA found;
         HANDLE handle = FindFirstFileA(file_name_, &found);
         if (handle != INVALID_HANDLE_VALUE) {
-            const int position = list_box_.UNK2(found.cFileName);
+            const int position = list_box_.find_text(found.cFileName);
             if (position >= 0) {
                 list_box_.set_selected_pos(position, 1);
                 list_box_.redraw();
@@ -323,12 +323,12 @@ char *FileWin::save() {
     modal_window_->set_modal(1, 0, 0);
     modal_window_->hide();
 
-    if (field_638_ != 0x12C) {
+    if (dialog_result_ != 0x12C) {
         GetCurrentDirectoryA(260, previous_directory_);
         set_directory(previous_directory_);
     }
     SetCurrentDirectoryA(current_directory_);
-    return field_638_ == 0x12C ? 0 : selected_path_;
+    return dialog_result_ == 0x12C ? 0 : selected_path_;
 }
 
 // ORIGINAL: 0x00613F60 ?load@FileWin@@QAEXXZ 0x00613F60-0x00614133 BYTE_EXACT
@@ -338,7 +338,7 @@ char *FileWin::load() {
         return 0;
     }
 
-    field_638_ = 0xC8;
+    dialog_result_ = 0xC8;
     GetCurrentDirectoryA(260, current_directory_);
     clear(previous_directory_);
     says(previous_directory_, current_directory_);
@@ -362,7 +362,7 @@ char *FileWin::load() {
         WIN32_FIND_DATAA found;
         HANDLE handle = FindFirstFileA(file_name_, &found);
         if (handle != INVALID_HANDLE_VALUE) {
-            const int position = list_box_.UNK2(found.cFileName);
+            const int position = list_box_.find_text(found.cFileName);
             if (position >= 0) {
                 list_box_.set_selected_pos(position, 1);
                 list_box_.redraw();
@@ -375,14 +375,14 @@ char *FileWin::load() {
     modal_window_->set_modal(1, 0, 0);
     modal_window_->hide();
 
-    if (field_638_ != 0x12C) {
+    if (dialog_result_ != 0x12C) {
         GetCurrentDirectoryA(260, previous_directory_);
         set_directory(previous_directory_);
     }
     SetCurrentDirectoryA(current_directory_);
     // Native61410F..614132 tests the post-modal action after restoring CWD.
     // Cancellation does not clear a pre-existing filename or selected path.
-    return field_638_ == 0x12C ? 0 : selected_path_;
+    return dialog_result_ == 0x12C ? 0 : selected_path_;
 }
 
 // WORKAROUND(decl): the image forms the list's Dialog base once (add eax,
@@ -492,6 +492,7 @@ int FileWin::set_directory(char *directory) {
 Purpose: Clear the file window's three name buffers, its selection index and
          one trailing flag.
 // ORIGINAL: 0x00614320 ?UNK1@FileWin@@QAEXXZ 0x00614320-0x00614341 BYTE_EXACT
+// symbol    ?clear_selection@FileWin@@QAEXXZ
 // size      33 bytes
 // prototype void (__thiscall ?UNK1@FileWin@@QAEXXZ)(FileWin* this)
 // callers   0   call targets   0
@@ -501,7 +502,7 @@ Purpose: Clear the file window's three name buffers, its selection index and
 Return Value: n/a
 Status: Complete
 */
-void FileWin::UNK1() {
+void FileWin::clear_selection() {
     selected_path_[0] = 0;
     selected_basename_[0] = 0;
     file_name_[0] = 0;
@@ -619,7 +620,8 @@ int FileWin::populate_directory(char *directory) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x006146A0 ?UNK4@FileWin@@QAEXXZ 0x006146A0-0x00614B59 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/006146a0.cpp", "recovery/tasks/game-save-load-owner-coverage.json", "pinned image sha256:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_filewin_unk4_full_branches.py", "recovery/tests/test_filewin_load_contract_behavior.py"], "reason": "Recover the complete FileWin confirmation path through its real selected-path buffers, EditBox/ListBox, modal owner, and focus-list lifecycle."}
-void FileWin::UNK4() {
+// symbol    ?accept_name@FileWin@@QAEXXZ
+void FileWin::accept_name() {
     // typed_name is declared between the focus read and its test: in this
     // order typed_name takes ebp and the edit box ebx as at 0x006146C8.
     Win *entry_focus = (Win *)modal_window_->list_.current_id();
@@ -706,7 +708,7 @@ void FileWin::UNK4() {
         }
 
         char message[260];
-        if (field_638_ == 0xC8) {
+        if (dialog_result_ == 0xC8) {
             if (!selected_exists) {
                 parse_says(0, name_buffer, -1, -1);
                 clear(message);
@@ -717,7 +719,7 @@ void FileWin::UNK4() {
             } else {
                 modal_window_->release_modal();
             }
-        } else if (field_638_ == 0x64) {
+        } else if (dialog_result_ == 0x64) {
             if (selected_exists) {
                 parse_says(0, name_buffer, -1, -1);
                 clear(message);
@@ -757,8 +759,9 @@ void FileWin::UNK4() {
 // This was a fabricated slot-58 shim in the exact seed. Win establishes
 // slot 58 as release_modal, and field +0x63C holds that Win receiver.
 // ORIGINAL: 0x00614B60 ?UNK5@FileWin@@QAEXXZ 0x00614B60-0x00614B78 BYTE_EXACT
-void FileWin::UNK5() {
-    field_638_ = 0x12c;
+// symbol    ?cancel_dialog@FileWin@@QAEXXZ
+void FileWin::cancel_dialog() {
+    dialog_result_ = 0x12c;
     modal_window_->release_modal();
 }
 
@@ -793,10 +796,10 @@ void FileWin::on_button_clicked(int button_id) {
         if (Win::pending_focus_ == static_cast<Win *>(&edit_box_)) {
             modal_window_->list_.seek_id((int)static_cast<Win *>(&edit_box_));
         }
-        UNK4();
+        accept_name();
         return;
     }
-    field_638_ = 0x12C;
+    dialog_result_ = 0x12C;
     modal_window_->release_modal();
 }
 
@@ -812,7 +815,7 @@ void FileWin::on_button_clicked(int button_id) {
 Status: Complete
 */
 void FileWin::on_double_clicked(int item_id) {
-    UNK4();
+    accept_name();
 }
 
 // ORIGINAL: 0x00614C50 ?filebox_draw@FileWin@@QAAXPAUGraphicWin@@HHHHH@Z 0x00614C50-0x00614D84 BYTE_EXACT

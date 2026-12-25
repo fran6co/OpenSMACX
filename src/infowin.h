@@ -88,7 +88,7 @@ class InfoWin {
   // Arity and return type come off the image's mangled symbols.
   void setup_text();                                  // 0x00456300
   void draw_text(int a1);                             // 0x00458420
-  void UNK2();                                        // 0x004588B0
+  void draw_pane();                                        // 0x004588B0
   // The catalog's UNK4 at 0x00458D60 only configures the global panel RECT
   // and sets its initialization bit. No caller or vtable slot names it;
   // `configure_panel_bounds` is a behavior-based source name.

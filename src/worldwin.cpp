@@ -119,7 +119,8 @@ void __cdecl clear_dirty();
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004C3A70 ?UNK1@WorldWin@@QAEXXZ 0x004C3A70-0x004C3AA9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004c3a70.cpp and original disassembly 0x004C3A70-0x004C3AA9; MainInterfaceGlobal + 0xCFC is 0x007AF51C."], "reason": "Move the existing seed into the WorldWin owner using the MainInterface tutorial RECT and active map bounds, preserving the status bit operation."}
-void WorldWin::UNK1() {
+// symbol    ?init_bounds@WorldWin@@QAEXXZ
+void WorldWin::init_bounds() {
     WorldMapBounds = MainInterfaceGlobal.tutorial_bounds_;
     PanelInitState |= 8;
 }
@@ -603,7 +604,7 @@ void WorldWin::draw_viewport_outline() {
 // TRIED: custom VCallW(int) shim for slot001 (scaffold's slot001 is nullary); byte-read/dword-write split for g_00939ed8's flag bit. MISMATCH from #4: register push scheduling around the four af51c/af520/af524/af528 locals differs
 void WorldWin::init(int reset_map) {
     if ((PanelInitState & 8) == 0) {
-        UNK1();
+        init_bounds();
     }
     MapInputEnabled = 1;
     redraw_flags_ = 0;

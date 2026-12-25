@@ -3840,11 +3840,11 @@ void Win::nonclient_to_client(RECT * rect) {
 
 // ORIGINAL: 0x005EF1E0 sub_5ef1e0 0x005EF1E0-0x005EF310 FILE BYTE_EXACT
 // kind game
-// symbol    ?sub_5ef1e0@Win@@QAEXHHHHPAXH@Z
+// symbol    ?draw_line_with_pen@Win@@QAEXHHHHPAXH@Z
 // TRIED: the scaffold's own Win/Palette classes cannot be reused (they are fully defined already, and body-mode's brace-counted extractor would stop at the first balanced `{}` - our own helper class - before reaching the function), so this stays FILE mode with its own minimal Win/Palette. A plain `*(FuncPtr*)addr` call for GetDC/SelectObject/etc. always loaded the pointer into a register first (mov+call reg); declaring them `__declspec(dllimport)` gets the single `call dword ptr [addr]` form the original uses. Landed at MISMATCH #29 (a `push edi` the original hoists earlier, before the palette-sync compare, that this body only emits once `oldPen` is first needed).
 // ===== homed from src/unrecovered/005ef1e0.cpp =====
 
-void Win::sub_5ef1e0(int x1, int y1, int x2, int y2, void *pen, int) {
+void Win::draw_line_with_pen(int x1, int y1, int x2, int y2, void *pen, int) {
     if (get_hdc()) {
         sync_palette();
         HGDIOBJ prev = SelectObject(Win::shared_hdc_, pen);
@@ -3861,10 +3861,10 @@ void Win::sub_5ef1e0(int x1, int y1, int x2, int y2, void *pen, int) {
 // TRIED: signature is __thiscall Win::draw_rect_border(int,int, int,int,HGDIOBJ,HGDIOBJ,int) - `this` receiver is edi (from ecx), field_184_ is a Win member, and the 7th stack slot (esp+0x30) is read by nothing, matching `ret 0x1c`=7 dwords but only 6 used fields, not IDA's flat 7-int __stdcall guess or Ghidra's own param_1..7 listing. Divergence is #2, a `sub esp,N` frame the original never builds (no `mov ebp,esp` at all, pure register+esp addressing); ruled out trimming the local `pal`/`hdc`/`prev` temporaries without moving it, so left for the next pass. The 4x repeated HDC-acquire/refcount block and the rectangle math (4 MoveToEx/LineTo edges, two alternating pens) were hand-traced from the raw disasm stack offsets, not Ghidra's decompile.
 // ===== homed from src/unrecovered/005ef310.cpp =====
 
-// The image is four inlined copies of sub_5ef1e0 (the line helper). It still
+// The image is four inlined copies of draw_line_with_pen (the line helper). It still
 // calls release_hdc out of line in all four and sync_palette in the last.
 // stand-in: dead /Ob2 budget probe. It folds away but spends enough budget
-// that, as in the image, every inlined sub_5ef1e0 calls release_hdc out of
+// that, as in the image, every inlined draw_line_with_pen calls release_hdc out of
 // line and the last one calls sync_palette too. Window: 2 tests.
 static int drb_budget_probe(int x) {
     if (x == 1) x = 2;
@@ -3874,10 +3874,10 @@ static int drb_budget_probe(int x) {
 
 void Win::draw_rect_border(int x1, int y1, int x2, int y2, HGDIOBJ pen1, HGDIOBJ pen2, int unused7) {
     drb_budget_probe(0);  // stand-in, see above
-    sub_5ef1e0(x1 + 1, y1, x2 + 1, y1, pen1, unused7);
-    sub_5ef1e0(x1, y2, x2, y2, pen2, unused7);
-    sub_5ef1e0(x1, y1, x1, y2, pen1, unused7);
-    sub_5ef1e0(x2, y1 + 1, x2, y2 + 1, pen2, unused7);
+    draw_line_with_pen(x1 + 1, y1, x2 + 1, y1, pen1, unused7);
+    draw_line_with_pen(x1, y2, x2, y2, pen2, unused7);
+    draw_line_with_pen(x1, y1, x1, y2, pen1, unused7);
+    draw_line_with_pen(x2, y1 + 1, x2, y2 + 1, pen2, unused7);
 }
 
 // Superseded seed removed; complete operation now belongs to Win.
@@ -3914,10 +3914,10 @@ void Win::draw_rect_edges(RECT *rect, HGDIOBJ light_pen, HGDIOBJ dark_pen,
     int x2 = rect->right;
     int y1 = rect->top;
     int x1 = rect->left;
-    sub_5ef1e0(x1 + 1, y1, x2 + 1, y1, light_pen, unused);
-    sub_5ef1e0(x1, y2, x2, y2, dark_pen, unused);
-    sub_5ef1e0(x1, y1, x1, y2, light_pen, unused);
-    sub_5ef1e0(x2, y1 + 1, x2, y2 + 1, dark_pen, unused);
+    draw_line_with_pen(x1 + 1, y1, x2 + 1, y1, light_pen, unused);
+    draw_line_with_pen(x1, y2, x2, y2, dark_pen, unused);
+    draw_line_with_pen(x1, y1, x1, y2, light_pen, unused);
+    draw_line_with_pen(x2, y1 + 1, x2, y2 + 1, dark_pen, unused);
 }
 
 // ORIGINAL: 0x005EF950 sub_5ef950 0x005EF950-0x005EFB99 FILE BYTE_EXACT
@@ -5112,7 +5112,7 @@ long __cdecl OnNCHitTest(HWND hwnd, int x, int y) {
 // independently of the handler. The pinned body forwards WM_ACTIVATE to
 // DefWindowProcA then returns through a bare epilogue; its EAX is not a
 // callback value. Registration provenance is not independently established.
-// TRIED: testing `a2 == 0` first (zero-set branch as the `if`) compiled to `test;jne`; testing `a2 != 0` first (zero-set branch as the `else`) matches the original's `test;je` polarity. Landed at MISMATCH #42 (up from #10) - same HDC acquire/release idiom as 0x5EF1E0's sub_5ef1e0.
+// TRIED: testing `a2 == 0` first (zero-set branch as the `if`) compiled to `test;jne`; testing `a2 != 0` first (zero-set branch as the `else`) matches the original's `test;je` polarity. Landed at MISMATCH #42 (up from #10) - same HDC acquire/release idiom as 0x5EF1E0's draw_line_with_pen.
 // get_hdc()/release_hdc() calls, not their bodies written out (2026-11-12):
 // this copy expands both, window_proc's WM_ACTIVATE arm calls both
 // (0x005F073D, 0x005F0767), so the handler source called them.
@@ -7803,7 +7803,7 @@ void Win::on_key(unsigned int key, long flags, int repeat, unsigned int scan) {
         }
         if (key == net->voice_hotkey_4c_) {
             if (flags != 0) {
-                net->start_voice(static_cast<long>(net->field_54_));
+                net->start_voice(static_cast<long>(net->voice_active_));
             } else {
                 net->stop_voice();
             }

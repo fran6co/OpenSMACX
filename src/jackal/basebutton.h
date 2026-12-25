@@ -77,7 +77,7 @@ class BaseButton : public GraphicWin {
   virtual void close();
   virtual void hide() {
     if (group_ == 0) {
-      field_A9C_ = 0;
+      is_pressed_ = 0;
     }
     Win::hide();
   }
@@ -94,9 +94,9 @@ class BaseButton : public GraphicWin {
     return init(name, id, rect->left, rect->top, rect->right - rect->left,
                 rect->bottom - rect->top, parent, style_flag);
   }
-  int UNK1(Font *font, char *name, int id, int x, int y, int width,
+  int init_with_font(Font *font, char *name, int id, int x, int y, int width,
            Win *parent, int style_flag);
-  void UNK2();
+  void flip_state();
   void on_mouse_leave(int x, int y);
   void set_text_color(int color1, int color2, int color3, int color4);
   void set_text_color2(int color1, int color2, int color3, int color4);
@@ -109,7 +109,7 @@ class BaseButton : public GraphicWin {
   void set_pressed_visual(int value) {
     // WORKAROUND(decl): keep the VC6 symbol count without a local in hide().
     const uint32_t state = static_cast<uint32_t>(value);
-    field_A9C_ = state;
+    is_pressed_ = state;
   }
   // Header inline: a single-font setup followed by a repaint. Where the
   // image forms the Buffer base from the register that already holds the
@@ -122,11 +122,11 @@ class BaseButton : public GraphicWin {
     Buffer::set_font(font, 0, 0, 0);
     redraw();
   }
-  int selected_state() const { return static_cast<int>(field_A18_); }
-  int field_A74() const { return static_cast<int>(field_A74_); }
+  int selected_state() const { return static_cast<int>(toggled_); }
+  int is_hovered() const { return static_cast<int>(is_hovered_); }
   // DesignWin initializes this still-unnamed word directly; no new role is
   // inferred from that store, and no callback or timer operation is added.
-  void set_field_A44(int value) { field_A44_ = static_cast<uint32_t>(value); }
+  void set_repeat_interval(int value) { repeat_interval_ = static_cast<uint32_t>(value); }
   // Original BaseWin init41FB4B writes this still-unnamed button state.
   void set_field_A14(int value) { field_A14_ = static_cast<uint32_t>(value); }
   // Static defaults shared by every button; the legacy bodies are __cdecl
@@ -141,18 +141,18 @@ class BaseButton : public GraphicWin {
  public:
   // PrefWin reads and stores the volume toggles' word directly; the inline
   // selected_state accessor/setter pair blocks the image's load/store order.
-  int field_A18_;
+  int toggled_;
  private:
   Time time1_;
-  uint32_t field_A44_;
-  int field_A48_;
+  uint32_t repeat_interval_;
+  int repeat_interval_alt_;
   Time time2_;
  public:
   // PUBLIC: BaseWin::update_gov_buttons clears it from BaseWin's this
   // (flatButtons_[n].field_A74_), not through a button-pointer helper.
-  uint32_t field_A74_;
+  uint32_t is_hovered_;
  private:
-  uint32_t field_A78_;
+  uint32_t button_id_;
  protected:
   // Derived painters read the live label after drawing the button surface.
   // RECOVERY_MEMBER: v1 BaseButton name_ 0xA7C 0x006253D0
@@ -179,23 +179,23 @@ class BaseButton : public GraphicWin {
   // RECOVERY_MEMBER: v1 BaseButton bevel_thickness_ 0xA90 0x006253D0
   int bevel_thickness_;
   // RECOVERY_MEMBER: v1 BaseButton field_A94_ 0xA94 0x006253D0
-  uint32_t field_A94_;
-  uint32_t field_A98_;
+  uint32_t frame_color_;
+  uint32_t frame_color_alt_;
  protected:
   // ImageButton's painter selects the raised/depressed bevel from this word.
   // RECOVERY_MEMBER: v1 BaseButton field_A9C_ 0xA9C 0x006253D0
-  uint32_t field_A9C_;
+  uint32_t is_pressed_;
  private:
-  uint32_t field_AA0_;
-  uint32_t field_AA4_;
+  uint32_t minimum_press_time_;
+  uint32_t press_time_;
   ButtonGroup *group_;
-  uint32_t field_AAC_;
+  uint32_t notifications_muted_;
   // Native on_left_click/on_left_down null-test and indirect-call these slots
   // with one caller-cleaned selected-ID dword. The current callback view is
   // Win's existing one-ID notification ABI; the original callback installers
   // and targets' declared return type remain unknown (EAX is ignored).
-  WinNotificationCallback field_AB0_;
-  WinNotificationCallback field_AB4_;
+  WinNotificationCallback click_callback_;
+  WinNotificationCallback press_callback_;
 };
 
 static_assert(sizeof(BaseButton) == 0xAB8,

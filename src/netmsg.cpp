@@ -73,10 +73,10 @@ Return Value: n/a
 Status: Complete
 */
 inline NetMsg::NetMsg(int a1, int a2, int a3) {
-    field_537C_ = a1;
-    field_5380_ = a2;
-    field_5384_ = 0;
-    field_5388_ = a3;
+    position_x_ = a1;
+    position_y_ = a2;
+    is_showing_ = 0;
+    linger_time_ = a3;
 }
 
 // Definition order follows the original NETMSG1, then NETMSG2 constructors.
@@ -115,8 +115,8 @@ Status: Complete
 */
 
 void NetMsg::close() {
-    if (field_5384_) {
-        field_5384_ = 0;
+    if (is_showing_) {
+        is_showing_ = 0;
         timer_.close();
         Popup::hide();
     }
@@ -139,8 +139,8 @@ void __cdecl NetMsg::timer_daemon(int token) {
 // Win's recovered slot-44 declaration makes this a virtual override in the
 // current class model; the original catalogue spelling is retained above.
 void NetMsg::on_button_clicked(int) {
-    if (field_5384_) {
-        field_5384_ = 0;
+    if (is_showing_) {
+        is_showing_ = 0;
         timer_.close();
         Popup::hide();
     }
@@ -183,16 +183,16 @@ void NetMsg::pop(const char *label, int duration, int channel,
     }
 
     if (full) {
-        if (field_5384_ != 0) {
-            field_5384_ = 0;
+        if (is_showing_ != 0) {
+            is_showing_ = 0;
             timer_.close();
             Popup::hide();
         }
 
         PopupStylePreset = 6;
         BasePop::init(0x100, 0);
-        BasePop::set_loc(static_cast<int>(field_537C_),
-                         static_cast<int>(field_5380_));
+        BasePop::set_loc(static_cast<int>(position_x_),
+                         static_cast<int>(position_y_));
         if (Popup::start(PopupStartCaption, label, -1, nullptr, 0x180,
                          nullptr) == 0) {
             char button_label[80];
@@ -200,12 +200,12 @@ void NetMsg::pop(const char *label, int duration, int channel,
             says(button_label, label_get(219));
             BasePop::button(button_label);
 
-            field_5384_ = 1;
+            is_showing_ = 1;
             BasePop::exec(0, 0);
             PopupStylePreset = 0;
 
             if (duration > 0) {
-                timer_.start(NetMsg::timer_daemon, field_5388_ + 0x46,
+                timer_.start(NetMsg::timer_daemon, linger_time_ + 0x46,
                              static_cast<uint32_t>(duration), 0x3c);
             }
         }

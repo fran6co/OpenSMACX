@@ -1841,7 +1841,7 @@ void CouncWin::init(int proposal, int faction_id) {
                 if (leader_tech_[local] + best <= own) continue;
                 diplomacy_check(local, candidate, 0);
                 if (DiploFriction >= 15) continue;
-                if (DiploScratchFA60) continue;
+                if (DiploHostility) continue;
                 if (done) continue;
                 if (has_treaty(candidate, local, 0x40c31)) continue;
                 const int amount = min(PlayersData[candidate].energy_reserves * 3 / 4,
@@ -1864,13 +1864,13 @@ void CouncWin::init(int proposal, int faction_id) {
                     break;
                 }
                 tech_analysis(local, candidate);
-                if (DiploScratchF800 < 0) continue;
-                if (DiploScratchF80C < 0) continue;
+                if (DiploTradeOfferTech1 < 0) continue;
+                if (DiploTradeOfferTech2 < 0) continue;
                 clear();
-                say_tech(StringTemp, DiploScratchF800, 0);
+                say_tech(StringTemp, DiploTradeOfferTech1, 0);
                 parse_says(4, StringTemp, -1, -1);
                 clear();
-                say_tech(StringTemp, DiploScratchF80C, 0);
+                say_tech(StringTemp, DiploTradeOfferTech2, 0);
                 parse_says(5, StringTemp, -1, -1);
                 diplomacy_caption(local, candidate);
                 parse_says(0, get_title(local), -1, -1);
@@ -1880,8 +1880,8 @@ void CouncWin::init(int proposal, int faction_id) {
                 clock_wait(500);
                 if (X_pops("VOTEFORMETECH", 0, FactionDiplomacyPortraits[candidate], nullptr)) {
                     done = 1;
-                    tech_achieved(local, DiploScratchF800, candidate, 0);
-                    tech_achieved(local, DiploScratchF80C, candidate, 0);
+                    tech_achieved(local, DiploTradeOfferTech1, candidate, 0);
+                    tech_achieved(local, DiploTradeOfferTech2, candidate, 0);
                     set_vote(local, candidate);
                 }
             }

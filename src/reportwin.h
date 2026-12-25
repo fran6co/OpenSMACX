@@ -45,7 +45,7 @@ class ReportWin : public GraphicWin {
   // Singleton876478+59AC=87BE24; report() tests its signed -1 sentinel.
   int &shared_report_selection() { return report_selection_; }
   // Original8846E8=876478+E270; report_intel writes the owning window's flag.
-  void select_intel_topic() { field_E270_ = 1; }
+  void select_intel_topic() { showing_intel_ = 1; }
   void init();
   // Win slot 12: reset and repaint the active ReportIF category.
   virtual void on_redraw();
@@ -82,7 +82,7 @@ class ReportWin : public GraphicWin {
   void on_scrolling(int code, int pos);
   // 0x00498110 ?UNK1@ReportWin@@QAEXHHHH@Z sets the embedded scroll range,
   // page size and selected position.
-  void UNK1(int position, int minimum, int maximum, int page_size);
+  void set_scrolling(int position, int minimum, int maximum, int page_size);
   // 0x00498280 ?on_key_click@ReportWin@@QAEHHH@Z - public, __thiscall,
   // int(int, int). Always answers 1; Enter dismisses, F1-F8 (0x70-0x77) pick
   // the report category, 0x21-0x28 drive the scroll, 0x30-0x5A/Escape
@@ -153,11 +153,11 @@ class ReportWin : public GraphicWin {
   int lab_text_width_;  // 0x59A8
   // Provisional name: shared_report_selection() returns it by reference
   int report_selection_;  // 0x59AC; singleton87BE24, signed selection/sentinel
-  uint32_t field_59B0_;  // 0x59B0
+  uint32_t list_built_;  // 0x59B0
   uint32_t selected_bases_[16];  // 0x59B4, original 512-base selection bitmap
   uint32_t selected_prototypes_[4];  // 0x59F4, original 128-row selection bitmap
-  uint32_t field_5A04_;  // 0x5A04
-  uint32_t field_5A08_;  // 0x5A08
+  uint32_t single_entry_;  // 0x5A04
+  uint32_t selected_topic_;  // 0x5A08
   // Original87BE84=ReportWinGlobal876478+5A0C. ReportIF borrows this member.
   ListBox listBox_;  // 0x5A0C
   FlatButton flatButton2_;  // 0x6560
@@ -196,7 +196,7 @@ class ReportWin : public GraphicWin {
   // Provisional name: draw_ops/draw_projects/draw_security set it when the
   // entries exceed the visible rows
   uint32_t rows_overflow_;  // 0xE26C
-  uint32_t field_E270_;  // 0xE270
+  uint32_t showing_intel_;  // 0xE270
   Time time1_;  // 0xE274
   // RECOVERY_MEMBER: v1 ReportWin satellite_index_ 0xE29C 0x0049FE40
   // Pinned draw_sat/sat_anim loop bounds use signed JL/JGE; this shared

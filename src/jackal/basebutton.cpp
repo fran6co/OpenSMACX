@@ -69,30 +69,30 @@ Purpose: Construct the GraphicWin base and two Time members, then install the
 // calls     0x005D4CF0 0x006161D0
 */
 BaseButton::BaseButton() {
-    field_A74_ = 0;
-    field_A44_ = 0xFFFFFFFFU;
-    field_A48_ = 0xFFFFFFFFU;
-    field_A78_ = 0;
-    field_A9C_ = 0;
+    is_hovered_ = 0;
+    repeat_interval_ = 0xFFFFFFFFU;
+    repeat_interval_alt_ = 0xFFFFFFFFU;
+    button_id_ = 0;
+    is_pressed_ = 0;
     name_ = nullptr;
     bubble_text_ = nullptr;
     group_ = nullptr;
-    field_AAC_ = 0;
-    field_AB0_ = 0;
-    field_AB4_ = 0;
+    notifications_muted_ = 0;
+    click_callback_ = 0;
+    press_callback_ = 0;
     // Read each default through its own absolute lvalue rather than a named
     // pointer alias - the alias materialises the table's base address into a
     // register before indexing element 0, where the image folds every
     // element, including 0, straight into the operand (the same lever that
     // took close() from 2/47 to 41/47).
-    field_A94_ = BaseButtonA94Default;
+    frame_color_ = BaseButtonA94Default;
     color_ = BaseButtonDefaults[0];
     bevel_upper_ = BaseButtonDefaults[1];
     bevel_lower_ = BaseButtonDefaults[2];
     bevel_thickness_ = BaseButtonDefaults[3];
-    field_A98_ = BaseButtonA98Default;
-    field_AA4_ = 0;
-    field_AA0_ = BaseButtonDefaults[4];
+    frame_color_alt_ = BaseButtonA98Default;
+    press_time_ = 0;
+    minimum_press_time_ = BaseButtonDefaults[4];
 }
 
 /*
@@ -145,22 +145,22 @@ void BaseButton::close() {
     // `fixed`/`dynamic` pointer alias - the alias materialises the table's
     // base address into a register before indexing element 0, where the
     // image folds every element, including 0, straight into the operand.
-    field_A74_ = 0;
-    field_A9C_ = 0;
-    field_A78_ = 0;
-    field_A44_ = 0xFFFFFFFFU;
-    field_A48_ = 0xFFFFFFFFU;
-    field_AAC_ = 0;
-    field_AB0_ = 0;
-    field_AB4_ = 0;
-    field_A94_ = BaseButtonA94Default;
+    is_hovered_ = 0;
+    is_pressed_ = 0;
+    button_id_ = 0;
+    repeat_interval_ = 0xFFFFFFFFU;
+    repeat_interval_alt_ = 0xFFFFFFFFU;
+    notifications_muted_ = 0;
+    click_callback_ = 0;
+    press_callback_ = 0;
+    frame_color_ = BaseButtonA94Default;
     color_ = BaseButtonDefaults[0];
     bevel_upper_ = BaseButtonDefaults[1];
     bevel_lower_ = BaseButtonDefaults[2];
     bevel_thickness_ = BaseButtonDefaults[3];
-    field_A98_ = BaseButtonA98Default;
-    field_AA4_ = 0;
-    field_AA0_ = BaseButtonDefaults[4];
+    frame_color_alt_ = BaseButtonA98Default;
+    press_time_ = 0;
+    minimum_press_time_ = BaseButtonDefaults[4];
 
     if (name_ != nullptr) {
         free_if_set(name_);
@@ -180,8 +180,8 @@ void BaseButton::close() {
 
 // ORIGINAL: 0x00607190 ?UNK1@BaseButton@@QAEHPAUFont@@PADHHHHPAUWin@@H@Z 0x00607190-0x0060720A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:cdfbd8b3:src/unrecovered/00607190.cpp", "source:src/jackal/font.h:Font::height_", "source:src/graphicwin.h:GraphicWin inherits Buffer"], "reason": "Size the button from the supplied font's own height, initialize its typed BaseButton owner, select the font on the inherited Buffer and redraw."}
-// symbol    ?UNK1@BaseButton@@QAEHPAVFont@@PADHHHHPAVWin@@H@Z
-int BaseButton::UNK1(Font *font, char *name, int id, int x, int y,
+// symbol    ?init_with_font@BaseButton@@QAEHPAVFont@@PADHHHHPAVWin@@H@Z
+int BaseButton::init_with_font(Font *font, char *name, int id, int x, int y,
                      int width, Win *parent, int style_flag) {
     if (font == 0) return 3;
     // The product wraps to 32 bits before the signed division by four.
@@ -272,7 +272,7 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
         return status;
     }
 
-    field_A78_ = static_cast<uint32_t>(id);
+    button_id_ = static_cast<uint32_t>(id);
 
     // Slot s tier t of the shared default table lives at
     // 0x00697060 + s * 0xC + t * 4, so tier 0 reads 0x00697060, 0x0069706C,
@@ -579,45 +579,45 @@ void BaseButton::on_left_down(int, int) {
     grab_pointer();
     Win::clear_bubble_text();
 
-    if (field_A9C_ == 0) {
+    if (is_pressed_ == 0) {
         Win *const sound_parent = win_parent_;
-        field_A9C_ = 1;
+        is_pressed_ = 1;
         Sound *const owner = sound_parent->legacy_sound_30();
         if (owner != 0 && owner->is_playing() == 0) owner->play();
         // Both group paths notify the parent in the original.
         if (group_) {
-            win_parent_->on_button_down(static_cast<int>(field_A78_));
+            win_parent_->on_button_down(static_cast<int>(button_id_));
         } else {
-            win_parent_->on_button_down(static_cast<int>(field_A78_));
+            win_parent_->on_button_down(static_cast<int>(button_id_));
         }
         redraw();
-        if (field_A44_ != 0xFFFFFFFFU) {
-            time2_.pulse(timer_callback_daemon, 1, this, field_A44_, 5);
+        if (repeat_interval_ != 0xFFFFFFFFU) {
+            time2_.pulse(timer_callback_daemon, 1, this, repeat_interval_, 5);
         }
         return;
     }
 
-    field_AA4_ = timeGetTime();
+    press_time_ = timeGetTime();
     Win::callback_window_ = win_parent_;
-    if (field_AAC_ == 0) {
+    if (notifications_muted_ == 0) {
         Sound *const owner = win_parent_->legacy_sound_28();
         if (owner != 0 && owner->is_playing() == 0) {
             owner->play();
         }
         if (group_) {
-            if (win_parent_->on_button_pressed(static_cast<int>(field_A78_)) != 0 &&
-                field_A44_ != 0xFFFFFFFFU) {
-                time2_.pulse(timer_callback_daemon, 1, this, field_A44_, 5);
+            if (win_parent_->on_button_pressed(static_cast<int>(button_id_)) != 0 &&
+                repeat_interval_ != 0xFFFFFFFFU) {
+                time2_.pulse(timer_callback_daemon, 1, this, repeat_interval_, 5);
             }
         } else {
-            if (win_parent_->on_button_pressed(static_cast<int>(field_A78_)) != 0 &&
-                field_A44_ != 0xFFFFFFFFU) {
-                time2_.pulse(timer_callback_daemon, 1, this, field_A44_, 5);
+            if (win_parent_->on_button_pressed(static_cast<int>(button_id_)) != 0 &&
+                repeat_interval_ != 0xFFFFFFFFU) {
+                time2_.pulse(timer_callback_daemon, 1, this, repeat_interval_, 5);
             }
         }
     }
-    if (field_AB4_ != 0) {
-        field_AB4_(static_cast<int>(field_A78_));
+    if (press_callback_ != 0) {
+        press_callback_(static_cast<int>(button_id_));
     }
 }
 
@@ -646,21 +646,21 @@ void BaseButton::on_left_up(int, int) {
         return;
     }
     time2_.stop();
-    const DWORD elapsed = timeGetTime() - field_AA4_;
-    if (elapsed < field_AA0_) {
-        Sleep(field_AA0_ - elapsed);
+    const DWORD elapsed = timeGetTime() - press_time_;
+    if (elapsed < minimum_press_time_) {
+        Sleep(minimum_press_time_ - elapsed);
     }
-    if (field_A9C_ == 1) {
+    if (is_pressed_ == 1) {
         Win *const sound_parent = win_parent_;
-        field_A9C_ = 0;
+        is_pressed_ = 0;
         Sound *const owner = sound_parent->legacy_sound_29();
         if (owner != 0 && owner->is_playing() == 0) {
             owner->play();
         }
         if (group_) {
-            win_parent_->on_button_up(static_cast<int>(field_A78_));
+            win_parent_->on_button_up(static_cast<int>(button_id_));
         } else {
-            win_parent_->on_button_up(static_cast<int>(field_A78_));
+            win_parent_->on_button_up(static_cast<int>(button_id_));
         }
         redraw();
     }
@@ -760,37 +760,37 @@ void BaseButton::on_mouse_move(int x, int y) {
         return;
     }
 
-    if (in_box(x, y, &area) == 0 && field_A9C_ == 1) {
+    if (in_box(x, y, &area) == 0 && is_pressed_ == 1) {
         time2_.stop();
         Win *const sound_parent = win_parent_;
-        field_A9C_ = 0;
+        is_pressed_ = 0;
         Sound *const owner = sound_parent->legacy_sound_29();
         if (owner != 0 && owner->is_playing() == 0) owner->play();
         if (group_) {
-            win_parent_->on_button_up(static_cast<int>(field_A78_));
+            win_parent_->on_button_up(static_cast<int>(button_id_));
         } else {
-            win_parent_->on_button_up(static_cast<int>(field_A78_));
+            win_parent_->on_button_up(static_cast<int>(button_id_));
         }
         redraw();
         return;
     }
     if (in_box(x, y, &area) != 0) {
-        if (field_A9C_ != 0) {
+        if (is_pressed_ != 0) {
             if (get_lbutton_state() != 0) {
                 on_left_down(x, y); // Original0x607970: live vtable offset0x50.
             }
         } else {
-            if (field_A44_ != 0xFFFFFFFFU) {
-                time2_.start(timer_callback_daemon, 1, this, field_A44_, 5);
+            if (repeat_interval_ != 0xFFFFFFFFU) {
+                time2_.start(timer_callback_daemon, 1, this, repeat_interval_, 5);
             }
             Win *const sound_parent = win_parent_;
-            field_A9C_ = 1;
+            is_pressed_ = 1;
             Sound *const owner = sound_parent->legacy_sound_30();
             if (owner != 0 && owner->is_playing() == 0) owner->play();
             if (group_) {
-                win_parent_->on_button_down(static_cast<int>(field_A78_));
+                win_parent_->on_button_down(static_cast<int>(button_id_));
             } else {
-                win_parent_->on_button_down(static_cast<int>(field_A78_));
+                win_parent_->on_button_down(static_cast<int>(button_id_));
             }
             redraw();
         }
@@ -834,8 +834,8 @@ void BaseButton::on_left_click(int, int) {
     }
 
     Win::callback_window_ = win_parent_;
-    if (field_AAC_ == 0) {
-        const int hook_id = static_cast<int>(field_A78_);
+    if (notifications_muted_ == 0) {
+        const int hook_id = static_cast<int>(button_id_);
         if (hook_id == -1) {
             if (Win::ok_hook_ != 0) Win::ok_hook_();
         } else if (hook_id == -2) {
@@ -847,14 +847,14 @@ void BaseButton::on_left_click(int, int) {
             owner->play();
         }
         if (group_ == 0 ||
-            group_->button_click(static_cast<int>(field_A78_)) != 0) {
+            group_->button_click(static_cast<int>(button_id_)) != 0) {
             Win *const notification_parent = win_parent_;
-            const int notification_id = static_cast<int>(field_A78_);
+            const int notification_id = static_cast<int>(button_id_);
             notification_parent->on_button_clicked(notification_id);
         }
     }
-    if (field_AB0_ != 0) {
-        field_AB0_(static_cast<int>(field_A78_));
+    if (click_callback_ != 0) {
+        click_callback_(static_cast<int>(button_id_));
     }
 }
 
@@ -924,8 +924,8 @@ void BaseButton::timer_callback(int stage) {
             Win::set_bubble_text(bubble_text_, &area);
         }
     } else if (stage == 1) {
-        const uint32_t interval = field_A48_ > 0
-                                      ? field_A48_ : field_A44_;
+        const uint32_t interval = repeat_interval_alt_ > 0
+                                      ? repeat_interval_alt_ : repeat_interval_;
         time2_.start(timer_callback_daemon, 2, this, interval, 5);
     } else {
         on_left_down(0, 0);
@@ -934,9 +934,10 @@ void BaseButton::timer_callback(int stage) {
 
 // ORIGINAL: 0x00607C30 ?UNK2@BaseButton@@QAEXXZ 0x00607C30-0x00607C74 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/00607c30.cpp", "source:src/basebutton.cpp:BaseButton::set"], "reason": "Toggle through the already-typed value setter so redraw and parent notification use the same proven ownership path; the seed's exact claim remains a restoration obligation. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// symbol    ?flip_state@BaseButton@@QAEXXZ
 // kind      game
-void BaseButton::UNK2() {
-    set(field_A18_ == 0);
+void BaseButton::flip_state() {
+    set(toggled_ == 0);
 }
 
 
@@ -963,10 +964,10 @@ button therefore has its new id and new parent used for the notification,
 which is why neither is cached up front.
 */
 void BaseButton::set(int value) {
-    if (value == field_A18_) {
+    if (value == toggled_) {
         return;
     }
-    field_A18_ = value;
+    toggled_ = value;
 
     // Slot 0xF8 is Win::redraw - the window's own repaint-and-notify hook,
     // reached the way any virtual call is reached, so it is spelled as one.
@@ -978,7 +979,7 @@ void BaseButton::set(int value) {
     // Slot 0xB4 is Win::on_button_toggled, the parent's value-changed notifier; the
     // id goes first and the new value second. Read AFTER the store above, so
     // a redraw that retargeted the button is seen here.
-    win_parent_->on_button_toggled(static_cast<int>(field_A78_), value);
+    win_parent_->on_button_toggled(static_cast<int>(button_id_), value);
 }
 
 /*

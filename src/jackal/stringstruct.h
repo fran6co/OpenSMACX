@@ -770,7 +770,7 @@ static_assert(sizeof(StringList) == 0x30,
 // line, 32 bytes, at 120 sites in 39 functions). The image calls a copy from
 // 19 sites in 9 functions (Buffer::write_strings, ListBox, CheckBox/
 // RadioButton::draw_item, ...) and expands it under a head test elsewhere
-// (sub_441040 0x004410AF, StringList::current_text 0x005E3637);
+// (save_chat_history 0x004410AF, StringList::current_text 0x005E3637);
 // stringstruct.cpp's explicit instantiation keeps the out-of-line copy
 // emitted.
 

@@ -916,8 +916,8 @@ void ReportWin::on_left_click(int x, int y) {
             for (; bit < 512; ++bit) {
                 if (selected_bases_[bit / 32] & (1u << (bit % 32))) ++count;
             }
-            if (count == 1) field_5A04_ = 1;
-            else field_5A04_ = 0;
+            if (count == 1) single_entry_ = 1;
+            else single_entry_ = 0;
             // WORKAROUND(volatile): the report reloads the selection at
             // 0x497403. A separate read keeps the original spot in eax
             // for the compare and the copy to esi at 0x496F8B..0x496F93.
@@ -930,7 +930,7 @@ void ReportWin::on_left_click(int x, int y) {
             ReportIfGlobal.draw_ops();
             MainInterfaceGlobal.soft_update();
             base_id = selected % 1024;
-            if (!field_5A04_) return;
+            if (!single_entry_) return;
             if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_
                     && !(Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_))) return;
             WorldClimateWorldWin.tile_to_pixel(Bases[base_id].x, Bases[base_id].y,
@@ -971,7 +971,7 @@ void ReportWin::on_left_click(int x, int y) {
                 if (!HIBYTE(GetAsyncKeyState(VK_CONTROL))) {
                     for (int row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                         const int id = report_prototype_id(row, ReportIfGlobal.report_faction_id_);
-                        if (matches_report_selection(id, proto_id, ReportIfGlobal.field_1E244_)) {
+                        if (matches_report_selection(id, proto_id, ReportIfGlobal.triad_filter_)) {
                             selected_prototypes_[row / 32] &= ~(1u << (row % 32));
                         }
                     }
@@ -986,7 +986,7 @@ void ReportWin::on_left_click(int x, int y) {
                 for (; first <= last; ++first) {
                     if (ReportIfGlobal.report_faction_id_ == ConsoleGlobal.faction_id_) {
                         const int id = report_prototype_id(first, ReportIfGlobal.report_faction_id_);
-                        if (matches_report_selection(id, proto_id, ReportIfGlobal.field_1E244_)) {
+                        if (matches_report_selection(id, proto_id, ReportIfGlobal.triad_filter_)) {
                             selected_prototypes_[first / 32] |= 1u << (first % 32);
                         }
                     }
@@ -997,7 +997,7 @@ void ReportWin::on_left_click(int x, int y) {
             } else {
                 for (int row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                     const int id = report_prototype_id(row, ReportIfGlobal.report_faction_id_);
-                    if (matches_report_selection(id, proto_id, ReportIfGlobal.field_1E244_)) {
+                    if (matches_report_selection(id, proto_id, ReportIfGlobal.triad_filter_)) {
                         selected_prototypes_[row / 32] &= ~(1u << (row % 32));
                     }
                 }
@@ -1015,7 +1015,7 @@ void ReportWin::on_left_click(int x, int y) {
         }
         }
     } else if (ReportIfGlobal.report_category_ == 4) {
-        field_5A08_ = 0;
+        selected_topic_ = 0;
         for (int i = 0; i < 512; ++i) {
             ReportIfGlobal.sort_entries_[i].base_id = i;
             ReportIfGlobal.sort_entries_[i].value = 0;
@@ -1177,12 +1177,13 @@ void ReportWin::on_mouse_leave(int, int) {
 
 // ORIGINAL: 0x00498110 ?UNK1@ReportWin@@QAEXHHHH@Z 0x00498110-0x00498174 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: src/recovered/units/00498110.cpp records the original 0x00498110-0x00498174 method and its position/range/paging updates.", "src/reportwin.h places Scroll at 0xC10C; src/scroll.h places paging_ at Scroll+0xA40, which is the seed's 0xCB4C write."], "reason": "Home ReportWin's range callback and type its embedded Scroll storage while preserving the constructor's explicit placement order."}
+// symbol    ?set_scrolling@ReportWin@@QAEXHHHH@Z
 // Deleted seed provenance: git:53d5fe2c1b1eff854b846b082f125794c1d0b7fe:src/recovered/units/00498110.cpp
 /*
 Purpose: Store the active position and range, update the embedded Scroll's
          page size and position, then clear the ReportWin page-transition flag.
 */
-void ReportWin::UNK1(int position, int minimum, int maximum, int page_size) {
+void ReportWin::set_scrolling(int position, int minimum, int maximum, int page_size) {
     scroll_pos_ = position;
     scroll_min_ = minimum;
     scroll_max_ = maximum;
@@ -1191,7 +1192,7 @@ void ReportWin::UNK1(int position, int minimum, int maximum, int page_size) {
     scroll.set_range(minimum, maximum);
     scroll_.set_paging(scroll_page_);
     scroll.set_pos(scroll_pos_);
-    field_E270_ = 0;
+    showing_intel_ = 0;
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00498180 0x004981D8 0x004981FC 0x00498199
@@ -1429,9 +1430,9 @@ void ReportWin::on_button_clicked(int id) {
         return;
     }
     if (ReportIfGlobal.report_category_ == 6 && id == 0xD3E) {
-        const int target = ReportIfGlobal.buttonGroup3_.field_84_;
+        const int target = ReportIfGlobal.buttonGroup3_.active_button_id_;
         if (target > 0 && target < 8) {
-            const int type = ReportIfGlobal.buttonGroup4_.field_84_ - 65;
+            const int type = ReportIfGlobal.buttonGroup4_.active_button_id_ - 65;
             if (type >= 0 && type < 5) {
                 sat_attack(ConsoleGlobal.faction_id_, target, type);
                 return;
@@ -1447,7 +1448,7 @@ void ReportWin::on_button_clicked(int id) {
 // symbol    ?on_group_clicked@ReportWin@@UAEXHHH@Z
 void ReportWin::on_group_clicked(int group, int, int state) {
     time2_.stop();
-    if (group == 4) ReportIfGlobal.field_1E240_ = state;
+    if (group == 4) ReportIfGlobal.group_selection_ = state;
     redraw();
     if (group != 6) return;
     ReportIfGlobal.reset();
@@ -3066,10 +3067,10 @@ void ReportWin::draw_energy() {
     // the image's `mov; inc; jne` (0x49CBA5, 0x49CBEE) and the Mac's
     // `addic.` (+0xdfc, +0xe54) agree; `== -1` gives `cmp [mem], -1`.
     if (report_selection_ + 1 == 0) {
-        field_59B0_ = 0;
+        list_built_ = 0;
         for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
             if (Bases[i].faction_id_current == ReportIfGlobal.report_faction_id_) {
-                field_59B0_ = 1;
+                list_built_ = 1;
                 report_selection_ = i;
                 break;
             }
@@ -3094,7 +3095,7 @@ void ReportWin::draw_energy() {
     listBox_.Dialog::set_dialog_text_color3(0x99, -1, 1, 1);
     listBox_.set_report_text_color(0xF2);
 
-    if (field_59B0_) {
+    if (list_built_) {
         // Base mode: the selected base's facilities.
         base_id = report_selection_;
         clear();
@@ -3230,7 +3231,7 @@ void ReportWin::draw_energy() {
         says("}");
     }
     list->item(StringTemp, 99999999);
-    listBox_.field_2C_ = 0;
+    listBox_.frame_thickness_ = 0;
     listBox_.clear_selection_index();
     listBox_.Dialog::frame_width_ = 0;
     list->ListBox::attach(this, list->Dialog::window_x_, list->Dialog::window_y_, 0x81020);
@@ -3268,7 +3269,7 @@ Purpose: The topic-panel selection callback. The image:
 void ReportWin::on_selected(int selection_id, int) {
     if (selection_id < 0x400) {
         report_selection_ = selection_id;
-        field_59B0_ = 0;
+        list_built_ = 0;
         ReportIfGlobal.listBox1_.set_selected_pos(-1, 1);
         ReportIfGlobal.listBox2_.set_selected_id(selection_id);
     } else {
@@ -3277,7 +3278,7 @@ void ReportWin::on_selected(int selection_id, int) {
             return;
         }
         report_selection_ = selection_id - 0x400;
-        field_59B0_ = 1;
+        list_built_ = 1;
         ReportIfGlobal.listBox1_.set_selected_id(selection_id);
         ReportIfGlobal.listBox2_.set_selected_pos(-1, 1);
     }
@@ -3350,8 +3351,8 @@ void ReportWin::draw_ops() {
         scroll_hide(this, &scroll_);
         scroll_visible_ = 0;
     }
-    if (field_E270_ != 0) {
-        UNK1(0, 0, PlayersData[faction].current_num_bases - 1, rows - 1);
+    if (showing_intel_ != 0) {
+        set_scrolling(0, 0, PlayersData[faction].current_num_bases - 1, rows - 1);
     }
     spot_.kill_type(0);
     spot_.reset_count();
@@ -3362,14 +3363,14 @@ void ReportWin::draw_ops() {
     says(get_adjective(faction));
     space();
     strcat(StringTemp, label_get(0xACC / 4));
-    if (field_5A08_) {
+    if (selected_topic_) {
         // Image: three separate strcats, not one " - " literal.
         space();
         says("-");
         space();
         // Jump table 0x0049EAEC (8 entries); the shared Strings::get+strcat
         // tail is VC6 cross-jumping.
-        switch (field_5A08_) {
+        switch (selected_topic_) {
         case 1:
             strcat(StringTemp, label_get(0xA0 / 4));
             break;
@@ -3514,7 +3515,7 @@ void ReportWin::draw_ops() {
         }
         Buffer::write_l(StringTemp, rect1_.left + 20, text.bottom - report_line_height_ - 1);
         rect1_.left += 192;
-        const int mode = buttonGroup1_.field_84_;
+        const int mode = buttonGroup1_.active_button_id_;
         if (mode == 0x8B3) {
             const int production = BaseCurrent->queue_production_id[0];   // edi / [ebp-0x10]
             if (production >= 0) {
@@ -3725,8 +3726,8 @@ void ReportWin::draw_projects() {
         scroll_hide(this, &scroll_);
         scroll_visible_ = 0;
     }
-    if (field_E270_ != 0) {
-        UNK1(0, 0, half, rows - 1);
+    if (showing_intel_ != 0) {
+        set_scrolling(0, 0, half, rows - 1);
         draw_projects();
     }
 
@@ -3883,7 +3884,7 @@ void ReportWin::draw_sat() {
             orbital_tech = 1;
         }
     }
-    if (buttonGroup2_.field_84_ == 0xD3C) {
+    if (buttonGroup2_.active_button_id_ == 0xD3C) {
         flatButton9_.hide();
         if (orbital_tech) {
             rect1_.top += 50;
@@ -4344,9 +4345,9 @@ void ReportWin::draw_security() {
     for (i = 0; i < 128; ++i) {
         id = i < 64 ? i : faction_id * 64 - 64 + i;
         if ((VehPrototypes[id].flags & 1) == 0) continue;
-        if (ReportIfGlobal.field_1E244_ < 4) {
-            if (ReportIfGlobal.field_1E244_ < 3) {
-                if (Chassis[VehPrototypes[id].chassis_id].triad != ReportIfGlobal.field_1E244_) continue;
+        if (ReportIfGlobal.triad_filter_ < 4) {
+            if (ReportIfGlobal.triad_filter_ < 3) {
+                if (Chassis[VehPrototypes[id].chassis_id].triad != ReportIfGlobal.triad_filter_) continue;
                 if (Weapon[VehPrototypes[id].weapon_id].offense_rating == 0) continue;
             } else if (Weapon[VehPrototypes[id].weapon_id].offense_rating != 0) {
                 continue;
@@ -4364,17 +4365,17 @@ void ReportWin::draw_security() {
         scroll_hide(this, &scroll_);
         scroll_visible_ = 0;
     }
-    if (field_E270_ != 0) {
-        UNK1(0, 0, last_row, rows - 1);
+    if (showing_intel_ != 0) {
+        set_scrolling(0, 0, last_row, rows - 1);
     }
     if (last_row + 1 == 0) return;
     last_row = -1;
     for (i = 0; i < 128; ++i) {
         id = i < 64 ? i : faction_id * 64 - 64 + i;
         if ((VehPrototypes[id].flags & 1) == 0) continue;
-        if (ReportIfGlobal.field_1E244_ < 4) {
-            if (ReportIfGlobal.field_1E244_ < 3) {
-                if (Chassis[VehPrototypes[id].chassis_id].triad != ReportIfGlobal.field_1E244_) continue;
+        if (ReportIfGlobal.triad_filter_ < 4) {
+            if (ReportIfGlobal.triad_filter_ < 3) {
+                if (Chassis[VehPrototypes[id].chassis_id].triad != ReportIfGlobal.triad_filter_) continue;
                 if (Weapon[VehPrototypes[id].weapon_id].offense_rating == 0) continue;
             } else if (Weapon[VehPrototypes[id].weapon_id].offense_rating != 0) {
                 continue;
@@ -4900,9 +4901,9 @@ void ReportWin::draw_intel() {
 // symbol    ?init@ReportIF@@QAEXXZ
 void ReportIF::init() {
     Buffer image;
-    field_1E240_ = 0;
-    field_1E244_ = 4;
-    field_4_ = 5;
+    group_selection_ = 0;
+    triad_filter_ = 4;
+    interface_id_ = 5;
     // Registry slot 5 is this genuine SubInterface, stored in place.
     SubInterfaceTable[5] = this;
     spot_.init(0x100);
@@ -4912,7 +4913,7 @@ void ReportIF::init() {
         sort_entries_[i].sorted_base_id = i;
         sort_entries_[i].sorted_value = 0;
     }
-    ReportWinGlobal.field_5A08_ = 0;
+    ReportWinGlobal.selected_topic_ = 0;
     for (int dot = 0; dot < 4; ++dot) {
         char number[80];
         clear();
@@ -5092,15 +5093,15 @@ void ReportIF::report(int report_id, int faction_id, int selection) {
     report_page_history_[0] = report_category_;
     if (report_category_ == 4 || report_category_ == 5 || report_category_ == 7) {
         if (report_category_ != report_page_history_[1]) {
-            ReportWinGlobal.field_E270_ = 1;
+            ReportWinGlobal.showing_intel_ = 1;
         }
         if (report_topic_changed_) {
-            ReportWinGlobal.field_E270_ = 1;
+            ReportWinGlobal.showing_intel_ = 1;
             report_topic_changed_ = 0;
         }
     } else if (ReportWinGlobal.scroll_visible_ != 0) {
         scroll_hide(&ReportWinGlobal, &ReportWinGlobal.scroll_);
-        ReportWinGlobal.field_E270_ = 0;
+        ReportWinGlobal.showing_intel_ = 0;
         ReportWinGlobal.rows_overflow_ = 0;
         ReportWinGlobal.scroll_visible_ = 0;
     }
@@ -5523,7 +5524,7 @@ void ReportIF::on_status(int mode) {
         window.buttonGroup1_.add(&window.flatButton4_);
         window.buttonGroup1_.add(&window.flatButton5_);
         window.buttonGroup1_.add(&window.flatButton6_);
-        if (field_1E240_) window.buttonGroup1_.set(field_1E240_, 1);
+        if (group_selection_) window.buttonGroup1_.set(group_selection_, 1);
         else window.buttonGroup1_.set(0x8B3, 1);
 
         // Window two-way selector (0x4A4C13..0x4A4E17).
@@ -5686,7 +5687,7 @@ void ReportIF::on_status(int mode) {
 
         // Faction leader buttons: visibility first, then the buttons
         // (0x4A594F..0x4A5C3F).
-        window.field_59B0_ = 1;
+        window.list_built_ = 1;
         int visible[7];
         for (int faction = 1; faction < 8; ++faction) {
             if (has_treaty(faction, ConsoleGlobal.faction_id_, 1)
@@ -5863,7 +5864,7 @@ void ReportIF::on_iface_left_click(int x_coord, int y_coord) {
     // &x_coord, so the position lands in the y argument, the type in the x.
     if (spot_.check(x_coord, y_coord,
                     &y_coord, &x_coord) + 1 != 0) {
-        field_1E244_ = y_coord;
+        triad_filter_ = y_coord;
 
         ReportWinGlobal.select_intel_topic();
         report_security();
@@ -6027,18 +6028,18 @@ void ReportIF::on_iface_selected(int item, int) {
                 sort_entries_[base].sorted_value = value;
             }
             merge_sort(0, GameDataStateStorage.fields_.base_current_count_ - 1);
-            ReportWinGlobal.field_5A08_ = item;
+            ReportWinGlobal.selected_topic_ = item;
             ReportWinGlobal.redraw();
         }
         break;
     case 3:
         if (item < 0x400) {
             ReportWinGlobal.shared_report_selection() = item;
-            ReportWinGlobal.field_59B0_ = 0;
+            ReportWinGlobal.list_built_ = 0;
             listBox1_.set_selected_pos(-1, 1);
         } else {
             ReportWinGlobal.shared_report_selection() = item - 0x400;
-            ReportWinGlobal.field_59B0_ = 1;
+            ReportWinGlobal.list_built_ = 1;
             listBox2_.set_selected_pos(-1, 1);
         }
         ReportWinGlobal.reset();
@@ -6117,7 +6118,7 @@ void ReportIF::on_iface_button_clicked(int button) {
             // The +0x46C this/button reload order below depends on how many
             // functions this TU defines before this one: unreferenced file-local
             // helpers left behind by rewrites flip it.
-            ReportWinGlobal.field_5A04_ = count == 1;
+            ReportWinGlobal.single_entry_ = count == 1;
             break;
         }
         case GovernorExploreButton:
@@ -6188,11 +6189,11 @@ void ReportIF::on_iface_button_clicked(int button) {
         case AutomateUnitsButton: {
             for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                 proto_id = report_prototype_id(row, report_faction_id_);
-                if ((field_1E244_ < 3
-                     && Chassis[VehPrototypes[proto_id].chassis_id].triad == field_1E244_
+                if ((triad_filter_ < 3
+                     && Chassis[VehPrototypes[proto_id].chassis_id].triad == triad_filter_
                      && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
-                    || (field_1E244_ == 3 && !Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
-                    || field_1E244_ == 4) {
+                    || (triad_filter_ == 3 && !Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
+                    || triad_filter_ == 4) {
                     if (ReportWinGlobal.selected_prototypes_[row / 32] & (1 << (row % 32))) {
                         if (diplo_lock(100)) break;
                         for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
@@ -6215,11 +6216,11 @@ void ReportIF::on_iface_button_clicked(int button) {
         case CancelOrdersButton: {
             for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                 proto_id = report_prototype_id(row, report_faction_id_);
-                if ((field_1E244_ < 3
-                     && Chassis[VehPrototypes[proto_id].chassis_id].triad == field_1E244_
+                if ((triad_filter_ < 3
+                     && Chassis[VehPrototypes[proto_id].chassis_id].triad == triad_filter_
                      && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
-                    || (field_1E244_ == 3 && !Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
-                    || field_1E244_ == 4) {
+                    || (triad_filter_ == 3 && !Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
+                    || triad_filter_ == 4) {
                     if (ReportWinGlobal.selected_prototypes_[row / 32] & (1 << (row % 32))) {
                         if (diplo_lock(100)) break;
                         for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
@@ -6240,11 +6241,11 @@ void ReportIF::on_iface_button_clicked(int button) {
         case SelectAllPrototypesButton: {
             for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                 proto_id = report_prototype_id(row, report_faction_id_);
-                if ((field_1E244_ < 3
-                     && Chassis[VehPrototypes[proto_id].chassis_id].triad == field_1E244_
+                if ((triad_filter_ < 3
+                     && Chassis[VehPrototypes[proto_id].chassis_id].triad == triad_filter_
                      && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
-                    || (field_1E244_ == 3 && !Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
-                    || field_1E244_ == 4) {
+                    || (triad_filter_ == 3 && !Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
+                    || triad_filter_ == 4) {
                     ReportWinGlobal.selected_prototypes_[row / 32] |= 1 << (row % 32);
                 }
             }
@@ -6454,7 +6455,7 @@ void ReportIF::draw_labs() {
             }
         }
     }
-    listBox1_.field_2C_ = 0;
+    listBox1_.frame_thickness_ = 0;
     listBox1_.clear_selection_index();
     listBox1_.Dialog::frame_width_ = 0;
     list->ListBox::attach(&MainInterfaceGlobal, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
@@ -6765,11 +6766,11 @@ void ReportIF::draw_energy() {
             bases->item(StringTemp, base + 0x400);
         }
     }
-    listBox1_.field_2C_ = 0;
+    listBox1_.frame_thickness_ = 0;
     listBox1_.clear_selection_index();
     listBox1_.Dialog::frame_width_ = 0;
     bases->ListBox::attach(&MainInterfaceGlobal, bases->Dialog::window_x_, bases->Dialog::window_y_, 0x80020);
-    if (ReportWinGlobal.field_59B0_) {
+    if (ReportWinGlobal.list_built_) {
         if (ReportWinGlobal.shared_report_selection() < 0x400)
             bases->set_selected_pos(0, 1);
         else
@@ -6867,11 +6868,11 @@ void ReportIF::draw_energy() {
             facilities->item(StringTemp, facility);
         }
     }
-    listBox2_.field_2C_ = 0;
+    listBox2_.frame_thickness_ = 0;
     listBox2_.clear_selection_index();
     listBox2_.Dialog::frame_width_ = 0;
     facilities->ListBox::attach(&MainInterfaceGlobal, facilities->Dialog::window_x_, facilities->Dialog::window_y_, 0x80020);
-    if (ReportWinGlobal.field_59B0_)
+    if (ReportWinGlobal.list_built_)
         facilities->set_selected_pos(-1, 1);
     else
         facilities->set_selected_id(ReportWinGlobal.shared_report_selection());
@@ -6943,7 +6944,7 @@ void ReportIF::draw_ops() {
     button->show(0);
     button = &flatButton4_;
     button->show(0);
-    if (buttonGroup2_.field_84_ == 0xD0B) {
+    if (buttonGroup2_.active_button_id_ == 0xD0B) {
         scroll_small();
         set_rectangle_dimensions(workspace, draw_x_, draw_y_, draw_width_, draw_height_);
         ListBox *list = &listBox1_;
@@ -7138,11 +7139,11 @@ void ReportIF::draw_ops() {
             say_base(StringTemp, winner);
             list->item(StringTemp, 8);
         }
-        listBox1_.field_2C_ = 0;
+        listBox1_.frame_thickness_ = 0;
         listBox1_.clear_selection_index();
         listBox1_.Dialog::frame_width_ = 0;
         list->ListBox::attach(&MainInterfaceGlobal, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
-        listBox1_.set_selected_id(ReportWinGlobal.field_5A08_);
+        listBox1_.set_selected_id(ReportWinGlobal.selected_topic_);
         listBox1_.show(0);
         scroll_normal();
         MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
@@ -7393,7 +7394,7 @@ void ReportIF::draw_sat() {
     // the image keeps both in one frame slot (-0xC); 35 -> 25 fe rows.
     int i;
     MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);
-    if (ReportWinGlobal.buttonGroup2_.field_84_ == 0xD3C) {
+    if (ReportWinGlobal.buttonGroup2_.active_button_id_ == 0xD3C) {
         draw_x_ = main_panel_rect_.left + 6;
         draw_y_ = main_panel_rect_.top + 6;
         draw_width_ = rect_width(&main_panel_rect_) - 0xC;
@@ -7501,7 +7502,7 @@ void ReportIF::draw_sat() {
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
 
     MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
-    if (ReportWinGlobal.buttonGroup2_.field_84_ == 0xD3C) {
+    if (ReportWinGlobal.buttonGroup2_.active_button_id_ == 0xD3C) {
         draw_x_ = right_frame_rect_.left + 6;
         draw_y_ = right_frame_rect_.top + 6;
         draw_width_ = rect_width(&right_frame_rect_) - 0xC;
@@ -7562,11 +7563,11 @@ void ReportIF::draw_sat() {
         draw_x_ = right_frame_rect_.left + 9;
         draw_y_ = right_frame_rect_.top + 32;
         draw_width_ = rect_width(&right_frame_rect_) - 18;
-        int target = buttonGroup3_.field_84_;
+        int target = buttonGroup3_.active_button_id_;
         if (target < 1 || target >= 8) target = -1;
         if (target + 1 != 0) {
             field_1E234_ = 1;
-            int selected = buttonGroup4_.field_84_;
+            int selected = buttonGroup4_.active_button_id_;
             if (selected < 65 || selected >= 70) selected = -1;
             buttonGroup4_.init(0xCE, 0);
             for (i = 0; i < 5; ++i) {
@@ -7731,7 +7732,7 @@ void ReportIF::draw_security() {
         int active = 0;
         int queued = 0;
         int lost = 0;
-        if (filter == field_1E244_) {
+        if (filter == triad_filter_) {
             MainInterfaceGlobal.Buffer::set_text_color(0xF2, -1, 1, 1);
         } else {
             MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
@@ -7964,7 +7965,7 @@ void ReportIF::draw_intel() {
             }
         }
     }
-    listBox1_.field_2C_ = 0;
+    listBox1_.frame_thickness_ = 0;
     listBox1_.clear_selection_index();
     listBox1_.Dialog::frame_width_ = 0;
     list->ListBox::attach(&MainInterfaceGlobal, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
@@ -8036,7 +8037,7 @@ void ReportIF::draw_intel() {
             listBox2_.item(StringTemp, i);
         }
     }
-    listBox2_.field_2C_ = 0;
+    listBox2_.frame_thickness_ = 0;
     listBox2_.clear_selection_index();
     listBox2_.Dialog::frame_width_ = 0;
     list->ListBox::attach(&MainInterfaceGlobal, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);

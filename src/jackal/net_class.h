@@ -191,7 +191,7 @@ class Net {
   // 0x00632CC0. Adds the player record, announces it, then creates and
   // initializes its VoiceRx receiver. At a full table native skips row
   // initialization but continues the count, broadcast and callback path.
-  int sub_632cc0(char *text, int id, int flag);
+  int add_player(char *text, int id, int flag);
   // 0x0062E2A0. Joins one enumerated service provider: copies its GUID into
   // the 0x6EC session slot, launches the Zone's "mplaynow.exe" for the
   // internet service, and otherwise creates and publishes the DirectPlay
@@ -229,13 +229,13 @@ class Net {
   int poll_services(ServiceList *list);
   // 0x00630A40, homed into net_class.cpp: reads one message off the middle
   // queue. No catalogue name, so the fact records what this tree emits.
-  void *sub_630a40(int key, int *length_out);
+  void *get_received_from(int key, int *length_out);
   // 0x00630980, homed into net_class.cpp: the sender's twin, answering the
   // buffer's address through the queue's own reader.
-  void *sub_630980(unsigned int *key_out, int *length_out);
+  void *peek_received(unsigned int *key_out, int *length_out);
   // 0x006309C0, homed into net_class.cpp: the sibling sender on the second
   // reader of the same queue.
-  void *sub_6309c0(int key, int *length_out);
+  void *peek_received_from(int key, int *length_out);
   // The timeout readers operate on the embedded middle FIFO. The head form
   // writes the key out; the keyed form uses the supplied key and signed size.
   void *read_queue_head_until_timeout(unsigned long *key_out,
@@ -307,7 +307,7 @@ class Net {
   // it creates, and the DirectPlay interface copied out of 0x009BE600.
   // RECOVERY_MEMBER: v2 Net thread_info_ NetThreadInfo 0x4 0x0062D8E0
   NetThreadInfo thread_info_;  // 0x4..0x43
-  uint32_t field_44_;  // 0x44
+  uint32_t session_version_;  // 0x44
  public:
   // Win::on_key compares these modifier-encoded hotkeys, then starts the
   // corresponding voice overload. Construction clears all four words.
@@ -321,7 +321,7 @@ class Net {
   // overloads also overwrite it with 0/1 for process_voice's routing choice.
   // Keep this dual-use field provisional rather than invent a second target.
   // RECOVERY_MEMBER: v1 Net field_54_ 0x54 0x005F5D10
-  uint32_t field_54_;  // 0x54
+  uint32_t voice_active_;  // 0x54
  private:
   // 0x58 - THE SUBOBJECT ??0Net BUILDS, not opaque storage that happens to
   // be 0x58 wide. `lea ecx, [esi+0x58]` / `call ??0VoiceTx@@QAE@XZ` at
@@ -350,7 +350,7 @@ class Net {
   // against (close() writes 0x4E20 - twenty seconds - into the latter).
   uint32_t poll_time_DC_;      // 0xDC, timeGetTime() of the last keep-alive
   uint32_t poll_timeout_E0_;   // 0xE0, the staleness threshold in ms
-  uint32_t field_E4_;          // 0xE4, opaque - close() writes 1 here
+  uint32_t next_sequence_;          // 0xE4, opaque - close() writes 1 here
   // Distinct members: original construction 0x0062D733..0x0062D75E and
   // destruction 0x004E3563..0x004E358B protect each queue with its own EH
   // state. An array instead emits VC6's vector lifetime helpers. Queue roles
@@ -363,15 +363,15 @@ class Net {
   NetFifo queue_130_;  // 0x130
   NetPlayer players_[16];  // 0x154, sixteen 0x58-byte slots to 0x6D4
   // RECOVERY_MEMBER: v1 Net field_6D4_ 0x6D4 0x00632CC0
-  uint32_t field_6D4_;  // 0x6D4
+  uint32_t latency_;  // 0x6D4
   uint32_t field_6D8_;  // 0x6D8, init() sets 0xC8 here
-  int field_6DC_;  // 0x6DC
+  int player_count_;  // 0x6DC
   void *buffer_6E0_;  // 0x6E0, the same 0x2000-byte buffer as buffer_24_
-  int field_6E4_;  // 0x6E4, its size
+  int max_packet_size_;  // 0x6E4, its size
   // RECOVERY_MEMBER: v1 Net guid_6E8_ 0x6E8 0x0062D8E0
   _GUID *guid_6E8_;  // 0x6E8, the session GUID init() was handed
   GUID service_provider_guid_;  // 0x6EC; close clears it, constructor leaves it untouched
-  uint32_t field_6FC_;  // 0x6FC
+  uint32_t reply_timeout_;  // 0x6FC
   // The node owns the list at +0x72C and virtual allocation base at +0x758.
   // Its list has a distinct allocation base at +0x750.
   // RECOVERY_MEMBER: v2 Net allocation_node_ SessionStruct 0x700 0x0062D6A0

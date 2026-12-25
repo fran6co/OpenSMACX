@@ -42,7 +42,7 @@ class StatusWin {
   friend void __cdecl veh_kill(int veh_id);
  public:
   // homed from 004b4990.cpp
-  void UNK1();
+  void init_fonts();
 
  public:
   void redraw();
@@ -67,15 +67,15 @@ class StatusWin {
   void arrow_left();                           // 0x004B89C0
   void arrow_right();                          // 0x004B8BD0
   void init();                                 // 0x004B9FC0
-  void UNK2();                                 // 0x004B4CD0
-  void UNK3();                                 // 0x004B8DF0
-  void UNK4();                                 // 0x004B9E90
+  void hide_cover_window();                                 // 0x004B4CD0
+  void activate_shown();                                 // 0x004B8DF0
+  void mark_initialized();                                 // 0x004B9E90
   // 0x004B4A20, 451 bytes - homed in statwin.cpp. go_reset calls this
   // member twice; the typed body still has a byte-restoration obligation.
   void set_title(int title_id);
   // Native combat stores at 507D83/507EC7/50888F/508C32 use this existing member.
   // Name remains provisional; preserve original storage and unconditional write.
-  void set_field_15D4(int value) { field_15D4_ = value; }
+  void set_battle_report_shown(int value) { battle_report_shown_ = value; }
 
 
  private:
@@ -125,7 +125,7 @@ class StatusWin {
   // Provisional name: draw_status 0x004B6570 stores the shown base;
   // reset_active/on_right_click redraw draw_active with it
   int32_t active_base_;  // 0x15D0
-  int32_t field_15D4_;
+  int32_t battle_report_shown_;
 
   uint32_t fInOnClick_;  // 0x15D8
   // Provisional name: draw_status 0x004B6570 stores veh >= 0; arrow_right

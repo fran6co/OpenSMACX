@@ -39,7 +39,7 @@ static_assert(offsetof(PullDownItem, flags) == 0xC,
 class PullDown : public GraphicWin {
  public:
   // homed from 005f9100.cpp
-  void UNK4();
+  void free_items();
 
  public:
   // homed from 005f9570.cpp
@@ -53,7 +53,7 @@ class PullDown : public GraphicWin {
 
  public:
   void hide();
-  void UNK1();
+  void reset_all();
   void on_mouse_move(int x, int y);
   int on_key_click(int key_input, int key) override;
   void mouse_move(int x, int y);
@@ -115,8 +115,8 @@ class PullDown : public GraphicWin {
   Menu *menu_;
   uint8_t dirty_;
   uint8_t dirty_padding_[3];
-  PullDownFillCallback field_F38_;
-  PullDownBackfillCallback field_F3C_;
+  PullDownFillCallback fill_callback_;
+  PullDownBackfillCallback backfill_callback_;
 };
 
 static_assert(sizeof(PullDown) == 0xF40,

@@ -1032,8 +1032,8 @@ void ProdPicker::on_button_clicked(int button_id) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004946D0 ?UNK2@ProdPicker@@QAAXHPAUProdPicker@@@Z 0x004946D0-0x004946F7 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/004946d0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
-// symbol    ?UNK2@ProdPicker@@SAXHPAV1@@Z
-void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
+// symbol    ?blink_timer_callback@ProdPicker@@SAXHPAV1@@Z
+void __cdecl ProdPicker::blink_timer_callback(int, ProdPicker *picker) {
     if (picker == 0) return;
     ++picker->blink_color_;
     picker->draw_item(picker->selected_item_, 1);
@@ -1077,7 +1077,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             picker_base_ = base;
             caviar_.init();
             view_angle_y_ = 0.0f;
-            caviar_.set_field_A4(0);
+            caviar_.set_shadow_enabled(0);
             view_angle_z_ = 0.785f;
             view_angle_x_ = 0.0f;
             caviar_apply_rotation(&view_angle_x_, &picker_rotation_);
@@ -1126,7 +1126,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                 scroll_.set_range(0,
                     production_count_ / column_count_ - visible_rows_ + 2);
                 scroll_.set_paging(visible_rows_ - 1);
-                scroll_.set_field_A30(0);
+                scroll_.set_repeat_delay(0);
                 scroll_.redraw();
                 scroll_.hide();
             }

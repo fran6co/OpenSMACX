@@ -136,9 +136,9 @@ GUID *__cdecl select_direct_draw_device() {
 }
 
 // ORIGINAL: 0x0062CD10 sub_62cd10 0x0062CD10-0x0062CD48 BYTE_EXACT
-// symbol    ?sub_62cd10@@YGJPAU_DDSURFACEDESC@@PAX@Z
+// symbol    ?choose_display_mode@@YGJPAU_DDSURFACEDESC@@PAX@Z
 // kind game
-HRESULT CALLBACK sub_62cd10(LPDDSURFACEDESC description, LPVOID context) {
+HRESULT CALLBACK choose_display_mode(LPDDSURFACEDESC description, LPVOID context) {
     const DWORD density = (description->dwBackBufferCount + 1u) *
         static_cast<DWORD>(description->lPitch) * description->dwHeight * 2u;
     if (density < DirectDrawDensityLimit) {
@@ -154,11 +154,11 @@ HRESULT CALLBACK sub_62cd10(LPDDSURFACEDESC description, LPVOID context) {
 }
 
 // ORIGINAL: 0x0062CD50 sub_62cd50 0x0062CD50-0x0062D0ED BYTE_EXACT
-// symbol    ?sub_62cd50@@YAHH@Z
+// symbol    ?init_direct_draw@@YAHH@Z
 // TRIED: nullary/int-arg per the contract/IDA guess - no stack param reads exist, so kept nullary; DirectDraw init sequence with slots {0,2,4,5,6,8,11,12,20,21,31} matches the real IDirectDraw2/IDirectDrawSurface vtable orders exactly (QueryInterface/Release/CreateClipper/CreatePalette/ CreateSurface/EnumDisplayModes/GetCaps/GetDisplayMode/ SetCooperativeLevel/SetDisplayMode/SetPalette), confirming the derived arg counts per push-site. One value ([esp+0x90], Ghidra's unaff_EDI) reads stack memory past this function's own frame in the original and is not reproducible in C; replaced with a zero-initialized local. Frame layout differs from instruction #0 given the size/local count; not pursued further.
 // kind game
-int __cdecl sub_62cd50(int bit_depth) {
-    sub_62d100();
+int __cdecl init_direct_draw(int bit_depth) {
+    release_direct_draw();
     DirectDrawSelectionCancelled = 0;
     GUID *selected = select_direct_draw_device();
     if (DirectDrawSelectionCancelled != 0) {
@@ -205,7 +205,7 @@ int __cdecl sub_62cd50(int bit_depth) {
         description.ddpfPixelFormat.dwRGBBitCount = bit_depth;
         selected_width = 0;
         if (BufferDirectDraw->EnumDisplayModes(0, &description, &selected_width,
-                                              sub_62cd10) != 0) {
+                                              choose_display_mode) != 0) {
             BufferDirectDraw->Release();
             BufferDirectDraw = 0;
             return 0x12;
@@ -286,18 +286,18 @@ int __cdecl sub_62cd50(int bit_depth) {
 }
 
 // ORIGINAL: 0x0062D0F0 sub_62d0f0 0x0062D0F0-0x0062D0F8 BYTE_EXACT
-// symbol    ?sub_62d0f0@@YAHXZ
+// symbol    ?choose_direct_draw_device@@YAHXZ
 // TRIED: homed into general.cpp 2026-09-03 - does not link: the body's only call
 // kind game
-int __cdecl sub_62d0f0() {
+int __cdecl choose_direct_draw_device() {
     select_direct_draw_device();
     return 0;
 }
 
 // ORIGINAL: 0x0062D100 sub_62d100 0x0062D100-0x0062D13A BYTE_EXACT
-// symbol    ?sub_62d100@@YAHXZ
+// symbol    ?release_direct_draw@@YAHXZ
 // kind game
-int __cdecl sub_62d100() {
+int __cdecl release_direct_draw() {
     if (BufferDirectDraw != 0) {
         BufferDirectDraw->Release();
         BufferDirectDraw = 0;
@@ -330,9 +330,9 @@ void __cdecl nullsub_253() {
 }
 
 // ORIGINAL: 0x0062D160 sub_62d160 0x0062D160-0x0062D191 BYTE_EXACT
-// symbol    ?sub_62d160@@YAPAUHDC__@@XZ
+// symbol    ?get_direct_draw_dc@@YAPAUHDC__@@XZ
 // kind game
-HDC __cdecl sub_62d160() {
+HDC __cdecl get_direct_draw_dc() {
     HDC handle = DirectDrawHdc;
     Win::hdc_ref_count_ = static_cast<int>(static_cast<DWORD>(Win::hdc_ref_count_) + 1u);
     IDirectDrawSurface2 *surface = DirectDrawSurface;
@@ -344,10 +344,10 @@ HDC __cdecl sub_62d160() {
 }
 
 // ORIGINAL: 0x0062D1A0 sub_62d1a0 0x0062D1A0-0x0062D1D2 BYTE_EXACT
-// symbol    ?sub_62d1a0@@YAXXZ
+// symbol    ?release_direct_draw_dc@@YAXXZ
 // TRIED: homed into general.cpp 2026-09-03 - does not link: the body reads and
 // kind game
-void __cdecl sub_62d1a0() {
+void __cdecl release_direct_draw_dc() {
     const int count = Win::hdc_ref_count_;
     IDirectDrawSurface2 *surface = DirectDrawSurface;
     Win::hdc_ref_count_ = static_cast<int>(static_cast<DWORD>(count) - 1u);
@@ -368,10 +368,10 @@ struct DirectDrawClipRegion {
 };
 
 // ORIGINAL: 0x0062D1E0 sub_62d1e0 0x0062D1E0-0x0062D2B1 BYTE_EXACT
-// symbol    ?sub_62d1e0@@YAXPAUtagRECT@@@Z
+// symbol    ?set_back_buffer_clip@@YAXPAUtagRECT@@@Z
 // TRIED: 209 vs 204 bytes; struct-literal field order for the 0x30-byte DrawRegion local drifts the compiler's address-of scheduling (lea moves relative to the field stores) versus the original's register reuse. Tried plain field assigns and an early `DrawRegion *preg = &region;` alias; neither matched.
 // kind game
-void __cdecl sub_62d1e0(RECT *clip_rect) {
+void __cdecl set_back_buffer_clip(RECT *clip_rect) {
     if (DirectDrawBackBuffer == 0 || clip_rect == 0) {
         return;
     }
@@ -396,11 +396,11 @@ void __cdecl sub_62d1e0(RECT *clip_rect) {
 }
 
 // ORIGINAL: 0x0062D2C0 sub_62d2c0 0x0062D2C0-0x0062D38E BYTE_EXACT
-// symbol    ?sub_62d2c0@@YAXXZ
+// symbol    ?reset_back_buffer_clip@@YAXXZ
 // TRIED: homed into general.cpp (its real TU) 2026-09-03 and reverted for one reason:
 // TRIED: IntersectRect/EqualRect are called through the fixed IAT-style slots (0x669338/0x6692bc) with `this` pushed as an explicit stdcall arg, not via C++ virtual dispatch - modelled with raw `PFN_*` casts. Every early-out in the original shares ONE epilogue (add esp,0x40; ret); separate `if (x) return 0;` statements each get their own inline return instead of jumping to a shared tail, which is most of the 0.82 mnemonic-similarity gap.
 // kind game
-void __cdecl sub_62d2c0() {
+void __cdecl reset_back_buffer_clip() {
     RECT *const clip = &DirectDrawClipRect;  // image keeps a dead null test
     RECT intersection;
     if (DirectDrawBackBuffer != 0 && clip != 0 &&

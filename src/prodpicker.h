@@ -55,7 +55,7 @@ class ProdPicker : public GraphicWin {
   void calculate();
   void on_right_click(int x, int y) override;
   int on_key_click(int repeat, int key);
-  static void __cdecl UNK2(int unused, ProdPicker *picker);
+  static void __cdecl blink_timer_callback(int unused, ProdPicker *picker);
   int exec(Base *base, int faction_id, GraphicWin *owner, int modal);
   void draw_item(int item, int update);
   int edbc_fac(int facility_id);   // 0x00493B70, editor category

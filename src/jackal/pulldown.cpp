@@ -78,8 +78,8 @@ PullDown::PullDown() {
     visible_count_ = 0;
     dirty_ = 1;
     field_A14_ = 0;
-    field_F38_ = PullDownFieldF38Default;
-    field_F3C_ = PullDownFieldF3CDefault;
+    fill_callback_ = PullDownFieldF38Default;
+    backfill_callback_ = PullDownFieldF3CDefault;
 }
 
 /*
@@ -116,8 +116,8 @@ PullDown::~PullDown() {
     }
 
     dirty_ = 1;
-    field_F38_ = PullDownFieldF38Default;
-    field_F3C_ = PullDownFieldF3CDefault;
+    fill_callback_ = PullDownFieldF38Default;
+    backfill_callback_ = PullDownFieldF3CDefault;
     // GraphicWin is destroyed once by C++ after the owned strings.
 }
 
@@ -136,8 +136,9 @@ void PullDown::init(Menu *menu) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x005F8970 ?UNK1@PullDown@@QAEXXZ 0x005F8970-0x005F89C8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/005f8970.cpp", "image:terranx_original.exe:0x005F8970", "Native row flags and old/new redraw asymmetry, callback modes and padding reloads; mnemonic metrics use Font internal_leading at+14. UNK1 resets members after clearing items and closing; outside hover forwards screen coordinates to Menu.", "recovery/tasks/interface-contract-report-closure.json four-method owner closure"], "reason": "Recover the bounded original in its genuine PullDown owner using actual members, owned callbacks and Buffer/GraphicWin behavior. Retain seed and historical obligations; this binding grants no current match or runtime claim."}
-void PullDown::UNK1() {
-  UNK4();
+// symbol    ?reset_all@PullDown@@QAEXXZ
+void PullDown::reset_all() {
+  free_items();
   close();
   selected_ = -1;
   field_F18_ = 0;
@@ -146,8 +147,8 @@ void PullDown::UNK1() {
   width_ = 0;
   menu_ = 0;
   visible_count_ = 0;
-  field_F38_ = PullDownFieldF38Default;
-  field_F3C_ = PullDownFieldF3CDefault;
+  fill_callback_ = PullDownFieldF38Default;
+  backfill_callback_ = PullDownFieldF3CDefault;
 }
 
 
@@ -574,6 +575,7 @@ int PullDown::uncheck_item(int id) {
 }
 
 // ORIGINAL: 0x005F9100 ?UNK4@PullDown@@QAEXXZ 0x005F9100-0x005F9165 BYTE_EXACT
+// symbol    ?free_items@PullDown@@QAEXXZ
 // size      101 bytes
 // prototype void (__thiscall ?UNK4@PullDown@@QAEXXZ)(PullDown* this)
 // callers   1   call targets   1
@@ -586,7 +588,7 @@ int PullDown::uncheck_item(int id) {
 //          the pull-down with no items and the redraw latch set.
 
 
-void PullDown::UNK4() {
+void PullDown::free_items() {
     // THE IMAGE BASES ITS WALK POINTER ON THE ITEM'S SECOND MEMBER, not on
     // the item: `lea esi,[ebp+0xa1c]` is &items_[0].right_text, and every
     // access in the loop is a displacement off that pointer - [-4] text,
@@ -993,11 +995,11 @@ void PullDown::on_redraw() {
   }
 
   RECT rect = clip_rect();
-  field_F38_ = PullDownFieldF38Default;
-  field_F3C_ = PullDownFieldF3CDefault;
+  fill_callback_ = PullDownFieldF38Default;
+  backfill_callback_ = PullDownFieldF3CDefault;
 
-  if (field_F3C_ != 0) {
-    field_F3C_(this);
+  if (backfill_callback_ != 0) {
+    backfill_callback_(this);
   } else {
     fill(PullDownDefaultTextColor);
     for (int border = 0; border < PullDownBorderPadding; ++border) {
@@ -1061,8 +1063,8 @@ void PullDown::on_redraw() {
         // ahead of each flag test, pushes the colour in each arm and
         // cross-jumps the shared call (0x005F9B8A..0x005F9BE0).
         if (index == selected_) {
-          if (field_F38_ != 0) {
-            field_F38_(this, 1, &rect);
+          if (fill_callback_ != 0) {
+            fill_callback_(this, 1, &rect);
           } else {
             expand_rect(&rect, PullDownTextPadding, 0);
             fill(&rect, PullDownDefaultBackground);
@@ -1074,8 +1076,8 @@ void PullDown::on_redraw() {
             set_text_color(PullDownDefaultTextShadow, -1, 1, 1);
           }
         } else {
-          if (field_F38_ != 0) {
-            field_F38_(this, 0, &rect);
+          if (fill_callback_ != 0) {
+            fill_callback_(this, 0, &rect);
           }
           if ((flags & 2) != 0) {
             set_text_color(PullDownDefaultSelectedTextColor, -1, 1, 1);
@@ -1310,8 +1312,8 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
         hline(second_left, second_left + second_width, second_y, second_color);
       } else {
         if (old_selected == selected_) {
-          if (field_F38_ != 0) {
-            field_F38_(this, 1, &row);
+          if (fill_callback_ != 0) {
+            fill_callback_(this, 1, &row);
           } else {
             expand_rect(&row, PullDownTextPadding, 0);
             fill(&row, PullDownDefaultBackground);
@@ -1323,8 +1325,8 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
             set_text_color(PullDownDefaultTextShadow, -1, 1, 1);
           }
         } else {
-          if (field_F38_ != 0) {
-            field_F38_(this, 0, &row);
+          if (fill_callback_ != 0) {
+            fill_callback_(this, 0, &row);
           } else {
             expand_rect(&row, PullDownTextPadding, 0);
             fill(&row, PullDownDefaultTextColor);
@@ -1403,8 +1405,8 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
         hline(second_left, second_left + second_width, second_y, second_color);
       } else {
         if (new_selected == selected_) {
-          if (field_F38_ != 0) {
-            field_F38_(this, 1, &row);
+          if (fill_callback_ != 0) {
+            fill_callback_(this, 1, &row);
           } else {
             expand_rect(&row, PullDownTextPadding, 0);
             fill(&row, PullDownDefaultBackground);
@@ -1418,8 +1420,8 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
         } else {
           // The image does not widen the row around this fill (0x005FA581),
           // unlike the old-row path.
-          if (field_F38_ != 0) {
-            field_F38_(this, 0, &row);
+          if (fill_callback_ != 0) {
+            fill_callback_(this, 0, &row);
           } else {
             fill(&row, PullDownDefaultTextColor);
           }

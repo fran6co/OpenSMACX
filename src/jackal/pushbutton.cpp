@@ -44,24 +44,24 @@ Purpose: Construct the BaseButton base, stage both virtual tables, then load
 Status: Complete
 */
 PushButton::PushButton() {
-    field_AB8_ = PushButtonDefaults[0];
-    field_ABC_ = PushButtonDefaults[1];
-    field_AC0_ = PushButtonDefaults[2];
-    field_AC4_ = PushButtonDefaults[3];
-    field_AC8_ = PushButtonDefaults[4];
-    field_ACC_ = PushButtonDefaults[5];
-    field_AD0_ = PushButtonDefaults[6];
-    field_AD4_ = PushButtonDefaults[7];
-    field_AD8_ = PushButtonDefaults[8];
-    field_ADC_ = PushButtonDefaults[9];
-    field_AE0_ = PushButtonDefaults[10];
-    field_AE4_ = PushButtonDefaults[11];
-    field_AE8_ = PushButtonDefaults[12];
-    field_AEC_ = PushButtonDefaults[13];
-    field_AF0_ = PushButtonDefaults[14];
-    field_AF4_ = PushButtonDefaults[15];
-    field_AF8_ = PushButtonDefaults[16];
-    field_AFC_ = PushButtonDefaults[17];
+    left_edge_ = PushButtonDefaults[0];
+    right_edge_ = PushButtonDefaults[1];
+    top_edge_ = PushButtonDefaults[2];
+    bottom_edge_ = PushButtonDefaults[3];
+    top_left_corner_ = PushButtonDefaults[4];
+    top_right_corner_ = PushButtonDefaults[5];
+    bottom_left_corner_ = PushButtonDefaults[6];
+    bottom_right_corner_ = PushButtonDefaults[7];
+    center_piece_ = PushButtonDefaults[8];
+    pressed_left_edge_ = PushButtonDefaults[9];
+    pressed_right_edge_ = PushButtonDefaults[10];
+    pressed_top_edge_ = PushButtonDefaults[11];
+    pressed_bottom_edge_ = PushButtonDefaults[12];
+    pressed_top_left_ = PushButtonDefaults[13];
+    pressed_top_right_ = PushButtonDefaults[14];
+    pressed_bottom_left_ = PushButtonDefaults[15];
+    pressed_bottom_right_ = PushButtonDefaults[16];
+    pressed_center_ = PushButtonDefaults[17];
 }
 
 
@@ -92,24 +92,24 @@ PushButton::~PushButton() {
 // symbol    ?close@PushButton@@UAEXXZ
 void PushButton::close() {
     BaseButton::close();
-    field_AB8_ = PushButtonDefaults[0];
-    field_ABC_ = PushButtonDefaults[1];
-    field_AC0_ = PushButtonDefaults[2];
-    field_AC4_ = PushButtonDefaults[3];
-    field_AC8_ = PushButtonDefaults[4];
-    field_ACC_ = PushButtonDefaults[5];
-    field_AD0_ = PushButtonDefaults[6];
-    field_AD4_ = PushButtonDefaults[7];
-    field_AD8_ = PushButtonDefaults[8];
-    field_ADC_ = PushButtonDefaults[9];
-    field_AE0_ = PushButtonDefaults[10];
-    field_AE4_ = PushButtonDefaults[11];
-    field_AE8_ = PushButtonDefaults[12];
-    field_AEC_ = PushButtonDefaults[13];
-    field_AF0_ = PushButtonDefaults[14];
-    field_AF4_ = PushButtonDefaults[15];
-    field_AF8_ = PushButtonDefaults[16];
-    field_AFC_ = PushButtonDefaults[17];
+    left_edge_ = PushButtonDefaults[0];
+    right_edge_ = PushButtonDefaults[1];
+    top_edge_ = PushButtonDefaults[2];
+    bottom_edge_ = PushButtonDefaults[3];
+    top_left_corner_ = PushButtonDefaults[4];
+    top_right_corner_ = PushButtonDefaults[5];
+    bottom_left_corner_ = PushButtonDefaults[6];
+    bottom_right_corner_ = PushButtonDefaults[7];
+    center_piece_ = PushButtonDefaults[8];
+    pressed_left_edge_ = PushButtonDefaults[9];
+    pressed_right_edge_ = PushButtonDefaults[10];
+    pressed_top_edge_ = PushButtonDefaults[11];
+    pressed_bottom_edge_ = PushButtonDefaults[12];
+    pressed_top_left_ = PushButtonDefaults[13];
+    pressed_top_right_ = PushButtonDefaults[14];
+    pressed_bottom_left_ = PushButtonDefaults[15];
+    pressed_bottom_right_ = PushButtonDefaults[16];
+    pressed_center_ = PushButtonDefaults[17];
 }
 
 // ORIGINAL: 0x0062C110 ?on_redraw@PushButton@@QAEXXZ 0x0062C110-0x0062C82D BYTE_EXACT
@@ -125,7 +125,7 @@ void PushButton::on_redraw() {
     RECT rectangle = *buffer_working_rect();
     fill(static_cast<int>(color_));
 
-    if (field_AC8_ != 0) {
+    if (top_left_corner_ != 0) {
         int draw_count = 0;
         expand_rect(&rectangle, -bevel_thickness_,
                                -bevel_thickness_);
@@ -134,132 +134,132 @@ void PushButton::on_redraw() {
         // coordinate site. The pinned body reloads biHeight and adds it to
         // Sprite heights before negating; pixel_height() is its positive
         // magnitude and changes those coordinates when substituted here.
-        if (field_A9C_ == 0) {
-            if (field_AC8_ != 0) {
+        if (is_pressed_ == 0) {
+            if (top_left_corner_ != 0) {
                 draw_count = 1;
-                field_AC8_->draw(this, field_AC8_->transparent_index(), 0, 0, 1, 1);
+                top_left_corner_->draw(this, top_left_corner_->transparent_index(), 0, 0, 1, 1);
             }
-            if (field_ACC_ != 0) {
+            if (top_right_corner_ != 0) {
                 ++draw_count;
-                field_ACC_->draw(this, field_ACC_->transparent_index(),
-                                 dib_.bmiHeader.biWidth - field_ACC_->width(), 0, 1, 1);
+                top_right_corner_->draw(this, top_right_corner_->transparent_index(),
+                                 dib_.bmiHeader.biWidth - top_right_corner_->width(), 0, 1, 1);
             }
-            if (field_AD0_ != 0) {
+            if (bottom_left_corner_ != 0) {
                 ++draw_count;
-                field_AD0_->draw(this, field_AD0_->transparent_index(), 0,
-                                 -(field_AD0_->height() + dib_.bmiHeader.biHeight), 1, 1);
+                bottom_left_corner_->draw(this, bottom_left_corner_->transparent_index(), 0,
+                                 -(bottom_left_corner_->height() + dib_.bmiHeader.biHeight), 1, 1);
             }
-            if (field_AD4_ != 0) {
+            if (bottom_right_corner_ != 0) {
                 ++draw_count;
-                field_AD4_->draw(this, field_AD4_->transparent_index(),
-                                 dib_.bmiHeader.biWidth - field_AD4_->width(),
-                                 -(field_AD4_->height() + dib_.bmiHeader.biHeight), 1, 1);
+                bottom_right_corner_->draw(this, bottom_right_corner_->transparent_index(),
+                                 dib_.bmiHeader.biWidth - bottom_right_corner_->width(),
+                                 -(bottom_right_corner_->height() + dib_.bmiHeader.biHeight), 1, 1);
             }
-            if (field_AB8_ != 0 && field_AC8_ != 0 && field_AD0_ != 0) {
+            if (left_edge_ != 0 && top_left_corner_ != 0 && bottom_left_corner_ != 0) {
                 ++draw_count;
-                tile(field_AB8_, 0, 0, 0, field_AC8_->height(), field_AB8_->width(),
-                     -(field_AD0_->height() + dib_.bmiHeader.biHeight
-                       + field_AC8_->height()));
+                tile(left_edge_, 0, 0, 0, top_left_corner_->height(), left_edge_->width(),
+                     -(bottom_left_corner_->height() + dib_.bmiHeader.biHeight
+                       + top_left_corner_->height()));
             }
-            if (field_ABC_ != 0 && field_ACC_ != 0 && field_AD4_ != 0) {
+            if (right_edge_ != 0 && top_right_corner_ != 0 && bottom_right_corner_ != 0) {
                 ++draw_count;
-                tile(field_ABC_, 0, 0, dib_.bmiHeader.biWidth - field_ABC_->width(),
-                     field_ACC_->height(), field_ABC_->width(),
-                     -(field_AD4_->height() + dib_.bmiHeader.biHeight
-                       + field_ACC_->height()));
+                tile(right_edge_, 0, 0, dib_.bmiHeader.biWidth - right_edge_->width(),
+                     top_right_corner_->height(), right_edge_->width(),
+                     -(bottom_right_corner_->height() + dib_.bmiHeader.biHeight
+                       + top_right_corner_->height()));
             }
-            if (field_AC0_ != 0 && field_AC8_ != 0 && field_ACC_ != 0) {
+            if (top_edge_ != 0 && top_left_corner_ != 0 && top_right_corner_ != 0) {
                 ++draw_count;
-                tile(field_AC0_, 0, 0, field_AC8_->width(), 0,
-                     dib_.bmiHeader.biWidth - field_ACC_->width() - field_AC8_->width(),
-                     field_AC0_->height());
+                tile(top_edge_, 0, 0, top_left_corner_->width(), 0,
+                     dib_.bmiHeader.biWidth - top_right_corner_->width() - top_left_corner_->width(),
+                     top_edge_->height());
             }
-            if (field_AC4_ != 0 && field_AD0_ != 0 && field_AD4_ != 0) {
+            if (bottom_edge_ != 0 && bottom_left_corner_ != 0 && bottom_right_corner_ != 0) {
                 ++draw_count;
-                tile(field_AC4_, 0, 0, field_AD0_->width(),
-                     -(dib_.bmiHeader.biHeight + field_AC4_->height()),
-                     dib_.bmiHeader.biWidth - field_AD4_->width() - field_AD0_->width(),
-                     field_AC4_->height());
+                tile(bottom_edge_, 0, 0, bottom_left_corner_->width(),
+                     -(dib_.bmiHeader.biHeight + bottom_edge_->height()),
+                     dib_.bmiHeader.biWidth - bottom_right_corner_->width() - bottom_left_corner_->width(),
+                     bottom_edge_->height());
             }
-            if (field_AD8_ != 0 && draw_count == 8) {
-                tile(field_AD8_, 0, 0, field_ABC_->width(), field_AC0_->height(),
-                     dib_.bmiHeader.biWidth - field_AB8_->width() - field_ABC_->width(),
-                     -(dib_.bmiHeader.biHeight + field_AC4_->height()
-                       + field_AC0_->height()));
+            if (center_piece_ != 0 && draw_count == 8) {
+                tile(center_piece_, 0, 0, right_edge_->width(), top_edge_->height(),
+                     dib_.bmiHeader.biWidth - left_edge_->width() - right_edge_->width(),
+                     -(dib_.bmiHeader.biHeight + bottom_edge_->height()
+                       + top_edge_->height()));
             }
         } else {
             offset_rect(&rectangle, bevel_thickness_, bevel_thickness_);
-            if (field_AEC_ != 0) {
+            if (pressed_top_left_ != 0) {
                 draw_count = 1;
-                field_AEC_->draw(this, field_AEC_->transparent_index(), 0, 0, 1, 1);
+                pressed_top_left_->draw(this, pressed_top_left_->transparent_index(), 0, 0, 1, 1);
             }
-            if (field_AF0_ != 0) {
+            if (pressed_top_right_ != 0) {
                 ++draw_count;
-                field_AF0_->draw(this, field_AF0_->transparent_index(),
-                                 dib_.bmiHeader.biWidth - field_AF0_->width(), 0, 1, 1);
+                pressed_top_right_->draw(this, pressed_top_right_->transparent_index(),
+                                 dib_.bmiHeader.biWidth - pressed_top_right_->width(), 0, 1, 1);
             }
-            if (field_AF4_ != 0) {
+            if (pressed_bottom_left_ != 0) {
                 ++draw_count;
-                field_AF4_->draw(this, field_AF4_->transparent_index(), 0,
-                                 -(field_AF4_->height() + dib_.bmiHeader.biHeight), 1, 1);
+                pressed_bottom_left_->draw(this, pressed_bottom_left_->transparent_index(), 0,
+                                 -(pressed_bottom_left_->height() + dib_.bmiHeader.biHeight), 1, 1);
             }
-            if (field_AF8_ != 0) {
+            if (pressed_bottom_right_ != 0) {
                 ++draw_count;
-                field_AF8_->draw(this, field_AF8_->transparent_index(),
-                                 dib_.bmiHeader.biWidth - field_AF8_->width(),
-                                 -(field_AF8_->height() + dib_.bmiHeader.biHeight), 1, 1);
+                pressed_bottom_right_->draw(this, pressed_bottom_right_->transparent_index(),
+                                 dib_.bmiHeader.biWidth - pressed_bottom_right_->width(),
+                                 -(pressed_bottom_right_->height() + dib_.bmiHeader.biHeight), 1, 1);
             }
-            if (field_ADC_ != 0 && field_AEC_ != 0 && field_AF4_ != 0) {
+            if (pressed_left_edge_ != 0 && pressed_top_left_ != 0 && pressed_bottom_left_ != 0) {
                 ++draw_count;
-                tile(field_ADC_, 0, 0, 0, field_AEC_->height(), field_ADC_->width(),
-                     -(field_AF4_->height() + dib_.bmiHeader.biHeight
-                       + field_AEC_->height()));
+                tile(pressed_left_edge_, 0, 0, 0, pressed_top_left_->height(), pressed_left_edge_->width(),
+                     -(pressed_bottom_left_->height() + dib_.bmiHeader.biHeight
+                       + pressed_top_left_->height()));
             }
-            if (field_AE0_ != 0 && field_AF0_ != 0 && field_AF8_ != 0) {
+            if (pressed_right_edge_ != 0 && pressed_top_right_ != 0 && pressed_bottom_right_ != 0) {
                 ++draw_count;
-                tile(field_AE0_, 0, 0, dib_.bmiHeader.biWidth - field_AE0_->width(),
-                     field_AF0_->height(), field_AE0_->width(),
-                     -(field_AF8_->height() + dib_.bmiHeader.biHeight
-                       + field_AF0_->height()));
+                tile(pressed_right_edge_, 0, 0, dib_.bmiHeader.biWidth - pressed_right_edge_->width(),
+                     pressed_top_right_->height(), pressed_right_edge_->width(),
+                     -(pressed_bottom_right_->height() + dib_.bmiHeader.biHeight
+                       + pressed_top_right_->height()));
             }
-            if (field_AE4_ != 0 && field_AEC_ != 0 && field_AF0_ != 0) {
+            if (pressed_top_edge_ != 0 && pressed_top_left_ != 0 && pressed_top_right_ != 0) {
                 ++draw_count;
-                tile(field_AE4_, 0, 0, field_AEC_->width(), 0,
-                     dib_.bmiHeader.biWidth - field_AF0_->width() - field_AEC_->width(),
-                     field_AE4_->height());
+                tile(pressed_top_edge_, 0, 0, pressed_top_left_->width(), 0,
+                     dib_.bmiHeader.biWidth - pressed_top_right_->width() - pressed_top_left_->width(),
+                     pressed_top_edge_->height());
             }
-            if (field_AE8_ != 0 && field_AF4_ != 0 && field_AF8_ != 0) {
+            if (pressed_bottom_edge_ != 0 && pressed_bottom_left_ != 0 && pressed_bottom_right_ != 0) {
                 ++draw_count;
-                tile(field_AE8_, 0, 0, field_AF4_->width(),
-                     -(dib_.bmiHeader.biHeight + field_AE8_->height()),
-                     dib_.bmiHeader.biWidth - field_AF8_->width() - field_AF4_->width(),
-                     field_AE8_->height());
+                tile(pressed_bottom_edge_, 0, 0, pressed_bottom_left_->width(),
+                     -(dib_.bmiHeader.biHeight + pressed_bottom_edge_->height()),
+                     dib_.bmiHeader.biWidth - pressed_bottom_right_->width() - pressed_bottom_left_->width(),
+                     pressed_bottom_edge_->height());
             }
-            if (field_AFC_ != 0 && draw_count == 8) {
-                tile(field_AFC_, 0, 0, field_AE0_->width(), field_AE4_->height(),
-                     dib_.bmiHeader.biWidth - field_ADC_->width() - field_AE0_->width(),
-                     -(dib_.bmiHeader.biHeight + field_AE8_->height()
-                       + field_AE4_->height()));
+            if (pressed_center_ != 0 && draw_count == 8) {
+                tile(pressed_center_, 0, 0, pressed_right_edge_->width(), pressed_top_edge_->height(),
+                     dib_.bmiHeader.biWidth - pressed_left_edge_->width() - pressed_right_edge_->width(),
+                     -(dib_.bmiHeader.biHeight + pressed_bottom_edge_->height()
+                       + pressed_top_edge_->height()));
             }
         }
     } else {
         int bevel_count = 0;
-        if (field_A94_ != 0xFFFFFFFFU) {
-            box(&rectangle, static_cast<int>(field_A94_),
-                        static_cast<int>(field_A94_));
+        if (frame_color_ != 0xFFFFFFFFU) {
+            box(&rectangle, static_cast<int>(frame_color_),
+                        static_cast<int>(frame_color_));
             expand_rect(&rectangle, -1, -1);
             // The image tests `not ecx; test ch,0x10` on the parent's flags
             // (0x0062C6D7); the Mac twin reads win_parent_ and iFlags_ directly.
             if ((~win_parent_->iFlags_ & 0x1000) &&
                 is_dialog_focus() != 0) {
-                box(&rectangle, static_cast<int>(field_A94_),
-                            static_cast<int>(field_A94_));
+                box(&rectangle, static_cast<int>(frame_color_),
+                            static_cast<int>(frame_color_));
                 expand_rect(&rectangle, -1, -1);
                 bevel_count = 1;
             }
         }
 
-        if (field_A9C_ == 0) {
+        if (is_pressed_ == 0) {
             while (bevel_count < bevel_thickness_) {
                 box(&rectangle, static_cast<int>(bevel_upper_),
                             static_cast<int>(bevel_lower_));
