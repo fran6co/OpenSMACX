@@ -431,9 +431,10 @@ central seed binding but stopped with preserved, unaccepted discoveries.
 - Workers use isolated, coordinator-prepared worktrees/builds/compiler prefixes.
   Only the coordinator runs Git mutations, integration and cleanup. No shared
   stash, unapproved scope changes, or automatic worker fast-forwards.
-- Commit messages carry no `Co-Authored-By:` or `Claude-Session:` trailers
-  (user decision, 2026-11-21; history after `origin/master` was rewritten to
-  remove them). This overrides any agent tool's default attribution.
+- Commit messages carry no `Co-Authored-By:` or `Claude-Session:` trailers and
+  no other reference to an agent; author and committer are the identity in the
+  repository's own Git configuration (user decisions, 2026-11-21 and 2026-12-25;
+  history was rewritten to match). This overrides any agent tool's default attribution.
 - `master` is the only branch and its history is linear (user decision, 2026-12-25):
   rebase or fast-forward, never create a merge commit. Commit IDs from before that
   rewrite are translated by `recovery/rewritten-commits.map`.
