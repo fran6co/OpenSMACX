@@ -14977,8 +14977,12 @@ Such an accessor changes a shared header, so:
   keep what stays exact. 137 copies went without losing a byte: parse_set 109,
   ClassList::close 14, ClassList::init 13, NetWinLobbyRow::reset 1. They spend
   no visible code but do spend /Ob2 budget, so clear them before looking for
-  missing spend. Not searched yet: bodies with a branch or a return value, and
-  parse_set + parse_says pairs that may be get_noun()/get_name().
+  missing spend. parse_set with the
+  name field after it is get_noun()/get_name()/get_title(): 112 of 142 pairs are
+  exact as calls. The other 30 sit in base_editor_cop, battle_fight, enemies_war,
+  tech_trade, battle_plans, call_off_vendetta, pact_ends, control_turn, a
+  councwin handler and the editors of console_commands: the budget there is
+  still explained by something else. Not searched yet: bodies with a branch.
 - **A per-unit switch around a header body is a stand-in (2026-12-25).**
   `~Dialogs` was visible to 16 units and hidden from the rest. Visible to all,
   155 of the 169 others were unchanged. Of the 14 that moved, statwin needed

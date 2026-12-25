@@ -3034,10 +3034,8 @@ static void parse_player_identity(int faction_id) {
     PluralityDefault = 0;
     GenderDefault = Players[faction_id].is_leader_female;
     parse_says(0, Players[faction_id].title_leader, -1, -1);
-    parse_set(Players[faction_id].is_leader_female, 0);
-    parse_says(1, Players[faction_id].name_leader, -1, -1);
-    parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-    parse_says(2, Players[faction_id].noun_faction, -1, -1);
+    parse_says(1, get_name(faction_id), -1, -1);
+    parse_says(2, get_noun(faction_id), -1, -1);
 }
 
 
@@ -3312,8 +3310,7 @@ int __cdecl end_of_game(int check_victory) {
         break;
     case EndgameReason18:
         if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) == 0) {
-            parse_set(Players[winner].noun_gender, Players[winner].is_noun_plural);
-            interlude(0x1D, Players[winner].noun_faction, 1, 0);
+            interlude(0x1D, get_noun(winner), 1, 0);
         }
         parse_player_identity(winner);
         popp(ScriptPopupFile, "ENDBEACONLOSE", 0, "beaconlose_sm.pcx", 0);
@@ -4230,12 +4227,9 @@ void __cdecl control_turn() {
                         || (GameDataStateStorage.fields_.net_turn_flags_ & 0x20) != 0
                         || IsMultiplayerPBEM != 0)) {
                     parse_says(0, "", -1, -1);
-                    parse_set(Players[faction].is_leader_female, 0);
-                    parse_says(1, Players[faction].title_leader, -1, -1);
-                    parse_set(Players[faction].is_leader_female, 0);
-                    parse_says(2, Players[faction].name_leader, -1, -1);
-                    parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-                    parse_says(3, Players[faction].noun_faction, -1, -1);
+                    parse_says(1, get_title(faction), -1, -1);
+                    parse_says(2, get_name(faction), -1, -1);
+                    parse_says(3, get_noun(faction), -1, -1);
                     parse_num(0, GameDataStateStorage.fields_.mission_year_current_);
                     ConsoleGlobal.faction_id_ = faction;
 
@@ -4420,8 +4414,7 @@ void __cdecl control_turn() {
                                     if (FactionDiplomacyFlags[other] != 0) {
                                         if (OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] == 3) {
                                             OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] = 0;
-                                            parse_set(Players[other].is_leader_female, 0);
-                                            parse_says(0, Players[other].title_leader, -1, -1);
+                                            parse_says(0, get_title(other), -1, -1);
                                             parse_set(Players[other].is_leader_female, 0);
                                             parse_says(1, Players[other].name_leader, -1, -1);
                                             parse_set(Players[other].noun_gender, Players[other].is_noun_plural);

@@ -531,9 +531,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 says(Players[Vehs[vehicle_id].faction_id].adj_name_faction);
             } else {
                 paren_on();
-                parse_set(Players[Vehs[vehicle_id].faction_id].noun_gender,
-                          Players[Vehs[vehicle_id].faction_id].is_noun_plural);
-                says(Players[Vehs[vehicle_id].faction_id].noun_faction);
+                says(get_noun(Vehs[vehicle_id].faction_id));
                 paren_off();
             }
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
@@ -760,9 +758,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 says(Players[Bases[base_id].faction_id_current].adj_name_faction);
             } else {
                 paren_on();
-                parse_set(Players[Bases[base_id].faction_id_current].noun_gender,
-                          Players[Bases[base_id].faction_id_current].is_noun_plural);
-                says(Players[Bases[base_id].faction_id_current].noun_faction);
+                says(get_noun(Bases[base_id].faction_id_current));
                 paren_off();
             }
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,

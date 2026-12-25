@@ -932,8 +932,7 @@ void __cdecl diplomacy_caption(int faction_id, int faction_id_with) {
 
     char caption[256];
     clear(caption);
-    parse_set(Players[faction_id_with].noun_gender, Players[faction_id_with].is_noun_plural);
-    says(caption, Players[faction_id_with].noun_faction);
+    says(caption, get_noun(faction_id_with));
     says(caption, " - ");
 
     const bool use_special_label =
@@ -2441,10 +2440,8 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     PluralityDefault = 0;
     GenderDefault = Players[faction_id_with].is_leader_female;
     parse_says(0, Players[faction_id_with].title_leader, -1, -1);
-    parse_set(Players[faction_id_with].is_leader_female, 0);
-    parse_says(1, Players[faction_id_with].name_leader, -1, -1);
-    parse_set(Players[faction_id_with].noun_gender, Players[faction_id_with].is_noun_plural);
-    parse_says(2, Players[faction_id_with].noun_faction, -1, -1);
+    parse_says(1, get_name(faction_id_with), -1, -1);
+    parse_says(2, get_noun(faction_id_with), -1, -1);
     parse_says(3, get_pact(faction_id), -1, -1);
     parse_says(4, get_phrase(faction_id, 0), -1, -1);
     parse_says(5, get_phrase(faction_id_with, 0), -1, -1);
@@ -2471,12 +2468,9 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
 
     if (GameDataStateStorage.fields_.diff_level_current_ > 1 && tut_check2(0x1000) == 0) return;
     if (IsMultiplayerNet == 0) {
-        parse_set(Players[faction_id_with].noun_gender, Players[faction_id_with].is_noun_plural);
-        parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
-        parse_set(Players[faction_id_with].is_leader_female, 0);
-        parse_says(1, Players[faction_id_with].title_leader, -1, -1);
-        parse_set(Players[faction_id_with].is_leader_female, 0);
-        parse_says(2, Players[faction_id_with].name_leader, -1, -1);
+        parse_says(0, get_noun(faction_id_with), -1, -1);
+        parse_says(1, get_title(faction_id_with), -1, -1);
+        parse_says(2, get_name(faction_id_with), -1, -1);
         parse_says(3, get_adjective(faction_id_with), -1, -1);
 // RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG62899 0x0053CAF0
         X_pop(TutorialPopupCaption, "PACT", nullptr);
@@ -2508,18 +2502,14 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     PluralityDefault = 0;
     GenderDefault = Players[faction_id].is_leader_female;
     parse_says(0, Players[faction_id].title_leader, -1, -1);
-    parse_set(Players[faction_id].is_leader_female, 0);
-    parse_says(1, Players[faction_id].name_leader, -1, -1);
-    parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-    parse_says(2, Players[faction_id].noun_faction, -1, -1);
+    parse_says(1, get_name(faction_id), -1, -1);
+    parse_says(2, get_noun(faction_id), -1, -1);
 
     PluralityDefault = 0;
     GenderDefault = Players[faction_id_with].is_leader_female;
     parse_says(3, Players[faction_id_with].title_leader, -1, -1);
-    parse_set(Players[faction_id_with].is_leader_female, 0);
-    parse_says(4, Players[faction_id_with].name_leader, -1, -1);
-    parse_set(Players[faction_id_with].noun_gender, Players[faction_id_with].is_noun_plural);
-    parse_says(5, Players[faction_id_with].noun_faction, -1, -1);
+    parse_says(4, get_name(faction_id_with), -1, -1);
+    parse_says(5, get_noun(faction_id_with), -1, -1);
 
     parse_says(6, get_noun_phrase(faction_id, 9), -1, -1);
     parse_says(7, get_noun_phrase(faction_id_with, 9), -1, -1);
@@ -2536,16 +2526,14 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
 
     if (GameDataStateStorage.fields_.diff_level_current_ <= 1 || tut_check2(0x800) != 0) {
         if (IsMultiplayerNet == 0) {
-            parse_set(Players[faction_id_with].noun_gender, Players[faction_id_with].is_noun_plural);
-            parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
+            parse_says(0, get_noun(faction_id_with), -1, -1);
 // RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG62912 0x0053CE10
             X_pop(TutorialPopupCaption, "COMMERCE", nullptr);
         }
     }
 
     if (territory(faction_id_with, faction_id, 2, nullptr, nullptr) != 0) {
-        parse_set(Players[faction_id_with].noun_gender, Players[faction_id_with].is_noun_plural);
-        parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
+        parse_says(0, get_noun(faction_id_with), -1, -1);
         parse_says(1, get_adjective(faction_id_with), -1, -1);
 // RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG62914 0x0053CE10
         NetMsgPrimary.pop("TIMETOLEAVE", 5000, 0, nullptr);
@@ -2851,8 +2839,7 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
         return;
     }
 
-    parse_set(Players[faction_id_with].noun_gender, Players[faction_id_with].is_noun_plural);
-    parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
+    parse_says(0, get_noun(faction_id_with), -1, -1);
 
     switch (response) {
     case 2:
@@ -2900,11 +2887,9 @@ void __cdecl renounce_pact(int faction_id, int faction_id_with) {
 
         parse_says(0, get_pact(faction_id), -1, -1);
 
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(1, Players[faction_id].title_leader, -1, -1);
+        parse_says(1, get_title(faction_id), -1, -1);
 
-        parse_set(Players[faction_id].is_leader_female, 0);
-        parse_says(2, Players[faction_id].name_leader, -1, -1);
+        parse_says(2, get_name(faction_id), -1, -1);
 
         X_pops("BROKEPACT", 0x100000,
                FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -6228,8 +6213,7 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
         // is the inline's parameter in the image (no register pick).
         // get_title / get_name give the same registers but leave ~Dialogs 8
         // short of the inline budget.
-        parse_set(Players[faction_a].is_leader_female, 0);
-        parse_says(0, Players[faction_a].title_leader, -1, -1);
+        parse_says(0, get_title(faction_a), -1, -1);
         parse_set(Players[faction_a].is_leader_female, 0);
         parse_says(1, Players[faction_a].name_leader, -1, -1);
 
@@ -6351,8 +6335,7 @@ void __cdecl call_off_vendetta(int faction_id, int faction_id_with) {
     const int chosen = popup.exec(pop_wait);
     if (chosen < 0) return;
 
-    parse_set(Players[chosen].is_leader_female, 0);
-    parse_says(0, Players[chosen].title_leader, -1, -1);
+    parse_says(0, get_title(chosen), -1, -1);
     parse_set(Players[chosen].is_leader_female, 0);
     parse_says(1, Players[chosen].name_leader, -1, -1);
     parse_says(2, get_adjective_insult_faction(chosen), -1, -1);
@@ -10267,12 +10250,9 @@ int __cdecl commlink_attempter(int faction_id, int contact_flags) {
     PopupDialogFactionID = contact_flags;
     if ((contact_flags & DTREATY_VENDETTA) != 0) {
         contact_flags &= ~DTREATY_VENDETTA;
-        parse_set(Players[contact_flags].is_leader_female, 0);
-        parse_says(0, Players[contact_flags].title_leader, -1, -1);
-        parse_set(Players[contact_flags].is_leader_female, 0);
-        parse_says(1, Players[contact_flags].name_leader, -1, -1);
-        parse_set(Players[contact_flags].noun_gender, Players[contact_flags].is_noun_plural);
-        parse_says(2, Players[contact_flags].noun_faction, -1, -1);
+        parse_says(0, get_title(contact_flags), -1, -1);
+        parse_says(1, get_name(contact_flags), -1, -1);
+        parse_says(2, get_noun(contact_flags), -1, -1);
         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << contact_flags)) == 0) {
             NetMsgPrimary.pop("ERADICATED", 5000, 0, NULL);
             return 1;
@@ -10296,10 +10276,8 @@ int __cdecl commlink_attempter(int faction_id, int contact_flags) {
     }
 
     if (CommlinkPending != 0) {
-        parse_set(Players[DiplomacyWindow.faction_id_with_].is_leader_female, 0);
-        parse_says(0, Players[DiplomacyWindow.faction_id_with_].title_leader, -1, -1);
-        parse_set(Players[DiplomacyWindow.faction_id_with_].is_leader_female, 0);
-        parse_says(1, Players[DiplomacyWindow.faction_id_with_].name_leader, -1, -1);
+        parse_says(0, get_title(DiplomacyWindow.faction_id_with_), -1, -1);
+        parse_says(1, get_name(DiplomacyWindow.faction_id_with_), -1, -1);
         const int response = X_pop("DIPLOALREADY", NULL);
         if (response == 0) return 1;
         message_data(0x1505, DiplomacyWindow.faction_id_with_, 0, 0, 0, 0);
@@ -10330,10 +10308,8 @@ void __cdecl commlink_attempt(int target_faction) {
         return;
     }
     if (Players[local_faction].rule_flags & RFLAG_ALIEN && Players[target_faction].rule_flags & RFLAG_ALIEN) {
-        parse_set(Players[local_faction].is_leader_female, 0);
-        parse_says(1, Players[local_faction].title_leader, -1, -1);
-        parse_set(Players[local_faction].is_leader_female, 0);
-        parse_says(3, Players[local_faction].name_leader, -1, -1);
+        parse_says(1, get_title(local_faction), -1, -1);
+        parse_says(3, get_name(local_faction), -1, -1);
         X_pops("ALIENHATRED2", 0x100000, FactionDiplomacyPortraits[target_faction], pop_wait);
         return;
     }
@@ -10354,20 +10330,16 @@ void __cdecl commlink_attempt(int target_faction) {
             CommlinkPending = 1;
             DiplomacyWindow.faction_id_with_ = target_faction;
             message_data(0x1501, target_faction, local_faction, target_faction, 0, 0);
-            parse_set(Players[target_faction].is_leader_female, 0);
-            parse_says(0, Players[target_faction].title_leader, -1, -1);
-            parse_set(Players[target_faction].is_leader_female, 0);
-            parse_says(1, Players[target_faction].name_leader, -1, -1);
+            parse_says(0, get_title(target_faction), -1, -1);
+            parse_says(1, get_name(target_faction), -1, -1);
             parse_num(0, target_faction);
             NetMsgPrimary.pop("DIPLOCOMM", 5000, 0, NULL);
             return;
         }
         log_say("Commlink open channel", local_faction, target_faction, 0);
         if (NetDaemonNet.open_channel(local_faction, target_faction)) {
-            parse_set(Players[target_faction].is_leader_female, 0);
-            parse_says(0, Players[target_faction].title_leader, -1, -1);
-            parse_set(Players[target_faction].is_leader_female, 0);
-            parse_says(1, Players[target_faction].name_leader, -1, -1);
+            parse_says(0, get_title(target_faction), -1, -1);
+            parse_says(1, get_name(target_faction), -1, -1);
             NetMsgPrimary.pop("NOCHANNEL", 5000, 0, NULL);
             return;
         }

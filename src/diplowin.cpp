@@ -267,8 +267,7 @@ void DiploWin::UNK1() {
 void DiploWin::new_chat(char *text, int faction_id) {
     char line[256];
     clear(line);
-    parse_set(Players[faction_id].is_leader_female, 0);
-    says(line, Players[faction_id].name_leader);
+    says(line, get_name(faction_id));
     CharUpperA(line);
     strcat_colon(line);
     strcat_space(line);
@@ -1158,8 +1157,7 @@ void DiploWin::draw_offers() {
                 say_label(0x980 / 4);
                 space();
                 int f = offer_value_[side][i];
-                parse_set(Players[f].noun_gender, Players[f].is_noun_plural);
-                says(Players[f].noun_faction);
+                says(get_noun(f));
                 break;
             }
             }

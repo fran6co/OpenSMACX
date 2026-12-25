@@ -1830,8 +1830,7 @@ void __cdecl action_oblit(int veh_id, int base_id) {
     GenderDefault = Players[veh_faction].is_leader_female;
     parse_says(3, Players[veh_faction].title_leader, -1, -1);
 
-    parse_set(Players[veh_faction].is_leader_female, 0);
-    parse_says(4, Players[veh_faction].name_leader, -1, -1);
+    parse_says(4, get_name(veh_faction), -1, -1);
 
     const int audible = Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
         || (Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_)) != 0;
@@ -2537,18 +2536,14 @@ void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) 
         PluralityDefault = 0;
         GenderDefault = Players[attacker].is_leader_female;
         parse_says(0, Players[attacker].title_leader, -1, -1);
-        parse_set(Players[attacker].is_leader_female, 0);
-        parse_says(1, Players[attacker].name_leader, -1, -1);
-        parse_set(Players[attacker].noun_gender, Players[attacker].is_noun_plural);
-        parse_says(2, Players[attacker].noun_faction, -1, -1);
+        parse_says(1, get_name(attacker), -1, -1);
+        parse_says(2, get_noun(attacker), -1, -1);
 
         PluralityDefault = 0;
         GenderDefault = Players[target].is_leader_female;
         parse_says(3, Players[target].title_leader, -1, -1);
-        parse_set(Players[target].is_leader_female, 0);
-        parse_says(4, Players[target].name_leader, -1, -1);
-        parse_set(Players[target].noun_gender, Players[target].is_noun_plural);
-        parse_says(5, Players[target].noun_faction, -1, -1);
+        parse_says(4, get_name(target), -1, -1);
+        parse_says(5, get_noun(target), -1, -1);
         if (type == 4) {
             parse_say(6, Facility[41].name, -1, -1);
         } else {

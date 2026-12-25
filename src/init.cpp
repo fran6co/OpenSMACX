@@ -2203,12 +2203,10 @@ void __cdecl planetfall(int faction_id) {
     GenderDefault = Players[faction_id].is_leader_female;
     parse_says(2, Players[faction_id].title_leader, -1, -1);
 
-    parse_set(Players[faction_id].is_leader_female, 0);
-    parse_says(3, Players[faction_id].name_leader, -1, -1);
+    parse_says(3, get_name(faction_id), -1, -1);
     parse_says(0, get_adjective(faction_id), -1, -1);
 
-    parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-    parse_says(1, Players[faction_id].noun_faction, -1, -1);
+    parse_says(1, get_noun(faction_id), -1, -1);
 
     clear();
     says(Players[faction_id].filename);

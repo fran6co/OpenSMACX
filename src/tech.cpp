@@ -197,8 +197,7 @@ void __cdecl say_tech(LPSTR output, int tech_id, BOOL category_lvl) {
             strcat(output, label_get(487)); // 'Comm Frequency'
             strcat_space(output);
             paren_on(output);
-            parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-            strcat(output, Players[faction_id].noun_faction);
+            strcat(output, get_noun(faction_id));
             paren_off(output);
         }
     } else {
@@ -2183,8 +2182,7 @@ int __cdecl tech_selection(int faction) {
                     PluralityDefault = 0;
                     GenderDefault = Players[faction].is_leader_female;
                     parse_says(0, Players[faction].title_leader, -1, -1);
-                    parse_set(Players[faction].is_leader_female, 0);
-                    parse_says(1, Players[faction].name_leader, -1, -1);
+                    parse_says(1, get_name(faction), -1, -1);
                     NetMsgPrimary.pop("PICKINGTECH", 0, 0, 0);
                 }
             }

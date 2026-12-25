@@ -657,8 +657,7 @@ void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final, BOOL is_se
     // Land base names or generic; the default stays if names are exhausted.
     int offset = PlayersData[faction_id].base_name_offset;
     clear(name_out);
-    parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-    says(name_out, Players[faction_id].noun_faction);
+    says(name_out, get_noun(faction_id));
     strcat_space(name_out);
     char digits[80];
     itoa(++offset, digits, 10);
@@ -8235,8 +8234,7 @@ void __cdecl base_ecology() {
     world_climate();
     draw_map(1);
     clock_wait(1000);
-    parse_set(Players[ConsoleGlobal.faction_id_].is_leader_female, 0);
-    parse_says(0, Players[ConsoleGlobal.faction_id_].title_leader, -1, -1);
+    parse_says(0, get_title(ConsoleGlobal.faction_id_), -1, -1);
     PluralityDefault = 0;
     GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
     parse_says(1, Players[ConsoleGlobal.faction_id_].name_leader, -1, -1);
@@ -8341,8 +8339,7 @@ int __cdecl base_upkeep(int base_id) {
         }
         // 0x4F7D9E reloads after focus/draw callbacks before this phrase.
         parse_says(1, BaseCurrent->name_string, -1, -1);
-        parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-        parse_says(0, Players[faction_id].noun_faction, -1, -1);
+        parse_says(0, get_noun(faction_id), -1, -1);
         // 0x4F7DDC reloads after parse_says(0); use that same live Base for
         // the climate tile and name_base's name pointer.
         Base &climate_base = *BaseCurrent;

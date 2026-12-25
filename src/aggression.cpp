@@ -75,26 +75,19 @@ void __cdecl intervention(int target_faction, int actor_faction) {
         if ((has_treaty(candidate, target_faction, 1u)) == 0) continue;
         if ((has_treaty(candidate, actor_faction, 0x11u)) != 0) continue;
 
-        parse_set(Players[candidate].noun_gender, Players[candidate].is_noun_plural);
-        parse_says(0, Players[candidate].noun_faction, -1, -1);
+        parse_says(0, get_noun(candidate), -1, -1);
 
-        parse_set(Players[target_faction].noun_gender, Players[target_faction].is_noun_plural);
-        parse_says(1, Players[target_faction].noun_faction, -1, -1);
+        parse_says(1, get_noun(target_faction), -1, -1);
 
-        parse_set(Players[candidate].is_leader_female, FALSE);
-        parse_says(2, Players[candidate].title_leader, -1, -1);
+        parse_says(2, get_title(candidate), -1, -1);
 
-        parse_set(Players[candidate].is_leader_female, FALSE);
-        parse_says(3, Players[candidate].name_leader, -1, -1);
+        parse_says(3, get_name(candidate), -1, -1);
 
-        parse_set(Players[actor_faction].is_leader_female, FALSE);
-        parse_says(4, Players[actor_faction].title_leader, -1, -1);
+        parse_says(4, get_title(actor_faction), -1, -1);
 
-        parse_set(Players[actor_faction].is_leader_female, FALSE);
-        parse_says(5, Players[actor_faction].name_leader, -1, -1);
+        parse_says(5, get_name(actor_faction), -1, -1);
 
-        parse_set(Players[actor_faction].noun_gender, Players[actor_faction].is_noun_plural);
-        parse_says(6, Players[actor_faction].noun_faction, -1, -1);
+        parse_says(6, get_noun(actor_faction), -1, -1);
 
         if (((1 << actor_faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0 ||
             (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << target_faction)) != 0) {
@@ -305,8 +298,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
     }
 
     if (faction_id_with == ConsoleGlobal.faction_id_ && cost != 9999) {
-        parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
-        parse_says(0, Players[faction_id].noun_faction, -1, -1);
+        parse_says(0, get_noun(faction_id), -1, -1);
         clear();
         say_tech(StringTemp, cost, 0);
         parse_says(1, StringTemp, -1, -1);
