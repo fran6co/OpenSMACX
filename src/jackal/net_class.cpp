@@ -3017,19 +3017,17 @@ int Net::session_picker_dialog() {
   // create_session and the player name before a password-less join.
   char name_buffer[0x18];
 
-  if (buffer_6E0_ == 0) {
+  if (buffer_6E0_ == 0)
     return 0;
-  }
 
   BasePop *popup = PopupAllocHook();
-  if (popup == 0) {
+  if (popup == 0)
     return 4;
-  }
 
   // Every caption is a plain literal in the unit's own run (0x697A04..
   // 0x697B10); the list button's "Create Session" is its own copy (0x697AB0).
 
-  if (popup->init(0x10, 0) != 0) goto fail;
+  if (popup->init(0x10, 0)) goto fail;
   popup->string("Would you like to...?");
   popup->dialogs().Dialogs::item("Start a new session or...", 0);
   popup->dialogs().Dialogs::item("Search for an existing one?", 1);
@@ -3042,10 +3040,10 @@ int Net::session_picker_dialog() {
 
   // Search: enumerate, and while nothing is running offer to retry. The
   // declined-retry exit falls into the list code in the image.
-  if (enumerate_sessions(&sessions, 0) != 0) goto fail;
+  if (enumerate_sessions(&sessions, 0)) goto fail;
   while (1) {
-    if (sessions.entry_count_ != 0) break;
-    if (popup->init(0x10, 0) != 0) goto fail;
+    if (sessions.entry_count_) break;
+    if (popup->init(0x10, 0)) goto fail;
     popup->string("No sessions are currently running.  Would you like to try again?");
     popup->dialogs().Dialogs::item("Yes", 0);
     popup->dialogs().Dialogs::item("No", 1);
@@ -3054,7 +3052,7 @@ int Net::session_picker_dialog() {
       const int retry_choice = popup->exec(0, 0);
       if (popup->input_poll_state() == 1) goto create;
       // The original exits the process when the player declines to retry.
-      if (retry_choice != 0) {
+      if (retry_choice) {
         exit(2);
         break;
       }
@@ -3069,12 +3067,11 @@ int Net::session_picker_dialog() {
   }
 
 list:
-  if (popup->init(0x42, 0) != 0) goto fail;
+  if (popup->init(0x42, 0)) goto fail;
   sessions.seek_pos(-1);
   {
-    for (int row = 0; row < sessions.entry_count_; ++row) {
+    for (int row = 0; row < sessions.entry_count_; ++row)
       popup->dialogs().Dialogs::item(next_name(&sessions), row);
-    }
   }
   picker_free(); picker_free(); picker_free(); picker_free(); picker_free();
   picker_free(); picker_free(); picker_free(); picker_free(); picker_free();
@@ -3090,7 +3087,7 @@ list:
   }
 
 create:
-  if (popup->init(0x44, 0) != 0) goto fail;
+  if (popup->init(0x44, 0)) goto fail;
   {
     popup->set_width(0x190);
     popup->dialogs().EditGroup::edit("Session Name:", 0, 0x32);
@@ -3116,23 +3113,21 @@ created:
   {
     clear(name_buffer);
     says(name_buffer, ParseStrBuffer[0].str);
-    if (ParseStrBuffer[2].str[0] != 0) {
+    if (ParseStrBuffer[2].str[0])
       session = create_session(name_buffer, atoi(ParseStrBuffer[1].str),
                                ParseStrBuffer[2].str);
-    } else {
+    else
       session = create_session(name_buffer, atoi(ParseStrBuffer[1].str), 0);
-    }
     if (session == 0) goto fail;
   }
 
 join:
   // The fail exit is the function's last block; the image lays it out right
   // after this test (0x00631645) and numbers its teardown states last.
-  if (popup->init(4, 0) != 0) goto fail;
+  if (popup->init(4, 0)) goto fail;
   popup->dialogs().EditGroup::edit("Your Name:", 0, 0x32);
-  if (session->password_ != 0 && session->password_[0] != 0) {
+  if (session->password_ != 0 && session->password_[0])
     popup->dialogs().EditGroup::edit("Password required for this session:", 0, 0x32);
-  }
   // The original ignores the credentials dialog's result and releases the
   // popup before joining.
   popup->exec(0, 0);
@@ -3141,9 +3136,8 @@ join:
   // dialog. If a password is present it uses both parse buffers; if not, it
   // snapshots the player name through the unchecked strcat local and passes
   // a null password.
-  if (session->password_ != 0 && session->password_[0] != 0) {
+  if (session->password_ != 0 && session->password_[0])
     return join_session(session, ParseStrBuffer[0].str, ParseStrBuffer[1].str);
-  }
   // WORKAROUND(inline): dead probes after the password exit; the image
   // expands the local ledger's destructor only at the no-password exit and
   // calls 0x004E34B0 at the fail exit, which needs this much spend here.
@@ -3160,7 +3154,7 @@ join:
   picker_spend(13); picker_spend(14); picker_spend(15); picker_spend(16);
   picker_spend(17); picker_spend(18); picker_spend(19); picker_spend(20);
   picker_spend(21); picker_spend(22); picker_spend(23); picker_spend(24);
-  picker_spend(25); picker_spend(26); picker_spend(27); picker_spend(28);
+  picker_spend(25);
   clear(name_buffer);
   says(name_buffer, ParseStrBuffer[0].str);
   return join_session(session, name_buffer, 0);

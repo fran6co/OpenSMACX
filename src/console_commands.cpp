@@ -1711,14 +1711,13 @@ Purpose: Run the destroy-order dialog on one vehicle: eligibility guards, the
 // calls     0x004048A0 0x00404900 0x00406380 0x004064D0 0x00406820 0x00406880 0x00406910 0x00406E60 0x0047A890 0x004CAA50 0x004E3EF0 0x0050BCC0 0x0052DC70 0x00531020 0x005310F0 0x00531300 0x0055F770 0x00592E10 0x00592EE0 0x005C1B70 0x005D45B0 0x005D4DD0 0x005E3820 0x005FA870 0x00600F00 0x00602600 0x00605370 0x00607040 0x00607DA0 0x00608E10 0x00612A70 0x006169A0 0x00645550
 */
 // WORKAROUND(inline): dead /Ob2 budget probes, not recovered code; constant
-// arguments fold them away. One four-way probe anywhere after the vehicle's
-// faction is read plus three one-way probes after the last early return give
-// the image's teardown depths (six shallow sites, five with ~Scroll expanded,
+// arguments fold them away. Two one-way probes after the last early return
+// give the image's teardown depths (six shallow sites, five with ~Scroll expanded,
 // and a final teardown that expands ~Scroll, both of its buttons and
 // ~BasePop); without them the sixth site is deep and the final one shallow.
 // has_treaty, the two-argument start and the six-argument start were tried
 // as natural spends and do not reproduce it; the original's spend is not
-// identified. (Three since base_who was spelled with two early returns.)
+// identified. (Four probes until exec() and unbraced one-line ifs, 2026-12-26.)
 static inline int destroy_budget_probe1(int x) { if (x == 0) x = 1; return x; }
 static inline int console_budget_probe4(int x) {
     if (x == 0) x = 1;
@@ -1740,9 +1739,8 @@ void Console::destroy(int veh_id) {
         veh_battle_msg("UNITMOVED", nullptr);
         return;
     }
-    if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
+    if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0)
         return;
-    }
     if (not_my_turn()) {
         veh_battle_msg("SIMULNO", nullptr);
         NetDaemonNet.unlock_veh();
@@ -1794,9 +1792,8 @@ void Console::destroy(int veh_id) {
             continue;
         }
         const uint32_t abil_flag = Terraforming[a].bit;
-        if (abil_flag == 0 || (tile_flags & abil_flag) == 0 || a == 10) {
+        if (abil_flag == 0 || (tile_flags & abil_flag) == 0 || a == 10)
             continue;
-        }
         // Native4D5839 uses its saved ocean boolean, not the vehicle's x/2.
         char *label = StringTable.get(Terraforming[a].name[ocean]);
         popup.item(label, abil_flag);
@@ -1812,14 +1809,13 @@ void Console::destroy(int veh_id) {
     // A single admitted item takes the original zero-result fast path.
     int32_t result;
     if (item_count >= 2) {
-        result = popup.exec(0, 0);
+        result = popup.exec();
         if (result == -1) {
             NetDaemonNet.unlock_veh();
             return;
         }
-    } else {
+    } else
         result = 0;
-    }
 
     const int territory = whose_territory(faction, vx, vy, nullptr, 0);
     if ((territory >= 0) && (territory != faction)) {
@@ -1832,23 +1828,19 @@ void Console::destroy(int veh_id) {
                 message_data(0x2440, 0, faction, territory, -1, 0);
                 NetDaemonNet.await_exec(0);
                 message_data(0x2214, 0, 0, 0, 0, 0);
-            } else {
+            } else
                 double_cross(faction, territory, -1);
-            }
         }
     }
 
-    console_budget_probe4(5);  // WORKAROUND(inline): see destroy_budget_probe1
-    destroy_budget_probe1(5);  // WORKAROUND(inline)
     destroy_budget_probe1(5);  // WORKAROUND(inline)
     destroy_budget_probe1(5);  // WORKAROUND(inline)
     field_23BE4_ = 0;
     if (IsMultiplayerNet != 0) {
         message_veh(0x2406, veh_id, result, 0);
         NetDaemonNet.await_exec(1);
-    } else {
+    } else
         action_destroy(veh_id, result, -1, -1);
-    }
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
