@@ -154,9 +154,6 @@ Sound *SoundChainTail;
 // Sound wraps its device at 0x3C and asks it these questions through the
 // device's own vtable; the original tail-jumps, so the device's answer is the
 // caller's, and with no device wrapped the answer is zero.
-static inline Sound *sound_device(Sound *device) {
-    return device;
-}
 
 // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?unload@VideoSoundState@@UAEHXZ 0x4c8620
 inline int VideoSoundState::unload() {
@@ -617,20 +614,20 @@ int Sound::load(const char *fname) {
             return created;
         }
     } else {
-        if (sound_device(device_)->is_loaded()) {
+        if (device_->is_loaded()) {
             return 0xF;
         }
     }
     int result;
     {
-        result = sound_device(device_)->load(resolved);
+        result = device_->load(resolved);
     }
     if (result == 0) {
         if (!(flags_40_ & 1)) {
             flags_40_ |= 1;
             attach();
             if (loop_flag_30_) {
-                sound_device(device_)->set_loop_state(1);
+                device_->set_loop_state(1);
             }
         }
     } else {
@@ -816,7 +813,7 @@ int Sound::unload() {
         // The no-argument device dispatch goes through the __fastcall slot
         // form, as play()/stop()/release() do - the receiver is already in
         // ecx, so there is no receiver pointer to name at the call site.
-        result = sound_device(device)->unload();
+        result = device->unload();
     }
     detach();
     device_ = nullptr;
@@ -848,7 +845,7 @@ int Sound::play() {
     Sound *device = device_;
     int result = 0x14;
     if (device) {
-        result = sound_device(device)->play();
+        result = device->play();
     }
     return result;
 }
@@ -878,7 +875,7 @@ int Sound::play(unsigned int effect) {
     Sound *device = device_;
     int result = 0x14;
     if (device) {
-        result = sound_device(device)->play(effect);
+        result = device->play(effect);
     }
     return result;
 }
@@ -920,7 +917,7 @@ int Sound::stop() {
     Sound *device = device_;
     int result = 0x14;
     if (device) {
-        result = sound_device(device)->stop();
+        result = device->stop();
     }
     return result;
 }
@@ -942,7 +939,7 @@ int Sound::release() {
     Sound *device = device_;
     int result = 0x14;
     if (device) {
-        result = sound_device(device)->release();
+        result = device->release();
     }
     return result;
 }
@@ -973,7 +970,7 @@ void Sound::set_volume(int volume) {
     volume &= 0x7F;
     volume_ = volume & 0x7F;
     if (device_) {
-        sound_device(device_)->set_volume(volume);
+        device_->set_volume(volume);
     }
 }
 
@@ -998,7 +995,7 @@ void Sound::set_loop_state(long loop_state) {
     loop_flag_30_ = value;
     Sound *device = device_;
     if (device) {
-        sound_device(device)->set_loop_state(value);
+        device->set_loop_state(value);
     }
 }
 
@@ -1023,7 +1020,7 @@ void Sound::set_delay(unsigned int delay) {
     delay_ = value;
     Sound *device = device_;
     if (device) {
-        sound_device(device)->set_delay(static_cast<unsigned int>(value));
+        device->set_delay(static_cast<unsigned int>(value));
     }
 }
 
@@ -1050,7 +1047,7 @@ int Sound::set_fade(unsigned long fade) {
     }
     fade_38_ = fade;
     if (device_) {
-        sound_device(device_)->set_fade(fade);
+        device_->set_fade(fade);
     }
     return SoundSuccess;
 }
@@ -1078,7 +1075,7 @@ int Sound::set_fade_in(unsigned int fade_in) {
     }
     fade_38_ = fade_in;
     if (device_) {
-        sound_device(device_)->set_fade_in(fade_in);
+        device_->set_fade_in(fade_in);
     }
     return SoundSuccess;
 }
@@ -1105,7 +1102,7 @@ int Sound::fade() {
     if (!device) {
         return 0x13;
     }
-    return sound_device(device)->fade();
+    return device->fade();
 }
 
 // Sound destruction publishes this table at original 0x004C6140. Its
@@ -1160,7 +1157,7 @@ int Sound::fade_in() {
     if (!device) {
         return 0x13;
     }
-    return sound_device(device)->fade_in();
+    return device->fade_in();
 }
 
 /*
@@ -1184,7 +1181,7 @@ void Sound::ramp(int start_volume, int end_volume, unsigned int duration) {
     if (!device_) {
         return;
     }
-    sound_device(device_)->ramp(start_volume, end_volume, duration);
+    device_->ramp(start_volume, end_volume, duration);
 }
 
 
@@ -1229,7 +1226,7 @@ Status: Complete
 */
 int Sound::is_looping() {
     if (device_) {
-        return sound_device(device_)->is_looping();
+        return device_->is_looping();
     }
     return 0;
 }
@@ -1253,7 +1250,7 @@ Status: Complete
 */
 int Sound::get_time() {
     if (device_) {
-        return sound_device(device_)->get_time();
+        return device_->get_time();
     }
     return 0;
 }
@@ -1282,7 +1279,7 @@ void Sound::set_pan(int position) {
     const int pan = position < -0x40 ? -0x40 : (position > 0x3F ? 0x3F : position);
     pan_8_ = pan;
     if (device_) {
-        sound_device(device_)->set_pan(pan);
+        device_->set_pan(pan);
     }
 }
 
@@ -4699,7 +4696,7 @@ inline int VoiceRx::get_nbuffers() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63168 0x004C8960
+// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63165 0x004C8960
 // ORIGINAL: 0x004C8960 ??0VoiceRx@@QAE@XZ 0x004C8960-0x004C8A43;0x00659F8A-0x00659FA4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 4C8960/4C8CC0 constructors, 4C8A50/4C8DB0 destructors and 66E82C/66E8C4 tables; native VC6 emits Sound base at0, Rx extent54, Tx extent58 and own flag54.", "631A60 consumes record18/20 and returns the same record; soundx.dll kind7 slots34/35 allocate MMIOINFO48 and enforce pointer identity. Shared cleanup/EH spans remain historical obligations."], "reason": "Voice Rx and Tx genuinely derive from Sound; natural lifecycle stages and typed DLL device contracts replace raw wrappers. Tx returns and consumes the exact borrowed SDK MMIOINFO pointer, not an integer handle."}
 // symbol    ??0VoiceRx@@QAE@XZ
@@ -4908,7 +4905,7 @@ inline int VoiceTx::set_attrib(unsigned long) { return SoundUnsupported; }
 // calls     (none)
 inline int Midi::set_attrib(unsigned long) { return SoundUnsupported; }
 
-// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63252 0x004C8CC0
+// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63249 0x004C8CC0
 /*
 Purpose: Build a VoiceTx: full volume, centred pan, cleared regions, a
          1000ms default fade, the "Voice Tx" name on the CRT heap, and

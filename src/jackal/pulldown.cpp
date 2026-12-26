@@ -337,11 +337,6 @@ int PullDown::UNK3(int, int, int) {
 
 static const int ItemNotFound = 11;
 
-static inline int int_from_bits(uint32_t bits) {
-    return static_cast<int>(bits);
-}
-
-
 /*
 Purpose: Hide the first item with the requested ID.
 // ORIGINAL: 0x005F8CB0 ?hide_item@PullDown@@QAEHH@Z 0x005F8CB0-0x005F8D1F BYTE_EXACT
@@ -362,8 +357,7 @@ int PullDown::hide_item(int id) {
     }
     if (items_[index].flags & 1U) {
         items_[index].flags &= ~1U;
-        visible_count_ = int_from_bits(
-            static_cast<uint32_t>(visible_count_) - 1U);
+        --visible_count_;
     }
     dirty_ = 1;
     return 0;
@@ -389,8 +383,7 @@ int PullDown::show_item(int id) {
     }
     if (!(items_[index].flags & 1U)) {
         items_[index].flags |= 1U;
-        visible_count_ = int_from_bits(
-            static_cast<uint32_t>(visible_count_) + 1U);
+        ++visible_count_;
     }
     dirty_ = 1;
     return 0;

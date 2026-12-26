@@ -321,10 +321,6 @@ int SpriteBox::init(RECT *rect, Heap *heap) {
 }
 
 // The current entry's payload, or null without a list head.
-static inline SpriteStruct *current_sprite_payload(SpriteList &list) {
-    return list.current_entry();
-}
-
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // Historical seed observations (not fresh measurements or acceptance):
@@ -407,7 +403,7 @@ int SpriteBox::sprite(Sprite *row_sprite, char *text, int id) {
 
 static inline Sprite *next_sprite(SpriteList &list) {
     list.next_entry();
-    return list.current_ ? current_sprite_payload(list)->sprite_ : 0;
+    return list.current_ ? list.current_entry()->sprite_ : 0;
 }
 
 // ORIGINAL: 0x00610970 ?calculate_dimensions@SpriteBox@@QAEHXZ 0x00610970-0x00610C4A FILE BYTE_EXACT
@@ -479,11 +475,6 @@ static inline Sprite *current_list_sprite(SpriteList &list) {
     return list.head_ ? list.current_entry()->sprite_ : 0;
 }
 
-static inline int current_list_id(SpriteList &list) {
-    return list.current_id();
-}
-
-
 void SpriteBox::draw_item(int position) {
     Win *const parent = win_parent_;
     if (parent == 0) return;
@@ -527,7 +518,7 @@ void SpriteBox::draw_item(int position) {
     } else {
         Sprite::set_global_scale(scale_numerator, scale_denominator);
         redraw_callback_(current_list_sprite(list_), static_cast<GraphicWin *>(this),
-                         current_list_id(list_), x, y);
+                         list_.current_id(), x, y);
         set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
         set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
         set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);

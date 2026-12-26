@@ -26,15 +26,6 @@
 // RECOVERY_IMPORT: v1 __imp__GetAsyncKeyState@4 USER32.dll name:GetAsyncKeyState
 // RECOVERY_IMPORT: v1 __imp__MessageBeep@4 USER32.dll name:MessageBeep
 
-// Keep the original out-of-line stop boundary here. Other timer owners rely
-// on the inline definition in time.h for their own cleanup chains.
-static void __fastcall stop_edit_timer(Time *timer) {
-    timer->stop();
-}
-
-
-
-
 /*
  * THE SEVEN GLOBALS EditBox::close REPUBLISHES, and why they are named after
  * their DESTINATIONS rather than after anything they mean.
@@ -562,7 +553,7 @@ void EditBox::on_dialog_focus(int focused) {
     if (focused) {
         time_.start();
     } else {
-        stop_edit_timer(&time_);
+        time_.stop();
         overwrite_mode_ = 0;
     }
     redraw();

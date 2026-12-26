@@ -59,10 +59,6 @@ int UnusedInfoValues[16];
 InfoWin ConsoleInfoWin;
 void __cdecl help_any();
 
-static void infowin_append_number(char *out, int value) {
-    say_num(out, value);
-}
-
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x004562F0 ?UNK1@InfoWin@@QAEXXZ 0x004562F0-0x004562F1 BYTE_EXACT
@@ -90,53 +86,53 @@ void InfoWin::UNK1() {
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00456300
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00456300
 // RECOVERY_LITERAL: v2 merged 0x00682EA0 0x00682EA2 ??_C@_01FCCL@?$CF?$AA@ 0x00456300
-// RECOVERY_LITERAL: v1 0x0068518C 0x0068518E $SG59053 0x00456300
-// RECOVERY_LITERAL: v1 0x00685190 0x00685192 $SG59054 0x00456300
-// RECOVERY_LITERAL: v1 0x00685194 0x00685196 $SG59057 0x00456300
-// RECOVERY_LITERAL: v1 0x00685198 0x0068519A $SG59058 0x00456300
-// RECOVERY_LITERAL: v1 0x0068519C 0x0068519E $SG59059 0x00456300
-// RECOVERY_LITERAL: v1 0x006851A0 0x006851A2 $SG59061 0x00456300
-// RECOVERY_LITERAL: v1 0x006851A4 0x006851A6 $SG59062 0x00456300
-// RECOVERY_LITERAL: v1 0x006851A8 0x006851AA $SG59063 0x00456300
-// RECOVERY_LITERAL: v1 0x006851AC 0x006851AE $SG59064 0x00456300
-// RECOVERY_LITERAL: v1 0x006851B0 0x006851B2 $SG59065 0x00456300
-// RECOVERY_LITERAL: v1 0x006851B4 0x006851B6 $SG59066 0x00456300
-// RECOVERY_LITERAL: v1 0x006851B8 0x006851BA $SG59068 0x00456300
-// RECOVERY_LITERAL: v1 0x006851BC 0x006851BE $SG59070 0x00456300
-// RECOVERY_LITERAL: v1 0x006851C0 0x006851C2 $SG59071 0x00456300
-// RECOVERY_LITERAL: v1 0x006851C4 0x006851C6 $SG59072 0x00456300
-// RECOVERY_LITERAL: v1 0x006851C8 0x006851CA $SG59073 0x00456300
-// RECOVERY_LITERAL: v1 0x006851CC 0x006851CE $SG59074 0x00456300
-// RECOVERY_LITERAL: v1 0x006851D0 0x006851D2 $SG59075 0x00456300
-// RECOVERY_LITERAL: v1 0x006851D4 0x006851E0 $SG59077 0x00456300
-// RECOVERY_LITERAL: v1 0x006851E0 0x006851E2 $SG59078 0x00456300
-// RECOVERY_LITERAL: v1 0x006851E4 0x006851E6 $SG59079 0x00456300
-// RECOVERY_LITERAL: v1 0x006851E8 0x006851EA $SG59080 0x00456300
-// RECOVERY_LITERAL: v1 0x006851EC 0x006851EE $SG59081 0x00456300
-// RECOVERY_LITERAL: v1 0x006851F0 0x006851F2 $SG59093 0x00456300
-// RECOVERY_LITERAL: v1 0x006851F4 0x006851F6 $SG59094 0x00456300
-// RECOVERY_LITERAL: v1 0x006851F8 0x006851FA $SG59095 0x00456300
-// RECOVERY_LITERAL: v1 0x006851FC 0x006851FE $SG59096 0x00456300
-// RECOVERY_LITERAL: v1 0x00685200 0x00685202 $SG59097 0x00456300
-// RECOVERY_LITERAL: v1 0x00685204 0x00685206 $SG59098 0x00456300
-// RECOVERY_LITERAL: v1 0x00685208 0x0068520A $SG59104 0x00456300
-// RECOVERY_LITERAL: v1 0x0068520C 0x0068520E $SG59105 0x00456300
-// RECOVERY_LITERAL: v1 0x00685210 0x00685212 $SG59110 0x00456300
-// RECOVERY_LITERAL: v1 0x00685214 0x00685216 $SG59111 0x00456300
-// RECOVERY_LITERAL: v1 0x00685218 0x0068521A $SG59116 0x00456300
-// RECOVERY_LITERAL: v1 0x0068521C 0x0068521E $SG59117 0x00456300
-// RECOVERY_LITERAL: v1 0x00685220 0x00685222 $SG59122 0x00456300
-// RECOVERY_LITERAL: v1 0x00685224 0x00685226 $SG59123 0x00456300
-// RECOVERY_LITERAL: v1 0x00685228 0x0068522A $SG59134 0x00456300
-// RECOVERY_LITERAL: v1 0x0068522C 0x0068522E $SG59135 0x00456300
-// RECOVERY_LITERAL: v1 0x00685230 0x00685232 $SG59138 0x00456300
-// RECOVERY_LITERAL: v1 0x00685234 0x00685236 $SG59139 0x00456300
-// RECOVERY_LITERAL: v1 0x00685238 0x00685241 $SG59187 0x00456300
-// RECOVERY_LITERAL: v1 0x00685244 0x00685246 $SG59195 0x00456300
-// RECOVERY_LITERAL: v1 0x00685248 0x0068524A $SG59196 0x00456300
-// RECOVERY_LITERAL: v1 0x0068524C 0x0068524E $SG59214 0x00456300
-// RECOVERY_LITERAL: v1 0x00685250 0x00685252 $SG59217 0x00456300
-// RECOVERY_LITERAL: v1 0x00685254 0x00685256 $SG59218 0x00456300
+// RECOVERY_LITERAL: v1 0x0068518C 0x0068518E $SG59049 0x00456300
+// RECOVERY_LITERAL: v1 0x00685190 0x00685192 $SG59050 0x00456300
+// RECOVERY_LITERAL: v1 0x00685194 0x00685196 $SG59053 0x00456300
+// RECOVERY_LITERAL: v1 0x00685198 0x0068519A $SG59054 0x00456300
+// RECOVERY_LITERAL: v1 0x0068519C 0x0068519E $SG59055 0x00456300
+// RECOVERY_LITERAL: v1 0x006851A0 0x006851A2 $SG59057 0x00456300
+// RECOVERY_LITERAL: v1 0x006851A4 0x006851A6 $SG59058 0x00456300
+// RECOVERY_LITERAL: v1 0x006851A8 0x006851AA $SG59059 0x00456300
+// RECOVERY_LITERAL: v1 0x006851AC 0x006851AE $SG59060 0x00456300
+// RECOVERY_LITERAL: v1 0x006851B0 0x006851B2 $SG59061 0x00456300
+// RECOVERY_LITERAL: v1 0x006851B4 0x006851B6 $SG59062 0x00456300
+// RECOVERY_LITERAL: v1 0x006851B8 0x006851BA $SG59064 0x00456300
+// RECOVERY_LITERAL: v1 0x006851BC 0x006851BE $SG59066 0x00456300
+// RECOVERY_LITERAL: v1 0x006851C0 0x006851C2 $SG59067 0x00456300
+// RECOVERY_LITERAL: v1 0x006851C4 0x006851C6 $SG59068 0x00456300
+// RECOVERY_LITERAL: v1 0x006851C8 0x006851CA $SG59069 0x00456300
+// RECOVERY_LITERAL: v1 0x006851CC 0x006851CE $SG59070 0x00456300
+// RECOVERY_LITERAL: v1 0x006851D0 0x006851D2 $SG59071 0x00456300
+// RECOVERY_LITERAL: v1 0x006851D4 0x006851E0 $SG59073 0x00456300
+// RECOVERY_LITERAL: v1 0x006851E0 0x006851E2 $SG59074 0x00456300
+// RECOVERY_LITERAL: v1 0x006851E4 0x006851E6 $SG59075 0x00456300
+// RECOVERY_LITERAL: v1 0x006851E8 0x006851EA $SG59076 0x00456300
+// RECOVERY_LITERAL: v1 0x006851EC 0x006851EE $SG59077 0x00456300
+// RECOVERY_LITERAL: v1 0x006851F0 0x006851F2 $SG59089 0x00456300
+// RECOVERY_LITERAL: v1 0x006851F4 0x006851F6 $SG59090 0x00456300
+// RECOVERY_LITERAL: v1 0x006851F8 0x006851FA $SG59091 0x00456300
+// RECOVERY_LITERAL: v1 0x006851FC 0x006851FE $SG59092 0x00456300
+// RECOVERY_LITERAL: v1 0x00685200 0x00685202 $SG59093 0x00456300
+// RECOVERY_LITERAL: v1 0x00685204 0x00685206 $SG59094 0x00456300
+// RECOVERY_LITERAL: v1 0x00685208 0x0068520A $SG59100 0x00456300
+// RECOVERY_LITERAL: v1 0x0068520C 0x0068520E $SG59101 0x00456300
+// RECOVERY_LITERAL: v1 0x00685210 0x00685212 $SG59106 0x00456300
+// RECOVERY_LITERAL: v1 0x00685214 0x00685216 $SG59107 0x00456300
+// RECOVERY_LITERAL: v1 0x00685218 0x0068521A $SG59112 0x00456300
+// RECOVERY_LITERAL: v1 0x0068521C 0x0068521E $SG59113 0x00456300
+// RECOVERY_LITERAL: v1 0x00685220 0x00685222 $SG59118 0x00456300
+// RECOVERY_LITERAL: v1 0x00685224 0x00685226 $SG59119 0x00456300
+// RECOVERY_LITERAL: v1 0x00685228 0x0068522A $SG59130 0x00456300
+// RECOVERY_LITERAL: v1 0x0068522C 0x0068522E $SG59131 0x00456300
+// RECOVERY_LITERAL: v1 0x00685230 0x00685232 $SG59134 0x00456300
+// RECOVERY_LITERAL: v1 0x00685234 0x00685236 $SG59135 0x00456300
+// RECOVERY_LITERAL: v1 0x00685238 0x00685241 $SG59183 0x00456300
+// RECOVERY_LITERAL: v1 0x00685244 0x00685246 $SG59191 0x00456300
+// RECOVERY_LITERAL: v1 0x00685248 0x0068524A $SG59192 0x00456300
+// RECOVERY_LITERAL: v1 0x0068524C 0x0068524E $SG59210 0x00456300
+// RECOVERY_LITERAL: v1 0x00685250 0x00685252 $SG59213 0x00456300
+// RECOVERY_LITERAL: v1 0x00685254 0x00685256 $SG59214 0x00456300
 // ORIGINAL: 0x00456300 ?setup_text@InfoWin@@QAEXXZ 0x00456300-0x0045838D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00456300.cpp; pinned body00456300..0045838D", "Native eight-way jump table004583A8; pane-state normalization is signed remainder modulo8. Font+0C is natural line height, separately from adjusted row pitch.", "Native ranking scores use indices1..7; history reads signed16 samples with incrementing turn stride/divisor. Best-stat ties select later living factions, region sums use indices5..66.", "Rules string fields are real heap pointers produced by text_item_string/Strings::put; Strings::get retains a historical32-bit integer address ABI. Explicit call-boundary conversions do not make these fields ordinal indices.", "recovery/tasks/infowin-ownership.json; complete-owner scope expansion retained; actual-source host damage controls and fresh native compilation required"], "reason": "Recover the complete information-pane text and chart builder through genuine InfoWin rows, Font metrics, faction/rules storage and Buffer graphics. Preserve the existing original identity, seed and historical obligations; this binding is not a matching, runtime or acceptance claim."}
 // Transcribed from the image in its block order: the case bodies are laid out
@@ -236,7 +232,7 @@ void InfoWin::setup_text() {
             strcat(text, table_text(Energy[0].abbrev));
             strcat_colon(text);
             strcat(text, "{");
-            infowin_append_number(text, (10 - PlayersData[faction].se_alloc_psych
+            say_num(text, (10 - PlayersData[faction].se_alloc_psych
                                          - PlayersData[faction].se_alloc_labs) * 10);
             strcat_percent(text);
             strcat_space(text);
@@ -245,7 +241,7 @@ void InfoWin::setup_text() {
             if (NetIncomeGlobal >= 0) {
                 strcat(text, "+");
             }
-            infowin_append_number(text, NetIncomeGlobal);
+            say_num(text, NetIncomeGlobal);
             strcat(text, "/");
             strcat(text, label_get(0x30));
             paren_off(text);
@@ -255,7 +251,7 @@ void InfoWin::setup_text() {
             strcat(text, table_text(Energy[1].abbrev));
             strcat_colon(text);
             strcat(text, "{");
-            infowin_append_number(text, PlayersData[faction].se_alloc_psych * 10);
+            say_num(text, PlayersData[faction].se_alloc_psych * 10);
             strcat_percent(text);
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
@@ -263,13 +259,13 @@ void InfoWin::setup_text() {
             strcat(text, table_text(Energy[2].abbrev));
             strcat_colon(text);
             strcat(text, "{");
-            infowin_append_number(text, PlayersData[faction].se_alloc_labs * 10);
+            say_num(text, PlayersData[faction].se_alloc_labs * 10);
             strcat_percent(text);
             if (TurnsToNextTech < 9000) {
                 strcat_space(text);
                 strcat_space(text);
                 paren_on(text);
-                infowin_append_number(text, TurnsToNextTech);
+                say_num(text, TurnsToNextTech);
                 strcat_space(text);
                 strcat(text, label_get(0x31));
                 paren_off(text);
@@ -285,14 +281,14 @@ void InfoWin::setup_text() {
             strcat(text, label_get(300));
             strcat_colon(text);
             strcat(text, "{");
-            infowin_append_number(text, PlayersData[faction].tech_commerce_bonus + 1);
+            say_num(text, PlayersData[faction].tech_commerce_bonus + 1);
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
             text[0] = 0;
             strcat(text, label_get(301));
             strcat_colon(text);
             strcat(text, "{");
-            infowin_append_number(text, PlayersData[faction].turn_commerce_income);
+            say_num(text, PlayersData[faction].turn_commerce_income);
             strcat(text, label_get(304));
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
@@ -300,7 +296,7 @@ void InfoWin::setup_text() {
             strcat(text, label_get(302));
             strcat_colon(text);
             strcat(text, "{");
-            infowin_append_number(text, EnergyEconomyTotal);
+            say_num(text, EnergyEconomyTotal);
             strcat(text, label_get(304));
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
@@ -309,7 +305,7 @@ void InfoWin::setup_text() {
                 strcat(text, "Total Costs");
                 strcat_colon(text);
                 strcat(text, "{");
-                infowin_append_number(text, NetIncomeGlobal - EnergyEconomyTotal);
+                say_num(text, NetIncomeGlobal - EnergyEconomyTotal);
                 strcat(text, label_get(304));
                 strcat(text, "}");
                 strcpy(row_text_[pane][k++], text);
@@ -318,7 +314,7 @@ void InfoWin::setup_text() {
             strcat(text, label_get(0x3BF));
             strcat_colon(text);
             strcat(text, "{");
-            infowin_append_number(text, NetIncomeGlobal);
+            say_num(text, NetIncomeGlobal);
             strcat(text, label_get(304));
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
@@ -388,7 +384,7 @@ void InfoWin::setup_text() {
             strcat(text, label_get(0x3C0));
             strcat_colon(text);
             strcat(text, "{");
-            infowin_append_number(text, council_votes(faction));
+            say_num(text, council_votes(faction));
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
             break;
@@ -707,15 +703,15 @@ void InfoWin::setup_text() {
             if (MapEditorBrushId == 1) {
                 strcat(text, label_get(0x688 / 4));
             } else {
-                infowin_append_number(text, MapEditorBrushId ? MapEditorBrushId - 1 : 0);
+                say_num(text, MapEditorBrushId ? MapEditorBrushId - 1 : 0);
             }
             strcpy(row_text_[pane][k++], text);
             text[0] = 0;
             strcat(text, label_get(0xD7C / 4));
             strcat_colon(text);
-            infowin_append_number(text, MapLongitudeBounds / 2);
+            say_num(text, MapLongitudeBounds / 2);
             strcat(text, "x");
-            infowin_append_number(text, MapLatitudeBounds);
+            say_num(text, MapLatitudeBounds);
             strcat_space(text);
             if (MapIsFlat & 1) {
                 strcat(text, label_get(0xD80 / 4));

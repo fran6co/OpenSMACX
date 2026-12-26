@@ -1946,9 +1946,6 @@ int __cdecl tech_colonize(int tech_id) {
 
 // The image gives each number append its own 80-byte buffer (they share one
 // frame slot but are never cross-jumped), so the appends were an inlined helper.
-static inline void tech_wizard_append_number(int value) {
-    say_num(value);
-}
 
 // The seed scaffold says int 0; the negative edge only restores
 // registers and the normal edge leaves Popup::exec immediately before
@@ -1998,7 +1995,7 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
     clear();
     says("MIL");
     const int roll = force_roll != 0 ? 3 : static_cast<int>(random(0, 3));
-    tech_wizard_append_number(roll);
+    say_num(roll);
     first_popup->start(TechWizardPopupFile, StringTemp, -1, 0, 0x80, 0);
     first_popup->exec(0, 0);
 
@@ -2017,15 +2014,15 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
     says("INF");
 
     if (lookup_a / 2 + lookup_b + lookup_mid < 1 || second_tech == first_tech) {
-        tech_wizard_append_number(9);
+        say_num(9);
     } else if (force_roll) {
-        tech_wizard_append_number(3);
+        say_num(3);
     } else if (lookup_b < lookup_mid && lookup_mid > lookup_a) {
-        tech_wizard_append_number(1);
+        say_num(1);
     } else if (lookup_b > lookup_mid && lookup_b > lookup_a) {
-        tech_wizard_append_number(0);
+        say_num(0);
     } else {
-        tech_wizard_append_number(2);
+        say_num(2);
     }
     second_popup->start(TechWizardPopupFile, StringTemp, -1, 0, 0x80, 0);
     second_popup->exec(0, 0);
@@ -2190,7 +2187,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG63679 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG63676 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2209,8 +2206,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG63708 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG63694 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG63705 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG63691 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit

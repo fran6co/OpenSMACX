@@ -156,15 +156,6 @@ int ScrollNonClientInit = 0;  // 0x009B8E24
 // single-record spellings; the induction "wall" they record was the record
 // itself. Separate globals made 0x006051D0 and 0x00605370 BYTE_EXACT.
 
-
-
-
-
-
-static inline LONG long_from_bits(uint32_t bits) {
-    return static_cast<LONG>(bits);
-}
-
 // THE FOUR SPRITE SETTERS' SHARED BODY, BYTE_EXACT in all four (0x00605BE0,
 // 0x00605C30, 0x00605C80, 0x00605CD0). Two facts carry the match, and they
 // only work together:
@@ -1586,7 +1577,7 @@ void Scroll::on_redraw() {
 
     // Native6067F2/6067FC and60684B use signed comparisons. The stored
     // word can retain a negative set_bevel_thickness(int) bit pattern.
-    for (int layer = 0; layer < long_from_bits(bevel_thickness_); ++layer) {
+    for (int layer = 0; layer < static_cast<LONG>(bevel_thickness_); ++layer) {
         Buffer::box(&thumb, bevel_upper_, bevel_lower_);
         ++thumb.left;
         --thumb.right;

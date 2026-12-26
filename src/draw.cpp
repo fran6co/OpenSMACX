@@ -190,12 +190,6 @@ static inline void base_draw_shrink_rect(RECT *rect, int dx, int dy) {
 // evaluates the value once before the scale test (0x55983A, 0x559874), which a
 // macro repeating it in both arms would not do.
 
-// WORKAROUND(inline): call-wrapping inline level around the stack flag's
-// draw_mono (vc6alloc search, swrap probe); the original helper is unknown.
-static inline void veh_draw_mono(Sprite *sprite, Buffer *buffer, int transparent,
-                                 int x, int y, int color) {
-    sprite->draw_mono(buffer, transparent, x, y, color);
-}
 // ORIGINAL: 0x005594F0 ?veh_draw@@YAHPAUBuffer@@HHHHHH@Z 0x005594F0-0x0055A14E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned5594F0..55A14E retains raw screen coordinates for vehicle bodies, applies metric offsets only to overlays, and re-reads shared caption scale after callbacks. Health foreground reuses the rectangle passed to black fill. Independent original review corrects seed receiver offsets and preserves cached faction versus fresh Console reads.", "Original559F40 forms the four-byte label scratch at[ebp-4] and calls strcpy645460 with the complete StringTable label. Original559FEC/559FF0 subsequently clear bytes2/1;55A075 reads byte0 and55A082 may duplicate a bracket into byte1. Preserve the unchecked full copy, including malformed-label overflow; the native effects on adjacent stack storage remain unverified. Prior deliberate first-character-only safety interpretation is retained in git:e8d406295528953809aa8bf5d2cb929e7fb6659f, not the faithful milestone implementation.", "Preserve existing seed identity and complete original spans. Source binding is not a measured matching or runtime claim."], "reason": "Recover vehicle bodies and overlays using actual sprites, chassis metrics, faction palettes and font storage."}
 // symbol    ?veh_draw@@YAHPAVBuffer@@HHHHHH@Z
@@ -357,8 +351,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
                 x -= by_zoom(6, zoom);
             }
             Sprite *stack_flag = &MarkerFlagsVehicleArt[(faction * 7 + morale) * 2 + exhausted];
-            veh_draw_mono(stack_flag, buffer, stack_flag->cTransparentIndex_, x, y,
-                          InfoFactionShadowColors[faction]);
+            stack_flag->draw_mono(buffer, stack_flag->cTransparentIndex_, x, y, InfoFactionShadowColors[faction]);
             x += by_zoom(6, zoom);
         }
         Sprite *flag = &MarkerFlagsVehicleArt[(faction * 7 + morale) * 2 + exhausted];
