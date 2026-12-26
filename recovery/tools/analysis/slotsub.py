@@ -376,7 +376,7 @@ def main():
     if a.frm:
         rep = json.load(open(a.frm))
         sa = set(int(x, 16) for x in a.skip_addrs.split(',') if x)
-        su = set(u if u.startswith('src/') else 'src/' + u for u in a.skip_units.split(',') if u)
+        su = set(u if u.startswith(('game/', 'libs/')) else 'game/' + u for u in a.skip_units.split(',') if u)
         work = [(e['unit'], int(e['addr'], 16), mode, a.max_members, keep) for e in rep
                 if not e.get('exact') and not e.get('error') and int(e['addr'], 16) not in sa
                 and e['unit'] not in su and e['diff'] <= a.max_rows]
@@ -398,7 +398,7 @@ def main():
                 if a.json:
                     json.dump(out, open(a.json, 'w'), indent=1)
         return
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = int(a.addr, 16)
     if a.members:
         sets = [('args', a.members)]

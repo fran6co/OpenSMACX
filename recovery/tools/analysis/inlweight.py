@@ -30,10 +30,10 @@ CHAIN = ID + r'(?:\s*(?:\.|->)\s*' + ID + r')*'
 
 def units():
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    us = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+    us = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     if os.path.exists(R + '/build/compile_commands.json'):
         us += [e['file'][len(R) + 1:] for e in json.load(open(R + '/build/compile_commands.json'))
-               if e['file'].startswith(R + '/src/') and e['file'][len(R) + 1:] not in us]
+               if e['file'].startswith((R + '/game/', R + '/libs/')) and e['file'][len(R) + 1:] not in us]
     return [u for u in us if os.path.exists(R + '/' + u)]
 
 
@@ -75,7 +75,7 @@ def bodies(text):
 def header_inlines():
     """unmarked functions with a body in a header: [(path, name, body start, body end)] (loops only)"""
     out = []
-    for p in glob.glob(R + '/src/**/*.h', recursive=True):
+    for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]:
         if '/vendor/' in p: continue
         t = open(p, encoding='latin-1').read(); mt = rules.mask(t)
         for m in re.finditer(r'\b(?:for|while)\s*\(', mt):
@@ -244,8 +244,8 @@ def decl_types(name):
     ts = collections.Counter()
     global _SRC
     if _SRC is None:
-        _SRC = [open(p, encoding='latin-1').read() for p in glob.glob(R + '/src/**/*.h', recursive=True) +
-                glob.glob(R + '/src/**/*.cpp', recursive=True) if '/vendor/' not in p]
+        _SRC = [open(p, encoding='latin-1').read() for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)] +
+                [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)] if '/vendor/' not in p]
     for txt in _SRC:
         if name not in txt: continue
         for m in re.finditer(r'(?:^|[;{(,]|\bextern\b|\bstatic\b)\s*((?:const\s+)?(?:struct\s+|unsigned\s+|signed\s+)?' + ID +

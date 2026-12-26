@@ -384,7 +384,7 @@ def main():
     ap.add_argument('--sites', nargs=2, required=True)
     ap.add_argument('--gens', default=','.join(XGENS))
     a = ap.parse_args()
-    unit = a.sites[0] if a.sites[0].startswith('src/') else 'src/' + a.sites[0]
+    unit = a.sites[0] if a.sites[0].startswith(('game/', 'libs/')) else 'game/' + a.sites[0]
     t = probe(open(fe.R + '/' + unit, encoding='latin-1').read())
     cs = sites(t, int(a.sites[1], 16), a.gens.split(','))
     for g, lab, ed in cs:

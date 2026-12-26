@@ -303,7 +303,7 @@ def sweep_fn(unit, addr, lanes, show=0):
 def main():
     a = sys.argv[1:]
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-    norm = lambda u: u if u.startswith('src/') else 'src/' + u
+    norm = lambda u: u if u.startswith(('game/', 'libs/')) else 'game/' + u
     if '--sites' in a:
         i = a.index('--sites'); unit, addr = norm(a[i + 1]), a[i + 2]
         t = open(R + '/' + unit, encoding='latin-1').read()

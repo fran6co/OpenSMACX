@@ -42,7 +42,7 @@ def addr2sym():
     global _A2S, _SHARED, _MARKED
     if _A2S is None:
         _A2S, _SHARED, _MARKED = {}, {}, set()
-        for p in glob.glob(fe.R + '/src/**/*.cpp', recursive=True) + glob.glob(fe.R + '/src/**/*.h', recursive=True):
+        for p in [q for d in ('/game/', '/libs/') for q in glob.glob(fe.R + d + '**/*.cpp', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(fe.R + d + '**/*.h', recursive=True)]:
             t = open(p, encoding='latin-1').read()
             for m in re.finditer(r'// ORIGINAL: 0x([0-9A-F]{8}) (\S+) 0x[0-9A-Fa-f]+-0x[0-9A-Fa-f]+[^\n]*\n((?://(?! ORIGINAL:)[^\n]*\n)*)', t):
                 m2 = re.search(r'// symbol\s+(\S+)', m.group(3))
@@ -215,7 +215,7 @@ def main():
     ap.add_argument('--src')
     ap.add_argument('--pfx', default=os.environ.get('FE_PFX_BASE', '8'))
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = a.src or fe.R + '/' + unit
     text = open(src, encoding='latin-1').read()
     c, err = fe.compile_unit(unit, src, a.pfx)

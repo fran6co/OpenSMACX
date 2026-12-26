@@ -139,8 +139,8 @@ def main():
     alt = dict(x.split('=', 1) for x in a.src)
     os.makedirs(a.out, exist_ok=True)
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    allu = sorted({e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')})
-    units = [u if u.startswith('src/') else 'src/' + u for u in a.units] or allu
+    allu = sorted({e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))})
+    units = [u if u.startswith(('game/', 'libs/')) else 'game/' + u for u in a.units] or allu
     base = int(os.environ.get('FE_PFX_BASE', '10'))
     jobs = int(os.environ.get('FE_JOBS', '10'))
     fe.compile_cmd(units[0])

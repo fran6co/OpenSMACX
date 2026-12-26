@@ -69,25 +69,27 @@ def git(root, *arguments):
 def project(tmp_path, raw=None, *, start=0x401000, size=53,
             symbol='_TerrainCoastRemapSource', unit='icons.cpp', bounded=True):
     root = tmp_path / 'project'
-    (root / 'src').mkdir(parents=True)
+    unit = unit if '/' in unit else 'game/' + unit
+    (root / 'game').mkdir(parents=True)
+    (root / 'libs').mkdir()
     (root / 'recovery').mkdir()
     (root / '.gitignore').write_text('/build/\n')
     git(root, 'init', '-q')
     (root / 'recovery/project.json').write_text(json.dumps({
         'schema_version': 1, 'source': {
-            'image_pin': 'src/IMAGE_PIN', 'address_space': 'pe:va',
-            'seed_roots': ['src/recovered', 'src/unrecovered'],
+            'image_pin': 'game/IMAGE_PIN', 'address_space': 'pe:va',
+            'roots': ['game', 'libs'], 'seed_roots': ['libs/caviar/unrecovered', 'libs/uv/unrecovered'],
             'symbol_format': 'msvc'}}))
     raw = data_image(PAYLOAD + b'neighbor') if raw is None else raw
     original = tmp_path / 'synthetic.exe'
     original.write_bytes(raw)
     pin = hashlib.sha256(raw).hexdigest()
-    (root / 'src/IMAGE_PIN').write_text(f'sha256 {pin}\n')
+    (root / 'game/IMAGE_PIN').write_text(f'sha256 {pin}\n')
     binding = (f'// RECOVERY_OBJECT: v2 0x{start:08X} '
                f'0x{start + size:08X} {symbol} 0x00401000\n') if bounded else (
                f'// RECOVERY_OBJECT: v1 0x{start:08X} {symbol}\n')
-    (root / 'src' / unit).parent.mkdir(parents=True, exist_ok=True)
-    (root / 'src' / unit).write_text(
+    (root / unit).parent.mkdir(parents=True, exist_ok=True)
+    (root / unit).write_text(
         binding + 'static const unsigned char TerrainCoastRemapSource[53] = {};\n')
     output = root / 'build/recovery/preparation/generated/terrain_coast_remap.inc'
     return root, original, output
@@ -132,9 +134,9 @@ def test_pin_refusal_preserves_existing_cache(tmp_path, hook, damage):
     output.parent.mkdir(parents=True)
     output.write_text('previous cache\n')
     if damage == 'wrong_pin':
-        (root / 'src/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
+        (root / 'game/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
     elif damage == 'malformed_pin':
-        (root / 'src/IMAGE_PIN').write_text('no pin\n')
+        (root / 'game/IMAGE_PIN').write_text('no pin\n')
     else:
         original.write_bytes(original.read_bytes() + b'changed')
     with pytest.raises(ValueError):
@@ -188,7 +190,7 @@ def test_output_scope_refusal(tmp_path, hook, location):
     if location == 'outside':
         output = tmp_path / 'terrain_coast_remap.inc'
     elif location == 'source':
-        output = root / 'src/terrain_coast_remap.inc'
+        output = root / 'game/terrain_coast_remap.inc'
     elif location == 'wrong_name':
         output = output.with_name('another.inc')
     else:
@@ -247,9 +249,9 @@ def test_changed_authority_before_publication_refuses(tmp_path, hook, monkeypatc
         if damage == 'image':
             original.write_bytes(original.read_bytes() + b'changed')
         elif damage == 'pin':
-            (root / 'src/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
+            (root / 'game/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
         else:
-            source = root / 'src/icons.cpp'
+            source = root / 'game/icons.cpp'
             source.write_text(source.read_text().replace('0x00401035', '0x00401034'))
         return image
 
@@ -272,7 +274,7 @@ def landmark_project(tmp_path, filename, expected_symbol, **options):
                     symbol=expected_symbol, unit='mapwin.cpp')
     defaults.update(options)
     root, original, output = project(tmp_path, **defaults)
-    owner = root / 'src' / defaults['unit']
+    owner = root / 'game' / defaults['unit']
     text = owner.read_text().split('\n', 1)[0]
     owner.write_text(text + '\nstruct LandmarkTextureChoice { signed char texture, rotation; };\n'
                      + 'static const LandmarkTextureChoice ' + defaults['symbol'].lstrip('_')
@@ -320,7 +322,7 @@ def test_landmark_input_and_destination_refusals(tmp_path, hook, damage):
     options = {'raw': data_image(PAIR_PAYLOAD, absolute=31)} if damage == 'relocation' else {}
     root, original, output = landmark_project(tmp_path, filename, symbol, **options)
     if damage == 'pin':
-        (root / 'src/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
+        (root / 'game/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
     elif damage == 'outside':
         output = tmp_path / filename
     elif damage == 'unknown_name':
@@ -395,17 +397,17 @@ def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook
         else:
             rows.append(f'// RECOVERY_OBJECT: v3 0x{start:08X} 0x{end:08X} {symbol} 0x004632D0 member {parent} {member}')
     rows.append('static const signed char TerrainLandmarkStorageWindowData[1] = {};')
-    source = root / 'src/mapwin.cpp'
+    source = root / 'game/mapwin.cpp'
     source.write_text('\n'.join(rows) + '\n')
     game_rows = [f'// RECOVERY_OBJECT: v2 0x00685D28 0x00685D5D _TerrainCoastRemapSource 0x004CF7C0',
                  'static const unsigned char TerrainCoastRemapSource[53] = {};']
-    (root / 'src/icons.cpp').write_text('\n'.join(game_rows) + '\n')
+    (root / 'game/icons.cpp').write_text('\n'.join(game_rows) + '\n')
     altitude_rows = []
     for index, symbol in enumerate(hook._ALTITUDE_TABLES.values()):
         start = altitude_start + index * 44
         altitude_rows.append(f'// RECOVERY_OBJECT: v2 0x{start:08X} '
                              f'0x{start + 44:08X} {symbol} 0x00401000')
-    (root / 'src/map_grid.cpp').write_text('\n'.join(altitude_rows) + '\n')
+    (root / 'game/map_grid.cpp').write_text('\n'.join(altitude_rows) + '\n')
     # The direction table and the landmark bonus templates are defined by
     # mapwin.cpp's unit (their .data run), not map_grid.cpp's.
     start = direction_start
@@ -465,7 +467,7 @@ def test_altitude_refusals_preserve_previous_cache(tmp_path, hook, damage):
         unit='map_grid.cpp', symbol='?AltNatural@@3PAHA')
     output = output.with_name('terrain_altitude_natural.inc')
     if damage == 'pin':
-        (root / 'src/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
+        (root / 'game/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
     elif damage == 'unknown_name':
         output = output.with_name('unreviewed_altitude.inc')
     output.parent.mkdir(parents=True)
@@ -480,7 +482,7 @@ def test_actual_product_altitude_arrays_use_generated_initializers(tmp_path):
     compiler = shutil.which('g++')
     if compiler is None:
         pytest.skip('host C++ compiler required')
-    source = (ROOT / 'src/map_grid.cpp').read_text()
+    source = (ROOT / 'game/map_grid.cpp').read_text()
     definitions = []
     for name, filename in [('AltNaturalDefault', 'terrain_altitude_default.inc'),
                            ('AltContour', 'terrain_altitude_contour.inc'),
@@ -516,7 +518,7 @@ def test_graphicwin_palette_initializer_projects_only_start_bound_window(tmp_pat
     payload = hook.blit_masks()
     root, original, unused = project(
         tmp_path, data_image(payload + b"neighbor"), start=0x401000, size=124,
-        symbol='?GraphicWinBlitPolynomialWords@@3PAIA', unit="jackal/graphicwin.cpp", bounded=False)
+        symbol='?GraphicWinBlitPolynomialWords@@3PAIA', unit="libs/jackal/graphicwin.cpp", bounded=False)
     output = unused.with_name("graphicwin_palette_polynomials.inc")
     hook.graphicwin_palette_initializer(root, original, output)
     values = [int(value) for value in
@@ -534,7 +536,7 @@ def test_graphicwin_palette_initializer_refuses_a_bounded_extent(tmp_path, hook)
     payload = hook.blit_masks()
     root, original, unused = project(
         tmp_path, data_image(payload + b"neighbor"), start=0x401000, size=124,
-        symbol='?GraphicWinBlitPolynomialWords@@3PAIA', unit="jackal/graphicwin.cpp", bounded=True)
+        symbol='?GraphicWinBlitPolynomialWords@@3PAIA', unit="libs/jackal/graphicwin.cpp", bounded=True)
     output = unused.with_name("graphicwin_palette_polynomials.inc")
     with pytest.raises(ValueError, match="start-only"):
         hook.graphicwin_palette_initializer(root, original, output)

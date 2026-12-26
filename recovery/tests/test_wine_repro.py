@@ -92,7 +92,7 @@ def test_wrapper_accepts_exact_override_for_all_three_reproducibility_phases(
     assert sum("/E" in command for command, _ in calls) == 3
     assert len(calls) == 4
     view = calls[-1][1]["cwd"]
-    assert calls[-1][1] == {"cwd": view, "explicit_compiler": True}
+    assert calls[-1][1] == {"cwd": view, "explicit_compiler": True, "include": view / "sdkinc"}
     assert sum(options["cwd"] == view for _, options in calls) == 3
     assert not view.exists()
     captured = capsysbinary.readouterr()
@@ -297,7 +297,8 @@ def test_guard_failure_keeps_diagnostics_before_bounded_source_context(
     def run(command, **options):
         calls.append(command)
         assert '/E' in command and '/c' not in command
-        assert options == {'cwd': options['cwd'], 'binary': True, 'explicit_compiler': True}
+        assert options == {'cwd': options['cwd'], 'binary': True, 'explicit_compiler': True,
+                           'include': options['include']}
         assert options['cwd'] == root / 'build' or (options['cwd'] / 'src').resolve() == root / 'src'
         return subprocess.CompletedProcess(command, code, output, errors)
 

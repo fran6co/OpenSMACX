@@ -220,7 +220,7 @@ def main():
         log, asm, func = a.log, a.asm, a.func
     else:
         sys.path.insert(0, os.path.dirname(HERE)); import fe
-        unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+        unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
         text = open(os.path.abspath(a.src) if a.src else fe.R + '/' + unit, encoding='latin-1').read()
         func = fe.ident(text, int(a.addr, 16))[0]
         os.makedirs(a.scratch, exist_ok=True)

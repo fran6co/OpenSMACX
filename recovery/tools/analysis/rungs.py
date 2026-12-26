@@ -673,7 +673,7 @@ def main():
         json.dump(worker(a.worker, a.pfx), sys.stdout)
         return
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     units = [u for u in units if os.path.exists(fe.R + '/' + u)]
     if a.units:
         # a unit may be named by path relative to the root (src/uv/x.cpp), to src/ (uv/x.cpp, as fe.py takes it)

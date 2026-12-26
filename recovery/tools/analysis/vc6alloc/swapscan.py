@@ -14,7 +14,7 @@ as a value swap of two call results. `test` swaps (commutative `&`) are listed a
 itself, writing `b & a` compiled identically on enemy_move (faction_bit / human mask), so treat them as
 uncontrolled unless a probe shows otherwise.
 
-    uv run python swapscan.py $S/corpus [--unit src/enemy.cpp] [--addr 0x56B5B0]
+    uv run python swapscan.py $S/corpus [--unit game/enemy.cpp] [--addr 0x56B5B0]
 
 enemy_move: five cmp swaps, all fixed by writing the compare the other way round (3215 -> 3209 rows).
 """

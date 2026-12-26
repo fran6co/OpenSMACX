@@ -8,7 +8,7 @@ R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','
 sys.path.insert(0,R+'/recovery/tools'); os.chdir(R)
 import perm
 unit,addr,vf=sys.argv[1:4]
-unit=unit if unit.startswith('src/') else 'src/'+unit
+unit=unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
 src=open(unit,encoding='latin-1').read()
 g={}; exec(open(vf).read(),g); V=g['V']
 deck=[('base',src)]

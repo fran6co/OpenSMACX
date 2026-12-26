@@ -66,7 +66,7 @@ def headers():
     if _HDR is not None: return _HDR
     macros = set(); fields = {}
     rx = re.compile(r'^[ \t]*(?:extern\s+|static\s+|mutable\s+|volatile\s+)*(?:const\s+)?((?:unsigned\s+|signed\s+)?[A-Za-z_][\w:]*(?:\s+(?:int|long|char|short))?)((?:\s*\*+\s*|\s+)(?:const\s+)?)(\w+)((?:\s*\[[^\]]*\])*)\s*(?::\s*\d+\s*)?(?:=[^;]*)?;', re.M)
-    for f in glob.glob(fe.R + '/src/**/*.h', recursive=True) + glob.glob(fe.R + '/src/**/*.hpp', recursive=True):
+    for f in [q for d in ('/game/', '/libs/') for q in glob.glob(fe.R + d + '**/*.h', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(fe.R + d + '**/*.hpp', recursive=True)]:
         try: t = mask(open(f, encoding='latin-1').read())
         except Exception: continue
         macros.update(re.findall(r'#\s*define\s+(\w+)\(', t))
@@ -90,7 +90,7 @@ def purefns():
     if _PURE is not None: return _PURE
     bodies = {}; bad = set(); macros = set()
     defrx = re.compile(r'(?<![\w:~])(?:(\w+)(?:\s*<[^<>;{}]*>)?\s*::\s*)?(~?\w+)\s*\(([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*)\)\s*(?:const\s*)?\{')
-    for f in glob.glob(fe.R + '/src/**/*.h', recursive=True) + glob.glob(fe.R + '/src/**/*.cpp', recursive=True):
+    for f in [q for d in ('/game/', '/libs/') for q in glob.glob(fe.R + d + '**/*.h', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(fe.R + d + '**/*.cpp', recursive=True)]:
         try: t = mask(open(f, encoding='latin-1').read())
         except Exception: continue
         if f.endswith('.h'): macros.update(re.findall(r'#\s*define\s+(\w+)\(', t))
@@ -686,7 +686,7 @@ def main():
         logs = []
         for r in rows:
             if r['addr'].lower() in skip or '0x' + r['addr'].lower() in skip: continue
-            u = r['unit'][4:] if r['unit'].startswith('src/') else r['unit']
+            u = r['unit'][4:] if r['unit'].startswith(('game/', 'libs/')) else r['unit']
             t0 = time.time()
             try: lg, _ = greedy(u, int(r['addr'], 16), names, steps, base, jobs, write='--write' in a, max_sites=ms, pairs=pairs)
             except Exception as ex:
@@ -694,7 +694,7 @@ def main():
             lg['secs'] = round(time.time() - t0, 1); logs.append(lg)
             if out: json.dump(logs, open(out, 'w'), indent=1)
         return
-    unit = a[0]; unit = unit[4:] if unit.startswith('src/') else unit; addr = int(a[1], 16)
+    unit = a[0]; unit = unit[4:] if unit.startswith(('game/', 'libs/')) else unit; addr = int(a[1], 16)
     if '--list' in a:
         t = open(opt('--src') or fe.R + '/src/' + unit, encoding='latin-1').read()
         for c in sites(t, addr, names):

@@ -6,13 +6,13 @@ import sys,os,re,json,struct,glob,collections
 S=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,S); import fe
 R=fe.R; pfx=sys.argv[1] if len(sys.argv)>1 else fe.PFX
 addr2sym={}
-for p in glob.glob(R+'/src/**/*.cpp',recursive=True):
+for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)]:
     t=open(p,encoding='latin-1').read()
     for m in re.finditer(r'// ORIGINAL: 0x([0-9A-F]{8}) (\S+) 0x[0-9A-Fa-f]+-0x[0-9A-Fa-f]+[^\n]*\n((?://(?! ORIGINAL:)[^\n]*\n)*)',t):
         sym=m.group(2); m2=re.search(r'// symbol\s+(\S+)',m.group(3))
         addr2sym[int(m.group(1),16)]=m2.group(1) if m2 else sym
 cc=json.load(open(R+'/build/compile_commands.json'))
-units=[e['file'][len(R)+1:] for e in cc if e['file'].startswith(R+'/src/')]
+units=[e['file'][len(R)+1:] for e in cc if e['file'].startswith((R + '/game/', R + '/libs/'))]
 more=collections.Counter(); less=collections.Counter(); per=[]
 for u in units:
     t=open(R+'/'+u,encoding='latin-1').read()

@@ -158,7 +158,7 @@ def main():
     ap.add_argument('--pfx-base', type=int, default=int(os.environ.get('FE_PFX_BASE', '21')))
     a = ap.parse_args()
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     units = [u for u in units if '/vendor/' not in u and u.endswith('.cpp') and os.path.exists(fe.R + '/' + u)]
     if a.units:
         units = [u for u in units if u in a.units or os.path.basename(u) in a.units]

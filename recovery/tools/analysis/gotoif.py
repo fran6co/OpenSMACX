@@ -81,7 +81,7 @@ def main():
     ap.add_argument('--pairs', action='store_true'); ap.add_argument('--lanes', default='10-17')
     ap.add_argument('--out'); ap.add_argument('--write'); ap.add_argument('--top', type=int, default=15)
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = os.path.abspath(a.src) if a.src else ROOT + '/' + unit
     out = a.out or ROOT + '/.opensmacx/work/gotoif/%s-%s' % (os.path.basename(unit)[:-4], a.addr[2:].lower())
     if a.write:

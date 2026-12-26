@@ -512,7 +512,7 @@ def main():
         rows = json.load(open(a.frm)) if a.frm else None
         work = tree_work(a.tree, rows)
     else:
-        unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+        unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
         work = [(unit, [int(x, 16) for x in a.addrs.split(',')])]
     allres = []
     for unit, addrs in work:
@@ -571,7 +571,7 @@ def report(r):
 def tree_work(units, rows):
     import glob
     out = []
-    for p in sorted(glob.glob(fe.R + '/src/**/*.cpp', recursive=True)):
+    for p in sorted([q for d in ('/game/', '/libs/') for q in glob.glob(fe.R + d + '**/*.cpp', recursive=True)]):
         u = p[len(fe.R) + 1:]
         if units and u not in units and os.path.basename(u) not in units:
             continue

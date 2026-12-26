@@ -1152,7 +1152,7 @@ def main():
         print('JSON' + json.dumps(res, default=list))
         return 0
     if not a.tree:
-        unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+        unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
         worker(unit, [int(x, 16) for x in a.addr.split(',')], a.pfx, a.src, verbose=a.v)
         return 0
     units = [x for x in [a.unit, a.addr] + a.rest if x]

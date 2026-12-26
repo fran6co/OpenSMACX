@@ -12,7 +12,7 @@
       "zlib": {
         "archive": ".opensmacx/dependencies/zlib-1.0.2.tar.gz",
         "consumers": [
-          "src/daemon.cpp"
+          "game/daemon.cpp"
         ]
       }
     },
@@ -68,7 +68,7 @@
       ".c"
     ],
     "exclude_roots": [
-      "src/vendor",
+      "libs/zlib",
       "recovery/components"
     ]
   },
@@ -77,7 +77,7 @@
     "forwarder_macros": []
   },
   "source": {
-    "image_pin": "src/IMAGE_PIN",
+    "image_pin": "game/IMAGE_PIN",
     "address_space": "pe:va",
     "extensions": [
       ".cpp",
@@ -90,12 +90,18 @@
       ".asm"
     ],
     "roots": [
-      "src",
+      "game",
+      "libs",
       "recovery/components"
     ],
     "seed_roots": [
-      "src/recovered",
-      "src/unrecovered"
+      "libs/caviar/unrecovered",
+      "libs/uv/unrecovered"
+    ],
+    "include_paths": [
+      "game",
+      "libs",
+      "libs/jackal"
     ],
     "symbol_format": "msvc"
   },
@@ -198,7 +204,7 @@
       "log": "build/OpenSMACX.link.log"
     },
     "unit_flag_sets": {
-      "src/jackal/filewin.cpp": {
+      "libs/jackal/filewin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -216,7 +222,7 @@
           "-c"
         ]
       },
-      "src/jackal/listbox.cpp": {
+      "libs/jackal/listbox.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -233,7 +239,7 @@
           "-c"
         ]
       },
-      "src/jackal/checkbox.cpp": {
+      "libs/jackal/checkbox.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -251,7 +257,7 @@
           "-c"
         ]
       },
-      "src/sounddevice.cpp": {
+      "game/sounddevice.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -269,7 +275,7 @@
           "-c"
         ]
       },
-      "src/application_math.cpp": {
+      "game/application_math.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -282,7 +288,7 @@
           "/Ob2"
         ]
       },
-      "src/bitmask.cpp": {
+      "game/bitmask.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -295,7 +301,7 @@
           "/Ob2"
         ]
       },
-      "src/prefwin.cpp": {
+      "game/prefwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -313,7 +319,7 @@
           "-c"
         ]
       },
-      "src/jackal/caviar.cpp": {
+      "libs/jackal/caviar.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -331,7 +337,7 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_loader.cpp": {
+      "libs/caviar/caviar_loader.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -345,7 +351,7 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_scene.cpp": {
+      "libs/caviar/caviar_scene.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -359,7 +365,7 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_dispatch.cpp": {
+      "libs/caviar/caviar_dispatch.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -373,7 +379,7 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_angles.cpp": {
+      "libs/caviar/caviar_angles.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -387,7 +393,7 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_raster.cpp": {
+      "libs/caviar/caviar_raster.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -401,7 +407,7 @@
           "-c"
         ]
       },
-      "src/datalink.cpp": {
+      "game/datalink.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -419,7 +425,7 @@
           "-c"
         ]
       },
-      "src/game.cpp": {
+      "game/game.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -437,7 +443,7 @@
           "-c"
         ]
       },
-      "src/cursors.cpp": {
+      "game/cursors.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -455,7 +461,7 @@
           "-c"
         ]
       },
-      "src/daemon.cpp": {
+      "game/daemon.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -473,7 +479,7 @@
           "-c"
         ]
       },
-      "src/mapwin.cpp": {
+      "game/mapwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -491,7 +497,7 @@
           "-c"
         ]
       },
-      "src/mapwin_terrain.cpp": {
+      "game/mapwin_terrain.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -509,7 +515,7 @@
           "-c"
         ]
       },
-      "src/jackal/video.cpp": {
+      "libs/jackal/video.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -522,7 +528,7 @@
           "/Ob2"
         ]
       },
-      "src/jackal/video_queue.cpp": {
+      "libs/jackal/video_queue.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -535,7 +541,7 @@
           "/Ob2"
         ]
       },
-      "src/jackal/pulldown.cpp": {
+      "libs/jackal/pulldown.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -548,7 +554,7 @@
           "/Ob1"
         ]
       },
-      "src/amovie.cpp": {
+      "game/amovie.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -561,7 +567,7 @@
           "/Ob2"
         ]
       },
-      "src/gamma.cpp": {
+      "game/gamma.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -578,101 +584,7 @@
           "-c"
         ]
       },
-      "src/jackal/pushbutton.cpp": {
-        "flags": [
-          "/c",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/GR-",
-          "/GX",
-          "/Ob2"
-        ]
-      },
-      "src/jackal/mci_video.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
-      "src/popmenu.cpp": {
-        "flags": [
-          "/c",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/GR-",
-          "/GX",
-          "/Oy-",
-          "/Ob2"
-        ]
-      },
-      "src/help.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/help_dialog.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/apopup.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/jackal/popup_api.cpp": {
+      "libs/jackal/pushbutton.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -685,7 +597,101 @@
           "/Ob2"
         ]
       },
-      "src/sound.cpp": {
+      "libs/jackal/mci_video.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "-c"
+        ]
+      },
+      "game/popmenu.cpp": {
+        "flags": [
+          "/c",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/GR-",
+          "/GX",
+          "/Oy-",
+          "/Ob2"
+        ]
+      },
+      "game/help.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/help_dialog.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/apopup.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "libs/jackal/popup_api.cpp": {
+        "flags": [
+          "/c",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/GR-",
+          "/GX",
+          "/Ob2"
+        ]
+      },
+      "game/sound.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -703,7 +709,7 @@
           "-c"
         ]
       },
-      "src/jackal/time.cpp": {
+      "libs/jackal/time.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -716,7 +722,7 @@
           "/Ob2"
         ]
       },
-      "src/map.cpp": {
+      "game/map.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -734,7 +740,7 @@
           "-c"
         ]
       },
-      "src/zoom.cpp": {
+      "game/zoom.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -752,7 +758,7 @@
           "-c"
         ]
       },
-      "src/jackal/jackal.cpp": {
+      "libs/jackal/jackal.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -769,7 +775,7 @@
           "-c"
         ]
       },
-      "src/jackal/jackal_version.cpp": {
+      "libs/jackal/jackal_version.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -786,7 +792,7 @@
           "-c"
         ]
       },
-      "src/jackal/palette.cpp": {
+      "libs/jackal/palette.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -804,7 +810,7 @@
           "-c"
         ]
       },
-      "src/jackal/font.cpp": {
+      "libs/jackal/font.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -817,7 +823,7 @@
           "/GX"
         ]
       },
-      "src/jackal/spritebox.cpp": {
+      "libs/jackal/spritebox.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -834,7 +840,7 @@
           "-c"
         ]
       },
-      "src/basewin.cpp": {
+      "game/basewin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -851,7 +857,7 @@
           "-c"
         ]
       },
-      "src/replaywin.cpp": {
+      "game/replaywin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -868,25 +874,7 @@
           "-c"
         ]
       },
-      "src/jackal/net_class.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/jackal/net_lists.cpp": {
+      "libs/jackal/net_class.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -904,41 +892,7 @@
           "-c"
         ]
       },
-      "src/alphanet.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/jackal/dialogs.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
-      "src/jackal/sprite.cpp": {
+      "libs/jackal/net_lists.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -956,7 +910,7 @@
           "-c"
         ]
       },
-      "src/faction.cpp": {
+      "game/alphanet.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -970,29 +924,10 @@
           "-MT",
           "/W4",
           "/Oy-",
-          "/Z7",
           "-c"
         ]
       },
-      "src/danger.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/jackal/stringbox.cpp": {
+      "libs/jackal/dialogs.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1009,7 +944,61 @@
           "-c"
         ]
       },
-      "src/jackal/net_fifo.cpp": {
+      "libs/jackal/sprite.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "game/faction.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "game/danger.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "libs/jackal/stringbox.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1026,7 +1015,24 @@
           "-c"
         ]
       },
-      "src/init.cpp": {
+      "libs/jackal/net_fifo.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "-c"
+        ]
+      },
+      "game/init.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1044,7 +1050,7 @@
           "-c"
         ]
       },
-      "src/language.cpp": {
+      "game/language.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1062,7 +1068,7 @@
           "-c"
         ]
       },
-      "src/prefs.cpp": {
+      "game/prefs.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1080,7 +1086,7 @@
           "-c"
         ]
       },
-      "src/netwin.cpp": {
+      "game/netwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1098,7 +1104,7 @@
           "-c"
         ]
       },
-      "src/base.cpp": {
+      "game/base.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1116,7 +1122,7 @@
           "-c"
         ]
       },
-      "src/base_build.cpp": {
+      "game/base_build.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1134,7 +1140,7 @@
           "-c"
         ]
       },
-      "src/newtechwin.cpp": {
+      "game/newtechwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1152,7 +1158,7 @@
           "-c"
         ]
       },
-      "src/planwin.cpp": {
+      "game/planwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1169,25 +1175,7 @@
           "-c"
         ]
       },
-      "src/diplowin.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/energy.cpp": {
+      "game/diplowin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1205,7 +1193,7 @@
           "-c"
         ]
       },
-      "src/console_commands.cpp": {
+      "game/energy.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1223,7 +1211,7 @@
           "-c"
         ]
       },
-      "src/veh.cpp": {
+      "game/console_commands.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1241,7 +1229,7 @@
           "-c"
         ]
       },
-      "src/file_header.cpp": {
+      "game/veh.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1259,7 +1247,7 @@
           "-c"
         ]
       },
-      "src/radius.cpp": {
+      "game/file_header.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1277,7 +1265,7 @@
           "-c"
         ]
       },
-      "src/sort.cpp": {
+      "game/radius.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1295,7 +1283,7 @@
           "-c"
         ]
       },
-      "src/goals.cpp": {
+      "game/sort.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1313,7 +1301,7 @@
           "-c"
         ]
       },
-      "src/orders.cpp": {
+      "game/goals.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1331,7 +1319,7 @@
           "-c"
         ]
       },
-      "src/battle.cpp": {
+      "game/orders.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1349,7 +1337,7 @@
           "-c"
         ]
       },
-      "src/stack.cpp": {
+      "game/battle.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1367,7 +1355,25 @@
           "-c"
         ]
       },
-      "src/veh_queries.cpp": {
+      "game/stack.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "game/veh_queries.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1384,7 +1390,7 @@
           "-c"
         ]
       },
-      "src/jackal/buffer.cpp": {
+      "libs/jackal/buffer.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1403,7 +1409,7 @@
           "-c"
         ]
       },
-      "src/deswin.cpp": {
+      "game/deswin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1421,7 +1427,7 @@
           "-c"
         ]
       },
-      "src/stringstruct.cpp": {
+      "game/stringstruct.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1438,7 +1444,7 @@
           "-c"
         ]
       },
-      "src/jackal/dialog.cpp": {
+      "libs/jackal/dialog.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1455,112 +1461,7 @@
           "-c"
         ]
       },
-      "src/jackal/window.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/console.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/statwin.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/jackal/scroll.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
-      "src/jackal/flic.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
-      "src/jackal/graphicwin.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
-      "src/jackal/strings.cpp": {
+      "libs/jackal/window.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1578,7 +1479,7 @@
           "-c"
         ]
       },
-      "src/netmsg.cpp": {
+      "game/console.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1596,7 +1497,7 @@
           "-c"
         ]
       },
-      "src/infowin.cpp": {
+      "game/statwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1614,94 +1515,7 @@
           "-c"
         ]
       },
-      "src/councwin.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/prodpicker.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/interface.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/socwin.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/setupwin.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/jackal/basepop.cpp": {
+      "libs/jackal/scroll.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1718,7 +1532,7 @@
           "-c"
         ]
       },
-      "src/basepop.cpp": {
+      "libs/jackal/flic.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1735,7 +1549,7 @@
           "-c"
         ]
       },
-      "src/jackal/editgroup.cpp": {
+      "libs/jackal/graphicwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1752,7 +1566,7 @@
           "-c"
         ]
       },
-      "src/jackal/radiobut.cpp": {
+      "libs/jackal/strings.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1770,41 +1584,7 @@
           "-c"
         ]
       },
-      "src/pickwin.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/tech.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/enemy.cpp": {
+      "game/netmsg.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1822,7 +1602,163 @@
           "-c"
         ]
       },
-      "src/jackal/log.cpp": {
+      "game/infowin.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "game/councwin.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/prodpicker.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/interface.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "game/socwin.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "game/setupwin.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "libs/jackal/basepop.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "-c"
+        ]
+      },
+      "game/basepop.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "-c"
+        ]
+      },
+      "libs/jackal/editgroup.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "-c"
+        ]
+      },
+      "libs/jackal/radiobut.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1840,7 +1776,41 @@
           "-c"
         ]
       },
-      "src/world.cpp": {
+      "game/pickwin.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/tech.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/enemy.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1858,25 +1828,7 @@
           "-c"
         ]
       },
-      "src/credits.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/jackal/general.cpp": {
+      "libs/jackal/log.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1894,167 +1846,7 @@
           "-c"
         ]
       },
-      "src/jackal/labels.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/jackal/whitespace.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/jackal/env_open.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/jackal/mem_get.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/jackal/filefind.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/jackal/parse.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/jackal/trig.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/multidebug.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/textcolor.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/tutor.cpp": {
+      "game/world.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2072,7 +1864,7 @@
           "-c"
         ]
       },
-      "src/picktech.cpp": {
+      "game/credits.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2085,45 +1877,12 @@
           "/Ob2",
           "-MT",
           "/W4",
+          "/Z7",
           "/Oy-",
           "-c"
         ]
       },
-      "src/amenu.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/interlude.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
-      "src/jackal/menu.cpp": {
+      "libs/jackal/general.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2141,7 +1900,167 @@
           "-c"
         ]
       },
-      "src/aggression.cpp": {
+      "libs/jackal/labels.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "libs/jackal/whitespace.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "libs/jackal/env_open.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "libs/jackal/mem_get.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "libs/jackal/filefind.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "libs/jackal/parse.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "libs/jackal/trig.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "game/multidebug.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/textcolor.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/tutor.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2159,7 +2078,94 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_geometry.cpp": {
+      "game/picktech.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/amenu.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "game/interlude.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
+      "libs/jackal/menu.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "game/aggression.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "libs/caviar/caviar_geometry.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2172,7 +2178,7 @@
           "-c"
         ]
       },
-      "src/jackal/checkbutton.cpp": {
+      "libs/jackal/checkbutton.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2189,7 +2195,7 @@
           "-c"
         ]
       },
-      "src/reports.cpp": {
+      "game/reports.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2207,7 +2213,7 @@
           "-c"
         ]
       },
-      "src/game_calendar.cpp": {
+      "game/game_calendar.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2225,7 +2231,7 @@
           "-c"
         ]
       },
-      "src/jackal/win_input.cpp": {
+      "libs/jackal/win_input.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2242,7 +2248,7 @@
           "-c"
         ]
       },
-      "src/jackal/texture.cpp": {
+      "libs/jackal/texture.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2259,7 +2265,7 @@
           "-c"
         ]
       },
-      "src/diplopop.cpp": {
+      "game/diplopop.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2276,7 +2282,7 @@
           "-c"
         ]
       },
-      "src/fx.cpp": {
+      "game/fx.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2294,7 +2300,7 @@
           "-c"
         ]
       },
-      "src/jackal/stringlist.cpp": {
+      "libs/jackal/stringlist.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2311,7 +2317,7 @@
           "-c"
         ]
       },
-      "src/jackal/text.cpp": {
+      "libs/jackal/text.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2328,7 +2334,7 @@
           "-c"
         ]
       },
-      "src/StdAfx.cpp": {
+      "game/StdAfx.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2344,7 +2350,7 @@
           "-c"
         ]
       },
-      "src/jackal/stdafx.cpp": {
+      "libs/jackal/stdafx.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2360,7 +2366,7 @@
           "-c"
         ]
       },
-      "src/unrecovered/movie_request.cpp": {
+      "libs/uv/unrecovered/movie_request.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2377,7 +2383,7 @@
           "-c"
         ]
       },
-      "src/unrecovered/movie_stream_open.cpp": {
+      "libs/uv/unrecovered/movie_stream_open.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2390,7 +2396,7 @@
           "-c"
         ]
       },
-      "src/uv/movie_media.cpp": {
+      "libs/uv/movie_media.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2410,7 +2416,7 @@
           "-c"
         ]
       },
-      "src/main.cpp": {
+      "game/main.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2427,7 +2433,7 @@
           "-c"
         ]
       },
-      "src/console_menu_policy.cpp": {
+      "game/console_menu_policy.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2444,7 +2450,7 @@
           "-c"
         ]
       },
-      "src/messagewin.cpp": {
+      "game/messagewin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2462,7 +2468,7 @@
           "-c"
         ]
       },
-      "src/jackal/texheap.cpp": {
+      "libs/jackal/texheap.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2480,7 +2486,7 @@
           "-c"
         ]
       },
-      "src/faction_treaty.cpp": {
+      "game/faction_treaty.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2497,7 +2503,7 @@
           "-c"
         ]
       },
-      "src/lookup.cpp": {
+      "game/lookup.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2514,25 +2520,7 @@
           "-c"
         ]
       },
-      "src/map_grid.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "/Z7",
-          "-c"
-        ]
-      },
-      "src/icons.cpp": {
+      "game/map_grid.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2550,7 +2538,25 @@
           "-c"
         ]
       },
-      "src/uv/movie_media_hresult.cpp": {
+      "game/icons.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "/Z7",
+          "-c"
+        ]
+      },
+      "libs/uv/movie_media_hresult.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2569,7 +2575,7 @@
           "-c"
         ]
       },
-      "src/uv/movie_media_decoder.cpp": {
+      "libs/uv/movie_media_decoder.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2588,7 +2594,7 @@
           "-c"
         ]
       },
-      "src/uv/movie_media_decoder_g6.cpp": {
+      "libs/uv/movie_media_decoder_g6.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2608,7 +2614,7 @@
           "-c"
         ]
       },
-      "src/vehdraw.cpp": {
+      "game/vehdraw.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2626,7 +2632,7 @@
           "-c"
         ]
       },
-      "src/terraforming_actions.cpp": {
+      "game/terraforming_actions.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2644,7 +2650,7 @@
           "-c"
         ]
       },
-      "src/jackal/ddinit.cpp": {
+      "libs/jackal/ddinit.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2662,42 +2668,42 @@
           "-c"
         ]
       },
-      "src/uv/movie_media_adpcm.asm": {
+      "libs/uv/movie_media_adpcm.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/uv/movie_media_idct.asm": {
+      "libs/uv/movie_media_idct.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/uv/movie_media_output.asm": {
+      "libs/uv/movie_media_output.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/uv/movie_media_decoder_uv.asm": {
+      "libs/uv/movie_media_decoder_uv.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_blit.asm": {
+      "libs/caviar/caviar_blit.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_state.c": {
+      "libs/caviar/caviar_state.c": {
         "flags": [
           "/nologo",
           "/TC",
@@ -2711,77 +2717,77 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_part_s1a_clipped.asm": {
+      "libs/caviar/caviar_part_s1a_clipped.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_part_s1a_contained.asm": {
+      "libs/caviar/caviar_part_s1a_contained.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_part_s1o_clipped.asm": {
+      "libs/caviar/caviar_part_s1o_clipped.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_part_s1o_contained.asm": {
+      "libs/caviar/caviar_part_s1o_contained.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_part_s2a_clipped.asm": {
+      "libs/caviar/caviar_part_s2a_clipped.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_part_s2a_contained.asm": {
+      "libs/caviar/caviar_part_s2a_contained.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_shadow_clipped.asm": {
+      "libs/caviar/caviar_shadow_clipped.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_shadow_contained.asm": {
+      "libs/caviar/caviar_shadow_contained.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_part_s2o_clipped.asm": {
+      "libs/caviar/caviar_part_s2o_clipped.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/caviar/caviar_part_s2o_contained.asm": {
+      "libs/caviar/caviar_part_s2o_contained.asm": {
         "flags": [
           "-nologo",
           "-coff",
           "-c"
         ]
       },
-      "src/control.cpp": {
+      "game/control.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2799,7 +2805,7 @@
           "-c"
         ]
       },
-      "src/setup.cpp": {
+      "game/setup.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2817,7 +2823,7 @@
           "-c"
         ]
       },
-      "src/social.cpp": {
+      "game/social.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2835,7 +2841,7 @@
           "-c"
         ]
       },
-      "src/colortables.cpp": {
+      "game/colortables.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2853,7 +2859,7 @@
           "-c"
         ]
       },
-      "src/probe.cpp": {
+      "game/probe.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2870,7 +2876,7 @@
           "-c"
         ]
       },
-      "src/score.cpp": {
+      "game/score.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2888,7 +2894,7 @@
           "-c"
         ]
       },
-      "src/council.cpp": {
+      "game/council.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2905,7 +2911,7 @@
           "-c"
         ]
       },
-      "src/asave.cpp": {
+      "game/asave.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2922,7 +2928,7 @@
           "-c"
         ]
       },
-      "src/jackal/autosound.cpp": {
+      "libs/jackal/autosound.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2939,7 +2945,7 @@
           "-c"
         ]
       },
-      "src/jackal/basebutton.cpp": {
+      "libs/jackal/basebutton.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2956,7 +2962,7 @@
           "-c"
         ]
       },
-      "src/battlewin.cpp": {
+      "game/battlewin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2973,7 +2979,7 @@
           "-c"
         ]
       },
-      "src/jackal/buttongroup.cpp": {
+      "libs/jackal/buttongroup.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2990,7 +2996,7 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_cpu.cpp": {
+      "libs/caviar/caviar_cpu.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3003,7 +3009,7 @@
           "-c"
         ]
       },
-      "src/jackal/cursor.cpp": {
+      "libs/jackal/cursor.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3020,7 +3026,7 @@
           "-c"
         ]
       },
-      "src/jackal/directdraw.cpp": {
+      "libs/jackal/directdraw.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3037,7 +3043,7 @@
           "-c"
         ]
       },
-      "src/jackal/editbox.cpp": {
+      "libs/jackal/editbox.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3054,7 +3060,7 @@
           "-c"
         ]
       },
-      "src/hallfame.cpp": {
+      "game/hallfame.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3071,7 +3077,7 @@
           "-c"
         ]
       },
-      "src/jackal/filebox.cpp": {
+      "libs/jackal/filebox.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3088,7 +3094,7 @@
           "-c"
         ]
       },
-      "src/jackal/filemap.cpp": {
+      "libs/jackal/filemap.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3105,7 +3111,7 @@
           "-c"
         ]
       },
-      "src/jackal/flatbutton.cpp": {
+      "libs/jackal/flatbutton.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3122,7 +3128,7 @@
           "-c"
         ]
       },
-      "src/draw.cpp": {
+      "game/draw.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3139,7 +3145,7 @@
           "-c"
         ]
       },
-      "src/jackal/imagebutton.cpp": {
+      "libs/jackal/imagebutton.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3156,7 +3162,7 @@
           "-c"
         ]
       },
-      "src/jackal/graphics_language.cpp": {
+      "libs/jackal/graphics_language.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3173,7 +3179,7 @@
           "-c"
         ]
       },
-      "src/jackal/heap.cpp": {
+      "libs/jackal/heap.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3190,7 +3196,7 @@
           "-c"
         ]
       },
-      "src/lock.cpp": {
+      "game/lock.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3207,7 +3213,7 @@
           "-c"
         ]
       },
-      "src/monument.cpp": {
+      "game/monument.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3224,7 +3230,7 @@
           "-c"
         ]
       },
-      "src/multiwin.cpp": {
+      "game/multiwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3241,7 +3247,7 @@
           "-c"
         ]
       },
-      "src/jackal/net_session_picker.cpp": {
+      "libs/jackal/net_session_picker.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3258,7 +3264,7 @@
           "-c"
         ]
       },
-      "src/message.cpp": {
+      "game/message.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3275,7 +3281,7 @@
           "-c"
         ]
       },
-      "src/node.cpp": {
+      "game/node.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3292,7 +3298,7 @@
           "-c"
         ]
       },
-      "src/path.cpp": {
+      "game/path.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3309,7 +3315,7 @@
           "-c"
         ]
       },
-      "src/jackal/polygon.cpp": {
+      "libs/jackal/polygon.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3326,7 +3332,7 @@
           "-c"
         ]
       },
-      "src/popup.cpp": {
+      "game/popup.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3343,7 +3349,7 @@
           "-c"
         ]
       },
-      "src/quayle.cpp": {
+      "game/quayle.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3360,7 +3366,7 @@
           "-c"
         ]
       },
-      "src/jackal/random.cpp": {
+      "libs/jackal/random.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3377,7 +3383,7 @@
           "-c"
         ]
       },
-      "src/jackal/spot.cpp": {
+      "libs/jackal/spot.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3394,7 +3400,7 @@
           "-c"
         ]
       },
-      "src/uv2player.cpp": {
+      "game/uv2player.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3411,7 +3417,7 @@
           "-c"
         ]
       },
-      "src/jackal/vector.cpp": {
+      "libs/jackal/vector.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3428,7 +3434,7 @@
           "-c"
         ]
       },
-      "src/vehicle_cost.cpp": {
+      "game/vehicle_cost.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3445,19 +3451,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/adler32.c": {
-        "flags": [
-          "/nologo",
-          "/Zm200",
-          "/O2",
-          "/Ob2",
-          "-MT",
-          "/W0",
-          "/Ob1",
-          "-c"
-        ]
-      },
-      "src/vendor/zlib-1.0.2/compress.c": {
+      "libs/zlib/adler32.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3469,7 +3463,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/deflate.c": {
+      "libs/zlib/compress.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3481,7 +3475,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/infblock.c": {
+      "libs/zlib/deflate.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3493,7 +3487,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/infcodes.c": {
+      "libs/zlib/infblock.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3505,7 +3499,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/inffast.c": {
+      "libs/zlib/infcodes.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3517,7 +3511,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/inflate.c": {
+      "libs/zlib/inffast.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3529,7 +3523,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/inftrees.c": {
+      "libs/zlib/inflate.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3541,7 +3535,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/infutil.c": {
+      "libs/zlib/inftrees.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3553,7 +3547,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/trees.c": {
+      "libs/zlib/infutil.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3565,7 +3559,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/uncompr.c": {
+      "libs/zlib/trees.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3577,7 +3571,7 @@
           "-c"
         ]
       },
-      "src/vendor/zlib-1.0.2/zutil.c": {
+      "libs/zlib/uncompr.c": {
         "flags": [
           "/nologo",
           "/Zm200",
@@ -3589,7 +3583,19 @@
           "-c"
         ]
       },
-      "src/worldwin.cpp": {
+      "libs/zlib/zutil.c": {
+        "flags": [
+          "/nologo",
+          "/Zm200",
+          "/O2",
+          "/Ob2",
+          "-MT",
+          "/W0",
+          "/Ob1",
+          "-c"
+        ]
+      },
+      "game/worldwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3606,7 +3612,7 @@
           "-c"
         ]
       },
-      "src/rules_state.cpp": {
+      "game/rules_state.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3622,7 +3628,7 @@
           "-c"
         ]
       },
-      "src/interface_palette.cpp": {
+      "game/interface_palette.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3639,7 +3645,7 @@
           "-c"
         ]
       },
-      "src/terran.cpp": {
+      "game/terran.cpp": {
         "flags": [
           "/nologo",
           "/TP",

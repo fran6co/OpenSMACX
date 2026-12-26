@@ -590,7 +590,7 @@ def main():
                 continue
             work[e['unit']].append(int(e['addr'], 16))
     else:
-        units = [u if u.startswith('src/') else 'src/' + u for u in a.units]
+        units = [u if u.startswith(('game/', 'libs/')) else 'game/' + u for u in a.units]
         for u in units:
             text = open(fe.R + '/' + u, encoding='latin-1').read()
             want = {int(x, 16) for x in a.addr.split(',') if x}

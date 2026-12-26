@@ -77,11 +77,11 @@ def main():
         work = {}
         for r in json.load(open(a.frm)):
             if a.all or not r.get('exact'):
-                u = r['unit'] if r['unit'].startswith('src/') else 'src/' + r['unit']
+                u = r['unit'] if r['unit'].startswith(('game/', 'libs/')) else 'game/' + r['unit']
                 work.setdefault(u, []).append(int(str(r['addr']), 16))
         work = sorted(work.items())
     else:
-        u = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+        u = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
         work = [(u, [int(v, 16) for v in a.addr.split(',')])]
     jobs = int(os.environ.get('FE_JOBS', '5'))
     base = int(a.pfx)

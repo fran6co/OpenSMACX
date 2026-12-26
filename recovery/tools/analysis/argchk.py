@@ -748,11 +748,11 @@ def main():
     a = ap.parse_args(); S = relchk._scan(); inferred = load_inferred()
     jobs = int(os.environ.get('FE_JOBS', '8')); base = int(fe.PFX)
     if a.tree is None:
-        unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+        unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
         units = sorted({unit} | {u for u in S['members']})
     else:
         cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-        units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/') and e['file'].endswith(('.cpp', '.c'))]
+        units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/')) and e['file'].endswith(('.cpp', '.c'))]
     p1 = relchk._lanes(relchk.phase1, [(u, str(base + i % jobs), S) for i, u in enumerate(units)], jobs)
     S['parents'] = {}
     for u, path, par in p1: S['parents'].update(par)

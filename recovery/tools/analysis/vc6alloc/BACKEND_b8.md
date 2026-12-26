@@ -1110,7 +1110,7 @@ tail of the arm that lost the registers (they sit at the end of that block),
 and the other arm's ordinary jumps go to the join label behind them. It
 exists whenever the losing arm falls through into the join.
 
-can_terraform 0x00565320 (current source, trace of `src/enemy.cpp`): 76
+can_terraform 0x00565320 (current source, trace of `game/enemy.cpp`): 76
 blocks end in edge reloads, 34 of them with two to five; **all 34 are in
 ascending id** (for example `_order#21 _rainfall#23 _bonus#2c _crop#2e`,
 then a temporary `#3f`). pulldown_update 0x005F9F60 is in a Jackal unit
@@ -1236,7 +1236,7 @@ the end, lea against add-in-place with both operands live.
 
 ## 27. SP3 back end (Jackal units): same code, other addresses
 
-`~/opt/vc6sp3/BIN/C2.DLL` (build 8447, used by the 67 `src/jackal/*.cpp`
+`~/opt/vc6sp3/BIN/C2.DLL` (build 8447, used by the 67 `libs/jackal/*.cpp`
 units whose recipe carries `--compiler=vc6sp3`) has the same size as the
 RTM C2.DLL but a different function layout. `vc6trace/c2match.py` finds an
 instruction of one build in the other by its neighbourhood (n-grams of
@@ -1309,7 +1309,7 @@ which RTM and SP3 share; the cache key is now a content hash.
 `del`, `sweep`, `drop`, `reload`, `asg`; about as long as one traced
 compile) and replays section 21 for any pad without compiling:
 
-    uv run python idsim.py trace <scratch> src/console_commands.cpp 0x004E2000 --tag ctm
+    uv run python idsim.py trace <scratch> game/console_commands.cpp 0x004E2000 --tag ctm
     uv run python idsim.py show  <scratch>/trace/ctm.log       constants, addresses, sweep, webs, id-ordered groups
     uv run python idsim.py pads  <scratch>/trace/ctm.log [--observed "0,4-18,..."]
     uv run python idsim.py fit   <scratch>/trace/ctm.log --observed "0,4-18,..."

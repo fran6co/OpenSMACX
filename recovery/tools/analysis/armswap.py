@@ -68,7 +68,7 @@ _FACTS = {}
 def facts():
     if 'f' in _FACTS: return _FACTS['f'], _FACTS['k']
     fl = set(); k = {}
-    for p in glob.glob(R + '/src/**/*.h', recursive=True) + glob.glob(R + '/src/**/*.cpp', recursive=True):
+    for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)]:
         try: t = open(p, encoding='latin-1').read()
         except OSError: continue
         for m in re.finditer(r'\b(?:float|double)\b\s*\*?\s*([A-Za-z_]\w*)((?:\s*\[[^\]]*\])*\s*(?:,\s*\*?\s*[A-Za-z_]\w*(?:\s*\[[^\]]*\])*\s*)*)[;=,)]', t):
@@ -561,7 +561,7 @@ def sweep_fn(unit, addr, lanes, steps=3, show=0, log=None):
 def main():
     a = sys.argv[1:]
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-    norm = lambda u: u if u.startswith('src/') else 'src/' + u
+    norm = lambda u: u if u.startswith(('game/', 'libs/')) else 'game/' + u
     steps = int(opt('--steps', '3'))
     if '--sites' in a:
         i = a.index('--sites'); unit, addr = norm(a[i + 1]), a[i + 2]

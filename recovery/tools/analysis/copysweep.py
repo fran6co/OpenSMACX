@@ -454,7 +454,7 @@ def main():
             allres.append(o if '--list' in a else o[0])
             if opt('--json'): json.dump(allres, open(opt('--json'), 'w'), indent=0, default=str)
         return
-    unit = a[0][4:] if a[0].startswith('src/') else a[0]; addr = int(a[1], 16)
+    unit = a[0][4:] if a[0].startswith(('game/', 'libs/')) else a[0]; addr = int(a[1], 16)
     if '--dbl' in a:
         dbl_show(unit, addr, int(os.environ.get('FE_PFX_BASE', '21'))); return
     o = run_fn(unit, addr, kinds, listonly='--list' in a)

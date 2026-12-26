@@ -39,7 +39,7 @@ def key_of(n, skind):
     return (((h & 0x7ff) << 5) ^ ((h << 5) >> 16)) & 0xffff
 
 def run(S, unit, func, src, tag):
-    if unit.endswith('.cpp') and not unit.startswith('src/'):        # a probe file: func is its decorated name
+    if unit.endswith('.cpp') and not unit.startswith(('game/', 'libs/')):        # a probe file: func is its decorated name
         cmd = ['uv', 'run', 'python', TR + '/vc6trace.py', S, '--file', os.path.abspath(unit), func, '--tag', tag]
     else:
         cmd = ['uv', 'run', 'python', TR + '/vc6trace.py', S, unit, func, '--tag', tag]

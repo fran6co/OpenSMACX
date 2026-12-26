@@ -152,7 +152,7 @@ def main():
     ap.add_argument('--json')
     a = ap.parse_args()
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    all_units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+    all_units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     if a.src_pass:
         src_pass(sorted(set(all_units)))
         return
@@ -161,7 +161,7 @@ def main():
         if a.frm:
             for r in json.load(open(a.frm)):
                 if not r.get('exact'):
-                    work.setdefault(r['unit'] if r['unit'].startswith('src/') else 'src/' + r['unit'], []).append(int(str(r['addr']), 16))
+                    work.setdefault(r['unit'] if r['unit'].startswith(('game/', 'libs/')) else 'game/' + r['unit'], []).append(int(str(r['addr']), 16))
         else:
             units = all_units
             if a.tree:
@@ -190,7 +190,7 @@ def main():
             for o in ex.map(lane, range(jobs)):
                 allr += o
     else:
-        unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+        unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
         allr = run_unit(unit, [int(x, 16) for x in a.addr.split(',')], a.src or fe.R + '/' + unit, a.pfx)
     allr.sort(key=lambda r: (r.get('diff', 0), r['addr']))
     nf = 0

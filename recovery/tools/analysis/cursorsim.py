@@ -217,7 +217,7 @@ def simulate(seq):
 
 
 def rows_of(unit, addr, src=None, pfx=None):
-    unit = unit if unit.startswith('src/') else 'src/' + unit
+    unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     path = os.path.abspath(src) if src else fe.R + '/' + unit
     text = open(path, encoding='latin-1').read()
     c, err = fe.compile_unit(unit, path, pfx or fe.PFX)

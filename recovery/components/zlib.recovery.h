@@ -1,6 +1,6 @@
 /* zlib 1.0.2 dependency source ownership and retained original-image history.
  * Upstream source, archive digest and license notice are documented in
- * src/vendor/zlib-1.0.2/PROVENANCE.md; no upstream source is modified.
+ * libs/zlib/PROVENANCE.md; no upstream source is modified.
  * Historical source-role wording below is retained as prose; component
  * ownership comes from the exact RECOVERY_COMPONENT identity/span join.
  */
@@ -646,7 +646,7 @@ Status: Coverage transcription - unclaimed body
 //     "component_id": "zlib",
 //     "delivery": "upstream_source",
 //     "evidence": [
-//       "src/vendor/zlib-1.0.2/PROVENANCE.md",
+//       "libs/zlib/PROVENANCE.md",
 //       "git:ea8f8f58cf2233ed347c2905c9ca94dec069128e:src/vendor/zlib-1.0.2/PROVENANCE.md",
 //       "existing CMake zlib static target; upstream 1.0.2 archive and zlib.h license notice"
 //     ],
@@ -1374,7 +1374,7 @@ Status: Coverage transcription - unclaimed body
 //     }
 //   ],
 //   "schema_version": 1,
-//   "source_root": "src/vendor/zlib-1.0.2",
+//   "source_root": "libs/zlib",
 //   "switch_tables": [
 //     {
 //       "dispatch": {
@@ -1491,8 +1491,8 @@ Status: Coverage transcription - unclaimed body
 //     {"archive_member": "zlib-1.0.2/compress.c", "path": "compress.c"}
 //   ],
 //   "bindings": [
-//     {"evidence": "src/vendor/zlib-1.0.2/adler32.c source definition and pinned upstream zlib 1.0.2 provenance; physical COFF build/recovery/builds/build-gyzprt2j/CMakeFiles/zlib.dir/src/vendor/zlib-1.0.2/adler32.c.obj defines _adler32 at section 2 (.text); installed strict comparator: COFF bytes/boundary/references pass for 0x00640A80-0x00640BAE; final-link selection remains unknown.", "origin": "0x00640A80", "spans": ["0x00640A80-0x00640BAE"], "symbol": "_adler32", "unit": "adler32.c"},
-//     {"evidence": "src/vendor/zlib-1.0.2/infutil.c source definition and pinned upstream zlib 1.0.2 provenance; physical COFF build/recovery/builds/build-gyzprt2j/CMakeFiles/zlib.dir/src/vendor/zlib-1.0.2/infutil.c.obj defines _inflate_flush at section 3 (.text); installed strict comparator: COFF bytes/boundary/references pass for 0x00644930-0x00644A62; final-link selection remains unknown.", "origin": "0x00644930", "spans": ["0x00644930-0x00644A62"], "symbol": "_inflate_flush", "unit": "infutil.c"},
+//     {"evidence": "libs/zlib/adler32.c source definition and pinned upstream zlib 1.0.2 provenance; physical COFF build/recovery/builds/build-gyzprt2j/CMakeFiles/zlib.dir/src/vendor/zlib-1.0.2/adler32.c.obj defines _adler32 at section 2 (.text); installed strict comparator: COFF bytes/boundary/references pass for 0x00640A80-0x00640BAE; final-link selection remains unknown.", "origin": "0x00640A80", "spans": ["0x00640A80-0x00640BAE"], "symbol": "_adler32", "unit": "adler32.c"},
+//     {"evidence": "libs/zlib/infutil.c source definition and pinned upstream zlib 1.0.2 provenance; physical COFF build/recovery/builds/build-gyzprt2j/CMakeFiles/zlib.dir/src/vendor/zlib-1.0.2/infutil.c.obj defines _inflate_flush at section 3 (.text); installed strict comparator: COFF bytes/boundary/references pass for 0x00644930-0x00644A62; final-link selection remains unknown.", "origin": "0x00644930", "spans": ["0x00644930-0x00644A62"], "symbol": "_inflate_flush", "unit": "infutil.c"},
 //     {"evidence": "Pinned zlib 1.0.2 source correspondence: upstream trees.c defines static bi_reverse with the mapped do-while bit-reversal algorithm. Its callers are tr_static_init with fixed length 5 and gen_codes, which skips zero lengths and passes legal Huffman lengths 1..15. This records source ownership only, not a current byte claim. Component-binary bytes, boundary, and references require a fresh configured component-verifier measurement. Application retained-selection status is UNKNOWN. Whole-library version uniqueness and runtime equivalence are unproved.", "origin": "0x00642940", "spans": ["0x00642940-0x0064295F"], "symbol": "_bi_reverse", "unit": "trees.c"},
 //     {"evidence": "Pinned zlib 1.0.2 source correspondence: upstream deflate.c defines static putShortMSB as high-byte then low-byte stores through put_byte. Its five deflate() call sites emit the zlib header, optional preset-dictionary Adler-32, and Adler-32 trailer. In deflate.h internal_state, leading 32-bit i386 fields place pending_buf at +0x08 and pending at +0x10, matching the mapped accesses. This records source ownership only, not a current byte claim. Component-binary bytes, boundary, and references require a fresh configured component-verifier measurement. Application retained-selection status is UNKNOWN. Whole-library version uniqueness and runtime equivalence are unproved.", "origin": "0x0063D420", "spans": ["0x0063D420-0x0063D44F"], "symbol": "_putShortMSB", "unit": "deflate.c"},
 //     {"evidence": "zlib 1.0.2; deflate.c definition `int deflateInit_(strm, level, version, stream_size)`; source archive sha256 517f7df278536bf9b91bb14104fcb4b13ce7b3c791d174195fec1618621b24e6; seed symbol `?deflateInit_@@YAHPAXHPBDH@Z` was historical metadata, not a current binary measurement; historical identity/claim restored from git:3d8cf9192650ec25460072736e48c03734cf1f0e:src/recovered/0063cf00.cpp. Source correspondence only; no current COFF qualification is stored here. Fresh configured component measurement is required. Application retained selection, whole-library version uniqueness and runtime equivalence remain unproved.", "origin": "0x0063CF00", "spans": ["0x0063CF00-0x0063CF25"], "symbol": "_deflateInit_", "unit": "deflate.c"},

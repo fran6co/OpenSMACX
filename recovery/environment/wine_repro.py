@@ -18,6 +18,39 @@ import time
 
 
 ROOT_OPTION = "--repro-root="
+# VC6 orders some COMDATs by the lengths of the paths it is given: renaming a
+# folder or moving the compiler reorders functions in about 40 objects. The
+# original's paths are unknown, so every compile sees these fixed names
+# instead of the real ones. Changing a length here can change the executable.
+VIEW_NAMES = {"libs/jackal": "src/jackal", "libs/caviar": "src/caviar", "libs/uv": "src/uv",
+              "libs/zlib": "src/vendor/zlib-1.0.2", "game": "src"}
+SDK_NAME = "sdkinc"
+
+
+def _view_name(relative):
+    for real, fixed in VIEW_NAMES.items():
+        if relative.is_relative_to(real):
+            return (Path(fixed) / relative.relative_to(real)).as_posix()
+    return relative.as_posix()
+
+
+def _link_view(root, view):
+    """Quoted includes can reach siblings outside the /I list, so link everything."""
+    for child in root.iterdir():
+        if child != view and not any(Path(real).is_relative_to(child.name) for real in VIEW_NAMES):
+            (view / child.name).symlink_to(child)
+    for real, fixed in VIEW_NAMES.items():
+        folder, target = root / real, view / fixed
+        if not folder.is_dir():
+            continue
+        if any(other != fixed and Path(other).is_relative_to(fixed) for other in VIEW_NAMES.values()):
+            target.mkdir(parents=True, exist_ok=True)  # it also holds other folders
+            for child in folder.iterdir():
+                (target / child.name).symlink_to(child)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.symlink_to(folder)
+
 _PATH_OPTIONS = ("/Fo", "/Fd", "/Fa", "/Fe", "/FI", "/I")
 _OUTPUT_OPTIONS = ("/Fo", "/Fd", "/Fa", "/Fe")
 # Creating a precompiled header changes where VC6 emits some functions. The
@@ -210,7 +243,7 @@ class ReproducibleCompile:
         return cls(root, cwd, sources[0], original, stable)
 
     @contextmanager
-    def vc6_directory(self):
+    def vc6_directory(self, sdk_include=None):
         """Keep VC6's absolute input path lengths independent of the checkout.
 
         Even with identical relative argv, changing the length of the current
@@ -220,22 +253,27 @@ class ReproducibleCompile:
         """
         stable = []
         for word in self.stable:
-            if word.startswith("/I") and Path(word[2:]).is_relative_to(self.root):
+            if word == self.source.relative_to(self.root).as_posix():
+                word = _view_name(Path(word))
+            elif word == "/I" + str(self.root / "libs"):
+                continue  # the view shows the libraries inside the game folder
+            elif sdk_include is not None and word == "/I" + str(sdk_include):
+                word = "/I" + SDK_NAME
+            elif word.startswith("/I") and Path(word[2:]).is_relative_to(self.root):
                 relative = Path(word[2:]).relative_to(self.root)
                 if relative.parts and ".." not in relative.parts:
-                    word = "/I" + relative.as_posix()
-            elif word == "/FI" + str(self.root / "src/vc6_compat.h"):
+                    word = "/I" + _view_name(relative)
+            elif word == "/FI" + str(self.root / "game/vc6_compat.h"):
                 # CL searches the source directory then /I for forced headers.
                 # An absolute spelling would bypass #pragma once through the alias.
                 word = "/FIvc6_compat.h"
             stable.append(word)
         with tempfile.TemporaryDirectory(dir="/tmp", prefix="vc6-build") as directory:
             view = Path(directory)
-            # Quoted includes can reach siblings outside the /I list.
-            for child in self.root.iterdir():
-                if child != view:
-                    (view / child.name).symlink_to(child)
-            yield view, stable
+            _link_view(self.root, view)
+            if sdk_include is not None:
+                (view / SDK_NAME).symlink_to(sdk_include)
+            yield view, ["/I" + str(view / SDK_NAME) if word == "/I" + SDK_NAME else word for word in stable]
 
     def verify(self, preprocess, *, parse_preprocessed=_preprocessed, view=None,
                stable_options=("/Brepro",)):

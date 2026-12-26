@@ -31,7 +31,7 @@ MRE = re.compile(r'// ORIGINAL: 0x([0-9A-F]{8}) ')
 
 def helpers():
     out = {}
-    for p in sorted(glob.glob(R + '/src/**/*.cpp', recursive=True) + glob.glob(R + '/src/**/*.h', recursive=True)):
+    for p in sorted([q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]):
         t = open(p, encoding='latin-1').read()
         lines = t.split('\n')
         for m in DEF.finditer(t):

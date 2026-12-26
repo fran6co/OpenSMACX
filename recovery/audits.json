@@ -10,7 +10,7 @@
         ".h"
       ],
       "exclude_roots": [
-        "src/vendor",
+        "libs/zlib",
         "recovery/components"
       ],
       "ceilings": {
@@ -35,13 +35,13 @@
         {
           "name": "word_state.cpp markers",
           "kind": "text",
-          "path": "src/word_state.cpp",
+          "path": "game/word_state.cpp",
           "pattern": "ORIGINAL: 0x"
         },
         {
           "name": "stringstruct.cpp markers",
           "kind": "text",
-          "path": "src/stringstruct.cpp",
+          "path": "game/stringstruct.cpp",
           "pattern": "ORIGINAL: 0x"
         }
       ]
@@ -56,7 +56,7 @@
         ".h"
       ],
       "exclude_roots": [
-        "src/vendor",
+        "libs/zlib",
         "recovery/components"
       ],
       "ceilings": {
@@ -74,7 +74,7 @@
         ".h"
       ],
       "exclude_roots": [
-        "src/vendor",
+        "libs/zlib",
         "recovery/components"
       ],
       "ceilings": {

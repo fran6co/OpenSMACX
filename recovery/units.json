@@ -11,7 +11,7 @@
         "All known family methods occur inside this band; no other mapped origin or unexplained non-padding bytes were found within the proposed core.",
         "Primary function spans and independently observed NOP/INT3 padding account for the core; associated data/import/generated obligations must still be checked from current source."
       ],
-      "recovered_tu": "src/jackal/filemap.cpp"
+      "recovered_tu": "libs/jackal/filemap.cpp"
     },
     {
       "name": "NetFifo",
@@ -23,7 +23,7 @@
         "All known family methods occur inside this band; no other mapped origin or unexplained non-padding bytes were found within the proposed core.",
         "Primary function spans and independently observed NOP/INT3 padding account for the core; associated data/import/generated obligations must still be checked from current source."
       ],
-      "recovered_tu": "src/jackal/net_fifo.cpp"
+      "recovered_tu": "libs/jackal/net_fifo.cpp"
     },
     {
       "name": "Random",
@@ -35,7 +35,7 @@
         "All known family methods occur inside this band; no other mapped origin or unexplained non-padding bytes were found within the proposed core.",
         "Primary function spans and independently observed NOP/INT3 padding account for the core; associated data/import/generated obligations must still be checked from current source."
       ],
-      "recovered_tu": "src/jackal/random.cpp"
+      "recovered_tu": "libs/jackal/random.cpp"
     },
     {
       "name": "Log",
@@ -47,7 +47,7 @@
         "All known family methods occur inside this band; no other mapped origin or unexplained non-padding bytes were found within the proposed core.",
         "Primary function spans and independently observed NOP/INT3 padding account for the core; associated data/import/generated obligations must still be checked from current source."
       ],
-      "recovered_tu": "src/jackal/log.cpp"
+      "recovered_tu": "libs/jackal/log.cpp"
     },
     {
       "name": "Time",
@@ -55,17 +55,17 @@
       "end_exclusive": "0x00616897",
       "reason": "Inferred contribution core: the complete known Time family and its local startup/free wrappers occupy this compact address band. This identifies a reviewed recovery scope, not proven original object boundaries or an original filename.",
       "evidence": [
-        "Pinned original source identities and complete spans remain annotated in src/jackal/time.cpp.",
+        "Pinned original source identities and complete spans remain annotated in libs/jackal/time.cpp.",
         "All known family methods occur inside this band; no other mapped origin or unexplained non-padding bytes were found within the proposed core.",
         "Primary function spans and independently observed NOP/INT3 padding account for the core; associated data/import/generated obligations must still be checked from current source."
       ],
-      "recovered_tu": "src/jackal/time.cpp"
+      "recovered_tu": "libs/jackal/time.cpp"
     },
     {
       "name": "PlanWin",
       "start": "0x0048AE00",
       "end_exclusive": "0x0048C060",
-      "recovered_tu": "src/planwin.cpp",
+      "recovered_tu": "game/planwin.cpp",
       "reason": "Inferred complete known PlanWin contribution core, including the externally callable xrange provider selected by opticenter. The helper is homed with this candidate; four mismatched methods and historical object/header-COMDAT provider attribution remain unresolved.",
       "evidence": [
         "Source-owned PlanWin startup, lifecycle, methods and generated receiver entries account for this band; original NOP/INT3 padding fills the inter-entry gaps.",
@@ -77,12 +77,12 @@
       "name": "Polygon",
       "start": "0x00626470",
       "end_exclusive": "0x00627100",
-      "recovered_tu": "src/jackal/polygon.cpp",
+      "recovered_tu": "libs/jackal/polygon.cpp",
       "reason": "Inferred compact polygon-rasterizer contribution core. The complete known mapped family forms one contiguous address neighborhood with no foreign mapped identities; the band is not asserted to be the historical object boundary.",
       "evidence": [
         "The candidate report lists eight complete mapped primary identities in this band: flat edge setup/advance, solid span/polygon, Gouraud edge/polygon, remapped span/polygon_dest.",
         "All five mapped primary gaps are classified as original-image NOP/INT3 padding; there are no foreign mapped interleavers, same-family outliers, or cold nonpadding/unreadable spans.",
-        "All eight identities are currently mapped in src/jackal/polygon.cpp, which also owns the polygon scratch globals and typed storage anchors used by this family; those data spans remain associated evidence outside this code interval.",
+        "All eight identities are currently mapped in libs/jackal/polygon.cpp, which also owns the polygon scratch globals and typed storage anchors used by this family; those data spans remain associated evidence outside this code interval.",
         "The pinned source mappings and primary spans establish the candidate membership evidence; current filename and matching results alone do not prove historical TU membership."
       ]
     },
@@ -90,7 +90,7 @@
       "name": "FactionMonuments",
       "start": "0x00476B30",
       "end_exclusive": "0x00477B0F",
-      "recovered_tu": "src/monument.cpp",
+      "recovered_tu": "game/monument.cpp",
       "reason": "Inferred complete faction-monument event-handler core. Seventeen mapped functions form a tight uninterrupted ownership neighborhood with padding-only gaps and no other mapped contribution inside the band; historical object boundaries remain unproven.",
       "evidence": [
         "The candidate report lists all 17 mapped clear_monuments/mon_* handlers in the proposed interval; it reports no foreign mapped interleavers, same-family outliers, or cold spans.",
@@ -103,7 +103,7 @@
       "name": "Cursor",
       "start": "0x0063B2D0",
       "end_exclusive": "0x0063B931",
-      "recovered_tu": "src/jackal/cursor.cpp",
+      "recovered_tu": "libs/jackal/cursor.cpp",
       "reason": "Inferred complete Cursor class core, including constructor/destructor and class startup/shutdown entries.",
       "evidence": [
         "Whole-current-home frontier reports all five Cursor primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -126,7 +126,7 @@
       "name": "EditGroup",
       "start": "0x00611940",
       "end_exclusive": "0x0061282E",
-      "recovered_tu": "src/jackal/editgroup.cpp",
+      "recovered_tu": "libs/jackal/editgroup.cpp",
       "reason": "Inferred complete EditGroup ownership core, including its compiler-generated adjustment entries and local helper bodies.",
       "evidence": [
         "Whole-current-home frontier reports all 23 mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -138,7 +138,7 @@
       "name": "FileBox",
       "start": "0x00634BE0",
       "end_exclusive": "0x00634FA1",
-      "recovered_tu": "src/jackal/filebox.cpp",
+      "recovered_tu": "libs/jackal/filebox.cpp",
       "reason": "Inferred compact complete FileBox class core.",
       "evidence": [
         "Whole-current-home frontier reports all nine mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -149,7 +149,7 @@
       "name": "ImageButton",
       "start": "0x006252E0",
       "end_exclusive": "0x006256FB",
-      "recovered_tu": "src/jackal/imagebutton.cpp",
+      "recovered_tu": "libs/jackal/imagebutton.cpp",
       "reason": "Inferred compact complete ImageButton class core, including its deleting and vector-deleting entries.",
       "evidence": [
         "Whole-current-home frontier reports all eight mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -160,7 +160,7 @@
       "name": "JackalHeap",
       "start": "0x005D4540",
       "end_exclusive": "0x005D47CB",
-      "recovered_tu": "src/jackal/heap.cpp",
+      "recovered_tu": "libs/jackal/heap.cpp",
       "reason": "Inferred compact complete Jackal Heap lifecycle and allocation core.",
       "evidence": [
         "Whole-current-home frontier reports all seven mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -171,7 +171,7 @@
       "name": "Lock",
       "start": "0x005900D0",
       "end_exclusive": "0x005904FE",
-      "recovered_tu": "src/lock.cpp",
+      "recovered_tu": "game/lock.cpp",
       "reason": "Inferred complete Lock class core, kept separate from adjacent PlayerLock and SquareLock cohorts.",
       "evidence": [
         "Whole-current-home frontier reports all nine Lock primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -183,7 +183,7 @@
       "name": "MCIVideo",
       "start": "0x005FFD80",
       "end_exclusive": "0x00600326",
-      "recovered_tu": "src/jackal/mci_video.cpp",
+      "recovered_tu": "libs/jackal/mci_video.cpp",
       "reason": "Inferred complete MCIVideo playback-control core, including constructor, teardown, local helpers, and playback/status methods.",
       "evidence": [
         "Whole-current-home frontier reports all ten mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -206,7 +206,7 @@
       "name": "NewTechWin",
       "start": "0x00483850",
       "end_exclusive": "0x00484ABB",
-      "recovered_tu": "src/newtechwin.cpp",
+      "recovered_tu": "game/newtechwin.cpp",
       "reason": "Inferred complete NewTechWin contribution core with static startup/finalization and compiler-generated deletion entries included.",
       "evidence": [
         "Whole-current-home frontier reports all 16 mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -230,7 +230,7 @@
       "name": "PushButton",
       "start": "0x0062BF20",
       "end_exclusive": "0x0062C85B",
-      "recovered_tu": "src/jackal/pushbutton.cpp",
+      "recovered_tu": "libs/jackal/pushbutton.cpp",
       "reason": "Inferred complete PushButton core, including base/vector deleting entries.",
       "evidence": [
         "Whole-current-home frontier reports all six mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -241,7 +241,7 @@
       "name": "QuayleWin",
       "start": "0x00495170",
       "end_exclusive": "0x004968FB",
-      "recovered_tu": "src/quayle.cpp",
+      "recovered_tu": "game/quayle.cpp",
       "reason": "Inferred complete QuayleWin and local entry-helper core, including startup/finalization, both deleting entries, and the mapped quayle entry point.",
       "evidence": [
         "Whole-current-home frontier reports all 15 mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -253,7 +253,7 @@
       "name": "ReplayWin",
       "start": "0x005AD3B0",
       "end_exclusive": "0x005AE0EB",
-      "recovered_tu": "src/replaywin.cpp",
+      "recovered_tu": "game/replaywin.cpp",
       "reason": "Inferred complete ReplayWin and local replay-entry core, including all mapped callback entries, helper routines, and deleting entries.",
       "evidence": [
         "Whole-current-home frontier reports all 25 mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -265,7 +265,7 @@
       "name": "TexHeap",
       "start": "0x00634FB0",
       "end_exclusive": "0x00635402",
-      "recovered_tu": "src/jackal/texheap.cpp",
+      "recovered_tu": "libs/jackal/texheap.cpp",
       "reason": "Inferred compact complete TexHeap lifecycle and memory-query core.",
       "evidence": [
         "Whole-current-home frontier reports all six mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -276,7 +276,7 @@
       "name": "Texture",
       "start": "0x00619650",
       "end_exclusive": "0x006252DE",
-      "recovered_tu": "src/jackal/texture.cpp",
+      "recovered_tu": "libs/jackal/texture.cpp",
       "reason": "Inferred complete current texture-rendering contribution core, including TextureStore lifecycle entries and mapped local renderer helpers. Synthetic asset-table ownership is excluded.",
       "evidence": [
         "Whole-current-home frontier reports all 56 mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -289,24 +289,24 @@
       "name": "VideoFrameQueue",
       "start": "0x0063E520",
       "end_exclusive": "0x0063E85B",
-      "recovered_tu": "src/jackal/video_queue.cpp",
+      "recovered_tu": "libs/jackal/video_queue.cpp",
       "reason": "Inferred compact complete video-frame queue operation core, including node cleanup and allocation failure paths.",
       "evidence": [
         "Whole-current-home frontier reports all seven mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
         "The current owner defines the VideoFrameQueue constructor, limit/clear/allocate/append/peek/discard_head operations, all inside the interval; source-wide search found no VideoFrameQueue member elsewhere.",
-        "The separate src/jackal/video.cpp home is not absorbed based on callers or adjacency."
+        "The separate libs/jackal/video.cpp home is not absorbed based on callers or adjacency."
       ]
     },
     {
       "name": "TutWin",
       "start": "0x004BA5C0",
       "end_exclusive": "0x004BEA2B",
-      "recovered_tu": "src/tutor.cpp",
+      "recovered_tu": "game/tutor.cpp",
       "reason": "Inferred complete known tutorial-window contribution, including process lifetime, free checkers and renderer callbacks. The former member-only band omitted its startup entries; historical object edges remain unproven.",
       "evidence": [
         "All 34 mapped primary identities fit this band: 30 class/callback entries plus startup at0x004BA5C0, exit at0x004BA5E0, tut_check at0x004BA5F0 and tut_check2 at0x004BA650.",
         "Original CRT slot0x006825F8 selects the TutorialWindow initializer; source owns its actual object, constructor, registered destructor and class-generated receiver entries.",
-        "The eight formerly split member bodies are reunited in src/tutor.cpp without changing their implementation or historical mappings. Prior separation was a compiler-context investigation, not historical TU evidence.",
+        "The eight formerly split member bodies are reunited in game/tutor.cpp without changing their implementation or historical mappings. Prior separation was a compiler-context investigation, not historical TU evidence.",
         "Destructor/tut_win detached spans and tour7 literal ranges remain source-owned obligations. Tutorial flags and the unresolved climate-gate extent remain data/lifetime obligations; code grouping does not prove their complete layout."
       ]
     },
@@ -314,7 +314,7 @@
       "name": "Credits",
       "start": "0x00428750",
       "end_exclusive": "0x00428F8B",
-      "recovered_tu": "src/credits.cpp",
+      "recovered_tu": "game/credits.cpp",
       "reason": "Inferred complete Credits contribution core, with lifetime startup/finalization, class lifecycle, generated deleting entries, and the local show entry included.",
       "evidence": [
         "The whole-home frontier reports 20 primary identities in one band, no foreign mapped identities, and no nonpadding gaps.",
@@ -326,7 +326,7 @@
       "name": "FactionNetworkDiplomacy",
       "start": "0x005391C0",
       "end_exclusive": "0x00539460",
-      "recovered_tu": "src/faction.cpp",
+      "recovered_tu": "game/faction.cpp",
       "reason": "Inferred complete network treaty and agenda operation core: the three treaty updates and their three agenda counterparts form one complete paired helper set.",
       "evidence": [
         "The whole-home frontier reports all six mapped primary identities in one band, with no foreign mapped identities and no nonpadding gaps.",
@@ -338,7 +338,7 @@
       "name": "MultiDebug",
       "start": "0x005C97C0",
       "end_exclusive": "0x005C9EBB",
-      "recovered_tu": "src/multidebug.cpp",
+      "recovered_tu": "game/multidebug.cpp",
       "reason": "Inferred complete MultiDebug subsystem core, including static initialization/finalization and compiler-generated class deletion entries.",
       "evidence": [
         "The whole-home frontier reports all 11 mapped primary identities in one band, with no foreign mapped identities and no nonpadding gaps.",
@@ -350,7 +350,7 @@
       "name": "Path",
       "start": "0x0059A1B0",
       "end_exclusive": "0x0059D22A",
-      "recovered_tu": "src/path.cpp",
+      "recovered_tu": "game/path.cpp",
       "reason": "Inferred complete pathfinding and path-state lifecycle contribution core, including Paths startup/finalization and the full mapped Path method family.",
       "evidence": [
         "The whole-home frontier reports all 14 mapped primary identities in one band, with no foreign mapped identities and no nonpadding gaps.",
@@ -362,7 +362,7 @@
       "name": "PopupAPI",
       "start": "0x00627110",
       "end_exclusive": "0x00627CFC",
-      "recovered_tu": "src/jackal/popup_api.cpp",
+      "recovered_tu": "libs/jackal/popup_api.cpp",
       "reason": "Inferred complete popup API overload-wrapper contribution core, including its local helper and the full pop/pops/pop_ask/pop_ask_number overload families.",
       "evidence": [
         "The whole-home frontier reports 39 mapped primary identities in one band, with no foreign mapped identities and no nonpadding gaps.",
@@ -374,7 +374,7 @@
       "name": "VehicleStatsText",
       "start": "0x0057D560",
       "end_exclusive": "0x0057DED8",
-      "recovered_tu": "src/veh.cpp",
+      "recovered_tu": "game/veh.cpp",
       "reason": "Inferred complete vehicle-stat text formatter core, grouped by the offense/defense/stats display family and its source-owned text fragments.",
       "evidence": [
         "The whole-home frontier reports all five mapped primary identities in one band, with no foreign mapped identities and no nonpadding gaps.",
@@ -386,7 +386,7 @@
       "name": "WorldGeneration",
       "start": "0x005C1E20",
       "end_exclusive": "0x005C899D",
-      "recovered_tu": "src/world.cpp",
+      "recovered_tu": "game/world.cpp",
       "reason": "Inferred complete world-generation contribution core, including Fractal sampling operations, mapped world terrain/climate/site routines, and all local helpers in this dense source-home band.",
       "evidence": [
         "The whole-home frontier reports 45 mapped primary identities in one band, with no foreign mapped identities and no nonpadding gaps.",
@@ -399,7 +399,7 @@
       "name": "XPopupAPI",
       "start": "0x005BF310",
       "end_exclusive": "0x005BFE8E",
-      "recovered_tu": "src/terran.cpp",
+      "recovered_tu": "game/terran.cpp",
       "reason": "Inferred complete X-prefixed popup overload-wrapper contribution core, covering all mapped X_pop/X_pops/X_pop_ask/X_pop_ask_number forms.",
       "evidence": [
         "The whole-home frontier reports 37 mapped primary identities in one band, with no foreign mapped identities and no nonpadding gaps.",
@@ -411,7 +411,7 @@
       "name": "DatalinkEntries",
       "start": "0x00590500",
       "end_exclusive": "0x00590E90",
-      "recovered_tu": "src/lookup.cpp",
+      "recovered_tu": "game/lookup.cpp",
       "reason": "Inferred complete known entry-formatting/callback/selection contribution. The startup callback, ten formatters, callback-table construction/dispatch and selection queue form one continuous original neighborhood with direct table-target relationships. Historical object boundaries and table capacity remain unproved.",
       "evidence": [
         "Fresh source/image audit accounts for all 20 mapped primary identities in this band and only NOP/INT3 bytes between their complete primary spans.",
@@ -423,7 +423,7 @@
       "name": "JackalFileWin",
       "start": "0x00613790",
       "end_exclusive": "0x00614E4D",
-      "recovered_tu": "src/jackal/filewin.cpp",
+      "recovered_tu": "libs/jackal/filewin.cpp",
       "reason": "Inferred complete known file-window contribution, including its three Sprite startup/finalization pairs and class operations. Shared globals and guarded storage remain separately bounded source evidence, not proof of an original allocation or filename.",
       "evidence": [
         "Fresh source/image audit accounts for all 26 mapped primary identities in this band and only NOP/INT3 bytes between their complete primary spans.",
@@ -434,7 +434,7 @@
       "name": "JackalAPI",
       "start": "0x0062D3A0",
       "end_exclusive": "0x0062D5A3",
-      "recovered_tu": "src/jackal/jackal.cpp",
+      "recovered_tu": "libs/jackal/jackal.cpp",
       "reason": "Inferred coherent Jackal API initialization/close/version-check contribution. Called subsystems are dependencies; current API ownership and this code neighborhood do not prove original archive or object boundaries.",
       "evidence": [
         "Fresh source/image audit accounts for all 3 mapped primary identities in this band and only NOP/INT3 bytes between their complete primary spans.",
@@ -445,7 +445,7 @@
       "name": "Matrix3PhysicalCore",
       "start": "0x006346C0",
       "end_exclusive": "0x00634B94",
-      "recovered_tu": "src/jackal/vector.cpp",
+      "recovered_tu": "libs/jackal/vector.cpp",
       "reason": "Inferred compact physical contribution of twelve nine-float receiver operations. The provisional Matrix3 class, full extent, lifecycle and original type identity remain unknown and source scaffold obligations remain. Corresponding source placement is not semantic or structural acceptance.",
       "evidence": [
         "Fresh source/image audit accounts for all 12 mapped primary identities in this band and only NOP/INT3 bytes between their complete primary spans.",
@@ -456,7 +456,7 @@
       "name": "CheckBox",
       "start": "0x0060E5F0",
       "end_exclusive": "0x0060FEFE",
-      "recovered_tu": "src/jackal/checkbox.cpp",
+      "recovered_tu": "libs/jackal/checkbox.cpp",
       "reason": "Inferred complete known CheckBox contribution, including guarded Sprite lifetimes, class methods and generated entries. The sole nonpadding primary gap is an explicitly source-annotated on_key_down jump/lookup table, not a missing helper. Original object boundaries, associated data matching and detached lifetime spans remain obligations.",
       "evidence": [
         "Fresh source audit accounts for all40primary identities in this band in checkbox.cpp, with no foreign mapped identity.",
@@ -469,7 +469,7 @@
       "name": "Font",
       "start": "0x00618EA0",
       "end_exclusive": "0x00619644",
-      "recovered_tu": "src/jackal/font.cpp",
+      "recovered_tu": "libs/jackal/font.cpp",
       "reason": "Inferred complete known compact Font class/lifecycle contribution. The separately emitted metric selector at0x5E3650 is provided with its Buffer caller contribution; its original member/header-COMDAT/free-helper declaration remains unproved. Original TU boundaries and associated data lifetime/layout remain separate obligations.",
       "evidence": [
         "Fresh source/image audit finds all12primary identities in the Font band and only NOP/INT3 bytes between them, with no foreign mapped identity.",
@@ -481,7 +481,7 @@
       "name": "PullDown",
       "start": "0x005F8800",
       "end_exclusive": "0x005FA79B",
-      "recovered_tu": "src/jackal/pulldown.cpp",
+      "recovered_tu": "libs/jackal/pulldown.cpp",
       "reason": "Inferred complete known PullDown contribution including its mapped lifecycle/helpers and dispatch data. Source correspondence permits imperfect bodies; original TU identity and unresolved associated evidence remain unproved.",
       "evidence": [
         "Fresh source audit includes all35known primary identities in this entire current source home, with no foreign mapped primary inside the candidate bracket.",
@@ -493,7 +493,7 @@
       "name": "ListBox",
       "start": "0x00609DB0",
       "end_exclusive": "0x0060D05E",
-      "recovered_tu": "src/jackal/listbox.cpp",
+      "recovered_tu": "libs/jackal/listbox.cpp",
       "reason": "Inferred complete known ListBox contribution including its mapped lifecycle/helpers and dispatch data. Source correspondence permits imperfect bodies; original TU identity and unresolved associated evidence remain unproved.",
       "evidence": [
         "Fresh source audit includes all46known primary identities in this entire current source home, with no foreign mapped primary inside the candidate bracket.",
@@ -505,7 +505,7 @@
       "name": "EditBox",
       "start": "0x00614E50",
       "end_exclusive": "0x006161CA",
-      "recovered_tu": "src/jackal/editbox.cpp",
+      "recovered_tu": "libs/jackal/editbox.cpp",
       "reason": "Inferred complete known EditBox contribution including its mapped lifecycle/helpers and dispatch data. Source correspondence permits imperfect bodies; original TU identity and unresolved associated evidence remain unproved.",
       "evidence": [
         "Fresh source audit includes all17known primary identities in this entire current source home, with no foreign mapped primary inside the candidate bracket.",
@@ -517,7 +517,7 @@
       "name": "BattleWin",
       "start": "0x004219B0",
       "end_exclusive": "0x00422EFB",
-      "recovered_tu": "src/battlewin.cpp",
+      "recovered_tu": "game/battlewin.cpp",
       "reason": "Inferred complete known BattleWin contribution including its mapped lifecycle/helpers and dispatch data. Source correspondence permits imperfect bodies; original TU identity and unresolved associated evidence remain unproved.",
       "evidence": [
         "Fresh source audit includes all21known primary identities in this entire current source home, with no foreign mapped primary inside the candidate bracket.",
@@ -529,7 +529,7 @@
       "name": "SetupWin",
       "start": "0x004AD880",
       "end_exclusive": "0x004AE9AB",
-      "recovered_tu": "src/setupwin.cpp",
+      "recovered_tu": "game/setupwin.cpp",
       "reason": "Inferred complete known SetupWin contribution including its mapped lifecycle/helpers and dispatch data. Source correspondence permits imperfect bodies; original TU identity and unresolved associated evidence remain unproved.",
       "evidence": [
         "Fresh source audit includes all16known primary identities in this entire current source home, with no foreign mapped primary inside the candidate bracket.",
@@ -541,7 +541,7 @@
       "name": "WorldWin",
       "start": "0x004C38B0",
       "end_exclusive": "0x004C4CAB",
-      "recovered_tu": "src/worldwin.cpp",
+      "recovered_tu": "game/worldwin.cpp",
       "reason": "Inferred complete known WorldWin contribution including its mapped lifecycle/helpers and dispatch data. Source correspondence permits imperfect bodies; original TU identity and unresolved associated evidence remain unproved.",
       "evidence": [
         "All29 known primary identities in the expanded bracket are in worldwin.cpp, including the original generated startup/cleanup pair and its genuine WorldClimateWorldWin object moved from the mixed map owner. Current local helper names require fresh physical compiler qualification.",
@@ -553,7 +553,7 @@
       "name": "PickWin",
       "start": "0x00488750",
       "end_exclusive": "0x0048ADFB",
-      "recovered_tu": "src/pickwin.cpp",
+      "recovered_tu": "game/pickwin.cpp",
       "reason": "Inferred complete known PickWin contribution including its mapped lifecycle/helpers and dispatch data. Source correspondence permits imperfect bodies; original TU identity and unresolved associated evidence remain unproved.",
       "evidence": [
         "Fresh source audit includes all16known primary identities in this entire current source home, with no foreign mapped primary inside the candidate bracket.",
@@ -565,7 +565,7 @@
       "name": "InfoWin",
       "start": "0x004562C0",
       "end_exclusive": "0x00459556",
-      "recovered_tu": "src/infowin.cpp",
+      "recovered_tu": "game/infowin.cpp",
       "reason": "Inferred complete known InfoWin contribution including its mapped lifecycle/helpers and dispatch data. Source correspondence permits imperfect bodies; original TU identity and unresolved associated evidence remain unproved.",
       "evidence": [
         "Fresh source audit includes all23known primary identities in this entire current source home, with no foreign mapped primary inside the candidate bracket.",
@@ -578,7 +578,7 @@
       "name": "StringTable",
       "start": "0x006168A0",
       "end_exclusive": "0x006169C5",
-      "recovered_tu": "src/jackal/strings.cpp",
+      "recovered_tu": "libs/jackal/strings.cpp",
       "reason": "The StringTable lifetime and Strings methods form a contiguous run.",
       "evidence": [
         "The Mac build emits the STRINGS_CPP initializer beside Strings::get and the destructor. The Windows destructor ends before labels_shutdown."
@@ -588,7 +588,7 @@
       "name": "Labels",
       "start": "0x006169D0",
       "end_exclusive": "0x00616A93",
-      "recovered_tu": "src/jackal/labels.cpp",
+      "recovered_tu": "libs/jackal/labels.cpp",
       "reason": "The label parser and shutdown function share the Labels object at 0x009B90F8.",
       "evidence": [
         "The Mac label functions occur together between Jackal startup and language selection, separately from the string table."
@@ -598,7 +598,7 @@
       "name": "FameWinHallOfFame",
       "start": "0x004483D0",
       "end_exclusive": "0x0044B33B",
-      "recovered_tu": "src/hallfame.cpp",
+      "recovered_tu": "game/hallfame.cpp",
       "reason": "Inferred complete known contribution core with a corresponding recovered CPP. Compiling placeholders or mismatched bodies remain eligible for source correspondence; this is not proven historical TU membership or byte-exact acceptance.",
       "evidence": [
         "The complete known 20-entry module includes FameWin startup/shutdown, lifecycle, UI operations, hall_of_fame, clear_hall_of_fame and hall file I/O. The cleanup entry44AF70 is between the existing hall_of_fame and hall-save/load operations.",
@@ -609,7 +609,7 @@
       "name": "TextParser",
       "start": "0x005FD400",
       "end_exclusive": "0x005FE299",
-      "recovered_tu": "src/jackal/text.cpp",
+      "recovered_tu": "libs/jackal/text.cpp",
       "reason": "Inferred complete known contribution core with a corresponding recovered CPP. Compiling placeholders or mismatched bodies remain eligible for source correspondence; this is not proven historical TU membership or byte-exact acceptance.",
       "evidence": [
         "All35 known primary identities from the Text and TextIndex sources form one band with only original NOP/INT3 primary gaps and no foreign mapped interleavers. The generic parser, index builder/search and their shared current-file/section storage form one SDK service.",
@@ -621,7 +621,7 @@
       "name": "ButtonGroup",
       "start": "0x0062B7C0",
       "end_exclusive": "0x0062BA77",
-      "recovered_tu": "src/jackal/buttongroup.cpp",
+      "recovered_tu": "libs/jackal/buttongroup.cpp",
       "reason": "Inferred complete known contribution core with a corresponding recovered CPP. Compiling placeholders or mismatched bodies remain eligible for source correspondence; this is not proven historical TU membership or byte-exact acceptance.",
       "evidence": [
         "All six mapped operations over the same ButtonGroup state fit this entire current source home: constructor, close/init, add/set and button_click. No extra mapped primary lies outside the band.",
@@ -632,7 +632,7 @@
       "name": "WinMain",
       "start": "0x0045F920",
       "end_exclusive": "0x0045FB1B",
-      "recovered_tu": "src/main.cpp",
+      "recovered_tu": "game/main.cpp",
       "reason": "Inferred complete known contribution core with a corresponding recovered CPP. Compiling placeholders or mismatched bodies remain eligible for source correspondence; this is not proven historical TU membership or byte-exact acceptance.",
       "evidence": [
         "The configured whole-source index contains exactly three current main.cpp identities in this band: the genuine g_JACKAL_FONT initializer/finalizer and WinMain. Neighboring AlphaMenu entries45FB20/460DD0 are separate Console-owned contributions.",
@@ -643,7 +643,7 @@
       "name": "NewGameOpening",
       "start": "0x00589870",
       "end_exclusive": "0x0058EE31",
-      "recovered_tu": "src/init.cpp",
+      "recovered_tu": "game/init.cpp",
       "reason": "Inferred complete known opening/setup contribution core. Reunited opening lifecycle helpers and their complete original mappings; imperfect bodies remain eligible for source correspondence, without historical object-boundary or matching proof.",
       "evidence": [
         "All twelve mapped primary identities in this interval are in newgame.cpp; change_opening and opening lifecycle functions were reunited from application loop/desktop files. crash_landing belongs outside this core and retains its full primary and detached EH mapping in game.cpp.",
@@ -655,7 +655,7 @@
       "name": "ReportInterface",
       "start": "0x00496900",
       "end_exclusive": "0x004AD87C",
-      "recovered_tu": "src/reports.cpp",
+      "recovered_tu": "game/reports.cpp",
       "reason": "Inferred interleaved ReportIf/ReportWin contribution core, reunited in one recovered CPP with actual source-owned globals and original-order mapped definitions. Imperfect bodies remain eligible; this is not historical object or matching proof.",
       "evidence": [
         "All92 mapped primary identities in this interval are in reports.cpp. Three distant SubInterface methods retain complete mappings in the MainInterface provider rather than widening this bracket.",
@@ -667,7 +667,7 @@
       "name": "MapGrid",
       "start": "0x00590E90",
       "end_exclusive": "0x00592D6F",
-      "recovered_tu": "src/map_grid.cpp",
+      "recovered_tu": "game/map_grid.cpp",
       "reason": "Inferred complete known map storage, terrain-field and landmark contribution core. Reunited mapped definitions in original primary-address order with shared terrain state. Current ownership and compiling coverage do not prove historical object boundaries or matching.",
       "evidence": [
         "All43 primary identities in this band are in map_grid.cpp:39 former map.cpp entries, three altitude helpers, and the interleaved map-location formatter say_loc. Complete original spans and claims remain attached.",
@@ -679,7 +679,7 @@
       "name": "AlphaMenuCore",
       "start": "0x00402F10",
       "end_exclusive": "0x00403B94",
-      "recovered_tu": "src/amenu.cpp",
+      "recovered_tu": "game/amenu.cpp",
       "reason": "Inferred AlphaMenu contribution core with its genuine application Wave lifetime, not a historical TU/filename proof. Source correspondence and compiling bodies remain distinct from byte matching.",
       "evidence": [
         "The thirteen known primary identities in this interval are the AlphaMenu Wave initializer/cleanup and eleven AlphaMenu methods. Complete global source lookup has no foreign interleavers; original internal gaps are NOP padding. The following AlphaMovie function starts separately at403BA0.",
@@ -691,7 +691,7 @@
       "name": "InterfaceAssets",
       "start": "0x0044CC20",
       "end_exclusive": "0x004562C0",
-      "recovered_tu": "src/icons.cpp",
+      "recovered_tu": "game/icons.cpp",
       "reason": "Inferred shared asset-loader contribution core: original startup object operations and resource-loading code form a coherent recovered ownership group. The descriptive source filename and address band do not prove historical object boundaries.",
       "evidence": [
         "The startup/loader portion contains601 primary mappings:288 startup initializers,288 cleanup identities and25 ordinary functions/constructor. Complete source lookup finds all known mapped identities in the band; interstitial spans were independently classified as original NOP padding. Detached EH spans remain attached to their original mappings.",
@@ -706,7 +706,7 @@
       "name": "ConsoleMenuPolicy",
       "start": "0x0045FB20",
       "end_exclusive": "0x0046207E",
-      "recovered_tu": "src/console_menu_policy.cpp",
+      "recovered_tu": "game/console_menu_policy.cpp",
       "reason": "Inferred two-entry application policy contribution, distinct from AlphaMenu drawing and generic library Menu. Exact adjacent spans and shared Console receiver support a source correspondence; no original filename or class hierarchy is asserted.",
       "evidence": [
         "menu_init45FB20..460DD0 and check460DD0..46207E are exactly consecutive, with no primary interleavers. WinMain ends45FB1B and the following MapWin initializer begins462080; the pinned surrounding gaps are separately checked alignment.",
@@ -718,7 +718,7 @@
       "name": "VehicleRender",
       "start": "0x004BF6E0",
       "end_exclusive": "0x004C3896",
-      "recovered_tu": "src/vehdraw.cpp",
+      "recovered_tu": "game/vehdraw.cpp",
       "reason": "Inferred vehicle-rendering contribution core: both renderer globals and their four lifetime entries, sixteen known renderer bodies, and one explicitly unbound return identity. Original historical object boundaries and filename remain unproved.",
       "evidence": [
         "Pinned CRT slots 0x006825FC and 0x00682600 initialize the Caviar renderer and scratch Buffer in that order. Their consumers, renderer state, helpers and ordinary functions are homed together; Caviar class methods and asset loaders remain external providers.",
@@ -737,7 +737,7 @@
         "The Wave_Device constructor/destructor retain their detached 0x00659EA0..0x00659EC4 spans; three real device objects retain the consecutive startup slots 0x00682608..0x00682610.",
         "WaveGroupList::insert and its direct Wave_Device caller share this recovered source; no original object boundary or filename is established."
       ],
-      "recovered_tu": "src/sounddevice.cpp"
+      "recovered_tu": "game/sounddevice.cpp"
     },
     {
       "name": "Menu",
@@ -749,7 +749,7 @@
         "The original target and selector tables at 0x005FC220..0x005FC28E account for non-padding primary gaps. Constructor, add_menu and destructor retain detached spans covering 0x00662CF0..0x00662D37.",
         "Application Wave resources are a separate startup contribution, not Menu member state."
       ],
-      "recovered_tu": "src/jackal/menu.cpp"
+      "recovered_tu": "libs/jackal/menu.cpp"
     },
     {
       "name": "AppWaveResources",
@@ -767,7 +767,7 @@
       "name": "MainInterface",
       "start": "0x00459560",
       "end_exclusive": "0x0045F1FB",
-      "recovered_tu": "src/interface.cpp",
+      "recovered_tu": "game/interface.cpp",
       "reason": "Inferred MainInterface contribution core: real interface and Wave storage/lifetimes, shared-message startup, class/SubInterface methods and four UI transition providers. Historical object boundaries and original filename remain unproved.",
       "evidence": [
         "All 66 mapped primaries in this core share the recovered MainInterface CPP. The four free transition providers consume its sprite resources, geometry/state and Wave; caller declarations/ABIs remain unchanged.",
@@ -781,10 +781,10 @@
       "name": "GraphicWin",
       "start": "0x005D4CF0",
       "end_exclusive": "0x005D716B",
-      "recovered_tu": "src/jackal/graphicwin.cpp",
+      "recovered_tu": "libs/jackal/graphicwin.cpp",
       "reason": "Inferred GraphicWin-centered contribution core with 38 GraphicWin mappings, four shared Win-view callback providers, and one explicitly unbound address. The interval and current source correspondence do not prove a historical object boundary or original filename.",
       "evidence": [
-        "All 43 candidate identities touching or starting in this interval are accounted for in src/jackal/graphicwin.cpp: 38 existing GraphicWin mappings, four complete shared Win-view callback mappings, and nullsub_224 retained as UNBOUND. Candidate membership does not resolve nullsub ownership or count it as a completed implementation.",
+        "All 43 candidate identities touching or starting in this interval are accounted for in libs/jackal/graphicwin.cpp: 38 existing GraphicWin mappings, four complete shared Win-view callback mappings, and nullsub_224 retained as UNBOUND. Candidate membership does not resolve nullsub ownership or count it as a completed implementation.",
         "The four callbacks dispatch through Win slots 71, 16 and 85 that GraphicWin overrides; Dialog::UNK2 is a concrete caller of PrevWndFunc. Dynamic installation and all other external callers are not established.",
         "Pinned-image accounting classifies all 303 bytes between primary identities as NOP/INT3 padding. The 0x5D5240 one-byte nullsub remains a prototype/caller/source-owner question and receives no body, symbol, or new claim.",
         "The final mapped identity is the deleting-destructor adjusting entry 0x5D7160..0x5D716B; the scalar deleting body is 0x5D7140..0x5D715E. The following 0x5D716B..0x5D7170 is padding and Buffer helper 0x5D7170 begins the next mapped contribution.",
@@ -795,11 +795,11 @@
       "name": "Buffer",
       "start": "0x005D7170",
       "end_exclusive": "0x005E37DA",
-      "recovered_tu": "src/jackal/buffer.cpp",
+      "recovered_tu": "libs/jackal/buffer.cpp",
       "reason": "Inferred Buffer-centered source contribution candidate from a complete configured-source address census and primary-band audit. The candidate preserves mapped bodies, associated state and lifetimes in the current Buffer owner; it does not establish a historical TU boundary or original filename.",
       "evidence": [
         "All 168 existing identities in 0x005D7170..0x005E37DA are represented in src/jackal/buffer.cpp after transport: 163 non-UNBOUND mapped records (82 BODY and 81 FILE-mode) and five existing UNBOUND notes. The five pending notes remain unresolved owner/prototype/caller obligations, do not assert Buffer class membership, and have no invented bodies. Their four historical BYTE_EXACT claims and the unclaimed 0x005DFB40 state are retained.",
-        "The 160 existing Buffer.cpp identities remain, with complete copy_mask and parameterless get_data mappings moved from the retired src/buffer_mask.cpp, StringList::current_text moved with its mapping from src/stringstruct.cpp as a Buffer text-writer provider, and three mask scratch object bindings retained beside copy_mask. StringList declarations and its other methods remain in src/jackal/stringstruct.h/stringstruct.cpp.",
+        "The 160 existing Buffer.cpp identities remain, with complete copy_mask and parameterless get_data mappings moved from the retired src/buffer_mask.cpp, StringList::current_text moved with its mapping from game/stringstruct.cpp as a Buffer text-writer provider, and three mask scratch object bindings retained beside copy_mask. StringList declarations and its other methods remain in src/jackal/stringstruct.h/stringstruct.cpp.",
         "Pinned-band accounting includes associated switch data: text_width targets 0x005DCA04..0x005DCA20 and selector bytes 0x005DCA20..0x005DCA7A; write_multi_font_raw_l targets 0x005DCE24..0x005DCE40 and selector bytes 0x005DCE40..0x005DCE9A; find_line_break_l targets 0x005DC70C..0x005DC728 and selector bytes 0x005DC728..0x005DC782.",
         "Nine mapped cold spans remain attached to their original Buffer primaries: constructor 0x00662B50..0x00662B68, destructor 0x00662B68..0x00662B80, helper 0x00662B80..0x00662B92, load_tga 0x00662B92..0x00662BA7, load_bmp 0x00662BA7..0x00662BBC, load_pcx 0x00662BBC..0x00662BD1, sub_5d7f20 0x00662BD1..0x00662BFC, write_pcx 0x00662BFC..0x00662C11, and get_pcx_dimensions 0x00662C11..0x00662C26.",
         "The band begins immediately after GraphicWin\u2019s final mapped adjusting entry at 0x005D716B and ends at the Buffer lifetime finalizer 0x005E37D0..0x005E37DA. Other associated Buffer lifetimes remain with their mapped owners: special_texts_[10] and shared_sprite_ use guard 0x009B37CC (bits 1 and 2); ordinary g_BUFFER at 0x009B6080 uses initializer/finalizer 0x005E37B0..0x005E37C6 / 0x005E37D0..0x005E37DA without a guard. The separate g_VEHDRAW_BUFFER lifetime remains in vehdraw.cpp.",
@@ -813,18 +813,18 @@
       "end_exclusive": "0x005EB294",
       "reason": "Inferred contribution core: 35 complete Sprite primaries occupy a compact post-Buffer band and use one recovered owner. This is a reviewed correspondence candidate, not proof of historical object boundaries or original filename. Remote Sprite lifecycle satellites remain in the same source and are recorded separately because the unit schema has one address interval.",
       "evidence": [
-        "Pinned original mapping/source audit found exactly 35 primary identities in [0x005E37E0,0x005EB294), all in src/jackal/sprite.cpp; all 34 gaps between consecutive primary spans contain only NOP byte 0x90.",
+        "Pinned original mapping/source audit found exactly 35 primary identities in [0x005E37E0,0x005EB294), all in libs/jackal/sprite.cpp; all 34 gaps between consecutive primary spans contain only NOP byte 0x90.",
         "SpriteMemoryUsed, scale/cache state, clipped/scaling scratch tables, row/column counters, pitch/tail state and remap storage are source-annotated with the Sprite implementation in src/sprite.cpp.",
         "Sprite::save and Sprite::load keep their detached 0x00662C30..0x00662C54 secondary spans; Sprite::init_class keeps 0x00663998..0x006639AD.",
         "The same Sprite source contains guarded blank Sprite storage and callback pair at 0x0063BAE0/0x0063BB00, blank drawing helper 0x0063CDC0 and Sprite::init_class 0x0063CE20. Sprite::close_class 0x0063CEF0 was moved intact from general.cpp into sprite.cpp as its matching teardown provider."
       ],
-      "recovered_tu": "src/jackal/sprite.cpp"
+      "recovered_tu": "libs/jackal/sprite.cpp"
     },
     {
       "name": "WinCore",
       "start": "0x005EB350",
       "end_exclusive": "0x005F862E",
-      "recovered_tu": "src/jackal/window.cpp",
+      "recovered_tu": "libs/jackal/window.cpp",
       "reason": "Inferred compact Win-centered contribution candidate from all configured source mappings and pinned span/data accounting; it is not a proved historical object boundary or original filename.",
       "evidence": [
         "The complete configured-source census shows 191 identities in this primary band and every one is currently mapped in src/win.cpp. The band begins with the four Win drawing/screen Buffer lifetime callbacks and ends with Win scalar deleting entry 0x005F8610..0x005F862E.",
@@ -832,14 +832,14 @@
         "Win::window_proc at 0x005F0650 directly indexes five target/selector arrays whose pinned addresses and limits are annotated as RECOVERY_ASSOCIATED. Three other table spans at 0x005F2200..2250, 0x005F4C84..4C94 and 0x005F7E48..7E88 already carry owner facts.",
         "Primary-to-primary gaps are pinned NOP/INT3 after all associated switch data is accounted. Unassigned 8B FF at 0x005F4C82..4C84 and LEA 8D 49 00 at 0x005F1049..104C remain explicitly unassigned and are not padding.",
         "Win destructor, Win::init and Win::init_class retain all detached cold spans. Static drawing_buffer_/screen_buffer_ state and generated startup/finalizers remain in their existing source order with shared guard byte 0x009B6E30 and bits 1/2.",
-        "WinNodeList dtor, Win folded virtual views, message pump, cd_check and rectangle/Sound helpers remain out-of-band records with separate evidence and uncertainty. DDInit has its own inferred contribution candidate and corresponding src/jackal/ddinit.cpp; no complete historical Win or DDInit TU boundary is claimed."
+        "WinNodeList dtor, Win folded virtual views, message pump, cd_check and rectangle/Sound helpers remain out-of-band records with separate evidence and uncertainty. DDInit has its own inferred contribution candidate and corresponding libs/jackal/ddinit.cpp; no complete historical Win or DDInit TU boundary is claimed."
       ]
     },
     {
       "name": "DDInitCore",
       "start": "0x00635410",
       "end_exclusive": "0x006362F1",
-      "recovered_tu": "src/jackal/ddinit.cpp",
+      "recovered_tu": "libs/jackal/ddinit.cpp",
       "reason": "Inferred DirectDraw device contribution: nine mapped primaries and the five target/selector pairs of report_error occupy this compact band. This is a source ownership decision, not proof of a historical filename or complete original object boundary.",
       "evidence": [
         "The nine original identities, complete declared spans and historical claims move intact from window.cpp. DDInit::init retains its detached cold span 0x00663870..0x00663885, and report_error retains all ten associated switch-data spans.",
@@ -853,12 +853,12 @@
       "name": "TerraformActionCore",
       "start": "0x004C99D0",
       "end_exclusive": "0x004CA7F0",
-      "recovered_tu": "src/terraforming_actions.cpp",
+      "recovered_tu": "game/terraforming_actions.cpp",
       "reason": "Inferred contribution core: the complete known roadwork-rate helper, Former contribution provider and action_terraform implementation occupy this compact region. Include the three NOP-only separations and action_terraform's three referenced switch-table spans. This identifies a reviewed recovery scope, not a proven historical object boundary or original filename.",
       "evidence": [
         "The original roadwork-rate provider and contribution routine each have matching expanded calculations inside action_terraform; the external contribution call in veh_wake stays outside this group.",
         "Declared function spans, NOP-only gaps and individually guarded associated table spans account for this inferred core. Source-owned component interpretations do not overlap it.",
-        "Home the provider cohort and its action-owned labels/storage in src/terraforming_actions.cpp. This is a grouping decision, not an original filename or complete historical TU claim."
+        "Home the provider cohort and its action-owned labels/storage in game/terraforming_actions.cpp. This is a grouping decision, not an original filename or complete historical TU claim."
       ]
     }
   ]

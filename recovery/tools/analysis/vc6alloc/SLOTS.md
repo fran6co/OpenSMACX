@@ -199,8 +199,8 @@ in ours (a live range must change) and image-separated pairs ours shares, and se
 changes (any symbol, temporaries included) that make the replay produce the image's offsets.
 
     S=<vc6trace scratch>; VC6TRACE_LANE=<lane> FE_PFX_BASE=<lane>
-    uv run python slotmodel.py check   $S src/reports.cpp 0x004A1140,0x004A08E0
-    uv run python slotmodel.py inverse $S src/battle.cpp 0x00501DA0
+    uv run python slotmodel.py check   $S game/reports.cpp 0x004A1140,0x004A08E0
+    uv run python slotmodel.py inverse $S game/battle.cpp 0x00501DA0
 
 Validation: 92 byte-exact functions with frames >= 0x70 (all units with ebp frames, sorted and unsorted, with
 shared parameter homes, EH frames) and the 21 traceable rung-5 functions: membership, offsets and totals

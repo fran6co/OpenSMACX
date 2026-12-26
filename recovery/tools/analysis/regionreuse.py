@@ -105,7 +105,7 @@ def main():
     if '--sdeck' in sys.argv:  # structural ranking (sdeck key) instead of fe rows
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import sdeck
         span = re.search(r'// ORIGINAL: %s \S+ 0x([0-9A-F]+)-0x([0-9A-F]+)' % addr, s, re.I)
-        sdeck.run(unit[4:] if unit.startswith("src/") else unit, int(addr, 16), int(span.group(1), 16), int(span.group(2), 16),
+        sdeck.run(unit[4:] if unit.startswith(('game/', 'libs/')) else unit, int(addr, 16), int(span.group(1), 16), int(span.group(2), 16),
                   [('base', s)] + deck)
         return
     res = perm.run_deck(unit, addr, [('base', s)] + deck)

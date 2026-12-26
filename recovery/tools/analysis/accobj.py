@@ -454,7 +454,7 @@ def _batch(job):
 
 def _verify(job):
     u, text, ad, lo, hi, edits = job
-    uu = u[4:] if u.startswith('src/') else u
+    uu = u[4:] if u.startswith(('game/', 'libs/')) else u
     base = sdeck.evaluate(uu, ad, lo, hi, text, _LANE)
     v = sdeck.evaluate(uu, ad, lo, hi, apply_edits(text, edits), _LANE)
     return base, v

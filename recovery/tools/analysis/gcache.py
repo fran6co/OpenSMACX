@@ -146,11 +146,11 @@ def main():
             if not e.get('exact'):
                 todo[e['unit']].append(int(e['addr'], 16))
     for u in a.units:
-        u = u if u.startswith('src/') else 'src/' + u
+        u = u if u.startswith(('game/', 'libs/')) else 'game/' + u
         if a.addr:
             todo[u] += [int(x, 16) for x in a.addr.split(',')]
     if a.units and a.frm:
-        keep = {u if u.startswith('src/') else 'src/' + u for u in a.units}
+        keep = {u if u.startswith(('game/', 'libs/')) else 'game/' + u for u in a.units}
         todo = {u: v for u, v in todo.items() if u in keep}
     res = []
     for unit, addrs in sorted(todo.items()):

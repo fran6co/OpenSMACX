@@ -691,7 +691,7 @@ tree emits for it.** A body that re-expresses a compiler-generated construct
 — an adjustor thunk, an atexit destructor, a scalar deleting destructor —
 carries a symbol of its own by design, and a catalogued name can simply be
 wrong about a return type (`?map_init@@YAXXZ` says void over a body
-`src/map.cpp` defines as `BOOL __cdecl map_init()`). Both are recorded, as
+`game/map.cpp` defines as `BOOL __cdecl map_init()`). Both are recorded, as
 two facts rather than one corrected into the other:
 
 ```
@@ -943,7 +943,7 @@ construction.
 
 ## Working copies
 
-`src/unrecovered/` holds working-copy units materialised by the retired
+`libs/uv/unrecovered/` holds working-copy units materialised by the retired
 scaffold route; they are verification artifacts, not product source, and are
 not build inputs. They are seeds for ownership-scoped recovery, not a mandatory
 source form. Reconcile mappings and callers when establishing a product home;

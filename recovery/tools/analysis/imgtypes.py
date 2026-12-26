@@ -42,7 +42,7 @@ WN = {1: 'b', 2: 'w', 4: 'd', 8: 'q'}
 
 def units():
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    us = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+    us = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     return [u for u in us if '/vendor/' not in u and u.endswith('.cpp')]
 
 

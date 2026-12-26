@@ -138,7 +138,7 @@ def site_windows(mc, iseq, lo, hi):
 
 
 def sources():
-    files = glob.glob(R + '/src/**/*.cpp', recursive=True) + glob.glob(R + '/src/**/*.h', recursive=True)
+    files = [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]
     texts, where = {}, {}
     for f in files:
         t = open(f, encoding='latin-1').read()

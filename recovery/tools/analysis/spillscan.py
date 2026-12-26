@@ -719,14 +719,14 @@ def main():
             if a.args:
                 by = {u: v for u, v in by.items() if any(x in u for x in a.args)}
         else:
-            unit = a.args[0] if a.args[0].startswith('src/') else 'src/' + a.args[0]
+            unit = a.args[0] if a.args[0].startswith(('game/', 'libs/')) else 'game/' + a.args[0]
             by = {unit: [int(x, 16) for x in a.addr.split(',')]}
         res = run_census(by)
         print_census(res, a.v)
         if a.json:
             json.dump(res, open(a.json, 'w'), indent=1)
     elif a.cmd == 'fn':
-        unit = a.args[0] if a.args[0].startswith('src/') else 'src/' + a.args[0]
+        unit = a.args[0] if a.args[0].startswith(('game/', 'libs/')) else 'game/' + a.args[0]
         do_fn(unit, int(a.args[1], 16), a.show, a.write, a.list)
     else:
         by = from_feall(a.frm, skip, only, a.max_rows)

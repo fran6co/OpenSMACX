@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirna
 import fe
 
 def run(unit, addr, specs, src=None, pfx=None):
-    unit = unit if unit.startswith('src/') else 'src/' + unit
+    unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     src = os.path.abspath(src) if src else fe.R + '/' + unit
     c, err = fe.compile_unit(unit, src, pfx or fe.PFX)
     if c is None: return None, None, 'COMPILE FAIL ' + str(err)

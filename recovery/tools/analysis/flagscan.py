@@ -244,9 +244,9 @@ def rewrite(text, f):
 
 
 def units(args):
-    if args: return [a if a.startswith('src/') else 'src/' + a for a in args]
+    if args: return [a if a.startswith(('game/', 'libs/')) else 'game/' + a for a in args]
     cc = json.load(open(R + '/build/compile_commands.json'))
-    return sorted(e['file'][len(R) + 1:] for e in cc if e['file'].startswith(R + '/src/'))
+    return sorted(e['file'][len(R) + 1:] for e in cc if e['file'].startswith((R + '/game/', R + '/libs/')))
 
 
 def main():
@@ -265,7 +265,7 @@ def main():
                         lineno(text, f['ifpos']), f['form'], 'ok' if f['flow'] else 'no', f['cond']))
         return
     unit, addr = a[1], int(a[2], 16)
-    unit = unit if unit.startswith('src/') else 'src/' + unit
+    unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     var = a[a.index('--var') + 1] if '--var' in a else None
     sys.path.insert(0, T); sys.path.insert(0, S)
     import fe, sdeck

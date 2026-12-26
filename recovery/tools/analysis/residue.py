@@ -528,7 +528,7 @@ def main():
             if not x['exact'] and a.min <= x['diff'] <= a.max:
                 work.setdefault(x['unit'], []).append(int(x['addr'], 16))
     else:
-        u = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+        u = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
         work[u] = [int(x, 16) for x in a.addr.split(',')]
     units = list(work)
 

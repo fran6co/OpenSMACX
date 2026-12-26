@@ -43,7 +43,7 @@ def plain(sym):
 def header_names():
     """names with a body in a header: free/static inline functions and in-class members (text heuristic)"""
     names = set()
-    for p in glob.glob(R + '/src/**/*.h', recursive=True):
+    for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]:
         t = open(p, encoding='latin-1').read()
         for m in re.finditer(r'\b(~?[A-Za-z_]\w*)\s*\([^;{}()]*(?:\([^()]*\)[^;{}()]*)*\)\s*(?:const\s*)?(?::[^;{}]*)?\{', t):
             n = m.group(1)
@@ -65,7 +65,7 @@ def main():
     ap.add_argument('-v', action='store_true')
     a = ap.parse_args()
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     if a.units:
         units = [u for u in units if u in a.units or os.path.basename(u) in a.units]
     work = []

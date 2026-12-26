@@ -5,9 +5,9 @@ Run under `uv run python`."""
 import sys,re,os,glob,json
 S=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,S); import fe
 R=fe.R
-unit=sys.argv[1]; unit=unit if unit.startswith('src/') else 'src/'+unit; pfx=sys.argv[2]
+unit=sys.argv[1]; unit=unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit; pfx=sys.argv[2]
 acc={}
-for p in glob.glob(R+'/src/**/*.h',recursive=True):
+for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]:
     t=open(p,encoding='latin-1').read()
     for m in re.finditer(r'\b[\w:<>]+ ?[&\*]? ?&?(\w+)\(\) (?:const )?\{ return (&?)(\w+_); \}',t):
         acc.setdefault(m.group(1),set()).add((m.group(2),m.group(3)))

@@ -113,7 +113,7 @@ def mac_groups(tests):
 def load_consts():
     """name -> int from src enums, #defines and integer consts (best effort)"""
     raw = {}
-    for f in glob.glob(R + '/src/**/*.h', recursive=True) + glob.glob(R + '/src/**/*.cpp', recursive=True):
+    for f in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)]:
         t = open(f, encoding='latin-1').read()
         t = re.sub(r'//[^\n]*', '', t)
         for m in re.finditer(r'#define\s+([A-Za-z_]\w*)\s+([^\n]+)', t):
@@ -362,7 +362,7 @@ def main():
         mac_by[norm(demangle(f[2]))].append(f)
     consts = load_consts()
     res = []
-    for f in sorted(glob.glob(R + '/src/**/*.cpp', recursive=True)):
+    for f in sorted([q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)]):
         text = open(f, encoding='latin-1').read()
         for m in MARK.finditer(text):
             ad = int(m.group(1), 16)

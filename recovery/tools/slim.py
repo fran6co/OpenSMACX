@@ -11,7 +11,7 @@ Reduction (line numbers are preserved, so __LINE__ and /FAsc listings still hold
   kept     every byte outside non-inline function definitions (declarations, types, globals, class bodies,
            inline/template/operator definitions, preprocessor lines), the target, constructors and destructors
            (called without being named), and every function whose name is mentioned by kept code, by a macro
-           or by an inline body of any header under src/, transitively: /Ob2 expands any function of the unit,
+           or by an inline body of any header under game/ and libs/, transitively: /Ob2 expands any function of the unit,
            in any definition order.
   dropped  every other function definition. A mentioned function of FE_SLIM_BIG (80) statements or more is
            dropped too (the auto-inline size cap is near 8 statements, MATCHING_GUIDE 2.1): a free function
@@ -318,13 +318,12 @@ _HDR = [0, None, None]
 
 
 def header_ids():
-    """body_ids of every header under src/ (a superset of any unit's includes), cached by file state"""
+    """body_ids of every header under game/ and libs/ (a superset of any unit's includes), cached by file state"""
     now = time.time()
     if _HDR[1] is not None and now - _HDR[0] < 5:
         return _HDR[1]
-    root = fe().R + '/src'
     files = []
-    for d, _, fs in os.walk(root):
+    for d, _, fs in [w for r in ('/game', '/libs') for w in os.walk(fe().R + r)]:
         for f in fs:
             if f.endswith(('.h', '.inc', '.hpp', '.inl')):
                 st = os.stat(d + '/' + f)
@@ -581,7 +580,7 @@ def extra(path):
 
 
 def include_sig(unit):
-    """state of every file the unit's include prefix can read (src/ headers and the recipe's other -I trees)"""
+    """state of every file the unit's include prefix can read (project headers and the recipe's other -I trees)"""
     now = time.time()
     e = _INC.get(unit)
     if e and now - e[0] < 5:
@@ -593,7 +592,7 @@ def include_sig(unit):
         if t.startswith('/FI'):
             st = os.stat(t[3:])
             rows.append((t[3:], st.st_mtime_ns, st.st_size))
-        if not t.startswith('-I') or t[2:].startswith(F.R + '/src') or not t[2:].startswith((F.R, F.MAIN)):
+        if not t.startswith('-I') or (t[2:] + '/').startswith((F.R + '/game/', F.R + '/libs/')) or not t[2:].startswith((F.R, F.MAIN)):
             continue
         for d, _, fs in os.walk(t[2:]):
             for f in fs:
@@ -794,8 +793,8 @@ def resolve(unit, srcpath, pfx, addr, text=None, force=False, full=None, *, batc
     """-> path to compile for the function at `addr`: a reduced copy, or `srcpath` (full compile)"""
     if not (ON or force):
         return srcpath
-    if not unit.startswith('src/'):
-        unit = 'src/' + unit
+    if not unit.startswith(('game/', 'libs/')):
+        unit = 'game/' + unit
     if text is None:
         text = open(srcpath, encoding='latin-1').read()
     plan = Plan(unit, text, addr)
@@ -855,8 +854,8 @@ def resolve(unit, srcpath, pfx, addr, text=None, force=False, full=None, *, batc
 
 def verdict(unit, addr, text):
     """the cached verdict for this candidate, or None"""
-    if not unit.startswith('src/'):
-        unit = 'src/' + unit
+    if not unit.startswith(('game/', 'libs/')):
+        unit = 'game/' + unit
     plan = Plan(unit, text, addr)
     if plan.why:
         return dict(safe=False, why=plan.why)
@@ -892,7 +891,7 @@ def main():
             for f in os.listdir(cdir() + '/pch'):
                 os.remove(cdir() + '/pch/' + f)
         return
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     srcpath = os.path.abspath(a.src) if a.src else F.R + '/' + unit
     text = open(srcpath, encoding='latin-1').read()
     if a.cmd == 'show':

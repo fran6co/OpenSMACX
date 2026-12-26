@@ -1154,7 +1154,7 @@ def build_deck(unit, addr, text, axes, path):
 
 
 def run_one(unit, addr, out, axes='D,L,V,N,F,T', combine=3, jobs=4, log=print, pair_top=8):
-    unit = unit if unit.startswith('src/') else 'src/' + unit
+    unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     path = R + '/' + unit
     text = open(path, encoding='latin-1').read()
     W = '%s/%08X' % (out, addr)
@@ -1285,7 +1285,7 @@ def main():
     if a.lines:
         LINES = tuple(int(x) for x in a.lines.split('-'))
     if a.cmd == 'list':
-        unit = a.a1 if a.a1.startswith('src/') else 'src/' + a.a1
+        unit = a.a1 if a.a1.startswith(('game/', 'libs/')) else 'game/' + a.a1
         text = open(R + '/' + unit, encoding='latin-1').read()
         deck, loc, cd = build_deck(unit, int(a.a2, 16), text, a.axes.split(','), R + '/' + unit)
         print('calls', cd)

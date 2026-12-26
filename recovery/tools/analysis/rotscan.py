@@ -441,10 +441,10 @@ def main():
         if a.frm:
             for r in json.load(open(a.frm)):
                 if not r.get('exact'):
-                    work.setdefault(r['unit'] if r['unit'].startswith('src/') else 'src/' + r['unit'], []).append(int(str(r['addr']), 16))
+                    work.setdefault(r['unit'] if r['unit'].startswith(('game/', 'libs/')) else 'game/' + r['unit'], []).append(int(str(r['addr']), 16))
         else:
             cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-            units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+            units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
             if a.tree:
                 units = [u for u in units if u in a.tree or os.path.basename(u) in a.tree or u[4:] in a.tree]
             for u in units:
@@ -485,7 +485,7 @@ def main():
                 x.pop('pairs', None)
             json.dump(allr, open(a.json, 'w'), indent=0)
         return
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     addrs = [int(x, 16) for x in a.addr.split(',')]
     for r in run_unit(unit, addrs, src, a.pfx, a.persist):

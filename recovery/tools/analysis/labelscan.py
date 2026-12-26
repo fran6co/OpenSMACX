@@ -222,7 +222,7 @@ def main():
                 tg.append((e['unit'], int(e['addr'], 16)))
     for t in a.targets:
         u, ad = t.split(':')
-        tg.append((u if u.startswith('src/') else 'src/' + u, int(ad, 16)))
+        tg.append((u if u.startswith(('game/', 'libs/')) else 'game/' + u, int(ad, 16)))
     only = set(a.label.split(',')) - {''}
     res = []
     for u, ad in tg:

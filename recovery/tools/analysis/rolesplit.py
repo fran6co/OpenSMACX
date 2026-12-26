@@ -815,7 +815,7 @@ def main():
     os.makedirs(scr, exist_ok=True)
     if a.frm:
         return tree(a, types, scr)
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = int(a.addr, 16)
     srcp = a.src or unit
     fn = Fn(open(srcp, encoding='latin-1').read(), addr, types)
@@ -863,8 +863,8 @@ def main():
 
 def tree(a, types, scr):
     rep = json.load(open(a.frm))
-    units = set(u if u.startswith('src/') else 'src/' + u for u in a.units.split(',') if u)
-    skipu = set(u if u.startswith('src/') else 'src/' + u for u in a.skip_units.split(',') if u)
+    units = set(u if u.startswith(('game/', 'libs/')) else 'game/' + u for u in a.units.split(',') if u)
+    skipu = set(u if u.startswith(('game/', 'libs/')) else 'game/' + u for u in a.skip_units.split(',') if u)
     skipa = set(int(x, 16) for x in a.skip_addrs.split(',') if x)
     byunit = {}
     for e in rep:

@@ -4,7 +4,7 @@ the behaviour-preserving rules (ifswap, earlyret, declswap, stmtswap, cmpswap, t
 keep the best candidate if it lowers that function's difference. Run under `uv run python`."""
 import sys,os,re,json,itertools
 S=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,S); import fe,rules
-unit=sys.argv[1]; unit=unit if unit.startswith('src/') else 'src/'+unit; addr=int(sys.argv[2],16); pfx=sys.argv[3]
+unit=sys.argv[1]; unit=unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit; addr=int(sys.argv[2],16); pfx=sys.argv[3]
 path=fe.R+'/'+unit; text=open(path,encoding='latin-1').read()
 mt=rules.mask(text)
 ms=[m.start() for m in rules.MARK.finditer(text)]

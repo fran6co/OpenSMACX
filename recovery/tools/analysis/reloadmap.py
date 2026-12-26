@@ -276,7 +276,7 @@ def main():
     ap.add_argument('--line', help='our source line windows lo-hi[,lo-hi] (needs --trace)')
     ap.add_argument('--pfx', default=fe.PFX)
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = int(a.addr, 16)
     srcpath = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     text = open(srcpath, encoding='latin-1').read()

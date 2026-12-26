@@ -217,7 +217,7 @@ def main():
     ap.add_argument('--no-params', dest='params', action='store_false', help='leave dead parameter homes out (the '
                     'model before 2026-11-20; default: every unit tries them first, the earliest-read first, g17)')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = os.path.abspath(a.src) if a.src else R + '/' + unit
     addr = int(a.addr, 16)
     r, I, lab, our_slots, our_cnt, oline = build(unit, src, addr, a.pfx)

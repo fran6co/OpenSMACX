@@ -26,7 +26,7 @@ The default VC6 build under Wine verifies generated lookup tables against
 add `-DOPENSMACX_VERIFY_TABLES=OFF` to the configure command. Both modes
 generate the tables from source. Recovery checks always enable verification.
 
-VC6 RC and LINK build the application icon from `src/terranx.ico`.
+VC6 RC and LINK build the application icon from `game/terranx.ico`.
 This file contains the nine images from US English icon group 101
 of the original Alien Crossfire executable.
 

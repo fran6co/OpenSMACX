@@ -254,7 +254,7 @@ def main():
                 exact[r['addr']] = exact.get(r['addr'], False) or r['exact']
     except Exception as e:
         print('no feall (%s): exactness unknown' % e, file=sys.stderr)
-    paths = sorted(glob.glob(a.root + '/src/**/*.cpp', recursive=True) + glob.glob(a.root + '/src/**/*.h', recursive=True))
+    paths = sorted([q for d in ('/game/', '/libs/') for q in glob.glob(a.root + d + '**/*.cpp', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(a.root + d + '**/*.h', recursive=True)])
     files = {}
     allmarks = {}
     for p in paths:
@@ -395,7 +395,7 @@ def main():
                 n = dm.group(1) if dm else ''
                 served, how = served_of(rel, i, n, comment_block(lines, i))
                 add(rel, i, 'forceinline', served, how, comment_block(lines, i), n)
-            if re.search(r'\bvolatile\b', c) and i in line_fn and not rel.startswith('src/uv/') and not is_h:
+            if re.search(r'\bvolatile\b', c) and i in line_fn and not rel.startswith('libs/uv/') and not is_h:
                 served, how = served_of(rel, i)
                 tagged = 'WORKAROUND' in l or 'WORKAROUND(volatile)' in comment_block(lines, i)
                 if not tagged:  # a tag item already lists tagged lines

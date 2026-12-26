@@ -56,7 +56,7 @@ def main():
     todo = [x for x in json.load(open(a.frm)) if not x['exact'] and a.min <= x['diff'] <= a.max and (not only or x['addr'] in only)]
     todo.sort(key=lambda x: (x['unit'], x['addr']))
     headers = outside.load_headers()
-    fe.compile_cmd('src/main.cpp')
+    fe.compile_cmd('game/main.cpp')
     out = open(a.json, 'a') if a.json else None
 
     def one(x, k):

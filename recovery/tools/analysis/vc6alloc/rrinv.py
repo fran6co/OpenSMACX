@@ -472,7 +472,7 @@ def member_types(name):
     import glob
     rx = re.compile(r'^\s*(?:static\s+|extern\s+)?((?:const\s+)?(?:unsigned\s+)?[A-Za-z_][\w:]*(?:\s*\*+)?)\s*\b%s\s*(?:;|\[|=)' % re.escape(last), re.M)
     c = collections.Counter()
-    for h in sorted(glob.glob(R + '/src/**/*.h', recursive=True)):
+    for h in sorted([q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]):
         try:
             for m in rx.finditer(open(h, encoding='latin-1').read()):
                 if m.group(1) not in ('return', 'case', 'goto'):

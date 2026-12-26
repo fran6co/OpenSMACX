@@ -93,7 +93,7 @@ set(CMAKE_CXX_SIZEOF_DATA_PTR 4)
 set(CMAKE_C_SIZEOF_DATA_PTR 4)
 
 # VC6 predates every /std: switch and has no notion of a language standard.
-# The tree is C++98 by necessity and src/vc6_compat.h supplies the C++11
+# The tree is C++98 by necessity and game/vc6_compat.h supplies the C++11
 # SPELLINGS it uses - static_assert, constexpr, override, final - as macros.
 # So there is no standard to request and nothing that could honour it, which
 # is why no target here asks for one.
@@ -174,7 +174,7 @@ set(CMAKE_C_FLAGS_RELWITHDEBINFO "/Z7 /O2" CACHE STRING "" FORCE)
 # `fatal error C1060: compiler is out of heap space` - so asking for ten times
 # the memory is precisely what makes it run out.
 #
-# Measured on src/ambience.cpp, twice at each setting: /Zm1000 fails, /Zm400,
+# Measured on game/ambience.cpp, twice at each setting: /Zm1000 fails, /Zm400,
 # /Zm200, /Zm100 and no /Zm at all all succeed. Measured again on the four
 # largest units - dllmain.cpp at 10,657 lines, veh, map, init_thunks - where
 # 100 through 600 behave identically, so nothing here is short of heap at 200.

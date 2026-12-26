@@ -53,7 +53,7 @@ if __name__=='__main__':
     ap=argparse.ArgumentParser(); ap.add_argument('unit'); ap.add_argument('addr'); ap.add_argument('--lines'); ap.add_argument('--max',type=int,default=5040)
     ap.add_argument('--jobs',type=int,default=int(os.environ.get('FE_JOBS','14'))); ap.add_argument('--win'); ap.add_argument('--apply',type=int); ap.add_argument('--top',type=int,default=8); ap.add_argument('--deck')
     a=ap.parse_args()
-    unit=a.unit if a.unit.startswith('src/') else 'src/'+a.unit
+    unit=a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src=open(R+'/'+unit,encoding='latin-1').read()
     if a.deck:
         g={}; exec(open(a.deck).read(),g); deck=g['DECK']

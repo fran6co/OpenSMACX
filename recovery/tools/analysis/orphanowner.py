@@ -52,8 +52,8 @@ MRE = re.compile(r'// ORIGINAL: 0x([0-9A-F]{8}) (\S+) 0x([0-9A-Fa-f]+)-0x([0-9A-
 def markers():
     """-> [dict(unit, addr, sym, lo, hi, claimed, line)] for every ORIGINAL marker under src/."""
     out = []
-    for p in sorted(glob.glob(R + '/src/**/*.cpp', recursive=True) + glob.glob(R + '/src/**/*.h', recursive=True)
-                    + glob.glob(R + '/src/**/*.c', recursive=True)):
+    for p in sorted([q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]
+                    + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.c', recursive=True)]):
         t = open(p, encoding='latin-1').read()
         for m in MRE.finditer(t):
             sym = m.group(2)

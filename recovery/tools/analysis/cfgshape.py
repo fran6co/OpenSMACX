@@ -1466,7 +1466,7 @@ def main():
     if a.src:
         assert len(a.units) == 1 and want, '--src needs one unit and --addr'
         for ad in want:
-            work[a.units[0] if a.units[0].startswith('src/') else 'src/' + a.units[0]].append(dict(addr='%08X' % ad))
+            work[a.units[0] if a.units[0].startswith(('game/', 'libs/')) else 'game/' + a.units[0]].append(dict(addr='%08X' % ad))
     else:
         for r in json.load(open(a.frm)):
             ad = int(r['addr'], 16)

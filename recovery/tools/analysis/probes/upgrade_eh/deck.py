@@ -5,7 +5,7 @@ import sys, os, re, subprocess
 from concurrent.futures import ThreadPoolExecutor
 R = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../../../../..')
 T = R + '/recovery/tools'
-U = 'src/console_commands.cpp'
+U = 'game/console_commands.cpp'
 SRC = open(R + '/' + U, encoding='latin-1').read()
 FN = SRC.index('int Console::upgrade(int veh_id) {')
 def sub(t, a, b, n=1):

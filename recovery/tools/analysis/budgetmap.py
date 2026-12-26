@@ -236,7 +236,7 @@ def main():
     jobs = []
     if a.frm:
         for r in json.load(open(a.frm)):
-            if r.get('exact') is False and (a.rung == 0 or r.get('rung') == a.rung) and not r['unit'].startswith('src/jackal/caviar'):
+            if r.get('exact') is False and (a.rung == 0 or r.get('rung') == a.rung) and not r['unit'].startswith('libs/jackal/caviar'):
                 jobs.append((r['unit'], int(r['addr'], 16), None))
     else:
         jobs.append((a.unit, int(a.addr, 16), a.src))

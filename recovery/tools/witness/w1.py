@@ -141,7 +141,7 @@ def main():
     mac_names = set(mac_by)
 
     units = a.units or sorted({e['file'][len(R) + 1:] for e in json.load(open(fe.MAIN + '/build/compile_commands.json'))
-                               if e['file'].endswith('.cpp') and '/src/' in e['file']})
+                               if e['file'].endswith('.cpp') and ('/game/' in e['file'] or '/libs/' in e['file'])})
     want = {int(x, 16) for x in a.addr.split(',')} if a.addr else None
     report = []
     for unit in units:

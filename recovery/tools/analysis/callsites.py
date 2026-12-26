@@ -24,7 +24,7 @@ REGS = r'\b(e[abcd]x|e[sd]i|ebp|[abcd][lh])\b'
 
 def names():
     out = {}
-    for f in glob.glob(os.path.join(ROOT, 'src/**/*.cpp'), recursive=True):
+    for f in [q for d in ('game', 'libs') for q in glob.glob(os.path.join(ROOT, d, '**/*.cpp'), recursive=True)]:
         for line in open(f, encoding='latin-1'):
             m = re.match(r'// ORIGINAL: 0x([0-9A-F]+) (\S+)', line)
             if m:

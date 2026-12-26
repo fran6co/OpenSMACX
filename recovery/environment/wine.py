@@ -157,7 +157,7 @@ def require_initialized_prefix(prefix: Path) -> None:
 
 
 def run_tool(command: list, *, cwd=None, binary=False, explicit_compiler=False,
-             explicit_assembler=False, native_link_crt=False) -> subprocess.CompletedProcess:
+             explicit_assembler=False, native_link_crt=False, include=None) -> subprocess.CompletedProcess:
     """Wait for the tool, not EOF from background Wine services.
 
     Wine services can inherit captured pipes and keep them open after CL exits.
@@ -167,6 +167,8 @@ def run_tool(command: list, *, cwd=None, binary=False, explicit_compiler=False,
     """
     options = {"mode": "w+b"} if binary else {"mode": "w+", "errors": "replace"}
     child_environment = environment()
+    if include is not None:
+        child_environment["INCLUDE"] = "Z:" + str(include).replace("/", "\\")
     if native_link_crt:
         overrides = child_environment.get("WINEDLLOVERRIDES", "")
         child_environment["WINEDLLOVERRIDES"] = (overrides + ";" if overrides else "") + "msvcrt=n"
@@ -610,7 +612,7 @@ def _main(argv: list, stack: ExitStack) -> int:
     probe_only = False
     if any(word.startswith("--repro-root=") for word in arguments):
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from wine_repro import ReproducibleCompile, preprocessing_probe, preprocessing_stderr_is_expected
+        from wine_repro import ReproducibleCompile, SDK_NAME, preprocessing_probe, preprocessing_stderr_is_expected
         try:
             probe = preprocessing_probe(tool, arguments)
             if probe is not None:
@@ -619,9 +621,13 @@ def _main(argv: list, stack: ExitStack) -> int:
                 arguments, probe_only = probe, True
             else:
                 reproducible = ReproducibleCompile.read(tool, arguments, Path.cwd())
+            def view_include(directory):
+                hidden = directory / SDK_NAME
+                return hidden if hidden.is_symlink() else None
             def preprocess(words, directory):
                 result = run_tool(["wine32", str(executable), *map(translate, words)],
-                                  cwd=directory, binary=True, explicit_compiler=True)
+                                  cwd=directory, binary=True, explicit_compiler=True,
+                                  include=view_include(directory))
                 # /E emits a filename echo and may diagnose an explicitly
                 # overridden inline option. Only the observed option-bound
                 # driver diagnostic is admissible; C++ diagnostics still fail.
@@ -632,7 +638,10 @@ def _main(argv: list, stack: ExitStack) -> int:
                                      preprocessing_diagnostics(result.stdout, result.stderr))
                 return result.stdout
             if reproducible is not None:
-                view = stack.enter_context(reproducible.vc6_directory())
+                # Several SDK folders (an explicit override) keep their real paths.
+                folders = sdk_search_paths("VC6_INCLUDE", VC6_ROOT / "INCLUDE")
+                sdk_include = folders[0] if len(folders) == 1 else None
+                view = stack.enter_context(reproducible.vc6_directory(sdk_include))
                 arguments = reproducible.verify(preprocess, view=view)
                 if dep_file:
                     reproducible.write_depfile(dep_file, dep_target or "")
@@ -683,7 +692,7 @@ def _main(argv: list, stack: ExitStack) -> int:
         input_capture = capture_before(arguments, executable,
             [part for part in os.environ.get("VC6_LIB", str(VC6_ROOT / "LIB")).split(":") if part], Path.cwd())
     if reproducible is not None:
-        finished = run_tool(command, cwd=view[0], explicit_compiler=True)
+        finished = run_tool(command, cwd=view[0], explicit_compiler=True, include=view_include(view[0]))
     elif probe_only:
         finished = run_tool(command, binary=True, explicit_compiler=True)
     elif native_link_crt:

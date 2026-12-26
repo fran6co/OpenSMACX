@@ -52,7 +52,7 @@ def strip_standins(text, names=None):
 
 def unit_list(only=None):
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     out = []
     for u in units:
         if only and u not in only and os.path.basename(u) not in only:
@@ -289,7 +289,7 @@ def users(deck, name, names_closure):
 
 def closure(deck):
     """name -> names of header functions whose body (transitively) uses it, by header text"""
-    hdrs = ''.join(open(p, encoding='latin-1').read() for p in glob.glob(R + '/src/**/*.h', recursive=True))
+    hdrs = ''.join(open(p, encoding='latin-1').read() for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)])
     defs = {}
     for m in re.finditer(r'\b(~?[A-Za-z_]\w*)\s*\([^;{}()]*(?:\([^()]*\)[^;{}()]*)*\)\s*(?:const\s*)?(?::[^;{}]*)?\{', hdrs):
         n = m.group(1)

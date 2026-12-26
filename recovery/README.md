@@ -162,7 +162,7 @@ Passing this check still does not accept a changed build graph or prove retained
 sections and initialization behavior.
 
 The confirmed Jackal lifecycle/version, palette, font, checkbox/radio controls and
-generic FileWin owner live in `src/jackal/`,
+generic FileWin owner live in `libs/jackal/`,
 whose own `CMakeLists.txt` builds `src/jackal/jackal.lib`.
 Its explicit archive/member binding in `build.json` joins the fresh compiler
 receipt, unchanged physical archive contents and unique final linker member
@@ -764,7 +764,7 @@ From the OpenSMACX workspace:
 uv run recover --help
 uv run recover check-build --summary
 uv run recover check-data --image /path/to/the/pinned/original.exe --summary
-uv run recover rebind-literals --image /path/to/the/pinned/original.exe --unit src/game.cpp [--write]
+uv run recover rebind-literals --image /path/to/the/pinned/original.exe --unit game/game.cpp [--write]
 uv run recover canary --image /path/to/the/pinned/original.exe [src/reportif.cpp ...] [--write] [--sweep]
 uv run recover inventory
 uv run recover check-claims --summary
@@ -1015,7 +1015,7 @@ the same with per-owner replica controls and the complete proposed overlay.
 Reports expose this read-only dependency scope; it grants no editing permission
 and proves neither initialization nor lifetime. GraphicWin's recovered cursor
 override uses the real `HandleMain` and `Win::OnSetCursor`; its strict check now
-compiles `src/jackal/window.cpp` to validate the declared handle definition instead of borrowing
+compiles `libs/jackal/window.cpp` to validate the declared handle definition instead of borrowing
 the fixed address from its old seed. The seed scaffold is removed, with original
 mapping/provenance beside the method and the global identity beside its definition.
 The transitional `temp.cpp` and `temp.h` are retired: their genuine storage
@@ -1461,7 +1461,7 @@ annotations are preserved too. It covers configured non-seed TUs by default;
 `--unit` is diagnostic filtering, never a narrower acceptance claim. No local
 Python preservation adapter or saved measurement ledger is required.
 
-`--unit src/infowin.cpp --diagnostic --summary` provides a cheaper investigation
+`--unit game/infowin.cpp --diagnostic --summary` provides a cheaper investigation
 path: fresh direct/replica/historical compiles, no per-file damage probes, and
 always an unverified exit 3. Full output identifies changed code/data dimensions,
 symbol-table records and exact relocation targets; the summary retains source
@@ -1603,7 +1603,7 @@ An original global object's identity belongs beside its definition:
 InfoWin ConsoleInfoWin;
 ```
 
-The shared `src/IMAGE_PIN` supplies the original image identity. The annotation
+The shared `game/IMAGE_PIN` supplies the original image identity. The annotation
 names the object's start, not a pointer containing an old executable address.
 The target adapter requires that exact data symbol to be defined in the owner's
 compiled TU before using it to resolve references. Member accesses then use the

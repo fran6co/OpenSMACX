@@ -28,10 +28,10 @@ endif()
 # and obtains compiler recipes through the configured environment. It must
 # compile that file the way the build compiles it. Older tools approximated: copy the
 # file's own directory beside it and hope. That resolves `#include "win.h"`
-# and nothing else, so `src/basewin.cpp` died on
+# and nothing else, so `game/basewin.cpp` died on
 # `C1083: Cannot open include file: 'cstdint'` - which is supplied by
 # `cmake/vc6-include`, added below, along with a forced include of
-# `src/vc6_compat.h`.
+# `game/vc6_compat.h`.
 #
 # Mirroring those two into the tool would be a second copy of this file's
 # decisions, and the copy goes stale the first time an include path is added.
@@ -111,7 +111,7 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
 endif()
 
 # ZLIB IS A DEPENDENCY, NOT A RECOVERY. `terranx.exe` statically links zlib
-# 1.0.2 and says so in its own strings, and `src/vendor/zlib-1.0.2/` holds
+# 1.0.2 and says so in its own strings, and `libs/zlib/` holds
 # that release unmodified - see PROVENANCE.md there. Thirty-nine functions
 # in the image are its code, and for a while each carried an annotation
 # under that directory claiming a byte-exact RECOVERY. They were never
@@ -122,25 +122,25 @@ endif()
 # So it is built, as its own target with its own flags, and DECLARED BEFORE
 # the `include_directories` and `add_compile_options` below. Those are
 # directory-scope and reach every target created after them, including the
-# `/FI src/vc6_compat.h` that pulls in `<new>` - which is how a C target
+# `/FI game/vc6_compat.h` that pulls in `<new>` - which is how a C target
 # ends up on `eh.h(32): fatal error C1189: "eh.h is only for C++!"`. zlib
 # 1.0.2 must compile as C: it uses K&R parameter definitions that no C++
 # compiler will parse.
 add_library(zlib OBJECT
-    src/vendor/zlib-1.0.2/adler32.c
-    src/vendor/zlib-1.0.2/compress.c
-    src/vendor/zlib-1.0.2/deflate.c
-    src/vendor/zlib-1.0.2/infblock.c
-    src/vendor/zlib-1.0.2/infcodes.c
-    src/vendor/zlib-1.0.2/inffast.c
-    src/vendor/zlib-1.0.2/inflate.c
-    src/vendor/zlib-1.0.2/inftrees.c
-    src/vendor/zlib-1.0.2/infutil.c
-    src/vendor/zlib-1.0.2/trees.c
-    src/vendor/zlib-1.0.2/uncompr.c
-    src/vendor/zlib-1.0.2/zutil.c
+    libs/zlib/adler32.c
+    libs/zlib/compress.c
+    libs/zlib/deflate.c
+    libs/zlib/infblock.c
+    libs/zlib/infcodes.c
+    libs/zlib/inffast.c
+    libs/zlib/inflate.c
+    libs/zlib/inftrees.c
+    libs/zlib/infutil.c
+    libs/zlib/trees.c
+    libs/zlib/uncompr.c
+    libs/zlib/zutil.c
 )
-target_include_directories(zlib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/vendor/zlib-1.0.2")
+target_include_directories(zlib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/libs/zlib")
 # `/W0` and no forced include: PROVENANCE.md's whole point is that these
 # files are the release and not a copy somebody tidied, so the build adapts
 # to them rather than the other way round. The original was compiled without
@@ -156,125 +156,125 @@ target_compile_options(zlib PRIVATE --compiler=vc6sp3 /W0 $<$<NOT:$<CONFIG:Debug
 # member, which VC6 does only inside one translation unit, and one unit also
 # reproduces the vftable and vbtable order at 0x6693A0..0x669450.
 set(OPENSMACX_SOURCES
-    src/stringstruct.cpp
-    src/amenu.cpp
-    src/amovie.cpp
-    src/apopup.cpp
-    src/asave.cpp
-    src/basewin.cpp
-    src/battlewin.cpp
-    src/colortables.cpp
-    src/councwin.cpp
-    src/credits.cpp
-    src/datalink.cpp
-    src/deswin.cpp
-    src/diplopop.cpp
-    src/diplowin.cpp
-    src/energy.cpp
-    src/fx.cpp
-    src/hallfame.cpp
-    src/help.cpp
-    src/help_dialog.cpp
-    src/icons.cpp
-    src/infowin.cpp
-    src/interface.cpp
-    src/interlude.cpp
-    src/main.cpp
-    src/console_menu_policy.cpp
-    src/mapwin.cpp
-    src/mapwin_terrain.cpp
-    src/messagewin.cpp
-    src/monument.cpp
-    src/multiwin.cpp
-    src/netmsg.cpp
-    src/netwin.cpp
-    src/newtechwin.cpp
-    src/picktech.cpp
-    src/pickwin.cpp
-    src/planwin.cpp
-    src/popup.cpp
-    src/prefwin.cpp
-    src/prodpicker.cpp
-    src/quayle.cpp
-    src/reports.cpp
-    src/setupwin.cpp
-    src/socwin.cpp
-    src/statwin.cpp
+    game/stringstruct.cpp
+    game/amenu.cpp
+    game/amovie.cpp
+    game/apopup.cpp
+    game/asave.cpp
+    game/basewin.cpp
+    game/battlewin.cpp
+    game/colortables.cpp
+    game/councwin.cpp
+    game/credits.cpp
+    game/datalink.cpp
+    game/deswin.cpp
+    game/diplopop.cpp
+    game/diplowin.cpp
+    game/energy.cpp
+    game/fx.cpp
+    game/hallfame.cpp
+    game/help.cpp
+    game/help_dialog.cpp
+    game/icons.cpp
+    game/infowin.cpp
+    game/interface.cpp
+    game/interlude.cpp
+    game/main.cpp
+    game/console_menu_policy.cpp
+    game/mapwin.cpp
+    game/mapwin_terrain.cpp
+    game/messagewin.cpp
+    game/monument.cpp
+    game/multiwin.cpp
+    game/netmsg.cpp
+    game/netwin.cpp
+    game/newtechwin.cpp
+    game/picktech.cpp
+    game/pickwin.cpp
+    game/planwin.cpp
+    game/popup.cpp
+    game/prefwin.cpp
+    game/prodpicker.cpp
+    game/quayle.cpp
+    game/reports.cpp
+    game/setupwin.cpp
+    game/socwin.cpp
+    game/statwin.cpp
     # The text colour unwind block ends before the tutorial destructor block.
-    src/textcolor.cpp
-    src/tutor.cpp
-    src/uv2player.cpp
-    src/vehdraw.cpp
-    src/worldwin.cpp
-    src/node.cpp
-    src/sounddevice.cpp
-    src/sound.cpp
-    src/terraforming_actions.cpp
-    src/console_commands.cpp
-    src/alphanet.cpp
-    src/base.cpp
-    src/base_build.cpp
-    src/battle.cpp
-    src/bitmask.cpp
-    src/aggression.cpp
-    src/console.cpp
-    src/control.cpp
-    src/council.cpp
-    src/cursors.cpp
-    src/daemon.cpp
-    src/danger.cpp
-    src/faction.cpp
-    src/draw.cpp
-    src/faction_treaty.cpp
-    src/enemy.cpp
-    src/goals.cpp
+    game/textcolor.cpp
+    game/tutor.cpp
+    game/uv2player.cpp
+    game/vehdraw.cpp
+    game/worldwin.cpp
+    game/node.cpp
+    game/sounddevice.cpp
+    game/sound.cpp
+    game/terraforming_actions.cpp
+    game/console_commands.cpp
+    game/alphanet.cpp
+    game/base.cpp
+    game/base_build.cpp
+    game/battle.cpp
+    game/bitmask.cpp
+    game/aggression.cpp
+    game/console.cpp
+    game/control.cpp
+    game/council.cpp
+    game/cursors.cpp
+    game/daemon.cpp
+    game/danger.cpp
+    game/faction.cpp
+    game/draw.cpp
+    game/faction_treaty.cpp
+    game/enemy.cpp
+    game/goals.cpp
     # The Mac build separates file headers from prototype design. Keep the
     # rating functions visible to prune_protos and propose_proto for inlining.
-    src/file_header.cpp
-    src/veh.cpp
-    src/init.cpp
-    src/language.cpp
-    src/lock.cpp
-    src/lookup.cpp
-    src/map_grid.cpp
-    src/application_math.cpp
-    src/message.cpp
-    src/orders.cpp
-    src/path.cpp
-    src/basepop.cpp
-    src/popmenu.cpp
-    src/prefs.cpp
-    src/probe.cpp
-    src/vehicle_cost.cpp
-    src/radius.cpp
-    src/game.cpp
-    src/score.cpp
-    src/replaywin.cpp
-    src/setup.cpp
-    src/social.cpp
-    src/sort.cpp
-    src/stack.cpp
-    src/tech.cpp
-    src/rules_state.cpp
-    src/interface_palette.cpp
-    src/terran.cpp
-    src/veh_queries.cpp
-    src/world.cpp
-    src/game_calendar.cpp
-    src/map.cpp
-    src/zoom.cpp
-    src/gamma.cpp
-    src/multidebug.cpp
+    game/file_header.cpp
+    game/veh.cpp
+    game/init.cpp
+    game/language.cpp
+    game/lock.cpp
+    game/lookup.cpp
+    game/map_grid.cpp
+    game/application_math.cpp
+    game/message.cpp
+    game/orders.cpp
+    game/path.cpp
+    game/basepop.cpp
+    game/popmenu.cpp
+    game/prefs.cpp
+    game/probe.cpp
+    game/vehicle_cost.cpp
+    game/radius.cpp
+    game/game.cpp
+    game/score.cpp
+    game/replaywin.cpp
+    game/setup.cpp
+    game/social.cpp
+    game/sort.cpp
+    game/stack.cpp
+    game/tech.cpp
+    game/rules_state.cpp
+    game/interface_palette.cpp
+    game/terran.cpp
+    game/veh_queries.cpp
+    game/world.cpp
+    game/game_calendar.cpp
+    game/map.cpp
+    game/zoom.cpp
+    game/gamma.cpp
+    game/multidebug.cpp
     # Inferred: two original objects left only their count in the Rich header,
     # as the usual precompiled header sources do. Jackal's is listed here
     # because LINK takes from a library only the objects something asks for.
     # Its lower-case name keeps the two apart in the debug sidecar, which finds
     # objects by base name.
-    src/StdAfx.cpp
-    src/jackal/stdafx.cpp
+    game/StdAfx.cpp
+    libs/jackal/stdafx.cpp
     # Invented filler for lost library code, not recovered source. LINK drops
     # all of it. Last, so that no game object's place depends on it.
-    src/unrecovered/movie_request.cpp
+    libs/uv/unrecovered/movie_request.cpp
 )
 
 # `<stdint.h>` and `<cstdint>` are C99 and C++11; cl 12.00.8168 ships neither,
@@ -296,18 +296,19 @@ set(OPENSMACX_SOURCES
 # no copy of it lives beside them.
 if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
     include_directories("${CMAKE_CURRENT_SOURCE_DIR}/cmake/vc6-include"
-                        "${CMAKE_CURRENT_SOURCE_DIR}/src")
+                        "${CMAKE_CURRENT_SOURCE_DIR}/game"
+                        "${CMAKE_CURRENT_SOURCE_DIR}/libs")
     # The C++11 spellings the shim supplies - `nullptr`, `constexpr`,
     # `static_assert`, the `namespace std` using-declarations - reach the DLL
-    # through `src/stdafx.h`, which every one of its sources includes. The test
-    # targets have no such header, so `src/globals_diff.h` and
+    # through `game/stdafx.h`, which every one of its sources includes. The test
+    # targets have no such header, so `game/globals_diff.h` and
     # `tests/globals_diff_tests.cpp` failed on `'std' : is not a class or
     # namespace name` and `'nullptr' : undeclared identifier`. Force-including
     # it here delivers the same shim to every target without a per-file edit,
     # which is the rule this directory already follows for the include path.
     # `#pragma once` in the header makes the double delivery to `stdafx.h`
     # sources a no-op, and `recovery/environment/wine.py` already translates `/FI`.
-    add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/FI${CMAKE_CURRENT_SOURCE_DIR}/src/vc6_compat.h>")
+    add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/FI${CMAKE_CURRENT_SOURCE_DIR}/game/vc6_compat.h>")
 endif()
 
 # AN EXECUTABLE, NOT A DLL, SINCE 2026-08-12. The shared library existed to be
@@ -323,281 +324,281 @@ endif()
 # IT IS `OpenSMACX.exe` SINCE 2026-08-15, not `opensmacx-link-check.exe`. The
 # link check was all it could be while `main()` returned 0 and nothing else was
 # reachable; it now has the shipped entry point - the recovered `_WinMain@16`
-# in src/main.cpp - and calls the game's own startup sequence from it. It is
+# in game/main.cpp - and calls the game's own startup sequence from it. It is
 # not yet a recovered or accepted game. But the artifact is the program
 # being recovered rather than a probe, and its name should say so.
 # JACKAL.LIB (Firaxis's toolkit) is a distinct library. Its whole-file members
-# are archive inputs, with no synthetic retention anchor; src/jackal/CMakeLists.txt
+# are archive inputs, with no synthetic retention anchor; libs/jackal/CMakeLists.txt
 # records the image evidence for its membership. Files that still mix
 # library members with game-side inline copies remain application inputs until
 # they are split. This is not a claim of complete JACKAL.LIB recovery.
 # Preserve Caviar's own VC5 recipes while archiving the resulting objects
 # with the toolkit that consumes them.
-add_subdirectory(src/caviar)
-add_subdirectory(src/jackal)
+add_subdirectory(libs/caviar)
+add_subdirectory(libs/jackal)
 # These units were built /Oy- as a whole: every function in them keeps an
 # ebp frame in the image (the per-function optimize("y", off) regions that
 # stood in for this are gone).
 set_source_files_properties(
-    src/credits.cpp src/draw.cpp
-    src/main.cpp src/console_menu_policy.cpp
+    game/credits.cpp game/draw.cpp
+    game/main.cpp game/console_menu_policy.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # The Midi, device-wrapper and sound-loader bodies also retain frame-based
 # argument accesses in the measured application release profile.
 set_source_files_properties(
-    src/sounddevice.cpp
+    game/sounddevice.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the frame-based argument accesses in these interface owners while
 # keeping Win and the application-wide compiler defaults unchanged.
 set_source_files_properties(
-    src/datalink.cpp
-    src/help.cpp
-    src/help_dialog.cpp
-    src/lookup.cpp
-    src/interface.cpp
-    src/console.cpp
-    src/console_commands.cpp
+    game/datalink.cpp
+    game/help.cpp
+    game/help_dialog.cpp
+    game/lookup.cpp
+    game/interface.cpp
+    game/console.cpp
+    game/console_commands.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve original frame-based arguments in the map and base interface owners.
 set_source_files_properties(
-    src/mapwin.cpp
-    src/mapwin_terrain.cpp
-    src/basewin.cpp
+    game/mapwin.cpp
+    game/mapwin_terrain.cpp
+    game/basewin.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Keep the controlled diplomacy/network/overview owners on their measured
 # frame-preserving source profiles; application defaults and link settings stay fixed.
 set_source_files_properties(
-    src/cursors.cpp
-    src/daemon.cpp
-    src/message.cpp
-    src/diplowin.cpp
-    src/energy.cpp
-    src/diplopop.cpp
-    src/worldwin.cpp
+    game/cursors.cpp
+    game/daemon.cpp
+    game/message.cpp
+    game/diplowin.cpp
+    game/energy.cpp
+    game/diplopop.cpp
+    game/worldwin.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the original frame-based stack accesses in these mapped owners;
 # leave the global compiler defaults unchanged.
 set_source_files_properties(
-    src/deswin.cpp
-    src/textcolor.cpp
-    src/tutor.cpp
-    src/interface_palette.cpp
-    src/terran.cpp
+    game/deswin.cpp
+    game/textcolor.cpp
+    game/tutor.cpp
+    game/interface_palette.cpp
+    game/terran.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # The co-located Sound-family lifetimes retain the original frame-based
 # cleanup/deleting entries. Release already supplies /Ob2 for base inlining.
-set_source_files_properties(src/sound.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
+set_source_files_properties(game/sound.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve original frame-based argument and local-slot accesses in these core
 # owners while keeping application-wide compiler defaults unchanged.
 # World generation keeps its existing map.cpp profile after source separation;
 # this does not establish the historical translation-unit boundary.
 set_source_files_properties(
-    src/map.cpp
-    src/zoom.cpp
-    src/map_grid.cpp
-    src/world.cpp
-    src/faction.cpp
-    src/danger.cpp
-    src/faction_treaty.cpp
-    src/aggression.cpp
-    src/file_header.cpp
-    src/veh.cpp
-    src/goals.cpp
-    src/orders.cpp
-    src/battle.cpp
-    src/stack.cpp
-    src/vehdraw.cpp
-    src/veh_queries.cpp
-    src/enemy.cpp
+    game/map.cpp
+    game/zoom.cpp
+    game/map_grid.cpp
+    game/world.cpp
+    game/faction.cpp
+    game/danger.cpp
+    game/faction_treaty.cpp
+    game/aggression.cpp
+    game/file_header.cpp
+    game/veh.cpp
+    game/goals.cpp
+    game/orders.cpp
+    game/battle.cpp
+    game/stack.cpp
+    game/vehdraw.cpp
+    game/veh_queries.cpp
+    game/enemy.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the mapped frame-based vehicle owners after their source split.
 # Their original translation-unit names are unknown; other veh.cpp code stays
 # on its existing owner profile.
 set_source_files_properties(
-    src/vehicle_cost.cpp
+    game/vehicle_cost.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve original frame-based accesses in the remaining application owners.
 # Keep all other source recipes on their independently measured defaults.
 # Newgame's original entries and the measured in-class Flic cleanup retain this
 # source profile; this does not assert the original translation-unit boundary.
 set_source_files_properties(
-    src/radius.cpp
-    src/game.cpp
-    src/control.cpp
-    src/setup.cpp
-    src/social.cpp
-    src/sort.cpp
-    src/colortables.cpp
-    src/icons.cpp
-    src/game_calendar.cpp
-    src/netwin.cpp
+    game/radius.cpp
+    game/game.cpp
+    game/control.cpp
+    game/setup.cpp
+    game/social.cpp
+    game/sort.cpp
+    game/colortables.cpp
+    game/icons.cpp
+    game/game_calendar.cpp
+    game/netwin.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve measured frame-based accesses across these application window owners.
 # Keep all other compiler and measurement policies unchanged.
 set_source_files_properties(
-    src/reports.cpp
-    src/statwin.cpp
-    src/prodpicker.cpp
-    src/amenu.cpp
+    game/reports.cpp
+    game/statwin.cpp
+    game/prodpicker.cpp
+    game/amenu.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve measured frame-based accesses in the qualifying owner cohort.
 # Generic Sprite implementation and networking retain their measured default recipes.
 set_source_files_properties(
-    src/stringstruct.cpp
-    src/councwin.cpp
-    src/planwin.cpp
+    game/stringstruct.cpp
+    game/councwin.cpp
+    game/planwin.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 
 # The image emits ??_GHeapNew behind ClassList<StringStruct>::add, although the
 # constructor before it already needs it. VC6 separates the two only when the
 # headers come from a precompiled header. That it ends at graphicwin.h is
 # chosen by the resulting position alone; see recovery/COMPILER_EVIDENCE.md.
-set_property(SOURCE src/stringstruct.cpp APPEND PROPERTY COMPILE_OPTIONS "/Ycgraphicwin.h")
+set_property(SOURCE game/stringstruct.cpp APPEND PROPERTY COMPILE_OPTIONS "/Ycgraphicwin.h")
 # Keep the application Popup on its measured frame-based profile while the
 # generic modal API remains on the default frameless profile.
 set_source_files_properties(
-    src/apopup.cpp
-    src/popup.cpp
+    game/apopup.cpp
+    game/popup.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the measured frame-based contexts for the PopMenu and SquareLock
 # owners without changing their other compiler options.
 set_source_files_properties(
-    src/popmenu.cpp
+    game/popmenu.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve measured frame-based accesses across the application owner batch.
 # AlphaNet record/lifecycle code has its own default-profile owner below.
 set_source_files_properties(
-    src/infowin.cpp
-    src/asave.cpp
-    src/hallfame.cpp
-    src/messagewin.cpp
-    src/setupwin.cpp
-    src/path.cpp
-    src/picktech.cpp
-    src/pickwin.cpp
-    src/council.cpp
+    game/infowin.cpp
+    game/asave.cpp
+    game/hallfame.cpp
+    game/messagewin.cpp
+    game/setupwin.cpp
+    game/path.cpp
+    game/picktech.cpp
+    game/pickwin.cpp
+    game/council.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve measured frame-based accesses in the remaining owner cohort.
 # Credits retains its default TU optimization/frame policy.
 set_source_files_properties(
-    src/prefwin.cpp
-    src/fx.cpp
-    src/replaywin.cpp
-    src/multidebug.cpp
-    src/newtechwin.cpp
-    src/quayle.cpp
-    src/battlewin.cpp
-    src/lock.cpp
-    src/monument.cpp
+    game/prefwin.cpp
+    game/fx.cpp
+    game/replaywin.cpp
+    game/multidebug.cpp
+    game/newtechwin.cpp
+    game/quayle.cpp
+    game/battlewin.cpp
+    game/lock.cpp
+    game/monument.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve measured frame-based accesses in the core application cohort.
 # Mixed or non-improving owners retain their measured default recipes.
 set_source_files_properties(
-    src/interlude.cpp
-    src/netmsg.cpp
-    src/probe.cpp
+    game/interlude.cpp
+    game/netmsg.cpp
+    game/probe.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve Alpha's measured frame-based application context.
 # Shared graphics language state and its setter have a separate library owner.
-set_source_files_properties(src/init.cpp src/language.cpp src/prefs.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
+set_source_files_properties(game/init.cpp game/language.cpp game/prefs.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the measured frame-based AlphaNet controller context. Its record
 # and lifecycle owner remains on the default application profile.
-set_source_files_properties(src/alphanet.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
+set_source_files_properties(game/alphanet.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve measured frame-based accesses in the remaining application owners.
 # Mixed generic/application owners retain their independently measured defaults.
 set_source_files_properties(
-    src/base.cpp
-    src/base_build.cpp
-    src/score.cpp
-    src/multiwin.cpp
-    src/socwin.cpp
-    src/tech.cpp
-    src/uv2player.cpp
+    game/base.cpp
+    game/base_build.cpp
+    game/score.cpp
+    game/multiwin.cpp
+    game/socwin.cpp
+    game/tech.cpp
+    game/uv2player.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the original frame-based AlphaMovie owner context without changing
 # its independently measured /Ob2 inlining policy.
-set_source_files_properties(src/amovie.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
+set_source_files_properties(game/amovie.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Gamma's modal window keeps its measured frame context; the independent
 # PushButton implementation retains its default frameless context.
-set_source_files_properties(src/gamma.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
+set_source_files_properties(game/gamma.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Retain standalone compiler type evidence for these source-owned global/member
 # groups. This adds observability, not a different optimization/frame policy;
 # reference checks consume each production object's own types and relocations.
 set_property(SOURCE
-    src/init.cpp
-    src/language.cpp
-    src/prefs.cpp
-    src/base.cpp
-    src/base_build.cpp
-    src/faction.cpp
-    src/danger.cpp
-    src/aggression.cpp
-    src/score.cpp
-    src/tutor.cpp
-    src/file_header.cpp
-    src/veh.cpp
-    src/goals.cpp
-    src/orders.cpp
-    src/battle.cpp
-    src/stack.cpp
-    src/enemy.cpp
-    src/sounddevice.cpp
-    src/fx.cpp
-    src/sound.cpp
-    src/netmsg.cpp
-    src/reports.cpp
-    src/console.cpp
-    src/statwin.cpp
-    src/credits.cpp
-    src/radius.cpp
-    src/game.cpp
-    src/control.cpp
-    src/setup.cpp
-    src/social.cpp
-    src/sort.cpp
-    src/colortables.cpp
-    src/game_calendar.cpp
-    src/icons.cpp
-    src/interface.cpp
-    src/map.cpp
-    src/zoom.cpp
-    src/map_grid.cpp
-    src/mapwin.cpp
-    src/mapwin_terrain.cpp
-    src/cursors.cpp
-    src/daemon.cpp
-    src/prefwin.cpp
-    src/newtechwin.cpp
-    src/console_commands.cpp
-    src/terraforming_actions.cpp
-    src/world.cpp
-    src/datalink.cpp
-    src/deswin.cpp
-    src/diplowin.cpp
-    src/energy.cpp
-    src/infowin.cpp
-    src/messagewin.cpp
-    src/netwin.cpp
-    src/socwin.cpp
-    src/vehdraw.cpp
+    game/init.cpp
+    game/language.cpp
+    game/prefs.cpp
+    game/base.cpp
+    game/base_build.cpp
+    game/faction.cpp
+    game/danger.cpp
+    game/aggression.cpp
+    game/score.cpp
+    game/tutor.cpp
+    game/file_header.cpp
+    game/veh.cpp
+    game/goals.cpp
+    game/orders.cpp
+    game/battle.cpp
+    game/stack.cpp
+    game/enemy.cpp
+    game/sounddevice.cpp
+    game/fx.cpp
+    game/sound.cpp
+    game/netmsg.cpp
+    game/reports.cpp
+    game/console.cpp
+    game/statwin.cpp
+    game/credits.cpp
+    game/radius.cpp
+    game/game.cpp
+    game/control.cpp
+    game/setup.cpp
+    game/social.cpp
+    game/sort.cpp
+    game/colortables.cpp
+    game/game_calendar.cpp
+    game/icons.cpp
+    game/interface.cpp
+    game/map.cpp
+    game/zoom.cpp
+    game/map_grid.cpp
+    game/mapwin.cpp
+    game/mapwin_terrain.cpp
+    game/cursors.cpp
+    game/daemon.cpp
+    game/prefwin.cpp
+    game/newtechwin.cpp
+    game/console_commands.cpp
+    game/terraforming_actions.cpp
+    game/world.cpp
+    game/datalink.cpp
+    game/deswin.cpp
+    game/diplowin.cpp
+    game/energy.cpp
+    game/infowin.cpp
+    game/messagewin.cpp
+    game/netwin.cpp
+    game/socwin.cpp
+    game/vehdraw.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")
 # Application arithmetic and text utilities use the established frame profile.
 # The remaining General helpers retain their existing source recipe.
-set_source_files_properties(src/application_math.cpp src/bitmask.cpp 
+set_source_files_properties(game/application_math.cpp game/bitmask.cpp 
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Terraforming providers and actions retain their pinned EBP-based frames.
-set_property(SOURCE src/terraforming_actions.cpp APPEND PROPERTY COMPILE_OPTIONS "/Oy-")
+set_property(SOURCE game/terraforming_actions.cpp APPEND PROPERTY COMPILE_OPTIONS "/Oy-")
 add_executable(OpenSMACX ${OPENSMACX_SOURCES})
-add_subdirectory(src/uv)
-add_subdirectory(src/unrecovered)
-set_property(SOURCE src/unrecovered/movie_request.cpp APPEND PROPERTY COMPILE_OPTIONS "/Gy")
+add_subdirectory(libs/uv)
+add_subdirectory(libs/uv/unrecovered)
+set_property(SOURCE libs/uv/unrecovered/movie_request.cpp APPEND PROPERTY COMPILE_OPTIONS "/Gy")
 
 # RC creates icon group 101 and its nine images. LINK consumes the .res
 # through the VC6 resource converter.
 set(icon_res "${CMAKE_CURRENT_BINARY_DIR}/terranx.res")
 set(rc_wrapper "${CMAKE_CURRENT_SOURCE_DIR}/recovery/environment/vc6-rc")
-configure_file(src/terranx.ico terranx.ico COPYONLY)
-configure_file(src/terranx.rc terranx.rc COPYONLY)
+configure_file(game/terranx.ico terranx.ico COPYONLY)
+configure_file(game/terranx.rc terranx.rc COPYONLY)
 add_custom_command(OUTPUT "${icon_res}"
     COMMAND "${CMAKE_COMMAND}" -E env "VC6_ROOT=${VC6_ROOT}"
             "${rc_wrapper}" /fo terranx.res terranx.rc
@@ -607,7 +608,7 @@ add_custom_command(OUTPUT "${icon_res}"
     VERBATIM)
 # The original names the module in an empty PE export directory. Pass RC
 # output after the compiled objects, before LINK generates the export object.
-configure_file(src/terranx.def terranx.def COPYONLY)
+configure_file(game/terranx.def terranx.def COPYONLY)
 add_custom_target(terranx_resources DEPENDS "${icon_res}")
 add_dependencies(OpenSMACX terranx_resources)
 set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS
@@ -666,17 +667,17 @@ if(NOT OPENSMACX_TERRAIN_RESULT EQUAL 0)
     message(FATAL_ERROR "Table generation failed: ${OPENSMACX_TERRAIN_ERROR}")
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    "${table_reference}" "${CMAKE_CURRENT_SOURCE_DIR}/src/IMAGE_PIN"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/game.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/mapwin.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/interface_assets.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/mapwin_terrain.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/map.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/map_grid.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/uv/movie_media_decoder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/caviar/caviar_angles.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/jackal/graphicwin.cpp"
+    "${table_reference}" "${CMAKE_CURRENT_SOURCE_DIR}/game/IMAGE_PIN"
+    "${CMAKE_CURRENT_SOURCE_DIR}/game/game.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/game/mapwin.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/game/interface_assets.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/game/mapwin_terrain.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/game/map.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/game/map_grid.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/libs/uv/movie_media_decoder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/libs/caviar/caviar_angles.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/libs/jackal/graphicwin.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/recovery/terrain_data.py")
-target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}" src/uv)
+target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}" libs/uv)
 target_include_directories(uv PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
 target_include_directories(caviar PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
 target_include_directories(jackal PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
@@ -728,8 +729,8 @@ target_link_options(OpenSMACX PRIVATE
     # The original retains absolute-pointer fixups. VC6's nonincremental
     # Release link otherwise drops them even when instruction operands agree.
     "/FIXED:NO"
-    # The Caviar renderers patch their own immediates (src/caviar/caviar_part_*.asm,
-    # src/caviar/caviar_shadow_*.asm): the original's _SELFMOD section is execute,
+    # The Caviar renderers patch their own immediates (libs/caviar/caviar_part_*.asm,
+    # libs/caviar/caviar_shadow_*.asm): the original's _SELFMOD section is execute,
     # read and write (0xE0000020).
     "/SECTION:_SELFMOD,ERW"
     # Capture final-pass input labels separately from the debugger map. The
@@ -806,7 +807,7 @@ add_custom_command(TARGET OpenSMACX POST_BUILD
 # NO `CXX_STANDARD`. It said 11, which was never true of anything here: cl
 # 12.00.8168 predates every `/std:` switch, this file already sets
 # CMAKE_CXX_STANDARD_DEFAULT to nothing for that reason, and the C++11
-# spellings the tree uses arrive as macros from src/vc6_compat.h. CMake could
+# spellings the tree uses arrive as macros from game/vc6_compat.h. CMake could
 # only honour it by passing a flag VC6 has never heard of, so with
 # `CXX_STANDARD_REQUIRED YES` beside it the setting was one CMake upgrade away
 # from failing the configure over a standard nothing was asking for.
@@ -817,7 +818,7 @@ set_target_properties(OpenSMACX PROPERTIES
 # VC6 is the only compiler, so its warning level is unconditional rather than
 # a branch. The GNU warning set that used to sit here went with the toolchain.
 #
-# There is no module definition file any more. src/OpenSMACX.def was never
+# There is no module definition file any more. game/OpenSMACX.def was never
 # linked here - every line in it was an ALIAS bridging an Itanium-mangled GCC
 # symbol to the MSVC name the patched image imported, and cl 12.00.8168 emits
 # the MSVC name directly - so it described symbols this build does not produce.
@@ -858,7 +859,7 @@ function(opensmacx_apply_optimization target)
         endif()
         cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${target_dir}" OUTPUT_VARIABLE absolute)
         get_property(existing SOURCE "${absolute}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS)
-        if(absolute MATCHES "/src/uv/[^/]+[.]cpp$")
+        if(absolute MATCHES "/libs/uv/[^/]+[.]cpp$")
             # The uV player uses intrinsics and only explicit inlining.
             # /Gf emits the 101 DirectDraw and setup strings in reverse
             # initializer order, followed by the lookup fallback literal.

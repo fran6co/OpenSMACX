@@ -3,9 +3,9 @@ import sys,os
 S=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0,S); import fe
 unit,srcp,addr=sys.argv[1],sys.argv[2],int(sys.argv[3],16)
-# accept `picktech`, `picktech.cpp`, `src/picktech.cpp` or a unit in a subdirectory (`listbox.cpp` -> src/jackal/listbox.cpp)
+# accept `picktech`, `picktech.cpp`, `game/picktech.cpp` or a unit in a subdirectory (`listbox.cpp` -> libs/jackal/listbox.cpp)
 if not unit.endswith(('.cpp','.c')): unit+='.cpp'
-unit=unit if unit.startswith('src/') else 'src/'+unit
+unit=unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
 if not fe.compile_cmd(unit):
     fe.compile_cmd(unit); hits=[k[len(fe.R)+1:] for k in fe._CC if os.path.basename(k)==os.path.basename(unit)]
     if len(hits)!=1: sys.exit('unit %s not in compile_commands (%s)'%(unit,', '.join(hits) or 'no basename match'))

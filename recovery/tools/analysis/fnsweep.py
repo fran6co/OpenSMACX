@@ -144,7 +144,7 @@ def sweep(unit, addr, t, names, base, jobs, verbose=True, arm=None, only=None):
 
 def main():
     a = sys.argv[1:]
-    unit = a[0]; unit = unit[4:] if unit.startswith('src/') else unit; addr = int(a[1], 16)
+    unit = a[0]; unit = unit[4:] if unit.startswith(('game/', 'libs/')) else unit; addr = int(a[1], 16)
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
     names = opt('--rules', DEFAULT).split(','); arm = opt('--armwo')
     steps = int(opt('--steps', '1')); out = opt('--json')

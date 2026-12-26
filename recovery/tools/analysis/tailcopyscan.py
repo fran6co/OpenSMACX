@@ -220,7 +220,7 @@ def main():
         else:
             cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
             for e in cc:
-                if not e['file'].startswith(fe.MAIN + '/src/'):
+                if not e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/')):
                     continue
                 u = e['file'][len(fe.MAIN) + 1:]
                 try:
@@ -257,7 +257,7 @@ def main():
         if a.json:
             json.dump(allr, open(a.json, 'w'), indent=0)
         return
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     text = open(src, encoding='latin-1').read()
     addrs = ts.markers(text) if a.all else [int(x, 16) for x in a.addr.split(',')]

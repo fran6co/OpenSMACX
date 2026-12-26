@@ -588,7 +588,7 @@ def main():
         ok = moved
     tbf = None
     if a.repeat:
-        tbf = {p: open(p, encoding='latin-1').read() for p in glob.glob(R + '/src/**/*.cpp', recursive=True)}
+        tbf = {p: open(p, encoding='latin-1').read() for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)]}
     for rank, (cand, kind, r, vt) in enumerate(ok[:a.top]):
         seg = ' '.join(text[cand['a']:cand['b']].split())
         mark = '<' if score(r) < bs else ('=' if score(r) == bs else ' ')

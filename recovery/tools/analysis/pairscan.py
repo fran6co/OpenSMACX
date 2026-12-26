@@ -37,7 +37,7 @@ def main():
     ap.add_argument('--pfx', type=int, default=int(os.environ.get('FE_PFX_BASE', '21')))
     ap.add_argument('--sites', action='store_true')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = os.path.abspath(a.src) if a.src else R + '/' + unit
     addr = int(a.addr, 16)
     text = open(src, encoding='latin-1').read()

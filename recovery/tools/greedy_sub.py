@@ -4,7 +4,7 @@ Try each occurrence of <regex> in the unit as a single substitution; accept it w
 lost and the unit's total diff (over all markers) drops. Run under `uv run python`."""
 import sys,re,os
 S=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,S); import fe
-unit=sys.argv[1]; unit=unit if unit.startswith('src/') else 'src/'+unit
+unit=sys.argv[1]; unit=unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
 rx=re.compile(sys.argv[2]); rep=sys.argv[3]
 define=sys.argv[sys.argv.index('--define')+1] if '--define' in sys.argv else None
 path=fe.R+'/'+unit; text=open(path,encoding='latin-1').read()

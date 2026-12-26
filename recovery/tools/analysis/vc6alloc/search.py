@@ -614,7 +614,7 @@ def fam(step):
 def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_state=120, secs=None, gens=GENS, verbose=True,
            rowsw=int(os.environ.get('SR_ROWSW', '3'))):
     t_start = time.time()
-    unit = unit if unit.startswith('src/') else 'src/' + unit
+    unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     base = R.run([(unit, addr, t0, 'base')])[0]
     log = dict(unit=unit, addr='0x%08X' % addr, base=base, evals=1, levels=[])
     if base is None or 'error' in base:
@@ -851,7 +851,7 @@ def unit_lost(unit, t, nt, addr):
 
 
 def unit_text(unit, src=None):
-    unit = unit if unit.startswith('src/') else 'src/' + unit
+    unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     return unit, open(src or (fe.R + '/' + unit), encoding='latin-1').read()
 
 

@@ -1467,7 +1467,7 @@ tail of the arm that lost the registers (they sit at the end of that block),
 and the other arm's ordinary jumps go to the join label behind them. It
 exists whenever the losing arm falls through into the join.
 
-can_terraform 0x00565320 (current source, trace of `src/enemy.cpp`): 76
+can_terraform 0x00565320 (current source, trace of `game/enemy.cpp`): 76
 blocks end in edge reloads, 34 of them with two to five; **all 34 are in
 ascending id** (for example `_order#21 _rainfall#23 _bonus#2c _crop#2e`,
 then a temporary `#3f`). pulldown_update 0x005F9F60 is in a Jackal unit
@@ -1593,7 +1593,7 @@ the end, lea against add-in-place with both operands live.
 
 ## 27. SP3 back end (Jackal units): same code, other addresses
 
-`~/opt/vc6sp3/BIN/C2.DLL` (build 8447, used by the 67 `src/jackal/*.cpp`
+`~/opt/vc6sp3/BIN/C2.DLL` (build 8447, used by the 67 `libs/jackal/*.cpp`
 units whose recipe carries `--compiler=vc6sp3`) has the same size as the
 RTM C2.DLL but a different function layout. `vc6trace/c2match.py` finds an
 instruction of one build in the other by its neighbourhood (n-grams of
@@ -1666,7 +1666,7 @@ which RTM and SP3 share; the cache key is now a content hash.
 `del`, `sweep`, `drop`, `reload`, `asg`; about as long as one traced
 compile) and replays section 21 for any pad without compiling:
 
-    uv run python idsim.py trace <scratch> src/console_commands.cpp 0x004E2000 --tag ctm
+    uv run python idsim.py trace <scratch> game/console_commands.cpp 0x004E2000 --tag ctm
     uv run python idsim.py show  <scratch>/trace/ctm.log       constants, addresses, sweep, webs, id-ordered groups
     uv run python idsim.py pads  <scratch>/trace/ctm.log [--observed "0,4-18,..."]
     uv run python idsim.py fit   <scratch>/trace/ctm.log --observed "0,4-18,..."
@@ -6976,7 +6976,7 @@ spot_all results (img 475 / 35):
 | same in while(1) + trailing break, one variable | 475 / 36 | 1115 |
 | `for` with a leading `if (v < 0) break;` | 475 / 35, guards gone | 1127 |
 
-- The do/while row is applied in src/stack.cpp. From 0x5B6DED to 0x5B6EDC its jumps and registers match the
+- The do/while row is applied in game/stack.cpp. From 0x5B6DED to 0x5B6EDC its jumps and registers match the
   image. The only differences left in that range are stack-slot offsets (the `[ebp-0x20]` against
   `[ebp-0x1c]` family), which belong to frame layout, not to this loop.
 - The remaining jseq hunks (an extra `jmp` at +3a5, and 0x5B88B8's `jmp` that we lack) are in other parts of
@@ -7933,9 +7933,9 @@ Still open:
 - f9298747be reverted the probe_time marker only because the target became ambiguous with the component.
 - The fix is a claim-ownership move, for the coordinator:
   - move the `ORIGINAL: 0x005A58D0 ... BYTE_EXACT` marker verbatim from recovery/components/winmm.recovery.h to
-    probe_time in src/probe.cpp;
+    probe_time in game/probe.cpp;
   - retire the winmm component and its recovery/project.json archive entry;
-  - then `recover correct-symbol 0x005A58D0 --in src/probe.cpp --to ?probe_time@@YAKXZ --allow-identity-change`.
+  - then `recover correct-symbol 0x005A58D0 --in game/probe.cpp --to ?probe_time@@YAKXZ --allow-identity-change`.
 
 **pow and acos.** No function with switch data calls pow (0x00646A99, `__CIpow` 0x00646A80) or acos
 (0x00647AC4, `__CIacos` 0x00647AB0). The callers are Gamma::adjust_palette, Gamma::adjust_pal and sub_63fca0
@@ -10174,7 +10174,7 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - q3 is the Mac twin's form (one store after the if, synch__9NetDaemonFsiiiPcis cbe88-cbeb4). It removes the tailcopy stand-in of a64339adda.
   - Without the copy, b115's n_b drops, as the w2b r42 note says. Combined with p12's missing temporary, header's loop-top piece is no longer served.
   - header is then loaded from its home at each loop-top use, as at image 0x53339A and 0x5333E1. a3's region cut comes back (#2b/#2a).
-- **Landed** (src/daemon.cpp): the single store, plus `total - 1u` at the 0x12, 0x14 and chunk_done tests marked `WORKAROUND(type)`.
+- **Landed** (game/daemon.cpp): the single store, plus `total - 1u` at the 0x12, 0x14 and chunk_done tests marked `WORKAROUND(type)`.
   - synch stays at rung 5 (slots; p12 alone was rung 4), 256 -> 390 rows; slot references changed 16 -> 18.
   - Frame 0x7c equals the image's. No CSE temporary is stored any more (the -0x14/-0x20 slot is gone).
   - The three tests have the image's instruction sequence (`mov; mov; dec; movsx; cmp`).
@@ -10308,7 +10308,7 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
 
   - pi has 3 rows fewer, but it puts a load ahead of the branch. The Mac twin (synch__9NetDaemonFsiiiPcis cbe60-cbe78) tests `total == 1` before its single `lwz r27,0xe0(r1)`, so pi contradicts it. pb is consistent with it if the Mac compiler cross-jumped the two equal stores into its join.
   - The outgoing branch keeps its single store: duplicating it there (pb2, pb3) loses.
-- **Landed** (src/daemon.cpp, pb): synch stays at rung 5. EH, calls, frame 0x7c and layout are unchanged. 390 -> 313 rows.
+- **Landed** (game/daemon.cpp, pb): synch stays at rung 5. EH, calls, frame 0x7c and layout are unchanged. 390 -> 313 rows.
   - Entry: `mov edi,ecx` and one store of `this` (to -0x14; the image uses -0x18). `this` has 5 slot references, as in the image (30 before).
   - Per-offset slot references (image/ours): total at -4 now 10/10 (10/30 before), header at -8 9/8 (9/15), length at +0xc 22/20 (22/12).
   - Still off: remainder has its own slot -0x30 (2 references; the image uses -0x10 with 6). The staging slots -0x28/-0x24 (image 10/4) read 3/9, the same pair at swapped offsets.
@@ -10353,7 +10353,7 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   | u6 | outgoing if with arms swapped (positive test) | 562 | tmp600#98 | #55 at pass 11 |
 
   - u1 and u2 also change the instructions of the remainder computation, so neither is faithful. u3 confirms that a remainder reference less in b108 is the right size, but it reorders the image's tests.
-- **The -0x28/-0x24 pair is not a tie.** It is the 0x8D loop's two induction variables. The image keeps the k*0xD4 IV in a2's home +0xc (0x533F46-0x533F61, shared with length) and the staging pointer at -0x28. Ours has them at -0x20/-0x24. This is the open w1 r45-r47 item (the comment above `field_1BBC_` in src/daemon.cpp), not a slotpack tie. It follows from the 0x8D loop's register/IV choice, not from the loop top.
+- **The -0x28/-0x24 pair is not a tie.** It is the 0x8D loop's two induction variables. The image keeps the k*0xD4 IV in a2's home +0xc (0x533F46-0x533F61, shared with length) and the staging pointer at -0x28. Ours has them at -0x20/-0x24. This is the open w1 r45-r47 item (the comment above `field_1BBC_` in game/daemon.cpp), not a slotpack tie. It follows from the 0x8D loop's register/IV choice, not from the loop top.
 - **Gap, for the tools.** A faithful spelling must move one pass-9 decision: remainder#57 below tmp600#98, or remainder#57 not a whole web at pass 9. No body spelling tried does this.
   - deltasearch sizes it, but it has no "new candidate" move for i or a3 that would occupy esi/edx. It would need to predict which existing web (i#56 or a3#6e) is served early, over b105-b120, when given a priority change.
   - passmodel `predict` would need non-literal edits (a reference moved between blocks) to screen the b108/b117/b121 options without compiles.
@@ -13129,7 +13129,7 @@ battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
 ### 100.32 Round 132: an x,y,w,h box gives fill's `(b - t) + t - 1` but not its registers; tech_rate's `unnote` is b54's candidate count (w1k r132, 2026-12-04) **[fe decks on main's tree, lanes 0-5: fill 15 spellings (w1k/r131/d7-d9.py), tech_rate 18 (tr1-tr3.py), results in w1k/r131/v/; W7l r2 tracecorpus of tech.cpp (block refs, serve scores); `deltasearch solve` on tech_rate; no src change lands]**
 
 - **GraphicWin::fill 0x5D5350 (22).**
-  - No x,y,w,h rectangle type exists in src/jackal (headers grepped; only Video's codec parameters have width/height).
+  - No x,y,w,h rectangle type exists in libs/jackal (headers grepped; only Video's codec parameters have width/height).
   - A local `struct { int x, y, w, h; }`, filled from area with `w = rect_width(area)` and called as `map_colors(box.x, box.y, box.w + box.x - 1, box.h + box.y - 1, table)`, is the first spelling that gives the image's arithmetic: `sub esi,ecx; lea esi,[esi+ecx-1]`, i.e. `(b - t) + t - 1`, unfolded. This holds for six field orders and associations (33; one store order gives 39).
   - It still misses on two counts:
     - the field defs come before the table push, so table takes ebx and the edges esi/edx;
@@ -15821,7 +15821,7 @@ block ranges).
 
 Nothing lands in C++.
 
-### 102.32 Round 6 (W3n): the two register differences near the vector_dist expansion are colouring picks, not round-robin temporaries and not spellings; neither depends on the pass order of the §102.31 takers (w3n r3, 2026-12-04, open) **[fe probes on enemy_strategy (lane 22): 5 spellings of the two-argument `vector_dist` body and 3 of the four-argument wrapper (src/map.h in the w3 worktree only, restored), 1 of enemy.cpp L637; traced: full vc6trace dump of enemy.cpp 0x561080 (lane 25, RTM; default hooks incl. tneed/tgot, pick, score, assign; `w3n/r3/dump.txt.gz`, sections cut to `w3n/r3/temps.txt` (regasg) and `w3n/r3/serve.txt` (serving order); raw log deleted)]**
+### 102.32 Round 6 (W3n): the two register differences near the vector_dist expansion are colouring picks, not round-robin temporaries and not spellings; neither depends on the pass order of the §102.31 takers (w3n r3, 2026-12-04, open) **[fe probes on enemy_strategy (lane 22): 5 spellings of the two-argument `vector_dist` body and 3 of the four-argument wrapper (game/map.h in the w3 worktree only, restored), 1 of enemy.cpp L637; traced: full vc6trace dump of enemy.cpp 0x561080 (lane 25, RTM; default hooks incl. tneed/tgot, pick, score, assign; `w3n/r3/dump.txt.gz`, sections cut to `w3n/r3/temps.txt` (regasg) and `w3n/r3/serve.txt` (serving order); raw log deleted)]**
 
 **Spellings (rows, enemy_strategy).** Two-argument body: `(x_distance + y_distance)`, the sum written back into
 x_distance or y_distance, `x_distance += y_distance` first: 1475, identical code (the front end folds them).
@@ -18066,7 +18066,7 @@ These are the three class-b rung-4 rows of the 2026-12-03 census (summary.md), t
 - The vc6trace schedsec crash (`v[3]` a str) does not reproduce. Re-tracing time_warp on the old and the new source reports fine. In the crash, the debugger printed a numeric operand as `"text"`, and parse() keeps the text in place of the number.
 - schedsec now sets string values among the first 6 operands of the scheduler records (slat/shgt/siss/sedge/sedgn/swin) to None.
 - slotmodel.run_trace falls back to the fresh raw log after a report Traceback, as slotpack.check_one already does, and prints stderr on a real failure.
-- Smoke test: `slotpack.py need src/setup.cpp 0x5AEDE0` runs clean, and report() completes on a log with injected string operands.
+- Smoke test: `slotpack.py need game/setup.cpp 0x5AEDE0` runs clean, and report() completes on a log with injected string operands.
 - time_warp was the only census function whose slot step failed.
 
 **time_warp (156 rows after §106.7):**
@@ -23178,7 +23178,7 @@ Result: no source change lands; battle_fight stays at 1523 rows, rung 4. The tie
 
 ## 147 kt: order_veh entry order and abil_index temporaries (1623 -> 1544); the key tie has no source lever (r82 kt)
 
-order_veh 0x005947C0 (src/orders.cpp), base wip ccd50b42c1: 1623 rows, rung 4 -> 1544, rung 4.
+order_veh 0x005947C0 (game/orders.cpp), base wip ccd50b42c1: 1623 rows, rung 4 -> 1544, rung 4.
 
 - **prioties `key` tie (`_owner#1ec` / `_target_veh#1f0`, prio 64, block 471 = second SPOTTED
   block).** The key is the ordinal of the LAST definition in the liveness walk, and the walk follows
@@ -23575,7 +23575,7 @@ battle.cpp, orders.cpp (order_veh moved to another worker).
   proto_armor is last read inside the refit switch loop (L2477), so the role merge is lifetime-safe. Spelled as a
   marked WORKAROUND(decl) reuse of proto_armor: slotpack membership moves 12 -> 9, fe 102 -> 96, rung 4 unchanged
   (blocks and jumps equal), relchk only the pre-existing 6 PERM rows (ai_power/ai_fight load order), argchk 0/186,
-  feall src/veh.cpp: only consider_designs moves (32 exact unchanged).
+  feall game/veh.cpp: only consider_designs moves (32 exact unchanged).
 - Rung 4 is still the edge-reload group at 0x581BE5: `_armor_id#182` (land_armor through the inlined armor_budget)
   must be numbered before `_weapon#94`. idorder solve names pre-const, extra -4 deletions or a later weapon
   declaration; no spelling realises them: a land_weapon local (271), a first-loop index `int w` (185-191), dead

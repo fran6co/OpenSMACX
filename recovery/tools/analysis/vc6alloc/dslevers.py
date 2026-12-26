@@ -937,7 +937,7 @@ def setup_facts(a):
     block levers, census focus lines) or none (`--wide` only). Each fact: {kind: prio- | prio+ | apart | block | drop |
     count- | count+ | order | layout | wide, names: [locals], lines: [file lines], own: [lines], label, text}"""
     addr = int(a.addr, 16)
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     path = a.src or (R + '/' + unit)
     L = open(path, encoding='latin-1').read().split('\n')
     sp = RR.fn_span(L, addr)
@@ -1286,7 +1286,7 @@ def ssa_verdict(fa, fb):
 def guard(J, todo, jobs=8):
     """{variant path: (verdict, detail)} for the variants against J's base"""
     S = ssa()
-    rel = J['unit'] if J['unit'].startswith('src/') else 'src/' + J['unit']
+    rel = J['unit'] if J['unit'].startswith(('game/', 'libs/')) else 'game/' + J['unit']
     root = S.export(None)
     mark = '0x%08X' % J['addr']
 
@@ -1494,7 +1494,7 @@ def cmd_equiv(a):
     S = ssa()
     todo = [v for v in J['variants'] if os.path.basename(v['path'])[:-4] in a.names]
     res = guard(J, todo, a.guard_jobs)
-    rel = J['unit'] if J['unit'].startswith('src/') else 'src/' + J['unit']
+    rel = J['unit'] if J['unit'].startswith(('game/', 'libs/')) else 'game/' + J['unit']
     root, mark = S.export(None), '0x%08X' % J['addr']
     for v in todo:
         vd = res[v['path']]

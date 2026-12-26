@@ -10,9 +10,9 @@ a=ap.parse_args()
 R=os.path.abspath(a.root); FE=R+'/recovery/tools/fe.py' if os.path.exists(R+'/recovery/tools/fe.py') else S+'/fe.py'
 MAIN=os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R+'/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
 cc=json.load(open(MAIN+'/build/compile_commands.json'))
-units=[e['file'][len(MAIN)+1:] for e in cc if e['file'].startswith(MAIN+'/src/')]
+units=[e['file'][len(MAIN)+1:] for e in cc if e['file'].startswith((MAIN + '/game/', MAIN + '/libs/'))]
 if R!=MAIN and os.path.exists(R+'/build/compile_commands.json'):  # units a regroup created in this worktree
-    units+=[e['file'][len(R)+1:] for e in json.load(open(R+'/build/compile_commands.json')) if e['file'].startswith(R+'/src/') and e['file'][len(R)+1:] not in units]
+    units+=[e['file'][len(R)+1:] for e in json.load(open(R+'/build/compile_commands.json')) if e['file'].startswith((R + '/game/', R + '/libs/')) and e['file'][len(R)+1:] not in units]
 if a.units: units=[u for u in units if u in a.units or os.path.basename(u) in a.units]
 work=[]
 for u in units:

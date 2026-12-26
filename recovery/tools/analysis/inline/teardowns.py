@@ -100,7 +100,7 @@ def main():
     ap.add_argument('first', nargs='?', default='?close@Popup')
     ap.add_argument('--src')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = a.src or fe.R + '/' + unit
     text = open(src, encoding='latin-1').read()
     sym, lo, hi = fe.ident(text, int(a.addr, 16))

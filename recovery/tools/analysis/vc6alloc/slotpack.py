@@ -47,7 +47,7 @@ import slotmodel as SM
 
 ROOT = os.path.abspath(os.path.join(H, '../../../..'))
 MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
-SKIP_UNITS = ('src/jackal/caviar', 'src/caviar/', 'src/uv/')   # VC5 / separately built units
+SKIP_UNITS = ('src/jackal/caviar', 'libs/caviar/', 'libs/uv/')   # VC5 / separately built units
 
 
 def load(path):

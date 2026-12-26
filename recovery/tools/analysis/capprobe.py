@@ -44,7 +44,7 @@ def main():
     ap.add_argument('--src')
     ap.add_argument('--decl', default='')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     d = probe(unit, int(a.addr, 16), a.expr, a.src and os.path.abspath(a.src), a.decl)
     if 'error' in d:
         print('COMPILE FAIL', d['error'])

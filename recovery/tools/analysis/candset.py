@@ -840,7 +840,7 @@ def main():
         import json as _j
         cc = _j.load(open(fe.R + '/build/compile_commands.json'))
         allu = sorted({os.path.relpath(e['file'], fe.R) for e in cc if os.path.relpath(e['file'], fe.R).startswith('src/')})
-        units = [u if u.startswith('src/') else 'src/' + u for u in a.units] or allu
+        units = [u if u.startswith(('game/', 'libs/')) else 'game/' + u for u in a.units] or allu
         opts_list = []
         for s in a.opts or ['bytepref=0', 'bytepref=1']:
             d = {}
@@ -863,7 +863,7 @@ def main():
     for kv in filter(None, a.opt.split(',')):
         k, v = kv.split('=')
         OPT[k] = type(OPT[k])(int(v)) if not isinstance(OPT[k], str) else v
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = int(a.addr, 16)
     src = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     text = open(src, encoding='latin-1').read()

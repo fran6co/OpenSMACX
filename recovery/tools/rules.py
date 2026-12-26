@@ -225,7 +225,7 @@ def _inlines():
     if _INL is None:
         import glob
         _INL={}
-        for hp in glob.glob(R+'/src/**/*.h',recursive=True):
+        for hp in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]:
             ht=open(hp,encoding='latin-1').read()
             for m in re.finditer(r'(?:^|\n)(?:MEASURED )?(?:static )?inline [\w \*&:<>]+?\b(?:__cdecl )?(\w+)\(([^()]*)\) \{\s*return ([^;{}]+);\s*\}',ht):
                 if '::' in m.group(0).split('(')[0]: continue
@@ -520,7 +520,7 @@ def rule_elsegoto(t,mt,pos):
         yield (s,g.end(),'if ('+neg(cond)+') goto '+g.group(1)+';'+t[b0+1:b1],'elsegoto')
 RULES['gotoelse']=rule_gotoelse; RULES['elsegoto']=rule_elsegoto
 def main():
-    rule=RULES[sys.argv[1]]; unit=sys.argv[2]; unit=unit if unit.startswith('src/') else 'src/'+unit; pfx=sys.argv[3]
+    rule=RULES[sys.argv[1]]; unit=sys.argv[2]; unit=unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit; pfx=sys.argv[3]
     path=R+'/'+unit; text=open(path,encoding='latin-1').read()
     addrs=[int(m.group(1),16) for m in MARK.finditer(text)]
     tmp=fe.SCR+'/rule_%s_%s.cpp'%(os.path.basename(unit).replace('.','_'),pfx)

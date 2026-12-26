@@ -11,7 +11,7 @@ def run(a):
     k,n=a
     p='%s/p%d.cpp'%(d,n); open(p,'w').write('\n'.join(T[:n-1]+['    '+stmt]+T[n-1:]))
     env=dict(os.environ,FE_PFX_BASE=str(2+k%5))
-    o=subprocess.run([sys.executable,'recovery/tools/objdis.py','src/enemy.cpp',p,'0x0056B5B0'],capture_output=True,text=True,env=env).stdout
+    o=subprocess.run([sys.executable,'recovery/tools/objdis.py','game/enemy.cpp',p,'0x0056B5B0'],capture_output=True,text=True,env=env).stdout
     os.remove(p)
     return n,len(re.findall(needle,o)),o.count('\n')
 import threading

@@ -1,4 +1,4 @@
-"""Write src/unrecovered/caviar_*_dropped.inc: invented filler, never recovered source.
+"""Write libs/caviar/unrecovered/caviar_*_dropped.inc: invented filler, never recovered source.
 
 LINK 6 picks one of several identical functions by an unstable sort over every
 droppable function, including those it drops. The original Caviar library had
@@ -19,7 +19,7 @@ UNITS = ("geometry", "loader", "scene")
 HEADER = """/*
  * NOT RECOVERED SOURCE. INVENTED FILLER, written by recovery/tools/unrecovered.py.
  *
- * Included at the end of src/caviar/caviar_%(unit)s.cpp. The original Caviar
+ * Included at the end of libs/caviar/caviar_%(unit)s.cpp. The original Caviar
  * library held functions that the game never used. LINK dropped them, so the
  * image holds no byte of them, but their number and sizes decided which copy of
  * other identical functions it kept. These functions make LINK choose the copies

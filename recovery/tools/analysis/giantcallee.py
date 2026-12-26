@@ -104,7 +104,7 @@ def sig_params(sig):
 
 def load_markers():
     out = []
-    files = sorted(glob.glob(R + '/src/**/*.cpp', recursive=True) + glob.glob(R + '/src/**/*.h', recursive=True))
+    files = sorted([q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)])
     texts = {}
     for p in files:
         t = open(p, encoding='latin-1').read()
@@ -328,7 +328,7 @@ def host_index(mks, texts):
 
 def probes():
     n = collections.Counter()
-    for p in sorted(glob.glob(R + '/src/**/*.cpp', recursive=True) + glob.glob(R + '/src/**/*.h', recursive=True)):
+    for p in sorted([q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]):
         for ln in open(p, encoding='latin-1'):
             s = ln.split('//')[0]
             for m in PROBE_RE.finditer(s):

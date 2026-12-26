@@ -24,4 +24,4 @@ if __name__ == '__main__':
     for k, t in DECK:
         p = '%s/%s.cpp' % (d, k); open(p, 'w', encoding='latin-1').write(t)
         print(k, ' '.join(L.marks(L.ours(p))))
-    for w, dd, ex, k in perm.run_deck('src/console.cpp', '0x005178C0', DECK, jobs=2): print(dd, k)
+    for w, dd, ex, k in perm.run_deck('game/console.cpp', '0x005178C0', DECK, jobs=2): print(dd, k)

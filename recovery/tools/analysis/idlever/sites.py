@@ -95,7 +95,7 @@ def main():
                     'placed between its declaration and its first mention (draw_ops: `(void)(icon.left);`)')
     ap.add_argument('--list', action='store_true'); ap.add_argument('--top', type=int, default=10); ap.add_argument('--ctx', type=int, default=0, help='also N statements before each site')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = a.addr.upper().replace('0X', '').zfill(8)
     path = a.src or (R + '/' + unit); pfx = int(os.environ.get('FE_PFX_BASE', '0'))
     text = open(path, encoding='latin-1').read()

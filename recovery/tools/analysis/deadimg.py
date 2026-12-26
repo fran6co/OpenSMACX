@@ -184,7 +184,7 @@ def leads(di, do):
 
 
 def one_fn(unit, addr, src=None, show_all=False):
-    unit = unit if unit.startswith('src/') else 'src/' + unit
+    unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     path = src or R + '/' + unit; text = open(path, encoding='latin-1').read()
     c, _ = fe.compile_unit(unit, path, fe.PFX)
     r = sides(c, text, addr)

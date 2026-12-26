@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ksweep_all.py <unit> <0xADDR[,..]> [--pos top,diff,mid,q3] [--max 41] [--json OUT] [--show] [--src ALT.cpp] [--min K0] [--step S]
-       ksweep_all.py --list FILE [--json OUT] ...      (FILE: lines `unit addr`, e.g. src/tech.cpp 005BA0E0)
+       ksweep_all.py --list FILE [--json OUT] ...      (FILE: lines `unit addr`, e.g. game/tech.cpp 005BA0E0)
        ksweep_all.py --write <unit> <0xADDR> <pos> <K>  (insert the WORKAROUND(decl) block in the worktree source)
 Local-counter tie screen (MATCHING_GUIDE 3.4, "imul operand order is a local-counter tie"): VC6 breaks some
 allocation/scheduling ties by a per-function counter of defined locals (first-reference order, window of 32), so K

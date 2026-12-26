@@ -5,7 +5,7 @@ os.environ['FE_SLIM']='0'   # full compiles only: the reduced unit does not keep
 S=os.path.dirname(os.path.abspath(__file__))
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0,S); import perm
-unit=sys.argv[1] if sys.argv[1].startswith('src/') else 'src/'+sys.argv[1]; addr=sys.argv[2]
+unit=sys.argv[1] if sys.argv[1].startswith(('game/', 'libs/')) else 'game/' + sys.argv[1]; addr=sys.argv[2]
 src=open(R+'/'+unit,encoding='latin-1').read()
 m=src.index('// ORIGINAL: 0x%08X'%int(addr,16))
 # back up to the start of an enclosing block comment if the marker sits inside one

@@ -118,7 +118,7 @@ def _terrain_initializer(root: Path, original: Path | None, output: Path, *,
             or binding not in read_objects(root, pin)):
         raise ValueError('terrain initializer inputs changed during generation')
     artifact_parent(root, output.parent.relative_to(root).as_posix(),
-                    excluded_roots=('src', 'recovery', 'cmake'))
+                    excluded_roots=('game', 'libs', 'recovery', 'cmake'))
     if output.exists() and (not output.is_file() or output.stat().st_nlink != 1):
         raise ValueError('terrain initializer output must be an unlinked regular file')
     if not output.exists() or output.read_text() != text:
@@ -163,7 +163,7 @@ def blit_masks() -> bytes:
 
 def terrain_coast_initializer(root: Path, original: Path | None, output: Path) -> None:
     _terrain_initializer(root, original, output,
-                         output_name='terrain_coast_remap.inc', unit='src/icons.cpp',
+                         output_name='terrain_coast_remap.inc', unit='game/icons.cpp',
                          symbol='_TerrainCoastRemapSource', size=53, calculated=coast_remap())
 
 
@@ -172,7 +172,7 @@ def terrain_landmark_initializer(root: Path, original: Path | None, output: Path
     if symbol is None:
         raise ValueError('unknown terrain landmark initializer')
     _terrain_initializer(root, original, output, output_name=output.name,
-                         unit='src/mapwin.cpp', symbol=symbol, size=98,
+                         unit='game/mapwin.cpp', symbol=symbol, size=98,
                          signed_pairs=True, calculated=landmark_textures()[output.name])
 
 
@@ -288,7 +288,7 @@ def landmark_indices_initializer(root: Path, original: Path | None, output: Path
             or _landmark_window_bindings(root, pin) != bindings):
         raise ValueError('terrain gap initializer inputs changed during generation')
     artifact_parent(root, output.parent.relative_to(root).as_posix(),
-                    excluded_roots=('src', 'recovery', 'cmake'))
+                    excluded_roots=('game', 'libs', 'recovery', 'cmake'))
     if output.exists() and (not output.is_file() or output.stat().st_nlink != 1):
         raise ValueError('terrain gap initializer must be an unlinked regular file')
     if not output.exists() or output.read_text() != text:
@@ -302,7 +302,7 @@ def _landmark_window_bindings(root: Path, pin: str):
     base = None
     for symbol, member, size, offset in _LANDMARK_WINDOW_MEMBERS:
         matches = [binding for binding in objects
-                   if binding.unit == 'src/mapwin.cpp'
+                   if binding.unit == 'game/mapwin.cpp'
                    and binding.symbol == symbol]
         if len(matches) != 1:
             raise ValueError(f'{symbol} requires one source-owned window member binding')
@@ -334,12 +334,12 @@ def terrain_initializers(root: Path, original: Path | None, directory: Path) -> 
     tables = landmark_tables()
     direction = 'terrain_alt_direction.inc'
     _terrain_initializer(root, original, directory / direction,
-                         output_name=direction, unit='src/mapwin.cpp',
+                         output_name=direction, unit='game/mapwin.cpp',
                          symbol='?AltDirectionTable@@3PAEA', size=245,
                          calculated=tables[direction])
     for filename, symbol in _LANDMARK_BONUS_TABLES.items():
         _terrain_initializer(root, original, directory / filename, output_name=filename,
-                             unit='src/mapwin.cpp', symbol=symbol, size=113,
+                             unit='game/mapwin.cpp', symbol=symbol, size=113,
                              accessed_window=True, calculated=tables[filename])
 
 
@@ -349,7 +349,7 @@ def verify_decoder_scratch(root: Path, original: Path) -> None:
     image = PeImage(original.read_bytes(), pin)
     objects = read_objects(root, pin)
     for start, end in ((0x009C5000, 0x009C581C), (0x009B2D64, 0x009B3370)):
-        bindings = [obj for obj in objects if obj.unit == 'src/uv/movie_media_decoder.cpp'
+        bindings = [obj for obj in objects if obj.unit == 'libs/uv/movie_media_decoder.cpp'
                     and obj.origin.address == start and obj.span is None]
         if len(bindings) != 1:
             raise ValueError(f'decoder scratch at {start:#x} requires one start-only binding')
@@ -361,7 +361,7 @@ def verify_decoder_scratch(root: Path, original: Path) -> None:
 def graphicwin_palette_initializer(root: Path, original: Path | None, output: Path) -> None:
     _terrain_initializer(root, original, output,
                          output_name='graphicwin_palette_polynomials.inc',
-                         unit='src/jackal/graphicwin.cpp',
+                         unit='libs/jackal/graphicwin.cpp',
                          symbol='?GraphicWinBlitPolynomialWords@@3PAIA', size=124,
                          calculated=blit_masks(),
                          unsigned_words=True, accessed_window=True,
@@ -390,7 +390,7 @@ def point_light_initializer(root: Path, original: Path | None, output: Path) -> 
     if symbol is None:
         raise ValueError('unknown point-light initializer')
     _terrain_initializer(root, original, output, output_name=output.name,
-                         unit='src/mapwin.cpp', symbol=symbol, size=113,
+                         unit='game/mapwin.cpp', symbol=symbol, size=113,
                          accessed_window=True, require_start_only=True,
                          signed_bytes=True, calculated=landmark_light(symbol))
 
@@ -448,7 +448,7 @@ def terrain_altitude_initializer(root: Path, original: Path | None, output: Path
     if symbol is None:
         raise ValueError('unknown terrain altitude initializer')
     _terrain_initializer(root, original, output, output_name=output.name,
-                         unit='src/map_grid.cpp', symbol=symbol, size=44,
+                         unit='game/map_grid.cpp', symbol=symbol, size=44,
                          unsigned_words=True, calculated=altitude_levels(output.name))
 
 
@@ -500,7 +500,7 @@ def caviar_projection_rows_initializer(root: Path, original: Path | None,
 
     pin = image_pin(root)
     bindings = [item for item in read_objects(root, pin)
-                if item.unit == "src/caviar/caviar_angles.cpp"
+                if item.unit == "libs/caviar/caviar_angles.cpp"
                 and item.origin.address == _CAVIAR_PROJECTION_ROWS.start and item.span is None
                 and item.symbol == _CAVIAR_PROJECTION_ROW_SYMBOL]
     if len(bindings) != 1:
@@ -538,7 +538,7 @@ def caviar_projection_rows_initializer(root: Path, original: Path | None,
             or bindings[0] not in read_objects(root, pin)):
         raise ValueError("pinned inputs changed during Caviar row generation")
     artifact_parent(root, output.parent.relative_to(root).as_posix(),
-                    excluded_roots=("src", "recovery", "cmake"))
+                    excluded_roots=("game", "libs", "recovery", "cmake"))
     if output.exists() and (not output.is_file() or output.stat().st_nlink != 1):
         raise ValueError("Caviar generated include must be an unlinked regular file")
     if not output.exists() or output.read_text() != text:

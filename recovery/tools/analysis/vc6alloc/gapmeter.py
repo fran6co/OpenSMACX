@@ -257,7 +257,7 @@ def main():
     ap.add_argument('--model', default=model.DEFAULT)
     ap.add_argument('--json')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = int(a.addr, 16)
     src = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     text = open(src, encoding='latin-1').read()

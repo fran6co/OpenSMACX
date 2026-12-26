@@ -535,7 +535,7 @@ def main():
     todo = [x for x in json.load(open(a.frm)) if not x['exact'] and a.min <= x['diff'] <= a.max and (not only or x['addr'] in only)]
     todo.sort(key=lambda x: (x['unit'], x['addr']))
     headers = load_headers()
-    fe.compile_cmd('src/main.cpp')   # fill the command cache before the lanes start
+    fe.compile_cmd('game/main.cpp')   # fill the command cache before the lanes start
     for k in range(jobs):
         shadow(base + k)   # one shadow per compiler prefix, so two runs on different prefixes never share one
     out = open(a.json, 'a') if a.json else None

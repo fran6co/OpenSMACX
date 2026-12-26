@@ -730,7 +730,7 @@ resume a dead supervisor or integrate changes automatically.
 For an individual `run`, `--coordinator recovery/coordinator.json` enables bounded
 read-only discovery coordination for tasks authored by `framework-coordinator`.
 Its explicit expansion grant currently covers only the discovered `Lock::lock`
-repair in `src/lock.cpp`; it grants no Heap or NetDaemon ownership. A preserved
+repair in `game/lock.cpp`; it grants no Heap or NetDaemon ownership. A preserved
 campaign must receive the matching run-bound coordinator reauthorization before
 using a changed delegation. The coordinator may request
 `investigate` when existing authorized source still needs repair: the finding
@@ -907,11 +907,11 @@ substitute an empty obligations report to bypass missing history inputs.
 Context also includes source-model hints from the configured audits, with original
 source line locations and counts for authorized files. Structural questions come
 before naming volume in the bounded preview; omitted findings remain available
-through `uv run recover audits check class-debt --in src/infowin.cpp` (use the
+through `uv run recover audits check class-debt --in game/infowin.cpp` (use the
 actual file). Filtering details never narrows reference analysis or the gate.
 The configured storage audit comes first and connects potentially conflicting
 global names to their other source locations. Inspect all those owners with
-`uv run recover audits check storage --in src/infowin.cpp` (substitute the file).
+`uv run recover audits check storage --in game/infowin.cpp` (substitute the file).
 Related locations outside the task are evidence for a discovery/scope request,
 not permission to edit them. A suspicious pointer sum needs byte-versus-element
 analysis; a shared address may denote a containing object and its first member.
@@ -1237,7 +1237,7 @@ original markers or infer ownership from matching names. Unsupported definitions
 and local dependencies remain unknown; outside callers, type records, exports
 and independent data remain protected even when inline ownership is established.
 
-To investigate a particular TU first, add `--unit src/infowin.cpp --diagnostic`
+To investigate a particular TU first, add `--unit game/infowin.cpp --diagnostic`
 (substitute its actual source path). This avoids the full per-file damage sweep,
 while still checking the current replica and compiling the historical tree.
 It always exits 3/unverified. Read `compiled_comparison`, changed symbol/reference
@@ -1709,7 +1709,7 @@ rejects claims shadowed by configured forwarder macros; nonliteral addresses sta
 unknown. Actual emitted ownership and included-source coverage remain separate.
 
 The coordinator removes superseded files from `src/recovered/` and
-`src/unrecovered/` after the real compiled owner retains their original identity,
+`libs/uv/unrecovered/` after the real compiled owner retains their original identity,
 complete spans, historical byte/semantic obligations and useful unique findings.
 Review raw seed comments as well as parsed lessons before deletion. Transfer
 load-bearing discoveries to source and non-derivable decisions to task history;

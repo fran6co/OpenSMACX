@@ -202,10 +202,10 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--json'); ap.add_argument('--all', action='store_true')
     ap.add_argument('--file'); ap.add_argument('--root', default=R)
     a = ap.parse_args()
-    files = sorted(f for ext in ('h', 'cpp', 'c') for f in glob.glob(a.root + '/src/**/*.' + ext, recursive=True)
+    files = sorted(f for ext in ('h', 'cpp', 'c') for f in [q for d in ('/game/', '/libs/') for q in glob.glob(a.root + d + '**/*.' + ext, recursive=True)]
                    if '/src/vendor/' not in f)
     raw = {f: open(f, encoding='latin-1').read() for f in files}
-    other = [f for ext in ('asm', 'inc', 'def') for f in glob.glob(a.root + '/src/**/*.' + ext, recursive=True)]
+    other = [f for ext in ('asm', 'inc', 'def') for f in [q for d in ('/game/', '/libs/') for q in glob.glob(a.root + d + '**/*.' + ext, recursive=True)]]
     pads = set()
     for t in raw.values():
         pads |= set(re.findall(r'// (?:CANARY|HEADER)-PADS: \w+ (\w+)', t))

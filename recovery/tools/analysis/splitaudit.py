@@ -64,7 +64,7 @@ def main():
     ap.add_argument('--keep', help='directory for the --sites dumps')
     a = ap.parse_args()
     if a.src:
-        todo = [(r['unit'].replace('src/', ''), '0x' + r['addr'], r['diff'], r.get('sym', ''))
+        todo = [(r['unit'], '0x' + r['addr'], r['diff'], r.get('sym', ''))
                 for r in json.load(open(a.src)) if not r['exact'] and r['diff'] >= a.rows]
         todo.sort(key=lambda t: -t[2])
     else:

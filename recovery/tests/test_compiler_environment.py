@@ -73,7 +73,7 @@ def test_prepared_project_and_matching_compiler_use_static_multithreaded_runtime
     source.write_text("#if !defined(_MT) || defined(_DLL) || defined(_DEBUG)\n"
                       "#error matching runtime policy is not static multithreaded\n#endif\n"
                       "int runtime_mode_control() { return 0; }\n")
-    command = build_command(database, root / "src/alphanet.cpp")
+    command = build_command(database, root / "game/alphanet.cpp")
     # This fixture owns a separate source tree, while borrowing the product's
     # parse/runtime policy. Give the explicit compiler identity its real root.
     command = ["--repro-root=" + str(tmp_path) if word.startswith("--repro-root=") else word

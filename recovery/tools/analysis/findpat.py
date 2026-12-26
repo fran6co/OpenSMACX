@@ -17,7 +17,7 @@ R = fe.R
 MARK = re.compile(r'// ORIGINAL: (0x[0-9A-Fa-f]+) (\S+) (0x[0-9A-Fa-f]+)-(0x[0-9A-Fa-f]+)(.*)')
 
 def markers():
-    for f in sorted(glob.glob(R + '/src/**/*.cpp', recursive=True)):
+    for f in sorted([q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)]):
         for line in open(f, encoding='latin-1'):
             m = MARK.search(line)
             if m:

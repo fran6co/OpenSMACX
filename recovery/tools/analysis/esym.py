@@ -29,7 +29,7 @@ def names():
     global _NAMES
     if _NAMES is None:
         _NAMES = {}
-        for p in glob.glob(R + '/src/**/*.cpp', recursive=True) + glob.glob(R + '/src/**/*.h', recursive=True):
+        for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)]:
             t = open(p, encoding='latin-1').read()
             for m in re.finditer(r'// RECOVERY_OBJECT: v\d+ 0x([0-9A-F]{8}) (?:0x[0-9A-F]{8} )?(\S+)', t):
                 _NAMES.setdefault(m.group(2), int(m.group(1), 16))
@@ -218,4 +218,4 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('units', nargs='+'); ap.add_argument('--write', action='store_true'); ap.add_argument('--pfx', type=int, default=int(os.environ.get('FE_PFX_BASE', '21')))
     a = ap.parse_args()
-    sys.exit(1 if run([u if u.startswith('src/') else 'src/' + u for u in a.units], a.write, a.pfx) else 0)
+    sys.exit(1 if run([u if u.startswith(('game/', 'libs/')) else 'game/' + u for u in a.units], a.write, a.pfx) else 0)

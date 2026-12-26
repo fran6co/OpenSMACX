@@ -18,7 +18,7 @@ timestamp differs). It is a diagnostic: it changes no output and banks nothing.
     ./build.sh $S 9          # once: copies ~/opt/vc5/BIN to $S/vc5t/BIN, renames C2.EXE to C2REAL.EXE and puts
                              # c5launch (as C2.EXE) and C5TRACE.DLL beside it, both built by VC6 on lane 9.
                              # ~/opt/vc5 is only read.
-    uv run python vc5trace.py $S src/caviar/caviar_geometry.cpp 0x00627D00 [--only canon,int,fp,slots,sched] [--src ALT.cpp]
+    uv run python vc5trace.py $S libs/caviar/caviar_geometry.cpp 0x00627D00 [--only canon,int,fp,slots,sched] [--src ALT.cpp]
     uv run python vc5trace.py $S --file probe.cpp <name-substring>
     uv run python run5.py $S script.cfg --unit src/caviar/X.cpp     # one compile with any hook script
     uv run python eip5.py first A.log.eip B.log.eip [--n K]          # where two single-step traces diverge
@@ -156,7 +156,7 @@ register given 5d133, conflict split after a grant 5d0cc (edi = set of candidate
 
 ### Results
 
-- **VOX_GetSceneBoundBox 0x0063A6F0: 56 -> 43 fe rows** (kept in src/caviar/caviar_scene.cpp): the loop's
+- **VOX_GetSceneBoundBox 0x0063A6F0: 56 -> 43 fe rows** (kept in libs/caviar/caviar_scene.cpp): the loop's
   locals are declared at the top of the body with `axis` first (C style). `axis` and y_axis_length then
   keep their x87 registers and the axis/y products take the image's `fld part; fmul st(i)` form (the x
   block 0x63A81A..0x63A85C is now exact). No other function in the unit changes (fe over all 16 markers).
@@ -225,7 +225,7 @@ register given 5d133, conflict split after a grant 5d0cc (edi = set of candidate
   pads, monotone, not periodic): the first divergence of the two single-step traces is the comparator
   0x4046cc on that pair. **The fix:** declare CaviarSceneProjectionScratch before `stdafx.h`, which gives it id
   0xA4. VOX_SetSceneTransform 0x006396A0 goes from 75 to 41 fe rows, with no change to the unit's other 15
-  functions. Applied in src/caviar/caviar_scene.cpp as a WORKAROUND(decl), since the original unit's include
+  functions. Applied in libs/caviar/caviar_scene.cpp as a WORKAROUND(decl), since the original unit's include
   set is unknown.
   Left in SetSceneTransform: `camera->camera_.scaling * context->projection_scale_` (two kind-6 CSE
   leaves whose expression hashes order them the other way), an integer register swap at 0x63976D and

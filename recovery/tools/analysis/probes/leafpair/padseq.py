@@ -9,7 +9,7 @@ unit, addr, line, nmax = sys.argv[1], int(sys.argv[2], 16), sys.argv[3], int(sys
 specs = []
 for sp in sys.argv[5:]:
     ss, rest = sp.rsplit(':', 1); off, ia = rest.split('@'); specs.append((ss, int(off, 16), int(ia, 16)))
-u = unit if unit.startswith('src/') else 'src/' + unit
+u = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
 L = open(fe.R + '/' + u, encoding='latin-1').read().split('\n')
 blk = None if line.isdigit() else line
 if blk:

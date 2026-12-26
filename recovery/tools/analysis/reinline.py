@@ -462,7 +462,7 @@ def body_patterns(body_tk, params):
 
 
 def collect_helpers(names=None):
-    files = sorted(glob.glob(R + '/src/**/*.h', recursive=True) + glob.glob(R + '/src/**/*.cpp', recursive=True))
+    files = sorted([q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)])
     out = {}
     for f in files:
         t = open(f, encoding='latin-1').read(); mt = mask(t)
@@ -748,7 +748,7 @@ def main():
     # a helper never matches inside itself: drop helpers defined at the host's marker
     if '--sites' in a:
         i = a.index('--sites'); unit, addr = a[i + 1], a[i + 2]
-        unit = unit if unit.startswith('src/') else 'src/' + unit
+        unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
         CUR_UNIT = unit
         t = open(R + '/' + unit, encoding='latin-1').read()
         for s, e, rep, lab in sites(t, int(addr, 16)): print('%-26s %-50s -> %s' % (lab, ' '.join(t[s:e].split())[:50], rep))
@@ -757,7 +757,7 @@ def main():
     lanes = cmpflip.lanes_env()
     if '--fn' in a:
         i = a.index('--fn'); unit, addr = a[i + 1], a[i + 2]
-        unit = unit if unit.startswith('src/') else 'src/' + unit
+        unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
         CUR_UNIT = unit
         rec = cmpflip.sweep_fn(unit, addr, lanes, show=int(opt('--show', '12')))
         print('best', rec.get('best'), rec.get('key'), 'exact', rec.get('exact'))

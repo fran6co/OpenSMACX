@@ -137,7 +137,7 @@ def main():
     ap.add_argument('--cap', type=int, default=120)
     a = ap.parse_args()
     if a.cmd == 'list':
-        for c in candidates(a.a1 if a.a1.startswith('src/') else 'src/' + a.a1, int(a.a2, 16)):
+        for c in candidates(a.a1 if a.a1.startswith(('game/', 'libs/')) else 'game/' + a.a1, int(a.a2, 16)):
             print(c['field'], c['header'], c['type'], '->', c['new'])
         return 0
     lo, hi = map(int, a.lanes.split('-'))

@@ -18,7 +18,7 @@ HAVE_BUILD = COMPILE_COMMANDS.is_file() and shutil.which("wine") is not None
 
 @pytest.mark.skipif(not HAVE_EXE, reason="no pinned executable")
 def test_original_asm_on_a_known_record():
-    records = read_file(REPO_ROOT / "src" / "jackal" / "buffer.cpp")
+    records = read_file(REPO_ROOT / "libs" / "jackal" / "buffer.cpp")
     record = next(r for r in records if r.address == 0x005D7210)
     lines = original_asm(record, EXE).lines
     assert lines
@@ -32,7 +32,7 @@ def test_byte_exact_body_compiles_to_the_same_shape():
     """Smoke: a BYTE_EXACT claim reproduces byte for byte. The strict
     multi-flag machinery belongs to the package's source_measure engine;
     this is its single-flag historical comparison, not a reference/structure proof."""
-    records = read_file(REPO_ROOT / "src" / "jackal" / "caviar.cpp")
+    records = read_file(REPO_ROOT / "libs" / "jackal" / "caviar.cpp")
     record = next(r for r in records if r.address == 0x00616BC0)
     assert record.byte_exact
     original = original_asm(record, EXE)
@@ -79,7 +79,7 @@ def test_a_self_modifying_span_is_refused_before_a_compiler(tmp_path):
 
 @pytest.mark.skipif(not HAVE_BUILD, reason="no build database")
 def test_build_command_reads_the_builds_own_invocation():
-    command = build_command(COMPILE_COMMANDS, REPO_ROOT / "src" / "jackal" / "buffer.cpp")
+    command = build_command(COMPILE_COMMANDS, REPO_ROOT / "libs" / "jackal" / "buffer.cpp")
     assert command[0].endswith("vc6-cl")
     assert any(w.startswith("/I") for w in command)
     # NOT the optimisation flags: those are a property of the function being

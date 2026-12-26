@@ -76,7 +76,7 @@ def main():
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--lanes', default=os.environ.get('RS_LANES', os.environ.get('FE_PFX_BASE', '10')))
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = int(a.addr, 16)
     text = open(os.path.join(R, unit), encoding='latin-1').read()
     b, e = body_span(text, addr)

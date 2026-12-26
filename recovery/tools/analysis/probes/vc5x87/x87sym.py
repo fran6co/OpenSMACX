@@ -13,11 +13,11 @@ import fe
 
 
 def listing(unit, addr, ours):
-    text = open('src/' + unit if not unit.startswith('src/') else unit, encoding='latin-1').read()
+    text = open('src/' + unit if not unit.startswith(('game/', 'libs/')) else unit, encoding='latin-1').read()
     sym, lo, hi = fe.ident(text, addr)
     if not ours:
         return [(i.mnemonic, i.op_str) for i in fe.md.disasm(fe.imgbytes(lo, hi), lo)]
-    u = unit if unit.startswith('src/') else 'src/' + unit
+    u = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     c, err = fe.compile_unit(u, os.path.abspath(u), int(os.environ.get('FE_PFX_BASE', '21')))
     if err:
         raise SystemExit(err)

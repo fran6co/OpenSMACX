@@ -666,7 +666,7 @@ def field_types(name):
         import glob
         if not _FTYPE.get('\0'):
             _FTYPE['\0'] = [open(p, encoding='latin-1').read() for p in
-                            glob.glob(R + '/src/**/*.h', recursive=True) + glob.glob(R + '/src/**/*.cpp', recursive=True)]
+                            [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.h', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)]]
         ts = set()
         for t in _FTYPE['\0']:
             for m in re.finditer(r'\b(%s)\s+(?:\w+\s*,\s*)*%s\s*[;\[,=]' % (SIMPLE_T, re.escape(name)), t):
@@ -882,7 +882,7 @@ def main():
     ap.add_argument('--fp')
     ap.add_argument('--pfx', type=int)
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     os.chdir(R)
     if a.fp:
         import json

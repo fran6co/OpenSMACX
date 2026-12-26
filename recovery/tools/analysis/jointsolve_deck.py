@@ -7,7 +7,7 @@ INLINES = {}
 def add(name, file, head, rungs, **kw):
     INLINES[name] = dict(file=file, head=head, rungs=rungs, **kw)
 
-add('range', 'src/general.h', r'^MEASURED inline int __cdecl range\(int input, int min, int max\) \{', [
+add('range', 'game/general.h', r'^MEASURED inline int __cdecl range\(int input, int min, int max\) \{', [
     ('r4_two_guards', '''
     if (input < min || max < min) {
         return min;
@@ -40,7 +40,7 @@ add('range', 'src/general.h', r'^MEASURED inline int __cdecl range\(int input, i
     return input;'''),
 ])
 
-add('on_map', 'src/map.h', r'^MEASURED inline BOOL __cdecl on_map\(int x, int y\) \{', [
+add('on_map', 'game/map.h', r'^MEASURED inline BOOL __cdecl on_map\(int x, int y\) \{', [
     ('r1_expr', '''
     return y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds;'''),
     ('r3_if_true', '''
@@ -135,11 +135,11 @@ def who(bits, limit):
     return owner;''' % (bits, limit)),
     ]
 
-add('veh_who', 'src/map.h', r'^MEASURED inline int __cdecl veh_who\(int x, int y\) \{', who('BIT_VEH_IN_TILE', '8'))
-add('base_who', 'src/map.h', r'^MEASURED inline int __cdecl base_who\(int x, int y\) \{', who('BIT_BASE_IN_TILE', 'MaxPlayerNum'))
-add('anything_at', 'src/map.h', r'^MEASURED inline int __cdecl anything_at\(int x, int y\) \{', who('(BIT_VEH_IN_TILE | BIT_BASE_IN_TILE)', 'MaxPlayerNum'))
+add('veh_who', 'game/map.h', r'^MEASURED inline int __cdecl veh_who\(int x, int y\) \{', who('BIT_VEH_IN_TILE', '8'))
+add('base_who', 'game/map.h', r'^MEASURED inline int __cdecl base_who\(int x, int y\) \{', who('BIT_BASE_IN_TILE', 'MaxPlayerNum'))
+add('anything_at', 'game/map.h', r'^MEASURED inline int __cdecl anything_at\(int x, int y\) \{', who('(BIT_VEH_IN_TILE | BIT_BASE_IN_TILE)', 'MaxPlayerNum'))
 
-add('proto_power', 'src/veh.h', r'^MEASURED inline int __cdecl proto_power\(int veh_id\) \{', [
+add('proto_power', 'game/veh.h', r'^MEASURED inline int __cdecl proto_power\(int veh_id\) \{', [
     ('r1_ternary', '''
     return VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT ? 1
         : range(VehPrototypes[Vehs[veh_id].proto_id].reactor_id, 1, 100) * 10;'''),
@@ -160,7 +160,7 @@ add('proto_power', 'src/veh.h', r'^MEASURED inline int __cdecl proto_power\(int 
         : range(VehPrototypes[proto_id].reactor_id, 1, 100) * 10;'''),
 ])
 
-add('veh_top', 'src/veh.h', r'^MEASURED inline int __cdecl veh_top\(int veh_id\) \{', [
+add('veh_top', 'game/veh.h', r'^MEASURED inline int __cdecl veh_top\(int veh_id\) \{', [
     ('r5_named_top', '''
     int top_veh_id = veh_id;
     if (veh_id < 0) {
@@ -196,7 +196,7 @@ add('veh_top', 'src/veh.h', r'^MEASURED inline int __cdecl veh_top\(int veh_id\)
     return veh_id;'''),
 ])
 
-add('veh_moves', 'src/veh.h', r'^MEASURED inline int __cdecl veh_moves\(int veh_id\) \{', [
+add('veh_moves', 'game/veh.h', r'^MEASURED inline int __cdecl veh_moves\(int veh_id\) \{', [
     ('r1_expr', '''
     return range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999);'''),
     ('r5_named', '''
@@ -204,7 +204,7 @@ add('veh_moves', 'src/veh.h', r'^MEASURED inline int __cdecl veh_moves\(int veh_
     return range(moves, 0, 999);'''),
 ])
 
-add('x_dist', 'src/map.h', r'^MEASURED inline int __cdecl x_dist\(int x_point_a, int x_point_b\) \{', [
+add('x_dist', 'game/map.h', r'^MEASURED inline int __cdecl x_dist\(int x_point_a, int x_point_b\) \{', [
     ('r3_named_guard_ternary', '''
     int dist = abs(x_point_a - x_point_b);
     if (!(MapIsFlat & 1)) {
@@ -234,7 +234,7 @@ add('x_dist', 'src/map.h', r'^MEASURED inline int __cdecl x_dist\(int x_point_a,
     return dist > (int)MapLongitude ? MapLongitudeBounds - dist : dist;'''),
 ])
 
-add('vector_dist2', 'src/map.h', r'^MEASURED inline int __cdecl vector_dist\(int x_distance, int y_distance\) \{', [
+add('vector_dist2', 'game/map.h', r'^MEASURED inline int __cdecl vector_dist\(int x_distance, int y_distance\) \{', [
     ('r5_named', '''
     x_distance = abs(x_distance);
     y_distance = abs(y_distance);
@@ -255,7 +255,7 @@ add('vector_dist2', 'src/map.h', r'^MEASURED inline int __cdecl vector_dist\(int
     return largest - ((((dy + dx) >> 1) - smallest + 1) >> 1);'''),
 ], sym=r'^\?vector_dist@@YAHHH@Z', ident='vector_dist')
 
-add('vector_dist4', 'src/map.h', r'^MEASURED inline int __cdecl vector_dist\(int x_point_a, int y_point_a, int x_point_b, int y_point_b\) \{', [
+add('vector_dist4', 'game/map.h', r'^MEASURED inline int __cdecl vector_dist\(int x_point_a, int y_point_a, int x_point_b, int y_point_b\) \{', [
     ('r5_named', '''
     int x_distance = x_dist(x_point_a, x_point_b);
     int y_distance = abs(y_point_a - y_point_b);
@@ -267,7 +267,7 @@ add('vector_dist4', 'src/map.h', r'^MEASURED inline int __cdecl vector_dist\(int
     return vector_dist(x_distance, abs(y_point_a - y_point_b));'''),
 ], sym=r'^\?vector_dist@@YAHHHHH@Z', ident='vector_dist')
 
-add('has_project', 'src/base.h', r'^MEASURED inline BOOL __cdecl has_project\(int project_id, int faction_id\) \{', [
+add('has_project', 'game/base.h', r'^MEASURED inline BOOL __cdecl has_project\(int project_id, int faction_id\) \{', [
     ('r4_named_guard', '''
     // WORKAROUND(inline): calling base_project() here makes base_minerals
     // (0x004E9CB0) exact but flips allocate_energy's (0x005267B0) PlayersData
@@ -297,7 +297,7 @@ add('has_project', 'src/base.h', r'^MEASURED inline BOOL __cdecl has_project\(in
     return false;'''),
 ])
 
-add('is_known', 'src/map.h', r'^MEASURED inline BOOL __cdecl is_known\(int x, int y, int faction_id\) \{', [
+add('is_known', 'game/map.h', r'^MEASURED inline BOOL __cdecl is_known\(int x, int y, int faction_id\) \{', [
     ('r1_expr', '''
     return (PlayersData[faction_id].flags & PFLAG_MAP_REVEALED
         || map_loc(x, y)->visibility & (1 << faction_id));'''),
@@ -314,7 +314,7 @@ add('is_known', 'src/map.h', r'^MEASURED inline BOOL __cdecl is_known\(int x, in
     return false;'''),
 ])
 
-add('has_treaty', 'src/faction_inline.h', r'^MEASURED inline int __cdecl has_treaty\(int faction_id, int faction_id_with, int treaty\) \{', [
+add('has_treaty', 'game/faction_inline.h', r'^MEASURED inline int __cdecl has_treaty\(int faction_id, int faction_id_with, int treaty\) \{', [
     ('r1_expr', '''
     return PlayersData[faction_id].diplo_treaties[faction_id_with] & treaty;'''),
     ('r5_named', '''
@@ -322,7 +322,7 @@ add('has_treaty', 'src/faction_inline.h', r'^MEASURED inline int __cdecl has_tre
     return treaties & treaty;'''),
 ])
 
-add('has_agenda', 'src/faction_inline.h', r'^MEASURED inline int __cdecl has_agenda\(int faction_id, int faction_id_with, int agenda\) \{', [
+add('has_agenda', 'game/faction_inline.h', r'^MEASURED inline int __cdecl has_agenda\(int faction_id, int faction_id_with, int agenda\) \{', [
     ('r1_expr', '''
     return PlayersData[faction_id].diplo_agenda[faction_id_with] & agenda;'''),
     ('r5_named', '''
@@ -330,7 +330,7 @@ add('has_agenda', 'src/faction_inline.h', r'^MEASURED inline int __cdecl has_age
     return agendas & agenda;'''),
 ])
 
-add('is_ocean', 'src/map.h', r'^MEASURED inline BOOL __cdecl is_ocean\(int x, int y\) \{', [
+add('is_ocean', 'game/map.h', r'^MEASURED inline BOOL __cdecl is_ocean\(int x, int y\) \{', [
     ('r1_expr', '''
     return (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE;'''),
     ('r5_named', '''
@@ -341,7 +341,7 @@ add('is_ocean', 'src/map.h', r'^MEASURED inline BOOL __cdecl is_ocean\(int x, in
     return altitude < ALT_BIT_SHORE_LINE;'''),
 ])
 
-add('abstract_at', 'src/map.h', r'^MEASURED inline uint8_t __cdecl abstract_at\(int x, int y\) \{', [
+add('abstract_at', 'game/map.h', r'^MEASURED inline uint8_t __cdecl abstract_at\(int x, int y\) \{', [
     ('r1_expr', '''
     return (MapAbstract())[(x >> 1) + y * (MapAbstractLongBounds >> 1)];'''),
     ('r5_named', '''
@@ -352,7 +352,7 @@ add('abstract_at', 'src/map.h', r'^MEASURED inline uint8_t __cdecl abstract_at\(
     return (MapAbstract())[index];'''),
 ])
 
-add('veh_next_stack_id', 'src/veh.h', r'^MEASURED inline int __cdecl veh_next_stack_id\(int veh_id\) \{', [
+add('veh_next_stack_id', 'game/veh.h', r'^MEASURED inline int __cdecl veh_next_stack_id\(int veh_id\) \{', [
     ('r1_ternary', '''
   return veh_id >= 0 ? Vehs[veh_id].next_veh_id_stack : veh_id;'''),
     ('r4_guard', '''
@@ -362,7 +362,7 @@ add('veh_next_stack_id', 'src/veh.h', r'^MEASURED inline int __cdecl veh_next_st
   return Vehs[veh_id].next_veh_id_stack;'''),
 ])
 
-add('is_port', 'src/map.h', r'^MEASURED inline BOOL __cdecl is_port\(int base_id, BOOL is_base_radius\) \{', [
+add('is_port', 'game/map.h', r'^MEASURED inline BOOL __cdecl is_port\(int base_id, BOOL is_base_radius\) \{', [
     ('r1_expr', '''
     return is_coast(Bases[base_id].x, Bases[base_id].y, is_base_radius);'''),
     ('r5_named', '''
@@ -370,7 +370,7 @@ add('is_port', 'src/map.h', r'^MEASURED inline BOOL __cdecl is_port\(int base_id
     return is_coast(base->x, base->y, is_base_radius);'''),
 ])
 
-add('rnd', 'src/crt_random.h', r'^MEASURED inline unsigned int __cdecl rnd\(int bounds, char \*input\) \{', [
+add('rnd', 'game/crt_random.h', r'^MEASURED inline unsigned int __cdecl rnd\(int bounds, char \*input\) \{', [
     ('r5_named_value', '''
     if (bounds - 1 <= 0) {
         return 0;
@@ -386,7 +386,7 @@ add('rnd', 'src/crt_random.h', r'^MEASURED inline unsigned int __cdecl rnd\(int 
     return bounds - 1 <= 0 ? 0 : rand() % bounds;'''),
 ])
 
-add('veh_health', 'src/veh.h', r'^MEASURED inline int __cdecl veh_health\(int veh_id\) \{', [
+add('veh_health', 'game/veh.h', r'^MEASURED inline int __cdecl veh_health\(int veh_id\) \{', [
     ('r6_named_both', '''
     int proto_id = Vehs[veh_id].proto_id;
     int health;
@@ -404,7 +404,7 @@ add('veh_health', 'src/veh.h', r'^MEASURED inline int __cdecl veh_health\(int ve
     return range(proto_power(veh_id) - Vehs[veh_id].dmg_incurred, 0, 9999);'''),
 ])
 
-add('has_fac', 'src/base.h', r'^MEASURED inline BOOL __cdecl has_fac\(int facility_id, int base_id, int queue_count\) \{', [
+add('has_fac', 'game/base.h', r'^MEASURED inline BOOL __cdecl has_fac\(int facility_id, int base_id, int queue_count\) \{', [
     ('r6_queued', '''
     if (facility_id >= FacilityRepStart) {
         return false;

@@ -213,7 +213,7 @@ def main():
             return None
         lane = LQ.get()
         try:
-            return sdeck.evaluate(u[4:] if u.startswith('src/') else u, int(ad, 16), idn[1], idn[2], text, lane)
+            return sdeck.evaluate(u[4:] if u.startswith(('game/', 'libs/')) else u, int(ad, 16), idn[1], idn[2], text, lane)
         except Exception:
             return None
         finally:

@@ -19,7 +19,7 @@ if c is not None:
 print(json.dumps(out))
 ''' % S
 cc=json.load(open(R+'/build/compile_commands.json'))
-units=[e['file'][len(R)+1:] for e in cc if e['file'].startswith(R+'/src/')]
+units=[e['file'][len(R)+1:] for e in cc if e['file'].startswith((R + '/game/', R + '/libs/'))]
 work=[]
 for u in units:
     try: t=open(R+'/'+u,encoding='latin-1').read()

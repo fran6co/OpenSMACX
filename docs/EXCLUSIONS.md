@@ -59,7 +59,7 @@ does not identify a funclet or its owner.
 
 The former claim that manual vtables were inherently correct is withdrawn.
 Constructor/destructor table transitions can be compiler-generated evidence of
-real hierarchy and lifetime stages. src/wave.h already declares Wave : Sound;
+real hierarchy and lifetime stages. game/wave.h already declares Wave : Sound;
 its older comments are recovery history, not a rule against further structural
 repair. Audit actual declarations, constructors, destructors, callers and emitted
 tables together.

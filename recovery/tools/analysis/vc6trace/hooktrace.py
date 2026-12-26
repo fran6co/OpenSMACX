@@ -3,7 +3,7 @@
 
     VC6TRACE_LANE=<lane> uv run python hooktrace.py UNIT FN HOOKFILE --tag TAG [--src ALT.cpp] [--scratch DIR]
 
-UNIT is a project unit (src/faction.cpp), FN the decorated name the hooks are active for, HOOKFILE one hook per
+UNIT is a project unit (game/faction.cpp), FN the decorated name the hooks are active for, HOOKFILE one hook per
 line in run.sh's syntax without the leading `b` (`<rva hex> <name> <flags> <exprs>`; `#` comments). The function
 gate hook (0x58355 `fn`) is always added. The log is SCRATCH/trace/TAG.log (SCRATCH defaults to
 .opensmacx/work/vc6trace/l<lane>); its path is printed. Use it for a back-end stage the allocator hook table does not

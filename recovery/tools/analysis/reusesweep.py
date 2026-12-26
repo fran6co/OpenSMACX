@@ -488,7 +488,7 @@ def main():
             if not x['exact'] and x['diff'] >= a.min and x['addr'] not in skip:
                 todo.append((x['unit'], '0x' + x['addr']))
     else:
-        todo.append((a.unit if a.unit.startswith('src/') else 'src/' + a.unit, a.addr))
+        todo.append((a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit, a.addr))
     if a.show:
         unit, addr = todo[0]
         text = open(R + '/' + unit, encoding='latin-1').read()

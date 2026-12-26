@@ -398,7 +398,7 @@ def main():
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--fscope', action='store_true', help='also merge function-scope variables that share an image slot')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = int(a.addr, 16)
     src = R + '/' + unit
     text = open(src, encoding='latin-1').read()

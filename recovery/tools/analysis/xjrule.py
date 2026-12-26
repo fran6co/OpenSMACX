@@ -216,7 +216,7 @@ def main():
     a = ap.parse_args()
     work = collections.OrderedDict()
     if a.addr:
-        u = a.units[0] if a.units[0].startswith('src/') else 'src/' + a.units[0]
+        u = a.units[0] if a.units[0].startswith(('game/', 'libs/')) else 'game/' + a.units[0]
         work[u] = [int(x, 16) for x in a.addr.split(',')]
     else:
         for x in json.load(open(a.census)):

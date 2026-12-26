@@ -296,7 +296,7 @@ def main():
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
     if '--sites' in a:
         i = a.index('--sites'); unit, addr = a[i + 1], a[i + 2]
-        unit = unit if unit.startswith('src/') else 'src/' + unit
+        unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
         t = open(R + '/' + unit, encoding='latin-1').read()
         for s, e, rep, lab in sites(t, int(addr, 16)): print('%-12s %-40s -> %s' % (lab, t[s:e], rep))
         return
@@ -304,7 +304,7 @@ def main():
     lanes = lanes_env()
     if '--fn' in a:
         i = a.index('--fn'); unit, addr = a[i + 1], a[i + 2]
-        unit = unit if unit.startswith('src/') else 'src/' + unit
+        unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
         rec = sweep_fn(unit, addr, lanes, show=int(opt('--show', '12')))
         print('best', rec.get('best'), rec.get('key'), 'exact', rec.get('exact'))
         return

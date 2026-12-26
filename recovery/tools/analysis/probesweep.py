@@ -104,7 +104,7 @@ def main():
     ap.add_argument('--each', action='store_true')
     a = ap.parse_args()
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     if a.units:
         units = [u for u in units if u in a.units or os.path.basename(u) in a.units]
     work = []

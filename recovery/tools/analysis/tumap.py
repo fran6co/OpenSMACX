@@ -70,7 +70,7 @@ def is_hdr(u):
 
 
 def lib_of(u):
-    for p in ('src/jackal/', 'src/caviar/', 'src/uv/', 'src/vox/', 'src/crt/', 'src/zlib/'):
+    for p in ('libs/jackal/', 'libs/caviar/', 'libs/uv/', 'src/vox/', 'src/crt/', 'src/zlib/'):
         if u.startswith(p):
             return p[4:-1]
     return 'game'

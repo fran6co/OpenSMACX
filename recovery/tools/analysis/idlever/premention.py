@@ -143,7 +143,7 @@ def main():
     ap.add_argument('--cap', type=int, default=0, help='with --mid: at most N position classes per candidate, nearest its first mention')
     ap.add_argument('--at', type=int, action='append', default=[], help='with --mid: also every candidate at this unit line (e.g. the first divergent statement)')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = a.addr.upper().replace('0X', '')
     text = open(a.src or (R + '/' + unit), encoding='latin-1').read()
     b, e = find_function(text, addr)

@@ -16,9 +16,9 @@ def parse_map(path):
         m = re.match(r' [0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8}) (.*)', l)
         if m and int(m[2], 16): pub[m[1]].append((int(m[2], 16), m[3].split()[-1]))
     return pub
-def markers(root='src'):
+def markers(roots=('game','libs')):
     F, D = {}, {}
-    for p in glob.glob(root + '/**/*', recursive=True):
+    for p in [q for root in roots for q in glob.glob(root + '/**/*', recursive=True)]:
         if not p.endswith(('.cpp', '.h', '.c')): continue
         L = open(p, encoding='latin1').read().split('\n')
         for i, l in enumerate(L):

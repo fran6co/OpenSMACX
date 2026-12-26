@@ -69,7 +69,7 @@ def conv_table():
     global _CONV
     if _CONV is None:
         _CONV = {}
-        for p in glob.glob(fe.R + '/src/**/*.cpp', recursive=True) + glob.glob(fe.R + '/src/**/*.c', recursive=True):
+        for p in [q for d in ('/game/', '/libs/') for q in glob.glob(fe.R + d + '**/*.cpp', recursive=True)] + [q for d in ('/game/', '/libs/') for q in glob.glob(fe.R + d + '**/*.c', recursive=True)]:
             try:
                 t = open(p, encoding='latin-1').read()
             except OSError:
@@ -372,7 +372,7 @@ def main():
         if a.json:
             json.dump([dict(x, lines=L) for L, x in allr], open(a.json, 'w'), indent=0)
         return
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     text = open(src, encoding='latin-1').read()
     addrs = ts.markers(text) if a.addr is None else [int(x, 16) for x in a.addr.split(',')]

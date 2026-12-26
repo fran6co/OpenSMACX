@@ -66,7 +66,7 @@ def first_sg(c):
 
 def units_all():
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    us = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/') and '/vendor/' not in e['file']]
+    us = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/')) and '/vendor/' not in e['file']]
     return [u for u in us if os.path.exists(R + '/' + u)]
 
 
@@ -80,7 +80,7 @@ def top(out, units, transform=None):
             except Exception:
                 pass
     units = [u for u in (units or units_all()) if u not in done]
-    fe.compile_cmd('src/main.cpp')
+    fe.compile_cmd('game/main.cpp')
     f = open(out, 'a'); lk = threading.Lock()
 
     def lane(k):

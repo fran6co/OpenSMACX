@@ -39,4 +39,4 @@ if __name__ == '__main__':
     for k in keys:
         p = '%s/%s.cpp' % (d, k); open(p, 'w', encoding='latin-1').write(V[k])
         print('%-11s' % k, ' '.join(L.marks(L.ours(p))))
-    for w, dd, ex, k in perm.run_deck('src/console.cpp', '0x005178C0', [(k, V[k]) for k in keys], jobs=5): print(dd, k)
+    for w, dd, ex, k in perm.run_deck('game/console.cpp', '0x005178C0', [(k, V[k]) for k in keys], jobs=5): print(dd, k)

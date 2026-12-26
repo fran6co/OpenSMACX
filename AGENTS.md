@@ -126,7 +126,7 @@ fixed-address calls; never hand-edit `ORIGINAL:`/`BYTE_EXACT` markers;
 preserve every historical claim and identity; proprietary bytes stay in ignored
 `.opensmacx/` and `build/`.
 
-Lost library filler (user decision, 2026-12-24): `src/unrecovered/` holds
+Lost library filler (user decision, 2026-12-24): `libs/uv/unrecovered/` holds
 invented functions that stand in for library code the original link dropped, so
 that LINK makes the original's choices. This is the only exception to the rules
 against stand-ins. Keep every file there labelled as not recovered, give it no

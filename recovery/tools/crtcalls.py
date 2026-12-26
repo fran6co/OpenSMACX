@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 CRT={0x645930:'_memcpy',0x6474e0:'_memmove',0x6465f0:'_memset',0x6453e0:'_strlen',0x645460:'_strcpy',0x645470:'_strcat',0x645660:'_strcmp',0x645c70:'_memcmp'}
 NAMES=set(CRT.values())
 cc=json.load(open(fe.MAIN+'/build/compile_commands.json'))
-units=[e['file'][len(fe.MAIN)+1:] for e in cc if e['file'].startswith(fe.MAIN+'/src/') and e['file'].endswith('.cpp')]
+units=[e['file'][len(fe.MAIN)+1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/')) and e['file'].endswith('.cpp')]
 fe.compile_cmd('x')
 def imgcalls(lo,hi):
     c=collections.Counter(); b=fe.imgbytes(lo,hi+1)

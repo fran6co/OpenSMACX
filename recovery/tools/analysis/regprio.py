@@ -510,7 +510,7 @@ def main():
     ap.add_argument('--model', default='new', choices=('new', 'old'),
                     help='new: rule 4 minus the live-through penalty, rule-4c tie order (2026-11-19); old: rule 4 only')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addr = int(a.addr, 16)
     src = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     text = open(src, encoding='latin-1').read()

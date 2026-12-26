@@ -624,7 +624,7 @@ def sweep_fn(unit, addr, lanes, steps=3, show=0, deadline=None):
 def main():
     a = sys.argv[1:]
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-    normu = lambda u: u if u.startswith('src/') else 'src/' + u
+    normu = lambda u: u if u.startswith(('game/', 'libs/')) else 'game/' + u
     steps = int(opt('--steps', '3'))
     lanes = AS.CF.lanes_env()
     if '--joins' in a or '--sites' in a:

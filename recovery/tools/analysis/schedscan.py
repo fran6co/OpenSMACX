@@ -136,7 +136,7 @@ def main():
     ap.add_argument('--near', metavar='A-B', help='with --try: only candidate sites on source lines A..B (the divergence window of rotscan.py)')
     ap.add_argument('--triples', type=int, default=0, metavar='K', help='after --try: every triple of the best K moving single sites')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     path = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     text = open(path, encoding='latin-1').read()
     c, err = fe.compile_unit(unit, path, a.pfx)

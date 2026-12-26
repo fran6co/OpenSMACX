@@ -457,7 +457,7 @@ def main():
     if a.fe:
         exact_set = {r['addr'] for r in json.load(open(a.fe)) if not r.get('exact')}  # the non-exact set
     only = {int(x, 16) for x in a.addr.split(',') if x} if a.addr else None
-    paths = sorted(glob.glob(R + '/src/**/*.cpp', recursive=True))
+    paths = sorted([q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)])
     if a.units:
         paths = [p for p in paths if p[len(R) + 1:] in a.units or os.path.basename(p) in a.units]
     fns = []

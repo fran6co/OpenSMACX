@@ -165,7 +165,7 @@ def work_from(path, all_=False, exact_only=False):
     for r in json.load(open(path)):
         if exact_only and not r.get('exact'): continue
         if not exact_only and not all_ and r.get('exact'): continue
-        u = r['unit'] if r['unit'].startswith('src/') else 'src/' + r['unit']
+        u = r['unit'] if r['unit'].startswith(('game/', 'libs/')) else 'game/' + r['unit']
         work.setdefault(u, []).append(int(str(r['addr']), 16))
     return sorted(work.items())
 
@@ -580,7 +580,7 @@ def site_lines(unit, addr, text, pfx):
 
 
 def sweep(unit, addr, text, steps, base, jobs, show=False, log=print):
-    u = unit[4:] if unit.startswith('src/') else unit
+    u = unit[4:] if unit.startswith(('game/', 'libs/')) else unit
     _, _, ilo, ihi = fnsweep.span(text, addr)
     cur = text
     b = eval_all(u, addr, ilo, ihi, [cur], base, 1)[0]
@@ -613,7 +613,7 @@ def sweep(unit, addr, text, steps, base, jobs, show=False, log=print):
 
 
 def unitname(u):
-    u = u if u.startswith('src/') else 'src/' + u
+    u = u if u.startswith(('game/', 'libs/')) else 'game/' + u
     return u if re.search(r'\.(?:cpp|c)$', u) else u + '.cpp'
 
 

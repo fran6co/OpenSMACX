@@ -231,7 +231,7 @@ def main():
     ap.add_argument('--ctr',action='store_true',help='Z14 screen: loop counters whose `xor` is or is not the zero web (image side; with --all over exact functions too), tallied against the store rule')
     a=ap.parse_args(); base=int(os.environ.get('FE_PFX_BASE','21'))
     cc=json.load(open(fe.MAIN+'/build/compile_commands.json'))
-    units=[e['file'][len(fe.MAIN)+1:] for e in cc if e['file'].startswith(fe.MAIN+'/src/')]
+    units=[e['file'][len(fe.MAIN)+1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     if a.units: units=[u for u in units if u in a.units or os.path.basename(u) in a.units or u[4:] in a.units]
     work=[]
     for u in units:

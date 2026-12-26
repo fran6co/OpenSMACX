@@ -1,5 +1,5 @@
 S = 'parse_say(0, Facility[FacilitySPStart + project].name, -1, -1);'
-DECKS = [('src/basewin.cpp', '0x0041BBC0', [
+DECKS = [('game/basewin.cpp', '0x0041BBC0', [
     ('fid_nobrace', [(S, 'int fid = FacilitySPStart + project; parse_say(0, Facility[fid].name, -1, -1);')]),
     ('fid_const', [(S, 'const int fid = FacilitySPStart + project; parse_say(0, Facility[fid].name, -1, -1);')]),
     ('brace_only', [(S, '{ parse_say(0, Facility[FacilitySPStart + project].name, -1, -1); }')]),

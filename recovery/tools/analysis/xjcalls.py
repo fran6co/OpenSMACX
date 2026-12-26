@@ -231,7 +231,7 @@ def main():
         if a.json:
             json.dump([dict(lines=l, **(c or {})) for l, c in allr], open(a.json, 'w'), indent=0)
         return 0
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     for lines, _ in run_unit(unit, [int(x, 16) for x in a.addr.split(',')], src, a.pfx, a.all_callees):
         print('\n'.join(lines))

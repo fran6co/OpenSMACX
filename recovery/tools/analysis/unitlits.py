@@ -112,7 +112,7 @@ if __name__ == '__main__':
     src = None
     if '--src' in args:
         i = args.index('--src'); src = args[i + 1]; del args[i:i + 2]
-    unit = args[0] if args[0].startswith('src/') else 'src/' + args[0]
+    unit = args[0] if args[0].startswith(('game/', 'libs/')) else 'game/' + args[0]
     c, err = fe.compile_unit(unit, src or R + '/' + unit, os.environ.get('FE_PFX_BASE', '2'))
     if c is None:
         print('COMPILE FAIL', err[:300]); sys.exit(1)

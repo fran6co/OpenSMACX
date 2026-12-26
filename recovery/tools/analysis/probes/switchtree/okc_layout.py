@@ -38,7 +38,7 @@ def image():
             L.append(re.sub(r'\s+', ' ', m.group(2)).split(' <')[0].replace('0x8', '0x8'))
     return L
 def ours(src):
-    o = subprocess.run(['uv', 'run', 'python', R + '/recovery/tools/objdis.py', 'src/console.cpp', os.path.abspath(src), '0x005178C0'],
+    o = subprocess.run(['uv', 'run', 'python', R + '/recovery/tools/objdis.py', 'game/console.cpp', os.path.abspath(src), '0x005178C0'],
                        cwd=R, capture_output=True, text=True, env=dict(os.environ, FE_PFX_BASE=os.environ.get('FE_PFX_BASE', '14'))).stdout
     L = [l.split(' ', 1)[1] if ' ' in l else l for l in o.split('\n')]
     k = max(i for i, l in enumerate(L) if 'and ecx, 0x20000' in l)

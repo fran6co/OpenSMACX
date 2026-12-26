@@ -758,7 +758,7 @@ def beam(unit, addr, t, names, width, depth, max_evals, base, jobs, verbose=True
 
 def main():
     a = sys.argv[1:]
-    unit = a[0]; unit = unit[4:] if unit.startswith('src/') else unit; addr = int(a[1], 16)
+    unit = a[0]; unit = unit[4:] if unit.startswith(('game/', 'libs/')) else unit; addr = int(a[1], 16)
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
     names = [n for n in opt('--rules', DEFAULT).split(',') if n]
     width = int(opt('--width', '8')); depth = int(opt('--depth', '3')); max_evals = int(opt('--max-evals', '400'))

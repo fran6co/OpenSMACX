@@ -72,7 +72,7 @@ def zero_offsets(insa):
 
 def uses(unit, addr, src=None):
     """aligned fe rows where exactly one side reads its zero register (the zero web's one-side references)"""
-    unit = unit if unit.startswith('src/') else 'src/' + unit
+    unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     path = src or R + '/' + unit; text = open(path, encoding='latin-1').read()
     c, _ = fe.compile_unit(unit, path, fe.PFX)
     r = fe.evaluate(c, text, addr); sym, lo, hi = fe.ident(text, addr)
@@ -163,7 +163,7 @@ def ev(unit, text, addr, tag):
 
 
 def probe(unit, addr, text=None, kinds=('zero', 'false'), top=40, quiet=False):
-    unit = unit if unit.startswith('src/') else 'src/' + unit
+    unit = unit if unit.startswith(('game/', 'libs/')) else 'game/' + unit
     text = text or open(R + '/' + unit, encoding='latin-1').read()
     mpos, b, e = span(text, addr)
     st = sites(text, b, e, kinds)

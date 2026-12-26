@@ -11,7 +11,7 @@ It is a diagnostic: it changes no output (the object is the same file CL writes 
     S=<scratch dir>                       # holds the traced toolchain copy and the outputs
     ./build.sh $S $LANE                   # once: copies ~/opt/vc6/BIN to $S/vc6t, renames C2.DLL to C2REAL.DLL,
                                           # builds the proxy with VC6 itself on $LANE. ~/opt/vc6 is only read.
-    uv run python vc6trace.py $S src/colortables.cpp 0x00423000 [--refs] [--src ALT.cpp] > dump.txt
+    uv run python vc6trace.py $S game/colortables.cpp 0x00423000 [--refs] [--src ALT.cpp] > dump.txt
     uv run python vc6trace.py $S --file probe.cpp '?f@@YAHHH@Z' [--flags "/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7"]
 
 `VC6TRACE_LANE` selects the Wine lane and is required (no default: use your own lane; vc6trace.py, run.sh
@@ -69,7 +69,7 @@ current project compile of `setup_player` provides a larger positive-path diagno
 
 ```sh
 VC6TRACE_LANE=7 uv run python recovery/tools/analysis/vc6trace/vc6trace.py \
-  "$S" src/setup.cpp 0x005B0E00 --walk-forward
+  "$S" game/setup.cpp 0x005B0E00 --walk-forward
 ```
 
 `walk_forward_foldable` models the use-fold predicate at `0x107687a7`, including
@@ -87,7 +87,7 @@ them with the optional RTM mode in the existing step-2 tracer:
 
 ```sh
 VC6TRACE_STREAM=1 uv run python recovery/tools/analysis/vc6alloc/step2.py \
-  trace 7 src/reports.cpp 0x004A41D0 fold_inputs --memory-operands
+  trace 7 game/reports.cpp 0x004A41D0 fold_inputs --memory-operands
 ```
 
 Use a fresh tag for the first capture; `--reuse` reparses a saved log.
@@ -511,7 +511,7 @@ predicted weight, so the function cannot be exact with it: it only shows whether
 Tool fix: the edge-reload creation's return address is build specific (RTM 0x11d57, SP3 0x21195); round 4
 listed no join reloads for SP3 units. (The caveat once written here, that SP3 windows
 were split heuristically and merged across calls, was wrong: see "SP3" under the edge table, w7f r12.)
-fe census of the 24 non-exact `src/jackal` functions (rows): update_screen 2, join_session 2,
+fe census of the 24 non-exact `libs/jackal` functions (rows): update_screen 2, join_session 2,
 pulldown_update 3, fade_to 4, decode_frame 4, Caviar::init 7, ListBox::UNK1 7, polygon 9, polygon_dest 9,
 TexHeap::configure 9, update_cursor 13, draw_pie 19, GraphicWin::fill 22, gouraud 25, line(5) 26,
 write_vertical 40, Buffer::copy 53, NetSessionPickerWin::initialize 59, write_strings 79, on_key_down 99,
@@ -729,8 +729,8 @@ point. One traced copy per scratch, at `<scratch>/vc5/vc5t`:
 
     mkdir -p $S/vc5/src5/BIN && cp ~/opt/vc5/SP3BIN/* $S/vc5/src5/BIN/      # a real copy: never a symlink to ~/opt
     VC5_SRC=$S/vc5/src5 ../vc5trace/build.sh $S/vc5 $LANE
-    uv run python vc6trace.py $S src/caviar/caviar_raster.cpp 0x0063F9B0     # dump, --diff, --explain as for VC6
-    uv run python ../vc6alloc/reginverse.py src/caviar/caviar_raster.cpp 0x006404F0 --scratch $S --lane $LANE
+    uv run python vc6trace.py $S libs/caviar/caviar_raster.cpp 0x0063F9B0     # dump, --diff, --explain as for VC6
+    uv run python ../vc6alloc/reginverse.py libs/caviar/caviar_raster.cpp 0x006404F0 --scratch $S --lane $LANE
     uv run python vc6trace.py $S --file probe.cpp '?f@@YAHHH@Z' --vc5 --flags "/O2 /Ob2 /Ob1 /Z7"
 
 **The map.** The VC5 code is VC6's predecessor built by an older compiler: the same functions, but block order,
@@ -865,7 +865,7 @@ creation order, with the IL line that created it (source line - first line of th
 from their own first line), the phase (read, or post = inline expansion and later), the name, the inline call sites
 and the free-list returns:
 
-    VC6TRACE_LANE=$LANE uv run python symcreate.py --run $S src/console.cpp 0x00511BB0 --out gh.txt
+    VC6TRACE_LANE=$LANE uv run python symcreate.py --run $S game/console.cpp 0x00511BB0 --out gh.txt
     uv run python symcreate.py $S/trace/symc.log --expansions     # one row per inline call site
 
 The model the traces show (give_hints, order_veh):

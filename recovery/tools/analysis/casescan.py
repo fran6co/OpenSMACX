@@ -394,7 +394,7 @@ def res_end(res):
 
 def unitpath(u):
     if not u.endswith(('.cpp', '.c')): u += '.cpp'
-    u = u if u.startswith('src/') else 'src/' + u
+    u = u if u.startswith(('game/', 'libs/')) else 'game/' + u
     if not fe.compile_cmd(u):
         hits = [k[len(fe.R) + 1:] for k in fe._CC if os.path.basename(k) == os.path.basename(u)]
         if len(hits) == 1: u = hits[0]

@@ -299,7 +299,7 @@ an explicit `--pfx` is only needed to pick another lane.
   clobbering arm (MATCHING_GUIDE 2.7 rule 8a): EDGE (on the exits, holders skip it) / LATE (at the first use) per variant.
 - `objdis.py <unit> <src> <addr>` raw listing of our function with real jump targets.
 - `objdis.py <unit> <src> <addr>` raw listing of our function with real jump targets (unit as `picktech`, `picktech.cpp`,
-  `src/picktech.cpp`, or a basename found in a subdirectory; lane FE_PFX_BASE).
+  `game/picktech.cpp`, or a basename found in a subdirectory; lane FE_PFX_BASE).
 - `analysis/litaddr.py FEALL.json [--shared] [--json F]` literal-address evidence (MATCHING_GUIDE 2.8 "A pushed literal's
   address decides inline against written out"): per function, the separator literals the image pushes (shared header-inline
   COMDAT `S` or unit-local copy `L`, in code order) against ours (`??_C@` S, `$SG` L, named stand-in N). `--shared` adds
@@ -1371,7 +1371,7 @@ an explicit `--pfx` is only needed to pick another lane.
 - `analysis/reorder.py <unit> [--hoist] [--write] [--force]` puts a unit's annotation blocks in image address order and
   proves the move is code-neutral (reader records equal, object code sections and relocation targets equal); see its
   docstring for the block rules, the repairs it applies and what it does not check (`_$E<n>` symbol facts,
-  RECOVERY_LITERAL numbers). 73 of the src/a-l, src/jackal and src/caviar units were ordered with it.
+  RECOVERY_LITERAL numbers). 73 of the src/a-l, libs/jackal and libs/caviar units were ordered with it.
 - `analysis/varslot.py <unit> <addr> <name-prefix|''>` named-local home screen (MATCHING_GUIDE 3.3 "Split only on image
   evidence"): for every source line that assigns exactly one named local, the frame slot our store uses and the slot of the
   image's aligned store. A local whose image stores land in another local's home is a candidate original reuse; `none` =
@@ -1920,7 +1920,7 @@ an explicit `--pfx` is only needed to pick another lane.
 - `protect_imports.py`: repeats the import table rewrite of the shipped file on ours; the build runs it after the code patches.
 - `imports.py`: import slot order against the image; a wrong order names the object that asks for its imports differently.
 - `libplace.py`: where each runtime library member lies in the image and in ours.
-- `unrecovered.py`: writes the labelled Caviar filler in `src/unrecovered/` from a list of shapes; invented code, not recovered source.
+- `unrecovered.py`: writes the labelled Caviar filler in `libs/uv/unrecovered/` from a list of shapes; invented code, not recovered source.
 
 `icfsim.py` replays which copy of identical functions LINK keeps. It reads a
 `/verbose` link log (`build/recovery/lnk/verbose.txt`) and the link command

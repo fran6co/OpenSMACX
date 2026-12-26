@@ -160,7 +160,7 @@ def main():
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--list', action='store_true')
     a = ap.parse_args()
-    units = a.units or sorted(os.path.relpath(p, R) for p in glob.glob(R + '/src/**/*.cpp', recursive=True))
+    units = a.units or sorted(os.path.relpath(p, R) for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)])
     rows = []
     for unit in units:
         text = open(R + '/' + unit, encoding='latin-1').read()

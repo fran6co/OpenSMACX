@@ -117,8 +117,8 @@ name respectively. The origin of the expansion's extra tails remains open.
   under the explicit unpooled profile verified 4675 functions against 4680
   under `/O2`, so neither setting fits every unit. Adding `/Gf` back to the
   explicit profile reproduced the `/O2` bytes on all 7 functions the switch
-  changed, so the profile differs from `/O2` only in pooling. `src/faction.cpp`
-  and `src/console_commands.cpp` are pinned unpooled (`/Og /Oi /Ot /Gs /Gy
+  changed, so the profile differs from `/O2` only in pooling. `game/faction.cpp`
+  and `game/console_commands.cpp` are pinned unpooled (`/Og /Oi /Ot /Gs /Gy
   /Ob2` with their existing `/Oy-`) in both the recipes and the linked build
   (`OPENSMACX_UNPOOLED_SOURCES` in CMakeLists.txt): `encounter` (0x0055E370)
   and `Console::corner_the_market` (0x004E2000) match only unpooled, and no
@@ -215,7 +215,7 @@ name respectively. The origin of the expansion's extra tails remains open.
 - Imported disassembler names and `library` flags are not dependency or class
   identities. Tiny bodies can collide with library signatures: the IDA9 export
   calls `0x004042B0` an `Iostream_init` constructor, while the original table
-  slots and adjustor at `0x00404420`, preserved in `src/amovie.cpp`, identify
+  slots and adjustor at `0x00404420`, preserved in `game/amovie.cpp`, identify
   the real `GraphicWin::get_graphic_win` self-query. The same export's
   `Iostream_init` labels at `0x00616D70` and `0x00634BA0` therefore do not prove
   runtime ownership. Its Concurrency template labels at `0x00447D10` and
@@ -269,7 +269,7 @@ is not permission to replace it with Win::hide or move it outside the interface.
 Net's ten source zeroing sites in seven methods call the verified CRT memset
 at 0x006465F0 in the pin. Intrinsic stores erase those call boundaries and can
 also hide required global reloads. (2026-11-18: the whole game and Jackal
-were compiled without /Oi; see `src/stdafx.h` and MATCHING_GUIDE 3.7. The
+were compiled without /Oi; see `game/stdafx.h` and MATCHING_GUIDE 3.7. The
 narrow per-TU policy this paragraph described is superseded.)
 An uninitialized SDK output slot must also remain uninitialized until its
 callee writes it when that is the original path. These are source/compiler
@@ -474,7 +474,7 @@ The recipes carry `--compiler=vc5sp3`. The wrapper runs `$VC5SP3_BIN/CL.EXE`
 (default `$VC5_ROOT/SP3BIN`) under the same `$VC5_PREFIX`. `--compiler=vc5`
 (RTM) remains available for controls.
 
-Build domain (2026-11-07): `src/caviar/` is its own static library. A unit
+Build domain (2026-11-07): `libs/caviar/` is its own static library. A unit
 selects VC5 with an explicit recipe option (`--compiler=vc5`, since
 2026-12-02 `--compiler=vc5sp3`). The wrapper removes the option and runs
 `$VC5_ROOT/BIN/CL.EXE` (SP3: `$VC5SP3_BIN/CL.EXE`) under `$VC5_PREFIX`. The SDK
@@ -798,8 +798,8 @@ image keeps unreferenced functions of both (0x00616B20, 0x004C8140), which
 /Gy with /OPT:REF would have dropped.
 
 For a shadow link, compare the unchanged apopup.cpp object byte for byte
-against the CMake object before interpreting ICF. Keep src/apopup.cpp,
-src/vc6_compat.h, cmake/vc6-include and build/recovery/preparation/terrain-data
+against the CMake object before interpreting ICF. Keep game/apopup.cpp,
+game/vc6_compat.h, cmake/vc6-include and build/recovery/preparation/terrain-data
 relative to the same reproduction root, including the /I and /FI arguments.
 Matching the COFF file name alone still changed COMDAT order at 080be482e.
 Using all four relative paths reproduced the object exactly.
@@ -923,7 +923,7 @@ and _scene only): sets of 61 to 120 lost functions give all 18 choices about
 once per million. The choices are therefore consistent with lost Caviar
 functions, and do not identify them: many different sets fit equally well.
 
-Labelled filler (user decision, 2026-12-24). `src/unrecovered/` holds invented
+Labelled filler (user decision, 2026-12-24). `libs/uv/unrecovered/` holds invented
 functions that stand in for the lost ones. They carry no recovery markers, are
 never counted as recovered, and LINK drops all of them.
 - `caviar_{geometry,loader,scene}_dropped.inc`, included at the end of the three
@@ -1106,8 +1106,8 @@ empty sources gives the image's whole Rich header: all counts and the key
 0x15987996 (one object: 0x15971599). The PE header then also starts at 0x100
 as in the image, and differing header bytes fall from 406 to 49. Code and data
 do not change. So two objects left nothing but their count; nothing in the image
-says what they were. `src/StdAfx.cpp` and
-`src/jackal/stdafx.cpp` stand for them (user decision, 2026-12-24): a source that
+says what they were. `game/StdAfx.cpp` and
+`libs/jackal/stdafx.cpp` stand for them (user decision, 2026-12-24): a source that
 only builds a precompiled header, usual in Visual C++ projects, leaves such an
 object. The names and the split between game and Jackal are inferred. Loading such a header in stringstruct.cpp (/Yu) does not change
 its function order.

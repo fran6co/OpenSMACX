@@ -308,7 +308,7 @@ def main():
         if a.tree is not None:
             from rotscan import own_context
             cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-            units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+            units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
             if a.tree:
                 units = [u for u in units if u in a.tree or os.path.basename(u) in a.tree or u[4:] in a.tree]
             for u in units:
@@ -321,7 +321,7 @@ def main():
                     work[u] = ad
         for r in (json.load(open(a.frm)) if a.frm else []):
             if a.all or not r.get('exact'):
-                u = r['unit'] if r['unit'].startswith('src/') else 'src/' + r['unit']
+                u = r['unit'] if r['unit'].startswith(('game/', 'libs/')) else 'game/' + r['unit']
                 work.setdefault(u, []).append(int(str(r['addr']), 16))
         work = sorted(work.items())
         jobs = int(os.environ.get('FE_JOBS', '5'))
@@ -349,7 +349,7 @@ def main():
         if a.json:
             json.dump(allr, open(a.json, 'w'), indent=0)
         return
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     src = os.path.abspath(a.src) if a.src else fe.R + '/' + unit
     for x in run_unit(unit, [int(v, 16) for v in a.addr.split(',')], src, a.pfx):
         ls = show(x)

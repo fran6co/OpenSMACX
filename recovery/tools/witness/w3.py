@@ -22,8 +22,8 @@ MAC = os.path.join(fe.MAIN, '.opensmacx/witness/mac/acx/Alien Crossfire')
 
 def markers():
     out = []
-    for f in sorted(glob.glob(os.path.join(R, 'src/**/*.cpp'), recursive=True) +
-                    glob.glob(os.path.join(R, 'src/**/*.h'), recursive=True)):
+    for f in sorted([q for d in ('game', 'libs') for q in glob.glob(os.path.join(R, d, '**/*.cpp'), recursive=True)] +
+                    [q for d in ('game', 'libs') for q in glob.glob(os.path.join(R, d, '**/*.h'), recursive=True)]):
         L = open(f, encoding='latin-1').read().split('\n')
         for i, l in enumerate(L):
             m = re.match(r'// ORIGINAL: (0x[0-9A-Fa-f]{8}) (\S+) (\S+)', l)

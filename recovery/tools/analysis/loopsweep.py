@@ -148,7 +148,7 @@ def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--json'); ap.add_argument('--addr'); ap.add_argument('--unit'); ap.add_argument('--write',action='store_true'); ap.add_argument('--min',type=int,default=1); ap.add_argument('--rule',default='rebind',choices=['rebind','sibling','derive','basic']); ap.add_argument('--structure',action='store_true',help='also keep a site that brings the loop tests closer to the image even when rows rise')
     ap.add_argument('--jobs',type=int,default=int(os.environ.get('FE_JOBS','14')))
     a=ap.parse_args(); base=int(os.environ.get('FE_PFX_BASE','21'))
-    if a.addr: targets=[(a.unit if a.unit.startswith('src/') else 'src/'+a.unit,int(a.addr,16))]
+    if a.addr: targets=[(a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit,int(a.addr,16))]
     elif a.rule=='rebind': targets=[(f['unit'],f['addr']) for f in json.load(open(a.json)) if any(t.startswith('rebind') for x in f['src'] for t in x['tags'])]
     elif a.rule=='sibling': targets=[(f['unit'],f['addr']) for f in json.load(open(a.json)) if f.get('sibling')]
     elif a.rule=='derive': targets=[(f['unit'],f['addr']) for f in json.load(open(a.json)) if any(t.startswith('clause+=') for x in f['src'] for t in x['tags'])]

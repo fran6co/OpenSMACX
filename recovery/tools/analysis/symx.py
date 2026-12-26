@@ -61,7 +61,7 @@ def image():
     lo,hi=0x6404F0,0x640A42
     return run(fe.imgbytes(lo,hi),lo,lambda ins,d:d&0xffffffff)
 def ours(src,pfx='32'):
-    c,err=fe.compile_unit('src/caviar/caviar_raster.cpp',src,pfx)
+    c,err=fe.compile_unit('libs/caviar/caviar_raster.cpp',src,pfx)
     if c is None: raise SystemExit(err)
     s=c.function('?fill_delta_tab_ex@@YAXXZ'); sec=c.sections[s.section-1]
     rm={r[0]:r for r in sec.relocations}

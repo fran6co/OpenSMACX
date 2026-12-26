@@ -95,7 +95,7 @@ for x in json.load(open(a.base)):
     base[(x['unit'], x['addr'])] = x
 MAIN = os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R + '/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
 cc = json.load(open(MAIN + '/build/compile_commands.json'))
-allunits = [e['file'][len(MAIN) + 1:] for e in cc if e['file'].startswith(MAIN + '/src/')]
+allunits = [e['file'][len(MAIN) + 1:] for e in cc if e['file'].startswith((MAIN + '/game/', MAIN + '/libs/'))]
 log = open(a.log, 'a')
 
 

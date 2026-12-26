@@ -30,17 +30,21 @@ def imgbytes(lo,hi):
 md=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32)
 _CC=None
 _CC_LOCK=threading.Lock()
+def here(text):
+    """the main checkout's source paths, in this worktree"""
+    for d in ('/game', '/libs'): text=text.replace(MAIN+d,R+d)
+    return text
 def _load_compile_commands():
     commands={}
     with open(MAIN+'/build/compile_commands.json') as f:
         for e in json.load(f):
-            commands[e['file'].replace(MAIN+'/src',R+'/src')]=[t.replace(MAIN+'/src',R+'/src') for t in e['command'].split()]
+            commands[here(e['file'])]=[here(t) for t in e['command'].split()]
     # A regroup can create units known only to the worktree.
     if R!=MAIN and os.path.exists(R+'/build/compile_commands.json'):
         with open(R+'/build/compile_commands.json') as f:
             for e in json.load(f):
-                if e['file'] not in commands and e['file'].startswith(R+'/src'):
-                    commands[e['file']]=[t.replace(R,MAIN).replace(MAIN+'/src',R+'/src') for t in e['command'].split()]
+                if e['file'] not in commands and e['file'].startswith((R + '/game/', R + '/libs/')):
+                    commands[e['file']]=[here(t.replace(R,MAIN)) for t in e['command'].split()]
     return commands
 
 def compile_cmd(unit):
@@ -355,7 +359,7 @@ def main():
     ap.add_argument('--ctx',type=int,default=1); ap.add_argument('--pfx',default=PFX); ap.add_argument('--quiet',action='store_true'); ap.add_argument('--win',default=''); ap.add_argument('--batch',action='store_true')
     ap.add_argument('--batch-errors',action='store_true')
     a=ap.parse_args()
-    unit=a.unit if a.unit.startswith('src/') else 'src/'+a.unit
+    unit=a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     addrs=[int(x,16) for x in a.addr.split(',')]
     wins=[tuple(int(x,16) for x in w.split('-')) for w in a.win.split(',')] if a.win else []
     if a.batch:

@@ -82,7 +82,7 @@ def _scan():
         iat = _imports().get((x.module.lower(), x.name))
         if iat: objs.setdefault(x.symbol, (iat, iat + 4))
     funcs = {}
-    for f in glob.glob(R + '/src/**/*.*', recursive=True):
+    for f in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.*', recursive=True)]:
         if not f.endswith(('.cpp', '.h', '.c', '.inc', '.hpp')): continue
         t = open(f, encoding='latin-1').read(); rel = os.path.relpath(f, R)
         for m in re.finditer(r'// RECOVERY_SHARED: v1 0x([0-9A-Fa-f]{8}) 0x([0-9A-Fa-f]{8}) (\S+)', t):
@@ -289,12 +289,12 @@ def main():
     a = ap.parse_args(); S = _scan(); objs = S['objs']
     jobs = int(os.environ.get('FE_JOBS', '8')); base = int(fe.PFX)
     if a.tree is None:
-        unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+        unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
         src = os.path.abspath(a.src) if a.src else R + '/' + unit
         units = sorted({unit} | {u for u in S['members']})
     else:
         cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-        units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/') and e['file'].endswith(('.cpp', '.c'))]
+        units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/')) and e['file'].endswith(('.cpp', '.c'))]
     # phase 1: every unit (member parents need their owner's CodeView); single-unit mode compiles the member owners only
     p1 = _lanes(phase1, [(u, str(base + i % jobs), S) for i, u in enumerate(units)], jobs)
     S['parents'] = {}

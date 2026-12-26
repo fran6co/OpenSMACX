@@ -377,7 +377,7 @@ def screen(unit, addr, pairs=False, maxn=60, verbose=True):
     deck = deck[:maxn + 1]
     _, lo, hi = fe.ident(t, int(addr, 16))
     with contextlib.redirect_stdout(io.StringIO()):
-        res = sdeck.run(unit[4:] if unit.startswith("src/") else unit, int(addr, 16), lo, hi, deck)
+        res = sdeck.run(unit[4:] if unit.startswith(('game/', 'libs/')) else unit, int(addr, 16), lo, hi, deck)
     d = dict(res)
     bk = d.get('base')
     if bk is None:
@@ -394,7 +394,7 @@ def screen(unit, addr, pairs=False, maxn=60, verbose=True):
         if extra:
             deck += extra
             with contextlib.redirect_stdout(io.StringIO()):
-                r2 = sdeck.run(unit[4:] if unit.startswith("src/") else unit, int(addr, 16), lo, hi, [('base', t)] + extra)
+                r2 = sdeck.run(unit[4:] if unit.startswith(('game/', 'libs/')) else unit, int(addr, 16), lo, hi, [('base', t)] + extra)
             res = sorted([x for x in res if x[0] != 'base'] + r2, key=lambda kv: (kv[1] is None, kv[1] or ()))
             d = dict(res)
             bk = d['base']
@@ -449,7 +449,7 @@ def main():
         if a.json:
             json.dump(report, open(a.json, 'w'), indent=1)
         return 0
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     t = open(R + '/' + unit, encoding='latin-1').read()
     deck = build(t, a.addr)
     if deck is None:

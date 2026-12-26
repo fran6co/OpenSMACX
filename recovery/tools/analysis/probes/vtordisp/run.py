@@ -38,7 +38,7 @@ def scan(c):
 def compile_probe(body, lane):
     p = '%s/vtordisp_%d.cpp' % (SCR, lane)
     open(p, 'w', encoding='latin-1').write(HDR + '\n' + body)
-    c, err = fe.compile_unit('src/faction.cpp', p, PFX + lane)
+    c, err = fe.compile_unit('game/faction.cpp', p, PFX + lane)
     return scan(c) if c else 'ERR ' + str(err)
 
 
@@ -49,7 +49,7 @@ def probe(n_before, n_after):
 
 
 def run(keys, mk):
-    fe.compile_cmd('src/faction.cpp'); res = {}
+    fe.compile_cmd('game/faction.cpp'); res = {}
     def lane(l):
         for j in range(l, len(keys), JOBS):
             r = compile_probe(mk(keys[j]), l)

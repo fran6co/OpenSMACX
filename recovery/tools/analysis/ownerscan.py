@@ -148,7 +148,7 @@ def tree_lines():
     global _TREE
     if _TREE is None:
         _TREE = []
-        for p in glob.glob(R + '/src/**/*.cpp', recursive=True):
+        for p in [q for d in ('/game/', '/libs/') for q in glob.glob(R + d + '**/*.cpp', recursive=True)]:
             t = open(p, encoding='latin-1').read().split('\n')
             _TREE.append((p[len(R) + 1:], [norm(x) for x in t]))
     return _TREE
@@ -293,7 +293,7 @@ def main():
     probes = [0] + [int(x) for x in a.probes.split(',') if x]
     want = {int(x, 16) for x in a.addr.split(',') if x}
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
-    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
+    units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith((fe.MAIN + '/game/', fe.MAIN + '/libs/'))]
     if a.units:
         units = [u for u in units if u in a.units or os.path.basename(u) in a.units]
     work = []

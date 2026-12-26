@@ -27,5 +27,5 @@ for order in itertools.permutations(['0x10026', '0x10028', '0x10025', '0x10027']
         DECK.append(('%s:%s' % (hp, '-'.join(o[-2:] for o in order)), build(order, hp)))
 if __name__ == '__main__':
     os.environ.setdefault('FE_PFX_BASE', '14')
-    res = perm.run_deck('src/console.cpp', '0x005178C0', DECK, jobs=int(os.environ.get('FE_JOBS', '5')))
+    res = perm.run_deck('game/console.cpp', '0x005178C0', DECK, jobs=int(os.environ.get('FE_JOBS', '5')))
     for w, d, ex, k in res[:20]: print(d, ex, k)

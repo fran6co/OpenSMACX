@@ -59,7 +59,7 @@ synthetic source file.
 
 ```sh
 uv run python recovery/tools/analysis/vc6sched/schedtrace.py "$S" \
-  src/reports.cpp src/uv/movie_media_decoder_g6.cpp \
+  game/reports.cpp libs/uv/movie_media_decoder_g6.cpp \
   --src recovery/tools/analysis/probes/sched/timing_profiles.cpp \
   --out "$S/timing-probe"
 uv run python recovery/tools/analysis/vc6sched/evaluate.py "$S/timing-probe" --show 5
@@ -119,7 +119,7 @@ instructions of a window with no path of hard edges between them.
 | **replay_g5** | held-out | | **1.0000** | **1.0000** (5,349/5,349) | **1.0000** (667/667) |
 
 Issue cycles agree for 99.89 % (train) / 100 % (held-out) of nodes. Every remaining miss was in
-`src/uv/movie_media_decoder_g6.cpp`, the one unit compiled `/G6`. **`/G6` (r119):** the same cycle loop with ordinary
+`libs/uv/movie_media_decoder_g6.cpp`, the one unit compiled `/G6`. **`/G6` (r119):** the same cycle loop with ordinary
 pairing refused (the traced `ld` term is negative there, -1 above -2, which the
 traced `prio` already carries). `model.G5.for_unit(unit)` returns that model for a unit whose compile_commands entry
 has `/G6`; evaluate.py and apply.py select it per unit. All 25 windows of the three exact `/G6` functions (11 with

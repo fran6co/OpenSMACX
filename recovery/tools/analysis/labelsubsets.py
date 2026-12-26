@@ -36,7 +36,7 @@ def main():
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--top', type=int, default=8)
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     path = fe.R + '/' + unit
     t = open(path, encoding='latin-1').read()
     addr = int(a.addr, 16)

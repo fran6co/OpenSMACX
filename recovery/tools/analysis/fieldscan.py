@@ -175,7 +175,7 @@ def main():
             work = {u: v for u, v in work.items() if u in a.units or os.path.basename(u) in a.units}
     else:
         u = a.units[0]
-        work[u if u.startswith('src/') else 'src/' + u] = [x.replace('0x', '').upper() for x in a.addr.split(',')]
+        work[u if u.startswith(('game/', 'libs/')) else 'game/' + u] = [x.replace('0x', '').upper() for x in a.addr.split(',')]
     items = sorted(work.items())
 
     def lane(k):

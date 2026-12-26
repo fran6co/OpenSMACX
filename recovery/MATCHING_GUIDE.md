@@ -5854,7 +5854,7 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   named-result forms compile identically), DesignWin::on_iface_right_click
   (thiscall receiver hoisted above two address-taken local stores: statement
   order and label_get forms do not move it). The uV library unit
-  (src/uv/movie_media.cpp) has a family of these: the image sets the return
+  (libs/uv/movie_media.cpp) has a family of these: the image sets the return
   value (`xor eax,eax`) between the epilogue pops (`pop edi; pop esi; pop
   ebp; xor eax,eax; pop ebx`) where VC6 sets it before them (sub_5cae80,
   setup_sound_device); /G4-/G6, /Oy-, /Oi, /Ob2, /Os, /Oa, /Ow, /Op are no
@@ -12793,7 +12793,7 @@ Rules:
   for others run `declpad.py top` and pick an n that keeps both
   (terraforming_actions: 33 -> 34 top pads restored action_airdrop).
 
-uV (src/uv/*) is VC6, settled (round 13 w7 and a fingerprint pass): exact of
+uV (libs/uv/*) is VC6, settled (round 13 w7 and a fingerprint pass): exact of
 83 is 72 under VC6 RTM, 71 SP3, 42 VC5/VC5 SP3; the Rich header has nothing
 newer than 8447; all 11 outliers are 16-aligned with 0x90 fill like their
 exact neighbours, while the library's MASM routines start unaligned with

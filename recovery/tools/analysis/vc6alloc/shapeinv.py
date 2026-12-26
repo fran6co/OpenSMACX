@@ -704,7 +704,7 @@ def main():
     ap.add_argument('--reload', metavar='LOG', help='reloadmodel.py trace log of the same source')
     ap.add_argument('--json')
     a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    unit = a.unit if a.unit.startswith(('game/', 'libs/')) else 'game/' + a.unit
     r, out = run(unit, int(a.addr, 16), a.src, a.reload)
     cnt, first = summarize(out)
     print('%s %s: fe rows %d; hunks %d; rows by reading: %s' % (r['sym'], a.addr, r['diff'], len(out),
