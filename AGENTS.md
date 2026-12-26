@@ -28,7 +28,8 @@ loop, which supersedes conflicting guidance below and in `recovery/WORKFLOW.md`:
    justified source change, in which case update or remove them in the same
    commit.
 3. Do not create per-change task/history JSON, journals, reviewer reports or
-   lessons entries. Source annotations carry identity and claims; the commit
+   lessons entries. The old `recovery/tasks` and `recovery/history` records
+   were removed on 2026-12-26 (user decision); read them in Git history. Source annotations carry identity and claims; the commit
    message carries the reasoning.
 4. Run the full `recover check-matches` once per batch, not per change. Each
    commit must still build and link (`cmake --build build`), and

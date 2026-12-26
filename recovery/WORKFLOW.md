@@ -615,8 +615,10 @@ task per address. Keep uncertain assignments explicit.
 
 ## 2. Authorize a task, then prepare its worktree
 
-`recovery/tasks/` contains only native task records created by the installed
-package. Historical manual checkpoint decisions that were not native tasks live
+`recovery/tasks/` and `recovery/history/` hold native task records created by the
+installed package. The records of the retired task workflow were removed on
+2026-12-26 (user decision); Git history keeps them, and source comments that
+name one refer to that history. New records are created only on request. Historical manual checkpoint decisions that were not native tasks live
 in `recovery/decisions/`, unchanged; they are evidence, not runnable assignments
 or current ownership reservations. Do not infer missing subjects, expand an old
 baseline to the current revision, or relax the task schema to activate them.
