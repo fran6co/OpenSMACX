@@ -207,6 +207,8 @@ static inline void popb_budget_probe(int x) {
 int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
                  LPCSTR picture_file, Sprite *caller_picture) {
     Popup popup;
+    int width;
+    int height;
     const int faction = BaseCurrent->faction_id_current;
 
     if (!is_human(faction)) {
@@ -247,12 +249,12 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
                 ConsoleGlobal.focus(BaseCurrent->x, BaseCurrent->y, faction);
             }
         }
-        int size[2];  // image frame: height at [ebp-0x14], width at [ebp-0x10]
         if (picture_file != 0
-            && Buffer::get_pcx_dimensions(picture_file, &size[1], &size[0]) == 0
-            && popup.owned_picture().init(const_cast<char *>(picture_file),
-                                          size[1], size[0]) == 0) {
-            popup.select_owned_picture();
+            && Buffer::get_pcx_dimensions(picture_file, &width, &height) == 0) {
+            if (popup.owned_picture().init(const_cast<char *>(picture_file),
+                                           width, height) == 0) {
+                popup.select_owned_picture();
+            }
         }
     } else {
         popup.set_auto_hide_value(2);

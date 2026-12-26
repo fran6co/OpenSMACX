@@ -6699,11 +6699,7 @@ production_again:
             popup.start(PopupStartCaption, "PRODUCE2", -1, 0, 0x80, 0);
             if (!(GameDataStateStorage.fields_.game_state_ & 1)
                 || GameDataStateStorage.fields_.game_state_ & 8) {
-                if (!Buffer::get_pcx_dimensions("secproj_sm.pcx", &width, &height)
-                    && !popup.owned_picture().init("secproj_sm.pcx",
-                                                   width, height)) {
-                    popup.select_owned_picture();
-                }
+                LOAD_POPUP_PICTURE(popup, "secproj_sm.pcx", width, height);
                 popup.exec(0, 0);
             }
         } else if (facility_id == FAC_SUBSPACE_GENERATOR) {

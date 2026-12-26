@@ -521,35 +521,17 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
         popup.start("WHICHUPGRADE", 0x40);
 
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            if (!Buffer::get_pcx_dimensions(
-                    get_triad(veh_id) == TRIAD_AIR
-                        ? "alair_sm.pcx"
-                        : get_triad(veh_id) == TRIAD_SEA
-                              ? "navun_sm.pcx" : "alunit_sm.pcx",
-                    &width, &height)
-                && !popup.owned_picture().init(
-                    get_triad(veh_id) == TRIAD_AIR
-                        ? "alair_sm.pcx"
-                        : get_triad(veh_id) == TRIAD_SEA
-                              ? "navun_sm.pcx" : "alunit_sm.pcx",
-                    width, height)) {
-                popup.select_owned_picture();
-            }
+            LOAD_POPUP_PICTURE(popup,
+                get_triad(veh_id) == TRIAD_AIR
+                    ? "alair_sm.pcx"
+                    : get_triad(veh_id) == TRIAD_SEA ? "navun_sm.pcx" : "alunit_sm.pcx",
+                width, height);
         } else {
-            if (!Buffer::get_pcx_dimensions(
-                    get_triad(veh_id) == TRIAD_AIR
-                        ? "air_sm.pcx"
-                        : get_triad(veh_id) == TRIAD_SEA
-                              ? "navun_sm.pcx" : "unit_sm.pcx",
-                    &width, &height)
-                && !popup.owned_picture().init(
-                    get_triad(veh_id) == TRIAD_AIR
-                        ? "air_sm.pcx"
-                        : get_triad(veh_id) == TRIAD_SEA
-                              ? "navun_sm.pcx" : "unit_sm.pcx",
-                    width, height)) {
-                popup.select_owned_picture();
-            }
+            LOAD_POPUP_PICTURE(popup,
+                get_triad(veh_id) == TRIAD_AIR
+                    ? "air_sm.pcx"
+                    : get_triad(veh_id) == TRIAD_SEA ? "navun_sm.pcx" : "unit_sm.pcx",
+                width, height);
         }
     }
 

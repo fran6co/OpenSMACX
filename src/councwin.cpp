@@ -414,6 +414,8 @@ static int council_click_budget_stand_in(int x)
 // symbol    ?on_button_clicked@CouncWin@@UAEXH@Z
 void CouncWin::on_button_clicked(int button_id) {
     Popup popup;
+    int width;
+    int height;
 
     switch (button_id) {
     case 1:
@@ -424,7 +426,7 @@ void CouncWin::on_button_clicked(int button_id) {
                 if (!council_humans_present(arrived_mask_)) {
                     // The image pushes this case's own "VOTING" copy at
                     // 0x0068318C (0x004248F9); case 4 has a second one.
-                    // RECOVERY_LITERAL: v1 0x0068318C 0x00683193 $SG60182 0x00424870
+                    // RECOVERY_LITERAL: v1 0x0068318C 0x00683193 $SG60184 0x00424870
                     NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
                 } else {
                     message_data(0x2601, 0, ConsoleGlobal.faction_id_, -button_id, 0, 0);
@@ -444,23 +446,17 @@ void CouncWin::on_button_clicked(int button_id) {
         if (resolution_result_ == 0) {
             if (IsMultiplayerNet && !council_humans_present(arrived_mask_)) {
                 // Case 4's unpooled "VOTING" copy, pushed at 0x0042498C.
-                // RECOVERY_LITERAL: v1 0x00683194 0x0068319B $SG60190 0x00424870
+                // RECOVERY_LITERAL: v1 0x00683194 0x0068319B $SG60192 0x00424870
                 NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
             } else {
                 // The image pushes "GOVVOTE" at 0x0068319C (0x004249A9).
-                // RECOVERY_LITERAL: v1 0x0068319C 0x006831A4 $SG60192 0x00424870
+                // RECOVERY_LITERAL: v1 0x0068319C 0x006831A4 $SG60194 0x00424870
                 popup.start(PopupStartCaption, "GOVVOTE", -1, nullptr, 0x200040, nullptr);
-                int picture_size[2];  // stand-in: one array keeps the image's frame slots
                 // The two "council_sm.pcx" uses are separate unpooled copies:
                 // 0x006831A4 (pushed at 0x004249C6) and 0x006831B4 (0x004249DF).
-                // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG60195 0x00424870
-                if (Buffer::get_pcx_dimensions("council_sm.pcx", &picture_size[1],
-                                               &picture_size[0]) == 0
-                    // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG60196 0x00424870
-                    && popup.owned_picture().init("council_sm.pcx",
-                                                  picture_size[1], picture_size[0]) == 0) {
-                    popup.select_owned_picture();
-                }
+                // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG60196 0x00424870
+                // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG60197 0x00424870
+                LOAD_POPUP_PICTURE(popup, "council_sm.pcx", width, height);
                 popup.item(StringTable.get(Labels.strings_ptr[0x7c4 / 4]), 0);
                 for (int faction = 1; faction < MaxPlayerNum; ++faction) {
                     if ((Players[faction].rule_flags & RFLAG_ALIEN) == 0

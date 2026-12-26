@@ -131,6 +131,16 @@ class Popup : public BasePop {
   Scroll scroll_;
 };
 
+// Load a picture file into the popup's own sprite and show it. A macro in the
+// original: the image pushes two separate copies of each file name (0x687150
+// and 0x687160 in sat_attack), and upgrade() evaluates its whole
+// `get_triad(veh_id) == ...` choice of file twice (0x004D06C0). The
+// macro's name is ours.
+#define LOAD_POPUP_PICTURE(popup, file, width, height)                        \
+    if (Buffer::get_pcx_dimensions(file, &width, &height) == 0                \
+        && popup.owned_picture().init(file, width, height) == 0)              \
+        popup.select_owned_picture()
+
 // An inline owner the popup wrappers share: load a picture file into the
 // popup's owned sprite and show it (0x0040550A in POP2, 0x0048C2B5 in popp).
 // Both write the same block on a picture-file PARAMETER with an `int size[2]`

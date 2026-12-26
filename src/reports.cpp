@@ -4268,9 +4268,7 @@ void __cdecl sat_attack(int attacker, int target, int kind) {
         // original: it shares attacker's slot, so 0x4A0634 loads [ebp+8].
         if (kind == 4) {
             popup.start(PopupStartCaption, "WHICHGSP", -1, 0, 0x40, 0);
-            if (Buffer::get_pcx_dimensions("satbat_sm.pcx", &width, &height) == 0
-                && popup.owned_picture().init("satbat_sm.pcx", width, height) == 0)
-                popup.select_owned_picture();
+            LOAD_POPUP_PICTURE(popup, "satbat_sm.pcx", width, height);
             for (int item_base = 0; item_base < GameDataStateStorage.fields_.base_current_count_; ++item_base) {
                 if (Bases[item_base].faction_id_current == target && has_fac(41, item_base, 0)) {
                     popup.dialogs().item(Bases[item_base].name_string, item_base);

@@ -1191,12 +1191,7 @@ void __cdecl call_council(int faction_id) {
     popup.start(PopupStartCaption, "COUNCILISSUES", -1, 0, 64, 0);
     int picture_width;
     int picture_height;
-    if (!Buffer::get_pcx_dimensions("council_sm.pcx", &picture_width,
-                                    &picture_height)
-            && !popup.owned_picture().init("council_sm.pcx",
-                                           picture_width, picture_height)) {
-        popup.select_owned_picture();
-    }
+    LOAD_POPUP_PICTURE(popup, "council_sm.pcx", picture_width, picture_height);
 
     for (int proposal = 0; proposal < MaxProposalNum; proposal++) {
         if (!has_tech(Proposal[proposal].preq_tech, faction_id)

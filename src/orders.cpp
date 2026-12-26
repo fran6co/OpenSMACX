@@ -254,19 +254,9 @@ int __cdecl supply_options(int veh_id, int base_id) {
     // colfoun_sm.pcx) and two get_pcx_dimensions/init call pairs.
     int picture_width, picture_height;
     if (Players[owner].rule_flags & 0x80u) {
-        if (Buffer::get_pcx_dimensions("al_col_sm.pcx", &picture_width,
-                                       &picture_height) == 0
-            && popup.owned_picture().init("al_col_sm.pcx", picture_width,
-                                          picture_height) == 0) {
-            popup.select_owned_picture();
-        }
+        LOAD_POPUP_PICTURE(popup, "al_col_sm.pcx", picture_width, picture_height);
     } else {
-        if (Buffer::get_pcx_dimensions("colfoun_sm.pcx", &picture_width,
-                                       &picture_height) == 0
-            && popup.owned_picture().init("colfoun_sm.pcx", picture_width,
-                                          picture_height) == 0) {
-            popup.select_owned_picture();
-        }
+        LOAD_POPUP_PICTURE(popup, "colfoun_sm.pcx", picture_width, picture_height);
     }
     if (X_text_open(ScriptPopupFile, "SUPPLYMENU") != 0) {
         return 0;
@@ -497,9 +487,7 @@ resume_move:
             if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
                 parse_says(0, Bases[base_id].name_string, -1, -1);
                 popup.start("ARTIFACT");
-                if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
-                    && popup.owned_picture().init("art_dis_sm.pcx", width, height) == 0)
-                    popup.select_owned_picture();
+                LOAD_POPUP_PICTURE(popup, "art_dis_sm.pcx", width, height);
                 parse_num(0, Bases[base_id].minerals_accumulated);
                 int cost;
                 // Mac 0x166E74 reads the queued item once.
