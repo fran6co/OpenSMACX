@@ -1565,7 +1565,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
                 }
                 popup.start(StringTemp);
                 if (PlayersData[faction_id_].energy_reserves >= payment) {
-                    popup.start("TERRAPAY", 0x80);
+                    popup.start(PopupStartCaption, "TERRAPAY", -1, 0, 0x80);
                     log_say("Offering option to pay", 0, 0, 0);
                 }
                 if (popup.exec() != 0) {

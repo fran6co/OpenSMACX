@@ -731,7 +731,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
     if (IsMultiplayerNet != 0 && ConsoleControlTurnActive != 0)
         SoundFX.play(0x21);
 
-    popup.start(section_id ? section_id : "TECHNOLOGY", 2);
+    popup.start(PopupStartCaption, section_id ? section_id : "TECHNOLOGY", -1, 0, 2);
     int best_value = -1;
     int recommendation = -1;
     int best_military_score = -1;

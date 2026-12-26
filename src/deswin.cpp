@@ -3501,18 +3501,13 @@ void DesignWin::select_reactor() {
 // overspends its /Ob2 budget against the original: three ~StringList
 // teardowns stop expanding (EH 64 -> 61 states, ~StringList 3 -> 6 calls).
 // A text-returning inline inside the caller's own strcat spends what the
-// image shows (EH and teardowns exact; only the five-argument Popup::start
-// site still differs). The original helper names and home are unknown;
+// image shows. The original helper names and home are unknown;
 // cleanup: replace with the original header helpers once a call shape
 // names them.
 inline const char *__cdecl select_special_space_text() { return " "; }
 inline const char *__cdecl select_special_colon_text() { return ": "; }
 inline const char *__cdecl select_special_open_paren_text() { return "("; }
 inline const char *__cdecl select_special_close_paren_text() { return ")"; }
-
-// WORKAROUND(inline): dead /Ob2 budget probe for select_special (folds away;
-// see the five-argument Popup::start site).
-static inline int select_special_budget_probe(int x) { if (x == 0) x = 1; if (x == 2) x = 3; return x; }
 
 /*
 Purpose: The unit-special ability picker both select_special_N thunks tail
@@ -3584,21 +3579,7 @@ void DesignWin::select_special(int which) {
         }
     }
 
-    // 0x0043AED5 calls the five-argument start (0x0043EF70) out of line; ours
-    // expands it. A member pointer or an inline owner keeps it out of line
-    // but frees room that moves later teardowns (EH distance 1-2), so the
-    // original also spent that room elsewhere (MATCHING_GUIDE 2.8).
-    // WORKAROUND(inline): three dead two-test budget probes spend that room
-    // (round 41 grid, tests x calls x place: three two-test probes just before
-    // or just after this call are exact; three-test pairs, four-test or
-    // larger probes and every probe without the member pointer are not).
-    select_special_budget_probe(1003);  // WORKAROUND(inline)
-    select_special_budget_probe(1004);  // WORKAROUND(inline)
-    select_special_budget_probe(1005);  // WORKAROUND(inline)
-    // WORKAROUND(noinline): the member pointer keeps this one site out of line
-    // (the original's reason for the call is unknown).
-    void (Popup::*start5)(char *, const char *, int, char *, int) = &Popup::start;
-    (popup.*start5)(PopupStartCaption, "UNITSPECIAL", -1, nullptr, 0x200042);
+    popup.start("UNITSPECIAL", 0x200042);
 
     clear(StringTemp);
     say_label(0x88);
@@ -3726,12 +3707,6 @@ void DesignWin::select_special(int which) {
             }
             // The image joins the arms before the separators (the pending
             // `add esp, 0x14` is flushed at 0x0043B648), so they are shared.
-            // WORKAROUND(inline): the per-arm copies had spent two more
-            // separator expansions; without these two the closing teardowns
-            // lose one expansion (fe 17 rows). The original's extra spend is
-            // unknown.
-            (void)select_special_space_text();
-            (void)select_special_open_paren_text();
             says(StringTemp, select_special_space_text());
             says(StringTemp, select_special_open_paren_text());
             says(StringTemp,
@@ -3815,7 +3790,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64704 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64690 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -4163,8 +4138,8 @@ void DesignWin::close() {
 
 // The two empty captions at 43CF77 and 43CFB2 have separate VC6 .bss
 // labels. Each holds a single NUL before the next aligned literal.
-// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64792 0x0043C270
-// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64794 0x0043C270
+// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64778 0x0043C270
+// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64780 0x0043C270
 // ORIGINAL: 0x0043C270 ?init@DesignWin@@QAEXXZ 0x0043C270-0x0043D0B7;0x006546C5-0x006546DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/0043c270.cpp", "image:0x0043c270; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // symbol    ?init@DesignWin@@QAEHXZ
@@ -5181,9 +5156,9 @@ void DesignWin::draw_flash() {
 
 // The three empty strcpy sources at 43E67A, 43E6AA and 43E82A follow
 // the button captions in the same unpooled literal sequence.
-// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG65041 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG65042 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG65058 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG65027 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG65028 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG65044 0x0043E490
 // ORIGINAL: 0x0043E490 ?setup_veh@DesignWin@@QAEXHH@Z 0x0043E490-0x0043E952 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x43E496,0x43E6D1;git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/0043e490.cpp"], "reason": "Original first argument is the prototype and second enables automatic component selection; real prototype records, component tables and shared design state preserve each branch."}
 // Exact once VehPrototype::flags is a signed 16-bit field: the image narrows

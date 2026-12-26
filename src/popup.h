@@ -112,8 +112,11 @@ class Popup : public BasePop {
   void start(const char *label) {
     start(PopupStartCaption, label, -1, nullptr, 0, nullptr);
   }
+  // This one goes through the five-argument form. That is why the image calls
+  // 0x0043EF70 from select_special and diplomacy_menu: the short form expands
+  // there and the call inside it does not.
   void start(const char *label, int value) {
-    start(PopupStartCaption, label, -1, nullptr, value, nullptr);
+    start(PopupStartCaption, label, -1, nullptr, value);
   }
   int on_dialog_back_draw(::GraphicWin *window) override;
   // 0x004050A0. The `H` the catalogue carries between the two parameters is

@@ -3908,7 +3908,7 @@ again:
         }
     }
 
-    diplo_spend_flat();diplo_spend(11);diplo_spend(12);diplo_spend(13);diplo_spend(14);diplo_spend(15);diplo_spend(16);diplo_spend(17);diplo_spend(18);diplo_spend(19);diplo_spend(20);diplo_spend(21);diplo_spend(22);diplo_spend(23);diplo_spend(24);diplo_spend(25);diplo_spend(26);diplo_spend(27);diplo_spend(28);  // WORKAROUND(inline)
+    diplo_spend(11);diplo_spend(12);diplo_spend(13);diplo_spend(14);diplo_spend_flat();diplo_spend(15);diplo_spend(16);diplo_spend(17);diplo_spend(18);diplo_spend(19);diplo_spend(20);diplo_spend(21);diplo_spend(22);diplo_spend(23);diplo_spend(24);diplo_spend(25);diplo_spend(26);diplo_spend(27);diplo_spend(28);  // WORKAROUND(inline)
     // 0x5416DC
     count = 0;
     for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
@@ -4135,7 +4135,7 @@ again:
     if (0) {
         DiploHostility = 0; DiploHostility = 1; DiploHostility = 2;
         DiploHostility = 3; DiploHostility = 4; DiploHostility = 5;
-        DiploHostility = 6; DiploHostility = 7;
+        DiploHostility = 6; DiploHostility = 7; DiploHostility = 8;
     }
     // 0x541EBC
     if (request_mode) {
@@ -6377,11 +6377,7 @@ int __cdecl diplomacy_menu(int faction_id, int faction_id_with) {
     parse_says(1, get_pact_hood(faction_id, faction_id_with), -1, -1);
     diplomacy_caption(faction_id, faction_id_with);
 
-    // WORKAROUND(noinline): the image calls the five-argument start
-    // (0x0043EF70) out of line here; the member pointer keeps /Ob2 from
-    // expanding the MEASURED header body.
-    void (Popup::*const start5)(char *, const char *, int, char *, int) = &Popup::start;
-    (popup.*start5)(PopupStartCaption, "DIPLO", -1, nullptr, 0x100000);
+    popup.start("DIPLO", 0x100000);
     popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);
     if (X_text_open(ScriptPopupFile, "DIPLOMENU") != 0) return 0;
 
@@ -6630,10 +6626,10 @@ void __cdecl give_a_base(int base_id, int new_owner) {
     base_compute(1);
 }
 
-// RECOVERY_LITERAL: v1 0x0068DE4C 0x0068DE58 $SG64670 0x0054D410
-// RECOVERY_LITERAL: v1 0x0068DE58 0x0068DE65 $SG64672 0x0054D410
-// RECOVERY_LITERAL: v1 0x0068DE68 0x0068DE6F $SG64677 0x0054D410
-// RECOVERY_LITERAL: v1 0x0068DE70 0x0068DE7B $SG64678 0x0054D410
+// RECOVERY_LITERAL: v1 0x0068DE4C 0x0068DE58 $SG64663 0x0054D410
+// RECOVERY_LITERAL: v1 0x0068DE58 0x0068DE65 $SG64665 0x0054D410
+// RECOVERY_LITERAL: v1 0x0068DE68 0x0068DE6F $SG64670 0x0054D410
+// RECOVERY_LITERAL: v1 0x0068DE70 0x0068DE7B $SG64671 0x0054D410
 // ORIGINAL: 0x0054D410 ?base_swap@@YAXHH@Z 0x0054D410-0x0054DC8C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned original54D410-54DC8C; caller54F77E", "historical seed:src/unrecovered/0054d410.cpp", "Independent native review:54D483/54D4FF name pointers;54D4AC/54D52E former owner;54D5C2-54D5E4 facilities; original dialogue keys and energy/tech/base transfer tuples."], "reason": "Recover complete base exchange, energy purchase and all-technology settlement with real Base/PlayerData fields, original lock/transfer order and source-owned selectors. Native Base+5 is former owner, Base+13h is the name start. Preserve catalogue void ABI: its sole caller does not consume a result."}
 // symbol    ?base_swap@@YAHHH@Z
@@ -7173,11 +7169,11 @@ static int communicate_budget_probe(int x) {
 
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG64882 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG64884 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG64913 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG64918 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG64922 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG64875 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG64877 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG64906 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG64911 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG64915 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT
@@ -7384,9 +7380,9 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
 // binding/history below remains a historical restoration obligation.
 inline int communicate_round_down_multiple(int value, int step);
 
-// RECOVERY_LITERAL: v1 0x0068E0B8 0x0068E0C5 $SG65281 0x0054FFD0
-// RECOVERY_LITERAL: v1 0x0068E0C8 0x0068E0CA $SG65283 0x0054FFD0
-// RECOVERY_LITERAL: v1 0x0068E0CC 0x0068E0CE $SG65285 0x0054FFD0
+// RECOVERY_LITERAL: v1 0x0068E0B8 0x0068E0C5 $SG65274 0x0054FFD0
+// RECOVERY_LITERAL: v1 0x0068E0C8 0x0068E0CA $SG65276 0x0054FFD0
+// RECOVERY_LITERAL: v1 0x0068E0CC 0x0068E0CE $SG65278 0x0054FFD0
 // ORIGINAL: 0x0054FFD0 ?communicate@@YAXHHH@Z 0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64", "source:src/unrecovered/0054ffd0.cpp:retained-seed", "task:base-colony-economy-coverage-wave:diplomacy-communicate-link-continuity-20261003", "Retired seed src/unrecovered/0054ffd0.cpp retains its complete original identity, hot/cold spans and historical findings in this owner", "SocialEffect.values_ is the genuine eleven-word indexed owner; original out-of-domain selector effects remain unresolved", "recovery/tests/test_communicate_owner.py: actual-source bounded behavior and mutation controls", "recovery/tasks/owner-coverage-wave-oct6.json"], "reason": "Recover the complete diplomacy conversation, topic and action paths through real faction, Base, social-effect array and UI owners, preserving original unchecked selectors, arithmetic, error and uninitialized-state behavior. Prior unfinished decision retained as history: Explicitly unfinished owner body for link continuity while complete communicate hot/cold behavior remains under recovery. The seed and original mapping are retained; this empty body does not implement diplomacy, reproduce its bytes or satisfy the pending dependency."}
 // TRIED: the seven-way relationship-topic greeting text build (war/ vendetta/truce/treaty/pact, chosen via has_treaty bits and distance, each with its own get_adjective_leader/ get_noun_phrase string chain and jump-table case 0-6) was collapsed to one generic diplomacy_caption() + say_num(0) call. The diplomacy_menu() result loop and its 8-way action dispatch (cases 0/1-2/3/4/5/6/7) were read from the raw disassembly (no Ghidra hypothesis was reliable there either) and reproduced with real callee names/order; the patience/ loop-exit condition nesting is approximated, not exact.

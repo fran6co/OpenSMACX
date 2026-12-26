@@ -5826,7 +5826,7 @@ void BaseWin::base_editor_proj() {
     const int facility_id = FacilitySPStart + project;
     parse_say(0, Facility[facility_id].name, -1, -1);
     PopupStylePreset = 6;
-    popup.start("PICKAPLACE", 0x42);
+    popup.start(PopupStartCaption, "PICKAPLACE", -1, 0, 0x42);
     popup.item(label_text(0xD64 / 4), 9999);
     popup.item(label_text(0xD68 / 4), 9998);
     // Current-faction bases precede other bases, preserving original index IDs.
@@ -5877,7 +5877,8 @@ void BaseWin::base_editor_copy(int copy_to) {
     Popup popup;
     parse_says(0, BaseCurrent->name_string, -1, -1);
     PopupStylePreset = 6;
-    popup.start(copy_to ? "EDITORBASECOPYTO" : "EDITORBASECOPY", 0x42);
+    popup.start(PopupStartCaption,
+                copy_to ? "EDITORBASECOPYTO" : "EDITORBASECOPY", -1, 0, 0x42);
     if (copy_to) {
         base_editor_label_item(popup, 0xE64, 9998);
         base_editor_label_item(popup, 0xE68, 9999);

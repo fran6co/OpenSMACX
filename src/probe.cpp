@@ -29,6 +29,7 @@
 // symbol    ?probe_time@@YAKXZ
 inline DWORD probe_time() { return timeGetTime(); }
 
+#include "dialogs.h"
 #include "base.h"
 #include "apopup.h"
 #include "faction.h"
@@ -44,7 +45,6 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "xpops.h"
 
 #include "buffer.h"
-#include "dialogs.h"
 #include "netdaemon.h"
 #include "netmsg.h"
 #include "popup.h"
@@ -624,7 +624,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(1, get_adjective(faction_tgt), -1, -1);
-            popup.start("PROBE", 0x40);
+            popup.start(PopupStartCaption, "PROBE", -1, 0, 0x40, 0);
             if (!Buffer::get_pcx_dimensions(
                     is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx",
                     &pcx_width, &pcx_height)
@@ -1006,7 +1006,7 @@ confirm_action:
     if (faction == ConsoleGlobal.faction_id_
         && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
         && (NetDaemonNet.action_mode_ & 1)) {
-        popup.start("VIRUS");
+        popup.start(PopupStartCaption, "VIRUS", -1, 0, 0, 0);
         if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y),
                         2, 5, -1, -1)) {
             popup.item(StringTable.get(Labels.strings_ptr[0x404]), SABOTAGE_PLANET_BUSTER);
@@ -1308,9 +1308,9 @@ confirm_action:
                     parse_num(1, PlayersData[faction].energy_reserves);
                     success_rates(1, morale_veh(veh_id, 1, 0), 0, -1);
                     success_rates(2, morale_veh(veh_id, 1, 0), 1, -1);
-                    popup.start("SUBVERT");
+                    popup.start(PopupStartCaption, "SUBVERT", -1, 0, 0, 0);
                     if (PlayersData[faction].energy_reserves >= cost) {
-                        popup.start("SUBVERTMENU", 0x80);
+                        popup.start(PopupStartCaption, "SUBVERTMENU", -1, 0, 0x80);
                     }
                     menu_choice = popup.exec();
                     if (!menu_choice) {
@@ -1423,8 +1423,8 @@ confirm_action:
                 return 0;
             }
             wave_it(0x20);
-            popup.start("THOUGHTCONTROL");
-            popup.start("THOUGHTMENU", 0x80);
+            popup.start(PopupStartCaption, "THOUGHTCONTROL", -1, 0, 0);
+            popup.start(PopupStartCaption, "THOUGHTMENU", -1, 0, 0x80);
             mind_control_level = popup.exec();
             if (mind_control_level <= 0) {
                 return 0;
@@ -1478,7 +1478,7 @@ resolve_mission:
         } else if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt))) {
             if (faction == ConsoleGlobal.faction_id_
                 && (NetDaemonNet.action_mode_ & 1)) {
-                popup.start("FRAME");
+                popup.start(PopupStartCaption, "FRAME", -1, 0, 0);
                 success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier, base_id);
                 if (success_rates(3, morale_veh(veh_id, 1, 0), diff_modifier + 1, base_id)
                     && !X_text_open(ScriptPopupFile, "FRAMEMENU")) {
