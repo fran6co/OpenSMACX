@@ -7154,26 +7154,13 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     return DiploCurrentProposal;
 }
 
-// stand-in: dead /Ob2 budget probe (folds away, spends budget).
-static int communicate_budget_probe(int x) {
-    if (x == 1) x = 2;
-    if (x == 3) x = 4;
-    if (x == 5) x = 6;
-    if (x == 7) x = 8;
-    if (x == 9) x = 10;
-    if (x == 11) x = 12;
-    if (x == 13) x = 14;
-    if (x == 15) x = 16;
-    return x;
-}
-
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG64875 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG64877 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG64906 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG64911 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG64915 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG64864 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG64866 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG64895 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG64900 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG64904 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT
@@ -7191,25 +7178,21 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
     // loan and council paths expand deeper than the image's (0, 2, 4 and 6
     // probes give 862, 808, 804 and 729 instructions against 808, with the
     // propose_trade_maps call expanded).
-    communicate_budget_probe(0);
 
-    if (selection_ready == 0 && proposal_menu(faction_id, other_faction_id) == 0) {
+    if (selection_ready == 0 && proposal_menu(faction_id, other_faction_id) == 0)
         return;
-    }
 
     const int coercion_mode = DiplomacyProposalMode == DIPLO_OFFER_THREAT;
     DiploMenuFlagB = 1;
 
     if (DiploCurrentProposal == 2) {
-        if (propose_pact(faction_id, other_faction_id) == 0 && coercion_mode) {
+        if (propose_pact(faction_id, other_faction_id) == 0 && coercion_mode)
             threaten(faction_id, other_faction_id);
-        }
         return;
     }
     if (DiploCurrentProposal == 3) {
-        if (propose_treaty(faction_id, other_faction_id) == 0 && coercion_mode) {
+        if (propose_treaty(faction_id, other_faction_id) == 0 && coercion_mode)
             threaten(faction_id, other_faction_id);
-        }
         return;
     }
     if (DiploCurrentProposal == 7) {
@@ -7282,24 +7265,21 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
                     || !(GameDataStateStorage.fields_.game_state_ & 0x1000))) {
                 continue;
             }
-            if (proposal == 1 && !(GameDataStateStorage.fields_.game_rules_ & 8)) {
+            if (proposal == 1 && !(GameDataStateStorage.fields_.game_rules_ & 8))
                 continue;
-            }
             switch (proposal) {
             case 2:
             case 5:
-                if (GameDataStateStorage.fields_.council_resolution_count_[proposal]) {
+                if (GameDataStateStorage.fields_.council_resolution_count_[proposal])
                     continue;
-                }
                 break;
             case 1:
                 if ((GameDataStateStorage.fields_.game_state_ & 1)
                     || GameDataStateStorage.fields_.council_resolution_count_[proposal]) {
                     continue;
                 }
-                if (!eligible(faction_id)) {
+                if (!eligible(faction_id))
                     continue;
-                }
                 break;
             case 8:
                 if (GameDataStateStorage.fields_.council_resolution_count_[proposal]
@@ -7326,9 +7306,8 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
                 }
                 break;
             case 6:
-                if (!GameDataStateStorage.fields_.council_resolution_count_[5]) {
+                if (!GameDataStateStorage.fields_.council_resolution_count_[5])
                     continue;
-                }
                 break;
             case 7:
                 break;
@@ -7347,10 +7326,9 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
                          FactionDiplomacyPortraits[other_faction_id],
                          pop_wait);
             const int vote_count = -1 - reply;
-            if (vote_count != 0) {
+            if (vote_count != 0)
                 buy_council_vote(faction_id, other_faction_id, first_choice,
                                  vote_count);
-            }
         } else {
             popup.start("COUNCILVOTEGOV", 0x100000);
             popup.set_picture(FactionDiplomacyPortraits[other_faction_id], 0, nullptr);
@@ -7362,16 +7340,14 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
                     space();
                     says(get_name(candidate));
                     popup.item(StringTemp, candidate);
-                    if (candidate == faction_id) {
+                    if (candidate == faction_id)
                         popup.set_value(candidate);
-                    }
                 }
             }
             const int governor_choice = popup.exec(pop_wait);
-            if (governor_choice >= 0) {
+            if (governor_choice >= 0)
                 buy_council_vote(faction_id, other_faction_id, 0,
                                  governor_choice);
-            }
         }
     }
 }
@@ -7380,9 +7356,9 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
 // binding/history below remains a historical restoration obligation.
 inline int communicate_round_down_multiple(int value, int step);
 
-// RECOVERY_LITERAL: v1 0x0068E0B8 0x0068E0C5 $SG65274 0x0054FFD0
-// RECOVERY_LITERAL: v1 0x0068E0C8 0x0068E0CA $SG65276 0x0054FFD0
-// RECOVERY_LITERAL: v1 0x0068E0CC 0x0068E0CE $SG65278 0x0054FFD0
+// RECOVERY_LITERAL: v1 0x0068E0B8 0x0068E0C5 $SG65263 0x0054FFD0
+// RECOVERY_LITERAL: v1 0x0068E0C8 0x0068E0CA $SG65265 0x0054FFD0
+// RECOVERY_LITERAL: v1 0x0068E0CC 0x0068E0CE $SG65267 0x0054FFD0
 // ORIGINAL: 0x0054FFD0 ?communicate@@YAXHHH@Z 0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64", "source:src/unrecovered/0054ffd0.cpp:retained-seed", "task:base-colony-economy-coverage-wave:diplomacy-communicate-link-continuity-20261003", "Retired seed src/unrecovered/0054ffd0.cpp retains its complete original identity, hot/cold spans and historical findings in this owner", "SocialEffect.values_ is the genuine eleven-word indexed owner; original out-of-domain selector effects remain unresolved", "recovery/tests/test_communicate_owner.py: actual-source bounded behavior and mutation controls", "recovery/tasks/owner-coverage-wave-oct6.json"], "reason": "Recover the complete diplomacy conversation, topic and action paths through real faction, Base, social-effect array and UI owners, preserving original unchecked selectors, arithmetic, error and uninitialized-state behavior. Prior unfinished decision retained as history: Explicitly unfinished owner body for link continuity while complete communicate hot/cold behavior remains under recovery. The seed and original mapping are retained; this empty body does not implement diplomacy, reproduce its bytes or satisfy the pending dependency."}
 // TRIED: the seven-way relationship-topic greeting text build (war/ vendetta/truce/treaty/pact, chosen via has_treaty bits and distance, each with its own get_adjective_leader/ get_noun_phrase string chain and jump-table case 0-6) was collapsed to one generic diplomacy_caption() + say_num(0) call. The diplomacy_menu() result loop and its 8-way action dispatch (cases 0/1-2/3/4/5/6/7) were read from the raw disassembly (no Ghidra hypothesis was reliable there either) and reproduced with real callee names/order; the patience/ loop-exit condition nesting is approximated, not exact.
