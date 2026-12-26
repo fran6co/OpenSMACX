@@ -5684,18 +5684,6 @@ void BaseWin::staple_the_bastards() {
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
 }
 
-// WORKAROUND(inline): dead /Ob2 budget probe for base_editor_fac (folds away,
-// spends budget). With the top-level `goto again` loop the EH map matches the
-// image's 17 states, but every Popup teardown then expands ~Dialogs and both
-// ~StringList where the image calls ??_DDialogs 0x00406AF0 and ??_DStringList
-// 0x00406820 out of line. One one-if expansion after the cancel return
-// reproduces the image's map (a 2- or 3-if call before the Popup does too).
-// The original spent this budget on something not yet identified.
-static inline int base_editor_fac_budget_probe(int x) {
-    if (x == 0) x = 1;
-    return x;
-}
-
 // ORIGINAL: 0x0041B790 ?base_editor_fac@BaseWin@@QAEXXZ 0x0041B790-0x0041BBBC;0x0065249C-0x0065255E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041b790.cpp", "source:src/basewin.h", "image:0x41b790"], "reason": "Recover the full base-editor callee in its actual BaseWin owner with one genuine Popup lifetime and original cancellation, menu IDs, typed data mutations and virtual redraw; preserve original seed evidence and outstanding structural/matching obligations."}
 void BaseWin::base_editor_fac() {
@@ -5708,13 +5696,12 @@ again:
         // Original41B7DD publishes the modal kind before parsing the name.
         PopupStylePreset = 6;
         parse_says(0, BaseCurrent->name_string, -1, -1);
-        popup.start(PopupStartCaption, "EDITORFAC", -1, 0, 0x42, 0);
+        popup.start("EDITORFAC", 0x42);
         popup.set_cancel_text(StringTable.get(Labels.strings_ptr[0x438 / 4]));
         popup.set_ok_text(StringTable.get(Labels.strings_ptr[0xFC0 / 4]));
         for (int facility = 1; facility < 65; ++facility) {
             clear();
-            char *name = Facility[facility].name;
-            strcat(StringTemp, StringTable.get(name));
+            strcat(StringTemp, table_text(Facility[facility].name));
             strcat(StringTemp, "|");
             // The image calls the out-of-line has_fac here (0x0041B88F) and
             // inlines the one after the menu.
@@ -5725,33 +5712,29 @@ again:
             if (built_now) {
                 // Unlike the old seed, retain the facility-name prefix on
                 // the already-built branch (original41B859..41B8A6).
-                char *built = Labels.strings_ptr[0xD50 / 4];
-                strcat(StringTemp, StringTable.get(built));
+                say_label(0xD50 / 4);
             } else if (facility_avail(facility, BaseCurrent->faction_id_current,
                                       BaseIDCurrentSelected, 0)) {
                 // This clear and rebuild are in both original branches.
                 clear();
-                char *again = Facility[facility].name;
-                strcat(StringTemp, StringTable.get(again));
+                strcat(StringTemp, table_text(Facility[facility].name));
                 strcat(StringTemp, "|");
-                // table_text (alpha.h stand-in): the label value reaches eax
+                // say_label names the label value, which reaches eax
                 // in all three arms, so VC6 cross-jumps their common
                 // push/get/strcat tail (0x41B8A6 and 0x41B907 jump to 0x41B937).
-                strcat(StringTemp, table_text(Labels.strings_ptr[0x3DC / 4]));
+                say_label(0x3DC / 4);
             } else {
                 clear();
-                char *again = Facility[facility].name;
-                strcat(StringTemp, StringTable.get(again));
+                strcat(StringTemp, table_text(Facility[facility].name));
                 strcat(StringTemp, "|");
-                says(table_text(Labels.strings_ptr[0x4D8 / 4]));
+                say_label(0x4D8 / 4);
             }
             popup.item(StringTemp, facility);
         }
         if (previous >= 0) popup.set_value(previous);
-        const int selected = popup.exec(0, 0);
+        const int selected = popup.exec();
         PopupStylePreset = 0;
         if (selected < 0) return;
-        base_editor_fac_budget_probe(2);  // WORKAROUND(inline): see base_editor_fac_budget_probe
         // Query uses the live selected base; mutation uses this window's
         // focused ID, as the original41B99B/41B9DE separately loads them.
         const int base_id = BaseIDCurrentSelected;

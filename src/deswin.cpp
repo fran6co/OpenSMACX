@@ -251,8 +251,7 @@ int SelectPartWin::draw_chassis(int part_index, RECT *cell, int is_selected) {
         RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
         clear();
-        char *name = Chassis[slot].offsv_1_name;
-        strcat(StringTemp, StringTable.get(name));
+        strcat(StringTemp, table_text(Chassis[slot].offsv_1_name));
         CharUpperA(StringTemp);
         Buffer::wrap_cent(&font1_, StringTemp, &rect);
 
@@ -260,8 +259,7 @@ int SelectPartWin::draw_chassis(int part_index, RECT *cell, int is_selected) {
         rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         clear();
-        char *triad = Triad[Chassis[slot].triad];
-        says(StringTable.get(triad));
+        says(table_text(Triad[Chassis[slot].triad]));
         Buffer::set_font(&font1_, 0, 0, 0);
         Buffer::write_l(StringTemp, &rect);
 
@@ -388,8 +386,7 @@ int SelectPartWin::draw_weapon(int part_index, RECT *cell, int is_selected) {
         RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
         clear();
-        char *name = Weapon[slot].name;
-        says(StringTable.get(name));
+        says(table_text(Weapon[slot].name));
         Buffer::set_font(&font1_, 0, 0, 0);
         CharUpperA(StringTemp);
         Buffer::wrap_cent(StringTemp, &rect);
@@ -497,8 +494,7 @@ int SelectPartWin::draw_armor(int part_index, RECT *cell, int is_selected) {
         rect.bottom = rect.top + font_line_advance(font1_);
         Buffer::set_font(&font1_, 0, 0, 0);
         clear();
-        char *name = Armor[slot].name;
-        strcat(StringTemp, StringTable.get(name));
+        strcat(StringTemp, table_text(Armor[slot].name));
         CharUpperA(StringTemp);
         Buffer::wrap_cent(StringTemp, &rect);
 
@@ -586,8 +582,7 @@ int SelectPartWin::draw_reactor(int part_index, RECT *cell, int is_selected) {
         rect.bottom = rect.top + font_line_advance(font1_);
         Buffer::set_font(&font1_, 0, 0, 0);
         clear();
-        char *name = Reactor[slot - 1].name;
-        says(StringTable.get(name));
+        says(table_text(Reactor[slot - 1].name));
         CharUpperA(StringTemp);
         Buffer::wrap_cent(StringTemp, &rect);
 
@@ -1418,8 +1413,7 @@ void DesignWin::draw_chassis(int redraw) {
     area.bottom = area.top + font1_.pixel_height();
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     clear();
-    char *name = Chassis[protoChassisType_].offsv_1_name;
-    says(StringTable.get(name));
+    says(table_text(Chassis[protoChassisType_].offsv_1_name));
     CharUpperA(StringTemp);
     width = area.right - area.left;
     if (font1_.width(StringTemp) > width) {
@@ -1439,8 +1433,7 @@ void DesignWin::draw_chassis(int redraw) {
     area.bottom += advance;
     Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     clear();
-    name = Triad[Chassis[protoChassisType_].triad];
-    says(StringTable.get(name));
+    says(table_text(Triad[Chassis[protoChassisType_].triad]));
     space();
     char number[80];
     itoa(Chassis[protoChassisType_].speed, number, 10);
@@ -1513,8 +1506,7 @@ void DesignWin::draw_weapon(int redraw) {
     area.bottom = area.top + font1_.pixel_height();
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     clear();
-    char *name = Weapon[protoWeaponType_].name;
-    says(StringTable.get(name));
+    says(table_text(Weapon[protoWeaponType_].name));
     CharUpperA(StringTemp);
     width = area.right - area.left;
     if (font1_.width(StringTemp) > width) {
@@ -1662,8 +1654,7 @@ void DesignWin::draw_reactor(int redraw) {
         say_label(0x584 / 4);
         space();
     }
-    char *name = Reactor[protoReactorType_ - 1].name;
-    says(StringTable.get(name));
+    says(table_text(Reactor[protoReactorType_ - 1].name));
     CharUpperA(StringTemp);
     // stand-in: operand order flips the render midpoint's left/right loads.
     int height = Buffer::wrap_height(StringTemp, -area.left + area.right);
@@ -1711,7 +1702,7 @@ void DesignWin::draw_special_1(int redraw) {
     clear();
     say_label(0x228 / 4);
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63880 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63872 0x00435B30
     says("1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1729,13 +1720,11 @@ void DesignWin::draw_special_1(int redraw) {
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     clear();
     says("{");
-    char *name = Ability[protoAbilityIDs_[0]].name;
-    says(StringTable.get(name));
+    says(table_text(Ability[protoAbilityIDs_[0]].name));
     say_colon();
     space();
     says("}");
-    char *description = Ability[protoAbilityIDs_[0]].description;
-    says(StringTable.get(description));
+    says(table_text(Ability[protoAbilityIDs_[0]].description));
     area.top = area.bottom - Buffer::wrap_height(StringTemp, area.right - area.left);
     Buffer::wrap_cent(StringTemp, &area);
 }
@@ -1757,7 +1746,7 @@ void DesignWin::draw_special_2(int redraw) {
     clear();
     say_label(0x228 / 4);
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63893 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63883 0x00435DE0
     says("2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1775,13 +1764,11 @@ void DesignWin::draw_special_2(int redraw) {
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     clear();
     says("{");
-    char *name = Ability[protoAbilityIDs_[1]].name;
-    says(StringTable.get(name));
+    says(table_text(Ability[protoAbilityIDs_[1]].name));
     say_colon();
     space();
     says("}");
-    char *description = Ability[protoAbilityIDs_[1]].description;
-    says(StringTable.get(description));
+    says(table_text(Ability[protoAbilityIDs_[1]].description));
     area.top = area.bottom - Buffer::wrap_height(StringTemp, area.right - area.left);
     Buffer::wrap_cent(StringTemp, &area);
 }
@@ -2011,23 +1998,21 @@ void DesignWin::draw_vehicle(int redraw) {
             } else if (!(VehPrototypes[jj].flags & 4)) {      // reuses cx: test cl,4
                 continue;
             }
-            int j_weapon = VehPrototypes[jj].weapon_id;       // [ebp-0x40]
-            if (protoWeaponType_ == j_weapon) {
+            if (protoWeaponType_ == VehPrototypes[jj].weapon_id) {
                 weapon_ok = 1;
             }
-            int j_armor = VehPrototypes[jj].armor_id;         // ebx / [ebp-0x4]
-            if (protoArmorType_ == j_armor) {
+            if (protoArmorType_ == VehPrototypes[jj].armor_id) {
                 adv = 1;
             }
             if (protoChassisType_ == VehPrototypes[jj].chassis_id) {
                 chassis_ok = 1;
             }
             if (Weapon[protoWeaponType_].offense_rating > 0
-                && Weapon[j_weapon].offense_rating >= Weapon[protoWeaponType_].offense_rating) {
+                && Weapon[VehPrototypes[jj].weapon_id].offense_rating >= Weapon[protoWeaponType_].offense_rating) {
                 weapon_ok = 1;                                // cmp [w].off, dl; jl skip
             }
             if (Armor[protoArmorType_].defense_rating > 0
-                && Armor[j_armor].defense_rating >= Armor[protoArmorType_].defense_rating) {
+                && Armor[VehPrototypes[jj].armor_id].defense_rating >= Armor[protoArmorType_].defense_rating) {
                 adv = 1;
             }
             if (Chassis[protoChassisType_].triad == Chassis[VehPrototypes[jj].chassis_id].triad   // cmp dl(proto), bl(j)
@@ -3790,7 +3775,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64690 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64676 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -4138,8 +4123,8 @@ void DesignWin::close() {
 
 // The two empty captions at 43CF77 and 43CFB2 have separate VC6 .bss
 // labels. Each holds a single NUL before the next aligned literal.
-// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64778 0x0043C270
-// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64780 0x0043C270
+// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64764 0x0043C270
+// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64766 0x0043C270
 // ORIGINAL: 0x0043C270 ?init@DesignWin@@QAEXXZ 0x0043C270-0x0043D0B7;0x006546C5-0x006546DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/0043c270.cpp", "image:0x0043c270; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // symbol    ?init@DesignWin@@QAEHXZ
@@ -5155,9 +5140,9 @@ void DesignWin::draw_flash() {
 
 // The three empty strcpy sources at 43E67A, 43E6AA and 43E82A follow
 // the button captions in the same unpooled literal sequence.
-// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG65026 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG65027 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG65043 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG65012 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG65013 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG65029 0x0043E490
 // ORIGINAL: 0x0043E490 ?setup_veh@DesignWin@@QAEXHH@Z 0x0043E490-0x0043E952 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x43E496,0x43E6D1;git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/0043e490.cpp"], "reason": "Original first argument is the prototype and second enables automatic component selection; real prototype records, component tables and shared design state preserve each branch."}
 // Exact once VehPrototype::flags is a signed 16-bit field: the image narrows
