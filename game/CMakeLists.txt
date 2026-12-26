@@ -265,7 +265,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT CMAKE_EXE_LINKER_FLAGS_RELEASE MA
     opensmacx_check_result(OpenSMACX "${program}")
 endif()
 
-# Starts the program in the game's folder, which is only read from.
+# Starts the program in the game's folder, where it also keeps its settings and
+# saved games. Nothing is copied there.
 if(OPENSMACX_GAME_DIR)
     add_custom_target(run
         COMMAND "${OPENSMACX_WINE}" "${program}"

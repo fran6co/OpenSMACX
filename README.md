@@ -21,7 +21,8 @@ The build takes about a minute and ends by comparing the result with the origina
 Identical to the original game: build/OpenSMACX.patched.exe
 ```
 
-`cmake --build build --target run` starts it from the game's folder.
+`cmake --build build --target run` starts it from the game's folder. If it crashes in the opening
+movie, which can happen in Wine, set `DisableOpeningMovie=1` in the game's `Alpha Centauri.Ini`.
 
 ### Requirements
 

@@ -135,7 +135,8 @@ def test_wrapper_opt_in_captures_actual_compile_and_does_not_hide_failure(
             assert options['binary'] and options['explicit_compiler']
             return subprocess.CompletedProcess(command, 0, observed_text(source, header), b'')
         assert options['explicit_compiler']
-        assert (options['cwd'] / 'src').resolve() == root / 'src'
+        # The compiler sees a fixed folder tree whose entries link to the real files.
+        assert (options['cwd'] / 'src' / source.name).resolve() == source
         output.write_bytes(b'synthetic object')
         if change_header:
             header.write_text('#define VALUE 8\n')
