@@ -10,12 +10,10 @@
 #include "dialog.h"
 #include "dialogs.h"
 #include "general.h"
-#include "main.h"
 #include "popup.h"
 #include "strings.h"
 
 #include "win.h"
-#include "xpops.h"
 #include <vfw.h>
 
 // The blank cell's exit callback tests and sets bit 0 of the byte at
@@ -698,7 +696,7 @@ void __cdecl draw_picker_blank(GraphicWin *window, void *gate_context, int unuse
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG52346 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG52109 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

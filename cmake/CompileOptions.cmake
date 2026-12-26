@@ -15,7 +15,6 @@ endfunction()
 function(opensmacx_recovered_sources target)
     target_include_directories(${target} PRIVATE
         "${PROJECT_SOURCE_DIR}/cmake/vc6-include"
-        "${PROJECT_SOURCE_DIR}/game"
         "${PROJECT_SOURCE_DIR}/libs")
     target_compile_definitions(${target} PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
     target_compile_options(${target} PRIVATE
@@ -27,5 +26,5 @@ endfunction()
 # VC6 has no C++11 spellings (nullptr, static_assert); vc6_compat.h supplies them.
 function(opensmacx_force_compat_header target)
     target_compile_options(${target} PRIVATE
-        "$<$<COMPILE_LANGUAGE:C,CXX>:/FI${PROJECT_SOURCE_DIR}/game/vc6_compat.h>")
+        "$<$<COMPILE_LANGUAGE:C,CXX>:/FI${PROJECT_SOURCE_DIR}/cmake/vc6-include/vc6_compat.h>")
 endfunction()

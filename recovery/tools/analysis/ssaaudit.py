@@ -237,7 +237,7 @@ def compile_ll(root, src, out, dbg=False, passes=None):
            '/I' + root + '/cmake/vc6-include', '/I' + root + '/src', '/I' + TERRAIN, '/I' + root + '/src/uv',
            '/I' + root + '/src/jackal', '/I' + root + '/src/caviar', '/I' + root + '/src/vendor/zlib-1.0.2',
            '/I' + VC6INC, '/DWIN32', '/D_WINDOWS', '/DNDEBUG', '/EHsc', '/Zc:forScope-',
-           '/FI' + root + '/src/vc6_compat.h', '/Od', '-Xclang', '-disable-O0-optnone', '-Xclang', '-emit-llvm',
+           '/FI' + root + '/cmake/vc6-include/vc6_compat.h', '/Od', '-Xclang', '-disable-O0-optnone', '-Xclang', '-emit-llvm',
            '-S', '/c', src, '/Fo' + out + '.0'] + (['-gline-tables-only'] if dbg else [])
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:

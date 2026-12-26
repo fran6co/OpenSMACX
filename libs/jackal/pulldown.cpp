@@ -20,7 +20,6 @@
 #include "pulldown.h"
 #include "menu.h"
 #include "checkbox.h"
-#include "console.h"
 #include "font.h"
 #include <stdlib.h>
 #include <ctype.h>

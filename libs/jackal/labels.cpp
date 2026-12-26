@@ -17,8 +17,8 @@
  */
 #include "stdafx.h"
 #include "buffer.h"
-#include "alpha.h"
 #include "text.h"
+#include "labels.h"
 
 // Labels storage and its lifecycle are kept together as one source owner.
 // The mapping is semantic ownership evidence, not a claim about the original TU.
@@ -69,8 +69,8 @@ Status: Complete
 BOOL __cdecl labels_init() {
     // The original passes equal text through distinct file and section keys.
     labels_shutdown();
-// RECOVERY_LITERAL: v1 0x0069720C 0x00697213 $SG48543 0x00616A00
-// RECOVERY_LITERAL: v1 0x00697204 0x0069720B $SG48542 0x00616A00
+// RECOVERY_LITERAL: v1 0x0069720C 0x00697213 $SG37542 0x00616A00
+// RECOVERY_LITERAL: v1 0x00697204 0x0069720B $SG37541 0x00616A00
     if (text_open("labels", "labels")) {
         return true;
     }

@@ -25,7 +25,6 @@
 #include "stdafx.h"
 #include "win.h"
 #include "sound.h"
-#include "multidebug.h"
 #include "jackal.h"
 #include "scroll.h"
 #include "net_state.h"  // ActiveNet - do_task routes the 0x402 notification to it

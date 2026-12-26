@@ -24,7 +24,6 @@
 #include "win.h"
 #include "spritebox.h"
 #include "strings.h"
-#include "lock.h"
 #include "palette.h"
 #include <vfw.h>
 

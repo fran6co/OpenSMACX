@@ -56,11 +56,11 @@ def describe_command(arguments, cwd, *, stage):
             refuse(index, 'unsupported compiler drive or path encoding')
             return
         elif (stage == 'compiler-effective' and kind == 'input_file'
-              and spelling == 'vc6_compat.h' and '/Igame' in arguments):
-            # VC6 searches /Isrc for this forced include. The observed
+              and spelling == 'vc6_compat.h' and '/Icmake/vc6-include' in arguments):
+            # VC6 searches the /I folders for this forced include. The observed
             # preprocessing closure must also contain the resulting file.
             codec, relative = len(codecs), spelling
-            codecs.append({'anchor': str(PurePosixPath(cwd) / 'game'),
+            codecs.append({'anchor': str(PurePosixPath(cwd) / 'cmake/vc6-include'),
                            'prefix': '', 'separator': '/'})
         elif spelling.startswith('/'):
             codec, relative = 0, spelling[1:]

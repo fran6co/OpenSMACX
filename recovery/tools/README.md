@@ -170,9 +170,9 @@ an explicit `--pfx` is only needed to pick another lane.
   for an extern-kind block.
 - `analysis/unuseddecl.py [--all] [--json F] [--file SUBSTR]` declarations that are never defined and never used
   (3 s text screen, no compile): functions/methods declared `...;` at file, namespace or class scope and `extern` /
-  static-member data, with no body or definition anywhere in src/ (namespace-qualified bodies count), not virtual or
+  static-member data, with no body or definition anywhere in the source (namespace-qualified bodies count), not virtual or
   pure, no ORIGINAL/RECOVERY marker on or directly above the line, and not a pad (`(CANARY|HEADER)-PADS` blocks,
-  `*_pad_<n>`, `*Pad<n>`). `UNUSED` = the name occurs nowhere else in src/ (.asm/.inc tokens count): remove it.
+  `*_pad_<n>`, `*Pad<n>`). `UNUSED` = the name occurs nowhere else in the source (.asm/.inc tokens count): remove it.
   `--all` adds `SHARED` rows (the name is used by another entity, an overload or a library prototype; read them).
   Removing them moves the symbol counter of every includer (MATCHING_GUIDE 2.5): re-tune with unitpad.py.
   2026-11-26: 103 UNUSED rows (50 class `decl_count_stand_in_<n>` members, undefined externs, pre-rename methods)
@@ -181,7 +181,7 @@ an explicit `--pfx` is only needed to pick another lane.
   referenced symbols"). `top OUT.jsonl [unit ...]` puts 0..63 prototypes before the first line of each unit and records every
   marker that moves (64 compiles per unit, about 2 h tree-wide on 5 lanes; resumable); `report OUT.jsonl [--max N] [--delta]`
   lists them with their exact pad counts. A function that moves at no n has no such tie. `syms <unit> <addr>` prints the
-  front-end symbol number of every global the function references (probe literals in a shadow copy of src/, as outside.py);
+  front-end symbol number of every global the function references (probe literals in a shadow copy of the source, as outside.py);
   `at <unit> <addr[,addr]> [--full] [--only NAME,..] [--extra file:line,..]` sweeps pads before and after each of those
   declarations and bisects to the ones the tie follows (`DECLPAD_STEP=2` halves the compiles); `who OUT.jsonl WHO.jsonl` runs
   it for every moving function. `padfree PF.jsonl [unit ...]` is the top sweep with the unit's CANARY-PADS / HEADER-PADS blocks
@@ -466,7 +466,7 @@ an explicit `--pfx` is only needed to pick another lane.
   them (`--all-helpers` drops that filter), and unmarked header inlines with a loop; hosts are the non-exact markers
   (per the feall json) that name them. Rewrites per helper: `p2i` pointer walk `++i, ++p` / `p->f` -> `E[i].f`,
   `i2p` the reverse (`T *iw_p = &X[0]`, T from X's declaration), `pc2i` a cached `T *p = &X[E];` -> `X[E]` at every
-  use, `i2pc` repeated `X[E].f` -> one `T *iw_c = &X[E];`. Each variant compiles in a shadow src/ (outside.py) and keys
+  use, `i2pc` repeated `X[E].f` -> one `T *iw_c = &X[E];`. Each variant compiles in a shadow source (outside.py) and keys
   the helper (`H=ok|LOST|no`) and every host by sdeck's structural key; `WIN` = some host better and none worse.
   2026-11-26 (r54d) tree pass, 138 variants (no p2i site survives the expanded-helper filter; check_message was the
   last one) (~12 min on 7 lanes): no image-verified win. Every
@@ -1235,7 +1235,7 @@ an explicit `--pfx` is only needed to pick another lane.
   cdecl symbol).
 - `analysis/outside.py --from FEALL.json [--min 1] [--max 15] [--levers sig,pos,inl,typ[,inl1]] [--only A,..] [--json F]
   [--tree BASEALL.json]` outside-the-body lever screens: every variant leaves the body alone and changes one thing
-  around it in a shadow copy of src/ (`build/recovery/shadow/<prefix>/`, so header edits never touch the worktree):
+  around it in a shadow copy of the source (`build/recovery/shadow/<prefix>/`, so header edits never touch the worktree):
   `sig` each int parameter and the int return type as unsigned int / short / char (definition, declarations, COMDAT
   found by prefix), `pos` the function moved to the end of its unit, `inl` one header inline the body calls respelt
   (N named result, B bare return, P parameters copied to locals; `inl1` one parameter at a time), `typ` the declared
@@ -1371,7 +1371,7 @@ an explicit `--pfx` is only needed to pick another lane.
 - `analysis/reorder.py <unit> [--hoist] [--write] [--force]` puts a unit's annotation blocks in image address order and
   proves the move is code-neutral (reader records equal, object code sections and relocation targets equal); see its
   docstring for the block rules, the repairs it applies and what it does not check (`_$E<n>` symbol facts,
-  RECOVERY_LITERAL numbers). 73 of the src/a-l, libs/jackal and libs/caviar units were ordered with it.
+  RECOVERY_LITERAL numbers). 73 of the game/a-l, libs/jackal and libs/caviar units were ordered with it.
 - `analysis/varslot.py <unit> <addr> <name-prefix|''>` named-local home screen (MATCHING_GUIDE 3.3 "Split only on image
   evidence"): for every source line that assigns exactly one named local, the frame slot our store uses and the slot of the
   image's aligned store. A local whose image stores land in another local's home is a candidate original reuse; `none` =
@@ -1792,7 +1792,7 @@ an explicit `--pfx` is only needed to pick another lane.
   others and `T<j>` rotate it to the trailing else (only side-effect-free tests of one subject, mutually exclusive by
   a C-precedence evaluator over a value sample; named constants from `#define`/enums; a test dropped only when the
   chain is exhaustive), `R` `if (c) return A; return B;` -> `if (NEG(c)) return B; return A;`. NEG = `!(c)` (n),
-  the inverse comparison (i; relational only when no operand is declared float/double in src/), `!v` <-> `v == 0`
+  the inverse comparison (i; relational only when no operand is declared float/double in the source), `!v` <-> `v == 0`
   (z), De Morgan (d). Key: EH, named calls, frame, UNMATCHED BLOCKS (both sides' blocks outside a true LCS of
   (terminator kind, call count) per block in layout order), jcc/jmp/call/ret count distance, rows, hunks; a rise of
   the jcc-mnemonic distance (`dir`) is allowed only with a higher-rung gain (alt_get_ocean_detail's fix is one,

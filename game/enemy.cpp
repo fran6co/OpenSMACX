@@ -9227,7 +9227,7 @@ Purpose: Calculate a random value within the provided bounds. The unused 2nd par
 Return Value: Bounded random value
 Status: Complete
 */
-// body game/crt_random.h
+// body libs/jackal/crt_random.h
 // BODY IN crt_random.h, as `MEASURED inline`.
 
 /*

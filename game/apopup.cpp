@@ -1421,13 +1421,13 @@ fallback:
 // ORIGINAL: 0x00406B70 sub_406b70 0x00406B70-0x00406B9C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/00406b70.cpp", "task:popup-linked-dialog-helper-owners", "Pinned Popup6695C8 slot48 forwards through actual Dialogs shared GraphicWin/Win virtual base. Other observed tables66A968/66CC20/66DE44 remain unresolved cross-owner occurrences, not new owner claims."], "reason": "Recover this complete operation in its genuine C++ popup/diplomacy owner using actual members, virtual dispatch and typed shared dependencies; retain original identity, spans, claims and seed discoveries."}
 // symbol    ?on_scrolled@Popup@@UAEXHH@Z
-// body game/popup.h
+// body libs/jackal/popup.h
 
 // Superseded seed removal retains historical Git provenance below.
 // ORIGINAL: 0x00406BA0 sub_406ba0 0x00406BA0-0x00406BCC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/00406ba0.cpp", "task:popup-linked-dialog-helper-owners", "Pinned Popup6695C8 slot49 forwards through actual Dialogs shared GraphicWin/Win virtual base. Other observed tables66A968/66CC20/66DE44 remain unresolved cross-owner occurrences, not new owner claims."], "reason": "Recover this complete operation in its genuine C++ popup/diplomacy owner using actual members, virtual dispatch and typed shared dependencies; retain original identity, spans, claims and seed discoveries."}
 // symbol    ?on_scrolling@Popup@@UAEXHH@Z
-// body game/popup.h
+// body libs/jackal/popup.h
 
 // The shared scratch slot at 0x009BC070 base_at() (base.cpp) already names -
 // its own comment there says the purpose is "inferred only from this one
@@ -1467,7 +1467,7 @@ Purpose: The five-argument start form, forwarding to the six-argument one with
          no parent graphic window.
 // ORIGINAL: 0x0043EF70 ?start@Popup@@QAEXPADPBDHPADH@Z 0x0043EF70-0x0043EF92 BYTE_EXACT
 // compile_context game/deswin.cpp
-// body game/popup.h
+// body libs/jackal/popup.h
 // symbol    ?start@Popup@@QAEXPADPBDH0H@Z
 // size      34 bytes
 // prototype void (__thiscall ?start@Popup@@QAEXPADPBDHPADH@Z)(Popup* this, int8* srcFileID, int8* sectionID, int, int8*, int)

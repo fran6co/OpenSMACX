@@ -27,29 +27,48 @@ VIEW_NAMES = {"libs/jackal": "src/jackal", "libs/caviar": "src/caviar", "libs/uv
 SDK_NAME = "sdkinc"
 
 
+# These headers are part of the libraries, but the order holds only when VC6
+# finds them in the folder it searches first.
+VIEW_FILES = {
+    "cmake/vc6-include/vc6_compat.h": "src/vc6_compat.h",
+    **{f"libs/caviar/{name}.h": f"src/{name}.h" for name in (
+        "caviar_projection", "caviar_projection_state", "caviar_render_types")},
+    **{f"libs/jackal/{name}.h": f"src/{name}.h" for name in (
+        "apopup", "caviar", "crt_random", "general", "header_io", "labels", "multidebug", "name_table",
+        "popup", "rectangle_operations", "sound", "sounddevice", "soundx_device_abi", "stdafx",
+        "string_table", "strings", "table_storage", "time", "vector", "voice", "wave", "wave_device")}}
+SEARCHED_FIRST = "cmake/vc6-include", "game"
+
+
 def _view_name(relative):
+    name = relative.as_posix()
+    if name in VIEW_FILES:
+        return VIEW_FILES[name]
     for real, fixed in VIEW_NAMES.items():
         if relative.is_relative_to(real):
             return (Path(fixed) / relative.relative_to(real)).as_posix()
-    return relative.as_posix()
+    return name
 
 
 def _link_view(root, view):
     """Quoted includes can reach siblings outside the /I list, so link everything."""
-    for child in root.iterdir():
-        if child != view and not any(Path(real).is_relative_to(child.name) for real in VIEW_NAMES):
-            (view / child.name).symlink_to(child)
-    for real, fixed in VIEW_NAMES.items():
-        folder, target = root / real, view / fixed
-        if not folder.is_dir():
-            continue
-        if any(other != fixed and Path(other).is_relative_to(fixed) for other in VIEW_NAMES.values()):
-            target.mkdir(parents=True, exist_ok=True)  # it also holds other folders
-            for child in folder.iterdir():
-                (target / child.name).symlink_to(child)
-        else:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.symlink_to(folder)
+    divided = {parent.as_posix() for name in (*VIEW_NAMES, *VIEW_FILES) for parent in Path(name).parents}
+    shared = {parent.as_posix() for name in (*VIEW_NAMES.values(), *VIEW_FILES.values())
+              for parent in Path(name).parents}
+
+    def link(folder):
+        for child in folder.iterdir():
+            relative = child.relative_to(root)
+            target = view / _view_name(relative)
+            if child == view:
+                continue
+            if child.is_dir() and (relative.as_posix() in divided or _view_name(relative) in shared):
+                link(child)
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.symlink_to(child)
+
+    link(root)
 
 _PATH_OPTIONS = ("/Fo", "/Fd", "/Fa", "/Fe", "/FI", "/I")
 _OUTPUT_OPTIONS = ("/Fo", "/Fd", "/Fa", "/Fe")
@@ -255,15 +274,18 @@ class ReproducibleCompile:
         for word in self.stable:
             if word == self.source.relative_to(self.root).as_posix():
                 word = _view_name(Path(word))
-            elif word == "/I" + str(self.root / "libs"):
-                continue  # the view shows the libraries inside the game folder
+            elif word == "/I" + str(self.root / SEARCHED_FIRST[0]):
+                stable += ["/I" + _view_name(Path(folder)) for folder in SEARCHED_FIRST]
+                continue
+            elif word in ("/I" + str(self.root / SEARCHED_FIRST[1]), "/I" + str(self.root / "libs")):
+                continue  # already there; the view shows the libraries inside the game folder
             elif sdk_include is not None and word == "/I" + str(sdk_include):
                 word = "/I" + SDK_NAME
             elif word.startswith("/I") and Path(word[2:]).is_relative_to(self.root):
                 relative = Path(word[2:]).relative_to(self.root)
                 if relative.parts and ".." not in relative.parts:
                     word = "/I" + _view_name(relative)
-            elif word == "/FI" + str(self.root / "game/vc6_compat.h"):
+            elif word == "/FI" + str(self.root / "cmake/vc6-include/vc6_compat.h"):
                 # CL searches the source directory then /I for forced headers.
                 # An absolute spelling would bypass #pragma once through the alias.
                 word = "/FIvc6_compat.h"

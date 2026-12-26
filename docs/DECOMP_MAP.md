@@ -1,4 +1,4 @@
-# The source map: src/ is the single record of the decompilation
+# The source map: the source is the single record of the decompilation
 
 The decompilation is tracked in exactly one place: the source tree. Every
 piece of the binary the project maps carries a source annotation naming its
@@ -679,7 +679,7 @@ definition. A class declaration's braces cannot serve as a shared method body.
 ## The grammar
 
 One marker, valid in any comment form (`//` or inside `/* */`); the whole
-map is `grep -rn "ORIGINAL: 0x" src/`. The marker NAMES the piece before
+map is `grep -rn "ORIGINAL: 0x" game/ libs/`. The marker NAMES the piece before
 saying how to read it: the mangled name and the image spans ride the
 marker line, ahead of the keywords — an annotation that cannot say what it
 names and where the piece ends in the image cannot be added. (Moved to
@@ -701,7 +701,7 @@ two facts rather than one corrected into the other:
 
 A `// symbol` line names the symbol THIS TREE'S compiler emits, measured
 from the object rather than guessed, and its value is a single token — the
-key alone cannot be trusted, because `src/` carries 2,037 prose lines that
+key alone cannot be trusted, because the source carries 2,037 prose lines that
 begin `// symbol ` and every one of them is a sentence. 1,543 were written
 on 2026-08-19 for the records the build compiles. Every reader goes through
 `match_recovery.source`, which reads this fact, and an annotation without one is simply a
@@ -746,7 +746,7 @@ authorize a migration or grant matching. Ordinary `write` still leaves existing
 fact blocks untouched.
 
 An adjacent `// body` fact names the source file containing a definition hosted
-elsewhere, for example `// body src/stringstruct.h` for a header-defined method.
+elsewhere, for example `// body libs/jackal/stringstruct.h` for a header-defined method.
 The guarded pure `source.write_body` updates an existing fact; explicit
 `insert=True` also permits a missing fact after the marker and any adjacent
 binding rationale. `source.remove_body` removes exactly one existing body
@@ -938,7 +938,7 @@ establishes completed recovery.
 
 Prose stays as ordinary comments around the marker; the parser keys only on
 the marker line. Layout is free: one function per file or many per file,
-anywhere under `src/` — the scanner is decoupled from organisation by
+anywhere under `game/` and `libs/` — the scanner is decoupled from organisation by
 construction.
 
 ## Working copies
@@ -972,7 +972,7 @@ distinct from historical masked measurement. Claims retain restoration obligatio
 structural work. Never hand-edit them or automatically revert a justified
 structural change merely to avoid a temporary regression.
 
-**THE RATCHET IS `recover check`.** It reads the claims in `src/`, recompiles
+**THE RATCHET IS `recover check`.** It reads the claims in the source, recompiles
 every one against the pinned image, links the tree, and fails by address and
 file if a claim stops reproducing. Source-history identity coverage protects
 removed obligations; no persisted claim count remains. Only `recover record` writes the token, it stamps
@@ -1014,5 +1014,5 @@ the full VC6 re-measurement preserved every tier; the build rebuilt clean.
 The legacy spellings (`Original Offset:` blocks, the inline trailing and
 opening-brace forms, the two `src/recovered/` header styles) are still
 RECOGNISED read-only and flagged `deprecated`, and the package's tests pin
-the convergence invariant: no deprecated spelling may remain in `src/`, and
+the convergence invariant: no deprecated spelling may remain in the source, and
 the writer emits the marker on every new file.

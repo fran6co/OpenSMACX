@@ -154,7 +154,7 @@ set_property(SOURCE "${PROJECT_SOURCE_DIR}/libs/uv/unrecovered/movie_request.cpp
 add_executable(OpenSMACX WIN32 ${GAME_SOURCES})
 opensmacx_recovered_sources(OpenSMACX)
 opensmacx_force_compat_header(OpenSMACX)
-target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TABLES_DIR}" "${PROJECT_SOURCE_DIR}/libs/uv")
+target_include_directories(OpenSMACX PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${OPENSMACX_TABLES_DIR}" "${PROJECT_SOURCE_DIR}/libs/uv")
 # No /O2: it implies /Gf, and the original does not pool the game's strings. No
 # /Oi either: the original calls the CRT for memcpy, strlen and the like. No /Gy:
 # with it LINK would drop functions and imports the original kept.

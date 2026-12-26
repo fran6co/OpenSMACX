@@ -45,7 +45,7 @@ including reported failures or unknowns; it is not recovery acceptance.
 Generate a fresh source-linked assembly diff for a mapped function:
 
 ```sh
-uv run recover diff 0x005DF590 --in src/buffer.cpp --image .opensmacx/game/terranx_original.exe
+uv run recover diff 0x005DF590 --in libs/jackal/buffer.cpp --image .opensmacx/game/terranx_original.exe
 xdg-open build/recovery/diffs/0x005DF590/diff.html
 ```
 
@@ -73,17 +73,17 @@ Retain historical claims and restoration obligations for the later matching pass
 do not introduce deliberate bug fixes during coverage recovery.
 
 CMake generates the terrain, lighting, Caviar and GraphicWin tables from
-source in `build/recovery/preparation/terrain-data/`. A standalone build
-can use `-DOPENSMACX_VERIFY_TABLES=OFF` without the game executable. The
-same generators run in both modes. The option only controls comparison
-with the pinned data and the decoder scratch check.
-
-Verification defaults to on. Recovery preparation and the fresh build
-explicitly enable it. The reference defaults to
-`.opensmacx/game/terranx_original.exe`. Set `OPENSMACX_IMAGE` or pass
-`-DOPENSMACX_ORIGINAL_IMAGE=/absolute/path` for a different location.
-Missing or mismatched references fail verification. Generated includes
+source in `build/recovery/preparation/terrain-data/`. When CMake knows an
+unmodified original executable, it compares the tables with it; without one
+the same generators run and nothing is compared. CMake looks in
+`OPENSMACX_GAME_DIR`, by default `.opensmacx/game`, and the environment
+variable `OPENSMACX_IMAGE` names another executable. Generated includes
 remain disposable build artifacts.
+
+`recover prepare` configures with `-DOPENSMACX_RECOVERY_INPUTS=ON`, which copies
+the compiler libraries that the component checks read to
+`build/recovery/archives/`. Configure your own build with it once before the
+first check.
 
 MapWin uses 113 lighting sites across 49 tile centres and 64 shared
 corners. GraphicWin indexes 31 feedback masks starting at `0x00696B74`
@@ -163,7 +163,7 @@ sections and initialization behavior.
 
 The confirmed Jackal lifecycle/version, palette, font, checkbox/radio controls and
 generic FileWin owner live in `libs/jackal/`,
-whose own `CMakeLists.txt` builds `src/jackal/jackal.lib`.
+whose own `CMakeLists.txt` builds `libs/jackal/jackal.lib`.
 Its explicit archive/member binding in `build.json` joins the fresh compiler
 receipt, unchanged physical archive contents and unique final linker member
 label. It does not prove retained sections or membership of other Jackal classes.
@@ -499,12 +499,12 @@ current-claim sweep. It measures all claims plus unclaimed built candidates with
 per-TU compilation reuse, never stamps discoveries and uses no persistent verdict
 cache. Missing historical source identities are checked separately. The local
 compiler's `environment/recipes.json` explicitly preserves the former sweep's
-`src/buffer.cpp` donor for configured seed roots only. That is an experimental
+`libs/jackal/buffer.cpp` donor for configured seed roots only. That is an experimental
 include/define environment, not evidence of an original TU. Missing product
 recipes and malformed/conflicting entries still refuse compilation.
 
-CMake now launches `environment/vc6-cl`, `environment/vc6-link` and
-`environment/vc6-lib` directly (links to `environment/wine.py`). The former
+CMake launches `cmake/toolchain/vc6-cl`, `vc6-link` and `vc6-lib`, which call
+`cmake/toolchain/wine.py`. The former
 build-path shims are removed. `environment/compile.py` supplies the single
 disposable-object implementation used by both legacy measurements and the native
 compiler protocol: nonzero exits, missing/empty objects and timeouts cannot supply
@@ -677,7 +677,7 @@ It uses the same compiler-observed member/type/base comparisons as task checks;
 one passing definition cannot hide another TU's contradiction. Missing compiler
 evidence remains unknown. Every expectation needs an observed definition in each
 flag set. Valid non-emission is reported, not proof of ABI independence. A scoped
-`--unit src/jackal/radiobutton.cpp` diagnostic leaves omitted product units unverified.
+`--unit libs/jackal/radiobut.cpp` diagnostic leaves omitted product units unverified.
 
 The native full gate invokes this serially after initial-data compilation.
 The old header-offset walk and its type-size table are removed.
@@ -765,7 +765,7 @@ uv run recover --help
 uv run recover check-build --summary
 uv run recover check-data --image /path/to/the/pinned/original.exe --summary
 uv run recover rebind-literals --image /path/to/the/pinned/original.exe --unit game/game.cpp [--write]
-uv run recover canary --image /path/to/the/pinned/original.exe [src/reportif.cpp ...] [--write] [--sweep]
+uv run recover canary --image /path/to/the/pinned/original.exe [game/reports.cpp ...] [--write] [--sweep]
 uv run recover inventory
 uv run recover check-claims --summary
 uv run recover partition
@@ -809,7 +809,7 @@ The project compiler test uses this command's native implementation; there is
 no separate project-local link comparator.
 
 The project now also captures full VC6 `/VERBOSE` output in the fresh
-`OpenSMACX.link.log` artifact through `environment/wine.py`'s
+`OpenSMACX.link.log` artifact through `cmake/toolchain/wine.py`'s
 `--link-diagnostics` option. Native `msvc-link-log` validation keeps executable
 final-pass inputs separate from nested export-library generation. Each bound
 runtime member must appear unambiguously in the final list; repeated import
@@ -818,7 +818,7 @@ not the input-file fingerprints or selected allocation extents still required
 for dependency admission. Logs stay ignored and are regenerated by linking.
 
 The wrapper also captures `OpenSMACX.link.inputs.json`. Its small
-`environment/wine_link.py` helper observes explicit input files and a conservative
+`cmake/toolchain/wine_link.py` helper observes explicit input files and a conservative
 library-search population before linking, resolves the actual verbose search
 paths through Wine's Z: mapping, and hashes files again afterwards. Native
 `link-input-files` verification binds these observations to that exact log and

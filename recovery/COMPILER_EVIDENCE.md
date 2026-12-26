@@ -269,7 +269,7 @@ is not permission to replace it with Win::hide or move it outside the interface.
 Net's ten source zeroing sites in seven methods call the verified CRT memset
 at 0x006465F0 in the pin. Intrinsic stores erase those call boundaries and can
 also hide required global reloads. (2026-11-18: the whole game and Jackal
-were compiled without /Oi; see `game/stdafx.h` and MATCHING_GUIDE 3.7. The
+were compiled without /Oi; see `libs/jackal/stdafx.h` and MATCHING_GUIDE 3.7. The
 narrow per-TU policy this paragraph described is superseded.)
 An uninitialized SDK output slot must also remain uninitialized until its
 callee writes it when that is the original path. These are source/compiler
@@ -420,8 +420,8 @@ route needed a hand-written fill macro and forced jump sizes; ML sizes jumps
 itself and takes the first register of `[reg + reg]` as the index, so the
 sources spell `[ecx + ebx]` where the original encodes ecx as the index. ML
 6.11d also refuses source lines over 512 characters; the wrapper assembles a
-copy with long full-line comments reduced to `;`. The binary is pinned by
-`~/opt/masm/6.11d/PROVENANCE.md`.
+copy with long full-line comments reduced to `;`. The Windows 98 SE DDK
+contains the same binary; `cmake/toolchain/SetupToolchain.cmake` pins and downloads it.
 
 ## Caviar library compiler
 
@@ -430,15 +430,13 @@ The AnimaTek Caviar/VOX library (0x627D00-0x628377, 0x6381F0-0x63B2CB,
 at /O2, not VC6. VC5 reproduces caviar_free_record 0x638430, vox_read_exact
 0x638650, vox_alloc 0x638620, vox_read_int 0x6386B0 and the plain-C
 vox_matrix_vector_mul 0x6280E0 byte for byte, and VC6 cannot. VC5 objects
-carry no @comp.id, which fits the image Rich header's unmarked objects. The
-compiler binaries are installed at `~/opt/vc5` (pinned by its PROVENANCE.md),
-with a separate Wine prefix. /G6 breaks the matches. RTM and SP3 give the
+carry no @comp.id, which fits the image Rich header's unmarked objects. /G6 breaks the matches. RTM and SP3 give the
 same bytes on the early samples, but the x87-heavy bodies need SP3 (next
 paragraph), so the wrapper uses the SP3 binaries.
 
 VC5 SP3, not RTM (2026-12-02). Visual Studio 97 SP3's C1.DLL, C1XX.DLL and
-C2.EXE (`~/opt/vc5/SP3BIN`; CL.EXE and MSPDB50.DLL are RTM's) are pinned in
-`~/opt/vc5/PROVENANCE.md`:
+C2.EXE (CL.EXE and MSPDB50.DLL are RTM's) are pinned in
+`cmake/toolchain/SetupToolchain.cmake`:
 `7f12a4a889c5a0277f12c391ca462657dc81ef7be769faf629331bd117983d5d` C1.DLL,
 `e27df3bb9a37058c85dad3fb7d1ed30b9e52d38fb6c0f66c8fdba0a11111d3d9` C1XX.DLL and
 `e75aecaf4073b0817ffb638cae5fff636b2e2d1a090daabf8f68dbc954515fae` C2.EXE.
@@ -799,7 +797,7 @@ image keeps unreferenced functions of both (0x00616B20, 0x004C8140), which
 
 For a shadow link, compare the unchanged apopup.cpp object byte for byte
 against the CMake object before interpreting ICF. Keep game/apopup.cpp,
-game/vc6_compat.h, cmake/vc6-include and build/recovery/preparation/terrain-data
+cmake/vc6-include/vc6_compat.h, cmake/vc6-include and build/recovery/preparation/terrain-data
 relative to the same reproduction root, including the /I and /FI arguments.
 Matching the COFF file name alone still changed COMDAT order at 080be482e.
 Using all four relative paths reproduced the object exactly.
@@ -1206,3 +1204,25 @@ functions as a block of its own before the others. The image has it last, behind
 the shared `??_GSpriteStruct`/`??_GServiceStruct` body. Neither these runs nor
 130 combinations of constructors, destructors and deallocators in the six list
 classes reach that.
+
+## What the build environment changes
+
+The same source and compiler give another executable when one of these differs
+(measured on whole builds, 2026-12-26). The code of each function stays the same;
+the order of COMDAT functions changes, and with it what LINK folds and places.
+
+- **Paths.** The lengths of the paths VC6 is given or finds: source, `/I` folders,
+  the compiler's own headers, and the text of an `#include "jackal/x.h"` against
+  `#include "x.h"`. The wrapper compiles from a view with fixed names
+  (`cmake/toolchain/wine_repro.py`). An exhaustive search over about 780 pairs of
+  folder-name lengths found no simpler layout that works, so the original's paths
+  remain unknown.
+- **The temporary folder.** `CL.EXE` passes the names of its temporary files to the
+  passes. Wine's default contains the user's name. The Wine configuration that CMake
+  creates uses `C:\opensmacx-compiler` instead, 21 characters.
+- **`WINNT.H`.** The August 1998 file of 245,610 bytes is needed. The Visual Studio
+  Enterprise disc has one of May 1998 with 252,068 bytes and more declarations: with
+  it about a million bytes of the executable differ. The Introductory Edition disc has the
+  right one.
+- **`MSVCRT.DLL` for LINK.** Its `qsort` decides which of several identical functions
+  survives. The June 1998 file of the compiler disc is needed, for LINK alone.

@@ -33,7 +33,8 @@ add_library(caviar OBJECT
     caviar_part_s2o_clipped.asm
     caviar_part_s2o_contained.asm)
 opensmacx_recovered_sources(caviar)
-target_include_directories(caviar PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" PRIVATE "${OPENSMACX_TABLES_DIR}")
+target_include_directories(caviar PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
+    PRIVATE "${PROJECT_SOURCE_DIR}/libs/jackal" "${OPENSMACX_TABLES_DIR}")
 # No forced vc6_compat.h: the raster unit uses only the VOX headers, the others
 # get it from stdafx.h, and VC5 would then expand it twice.
 # Measured per unit (2026-11-07); see recovery/COMPILER_EVIDENCE.md.

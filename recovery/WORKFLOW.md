@@ -1275,7 +1275,7 @@ or lifetime, and non-exact instruction-shape proof remains unsupported.
 The joint task/restoration check automatically attempts controlled same-TU probes
 when a declared class is absent from debug information. For a layout-only
 investigation, use `uv run recover tasks check-layout <task> --witness-missing`, or
-`uv run recover check-layout --unit src/listbox.cpp --witness-missing` to investigate
+`uv run recover check-layout --unit libs/jackal/listbox.cpp --witness-missing` to investigate
 one product TU (substitute the actual path). These private compiler overlays add
 no product declarations or includes. Inspect `witnessed` coverage and its replica/
 changed-body controls separately from ordinary product-object observations.
@@ -1708,8 +1708,7 @@ owners, or two markers for the same entity in one file need reconciliation. The 
 rejects claims shadowed by configured forwarder macros; nonliteral addresses stay
 unknown. Actual emitted ownership and included-source coverage remain separate.
 
-The coordinator removes superseded files from `src/recovered/` and
-`libs/uv/unrecovered/` after the real compiled owner retains their original identity,
+The coordinator removes superseded seed files after the real compiled owner retains their original identity,
 complete spans, historical byte/semantic obligations and useful unique findings.
 Review raw seed comments as well as parsed lessons before deletion. Transfer
 load-bearing discoveries to source and non-derivable decisions to task history;

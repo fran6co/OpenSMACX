@@ -24,11 +24,11 @@ from match_recovery.command_paths import compare_commands, validate_command_path
 
 
 def test_forced_compat_header_binds_to_source_include_directory():
-    args = ['/Igame', '/FIvc6_compat.h', 'game/unit.cpp']
+    args = ['/Icmake/vc6-include', '/FIvc6_compat.h', 'game/unit.cpp']
     desc = describe_command(args, '/project', stage='compiler-effective')
     command = validate_command_paths(args, Path('/project'), desc, stage='compiler-effective')
     assert [item.path for item in command.operands if item.kind == 'input_file'] == [
-        Path('/project/game/vc6_compat.h')]
+        Path('/project/cmake/vc6-include/vc6_compat.h')]
 
 
 def validate_syntax(arguments, cwd, stage):

@@ -29,7 +29,7 @@
   * `memset(this + 0xC, 0, 0x24)`, the same 0x3E8 into 0x38, the same guarded
   * call through [this + 0x3C] - and only then writes its own vftable at
   * 0x004C676E and its own first field at 0x004C6774, which is 0x54. That is
-  * exactly where game/sound.h now pins sizeof(Sound).
+  * exactly where libs/jackal/sound.h now pins sizeof(Sound).
   *
   * WITHDRAWN 2026-08-22. This said Wave "stays spelled FLAT, not
   * `class Wave : Sound`", to protect a `~Wave` that was "already recovered".

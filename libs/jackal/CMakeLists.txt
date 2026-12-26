@@ -17,7 +17,7 @@
 # does not reproduce the layout.
 #
 # Where a member's header-inline copies landed in game objects, the copies stay
-# measured in game units: a compile_context fact, or a small src/ residual for
+# measured in game units: a compile_context fact, or a small residual for
 # bodies that are still out of line.
 add_library(jackal STATIC
     mem_get.cpp heap.cpp net_lists.cpp graphicwin.cpp buffer.cpp sprite.cpp
@@ -43,7 +43,7 @@ add_library(jackal STATIC
 # 8168, and a paired whole-tree screen (2026-11-21) lost no Jackal function
 # under SP3 and gained ClassList<JackalVoiceRx>::add 0x00633180, while the
 # application lost 30. The wrapper's explicit recipe option selects the SP3
-# BIN (cmake/toolchain/wine.py, ~/opt/vc6sp3/PROVENANCE.md).
+# compiler.
 opensmacx_recovered_sources(jackal)
 opensmacx_force_compat_header(jackal)
 target_include_directories(jackal PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"

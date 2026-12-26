@@ -215,8 +215,12 @@ step rather than repeatedly invoking it to reject ordinary body spellings.
 
 ## Architecture
 
-`src/` owns C++ and load-bearing original mappings. The root `CMakeLists.txt`
-owns the application build. `packages/match-recovery/` owns reusable recovery
+`game/` holds the game and `libs/` its libraries: `jackal`, `caviar`, `uv` and
+`zlib`. They own the C++ and the load-bearing original mappings, and each has its
+own `CMakeLists.txt` with its compiler and flags. A library never includes a game
+header; `libs/jackal/jackal_game.h` declares the few game objects that the
+original library refers to. `cmake/` finds or downloads the compilers, runs them in
+Wine and compares the result with the original. `packages/match-recovery/` owns reusable recovery
 APIs and all public recovery CLI definitions. `recovery/` holds local
 configuration, project integration, task decisions and compiler interaction.
 Format/ABI parsing and verification belong in the library, not project scripts.
@@ -227,8 +231,10 @@ from the strict reference-aware comparator. The old root `tools/` directory and
 legacy gate are removed; the installed package owns verification and CLI entry
 points. Do not add another ad hoc CLI or compatibility layer.
 
-CMake and recovery measurements now share `recovery/environment/` compiler
-interaction. The library receives compiler callables or uses its configured JSON
+CMake and recovery measurements share the compiler wrapper `cmake/toolchain/wine.py`.
+It shows VC6 fixed folder names (`wine_repro.py`, `VIEW_NAMES` and `VIEW_FILES`),
+because path lengths change the order of functions. When you move a file, keep the
+name VC6 sees. `recovery/environment/` describes the commands to the package. The library receives compiler callables or uses its configured JSON
 client; it does not infer VC6 commands. The old compiler shims are removed.
 
 ## Commands and current acceptance boundary

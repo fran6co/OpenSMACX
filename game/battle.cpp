@@ -4206,7 +4206,7 @@ collect_husk_energy:
 /*
 Purpose: Append a decimal number to the StringTemp buffer.
 // ORIGINAL: 0x0050B8A0 ?say_num@@YAXH@Z 0x0050B8A0-0x0050B8CA BYTE_EXACT
-// body      game/string_table.h
+// body      libs/jackal/string_table.h
 // size      42 bytes
 // prototype void (__cdecl ?say_num@@YAXH@Z)(int)
 // kind      game
@@ -4223,7 +4223,7 @@ Status: Complete
 
 // ORIGINAL: 0x0050B8D0 ?POP3@@YAXPBDHHH@Z 0x0050B8D0-0x0050B8EF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:terranx_original.exe:0x0050B8D0-0x0050B8EF", "source:src/popup.cpp:typed owner", "source:src/popup.h:POP3 overload declarations", "original:0x004055A0 full POP3 target", "seed:retained original source identity 0x0050B8D0"], "reason": "The short POP3 entry is a typed overload that delegates its original arguments to the full POP3 owner."}
-// body game/popup.h
+// body libs/jackal/popup.h
 // symbol    ?POP3@@YAHPBDHHH@Z
 // BODY IN popup.h, as `MEASURED inline`.
 
@@ -4283,7 +4283,7 @@ Status: Complete
 /*
 Purpose: Open a popup with the climate title and a body, no buttons.
 // ORIGINAL: 0x0050B970 ?popp@@YAHPBDPBDP6AHXZ@Z 0x0050B970-0x0050B991 BYTE_EXACT
-// body game/popup.h
+// body libs/jackal/popup.h
 // size      33 bytes
 // prototype int (__cdecl ?popp@@YAHPBDPBDP6AHXZ@Z)(const char *label, const char *body, int (__cdecl *callback)())
 // callers   2   call targets   1

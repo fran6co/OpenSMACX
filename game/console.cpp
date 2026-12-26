@@ -7261,7 +7261,7 @@ the note in `planwin.cpp`).
 
 // ORIGINAL: 0x0051DCC0 sub_51dcc0 0x0051DCC0-0x0051DCF6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:short-network-popup-owner", "historical seed:src/recovered/0051dcc0.cpp", "pinned:592DE0 increment/send/decrement;51DCC0 two stack arguments and masked x86 SHL count with set/clear behavior", "source:existing NetBusyCount, NetDaemonNet.send_message and PopupWriteCheckState; no new storage or executable calls"], "reason": "Recover the original helper in its existing typed storage owner, preserving historical identity, complete span and byte obligation; descriptive source name is not original debug evidence."}
-// body game/popup.h
+// body libs/jackal/popup.h
 // symbol    ?popup_set_write_check_bit@@YAXHH@Z
 // on_key_click emits both remaining calls and the out-of-line copy.
 

@@ -774,7 +774,7 @@ void __cdecl net_double_cross(int faction_id, int faction_id_with,
     }
 }
 
-// body game/popup.h
+// body libs/jackal/popup.h
 // BODY IN popup.h, as an in-class `MEASURED` inline member.
 
 /*
@@ -10331,7 +10331,7 @@ void __cdecl interlude(int id, char *filename, int arg3, int arg4);
 // Provisional behavior-derived name; original method name is unknown.
 // Historical seed evidence: direct ECX-relative field accesses identify a
 // thiscall receiver, despite the old scaffold's initial free-stdcall guess.
-// body game/popup.h
+// body libs/jackal/popup.h
 // BODY IN popup.h, as an in-class `MEASURED` inline member.
 
 /*

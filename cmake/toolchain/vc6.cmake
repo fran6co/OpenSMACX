@@ -76,7 +76,7 @@ set(CMAKE_CXX_SIZEOF_DATA_PTR 4)
 set(CMAKE_C_SIZEOF_DATA_PTR 4)
 
 # VC6 predates every /std: switch and has no notion of a language standard.
-# The tree is C++98 by necessity and game/vc6_compat.h supplies the C++11
+# The tree is C++98 by necessity and cmake/vc6-include/vc6_compat.h supplies the C++11
 # SPELLINGS it uses - static_assert, constexpr, override, final - as macros.
 # So there is no standard to request and nothing that could honour it, which
 # is why no target here asks for one.

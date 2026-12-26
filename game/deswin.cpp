@@ -1163,7 +1163,7 @@ void DesignWin::UNK1() {
 // the textbook-safe thing to do, since a compiler that only sees `Time`
 // as an opaque extern declaration cannot prove `Time::stop()` (66 bytes,
 // calls timeKillEvent/KillTimer/flush_timer - genuinely not a leaf) leaves
-// ecx holding the caller's value on return. game/time.h's
+// ecx holding the caller's value on return. libs/jackal/time.h's
 // `release_modal` declaration (00616870) is what this tree calls; the unit that
 // carried that body was folded away (commit 2944d83b), and it showed
 // `Time::release_modal()` never touches `this` (`TimeModal =

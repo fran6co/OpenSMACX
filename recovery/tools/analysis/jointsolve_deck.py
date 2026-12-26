@@ -7,7 +7,7 @@ INLINES = {}
 def add(name, file, head, rungs, **kw):
     INLINES[name] = dict(file=file, head=head, rungs=rungs, **kw)
 
-add('range', 'game/general.h', r'^MEASURED inline int __cdecl range\(int input, int min, int max\) \{', [
+add('range', 'libs/jackal/general.h', r'^MEASURED inline int __cdecl range\(int input, int min, int max\) \{', [
     ('r4_two_guards', '''
     if (input < min || max < min) {
         return min;
@@ -370,7 +370,7 @@ add('is_port', 'game/map.h', r'^MEASURED inline BOOL __cdecl is_port\(int base_i
     return is_coast(base->x, base->y, is_base_radius);'''),
 ])
 
-add('rnd', 'game/crt_random.h', r'^MEASURED inline unsigned int __cdecl rnd\(int bounds, char \*input\) \{', [
+add('rnd', 'libs/jackal/crt_random.h', r'^MEASURED inline unsigned int __cdecl rnd\(int bounds, char \*input\) \{', [
     ('r5_named_value', '''
     if (bounds - 1 <= 0) {
         return 0;

@@ -2359,13 +2359,13 @@ Status: Complete
 
 // ORIGINAL: 0x005A58B0 ?space@@YAXXZ 0x005A58B0-0x005A58C3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:edbf268ff962712fadc389b8283e4c795b6d27a2:src/recovered/units/005a58b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json"], "reason": "strings.cpp / strings.h: append one ordinary space to the existing StringTemp via strcat. Complete reviewed source translation; historical claims remain restoration obligations, not proof of current matching, linked preservation or game acceptance."}
-// body game/strings.h
+// body libs/jackal/strings.h
 // BODY IN strings.h, as `MEASURED inline`.
 
 /*
 Purpose: Set the global gender and plurality variables used by various parse functions.
 // ORIGINAL: 0x005A58E0 ?parse_set@@YAXHH@Z 0x005A58E0-0x005A58F6 BYTE_EXACT
-// body      game/general.h
+// body      libs/jackal/general.h
 // size      22 bytes
 // prototype
 // callers   1   call targets   0
@@ -2419,6 +2419,6 @@ Purpose: Start a popup from just a label, defaulting the rest.
 Return Value: n/a
 Status: Complete
 */
-// body game/popup.h
+// body libs/jackal/popup.h
 // BODY IN popup.h, as an in-class `MEASURED` inline member.
 

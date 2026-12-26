@@ -193,6 +193,7 @@ static_assert(sizeof(Popup) == 0x537C,
 
 // Shared checkbox state read/written by popup dialogs and BaseWin::governor.
 extern int PopupWriteCheckState;
+extern int ConsoleGroupAction;
 
 // START'S MOD-REDIRECTION DATA. Popup::start (0x00406380) compares the text
 // file it was handed against the climate popup's title pointer (game.h's

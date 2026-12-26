@@ -23,7 +23,7 @@
 Purpose: Use the min and max parameters to bound the input.
 // ORIGINAL: 0x00422F00 ?range@@YAHHHH@Z 0x00422F00-0x00422F1E BYTE_EXACT
 // compile_context game/battlewin.cpp
-// body      game/general.h
+// body      libs/jackal/general.h
 // size      30 bytes
 // prototype int (__cdecl ?range@@YAHHHH@Z)(int input, int min, int max)
 // callers   10   call targets   0
