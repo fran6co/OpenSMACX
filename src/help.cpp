@@ -292,8 +292,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    char *s = label_get(0x234 / 4);
-                    strcat(buf, s);
+                    strcat(buf, label_get(0x234 / 4));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -325,8 +324,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    char *s = label_get(0x120 / 4);
-                    strcat(buf, s);
+                    says(buf, label_get(0x120 / 4));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -374,8 +372,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                     strcat(buf, "^");
                     // label_get, as in the armor section (0x0044BCDC's idbuf lea
                     // then takes eax).
-                    char *s = label_get(0x124 / 4);
-                    strcat(buf, s);
+                    strcat(buf, label_get(0x124 / 4));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -387,8 +384,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                                                                   idx);
             // StringTable.get written at the call, as in the armor section: the
             // image pushes the name before it loads ecx (0x0044BCEC).
-            char *link = StringTable.get(Weapon[idx].name);
-            help_create_link(buf, link, idbuf);
+            help_create_link(buf, StringTable.get(Weapon[idx].name), idbuf);
             TechnologyHelpEntryKind = 0x63;
             TechnologyHelpEntryName = Weapon[idx].name;
             strcat_space(buf);
@@ -430,8 +426,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                     // label_get here (named local, first fit, no round-robin pick)
                     // and the armor name written at the call below (one pick):
                     // the image's idbuf lea takes eax and the name ecx (0x0044BEBD).
-                    char *s = label_get(0x128 / 4);
-                    strcat(buf, s);
+                    strcat(buf, label_get(0x128 / 4));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -441,8 +436,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             }
             DatalinkMain.construct_id(idbuf, 7,
                                                                   idx);
-            char *link = StringTable.get(Armor[idx].name);
-            help_create_link(buf, link, idbuf);
+            help_create_link(buf, StringTable.get(Armor[idx].name), idbuf);
             TechnologyHelpEntryKind = 0x64;
             TechnologyHelpEntryName = Armor[idx].name;
             strcat_space(buf);
@@ -477,8 +471,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    char *s = label_get(0x12C / 4);
-                    strcat(buf, s);
+                    strcat(buf, label_get(0x12C / 4));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -488,8 +481,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             }
             DatalinkMain.construct_id(idbuf, 8,
                                                                   idx);
-            char *link = StringTable.get(record.name);
-            help_create_link(buf, link, idbuf);
+            help_create_link(buf, StringTable.get(record.name), idbuf);
             if (only_section >= 0) {
                 flushed = *buf;
                 if (flushed) {
@@ -515,8 +507,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    char *s = label_get(0x318 / 4);
-                    strcat(buf, s);
+                    strcat(buf, label_get(0x318 / 4));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -549,8 +540,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    char *s = label_get(0x110 / 4);
-                    strcat(buf, s);
+                    strcat(buf, label_get(0x110 / 4));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -565,8 +555,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             DatalinkMain.construct_id(idbuf,
                                                                   category,
                                                                   ctr);
-            char *link = StringTable.get(record.name);
-            help_create_link(buf, link, idbuf);
+            help_create_link(buf, StringTable.get(record.name), idbuf);
             if (record.free_tech == tech_id) {
                 strcat_space(buf);
                 strcat(buf, label_get(0x4DC / 4));
@@ -592,8 +581,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                     if (only_section < 0) {
                         if (*buf == 0) {
                             strcat(buf, "^");
-                            char *s = label_get(0x118 / 4);
-                            strcat(buf, s);
+                            strcat(buf, label_get(0x118 / 4));
                             strcat_colon(buf);
                         } else {
                             strcat_comma(buf);
@@ -603,9 +591,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
                     }
                     DatalinkMain.construct_id(
                         idbuf, 0xC, outerIndex * 5 + j + 1);
-                    char *link = StringTable.get(
-                        SocialCategories[outerIndex].name[j]);
-                    help_create_link(buf, link, idbuf);
+                    help_create_link(buf, StringTable.get( SocialCategories[outerIndex].name[j]), idbuf);
                     if (*buf != 0) {
                         emit(buf);
                     }
@@ -623,8 +609,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    char *s = label_get(0x4CC / 4);
-                    strcat(buf, s);
+                    strcat(buf, label_get(0x4CC / 4));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -632,8 +617,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             } else {
                 strcat(buf, "^");
             }
-            char *link = table_text(record.singular_name);
-            strcat(buf, link);
+            strcat(buf, table_text(record.singular_name));
             if (*buf != 0) {
                 emit(buf);
             }
@@ -652,8 +636,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             if (only_section < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    char *s = label_get(0x130 / 4);
-                    strcat(buf, s);
+                    strcat(buf, label_get(0x130 / 4));
                     strcat_colon(buf);
                 } else {
                     strcat_comma(buf);
@@ -663,8 +646,7 @@ void __cdecl help_tech_info(void (__cdecl *emit)(char *), int tech_id, int facti
             }
             DatalinkMain.construct_id(idbuf, 0xE,
                                                                   ctr);
-            char *link = StringTable.get(record.name);
-            help_create_link(buf, link, idbuf);
+            help_create_link(buf, StringTable.get(record.name), idbuf);
             if (only_section >= 0 && *buf != 0) {
                 emit(buf);
                 *buf = 0;
@@ -1065,7 +1047,7 @@ void __cdecl help_faction(int id) {
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54719 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54702 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }

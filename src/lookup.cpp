@@ -312,8 +312,7 @@ void __cdecl say_society(char *text, int society_id, int with_model) {
     if (with_model != 0) {
         strcat_space(text);
         paren_on(text);
-        char *model = label_get(0x45);
-        says(model);
+        says(label_get(0x45));
         paren_off(text);
     }
 }
@@ -341,8 +340,7 @@ Status: Measured BYTE_EXACT here in place (wave 8 record-then-retire); the
         for the 7-int scale and loads StringTable after it.
 */
 void __cdecl say_ability(char *text, int ability_id, int with_detail) {
-    LPSTR s1 = table_text(Ability[ability_id].name);
-    strcat(text, s1);
+    strcat(text, table_text(Ability[ability_id].name));
     if (with_detail != 0) {
         strcat_space(text);
         paren_on(text);
@@ -365,8 +363,7 @@ void __cdecl say_techs(char *text, int tech_id, int with_detail) {
         strcat_space(text);
         paren_on(text);
         LPSTR *label_table = Labels.strings_ptr;
-        LPSTR detail = table_text(label_table[0x274 / 4]);
-        says(detail);
+        says(table_text(label_table[0x274 / 4]));
         paren_off(text);
     }
 }

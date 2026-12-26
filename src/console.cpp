@@ -7071,8 +7071,7 @@ void Console::init(int) {
         PanelInitState |= 1u;
     }
 
-    char *const menu_caption = StringTable.get(Labels.strings_ptr[0x1C]);
-    GraphicWin::init(&ConsoleMenuBounds, menu_caption, 0x02400000, 0,
+    GraphicWin::init(&ConsoleMenuBounds, label_text(0x1C), 0x02400000, 0,
                      &alpha_menu_, 0);
 
     cover_window_.init(0, 0, pixel_width(), pixel_height(), 0, 0x01000022,

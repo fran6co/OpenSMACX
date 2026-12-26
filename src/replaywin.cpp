@@ -31,7 +31,7 @@
 #include "console.h"
 
 // RECOVERY_LITERAL: v1 0x00945DFC 0x00945DFD $SG49594 0x005AD720
-// RECOVERY_LITERAL: v1 0x00945E00 0x00945E01 $SG49626 0x005AD9E0
+// RECOVERY_LITERAL: v1 0x00945E00 0x00945E01 $SG49625 0x005AD9E0
 
 /*
 Purpose: ?on_left_click@ReplayWin@@QAEXHH@Z - dispatch to slot 0xe8 of this object's OWN
@@ -400,8 +400,7 @@ void ReplayWin::init() {
     rect.bottom = rect.top + 0x14;
     // Named written-out label (MATCHING_GUIDE 4.0x): the image loads the
     // label into edx before ecx = &StringTable (2 -> 0 rows).
-    LPSTR caption = StringTable.get(Labels.strings_ptr[0xDB]);
-    flat_button_.BaseButton::init(caption, -1, rect.left, rect.top,
+    flat_button_.BaseButton::init(label_text(0xDB), -1, rect.left, rect.top,
                                   rect.right - rect.left,
                                   rect.bottom - rect.top, this, 0);
     flat_button_.set_text_color(0x41, -1, 1, 1);
@@ -474,7 +473,7 @@ void ReplayWin::timer_callback() {
     }
 
     clear(year_label_);
-// RECOVERY_LITERAL: v1 0x006913FC 0x00691405 $SG49625 0x005AD9E0
+// RECOVERY_LITERAL: v1 0x006913FC 0x00691405 $SG49624 0x005AD9E0
     says(year_label_, Language == 0 ? "Replay: " : "");
     say_num(year_label_, game_year(replay_turn_));
 
@@ -541,9 +540,9 @@ void __cdecl show_replay() {
 // ORIGINAL: 0x005ADE80 ?replay_base@@YAXHHHH@Z 0x005ADE80-0x005ADF03 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x005ADE80-0x005ADF03 logs Replay Base and Replay Base Info, packs four arguments and TurnCurrentNum into eight bytes at 0x00950324 plus the byte counter at 0x009469F8, then adds eight", "git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005b3920.cpp clears 0x800 dwords of that buffer; ReplayWin timer_callback reads the same eight-byte records"], "reason": "Own replay-event storage and byte-length accounting in the replay subsystem, replacing fixed-address writes with a typed event record."}
 void __cdecl replay_base(int type, int x, int y, int faction_id) {
-// RECOVERY_LITERAL: v1 0x00691444 0x00691450 $SG49652 0x005ADE80
+// RECOVERY_LITERAL: v1 0x00691444 0x00691450 $SG49651 0x005ADE80
     log_say("Replay Base", x, y, faction_id);
-// RECOVERY_LITERAL: v1 0x00691450 0x00691461 $SG49653 0x005ADE80
+// RECOVERY_LITERAL: v1 0x00691450 0x00691461 $SG49652 0x005ADE80
     log_say("Replay Base Info", GameDataStateStorage.fields_.turn_current_num_, type, ReplayEventBytes);
     ReplayEventRecord event;
     event.turn = static_cast<int16_t>(GameDataStateStorage.fields_.turn_current_num_);

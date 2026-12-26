@@ -2151,8 +2151,7 @@ void ReportWin::draw_labs() {
                     } else {
                         // Reactor link ids are one-based.
                         DatalinkMain.construct_id(id, 5, v_4_L1788 + 1);
-                        LPSTR name = StringTable.get(Reactor[v_4_L1788].name);
-                        help_create_link(StringTemp, name, id);
+                        help_create_link(StringTemp, StringTable.get(Reactor[v_4_L1788].name), id);
                     }
                 }
             }
@@ -2180,8 +2179,7 @@ void ReportWin::draw_labs() {
                         says(table_text(Chassis[v_4].offsv_1_name));
                     } else {
                         DatalinkMain.construct_id(id, 4, v_4);
-                        LPSTR name = StringTable.get(Chassis[v_4].offsv_1_name);
-                        help_create_link(StringTemp, name, id);
+                        help_create_link(StringTemp, StringTable.get(Chassis[v_4].offsv_1_name), id);
                     }
                     // Pinned 0x49A5FC/0x49A606: kind, then the raw name, on
                     // both passes.
@@ -2217,8 +2215,7 @@ void ReportWin::draw_labs() {
                         says(table_text(Weapon[v_4].name));
                     } else {
                         DatalinkMain.construct_id(id, 6, v_4);
-                        LPSTR name = StringTable.get(Weapon[v_4].name);
-                        help_create_link(StringTemp, name, id);
+                        help_create_link(StringTemp, StringTable.get(Weapon[v_4].name), id);
                     }
                     // One kind store after the link arms, as the image's single
                     // store at 0x49A7CD (the per-arm pair compiled to two).
@@ -2262,8 +2259,7 @@ void ReportWin::draw_labs() {
                         says(table_text(Armor[v_4].name));
                     } else {
                         DatalinkMain.construct_id(id, 7, v_4);
-                        LPSTR name = StringTable.get(Armor[v_4].name);
-                        help_create_link(StringTemp, name, id);
+                        help_create_link(StringTemp, StringTable.get(Armor[v_4].name), id);
                     }
                     TechnologyHelpEntryKind = 0x64;
                     TechnologyHelpEntryName = Armor[v_4].name;
@@ -2302,8 +2298,7 @@ void ReportWin::draw_labs() {
                         says(table_text(Ability[v_4].name));
                     } else {
                         DatalinkMain.construct_id(id, 8, v_4);
-                        LPSTR name = StringTable.get(Ability[v_4].name);
-                        help_create_link(StringTemp, name, id);
+                        help_create_link(StringTemp, StringTable.get(Ability[v_4].name), id);
                     }
                 }
             }
@@ -2372,8 +2367,7 @@ void ReportWin::draw_labs() {
                         } else {
                             DatalinkMain.construct_id(id, 0xB, v_4_L2454);
                         }
-                        LPSTR name = StringTable.get(facility.name);
-                        help_create_link(StringTemp, name, id);
+                        help_create_link(StringTemp, StringTable.get(facility.name), id);
                     }
                     if (LAB_TECH_ID(facility.free_tech) == tech) {
                         space();
@@ -3298,11 +3292,11 @@ static inline int draw_ops_value(int v) { return v; }
 // The page's own literals, read from the push operands at the same offsets of
 // the pinned body (masked exact): "[" +0x27C, "-" +0x312, "]" +0x3D9,
 // "(!)" +0x7E8, "/" +0xC8D.
-// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG64753 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG64755 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG64768 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG64792 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG64815 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG64747 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG64749 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG64762 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG64786 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG64809 0x0049D540
 void ReportWin::draw_ops() {
     // [ebp-0x10] (imgmerge.py, par-6): the image keeps the queue item cost and both citizen loop indexes in one home
     int v_10;
@@ -3840,11 +3834,11 @@ void ReportWin::draw_projects() {
 // ORIGINAL: 0x0049F350 ?draw_sat@ReportWin@@QAEXXZ 0x0049F350-0x0049FE1E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0049f350.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 // The image calls sqrt out of line here (0x49FC32, 0x49FC69).
-// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG64961 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG64962 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG65004 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG65013 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG65014 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG64955 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG64956 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG64998 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG65007 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG65008 0x0049F350
 // draw_sat's floating constants are the linker-folded VC6 __real COMDATs
 // 0x0066D8BC..0x0066D8E0 (6.28f, -0.125, 0.125, 0.0625f, 700.0f, 1.0), read
 // from the operands at the same offsets of the pinned body (masked exact) and
@@ -6091,9 +6085,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG65837 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG65852 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG65863 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG65831 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG65846 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG65857 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6348,27 +6342,27 @@ void __cdecl scroll_small();
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG65986 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG65987 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG65988 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG65997 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG65998 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG66001 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG66010 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG66011 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG66014 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG66042 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG66043 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG66044 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG66047 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG66048 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG66049 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG66052 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG66053 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG66054 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG66057 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG66058 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG66059 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG65980 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG65981 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG65982 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG65991 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG65992 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG65995 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG66004 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG66005 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG66008 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG66036 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG66037 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG66038 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG66041 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG66042 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG66043 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG66046 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG66047 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG66048 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG66051 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG66052 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG66053 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -7243,8 +7237,8 @@ void ReportIF::close_ops() {
     close_projects();
 }
 
-// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66233 0x004AA0B0
-// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66234 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66227 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66228 0x004AA0B0
 // ORIGINAL: 0x004AA0B0 ?draw_projects@ReportIf@@QAEXXZ 0x004AA0B0-0x004AA921;0x00659595-0x006595C9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa0b0.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/stringlist.h"], "reason": "Retained spans identify ReportIf's project renderer and its cleanup code. A real local StringList owns the selected-project description; source-owned project/base records, member rectangles and controls express the original panel relationships. Empty scratch-string starts do not establish their original bounds."}
 // symbol    ?draw_projects@ReportIF@@QAEXXZ
@@ -7385,10 +7379,10 @@ void ReportIF::close_projects() {
 // (cw_gt probe); the original helper at this site is unknown.
 template <class A, class B> inline int cw_gt(A a, B b) { return a > b; }
 
-// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66273 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66274 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66312 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66313 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66267 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66268 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66306 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66307 0x004AA970
 // ORIGINAL: 0x004AA970 ?draw_sat@ReportIf@@QAEXXZ 0x004AA970-0x004AB54B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa970.cpp", "source:src/reportif.h", "source:src/reportwin.h"], "reason": "Retained original identity maps to ReportIf's satellite panel, including its member rectangles and ReportWin help-selection control. Original scratch addresses are empty-string source starts, not writable destination arrays with inferred bounds."}
 // symbol    ?draw_sat@ReportIF@@QAEXXZ
