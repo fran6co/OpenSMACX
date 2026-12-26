@@ -404,39 +404,6 @@ void __cdecl prefs_put(LPCSTR key_name, LPCSTR value) {
     WritePrivateProfileStringA(PrefsSection, key_name, value, PrefsFile);
 }
 
-// WORKAROUND(inline): prefs_save expands the first seven numeric writes
-// and calls prefs_put from Semaphore onward. Both paths use the same
-// two digit literals in the original binary.
-static __forceinline void prefs_put_inline(LPCSTR key_name, int value, BOOL tgl_binary) {
-    // NOT a local buffer: like `prefs_get_binary`, the image builds the
-    // value string directly into the global `StringTemp` (0x009B86A0) -
-    // `mov byte ptr [0x9b86a0], 0` at 0x0059E539 runs UNCONDITIONALLY
-    // before the branch on `tgl_binary` - and passes that buffer straight
-    // to WritePrivateProfileStringA, not a copy. The binary loop is the
-    // same shape as `prefs_get_binary`, hand-inlined here rather than
-    // called (no third call target besides strcat/itoa in the image).
-    clear();
-    // PLAIN `strcat`, never `strcat_s`: the shim is defined in
-    // vc6_compat.h, which /FI force-includes BEFORE stdafx.h's
-    // `#pragma function(strcat, ...)` takes effect, so inside the shim
-    // `strcat` is still an intrinsic and expands into the 29-instruction
-    // `repne scasb` walk. The image makes a plain `call strcat`. Same lever
-    // as say_label 0x005A5880.
-    if (tgl_binary) {
-        for (int non_pad = 0, shift = 31; shift >= 0; shift--) {
-            if ((1 << shift) & value) {
-                non_pad = 1;
-                says("1");
-            } else if (non_pad || shift < 8) {
-                says("0");
-            }
-        }
-    } else {
-        say_num(value);
-    }
-    WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);
-}
-
 // RECOVERY_LITERAL: v1 0x00690200 0x00690202 $SG51301 0x0059E530
 // RECOVERY_LITERAL: v1 0x00690204 0x00690206 $SG51305 0x0059E530
 /*
@@ -464,13 +431,36 @@ Purpose: Write the value as either an integer or a binary string to the pref key
 Return Value: n/a
 Status: Complete
 */
-#pragma auto_inline(off)
 void __cdecl prefs_put(LPCSTR key_name, int value, BOOL tgl_binary) {
-    prefs_put_inline(key_name, value, tgl_binary);
+    // NOT a local buffer: like `prefs_get_binary`, the image builds the
+    // value string directly into the global `StringTemp` (0x009B86A0) -
+    // `mov byte ptr [0x9b86a0], 0` at 0x0059E539 runs UNCONDITIONALLY
+    // before the branch on `tgl_binary` - and passes that buffer straight
+    // to WritePrivateProfileStringA, not a copy. The binary loop is the
+    // same shape as `prefs_get_binary`, hand-inlined here rather than
+    // called (no third call target besides strcat/itoa in the image).
+    clear();
+    // PLAIN `strcat`, never `strcat_s`: the shim is defined in
+    // vc6_compat.h, which /FI force-includes BEFORE stdafx.h's
+    // `#pragma function(strcat, ...)` takes effect, so inside the shim
+    // `strcat` is still an intrinsic and expands into the 29-instruction
+    // `repne scasb` walk. The image makes a plain `call strcat`. Same lever
+    // as say_label 0x005A5880.
+    if (tgl_binary) {
+        for (int non_pad = 0, shift = 31; shift >= 0; shift--) {
+            if ((1 << shift) & value) {
+                non_pad = 1;
+                says("1");
+            } else if (non_pad || shift < 8)  // braces here cost prefs_save an expansion
+                says("0");
+        }
+    } else {
+        say_num(value);
+    }
+    WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);
 }
-#pragma auto_inline(on)
 
-// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51315 0x0059E5D0
+// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51310 0x0059E5D0
 /*
 Purpose: Save the most common preferences from memory to the game's ini. 
 // ORIGINAL: 0x0059E5D0 ?prefs_save@@YAXH@Z 0x0059E5D0-0x0059E946 BYTE_EXACT
@@ -480,15 +470,9 @@ Purpose: Save the most common preferences from memory to the game's ini.
 //        the whole "Custom World" join and the "Faction %d" key with the
 //        `StringTemp`/`strcat`/say_num idiom, and dropped the `sprintf_s`
 //        the same way. 140 -> 110 instructions, frame gone.
-// TRIED: not byte-exact - the image fully INLINES `prefs_put(LPCSTR,
-//            int, BOOL)` (0x0059E530, itself separately claimed
-//            BYTE_EXACT) at every one of its ~11 call sites here, each
-//            with its own local scratch buffer and direct
-//            WritePrivateProfileStringA call, where this body calls the
-//            real function. Same "MEASURED inline ceiling" shape the
-//            brief documents elsewhere - reproducing it means inlining
-//            prefs_put's entire body ~11 times by hand, not attempted at
-//            this budget for an 886-byte function.
+// The image expands prefs_put(LPCSTR, int, BOOL) at the first seven sites
+//            and calls it from Semaphore on: that is /Ob2's budget running
+//            out on one ordinary function, not two spellings.
 // size      886 bytes
 // prototype void (__cdecl ?prefs_save@@YAXH@Z)(BOOL saveFactions)
 // callers   17   call targets   3
@@ -500,13 +484,13 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl prefs_save(BOOL save_factions) {
-    prefs_put_inline("Prefs Format", 12, false);
-    prefs_put_inline("Difficulty", DefaultPrefs.difficulty, false);
-    prefs_put_inline("Map Type", DefaultPrefs.map_type, false);
-    prefs_put_inline("Top Menu", DefaultPrefs.top_menu, false);
-    prefs_put_inline("Faction", DefaultPrefs.faction_id, false);
-    prefs_put_inline("Preferences", DefaultPrefs.ini.preferences, true);
-    prefs_put_inline("More Preferences", DefaultPrefs.ini.more_preferences, true);
+    prefs_put("Prefs Format", 12, false);
+    prefs_put("Difficulty", DefaultPrefs.difficulty, false);
+    prefs_put("Map Type", DefaultPrefs.map_type, false);
+    prefs_put("Top Menu", DefaultPrefs.top_menu, false);
+    prefs_put("Faction", DefaultPrefs.faction_id, false);
+    prefs_put("Preferences", DefaultPrefs.ini.preferences, true);
+    prefs_put("More Preferences", DefaultPrefs.ini.more_preferences, true);
     prefs_put("Semaphore", DefaultPrefs.ini.semaphore, true);
     prefs_put("Announce", DefaultPrefs.ini.announce, true);
     prefs_put("Rules", DefaultPrefs.ini.rules, true);
