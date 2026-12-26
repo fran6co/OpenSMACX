@@ -28,92 +28,8 @@
 // ORIGINAL: 0x00428FB0 _$E19 0x00428FB0-0x00428FBA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682074 selects initializer0x428f90..0x428fa6, registering exit0x428fb0..0x428fba. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x703ea0 bound to?DatalinkMain@@3VDatalink@@A.", "Original startup instruction evidence: [[\"0x428f90\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428f95\", \"call\", \"0x428fc0\"], [\"0x428f9a\", \"push\", \"0x428fb0\"], [\"0x428f9f\", \"call\", \"0x645398\"], [\"0x428fa4\", \"pop\", \"ecx\"], [\"0x428fa5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x428fb0\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428fb5\", \"jmp\", \"0x432290\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/datalink.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??0Datalink@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??1Datalink@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2c0; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?DatalinkMain@@3VDatalink@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E113
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
-// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
-// HEADER-PADS: function DatalinkTopPad
-void DatalinkTopPad0();
-void DatalinkTopPad1();
-void DatalinkTopPad2();
-void DatalinkTopPad3();
-void DatalinkTopPad4();
-void DatalinkTopPad5();
-void DatalinkTopPad6();
-void DatalinkTopPad7();
-void DatalinkTopPad8();
-void DatalinkTopPad9();
-void DatalinkTopPad10();
-void DatalinkTopPad11();
-void DatalinkTopPad12();
-void DatalinkTopPad13();
-void DatalinkTopPad14();
-void DatalinkTopPad15();
-void DatalinkTopPad16();
-void DatalinkTopPad17();
-void DatalinkTopPad18();
-void DatalinkTopPad19();
-void DatalinkTopPad20();
-void DatalinkTopPad21();
-void DatalinkTopPad22();
-void DatalinkTopPad23();
-void DatalinkTopPad24();
-void DatalinkTopPad25();
-void DatalinkTopPad26();
-void DatalinkTopPad27();
-void DatalinkTopPad28();
-void DatalinkTopPad29();
-void DatalinkTopPad30();
-void DatalinkTopPad31();
-void DatalinkTopPad32();
-void DatalinkTopPad33();
-void DatalinkTopPad34();
-void DatalinkTopPad35();
-void DatalinkTopPad36();
-void DatalinkTopPad37();
-void DatalinkTopPad38();
-void DatalinkTopPad39();
-void DatalinkTopPad40();
-void DatalinkTopPad41();
 #include "stdafx.h"
-// WORKAROUND(decl): Datalink::set_cat_social 0x0042B630 is a header-position tie (guide 2.5): it
-// flipped when the dead non-original declarations (kill_nl, env_open_old,
-// sort_descending, auto_save_debug, sub_63bb20, ...) left general.h and the
-// other headers. fe sweep 2026-11-19, 0-63 pads: exact at 21-51, 53-56, no other
-// function of the unit changes. Re-tune after header batches.
-// After the ListBox one-value setters (listbox.h set_selection_changed/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 32-33, so 33.
-// HEADER-PADS: function DatalinkHeaderPad
-void DatalinkHeaderPad0();
-void DatalinkHeaderPad1();
-void DatalinkHeaderPad2();
-void DatalinkHeaderPad3();
-void DatalinkHeaderPad4();
-void DatalinkHeaderPad5();
-void DatalinkHeaderPad6();
-void DatalinkHeaderPad7();
-void DatalinkHeaderPad8();
-void DatalinkHeaderPad9();
-void DatalinkHeaderPad10();
-void DatalinkHeaderPad11();
-void DatalinkHeaderPad12();
-void DatalinkHeaderPad13();
-void DatalinkHeaderPad14();
-void DatalinkHeaderPad15();
-void DatalinkHeaderPad16();
-void DatalinkHeaderPad17();
-void DatalinkHeaderPad18();
-void DatalinkHeaderPad19();
-void DatalinkHeaderPad20();
-void DatalinkHeaderPad21();
-void DatalinkHeaderPad22();
-void DatalinkHeaderPad23();
-void DatalinkHeaderPad24();
-void DatalinkHeaderPad25();
-void DatalinkHeaderPad26();
-void DatalinkHeaderPad27();
-void DatalinkHeaderPad28();
-void DatalinkHeaderPad29();
-void DatalinkHeaderPad30();
-void DatalinkHeaderPad31();
-void DatalinkHeaderPad32();
+#include "general.h"
 #include "council.h"  // source-owned Proposal table and its original eleven-entry bound
 #include "subinterface.h"
 #include "datalink.h"
@@ -134,7 +50,6 @@ void DatalinkHeaderPad32();
 #include "base.h"
 #include "text.h"
 #include "faction.h"
-#include "general.h"
 #include "popup.h"
 #include "reportif.h"
 #include "technology.h"
@@ -149,7 +64,7 @@ void DatalinkHeaderPad32();
 extern int MainInterfaceTileFlag;
 extern char *DatalinkBlurbFile;
 
-// RECOVERY_LITERAL: v1 0x0071F238 0x0071F239 $SG59816 0x00431180
+// RECOVERY_LITERAL: v1 0x0071F238 0x0071F239 $SG59735 0x00431180
 
 static inline void dl_body_colors(Datalink *self, int link_color) {
     self->set_text_color(0x98, -1, 1, 1);
@@ -1442,19 +1357,6 @@ static inline void category_entry(ListBox *list, LPSTR name, LPSTR separator, in
     }
     list->item(StringTemp, id);
 }
-// WORKAROUND(inline): set_cat_tech's original allocates every scratch
-// register one step round from the category_entry expansion (digits address
-// in ecx, not eax; 0x0042B1EF); this helper, taking the looked-up name with
-// StringTemp already cleared by the caller, reproduces it. Original inline
-// provider unknown.
-static inline void category_entry_text(ListBox *list, LPSTR text, LPSTR separator, int id) {
-    says(text);
-    if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
-        says(separator);
-        say_num(id);
-    }
-    list->item(StringTemp, id);
-}
 
 /*
 Purpose: List the technologies, ids 140000 upward.
@@ -1478,8 +1380,12 @@ void Datalink::set_cat_tech() {
     for (int i = 0; i < 0x59; ++i, ++id) {
         if (Technology[i].preq_tech[0] >= -1 && Technology[i].preq_tech[1] >= -1) {
             clear();
-            category_entry_text(&listBox_, StringTable.get(Technology[i].name),
-                                DatalinkTechIdSeparator, id);
+            says(StringTable.get(Technology[i].name));
+            if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
+                says(DatalinkTechIdSeparator);
+                say_num(id);
+            }
+            listBox_.item(StringTemp, id);
         }
     }
 
@@ -2881,7 +2787,7 @@ void Datalink::draw_effect() {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG59739 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG59658 0x00430B30
     says("TECH");
 }
 
@@ -3077,7 +2983,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG59817 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG59736 0x00431180
     says("HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3086,10 +2992,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     clear();
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG59818 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG59737 0x00431180
     says("HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG59819 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG59820 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG59738 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG59739 0x00431180
     says(land ? "LAND" : "SEA");
     say_num(action);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);

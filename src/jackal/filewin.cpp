@@ -49,13 +49,6 @@
 #include "win.h"
 #include <vfw.h>
 
-// WORKAROUND(decl): ??0FileWin (0x613850) has unwind entries for its two
-// FlatButtons and EditBox only and never sets a state after the ListBox member,
-// although strcat runs after it; VC6 omits that state only when it treats the
-// strcat call as non-throwing. The original header context that made it so
-// (intrinsic-aware declaration or Jackal's own CRT header) is unknown.
-extern "C" __declspec(nothrow) char *__cdecl strcat(char *, const char *);
-
 // Directory entries use kind 0, files kind 1 and ".." kind 2.
 // Startup and close follow that order. Registered cleanup runs in reverse.
 // RECOVERY_OBJECT: v4 0x009B9014 ?FileWinSpritesCleanupGuard@@3EA target _$S117
@@ -114,7 +107,7 @@ FileWin::FileWin() {
     file_name_[0] = 0;
     extension_count_ = 0;
     clear(directory_);
-// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG49732 0x00613850
+// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG49729 0x00613850
     says(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
@@ -157,7 +150,7 @@ void FileWin::close() {
     file_name_[0] = 0;
     extension_count_ = 0;
     clear(directory_);
-// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG49736 0x00613900
+// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG49733 0x00613900
     says(directory_, ".");
     s_folder_glyph_.close();
     regular_file_glyph_.close();
@@ -243,7 +236,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
 int FileWin::prepare_sprites() {
     Buffer sheet;
     int result;
-// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG49766 0x00613BA0
+// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG49763 0x00613BA0
     if (sheet.load_pcx("jackal.pcx", 0, 10, 0xEC) != 0) {
         result = s_folder_glyph_.create_blank(0x10, 0x10, 9);
         if (result != 0) return result;
@@ -880,8 +873,8 @@ int __cdecl FileWin::init_class() {
         free_if_set(s_filewin_text_ptr);
         s_filewin_text_ptr = nullptr;
     }
-// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG50040 0x00614D90
-// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG50041 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG50037 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG50038 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
         return 6;
     }

@@ -57,17 +57,6 @@ void StringList::kill_entry(StringStruct *payload) {
     }
 }
 
-// WORKAROUND(inline): dead /Ob2 spend; with it sort keeps the image's
-// out-of-line seek_pos(position) call (0x0060892B). The original spelling
-// that spent this budget is unknown (sort_sessions has the same gap).
-// Round 40 (2026-11-25): three two-if expansions suffice (6 ifs, the least;
-// two calls need four ifs each, one call never matches).
-static inline int stringlist_sort_budget_probe(int x) {
-    if (x == 1) x = 3;
-    if (x == 2) x = 5;
-    return x;
-}
-
 /*
 Purpose: Sort the circular list by payload text, keeping each ID with its
          payload and retaining the original cursor side effects.

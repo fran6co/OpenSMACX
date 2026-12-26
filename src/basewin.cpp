@@ -6078,11 +6078,9 @@ void BaseWin::base_editor() {
 // HANDOFF (basewin, added by the win.h slot-44/45 rename, 2026-09-06): Win's
 //        slot 44 is spelled `on_button_clicked`, so this implementation is
 //        the front table's override as well as the mapped original body.
-// WORKAROUND(decl): the image's panel-mode cases load the new mode into a
-// register before comparing it (0x41D85C `mov eax, 2; cmp ecx, eax`), the
-// shape of one inline taking the mode as a parameter; its three expansions
-// are also the spend that keeps exit's tile_in_view a call (0x41D691). The
-// original was probably a BaseWin member.
+// The body of the three panel-mode cases (0x41D85C). Written out in each case
+// it gives the same code, so the image does not show whether the original
+// shared it.
 static inline void set_view_mode(BaseWin *win, uint32_t mode) {
     if (win->center_panel_mode_ != mode) {
         win->center_panel_mode_ = mode;
