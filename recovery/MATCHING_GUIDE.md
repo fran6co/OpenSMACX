@@ -4109,6 +4109,23 @@ we cannot see, so the numbers are fitted within about 0.3 unit.
      (the Mac's shape, 0x4F640) they need 2 and 5. The `for` form changes no
      other function's code except draw_item 0x004927C0, which its pads tune.
      `current_entry` with an `else` also lowers k but breaks apopup: rejected.
+   - **A call no spend can keep out of line is a nested call** (2026-12-26).
+     When the image calls a small header inline and dead spend of any size or
+     place never makes ours do so, the source site calls a *different* inline
+     that expands and calls this one inside. `Popup::start(label, flags)`
+     goes through the five-argument form (0x0043EF70); with that,
+     select_special and diplomacy_menu needed no probes and no member pointer.
+     Functions that break under such a header change may use another real
+     overload at some sites: try each site's spellings (short, five, six
+     arguments) before rejecting the header. probe, pick and terraform were
+     solved that way; show_movies lost its probe to the short form alone.
+     Tested and wrong: `says(text)`, `clear()`, `exec()` and `say_label`
+     forwarding through their longer siblings.
+   - **Retest old stand-ins after every header change** (2026-12-26).
+     Deleting the code behind each mark, one at a time, found seven that no
+     longer did anything, among them 98 counter pads. Screen in a scratch
+     copy, then confirm with a full build: the screen masks operands and jump
+     targets.
 5. **Deeper levels** (medium). A third level, such as ~FlatButton inside an
    expanded ~Scroll, is decided after pass 2 and gets what is left. In
    PickTech::pick, each added dead probe removes one ~FlatButton expansion
