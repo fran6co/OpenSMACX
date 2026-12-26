@@ -4219,8 +4219,12 @@ void __cdecl sat_attack(int attacker, int target, int kind) {
     // two slots apart from the base-count loop's has_fac temporaries.
     int width, height;
     Popup popup;
-    if (attacker == target) return;
-    if (target <= 0) return;
+    if (attacker == target) {
+        return;
+    }
+    if (target <= 0) {
+        return;
+    }
     if (!PlayersData[attacker].satellites_[3]) {
         if (attacker == ConsoleGlobal.faction_id_)
             popp(ScriptPopupFile,
@@ -4238,7 +4242,9 @@ void __cdecl sat_attack(int attacker, int target, int kind) {
     }
     int targets = 0;
     for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-        if (Bases[base].faction_id_current == target && has_fac(41, base, 0)) ++targets;
+        if (Bases[base].faction_id_current == target && has_fac(41, base, 0)) {
+            ++targets;
+        }
     }
     // The negation of the admission test below: the image branches on each
     // term (0x4A0485: cmp/jne, test/jne, jge, test/je) and never
@@ -4246,30 +4252,34 @@ void __cdecl sat_attack(int attacker, int target, int kind) {
     if (!((kind == 4 && targets)
           || (kind != 4 && kind < 4 && PlayersData[target].satellites_[kind])))
         return;
-    if (break_treaty(attacker, target, 7)) return;
-    if (diplo_lock(100)) return;
+    if (break_treaty(attacker, target, 7)) {
+        return;
+    }
+    if (diplo_lock(100)) {
+        return;
+    }
     int attack_target;
     if (PlayersData[attacker].satellites_[3]
         && PlayersData[attacker].sat_odp_deployed
             < PlayersData[attacker].satellites_[3]
         && ((kind == 4 && targets)
             || (kind != 4 && kind < 4 && PlayersData[target].satellites_[kind]))) {
-        if (kind != 4) {
-            // WORKAROUND(volatile): 0x4A0634 loads attacker straight into eax and
-            // both call arms reload [ebp+8] (0x4A0728, 0x4A0749); a plain read lets
-            // VC6 cache attacker in ecx across the arms (mov ecx,[ebp+8]; mov eax,ecx).
-            attack_target = *(volatile int *)&attacker;
-        } else {
+        // attack_target stays uninitialized for the other kinds, as in the
+        // original: it shares attacker's slot, so 0x4A0634 loads [ebp+8].
+        if (kind == 4) {
             popup.start(PopupStartCaption, "WHICHGSP", -1, 0, 0x40, 0);
             if (Buffer::get_pcx_dimensions("satbat_sm.pcx", &width, &height) == 0
                 && popup.owned_picture().init("satbat_sm.pcx", width, height) == 0)
                 popup.select_owned_picture();
             for (int item_base = 0; item_base < GameDataStateStorage.fields_.base_current_count_; ++item_base) {
-                if (Bases[item_base].faction_id_current == target && has_fac(41, item_base, 0))
+                if (Bases[item_base].faction_id_current == target && has_fac(41, item_base, 0)) {
                     popup.dialogs().item(Bases[item_base].name_string, item_base);
+                }
             }
             attack_target = popup.exec(0, 0);
-            if (attack_target < 0) goto unlock;
+            if (attack_target < 0) {
+                goto unlock;
+            }
         }
         if (IsMultiplayerNet) {
             message_data(0x2412, 0, attacker, target, kind, attack_target);
@@ -6083,9 +6093,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG65839 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG65854 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG65865 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG65837 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG65852 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG65863 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6340,27 +6350,27 @@ void __cdecl scroll_small();
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG65988 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG65989 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG65990 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG65999 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG66000 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG66003 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG66012 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG66013 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG66016 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG66044 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG66045 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG66046 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG66049 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG66050 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG66051 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG66054 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG66055 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG66056 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG66059 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG66060 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG66061 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG65986 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG65987 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG65988 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG65997 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG65998 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG66001 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG66010 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG66011 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG66014 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG66042 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG66043 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG66044 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG66047 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG66048 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG66049 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG66052 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG66053 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG66054 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG66057 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG66058 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG66059 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -7235,8 +7245,8 @@ void ReportIF::close_ops() {
     close_projects();
 }
 
-// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66235 0x004AA0B0
-// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66236 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66233 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66234 0x004AA0B0
 // ORIGINAL: 0x004AA0B0 ?draw_projects@ReportIf@@QAEXXZ 0x004AA0B0-0x004AA921;0x00659595-0x006595C9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa0b0.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/stringlist.h"], "reason": "Retained spans identify ReportIf's project renderer and its cleanup code. A real local StringList owns the selected-project description; source-owned project/base records, member rectangles and controls express the original panel relationships. Empty scratch-string starts do not establish their original bounds."}
 // symbol    ?draw_projects@ReportIF@@QAEXXZ
@@ -7377,10 +7387,10 @@ void ReportIF::close_projects() {
 // (cw_gt probe); the original helper at this site is unknown.
 template <class A, class B> inline int cw_gt(A a, B b) { return a > b; }
 
-// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66275 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66276 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66314 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66315 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66273 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66274 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66312 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66313 0x004AA970
 // ORIGINAL: 0x004AA970 ?draw_sat@ReportIf@@QAEXXZ 0x004AA970-0x004AB54B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa970.cpp", "source:src/reportif.h", "source:src/reportwin.h"], "reason": "Retained original identity maps to ReportIf's satellite panel, including its member rectangles and ReportWin help-selection control. Original scratch addresses are empty-string source starts, not writable destination arrays with inferred bounds."}
 // symbol    ?draw_sat@ReportIF@@QAEXXZ

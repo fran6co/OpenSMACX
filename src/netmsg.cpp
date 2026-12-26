@@ -157,7 +157,7 @@ Purpose: Stop the message timer and hide the popup when a message is active.
 // argument folds it away. It spends the budget the image spends before this
 // function's Popup teardowns; the original's spend is not identified. Round 40
 // (2026-11-25): the hill-climbed set (2+3 one-test probes, 3+2 four-test
-// probes in four places) shrinks to four three-test expansions at the end
+// probes in four places) shrinks to three three-test expansions at the end
 // with the same fe result (2x6, 3x4-5, 4x4 and 5x3 also do; fewer do not).
 static inline int netmsg_pop_budget_probe(int x) {
     if (x == 0) x = 1;
@@ -211,7 +211,7 @@ void NetMsg::pop(const char *label, int duration, int channel,
         }
         PopupStylePreset = 0;
     } else {
-        popup.start(PopupStartCaption, label, -1, nullptr, 0, nullptr);
+        popup.start(PopupStartCaption, label, -1, 0, 0);
 
         // Native predicates: active is false only for a non-network game with a
         // negative duration (47ABD3..47ABE9).
@@ -229,7 +229,6 @@ void NetMsg::pop(const char *label, int duration, int channel,
         popup.BasePop::exec(0, 0);
         return;
     }
-    netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe
     netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe
     netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe
     netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe

@@ -1103,18 +1103,18 @@ int __cdecl can_call_council(int faction_id, int announce) {
 // ORIGINAL: 0x0052C880 ?call_council@@YAXH@Z 0x0052C880-0x0052DA98;0x0065DB70-0x0065DF45 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete faction-taking council dialog in its existing owner with genuine automatic Popup and Sprite lifetimes, typed game/faction storage and live post-modal reads.","evidence":["Pinned52C880 and its65DB70 lifetime tail establish the proposal selection, cooldown and network dispatch paths.","Existing Rules.min_turns_councils and Players/PlayersData members account for the observed storage; no executable-address aliases or manual vtable writes.","The original s14 local is initialized only on eligible proposal1 paths; alternate_selection retains that unresolved stack-residue obligation rather than inventing a default."]}
 // TRIED: literal register/goto transcription of all ~85 branches and the 10-entry switch resolved from the image; Popup+embedded Scroll+ 2 embedded FlatButton locals (BasePop+0x3230=Scroll start, Scroll+0xAAC/0x15F8=flat_button_left_/right_, matching the SEH thunks at 0x65DB99/0x65DBA7); vtable-reassert writes before every close() and the per-site EH state bytes are compiler artifacts, not transcribed. #18 first divergence still open.
-// RECOVERY_LITERAL: v1 0x0068C068 0x0068C070 $SG57814 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C070 0x0068C07E $SG57825 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C080 0x0068C08F $SG57829 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C090 0x0068C09F $SG57830 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0A0 0x0068C0A2 $SG57880 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0A4 0x0068C0B3 $SG57901 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0B4 0x0068C0C7 $SG57902 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0C8 0x0068C0D7 $SG57909 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0D8 0x0068C0EA $SG57910 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0EC 0x0068C0FB $SG57915 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C0FC 0x0068C10E $SG57916 0x0052C880
-// RECOVERY_LITERAL: v1 0x0068C110 0x0068C11A $SG57919 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C068 0x0068C070 $SG57813 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C070 0x0068C07E $SG57824 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C080 0x0068C08F $SG57828 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C090 0x0068C09F $SG57829 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0A0 0x0068C0A2 $SG57879 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0A4 0x0068C0B3 $SG57900 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0B4 0x0068C0C7 $SG57901 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0C8 0x0068C0D7 $SG57908 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0D8 0x0068C0EA $SG57909 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0EC 0x0068C0FB $SG57914 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C0FC 0x0068C10E $SG57915 0x0052C880
+// RECOVERY_LITERAL: v1 0x0068C110 0x0068C11A $SG57918 0x0052C880
 // WORKAROUND(inline): free inline sites standing in for three unidentified
 // inline sites after call_council's closing ~Popup teardown (dead code or a
 // scope end; the bytes cannot show which). MATCHING_GUIDE 2.8 rule 8: each one
@@ -1127,10 +1127,9 @@ void __cdecl call_council(int faction_id) {
     Popup popup;
     // WORKAROUND(inline): caller-size statements (fold to no code). With the
     // two table_text sites in the proposal loop and the three late sites
-    // below, fewer than these 13 leave the SIMULNO return's ~Scroll
+    // below, fewer than these 12 leave the SIMULNO return's ~Scroll
     // (0x0052CCEB expands it) out of line; 20 expand the closing copy's
     // second ~FlatButton (fe, 2026-12-03).
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
     if (0) { CouncilPendingMessageArgs[0] = 0; }
     if (0) { CouncilPendingMessageArgs[0] = 0; }
     if (0) { CouncilPendingMessageArgs[0] = 0; }
@@ -1147,7 +1146,7 @@ void __cdecl call_council(int faction_id) {
     if (is_alien_faction(faction_id)) {
         return;
     }
-    if (!faction_id) {
+    if (faction_id == 0) {
         return;
     }
     if (ConsoleControlTurnActive && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) || IsMultiplayerNet)) {
@@ -1260,7 +1259,7 @@ void __cdecl call_council(int faction_id) {
                     || GameDataStateStorage.fields_.council_resolution_count_[PROP_UNITE_SUPREME_LEADER]) {
                 continue;
             }
-            if (!eligible(faction_id)) {
+            if (eligible(faction_id) == 0) {
                 continue;
             }
             alien_alive = 0;
@@ -1295,7 +1294,7 @@ void __cdecl call_council(int faction_id) {
             }
             break;
         case PROP_INCREASE_SOLAR_SHADE:
-            if (!GameDataStateStorage.fields_.council_resolution_count_[5]) {
+            if (GameDataStateStorage.fields_.council_resolution_count_[5] == 0) {
                 continue;
             }
             break;
@@ -1326,7 +1325,7 @@ void __cdecl call_council(int faction_id) {
                 continue;
             }
         }
-        if (!proposal) {
+        if (proposal == 0) {
             for (i = 1; i < MaxPlayerNum; i++) {
                 if (i != GameDataStateStorage.fields_.governor_faction_ && eligible(i)) {
                     int wants = wants_prop(faction_id, PROP_ELECT_PLANETARY_GOVERNOR, i);
@@ -1349,7 +1348,7 @@ void __cdecl call_council(int faction_id) {
         }
     }
 
-    if (!rendered_count) {
+    if (rendered_count == 0) {
         return;
     }
     int selection;
@@ -1400,7 +1399,7 @@ void __cdecl call_council(int faction_id) {
     }
 
     if (IsMultiplayerNet) {
-        if (!is_human(faction_id)) {
+        if (is_human(faction_id) == 0) {
             CouncilPendingMessageArgs[0] = faction_id;
             CouncilPendingMessageArgs[1] = selection;
             CouncilPendingMessageArgs[2] = selected_faction;
@@ -1418,7 +1417,7 @@ void __cdecl call_council(int faction_id) {
                 break;
             }
             wait_loop();
-            if (!TurnRedrawPending) {
+            if (TurnRedrawPending == 0) {
                 break;
             }
         }

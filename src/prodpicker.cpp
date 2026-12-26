@@ -184,8 +184,8 @@ void ProdPicker::hide() {
 // prod_c_ current_text -> current_entry pair twice and then calls
 // current_entry from prod_b_'s current_text (pass-2 room runs out there);
 // ours has room to spare, so the original spent more /Ob2 budget before it
-// than this body does. 13 charged sites at the function head with the dead
-// list store below (12 or fewer expand prod_b_'s current_entry, more shift
+// than this body does. 11 charged sites at the function head with the dead
+// list store below (10 or fewer expand prod_b_'s current_entry, more shift
 // later sites); the real inline sites are still unknown.
 static int prodpicker_pad_sink;
 static inline void prodpicker_pad(int v) {
@@ -204,7 +204,6 @@ static inline void prodpicker_pad(int v) {
 void ProdPicker::draw_item(int item, int update) {
     if ((item < first_visible_ || item >= first_visible_ + visible_capacity_) != 0) return;
     // WORKAROUND(inline): see prodpicker_pad.
-    prodpicker_pad(0);
     prodpicker_pad(0);
     prodpicker_pad(0);
     prodpicker_pad(0);
@@ -294,11 +293,10 @@ void ProdPicker::draw_item(int item, int update) {
         size = row_height_ * 2 / 3;
         const int model = size * 75 / 100;
         const int veh_id = veh_fake(id, BaseCurrent->faction_id_current);
-        if (selected_item_ == item) {
+        if (selected_item_ == item)
             color = blink_color_;
-        } else {
+        else
             color = 0;
-        }
         MapWinCaptionScale = size;
         MapWinCaptionDivisor = 100;
         if (veh_draw(this, veh_id,
