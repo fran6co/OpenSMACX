@@ -5586,13 +5586,11 @@ void Console::editor_terrain() {
         ::clear();
         says(StringTable.get(Terraforming[index].name[0]));
         // stand-in: named local keeps name_sea's load in eax ahead of `mov ecx, StringTable` (pattern 133).
-        char *name_sea = Terraforming[index].name[1];
         if (strcmp(StringTable.get(Terraforming[index].name[0]),
-                   StringTable.get(name_sea)) != 0) {
+                   table_text(Terraforming[index].name[1])) != 0) {
             says("/");
             // stand-in: a second named local, as above; reusing name_sea keeps it in a register.
-            char *sea_label = Terraforming[index].name[1];
-            says(StringTable.get(sea_label));
+            says(table_text(Terraforming[index].name[1]));
         }
         popup.dialogs().item(StringTemp, index);
         if (index == MapEditorPaintId - 6) {
@@ -5607,7 +5605,7 @@ void Console::editor_terrain() {
 /*
 Purpose: Ask which terrain-improvement brush the scenario editor paints with
          and refresh the interface panes around the answer.
-// RECOVERY_LITERAL: v1 0x00689140 0x00689146 $SG67140 0x004E0EAB
+// RECOVERY_LITERAL: v1 0x00689140 0x00689146 $SG67138 0x004E0EAB
 // ORIGINAL: 0x004E0EA0 ?editor_set_brush@Console@@QAEXXZ 0x004E0EA0-0x004E0F22 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["MainInterfaceGlobal original7AE820; header button_group_[4] begins1E878 with stride94. Element3 is7CD254, its selection field84 is7CD2D8, and the following MainInterface field1EAC8 is7CD2E8.", "Pinned MainInterface constructor45EF10 constructs four ButtonGroups at+1E878 with ctor62B7C0 and dtor4325B0; destructor45EB80 tears down that same owned array. Noncompact init populates group3 with brush buttons1036..1041.", "Pinned MainInterface init4596CD clears its+1EAC8 member; Console key517A0B/517A93 reads that same original cell. The former ConsoleModalState7CD2E8 symbol retains its unbounded identity as a member binding next to MainInterfaceGlobal."], "reason": "Use MainInterface's constructed editor button group and selection member rather than fixed original-address aliases, retaining dialog/redraw order, compact-view guard and conditional selection notification."}
 // size      130 bytes
@@ -5636,8 +5634,8 @@ void Console::editor_set_brush() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00689150 0x00689159 $SG67152 0x004E0F70
-// RECOVERY_LITERAL: v1 0x00689148 0x00689150 $SG67150 0x004E0F62
+// RECOVERY_LITERAL: v1 0x00689150 0x00689159 $SG67150 0x004E0F70
+// RECOVERY_LITERAL: v1 0x00689148 0x00689150 $SG67148 0x004E0F62
 // ORIGINAL: 0x004E0F30 ?editor_flat@Console@@QAEXXZ 0x004E0F30-0x004E0F7D FILE BYTE_EXACT
 // size      77 bytes
 // prototype void (__thiscall ?editor_flat@Console@@QAEXXZ)(Console* this)
@@ -6016,8 +6014,8 @@ void Console::editor_clear_terrain() {
     ::draw_map(1);
 }
 
-// RECOVERY_LITERAL: v1 0x00689168 0x00689173 $SG67256 0x004E140B
-// RECOVERY_LITERAL: v1 0x0068915C 0x00689166 $SG67252 0x004E13EE
+// RECOVERY_LITERAL: v1 0x00689168 0x00689173 $SG67254 0x004E140B
+// RECOVERY_LITERAL: v1 0x0068915C 0x00689166 $SG67250 0x004E13EE
 // ORIGINAL: 0x004E13E0 ?editor_fungus@Console@@QAEXXZ 0x004E13E0-0x004E149B FILE BYTE_EXACT
 // LEVER: the FUNGMOTIZE answer is tested directly, not carried in a boolean.
 //        The archive body spelled `plant = (confirmed != 0)` and `if (plant)`,
@@ -6098,7 +6096,7 @@ void Console::editor_fungus() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00689174 0x0068917E $SG67275 0x004E14AA
+// RECOVERY_LITERAL: v1 0x00689174 0x0068917E $SG67273 0x004E14AA
 // ORIGINAL: 0x004E14A0 ?editor_rockiness@Console@@QAEXXZ 0x004E14A0-0x004E14C8 BYTE_EXACT
 // size      40 bytes
 // prototype void (__thiscall ?editor_rockiness@Console@@QAEXXZ)(Console* this)
@@ -6150,8 +6148,8 @@ void Console::editor_rockiness() {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG67281 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG67282 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG67279 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG67280 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
@@ -6355,8 +6353,8 @@ int Console::edit_lock() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x006891A4 0x006891AE $SG67386 0x004E1FC4
-// RECOVERY_LITERAL: v1 0x00689198 0x006891A3 $SG67385 0x004E1F93
+// RECOVERY_LITERAL: v1 0x006891A4 0x006891AE $SG67384 0x004E1FC4
+// RECOVERY_LITERAL: v1 0x00689198 0x006891A3 $SG67383 0x004E1F93
 // ORIGINAL: 0x004E1F70 ?editor_lock2@Console@@QAEXXZ 0x004E1F70-0x004E1FF6 FILE BYTE_EXACT
 // TRIED: straightforward if/else on the bit-test, reusing the already declared NetMsg::pop / MainInterface::draw_edit_pane / this member set_view(1). MISMATCH #0 'push' vs 'mov' remains open (register allocation for `this`/esi differs from the start).
 // size      134 bytes

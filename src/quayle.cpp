@@ -168,10 +168,7 @@ void QuayleWin::on_redraw() {
     restore_clip();
     clear();
     says("artbox");
-    // WORKAROUND(inline): as in the BOOKLIST arm, the image loads the chapter
-    // into eax outside the round-robin cursor (MATCHING_GUIDE S7: a named value).
-    const int artbox = chapter_;
-    say_num(artbox);
+    say_num(chapter_);
     says(".pcx");
     local_buffer.load_pcx(StringTemp, 0, 10, 0xEC);
     local_buffer.draw(this, 9, illustration_rect_.left, illustration_rect_.top);

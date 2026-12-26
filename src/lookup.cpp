@@ -279,8 +279,7 @@ void __cdecl say_project(char *output, int project_id, int with_cost) {
     if (with_cost != 0) {
         strcat_space(output);
         paren_on(output);
-        LPSTR cost_label = Labels.strings_ptr[179];
-        says(StringTable.get(cost_label));
+        says(table_text(Labels.strings_ptr[179]));
         paren_off(output);
     }
 }
@@ -342,8 +341,7 @@ Status: Measured BYTE_EXACT here in place (wave 8 record-then-retire); the
         for the 7-int scale and loads StringTable after it.
 */
 void __cdecl say_ability(char *text, int ability_id, int with_detail) {
-    LPSTR ability_name = Ability[ability_id].name;
-    LPSTR s1 = StringTable.get(ability_name);
+    LPSTR s1 = table_text(Ability[ability_id].name);
     strcat(text, s1);
     if (with_detail != 0) {
         strcat_space(text);
@@ -367,8 +365,7 @@ void __cdecl say_techs(char *text, int tech_id, int with_detail) {
         strcat_space(text);
         paren_on(text);
         LPSTR *label_table = Labels.strings_ptr;
-        LPSTR label = label_table[0x274 / 4];
-        LPSTR detail = StringTable.get(label);
+        LPSTR detail = table_text(label_table[0x274 / 4]);
         says(detail);
         paren_off(text);
     }
@@ -440,8 +437,7 @@ void __cdecl say_vehicles(char *text, int chassis_id, int with_height) {
     if (with_height != 0) {
         strcat_space(text);
         paren_on(text);
-        LPSTR label = Labels.strings_ptr[0x314 / 4];
-        says(StringTable.get(label));
+        says(table_text(Labels.strings_ptr[0x314 / 4]));
         paren_off(text);
     }
 }

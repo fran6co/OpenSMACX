@@ -125,11 +125,9 @@ void __cdecl say_morale(LPSTR morale_output, int veh_id, int faction_id_vs_nativ
     // "+" loop body, ")", and the designate-defender "(d)".
     if (Vehs[veh_id].proto_id < MaxVehProtoFactionNum &&
         (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER)) {
-        char *name = Morale[morale].name_lifecycle;
-        strcat(morale_output, StringTable.get(name));
+        strcat(morale_output, table_text(Morale[morale].name_lifecycle));
     } else {
-        char *name = Morale[morale].name;
-        strcat(morale_output, StringTable.get(name));
+        strcat(morale_output, table_text(Morale[morale].name));
     }
     if (VehPrototypes[Vehs[veh_id].proto_id].plan < PLAN_COLONIZATION) {
         int morale_penalty = 0;
@@ -295,8 +293,7 @@ void __cdecl say_orders(char *text, int veh_id) {
 
     if (Vehs[veh_id].order == ORDER_CONVOY) {
         strcat_space(text);
-        char *name = Resource[Vehs[veh_id].order_auto_type].name_plural;
-        ::strcat(text, StringTable.get(name));
+        ::strcat(text, table_text(Resource[Vehs[veh_id].order_auto_type].name_plural));
         const int base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
         if (base_id >= 0) {
             strcat_space(text);

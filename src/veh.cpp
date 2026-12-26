@@ -551,16 +551,13 @@ Status: Complete
 void __cdecl say_stats(LPSTR stat, int proto_id, LPSTR custom_spacer) {
     if (VehPrototypes[proto_id].plan == PLAN_RECONNAISANCE && get_proto_triad(proto_id) == TRIAD_LAND && get_proto_offense_rating(proto_id) == 1 && get_proto_defense_rating(proto_id) == 1
         && !VehPrototypes[proto_id].ability_flags) {
-        char *name = PlansFullName[3]; // 'Explore/Defense'
-        strcat(stat, StringTable.get(name));
+        strcat(stat, table_text(PlansFullName[3]));
         strcat_comma(stat);
     } else if (Weapon[VehPrototypes[proto_id].weapon_id].mode < 3) { // Projectile, energy, missile
         if (VehPrototypes[proto_id].plan != PLAN_DEFENSIVE || (get_proto_offense_rating(proto_id) >= 0 && get_proto_offense_rating(proto_id) <= get_proto_defense_rating(proto_id))) {
-            char *name = PlansShortName[VehPrototypes[proto_id].plan];
-            strcat(stat, StringTable.get(name));
+            strcat(stat, table_text(PlansShortName[VehPrototypes[proto_id].plan]));
         } else {
-            char *name = Labels.strings_ptr[312]; // 'Combat'
-            strcat(stat, StringTable.get(name));
+            strcat(stat, table_text(Labels.strings_ptr[312]));
         }
         strcat_comma(stat);
     }
@@ -578,8 +575,7 @@ append_spacer:
     } else {
         if (get_proto_defense_rating(proto_id) == 1 && !VehPrototypes[proto_id].ability_flags && (Chassis[VehPrototypes[proto_id].chassis_id].speed == 1
             || (Weapon[VehPrototypes[proto_id].weapon_id].mode == WPN_MODE_TRANSPORT && VehPrototypes[proto_id].chassis_id == CHSI_FOIL))) {
-            char *full_name = PlansFullName[Weapon[VehPrototypes[proto_id].weapon_id].mode];
-            strcat(stat, StringTable.get(full_name));
+            strcat(stat, table_text(PlansFullName[Weapon[VehPrototypes[proto_id].weapon_id].mode]));
             if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
                 paren_on(stat);
                 say_num(stat, VehPrototypes[proto_id].carry_capacity);
@@ -591,8 +587,7 @@ append_spacer:
             goto append_triad;
         }
         {
-            char *name = PlansShortName[Weapon[VehPrototypes[proto_id].weapon_id].mode];
-            strcat(stat, StringTable.get(name));
+            strcat(stat, table_text(PlansShortName[Weapon[VehPrototypes[proto_id].weapon_id].mode]));
         }
         if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
             paren_on(stat);

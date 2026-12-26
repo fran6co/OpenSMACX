@@ -1440,8 +1440,7 @@ void PrefWin::update_pref_buttons() {
     case 6: {
       warnContPrefCheckBox_.show(0);
       clear();
-      LPSTR label_value = Labels.strings_ptr[label_index(0xA60)];
-      says(StringTable.get(label_value));
+      says(table_text(Labels.strings_ptr[label_index(0xA60)]));
       moreButton_.set_name(StringTemp);
       moreButton_.show(0);
       break;

@@ -3872,8 +3872,7 @@ void BaseWin::draw_queue(int update_mode) {
                     // Facility.name is already an LPSTR; resolve it through the
                     // shared Strings API as the other facility-name callers do.
                     const int facility = -production;
-                    char *name = Facility[facility].name;
-                    strcat(item_name, StringTable.get(name));
+                    strcat(item_name, table_text(Facility[facility].name));
                 }
             }
             if (selected_queue_slot_ == queue_index
@@ -4623,10 +4622,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     clear();
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66630 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG66629 0x00417040
                     says("RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66632 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG66631 0x00417040
                     if (Rules.retool_exemption != 0) says("A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4665,7 +4664,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66652 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG66651 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, queue_slot,
                 BaseCurrent->queue_production_id[queue_slot]);
         if (queue_slot == 0) {
@@ -4999,7 +4998,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66809 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66808 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

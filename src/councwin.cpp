@@ -933,8 +933,7 @@ redraw:
     MainInterfaceGlobal.Buffer::box_sprite(&inner, &BoxKinds[0]);
     expand_rect(&inner, -3, -3);
     clear();
-    char *name = Proposal[proposal_id_].name;
-    says(StringTable.get(name));
+    says(table_text(Proposal[proposal_id_].name));
     CharUpperA(StringTemp);
     const int height = MainInterfaceGlobal.Buffer::wrap_height(StringTemp, inner.right - inner.left);
     MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &inner);
@@ -949,8 +948,7 @@ redraw:
             const int leader = static_cast<int>(proposal_target_);
             says(get_name(leader));
         } else {
-            char *description = Proposal[proposal_id_].description;
-            says(StringTable.get(description));
+            says(table_text(Proposal[proposal_id_].description));
         }
         MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &inner);
     }

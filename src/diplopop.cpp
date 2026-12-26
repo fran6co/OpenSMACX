@@ -360,8 +360,7 @@ void DiploPop::draw_portrait() {
     say_label(0xE90 / 4);
     say_colon();
     int faction = counterpart_faction_;
-    char *repute = Repute[range(PlayersData[faction].integrity_blemishes, 0, 7)];
-    say_special(StringTemp, StringTable.get(repute), faction);
+    say_special(StringTemp, table_text(Repute[range(PlayersData[faction].integrity_blemishes, 0, 7)]), faction);
     write_l_text(MainInterfaceGlobal, StringTemp, text.left, text.top);
     text.top += font_line_advance(font2_);
 

@@ -232,8 +232,7 @@ void __cdecl tech_heck(void (__cdecl *emit)(char *), int technology) {
                 says(TechnologyHelpSeparatorText);
                 say_label(0x7C8 / 4);
                 say_colon();
-                LPSTR name = Proposal[proposal].name;
-                says(StringTable.get(name));
+                says(table_text(Proposal[proposal].name));
                 strcpy(TextBufferGetPtr, StringTemp);
                 emit_technology_help_line(emit);
             }
@@ -1066,7 +1065,7 @@ void __cdecl help_faction(int id) {
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54720 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54719 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }

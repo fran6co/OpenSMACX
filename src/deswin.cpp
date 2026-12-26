@@ -5115,8 +5115,7 @@ void DesignWin::draw_flash() {
                 if ((VehPrototypes[Vehs[unit_id].proto_id].ability_flags & (1 << i))
                     && strlen(StringTable.get(Ability[i].abbreviation)) != 0) {
                     say_comma();
-                    char *abbreviation = Ability[i].abbreviation;
-                    says(StringTable.get(abbreviation));
+                    says(table_text(Ability[i].abbreviation));
                 }
             }
             paren_off();
@@ -5156,9 +5155,9 @@ void DesignWin::draw_flash() {
 
 // The three empty strcpy sources at 43E67A, 43E6AA and 43E82A follow
 // the button captions in the same unpooled literal sequence.
-// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG65027 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG65028 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG65044 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG65026 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG65027 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG65043 0x0043E490
 // ORIGINAL: 0x0043E490 ?setup_veh@DesignWin@@QAEXHH@Z 0x0043E490-0x0043E952 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x43E496,0x43E6D1;git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/0043e490.cpp"], "reason": "Original first argument is the prototype and second enables automatic component selection; real prototype records, component tables and shared design state preserve each branch."}
 // Exact once VehPrototype::flags is a signed 16-bit field: the image narrows
