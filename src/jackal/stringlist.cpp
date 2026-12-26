@@ -15,13 +15,6 @@
 
 #include <cstring>
 
-static inline void release_text(char *text) {
-    if (text != 0) {
-        free(text);
-    }
-}
-
-
 // Derived cleanup invokes the shared entry walk before the base destructor
 // changes dispatch, then restores the cursor position even when the list was
 // empty. remove_all() itself is nonvirtual; on_remove() supplies the virtual
@@ -59,7 +52,7 @@ int StringList::fill_entry(StringStruct *payload) {
 // symbol    ?kill_entry@StringList@@UAEXPAVStringStruct@@@Z
 void StringList::kill_entry(StringStruct *payload) {
     if (payload->text != 0 && allocator_ == 0) {
-        release_text(payload->text);
+        free_if_set(payload->text);
         payload->text = 0;
     }
 }

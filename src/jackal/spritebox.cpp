@@ -474,10 +474,6 @@ int SpriteBox::calculate_dimensions() {
 // ORIGINAL: 0x00610C50 ?draw_item@SpriteBox@@QAEXH@Z 0x00610C50-0x0061103B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00610c50.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x610c50 complete control/data-access review and src/spritebox.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 
-static inline Sprite *guarded_list_sprite(SpriteList &list) {
-    return list.head_ ? list.current_entry()->sprite_ : 0;
-}
-
 // The image reads the current entry's sprite through a head_ test at each use.
 static inline Sprite *current_list_sprite(SpriteList &list) {
     return list.head_ ? list.current_entry()->sprite_ : 0;
@@ -522,7 +518,7 @@ void SpriteBox::draw_item(int position) {
           // This one read goes through the guarded entry helper (the head
           // test twice, as StringStruct::current_entry has it), which keeps
           // every link of the chase in eax (0x00610E1B).
-          guarded_list_sprite(list_)->width() * static_cast<int>(scale_numerator_) / static_cast<int>(scale_denominator_)) / 2;
+          current_list_sprite(list_)->width() * static_cast<int>(scale_numerator_) / static_cast<int>(scale_denominator_)) / 2;
     const int scale_numerator = static_cast<int>(scale_numerator_);
     const int scale_denominator = static_cast<int>(scale_denominator_);
     if (redraw_callback_ == 0) {

@@ -123,12 +123,6 @@ Texture::Texture() {
     borrowed_ = 0;
 }
 
-static inline void release_texture_pixels(unsigned char *pixels) {
-    if (pixels != 0) {
-        free(pixels);
-    }
-}
-
 /*
 Purpose: Destroy the texture. Unlike close, which resets the descriptor fields
          and borrowed flag, the destructor only settles an owned pixel pointer:
@@ -146,7 +140,7 @@ Status: Complete
 */
 Texture::~Texture() {
     if (pixels_ && !borrowed_) {
-        release_texture_pixels(pixels_);
+        free_if_set(pixels_);
         pixels_ = nullptr;
     }
 }
@@ -169,7 +163,7 @@ Status: Complete
 */
 void Texture::close() {
     if (pixels_ && !borrowed_) {
-        release_texture_pixels(pixels_);
+        free_if_set(pixels_);
         pixels_ = nullptr;
     }
     iWidth_ = 0;
@@ -5216,18 +5210,6 @@ void Texture::draw_coast(Buffer *buffer, Vert *vertices, int *zvals, Texture *co
     __asm finit
 }
 
-static void texture_keyed_shade_edge_step(EdgeScan &e) {
-    e.accumA += e.deltaA;
-    e.accumB += e.deltaB;
-    e.accumC += e.deltaC;
-    e.accumD += e.deltaD;
-    e.fracAccum += e.fracDelta;
-    if (e.fracAccum > 0) {
-        e.accumC += e.extraDeltaC;
-        e.fracAccum -= e.fracSub;
-    }
-}
-
 // The keyed, shade-plane Gouraud span the 0x0061F0D0 rasterizer expands for
 // each row. It has no out-of-line copy in the image; written `inline` so
 // VC6 expands its assembly block.
@@ -5625,14 +5607,14 @@ void Texture::draw_coast_lookup_quad(Buffer *canvas, Vert *screen_vertices, int 
                                                 break;
                                             }
                                         } else {
-                                            texture_keyed_shade_edge_step(left);
+                                            texture_lit_edge_step(left);
                                         }
                                         if (--right.counter == 0) {
                                             if (!setup_edge_shaded(&right, right.id)) {
                                                 break;
                                             }
                                         } else {
-                                            texture_keyed_shade_edge_step(right);
+                                            texture_lit_edge_step(right);
                                         }
                                         ++TextureRasterRowOffset;
                                     }

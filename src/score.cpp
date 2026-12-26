@@ -147,30 +147,6 @@ BOOL __cdecl is_objective(int base_id) {
     return false;
 }
 
-// is_objective() as the image inlines it here (value_of_base and
-// garrison_check keep the out-of-line call).
-static inline BOOL num_objectives_is_objective(int base_id) {
-    if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_ALL_BASE_COUNT_OBJ) {
-        return true;
-    }
-    if (Bases[base_id].event & BEVENT_OBJECTIVE) {
-        return true;
-    }
-    if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_SP_COUNT_OBJ) {
-        const int *projects = GameDataStateStorage.fields_.secret_project_.project_base;
-        for (int i = 0; i < MaxSecretProjectNum; i++) {
-            if (projects[i] == base_id) {
-                return true;
-            }
-        }
-    }
-    if ((GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_BASE_FACIL_COUNT_OBJ)
-        && has_fac(GameDataStateStorage.fields_.scenario_victory_facility_, base_id, 0)) {
-        return true;
-    }
-    return false;
-}
-
 /*
 Purpose: Count how far the specified faction has got towards the scenario's
          objectives.
@@ -227,7 +203,7 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
             if (base_id < 0) {
                 continue;
             }
-            if (!num_objectives_is_objective(base_id)) {
+            if (!is_objective(base_id)) {
                 continue;
             }
             int owner = Bases[base_id].faction_id_current;

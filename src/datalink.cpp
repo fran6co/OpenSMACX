@@ -149,7 +149,7 @@ void DatalinkHeaderPad32();
 extern int MainInterfaceTileFlag;
 extern char *DatalinkBlurbFile;
 
-// RECOVERY_LITERAL: v1 0x0071F238 0x0071F239 $SG59821 0x00431180
+// RECOVERY_LITERAL: v1 0x0071F238 0x0071F239 $SG59816 0x00431180
 
 static inline void dl_body_colors(Datalink *self, int link_color) {
     self->set_text_color(0x98, -1, 1, 1);
@@ -2000,7 +2000,6 @@ Status: Complete
 void Datalink::UNK8() {
 }
 
-static inline void append_upper_name(LPSTR name);
 
 static inline void append_tech_topic();
 static inline void draw_technology(Datalink &panel, Font &title_font,
@@ -2879,16 +2878,10 @@ void Datalink::draw_effect() {
                   rect.right - rect.left, 0);
 }
 
-// Inline boundary the image's register choice for the title test shows.
-static inline void append_upper_name(LPSTR name) {
-    says(StringTable.get(name));
-    CharUpperA(StringTemp);
-}
-
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG59744 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG59739 0x00430B30
     says("TECH");
 }
 
@@ -2899,7 +2892,7 @@ static inline void draw_technology(Datalink &panel, Font &title_font,
     panel.set_font(&title_font, 0, 0, 0);
     panel.set_text_color(0xE0, -1, 1, 1);
     clear();
-    append_upper_name(Technology[topic].name);
+    dl_upper_tail(Technology[topic].name);
     // Both the standalone original (0x430BA5..0x430BAC) and draw_entry's
     // inline technology case (0x42C1A7..0x42C1AE) test the buffer ADDRESS,
     // not its first byte. StringTemp has real storage, so even an empty
@@ -3084,7 +3077,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG59822 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG59817 0x00431180
     says("HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3093,10 +3086,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     clear();
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG59823 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG59818 0x00431180
     says("HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG59824 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG59825 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG59819 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG59820 0x00431180
     says(land ? "LAND" : "SEA");
     say_num(action);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
