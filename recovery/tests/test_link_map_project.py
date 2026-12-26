@@ -1,4 +1,5 @@
 """The project's own VC6 map parses and validates against its linked image."""
+from collections import defaultdict
 import hashlib
 from pathlib import Path
 
@@ -18,6 +19,9 @@ def test_project_map_retains_optional_tables_and_validates_coordinates():
     mapping.validate(PeImage(raw, hashlib.sha256(raw).hexdigest()))
     assert mapping.contributions and mapping.statics
     assert any(item.name == ".CRT$XCU" for item in mapping.contributions)
-    # VC6 names every TU's dynamic initializer _$E19: one static per owner.
-    owners = {item.owner for item in mapping.statics if item.symbol == "_$E19"}
-    assert len(owners) > 1
+    # VC6 numbers dynamic initializers per TU, so different owners share a name.
+    owners = defaultdict(set)
+    for item in mapping.statics:
+        if item.symbol.startswith("_$E"):
+            owners[item.symbol].add(item.owner)
+    assert max(map(len, owners.values())) > 1

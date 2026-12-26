@@ -285,10 +285,13 @@ class ReproducibleCompile:
                 relative = Path(word[2:]).relative_to(self.root)
                 if relative.parts and ".." not in relative.parts:
                     word = "/I" + _view_name(relative)
-            elif word == "/FI" + str(self.root / "cmake/vc6-include/vc6_compat.h"):
+            elif word.startswith("/FI"):
                 # CL searches the source directory then /I for forced headers.
                 # An absolute spelling would bypass #pragma once through the alias.
-                word = "/FIvc6_compat.h"
+                folders = [Path(other[2:]) for other in self.stable if other.startswith("/I" + str(self.root))
+                           and Path(word[3:]).is_relative_to(other[2:])]
+                if folders:
+                    word = "/FI" + Path(word[3:]).relative_to(max(folders, key=lambda path: len(path.parts))).as_posix()
             stable.append(word)
         with tempfile.TemporaryDirectory(dir="/tmp", prefix="vc6-build") as directory:
             view = Path(directory)
