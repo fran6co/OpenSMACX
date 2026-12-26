@@ -9,8 +9,8 @@ It is a diagnostic: it changes no output (the object is the same file CL writes 
 
     cd recovery/tools/analysis/vc6trace
     S=<scratch dir>                       # holds the traced toolchain copy and the outputs
-    ./build.sh $S $LANE                   # once: copies ~/opt/vc6/BIN to $S/vc6t, renames C2.DLL to C2REAL.DLL,
-                                          # builds the proxy with VC6 itself on $LANE. ~/opt/vc6 is only read.
+    ./build.sh $S $LANE                   # once: copies ~/.cache/opensmacx/toolchain/vc6/BIN to $S/vc6t, renames C2.DLL to C2REAL.DLL,
+                                          # builds the proxy with VC6 itself on $LANE. ~/.cache/opensmacx/toolchain/vc6 is only read.
     uv run python vc6trace.py $S game/colortables.cpp 0x00423000 [--refs] [--src ALT.cpp] > dump.txt
     uv run python vc6trace.py $S --file probe.cpp '?f@@YAHHH@Z' [--flags "/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7"]
 
@@ -301,8 +301,8 @@ Round 3 adds three readings to `--explain`, all keyed on our offset of the first
   BACKEND 21: one more constant first or last in the function, by value mod 64, or one fewer).
 
 **SP3 (round 4).** Jackal units (`--compiler=vc6sp3`) trace through a second traced copy at
-`<scratch>/sp3/vc6t` (`VC6_ROOT=~/opt/vc6sp3 ./build.sh <scratch>/sp3 <lane>`; if the proxy build fails for
-want of headers, link `INCLUDE LIB CRT ATL MFC` to `~/opt/vc6` and copy the RTM-built proxy `C2.DLL`, which
+`<scratch>/sp3/vc6t` (`VC6_ROOT=~/.cache/opensmacx/toolchain/vc6sp3 ./build.sh <scratch>/sp3 <lane>`; if the proxy build fails for
+want of headers, link `INCLUDE LIB CRT ATL MFC` to `~/.cache/opensmacx/toolchain/vc6` and copy the RTM-built proxy `C2.DLL`, which
 is build independent). Every hook is translated through `sp3_map.json` beside this file (BACKEND 27,
 `c2match.py --json`; `VC6TRACE_SP3_MAP` overrides the path) plus `SP3_EXTRA` for the round-3/4 hooks and
 `SP3_EXPR` for sites whose stack layout differs (the pair matcher's run count is at [esp+0x18] in SP3).
@@ -692,13 +692,13 @@ write_strings_height 119, BasePop::exec 184, calculate_dimensions 191, line(9) 3
 - **time_warp, explain:** first shape row at source line 429: the image forms `Bases[base_id]` offset
   in esi directly (`lea esi,[edi+edi*4]; lea esi,[esi+esi*8]`), ours through eax; slot walk puts ebx's
   home at -0xC (ours) against -0x10 (image).
-- Tool note: `VC6_ROOT=~/opt/vc6sp3 ./build.sh` leaves INCLUDE/LIB/CRT/ATL/MFC as dangling links when
-  vc6sp3 holds only BIN; relink them to `~/opt/vc6` and copy the RTM proxy `C2.DLL` into `sp3/vc6t/BIN`.
+- Tool note: `VC6_ROOT=~/.cache/opensmacx/toolchain/vc6sp3 ./build.sh` leaves INCLUDE/LIB/CRT/ATL/MFC as dangling links when
+  vc6sp3 holds only BIN; relink them to `~/.cache/opensmacx/toolchain/vc6` and copy the RTM proxy `C2.DLL` into `sp3/vc6t/BIN`.
 
 ## Round 9 (w5, 2026-12-02): write_vertical and Buffer::copy on the SP3 trace (nothing kept)
 
-Traced with an SP3 copy built as the tool note above says (`VC6_ROOT=~/opt/vc6sp3 ./build.sh`, then relink
-INCLUDE/LIB/CRT/ATL/MFC to `~/opt/vc6` and rerun `./build.sh` with the RTM compiler for the proxy).
+Traced with an SP3 copy built as the tool note above says (`VC6_ROOT=~/.cache/opensmacx/toolchain/vc6sp3 ./build.sh`, then relink
+INCLUDE/LIB/CRT/ATL/MFC to `~/.cache/opensmacx/toolchain/vc6` and rerun `./build.sh` with the RTM compiler for the proxy).
 
 - **Buffer::write_vertical 0x005DB450** (51): `--explain`: `_this#2` is served in pass 1 at priority 43 and
   takes ebx; the image needs `advance` in ebx first, then `this` in ebp. Ours' rivals for ebp are `tmpe1#13`
@@ -727,7 +727,7 @@ Units with `--compiler=vc5sp3` (the Caviar/VOX library) are traced too. VC5's ba
 starts `C2REAL.EXE` suspended and loads `C5TRACE.DLL` (c2proxy's engine, same script language) before its entry
 point. One traced copy per scratch, at `<scratch>/vc5/vc5t`:
 
-    mkdir -p $S/vc5/src5/BIN && cp ~/opt/vc5/SP3BIN/* $S/vc5/src5/BIN/      # a real copy: never a symlink to ~/opt
+    mkdir -p $S/vc5/src5/BIN && cp ~/.cache/opensmacx/toolchain/vc5sp3/BIN/* $S/vc5/src5/BIN/      # a real copy: never a symlink to ~/opt
     VC5_SRC=$S/vc5/src5 ../vc5trace/build.sh $S/vc5 $LANE
     uv run python vc6trace.py $S libs/caviar/caviar_raster.cpp 0x0063F9B0     # dump, --diff, --explain as for VC6
     uv run python ../vc6alloc/reginverse.py libs/caviar/caviar_raster.cpp 0x006404F0 --scratch $S --lane $LANE

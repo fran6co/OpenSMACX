@@ -5,7 +5,7 @@
   "gate": "recovery/gate.json",
   "components": {
     "function_alias_archive": {
-      "path": "/home/fran6co/opt/vc6/LIB/OLDNAMES.LIB",
+      "path": "build/recovery/archives/OLDNAMES.LIB",
       "sha256": "348a220e94f90bd9f530514ae59ff9b044b76e2056f52b45df406c12d2156afb"
     },
     "vendor_targets": {
@@ -17,16 +17,16 @@
       }
     },
     "toolchain_archives": {
-      "vc6-runtime": "/home/fran6co/opt/vc6/LIB/LIBCMT.LIB",
-      "vc6-dxguid": "/home/fran6co/opt/vc6/LIB/DXGUID.LIB"
+      "vc6-runtime": "build/recovery/archives/LIBCMT.LIB",
+      "vc6-dxguid": "build/recovery/archives/DXGUID.LIB"
     },
     "system_import_archives": {
-      "ddraw-directdrawcreate-thunk": "/home/fran6co/opt/vc6/LIB/DDRAW.LIB",
-      "vfw32-import-thunks": "/home/fran6co/opt/vc6/LIB/VFW32.LIB",
-      "dsound-import-thunks": "/home/fran6co/opt/vc6/LIB/DSOUND.LIB",
-      "comdlg32-import-thunks": "/home/fran6co/opt/vc6/LIB/COMDLG32.LIB",
-      "dplayx-import-thunks": "/home/fran6co/opt/vc6/LIB/DPLAYX.LIB",
-      "kernel32-import-thunks": "/home/fran6co/opt/vc6/LIB/KERNEL32.LIB"
+      "ddraw-directdrawcreate-thunk": "build/recovery/archives/DDRAW.LIB",
+      "vfw32-import-thunks": "build/recovery/archives/VFW32.LIB",
+      "dsound-import-thunks": "build/recovery/archives/DSOUND.LIB",
+      "comdlg32-import-thunks": "build/recovery/archives/COMDLG32.LIB",
+      "dplayx-import-thunks": "build/recovery/archives/DPLAYX.LIB",
+      "kernel32-import-thunks": "build/recovery/archives/KERNEL32.LIB"
     }
   },
   "audits": "recovery/audits.json",
@@ -134,9 +134,9 @@
     "inputs": [
       "recovery/environment/adapter.py",
       "recovery/environment/compile.py",
-      "recovery/environment/wine.py",
-      "recovery/environment/wine_repro.py",
-      "recovery/environment/wine_compile.py",
+      "cmake/toolchain/wine.py",
+      "cmake/toolchain/wine_repro.py",
+      "cmake/toolchain/wine_compile.py",
       "recovery/environment/intrinsics.py",
       "recovery/environment/frontends.json",
       "recovery/environment/command_paths.py"
@@ -146,8 +146,9 @@
       "VC6_INCLUDE",
       "VC6_LIB",
       "ML_ROOT",
-      "VC5_ROOT",
-      "VC5SP3_BIN",
+      "VC5SP3_ROOT",
+      "OPENSMACX_TOOLCHAIN",
+      "XDG_CACHE_HOME",
       "VC6SP3_ROOT"
     ]
   },
@@ -166,13 +167,13 @@
       "recovery/environment/compile.py",
       "recovery/environment/recipe.py",
       "recovery/environment/recipes.json",
-      "recovery/environment/wine.py",
-      "recovery/environment/wine_repro.py",
-      "recovery/environment/wine_compile.py",
+      "cmake/toolchain/wine.py",
+      "cmake/toolchain/wine_repro.py",
+      "cmake/toolchain/wine_compile.py",
       "recovery/environment/intrinsics.py",
       "recovery/environment/frontends.json",
       "recovery/environment/command_paths.py",
-      "recovery/environment/ml"
+      "cmake/toolchain/ml"
     ],
     "environment": [
       "VC6_PREFIX",
@@ -187,9 +188,9 @@
       "C_INCLUDE_PATH",
       "CPLUS_INCLUDE_PATH",
       "ML_ROOT",
-      "VC5_ROOT",
-      "VC5_PREFIX",
-      "VC5SP3_BIN",
+      "VC5SP3_ROOT",
+      "OPENSMACX_TOOLCHAIN",
+      "XDG_CACHE_HOME",
       "VC6SP3_ROOT"
     ]
   },
@@ -3696,7 +3697,7 @@
     "inputs": [
       "CMakeLists.txt",
       "build/compile_commands.json",
-      "recovery/environment/vc6-cl",
+      "cmake/toolchain/vc6-cl",
       "recovery/driver.json",
       "pyproject.toml",
       "uv.lock"

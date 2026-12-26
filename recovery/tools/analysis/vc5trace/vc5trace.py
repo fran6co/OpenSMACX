@@ -45,7 +45,7 @@ HOOKS = {
 }
 # The same hooks in the VC5 SP3 C2.EXE (the compiler of the Caviar units since 1aad04e6e0), mapped with
 # ../vc6trace/c2match.py and checked live (BACKEND5.md section 11). A scratch toolchain built from SP3's BIN
-# (build.sh with VC5_SRC=<dir whose BIN is ~/opt/vc5/SP3BIN>) is detected by its C2REAL.EXE size.
+# (build.sh with VC5_SRC=<dir whose BIN is ~/.cache/opensmacx/toolchain/vc5sp3/BIN>) is detected by its C2REAL.EXE size.
 SP3 = {0x47f4d: 0x533cf, 0x9ea4: 0x7284, 0x9e5a: 0x723a, 0x46cc: 0x8d58, 0x2b0bd: 0x171ff, 0x2b092: 0x171d4,
        0x5dac9: 0x5ff49, 0x345f3: 0x37e67, 0x5d133: 0x5f5b3, 0x36c03: 0x3fa90, 0x3c94d: 0x315f1, 0x3ca68: 0x3170c,
        0x3cbcc: 0x31870}

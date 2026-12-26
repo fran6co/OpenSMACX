@@ -38,7 +38,7 @@
   *   - "The virtual base is a member rather than a virtual base for the ABI
   *     reason described in mapwin.h." mapwin.h no longer says that, and the
   *     reason was never true for this build: CMAKE_CXX_COMPILER is
-  *     recovery/environment/vc6-cl, and VC6 places a virtual base exactly
+  *     cmake/toolchain/vc6-cl, and VC6 places a virtual base exactly
   *     where the vbtable names it. Probed with the same `cl` verify_member_offsets uses, this
   *     declaration puts blink_phase_ at 0x21A6C, buffer_ at 0x21A70,
   *     line_count_ at 0x21FF8 and sizeof at 0x22A64 - the image's numbers,

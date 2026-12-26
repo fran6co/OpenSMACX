@@ -25,11 +25,12 @@ target_link_options(uv INTERFACE
     "$<$<CONFIG:Release>:/INCLUDE:@media_hresult_text@4>"
     "$<$<CONFIG:Release>:/INCLUDE:?media_decode_tile_16@@YAXPAEPAXH@Z>")
 
-target_compile_definitions(uv PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
-target_compile_options(uv PRIVATE
-    "$<$<COMPILE_LANGUAGE:CXX>:/W4;--repro-root=${PROJECT_SOURCE_DIR}>"
-    "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo;-coff>")
-target_include_directories(uv PRIVATE "${PROJECT_SOURCE_DIR}/libs/jackal")
+opensmacx_recovered_sources(uv)
+opensmacx_force_compat_header(uv)
+# The player uses intrinsics and only explicit inlining. /Gf emits the 101
+# DirectDraw and setup strings in reverse order, then the lookup fallback.
+opensmacx_release_options(uv /Og /Oi /Ot /Oy /Gs /Gf /Ob1)
+target_include_directories(uv PRIVATE "${PROJECT_SOURCE_DIR}/libs/jackal" "${OPENSMACX_TABLES_DIR}")
 
 # Native member-reference verification needs this owner's CodeView types.
 set_property(SOURCE movie_media.cpp APPEND PROPERTY COMPILE_OPTIONS "/Z7")
@@ -38,3 +39,5 @@ set_property(SOURCE movie_media.cpp APPEND PROPERTY COMPILE_OPTIONS "/Z7")
 # (all three live in movie_media_decoder.cpp). The split unit is an inferred
 # boundary, not a historical filename.
 set_source_files_properties(movie_media_decoder_g6.cpp PROPERTIES COMPILE_OPTIONS "/G6")
+
+add_subdirectory(unrecovered)

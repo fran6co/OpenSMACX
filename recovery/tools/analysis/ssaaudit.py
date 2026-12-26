@@ -47,7 +47,7 @@ from rules import mask, match  # noqa: E402
 
 WORK = os.path.join(R, 'build', 'recovery', 'ssaaudit')
 TERRAIN = os.path.join(R, 'build', 'recovery', 'preparation', 'terrain-data')
-VC6INC = os.environ.get('VC6_INCLUDE', os.path.expanduser('~/opt/vc6/INCLUDE'))
+VC6INC = os.environ.get('VC6_INCLUDE', os.path.expanduser('~/.cache/opensmacx/toolchain/vc6/INCLUDE'))
 PASSES = os.environ.get('SSAAUDIT_PASSES', 'mem2reg')
 # --opt: inline and simplify first, so an edit that only respells an expression (a helper written out, a guard
 # folded) can compare SAME; sound up to clang's UB-based folds, weaker evidence than the mem2reg-only default

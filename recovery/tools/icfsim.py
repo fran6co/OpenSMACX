@@ -29,7 +29,7 @@ def archive(path):
     return o
 def order(verbose='build/recovery/lnk/verbose.txt',link='build/recovery/link.txt'):
     """[(label, bytes)] in the order the linker reads objects"""
-    t=open(link).read(); t=t[t.index('/recovery/environment/vc6-link'):].split(' && ')[0]; O=[]
+    t=open(link).read(); t=t[t.index('/cmake/toolchain/vc6-link'):].split(' && ')[0]; O=[]
     for x in t.split():
         if x.endswith('.obj'): O.append((os.path.basename(x),open(x if x[0]=='/' else f'{R}/build/{x}','rb').read()))
     libs={}; seen=set()
@@ -38,7 +38,7 @@ def order(verbose='build/recovery/lnk/verbose.txt',link='build/recovery/link.txt
         if (l,o) in seen or not o.endswith('.obj'): continue
         seen.add((l,o))
         if l not in libs:
-            c=[p for p in (f'{R}/build/{l}',*(f'{r}/{f}' for r in (os.path.expanduser('~/opt/vc6/LIB'),f'{R}/build/libs/jackal',f'{R}/build/libs/uv', f'{R}/build/libs/uv/unrecovered',f'{R}/build/jackal') if os.path.isdir(r) for f in os.listdir(r) if f.lower()==os.path.basename(l).lower())) if os.path.exists(p)]
+            c=[p for p in (f'{R}/build/{l}',*(f'{r}/{f}' for r in (os.path.expanduser('~/.cache/opensmacx/toolchain/vc6/LIB'),f'{R}/build/libs/jackal',f'{R}/build/libs/uv', f'{R}/build/libs/uv/unrecovered',f'{R}/build/jackal') if os.path.isdir(r) for f in os.listdir(r) if f.lower()==os.path.basename(l).lower())) if os.path.exists(p)]
             libs[l]=archive(c[0]) if c else {}
         if o in libs[l]: O.append((o,libs[l][o]))
     return O

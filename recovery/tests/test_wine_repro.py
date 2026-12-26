@@ -5,11 +5,11 @@ import sys
 
 import pytest
 
-from recovery.environment.wine_repro import (
+from cmake.toolchain.wine_repro import (
     ReproducibleCompile, _preprocess_arguments, _preprocessed, preprocessing_probe,
     preprocessing_stderr_is_expected,
 )
-from recovery.environment import wine
+from cmake.toolchain import wine
 
 
 @pytest.fixture

@@ -3,10 +3,10 @@
 
   uv run python run5.py <scratch> <script.cfg> (--unit src/caviar/X.cpp [--src ALT.cpp] | --file probe.cpp) [--fa]
 
-The unit is compiled with its compile_commands.json recipe (the Caviar VC5 recipe: /O2 /Ob2 --compiler=vc5
+The unit is compiled with its compile_commands.json recipe (the Caviar VC5 recipe: /O2 /Ob2 --compiler=vc5sp3
 /Ob1 /Z7), a probe with the same flags. The script's `log` line may be omitted (`<script minus .cfg>.log`
 is used). Lane: VC5TRACE_LANE (default 9) selects the Wine prefix .opensmacx/wine/worker-<lane>.
-VC5TRACE_PLAIN=1 compiles the same command with the untouched ~/opt/vc5 toolchain (control for identity).
+VC5TRACE_PLAIN=1 compiles the same command with the untouched toolchain (control for identity).
 Library use: compile(scratch, cfg_text, src, unit=None, tag='t', fa=False) -> (log path, obj path, asm path)."""
 import sys, os, json, subprocess, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,7 +14,7 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
 MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
 LANE = os.environ.get('VC5TRACE_LANE', '9')
 FLAGS = ['/nologo', '/TP', '-I' + MAIN + '/cmake/vc6-include', '-I' + R + '/src', '-I' + R + '/src/caviar',
-         '-I' + os.path.expanduser('~/opt/vc6/INCLUDE'), '/DWIN32', '/D_WINDOWS', '/Zm200', '/GX', '/DNDEBUG', '-MT',
+         '-I' + os.path.expanduser('~/.cache/opensmacx/toolchain/vc6/INCLUDE'), '/DWIN32', '/D_WINDOWS', '/Zm200', '/GX', '/DNDEBUG', '-MT',
          '/O2', '/Ob2', os.environ.get('VC5TRACE_COMPILER', '--compiler=vc5sp3'), '/Ob1', '/Z7']
 
 
@@ -43,15 +43,14 @@ def compile(scr, cfg_text, src, unit=None, tag='t', fa=False, extra=()):
     for p in (obj, asm, log):
         if os.path.exists(p):
             os.remove(p)
-    cmd = unit_cmd(unit) if unit else [MAIN + '/recovery/environment/vc6-cl'] + FLAGS
-    cmd = [t.replace(MAIN + '/src', R + '/src') for t in cmd]
+    cmd = unit_cmd(unit) if unit else [MAIN + '/cmake/toolchain/vc6-cl'] + FLAGS
+    cmd = [t.replace(MAIN + '/game', R + '/game').replace(MAIN + '/libs', R + '/libs') for t in cmd]
     cmd += list(extra) + (['/FAsc', '/Fa' + asm] if fa else []) + ['/Fo' + obj, '-c', src]
-    plain = os.environ.get('VC5TRACE_PLAIN') == '1'      # control: the untouched ~/opt/vc5 toolchain, no tracer
-    env = dict(os.environ, VC5TRACE=w(cfg), VC5_ROOT=os.path.expanduser('~/opt/vc5') if plain else scr + '/vc5t',
-               # an SP3 recipe (--compiler=vc5sp3) reads VC5SP3_BIN; build.sh with VC5_SRC=<dir with SP3 BIN> makes it
-               VC5SP3_BIN=os.path.expanduser('~/opt/vc5/SP3BIN') if plain else scr + '/vc5t/BIN',
-               VC5_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, LANE),
+    plain = os.environ.get('VC5TRACE_PLAIN') == '1'      # control: the untouched toolchain, no tracer
+    env = dict(os.environ, VC5TRACE=w(cfg),
                VC6_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, LANE))
+    if not plain:
+        env['VC5SP3_ROOT'] = scr + '/vc5t'
     p = subprocess.run(cmd, cwd=d, env=env, capture_output=True, text=True)
     if not os.path.exists(obj):
         raise SystemExit('compile failed\n' + (p.stdout + p.stderr)[:3000])

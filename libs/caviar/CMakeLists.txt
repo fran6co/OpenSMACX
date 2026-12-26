@@ -7,7 +7,7 @@
 # 6.11d like the application's. The linker stays LINK 6.00.
 #
 # Each unit's compiler is a measured per-unit fact, selected by the wrapper's
-# explicit `--compiler=vc5sp3` recipe option (recovery/environment/wine.py); the
+# explicit `--compiler=vc5sp3` recipe option (cmake/toolchain/wine.py); the
 # units without it stay VC6. Not every Caviar range ends in VC5's nop padding.
 # VC5 has no /GZ (D4002), so this directory's debug profile omits it.
 set(CMAKE_CXX_FLAGS_DEBUG "/Z7 /Ob0 /Od /Oy-")
@@ -32,21 +32,10 @@ add_library(caviar OBJECT
     caviar_shadow_contained.asm
     caviar_part_s2o_clipped.asm
     caviar_part_s2o_contained.asm)
-target_include_directories(caviar PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_definitions(caviar PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
-target_compile_options(caviar PRIVATE
-    "$<$<COMPILE_LANGUAGE:C,CXX>:/W4;--repro-root=${PROJECT_SOURCE_DIR}>"
-    "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo;-coff>")
-
-# The raster unit uses only the VOX headers. The other C++ units include
-# vc6_compat.h through stdafx.h. VC5 keys
-# `#pragma once` on the include spelling, so the forced
-# absolute spelling plus stdafx.h's relative one would expand it twice under
-# the reproducibility check's relative-source preprocessing pass.
-get_target_property(_caviar_options caviar COMPILE_OPTIONS)
-list(FILTER _caviar_options EXCLUDE REGEX "/FI")
-set_property(TARGET caviar PROPERTY COMPILE_OPTIONS ${_caviar_options})
-
+opensmacx_recovered_sources(caviar)
+target_include_directories(caviar PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" PRIVATE "${OPENSMACX_TABLES_DIR}")
+# No forced vc6_compat.h: the raster unit uses only the VOX headers, the others
+# get it from stdafx.h, and VC5 would then expand it twice.
 # Measured per unit (2026-11-07); see recovery/COMPILER_EVIDENCE.md.
 set(CAVIAR_VC5_SOURCES
     caviar_state.c
@@ -55,9 +44,17 @@ set(CAVIAR_VC5_SOURCES
     caviar_angles.cpp
     caviar_raster.cpp caviar_scene.cpp caviar_dispatch.cpp)
 # The library was built without automatic inlining (/Ob1): the image calls
-# small helpers out of line where /Ob2 would inline them. The root profile
-# spells out the VC5 optimizations so ordinary routines share a code section.
-set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc5sp3" "$<$<CONFIG:Release,RelWithDebInfo>:/Ob1>")
+# small helpers out of line where /Ob2 would inline them. VC5's /O2
+# is spelled out without its /Gy, so ordinary routines share a code section and
+# the four blitters follow the two callback setup routines.
+set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc5sp3")
+foreach(source IN LISTS CAVIAR_VC5_SOURCES)
+    if(source MATCHES "[.]cpp$")
+        set_property(SOURCE ${source} APPEND PROPERTY COMPILE_OPTIONS
+            "$<$<CONFIG:Release,RelWithDebInfo>:/Og;/Oi;/Ot;/Oy;/Gs;/Gf>")
+    endif()
+endforeach()
+set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Release,RelWithDebInfo>:/Ob1>")
 
 # The expansion retains the inverse rotation, palette search and shadow
 # quality constants while dropping the routines. VC5 /O2 enables /Gy.
@@ -71,7 +68,7 @@ set_property(SOURCE caviar_geometry.cpp caviar_loader.cpp caviar_scene.cpp APPEN
 # object ended at the ret (0xEE bytes). VC6 /O2 rounds that section up with
 # nops; the size setting does not. The original tool is not established.
 set_property(SOURCE caviar_cpu.cpp APPEND PROPERTY COMPILE_OPTIONS
-    "$<$<CONFIG:Release,RelWithDebInfo>:/Os>")
+    "$<$<CONFIG:Release,RelWithDebInfo>:/O2;/Ob2;/Os>")
 
 # Native member-reference verification needs these owners' CodeView types.
 set_property(SOURCE caviar_angles.cpp caviar_scene.cpp caviar_dispatch.cpp caviar_raster.cpp caviar_loader.cpp

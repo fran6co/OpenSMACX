@@ -58,7 +58,7 @@ def test_different_runtime_recipes_are_not_mistaken_for_duplicates(tmp_path):
 def test_prepared_project_and_matching_compiler_use_static_multithreaded_runtime(tmp_path):
     from match_recovery.compilation_database import read_database
     from match_recovery.pe_coff import Coff
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     root = Path(__file__).resolve().parents[2]
     database = root / "build/compile_commands.json"
     if not database.is_file() or not (VC6_ROOT / "BIN/CL.EXE").is_file() or shutil.which("wine") is None:
@@ -98,10 +98,10 @@ def test_actual_linker_common_requests_and_strong_override(tmp_path, sizes, stro
     from match_recovery.msvc_link_map import parse_link_map
     from match_recovery.pe_coff import PeImage
     from match_recovery.model import Span
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file() or shutil.which("wine") is None:
         pytest.skip("VC6/Wine are required for common-allocation controls")
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo")
     objects = []
     for index, size in enumerate(sizes):

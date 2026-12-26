@@ -49,7 +49,7 @@ def test_ide_options_do_not_enter_intrinsic_object_compilation(option):
 
 
 def test_intrinsic_ide_response_probe_accepts_external_extensionless_source(tmp_path):
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is required for its advertised IDE identity")
     project = tmp_path / "project"
@@ -73,7 +73,7 @@ def test_intrinsic_ide_response_probe_accepts_external_extensionless_source(tmp_
                "/Be", "/Bd", "/E", "/w", "/wd4067"]
     response = tmp_path / "probe.rsp"
     response.write_text("\n".join('"' + option + '"' for option in options))
-    command = [sys.executable, str(ROOT / "recovery/environment/wine.py"), "--tool=cl"]
+    command = [sys.executable, str(ROOT / "cmake/toolchain/wine.py"), "--tool=cl"]
     result = subprocess.run([*command, "@" + str(response), str(source)],
                             cwd=tmp_path, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -106,7 +106,7 @@ def test_intrinsic_ide_response_probe_accepts_external_extensionless_source(tmp_
 def intrinsic_compile(tmp_path, monkeypatch):
     if shutil.which("clang-cl") is None:
         pytest.skip("clang-cl is required for intrinsic compiler control")
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("existing project wrapper requires configured VC6 tools")
     for name in ("CL", "_CL_", "INCLUDE", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH"):
@@ -120,7 +120,7 @@ def intrinsic_compile(tmp_path, monkeypatch):
                       ' __cpuid(values, 0); probe_rank = (unsigned char)values[0]; return saved;\n}\n')
     output, receipt = tmp_path / "probe.obj", tmp_path / "probe.compile.json"
     def run(*extra):
-        command = [sys.executable, "-I", "-B", str(ROOT / "recovery/environment/wine.py"),
+        command = [sys.executable, "-I", "-B", str(ROOT / "cmake/toolchain/wine.py"),
                    "--tool=cl", OPTION, "--repro-root=" + str(tmp_path),
                    "--compile-diagnostics=" + str(receipt), "/nologo", "/c", "/O2", "/Gy",
                    "/Z7", "/Fo" + str(output), *extra, str(source)]
@@ -198,13 +198,13 @@ def test_intrinsic_pipeline_debug_links_with_vc6(intrinsic_compile):
     provider = output.with_name("provider.cpp")
     provider.write_text('extern "C" unsigned char probe_rank = 0;\n')
     provider_object = provider.with_suffix(".obj")
-    compiled = subprocess.run([str(ROOT / "recovery/environment/vc6-cl"), "/nologo",
+    compiled = subprocess.run([str(ROOT / "cmake/toolchain/vc6-cl"), "/nologo",
         "--repro-root=" + str(output.parent), "/c", "/O2", "/Z7", "/Zl",
         "/Fo" + str(provider_object), str(provider)], cwd=output.parent,
         capture_output=True, timeout=90)
     assert compiled.returncode == 0, (compiled.stdout + compiled.stderr).decode(errors="replace")
     dll, pdb = output.with_suffix(".dll"), output.with_suffix(".pdb")
-    linked = subprocess.run([str(ROOT / "recovery/environment/vc6-link"), "/nologo",
+    linked = subprocess.run([str(ROOT / "cmake/toolchain/vc6-link"), "/nologo",
         "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/MACHINE:IX86", "/DEBUG",
         "/INCREMENTAL:NO", "/EXPORT:probe", "/OUT:" + str(dll), "/PDB:" + str(pdb), str(output), str(provider_object)],
         cwd=output.parent, capture_output=True, timeout=90)

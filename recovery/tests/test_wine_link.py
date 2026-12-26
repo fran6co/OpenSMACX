@@ -5,7 +5,7 @@ import json
 import pytest
 
 from match_recovery.link_file_evidence import verify_link_files
-from recovery.environment.wine_link import capture_before, capture_after, host_path
+from cmake.toolchain.wine_link import capture_before, capture_after, host_path
 
 
 def setup(tmp_path):

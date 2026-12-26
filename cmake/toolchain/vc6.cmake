@@ -17,7 +17,7 @@
 # -DCMAKE_TOOLCHAIN_FILE to override it and the default stands aside.
 # CMakePresets.json stays retired (AGENTS.md, 2026-08-12).
 #
-# It runs under wine through recovery/environment/wine.py, which exists because CMake
+# It runs under wine through cmake/toolchain/wine.py, which exists because CMake
 # drives a compiler with POSIX paths and MSVC reads a leading `/` as the start
 # of an option.
 # ---------------------------------------------------------------------------
@@ -26,31 +26,15 @@ set(CMAKE_SYSTEM_NAME Windows)
 set(CMAKE_SYSTEM_PROCESSOR x86)
 set(CMAKE_SYSTEM_VERSION 4.0)
 
-if(NOT DEFINED VC6_ROOT)
-    if(DEFINED ENV{VC6_ROOT})
-        set(VC6_ROOT "$ENV{VC6_ROOT}")
-    else()
-        set(VC6_ROOT "$ENV{HOME}/opt/vc6")
-    endif()
+include("${CMAKE_CURRENT_LIST_DIR}/Location.cmake")
+if(DEFINED ENV{VC6_ROOT})
+    set(VC6_ROOT "$ENV{VC6_ROOT}")
+else()
+    set(VC6_ROOT "${OPENSMACX_TOOLCHAIN}/vc6")
 endif()
+set(VC6_INCLUDE_DIR "${VC6_ROOT}/INCLUDE")
 
-# Fail HERE rather than at the first compile: a missing VC6 install used to
-# surface as wine errors from inside the wrapper, which read like a build bug
-# rather than a missing prerequisite.
-if(NOT IS_DIRECTORY "${VC6_ROOT}/BIN" OR NOT IS_DIRECTORY "${VC6_ROOT}/INCLUDE")
-    message(FATAL_ERROR
-        "VC6_ROOT (${VC6_ROOT}) does not look like a VC6 install - it needs "
-        "BIN/ and INCLUDE/. Point $ENV{VC6_ROOT} or -DVC6_ROOT= at one.")
-endif()
-
-set(VC6_INCLUDE_DIR "${VC6_ROOT}/INCLUDE" CACHE PATH
-    "The Win32 + CRT headers cl 12.00.8168 compiles against")
-
-set(_vc6_tools "${CMAKE_CURRENT_LIST_DIR}/../../recovery/environment")
-# Normalized: CMake canonicalizes the COMPILER path but records the linker as
-# given, and an unnormalized `.../../../recovery/environment/vc6-link` ended up spelled that
-# way in every link line.
-get_filename_component(_vc6_tools "${_vc6_tools}" ABSOLUTE)
+get_filename_component(_vc6_tools "${CMAKE_CURRENT_LIST_DIR}" ABSOLUTE)
 set(CMAKE_CXX_COMPILER "${_vc6_tools}/vc6-cl" CACHE FILEPATH "VC6 C++ compiler under wine")
 set(CMAKE_C_COMPILER   "${_vc6_tools}/vc6-cl" CACHE FILEPATH "VC6 C compiler under wine")
 set(CMAKE_LINKER       "${_vc6_tools}/vc6-link" CACHE FILEPATH "VC6 linker under wine")
@@ -58,9 +42,8 @@ set(CMAKE_AR           "${_vc6_tools}/vc6-lib" CACHE FILEPATH "VC6 librarian und
 
 # MASM-dialect sources: Microsoft ML 6.11d under the same wine wrapper (user
 # decision, 2026-11-07). It reproduces the original modules byte for byte,
-# ALIGN fill included (6.12 and 6.13 fill differently). The assembler is a
-# separate install, pinned by $ML_ROOT/PROVENANCE.md; the wrapper defaults
-# ML_ROOT to ~/opt/masm/6.11d.
+# ALIGN fill included (6.12 and 6.13 fill differently). SetupToolchain.cmake
+# gets it.
 # Only sources the original wrote in assembly that VC6 inline asm cannot
 # express belong here (AGENTS.md, "Inline assembly").
 set(CMAKE_ASM_MASM_COMPILER "${_vc6_tools}/ml" CACHE FILEPATH "Microsoft ML 6.11d under wine")
@@ -109,7 +92,7 @@ set(CMAKE_CXX98_EXTENSION_COMPILE_OPTION "")
 # build, it is a build that reports success over stale objects - three
 # measurements in one session were taken against them before it surfaced.
 #
-# cl cannot write a GNU depfile, so recovery/environment/wine.py consumes these flags
+# cl cannot write a GNU depfile, so cmake/toolchain/wine.py consumes these flags
 # itself, runs a preprocess-only `/E` pass, and converts the `Z:\...` paths cl reports
 # back to the POSIX ones ninja matches against. A path in the wrong alphabet
 # is not a mismatch ninja reports; it is a dependency it silently lacks.
@@ -138,7 +121,7 @@ endif()
 # until this line existed.
 #
 # `gcc` is the format the wrapper actually writes: cl cannot emit a depfile at
-# all, so recovery/environment/wine.py parses `/E` line directives and writes a GNU one itself,
+# all, so cmake/toolchain/wine.py parses `/E` line directives and writes a GNU one itself,
 # which is the whole reason the flags above are its own spelling.
 set(CMAKE_CXX_DEPFILE_FORMAT gcc)
 set(CMAKE_DEPFILE_FORMAT gcc)
@@ -195,7 +178,7 @@ set(CMAKE_C_FLAGS_RELWITHDEBINFO "/Z7 /O2" CACHE STRING "" FORCE)
 # file is read before either, so this is the right - and the only - place for
 # the variable that names it.
 set(CMAKE_USER_MAKE_RULES_OVERRIDE
-    "${CMAKE_CURRENT_LIST_DIR}/../vc6-flag-overrides.cmake")
+    "${CMAKE_CURRENT_LIST_DIR}/vc6-flag-overrides.cmake")
 
 set(CMAKE_FIND_ROOT_PATH "${VC6_ROOT}")
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)

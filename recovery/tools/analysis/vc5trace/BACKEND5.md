@@ -401,9 +401,9 @@ real compiler with whatif5:
 
 ## 11. VC5 SP3 (the compiler the Caviar units use): addresses, scratch round robin, operand hash, integer colourer (round 16, w5)
 
-Read with a traced SP3 toolchain: `VC5_SRC=<dir whose BIN holds ~/opt/vc5/SP3BIN> ./build.sh <scratch>/sp3 <lane>`;
+Read with a traced SP3 toolchain: `VC5_SRC=<dir whose BIN holds ~/.cache/opensmacx/toolchain/vc5sp3/BIN> ./build.sh <scratch>/sp3 <lane>`;
 run5.py now passes `VC5SP3_BIN=<scratch>/vc5t/BIN`, so the `--compiler=vc5sp3` recipes use the traced copy.
-The hook addresses of sections 0-10 are RTM's; `../vc6trace/c2match.py ~/opt/vc5/BIN/C2.EXE ~/opt/vc5/SP3BIN/C2.EXE
+The hook addresses of sections 0-10 are RTM's; `../vc6trace/c2match.py ~/opt/vc5/BIN/C2.EXE ~/.cache/opensmacx/toolchain/vc5sp3/BIN/C2.EXE
 <rva>...` maps them (unique n-gram matches). vc5trace.py's sections (canon, int, fp, slots, sched), the regasg
 hooks and the serve head were checked live on SP3; range/choose/commit, the edge builder and the priority store are
 mapped only. vc5trace.py switches to the SP3 addresses when the scratch C2REAL.EXE is SP3's:

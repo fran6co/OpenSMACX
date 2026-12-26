@@ -43,14 +43,17 @@ add_library(jackal STATIC
 # 8168, and a paired whole-tree screen (2026-11-21) lost no Jackal function
 # under SP3 and gained ClassList<JackalVoiceRx>::add 0x00633180, while the
 # application lost 30. The wrapper's explicit recipe option selects the SP3
-# BIN (recovery/environment/wine.py, ~/opt/vc6sp3/PROVENANCE.md).
+# BIN (cmake/toolchain/wine.py, ~/opt/vc6sp3/PROVENANCE.md).
+opensmacx_recovered_sources(jackal)
+opensmacx_force_compat_header(jackal)
 target_include_directories(jackal PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
     "$<TARGET_PROPERTY:caviar,INTERFACE_INCLUDE_DIRECTORIES>"
     "$<TARGET_PROPERTY:zlib,INTERFACE_INCLUDE_DIRECTORIES>")
 get_target_property(_jackal_sources jackal SOURCES)
 set_property(SOURCE ${_jackal_sources} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc6sp3")
-target_compile_definitions(jackal PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
-target_compile_options(jackal PRIVATE /W4 "--repro-root=${PROJECT_SOURCE_DIR}")
+target_include_directories(jackal PRIVATE "${OPENSMACX_TABLES_DIR}")
+# As the game: no string pooling, no intrinsics (see game/CMakeLists.txt).
+opensmacx_release_options(jackal /Og /Ot /Oy /Gs /Ob2)
 target_sources(jackal PRIVATE $<TARGET_OBJECTS:caviar> $<TARGET_OBJECTS:zlib>)
 
 # Native member-reference verification needs these owners' actual CodeView types.

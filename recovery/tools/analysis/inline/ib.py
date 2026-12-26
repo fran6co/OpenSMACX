@@ -24,7 +24,7 @@ def compile_asm(src, pfx, oy=False, extra=(), text=None):
     if text is not None:
         src = base + '_in.cpp'
         open(src, 'w').write(text)
-    cmd = [MAIN + '/recovery/environment/vc6-cl', '/nologo', '/TP', '/GX', '/DNDEBUG', '-MT', '/Og', '/Ot', '/Gs', '/Gy',
+    cmd = [MAIN + '/cmake/toolchain/vc6-cl', '/nologo', '/TP', '/GX', '/DNDEBUG', '-MT', '/Og', '/Ot', '/Gs', '/Gy',
            '/Ob2', '/Oy' if oy else '/Oy-', '/W4'] + list(extra) + ['-I' + HERE, '/FAs', '/Fa' + base + '.asm', '/Fo' + base + '.obj', '-c', os.path.abspath(src)]
     env = dict(os.environ, VC6_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, pfx))
     if os.path.exists(base + '.asm'):

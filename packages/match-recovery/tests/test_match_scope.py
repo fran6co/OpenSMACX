@@ -44,7 +44,7 @@ def test_unknown_include_closure_is_selected_and_policy_changes_widen(tmp_path):
         "src/x.h": "int x;\n"})
     result = affected_units(tmp_path, _settings(), database, ["src/x.h"])
     assert result["units"] == {"src/a.cpp"} and result["unknown_closure"] == ["src/a.cpp"]
-    for name in ("CMakeLists.txt", "recovery/project.json", "recovery/environment/vc6-cl",
+    for name in ("CMakeLists.txt", "recovery/project.json", "cmake/toolchain/vc6-cl",
                  "packages/match-recovery/src/match_recovery/asm.py"):
         widened = affected_units(tmp_path, _settings(), database, [name])
         assert widened["units"] is None and name in widened["widened"]

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""v5.py: compile probe text with the Caviar library's VC5 recipe (/O2 /Ob1 --compiler=vc5) and return
+"""v5.py: compile probe text with the Caviar library's VC5 recipe (/O2 /Ob1 --compiler=vc5sp3) and return
 each function's listing.  Library for the vc5x87 probe scripts; run from the repo root.
   compile(text, tag) -> {function name: [instruction, ...]}   (labels kept as `$Lnn:` lines)
-Lane: FE_PFX_BASE (VC5 runs under its own prefix, VC5_PREFIX, default ~/opt/vc5/wineprefix)."""
+Lane: FE_PFX_BASE."""
 import os, re, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = os.path.abspath(HERE + '/../../../../..')
@@ -16,8 +16,8 @@ def compile(text, tag='p', extra=()):
     base = '%s/%s_%s' % (scr, tag, PFX)
     src = base + '.cpp'
     open(src, 'w').write(text)
-    cmd = [MAIN + '/recovery/environment/vc6-cl', '/nologo', '/TP', '/DWIN32', '/D_WINDOWS', '/GX', '/DNDEBUG',
-           '-MT', '/O2', '/Ob2', '--compiler=vc5', '/Ob1'] + list(extra) + \
+    cmd = [MAIN + '/cmake/toolchain/vc6-cl', '/nologo', '/TP', '/DWIN32', '/D_WINDOWS', '/GX', '/DNDEBUG',
+           '-MT', '/O2', '/Ob2', '--compiler=vc5sp3', '/Ob1'] + list(extra) + \
           ['/FAs', '/Fa' + base + '.asm', '/Fo' + base + '.obj', '-c', src]
     if os.path.exists(base + '.asm'):
         os.remove(base + '.asm')

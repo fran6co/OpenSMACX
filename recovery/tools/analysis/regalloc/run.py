@@ -16,7 +16,7 @@ def compile_asm(src, pfx, oy=False, extra=()):
     scr = os.environ.get('FE_SCRATCH', R + '/build/recovery/fe') + '/regalloc'
     os.makedirs(scr, exist_ok=True)
     base = '%s/%s_%s' % (scr, os.path.basename(src)[:-4], pfx)
-    cmd = [MAIN + '/recovery/environment/vc6-cl', '/nologo', '/TP', '/GX', '/DNDEBUG', '-MT', '/Og', '/Ot', '/Gs', '/Gy',
+    cmd = [MAIN + '/cmake/toolchain/vc6-cl', '/nologo', '/TP', '/GX', '/DNDEBUG', '-MT', '/Og', '/Ot', '/Gs', '/Gy',
            '/Ob2', '/Oy' if oy else '/Oy-'] + list(extra) + ['-I' + HERE, '/FAs', '/Fa' + base + '.asm', '/Fo' + base + '.obj', '-c', os.path.abspath(src)]
     env = dict(os.environ, VC6_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, pfx))
     if os.path.exists(base + '.asm'):

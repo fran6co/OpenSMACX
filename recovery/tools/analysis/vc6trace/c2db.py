@@ -16,7 +16,7 @@ linker split off; and the source file of every function that holds an internal c
   words <addr> <n>      dump n dwords of initialised data
 
 Addresses are virtual addresses of the DLL at its preferred base.  Findings: ../vc6alloc/BACKEND.md.
-Run with: uv run python recovery/tools/analysis/vc6trace/c2db.py ~/opt/vc6/BIN/C2.DLL files
+Run with: uv run python recovery/tools/analysis/vc6trace/c2db.py ~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL files
 """
 import sys,struct,re,bisect,pickle,os,collections
 import capstone

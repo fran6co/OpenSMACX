@@ -2,11 +2,11 @@
   "schema_version": 1,
   "artifacts": "build/recovery/preparation",
   "commands": [
-    {"argv": ["cmake", "-S", "{root}", "-B", "{build}", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DOPENSMACX_VERIFY_TABLES=ON", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON", "-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON"], "timeout": 120}
+    {"argv": ["cmake", "-S", "{root}", "-B", "{build}", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DOPENSMACX_HASH_CHECK=WARN", "-DOPENSMACX_RECOVERY_INPUTS=ON", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON", "-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON"], "timeout": 120}
   ],
   "outputs": [{"path": "compile_commands.json", "format": "compilation-database"}],
-  "inputs": ["CMakeLists.txt", "pyproject.toml", "uv.lock", "recovery/terrain_data.py", "recovery/environment/vc6-cl", "recovery/environment/vc6-link", "recovery/environment/vc6-lib", "recovery/environment/ml", "recovery/environment/wine.py", "recovery/environment/wine_repro.py", "recovery/environment/wine_compile.py"],
+  "inputs": ["CMakeLists.txt", "pyproject.toml", "uv.lock", "recovery/terrain_data.py", "cmake/toolchain/vc6-cl", "cmake/toolchain/vc6-link", "cmake/toolchain/vc6-lib", "cmake/toolchain/ml", "cmake/toolchain/wine.py", "cmake/toolchain/wine_repro.py", "cmake/toolchain/wine_compile.py"],
   "versioned_inputs": ["CMakeLists.txt"],
   "input_roots": ["game", "libs", "cmake"],
-  "environment": ["VC6_PREFIX", "VC6_ROOT", "VC6_INCLUDE", "VC6_LIB", "WINEARCH", "CL", "_CL_", "OPENSMACX_IMAGE", "ML_ROOT", "VC5_ROOT", "VC5_PREFIX"]
+  "environment": ["VC6_PREFIX", "VC6_ROOT", "VC6_INCLUDE", "VC6_LIB", "WINEARCH", "CL", "_CL_", "OPENSMACX_IMAGE", "ML_ROOT", "VC5SP3_ROOT", "VC6SP3_ROOT", "OPENSMACX_TOOLCHAIN", "XDG_CACHE_HOME"]
 }

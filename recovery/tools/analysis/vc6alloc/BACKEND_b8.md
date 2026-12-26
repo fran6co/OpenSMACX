@@ -1,6 +1,6 @@
 # VC6 back end (C2.DLL 12.00.8168) — static map
 
-Read from the compiler binary itself (`~/opt/vc6/BIN/C2.DLL`, 737,329 bytes,
+Read from the compiler binary itself (`~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL`, 737,329 bytes,
 image base 0x10700000, `.text` 0x10701000-0x10798042). Addresses below are
 virtual addresses in that DLL, not in the game. Nothing here is copied
 machine code; it is a description of what the code does.
@@ -1236,13 +1236,13 @@ the end, lea against add-in-place with both operands live.
 
 ## 27. SP3 back end (Jackal units): same code, other addresses
 
-`~/opt/vc6sp3/BIN/C2.DLL` (build 8447, used by the 67 `libs/jackal/*.cpp`
+`~/.cache/opensmacx/toolchain/vc6sp3/BIN/C2.DLL` (build 8447, used by the 67 `libs/jackal/*.cpp`
 units whose recipe carries `--compiler=vc6sp3`) has the same size as the
 RTM C2.DLL but a different function layout. `vc6trace/c2match.py` finds an
 instruction of one build in the other by its neighbourhood (n-grams of
 instructions with addresses and branch targets masked):
 
-    uv run python recovery/tools/analysis/vc6trace/c2match.py ~/opt/vc6/BIN/C2.DLL ~/opt/vc6sp3/BIN/C2.DLL --hooks
+    uv run python recovery/tools/analysis/vc6trace/c2match.py ~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL ~/.cache/opensmacx/toolchain/vc6sp3/BIN/C2.DLL --hooks
     uv run python recovery/tools/analysis/vc6trace/c2match.py <from> <to> 20610 335c3 ...
 
 Every allocator hook maps with a unique six-instruction match, and the
@@ -1294,8 +1294,8 @@ the SP3 code differs or is laid out differently; they were not compared by
 hand. (The measured "SP3 loses 27 to 30 application functions" has to come
 from such places, not from the allocator.)
 
-To trace an SP3 unit: build a second traced copy from `~/opt/vc6sp3`
-(`VC6_ROOT=~/opt/vc6sp3 ./build.sh <scratch-sp3> <lane>`) and pass the SP3
+To trace an SP3 unit: build a second traced copy from `~/.cache/opensmacx/toolchain/vc6sp3`
+(`VC6_ROOT=~/.cache/opensmacx/toolchain/vc6sp3 ./build.sh <scratch-sp3> <lane>`) and pass the SP3
 RVAs. `vc6trace.py` has the RTM table built in; it needs a switch that
 translates its hook table through the list above (not done: the file belongs
 to the tracer's owner).
@@ -1381,7 +1381,7 @@ color.c's checks are at lines 5454, 5469, 3571..3779, 789..972 against
 | lowerflt.c, fppeeps.c | 0x0045ae8f; 0x0045efdf, 0x0045f14a, 0x0045f16c |
 | schedmd.c | 0x0044956e, 0x0045c651, 0x0045cc5b |
 
-`c2match.py ~/opt/vc6/BIN/C2.DLL ~/opt/vc5/BIN/C2.EXE <rva>...` carries
+`c2match.py ~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL ~/opt/vc5/BIN/C2.EXE <rva>...` carries
 these VC6 routines over unchanged (RVA from 0x400000): pre-allocation pass
 1732f -> 1fc21, record creation 1193f -> 1d544, the sweep 188b6 -> 2a59f,
 worklist build 16f55 -> 321e1, sorted insert 15922 -> 32156, commit 169c9

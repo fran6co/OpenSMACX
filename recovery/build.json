@@ -2,7 +2,7 @@
   "schema_version": 1,
   "artifacts": "build/recovery/builds",
   "commands": [
-    {"argv": ["cmake", "-S", "{root}", "-B", "{build}", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DOPENSMACX_VERIFY_TABLES=ON", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON", "-DOPENSMACX_CAPTURE_COMPILES=ON", "-DCMAKE_EXE_LINKER_FLAGS_RELEASE:STRING=/DEBUG /DEBUGTYPE:CV,FIXUP /PDBTYPE:SEPT /OPT:REF /OPT:ICF /INCREMENTAL:NO"], "timeout": 120},
+    {"argv": ["cmake", "-S", "{root}", "-B", "{build}", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DOPENSMACX_HASH_CHECK=WARN", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON", "-DOPENSMACX_CAPTURE_COMPILES=ON", "-DCMAKE_EXE_LINKER_FLAGS_RELEASE:STRING=/DEBUG /DEBUGTYPE:CV,FIXUP /PDBTYPE:SEPT /OPT:REF /OPT:ICF /INCREMENTAL:NO"], "timeout": 120},
     {"argv": ["cmake", "--build", "{build}", "--parallel", "4"], "timeout": 3300}
   ],
   "outputs": [{"path": "OpenSMACX.exe", "format": "pe32-i386"},
@@ -14,7 +14,7 @@
   "compile_link": {
     "database": "compile_commands.json",
     "source_extensions": [".cpp"],
-    "directory": "CMakeFiles/OpenSMACX.dir",
+    "directory": "game/CMakeFiles/OpenSMACX.dir",
     "suffix": ".compile.json",
     "archive_members": [
       {"archive": "libs/jackal/jackal_tail.lib", "object": "libs/jackal/CMakeFiles/jackal_tail.dir/jackal.cpp.obj", "member": "libs/jackal/CMakeFiles/jackal_tail.dir/jackal.cpp.obj"},
@@ -93,8 +93,8 @@
     "link_files": "OpenSMACX.link.inputs.json",
     "link_log": "OpenSMACX.link.log"
   },
-  "inputs": ["CMakeLists.txt", "pyproject.toml", "uv.lock", "recovery/terrain_data.py", "recovery/environment/vc6-cl", "recovery/environment/vc6-link", "recovery/environment/vc6-lib", "recovery/environment/ml", "recovery/environment/wine.py", "recovery/environment/wine_link.py", "recovery/environment/wine_repro.py", "recovery/environment/wine_compile.py"],
+  "inputs": ["CMakeLists.txt", "pyproject.toml", "uv.lock", "recovery/terrain_data.py", "cmake/toolchain/vc6-cl", "cmake/toolchain/vc6-link", "cmake/toolchain/vc6-lib", "cmake/toolchain/ml", "cmake/toolchain/wine.py", "cmake/toolchain/wine_link.py", "cmake/toolchain/wine_repro.py", "cmake/toolchain/wine_compile.py"],
   "input_roots": ["game", "libs", "cmake"],
   "versioned_inputs": ["CMakeLists.txt"],
-  "environment": ["VC6_PREFIX", "VC6_ROOT", "VC6_INCLUDE", "VC6_LIB", "WINEARCH", "CL", "_CL_", "OPENSMACX_IMAGE", "ML_ROOT", "VC5_ROOT", "VC5_PREFIX"]
+  "environment": ["VC6_PREFIX", "VC6_ROOT", "VC6_INCLUDE", "VC6_LIB", "WINEARCH", "CL", "_CL_", "OPENSMACX_IMAGE", "ML_ROOT", "VC5SP3_ROOT", "VC6SP3_ROOT", "OPENSMACX_TOOLCHAIN", "XDG_CACHE_HOME"]
 }

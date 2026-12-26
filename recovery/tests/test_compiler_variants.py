@@ -78,7 +78,7 @@ def test_hidden_options_are_refused(variant_project, monkeypatch, name):
 
 @pytest.mark.parametrize("debug_flags", [(), ("/Z7",)])
 def test_real_guarded_vc6_replica_preserves_storage_and_observes_header_damage(variant_project, debug_flags):
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     from match_recovery.coff_preservation import compare_outside_functions
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is not installed")
@@ -87,7 +87,7 @@ def test_real_guarded_vc6_replica_preserves_storage_and_observes_header_damage(v
     source.write_text('#include "detail/value.h"\n#include <value.h>\n'
                       'namespace { int stored = LOCAL_VALUE; int slots[37]; }\n'
                       'int value(int n) { slots[n] = stored; return GLOBAL_VALUE + slots[n]; }\n')
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo", "--repro-root=" + str(root),
                "/I" + str(root / "support"), "/I" + str(root / "code"), "/FI" + str(root / "code/detail/value.h"))
     flags = ("/c", "/O2", "/Gy", *debug_flags)
@@ -136,8 +136,8 @@ def test_local_protocol_checks_original_identity_before_dispatch(variant_project
 @pytest.mark.parametrize("debug_flags", [(), ("/Z7",)])
 def test_real_vc6_replica_preserves_includes_lines_and_refuses_file_data_difference(variant_project, path_sensitive, debug_flags):
     root = variant_project
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
-    from recovery.environment.wine import VC6_ROOT
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is not installed")
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo", "/I" + str(root / "support"), "/I" + str(root / "code"))
@@ -155,8 +155,8 @@ def test_real_vc6_replica_preserves_includes_lines_and_refuses_file_data_differe
 
 def test_real_vc6_atomic_header_body_overlay_reaches_both_translation_units(variant_project):
     root = variant_project
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
-    from recovery.environment.wine import VC6_ROOT
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is not installed")
     (root / "code/model.h").write_text("struct Model { int value; };\n")
@@ -180,7 +180,7 @@ def test_real_vc6_atomic_header_body_overlay_reaches_both_translation_units(vari
 
 @pytest.mark.parametrize("debug_flags", [(), ("/Z7",)])
 def test_real_vc6_unnamed_namespace_replica_keeps_code_and_external_edges(variant_project, debug_flags):
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is not installed")
     root = variant_project
@@ -189,7 +189,7 @@ def test_real_vc6_unnamed_namespace_replica_keeps_code_and_external_edges(varian
     source.write_text('#include "helper.h"\nint external(int);\n'
                       "namespace { int stored = 3; int helper(int x) { return x + stored; } }\n"
                       "int value(int x) { Guard g; return external(helper(identity(x))); }\n")
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo")
     flags = ("/c", "/O2", "/Ob0", "/Gy", "/GX", *debug_flags)
     original = Coff(compile_object(source, command, flags))
@@ -212,7 +212,7 @@ def test_real_vc6_unnamed_namespace_replica_keeps_code_and_external_edges(varian
 @pytest.mark.parametrize("debug_flags", [(), ("/Z7",)])
 def test_real_vc6_preservation_tracks_exception_locations_not_numeric_names(variant_project, debug_flags):
     from match_recovery.coff_preservation import compare_outside_functions
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is not installed")
     root = variant_project
@@ -224,7 +224,7 @@ def test_real_vc6_preservation_tracks_exception_locations_not_numeric_names(vari
     # A new unused inline definition can renumber later exception labels without
     # emitting code or changing the already present int(int) function type.
     candidate = header.read_bytes() + b"inline int unused(int argument) { return argument; }\n"
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo")
     flags = ("/c", "/O2", "/Gy", "/GX", *debug_flags)
     baseline = Coff(compile_object(source, command, flags))
@@ -247,7 +247,7 @@ def test_real_vc6_preservation_tracks_exception_locations_not_numeric_names(vari
 @pytest.mark.parametrize("debug_flags", [(), ("/Z7",)])
 def test_real_vc6_root_jump_labels_preserve_exact_owned_locations(variant_project, debug_flags):
     from match_recovery.coff_preservation import compare_outside_functions
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is not installed")
     root = variant_project
@@ -259,7 +259,7 @@ def test_real_vc6_root_jump_labels_preserve_exact_owned_locations(variant_projec
                       "case 2: return external(31); case 3: return external(47);\n"
                       "case 4: return external(61); case 5: return external(79);\n"
                       "default: return external(97); } }\n")
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo")
     flags = ("/c", "/O2", "/Gy", *debug_flags)
     baseline = Coff(compile_object(source, command, flags))
@@ -285,7 +285,7 @@ def test_real_vc6_root_jump_labels_preserve_exact_owned_locations(variant_projec
 def test_real_vc6_scoped_removal_retains_implicit_runtime_requirements(variant_project, debug_flags):
     from match_recovery.coff_preservation import compare_outside_functions
     from match_recovery.model import Origin
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is not installed")
     root = variant_project
@@ -295,7 +295,7 @@ def test_real_vc6_scoped_removal_retains_implicit_runtime_requirements(variant_p
     source.write_text("int removed(int x) { return x + 1; }\n"
                       "double value(double x) { return x + 1.0; }\n"
                       "int retained(int x) { return x; }\n")
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo")
     flags = ("/c", "/O2", "/Gy", *debug_flags)
     baseline = Coff(compile_object(source, command, flags))
@@ -315,7 +315,7 @@ def test_real_vc6_scoped_removal_retains_implicit_runtime_requirements(variant_p
 
 
 def test_real_vc6_same_code_and_storage_cannot_hide_changed_member_type(variant_project):
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     from match_recovery.codeview import class_layout
     from match_recovery.codeview_identity import type_identity
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
@@ -324,7 +324,7 @@ def test_real_vc6_same_code_and_storage_cannot_hide_changed_member_type(variant_
     source = root / "code/unit.cpp"
     source.write_text("struct Model { int value; };\nModel instance;\n"
                       "int size() { return sizeof(Model); }\n")
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo")
     flags = ("/c", "/O2", "/Gy", "/Z7")
     original = Coff(compile_object(source, command, flags))
@@ -343,7 +343,7 @@ def test_real_vc6_deck_follows_nonvirtual_to_virtual_method_binding(variant_proj
     from match_recovery.model import Origin
     from match_recovery.tasks import Task, TaskStore
     from match_recovery.variants import measure_variants
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     from test_binary import pe_fixture
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is not installed")
@@ -380,7 +380,7 @@ def test_real_vc6_deck_follows_nonvirtual_to_virtual_method_binding(variant_proj
                                     "code/model.h": spelling} for name, spelling in (
                                         ("virtual", ["int value;", "virtual int get();"]),
                                         ("stale", ["int value;", "int get();"]))}}
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo")
     class LocalCompiler:
         def __call__(self, source, arguments, flags):
@@ -403,13 +403,13 @@ def test_real_vc6_deck_follows_nonvirtual_to_virtual_method_binding(variant_proj
 
 def test_real_vc6_historical_tree_excludes_new_include_shadow(variant_project):
     from match_recovery.source_replica import replica_snapshot
-    from recovery.environment.wine import VC6_ROOT
+    from cmake.toolchain.wine import VC6_ROOT
     if not (VC6_ROOT / "BIN/CL.EXE").is_file():
         pytest.skip("VC6 is not installed")
     root = variant_project
     source = root / "code/unit.cpp"
     source.write_bytes(source.read_bytes().replace(b"__FILE__", b'"stable"'))
-    wrapper = Path(__file__).resolve().parents[1] / "environment/wine.py"
+    wrapper = Path(__file__).resolve().parents[2] / "cmake/toolchain/wine.py"
     command = (sys.executable, str(wrapper), "--tool=cl", "/nologo", "/I" + str(root / "code"), "/I" + str(root / "support"))
     flags = ("/c", "/O2", "/Gy")
     files = {name: data for name, data in replica_snapshot(root, ("code", "support")).items() if data is not None}

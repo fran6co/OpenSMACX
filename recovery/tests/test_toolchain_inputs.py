@@ -3,7 +3,8 @@
 import pytest
 
 from recovery.environment.adapter import toolchain_inputs
-from recovery.environment import intrinsics, wine
+from cmake.toolchain import wine
+from recovery.environment import intrinsics
 
 
 @pytest.fixture(autouse=True)
@@ -15,20 +16,18 @@ def ordinary_frontend(monkeypatch, tmp_path):
     # The assembler is always a declared input, wherever ML_ROOT points.
     monkeypatch.setattr(wine, "ML_ROOT", tmp_path / "masm")
     # So is the VC5 compiler that builds the Caviar library objects.
-    monkeypatch.setattr(wine, "VC5_ROOT", tmp_path / "vc5")
-    monkeypatch.setattr(wine, "VC5SP3_BIN", tmp_path / "vc5" / "SP3BIN")
+    monkeypatch.setattr(wine, "VC5SP3_ROOT", tmp_path / "vc5sp3")
     # And the VC6 SP3 back end that builds the Jackal library objects.
     monkeypatch.setattr(wine, "VC6SP3_ROOT", tmp_path / "vc6sp3")
 
 
 def vc5(tmp_path):
-    return {"compiler-vc5": str(tmp_path / "vc5" / "BIN"),
-            "compiler-vc5sp3": str(tmp_path / "vc5" / "SP3BIN"),
+    return {"compiler-vc5sp3": str(tmp_path / "vc5sp3" / "BIN"),
             "compiler-vc6sp3": str(tmp_path / "vc6sp3" / "BIN")}
 
 
 def assembler(tmp_path):
-    return {"assembler": str(tmp_path / "masm" / "bin" / "ML.EXE")}
+    return {"assembler": str(tmp_path / "masm" / "BIN" / "ML.EXE")}
 
 
 def test_disabled_frontend_never_discovers_intrinsic_tools(monkeypatch, tmp_path):

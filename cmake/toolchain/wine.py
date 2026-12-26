@@ -2,12 +2,12 @@
 """Make VC6's CL.EXE usable as a CMake compiler from Linux.
 
 CMake drives a compiler with POSIX paths, and MSVC reads a leading `/` as the
-start of an OPTION - `/home/fran6co/...` parses as `/h`, `/o`, `/m`, and the
+start of an OPTION - `/home/user/...` parses as `/h`, `/o`, `/m`, and the
 compile fails in a way that looks nothing like a path problem. Wine already
 maps the filesystem at `Z:`, so the whole translation is: absolute POSIX path
 -> `Z:\\...` with backslashes, everything else through untouched.
 
-The same wrapper serves LINK.EXE and LIB.EXE, chosen by argv[0] or --tool,
+The same wrapper serves LINK.EXE and LIB.EXE, chosen by --tool,
 because they need the identical treatment and the identical environment.
 
 Matching needs the configured historical compiler and ABI, not the host's
@@ -25,58 +25,44 @@ from contextlib import ExitStack
 import os
 import json
 import re
+import shutil
 import signal
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-VC6_ROOT = Path(os.environ.get("VC6_ROOT", Path.home() / "opt" / "vc6"))
-VC6_PREFIX = Path(os.environ.get("VC6_PREFIX", VC6_ROOT / ".wineprefix"))
-TOOLS = {"cl": "CL.EXE", "link": "LINK.EXE", "lib": "LIB.EXE", "ml": "ML.EXE"}
-# MASM-dialect sources (user decision, 2026-11-07) go through Microsoft ML
-# 6.11d, run under the same Wine prefix as CL. It reproduces the original
-# _SELFMOD modules and uV decoder byte for byte, ALIGN fill and section flags
-# included; 6.12 and 6.13 fill ALIGN differently. It is a separate install
-# beside VC6; ~/opt/masm/<version>/PROVENANCE.md pins it.
-ML_ROOT = Path(os.environ.get("ML_ROOT", Path.home() / "opt" / "masm" / "6.11d"))
-# The AnimaTek Caviar/VOX library was compiled by Visual C++ 5.0 (CL 11.00.7022),
-# not VC6; see recovery/COMPILER_EVIDENCE.md, "Caviar library compiler". Its
-# recipes carry the explicit `--compiler=vc5` option, which selects the "cl5"
-# tool: VC5's CL.EXE under its own Wine prefix. Only the compiler binaries are
-# installed; the SDK/CRT headers stay VC6's. ~/opt/vc5/PROVENANCE.md pins it.
-VC5_ROOT = Path(os.environ.get("VC5_ROOT", Path.home() / "opt" / "vc5"))
-VC5_PREFIX = Path(os.environ.get("VC5_PREFIX", VC5_ROOT / "wineprefix"))
-TOOLS["cl5"] = "CL.EXE"
-# More exactly, by the VC5 SP3 compiler (C1/C1XX/C2 from Visual Studio 97 SP3,
-# CL.EXE driver unchanged): its first list-scheduling pass leaves the image's
-# x87 order where RTM's fills the stack; see recovery/COMPILER_EVIDENCE.md,
-# "Caviar library compiler". Recipes carry `--compiler=vc5sp3`, which selects
-# the "cl5sp3" tool: the SP3 binaries under the VC5 Wine prefix. The binaries
-# sit beside RTM's in ~/opt/vc5/SP3BIN (pinned by ~/opt/vc5/PROVENANCE.md), so
-# this names that directory rather than a root with a BIN below it.
-VC5SP3_BIN = Path(os.environ.get("VC5SP3_BIN", VC5_ROOT / "SP3BIN"))
-TOOLS["cl5sp3"] = "CL.EXE"
-# Jackal (JACKAL.LIB) was compiled with the VC6 SP3 back end: the image's Rich
-# header has 66 C++ objects at build 8447 beside 126 at RTM 8168, and a paired
-# whole-tree screen (2026-11-21) lost no Jackal function under SP3 while the
-# application lost 30. Its recipes carry `--compiler=vc6sp3`, which selects the
-# SP3 BIN (same CL.EXE driver, SP3 C1/C1XX/C2) with the unchanged VC6 SDK and
-# prefix. ~/opt/vc6sp3/PROVENANCE.md pins it.
-VC6SP3_ROOT = Path(os.environ.get("VC6SP3_ROOT", Path.home() / "opt" / "vc6sp3"))
-TOOLS["cl6sp3"] = "CL.EXE"
-COMPILER_OPTIONS = {"--compiler=vc5": "cl5", "--compiler=vc5sp3": "cl5sp3", "--compiler=vc6sp3": "cl6sp3"}
-ROOT_VARIABLES = {"ml": "ML_ROOT", "cl5": "VC5_ROOT", "cl5sp3": "VC5SP3_BIN", "cl6sp3": "VC6SP3_ROOT"}
+# The source tree is an input of the recovery checks; leave no bytecode in it.
+sys.dont_write_bytecode = True
+
+# SetupToolchain.cmake installs every tool in this folder. The per-tool
+# variables let recovery work try another copy.
+TOOLCHAIN = Path(os.environ.get("OPENSMACX_TOOLCHAIN") or Path(
+    os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "opensmacx" / "toolchain")
+VC6_ROOT = Path(os.environ.get("VC6_ROOT", TOOLCHAIN / "vc6"))
+# Jackal was compiled with the VC6 SP3 back end: the image's Rich header has 66
+# C++ objects at build 8447 beside 126 at 8168. The driver, headers and
+# libraries stay those of VC6.
+VC6SP3_ROOT = Path(os.environ.get("VC6SP3_ROOT", TOOLCHAIN / "vc6sp3"))
+# The Caviar library was compiled by Visual C++ 5.0 SP3, against VC6's headers;
+# see recovery/COMPILER_EVIDENCE.md, "Caviar library compiler".
+VC5SP3_ROOT = Path(os.environ.get("VC5SP3_ROOT", TOOLCHAIN / "vc5sp3"))
+# Microsoft ML 6.11d reproduces the original's assembly modules byte for byte;
+# 6.12 and 6.13 fill ALIGN differently.
+ML_ROOT = Path(os.environ.get("ML_ROOT", TOOLCHAIN / "ml"))
+VC6_PREFIX = Path(os.environ.get("VC6_PREFIX", TOOLCHAIN / "wineprefix"))
+# "wine32" is Debian's name for the 32-bit loader; elsewhere "wine" runs both.
+WINE = "wine32" if shutil.which("wine32") else "wine"
+TOOLS = {"cl": "CL.EXE", "link": "LINK.EXE", "lib": "LIB.EXE", "rc": "RC.EXE", "ml": "ML.EXE",
+         "cl5sp3": "CL.EXE", "cl6sp3": "CL.EXE"}
+# Recipes name another compiler explicitly.
+COMPILER_OPTIONS = {"--compiler=vc5sp3": "cl5sp3", "--compiler=vc6sp3": "cl6sp3"}
+ROOT_VARIABLES = {"ml": "ML_ROOT", "cl5sp3": "VC5SP3_ROOT", "cl6sp3": "VC6SP3_ROOT"}
 
 
 def tool_executable(tool: str) -> Path:
-    if tool == "ml":
-        return ML_ROOT / "bin" / TOOLS[tool]
-    if tool == "cl6sp3":
-        return VC6SP3_ROOT / "BIN" / TOOLS[tool]
-    if tool == "cl5sp3":
-        return VC5SP3_BIN / TOOLS[tool]
-    return (VC5_ROOT if tool == "cl5" else VC6_ROOT) / "BIN" / TOOLS[tool]
+    root = {"ml": ML_ROOT, "cl5sp3": VC5SP3_ROOT, "cl6sp3": VC6SP3_ROOT}.get(tool, VC6_ROOT)
+    return root / "BIN" / TOOLS[tool]
 
 
 def take_compiler(tool: str, arguments: list) -> tuple:
@@ -147,13 +133,13 @@ def require_initialized_prefix(prefix: Path) -> None:
     is a compile that gets killed or races another compile, Wine has already
     written .update-timestamp and the registry but not the system DLLs, and it
     never repairs the prefix afterwards: every later tool run fails with
-    "could not load kernel32.dll". Prefixes are provisioned by copying a
-    working one (cp -a), never by first use.
+    "could not load kernel32.dll". SetupToolchain.cmake creates the prefix;
+    parallel recovery slots are copies of a working one (cp -a).
     """
     if not (prefix / "drive_c" / "windows" / "system32" / "kernel32.dll").is_file():
         raise RuntimeError(
             f"Wine prefix {prefix} is missing or not fully initialized "
-            "(no system32/kernel32.dll); provision it by copying a working prefix with cp -a")
+            "(no system32/kernel32.dll); remove it and configure again, or copy a working prefix with cp -a")
 
 
 def run_tool(command: list, *, cwd=None, binary=False, explicit_compiler=False,
@@ -322,7 +308,6 @@ def sdk_search_paths(variable: str, default: Path) -> tuple[Path, ...]:
 
 
 # The tool this process runs; the VC5 compiler keeps its own Wine prefix.
-ACTIVE_TOOL = "cl"
 
 
 def environment() -> dict:
@@ -339,8 +324,10 @@ def environment() -> dict:
     return dict(
         {key: value for key, value in os.environ.items() if key.upper() not in {"LINK", "_LINK_"}},
         LINK="", _LINK_="",
-        WINEPREFIX=str(VC5_PREFIX if ACTIVE_TOOL in ("cl5", "cl5sp3") else VC6_PREFIX),
+        WINEPREFIX=str(VC6_PREFIX),
         WINEDEBUG=os.environ.get("WINEDEBUG", "-all"),
+        # The tools draw nothing, and a host graphics driver may write to their output.
+        VK_DRIVER_FILES="/dev/null", VK_ICD_FILENAMES="/dev/null",
         INCLUDE=";".join("Z:" + str(part).replace("/", "\\") for part in include),
         LIB=";".join("Z:" + str(part).replace("/", "\\") for part in library),
     )
@@ -446,7 +433,7 @@ def write_depfile(executable, arguments: list, path: str, target: str) -> None:
     """
     kept = [a for a in arguments if not a.startswith(DEP_PASS_DROP)]
     finished = run_tool(
-        ["wine32", str(executable), "/nologo", "/E"] + [translate(a) for a in kept])
+        [WINE, str(executable), "/nologo", "/E"] + [translate(a) for a in kept])
     seen, ordered = set(), []
     for name in LINE_DIRECTIVE.findall(finished.stdout):
         # cl escapes the separators inside the directive, so `Z:\\a\\b.h`.
@@ -519,7 +506,7 @@ def assemble(executable: Path, arguments: list) -> int:
         # searches the source's own directory, then /I directories in order.
         words.insert(0, "/I" + str(source.parent))
         translated = [translate(word) for word in words]
-        finished = run_tool(["wine32", str(executable), *translated], explicit_assembler=True)
+        finished = run_tool([WINE, str(executable), *translated], explicit_assembler=True)
     for line in finished.stdout.splitlines():
         if line.strip() and not ASSEMBLER_SUMMARY.match(line.strip()):
             print(line)
@@ -563,8 +550,6 @@ def _main(argv: list, stack: ExitStack) -> int:
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 3
-    global ACTIVE_TOOL
-    ACTIVE_TOOL = selected
     executable = tool_executable(selected)
     native_link_crt = tool == "link" and "--vc6-link-runtime" in arguments
     if native_link_crt:
@@ -588,7 +573,8 @@ def _main(argv: list, stack: ExitStack) -> int:
     arguments, dep_target, dep_file = take_depfile(arguments)
     frontends = [word for word in arguments if word.startswith("--frontend=")]
     if frontends:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        toolchain = Path(__file__).resolve().parent
+        sys.path[:0] = [str(toolchain), str(toolchain.parents[1] / "recovery/environment")]
         from intrinsics import OPTION, compile as intrinsic_compile
         if tool != "cl" or selected != "cl" or frontends != [OPTION] or link_diagnostics is not None:
             print("unsupported or repeated explicit compiler frontend", file=sys.stderr)
@@ -625,7 +611,7 @@ def _main(argv: list, stack: ExitStack) -> int:
                 hidden = directory / SDK_NAME
                 return hidden if hidden.is_symlink() else None
             def preprocess(words, directory):
-                result = run_tool(["wine32", str(executable), *map(translate, words)],
+                result = run_tool([WINE, str(executable), *map(translate, words)],
                                   cwd=directory, binary=True, explicit_compiler=True,
                                   include=view_include(directory))
                 # /E emits a filename echo and may diagnose an explicitly
@@ -682,7 +668,7 @@ def _main(argv: list, stack: ExitStack) -> int:
         scratch.write("\n".join(f'"{a}"' for a in translated) + "\n")
         scratch.close()
         translated = ["@" + windows_path(scratch.name)]
-    command = ["wine32", str(executable)] + translated
+    command = [WINE, str(executable)] + translated
     input_capture = None
     if link_diagnostics is not None:
         # Keep standalone CMake entry points usable without importing project

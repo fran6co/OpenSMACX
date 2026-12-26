@@ -1429,12 +1429,12 @@ def run_trace(a, S, work, srcpath, tag, extra):
     if build == 'sp3':
         TS = S + '/sp3'
         if not os.path.exists(TS + '/vc6t/BIN/C2REAL.DLL'):
-            sys.exit('SP3 unit: build the traced SP3 copy first: VC6_ROOT=~/opt/vc6sp3 ./build.sh %s/sp3 <lane> '
+            sys.exit('SP3 unit: build the traced SP3 copy first: VC6_ROOT=~/.cache/opensmacx/toolchain/vc6sp3 ./build.sh %s/sp3 <lane> '
                      '(or copy %s/vc6t/BIN/C2.DLL, the proxy, over %s/sp3/vc6t/BIN/C2.DLL)' % (S, S, S))
     if build == 'vc5':
         TS = S + '/vc5'
         if not os.path.exists(TS + '/vc5t/BIN/C2REAL.EXE'):
-            sys.exit('VC5 unit: build the traced VC5 SP3 copy first: mkdir -p %s/src5/BIN && cp ~/opt/vc5/SP3BIN/* %s/src5/BIN/ && '
+            sys.exit('VC5 unit: build the traced VC5 SP3 copy first: mkdir -p %s/src5/BIN && cp ~/.cache/opensmacx/toolchain/vc5sp3/BIN/* %s/src5/BIN/ && '
                      'VC5_SRC=%s/src5 ../vc5trace/build.sh %s <lane>' % (TS, TS, TS, TS))
     if getattr(a, 'walk_forward', False):
         if build != 'rtm':
@@ -1449,9 +1449,9 @@ def run_trace(a, S, work, srcpath, tag, extra):
         if os.path.exists(q): os.remove(q)
     if build == 'vc5':   # C2.EXE in its own process: the launcher stands in for it and loads C5TRACE.DLL (../vc5trace)
         lane = os.environ['VC6TRACE_LANE']
-        env = dict(os.environ, VC5TRACE=w(cfg), VC5SP3_BIN=TS + '/vc5t/BIN', VC5_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, lane),
+        env = dict(os.environ, VC5TRACE=w(cfg), VC5SP3_ROOT=TS + '/vc5t',
                    VC6_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, lane))
-        p = subprocess.run([ROOT + '/recovery/environment/vc6-cl'] + cmd, cwd=work, capture_output=True, text=True, env=env)
+        p = subprocess.run([ROOT + '/cmake/toolchain/vc6-cl'] + cmd, cwd=work, capture_output=True, text=True, env=env)
     else:
         if os.environ.get('VC6TRACE_STREAM'):
             tp = os.environ.get('VC6TRACE_TO_PASS'); mf = float(os.environ.get('VC6TRACE_MIN_FREE_GB', '4'))

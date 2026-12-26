@@ -10,8 +10,8 @@ import sys
 import pytest
 
 from match_recovery.compile_file_evidence import verify_compile_files
-from recovery.environment import wine, wine_compile
-from recovery.environment.wine_repro import ReproducibleCompile
+from cmake.toolchain import wine, wine_compile
+from cmake.toolchain.wine_repro import ReproducibleCompile
 
 
 def observed_text(source, header):

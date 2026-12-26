@@ -17,12 +17,12 @@ function level first, then places each hook inside its matched function:
   uv run python c5match.py func <rtm-rva>...      matched VC5 function of RTM functions
 
 The output is a proposal: vc5_map.json holds only hand-checked entries (each read against the side-by-side code;
-see README "VC5 (round 30)"). Images: ~/opt/vc6/BIN/C2.DLL, ~/opt/vc5/SP3BIN/C2.EXE (read only)."""
+see README "VC5 (round 30)"). Images: ~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL, ~/.cache/opensmacx/toolchain/vc5sp3/BIN/C2.EXE (read only)."""
 import sys, os, re, bisect, difflib, collections, pickle, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '../vc6alloc'))
 import c2db, c2match
-RTM = os.path.expanduser('~/opt/vc6/BIN/C2.DLL'); VC5 = os.path.expanduser('~/opt/vc5/SP3BIN/C2.EXE')
+RTM = os.path.expanduser('~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL'); VC5 = os.path.expanduser('~/.cache/opensmacx/toolchain/vc5sp3/BIN/C2.EXE')
 SEEDS = {0x20610: 0x16e6a, 0x1431d: 0xee1d, 0x159af: 0x1a985, 0x16715: 0x1b785, 0x169c9: 0x1ba2b, 0x2159b: 0x1beb8,
          0x15308: 0x1a6f8, 0x3f2b7: 0x33c72}   # serving loop, weight pass, range/choose, scores, commit, splits, emission walk
 R32 = {'al': 'eax', 'ah': 'eax', 'ax': 'eax', 'bl': 'ebx', 'bh': 'ebx', 'bx': 'ebx', 'cl': 'ecx', 'ch': 'ecx', 'cx': 'ecx',

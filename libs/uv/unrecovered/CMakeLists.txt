@@ -6,6 +6,7 @@
 # The lost movie library object was loaded before the movie player's own first
 # object, so it needs an archive ahead of uv.
 add_library(uv_unrecovered STATIC movie_stream_open.cpp)
-target_compile_options(uv_unrecovered PRIVATE
-    "/W4" "--repro-root=${PROJECT_SOURCE_DIR}" "/Gy"
+opensmacx_recovered_sources(uv_unrecovered)
+opensmacx_force_compat_header(uv_unrecovered)
+target_compile_options(uv_unrecovered PRIVATE "/Gy"
     "$<$<CONFIG:Release,RelWithDebInfo>:/O2>")

@@ -14,17 +14,15 @@ from match_recovery.records import parse_json
 def toolchain_inputs():
     # Locations and environment defaults are compiler interaction, not package
     # policy. Keep these consistent with the actual compile/link wrapper.
-    from recovery.environment.wine import ML_ROOT, VC5_ROOT, VC5SP3_BIN, VC6_ROOT, VC6SP3_ROOT, sdk_search_paths
+    from cmake.toolchain.wine import ML_ROOT, VC5SP3_ROOT, VC6_ROOT, VC6SP3_ROOT, sdk_search_paths
     from recovery.environment.intrinsics import toolchain_inputs as intrinsic_inputs
     intrinsic = intrinsic_inputs()
-    files = {**intrinsic["files"], "assembler": str((ML_ROOT / "bin" / "ML.EXE").resolve())}
+    files = {**intrinsic["files"], "assembler": str((ML_ROOT / "BIN" / "ML.EXE").resolve())}
     return {"schema_version": 1, "files": files, "directories": {
         **intrinsic["directories"],
         "compiler": str((VC6_ROOT / "BIN").resolve()),
-        # VC5 RTM (`--compiler=vc5`); no recipe selects it since Caviar moved to SP3.
-        "compiler-vc5": str((VC5_ROOT / "BIN").resolve()),
         # Caviar's library objects compile with VC5 SP3 (`--compiler=vc5sp3`).
-        "compiler-vc5sp3": str(VC5SP3_BIN.resolve()),
+        "compiler-vc5sp3": str((VC5SP3_ROOT / "BIN").resolve()),
         # Jackal's library objects compile with the VC6 SP3 back end (`--compiler=vc6sp3`).
         "compiler-vc6sp3": str((VC6SP3_ROOT / "BIN").resolve()),
         **{f"include-{index}": str(path) for index, path in enumerate(
@@ -60,7 +58,7 @@ def main():
                 from recovery.environment.recipe import application_command
                 command = tuple(application_command(root, source))
             else:
-                command = (sys.executable, str(root / "recovery/environment/wine.py"), "--tool=cl", "/nologo")
+                command = (sys.executable, str(root / "cmake/toolchain/wine.py"), "--tool=cl", "/nologo")
         if request.tree_files is not None:
             data = compile_overlay(root, source, request.tree_files, command, request.flags, tree_roots=request.tree_roots)
         else:

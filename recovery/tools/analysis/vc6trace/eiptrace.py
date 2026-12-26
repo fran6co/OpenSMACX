@@ -7,10 +7,10 @@ instruction inside the back end) and summarise it.
   uv run python eiptrace.py diff  <eipA> <eipB> [--funcs]  : addresses (or callees) executed in one trace only,
                                                              and count differences
   uv run python eiptrace.py dis   <rva> [n]                : disassemble n instructions (screen only)
-C2 defaults to ~/opt/vc6/BIN/C2.DLL (read only); VC6TRACE_C2 overrides."""
+C2 defaults to ~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL (read only); VC6TRACE_C2 overrides."""
 import sys, os, struct, array, collections, argparse
 import capstone
-C2 = os.environ.get('VC6TRACE_C2', os.path.expanduser('~/opt/vc6/BIN/C2.DLL'))
+C2 = os.environ.get('VC6TRACE_C2', os.path.expanduser('~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL'))
 class Image:
     def __init__(self, path=C2):
         d = self.d = open(path, 'rb').read()

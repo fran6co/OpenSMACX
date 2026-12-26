@@ -32,7 +32,7 @@ operand-sort and the x87 pass below were found (one declaration added before the
 
 ## Addresses (RVA from 0x00400000, VC5 RTM C2.EXE)
 
-Carried over from VC6 by `../vc6trace/c2match.py ~/opt/vc6/BIN/C2.DLL ~/opt/vc5/BIN/C2.EXE --hooks`
+Carried over from VC6 by `../vc6trace/c2match.py ~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL ~/opt/vc5/BIN/C2.EXE --hooks`
 (22 of 64 hook addresses have a unique counterpart; the rest of the colourer, the weight pass, the register
 pick, stack packing and cross-jumping are different code and were re-read by tracing):
 

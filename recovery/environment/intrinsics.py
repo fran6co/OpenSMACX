@@ -14,8 +14,8 @@ import subprocess
 import sys
 
 if __package__:
-    from .wine_repro import ReproducibleCompile, _path
-    from .wine_compile import capture_before, capture_after, stamp
+    from cmake.toolchain.wine_repro import ReproducibleCompile, _path
+    from cmake.toolchain.wine_compile import capture_before, capture_after, stamp
 else:
     from wine_repro import ReproducibleCompile, _path
     from wine_compile import capture_before, capture_after, stamp

@@ -6,7 +6,7 @@ VC back end by its neighbourhood (normalised instruction n-grams: addresses and 
 every hook address and every function entry of the first image that has a unique counterpart; an address with
 no unique neighbourhood is interpolated when the nearest matched instructions before and after it, at most 0x80
 away, are shifted by the same amount.
-Run: uv run python c2match.py ~/opt/vc6/BIN/C2.DLL ~/opt/vc6sp3/BIN/C2.DLL --hooks"""
+Run: uv run python c2match.py ~/.cache/opensmacx/toolchain/vc6/BIN/C2.DLL ~/.cache/opensmacx/toolchain/vc6sp3/BIN/C2.DLL --hooks"""
 import sys, os, re, bisect
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 if os.environ.get('VC6TRACE_HOME'): sys.path.append(os.environ['VC6TRACE_HOME'])

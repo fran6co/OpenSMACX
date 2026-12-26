@@ -35,7 +35,7 @@ import sys, os, re, json, subprocess, argparse, struct, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(HERE + '/../../../..')
 MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
-VC6 = os.environ.get('VC6_ROOT', os.path.expanduser('~/opt/vc6'))
+VC6 = os.environ.get('VC6_ROOT', os.path.expanduser('~/.cache/opensmacx/toolchain/vc6'))
 
 def win(p): return 'Z:' + os.path.abspath(p).replace('/', '\\')
 
@@ -73,7 +73,7 @@ def capture(S, src, cmd=None, flags='/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7', lane=None, 
                VC6_PREFIX=MAIN + '/.opensmacx/wine/worker-%d' % lane)
     if skip_c2: env['VC6IL_SKIP'] = '1'
     else: env.pop('VC6IL_SKIP', None)
-    p = subprocess.run([ROOT + '/recovery/environment/vc6-cl', '/B2' + win(dll)] + cmd, cwd=keep, env=env,
+    p = subprocess.run([ROOT + '/cmake/toolchain/vc6-cl', '/B2' + win(dll)] + cmd, cwd=keep, env=env,
                        capture_output=True, text=True)
     files = [f for f in os.listdir(keep) if re.match(r'^[a-z]?\d+[a-z]{2}$', f)]
     if not files: sys.exit('no IL kept: ' + p.stdout[-1500:] + p.stderr[-800:])
