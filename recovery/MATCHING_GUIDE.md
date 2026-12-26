@@ -648,6 +648,23 @@ raw field access where the original used inline accessors.
   original's count modulo 64, to its residue set, and the whole header stack
   (vc6_compat.h alone is 1,334 symbols, windows.h 16,655 lean or 41,878 full)
   only matters modulo 64. So pads are alignment, not missing declarations.
+- **The headers already declare the right number of symbols (measured
+  2026-12-26).** Adding 0 to 63 unused `extern int` lines to every unit leaves
+  only a few values that keep each count-sensitive function exact: 2 of 64 for
+  NetDaemon::synch and probe, 1 for enemy_move, 9 for base_kill. Zero is good
+  for all of them at once, so the total is the original's. The odd declarations
+  that keep it (the five shadowed colours in game.h, two in messagewin.h, the
+  spare parameter in heap.h, the local in basebutton.h, the per-unit guards in
+  dialog.h and listbox.h) each stand where a real declaration is missing.
+  Replace them, do not just delete them. Position counts too: a declaration
+  added in another header fixes some functions and breaks others.
+  Tried without success: all 255 combinations of those eight clean-ups; the
+  same with declarations found in the Mac build that we lack (only
+  AutoSound::check_and_play, SpriteBox::get_num_items, read_tamp_list and
+  filefind_set_alternate are missing). Closest: remove the five colours, drop
+  the listbox.h guard and add one declaration in flatbutton.h or basepop.h.
+  That leaves 11 functions different, among them upgrade, custom_planet and
+  goody_box.
 - **Unit boundaries from the image (measured 2026-11-19, `analysis/tumap.py`).**
   Our files are already in image order, so "adjacent in .text and in the
   literal run" holds for every neighbouring pair and proves nothing. What
