@@ -235,35 +235,40 @@ endif()
 # - Both headers record 1999-12-20 20:30:55 UTC.
 # - The resources end with this piece of an ownership notice.
 # - protect_imports.py: the import table was rewritten.
-set(resource_tail)
-if(OPENSMACX_ICON)
-    set(resource_tail --resource-tail "property of their respective owners")
-endif()
-option(OPENSMACX_REQUIRE_IMAGE_PATCHES
-       "Fail the build when a declared post-link image patch cannot be applied" OFF)
-add_custom_command(TARGET OpenSMACX POST_BUILD
-    COMMAND ${OPENSMACX_RUN_PYTHON} -m match_recovery apply-image-patches
-            --root "${PROJECT_SOURCE_DIR}"
-            --exe "$<TARGET_FILE:OpenSMACX>"
-            --map "${PROJECT_BINARY_DIR}/OpenSMACX.map"
-            --out "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe"
-            --pe-timestamp 0x385e91ff
-            ${resource_tail}
-            --summary
-            "$<IF:$<BOOL:${OPENSMACX_REQUIRE_IMAGE_PATCHES}>,--summary,--warn-only>"
-    COMMAND ${OPENSMACX_RUN_PYTHON} "${PROJECT_SOURCE_DIR}/recovery/tools/protect_imports.py"
-            "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe"
-            "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe"
-    BYPRODUCTS "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe"
-    COMMENT "Applying the declared post-link image patches"
-    VERBATIM)
+# A build with debug information is not meant to be identical and stays as it is.
+set(program "$<TARGET_FILE:OpenSMACX>")
+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT CMAKE_EXE_LINKER_FLAGS_RELEASE MATCHES "/DEBUG")
+    set(program "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe")
+    set(resource_tail)
+    if(OPENSMACX_ICON)
+        set(resource_tail --resource-tail "property of their respective owners")
+    endif()
+    option(OPENSMACX_REQUIRE_IMAGE_PATCHES
+           "Fail the build when a declared post-link image patch cannot be applied" OFF)
+    add_custom_command(TARGET OpenSMACX POST_BUILD
+        COMMAND ${OPENSMACX_RUN_PYTHON} -m match_recovery apply-image-patches
+                --root "${PROJECT_SOURCE_DIR}"
+                --exe "$<TARGET_FILE:OpenSMACX>"
+                --map "${PROJECT_BINARY_DIR}/OpenSMACX.map"
+                --out "${program}"
+                --pe-timestamp 0x385e91ff
+                ${resource_tail}
+                --summary
+                "$<IF:$<BOOL:${OPENSMACX_REQUIRE_IMAGE_PATCHES}>,--summary,--warn-only>"
+        COMMAND ${OPENSMACX_RUN_PYTHON} "${PROJECT_SOURCE_DIR}/recovery/tools/protect_imports.py"
+                "${program}"
+                "${program}"
+        BYPRODUCTS "${program}"
+        COMMENT "Applying the declared post-link image patches"
+        VERBATIM)
 
-opensmacx_check_result(OpenSMACX "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe")
+    opensmacx_check_result(OpenSMACX "${program}")
+endif()
 
 # Starts the program in the game's folder, which is only read from.
 if(OPENSMACX_GAME_DIR)
     add_custom_target(run
-        COMMAND "${OPENSMACX_WINE}" "${PROJECT_BINARY_DIR}/OpenSMACX.patched.exe"
+        COMMAND "${OPENSMACX_WINE}" "${program}"
         DEPENDS OpenSMACX
         WORKING_DIRECTORY "${OPENSMACX_GAME_DIR}"
         USES_TERMINAL VERBATIM)
