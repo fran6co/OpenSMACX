@@ -4098,60 +4098,33 @@ extern uint32_t FactionDiplomacyFlags[MaxPlayerNum];
 // save_game is declared by the real game owner header.
 void __cdecl crash_landing(int faction_id);
 
+// Inferred: code that control_turn repeats. As inlines, all four together give its inline budget in the image.
+// hide_console only forwards a call, so it is the least certain. The names are ours.
+static inline void draw_frame(RECT *frame) {
+    MainInterfaceGlobal.Buffer::box_sprite(frame, &BoxKinds[21]);
+    expand_rect(frame, -3, -3);
+    MainInterfaceGlobal.Buffer::box_sprite(frame, &BoxKinds[18]);
+}
+
+static inline void hide_console() {
+    ConsoleGlobal.Win::hide();
+}
+
+static inline void uncover_console() {
+    ConsoleInfoWin.set_timer_suppression(0);
+    ConsoleGlobal.cover_window_.Win::hide();
+    ConsoleStatusWin.on_redraw();
+    WorldClimateWorldWin.redraw_flags_ |= 4;
+}
+
+static inline void exit_turn_loop() {
+    ExitTurnLoop = 1;
+    GameRestartQueued = 0;
+}
+
 // ORIGINAL: 0x005275B0 ?control_turn@@YAXXZ 0x005275B0-0x00528E94;0x0065D6DD-0x0065DB67 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:6167e270cb6ddcd091b2294560a31b1ec1372cef:src/unrecovered/005275b0.cpp: full original identity/spans and useful historical findings", "ConsoleInfoWin original object7AD2A0 owns suppression memberAC at7AD34C; native527A70/527C9E set1/0; init4592A0 and timer_proc459150 confirm ownership.", "OfferResetCells, PendingDiplomacyFlags and FactionDiplomacyFlags retain original flattened indexing through their actual typed owners.", "Initial text at93AA04/08/0C is proven loader-zero and only read by observed consumers; one-byte source bounds are lower-bound interpretations, not claims of complete original capacity or absence of indirect writers.", "Complete native cleanup-route review supports one real Popup owner; matching and exceptional cleanup restoration remain unfinished.", "recovery/tasks/control-turn-owner-oct5.json", "recovery/tests/test_control_turn_actual_source.py"], "reason": "Recover complete turn orchestration through existing genuine application owners and automatic Popup lifetime. Preserve original branch ordering and error behavior; all primary and exceptional spans remain restoration obligations, not a claim of current native lifetime/byte/runtime equivalence."}
 // TRIED: mismatch #11 near prologue (xor vs push) - popup/end_game_pop declared as real C++ locals rather than the original's staggered same-slot vtable-poke construction; the "big dialog" tail (Dialogs/Spot/ListBox/CheckBox/EditGroup/ SpriteBox/StringStruct x2/Sprite) is reached by raw offset casts into BasePop's own dialogs_/spot_/sprite_ members, not by a modelled derived class - faithful call order/args, not byte fidelity. Main loop, faction dispatch, diplomacy/ tech/council logic transcribed directly from the disasm.
-// WORKAROUND(inline): dead /Ob2 spend. The image tears its first return site
-// (end_of_game(1)) and the shared ExitTurnLoop/end_of_game(0) site down
-// shallower than this body otherwise does (calls ~FlatButton 0x00406880 and
-// keeps ~Dialogs 0x00406910 out of line there; per-site depths 5,5,6,6,7+13,
-// 7+13,7+18). The five expand_rect insets before the password loop supply
-// the spend two probes there used to; two expansions after the faction loop
-// keep 7+13 at the sixth site (none: 7+18). The second site (save failed,
-// ExitTurnLoop set) needs seven one-if expansions in the gap between it and
-// the next return (any position in that gap; six or fewer, or fewer branchy
-// probes, change nothing): teardown decisions start at the first return after
-// the last spend region, so spend there makes the earlier site shallower.
-// Eight in that gap and one after the faction loop (instead of seven and two)
-// give the image's StringStruct depth at the 0x005289A0..0x00528A26 site
-// (remove_all called directly, no ~StringStruct call); the one call that
-// still differs is the last site's ~RadioButton (0x00528CB9, out of line in
-// the image, expanded to close() here). Any expansion counts as one step,
-// whatever its body, so no count lands between these two; the site after the
-// faction loop is now control_turn_closing_spend, whose charge fixes that call.
-// Their original spending call sites are unknown.
-static inline int control_turn_spend(int k) { if (k == 1) k = 2; return k; }
-// WORKAROUND(inline): charged dead spend standing in for an unidentified
-// inline expansion between the last faction-loop return and the closing
-// teardown (2026-11-25 r42-a). The closing ~Popup teardown had more room than
-// the image's: its ~Dialogs copy expanded ~RadioButton to close() where the
-// image calls ~RadioButton (0x00528CB9). Its own charge (not its count) is
-// the lever: 34 or fewer one-line ifs change nothing, 38-100 give all seven
-// teardowns the image's split, 115 make the closing ~Dialogs a call.
-// The arm content is also a value-number-count stand-in (BACKEND 65.1): it
-// sets how many numbers the function creates, not the charge. Measured
-// (w1 r12): 0..64 assigning arms (the rest `{}`) all give 127 fe rows, so no
-// key-order site of control_turn depends on it.
-static inline int control_turn_closing_spend(int x)
-{
-    if (x == 0) x = 1; if (x == 1) x = 4; if (x == 2) x = 7; if (x == 3) x = 10;
-    if (x == 4) x = 13; if (x == 5) x = 16; if (x == 6) x = 19; if (x == 7) x = 22;
-    if (x == 8) x = 25; if (x == 9) x = 28; if (x == 10) x = 31; if (x == 11) x = 34;
-    if (x == 12) x = 37; if (x == 13) x = 40; if (x == 14) x = 43; if (x == 15) x = 46;
-    if (x == 16) x = 49; if (x == 17) x = 52; if (x == 18) x = 55; if (x == 19) x = 58;
-    if (x == 20) x = 61; if (x == 21) x = 64; if (x == 22) x = 67; if (x == 23) x = 70;
-    if (x == 24) x = 73; if (x == 25) x = 76; if (x == 26) x = 79; if (x == 27) x = 82;
-    if (x == 28) x = 85; if (x == 29) x = 88; if (x == 30) x = 91; if (x == 31) x = 94;
-    if (x == 32) x = 97; if (x == 33) x = 100; if (x == 34) x = 103; if (x == 35) x = 106;
-    if (x == 36) x = 109; if (x == 37) x = 112; if (x == 38) x = 115; if (x == 39) x = 118;
-    if (x == 40) x = 121; if (x == 41) x = 124; if (x == 42) x = 127; if (x == 43) x = 130;
-    if (x == 44) x = 133; if (x == 45) x = 136; if (x == 46) x = 139; if (x == 47) x = 142;
-    if (x == 48) x = 145; if (x == 49) x = 148; if (x == 50) x = 151; if (x == 51) x = 154;
-    if (x == 52) x = 157; if (x == 53) x = 160; if (x == 54) x = 163; if (x == 55) x = 166;
-    if (x == 56) x = 169; if (x == 57) x = 172; if (x == 58) x = 175; if (x == 59) x = 178;
-    if (x == 60) x = 181; if (x == 61) x = 184; if (x == 62) x = 187; if (x == 63) x = 190;
-    return x;
-}
 void __cdecl control_turn() {
     int retry_count = 0;
     Popup popup;
@@ -4218,25 +4191,15 @@ void __cdecl control_turn() {
 
                     RECT frame;
                     frame = MainInterfaceGlobal.status_left_rect_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
-                    expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
+                    draw_frame(&frame);
                     frame = MainInterfaceGlobal.status_right_rect_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
-                    expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
+                    draw_frame(&frame);
                     frame = MainInterfaceGlobal.status_hit_rect_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
-                    expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
+                    draw_frame(&frame);
                     frame = MainInterfaceGlobal.tutorial_bounds_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
-                    expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
+                    draw_frame(&frame);
                     frame = MainInterfaceGlobal.message_bounds_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[21]);
-                    expand_rect(&frame, -3, -3);
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
+                    draw_frame(&frame);
                     frame = MainInterfaceGlobal.date_rect_;
                     MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
 
@@ -4268,15 +4231,9 @@ void __cdecl control_turn() {
                                 if (ExitTurnLoop != 0) {
                                     return;
                                 }
-                                // WORKAROUND(inline): see control_turn_spend.
-                                control_turn_spend(30); control_turn_spend(31);
-                                control_turn_spend(32); control_turn_spend(33);
-                                control_turn_spend(34); control_turn_spend(35);
-                                control_turn_spend(36); control_turn_spend(37);
                             } else {
-                                ExitTurnLoop = 1;
-                                GameRestartQueued = 0;
-                                ConsoleGlobal.Win::hide();
+                                exit_turn_loop();
+                                hide_console();
                                 return;
                             }
                         } else {
@@ -4296,9 +4253,8 @@ void __cdecl control_turn() {
                                     if (++retry_count >= 3) {
                                         GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
                                         save_game(0);
-                                        ConsoleGlobal.Win::hide();
-                                        ExitTurnLoop = 1;
-                                        GameRestartQueued = 0;
+                                        hide_console();
+                                        exit_turn_loop();
                                         return;
                                     }
                                 }
@@ -4322,15 +4278,9 @@ void __cdecl control_turn() {
                                     break;
                                 }
                             }
-                            ConsoleInfoWin.set_timer_suppression(0);
-                            ConsoleGlobal.cover_window_.Win::hide();
-                            ConsoleStatusWin.on_redraw();
-                            WorldClimateWorldWin.redraw_flags_ |= 4;
+                            uncover_console();
                         } else {
-                            ConsoleInfoWin.set_timer_suppression(0);
-                            ConsoleGlobal.cover_window_.Win::hide();
-                            ConsoleStatusWin.on_redraw();
-                            WorldClimateWorldWin.redraw_flags_ |= 4;
+                            uncover_console();
                         }
 
                         WorldClimateWorldWin.show_all();
@@ -4471,7 +4421,6 @@ void __cdecl control_turn() {
                     return;
                 }
             }
-            control_turn_closing_spend(20); // WORKAROUND(inline): see control_turn_closing_spend
             if (human_turn_shown == 0) {
                 ConsoleGlobal.human_turn();
             }
