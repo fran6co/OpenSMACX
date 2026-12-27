@@ -3474,23 +3474,6 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
     return 0;
 }
 
-// WORKAROUND(inline): dead /Ob2 budget probe, not recovered code. The image's
-// size_of_planet teardowns call ~StringList/~Scroll out of line at the menu-
-// failure and success returns but expand them at the custom-map returns
-// (0x0058D072, 0x0058D248, 0x0058D3F7, 0x0058D5BB); sixteen two-test
-// expansions at entry reproduce that EH topology exactly (a single 32-test
-// chain did too); eight do with size_of_planet_number below. The original
-// spent the same budget on inline calls not yet
-// identified.
-static inline int size_of_planet_budget_probe(int x)
-{
-    if (x == 0) x = 7;
-    if (x == 1) x = 8;
-    return x;
-}
-
-
-
 // WORKAROUND(decl): size_of_planet's two custom-size "StringTemp = number"
 // runs as one inline helper (no out-of-line copy in the image; name and home
 // unknown). Its /Ob2 cost replaces six of the sixteen entry probes above
@@ -3506,12 +3489,6 @@ static inline void size_of_planet_number(int value, char *number) {
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058ced0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
 // TRIED: real Popup/SetupWin RAII locals with Popup::start()'s six args re-derived from push order (p1 is the fixed 0x9b8aa8 char* buffer, not the GraphicWin* - this is backwards from what an earlier sibling function assumed), plus text_open/text_get/text_item/EditGroup::edit/ prefs_get/X_pop/Path::init argument order verified against raw disasm; compiles, MISMATCH #24 (past the prologue and into the item-list loop - likely the itemNum2/itemCount stack array layout or the loop bound).
 int __cdecl size_of_planet(int mode) {
-    size_of_planet_budget_probe(1001);  // WORKAROUND(inline)
-    size_of_planet_budget_probe(1002);  // WORKAROUND(inline)
-    size_of_planet_budget_probe(1003);  // WORKAROUND(inline)
-    size_of_planet_budget_probe(1004);  // WORKAROUND(inline)
-    size_of_planet_budget_probe(1005);  // WORKAROUND(inline)
-    size_of_planet_budget_probe(1006);  // WORKAROUND(inline)
     Popup popup;
     SetupWin setup;
     popup.start("WORLDSIZE", mode != 2 ? 0x40 : 0);
@@ -3589,12 +3566,8 @@ int __cdecl size_of_planet(int mode) {
             }
             int custom_width = atoi(ParseStrBuffer[0].str);
             int custom_height = atoi(ParseStrBuffer[1].str);
-            if (custom_width >= 0x10) {
-                if (custom_width > 0x100) custom_width = 0x100;
-            } else custom_width = 0x10;
-            if (custom_height >= 0x10) {
-                if (custom_height > 0x100) custom_height = 0x100;
-            } else custom_height = 0x10;
+            custom_width = range(custom_width, 0x10, 0x100);
+            custom_height = range(custom_height, 0x10, 0x100);
             if (custom_width > 0x80 || custom_height > 0x80) {
                 if (X_pop("VERYLARGEMAP", 0) != 0) {
                     return 1;
