@@ -80,4 +80,8 @@ set_property(SOURCE caviar_angles.cpp caviar_scene.cpp caviar_dispatch.cpp cavia
 get_target_property(_caviar_asm_sources caviar SOURCES)
 list(FILTER _caviar_asm_sources INCLUDE REGEX "\\.asm$")
 set_property(SOURCE ${_caviar_asm_sources} APPEND PROPERTY OBJECT_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/caviar_selfmod.inc")
+    "${CMAKE_CURRENT_SOURCE_DIR}/caviar_selfmod.inc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/caviar_part_1_clipped.inc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/caviar_part_1_contained.inc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/caviar_part_2_clipped.inc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/caviar_part_2_contained.inc")

@@ -29,9 +29,9 @@ typedef unsigned char uint8_t;
 #include "caviar_cpu.h"
 
 // Shared renderer state preceding the projection window.
-// 0x009C0828: rect.right * 2, the right bound of the two-pixel renderers
+// 0x009C0828: rect.right * 2, the right bound of the 16-bit renderers
 // (0x665CD2 and 0x6673B2 `shl eax,1; mov [0x9C0828],eax`; compared at
-// 0x665E8B). The one-pixel renderers keep rect.right at 0x009C0A10.
+// 0x665E8B). The 8-bit renderers keep rect.right at 0x009C0A10.
 // RECOVERY_OBJECT: v4 0x009C0828 ?vox_clip_right_doubled_@@3HA target _vox_right_bound_doubled
 int32_t vox_right_bound_doubled;
 
