@@ -104,8 +104,8 @@ class Popup : public BasePop {
   // MEASURED inline (0x0043EF70): custom_my_faction's inlined editor_who copy
   // calls this out of line while standalone editor_who calls the six-argument
   // start directly - only a budget-limited header inline gives both.
-  void start(char *a1, const char *a2, int a3, char *a4, int a5) {
-    start(a1, a2, a3, a4, a5, nullptr);
+  int start(char *a1, const char *a2, int a3, char *a4, int a5) {
+    return start(a1, a2, a3, a4, a5, nullptr);
   }
   // Header inlines in the original; probe and communicate keep calls to the
   // out-of-line copies at 0x005A5990 / 0x00559040 (markers in apopup.cpp).
@@ -145,9 +145,9 @@ class Popup : public BasePop {
 // popup's owned sprite and show it (0x0040550A in POP2, 0x0048C2B5 in popp).
 // Both write the same block on a picture-file PARAMETER with an `int size[2]`
 // whose height lands below the width. Written out, POP2 expands its last
-// ~FlatButton teardown where the image calls it and popp needed ten dead
-// budget probes; with the block as an inline owner POP2 is byte-exact and
-// popp needs six. The literal-file sites (sat_attack, supply_options, probe,
+// ~FlatButton teardown where the image calls it and popp called the wrong
+// destructors; with the block as an inline owner both match.
+// The literal-file sites (sat_attack, supply_options, probe,
 // call_council...) are written out: the image pushes two separate copies of
 // the file name there (0x687150 / 0x687160 in sat_attack), so no one-parameter
 // owner. NetMsg::pop and popb keep the block written out: with this owner

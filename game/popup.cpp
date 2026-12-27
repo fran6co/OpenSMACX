@@ -58,21 +58,24 @@ void __cdecl parse_it(char *file_name, const char *section) {
     }
 }
 
-// WORKAROUND(inline): zero-code budget stand-in for popp's missing inline
-// spend. The image calls ~BasePop (0x004064D0), the second ~FlatButton and
-// ~GraphicWin out of line; without spend ours expands all of ~BasePop. Ten
-// three-if expansions (anywhere in the body) reproduced the image's 7-state
-// teardown and its call sequence exactly (the earlier six 6-if chains did
-// too); with the picture block as the popup_load_picture owner (popup.h) six
-// remain. Round 40 (2026-11-25): four four-if expansions give the same
-// result (16 ifs; 2x8, 3x6, 6x3 or 9x2 also do). The rest of the original's
-// spend is not identified.
-static inline int popp_budget(int x) {
-    if (x == 0) x = 7;
-    if (x == 1) x = 8;
-    if (x == 2) x = 9;
-    if (x == 3) x = 10;
-    return x;
+// WORKAROUND(inline): the names are ours. popp calls the second ~FlatButton out
+// of line only if both of these are functions. The Mac's popp opens each script
+// and closes it at once, and makes the same two range tests before it reads the
+// faction's flags. The mode is a parameter because the game stores "rb" twice.
+static inline int file_exists(const char *name, const char *mode) {
+    FILE *file = fopen(name, mode);
+    if (file) {
+        fclose(file);
+        return 1;
+    }
+    return 0;
+}
+
+static inline int is_alien_faction(int faction) {
+    if (faction > 0 && faction < 8 && (Players[faction].rule_flags & RFLAG_ALIEN)) {
+        return 1;
+    }
+    return 0;
 }
 
 // ORIGINAL: 0x0048C0A0 ?popp@@YAHPADPBDHPBDP6AHXZ@Z 0x0048C0A0-0x0048C31F;0x006582E0-0x00658337 BYTE_EXACT
@@ -82,55 +85,27 @@ static inline int popp_budget(int x) {
 int __cdecl popp(LPCSTR caption, LPCSTR label, int flags, LPCSTR picture,
                  int (__cdecl *callback)()) {
     Popup popup;
-    popp_budget(1000); popp_budget(1001); popp_budget(1002); popp_budget(1003); // WORKAROUND(inline)
-    if (strcmp(caption, ScriptPopupFile) == 0
-        || strcmp(caption, "SCRIPT.txt") == 0) {
-        char *alternative;
-        FILE *file;
-        if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) {
-            if (ExpansionEnabled) {
-                file = fopen("alienIscript.txt", "rb");
-                if (file) {
-                    fclose(file);
-                    alternative = PopupStartAltFile1;
-                } else {
-                    popup.start(const_cast<char *>(caption), label, -1,
-                                nullptr, flags);
-                    goto shown;
-                }
-            } else {
-                popup.start(const_cast<char *>(caption), label, -1, nullptr,
-                            flags);
-                goto shown;
+    if (strcmp(caption, ScriptPopupFile) && strcmp(caption, "SCRIPT.txt")) {
+        popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
+    } else if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) && ExpansionEnabled) {
+        if (file_exists("alienIscript.txt", "rb")) {
+            if (popup.start(PopupStartAltFile1, label, -1, nullptr, flags)) {
+                popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
             }
         } else {
-            if (ExpansionEnabled && PopupDialogFactionID > 0
-                && PopupDialogFactionID < 8
-                && (Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN)) {
-                file = fopen("alienuscript.txt", "rb");
-                if (file) {
-                    fclose(file);
-                    alternative = PopupStartAltFile2;
-                } else {
-                    popup.start(const_cast<char *>(caption), label, -1,
-                                nullptr, flags);
-                    goto shown;
-                }
-            } else {
-                popup.start(const_cast<char *>(caption), label, -1, nullptr,
-                            flags);
-                goto shown;
-            }
+            popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
         }
-        if (popup.start(alternative, label, -1, nullptr, flags, nullptr) != 0) {
-            popup.start(const_cast<char *>(caption), label, -1, nullptr,
-                        flags);
+    } else if (ExpansionEnabled && is_alien_faction(PopupDialogFactionID)) {
+        if (file_exists("alienuscript.txt", "rb")) {
+            if (popup.start(PopupStartAltFile2, label, -1, nullptr, flags)) {
+                popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
+            }
+        } else {
+            popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
         }
     } else {
-        popup.start(const_cast<char *>(caption), label, -1, nullptr,
-                    flags);
+        popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
     }
-shown:
     if (picture) {
         popup_load_picture(popup, picture);
     }

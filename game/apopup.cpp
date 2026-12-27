@@ -1450,7 +1450,7 @@ Purpose: The five-argument start form, forwarding to the six-argument one with
 // ORIGINAL: 0x0043EF70 ?start@Popup@@QAEXPADPBDHPADH@Z 0x0043EF70-0x0043EF92 BYTE_EXACT
 // compile_context game/deswin.cpp
 // body libs/jackal/popup.h
-// symbol    ?start@Popup@@QAEXPADPBDH0H@Z
+// symbol    ?start@Popup@@QAEHPADPBDH0H@Z
 // size      34 bytes
 // prototype void (__thiscall ?start@Popup@@QAEXPADPBDHPADH@Z)(Popup* this, int8* srcFileID, int8* sectionID, int, int8*, int)
 // callers   5   call targets   1

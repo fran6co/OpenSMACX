@@ -3245,7 +3245,7 @@ int Console::editor_who(int default_faction, int first_faction) {
 static inline int editor_who_inline(int default_faction, int first_faction) {
     Popup popup;
     PopupStylePreset = 6;
-    void (Popup::*const start5)(char *, const char *, int, char *, int) = &Popup::start;
+    int (Popup::*const start5)(char *, const char *, int, char *, int) = &Popup::start;
     (popup.*start5)(PopupStartCaption, editor_who_title(), -1, 0, 0x40);
     for (int faction = first_faction; faction < MaxPlayerNum; ++faction) {
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
