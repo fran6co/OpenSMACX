@@ -21,8 +21,9 @@ programmers would not have written, kept because they produce the right code.
 
 ## Next steps
 
-1. **Retest the other workarounds** against the dearer `ClassList::next_entry`, which freed `Net::choose_service`. The
-   guide, section 2.5, "How to land a dearer header helper", describes the method.
+1. **`AlphaNet::pick_service`** is 9 rows off without its `pick_service_probe(0)`. It uses the same list as
+   `Net::choose_service`, which a dearer `ClassList::next_entry` freed. The guide, section 2.5, "How to land a dearer
+   header helper", describes the method.
 2. **Other helpers that look too cheap:** a dearer `offset_rect` (`libs/jackal/win.h`) fixes `Win::show`; a dearer
    `label_get`, `paren_on` or `table_text` fixes `editor_edit_veh`. Each breaks about 7 to 19 other functions.
 3. **`fake_calls.py`** shows that many fake calls hide destructors of `Popup` members, such as `FlatButton` and
@@ -32,6 +33,8 @@ programmers would not have written, kept because they produce the right code.
 Already tried without success:
 
 - respelling one function at a time, for the 41 functions with fake calls
+- `pick_service`: other spellings of `seek_pos`, `num` and `current_entry`, alone and up to three together
+- `undo_each.py` after the `next_entry` change: no mark became unnecessary
 - `search_rewrites.py 6 30`: 29 workarounds that change few instructions, none solved
 
 ## How to work
