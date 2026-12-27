@@ -665,6 +665,17 @@ raw field access where the original used inline accessors.
   the listbox.h guard and add one declaration in flatbutton.h or basepop.h.
   That leaves 11 functions different, among them upgrade, custom_planet and
   goody_box.
+- **Header text sets the output order (2026-12-27).** The order in which VC6 emits
+  compiler-made functions (thunks, deleting destructors) follows how much memory
+  the headers used, hardly where they used it. The code stays the same, but the
+  link moves. In a shared header, an identifier that is new to the unit moves it,
+  and so does one of more than about 6 letters. Renaming one identifier the same
+  way everywhere, to 6 letters or fewer, does not. This is why the empty methods
+  are called `stub<n>`. Template bodies appear to count by their tokens.
+- **Lead: `ClassList::next_entry` is too cheap.** With `if (head_ == 0) return 0;`
+  and the rest in an `else`, or with the counter increment as its own statement,
+  `Net::choose_service` is exact without its `picker_spend(0)`. No other function
+  changes, but the output order does, so this has not landed.
 - **Unit boundaries from the image (measured 2026-11-19, `analysis/tumap.py`).**
   Our files are already in image order, so "adjacent in .text and in the
   literal run" holds for every neighbouring pair and proves nothing. What
