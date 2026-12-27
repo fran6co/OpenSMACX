@@ -371,6 +371,7 @@ void UV2Player::show_post_movie_text() {
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns 0.
 // ORIGINAL: 0x004BF380 ?UNK4@UV2Player@@QAEHXZ 0x004BF380-0x004BF383 BYTE_EXACT
+// symbol    ?stub4@UV2Player@@QAEHXZ
 // size      3 bytes
 // prototype int (__thiscall ?UNK4@UV2Player@@QAEHXZ)(UV2Player* this)
 // callers   0   call targets   0
@@ -380,7 +381,7 @@ Purpose: Unknown; the legacy implementation is a constant return that returns 0.
 Return Value: 0
 Status: Complete
 */
-int UV2Player::UNK4() {
+int UV2Player::stub4() {
     return 0;
 }
 

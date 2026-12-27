@@ -150,6 +150,7 @@ int SetupWin::scale_to_height(int pos) {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 // ORIGINAL: 0x004ADAD0 ?UNK3@SetupWin@@QAEHH@Z 0x004ADAD0-0x004ADAD5 BYTE_EXACT
+// symbol    ?stub3@SetupWin@@QAEHH@Z
 // size      5 bytes
 // prototype int (__thiscall ?UNK3@SetupWin@@QAEHH@Z)(SetupWin* this, int)
 // callers   0   call targets   0
@@ -159,13 +160,14 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 Return Value: 0, always
 Status: Complete
 */
-int SetupWin::UNK3(int) {
+int SetupWin::stub3(int) {
     return 0;
 }
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 // ORIGINAL: 0x004ADAE0 ?UNK4@SetupWin@@QAEHH@Z 0x004ADAE0-0x004ADAE5 BYTE_EXACT
+// symbol    ?stub4@SetupWin@@QAEHH@Z
 // size      5 bytes
 // prototype int (__thiscall ?UNK4@SetupWin@@QAEHH@Z)(SetupWin* this, int)
 // callers   0   call targets   0
@@ -175,7 +177,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 Return Value: 0, always
 Status: Complete
 */
-int SetupWin::UNK4(int) {
+int SetupWin::stub4(int) {
     return 0;
 }
 

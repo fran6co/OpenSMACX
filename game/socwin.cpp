@@ -236,6 +236,7 @@ void SocialWin::reset() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x004AEF00 ?UNK2@SocialWin@@QAEXXZ 0x004AEF00-0x004AEF01 BYTE_EXACT
+// symbol    ?stub2@SocialWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK2@SocialWin@@QAEXXZ)(SocialWin* this)
 // callers   0   call targets   0
@@ -245,7 +246,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void SocialWin::UNK2() {
+void SocialWin::stub2() {
 }
 
 // ORIGINAL: 0x004AEF10 ?exit@SocialWin@@QAEXXZ 0x004AEF10-0x004AF10C BYTE_EXACT
@@ -1277,6 +1278,7 @@ void SocialWin::draw_mouseover() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x004B1790 ?UNK3@SocialWin@@QAEXXZ 0x004B1790-0x004B1791 BYTE_EXACT
+// symbol    ?stub3@SocialWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK3@SocialWin@@QAEXXZ)(SocialWin* this)
 // callers   0   call targets   0
@@ -1286,7 +1288,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void SocialWin::UNK3() {
+void SocialWin::stub3() {
 }
 
 /*

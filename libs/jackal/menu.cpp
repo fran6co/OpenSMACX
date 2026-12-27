@@ -354,6 +354,7 @@ int Menu::add_separator(int menu_id, int item_id) {
 Purpose: Legacy stub; the original body returns 0 without reading its
          arguments.
 // ORIGINAL: 0x005FB1C0 ?UNK2@Menu@@QAEHH@Z 0x005FB1C0-0x005FB1C5 BYTE_EXACT
+// symbol    ?stub2@Menu@@QAEHH@Z
 // size      5 bytes
 // prototype int (__thiscall ?UNK2@Menu@@QAEHH@Z)(Menu* this, int)
 // callers   0   call targets   0
@@ -362,7 +363,7 @@ Purpose: Legacy stub; the original body returns 0 without reading its
 // calls     (none)
 Status: Complete
 */
-int Menu::UNK2(int) {
+int Menu::stub2(int) {
     return 0;
 }
 
@@ -387,6 +388,7 @@ Purpose: Find the menu whose id matches and forward the item id to its
          PullDown. An unknown menu answers 0xB, and so does a table that runs
          out before matching.
 // ORIGINAL: 0x005FB1D0 ?UNK3@Menu@@QAEHHH@Z 0x005FB1D0-0x005FB224 BYTE_EXACT
+// symbol    ?stub3@Menu@@QAEHHH@Z
 // size      84 bytes
 // prototype int (__thiscall ?UNK3@Menu@@QAEHHH@Z)(Menu* this, int, int)
 // callers   0   call targets   1
@@ -396,12 +398,12 @@ Purpose: Find the menu whose id matches and forward the item id to its
 Return Value: PullDown::UNK2's, or 0xB when no entry matches
 Status: Complete
 */
-int Menu::UNK3(int menu_id, int item_id) {
+int Menu::stub3(int menu_id, int item_id) {
     const int index = id_to_index(menu_id);
     if (index == -1) {
         return 0xB;
     }
-    return entries_[index].pull_down->UNK2(item_id);
+    return entries_[index].pull_down->stub2(item_id);
 }
 
 
@@ -409,6 +411,7 @@ int Menu::UNK3(int menu_id, int item_id) {
 Purpose: Legacy stub; the original body returns 0 without reading its
          arguments.
 // ORIGINAL: 0x005FB230 ?UNK4@Menu@@QAEHHHH@Z 0x005FB230-0x005FB235 BYTE_EXACT
+// symbol    ?stub4@Menu@@QAEHHHH@Z
 // size      5 bytes
 // prototype int (__thiscall ?UNK4@Menu@@QAEHHHH@Z)(Menu* this, int, int, int)
 // callers   0   call targets   0
@@ -417,7 +420,7 @@ Purpose: Legacy stub; the original body returns 0 without reading its
 // calls     (none)
 Status: Complete
 */
-int Menu::UNK4(int, int, int) {
+int Menu::stub4(int, int, int) {
     return 0;
 }
 
@@ -428,6 +431,7 @@ Purpose: Find the menu whose id matches and forward three arguments to its
          PullDown. An unknown menu answers 0xB, and so does a table that runs
          out before matching.
 // ORIGINAL: 0x005FB240 ?UNK5@Menu@@QAEHHHHH@Z 0x005FB240-0x005FB29E BYTE_EXACT
+// symbol    ?stub5@Menu@@QAEHHHHH@Z
 // size      94 bytes
 // prototype int (__thiscall ?UNK5@Menu@@QAEHHHHH@Z)(Menu* this, int, int, int, int)
 // callers   0   call targets   1
@@ -437,12 +441,12 @@ Purpose: Find the menu whose id matches and forward three arguments to its
 Return Value: PullDown::UNK3's, or 0xB when no entry matches
 Status: Complete
 */
-int Menu::UNK5(int menu_id, int item_id, int value, int option) {
+int Menu::stub5(int menu_id, int item_id, int value, int option) {
     const int index = id_to_index(menu_id);
     if (index == -1) {
         return 0xB;
     }
-    return entries_[index].pull_down->UNK3(item_id, value, option);
+    return entries_[index].pull_down->stub3(item_id, value, option);
 }
 
 

@@ -1663,18 +1663,18 @@ int __stdcall net_group_player_callback(unsigned long player_id,
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0062EE80 nullsub_261 0x0062EE80-0x0062EE81 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0062EE80-0x0062EE81 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0062EE20 sub_62ee20 (src/net_class.cpp) and 0x0062EEA0 ?send_group@Net@@QAEHPAXHJH@Z (src/net_class.cpp)"]}
-// symbol    ?nullsub_261@@YAXXZ
+// symbol    ?unused_stub_261@@YAXXZ
 // kind      game
-void __cdecl nullsub_261() {
+void __cdecl unused_stub_261() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0062EE90 nullsub_262 0x0062EE90-0x0062EE91 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0062EE90-0x0062EE91 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0062EE20 sub_62ee20 (src/net_class.cpp) and 0x0062EEA0 ?send_group@Net@@QAEHPAXHJH@Z (src/net_class.cpp)"]}
-// symbol    ?nullsub_262@@YAXXZ
+// symbol    ?unused_stub_262@@YAXXZ
 // kind      game
-void __cdecl nullsub_262() {
+void __cdecl unused_stub_262() {
 }
 
 // Group callback evidence: NetPlayer.sending_ is the acknowledgement flag
@@ -3170,9 +3170,9 @@ fail:
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x00631A10 nullsub_256 0x00631A10-0x00631A11 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00631A10-0x00631A11 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x00631050 sub_631050 (src/net_session_picker.cpp) and 0x00631A20 ?get_player_name@Net@@QAEPADK@Z (src/net_class.cpp); sub_631050 is bound as Net::session_picker_dialog, so the surrounding band is Net (net_class.cpp)"]}
-// symbol    ?nullsub_256@@YAXXZ
+// symbol    ?unused_stub_256@@YAXXZ
 // kind      game
-void __cdecl nullsub_256() {
+void __cdecl unused_stub_256() {
 }
 
 

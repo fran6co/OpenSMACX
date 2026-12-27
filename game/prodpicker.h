@@ -46,9 +46,9 @@ class ProdPicker : public GraphicWin {
   int selected_action() const { return selected_action_; }
   // The destructor closes picker behavior before its typed members tear down.
   ~ProdPicker();
-  int UNK1(int pos);
+  int stub1(int pos);
   void on_mouse_move(int x, int y);
-  void UNK3(int);
+  void stub3(int);
   void show(int visible);
   void hide();
   void close();

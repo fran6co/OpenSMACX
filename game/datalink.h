@@ -80,10 +80,10 @@ class Datalink : public GraphicWin, public SubInterface {
   void show_topic(unsigned int category, int facility);
   void push_history(int category, int facility);
   void pop_history();
-  void UNK6();
+  void stub6();
   void show_blurb(char *file, char *section);
-  void UNK8();
-  void UNK9();
+  void stub8();
+  void stub9();
   void close();
   void on_left_click(int a1, int a2) override;
   void on_group_clicked(int a1, int a2) override;

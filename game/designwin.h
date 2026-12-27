@@ -125,7 +125,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   void select_name();
   // Source-owned body closes the window; C++ owns member/base teardown.
   ~DesignWin();
-  void UNK1();
+  void stub1();
   void on_iface_left_down(int, int);
   void on_mouse_leave(int x, int y);
   void on_iface_right_down(int, int);

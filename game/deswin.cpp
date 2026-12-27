@@ -1132,6 +1132,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x004345C0 ?UNK1@DesignWin@@QAEXXZ 0x004345C0-0x004345C1 BYTE_EXACT
+// symbol    ?stub1@DesignWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK1@DesignWin@@QAEXXZ)(DesignWin* this)
 // callers   0   call targets   0
@@ -1141,7 +1142,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void DesignWin::UNK1() {
+void DesignWin::stub1() {
 }
 
 // Later pinned caller/callee review: stop at 0x00616730 overwrites ECX on

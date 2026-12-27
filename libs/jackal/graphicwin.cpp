@@ -434,7 +434,7 @@ int GraphicWin::reinitialize(int x, int y, int width, int height,
         frame_noncaption_middle_ = GraphicWin::default_noncaption_middle_;
     }
 
-    int result = Win::UNK1(x, y, width, height, caption, flags, parent, menu, border);
+    int result = Win::stub1(x, y, width, height, caption, flags, parent, menu, border);
     if (result == 0) {
         graphic_owner_ = this;
         compute_min_size();
@@ -463,9 +463,9 @@ int GraphicWin::reinitialize(int x, int y, int width, int height,
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x005D5240 nullsub_224 0x005D5240-0x005D5241 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x005D5240-0x005D5241 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x005D50F0 sub_5d50f0 (src/graphicwin.cpp) and 0x005D5250 ?fill@GraphicWin@@QAEXH@Z (src/graphicwin.cpp)"]}
-// symbol    ?nullsub_224@@YAXXZ
+// symbol    ?unused_stub_224@@YAXXZ
 // kind      game
-void __cdecl nullsub_224() {
+void __cdecl unused_stub_224() {
 }
 
 // USER32!InvalidateRect - called directly (see GraphicWin::redraw below).

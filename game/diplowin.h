@@ -79,9 +79,9 @@ class DiploWin : public GraphicWin, public SubInterface {
   int on_iface_dialog_back_draw(GraphicWin *) override;
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) override;
   void clear_offers(int offer_side);
-  void UNK5();
+  void stub5();
   void clear_offer_states();
-  void UNK4(int);
+  void stub4(int);
   void on_iface_left_click(int xCoord, int yCoord);
   void on_iface_left_up(int xCoord, int yCoord);
   void on_iface_right_click(int x, int y);

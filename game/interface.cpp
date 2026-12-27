@@ -1018,6 +1018,7 @@ void __cdecl main_interface_timer_callback(int timer_id, void *context) {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x0045C280 ?UNK1@MainInterface@@QAEXH@Z 0x0045C280-0x0045C283 BYTE_EXACT
+// symbol    ?stub1@MainInterface@@QAEXH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK1@MainInterface@@QAEXH@Z)(MainInterface* this, int)
 // callers   0   call targets   0
@@ -1027,7 +1028,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void MainInterface::UNK1(int) {
+void MainInterface::stub1(int) {
 }
 
 // ORIGINAL: 0x0045C290 ?restore_back@MainInterface@@QAEXH@Z 0x0045C290-0x0045C393 FILE BYTE_EXACT
@@ -1102,6 +1103,7 @@ void MainInterface::redraw_complete() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0045C5B0 ?UNK2@MainInterface@@QAEXXZ 0x0045C5B0-0x0045C5B1 BYTE_EXACT
+// symbol    ?stub2@MainInterface@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK2@MainInterface@@QAEXXZ)(MainInterface* this)
 // callers   0   call targets   0
@@ -1111,7 +1113,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void MainInterface::UNK2() {
+void MainInterface::stub2() {
 }
 
 // ORIGINAL: 0x0045C5C0 ?on_scrolling@MainInterface@@QAEXHH@Z 0x0045C5C0-0x0045C5F4 FILE BYTE_EXACT
@@ -3427,6 +3429,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0045EB60 ?UNK3@MainInterface@@QAEXXZ 0x0045EB60-0x0045EB61 BYTE_EXACT
+// symbol    ?stub3@MainInterface@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK3@MainInterface@@QAEXXZ)(MainInterface* this)
 // callers   0   call targets   0
@@ -3436,11 +3439,12 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void MainInterface::UNK3() {
+void MainInterface::stub3() {
 }
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0045EB70 ?UNK4@MainInterface@@QAEXXZ 0x0045EB70-0x0045EB71 BYTE_EXACT
+// symbol    ?stub4@MainInterface@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK4@MainInterface@@QAEXXZ)(MainInterface* this)
 // callers   0   call targets   0
@@ -3450,5 +3454,5 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void MainInterface::UNK4() {
+void MainInterface::stub4() {
 }

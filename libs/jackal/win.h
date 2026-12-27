@@ -386,30 +386,13 @@ class Win : public AutoSound {
   int get_lbutton_state();
   void on_mousewheel_up_horz(int delta);
   void on_mousewheel_down_vert(int delta);
-  // Historical EVIDENCE-FREE review (2026-08-25): UNK1, UNK5, UNK6 and UNK7
-  // remain without authenticated semantic names. The old UNK9 no-caller
-  // observation is historical and superseded by the setter-entry/consumer
-  // evidence documented beside its source definition; it is not proof of an
-  // original name or signature.
-  // At that review:
-  //   - the image records NO caller for UNK5, UNK6 or UNK7, and the
-  //     one it records for UNK1 is this declaration's own reference;
-  //   - none of the reviewed methods occupies a slot in Win's 88-entry
-  //     vtable at 0x0066FDD0, so that table supplies no dispatch names for
-  //     them either;
-  //   - docs/recovery/behaviour-member-names.csv has no entry for any;
-  //   - UNK9's catalogue body only wrote Scroll::field_2148_ on both bars.
-  // Current Scroll::field_2148_ consumers in mouse-move and button-pressed
-  // paths use the callback type above. That supports this source-level API
-  // interpretation, not the original method/member spelling.
-  // UNK1, UNK5 and UNK6 are stubs in the image too - UNK1 is `xor eax,eax;
-  // ret 0x24`, nine arguments discarded. A name invented to satisfy the
-  // census would be a false statement that outlives whoever wrote it; the
-  // house rule is that a body which cannot lose its scaffold name is a
-  // finding, not a style problem. This is the finding.
-  int UNK1(int a, int b, int c, int d, int e, int f, int g, int h, int i);
-  int UNK5();
-  int UNK6(int a);
+  // Methods named stub<n> are empty in the image; their original names are
+  // unknown. Nothing in the image refers to stub5, stub6 or stub7. stub1 is
+  // called only by GraphicWin::reinitialize, with the window's own arguments.
+  // Keep names in shared headers this short: see MATCHING_GUIDE 2.5.
+  int stub1(int a, int b, int c, int d, int e, int f, int g, int h, int i);
+  int stub5();
+  int stub6(int a);
   Win();
 
   // STATIC, not the `QAA` member the census reconstructs: the body at
@@ -990,7 +973,7 @@ class Win : public AutoSound {
   // byte ptr`. Measured on 0x005F1660.
   // NOT a member, and the parameter names below are the proof. Declared
   // here only until the free form lands; see window.cpp.
-  void UNK7(int x, int y, int width, int height);
+  void stub7(int x, int y, int width, int height);
   // STATIC, and the receiver was the catalogue's invention. `QAG` is a
   // __stdcall member, whose `this` is a STACK parameter at [esp+4] - and
   // the body reads exactly that and passes it to GetWindowLongA while

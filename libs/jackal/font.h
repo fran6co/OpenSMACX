@@ -28,18 +28,12 @@
   */
 class Font {
  public:
-  // UNK1 IS EVIDENCE-FREE, measured 2026-08-25 rather than left unfinished. The
-  // image records no caller for 0x00618F30; the mangled name is `QAE`, so
-  // it is not virtual and no dispatch names it either; and the body is a
-  // stub - `mov eax,1; ret 0x10`, four arguments discarded. Nothing here
-  // can say what it was called, and a name invented to clear a census is a
-  // false statement that outlives whoever wrote it.
-  int UNK1(int, int, int, int);
+  // Empty in the image (returns 1), and nothing there refers to it.
+  int stub1(int, int, int, int);
   Font(); // 00618EA0
   Font(LPSTR font_name, int height, int style); // 00618EC0
   ~Font(); // 00618EE0
 
-  // int UNK1(int, int, int, int) { return 1; } // no direct references
   int init(LPCSTR font_name, int height, int style);
   int init(LPCSTR file, LPCSTR font_name, int height, int style);
  private:

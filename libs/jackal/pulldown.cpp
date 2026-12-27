@@ -304,6 +304,7 @@ int PullDown::add_separator(int id) {
 Purpose: Legacy stub; the original body returns 8 without reading its
          arguments.
 // ORIGINAL: 0x005F8C90 ?UNK2@PullDown@@QAEHH@Z 0x005F8C90-0x005F8C98 BYTE_EXACT
+// symbol    ?stub2@PullDown@@QAEHH@Z
 // size      8 bytes
 // prototype int (__thiscall ?UNK2@PullDown@@QAEHH@Z)(PullDown* this, int)
 // callers   1   call targets   0
@@ -312,7 +313,7 @@ Purpose: Legacy stub; the original body returns 8 without reading its
 // calls     (none)
 Status: Complete
 */
-int PullDown::UNK2(int) {
+int PullDown::stub2(int) {
     return 8;
 }
 
@@ -321,6 +322,7 @@ int PullDown::UNK2(int) {
 Purpose: Legacy stub; the original body returns 8 without reading its
          arguments.
 // ORIGINAL: 0x005F8CA0 ?UNK3@PullDown@@QAEHHHH@Z 0x005F8CA0-0x005F8CA8 BYTE_EXACT
+// symbol    ?stub3@PullDown@@QAEHHHH@Z
 // size      8 bytes
 // prototype int (__thiscall ?UNK3@PullDown@@QAEHHHH@Z)(PullDown* this, int, int, int)
 // callers   1   call targets   0
@@ -329,7 +331,7 @@ Purpose: Legacy stub; the original body returns 8 without reading its
 // calls     (none)
 Status: Complete
 */
-int PullDown::UNK3(int, int, int) {
+int PullDown::stub3(int, int, int) {
     return 8;
 }
 
@@ -1495,6 +1497,7 @@ void PullDown::on_mouse_leave(int, int) {
 Purpose: Legacy stub; the original body returns 1 without reading its
          arguments.
 // ORIGINAL: 0x005FA750 ?UNK5@PullDown@@QAEHXZ 0x005FA750-0x005FA756 BYTE_EXACT
+// symbol    ?stub5@PullDown@@QAEHXZ
 // size      6 bytes
 // prototype int (__thiscall ?UNK5@PullDown@@QAEHXZ)(PullDown* this)
 // callers   0   call targets   0
@@ -1503,7 +1506,7 @@ Purpose: Legacy stub; the original body returns 1 without reading its
 // calls     (none)
 Status: Complete
 */
-int PullDown::UNK5() {
+int PullDown::stub5() {
     return 1;
 }
 
@@ -1512,6 +1515,7 @@ int PullDown::UNK5() {
 Purpose: Legacy stub; the original body returns 1 without reading its
          arguments.
 // ORIGINAL: 0x005FA760 ?UNK6@PullDown@@QAEHXZ 0x005FA760-0x005FA766 BYTE_EXACT
+// symbol    ?stub6@PullDown@@QAEHXZ
 // size      6 bytes
 // prototype int (__thiscall ?UNK6@PullDown@@QAEHXZ)(PullDown* this)
 // callers   0   call targets   0
@@ -1520,7 +1524,7 @@ Purpose: Legacy stub; the original body returns 1 without reading its
 // calls     (none)
 Status: Complete
 */
-int PullDown::UNK6() {
+int PullDown::stub6() {
     return 1;
 }
 

@@ -889,6 +889,7 @@ void DiploWin::done_deal() {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x004429F0 ?UNK4@DiploWin@@QAEXH@Z 0x004429F0-0x004429F3 BYTE_EXACT
+// symbol    ?stub4@DiploWin@@QAEXH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK4@DiploWin@@QAEXH@Z)(DiploWin* this, int)
 // callers   0   call targets   0
@@ -898,12 +899,13 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void DiploWin::UNK4(int) {
+void DiploWin::stub4(int) {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x00442A00 ?UNK5@DiploWin@@QAEXXZ 0x00442A00-0x00442A01 BYTE_EXACT
+// symbol    ?stub5@DiploWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK5@DiploWin@@QAEXXZ)(DiploWin* this)
 // callers   0   call targets   0
@@ -913,7 +915,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void DiploWin::UNK5() {
+void DiploWin::stub5() {
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00442A10 0x00442D98 0x00442DB4 0x00442C50

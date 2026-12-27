@@ -1866,6 +1866,7 @@ void Datalink::pop_history() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0042BEA0 ?UNK6@Datalink@@QAEXXZ 0x0042BEA0-0x0042BEA1 BYTE_EXACT
+// symbol    ?stub6@Datalink@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK6@Datalink@@QAEXXZ)(Datalink* this)
 // callers   0   call targets   0
@@ -1875,7 +1876,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void Datalink::UNK6() {
+void Datalink::stub6() {
 }
 
 // ORIGINAL: 0x0042BEB0 ?UNK7@Datalink@@QAEXPADPAD@Z 0x0042BEB0-0x0042BEFA BYTE_EXACT
@@ -1893,6 +1894,7 @@ void Datalink::show_blurb(char *file, char *section) {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0042BF00 ?UNK8@Datalink@@QAEXXZ 0x0042BF00-0x0042BF01 BYTE_EXACT
+// symbol    ?stub8@Datalink@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK8@Datalink@@QAEXXZ)(Datalink* this)
 // callers   0   call targets   0
@@ -1902,7 +1904,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void Datalink::UNK8() {
+void Datalink::stub8() {
 }
 
 
@@ -3013,6 +3015,7 @@ void Datalink::draw_terraform() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x00431DB0 ?UNK9@Datalink@@QAEXXZ 0x00431DB0-0x00431DB1 BYTE_EXACT
+// symbol    ?stub9@Datalink@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK9@Datalink@@QAEXXZ)(Datalink* this)
 // callers   0   call targets   0
@@ -3022,7 +3025,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void Datalink::UNK9() {
+void Datalink::stub9() {
 }
 
 /*

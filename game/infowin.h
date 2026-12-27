@@ -45,7 +45,7 @@ class InfoWin {
   // homed from 00459420.cpp. EVIDENCE-FREE as a name - see the marker in
   // infowin.cpp: no caller, no vtable slot, no CSV row, and the body reads
   // none of its five arguments, so they stay unnamed here too.
-  void UNK5(int, int, int, int, int);
+  void stub5(int, int, int, int, int);
 
  public:
   // 0x00459150, timed pane reveal/advance callback; implemented in infowin.cpp.
@@ -66,7 +66,7 @@ class InfoWin {
   // the selected action either switches a pane or opens help. Kept
   // out-of-line after on_right_click to preserve its direct call.
   void right_menu(int x, int y);
-  void UNK1();
+  void stub1();
   void on_redraw();
   const RECT &bounds() const { return bounds_; }
   void set_redraw_phase(int phase) { redraw_phase_ = phase; }
@@ -78,7 +78,7 @@ class InfoWin {
   void clear_pending_timer() { timer_pending_ = 0; }
   void reset();
   void change(int);
-  void UNK3(int menu_id, int item_id);
+  void stub3(int menu_id, int item_id);
 
   // THE REST OF THE CLASS, declared ahead of their homing. Each of these
   // calls at least one sibling - draw_text alone is reached by

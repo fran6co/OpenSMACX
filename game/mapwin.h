@@ -286,7 +286,7 @@ class MapWin : public virtual GraphicWin {
   // only the own part when destroying a MapWin base of Console/PlanWin.
   ~MapWin() { clear(0); }
   int is_main_view();
-  void UNK3();
+  void stub3();
   // 0x0046FC80, homed from the archive. Walks RadiusRange/RadiusOffsetX/Y
   // (map.h) clearing only brightness. The original ignores x/y and uses
   // offsets around owned_ directly, including potentially negative indices.
@@ -310,7 +310,7 @@ class MapWin : public virtual GraphicWin {
   void on_left_double_click(int, int);
   void on_left_up(int, int);
   void close();
-  int UNK2();
+  int stub2();
   // Resets the "this window is live" flag (view_active_) and other
   // per-window state; reached from this class's destructor, including the
   // compiler-generated MapWin destruction within Console and PlanWin.

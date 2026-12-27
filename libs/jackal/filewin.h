@@ -65,9 +65,9 @@ class FileWin {
   char *load();
   FileWin();
   ~FileWin() { close(); }
-  void UNK6();
+  void stub6();
   void clear_selection();
-  void UNK2(int pos);
+  void stub2(int pos);
   int set_directory(char *directory);
   int prepare_sprites();
   void cancel_dialog();

@@ -523,9 +523,9 @@ void NetSessionPickerWin::refresh_player_list() {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0063C9C0 nullsub_266 0x0063C9C0-0x0063C9C1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0063C9C0-0x0063C9C1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0063C7C0 sub_63c7c0 (src/net_session_picker.cpp) and 0x0063C9D0 sub_63c9d0 (src/net_session_picker.cpp)"]}
-// symbol    ?nullsub_266@@YAXXZ
+// symbol    ?unused_stub_266@@YAXXZ
 // kind      game
-void __cdecl nullsub_266() {
+void __cdecl unused_stub_266() {
 }
 
 // ORIGINAL: 0x0063C9D0 sub_63c9d0 0x0063C9D0-0x0063CA98 FILE BYTE_EXACT

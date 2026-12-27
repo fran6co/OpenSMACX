@@ -57,8 +57,8 @@ class SetupWin : public GraphicWin {
   ~SetupWin() { close(); }
   int scale_to_width(int pos);
   int scale_to_height(int pos);
-  int UNK3(int);
-  int UNK4(int);
+  int stub3(int);
+  int stub4(int);
 
   // Storage the image proves is here: its own methods reach 0xA1C.
   // Extent only - this class carries no size assertion, and the bound is a floor.

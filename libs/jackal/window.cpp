@@ -857,6 +857,7 @@ int Win::init(RECT* bounds, char* caption, int flags, Win* parent, Menu* menu,
 Purpose: Legacy stub; the original body returns 0 without reading its
          arguments.
 // ORIGINAL: 0x005EC680 ?UNK1@Win@@QAEHHHHHHHHHH@Z 0x005EC680-0x005EC685 BYTE_EXACT
+// symbol    ?stub1@Win@@QAEHHHHHHHHHH@Z
 // size      5 bytes
 // prototype int (__thiscall ?UNK1@Win@@QAEHHHHHHHHHH@Z)(Win* this, int, int, int, int, int, int, int, int, int)
 // callers   1   call targets   0
@@ -865,7 +866,7 @@ Purpose: Legacy stub; the original body returns 0 without reading its
 // calls     (none)
 Status: Complete
 */
-int Win::UNK1(int, int, int, int, int, int, int, int, int) {
+int Win::stub1(int, int, int, int, int, int, int, int, int) {
     return 0;
 }
 
@@ -2251,6 +2252,7 @@ int Win::center_on_parent() {
 Purpose: Legacy stub; the original body returns 0 without reading its
          arguments.
 // ORIGINAL: 0x005ED7C0 ?UNK5@Win@@QAEHXZ 0x005ED7C0-0x005ED7C3 BYTE_EXACT
+// symbol    ?stub5@Win@@QAEHXZ
 // size      3 bytes
 // prototype int (__thiscall ?UNK5@Win@@QAEHXZ)(Win* this)
 // callers   0   call targets   0
@@ -2259,7 +2261,7 @@ Purpose: Legacy stub; the original body returns 0 without reading its
 // calls     (none)
 Status: Complete
 */
-int Win::UNK5() {
+int Win::stub5() {
     return 0;
 }
 
@@ -2653,6 +2655,7 @@ void Win::set_caption(char * text) {
 Purpose: Legacy stub; the original body returns 0 without reading its
          arguments.
 // ORIGINAL: 0x005EDFE0 ?UNK6@Win@@QAEHH@Z 0x005EDFE0-0x005EDFE5 BYTE_EXACT
+// symbol    ?stub6@Win@@QAEHH@Z
 // size      5 bytes
 // prototype int (__thiscall ?UNK6@Win@@QAEHH@Z)(Win* this, int)
 // callers   0   call targets   0
@@ -2661,7 +2664,7 @@ Purpose: Legacy stub; the original body returns 0 without reading its
 // calls     (none)
 Status: Complete
 */
-int Win::UNK6(int) {
+int Win::stub6(int) {
     return 0;
 }
 
@@ -2669,6 +2672,7 @@ int Win::UNK6(int) {
 typedef int (__stdcall *SetRectFn)(void*, int, int, int, int);
 
 // ORIGINAL: 0x005EDFF0 ?UNK7@Win@@QAEXHHHH@Z 0x005EDFF0-0x005EE01D BYTE_EXACT
+// symbol    ?stub7@Win@@QAEXHHHH@Z
 // size      45 bytes
 // prototype void (__thiscall ?UNK7@Win@@QAEXHHHH@Z)(Win* this, int xLeft, int yTop, int, int)
 // callers   0   call targets   0
@@ -2682,7 +2686,7 @@ typedef int (__stdcall *SetRectFn)(void*, int, int, int, int);
 // OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
-void Win::UNK7(int x, int y, int width, int height) {
+void Win::stub7(int x, int y, int width, int height) {
     RECT rectangle;  // the artifact spelled this `int rectangle[4]`
     SetRect(
         &rectangle, x, y, x + width, y + height);

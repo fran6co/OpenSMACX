@@ -86,11 +86,11 @@ class Flic {
     close();
   }
   void close();
-  void UNK4();
-  void UNK5();
-  void UNK6();
-  void UNK7();
-  void UNK8();
+  void stub4();
+  void stub5();
+  void stub6();
+  void stub7();
+  void stub8();
   int init(Buffer *buffer, char *file_name, int x, int y, int transparent);
   int decode_frame(int x, int y);
   int decode_frame_with_transparency(int x, int y);

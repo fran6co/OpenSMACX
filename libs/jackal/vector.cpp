@@ -668,6 +668,7 @@ Matrix3 *Matrix3::write_identity() {
 // method and an empty constructor would also have this register contract.
 // ORIGINAL: 0x00634BA0 ?sub_634ba0@@YIPAXPAX@Z 0x00634BA0-0x00634BA3 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["0x00634BA0 and terran.exe 0x0064EE50 return ECX unchanged before the same neighboring routine."],"reason":"No direct call or relocated pointer identifies a receiver class. Express only the observed register argument and return value."}
-void *__fastcall sub_634ba0(void *receiver) {
+// symbol    ?vector_unused_constructor@@YIPAXPAX@Z
+void *__fastcall vector_unused_constructor(void *receiver) {
     return receiver;
 }

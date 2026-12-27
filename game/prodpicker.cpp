@@ -602,6 +602,7 @@ int ProdPicker::edbc_fac(int facility_id) {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns 1.
 // ORIGINAL: 0x00493C10 ?UNK1@ProdPicker@@QAEHH@Z 0x00493C10-0x00493C18 BYTE_EXACT
+// symbol    ?stub1@ProdPicker@@QAEHH@Z
 // size      8 bytes
 // prototype int (__thiscall ?UNK1@ProdPicker@@QAEHH@Z)(ProdPicker* this, int)
 // callers   0   call targets   0
@@ -611,7 +612,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns 1.
 Return Value: 1, always
 Status: Complete
 */
-int ProdPicker::UNK1(int) {
+int ProdPicker::stub1(int) {
     return 1;
 }
 
@@ -1276,6 +1277,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00495160 ?UNK3@ProdPicker@@QAEXH@Z 0x00495160-0x00495163 BYTE_EXACT
+// symbol    ?stub3@ProdPicker@@QAEXH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK3@ProdPicker@@QAEXH@Z)(ProdPicker* this, int)
 // callers   0   call targets   0
@@ -1285,7 +1287,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void ProdPicker::UNK3(int) {
+void ProdPicker::stub3(int) {
 }
 
 // RECOVERY_GENERATED: v1 vtable 0x0066A250 0x0066A3B8 ??_7ProdPicker@@6BWin@@@ 0x00492420

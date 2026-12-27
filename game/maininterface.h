@@ -257,11 +257,11 @@ class MainInterface : public GraphicWin, public SubInterface {
   // 0x0045C3A0. blink2_timer (time.cpp) reaches
   // it on the fixed MainInterface at 0x007AE820 as its whole tick body.
   void redraw_complete();
-  void UNK2();
-  void UNK3();
-  void UNK4();
+  void stub2();
+  void stub3();
+  void stub4();
 
-  void UNK1(int pos);
+  void stub1(int pos);
   // (code, pos), the Win32 WM_VSCROLL shape the image mirrors. Evidence
   // is in the bodies: BaseWin::on_scrolled does `switch (a1)` and then
   // stores a2 in facility_scroll_pos_; StringBox::on_scrolled stores a2 in

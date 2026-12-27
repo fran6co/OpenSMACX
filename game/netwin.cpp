@@ -1543,6 +1543,7 @@ void NetWin::pick_clouds() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0047F920 ?UNK1@NetWin@@QAEXXZ 0x0047F920-0x0047F921 BYTE_EXACT
+// symbol    ?stub1@NetWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK1@NetWin@@QAEXXZ)(NetWin* this)
 // callers   0   call targets   0
@@ -1552,12 +1553,13 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void NetWin::UNK1() {
+void NetWin::stub1() {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0047F930 ?UNK2@NetWin@@QAEXXZ 0x0047F930-0x0047F931 BYTE_EXACT
+// symbol    ?stub2@NetWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK2@NetWin@@QAEXXZ)(NetWin* this)
 // callers   0   call targets   0
@@ -1567,7 +1569,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void NetWin::UNK2() {
+void NetWin::stub2() {
 }
 
 

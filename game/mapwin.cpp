@@ -1064,6 +1064,7 @@ static inline int mapwin_route_distance(int x1, int y1, int x2, int y2) {
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns 0.
 // ORIGINAL: 0x00462970 ?UNK2@MapWin@@QAEHXZ 0x00462970-0x00462973 BYTE_EXACT
+// symbol    ?stub2@MapWin@@QAEHXZ
 // size      3 bytes
 // prototype int (__thiscall ?UNK2@MapWin@@QAEHXZ)(MapWin* this)
 // callers   0   call targets   0
@@ -1073,7 +1074,7 @@ Purpose: Unknown; the legacy implementation is a constant return that returns 0.
 Return Value: 0, always
 Status: Complete
 */
-int MapWin::UNK2() {
+int MapWin::stub2() {
     return 0;
 }
 
@@ -3457,6 +3458,7 @@ void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x00467960 ?UNK3@MapWin@@QAEXXZ 0x00467960-0x00467961 BYTE_EXACT
+// symbol    ?stub3@MapWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK3@MapWin@@QAEXXZ)(MapWin* this)
 // callers   0   call targets   0
@@ -3466,7 +3468,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void MapWin::UNK3() {
+void MapWin::stub3() {
 }
 
 // Original0x00467970 paints visible base destinations and the local faction's

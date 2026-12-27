@@ -2048,9 +2048,9 @@ int Buffer::poly(Vert *verts, int count, int color) {
 // Original effect: set EAX to 8 and return; callee stack cleanup 12 bytes.
 // ORIGINAL: 0x005DA6A0 sub_5da6a0 0x005DA6A0-0x005DA6A8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x005DA6A0-0x005DA6A8 set EAX to 8 and return; callee stack cleanup 12 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x005DA680 ?poly@Buffer@@QAEHPAUVert@@HH@Z (src/buffer.cpp) and 0x005DA6C0 ?tile_mask@Buffer@@QAEHPAVBuffer@@HHHHHHH@Z (src/buffer.cpp)"]}
-// symbol    ?sub_5da6a0@@YGHHHH@Z
+// symbol    ?buffer_unused_stub_1@@YGHHHH@Z
 // kind      game
-int __stdcall sub_5da6a0(int, int, int) {
+int __stdcall buffer_unused_stub_1(int, int, int) {
     return 8;
 }
 
@@ -2058,9 +2058,9 @@ int __stdcall sub_5da6a0(int, int, int) {
 // Original effect: set EAX to 8 and return; callee stack cleanup 16 bytes.
 // ORIGINAL: 0x005DA6B0 sub_5da6b0 0x005DA6B0-0x005DA6B8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x005DA6B0-0x005DA6B8 set EAX to 8 and return; callee stack cleanup 16 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x005DA680 ?poly@Buffer@@QAEHPAUVert@@HH@Z (src/buffer.cpp) and 0x005DA6C0 ?tile_mask@Buffer@@QAEHPAVBuffer@@HHHHHHH@Z (src/buffer.cpp)"]}
-// symbol    ?sub_5da6b0@@YGHHHHH@Z
+// symbol    ?buffer_unused_stub_2@@YGHHHHH@Z
 // kind      game
-int __stdcall sub_5da6b0(int, int, int, int) {
+int __stdcall buffer_unused_stub_2(int, int, int, int) {
     return 8;
 }
 
@@ -6696,9 +6696,9 @@ int Buffer::write_bmp(char *filename) {
 // Original effect: set EAX to 8 and return; callee stack cleanup 16 bytes.
 // ORIGINAL: 0x005DFB40 sub_5dfb40 0x005DFB40-0x005DFB48 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x005DFB40-0x005DFB48 set EAX to 8 and return; callee stack cleanup 16 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x005DF910 ?write_bmp@Buffer@@QAEHPAD@Z (src/buffer.cpp) and 0x005DFB50 ?fill@Buffer@@QAEHH@Z (src/buffer.cpp)"]}
-// symbol    ?sub_5dfb40@@YGHHHHH@Z
+// symbol    ?buffer_unused_stub_3@@YGHHHHH@Z
 // kind      game
-int __stdcall sub_5dfb40(int, int, int, int) {
+int __stdcall buffer_unused_stub_3(int, int, int, int) {
     return 8;
 }
 
@@ -8807,9 +8807,9 @@ int Buffer::put_pixel(int pixel_x, int pixel_y, int color) {
 // Original effect: set EAX to 8 and return; callee stack cleanup 20 bytes.
 // ORIGINAL: 0x005E2460 sub_5e2460 0x005E2460-0x005E2468 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x005E2460-0x005E2468 set EAX to 8 and return; callee stack cleanup 20 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x005E2330 ?put_pixel@Buffer@@QAEHHHH@Z (src/buffer.cpp) and 0x005E2480 ?get_pcx_dimensions@Buffer@@QAAHPBDPAHPAH@Z (src/buffer.cpp)"]}
-// symbol    ?sub_5e2460@@YGHHHHHH@Z
+// symbol    ?buffer_unused_stub_4@@YGHHHHHH@Z
 // kind      game
-int __stdcall sub_5e2460(int, int, int, int, int) {
+int __stdcall buffer_unused_stub_4(int, int, int, int, int) {
     return 8;
 }
 
@@ -8817,9 +8817,9 @@ int __stdcall sub_5e2460(int, int, int, int, int) {
 // Original effect: set EAX to 8 and return; callee stack cleanup 20 bytes.
 // ORIGINAL: 0x005E2470 sub_5e2470 0x005E2470-0x005E2478 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x005E2470-0x005E2478 set EAX to 8 and return; callee stack cleanup 20 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x005E2330 ?put_pixel@Buffer@@QAEHHHH@Z (src/buffer.cpp) and 0x005E2480 ?get_pcx_dimensions@Buffer@@QAAHPBDPAHPAH@Z (src/buffer.cpp)"]}
-// symbol    ?sub_5e2470@@YGHHHHHH@Z
+// symbol    ?buffer_unused_stub_5@@YGHHHHHH@Z
 // kind      game
-int __stdcall sub_5e2470(int, int, int, int, int) {
+int __stdcall buffer_unused_stub_5(int, int, int, int, int) {
     return 8;
 }
 

@@ -212,8 +212,8 @@ class Sprite {
 
   void close();
 
-  void UNK3(int menu_id, int item_id);
-  void UNK4(int, int);
+  void stub3(int menu_id, int item_id);
+  void stub4(int, int);
   void fill_scaling_table();
   int *get_clipped_x_table_expand(RECT *full, RECT *clipped, int *source_skip,
       int *destination_skip, int *source_count, int *destination_count);

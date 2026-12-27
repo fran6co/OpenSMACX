@@ -242,10 +242,10 @@ class BaseWin : public GraphicWin, public SubInterface {
   //   outlives whoever wrote it; the house rule is that a body which cannot
   //   lose its scaffold name is a finding, not a style problem. This is the
   //   finding.
-  void UNK4();
-  void UNK6();
-  void UNK7();
-  void UNK5(int);
+  void stub4();
+  void stub6();
+  void stub7();
+  void stub5(int);
   // SAME REFUSAL, SAME EVIDENCE, for the two ints each of these carries: all
   // four bodies are bare returns that discard both arguments, and the
   // catalogue's own prototype line spells them `(BaseWin* this, int, int)` -

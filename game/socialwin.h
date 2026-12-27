@@ -151,8 +151,8 @@ class SocialWin : public GraphicWin, public SubInterface {
   // pending_bodies forwarder, because an empty inline stub emits
   // nothing and the deleting destructor needs a `call rel32`.
   ~SocialWin();
-  void UNK2();
-  void UNK3();
+  void stub2();
+  void stub3();
   void on_iface_left_click(int x, int y);
   void on_iface_right_click(int x, int y);
   void on_iface_left_down(int x_coord, int y_coord);

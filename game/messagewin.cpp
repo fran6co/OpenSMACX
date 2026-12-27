@@ -69,6 +69,7 @@ Sprite g_IFACE_GREEN_RIGHT_ARROW_SPRITE[1];
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x004713A0 ?UNK1@MessageWin@@QAEXHHHHH@Z 0x004713A0-0x004713A3 BYTE_EXACT
+// symbol    ?stub1@MessageWin@@QAEXHHHHH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK1@MessageWin@@QAEXHHHHH@Z)(MessageWin* this, int, int, int, int, int)
 // callers   0   call targets   0
@@ -78,7 +79,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void MessageWin::UNK1(int, int, int, int, int) {
+void MessageWin::stub1(int, int, int, int, int) {
 }
 
 // 0x004713B0 is now source-owned here; the archived seed remains historical
@@ -327,6 +328,7 @@ void MessageWin::on_selected(int code, int) {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00471D40 ?UNK4@MessageWin@@QAEXH@Z 0x00471D40-0x00471D43 BYTE_EXACT
+// symbol    ?stub4@MessageWin@@QAEXH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK4@MessageWin@@QAEXH@Z)(MessageWin* this, int)
 // callers   0   call targets   0
@@ -336,7 +338,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void MessageWin::UNK4(int) {
+void MessageWin::stub4(int) {
 }
 
 // 0x00471D50. The embedded controls and the desktop are typed objects here.

@@ -58,10 +58,10 @@ class PullDown : public GraphicWin {
   int on_key_click(int key_input, int key) override;
   void mouse_move(int x, int y);
   void pulldown_update(int old_selected, int new_selected);
-  int UNK2(int a);
-  int UNK3(int a, int b, int c);
-  int UNK5();
-  int UNK6();
+  int stub2(int a);
+  int stub3(int a, int b, int c);
+  int stub5();
+  int stub6();
   PullDown();
   void init(Menu *menu = 0);
   ~PullDown();

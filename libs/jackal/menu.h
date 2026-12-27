@@ -56,14 +56,14 @@ class Menu : public GraphicWin {
   void on_mouse_move(int a1, int a2) override;
   // The slot-17 callback is an 18-byte forwarder to this owner tracker.
   void mouse_move(int x, int y);
-  int UNK2(int a);
-  int UNK5(int a, int b, int c, int d);
+  int stub2(int a);
+  int stub5(int a, int b, int c, int d);
   int item_id_to_index(int menu_id, int item_id);
   int hide_entry(int menu_id);
   int show_entry(int menu_id);
   int disable_entry(int menu_id);
   int enable_entry(int menu_id);
-  int UNK4(int a, int b, int c);
+  int stub4(int a, int b, int c);
   Menu();
   static void set_def_font(Font *font);
   // 0x005FAD00 is not recovered: a
@@ -78,7 +78,7 @@ class Menu : public GraphicWin {
   void set_menu_proc(MenuProc proc);
   void menu_event(int id);
   int id_to_index(int id);
-  int UNK3(int menu_id, int item_id);
+  int stub3(int menu_id, int item_id);
   int hide_menu_item(int menu_id, int item_id);
   int show_menu_item(int menu_id, int item_id);
   int disable_menu_item(int menu_id, int item_id);

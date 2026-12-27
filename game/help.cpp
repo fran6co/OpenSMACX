@@ -695,9 +695,9 @@ void __cdecl technology_help_without_output(int, int technology, int faction) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C850 nullsub_191 0x0044C850-0x0044C851 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C850-0x0044C851 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C830 sub_44c830 (src/datalink.cpp) and 0x0044C860 sub_44c860 (src/shared_word.cpp); datalink.cpp functions surround 0x0044C820..0x0044CB80"]}
-// symbol    ?nullsub_191@@YAXXZ
+// symbol    ?unused_stub_191@@YAXXZ
 // kind      game
-void __cdecl nullsub_191() {
+void __cdecl unused_stub_191() {
 }
 
 // The original word's semantic domain is unknown; retain only its
@@ -787,18 +787,18 @@ void __cdecl help_tech(int id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C8A0 nullsub_226 0x0044C8A0-0x0044C8A1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C8A0-0x0044C8A1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C880 ?help_tech@@YAXH@Z (src/datalink.cpp) and 0x0044C910 ?help_weapon@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_226@@YAXXZ
+// symbol    ?unused_stub_226@@YAXXZ
 // kind      game
-void __cdecl nullsub_226() {
+void __cdecl unused_stub_226() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C8B0 nullsub_227 0x0044C8B0-0x0044C8B1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C8B0-0x0044C8B1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C880 ?help_tech@@YAXH@Z (src/datalink.cpp) and 0x0044C910 ?help_weapon@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_227@@YAXXZ
+// symbol    ?unused_stub_227@@YAXXZ
 // kind      game
-void __cdecl nullsub_227() {
+void __cdecl unused_stub_227() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -815,36 +815,36 @@ int __cdecl help_unused_stub_c8c0() {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C8D0 nullsub_229 0x0044C8D0-0x0044C8D1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C8D0-0x0044C8D1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C880 ?help_tech@@YAXH@Z (src/datalink.cpp) and 0x0044C910 ?help_weapon@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_229@@YAXXZ
+// symbol    ?unused_stub_229@@YAXXZ
 // kind      game
-void __cdecl nullsub_229() {
+void __cdecl unused_stub_229() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C8E0 nullsub_230 0x0044C8E0-0x0044C8E1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C8E0-0x0044C8E1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C880 ?help_tech@@YAXH@Z (src/datalink.cpp) and 0x0044C910 ?help_weapon@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_230@@YAXXZ
+// symbol    ?unused_stub_230@@YAXXZ
 // kind      game
-void __cdecl nullsub_230() {
+void __cdecl unused_stub_230() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C8F0 nullsub_231 0x0044C8F0-0x0044C8F1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C8F0-0x0044C8F1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C880 ?help_tech@@YAXH@Z (src/datalink.cpp) and 0x0044C910 ?help_weapon@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_231@@YAXXZ
+// symbol    ?unused_stub_231@@YAXXZ
 // kind      game
-void __cdecl nullsub_231() {
+void __cdecl unused_stub_231() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C900 nullsub_232 0x0044C900-0x0044C901 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C900-0x0044C901 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C880 ?help_tech@@YAXH@Z (src/datalink.cpp) and 0x0044C910 ?help_weapon@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_232@@YAXXZ
+// symbol    ?unused_stub_232@@YAXXZ
 // kind      game
-void __cdecl nullsub_232() {
+void __cdecl unused_stub_232() {
 }
 
 /*
@@ -867,9 +867,9 @@ void __cdecl help_weapon(int id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C930 nullsub_233 0x0044C930-0x0044C931 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C930-0x0044C931 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C910 ?help_weapon@@YAXH@Z (src/datalink.cpp) and 0x0044C940 ?help_armor@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_233@@YAXXZ
+// symbol    ?unused_stub_233@@YAXXZ
 // kind      game
-void __cdecl nullsub_233() {
+void __cdecl unused_stub_233() {
 }
 
 /*
@@ -892,9 +892,9 @@ void __cdecl help_armor(int id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C960 nullsub_234 0x0044C960-0x0044C961 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C960-0x0044C961 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C940 ?help_armor@@YAXH@Z (src/datalink.cpp) and 0x0044C980 ?help_chassis@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_234@@YAXXZ
+// symbol    ?unused_stub_234@@YAXXZ
 // kind      game
-void __cdecl nullsub_234() {
+void __cdecl unused_stub_234() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -927,9 +927,9 @@ void __cdecl help_chassis(int id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C9A0 nullsub_235 0x0044C9A0-0x0044C9A1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C9A0-0x0044C9A1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C980 ?help_chassis@@YAXH@Z (src/datalink.cpp) and 0x0044C9B0 ?help_facility@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_235@@YAXXZ
+// symbol    ?unused_stub_235@@YAXXZ
 // kind      game
-void __cdecl nullsub_235() {
+void __cdecl unused_stub_235() {
 }
 
 /*
@@ -952,9 +952,9 @@ void __cdecl help_facility(int id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044C9D0 nullsub_236 0x0044C9D0-0x0044C9D1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044C9D0-0x0044C9D1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C9B0 ?help_facility@@YAXH@Z (src/datalink.cpp) and 0x0044C9E0 ?help_project@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_236@@YAXXZ
+// symbol    ?unused_stub_236@@YAXXZ
 // kind      game
-void __cdecl nullsub_236() {
+void __cdecl unused_stub_236() {
 }
 
 // The superseded seed was deleted; its original mapping and exact obligation
@@ -969,9 +969,9 @@ void __cdecl help_project(int project_id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044CA00 nullsub_237 0x0044CA00-0x0044CA01 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044CA00-0x0044CA01 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044C9E0 ?help_project@@YAXH@Z (src/datalink.cpp) and 0x0044CA10 ?help_abil@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_237@@YAXXZ
+// symbol    ?unused_stub_237@@YAXXZ
 // kind      game
-void __cdecl nullsub_237() {
+void __cdecl unused_stub_237() {
 }
 
 /*
@@ -994,9 +994,9 @@ void __cdecl help_abil(int id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044CA30 nullsub_238 0x0044CA30-0x0044CA31 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044CA30-0x0044CA31 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044CA10 ?help_abil@@YAXH@Z (src/datalink.cpp) and 0x0044CA40 ?help_social@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_238@@YAXXZ
+// symbol    ?unused_stub_238@@YAXXZ
 // kind      game
-void __cdecl nullsub_238() {
+void __cdecl unused_stub_238() {
 }
 
 /*
@@ -1019,9 +1019,9 @@ void __cdecl help_social(int id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044CA60 nullsub_239 0x0044CA60-0x0044CA61 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044CA60-0x0044CA61 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044CA40 ?help_social@@YAXH@Z (src/datalink.cpp) and 0x0044CA70 ?help_faction@@YAXH@Z (src/datalink.cpp)"]}
-// symbol    ?nullsub_239@@YAXXZ
+// symbol    ?unused_stub_239@@YAXXZ
 // kind      game
-void __cdecl nullsub_239() {
+void __cdecl unused_stub_239() {
 }
 
 /*
@@ -1056,9 +1056,9 @@ int __cdecl popup_faction_datalinks(int faction_id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044CAC0 nullsub_240 0x0044CAC0-0x0044CAC1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044CAC0-0x0044CAC1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044CA90 sub_44ca90 (src/popup.cpp) and 0x0044CAD0 ?help_veh@@YAXH@Z (src/datalink.cpp); datalink.cpp help_* functions surround it"]}
-// symbol    ?nullsub_240@@YAXXZ
+// symbol    ?unused_stub_240@@YAXXZ
 // kind      game
-void __cdecl nullsub_240() {
+void __cdecl unused_stub_240() {
 }
 
 /*
@@ -1081,36 +1081,36 @@ void __cdecl help_veh(int id) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044CAF0 nullsub_241 0x0044CAF0-0x0044CAF1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044CAF0-0x0044CAF1 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044CAD0 ?help_veh@@YAXH@Z (src/datalink.cpp) and 0x0044CB30 ?help_any@@YAXXZ (src/datalink.cpp)"]}
-// symbol    ?nullsub_241@@YAXXZ
+// symbol    ?unused_stub_241@@YAXXZ
 // kind      game
-void __cdecl nullsub_241() {
+void __cdecl unused_stub_241() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044CB00 nullsub_242 0x0044CB00-0x0044CB01 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044CB00-0x0044CB01 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044CAD0 ?help_veh@@YAXH@Z (src/datalink.cpp) and 0x0044CB30 ?help_any@@YAXXZ (src/datalink.cpp)"]}
-// symbol    ?nullsub_242@@YAXXZ
+// symbol    ?unused_stub_242@@YAXXZ
 // kind      game
-void __cdecl nullsub_242() {
+void __cdecl unused_stub_242() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044CB10 nullsub_243 0x0044CB10-0x0044CB11 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044CB10-0x0044CB11 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044CAD0 ?help_veh@@YAXH@Z (src/datalink.cpp) and 0x0044CB30 ?help_any@@YAXXZ (src/datalink.cpp)"]}
-// symbol    ?nullsub_243@@YAXXZ
+// symbol    ?unused_stub_243@@YAXXZ
 // kind      game
-void __cdecl nullsub_243() {
+void __cdecl unused_stub_243() {
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x0044CB20 nullsub_244 0x0044CB20-0x0044CB21 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x0044CB20-0x0044CB21 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x0044CAD0 ?help_veh@@YAXH@Z (src/datalink.cpp) and 0x0044CB30 ?help_any@@YAXXZ (src/datalink.cpp)"]}
-// symbol    ?nullsub_244@@YAXXZ
+// symbol    ?unused_stub_244@@YAXXZ
 // kind      game
-void __cdecl nullsub_244() {
+void __cdecl unused_stub_244() {
 }
 
 // ORIGINAL: 0x0044CB30 ?help_any@@YAXXZ 0x0044CB30-0x0044CB3F BYTE_EXACT

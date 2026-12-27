@@ -84,7 +84,8 @@ class Sound : public Patch {
   virtual int set_fade(unsigned long fade);        // slot 0 (0x4C6580)
   // Slot 1 is inherited from Patch (0x4482F0).
   virtual ~Sound();                                // slot 2 (0x4C92D0 ??_GSound)
-  virtual int UNK1(int);                        // slot 3 (0x4C6430)
+  // Returns 11. Its slot is where VC6 would put a load(int) overload; unproven.
+  virtual int stub1(int);                        // slot 3 (0x4C6430)
   virtual int load(const char *fname);             // slot 4 (0x4C6280)
   virtual int unload();                            // slot 5 (0x4C6440)
   // VC6 emits an overload group in reverse declaration order. These two

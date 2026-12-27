@@ -34,7 +34,7 @@ class UV2Player {
   // Native .wve controller body is owned here; amovie_project passes
   // the found movie path, 640x480 and flags 0xC.
   int exec(char *movie_file, int width, int height, int flags);
-  int UNK4();
+  int stub4();
   int __cdecl on_key();
   int write_timed(LPSTR text, int x, int y, int length);
   // The embedded Buffer's raw-write hook: no receiver, the instance comes

@@ -530,7 +530,7 @@ class Caviar {
                  CaviarData *geometry, int step);
   int add_object(CaviarData *definition, int step);
   int add_object(CaviarData *definition, uint8_t *object, int step);
-  int UNK3(int a, int b, int c);
+  int stub3(int a, int b, int c);
   // 0x00617620. Renders with the engine's monochrome table: fills the shared
   // 0x1800-byte colour source with one byte repeated, raises field_4_'s bit 3
   // - the "read the colour from the shared source" bit - draws, and drops it.
@@ -549,12 +549,12 @@ class Caviar {
                               int fill, ColorTable *bits, int flags);
   int render_mono(Buffer *buffer, int centre_x, int centre_y, int colour,
                   int flags);
-  int UNK4(int, int, int, int);
-  void UNK5(int, int);
-  void UNK6(int, int);
-  void UNK7(int, int);
-  void UNK9(int, int, int);
-  void UNK12(int, int, int);
+  int stub4(int, int, int, int);
+  void stub5(int, int);
+  void stub6(int, int);
+  void stub7(int, int);
+  void stub9(int, int, int);
+  void stub12(int, int, int);
   void set_background(int menu_id);
   void set_scene_offset(float offset_x, float offset_y, float offset_z);
   void set_scene_rotation(float x, float y, float z);

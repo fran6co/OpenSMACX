@@ -761,7 +761,7 @@ int Sound::detach() {
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns 11.
 // ORIGINAL: 0x004C6430 ?UNK1@Sound@@QAEHH@Z 0x004C6430-0x004C6438 BYTE_EXACT
-// symbol    ?UNK1@Sound@@UAEHH@Z
+// symbol    ?stub1@Sound@@UAEHH@Z
 // size      8 bytes
 // prototype int (__thiscall ?UNK1@Sound@@QAEHH@Z)(Sound* this, int)
 // callers   0   call targets   0
@@ -771,7 +771,7 @@ Purpose: Unknown; the legacy implementation is a constant return that returns 11
 Return Value: 11, always
 Status: Complete
 */
-int Sound::UNK1(int) {
+int Sound::stub1(int) {
     return 11;
 }
 
@@ -4231,9 +4231,9 @@ RangePrefixInitializationView::RangePrefixInitializationView() {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x004C8140 nullsub_223 0x004C8140-0x004C8141 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x004C8140-0x004C8141 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x004C8110 sub_4c8110 (src/time.cpp) and 0x004C8150 sub_4c8150 (src/stringstruct.cpp); band 0x004C8070..0x004C8140 holds the time.cpp/word_state.cpp leaf helpers; owner inferred from the immediately preceding function"]}
-// symbol    ?nullsub_223@@YAXXZ
+// symbol    ?unused_stub_223@@YAXXZ
 // kind      game
-void __cdecl nullsub_223() {
+void __cdecl unused_stub_223() {
 }
 
 

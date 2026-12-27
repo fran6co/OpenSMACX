@@ -62,6 +62,7 @@ void __cdecl help_any();
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x004562F0 ?UNK1@InfoWin@@QAEXXZ 0x004562F0-0x004562F1 BYTE_EXACT
+// symbol    ?stub1@InfoWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK1@InfoWin@@QAEXXZ)(InfoWin* this)
 // callers   0   call targets   0
@@ -71,7 +72,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void InfoWin::UNK1() {
+void InfoWin::stub1() {
 }
 
 // setup_text's string literals, read from the pushed operands of the pinned
@@ -902,6 +903,7 @@ void InfoWin::on_redraw() {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00458920 ?UNK3@InfoWin@@QAEXHH@Z 0x00458920-0x00458923 BYTE_EXACT
+// symbol    ?stub3@InfoWin@@QAEXHH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK3@InfoWin@@QAEXHH@Z)(InfoWin* this, int, int)
 // callers   0   call targets   0
@@ -911,7 +913,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void InfoWin::UNK3(int, int) {
+void InfoWin::stub3(int, int) {
 }
 
 // ORIGINAL: 0x00458930 ?on_left_click@InfoWin@@QAEXHH@Z 0x00458930-0x004589C0 BYTE_EXACT
@@ -1256,6 +1258,7 @@ void InfoWin::init() {
 // The compiler supplies the destructor.
 
 // ORIGINAL: 0x00459420 ?UNK5@InfoWin@@QAEXHHHHH@Z 0x00459420-0x0045949B;0x00655295-0x006552BA FILE BYTE_EXACT
+// symbol    ?stub5@InfoWin@@QAEXHHHHH@Z
 // working copy - scaffold materialised by --work
 // size      160 bytes
 // prototype void (__thiscall ?UNK5@InfoWin@@QAEXHHHHH@Z)(InfoWin* this, int, int, int, int, int)
@@ -1281,7 +1284,7 @@ void InfoWin::init() {
 // throwing call sat there and was folded away after state numbering. A
 // constant-false call on font_c reproduces it byte for byte; nesting scopes
 // or reordering the locals does not.
-void InfoWin::UNK5(int, int, int, int, int) {
+void InfoWin::stub5(int, int, int, int, int) {
     Font font_a;
     Font font_b;
     Font font_c;

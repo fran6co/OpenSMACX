@@ -335,8 +335,8 @@ class NetWin : public GraphicWin {
   // 0x004834E0 explicit cleanup recovered; nested member/base teardown is
   // compiler-owned and no whole-object extent is asserted.
   ~NetWin();
-  void UNK1();
-  void UNK2();
+  void stub1();
+  void stub2();
   void alloc_slots();
   void on_button_clicked(int clicked_id); // 0x0047B450
   void on_left_click(int x, int y) override; // 0x0047B760

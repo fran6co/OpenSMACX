@@ -115,6 +115,7 @@ Font::~Font() {
 Purpose: Legacy stub; the original body returns 1 without reading its
          arguments.
 // ORIGINAL: 0x00618F30 ?UNK1@Font@@QAEHHHHH@Z 0x00618F30-0x00618F38 BYTE_EXACT
+// symbol    ?stub1@Font@@QAEHHHHH@Z
 // size      8 bytes
 // prototype int (__thiscall ?UNK1@Font@@QAEHHHHH@Z)(Font* this, int, int, int, int)
 // callers   0   call targets   0
@@ -123,7 +124,7 @@ Purpose: Legacy stub; the original body returns 1 without reading its
 // calls     (none)
 Status: Complete
 */
-int Font::UNK1(int, int, int, int) {
+int Font::stub1(int, int, int, int) {
     return 1;
 }
 

@@ -646,6 +646,7 @@ void Flic::decode_byte_run() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0062A710 ?UNK4@Flic@@QAEXXZ 0x0062A710-0x0062A711 BYTE_EXACT
+// symbol    ?stub4@Flic@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK4@Flic@@QAEXXZ)(Flic* this)
 // callers   0   call targets   0
@@ -655,7 +656,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void Flic::UNK4() {
+void Flic::stub4() {
 }
 
 /*
@@ -797,6 +798,7 @@ void Flic::decode_delta_flc() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0062AAF0 ?UNK5@Flic@@QAEXXZ 0x0062AAF0-0x0062AAF1 BYTE_EXACT
+// symbol    ?stub5@Flic@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK5@Flic@@QAEXXZ)(Flic* this)
 // callers   0   call targets   0
@@ -806,12 +808,13 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void Flic::UNK5() {
+void Flic::stub5() {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0062AB00 ?UNK6@Flic@@QAEXXZ 0x0062AB00-0x0062AB01 BYTE_EXACT
+// symbol    ?stub6@Flic@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK6@Flic@@QAEXXZ)(Flic* this)
 // callers   0   call targets   0
@@ -821,7 +824,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void Flic::UNK6() {
+void Flic::stub6() {
 }
 
 /*
@@ -903,6 +906,7 @@ void Flic::decode_fli_copy() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0062ACC0 ?UNK7@Flic@@QAEXXZ 0x0062ACC0-0x0062ACC1 BYTE_EXACT
+// symbol    ?stub7@Flic@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK7@Flic@@QAEXXZ)(Flic* this)
 // callers   0   call targets   0
@@ -912,7 +916,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void Flic::UNK7() {
+void Flic::stub7() {
 }
 
 /*
@@ -1326,6 +1330,7 @@ void Flic::decode_delta_flc_trans() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0062B5F0 ?UNK8@Flic@@QAEXXZ 0x0062B5F0-0x0062B5F1 BYTE_EXACT
+// symbol    ?stub8@Flic@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK8@Flic@@QAEXXZ)(Flic* this)
 // callers   0   call targets   0
@@ -1335,7 +1340,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void Flic::UNK8() {
+void Flic::stub8() {
 }
 
 /*

@@ -4341,6 +4341,7 @@ void BaseWin::recompute(int) {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x00416DD0 ?UNK4@BaseWin@@QAEXXZ 0x00416DD0-0x00416DD1 BYTE_EXACT
+// symbol    ?stub4@BaseWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK4@BaseWin@@QAEXXZ)(BaseWin* this)
 // callers   0   call targets   0
@@ -4350,7 +4351,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void BaseWin::UNK4() {
+void BaseWin::stub4() {
 }
 
 // ORIGINAL: 0x00416DE0 ?add_queue@BaseWin@@QAEXHH@Z 0x00416DE0-0x00416FA8 FILE BYTE_EXACT
@@ -5030,6 +5031,7 @@ void BaseWin::exit() {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x0041A610 ?UNK5@BaseWin@@QAEXH@Z 0x0041A610-0x0041A613 BYTE_EXACT
+// symbol    ?stub5@BaseWin@@QAEXH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK5@BaseWin@@QAEXH@Z)(BaseWin* this, int)
 // callers   0   call targets   0
@@ -5039,7 +5041,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void BaseWin::UNK5(int) {
+void BaseWin::stub5(int) {
 }
 
 // ORIGINAL: 0x0041A620 ?base_killed@BaseWin@@QAEXH@Z 0x0041A620-0x0041A79D BYTE_EXACT
@@ -5232,6 +5234,7 @@ void BaseWin::soft_zoom(int base_id) {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0041AF20 ?UNK6@BaseWin@@QAEXXZ 0x0041AF20-0x0041AF21 BYTE_EXACT
+// symbol    ?stub6@BaseWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK6@BaseWin@@QAEXXZ)(BaseWin* this)
 // callers   0   call targets   0
@@ -5241,12 +5244,13 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void BaseWin::UNK6() {
+void BaseWin::stub6() {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x0041AF30 ?UNK7@BaseWin@@QAEXXZ 0x0041AF30-0x0041AF31 BYTE_EXACT
+// symbol    ?stub7@BaseWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK7@BaseWin@@QAEXXZ)(BaseWin* this)
 // callers   0   call targets   0
@@ -5256,7 +5260,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void BaseWin::UNK7() {
+void BaseWin::stub7() {
 }
 
 /*

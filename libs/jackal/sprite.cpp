@@ -9938,6 +9938,7 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x005EAAFF ?UNK3@Sprite@@QAEXHH@Z 0x005EAAFF-0x005EAB02 BYTE_EXACT
+// symbol    ?stub3@Sprite@@QAEXHH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK3@Sprite@@QAEXHH@Z)(Sprite* this, int, int)
 // callers   0   call targets   0
@@ -9947,7 +9948,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void Sprite::UNK3(int, int) {
+void Sprite::stub3(int, int) {
 }
 
 // ORIGINAL: 0x005EAB0F ?get_clipped_x_table_expand@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EAB0F-0x005EABB7 BYTE_EXACT
@@ -10112,6 +10113,7 @@ int *Sprite::get_clipped_y_table_shrink(RECT *full, RECT *clipped, int *destinat
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x005EAD8F ?UNK4@Sprite@@QAEXHH@Z 0x005EAD8F-0x005EAD92 BYTE_EXACT
+// symbol    ?stub4@Sprite@@QAEXHH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK4@Sprite@@QAEXHH@Z)(Sprite* this, int, int)
 // callers   0   call targets   0
@@ -10121,7 +10123,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void Sprite::UNK4(int, int) {
+void Sprite::stub4(int, int) {
 }
 
 // File-format view, not a recovered runtime class. Original persistence

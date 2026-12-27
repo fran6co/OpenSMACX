@@ -209,9 +209,9 @@ VoxTriple::VoxTriple()
 // Original effect: zero EAX and return; callee stack cleanup 8 bytes.
 // ORIGINAL: 0x00616B30 sub_616b30 0x00616B30-0x00616B35 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00616B30-0x00616B35 zero EAX and return; callee stack cleanup 8 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x00616B20 sub_616b20 (src/caviar.cpp) and 0x00616B40 sub_616b40 (src/table_storage.cpp); caviar.cpp functions continue at 0x00616BC0"]}
-// symbol    ?sub_616b30@@YGHHH@Z
+// symbol    ?caviar_unused_stub_1@@YGHHH@Z
 // kind      game
-int __stdcall sub_616b30(int, int) {
+int __stdcall caviar_unused_stub_1(int, int) {
     return 0;
 }
 
@@ -394,7 +394,8 @@ void CaviarData::release_palette_chunk() {
 // method and an empty constructor would also have this register contract.
 // ORIGINAL: 0x00616D70 ?sub_616d70@@YIPAXPAX@Z 0x00616D70-0x00616D73 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["0x00616D70 and terran.exe 0x00630EB0 return ECX unchanged before the same neighboring routine."],"reason":"No direct call or relocated pointer identifies a receiver class. Express only the observed register argument and return value."}
-void *__fastcall sub_616d70(void *receiver) {
+// symbol    ?caviar_unused_constructor@@YIPAXPAX@Z
+void *__fastcall caviar_unused_constructor(void *receiver) {
     return receiver;
 }
 
@@ -402,9 +403,9 @@ void *__fastcall sub_616d70(void *receiver) {
 // Original effect: zero EAX and return; callee stack cleanup 12 bytes.
 // ORIGINAL: 0x00616D80 sub_616d80 0x00616D80-0x00616D85 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00616D80-0x00616D85 zero EAX and return; callee stack cleanup 12 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x00616D40 sub_616d40 (src/caviar.cpp) and 0x00616DA0 ??0Caviar@@QAE@XZ (src/caviar.cpp)"]}
-// symbol    ?sub_616d80@@YGHHHH@Z
+// symbol    ?caviar_unused_stub_2@@YGHHHH@Z
 // kind      game
-int __stdcall sub_616d80(int, int, int) {
+int __stdcall caviar_unused_stub_2(int, int, int) {
     return 0;
 }
 
@@ -412,9 +413,9 @@ int __stdcall sub_616d80(int, int, int) {
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
 // ORIGINAL: 0x00616D90 nullsub_195 0x00616D90-0x00616D91 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00616D90-0x00616D91 return without modifying EAX; callee stack cleanup 0 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x00616D40 sub_616d40 (src/caviar.cpp) and 0x00616DA0 ??0Caviar@@QAE@XZ (src/caviar.cpp)"]}
-// symbol    ?nullsub_195@@YAXXZ
+// symbol    ?unused_stub_195@@YAXXZ
 // kind      game
-void __cdecl nullsub_195() {
+void __cdecl unused_stub_195() {
 }
 
 /*
@@ -985,6 +986,7 @@ int Caviar::render_with_colour_table(Buffer *buffer, int centre_x,
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 // ORIGINAL: 0x006176C0 ?UNK3@Caviar@@QAEHHHH@Z 0x006176C0-0x006176C5 BYTE_EXACT
+// symbol    ?stub3@Caviar@@QAEHHHH@Z
 // size      5 bytes
 // prototype int (__thiscall ?UNK3@Caviar@@QAEHHHH@Z)(Caviar* this, int, int, int)
 // callers   0   call targets   0
@@ -994,13 +996,14 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 Return Value: 0, always
 Status: Complete
 */
-int Caviar::UNK3(int, int, int) {
+int Caviar::stub3(int, int, int) {
     return 0;
 }
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 // ORIGINAL: 0x006176D0 ?UNK4@Caviar@@QAEHHHHH@Z 0x006176D0-0x006176D5 BYTE_EXACT
+// symbol    ?stub4@Caviar@@QAEHHHHH@Z
 // size      5 bytes
 // prototype int (__thiscall ?UNK4@Caviar@@QAEHHHHH@Z)(Caviar* this, int, int, int, int)
 // callers   0   call targets   0
@@ -1010,7 +1013,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 Return Value: 0, always
 Status: Complete
 */
-int Caviar::UNK4(int, int, int, int) {
+int Caviar::stub4(int, int, int, int) {
     return 0;
 }
 
@@ -1401,6 +1404,7 @@ void Caviar::set_shadow_vector(float elevation, float azimuth) {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00618250 ?UNK5@Caviar@@QAEXHH@Z 0x00618250-0x00618253 BYTE_EXACT
+// symbol    ?stub5@Caviar@@QAEXHH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK5@Caviar@@QAEXHH@Z)(Caviar* this, int, int)
 // callers   0   call targets   0
@@ -1410,12 +1414,13 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void Caviar::UNK5(int, int) {
+void Caviar::stub5(int, int) {
 }
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00618260 ?UNK6@Caviar@@QAEXHH@Z 0x00618260-0x00618263 BYTE_EXACT
+// symbol    ?stub6@Caviar@@QAEXHH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK6@Caviar@@QAEXHH@Z)(Caviar* this, int, int)
 // callers   0   call targets   0
@@ -1425,12 +1430,13 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void Caviar::UNK6(int, int) {
+void Caviar::stub6(int, int) {
 }
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00618270 ?UNK7@Caviar@@QAEXHH@Z 0x00618270-0x00618273 BYTE_EXACT
+// symbol    ?stub7@Caviar@@QAEXHH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK7@Caviar@@QAEXHH@Z)(Caviar* this, int, int)
 // callers   0   call targets   0
@@ -1440,7 +1446,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void Caviar::UNK7(int, int) {
+void Caviar::stub7(int, int) {
 }
 
 /*
@@ -1463,6 +1469,7 @@ void Caviar::set_background(int menu_id) {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00618290 ?UNK9@Caviar@@QAEXHHH@Z 0x00618290-0x00618293 BYTE_EXACT
+// symbol    ?stub9@Caviar@@QAEXHHH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK9@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
 // callers   0   call targets   0
@@ -1472,7 +1479,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void Caviar::UNK9(int, int, int) {
+void Caviar::stub9(int, int, int) {
 }
 
 /*
@@ -1591,6 +1598,7 @@ void Caviar::set_scene_rotation(float x, float y, float z) {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x006183A0 ?UNK12@Caviar@@QAEXHHH@Z 0x006183A0-0x006183A3 BYTE_EXACT
+// symbol    ?stub12@Caviar@@QAEXHHH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK12@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
 // callers   0   call targets   0
@@ -1600,7 +1608,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void Caviar::UNK12(int, int, int) {
+void Caviar::stub12(int, int, int) {
 }
 
 /*

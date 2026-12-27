@@ -507,6 +507,7 @@ void FileWin::clear_selection() {
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00614350 ?UNK2@FileWin@@QAEXH@Z 0x00614350-0x00614353 BYTE_EXACT
+// symbol    ?stub2@FileWin@@QAEXH@Z
 // size      3 bytes
 // prototype void (__thiscall ?UNK2@FileWin@@QAEXH@Z)(FileWin* this, int)
 // callers   0   call targets   0
@@ -516,7 +517,7 @@ Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 Return Value: n/a
 Status: Complete
 */
-void FileWin::UNK2(int) {
+void FileWin::stub2(int) {
 }
 
 // ORIGINAL: 0x00614360 ?UNK3@FileWin@@QAEHPAD@Z 0x00614360-0x00614694 BYTE_EXACT
@@ -761,6 +762,7 @@ void FileWin::cancel_dialog() {
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x00614B80 ?UNK6@FileWin@@QAEXXZ 0x00614B80-0x00614B81 BYTE_EXACT
+// symbol    ?stub6@FileWin@@QAEXXZ
 // size      1 bytes
 // prototype void (__thiscall ?UNK6@FileWin@@QAEXXZ)(FileWin* this)
 // callers   0   call targets   0
@@ -770,7 +772,7 @@ Purpose: Unknown; the legacy implementation is a bare return with no body.
 Return Value: n/a
 Status: Complete
 */
-void FileWin::UNK6() {
+void FileWin::stub6() {
 }
 
 // ORIGINAL: 0x00614B90 ?on_button_clicked@FileWin@@QAEXH@Z 0x00614B90-0x00614C40 BYTE_EXACT
