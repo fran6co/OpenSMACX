@@ -71,7 +71,7 @@ static inline int file_exists(const char *name, const char *mode) {
     return 0;
 }
 
-static inline int is_alien_faction(int faction) {
+static inline int is_other_alien_faction(int faction) {
     if (faction > 0 && faction < 8 && (Players[faction].rule_flags & RFLAG_ALIEN)) {
         return 1;
     }
@@ -95,7 +95,7 @@ int __cdecl popp(LPCSTR caption, LPCSTR label, int flags, LPCSTR picture,
         } else {
             popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
         }
-    } else if (ExpansionEnabled && is_alien_faction(PopupDialogFactionID)) {
+    } else if (ExpansionEnabled && is_other_alien_faction(PopupDialogFactionID)) {
         if (file_exists("alienuscript.txt", "rb")) {
             if (popup.start(PopupStartAltFile2, label, -1, nullptr, flags)) {
                 popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
