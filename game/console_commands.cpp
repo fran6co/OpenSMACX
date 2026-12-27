@@ -1283,12 +1283,6 @@ static inline int terraform_clamp_level(int level) {
     return level;
 }
 
-// WORKAROUND(inline): this extra inline level keeps veh_moves expanded
-// in the multiplayer path and preserves the popup teardown at 0x004D517B.
-// A direct call leaves the teardown out of line.
-static __forceinline int terraform_veh_moves(int veh_id) {
-    return veh_moves(veh_id);
-}
 void Console::terraform(int vehicle_id, int terraform_id) {
     Popup popup;
 
@@ -1371,20 +1365,23 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         }
     }
     if ((bit_at(x, y) & BIT_MONOLITH) != 0 && Terraforming[terraform_id].bit != 0 &&
-        terraform_id != TERRA_ROAD && terraform_id != TERRA_MAGTUBE &&
-        terraform_id != TERRA_PLANT_FUNGUS) {
-        veh_battle_msg("NOTONMONOLITH", nullptr);
-        return;
-    }
-    if (is_sea && terraform_altitude_bits(map_loc(x, y)) < ALT_BIT_OCEAN_SHELF &&
-        terraform_id != TERRA_RAISE_LAND && terraform_id != TERRA_LOWER_LAND) {
-        if ((Players[faction_id_].rule_flags & RFLAG_AQUATIC) == 0) {
-            veh_battle_msg("LOWTIDAL", nullptr);
+        terraform_id != TERRA_ROAD && terraform_id != TERRA_MAGTUBE) {
+        if (terraform_id != TERRA_PLANT_FUNGUS) {
+            veh_battle_msg("NOTONMONOLITH", nullptr);
             return;
         }
-        if (!has_tech(TECH_ECOENG2, faction_id_)) {
-            veh_battle_msg("NEEDADVECOENG", nullptr);
-            return;
+    }
+    if (is_sea && terraform_altitude_bits(map_loc(x, y)) < ALT_BIT_OCEAN_SHELF &&
+        terraform_id != TERRA_RAISE_LAND) {
+        if (terraform_id != TERRA_LOWER_LAND) {
+            if ((Players[faction_id_].rule_flags & RFLAG_AQUATIC) == 0) {
+                veh_battle_msg("LOWTIDAL", nullptr);
+                return;
+            }
+            if (!has_tech(TECH_ECOENG2, faction_id_)) {
+                veh_battle_msg("NEEDADVECOENG", nullptr);
+                return;
+            }
         }
     }
 
@@ -1402,10 +1399,13 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         veh_battle_msg(StringTemp, nullptr);
         return;
     }
-    if (!is_sea && rocky_at(x, y) > 1 &&
-        (Terraforming[terraform_id].bit & 0x208000u) != 0) {
-        veh_battle_msg("NOTINROCKY", nullptr);
-        return;
+    if (!is_sea) {
+        if (rocky_at(x, y) > 1) {
+            if ((Terraforming[terraform_id].bit & 0x208000u) != 0) {
+                veh_battle_msg("NOTINROCKY", nullptr);
+                return;
+            }
+        }
     }
 
     // Fungus squares need the roads-in-fungus tech for a road and the
@@ -1643,7 +1643,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         synch_veh(vehicle_id);
         log_say("Issuing Vehicle Orders", vehicle_id, terraform_id + ORDER_FARM, 0);
         if (IsMultiplayerNet) {
-            if (terraform_veh_moves(vehicle_id)) {  // WORKAROUND(inline): see terraform_veh_moves
+            if (veh_moves(vehicle_id)) {
                 NetDaemonNet.action(vehicle_id, 1);
             } else {
                 NetDaemonNet.unlock_veh();
@@ -2756,11 +2756,9 @@ void Console::automate(int veh_id, int order) {
              (MapTiles[(Vehs[veh_id].x >> 1) + Vehs[veh_id].y * MapLongitude].climate & ~0x1F) < 0x60)) {
             return;
         }
-        if (order == 2) {
-            if (!has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0],
+        if (order == 2 && !has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0],
                           Vehs[veh_id].faction_id)) {
-                return;
-            }
+            return;
         }
         if ((order == 5 || order == 4) &&
             base_who(Vehs[veh_id].x, Vehs[veh_id].y) >= 0) {
