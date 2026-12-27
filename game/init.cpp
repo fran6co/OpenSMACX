@@ -3638,12 +3638,12 @@ static inline void random_planet_rules() {
 }
 
 
-// WORKAROUND(inline): dead /Ob2 budget probe, not recovered code. Two
-// zero-code expansions after map_menu's menu-cancel return move the
-// SetupWin list teardown's inline stage from that return (where the image
-// calls ~StringList 0x004066C0) to the final return, as in the image.
-static inline void map_menu_budget_probe(int x) {
-    if (x == 0) x = 1;
+// Loads one of the two Planet maps and works out its climate. Inferred from map_menu's two equal arms: with it the
+// SetupWin teardowns come out as in the image. The name is ours.
+static inline int load_planet_map(LPSTR file) {
+    if (load_map_daemon(file) != 0) return 1;
+    world_climate();
+    return 0;
 }
 
 // map_menu's string operands, each read from the image's push operand at
@@ -3669,7 +3669,6 @@ map_menu_retry:
     popup.set_value(choice);
     if (quick_start == 0) choice = setup.do_menu(&popup, 1, quick_start);
     if (choice < 0) return 1;
-    map_menu_budget_probe(0); map_menu_budget_probe(1);  // WORKAROUND(inline)
 
     DefaultPrefs.map_type = static_cast<uint32_t>(choice);
     prefs_save(0);
@@ -3690,14 +3689,12 @@ map_menu_dispatch:
         }
         break;
     case 2:
-        if (load_map_daemon("maps\\xplanet.mp") != 0)
+        if (load_planet_map("maps\\xplanet.mp") != 0)
             goto map_menu_retry;
-        world_climate();
         break;
     case 3:
-        if (load_map_daemon("maps\\xplanetx.mp") != 0)
+        if (load_planet_map("maps\\xplanetx.mp") != 0)
             goto map_menu_retry;
-        world_climate();
         break;
     case 4:
         if (load_map() == 0) {

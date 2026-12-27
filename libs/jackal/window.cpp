@@ -2420,24 +2420,11 @@ int Win::on_redraw(int, int) {
 }
 
 // ===== homed from src/recovered/units/005ed9d0.cpp =====
-// stand-in: dead /Ob2 budget probe for Win::show. Called with a constant it
-// folds to nothing, but spends the budget the image had already used before
-// its rect block: nonclient_to_screen(RECT *) then calls client_to_screen(int *)
-// and client_to_screen(RECT *) calls offset_rect, as at 0x005EDB78/0x005EDC8D.
-// The window is 4-10 tests (4 kept, 2026-11-25 r40) since the raise is the expanded bring_to_top()
-// (2026-11-20 par-6; with no probe call at all bring_parent_to_top expands,
-// so the probe also counts as one later site of bring_to_top). It was 8-12
-// once the closing play_if_idle(val_3_) was the real call, 22-25 while that
-// tail was written out, and 27-30
-// while nonclient_to_screen(RECT *) had nonclient_to_screen(int *, int *)
-// written out by hand (calling it, as the image's do_tracking shows at
-// 0x005F7798, moved it on 2026-11-12); the original spending is not identified.
-static int show_budget_probe(int x) {
-    if (x == 1) x = 2;
-    if (x == 2) x = 3;
-    if (x == 3) x = 4;
-    if (x == 4) x = 5;
-    return x;
+// A copy of a rectangle, moved to the origin. Inferred: with it Win::show calls offset_rect and client_to_screen where
+// the original does (0x005EDB78, 0x005EDC8D), and the six other places that do this compile the same. The name is ours.
+static inline void rect_at_origin(RECT *rect, const RECT *source) {
+    *rect = *source;
+    offset_rect(rect, -rect->left, -rect->top);
 }
 
 typedef BOOL (__stdcall *InvalidateRectFn)(void *, const RECT *, BOOL);
@@ -2476,15 +2463,12 @@ void Win::show(int visible) {
             }
         }
 
-        show_budget_probe(0);  // stand-in, see above
         RECT rect;
         if ((iSomeFlag_ & 2) != 0) {
-            rect = client_rect_;
-            offset_rect(&rect, -rect.left, -rect.top);
+            rect_at_origin(&rect, &client_rect_);
             nonclient_to_screen(&rect);
         } else {
-            rect = outer_rect_;
-            offset_rect(&rect, -rect.left, -rect.top);
+            rect_at_origin(&rect, &outer_rect_);
             client_to_screen(&rect);
         }
 
@@ -8050,31 +8034,32 @@ void Win::on_mouse_move(int x, int y, unsigned int keys, int from_parent) {
 // on_r_button_down and show both raises are called; standalone and in
 // OnLButtonDown everything expands. The double-click block is dispatch_28
 // (its 0x200000 gate merges with the 0x200 test into one 0x200200 test).
-//
-// WORKAROUND(inline): two free inline sites after bring_to_top, here and
-// in on_r_button_down. With get_parent() for both parent reads the image's
-// decisions need exactly three more later sites in on_l (two refuse
-// bring_parent_to_top, four call it) and at least three in on_r (fe,
-// 2026-11-20 par-6). win_flags() is one; the other two are not identified.
-inline void raise_share_probe() {}
+// The capture and the sizing flag are set by inlines shared with
+// on_r_button_down. They are inferred: with both, the image's decisions in
+// both handlers follow; the names are ours.
+static inline void capture_pointer(Win *window, int from_parent) {
+    if (from_parent != 0) {
+        Win::pointer_owner2_ = window;
+        Win::pointer_owner1_ = nullptr;
+    } else {
+        Win::pointer_owner1_ = window;
+        Win::pointer_owner2_ = nullptr;
+    }
+}
+
+static inline void set_sizing(int sizing) {
+    Win::sizing_flag_ = sizing;
+}
+
 void Win::on_l_button_down(long double_click, int x, int y, unsigned int, int from_parent) {
     bring_to_top();
-    raise_share_probe();
-    raise_share_probe();
-
     if (get_parent() != 0) {
         get_parent()->set_dialog_focus(this);
     }
 
-    if (from_parent != 0) {
-        Win::pointer_owner2_ = this;
-        Win::pointer_owner1_ = nullptr;
-    } else {
-        Win::pointer_owner1_ = this;
-        Win::pointer_owner2_ = nullptr;
-    }
+    capture_pointer(this, from_parent);
 
-    Win::sizing_flag_ = 1;
+    set_sizing(1);
     if (double_click != 0 && (win_flags() & 0x200) == 0) {
         dispatch_28(x, y, from_parent);
     }
@@ -8111,8 +8096,8 @@ void Win::on_l_button_up(int x, int y, unsigned int keys, int dbl) {
     Win::pointer_owner2_ = 0;
 
     if (isSelf) {
-        RECT r = outer_rect_;
-        offset_rect(&r, -r.left, -r.top);
+        RECT r;
+        rect_at_origin(&r, &outer_rect_);
         if (in_box(x, y, &r) != 0) {
             dispatch_19(x, y, dbl);
         }
@@ -8130,22 +8115,12 @@ void Win::on_l_button_up(int x, int y, unsigned int keys, int dbl) {
 // symbol    ?on_r_button_down@Win@@UAEXJHHIH@Z
 void Win::on_r_button_down(long flags, int x, int y, unsigned int keys, int dbl) {
     bring_to_top();
-    // WORKAROUND(inline): budget-share sites, see on_l_button_down.
-    raise_share_probe();
-    raise_share_probe();
-
     if (get_parent() != 0) {
         get_parent()->set_dialog_focus(this);
     }
 
-    if (dbl != 0) {
-        Win::pointer_owner2_ = this;
-        Win::pointer_owner1_ = nullptr;
-    } else {
-        Win::pointer_owner1_ = this;
-        Win::pointer_owner2_ = nullptr;
-    }
-    Win::sizing_flag_ = 0;
+    capture_pointer(this, dbl);
+    set_sizing(0);
 
     if (flags != 0 && (win_flags() & 0x200) == 0) {
         dispatch_29(x, y, dbl);
@@ -8170,8 +8145,8 @@ void Win::on_r_button_up(int x, int y, unsigned int keys, int dbl) {
     Win::pointer_owner2_ = nullptr;
 
     if (captured == this) {
-        RECT testRect = outer_rect_;
-        offset_rect(&testRect, -testRect.left, -testRect.top);
+        RECT testRect;
+        rect_at_origin(&testRect, &outer_rect_);
 
         if (in_box(x, y, &testRect)) {
             dispatch_22(x, y, dbl);
@@ -8662,12 +8637,10 @@ void Win::do_tracking(int x, int y) {
     // ---- 0x005F7698-0x005F77CD: build an absolute-screen "before" rect ----
     RECT rectA;
     if ((win_flags() & 0x4000000) != 0) {
-        rectA = outer_rect_;
-        offset_rect(&rectA, -rectA.left, -rectA.top);
+        rect_at_origin(&rectA, &outer_rect_);
         client_to_screen(&rectA);
     } else {
-        rectA = client_rect();
-        offset_rect(&rectA, -rectA.left, -rectA.top);
+        rect_at_origin(&rectA, &client_rect());
         // WORKAROUND(noinline): this is nonclient_to_screen(&rectA). The
         // image expands that RECT overload here and keeps its inner
         // nonclient_to_screen(int *, int *) as a call (0x005F7798); /Ob2
@@ -8689,15 +8662,9 @@ void Win::do_tracking(int x, int y) {
     case 2:
         if (dx != 0 || dy != 0) {
             if ((win_flags() & 0x4000000) != 0) {
-                outer_rect_.left += dx;
-                outer_rect_.right += dx;
-                outer_rect_.top += dy;
-                outer_rect_.bottom += dy;
+                offset_rect(&outer_rect_, dx, dy);
             } else {
-                client_rect_.left += dx;
-                client_rect_.right += dx;
-                client_rect_.top += dy;
-                client_rect_.bottom += dy;
+                offset_rect(&client_rect_, dx, dy);
             }
         }
         break;
@@ -8825,12 +8792,10 @@ void Win::do_tracking(int x, int y) {
     // ---- 0x005F7C2F-0x005F7DE7: build an absolute-screen "after" rect ----
     RECT rectB;
     if ((win_flags() & 0x4000000) != 0) {
-        rectB = outer_rect_;
-        offset_rect(&rectB, -rectB.left, -rectB.top);
+        rect_at_origin(&rectB, &outer_rect_);
         client_to_screen(&rectB);
     } else {
-        rectB = client_rect();
-        offset_rect(&rectB, -rectB.left, -rectB.top);
+        rect_at_origin(&rectB, &client_rect());
         nonclient_to_screen(&rectB);
     }
 
