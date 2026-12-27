@@ -14,9 +14,59 @@ PUBLIC ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A
 ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A DD 0, 0, 0
 _DATA ENDS
 
-cursor_address EQU ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A
+dest_row     EQU ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A
 source_pitch EQU ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A + 4
-destination_pitch EQU ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A + 8
+dest_pitch   EQU ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A + 8
+
+; The arguments of the four blitters, with four registers saved. The keyed
+; pair takes one step for both axes, the remapping pair one for each.
+dest_ptr     EQU <dword ptr [esp + 14h]>
+source_ptr   EQU <dword ptr [esp + 18h]>
+dest_x       EQU <dword ptr [esp + 1ch]>
+dest_y       EQU <dword ptr [esp + 20h]>
+columns      EQU <dword ptr [esp + 24h]>
+rows         EQU <dword ptr [esp + 28h]>        ; counted down in place
+step_x       EQU <dword ptr [esp + 2ch]>        ; 16.16
+key_source_w EQU <dword ptr [esp + 30h]>
+key_dest_w   EQU <dword ptr [esp + 34h]>
+key_colour   EQU <[esp + 38h]>
+map_step_y   EQU <dword ptr [esp + 30h]>        ; 16.16
+map_source_w EQU <dword ptr [esp + 34h]>
+map_dest_w   EQU <dword ptr [esp + 38h]>
+map_table    EQU <dword ptr [esp + 3ch]>
+
+save_regs MACRO
+        push ebx
+        push esi
+        push edi
+        push ebp
+ENDM
+
+restore_regs MACRO
+        pop ebp
+        pop edi
+        pop esi
+        pop ebx
+ENDM
+
+; Leave when the rectangle is empty.
+check_size MACRO done
+        mov eax, columns
+        test eax, eax
+        jle done
+        mov eax, rows
+        test eax, eax
+        jle done
+ENDM
+
+; Write eax to `count` dwords at ebx.
+fill_dwords MACRO count
+        offs = 0
+        REPT count
+        mov dword ptr [ebx + offs], eax
+        offs = offs + 4
+        ENDM
+ENDM
 
 _TEXT SEGMENT DWORD PUBLIC 'CODE'
 
@@ -60,7 +110,7 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
         and eax, 0ffffh
         add eax, edx
         test ebx, 1
-        je fill_63afbf
+        je fill_even
         shl ecx, 1
         mov byte ptr [ebx], al
         dec ecx
@@ -69,94 +119,68 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
         mov edx, 3
         and edx, ecx
         shr ecx, 2
-        je fill_63af9e
-fill_63af96:
+        je fill_odd_word
+fill_odd_loop:
         mov dword ptr [ebx], eax
         add ebx, 4
         dec ecx
-        jne fill_63af96
-fill_63af9e:
+        jne fill_odd_loop
+fill_odd_word:
         test edx, 2
-        je fill_63afac
+        je fill_odd_byte
         mov word ptr [ebx], ax
         add ebx, 2
-fill_63afac:
+fill_odd_byte:
         test edx, 1
-        je fill_63b070
+        je fill_done
         mov byte ptr [ebx], al
-        jmp fill_63b070
-fill_63afbf:
+        jmp fill_done
+fill_even:
         test ebx, 2
-        je fill_63afce
+        je fill_aligned
         mov word ptr [ebx], ax
         dec ecx
         add ebx, 2
-fill_63afce:
+fill_aligned:
         mov edx, 1
         and edx, ecx
         shr ecx, 1
-        je fill_63b069
+        je fill_last_word
         sub ecx, 10h
-        jl fill_63b019
-fill_63afe2:
-        mov dword ptr [ebx], eax
-        mov dword ptr [ebx + 4], eax
-        mov dword ptr [ebx + 8], eax
-        mov dword ptr [ebx + 0ch], eax
-        mov dword ptr [ebx + 10h], eax
-        mov dword ptr [ebx + 14h], eax
-        mov dword ptr [ebx + 18h], eax
-        mov dword ptr [ebx + 1ch], eax
-        mov dword ptr [ebx + 20h], eax
-        mov dword ptr [ebx + 24h], eax
-        mov dword ptr [ebx + 28h], eax
-        mov dword ptr [ebx + 2ch], eax
-        mov dword ptr [ebx + 30h], eax
-        mov dword ptr [ebx + 34h], eax
-        mov dword ptr [ebx + 38h], eax
-        mov dword ptr [ebx + 3ch], eax
+        jl fill_8
+fill_16_loop:
+        fill_dwords 16
         add ebx, 40h
         sub ecx, 10h
-        jge fill_63afe2
-fill_63b019:
+        jge fill_16_loop
+fill_8:
         add ecx, 8
-        jl fill_63b03b
-        mov dword ptr [ebx], eax
-        mov dword ptr [ebx + 4], eax
-        mov dword ptr [ebx + 8], eax
-        mov dword ptr [ebx + 0ch], eax
-        mov dword ptr [ebx + 10h], eax
-        mov dword ptr [ebx + 14h], eax
-        mov dword ptr [ebx + 18h], eax
-        mov dword ptr [ebx + 1ch], eax
+        jl fill_4
+        fill_dwords 8
         add ebx, 20h
         sub ecx, 8
-fill_63b03b:
+fill_4:
         add ecx, 4
-        jl fill_63b051
-        mov dword ptr [ebx], eax
-        mov dword ptr [ebx + 4], eax
-        mov dword ptr [ebx + 8], eax
-        mov dword ptr [ebx + 0ch], eax
+        jl fill_2
+        fill_dwords 4
         add ebx, 10h
         sub ecx, 4
-fill_63b051:
+fill_2:
         add ecx, 2
-        jl fill_63b061
-        mov dword ptr [ebx], eax
-        mov dword ptr [ebx + 4], eax
+        jl fill_1
+        fill_dwords 2
         add ebx, 8
         sub ecx, 2
-fill_63b061:
+fill_1:
         inc ecx
-        jl fill_63b069
+        jl fill_last_word
         mov dword ptr [ebx], eax
         add ebx, 4
-fill_63b069:
+fill_last_word:
         or edx, edx
-        je fill_63b070
+        je fill_done
         mov word ptr [ebx], ax
-fill_63b070:
+fill_done:
         pop ebx
         ret
 ?vox_fill_colour_table@@YAXPAXKK@Z ENDP
@@ -198,62 +222,51 @@ fill_63b070:
 ; Return Value: n/a
 ; Hand-written asm: callee-saved quad push, esp-relative args, dec-memory loop counter (MASM module, unaligned).
 _vox_blit_transparent PROC PUBLIC
-        push ebx
-        push esi
-        push edi
-        push ebp
-        mov eax, dword ptr [esp + 24h]
-        test eax, eax
-        jle blit16_63b117
-        mov eax, dword ptr [esp + 28h]
-        test eax, eax
-        jle blit16_63b117
-        mov esi, dword ptr [esp + 18h]
-        mov edi, dword ptr [esp + 14h]
-        mov eax, dword ptr [esp + 30h]
+        save_regs
+        check_size blit16_done
+        mov esi, source_ptr
+        mov edi, dest_ptr
+        mov eax, key_source_w
         shl eax, 1
         mov dword ptr [source_pitch], eax
-        mov eax, dword ptr [esp + 34h]
+        mov eax, key_dest_w
         shl eax, 1
-        mov dword ptr [destination_pitch], eax
-        mov eax, dword ptr [esp + 20h]
-        imul eax, dword ptr [esp + 34h]
-        add eax, dword ptr [esp + 1ch]
+        mov dword ptr [dest_pitch], eax
+        mov eax, dest_y
+        imul eax, key_dest_w
+        add eax, dest_x
         shl eax, 1
         add edi, eax
-        mov dword ptr [cursor_address], edi
+        mov dword ptr [dest_row], edi
         xor edx, edx
-blit16_63b0c5:
+blit16_row:
         xor ecx, ecx
-        mov edi, dword ptr [cursor_address]
-        mov ebp, dword ptr [esp + 24h]
-blit16_63b0d1:
+        mov edi, dword ptr [dest_row]
+        mov ebp, columns
+blit16_pixel:
         mov ebx, ecx
         shr ebx, 10h
         mov ax, word ptr [esi + ebx*2]
-        cmp ax, word ptr [esp + 38h]
-        je blit16_63b0e4
+        cmp ax, word ptr key_colour
+        je blit16_skip
         mov word ptr [edi], ax
-blit16_63b0e4:
+blit16_skip:
         add edi, 2
-        add ecx, dword ptr [esp + 2ch]
+        add ecx, step_x
         dec ebp
-        jne blit16_63b0d1
-        mov eax, dword ptr [destination_pitch]
-        add dword ptr [cursor_address], eax
-        add edx, dword ptr [esp + 2ch]
+        jne blit16_pixel
+        mov eax, dword ptr [dest_pitch]
+        add dword ptr [dest_row], eax
+        add edx, step_x
         mov eax, edx
         shr eax, 10h
         imul eax, dword ptr [source_pitch]
         add esi, eax
         and edx, 0ffffh
-        dec dword ptr [esp + 28h]
-        jne blit16_63b0c5
-blit16_63b117:
-        pop ebp
-        pop edi
-        pop esi
-        pop ebx
+        dec rows
+        jne blit16_row
+blit16_done:
+        restore_regs
         ret
 _vox_blit_transparent ENDP
 
@@ -277,61 +290,50 @@ _vox_blit_transparent ENDP
 ; Status: Complete
 ; Hand-written asm: callee-saved quad push, esp-relative args, dec-memory loop counter (MASM module, unaligned).
 _sub_63b11c PROC PUBLIC
-        push ebx
-        push esi
-        push edi
-        push ebp
-        mov eax, dword ptr [esp + 24h]
-        test eax, eax
-        jle remap16_63b1ba
-        mov eax, dword ptr [esp + 28h]
-        test eax, eax
-        jle remap16_63b1ba
-        mov esi, dword ptr [esp + 18h]
-        mov edi, dword ptr [esp + 14h]
-        mov ebx, dword ptr [esp + 3ch]
-        mov eax, dword ptr [esp + 38h]
+        save_regs
+        check_size remap16_done
+        mov esi, source_ptr
+        mov edi, dest_ptr
+        mov ebx, map_table
+        mov eax, map_dest_w
         shl eax, 1
-        mov dword ptr [destination_pitch], eax
-        mov eax, dword ptr [esp + 20h]
-        imul eax, dword ptr [esp + 38h]
-        add eax, dword ptr [esp + 1ch]
+        mov dword ptr [dest_pitch], eax
+        mov eax, dest_y
+        imul eax, map_dest_w
+        add eax, dest_x
         shl eax, 1
         add edi, eax
-        mov dword ptr [cursor_address], edi
+        mov dword ptr [dest_row], edi
         xor edx, edx
-remap16_63b168:
+remap16_row:
         xor ecx, ecx
-        mov edi, dword ptr [cursor_address]
-        mov ebp, dword ptr [esp + 24h]
-remap16_63b174:
+        mov edi, dword ptr [dest_row]
+        mov ebp, columns
+remap16_pixel:
         mov eax, ecx
         shr eax, 10h
         cmp byte ptr [esi + eax], 0
-        je remap16_63b189
+        je remap16_skip
         mov ax, word ptr [edi]
         mov ax, word ptr [ebx + eax*2]
         mov word ptr [edi], ax
-remap16_63b189:
+remap16_skip:
         add edi, 2
-        add ecx, dword ptr [esp + 2ch]
+        add ecx, step_x
         dec ebp
-        jne remap16_63b174
-        mov eax, dword ptr [destination_pitch]
-        add dword ptr [cursor_address], eax
-        add edx, dword ptr [esp + 30h]
+        jne remap16_pixel
+        mov eax, dword ptr [dest_pitch]
+        add dword ptr [dest_row], eax
+        add edx, map_step_y
         mov eax, edx
         shr eax, 10h
-        imul eax, dword ptr [esp + 34h]
+        imul eax, map_source_w
         add esi, eax
         and edx, 0ffffh
-        dec dword ptr [esp + 28h]
-        jne remap16_63b168
-remap16_63b1ba:
-        pop ebp
-        pop edi
-        pop esi
-        pop ebx
+        dec rows
+        jne remap16_row
+remap16_done:
+        restore_regs
         ret
 _sub_63b11c ENDP
 
@@ -352,55 +354,44 @@ _sub_63b11c ENDP
 ; Status: Complete
 ; Hand-written asm: callee-saved quad push, esp-relative args, dec-memory loop counter (MASM module, unaligned).
 _sub_63b1bf PROC PUBLIC
-        push ebx
-        push esi
-        push edi
-        push ebp
-        mov eax, dword ptr [esp + 24h]
-        test eax, eax
-        jle blit8_63b23c
-        mov eax, dword ptr [esp + 28h]
-        test eax, eax
-        jle blit8_63b23c
-        mov esi, dword ptr [esp + 18h]
-        mov edi, dword ptr [esp + 14h]
-        mov eax, dword ptr [esp + 20h]
-        imul eax, dword ptr [esp + 34h]
-        add eax, dword ptr [esp + 1ch]
+        save_regs
+        check_size blit8_done
+        mov esi, source_ptr
+        mov edi, dest_ptr
+        mov eax, dest_y
+        imul eax, key_dest_w
+        add eax, dest_x
         add edi, eax
-        mov dword ptr [cursor_address], edi
+        mov dword ptr [dest_row], edi
         xor edx, edx
-blit8_63b1f2:
+blit8_row:
         xor ecx, ecx
-        mov edi, dword ptr [cursor_address]
-        mov ebp, dword ptr [esp + 24h]
-blit8_63b1fe:
+        mov edi, dword ptr [dest_row]
+        mov ebp, columns
+blit8_pixel:
         mov ebx, ecx
         shr ebx, 10h
         mov al, byte ptr [esi + ebx]
-        cmp al, byte ptr [esp + 38h]
-        je blit8_63b20e
+        cmp al, byte ptr key_colour
+        je blit8_skip
         mov byte ptr [edi], al
-blit8_63b20e:
+blit8_skip:
         inc edi
-        add ecx, dword ptr [esp + 2ch]
+        add ecx, step_x
         dec ebp
-        jne blit8_63b1fe
-        mov eax, dword ptr [esp + 34h]
-        add dword ptr [cursor_address], eax
-        add edx, dword ptr [esp + 2ch]
+        jne blit8_pixel
+        mov eax, key_dest_w
+        add dword ptr [dest_row], eax
+        add edx, step_x
         mov eax, edx
         shr eax, 10h
-        imul eax, dword ptr [esp + 30h]
+        imul eax, key_source_w
         add esi, eax
         and edx, 0ffffh
-        dec dword ptr [esp + 28h]
-        jne blit8_63b1f2
-blit8_63b23c:
-        pop ebp
-        pop edi
-        pop esi
-        pop ebx
+        dec rows
+        jne blit8_row
+blit8_done:
+        restore_regs
         ret
 _sub_63b1bf ENDP
 
@@ -420,58 +411,47 @@ _sub_63b1bf ENDP
 ; Status: Complete
 ; Hand-written asm: callee-saved quad push, esp-relative args, dec-memory loop counter (MASM module, unaligned).
 _sub_63b241 PROC PUBLIC
-        push ebx
-        push esi
-        push edi
-        push ebp
-        mov eax, dword ptr [esp + 24h]
-        test eax, eax
-        jle remap8_63b2c6
-        mov eax, dword ptr [esp + 28h]
-        test eax, eax
-        jle remap8_63b2c6
-        mov esi, dword ptr [esp + 18h]
-        mov edi, dword ptr [esp + 14h]
-        mov ebx, dword ptr [esp + 3ch]
-        mov eax, dword ptr [esp + 20h]
-        imul eax, dword ptr [esp + 38h]
-        add eax, dword ptr [esp + 1ch]
+        save_regs
+        check_size remap8_done
+        mov esi, source_ptr
+        mov edi, dest_ptr
+        mov ebx, map_table
+        mov eax, dest_y
+        imul eax, map_dest_w
+        add eax, dest_x
         add edi, eax
-        mov dword ptr [cursor_address], edi
+        mov dword ptr [dest_row], edi
         xor edx, edx
-remap8_63b278:
+remap8_row:
         xor ecx, ecx
-        mov edi, dword ptr [cursor_address]
-        mov ebp, dword ptr [esp + 24h]
-remap8_63b284:
+        mov edi, dword ptr [dest_row]
+        mov ebp, columns
+remap8_pixel:
         mov eax, ecx
         shr eax, 10h
         cmp byte ptr [esi + eax], 0
-        je remap8_63b298
+        je remap8_skip
         xor eax, eax
         mov al, byte ptr [edi]
         mov al, byte ptr [ebx + eax]
         mov byte ptr [edi], al
-remap8_63b298:
+remap8_skip:
         inc edi
-        add ecx, dword ptr [esp + 2ch]
+        add ecx, step_x
         dec ebp
-        jne remap8_63b284
-        mov eax, dword ptr [esp + 38h]
-        add dword ptr [cursor_address], eax
-        add edx, dword ptr [esp + 30h]
+        jne remap8_pixel
+        mov eax, map_dest_w
+        add dword ptr [dest_row], eax
+        add edx, map_step_y
         mov eax, edx
         shr eax, 10h
-        imul eax, dword ptr [esp + 34h]
+        imul eax, map_source_w
         add esi, eax
         and edx, 0ffffh
-        dec dword ptr [esp + 28h]
-        jne remap8_63b278
-remap8_63b2c6:
-        pop ebp
-        pop edi
-        pop esi
-        pop ebx
+        dec rows
+        jne remap8_row
+remap8_done:
+        restore_regs
         ret
 _sub_63b241 ENDP
 
