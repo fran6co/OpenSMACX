@@ -309,7 +309,8 @@ def apply_edits(text, edits):
     return text
 
 
-_FAKE = r'\w*(?:budget|probe|stand_in|_spend|spend_|_pad|_site|picker_free)\w*'
+# add_site and del_site are the game's own.
+_FAKE = r'(?!(?:add|del)_site\b)\w*(?:budget|probe|stand_in|_spend|spend_|_pad|_site|picker_free)\w*'
 FAKE_CALL = re.compile(
     r'\n[ \t]*(?:' + _FAKE + r'\([^;\n]*\);[ \t]*)+(?://[^\n]*)?(?=\n)'
     r'|\n[ \t]*(?:if \(0\) \{[^{}\n]*\}[ \t]*)+(?://[^\n]*)?(?=\n)')
