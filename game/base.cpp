@@ -1546,41 +1546,48 @@ void __cdecl base_reset(int base_id, int force) {
 
     int loop_count = 0;
     int faction = Bases[base_id].faction_id_current;
-    if (((1 << faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-        && (Bases[base_id].governor & GOV_ACTIVE) && force) {
-        uint32_t governor = Bases[base_id].governor;
-        for (int site = 0; site < 4; ++site) {
-            BaseSiteClaimY[site] = 999999;
-            BaseSiteClaimX[site] = 0;
-        }
-        if (governor & 0x0F000000u) {
-            for (;;) {
-                Bases[base_id].governor = (Bases[base_id].governor & 0xF1FFFFFFu) | GOV_PRIORITY_EXPLORE;
-                BaseSiteClaimX[0] = base_build(base_id, 0, 0, &BaseSiteClaimY[0]);
-                Bases[base_id].governor = (Bases[base_id].governor & 0xF2FFFFFFu) | GOV_PRIORITY_DISCOVER;
-                BaseSiteClaimX[1] = base_build(base_id, 0, 0, &BaseSiteClaimY[1]);
-                if (BaseSiteClaimX[0] == BaseSiteClaimX[1] && ++loop_count < 8) {
-                    continue;
+    if ((1 << faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
+        if (Bases[base_id].governor & GOV_ACTIVE) {
+            if (force) {
+                uint32_t governor = Bases[base_id].governor;
+                for (int site = 0; site < 4; ++site) {
+                    BaseSiteClaimY[site] = 999999;
+                    BaseSiteClaimX[site] = 0;
                 }
-                Bases[base_id].governor = (Bases[base_id].governor & 0xF4FFFFFFu) | GOV_PRIORITY_BUILD;
-                BaseSiteClaimX[2] = base_build(base_id, 0, 0, &BaseSiteClaimY[2]);
-                if ((BaseSiteClaimX[0] == BaseSiteClaimX[2] || BaseSiteClaimX[1] == BaseSiteClaimX[2])
-                    && ++loop_count < 8) {
-                    continue;
+                if (governor & 0x0F000000u) {
+                    for (;;) {
+                        Bases[base_id].governor = (Bases[base_id].governor & 0xF1FFFFFFu) | GOV_PRIORITY_EXPLORE;
+                        BaseSiteClaimX[0] = base_build(base_id, 0, 0, &BaseSiteClaimY[0]);
+                        Bases[base_id].governor = (Bases[base_id].governor & 0xF2FFFFFFu) | GOV_PRIORITY_DISCOVER;
+                        BaseSiteClaimX[1] = base_build(base_id, 0, 0, &BaseSiteClaimY[1]);
+                        if (BaseSiteClaimX[0] == BaseSiteClaimX[1]) {
+                            if (++loop_count < 8) {
+                                continue;
+                            }
+                        }
+                        Bases[base_id].governor = (Bases[base_id].governor & 0xF4FFFFFFu) | GOV_PRIORITY_BUILD;
+                        BaseSiteClaimX[2] = base_build(base_id, 0, 0, &BaseSiteClaimY[2]);
+                        if (BaseSiteClaimX[0] == BaseSiteClaimX[2] || BaseSiteClaimX[1] == BaseSiteClaimX[2]) {
+                            if (++loop_count < 8) {
+                                continue;
+                            }
+                        }
+                        Bases[base_id].governor = (Bases[base_id].governor & 0xF8FFFFFFu) | GOV_PRIORITY_CONQUER;
+                        BaseSiteClaimX[3] = base_build(base_id, 0, 0, &BaseSiteClaimY[3]);
+                        if (BaseSiteClaimX[0] == BaseSiteClaimX[3] || BaseSiteClaimX[1] == BaseSiteClaimX[3]
+                             || BaseSiteClaimX[2] == BaseSiteClaimX[3]) {
+                            if (++loop_count < 8) {
+                                continue;
+                            }
+                        }
+                        break;
+                    }
+                    Bases[base_id].governor = governor;
                 }
-                Bases[base_id].governor = (Bases[base_id].governor & 0xF8FFFFFFu) | GOV_PRIORITY_CONQUER;
-                BaseSiteClaimX[3] = base_build(base_id, 0, 0, &BaseSiteClaimY[3]);
-                if ((BaseSiteClaimX[0] == BaseSiteClaimX[3] || BaseSiteClaimX[1] == BaseSiteClaimX[3]
-                     || BaseSiteClaimX[2] == BaseSiteClaimX[3])
-                    && ++loop_count < 8) {
-                    continue;
-                }
-                break;
+                base_change(base_id, base_build(base_id, 0, 0, &loop_count));
+                return;
             }
-            Bases[base_id].governor = governor;
         }
-        base_change(base_id, base_build(base_id, 0, 0, &loop_count));
-        return;
     }
     int location = Bases[base_id].queue_production_id[0];
     base_change(base_id, base_build(base_id, 0, 0, 0));
@@ -1709,24 +1716,6 @@ int __cdecl morale_mod(int base_id, int faction_id, int triad) {
     return morale_modifier;
 }
 
-// WORKAROUND(inline): breed_mod expands the four has_fac checks down to
-// bitmask, while worm_mod retains the four calls to has_fac.
-static __forceinline void apply_breeding_facilities(int &lifecycle_modifier,
-                                                 int base_id, int faction_id) {
-    if (has_fac(FAC_CENTAURI_PRESERVE, base_id, 0)) {
-        lifecycle_modifier++;
-    }
-    if (has_fac(FAC_TEMPLE_OF_PLANET, base_id, 0)) {
-        lifecycle_modifier++;
-    }
-    if (has_fac(FAC_BIOLOGY_LAB, base_id, 0)) {
-        lifecycle_modifier++;
-    }
-    if (has_fac(FAC_BIOENHANCEMENT_CENTER, base_id, 0)
-        || has_project(SP_CYBORG_FACTORY, faction_id)) {
-        lifecycle_modifier++;
-    }
-}
 
 /*
 Purpose: Calculate the new native unit lifecycle bonus modifier provided by a base and faction.
@@ -1743,16 +1732,14 @@ Status: Complete
 */
 int __cdecl breed_mod(int base_id, int faction_id) {
     int lifecycle_modifier = 0;
-    if (has_project(SP_XENOEMPATYH_DOME, faction_id)) {
-        lifecycle_modifier++;
-    }
-    if (has_project(SP_PHOLUS_MUTAGEN, faction_id)) {
-        lifecycle_modifier++;
-    }
-    if (has_project(SP_VOICE_OF_PLANET, faction_id)) {
-        lifecycle_modifier++;
-    }
-    apply_breeding_facilities(lifecycle_modifier, base_id, faction_id);
+    if (has_project(SP_XENOEMPATYH_DOME, faction_id)) lifecycle_modifier++;
+    if (has_project(SP_PHOLUS_MUTAGEN, faction_id)) lifecycle_modifier++;
+    if (has_project(SP_VOICE_OF_PLANET, faction_id)) lifecycle_modifier++;
+    if (has_fac(FAC_CENTAURI_PRESERVE, base_id, 0)) lifecycle_modifier++;
+    if (has_fac(FAC_TEMPLE_OF_PLANET, base_id, 0)) lifecycle_modifier++;
+    if (has_fac(FAC_BIOLOGY_LAB, base_id, 0)) lifecycle_modifier++;
+    if (has_fac(FAC_BIOENHANCEMENT_CENTER, base_id, 0)
+        || has_project(SP_CYBORG_FACTORY, faction_id)) lifecycle_modifier++;
     return lifecycle_modifier;
 }
 
