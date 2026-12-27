@@ -926,12 +926,7 @@ Verification note: client_to_screen is entered on the FIXED window at 0x007AE820
          TutWin receiver is not read by this body at all.
 */
 void TutWin::iface_rect(RECT *rect, int *x, int *y) {
-    *x = static_cast<int32_t>(static_cast<uint32_t>(rect->left) +
-        static_cast<uint32_t>(static_cast<int32_t>(
-            static_cast<uint32_t>(rect->right) - static_cast<uint32_t>(rect->left)) / 2));
-    *y = static_cast<int32_t>(static_cast<uint32_t>(rect->top) +
-        static_cast<uint32_t>(static_cast<int32_t>(
-            static_cast<uint32_t>(rect->bottom) - static_cast<uint32_t>(rect->top)) / 2));
+    rect_center(rect, x, y);
     MainInterfaceGlobal.client_to_screen(x, y);
 }
 
@@ -953,14 +948,7 @@ Verification note: client_to_screen is entered on the FIXED window at 0x006A7628
          TutWin receiver is not read by this body at all.
 */
 void TutWin::base_rect(RECT *rect, int *x, int *y) {
-    // Plain signed division: the image emits `cdq; sub eax,edx; sar eax,1`
-    // (round-toward-zero) for each half, not a rounding bit-trick.
-    *x = static_cast<int32_t>(static_cast<uint32_t>(rect->left) +
-        static_cast<uint32_t>(static_cast<int32_t>(
-            static_cast<uint32_t>(rect->right) - static_cast<uint32_t>(rect->left)) / 2));
-    *y = static_cast<int32_t>(static_cast<uint32_t>(rect->top) +
-        static_cast<uint32_t>(static_cast<int32_t>(
-            static_cast<uint32_t>(rect->bottom) - static_cast<uint32_t>(rect->top)) / 2));
+    rect_center(rect, x, y);
     TutWinBaseWindow.client_to_screen(x, y);
 }
 
@@ -982,14 +970,7 @@ Verification note: client_to_screen is entered on the FIXED window at 0x008A6270
          TutWin receiver is not read by this body at all.
 */
 void TutWin::soc_rect(RECT *rect, int *x, int *y) {
-    // Plain signed division: the image emits `cdq; sub eax,edx; sar eax,1`
-    // (round-toward-zero) for each half, not a rounding bit-trick.
-    *x = static_cast<int32_t>(static_cast<uint32_t>(rect->left) +
-        static_cast<uint32_t>(static_cast<int32_t>(
-            static_cast<uint32_t>(rect->right) - static_cast<uint32_t>(rect->left)) / 2));
-    *y = static_cast<int32_t>(static_cast<uint32_t>(rect->top) +
-        static_cast<uint32_t>(static_cast<int32_t>(
-            static_cast<uint32_t>(rect->bottom) - static_cast<uint32_t>(rect->top)) / 2));
+    rect_center(rect, x, y);
     TutWinSocWindow.client_to_screen(x, y);
 }
 
@@ -1011,14 +992,7 @@ Verification note: client_to_screen is entered on the FIXED window at 0x0071F2B0
          TutWin receiver is not read by this body at all.
 */
 void TutWin::des_rect(RECT *rect, int *x, int *y) {
-    // Plain signed division: the image emits `cdq; sub eax,edx; sar eax,1`
-    // (round-toward-zero) for each half, not a rounding bit-trick.
-    *x = static_cast<int32_t>(static_cast<uint32_t>(rect->left) +
-        static_cast<uint32_t>(static_cast<int32_t>(
-            static_cast<uint32_t>(rect->right) - static_cast<uint32_t>(rect->left)) / 2));
-    *y = static_cast<int32_t>(static_cast<uint32_t>(rect->top) +
-        static_cast<uint32_t>(static_cast<int32_t>(
-            static_cast<uint32_t>(rect->bottom) - static_cast<uint32_t>(rect->top)) / 2));
+    rect_center(rect, x, y);
     TutWinDesWindow.client_to_screen(x, y);
 }
 
@@ -1037,8 +1011,7 @@ void TutWin::des_rect(RECT *rect, int *x, int *y) {
 // so the out-of-line definition stays under auto_inline(off) and tour uses
 // this expanded twin of the same body.
 static inline void tour_iface_rect(RECT *rect, int *x, int *y) {
-    *x = rect->left + (rect->right - rect->left) / 2;
-    *y = rect->top + (rect->bottom - rect->top) / 2;
+    rect_center(rect, x, y);
     MainInterfaceGlobal.client_to_screen(x, y);
 }
 
@@ -1204,11 +1177,10 @@ void TutWin::tour() {
             goto tour_cleanup;
         }
     } else if (tour_stage_ == 3 && ConsoleGlobal.selected_vehicle_ >= 0
-               && Vehs[ConsoleGlobal.selected_vehicle_].proto_id == 1) {
-        if (!tut_map("TERRAFORMER", ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.selected_vehicle_,
+               && Vehs[ConsoleGlobal.selected_vehicle_].proto_id == 1
+               && !tut_map("TERRAFORMER", ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.selected_vehicle_,
                      0, 2, -1, -1)) {
-            goto tour_cleanup;
-        }
+        goto tour_cleanup;
     }
     MapWinTable[0]->view_flags_ &= ~0x20000;
     MapWinTable[0]->draw_map(1);
@@ -1353,12 +1325,10 @@ void TutWin::tour() {
                         one_rock_x = x;
                         one_rock_y = y;
                     }
-                } else if (rocks == 0x80) {
-                    if (score > two_rock_score) {
-                        two_rock_score = score;
-                        two_rock_x = x;
-                        two_rock_y = y;
-                    }
+                } else if (rocks == 0x80 && score > two_rock_score) {
+                    two_rock_score = score;
+                    two_rock_x = x;
+                    two_rock_y = y;
                 }
             }
             int level = alt_at(x, y);
@@ -1430,10 +1400,8 @@ void TutWin::tour() {
                     if (score > yield1_score) {
                         yield1_score = score;
                     }
-                } else if (yield == 2) {
-                    if (score > yield2_score) {
-                        yield2_score = score;
-                    }
+                } else if (yield == 2 && score > yield2_score) {
+                    yield2_score = score;
                 }
                 int site = world_site(x, y, 0);
                 if (site > site_score) {
