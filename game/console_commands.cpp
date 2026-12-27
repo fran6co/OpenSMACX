@@ -1686,13 +1686,14 @@ Purpose: Run the destroy-order dialog on one vehicle: eligibility guards, the
 // calls     0x004048A0 0x00404900 0x00406380 0x004064D0 0x00406820 0x00406880 0x00406910 0x00406E60 0x0047A890 0x004CAA50 0x004E3EF0 0x0050BCC0 0x0052DC70 0x00531020 0x005310F0 0x00531300 0x0055F770 0x00592E10 0x00592EE0 0x005C1B70 0x005D45B0 0x005D4DD0 0x005E3820 0x005FA870 0x00600F00 0x00602600 0x00605370 0x00607040 0x00607DA0 0x00608E10 0x00612A70 0x006169A0 0x00645550
 */
 // WORKAROUND(inline): dead /Ob2 budget probes, not recovered code; constant
-// arguments fold them away. Two one-way probes after the last early return
-// give the image's teardown depths (six shallow sites, five with ~Scroll expanded,
+// arguments fold them away. One one-way probe after the last early return
+// gives the image's teardown depths (six shallow sites, five with ~Scroll expanded,
 // and a final teardown that expands ~Scroll, both of its buttons and
-// ~BasePop); without them the sixth site is deep and the final one shallow.
+// ~BasePop); without it the sixth site is deep and the final one shallow.
 // has_treaty, the two-argument start and the six-argument start were tried
 // as natural spends and do not reproduce it; the original's spend is not
-// identified. (Four probes until exec() and unbraced one-line ifs, 2026-12-26.)
+// identified. (Four probes until exec() and unbraced one-line ifs, two until the nested
+// weapon test and map_loc at its one use.)
 static inline int destroy_budget_probe1(int x) { if (x == 0) x = 1; return x; }
 static inline int console_budget_probe4(int x) {
     if (x == 0) x = 1;
@@ -1730,16 +1731,16 @@ void Console::destroy(int veh_id) {
     const int faction = Vehs[veh_id].faction_id;
     const int vx = Vehs[veh_id].x;
     const int vy = Vehs[veh_id].y;
-    Map *const tile = map_loc(vx, vy);
     const int ocean = ::is_ocean(vx, vy);
     const int proto_id = Vehs[veh_id].proto_id;
     const int weapon_id = VehPrototypes[proto_id].weapon_id;
 
-    if ((Weapon[weapon_id].offense_rating == 0) &&
-        (Weapon[weapon_id].mode != WPN_MODE_TERRAFORMER)) {
-        veh_battle_msg("ONLYCOMBAT", nullptr);
-        NetDaemonNet.unlock_veh();
-        return;
+    if (Weapon[weapon_id].offense_rating == 0) {
+        if (Weapon[weapon_id].mode != WPN_MODE_TERRAFORMER) {
+            veh_battle_msg("ONLYCOMBAT", nullptr);
+            NetDaemonNet.unlock_veh();
+            return;
+        }
     }
     if (base_who(vx, vy) >= 0) {
         NetDaemonNet.unlock_veh();
@@ -1755,7 +1756,7 @@ void Console::destroy(int veh_id) {
     }
 
     int item_count = 0;
-    const uint32_t tile_flags = tile->bit;
+    const uint32_t tile_flags = map_loc(vx, vy)->bit;
     const char *title = (triad == 2) ? "DESTROYBOMB" : "DESTROY";
     // Native4D57E9 passes -1, not the tile flags used by the option filter.
     popup.start(PopupStartCaption, title, -1, nullptr, 0x40);
@@ -1807,7 +1808,6 @@ void Console::destroy(int veh_id) {
         }
     }
 
-    destroy_budget_probe1(5);  // WORKAROUND(inline)
     destroy_budget_probe1(5);  // WORKAROUND(inline)
     field_23BE4_ = 0;
     if (IsMultiplayerNet != 0) {
