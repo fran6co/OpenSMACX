@@ -429,95 +429,16 @@ Return Value: Is facility redundant? true/false
 Status: Complete
 */
 BOOL __cdecl redundant(int facility_id, int faction_id) {
-    if (facility_id == FAC_NAVAL_YARD) {
-        if (has_project(SP_MARITIME_CONTROL_CENTER, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_PERIMETER_DEFENSE) {
-        if (has_project(SP_CITIZENS_DEFENSE_FORCE, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_COMMAND_CENTER) {
-        if (has_project(SP_COMMAND_NEXUS, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_BIOENHANCEMENT_CENTER) {
-        if (has_project(SP_CYBORG_FACTORY, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_QUANTUM_CONVERTER) {
-        if (has_project(SP_SINGULARITY_INDUCTOR, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_AEROSPACE_COMPLEX) {
-        if (has_project(SP_CLOUDBASE_ACADEMY, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_ENERGY_BANK) {
-        if (has_project(SP_PLANETARY_ENERGY_GRID, faction_id)) {
-            return TRUE;
-        }
-    }
-    return false;
+    if (facility_id == FAC_NAVAL_YARD && has_project(SP_MARITIME_CONTROL_CENTER, faction_id)) return TRUE;
+    if (facility_id == FAC_PERIMETER_DEFENSE && has_project(SP_CITIZENS_DEFENSE_FORCE, faction_id)) return TRUE;
+    if (facility_id == FAC_COMMAND_CENTER && has_project(SP_COMMAND_NEXUS, faction_id)) return TRUE;
+    if (facility_id == FAC_BIOENHANCEMENT_CENTER && has_project(SP_CYBORG_FACTORY, faction_id)) return TRUE;
+    if (facility_id == FAC_QUANTUM_CONVERTER && has_project(SP_SINGULARITY_INDUCTOR, faction_id)) return TRUE;
+    if (facility_id == FAC_AEROSPACE_COMPLEX && has_project(SP_CLOUDBASE_ACADEMY, faction_id)) return TRUE;
+    if (facility_id == FAC_ENERGY_BANK && has_project(SP_PLANETARY_ENERGY_GRID, faction_id)) return TRUE;
+    return FALSE;
 }
 
-// WORKAROUND(inline): forced twin of redundant() for facility_avail's expanded
-// copy; __forceinline so it does not spend facility_avail's /Ob2 budget.
-__forceinline BOOL __cdecl redundant_inline(int facility_id, int faction_id) {
-    if (facility_id == FAC_NAVAL_YARD) {
-        if (has_project(SP_MARITIME_CONTROL_CENTER, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_PERIMETER_DEFENSE) {
-        if (has_project(SP_CITIZENS_DEFENSE_FORCE, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_COMMAND_CENTER) {
-        if (has_project(SP_COMMAND_NEXUS, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_BIOENHANCEMENT_CENTER) {
-        if (has_project(SP_CYBORG_FACTORY, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_QUANTUM_CONVERTER) {
-        if (has_project(SP_SINGULARITY_INDUCTOR, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_AEROSPACE_COMPLEX) {
-        if (has_project(SP_CLOUDBASE_ACADEMY, faction_id)) {
-            return TRUE;
-        }
-    }
-    if (facility_id == FAC_ENERGY_BANK) {
-        if (has_project(SP_PLANETARY_ENERGY_GRID, faction_id)) {
-            return TRUE;
-        }
-    }
-    return false;
-}
-
-// Inferred: with say_faction_file and is_port these give facility_avail its inline budget in the image. The names
-// are ours.
-static inline int is_unbuilt(int project_id) {
-    return base_project(project_id) == SP_Unbuilt;
-}
-
-static inline int is_orbital(int facility_id) {
-    return (facility_id >= FAC_SKY_HYDRO_LAB && facility_id < FAC_STOCKPILE_ENERGY)
-        || facility_id == FAC_GEOSYNC_SURVEY_POD;
-}
 
 /*
 Purpose: Determine if the provided faction can build a specific facility or Secret Project in the
@@ -560,12 +481,11 @@ BOOL __cdecl facility_avail(int facility_id, int faction_id, int base_id,
         return false;
     }
     if (facility_id == FAC_ASCENT_TO_TRANSCENDENCE) { // at top since anyone can build it
-        // This owner tests the Voice slot directly in the original early branch.
-        if (!is_unbuilt(SP_VOICE_OF_PLANET)
-            && GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_TRANSCENDENCE) {
-            return true;
+        if (base_project(SP_VOICE_OF_PLANET) == SP_Unbuilt
+            || !(GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_TRANSCENDENCE)) {
+            return false;
         }
-        return false;
+        return true;
     }
     if (!has_tech(Facility[facility_id].preq_tech, faction_id)) { // Check tech for facility + SP
         return false;
@@ -585,17 +505,14 @@ BOOL __cdecl facility_avail(int facility_id, int faction_id, int base_id,
         if (facility_id == FAC_ASCENT_TO_TRANSCENDENCE) return false;
     }
     if (facility_id >= FAC_HUMAN_GENOME_PROJ) {
-        return is_unbuilt(facility_id - FAC_HUMAN_GENOME_PROJ);
+        return base_project(facility_id - FAC_HUMAN_GENOME_PROJ) == SP_Unbuilt;
     }
     // Facility availability
     if (base_id >= 0) {
         if (has_fac(facility_id, base_id, queue_count)) {
             return false; // already built or in queue
         }
-        // WORKAROUND(inline): the image expands redundant() here (0x5BA2CD-0x5BA36E,
-        // first has_project written out, the rest called) while keeping its body at
-        // 0x5BA030 for BaseWin::draw_facilities; base.h declares it non-inline.
-        if (redundant_inline(facility_id, faction_id)) {
+        if (redundant(facility_id, faction_id)) {
             return false; // has SP that counts as facility
         }
         if (facility_id == FAC_NAVAL_YARD && !is_port(base_id, false)) {
@@ -616,67 +533,82 @@ BOOL __cdecl facility_avail(int facility_id, int faction_id, int base_id,
         if (!(Players[faction_id].rule_flags & RFLAG_ALIEN) && facility_id == FAC_SUBSPACE_GENERATOR) {
             return false; // Progenitor factions only
         }
-        if (facility_id == FAC_RECYCLING_TANKS
-            && has_fac(FAC_PRESSURE_DOME, base_id, queue_count)) {
-            return false; // count as Recycling Tank, skip
+        if (facility_id == FAC_RECYCLING_TANKS) {
+            if (has_fac(FAC_PRESSURE_DOME, base_id, queue_count)) {
+                return false; // count as Recycling Tank, skip
+            }
         }
-        if (facility_id == FAC_TACHYON_FIELD
-            && !has_fac(FAC_PERIMETER_DEFENSE, base_id, queue_count)
-            && !has_project(SP_CITIZENS_DEFENSE_FORCE, faction_id)) {
-            return false; // Cumulative
+        if (facility_id == FAC_TACHYON_FIELD) {
+            if (!has_fac(FAC_PERIMETER_DEFENSE, base_id, queue_count)
+                && !has_project(SP_CITIZENS_DEFENSE_FORCE, faction_id)) {
+                return false; // Cumulative
+            }
         }
         // Mac build: two statements (it compares facility_id with 11 twice);
-        // VC6 threads the decided second test, same bytes as the `||` form.
-        if (facility_id == FAC_HOLOGRAM_THEATRE
-            && !has_fac(FAC_RECREATION_COMMONS, base_id, queue_count)) { // not documented in manual
-            return false;
+        // VC6 threads the decided second test. The nested ifs
+        // give the function the inline budget it has in the image.
+        if (facility_id == FAC_HOLOGRAM_THEATRE) {
+            if (!has_fac(FAC_RECREATION_COMMONS, base_id, queue_count)) {
+                return false; // not documented in manual
+            }
         }
-        if (facility_id == FAC_HOLOGRAM_THEATRE
-            && has_project(SP_VIRTUAL_WORLD, faction_id)) {
-            return false; // Network Nodes replaces Theater
+        if (facility_id == FAC_HOLOGRAM_THEATRE) {
+            if (has_project(SP_VIRTUAL_WORLD, faction_id)) {
+                return false; // Network Nodes replaces Theater
+            }
         }
-        if (facility_id == FAC_HYBRID_FOREST
-            && !has_fac(FAC_TREE_FARM, base_id, queue_count)) {
-            return false; // Cumulative
+        if (facility_id == FAC_HYBRID_FOREST) {
+            if (!has_fac(FAC_TREE_FARM, base_id, queue_count)) {
+                return false; // Cumulative
+            }
         }
-        if (facility_id == FAC_QUANTUM_LAB
-            && !has_fac(FAC_FUSION_LAB, base_id, queue_count)) {
-            return false; // Cumulative
+        if (facility_id == FAC_QUANTUM_LAB) {
+            if (!has_fac(FAC_FUSION_LAB, base_id, queue_count)) {
+                return false; // Cumulative
+            }
         }
-        if (facility_id == FAC_NANOHOSPITAL
-            && !has_fac(FAC_RESEARCH_HOSPITAL, base_id, queue_count)) {
-            return false; // Cumulative
+        if (facility_id == FAC_NANOHOSPITAL) {
+            if (!has_fac(FAC_RESEARCH_HOSPITAL, base_id, queue_count)) {
+                return false; // Cumulative
+            }
         }
-        if (facility_id == FAC_SKUNKWORKS
-            && Players[faction_id].rule_flags & RFLAG_FREEPROTO) {
-            return false; // no prototype costs? skip
+        if (facility_id == FAC_SKUNKWORKS) {
+            if (Players[faction_id].rule_flags & RFLAG_FREEPROTO) {
+                return false; // no prototype costs? skip
+            }
         }
-        if (facility_id == FAC_PUNISHMENT_SPHERE
-            && has_fac(FAC_PARADISE_GARDEN, base_id, queue_count)) {
-            return false; // antithetical
+        if (facility_id == FAC_PUNISHMENT_SPHERE) {
+            if (has_fac(FAC_PARADISE_GARDEN, base_id, queue_count)) {
+                return false; // antithetical
+            }
         }
-        if (facility_id == FAC_HABITATION_DOME
-            && !has_fac(FAC_HAB_COMPLEX, base_id, queue_count)) {
-            return false; // must have Complex
+        if (facility_id == FAC_HABITATION_DOME) {
+            if (!has_fac(FAC_HAB_COMPLEX, base_id, queue_count)) {
+                return false; // must have Complex
+            }
         }
-        if (is_orbital(facility_id) // must have Aerospace Complex
+        if (((facility_id >= FAC_SKY_HYDRO_LAB && facility_id < FAC_STOCKPILE_ENERGY)
+            || facility_id == FAC_GEOSYNC_SURVEY_POD) // must have Aerospace Complex
             && !has_fac(FAC_AEROSPACE_COMPLEX, base_id, queue_count)
             && !has_project(SP_CLOUDBASE_ACADEMY, faction_id)
             && !has_project(SP_SPACE_ELEVATOR, faction_id)) {
             return false;
         }
-        if (facility_id == FAC_NANOREPLICATOR
-            && !has_fac(FAC_ROBOTIC_ASSEMBLY_PLANT, base_id, queue_count) // Cumulative
-            && !has_fac(FAC_GENEJACK_FACTORY, base_id, queue_count)) {
-            return false;
+        if (facility_id == FAC_NANOREPLICATOR) {
+            if (!has_fac(FAC_ROBOTIC_ASSEMBLY_PLANT, base_id, queue_count)
+                && !has_fac(FAC_GENEJACK_FACTORY, base_id, queue_count)) {
+                return false; // Cumulative
+            }
         }
-        if (facility_id == FAC_QUANTUM_CONVERTER
-            && !has_fac(FAC_ROBOTIC_ASSEMBLY_PLANT, base_id, queue_count)) {
-            return false; // Cumulative
+        if (facility_id == FAC_QUANTUM_CONVERTER) {
+            if (!has_fac(FAC_ROBOTIC_ASSEMBLY_PLANT, base_id, queue_count)) {
+                return false; // Cumulative
+            }
         }
-        if (facility_id == FAC_TEMPLE_OF_PLANET
-            && !has_fac(FAC_CENTAURI_PRESERVE, base_id, queue_count)) {
-            return false; // must have Preserve
+        if (facility_id == FAC_TEMPLE_OF_PLANET) {
+            if (!has_fac(FAC_CENTAURI_PRESERVE, base_id, queue_count)) {
+                return false; // must have Preserve
+            }
         }
     }
     return true;
