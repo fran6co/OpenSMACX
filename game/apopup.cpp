@@ -57,16 +57,6 @@
 #include "interface_sounds.h"
 #include "diplopop.h"
 
-// Queues StringTemp with an id on a deferred message list.
-// WORKAROUND(inline): POP2 calls this at its last single-faction site and
-// writes it out at the other two; with the helper at all three (or at none)
-// its first `return 0` calls ~Scroll where the image expands it (0x004053BF).
-// Any two of the three written out match. The original's spelling of the
-// spend is not known.
-static inline void queue_message(StringList &pending, int id) {
-    pending.add(StringTemp, id);
-}
-
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
 // constructed before WinMain by the CRT's dynamic-initializer walk
@@ -844,9 +834,7 @@ int __cdecl POP2(const char *label, const char *picture, int base_id) {
 
     int i;
     for (i = 0; i < total; i++) {
-        if (i != 0) {
-            space();
-        }
+        if (i != 0) space();
         // StringList::next_text: next_entry sits at depth 2 there, where
         // /Ob2 refuses it (0x0040523B calls 0x00402500); the image reads
         // payload+4 even when the current entry exists without a list head.
@@ -875,22 +863,16 @@ int __cdecl POP2(const char *label, const char *picture, int base_id) {
             }
         } else if (base_id < -1) {
             int neg = ABS(base_id) - 1;
-            if (is_human(neg) && is_alive(neg)) {
-                queue_message(MessageWinDeferredBaseMessages[neg], 0x10000000);
-            }
+            if (is_human(neg) && is_alive(neg)) MessageWinDeferredBaseMessages[neg].add(StringTemp, 0x10000000);
         }
         return 0;
     }
 
     MainInterfaceGlobal.set_message(
         StringTemp, 0x5F, 0, 1, 1);
-    if ((GameDataStateStorage.fields_.game_warnings_ & 0x20000) == 0) {
-        return 0;
-    }
+    if ((GameDataStateStorage.fields_.game_warnings_ & 0x20000) == 0) return 0;
 
-    if (picture != 0) {
-        popup_load_picture(pop, picture);
-    }
+    if (picture != 0) popup_load_picture(pop, picture);
     return pop.exec();
 }
 

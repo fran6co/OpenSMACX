@@ -2668,15 +2668,6 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
     }
 }
 
-// WORKAROUND(inline): the image tests the faction's alien rule bit without
-// ExpansionEnabled (so not is_alien_faction), but wants_to_speak's EH map
-// (28 states: return-site teardowns 5,2,2 and a final 18) needs this test to
-// spend /Ob2 budget as an inline expansion; written in place the first two
-// returns keep a deeper Scroll teardown.
-static inline BOOL faction_rule_alien(int faction_id) {
-    return Players[faction_id].rule_flags & RFLAG_ALIEN;
-}
-
 // ORIGINAL: 0x0053DCE0 ?wants_to_speak@@YAHHH@Z 0x0053DCE0-0x0053E46C;0x0065E622-0x0065E75A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0053dce0.cpp", "image:terranx_original.exe:0x0053DCE0"], "reason": "Recover the genuine faction contact/introduction owner using Popup lifetime, typed Player/PlayerData, real diplomacy state and portrait storage; native guards and callee order correct retained seed contradictions."}
 // TRIED: this is a 27-stage SEH unwind (vtable pokes for partially- constructed FlatButton/Scroll/Dialog/Sprite/Spot/Heap locals around a `Popup` object) that could not be fully re-derived in budget; landed a single `Popup popup;` local plus the has_tech-gated / consent / diplomacy-request control flow (diplomacy_check, diplomacy_caption, parse_says, random, get_him_her, X_pops, Popup::start/exec, DiploPop::start, introduce), omitting the other ~10 locals' manual close()/dtor bookkeeping. Compiles; diverges at #17 (prologue/frame size).
@@ -2685,7 +2676,7 @@ int __cdecl wants_to_speak(int faction_id, int other_faction_id) {
     PopupDialogFactionID = other_faction_id;
     if ((Players[faction_id].rule_flags ^ Players[other_faction_id].rule_flags)
         & RFLAG_ALIEN) {
-        if (faction_rule_alien(faction_id)) {
+        if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             if (!has_tech(0x4E, other_faction_id) && !has_tech(4, faction_id)) {
                 DiplomacyContactResult = 0;
                 return 0;
@@ -2720,10 +2711,8 @@ int __cdecl wants_to_speak(int faction_id, int other_faction_id) {
                 urgent = 1;
             }
             diplomacy_check(faction_id, other_faction_id, 0);
-            if (on_map(DiploFocusX, DiploFocusY)) {
-                if (!ConsoleGlobal.focus(DiploFocusX, DiploFocusY, faction_id)) {
-                    draw_tiles(DiploFocusX, DiploFocusY, 2);
-                }
+            if (on_map(DiploFocusX, DiploFocusY) && !ConsoleGlobal.focus(DiploFocusX, DiploFocusY, faction_id)) {
+                draw_tiles(DiploFocusX, DiploFocusY, 2);
             }
             diplomacy_caption(faction_id, other_faction_id);
             parse_says(0, get_title(other_faction_id), -1, -1);
