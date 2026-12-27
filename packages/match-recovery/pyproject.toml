@@ -1,13 +1,12 @@
 [project]
 name = "match-recovery"
 version = "0.1.0"
-description = "Evidence-driven, structure-led matching decompilation workflows"
+description = "Reads the annotations of the recovered source and the files of VC6"
 requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
-# i386 image surveying and historical disassembly/measurement need Capstone. Reading and writing
-# source annotations and running the workflow require only the standard library.
+# Disassembling the original needs Capstone.
 x86 = ["capstone==5.0.6"]
 
 [project.scripts]

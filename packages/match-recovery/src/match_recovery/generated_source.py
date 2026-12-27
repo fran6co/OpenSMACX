@@ -6,8 +6,6 @@ import re
 
 from match_recovery.components import relative_path
 from match_recovery.model import Origin, Span, digest, require_text
-from .source.reader import _role_lexical_state_after
-from .source_config import SourceConfiguration
 
 
 PREFIX = "// RECOVERY_GENERATED:"
@@ -27,21 +25,6 @@ def _validate_generated_symbol(symbol: str, source_kind: str) -> None:
             or "/" in symbol or "\\" in symbol or _TRIGRAPH.search(symbol)
             or any(marker in symbol for marker in _MARKER_WORDS)):
         raise ValueError("generated symbol is not one annotation-safe token")
-
-
-def _require_safe_generated_append(text: str) -> None:
-    """Refuse insertion when appending a marker could continue prior syntax."""
-    in_block, raw_delimiter = False, None
-    lines = text.splitlines(keepends=True)
-    for raw_line in lines:
-        content = raw_line.rstrip("\r\n")
-        in_block, raw_delimiter, _ = _role_lexical_state_after(content, in_block, raw_delimiter)
-    if in_block or raw_delimiter is not None:
-        raise ValueError("cannot add a generated marker after an unterminated block comment or raw string")
-    if lines:
-        last_line = lines[-1].rstrip("\r\n")
-        if re.search(r"(?:\\|\?\?/)[ \t]*$", last_line):
-            raise ValueError("cannot add a generated marker after a continued source line or macro")
 
 
 @dataclass(frozen=True)
@@ -93,44 +76,6 @@ def parse_generated(text: str, path: str, pin: str, *, address_space: str) -> tu
         bindings.append(GeneratedBinding(Origin(pin, address_space, start), span, symbol,
                                           Origin(pin, address_space, evidence), path, line, source_kind))
     return tuple(bindings)
-
-
-def format_generated(binding: GeneratedBinding) -> str:
-    """Format one generated binding without changing its source or publishing it."""
-    if not isinstance(binding, GeneratedBinding):
-        raise TypeError("generated formatter requires a GeneratedBinding")
-    _validate_generated_symbol(binding.symbol, binding.source_kind)
-    end = "?" if binding.span is None else f"0x{binding.span.end:08X}"
-    return (f"// RECOVERY_GENERATED: v1 {binding.source_kind} "
-            f"0x{binding.origin.address:08X} {end} {binding.symbol} "
-            f"0x{binding.evidence.address:08X}")
-
-
-def add_generated(text: str, binding: GeneratedBinding) -> str:
-    """Add one marker in memory, refusing duplicates and requiring exact readback.
-
-    This is a pure source operation. File writes still require the caller's
-    guarded publication protocol.
-    """
-    if not isinstance(text, str) or not isinstance(binding, GeneratedBinding):
-        raise TypeError("generated add requires source text and a GeneratedBinding")
-    _require_safe_generated_append(text)
-    address_space = binding.origin.address_space
-    before = parse_generated(text, binding.path, binding.origin.image_sha256,
-                             address_space=address_space)
-    if any(row.symbol == binding.symbol or row.origin.entity_id == binding.origin.entity_id
-           for row in before):
-        raise ValueError("generated symbol or original table start already exists")
-    suffix = "" if not text or text.endswith(("\n", "\r")) else "\n"
-    candidate = text + suffix + format_generated(binding) + "\n"
-    after = parse_generated(candidate, binding.path, binding.origin.image_sha256,
-                             address_space=address_space)
-    if (len(after) != len(before) + 1
-            or tuple(row.interpretation_id for row in after[:-1])
-            != tuple(row.interpretation_id for row in before)
-            or after[-1].interpretation_id != binding.interpretation_id):
-        raise ValueError("generated marker failed exact source readback")
-    return candidate
 
 
 def read_generated(root: Path, pin: str, *, inputs=None) -> tuple[GeneratedBinding, ...]:

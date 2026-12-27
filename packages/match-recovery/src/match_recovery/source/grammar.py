@@ -53,17 +53,6 @@ def assembler_annotation_text(text: str) -> str:
     return "".join(out)
 
 
-def assembler_comment_line(line: str) -> str:
-    """The inverse for a line the annotation writer produced: `//` -> `;`.
-
-    The writer only produces whole comment lines, so only a leading `//` is
-    respelled; the `;` inside a multi-span marker tail is span syntax.
-    """
-    stripped = line.lstrip()
-    if not stripped.startswith("//"):
-        return line
-    return line[:len(line) - len(stripped)] + ";" + stripped[2:]
-
 # ------------------------------------------------------------- the one marker
 
 # The one marker. 6-8 hex digits because the image spans 0x00401000 to
@@ -196,16 +185,6 @@ NEXT_MARKER = re.compile(r"^\s*(?://|\*)?\s*ORIGINAL:\s*0x[0-9A-Fa-f]{8}\b")
 # a body.
 SENTINEL = "// BODY GOES HERE."
 
-# The identifier a C++ DEFINITION HEAD declares: the last name before a
-# parameter list. Used to find what this tree calls a piece when that is not
-# what the image calls it - see `reader.region_identifiers`.
-DEFINITION_HEAD = re.compile(
-    r"(?:^|[\s*&:~])(?P<identifier>[A-Za-z_]\w*)\s*\(", re.M)
-# Words that open a parenthesis without declaring anything.
-DEFINITION_KEYWORDS = frozenset((
-    "if", "for", "while", "switch", "return", "sizeof", "catch", "throw",
-    "do", "else", "case", "new", "delete", "and", "or", "not"))
-
 # The identifier a mangled name is built around. `?base@Class@@...` is named
 # by `base`; `??0Class@@...`, `??1`, `??_G` and friends have no base name of
 # their own and are named by the CLASS. A plain `sub_63ffe0` is itself.
@@ -240,12 +219,3 @@ FACT_LINE = re.compile(
     r"^(?://|\*) (name|size|spans|symbol|body|compile_context|prototype|callers|kind|flags"
     r"|calls|notes|indirect)"
     r"(?: +(.*?))?\s*$")
-
-# A WRAPPED `calls` OR `indirect` VALUE. Long edge lists are re-flowed onto
-# continuation lines indented to the value's own column, and reading only the
-# first line silently shortened them. Held to two things at once - the column
-# the fact's own value starts at, and a value made ENTIRELY of catalogue
-# addresses. Either alone admits prose.
-CONTINUED = re.compile(r"^(?://|\*)( +)"
-                       r"((?:0x[0-9A-Fa-f]{8}(?: \(\d+x\))?(?: |$))+)$")
-CONTINUABLE = ("calls", "indirect")

@@ -23,7 +23,6 @@ from __future__ import annotations
 
 from contextlib import ExitStack
 import os
-import json
 import re
 import shutil
 import signal
@@ -383,35 +382,6 @@ def take_depfile(arguments: list) -> tuple:
     return kept, target, depfile
 
 
-def take_link_diagnostics(tool: str, arguments: list) -> tuple:
-    """Capture a configured link transcript without changing compiler argv."""
-    paths = [a.split("=", 1)[1] for a in arguments if a.startswith("--link-diagnostics=")]
-    if not paths:
-        return arguments, None
-    if tool != "link" or len(paths) != 1 or not paths[0]:
-        raise ValueError("one nonempty --link-diagnostics path is supported only for link")
-    if not any(a.upper() in ("/VERBOSE", "-VERBOSE") for a in arguments):
-        raise ValueError("link diagnostics require full /VERBOSE, not /VERBOSE:LIB")
-    path = Path(paths[0])
-    if not path.parent.is_dir() or path.is_symlink() or path.exists() and not path.is_file():
-        raise ValueError("link diagnostics require a regular output in an existing directory")
-    return [a for a in arguments if not a.startswith("--link-diagnostics=")], path
-
-
-def write_link_diagnostics(path: Path, text: str) -> None:
-    # A new build gets a new path; ordinary incremental builds replace only
-    # their configured derived log. Do not expose a partially written report.
-    with tempfile.NamedTemporaryFile("w", dir=path.parent, prefix=".link-log-",
-                                     encoding="utf-8", delete=False) as scratch:
-        temporary = Path(scratch.name)
-        try:
-            scratch.write(text)
-            scratch.flush()
-            os.replace(temporary, path)
-        finally:
-            temporary.unlink(missing_ok=True)
-
-
 def write_depfile(executable, arguments: list, path: str, target: str) -> None:
     """One GNU depfile, from a preprocess-only pass.
 
@@ -472,7 +442,7 @@ def assembler_source_copy(source: Path, directory: Path) -> Path:
 def assemble(executable: Path, arguments: list) -> int:
     """Run ML with the CL wrapper's path translation and environment.
 
-    No depfile, compiler frontend, reproducibility root or diagnostics capture:
+    No depfile or reproducibility root:
     those are CL protocols. An assembler source that names one is a build
     configuration error, not something to drop silently. CMake's `-Fo <obj>`
     is joined into ML's `/Fo<obj>`, and `-X` options are spelled `/X` so
@@ -559,41 +529,7 @@ def _main(argv: list, stack: ExitStack) -> int:
         print(f"{executable} not found; set {ROOT_VARIABLES.get(selected, 'VC6_ROOT')}",
               file=sys.stderr)
         return 127
-    compile_diagnostics = [word.split("=", 1)[1] for word in arguments
-                           if word.startswith("--compile-diagnostics=")]
-    if compile_diagnostics and (tool != "cl" or len(compile_diagnostics) != 1 or not compile_diagnostics[0]):
-        print("one compile diagnostics path is supported only for cl", file=sys.stderr)
-        return 3
-    arguments = [word for word in arguments if not word.startswith("--compile-diagnostics=")]
-    try:
-        arguments, link_diagnostics = take_link_diagnostics(tool, arguments)
-    except ValueError as error:
-        print(str(error), file=sys.stderr)
-        return 3
     arguments, dep_target, dep_file = take_depfile(arguments)
-    frontends = [word for word in arguments if word.startswith("--frontend=")]
-    if frontends:
-        toolchain = Path(__file__).resolve().parent
-        sys.path[:0] = [str(toolchain), str(toolchain.parents[1] / "recovery/environment")]
-        from intrinsics import OPTION, compile as intrinsic_compile
-        if tool != "cl" or selected != "cl" or frontends != [OPTION] or link_diagnostics is not None:
-            print("unsupported or repeated explicit compiler frontend", file=sys.stderr)
-            return 3
-        ordinary = [word for word in arguments if word != OPTION]
-        from wine_repro import preprocessing_probe
-        try:
-            probe = preprocessing_probe(tool, ordinary)
-            if probe is not None and compile_diagnostics:
-                raise ValueError("preprocessing probe cannot publish object evidence")
-        except (OSError, ValueError) as error:
-            print(str(error), file=sys.stderr)
-            return 3
-        if probe is None:
-            return intrinsic_compile(ordinary, compile_diagnostics, dep_target, dep_file)
-        # CMake advertises VC6/MSVC, so IDE compiler-information sources use
-        # its macro-probe dialect. The per-source intrinsic override applies
-        # to object compilation, not this advertised compiler identity.
-        arguments = ordinary
     reproducible = None
     probe_only = False
     if any(word.startswith("--repro-root=") for word in arguments):
@@ -639,26 +575,7 @@ def _main(argv: list, stack: ExitStack) -> int:
         # tells ninja to try again once the header is fixed, so it has to
         # exist even when the compile that follows fails.
         write_depfile(executable, arguments, dep_file, dep_target or "")
-    compile_capture = None
-    if compile_diagnostics:
-        try:
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
-            from wine_compile import capture_before as compile_before, capture_after as compile_after
-            compile_capture = compile_before(reproducible, arguments, executable)
-            destination = Path(compile_diagnostics[0]).absolute()
-            observed_paths = {Path(item["path"]) for item in compile_capture["inputs"]}
-            if (destination in observed_paths or destination == Path(compile_capture["output"]["path"])
-                    or destination.parent.resolve() != destination.parent or destination.is_symlink()
-                    or destination.exists()):
-                raise ValueError("compile diagnostics require a new canonical file, separate from compiler inputs and outputs")
-        except (OSError, ValueError) as error:
-            print(str(error), file=sys.stderr)
-            return 3
     translated = [translate(a) for a in arguments]
-    if compile_capture is not None:
-        # Record the actual compiler spellings before optional response-file
-        # packaging, not the host-side paths used to locate observed files.
-        compile_capture["arguments"] = list(translated)
     scratch = None
     if sum(len(a) + 1 for a in translated) > COMMAND_LINE_LIMIT:
         scratch = tempfile.NamedTemporaryFile(
@@ -669,14 +586,6 @@ def _main(argv: list, stack: ExitStack) -> int:
         scratch.close()
         translated = ["@" + windows_path(scratch.name)]
     command = [WINE, str(executable)] + translated
-    input_capture = None
-    if link_diagnostics is not None:
-        # Keep standalone CMake entry points usable without importing project
-        # recovery code or the installed framework into the compiler wrapper.
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from wine_link import capture_before, capture_after
-        input_capture = capture_before(arguments, executable,
-            [part for part in os.environ.get("VC6_LIB", str(VC6_ROOT / "LIB")).split(":") if part], Path.cwd())
     if reproducible is not None:
         finished = run_tool(command, cwd=view[0], explicit_compiler=True, include=view_include(view[0]))
     elif probe_only:
@@ -699,36 +608,12 @@ def _main(argv: list, stack: ExitStack) -> int:
         except (OSError, ValueError) as error:
             print(str(error), file=sys.stderr)
             return 3
-    if compile_capture is not None:
-        try:
-            # Publish only after the logical include-path bindings survived the
-            # final reproducibility check, not just their resolved file bytes.
-            # Exclusive creation cannot overwrite raced-in source or old evidence.
-            # Interrupted partial JSON is diagnostic debris, never valid evidence.
-            with destination.open("x", encoding="utf-8") as stream:
-                stream.write(json.dumps(compile_after(compile_capture, finished.returncode), indent=2) + "\n")
-        except (OSError, ValueError) as error:
-            print(f"cannot capture compile diagnostics: {error}", file=sys.stderr)
-            return 3
-    if link_diagnostics is not None:
-        try:
-            write_link_diagnostics(link_diagnostics, finished.stdout)
-            evidence = capture_after(input_capture, finished.stdout)
-            write_link_diagnostics(link_diagnostics.with_suffix(".inputs.json"), json.dumps(evidence, indent=2) + "\n")
-        except OSError as error:
-            print(f"cannot capture link diagnostics: {error}", file=sys.stderr)
-            return 3
     # CL writes the source file name to stdout before any diagnostic. It is
     # noise in a build log and CMake does not need it, but a diagnostic that
     # follows it does, so only the bare echo line is dropped. The
     # `/showIncludes` notes go the same way - they are the depfile's input,
     # not a build log's.
     for line in finished.stdout.splitlines():
-        if link_diagnostics is not None and finished.returncode == 0:
-            # Keep the full transcript as a build artifact, not thousands of
-            # lines of routine search/ICF chatter in every build report.
-            if not re.search(r"\b(?:warning|error|fatal error) LNK\d+:", line, re.IGNORECASE):
-                continue
         if line.strip() and not line.strip().lower().endswith((".cpp", ".c", ".cxx")):
             print(line)
     if finished.stderr.strip():

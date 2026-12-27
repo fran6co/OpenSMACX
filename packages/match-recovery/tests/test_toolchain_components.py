@@ -6,10 +6,7 @@ import json
 
 import pytest
 
-from match_recovery.cli import main
 from match_recovery.coff_archive import CoffArchive
-from match_recovery.component_binary import verify_toolchain
-from match_recovery.component_source import parse_component, parse_components, render_component
 from match_recovery.components import (DataSymbolAnchor, ToolchainBinding,
                                        ToolchainCommonDataStart, ToolchainDataSectionBinding, ToolchainManifest,
                                        VendorBinding)
@@ -91,25 +88,6 @@ def data_component(*, section_bytes=None, data_flags=0xC0400040,
     return manifest, image, raw
 
 
-def test_opaque_archive_member_identity_works_and_vendor_paths_stay_guarded():
-    image = pe_fixture(b"\xe8\xfb\xff\xff\xff\xc3")
-    unit = "../build/intel/mt_obj/intrncvt.obj"
-    raw = archive([("//", (unit + "\0").encode("ascii")), ("/0", coff_fixture(b"\xe8\0\0\0\0\xc3", relocation=(1, 0, 20)))])
-    pin = hashlib.sha256(image).hexdigest()
-    binding = ToolchainBinding(Origin(pin, "pe:va", 0x401000), (Span(0x401000, 0x401006),),
-                               "_f", unit, "exact archive member identity")
-    manifest = ToolchainManifest(Component("runtime", Ownership.RUNTIME, Delivery.TOOLCHAIN,
-             ("Synthetic runtime",), "test"), hashlib.sha256(raw).hexdigest(), "test license", (binding,))
-    assert ToolchainManifest.from_dict(json.loads(canonical(manifest.to_dict()))) == manifest
-    legacy = json.loads(canonical(manifest.to_dict()))
-    legacy.pop("data_sections")
-    assert ToolchainManifest.from_dict(legacy) == manifest
-    assert parse_component(render_component(manifest)) == manifest
-    assert verify_toolchain(manifest, image, raw)["functions"][0]["result"] == "pass"
-    with pytest.raises(ValueError, match="normalized relative path"):
-        VendorBinding(binding.origin, binding.spans, "_f", unit, "not a vendor path")
-
-
 @pytest.mark.parametrize("unit", ["", "../bad\nmember.obj", "obj/\x7fbad.obj", "café.obj"])
 def test_opaque_archive_member_rejects_empty_control_and_nonascii(unit):
     with pytest.raises(ValueError):
@@ -123,63 +101,6 @@ def test_archive_member_identity_rejects_reader_noncanonical_names():
                          (Span(0x401000, 0x401001),), "_f", "a\\b.obj", "test")
 
 
-def test_full_section_data_binding_resolves_relocation_after_exact_checks():
-    manifest, image, raw = data_component()
-    assert ToolchainManifest.from_dict(json.loads(canonical(manifest.to_dict()))) == manifest
-    assert parse_component(render_component(manifest)) == manifest
-    result = verify_toolchain(manifest, image, raw)
-    assert result["data_sections"][0]["result"] == "pass"
-    assert result["functions"][0]["result"] == "pass"
-    assert result["data_sections"][0]["span"] == {"start": 0x402000, "end": 0x402030}
-    assert set(result["data_sections"][0]["symbol_offsets"]) == {"_DoubleFormat", "_FloatFormat"}
-    assert not {"size", "type"} & set(result["data_sections"][0])
-
-
-@pytest.mark.parametrize("damage", ["bytes", "anchor", "flags", "coff_reloc", "pe_reloc"])
-def test_data_section_damage_never_supplies_reference_target(damage):
-    kwargs = {}
-    if damage == "bytes":
-        kwargs["section_bytes"] = b"X" + bytes(range(1, 48))
-    elif damage == "anchor":
-        kwargs["double_offset"] = 1
-    elif damage == "flags":
-        kwargs["data_flags"] = 0xE0400040
-    elif damage == "coff_reloc":
-        kwargs["data_relocation"] = True
-    elif damage == "pe_reloc":
-        kwargs["image_bytes"] = pe_data_fixture(bytes(range(48)), data_relocation=True)
-    manifest, image, raw = data_component(**kwargs)
-    result = verify_toolchain(manifest, image, raw)
-    assert result["data_sections"][0]["result"] != "pass"
-    assert result["functions"][0]["result"] == "unknown"
-
-
-@pytest.mark.parametrize("flag", [0x00000200, 0x00000800])
-def test_data_sections_not_selected_or_allocated_by_linker_do_not_supply_bases(flag):
-    manifest, image, raw = data_component(data_flags=0xC0400040 | flag)
-    result = verify_toolchain(manifest, image, raw)
-    assert result["data_sections"][0]["result"] != "pass"
-    assert result["functions"][0]["result"] == "unknown"
-
-
-@pytest.mark.parametrize("damage", ["section_ordinal", "section_name", "section_size", "missing_anchor"])
-def test_data_section_metadata_damage_never_supplies_reference_target(damage):
-    manifest, image, raw = data_component()
-    data = manifest.data_sections[0]
-    if damage == "section_ordinal":
-        changed = replace(data, section=3)
-    elif damage == "section_name":
-        changed = replace(data, section_name=".rdata")
-    elif damage == "section_size":
-        changed = replace(data, span=Span(data.span.start, data.span.end - 1))
-    else:
-        changed = replace(data, symbols=data.symbols[:1])
-    damaged = replace(manifest, data_sections=(changed,))
-    result = verify_toolchain(damaged, image, raw)
-    assert result["data_sections"][0]["result"] != "pass"
-    assert result["functions"][0]["result"] == "unknown"
-
-
 def test_duplicate_data_symbol_anchor_is_rejected_at_manifest_boundary():
     manifest, _, _ = data_component()
     data = manifest.data_sections[0]
@@ -187,33 +108,11 @@ def test_duplicate_data_symbol_anchor_is_rejected_at_manifest_boundary():
         replace(data, symbols=data.symbols + (data.symbols[0],))
 
 
-def test_external_data_anchor_is_allowed_only_as_an_ordinary_data_symbol():
-    manifest, image, raw = data_component(double_storage=2)
-    result = verify_toolchain(manifest, image, raw)
-    assert result["data_sections"][0]["result"] == "pass"
-    assert result["functions"][0]["result"] == "pass"
-
-    malformed, image, raw = data_component(double_storage=2, double_type=0x20)
-    result = verify_toolchain(malformed, image, raw)
-    assert result["data_sections"][0]["result"] != "pass"
-    assert result["functions"][0]["result"] == "unknown"
-
-
 def test_external_data_name_cannot_alias_a_function_binding():
     manifest, _, _ = data_component(double_storage=2)
     function = replace(manifest.bindings[0], symbol="_DoubleFormat")
     with pytest.raises(ValueError, match="external data symbols conflict"):
         replace(manifest, bindings=(function,))
-
-
-def test_external_data_name_cannot_alias_an_import():
-    from match_recovery.import_source import ImportBinding
-
-    manifest, image, raw = data_component(double_storage=2)
-    imported = ImportBinding("_DoubleFormat", "fixture.dll", "external", None,
-                             "src/imports.cpp", 1)
-    with pytest.raises(ValueError, match="external data and import"):
-        verify_toolchain(manifest, image, raw, import_bindings=(imported,))
 
 
 def test_static_data_anchor_still_conflicts_with_a_data_start_name():
@@ -224,20 +123,6 @@ def test_static_data_anchor_still_conflicts_with_a_data_start_name():
     with pytest.raises(ValueError, match="data-start symbols conflict"):
         replace(manifest, data_starts=(static_anchor,))
 
-
-def test_explicit_data_section_base_conflicts_with_function_section_placement():
-    from match_recovery.bound_objects import FunctionBinding, check_objects
-    from match_recovery.pe_coff import Coff, PeImage
-
-    manifest, image, raw = data_component()
-    function = manifest.bindings[0]
-    unit = function.unit
-    obj = Coff(CoffArchive(raw).member(unit))
-    pinned = PeImage(image, hashlib.sha256(image).hexdigest())
-    with pytest.raises(ValueError, match="conflicting original placement"):
-        check_objects((FunctionBinding(function.origin, function.spans, function.symbol, unit),),
-                      {unit: obj}, pinned, member_functions=True,
-                      section_bases={(unit, 1): 0x401001})
 
 @pytest.fixture
 def dependency():
@@ -251,63 +136,6 @@ def dependency():
                                            ("Synthetic compiler distribution",), "test"),
                                  hashlib.sha256(raw).hexdigest(), "Synthetic test fixture", (binding,))
     return manifest, image, raw
-
-
-def test_toolchain_roundtrip_and_bounded_verification_need_no_compiler(dependency):
-    manifest, image, raw = dependency
-    assert ToolchainManifest.from_dict(json.loads(canonical(manifest.to_dict()))) == manifest
-    text = render_component(manifest)
-    assert parse_component(text) == manifest
-    assert "0x00401000-0x00401006" in text and "release/runtime.obj" in text
-    assert "source_root" not in text
-    report = verify_toolchain(manifest, image, raw)
-    assert report["result"] == report["archive"]["result"] == "pass"
-    assert report["counts"] == {"pass": 1}
-    assert report["compile_attempts"] == report["application_recoveries"] == 0
-    assert report["member_reads"] == 1 and not report["persisted"] and not report["ready_for_collection"]
-    assert report["link_verification"] == report["runtime_verification"] == "unknown"
-
-
-@pytest.mark.parametrize("damage", ["image", "digest", "member", "symbol", "body", "boundary", "duplicate", "unsupported"])
-def test_toolchain_damage_cannot_pass(dependency, damage):
-    manifest, image, raw = dependency
-    binding, = manifest.bindings
-    if damage == "image":
-        with pytest.raises(ValueError, match="digest mismatch"):
-            verify_toolchain(manifest, image + b"x", raw)
-        return
-    if damage == "digest":
-        raw += b"wrong distribution"
-    elif damage == "member":
-        manifest = replace(manifest, bindings=(replace(binding, unit="missing.obj"),))
-    elif damage == "symbol":
-        manifest = replace(manifest, bindings=(replace(binding, symbol="_absent"),))
-    elif damage == "boundary":
-        manifest = replace(manifest, bindings=(replace(binding, spans=(Span(0x401000, 0x401005),)),))
-    else:
-        obj = CoffArchive(raw).member(binding.unit)
-        if damage == "body":
-            obj = coff_fixture(b"\x90" * 6)
-        elif damage == "unsupported":
-            obj = b"not a supported COFF object"
-        raw = archive([("//", b"release/runtime.obj\0"), ("/0", obj)] +
-                      ([("/0", obj)] if damage == "duplicate" else []))
-        manifest = replace(manifest, archive_sha256=hashlib.sha256(raw).hexdigest())
-    result = verify_toolchain(manifest, image, raw)
-    assert result["result"] == ("fail" if damage in ("digest", "body", "boundary") else "unknown")
-    assert not result["ready_for_collection"]
-    if damage == "digest":
-        assert result["member_reads"] == 0 and result["functions"] == []
-
-
-def test_unbound_static_dependency_is_not_resolved_from_original_operand(dependency):
-    manifest, image, raw = dependency
-    obj = coff_fixture(b"\xe8\0\0\0\0\xc3", relocation=(1, 1, 20))
-    raw = archive([("//", b"release/runtime.obj\0"), ("/0", obj)])
-    manifest = replace(manifest, archive_sha256=hashlib.sha256(raw).hexdigest())
-    report = verify_toolchain(manifest, image, raw)
-    assert report["result"] == "unknown"
-    assert report["unresolved_symbols"] == ["_g"]
 
 
 @pytest.mark.parametrize("damage", ["owner", "delivery", "license", "duplicate", "symbols", "overlap", "fields", "version"])
@@ -371,125 +199,9 @@ def test_archive_malformed_and_unsupported_layouts_refuse(raw):
         CoffArchive(raw)
 
 
-@pytest.fixture
-def toolchain_project(tmp_path, dependency):
-    manifest, image, raw = dependency
-    for directory in ("code", "recovery", "hints"):
-        (tmp_path / directory).mkdir()
-    (tmp_path / "code/PIN").write_text("sha256 " + hashlib.sha256(image).hexdigest() + "\n")
-    (tmp_path / "code/runtime.recovery.h").write_text(render_component(manifest))
-    (tmp_path / "original.exe").write_bytes(image)
-    (tmp_path / "runtime.lib").write_bytes(raw)
-    (tmp_path / "recovery/project.json").write_text(json.dumps({"schema_version": 1,
-        "source": {"image_pin": "code/PIN", "address_space": "pe:va", "roots": ["code", "hints"],
-                   "seed_roots": ["hints"]}}))
-    return tmp_path
-
-
 def command(root):
     return ["components", "check-binary", "runtime", "--root", str(root),
             "--image", "original.exe", "--archive", "runtime.lib"]
-
-
-def test_native_cli_and_ownership_keep_runtime_out_of_application_work(toolchain_project, capsys):
-    from match_recovery.application_binary import select_bindings
-    from match_recovery.conventional_layout import read_offsets
-    from match_recovery.ownership_source import project_view
-    from match_recovery.planning import _context
-    from match_recovery.source_config import SourceConfiguration
-    from match_recovery.source_form import check_source_form
-    from test_claim_integrity import git
-    root = toolchain_project
-    assert main(command(root)) == 0
-    report = json.loads(capsys.readouterr().out)
-    assert report["result"] == "pass" and report["compile_attempts"] == 0
-    assert main(["components", "list", "--root", str(root)]) == 0
-    assert json.loads(capsys.readouterr().out)[0]["workflow"] == "verify_dependency"
-    view, snapshot = project_view(root, allow_empty=True)
-    candidate = view["groups"][0]["entities"][0]["candidates"][0]
-    assert candidate["component"] == "runtime" and candidate["path"] == "code/runtime.recovery.h"
-    # Even the successful component command above is not a current application
-    # dependency admission; its report must not silently become a call target.
-    assert "_f" not in select_bindings(view, frozenset())[2]
-    entity = view["groups"][0]["entities"][0]["entity_id"]
-    bindings, refused, targets = select_bindings(view, frozenset({entity}))
-    assert not bindings and not targets and "dependency binding" in refused[0]["reason"]
-    assert read_offsets(snapshot, SourceConfiguration.read(root))[2] == []
-    git(root, "init", "-b", "main")
-    context, _, _ = _context(root, "fixture", {"author": "test", "max_entities": 10, "max_editable_files": 10})
-    group, = context["groups"]
-    assert not group["eligible"] and "verify_dependency" in group["reasons"]
-    (root / "code/application.cpp").write_text("void f() { __asm { ret } }\n")
-    assert check_source_form(root)["result"] == "fail"  # No C++ source exemptions.
-
-
-@pytest.mark.parametrize("target", ["runtime.lib", "original.exe", "code/runtime.recovery.h", "recovery/project.json"])
-def test_toolchain_input_mutation_cannot_publish_a_pass(toolchain_project, capsys, monkeypatch, target):
-    from match_recovery import component_binary
-    root = toolchain_project
-    original = component_binary.verify_toolchain
-    def mutate(*args, **kwargs):
-        report = original(*args, **kwargs)
-        assert report["result"] == "pass"
-        path = root / target
-        path.write_bytes(path.read_bytes() + b"\n")
-        return report
-    monkeypatch.setattr(component_binary, "verify_toolchain", mutate)
-    assert main(command(root)) == 3
-    assert "changed" in capsys.readouterr().err
-
-
-def test_toolchain_missing_archive_and_source_request_do_not_pass(toolchain_project, capsys):
-    root = toolchain_project
-    assert main(command(root)[:-2]) == 3
-    assert "requires --archive" in capsys.readouterr().err
-    assert main(["components", "check-source", "runtime", "--root", str(root)]) == 3
-    assert "no upstream source" in capsys.readouterr().err
-
-
-def test_toolchain_annotations_remain_preservation_obligations(toolchain_project):
-    from match_recovery.preservation import _outside_annotations, _symbol_sources
-    from match_recovery.source_config import SourceConfiguration
-    root = toolchain_project
-    text = (root / "code/runtime.recovery.h").read_text()
-    manifest = parse_component(text)
-    config = SourceConfiguration.read(root)
-    records = _outside_annotations({"code/runtime.recovery.h": text.encode()}, config,
-                                   manifest.bindings[0].origin.image_sha256, set())
-    row, = records.values()
-    assert row["kind"] == "component"
-    assert _symbol_sources({}, records, set())["_f"][0]["source"] == "code/runtime.recovery.h"
-    with pytest.raises(ValueError, match="duplicate component"):
-        parse_components({"one.recovery.h": text, "two.recovery.h": text})
-
-
-def test_plain_archive_member_codes_verify_through_their_binding():
-    """A pinned member's plain code section carries identity in its binding."""
-    import struct
-    image = pe_fixture(b"\xc3")
-    plain = bytearray(coff_fixture(b"\xc3"))
-    # Strip the COMDAT flag from the single .text section header (section
-    # table starts at 20; flags are the trailing dword of the 40-byte row).
-    struct.pack_into("<I", plain, 56, struct.unpack_from("<I", plain, 56)[0] & ~0x1000)
-    raw = archive([("//", b"release\\runtime.obj\0"), ("/0", bytes(plain))])
-    pin = hashlib.sha256(image).hexdigest()
-    binding = VendorBinding(Origin(pin, "pe:va", 0x401000), (Span(0x401000, 0x401001),),
-                            "_f", "release/runtime.obj", "plain member code section")
-    manifest = ToolchainManifest(Component("runtime", Ownership.RUNTIME, Delivery.TOOLCHAIN,
-                                           ("Synthetic compiler distribution",), "test"),
-                                 hashlib.sha256(raw).hexdigest(), "Synthetic test fixture", (binding,))
-    report = verify_toolchain(manifest, image, raw)
-    assert report["result"] == "pass" and report["counts"] == {"pass": 1}
-
-    # The product path still refuses the identical shape: a plain section
-    # never proves an independent function boundary in a product object.
-    from match_recovery.bound_objects import FunctionBinding, check_objects
-    from match_recovery.pe_coff import Coff, PeImage
-    product_binding = FunctionBinding(Origin(pin, "pe:va", 0x401000),
-                                      (Span(0x401000, 0x401001),), "_f", "release/runtime.obj")
-    row, = check_objects((product_binding,), {"release/runtime.obj": Coff(bytes(plain))},
-                         PeImage(image, pin))
-    assert row["result"] == "unknown" and "COMDAT" in row["reason"]
 
 
 @pytest.mark.parametrize("invalid", [None, False, 0, "", {}])

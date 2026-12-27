@@ -86,18 +86,6 @@ def _scan_declarations(root: Path) -> tuple[list[tuple], list[dict]]:
     return sorted(found, key=lambda item: item[1].start), orphans
 
 
-def declared_patches(root: Path) -> list[tuple]:
-    """Every `(record, patch)` the configured, non-seed source declares.
-
-    A declaration outside every mapped span, or inside more than one, refuses:
-    each patch belongs to exactly one function.
-    """
-    found, orphans = _scan_declarations(Path(root))
-    if orphans:
-        raise ValueError(orphans[0]["reason"])
-    return found
-
-
 def _file_offset(image: PeImage, span: Span) -> int:
     matches = [(region, offset) for region, offset, size in image.sections
                if region.start <= span.start and span.end <= region.start + size]

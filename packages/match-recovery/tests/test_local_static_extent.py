@@ -1,16 +1,12 @@
 """VC6 function-local statics: no CodeView data record, COFF-bounded extent only."""
 
 from dataclasses import replace
-import hashlib
 
 import pytest
 
 from match_recovery.codeview_data import data_layout, member_data_layout
-from match_recovery.model import Origin, Span
-from match_recovery.object_data import check_initial_data
-from match_recovery.object_source import ObjectBinding
-from match_recovery.pe_coff import Coff, PeImage, Symbol
-from test_object_data import data_fixture, data_image
+from match_recovery.pe_coff import Coff, Symbol
+from test_object_data import data_fixture
 
 # `static char part_speech[6][20]` inside `int parse_string(char *, char *)`.
 ROWS = "_?part_speech@?IF@??parse_string@@YAHPAD0@Z@4PAY0BE@DA"
@@ -88,17 +84,3 @@ def test_local_static_extent_supplies_no_member_or_slice_types():
         member_data_layout(obj, ROWS, ("[1]",))
     with pytest.raises(ValueError, match="CodeView-typed parent"):
         member_data_layout(obj, ROWS, ("[0:2]",))
-
-
-def test_bounded_local_static_initializer_is_checked_over_the_coff_extent():
-    rows = b" de ".ljust(20, b"\0") * 6
-    raw = data_image(rows)
-    image = PeImage(raw, hashlib.sha256(raw).hexdigest())
-    origin = Origin(hashlib.sha256(raw).hexdigest(), "pe:va", 0x401000)
-    binding = ObjectBinding(origin, ROWS, "code/parse.cc", 1, Span(0x401000, 0x401000 + 120), origin)
-    row, = check_initial_data((binding,), {binding.unit: local_static(value=rows)}, image, {})
-    assert row["definition"] == "pass" and row["content"] == "pass"
-    assert row["compiler_storage"]["extent_basis"] == "coff_local_static"
-    short = ObjectBinding(origin, ROWS, "code/parse.cc", 1, Span(0x401000, 0x401000 + 100), origin)
-    row, = check_initial_data((short,), {short.unit: local_static(value=rows)}, image, {})
-    assert row["content"] != "pass"

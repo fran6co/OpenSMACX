@@ -10,8 +10,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import hashlib
-from pathlib import Path, PurePosixPath
-import tarfile
+from pathlib import PurePosixPath
 from typing import Any
 
 from .model import Component, Delivery, Origin, Ownership, Result, Span, require_digest, require_text
@@ -42,13 +41,6 @@ def archive_member_identity(value: str) -> str:
     if "\\" in value:
         raise ValueError("archive member identity must use canonical forward slashes")
     return value
-
-
-def local_path(root: Path, value: str) -> Path:
-    path = root / relative_path(value)
-    if not path.resolve().is_relative_to(root.resolve()):
-        raise ValueError(f"component input resolves outside its root: {value}")
-    return path
 
 
 def _fields(value: Any, required: set[str], label: str) -> dict:
@@ -895,54 +887,3 @@ class ToolchainCodeSectionBinding:
         # not establish an alias or a callable target.
         if any(item.offset >= self.span.end - self.span.start for item in self.entries):
             raise ValueError("code-entry offset is outside the contribution span")
-
-
-def source_integrity(root: Path, manifest: VendorManifest, archive: Path | None = None) -> dict:
-    """Recompute source identity from the pinned archive; no stored hash ledger."""
-    source = local_path(root, manifest.source_root)
-    rows = []
-    for item in manifest.files:
-        path = local_path(source, item.path)
-        try:
-            with path.open("rb") as stream:
-                actual = hashlib.file_digest(stream, "sha256").hexdigest()
-        except FileNotFoundError:
-            actual = None
-        rows.append({"path": item.path, "expected": None, "actual": actual, "result": Result.UNKNOWN})
-    archive_result = {"result": Result.UNKNOWN, "reason": "pinned archive required"}
-    if archive is not None:
-        with archive.open("rb") as stream:
-            archive_digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        if archive_digest != manifest.archive_sha256:
-            archive_result = {"result": Result.FAIL, "reason": "archive digest mismatch"}
-        else:
-            failures = []
-            with tarfile.open(archive, "r:*") as bundle:
-                members = bundle.getmembers()
-                names = [member.name for member in members]
-                if len(names) != len(set(names)):
-                    raise ValueError("ambiguous duplicate archive members")
-                for item, row in zip(manifest.files, rows, strict=True):
-                    try:
-                        member = bundle.getmember(item.archive_member)
-                    except KeyError:
-                        failures.append(item.path)
-                        continue
-                    if not member.isfile():
-                        failures.append(item.path)
-                        continue
-                    with bundle.extractfile(member) as stream:
-                        expected = hashlib.file_digest(stream, "sha256").hexdigest()
-                    row["expected"] = expected
-                    if row["actual"] is not None:
-                        row["result"] = Result.PASS if row["actual"] == expected else Result.FAIL
-            archive_result = {"result": Result.FAIL if failures else Result.PASS,
-                              "sha256": archive_digest, "mismatched_members": failures}
-    results = [row["result"] for row in rows]
-    if archive_result:
-        results.append(archive_result["result"])
-    overall = Result.FAIL if Result.FAIL in results else Result.UNKNOWN if Result.UNKNOWN in results else Result.PASS
-    return {"component_id": manifest.component.component_id, "check": "source_integrity",
-            "result": overall, "files": rows, "archive": archive_result,
-            "binary_verification": Result.UNKNOWN, "binding_count": len(manifest.bindings),
-            "application_recoveries": 0}

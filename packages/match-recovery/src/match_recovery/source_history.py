@@ -8,7 +8,6 @@ import subprocess
 from .model import require_text
 from .records import parse_json, read_json
 from .source_config import SourceConfiguration
-from .components import relative_path
 
 
 def git(root: Path, *args: str, input: bytes | None = None) -> bytes:
@@ -58,15 +57,6 @@ class SourceVersion:
     configuration: SourceConfiguration
 
 
-def _tree(root, revision, paths):
-    entries = {}
-    for entry in git(root, "ls-tree", "-r", "-z", revision, "--", *paths).split(b"\0"):
-        if entry:
-            metadata, raw_path = entry.split(b"\t", 1)
-            entries[raw_path.decode("utf-8")] = tuple(metadata.decode().split())
-    return entries
-
-
 def _regular(entry, path):
     mode, kind, oid = entry
     if kind != "blob" or mode not in ("100644", "100755"):
@@ -94,20 +84,6 @@ def _blobs(root, oids):
     if offset != len(batch):
         raise ValueError("unexpected source blob response tail")
     return blobs
-
-
-def revision_files(root: Path, revision: str, roots: tuple[str, ...]) -> dict[str, bytes]:
-    """Read regular files under explicit committed roots, including non-C++ includes."""
-    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision) or not roots:
-        raise ValueError("historical files require a full revision and explicit roots")
-    for name in roots:
-        relative_path(name)
-    tree = _tree(root, revision, roots)
-    if any(name in tree for name in roots):
-        raise ValueError("historical source root is not a directory")
-    entries = {name: _regular(entry, name) for name, entry in tree.items()}
-    blobs = _blobs(root, entries.values())
-    return {name: blobs[oid] for name, oid in entries.items()}
 
 
 def _batch_check(root, specs):

@@ -23,14 +23,11 @@ cannot establish which component owns an otherwise unmapped destination.
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
-from pathlib import Path
 
 from capstone import x86
 
 from .asm import Listing
-from ..pe_coff import PeImage
 
 
 @dataclass(frozen=True)
@@ -79,20 +76,3 @@ def call_sites(listing: Listing) -> tuple[CallSite, ...]:
             found.append(CallSite(index=index, at=instruction.address,
                                   target=None, form="dynamic"))
     return tuple(found)
-
-
-def imported_names(exe: Path | str) -> dict[int, str]:
-    """Every import address table slot in `exe`, by the address it sits at.
-
-    `{0x00669058: "GDI32.dll!DeleteObject"}`. An `FF 15` through one of
-    these leaves the program, so it is never a recovery target - and saying
-    WHICH one it leaves through is most of what a reader wants from an
-    indirect call.
-    """
-    data = Path(exe).read_bytes()
-    try:
-        image = PeImage(data, hashlib.sha256(data).hexdigest())
-    except ValueError as error:
-        raise ValueError(f"{Path(exe).name}: not a PE image: {error}") from error
-    return {item.address: f"{item.module}!{item.name if item.name is not None else '#' + str(item.ordinal)}"
-            for item in image.imports()}

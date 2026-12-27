@@ -290,10 +290,10 @@ def test_installed_parser_closure_tracks_real_dependencies_only(tmp_path):
     assert "package/source/grammar.py" in inputs
     assert "package/source/model.py" in inputs
     assert "package/records.py" in inputs
-    assert not any(name.endswith(("/eh_regions.py", "/asm.py")) for name in inputs)
+    assert not any(name.endswith(("/calls.py", "/asm.py")) for name in inputs)
 
     before_unrelated = parser_snapshot(package)
-    for name in ("source/eh_regions.py", "source/asm.py"):
+    for name in ("source/calls.py", "source/asm.py"):
         path = package / name
         path.write_text(path.read_text() + "\n# unrelated implementation change\n")
     assert parser_snapshot(package) == before_unrelated

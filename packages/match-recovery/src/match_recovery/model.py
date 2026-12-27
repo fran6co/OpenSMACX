@@ -158,20 +158,3 @@ class Obligation:
     @property
     def obligation_id(self) -> str:
         return "obligation-" + digest(self)
-
-
-@dataclass(frozen=True)
-class Measurement:
-    """One coordinator-observed check on an exact input/configuration snapshot."""
-
-    obligation_id: str
-    fingerprint: str
-    result: Result
-    evidence: str
-
-    def __post_init__(self) -> None:
-        require_text(self.obligation_id, "obligation id")
-        require_digest(self.fingerprint)
-        require_text(self.evidence, "measurement evidence")
-        if not isinstance(self.result, Result):
-            raise ValueError("invalid measurement result")

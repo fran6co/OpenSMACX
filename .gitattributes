@@ -61,28 +61,3 @@
 # fix language statistics, some headers identified as C
 ###############################################################################
 *.h linguist-language=cpp
-# The arm64 oracle reports are a RECORDED MEASUREMENT, written under Wine with
-# CRLF line endings. `* text=auto` would rewrite them to LF on the next
-# checkout, which changes the bytes of the control every later result is
-# compared against. They are only ever read by lifted_oracle_summary.read_report,
-# which opens in text mode and handles either ending, so nothing needs the
-# normalisation - and a baseline that is not byte-for-byte what the old host
-# emitted is not a baseline.
-baseline-arm64/*.tsv -text
-###############################################################################
-# Derived recovery metadata: never line-merge it, regenerate it.
-#
-# Two branches that both regenerate one of these always collide, and a
-# line-level merge of two machine-written files can produce one that LOOKS
-# valid and is wrong - published metadata under a green gate. `merge=binary`
-# makes git refuse the text merge: it reports the conflict and leaves our side
-# in place. The resolution is not to read them; take either side and regenerate.
-#
-# FIVE RULES WERE STRUCK on 2026-08-13, naming files this tree no longer has:
-# functions.csv, callgraph.json, priorities.csv, analysis-correlation.csv and
-# analysis-summary.json. The map lives in `src/` now, so the merge hazard those
-# guarded moved with it - two branches conflict in the annotations they each
-# edited, which is a text merge a human CAN do and should.
-###############################################################################
-docs/recovery/summary.json             merge=binary
-docs/recovery/recovered-shapes.csv     merge=binary

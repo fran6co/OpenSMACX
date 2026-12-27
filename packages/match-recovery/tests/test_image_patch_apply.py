@@ -6,7 +6,7 @@ import struct
 import pytest
 
 from match_recovery.cli import main
-from match_recovery.image_patch_apply import apply_image_patches, declared_patches
+from match_recovery.image_patch_apply import apply_image_patches
 from test_link_map import executable
 
 ORIGINAL = 0x00600400            # where the pinned image has the function
@@ -80,20 +80,6 @@ def test_bad_export_header_cannot_redirect_timestamp_write(tmp_path, rva, size):
     report = apply_image_patches(tmp_path, exe, mapping, out, pe_timestamp=0)
     assert report["result"] == "fail" and not out.exists()
     assert exe.read_bytes() == raw
-
-
-def test_nop_patch_is_written_at_the_built_address_and_nothing_else_changes(tmp_path):
-    report, before, out = run(tmp_path, NOP)
-    assert report["result"] == "pass" and report["written"] and report["changed_bytes"] == len(CALL)
-    row, = report["patches"]
-    assert (row["built_start"], row["built_end"]) == (f"0x{BUILT + 3:08X}", f"0x{BUILT + 14:08X}")
-    assert row["offset"] == FILE_AT and row["replaced_bytes"] == CALL.hex()
-    assert [line.split("  ")[-1].strip() for line in row["replaced_instructions"]] == [
-        "push 0", "push 0", "mov ecx, esi", "call 0x400fee"]
-    after = out.read_bytes()
-    assert after == before[:FILE_AT] + b"\x90" * len(CALL) + before[FILE_AT + len(CALL):]
-    assert [(record.address, patch.describe()) for record, patch in declared_patches(tmp_path)] == [
-        (ORIGINAL, f"0x{START:08X}-0x{END:08X} nop")]
 
 
 def test_nop_jmp_keeps_its_relative_displacement_and_checks_the_destination(tmp_path):
@@ -231,17 +217,6 @@ def test_patches_are_independent_a_refused_one_does_not_withhold_the_others(tmp_
     report = apply_image_patches(tmp_path, exe, mapping, out)
     assert (report["result"], report["written"], report["patches"]) == ("fail", False, [])
     assert len(report["refused"]) == 2 and not out.exists()
-
-
-def test_unowned_declaration_refuses_alone(tmp_path):
-    stray = f"0x{ORIGINAL + 0x100:08X} 0x{ORIGINAL + 0x105:08X} nop"
-    exe, mapping, out = two_functions(tmp_path, NOP, stray)
-    report = apply_image_patches(tmp_path, exe, mapping, out)
-    assert report["result"] == "partial" and len(report["patches"]) == 1 and report["declared"] == 2
-    assert "expected exactly one" in report["refused"][0]["reason"]
-    assert out.read_bytes()[FILE_AT:FILE_AT + len(CALL)] == b"\x90" * len(CALL)
-    with pytest.raises(ValueError, match="expected exactly one"):
-        declared_patches(tmp_path)
 
 
 def test_unusable_inputs_fail_whole_and_remove_the_output(tmp_path):

@@ -2,94 +2,21 @@
 
 This guide distils the lean match loop's batches 1–9 (2026-11-06 to 2026-11-12).
 Over that period byte-exact functions rose from 3,938 to about 5,090 of 5,661.
-Part 1 is a reusable brief for a matching worker. Parts 2–4 are compiler rules
+Part 1 describes the working method. Parts 2–4 are compiler rules
 measured with micro-experiments, a lookup table from symptom to cause, and
-levers that were measured and proved neutral. `AGENTS.md` and
-`recovery/WORKFLOW.md` own policy and win any conflict. `COMPILER_EVIDENCE.md`
+levers that were measured and proved neutral. `AGENTS.md`
+has the rules and wins any conflict. `COMPILER_EVIDENCE.md`
 keeps the older historical observations.
 
 Update this file when a micro-experiment establishes a rule or disproves a
 lever. Do not append per-function logs; commit messages carry those.
 
-## 1. Worker brief (paste into a worker prompt; fill in `<N>`, prefixes, files)
+## 1. Working method
 
-You are making functions byte-exact in OpenSMACX, a faithful, bug-for-bug C++
-reconstruction of Sid Meier's Alpha Centauri (terranx.exe v2.0, VC6), kept for
-preservation. Never fix an original bug. Read `AGENTS.md` ("Current mode" and
-"Working rules") and `recovery/MATCHING_GUIDE.md` (this file) first.
-
-- **Checkout.** Work only in `.opensmacx/worktrees/lean-w<N>`, which is
-  configured and prepared, and never touch the main checkout.
-- **Compiler prefixes.** Prefix every `recover` command with
-  `VC6_PREFIX=<prefix>`, run one recover command per prefix at a time, and
-  give `recover permute --jobs K` one `--slot VC6_PREFIX=<p>` for each prefix.
-- **Scope.** Edit only the assigned files. Report header changes as proposals
-  with evidence unless the prompt allows them. Make no git state changes; the
-  coordinator collects `git diff`. Don't run `record`, `prepare`, a full
-  `check-matches` or the whole pytest suite.
-- **Loop.**
-  - `recover measure <addrs> --in <file> --image .opensmacx/game/terranx_original.exe`
-    takes about 5 s. Refused rows carry `diagnostic_similarity`, and EH-topology
-    refusals print both state tuples (see 2.4).
-  - `recover diff <addr> --in <file> --image ...`. Delete
-    `build/recovery/diffs/<addr>` first: a failed compile leaves the stale HTML
-    behind.
-  - `recover permute <addr> --jobs K`.
-    - `--operator continue_guard|shared_return|break_goto|budget_probe` limits
-      the search.
-    - `--candidates deck.json` ranks your own spellings, which is much faster
-      than random search in big units.
-    - `--probe-sweep --time-limit S` searches dead budget probes.
-  - `recover check-matches --unit <tu> --summary` is the scoped regression check.
-- **Priority (user decision, 2026-11-12).** First bring every MISMATCH to
-  "within registers" (verdict MNEMONIC_ONLY or SHAPE_EXACT: the image's
-  instruction sequence with only register/slot choices differing), which a
-  rewrite usually achieves in one session and which captures the structure
-  and behaviour. Register/slot ties are a separate later pass: time-box them
-  (about 20 minutes per function) and move on, reporting what was tried.
-  Track both counts: byte-exact and within-registers.
-- **Targets.** Measure every `// ORIGINAL:` line in your files that lacks
-  `BYTE_EXACT`. Work near-misses first, then refused rows by their diagnostic,
-  then rewrites of distant functions.
-- **Large functions.** Rewrite in the image's block order from
-  `llvm-objdump -d -M intel --no-show-raw-insn --start-address=A --stop-address=B`.
-  You may split the listing into chunks of about 2,000 instructions, translated
-  in parallel by at most 4 read-only sub-agents. Share one table of frame slots
-  to variables across the chunks. Keep a rewrite only if it measures better or is
-  clearly more faithful.
-- **Rules.**
-  - Where our code deviates from the image, restore the original behaviour and
-    report it as "restored original behaviour".
-  - OpenSMAC is an aid for understanding intent only. Use its
-    `BUG(original)`/compat branches, and never copy its code or names.
-  - No `_emit`, copied machine code or fixed-address calls. `__asm` is for
-    original hand-written assembly only.
-  - A stand-in is kept if it reproduces a structural property of the image
-    (frame, calls, layout), exact or not. Tag it `// WORKAROUND(<inline|noinline|type|decl|volatile>): <evidence>`.
-    - Frame-slot counts (slotpack) cannot be nudged with code-free stand-ins:
-      the stack packer counts post-optimisation tuples, so dead references
-      (`x = x;`, `if (0) x = *(volatile int *)&x;`) are gone before it counts
-      (sk r108, tour 0x004BC6E0 and sub_5D3980: unchanged). A live read counts
-      but emits its instruction. Only references that late cross-jumping removes
-      count without code. A count fact therefore needs a real source change:
-      a role split or merge (a shared variable sums its members' counts), or a
-      reference the image also has.
-  - Never edit `ORIGINAL:` lines or `BYTE_EXACT` tokens or compiler flags. Add no
-    tests or JSON.
-  - Time-box each hypothesis. Check `git log -p -S'<name>'` for earlier attempts
-    and exact seeds first.
-- **Report what broke; do not revert for it.** At the end, measure every
-  `BYTE_EXACT` address in every file you edited and list the ones that no
-  longer match. A structurally correct change stays even when it breaks
-  exact functions (AGENTS.md, "Structure first, no ratchet"); revert only
-  what the image shows to be wrong. `cmake --build build` must link.
-- **Report**, concise:
-  - per file, the claimed count and how many claims are still exact;
-  - newly exact addresses, each with a one-line cause;
-  - restored original behaviour;
-  - proposed header changes with evidence;
-  - new general rules;
-  - tried and reverted.
+Every function matches now, so parts 2-4 serve to replace stand-ins by the original's spelling. `recover measure`,
+`diff`, `permute`, `check-matches` and `record` were removed on 2026-12-27 (last in commit `bb0c95272`). The text below
+still names them where it says how a rule was found. Use `recovery/tools/fe.py` for one function and the build with
+`recovery/tools/target.py` for the verdict.
 
 Tooling traps:
 - `pgrep -f <pat>` and `pkill -f <pat>` match the waiting shell itself; wait on a

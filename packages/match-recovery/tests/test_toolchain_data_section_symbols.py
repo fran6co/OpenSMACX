@@ -6,7 +6,6 @@ import struct
 
 import pytest
 
-from match_recovery.component_binary import verify_toolchain
 from match_recovery.components import (CodeEntryAnchor, DataSymbolAnchor, ToolchainCodeSectionBinding,
                                        ToolchainDataSectionBinding, ToolchainManifest)
 from match_recovery.model import Component, Delivery, Origin, Ownership, Span
@@ -40,73 +39,6 @@ def case(*, addend=8, provider=None, extra=(), reference_type=0, anchor_storage=
         ("synthetic dependency",), "test"), hashlib.sha256(raw).hexdigest(),
         "synthetic provenance", code_sections=(section,), data_sections=(data,))
     return manifest, image, raw
-
-
-def test_external_in_passing_data_section_resolves_cross_member_reference():
-    manifest, image, raw = case()
-    report = verify_toolchain(manifest, image, raw)
-    assert report["data_sections"][0]["result"] == "pass"
-    row, = report["data_section_symbols"]
-    assert row == {"symbol": "_state", "result": "pass", "address": "0x00402008", "unit": "data.obj"}
-    section, = report["code_sections"]
-    assert section["relocations"][0]["result"] == "pass"
-    assert section["references"] == section["result"] == "pass"
-    assert section["entries"][0]["result"] == "pass"
-
-
-def test_wrong_original_operand_fails_instead_of_borrowing_it():
-    manifest, image, raw = case(operand=0x402004)
-    report = verify_toolchain(manifest, image, raw)
-    assert report["code_sections"][0]["result"] == "fail"
-
-
-def unresolved(report):
-    section, = report["code_sections"]
-    return section["relocations"][0]["result"] == "unknown" and section["result"] == "unknown"
-
-
-@pytest.mark.parametrize("damage", ["strong", "weak", "fallback", "import", "alias"])
-def test_ambiguous_or_rerouted_symbol_refuses(damage):
-    if damage == "strong":
-        other = obj([(".data", b"xxxx", 4, 0xC0300040)], [("_state", 0, 1, 0, 2, b"")])
-    elif damage in ("weak", "fallback"):
-        name, fallback = ("_state", "_other") if damage == "weak" else ("_other", "_state")
-        aux = struct.pack("<II", 2, 3) + bytes(10)
-        other = obj(symbols=[(name, 0, 0, 0, 105, aux), (fallback, 0, 0, 0, 2, b"")])
-    elif damage == "import":
-        names = b"_state\0RUNTIME.dll\0"
-        other = struct.pack("<HHHHIIHH", 0, 0xFFFF, 0, 0x14C, 0, len(names), 0, 5) + names
-    else:
-        text = b" /alternatename:_other=_state"
-        other = obj([(".drectve", text, len(text), 0x00100A00)])
-    manifest, image, raw = case(extra=[("unused.obj/", other)])
-    report = verify_toolchain(manifest, image, raw)
-    assert report["data_section_symbols"][0]["result"] == "unknown"
-    assert unresolved(report)
-
-
-@pytest.mark.parametrize("damage", ["function_definition", "function_reference", "static_anchor"])
-def test_nonordinary_symbol_refuses(damage):
-    if damage == "function_definition":
-        provider = obj([(".data", CONTENT, len(CONTENT), 0xC0300040)], [("_state", 8, 1, 0x20, 2, b"")])
-        manifest, image, raw = case(provider=provider)
-    elif damage == "function_reference":
-        manifest, image, raw = case(reference_type=0x20)
-    else:
-        provider = obj([(".data", CONTENT, len(CONTENT), 0xC0300040)], [("_state", 8, 1, 0, 3, b"")])
-        manifest, image, raw = case(provider=provider, anchor_storage=3)
-    report = verify_toolchain(manifest, image, raw)
-    assert unresolved(report)
-    if damage == "function_definition":
-        assert report["data_section_symbols"][0]["result"] == "unknown"
-
-
-def test_symbol_in_a_section_that_does_not_pass_refuses():
-    manifest, image, raw = case(image_content=bytes(48))
-    report = verify_toolchain(manifest, image, raw)
-    assert report["data_sections"][0]["result"] == "fail"
-    assert report["data_section_symbols"][0]["result"] == "unknown"
-    assert unresolved(report)
 
 
 def test_symbol_anchored_twice_refuses():

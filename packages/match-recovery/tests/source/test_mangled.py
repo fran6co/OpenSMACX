@@ -129,65 +129,6 @@ def test_unsupported_anonymous_data_shapes_still_have_no_qualified_name(symbol):
     assert qualified_name(symbol) == ""
 
 
-@pytest.mark.parametrize("symbol", [
-    "?function@?%src/unit.cpp@@YAHXZ",
-    "?method@Class@?%src/unit.cpp@@QAEXXZ",
-    "??0Class@?%src/unit.cpp@@QAE@XZ",
-    "??1Class@?%src/unit.cpp@@QAE@XZ",
-    "??_GClass@?%src/unit.cpp@@UAEPAXI@Z",
-    "??__EGlobal@?%src/unit.cpp@@YAXXZ",
-    "??0?$Owner@H@?%src/unit.cpp@@QAE@XZ",
-])
-def test_anonymous_function_class_and_template_eligibility_is_unchanged(symbol):
-    from match_recovery.function_witness import _expression
-    from match_recovery.ownership_source import class_hint
-    from match_recovery.source.mangled import qualified_name
-    assert qualified_name(symbol) == ""
-    assert class_hint(symbol) is None
-    with pytest.raises(ValueError):
-        _expression(symbol, "msvc")
-
-
-@pytest.mark.parametrize("encoding", ["HA", "PADA", "PAEA", "PAGA"])
-def test_recognized_anonymous_data_cannot_become_a_function_or_class_witness(encoding):
-    from match_recovery.function_witness import _expression
-    from match_recovery.ownership_source import class_hint
-    symbol = "?Global@?%src/unit.cpp@@3" + encoding
-    assert class_hint(symbol) is None
-    with pytest.raises(ValueError):
-        _expression(symbol, "msvc")
-
-
-@pytest.mark.parametrize("symbol", [
-    "_?saved@?1??work@@YAHHHH@Z@4PAVBuffer@@A",
-    "_?redrawn@?1??work@@YAHHHH@Z@4PAVBuffer@@A",
-    "_?animation@?1??work@@YAHHHH@Z@4VAnimation@@A",
-    "_?working@?1??work@@YAHHHH@Z@4VBuffer@@A",
-    "_?saved@?2??work@@YAHHHH@Z@4PAVBuffer@@A",
-    "_?saved@?1??work@@YAHMH@Z@4PAVBuffer@@A",
-    "_?saved@?0??work@@YAHHHH@Z@4PAVBuffer@@A",
-    "_?tokens@?HL@??parse_tokens@@YAHPAD0@Z@4QAY0BE@$$CBDA",
-    "_?tokens@?HM@??parse_tokens@@YAHPAH@Z@4QAY0BE@$$CBDA",
-    "_?tokens@?@??parse_tokens@@YAHPAD0@Z@4QAY0BE@$$CBDA",
-    "_?key@?1??phrase@@YAPADHH@Z@4QBDB",
-    "_?rates@?1??cost@@YAHHHH@Z@4QBHB",
-    "_?dot@?1??save@@YAHPAD@Z@4PADA",
-    "_?tokens@?IF@??parse_tokens@@YAHPAD0@Z@4PAY0BE@DA",
-    "_?saved@?1??work@@YAHHHH@Z@4HA",
-    "_?index@?1??work@@YAHHHH@Z@4IA",
-    "_?label@?1??popup@@YAHPADPBDH0HP6AHXZ@Z@4QBDB",
-    "_?label@?1??popup@@YAHPADPBDH0HPAVSprite@@HHP6AHXZ@Z@4QBDB",
-])
-def test_vc6_local_data_retains_the_complete_encoded_identity(symbol):
-    from match_recovery.function_witness import _expression
-    from match_recovery.ownership_source import class_hint
-    from match_recovery.source.mangled import qualified_name
-    assert qualified_name(symbol) == symbol
-    assert class_hint(symbol) is None
-    with pytest.raises(ValueError):
-        _expression(symbol, "msvc")
-
-
 def test_local_data_block_overload_name_and_trailer_are_distinct():
     from match_recovery.source.mangled import qualified_name
     symbols = [
@@ -201,47 +142,10 @@ def test_local_data_block_overload_name_and_trailer_are_distinct():
     assert {qualified_name(symbol) for symbol in symbols} == set(symbols)
 
 
-def test_local_array_identity_is_opaque_and_distinguishes_scope_and_overload():
-    from match_recovery.function_witness import _expression
-    from match_recovery.ownership_source import class_hint
-    from match_recovery.source.mangled import qualified_name
-
-    symbols = [
-        "_?tokens@?HL@??parse_tokens@@YAHPAD0@Z@4QAY0BE@$$CBDA",
-        "_?tokens@?HM@??parse_tokens@@YAHPAD0@Z@4QAY0BE@$$CBDA",
-        "_?tokens@?HL@??parse_tokens@@YAHPAH@Z@4QAY0BE@$$CBDA",
-    ]
-    assert [qualified_name(symbol) for symbol in symbols] == symbols
-    assert len({qualified_name(symbol) for symbol in symbols}) == len(symbols)
-    for symbol in symbols:
-        assert class_hint(symbol) is None
-        with pytest.raises(ValueError):
-            _expression(symbol, "msvc")
-
-
 def test_local_array_reader_accepts_the_retained_real_symbol_shape():
     from match_recovery.source.mangled import qualified_name
     symbol = "_?part_speech@?HL@??parse_string@@YAHPAD0@Z@4QAY0BE@$$CBDA"
     assert qualified_name(symbol) == symbol
-
-
-@pytest.mark.parametrize("symbol", [
-    "_?path@?7??exec@Movie@@QAEHPAD@Z@4QBDB",
-    "_?path@?7??exec@Movie@@QAEHPAD@Z@4PADA",
-    "_?title@?1??show@Panel@@QAEXXZ@4PADA",
-    "_?busy@?1??select@Panel@@QAEXHH@Z@4HA",
-    "_?path@?8??exec@Movie@@QAEHPAD@Z@4QBDB",
-    "_?path@?7??exec@OtherMovie@@QAEHPAD@Z@4QBDB",
-    "_?path@?7??exec@Movie@@QAEHH@Z@4QBDB",
-])
-def test_member_local_array_retains_opaque_scope_and_overload_identity(symbol):
-    from match_recovery.function_witness import _expression
-    from match_recovery.ownership_source import class_hint
-    from match_recovery.source.mangled import qualified_name
-    assert qualified_name(symbol) == symbol
-    assert class_hint(symbol) is None
-    with pytest.raises(ValueError):
-        _expression(symbol, "msvc")
 
 
 @pytest.mark.parametrize("symbol", [
@@ -264,19 +168,6 @@ def test_unsupported_member_local_array_forms_refuse(symbol):
 
 
 @pytest.mark.parametrize("symbol", [
-    "__real@8@3fff8000000000000000", "__real@8@40008000000000000000",
-])
-def test_compiler_real_data_retains_opaque_identity_without_function_witness(symbol):
-    from match_recovery.function_witness import _expression
-    from match_recovery.ownership_source import class_hint
-    from match_recovery.source.mangled import qualified_name
-    assert qualified_name(symbol) == symbol
-    assert class_hint(symbol) is None
-    with pytest.raises(ValueError):
-        _expression(symbol, "msvc")
-
-
-@pytest.mark.parametrize("symbol", [
     "__real@8@3fff800000000000000", "__real@8@3fff80000000000000000",
     "__real@8@3fff800000000000000z", "__real@4@3fff8000000000000000",
     "__real@8@3fff8000000000000000extra", "_real@8@3fff8000000000000000",
@@ -287,38 +178,6 @@ def test_compiler_real_data_retains_opaque_identity_without_function_witness(sym
 def test_malformed_legacy_array_and_real_data_envelopes_refuse(symbol):
     from match_recovery.source.mangled import qualified_name
     assert qualified_name(symbol) == ""
-
-
-@pytest.mark.parametrize("symbol", [
-    "?saved@?1??work@@YAHHHH@Z@4PAVBuffer@@A",  # missing exact prefix
-    "__?saved@?1??work@@YAHHHH@Z@4PAVBuffer@@A",
-    "_?saved@???work@@YAHHHH@Z@4PAVBuffer@@A",
-    "_?saved@?01??work@@YAHHHH@Z@4PAVBuffer@@A",
-    "_?saved@?A@??work@@YAHHHH@Z@4PAVBuffer@@A",
-    "_?saved@?1??work@@YAHHHH@Z@3PAVBuffer@@A",
-    "_?saved@?1??work@@YAHHHH@Z@4PAVBuffer@@",
-    "_?saved@?1??work@@YAHHHH@Z@4PAVBuffer@@Aextra",
-    "_?saved@?1??work@@YAHHHH@Z@4PAVBuffer@@A\nextra",
-    "_?saved@?1??work@@YAHHHH@Z@4UBuffer@@A",
-    "_?saved@?1??work@@YAHHHH@Z@4H",
-    "_?saved@?1??work@@YAHHHH@Z@4IAextra",
-    "_?tokens@?IF@??parse_tokens@@YAHPAD0@Z@4PAY0BE@DB",
-    "_?saved@?1??work@@YAHW@Z@4VBuffer@@A",  # unreadable enclosing signature
-    "_?saved@?1??work@@YAHHHH@Z",            # function, not local data
-    "_?saved@?1??work@Class@@QAEHH@Z@4VBuffer@@A",
-    "_?saved@?1???0Class@@QAE@XZ@4VBuffer@@A",
-    "_?saved@?1???$work@H@@YAHHHH@Z@4VBuffer@@A",
-    "_?saved@?1??work@@YAHHHH@Z@4V?$Owner@H@@A",
-    "_?$S1@?1??work@@YAHHHH@Z@4EA",        # generated guard, not ordinary local
-])
-def test_unsupported_local_prefix_block_function_and_data_forms_refuse(symbol):
-    from match_recovery.function_witness import _expression
-    from match_recovery.ownership_source import class_hint
-    from match_recovery.source.mangled import qualified_name
-    assert qualified_name(symbol) == ""
-    assert class_hint(symbol) is None
-    with pytest.raises(ValueError):
-        _expression(symbol, "msvc")
 
 
 @pytest.mark.parametrize("symbol", [

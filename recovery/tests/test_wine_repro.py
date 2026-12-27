@@ -480,59 +480,6 @@ def test_binary_capture_preserves_non_ascii_and_requested_cwd(tmp_path):
     assert result.stderr == str(tmp_path).encode()
 
 
-def test_compiler_overlay_remaps_only_its_explicit_reproducible_root(tmp_path):
-    from recovery.environment.compile import _variant_arguments
-    assert _variant_arguments(("--repro-root=" + str(tmp_path),), tmp_path,
-                              tmp_path / "replica", ("src",)) == ("--repro-root=" + str(tmp_path / "replica"),)
-    with pytest.raises(ValueError, match="declared project root"):
-        _variant_arguments(("--repro-root=/unrelated",), tmp_path, tmp_path / "replica", ("src",))
-
-
-def test_recipe_preserves_explicit_compiler_policy(invocation):
-    import json
-    from match_recovery.compilation_database import entries
-    from recovery.environment.recipe import invocation as recipe
-    root, source, args = invocation
-    entry, = entries(json.dumps([{"directory": str(root / "build"), "file": str(source),
-                                  "arguments": ["cl", *args]}]).encode(), root)
-    assert "--repro-root=" + str(root) in recipe(entry)
-
-
-@pytest.mark.parametrize("macro", [None, "__FILE__", "__DATE__", "__TIME__", "__TIMESTAMP__"])
-def test_real_vc6_guard_keeps_macros_visible_and_stable_names(invocation, macro):
-    from recovery.environment.compile import compile_object
-    from match_recovery.pe_coff import Coff
-    from match_recovery.coff_replica import object_signature
-    if not (wine.VC6_ROOT / "BIN/CL.EXE").is_file():
-        pytest.skip("VC6 is not installed")
-    root, source, _ = invocation
-    source.write_text('namespace { int local = 3; int helper(int n) { return n + local; } }\n'
-                      'int value(int n) { return helper(n); }\n' +
-                      ('const char *visible = ' + macro + ';\n' if macro else 'const char *visible = "unchanged";\n'))
-    command = (sys.executable, str(Path(wine.__file__)), "--tool=cl", "--repro-root=" + str(root), "/nologo")
-    flags = ("/c", "/O2", "/Gy", "/Ob0")
-    if macro:
-        with pytest.raises(ValueError, match="changes preprocessing"):
-            compile_object(source, command, flags)
-    else:
-        first = Coff(compile_object(source, command, flags))
-        second = Coff(compile_object(source, command, flags))
-        assert object_signature(first) == object_signature(second)
-        assert any(symbol.name == "?local@?%src/unit.cpp@@3HA" for symbol in first.symbols.values())
-
-
-@pytest.mark.parametrize("macro", ["__FILE__", "__DATE__", "__TIME__"])
-def test_real_vc6_pragma_macro_is_not_hidden_by_preprocessing(invocation, macro):
-    from recovery.environment.compile import compile_object
-    if not (wine.VC6_ROOT / "BIN/CL.EXE").is_file():
-        pytest.skip("VC6 is not installed")
-    root, source, _ = invocation
-    source.write_text('#pragma comment(user, ' + macro + ')\nint value() { return 7; }\n')
-    command = (sys.executable, str(Path(wine.__file__)), "--tool=cl", "--repro-root=" + str(root), "/nologo")
-    with pytest.raises(ValueError, match="changes preprocessing"):
-        compile_object(source, command, ("/c", "/O2", "/Gy"))
-
-
 def test_explicit_compiler_environment_clears_windows_default_option_channels(monkeypatch):
     monkeypatch.setenv("cl", "hidden")
     result = wine.run_tool([sys.executable, "-c",

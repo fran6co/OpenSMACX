@@ -19,16 +19,11 @@ import re
 from pathlib import Path
 from pathlib import PurePosixPath
 
-from .grammar import (DEFINITION_HEAD, DEFINITION_KEYWORDS,
-                      EXCLUSION_TOKEN, FACT_LINE, LESSON_CONTINUED,
-                      LESSON_DEFERRED,
-                      LESSON_LEVER, LESSON_RULED_OUT, LESSON_UNRECOVERABLE,
-                      MARKER, MARKER_KEYWORD, MARKER_MATCHED,
-                      MARKER_SEMANTIC, MARKER_TAIL,
-                      NEXT_MARKER, SENTINEL, SOURCE_ROLE,
-                      SOURCE_ROLE_DIRECTIVE, FUNCTION_FRAGMENT_DIRECTIVE,
-                      _MANGLED_BASE, assembler_annotation_text,
-                      is_assembler_source)
+from .grammar import (
+    EXCLUSION_TOKEN, FACT_LINE, LESSON_CONTINUED, LESSON_DEFERRED, LESSON_LEVER, LESSON_RULED_OUT,
+    LESSON_UNRECOVERABLE, MARKER, MARKER_KEYWORD, MARKER_MATCHED, MARKER_SEMANTIC, MARKER_TAIL, NEXT_MARKER,
+    SENTINEL, SOURCE_ROLE, SOURCE_ROLE_DIRECTIVE, FUNCTION_FRAGMENT_DIRECTIVE, _MANGLED_BASE,
+    assembler_annotation_text, is_assembler_source)
 from .model import (DecompilationState, FRAGMENT_EH_CLEANUP, FRAGMENT_TERMINAL,
                     FunctionFragmentRelation, Lesson, Mode, Recipe, SourceRole,
                     State, validate_source_role)
@@ -206,18 +201,6 @@ def _parse_source_role(line: str, in_block: bool) -> tuple[SourceRole, str] | No
     except ValueError as error:
         raise ValueError(f"RECOVERY_ROLE {error}") from error
     return SourceRole.SCAFFOLD, reason
-
-
-def _lessons(lines: list[str], index: int,
-             ) -> tuple[tuple[tuple[str, str], ...], tuple[str, ...],
-                        tuple[str, ...], tuple[str, ...]]:
-    """(levers, ruled_out, unrecoverable, deferred), derived from the run.
-
-    WHAT A LESSON MEANS, derived from `_lesson_run`, which is what it SAYS.
-    One walk, so the two can never disagree.
-    """
-    run = _lesson_run(lines, index)
-    return (_levers_of(run), _ruled_of(run), (), _deferred_of(run))
 
 
 # UNRECOVERABLE IS READ AS A TRIED, and `unrecoverable` is therefore always
@@ -599,54 +582,6 @@ def read_file(path: Path) -> list[DecompilationState]:
     """
     path = Path(path)
     return _read_text(path.read_text(errors="replace"), path)
-
-
-def read(path: Path | str) -> list[DecompilationState]:
-    """The annotations under `path`.
-
-    A FILE reads that file; a DIRECTORY is globbed recursively for source
-    files and every annotation under it comes back, in deterministic order.
-    No caching anywhere: a call reads what is on disk at the moment of the
-    call. A caller that wants a different set of files reads them itself and
-    keeps the results.
-
-    ONE JOB, AND THAT IS THE CHANGE. This took an optional second argument
-    and switched on it: two arguments meant the FIRST was in-memory text.
-    Overloading on argument count cannot be expressed to a type checker, so
-    passing a path to the two-argument form parsed the FILENAME as source,
-    matched nothing, and returned `[]` - the silent empty answer this
-    package exists to avoid - and the fix was a runtime `TypeError` guarding
-    a signature that should not have been ambiguous. `read_text` is that
-    form, named.
-    """
-    path = Path(path)
-    if path.is_dir():
-        found: list[DecompilationState] = []
-        # BOTH SUFFIXES. `.cpp` is what this tree is written in; `.c` arrived
-        # with `src/vendor/zlib-1.0.2/`, where the recovery for thirteen
-        # functions is upstream C that no C++ compiler will parse - zlib
-        # 1.0.2 uses K&R definitions. A glob that took only `.cpp` would
-        # report those annotations as missing while the files sat in the
-        # tree.
-        for suffix in ("*.cpp", "*.c"):
-            for file in path.rglob(suffix):
-                # A file CAN vanish between the glob and the read: agents
-                # home artifacts concurrently, and `osmx status` died with a
-                # bare FileNotFoundError mid-audit for exactly that
-                # (2026-08-24, src/unrecovered/005fe700.cpp deleted by a
-                # homing pass). A measurement tool degrades, it does not
-                # abort: the file is gone, so its annotations are gone, and
-                # historical identity coverage detects lost obligations.
-                # Snapshot-aware measurement callers separately refuse source
-                # changes during a run; this reader is not a coverage proof.
-                try:
-                    found.extend(read_file(file))
-                except FileNotFoundError:
-                    continue
-        found.sort(key=lambda record: (record.path, record.line,
-                                       record.address))
-        return found
-    return read_file(path)
 
 
 def read_text(text: str, path: Path | str) -> list[DecompilationState]:
@@ -1035,29 +970,6 @@ def _check_eh_cleanup_fragments(found: list[DecompilationState]) -> None:
             cursor = high
         if cursor != spans[1][0]:
             raise ValueError("RECOVERY_FRAGMENT v2 cleanup actions do not end at the parent's cold span")
-
-
-def region_identifiers(record: DecompilationState) -> tuple[str, ...]:
-    """Identifiers the record's own source region names, in source order.
-
-    HOW THE `symbol` FACT GETS WRITTEN, and nothing else. The source does not
-    always carry the original's name: `src/delegation_thunks.cpp` claims
-    `?on_scrolling@BaseWin@@QAEXHH@Z` over a body it spells
-    `base_win_on_scrolling_redirect`, because a redirect shim is a different
-    symbol by design. A migration guesses the identifier from the definition
-    head, compiles, and records the symbol the compiler ACTUALLY emitted.
-
-    Nothing that measures calls this. Inference is fine for writing a fact
-    down once; inside the loop that measures against the fact, a regex over
-    definition heads would quietly pick a neighbouring function as bodies are
-    edited.
-    """
-    seen: list[str] = []
-    for match in DEFINITION_HEAD.finditer(record.region or ""):
-        identifier = match.group("identifier")
-        if identifier not in DEFINITION_KEYWORDS and identifier not in seen:
-            seen.append(identifier)
-    return tuple(seen)
 
 
 def _fact_lines(lines: list[str], index: int, *, in_block: bool | None = None):

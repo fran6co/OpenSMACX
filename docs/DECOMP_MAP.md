@@ -22,12 +22,14 @@ Inspect caller use, table relationships and complete control paths. Keep the
 historical identity intact, record a corrected current emitted symbol through
 the native writer, and state remaining nominal-type uncertainty in the binding.
 
-Reader/writer: `match_recovery.source`, installed with `match-recovery`.
-Portable tests: `uv run pytest packages/match-recovery/tests`; whole-source and
-build controls: `uv run pytest recovery/tests`. `recover check` owns the configured
-whole-project gate; `recover measure` owns diagnostics and
-`recover record` owns production claim stamping. The active task and
-structural-migration workflow is `recovery/WORKFLOW.md`, not this format reference.
+The reader is `match_recovery.source`. Two checks remain:
+
+- `recover placement` compares each annotated address with the linker map.
+- `recover check-claims` compares the annotated functions with those of the baseline revision.
+
+The build compares the bytes. The object, literal, layout and association annotations are read, but nothing checks
+them against the original any more. Where this file says that something is measured, verified, written or recorded, it
+describes tools that were removed on 2026-12-27 (last in commit `bb0c95272`). The rules for the comments still hold.
 
 ## Source-role rationale
 
@@ -887,9 +889,7 @@ the strict resolver and its remaining link/ABI limitations.
 
 The reader preserves existing LEVER/TRIED notes losslessly. The convention below
 describes those historical comments, not instructions to add new run logs to
-source. Current discoveries and decisions use task history; reproducible scores,
-listings and attempts are recomputed or cached. Essential accepted structural
-facts belong in source. See `recovery/WORKFLOW.md` for that boundary.
+source. New reasoning goes into the commit message; structural facts belong in source.
 
 Two tokens, read only from the comment run immediately after a marker, so the
 same words in prose further down a file are not a claim:
@@ -940,79 +940,3 @@ Prose stays as ordinary comments around the marker; the parser keys only on
 the marker line. Layout is free: one function per file or many per file,
 anywhere under `game/` and `libs/` — the scanner is decoupled from organisation by
 construction.
-
-## Working copies
-
-`libs/uv/unrecovered/` holds working-copy units materialised by the retired
-scaffold route; they are verification artifacts, not product source, and are
-not build inputs. They are seeds for ownership-scoped recovery, not a mandatory
-source form. Reconcile mappings and callers when establishing a product home;
-do not copy a scaffold merely because the old workflow did so.
-`uv run recover inspect <addr> --in <seed-file>` reads an old copy when it is
-the best starting point. Ambiguous selections list the exact source/seed hosts.
-
-## Native diagnostics and recording
-
-```
-uv run recover inventory              # source and seed populations
-uv run recover inspect <addr|name> --image <image> --callers
-uv run recover measure <addrs...> --image <image> # read-only current spellings
-uv run recover tasks variants <task> --image <image> --deck <deck.json>
-uv run recover record <addrs...> --image <image> # measure AND stamp annotations
-uv run recover prepare                # generate fresh compiler recipes
-```
-
-Historical byte measurement goes through `match_recovery.source.asm`: the pinned image on one side, the
-record's unit compiled by VC6 on the other, several flag sets compared, and
-the best answer kept. Task variant decks score authorized private source overlays
-against a baseline and damage control. Without VC6, Wine, or the pinned image the commands
-print the reason instead of guessing. This comparer masks relocations and does
-not prove target identity or C++ structure; the strict framework checks remain
-distinct from historical masked measurement. Claims retain restoration obligations during
-structural work. Never hand-edit them or automatically revert a justified
-structural change merely to avoid a temporary regression.
-
-**THE RATCHET IS `recover check`.** It reads the claims in the source, recompiles
-every one against the pinned image, links the tree, and fails by address and
-file if a claim stops reproducing. Source-history identity coverage protects
-removed obligations; no persisted claim count remains. Only `recover record` writes the token, it stamps
-only what it measured, and nothing ever removes one but a deliberate source
-edit visible in the diff. The recorder no longer offers `--demote`, weaker
-claim grants or withdrawal. Existing SEMANTIC annotations remain historical
-instruction-shape obligations and are still checked; they do not establish
-completed recovery.
-
-Recording refuses missing or unverifiable historical obligations before compiling.
-`recover check-claims` compares original identities and requirement strength with
-the configured immutable source-history baseline. A rename or rehome does not
-lose identity; replacing one claim with another at the same count fails. The
-baseline revision is a history-scope decision, not another claim ledger. New
-source tokens still require fresh measurement by the binary gate. Recording
-preserves historical notes and source bytes;
-its publication guards and interruption limits are described in `recovery/README.md`.
-
-## Drift
-
-There is no second catalogue left to drift against: the annotations ARE the
-map, so drift is checked by re-measurement rather than by comparison with an
-export. `recover inventory` separates product-source candidates from historical
-seeds without claiming either is buildable. `recover check-mappings`
-checks full relative source identities, build hosts and claims contradicted by
-configured forwarder macros. Alternative seeds are reported separately; they are
-not production owners or fresh proofs. An explicit product binding can retain
-same-span seeds when it carries all their historical claim obligations too.
-The mapping checker reports that owner without deleting or promoting seeds;
-matching checks still remeasure claims. Conflicting spans, multiple product
-owners or claims carried only by a seed require reconciliation.
-
-## Migration — done 2026-08-09
-
-The whole tree was migrated in one guarded pass (a flag of the retired
-status tool): 1,607 files rewritten, every rewrite proven comment-only (code
-content identical) and address-set-preserving before anything was written;
-the full VC6 re-measurement preserved every tier; the build rebuilt clean.
-The legacy spellings (`Original Offset:` blocks, the inline trailing and
-opening-brace forms, the two `src/recovered/` header styles) are still
-RECOGNISED read-only and flagged `deprecated`, and the package's tests pin
-the convergence invariant: no deprecated spelling may remain in the source, and
-the writer emits the marker on every new file.

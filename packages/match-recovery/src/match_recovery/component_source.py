@@ -7,13 +7,10 @@ needed. This representation stores no current measurement or derived file hash.
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 import re
 
 from .components import ComponentManifest, SystemImportManifest, ToolchainManifest, VendorManifest
-from .model import canonical
-from .records import parse_json, publish_text
+from .records import parse_json
 
 
 BEGIN = "// RECOVERY_COMPONENT_BEGIN v1"
@@ -24,41 +21,6 @@ def _hex(value: object) -> int:
     if not isinstance(value, str) or not re.fullmatch(r"0x[0-9a-fA-F]+", value):
         raise ValueError("source addresses must be hexadecimal strings")
     return int(value, 16)
-
-
-def render_component(manifest: ComponentManifest) -> str:
-    data = json.loads(canonical(manifest.to_dict()))
-    bindings = data.pop("bindings")
-    origin_rows = ([binding["origin"] for binding in bindings]
-                   + [item["origin"] for item in data.get("data_sections", [])]
-                   + [item["origin"] for item in data.get("data_starts", [])]
-                   + [item["origin"] for item in data.get("code_sections", [])])
-    origins = {(origin["image_sha256"], origin["address_space"]) for origin in origin_rows}
-    if len(origins) != 1:
-        raise ValueError("a component source mapping must identify one original image/address space")
-    image, space = origins.pop()
-    data["image"] = {"sha256": image, "address_space": space}
-    files = data.pop("files", None)
-    # One line per selected file and function keeps original boundaries/symbols
-    # navigable without repeating a 64-character image pin at every function.
-    lines = json.dumps(data, indent=2, ensure_ascii=False).splitlines()[:-1]
-    lines[-1] += ","
-    if files is not None:
-        lines.append('  "files": [')
-        for index, item in enumerate(files):
-            lines.append("    " + json.dumps(item, ensure_ascii=False) + ("," if index + 1 < len(files) else ""))
-        lines.append('  ],')
-    lines.append('  "bindings": [')
-    for index, binding in enumerate(bindings):
-        binding["origin"] = f'0x{binding["origin"]["address"]:08X}'
-        binding["spans"] = [f'0x{span["start"]:08X}-0x{span["end"]:08X}' for span in binding["spans"]]
-        lines.append("    " + json.dumps(binding, ensure_ascii=False)
-                     + ("," if index + 1 < len(bindings) else ""))
-    lines.extend(["  ]", "}"])
-    return ("// Original-image bindings for this dependency.\n"
-            "// These are verification obligations, not claims of current matching.\n"
-            "// Dependency inputs are unmodified; this companion owns its recovery metadata.\n"
-            + BEGIN + "\n" + "\n".join("// " + line for line in lines) + "\n" + END + "\n")
 
 
 def parse_component(text: str) -> ComponentManifest:
@@ -100,22 +62,6 @@ def parse_component(text: str) -> ComponentManifest:
     if data.get("kind") == "system_import_component":
         return SystemImportManifest.from_dict(data)
     return VendorManifest.from_dict(data)
-
-
-def write_component(path: Path, manifest: ComponentManifest) -> bool:
-    text = render_component(manifest)
-    if parse_component(text) != manifest:
-        raise ValueError("component annotation roundtrip changed a binding")
-    return publish_text(path, text, allow_identical=True)
-
-
-def read_components(source_root: Path) -> list[ComponentManifest]:
-    sources = {}
-    for path in sorted(source_root.rglob("*.recovery.h")):
-        if not path.resolve().is_relative_to(source_root.resolve()):
-            raise ValueError("component annotation resolves outside source root")
-        sources[path.relative_to(source_root).as_posix()] = path.read_text(encoding="utf-8")
-    return parse_components(sources)
 
 
 def parse_component_entries(sources: dict[str, str]) -> list[tuple[str, ComponentManifest]]:
@@ -190,7 +136,3 @@ def parse_component_entries(sources: dict[str, str]) -> list[tuple[str, Componen
                     item.symbol == anchor.name for item in other_manifest.absolute_symbols):
                 raise ValueError("code-entry symbol conflicts with a component absolute binding")
     return entries
-
-
-def parse_components(sources: dict[str, str]) -> list[ComponentManifest]:
-    return [manifest for _, manifest in parse_component_entries(sources)]

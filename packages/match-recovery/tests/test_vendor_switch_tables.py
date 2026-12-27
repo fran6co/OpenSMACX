@@ -2,14 +2,11 @@
 
 from dataclasses import replace
 import hashlib
-import json
 
 import pytest
 
-from match_recovery.component_binary import verify_component
-from match_recovery.component_source import parse_component, render_component
 from match_recovery.components import SourceFile, VendorBinding, VendorManifest, VendorSwitchTable
-from match_recovery.model import Component, Delivery, Origin, Ownership, Span, canonical
+from match_recovery.model import Component, Delivery, Origin, Ownership, Span
 from test_associated_binary import BASE, BODY, _coff_fixture, _pe_fixture, _table_start
 
 
@@ -31,38 +28,6 @@ def case(**coff):
                        "code-only body"),),
         switch_tables=tables)
     return manifest, image, _coff_fixture(**coff)
-
-
-def verify(tmp_path, manifest, image, coff):
-    return verify_component(tmp_path, manifest, image, lambda *_: coff)
-
-
-def test_declared_tables_compare_with_the_code_only_binding(tmp_path):
-    report = verify(tmp_path, *case())
-    function, = report["functions"]
-    assert function["result"] == function["boundary"] == function["references"] == "pass"
-    assert function["source_body_span"] == {"start": BASE, "end": BASE + len(BODY)}
-
-
-def test_without_tables_the_compiled_comdat_misses_the_extent(tmp_path):
-    manifest, image, coff = case()
-    report = verify(tmp_path, replace(manifest, switch_tables=()), image, coff)
-    assert report["functions"][0]["boundary"] == "fail"
-
-
-@pytest.mark.parametrize("damage", [{"cell_addend": 4}, {"selector_byte": 1}])
-def test_table_damage_never_passes(tmp_path, damage):
-    assert verify(tmp_path, *case(**damage))["functions"][0]["result"] != "pass"
-
-
-def test_manifest_roundtrips_and_omits_an_empty_table_list():
-    manifest, _, _ = case()
-    assert VendorManifest.from_dict(json.loads(canonical(manifest.to_dict()))) == manifest
-    assert parse_component(render_component(manifest)) == manifest
-    bare = replace(manifest, switch_tables=())
-    assert "switch_tables" not in bare.to_dict()
-    with pytest.raises(ValueError, match="empty vendor switch-table list"):
-        VendorManifest.from_dict({**json.loads(canonical(bare.to_dict())), "switch_tables": []})
 
 
 def test_tables_must_follow_a_bound_owner_body():

@@ -16,8 +16,6 @@ programmers would not have written, kept because they produce the right code.
    `game/setupwin.h` is probably arrays that were never typed.
 3. **Filler** in `libs/uv/unrecovered/` stands in for library code that the original link dropped. It stays unless the
    real code turns up.
-4. **Test suite:** the last whole run had 13 failures. Each was fixed or explained, but the whole suite has not been
-   rerun since.
 
 ## Next steps
 
@@ -43,8 +41,8 @@ Already tried without success:
 - `recovery/MATCHING_GUIDE.md` has the compiler rules. Section 2.5 matters most for headers: new or longer names in a
   shared header can move the whole link even when no code changes.
 - For each commit, build, run `uv run python recovery/tools/target.py` (0 bytes may differ) and
-  `uv run recover check-claims`. Run the full `recover check-matches` when annotations, symbols or the recovery tools
-  change: the byte comparison cannot see a broken annotation.
+  `uv run recover check-claims`. Run `uv run recover placement` when annotations or symbols change: the byte comparison
+  cannot see a wrong address in an annotation.
 - Set `XDG_RUNTIME_DIR` to an existing folder. Without it Wine can print an error that makes a compile fail.
 - Keep steps small and never leave the build broken.
 - `AGENTS.md` has the project rules. Game files, and anything derived from them, stay out of the repository.

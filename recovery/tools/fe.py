@@ -11,7 +11,7 @@ This is a screen only: confirm with `recover measure` and bank with `recover rec
 import sys, os, re, json, subprocess, struct, difflib, argparse, hashlib, bisect
 import threading
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-MAIN=os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R+'/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
+MAIN=os.environ.get('OPENSMACX_MAIN', R)
 SCR=os.environ.get('FE_SCRATCH', R+'/build/recovery/fe')
 # default wine prefix lane: FE_PFX_BASE when set (every tool that compiles through fe honours it)
 PFX=os.environ.get('FE_PFX_BASE','21')
@@ -261,7 +261,8 @@ def compile_unit(unit,srcpath,pfx,addr=None,*,batch_seen=None):
     out[1:1]=xtra
     # The build groups functions into one section per unit; evaluation needs one COMDAT per function.
     if '/Gy' not in out: out.insert(len(out)-1,'/Gy')
-    env=dict(os.environ, VC6_PREFIX=f'{MAIN}/.opensmacx/wine/worker-{pfx}')
+    worker=f'{MAIN}/.opensmacx/wine/worker-{pfx}'
+    env=dict(os.environ, VC6_PREFIX=worker) if os.path.isdir(worker) else None  # else the build's own prefix
     if os.path.exists(obj): os.remove(obj)
     p=subprocess.run(out,cwd=SCR,env=env,capture_output=True,text=True)
     if not os.path.exists(obj):

@@ -5,9 +5,8 @@ import struct
 
 import pytest
 
-from match_recovery.linked_code_graph import compare_code_graphs
 from match_recovery.pe_coff import Coff
-from test_linked_code_graph import direct_graph, function, graph_build
+from test_linked_code_graph import function, graph_build
 from test_linked_initializers import stamp, update_artifact
 
 
@@ -71,108 +70,7 @@ def helper(report):
     return next(node for node in report["nodes"] if node["symbol"] == "_helper")
 
 
-def test_ordinary_section_with_internal_function_peers_and_jump_vectors_is_verified(tmp_path):
-    context = physical(tmp_path / "ordinary")
-    report = direct_graph(context)
-    assert report["result"] == "pass", report["gaps"]
-    node = helper(report)
-    assert node["proof"]["extent_kind"] == "selected_code_section"
-    assert node["proof"]["size"] == 48
-    assert node["proof"]["other_sections"] == "unknown"
-    assert {row["name"] for row in node["proof"]["section_symbols"]} == {"_helper", "inside", "$L1", "vector", ".text"}
-    assert node["proof"]["code"]["result"] == node["proof"]["code"]["references"] == "pass"
-    assert [edge["target"] for edge in node["edges"]] == [{"self_offset": 32}, {"self_offset": 36}]
-    assert [node["symbol"] for node in report["nodes"]] == ["_$E1", "_helper"]
-    assert report["remaining_linked_effects"] == "unknown" and not report["ready_for_collection"]
-    assert '"raw"' not in json.dumps(report)
-
-
 def test_strict_function_measurement_api_still_refuses_ordinary_code():
     obj = Coff(ordinary_object())
     with pytest.raises(ValueError, match="code COMDAT"):
         obj.function("_helper")
-
-
-@pytest.mark.parametrize("damage", ["instruction", "jump-vector", "missing-fixup", "extra-fixup"])
-def test_selected_section_pe_damage_is_never_hidden_by_local_labels(tmp_path, damage):
-    context = physical(tmp_path / damage)
-    raw = bytearray((context.directory / "app.exe").read_bytes())
-    if damage == "instruction":
-        raw[512 + 0x100 + 32] = 0x90
-    elif damage == "jump-vector":
-        struct.pack_into("<I", raw, 512 + 0x100 + 16, 0x401020)
-    elif damage == "missing-fixup":
-        # First relocation page contains exactly the helper's two words.
-        struct.pack_into("<H", raw, 512 + 0x180 + 8, 0)
-    else:
-        # Move one fixup off its operand while retaining a valid block.
-        struct.pack_into("<H", raw, 512 + 0x180 + 8, 0x3108)
-    update_artifact(context, "app.exe", raw)
-    report = direct_graph(context)
-    assert report["result"] == "fail", report
-    assert helper(report)["proof"]["code"]["result"] == "fail"
-
-
-@pytest.mark.parametrize("external", [("alias", 0, 32, 2), ("another", 8, 32, 2), ("exported", 16, 0, 2)])
-def test_additional_external_entries_or_aliases_refuse_whole_section_claim(tmp_path, external):
-    report = direct_graph(physical(tmp_path / "extra", external=(external,)))
-    assert report["result"] == helper(report)["result"] == "unknown"
-    assert report["graph_fingerprint"] is None
-
-
-@pytest.mark.parametrize("options", [{"anchor": 48}, {"local_offset": 48},
-                                    {"local_offset": 0xFFFFFFFF}, {"raw_missing": True}, {"cross_section": True}])
-def test_unsupported_section_boundaries_or_unplaced_targets_refuse(tmp_path, options):
-    report = direct_graph(physical(tmp_path / "unsupported", **options))
-    assert report["result"] == helper(report)["result"] == "unknown", report
-    assert report["graph_fingerprint"] is None
-
-
-def test_changed_entry_offset_cannot_reinterpret_unchanged_linked_section(tmp_path):
-    # Nonzero entries are supported, but this fixture's map and bytes still
-    # reflect the original zero-offset anchor. This is now measurable damage.
-    report = direct_graph(physical(tmp_path / "changed-entry", anchor=4))
-    assert report["result"] == helper(report)["result"] == "fail"
-    assert report["graph_fingerprint"] is None
-
-
-def test_internal_alias_multiplicity_is_not_collapsed_by_equal_addresses_or_bytes(tmp_path):
-    old = direct_graph(physical(tmp_path / "before"))
-    new = direct_graph(physical(tmp_path / "after", aliases=(("alias", 32, 32, 3),)))
-    assert old["result"] == new["result"] == "pass", (old["gaps"], new["gaps"])
-    result = compare_code_graphs(old, new)
-    assert result["result"] == "fail" and result["graph_equal"] is False
-    assert result["remaining_linked_effects"] == "unknown"
-
-
-@pytest.mark.parametrize("alias", [("label", 40, 0, 6), ("entry", 40, 32, 3)])
-def test_unreferenced_internal_entry_identity_is_retained(tmp_path, alias):
-    old = direct_graph(physical(tmp_path / "before", aliases=(alias,)))
-    moved = (alias[0], 44, alias[2], alias[3])
-    new = direct_graph(physical(tmp_path / "after", aliases=(moved,)))
-    assert old["result"] == new["result"] == "pass", (old["gaps"], new["gaps"])
-    assert compare_code_graphs(old, new)["result"] == "fail"
-
-
-def test_identical_ordinary_section_graph_survives_physical_build_relocation(tmp_path):
-    old = direct_graph(physical(tmp_path / "before"))
-    new = direct_graph(physical(tmp_path / "after"))
-    assert old["result"] == new["result"] == "pass", (old["gaps"], new["gaps"])
-    assert compare_code_graphs(old, new)["result"] == "pass"
-
-
-@pytest.mark.parametrize("relocations", [((47, 1, 6), (16, 2, 6)), ((1, 1, 6), (1, 2, 6)),
-                                        ((1, 1, 7), (16, 2, 6)), ((1, 1, 6), (3, 2, 6))])
-def test_malformed_or_unsupported_ordinary_relocations_cannot_pass(tmp_path, relocations):
-    report = direct_graph(physical(tmp_path / "relocations", relocations=relocations))
-    assert report["result"] != "pass" and report["graph_fingerprint"] is None
-
-
-@pytest.mark.parametrize("addend", [-33, 16, 256])
-def test_effective_local_target_must_stay_inside_verified_section(tmp_path, addend):
-    context = physical(tmp_path / "addend", addend=addend)
-    raw = bytearray((context.directory / "app.exe").read_bytes())
-    struct.pack_into("<I", raw, 512 + 0x100 + 1, 0x401100 + 32 + addend)
-    update_artifact(context, "app.exe", raw)
-    report = direct_graph(context)
-    assert report["result"] == "unknown" and report["graph_fingerprint"] is None

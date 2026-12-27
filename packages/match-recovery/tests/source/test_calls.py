@@ -1,12 +1,9 @@
 """What one function calls, in the order the image calls it."""
 
-import os
-from pathlib import Path
 
-import pytest
 
 from match_recovery.source.asm import Listing
-from match_recovery.source.calls import call_sites, imported_names
+from match_recovery.source.calls import call_sites
 
 BASE = 0x00401000
 
@@ -68,13 +65,3 @@ def test_the_code_data_boundary_is_respected():
 
 
 # ------------------------------------------------------- against the image
-
-
-
-
-
-def test_a_file_that_is_not_a_pe_says_so(tmp_path):
-    not_pe = tmp_path / "x.bin"
-    not_pe.write_bytes(b"\x00" * 0x200)
-    with pytest.raises(ValueError, match="not a PE"):
-        imported_names(not_pe)

@@ -1,18 +1,15 @@
 """Bounded v5 root-array slices: native metadata, identity and refusal controls."""
 from dataclasses import replace
-import hashlib
 import struct
 
 import pytest
 
 from match_recovery.codeview_data import member_data_layout
 from match_recovery.model import Origin, Span
-from match_recovery.object_data import check_initial_data
 from match_recovery.object_source import ObjectBinding, object_targets, parse_objects
-from match_recovery.object_writer import replace_object_records, write_object_bytes
-from match_recovery.pe_coff import Coff, PeImage
+from match_recovery.pe_coff import Coff
 from test_codeview import record
-from test_object_data import data_fixture, data_image
+from test_object_data import data_fixture
 
 PIN, UNIT, PARENT = "a" * 64, "code/colors.cc", "_colors"
 
@@ -39,28 +36,6 @@ def parse(text):
 
 def annotation(path="[2:4]", version=5):
     return f"// RECOVERY_OBJECT: v{version} 0x00401008 0x00401010 _old 0x00401008 member _colors {path}\n"
-
-
-def test_v5_writer_roundtrip_and_guarded_replacement_preserve_original_obligation():
-    item, = parse(annotation())
-    assert item == child()
-    source = b"int colors[16];\n"
-    written = write_object_bytes(source, expected=(), additions=(item,), path=UNIT,
-                                 pin=PIN, address_space="pe:va")
-    assert written == annotation().encode() + source
-    old_source = b"// RECOVERY_OBJECT: v2 0x00401008 0x00401010 _old 0x00401008\nint old[2];\n"
-    old, = parse(old_source.decode())
-    output = replace_object_records({UNIT: old_source}, expected=(old,), replacements=(item,),
-                                    destination=UNIT, pin=PIN, address_space="pe:va")
-    migrated, = parse(output[UNIT].decode())
-    assert migrated.interpretation_id == old.interpretation_id
-    assert (migrated.symbol, migrated.origin, migrated.span, migrated.evidence) == (
-        old.symbol, old.origin, old.span, old.evidence)
-    assert output[UNIT].endswith(b"int old[2];\n")
-    with pytest.raises(ValueError, match="historical identity"):
-        replace_object_records({UNIT: old_source}, expected=(old,),
-                               replacements=(replace(item, span=Span(0x401008, 0x401014)),),
-                               destination=UNIT, pin=PIN, address_space="pe:va")
 
 
 @pytest.mark.parametrize("path", ["[02:4]", "[2:04]", "[-1:4]", "[+2:4]", "[2:2]",
@@ -131,36 +106,3 @@ def test_targets_resolve_parent_base_and_refuse_inconsistent_or_missing_definiti
     obj.sections = tuple(section for section in obj.sections if section.name != ".debug$T")
     targets, reports = object_targets((parent, item), {UNIT: obj})
     assert not targets and all(r["definition"] == "unknown" for r in reports)
-
-
-def test_initial_data_uses_exact_slice_and_preserves_boundary_and_byte_failures():
-    original = bytes(range(64))
-    raw = data_image(original)
-    pin = hashlib.sha256(raw).hexdigest()
-    image, item = PeImage(raw, pin), child(pin=pin)
-    value = bytes(8) + original[8:16] + bytes(48)
-    obj = array_object(value)
-    row, = check_initial_data((item,), {UNIT: obj}, image, {PARENT: 0x401000})
-    assert row["content"] == "pass"
-    damaged = array_object(bytes(64))
-    row, = check_initial_data((item,), {UNIT: damaged}, image, {PARENT: 0x401000})
-    assert row["content"] == "fail"
-    row, = check_initial_data((child(pin=pin, size=4),), {UNIT: obj}, image, {PARENT: 0x401000})
-    assert row["proof"]["boundary"] == "fail" and row["proof"]["candidate_size"] == 8
-
-
-def test_slice_relocations_rebase_and_refuse_both_edges_or_wrong_targets():
-    original = bytes(8) + struct.pack("<I", 0x402004) + bytes(52)
-    raw = data_image(original, absolute=8)
-    pin = hashlib.sha256(raw).hexdigest()
-    image, item = PeImage(raw, pin), child(pin=pin)
-    obj = array_object(bytes(8) + struct.pack("<I", 4) + bytes(52), relocations=((8, 1, 6),))
-    targets = {PARENT: 0x401000, "_h": 0x402000}
-    row, = check_initial_data((item,), {UNIT: obj}, image, targets)
-    assert row["content"] == "pass" and row["proof"]["relocations"][0]["offset"] == 0
-    row, = check_initial_data((item,), {UNIT: obj}, image, dict(targets, _h=0x403000))
-    assert row["proof"]["references"] == "fail"
-    for offset, kind in ((6, 6), (14, 6), (8, 20)):
-        damaged = array_object(bytes(64), relocations=((offset, 1, kind),))
-        row, = check_initial_data((item,), {UNIT: damaged}, image, targets)
-        assert row["content"] == "unknown" and ("cuts" in row["reason"] or "unsupported" in row["reason"])

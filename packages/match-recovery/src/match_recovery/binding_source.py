@@ -1,6 +1,5 @@
 """Source-owned rationale for original-function bindings, separate from run logs."""
 
-import json
 
 from .model import require_text
 from .records import parse_json
@@ -20,11 +19,6 @@ def validate(value):
                 or "ORIGINAL:" in text):
             raise ValueError("binding evidence must be single-line text without embedded markers")
     return value
-
-
-def render(reason, evidence):
-    return PREFIX + json.dumps(validate({"reason": reason, "evidence": list(evidence)}),
-                               ensure_ascii=False, sort_keys=True)
 
 
 def parse(text, records):

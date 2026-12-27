@@ -7,9 +7,8 @@ not authorize an exclusion, a weaker claim, or an invented structural model.
 
 Historical EXCLUDED S<n> annotations refer to the numbered topics below. They
 are provenance to investigate, not current acceptance receipts. Preserve original
-identities and historical obligations through the native workflow; do not erase
-them to make a gate green. AGENTS.md and recovery/WORKFLOW.md define current
-acceptance. Build/link success, masked-byte agreement, strict reference checks,
+identities; do not erase
+them to make a check pass. AGENTS.md has the current rules. Build/link success, masked-byte agreement, strict reference checks,
 structural evidence and runtime evidence establish different things.
 
 The former census and superseded tool instructions are available in this file's
@@ -141,6 +140,6 @@ A static_assert checks the current declaration against an asserted number; it
 does not establish that number's original provenance.
 
 Keep load-bearing original bindings and structural evidence in source. Keep
-non-derivable scope/review decisions in the versioned task journal. Derived
+the reasoning in commit messages. Derived
 inventories and executable-derived artifacts belong in ignored caches, and external
 source redistribution remains subject to its actual license and provenance.

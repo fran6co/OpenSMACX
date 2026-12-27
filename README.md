@@ -89,7 +89,7 @@ gdb -ex 'file build/OpenSMACX.sym' -ex 'target remote localhost:12345'
 | `libs/caviar/` | Caviar, the voxel renderer | Visual C++ 5.0 SP3, assembler |
 | `libs/uv/` | the movie decoder | Visual C++ 6.0, assembler |
 | `cmake/` | the build: compilers, hash check, wrapper that runs the tools in Wine | |
-| `recovery/`, `packages/match-recovery/` | the tools that compare functions with the original | |
+| `recovery/`, `packages/match-recovery/` | tools and evidence for improving the source | |
 | `docs/` | the source annotations, what is out of scope, and history | |
 
 Every function has an `ORIGINAL:` comment with its address in the original.
@@ -102,19 +102,19 @@ not contain.
 
 ## Working on the recovery
 
-The recovery tools need [uv](https://astral.sh/uv) and an unmodified executable at
+The tools need [uv](https://astral.sh/uv), a finished build and an unmodified executable at
 `.opensmacx/game/terranx_original.exe`, which Git ignores.
 
 ```sh
 uv sync
-cmake -B build -G Ninja -DOPENSMACX_HASH_CHECK=WARN -DOPENSMACX_RECOVERY_INPUTS=ON && cmake --build build
-uv run recover prepare
-uv run recover measure 0x004E5250 --image .opensmacx/game/terranx_original.exe   # one function
-uv run recover check-matches --image .opensmacx/game/terranx_original.exe        # all of them
-uv run pytest packages/match-recovery/tests recovery/tests
+cmake -B build -G Ninja -DOPENSMACX_HASH_CHECK=WARN && cmake --build build
+uv run python recovery/tools/target.py                        # where the result differs
+uv run python recovery/tools/fe.py game/base.cpp 0x004E5250   # one function
+uv run recover placement --summary                            # the annotated addresses
+uv run pytest
 ```
 
-[AGENTS.md](AGENTS.md) has the rules, [recovery/README.md](recovery/README.md) the commands and
+[AGENTS.md](AGENTS.md) has the rules, [recovery/README.md](recovery/README.md) lists the tools and
 [recovery/MATCHING_GUIDE.md](recovery/MATCHING_GUIDE.md) what we know about the compiler.
 [docs/HANDOVER.md](docs/HANDOVER.md) says what is left and where to continue.
 

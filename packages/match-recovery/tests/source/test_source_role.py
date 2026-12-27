@@ -4,17 +4,11 @@ These import the package API normally (no direct parser imports or monkeypatch
 of module lookup), so after integration they are ordinary installed-package
 regressions rather than packet contract tests.
 """
-from pathlib import Path
 
 import pytest
 
-from match_recovery import binding_source
-from match_recovery.source import (SourceRole, read_file, read_text, remove,
-                                   write, write_symbol)
-from match_recovery.source.asm import AsmComparison
-from match_recovery.source.recording import record_claims
+from match_recovery.source import SourceRole, read_text
 from match_recovery.source_inventory import inventory
-from match_recovery.source import Tier
 
 
 ANNOTATED = '''/*
@@ -26,57 +20,6 @@ Purpose: source-role reader/writer test
 */
 void __cdecl adapter() { return; }
 '''
-
-
-def test_reader_writer_symbol_and_binding_roundtrip(tmp_path):
-    path = tmp_path / "adapter.cpp"
-    path.write_text(ANNOTATED)
-    record, = read_file(path)
-    assert record.source_role is SourceRole.SCAFFOLD
-    assert record.source_role_reason == "manual entry adapter; real owner is separate"
-    assert record.address == 0x401000
-    assert record.name == "?adapter@@YAXXZ"
-    assert record.image_spans == ((0x401000, 0x401006),)
-    assert record.byte_exact and record.semantic and record.region.strip()
-    binding = binding_source.parse(ANNOTATED, [record])
-
-    rewritten = write(ANNOTATED, [record])
-    reread, = read_text(rewritten, path)
-    assert reread.source_role == record.source_role
-    assert reread.source_role_reason == record.source_role_reason
-    assert reread.address == record.address and reread.name == record.name
-    assert reread.image_spans == record.image_spans
-    assert reread.byte_exact and reread.semantic
-    assert binding_source.parse(rewritten, [reread]) == binding
-
-    changed = write_symbol(ANNOTATED.encode(), record, "?adapter_emitted@@YAXXZ")
-    symbol_record, = read_text(changed.decode(), path)
-    assert symbol_record.symbol == "?adapter_emitted@@YAXXZ"
-    assert symbol_record.source_role == record.source_role
-    assert binding_source.parse(changed.decode(), [symbol_record]) == binding
-
-    removed = remove(ANNOTATED, [record])
-    assert "RECOVERY_ROLE:" not in removed
-    assert "RECOVERY_BINDING:" not in removed
-    assert "ORIGINAL:" not in removed
-
-
-def test_record_claim_update_preserves_role_binding_and_history(tmp_path):
-    path = tmp_path / "adapter.cpp"
-    path.write_text(ANNOTATED.replace(" BYTE_EXACT SEMANTIC", " SEMANTIC"))
-    selected, = read_file(path)
-    result = record_claims(
-        [selected],
-        measure=lambda: [(selected, AsmComparison(verdict=Tier.BYTE_EXACT))],
-        validate=lambda: None,
-        staging_directory=tmp_path / "staging")
-    assert result.exit_code == 0
-    reread, = read_file(path)
-    assert reread.byte_exact and not reread.semantic
-    assert reread.source_role is SourceRole.SCAFFOLD
-    assert reread.source_role_reason == selected.source_role_reason
-    assert binding_source.parse(path.read_text(), [reread])
-    assert "// TRIED: preserve this source history" in path.read_text()
 
 
 @pytest.mark.parametrize("reason", [

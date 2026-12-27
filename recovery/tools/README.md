@@ -1,8 +1,10 @@
 # Fast matching tools (2026-11-18)
 
-Screens only; confirm with `uv run recover measure` and bank with `uv run recover record`.
+`recover measure`, `record`, `permute` and `check-matches`, which this file mentions, were removed on 2026-12-27: confirm a
+result with the build and `target.py` instead. For the remaining work start at "Removing workarounds", at the end.
 Run from the repo root with `uv run python recovery/tools/<tool>`. They use wine prefixes
-worker-21..34 (the queue uses 20) and never touch the worktree's build.
+worker-21..34 under `.opensmacx/wine` (the queue uses 20) and never touch the worktree's build. `fe.py` uses the
+build's prefix when its worker prefix does not exist. Many tools in `analysis/` need `OPENSMACX_MAIN` set to this folder.
 
 Lanes: every tool takes its default wine prefix from `FE_PFX_BASE` (fe.py's `--pfx` included; the
 parallel tools use `FE_PFX_BASE..FE_PFX_BASE+FE_JOBS-1`). Export `FE_PFX_BASE` and `FE_JOBS` once per worker and

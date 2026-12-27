@@ -16,7 +16,6 @@ import re
 
 from .components import relative_path
 from .model import Origin, Span, digest, require_text
-from .source_config import SourceConfiguration
 
 
 PREFIX = "// RECOVERY_LITERAL:"
@@ -125,24 +124,6 @@ def merged_object_alias(literal: LiteralBinding, other) -> bool:
             == (literal.origin.image_sha256, literal.origin.address_space)
             and other.origin.address == literal.span.start
             and (other.span is None or other.span == literal.span))
-
-
-def object_reserved_literal_symbols(literals, objects) -> frozenset[str]:
-    """Literal names that must stay disjoint from object emitted symbols.
-
-    A name is released only when every object binding emitting it is a
-    merged alias of every literal declaring it: the same folded constant.
-    Other namespaces (functions, generated tables, imports) stay reserved.
-    """
-    literals, objects = tuple(literals), tuple(objects)
-    reserved = set()
-    for symbol in {item.symbol for item in literals}:
-        claimants = [item for item in literals if item.symbol == symbol]
-        owners = [item for item in objects if item.emitted_symbol == symbol]
-        if not owners or not all(merged_object_alias(literal, owner)
-                                 for literal in claimants for owner in owners):
-            reserved.add(symbol)
-    return frozenset(reserved)
 
 
 def read_literals(root: Path, pin: str, *, inputs=None) -> tuple[LiteralBinding, ...]:

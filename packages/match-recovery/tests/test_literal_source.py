@@ -220,17 +220,3 @@ def test_exclusive_literal_still_refuses_a_same_start_object(tmp_path):
     (root / "code/b.cc").write_text("// RECOVERY_OBJECT: v1 0x1000 _g\n")
     with pytest.raises(ValueError, match="overlaps another"):
         read_literals(root, PIN)
-
-
-def test_only_same_address_merged_aliases_release_an_object_name():
-    from match_recovery.literal_source import object_reserved_literal_symbols
-    from match_recovery.object_source import parse_objects
-    same, = parse_objects("// RECOVERY_OBJECT: v1 0x1000 local_literal", "code/b.cc", PIN,
-                          address_space="custom:offset")
-    moved, = parse_objects("// RECOVERY_OBJECT: v1 0x1003 local_literal", "code/b.cc", PIN,
-                           address_space="custom:offset")
-    assert object_reserved_literal_symbols([merged()], [same]) == frozenset()
-    assert object_reserved_literal_symbols([binding()], [same]) == {"local_literal"}
-    assert object_reserved_literal_symbols([merged()], [moved]) == {"local_literal"}
-    assert object_reserved_literal_symbols([merged()], [same, moved]) == {"local_literal"}
-    assert object_reserved_literal_symbols([merged()], []) == {"local_literal"}

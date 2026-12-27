@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Project configuration for recovering the shipped SMACX image."
 requires-python = ">=3.12"
 # The application is not a Python package. The installed framework owns the
-# source readers; this project's legacy i386 measurement also needs its extra.
+# source readers; disassembling the original needs its extra.
 dependencies = ["match-recovery[x86]"]
 
 [dependency-groups]
@@ -28,3 +28,4 @@ match-recovery = { workspace = true }
 [tool.pytest.ini_options]
 # Project integration imports stay test-local, not an editable root package.
 pythonpath = ["."]
+testpaths = ["packages/match-recovery/tests", "recovery/tests"]

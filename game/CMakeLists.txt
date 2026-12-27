@@ -196,8 +196,7 @@ target_link_options(OpenSMACX PRIVATE
     # The original keeps its relocations, which LINK would drop.
     "/FIXED:NO"
     # Caviar's renderers patch their own instructions.
-    "/SECTION:_SELFMOD,ERW"
-    "/VERBOSE" "--link-diagnostics=${PROJECT_BINARY_DIR}/OpenSMACX.link.log")
+    "/SECTION:_SELFMOD,ERW")
 
 # LINK sorts identical functions with its C runtime's qsort, so the runtime of
 # June 1998 decides which copy survives. It is used for LINK alone.

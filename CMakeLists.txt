@@ -42,7 +42,6 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 include(cmake/OriginalGame.cmake)
 include(cmake/CompileOptions.cmake)
 include(cmake/GeneratedTables.cmake)
-include(cmake/RecoveryInputs.cmake)
 
 add_subdirectory(libs/zlib)
 add_subdirectory(libs/caviar)
