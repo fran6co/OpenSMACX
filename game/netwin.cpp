@@ -894,50 +894,35 @@ static inline void pick_pass_budget_probe(int x) {
     if (x == 5) x = 6;
 }
 int NetWin::pick_pass(int payload) {
-    // Native 47C9A2..47C9C2 resets the copy row before the popup exists:
-    // the constructed row (0x00483820's constructor expanded, reset one inline
-    // level below pick_pass). Written as a plain row plus reset() the BADPASSWORD
-    // teardown and its neighbour swap depths (EH runs 5,5,5,5,2,2 against the
-    // image's 5,5,5,2,5,2) whatever the dead spend.
-    NetWinConstructedLobbyRow updated;
+    NetWinLobbyRow updated;
+    updated.reset();
     Popup popup;
-    int slot = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
-    // faction_mode is cleared in the else arm (0x0047CA00, after both mode
-    // tests), and the session mode is read once into a local: the mode web
-    // then outranks slot for eax (image: slot in edx) and payload stays in
-    // its home. A const local, or the old `= 0` initializer, moves the
-    // /Ob2 spend and swaps the last two teardown depths.
+    const int slot = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
     int faction_mode;
-    int net_mode = NetWinSessionData.fields_.mode_;
-    if (net_mode == 2 || net_mode == 3) {
+    if (NetWinSessionData.fields_.mode_ == 2 || NetWinSessionData.fields_.mode_ == 3) {
         faction_mode = 1;
     } else {
         faction_mode = 0;
-        if (payload != 0) return 1;
     }
-
+    if (!faction_mode && payload) {
+        return 1;
+    }
     const int faction = NetWinLobbyRows.rows_[slot].faction_or_color_;
     if (faction == -1) {
         NetWinLobbyRows.rows_[slot].owner_ = 0;
         return 1;
     }
-
-    if (faction_mode) {
-        const uint32_t expected_hash = faction_records_->records_[faction].owner_;
-        // Native 47CB5A..47CB64 bypasses the row read for a zero hash.
-        if (expected_hash == 0 ||
-            expected_hash == NetWinLobbyRows.rows_[slot].owner_) {
-            if (payload == 0) {
-                X_pop(ScriptPopupFile, "PASSWORDOK", nullptr);
-            }
-            return 1;
+    if (faction_mode
+        && (!faction_records_->records_[faction].owner_
+            || faction_records_->records_[faction].owner_ == NetWinLobbyRows.rows_[slot].owner_)) {
+        if (!payload) {
+            X_pop(ScriptPopupFile, "PASSWORDOK", nullptr);
         }
+        return 1;
     }
-
-    uint32_t entered_hash;
+    uint32_t entered_hash = 0;
+    uint32_t verify_hash = 0;
     for (;;) {
-        entered_hash = 0;
-        uint32_t verify_hash = 0;
         const char *prompt;
         if (faction_mode) {
             parse_says(0, faction_records_->records_[faction].noun_faction_, -1, -1);
@@ -945,44 +930,39 @@ int NetWin::pick_pass(int payload) {
         } else {
             prompt = "ENTERPASSWORDNEW";
         }
-
-        if (X_pop_ask(prompt, 0x50, "",
-                      nullptr, 0x800040) == -1) {
+        if (X_pop_ask(prompt, 0x50, "", nullptr, 0x800040) == -1) {
             return 0;
         }
-        if (ParseStrBuffer[0].str[0] != 0) {
+        if (ParseStrBuffer[0].str[0]) {
             entered_hash = checksum_password(ParseStrBuffer[0].str);
-            if (faction_mode) {
-                goto check;
+            if (!faction_mode) {
+                X_pop_ask("VERIFYPASSWORD", 0x50, "", nullptr, 0x800000);
+                if (ParseStrBuffer[0].str[0]) {
+                    verify_hash = checksum_password(ParseStrBuffer[0].str);
+                }
+                if (entered_hash != verify_hash) {
+                    X_pop("DIFFERENTPASSWORDS", nullptr);
+                    entered_hash = 0;
+                    verify_hash = 0;
+                    continue;
+                }
             }
-            X_pop_ask("VERIFYPASSWORD", 0x50,
-                      "", nullptr, 0x800000);
-            if (ParseStrBuffer[0].str[0] != 0) {
-                verify_hash = checksum_password(ParseStrBuffer[0].str);
-            }
-            if (entered_hash == verify_hash) {
-                break;
-            }
-            X_pop("DIFFERENTPASSWORDS", nullptr);
-            continue;
-        }
-        if (faction_mode) {
-        check:
-            // Native 47CD43..47CD4C checks the live post-modal allocation.
-            if (faction_records_->records_[faction].owner_ != entered_hash) {
-                X_pop("BADPASSWORD", nullptr);
-                return 0;
-            }
-            pick_pass_budget_probe(0);  // WORKAROUND(inline): see the helper
-            pick_pass_budget_probe(0);  // WORKAROUND(inline): see the helper
-            NetWinLobbyRows.rows_[slot].owner_ = entered_hash;
-            return 1;
         }
         break;
     }
+    if (faction_mode) {
+        if (faction_records_->records_[faction].owner_ != entered_hash) {
+            X_pop("BADPASSWORD", nullptr);
+            return 0;
+        }
+        pick_pass_budget_probe(0);  // WORKAROUND(inline): see the helper
+        pick_pass_budget_probe(0);  // WORKAROUND(inline): see the helper
+        NetWinLobbyRows.rows_[slot].owner_ = entered_hash;
+        return 1;
+    }
     NetWinLobbyRows.rows_[slot].owner_ = entered_hash;
-    memcpy(&updated.payload_, &NetWinLobbyRows.rows_[slot], 0x17C);
-    send_lobby_row(slot, &updated.payload_);
+    memcpy(&updated, &NetWinLobbyRows.rows_[slot], sizeof(updated));
+    send_lobby_row(slot, &updated);
     return 1;
 }
 
