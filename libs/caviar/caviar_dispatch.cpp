@@ -17,55 +17,27 @@
 #include "caviar_io.h"
 #include "caviar_cpu.h"
 #include "vox_engine.h"
-
-// 0x00666FD0: assembled from src/caviar_shadow_contained.asm.
-void __cdecl caviar_shadow_contained( int32_t x, int32_t y, uint32_t count, const uint8_t *stream, int32_t flags);
-
-// 0x00666989: assembled from src/caviar_part_s2a_contained.asm.
-void __cdecl caviar_s2a_contained_patch();
-
-// 0x0066638F: assembled from src/caviar_part_s2a_clipped.asm.
-void __cdecl caviar_s2a_clipped_patch();
-
-// 0x006646FB: assembled from src/caviar_part_s1a_clipped.asm.
-void __cdecl caviar_s1a_clipped_patch();
-
-// 0x00664D51: assembled from src/caviar_part_s1a_contained.asm.
-void __cdecl caviar_s1a_contained_patch();
-
-// 0x00668069: assembled from src/caviar_part_s2o_contained.asm.
-void __cdecl caviar_s2o_contained_patch();
-
-// 0x00667A6F: assembled from src/caviar_part_s2o_clipped.asm.
-void __cdecl caviar_s2o_clipped_patch();
-
-// 0x00665BA1: assembled from src/caviar_part_s1o_contained.asm.
-void __cdecl caviar_s1o_contained_patch();
-
-// 0x0066554B: assembled from src/caviar_part_s1o_clipped.asm.
-void __cdecl caviar_s1o_clipped_patch();
-
-// 0x00666F68: assembled from src/caviar_shadow_clipped.asm.
-void __cdecl caviar_shadow_clipped_patch();
-
-// 0x006647F0: assembled from src/caviar_part_s1a_contained.asm.
-void __cdecl caviar_s1a_contained( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00664000: assembled from src/caviar_part_s1a_clipped.asm.
-void __cdecl caviar_s1a_clipped( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00665640: assembled from src/caviar_part_s1o_contained.asm.
-void __cdecl caviar_s1o_contained( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00664E50: assembled from src/caviar_part_s1o_clipped.asm.
-void __cdecl caviar_s1o_clipped( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00666440: assembled from src/caviar_part_s2a_contained.asm.
-void __cdecl caviar_s2a_contained( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00665CA0: assembled from src/caviar_part_s2a_clipped.asm.
-void __cdecl caviar_s2a_clipped( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00667B20: assembled from src/caviar_part_s2o_contained.asm.
-void __cdecl caviar_s2o_contained( int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00667380: assembled from src/caviar_part_s2o_clipped.asm.
-void __cdecl caviar_s2o_clipped( int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
-// 0x00666A80: assembled from src/caviar_shadow_clipped.asm.
-void __cdecl caviar_shadow_clipped( int32_t x, int32_t y, const int32_t *rect, uint32_t count, const uint8_t *stream, int32_t flags);
+// WORKAROUND(decl): vox_raster.h declares these too. Without this second set, VC5 gives vxs_get_box other code.
+void __cdecl caviar_shadow_contained(int32_t x, int32_t y, uint32_t count, const uint8_t *stream,
+    int32_t flags);
+void __cdecl caviar_s1a_contained(int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream,
+    int32_t flags);
+void __cdecl caviar_s1a_clipped(int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count,
+    const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s1o_contained(int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream,
+    int32_t flags);
+void __cdecl caviar_s1o_clipped(int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count,
+    const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s2a_contained(int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream,
+    int32_t flags);
+void __cdecl caviar_s2a_clipped(int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count,
+    const uint8_t *stream, int32_t flags);
+void __cdecl caviar_s2o_contained(int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream,
+    int32_t flags);
+void __cdecl caviar_s2o_clipped(int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count,
+    const uint8_t *stream, int32_t flags);
+void __cdecl caviar_shadow_clipped(int32_t x, int32_t y, const int32_t *rect, uint32_t count,
+    const uint8_t *stream, int32_t flags);
 #include "vector.h"
 // This library keeps its intrinsics (built /O2 on its own; the image has
 // inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.

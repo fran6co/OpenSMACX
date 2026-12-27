@@ -17,8 +17,8 @@ _SELFMOD SEGMENT PARA PUBLIC 'CODE'
 
 ; ORIGINAL: 0x00666FD0 sub_666fd0 0x00666FD0-0x0066731C BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "build/recovery/caviar-owner-refresh-oct6/shadow-666fd0-boundary-evidence.md:217-reachable-instructions-831-bytes-13-padding-bytes", "source:src/caviar_raster_kernels.inc:caviar_shadow_kernel_candidate", "docs/recovery/ida9-functions.csv:neighbor-shared-helper-0x0066731C-0x00667375"], "reason": "Recover the contained-shadow callback on the genuine Caviar render record; local wrapper name is descriptive, not an original decorated symbol. Pinned reachable CFG and eight relocated dispatch pointers establish the entry; terminal branch ends exactly where the independently catalogued setup helper begins. Shared source kernel implements the callback, with x87 exceptional and allocation/lifetime fidelity still unresolved."}
-; symbol    ?caviar_shadow_contained@@YAXHHIPBEH@Z
-?caviar_shadow_contained@@YAXHHIPBEH@Z PROC PUBLIC
+; symbol    _caviar_shadow_contained
+_caviar_shadow_contained PROC PUBLIC
         push ebp
         push esi
         push edi
@@ -208,13 +208,13 @@ flat1_pixel::
         dec esp
         jne flat1_voxel
         jmp done
-?caviar_shadow_contained@@YAXHHIPBEH@Z ENDP
+_caviar_shadow_contained ENDP
 
 ; Write this draw's buffer, table and row step into the code above.
 ; ORIGINAL: 0x0066731C sub_66731c 0x0066731C-0x00667375 BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "pinned:jmp 0x0066731C at 0x0063AEEF, 0x0063AF0F, 0x0063AF2F and 0x0063AF4F ends each stub's own 0x14-byte span", "ida94-chunks.csv:0x0066731C-0x00667375 is catalogued as a chunk of each of 0x0063AEE0, 0x0063AF00, 0x0063AF20 and 0x0063AF40", "source:src/caviar/caviar_shadow_clipped.asm:sub_666f68 is the sibling patcher mapped on its own"], "reason": "The IDA-era seed attached the contained-shadow patcher 0x0066731C-0x00667375 as a function chunk of all four setup stubs; each stub ends in its own jmp to 0x0066731C, a separate routine closing the 0x00666FD0-0x00667375 _SELFMOD contribution, like its sibling patcher sub_666f68 in the clipped module."}
-; symbol    ?caviar_shadow_contained_patch@@YAXXZ
-?caviar_shadow_contained_patch@@YAXXZ PROC PUBLIC
+; symbol    _caviar_shadow_contained_patch
+_caviar_shadow_contained_patch PROC PUBLIC
         mov eax, pixel_rows
         patch 3, tree1_row, tree4_row, flat1_row, flat4_row
         mov eax, shadow_buffer
@@ -226,7 +226,7 @@ flat1_pixel::
         dec eax
         patch 2, tree4_bl_pixel, flat4_bl_pixel
         ret
-?caviar_shadow_contained_patch@@YAXXZ ENDP
+_caviar_shadow_contained_patch ENDP
 
 _SELFMOD ENDS
 

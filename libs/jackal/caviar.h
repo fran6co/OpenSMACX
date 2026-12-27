@@ -683,8 +683,8 @@ char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag);
 
 // 0x0063AF60. Fills the scene colour table with `count` entries of `value`
 // (0xffff through 0x10000 entries here).
-void __cdecl vox_fill_colour_table(void *table, unsigned long value,
-                                   unsigned long count);
+extern "C" void __cdecl vox_fill_colour_table(void *table, unsigned long value,
+                                              unsigned long count);
 
 #if defined(_M_IX86) || defined(__i386__)
 static_assert(sizeof(VoxRenderRecord) == 0x80,

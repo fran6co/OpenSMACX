@@ -5,7 +5,9 @@
 #define vox_alloc_slot (caviar_callbacks.io_allocate_)
 #define vox_free_slot (caviar_callbacks.io_release_)
 
-// Raster callbacks provided by the self-modifying assembly modules.
+// The self-modifying renderers, one .asm module each: s1 and s2 draw 8-bit and 16-bit colour, a and o put
+// the smaller and the larger depth in front.
+extern "C" {
 void __cdecl caviar_s1a_contained(
     int32_t, int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
 void __cdecl caviar_s1a_clipped(
@@ -29,6 +31,7 @@ void __cdecl caviar_s2o_clipped(
 void __cdecl caviar_shadow_clipped(
     int32_t, int32_t, const int32_t *, uint32_t,
     const uint8_t *, int32_t);
+}
 void __cdecl vox_render_setup_hf();
 void __cdecl vox_render_setup_if();
 void __cdecl vox_render_setup_hb();
@@ -41,6 +44,8 @@ void __cdecl VXR_GetObjectDirtyRect(
 extern "C" void __cdecl set_transform(const VOX_Matrix *);
 extern "C" void __cdecl find_box_ex(const short *, const short *, int *);
 
+// Each prepares its renderer for a draw.
+extern "C" {
 void __cdecl caviar_s2a_contained_patch();
 void __cdecl caviar_s2a_clipped_patch();
 void __cdecl caviar_s1a_clipped_patch();
@@ -54,6 +59,7 @@ void __cdecl caviar_shadow_clipped_patch();
 // the shared tail the four setup stubs below jump into. Its bytes are the
 // stubs' second span; it has no mapping of its own.
 void __cdecl caviar_shadow_contained_patch();
+}
 
 extern void *vox_active_colour_table_;
 extern "C" const int32_t *active_ramp_b;

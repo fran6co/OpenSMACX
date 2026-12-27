@@ -18,7 +18,7 @@
 
 #include <stddef.h>
 
-void __cdecl caviar_shadow_contained(
+extern "C" void __cdecl caviar_shadow_contained(
     int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
 
 namespace {

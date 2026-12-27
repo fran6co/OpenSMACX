@@ -17,9 +17,9 @@ arg_flags   EQU <dword ptr [esp + 28h]>      ; TREE, DROP_LAST, ONE_PIXEL
 _SELFMOD SEGMENT PARA PUBLIC 'CODE'
 
 ; ORIGINAL: 0x00666A80 sub_666a80 0x00666A80-0x00666F68 BYTE_EXACT
-; symbol    ?caviar_shadow_clipped@@YAXHHPBHIPBEH@Z
+; symbol    _caviar_shadow_clipped
 ; kind      game
-?caviar_shadow_clipped@@YAXHHPBHIPBEH@Z PROC PUBLIC
+_caviar_shadow_clipped PROC PUBLIC
         push ebp
         push esi
         push edi
@@ -331,14 +331,14 @@ flat1_next:
         dec esp
         jne flat1_voxel
         jmp done
-?caviar_shadow_clipped@@YAXHHPBHIPBEH@Z ENDP
+_caviar_shadow_clipped ENDP
 
 ; Write this draw's buffer, table and row step into the code above.
 ; kind      game
 ; ORIGINAL: 0x00666F68 sub_666f68 0x00666F68-0x00666FC1 BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_draw_scene copies descriptor slots 0/1/2, 3/4/5 and active ramp/palette before setup callback", "source:src/caviar.h:VoxRenderRecord::ramp_a_ptr_ is the per-record depth-row pointer table", "source:src/caviar_raster_kernels.inc:typed setup stages bind record depth rows, part inputs/output lanes, and shadow destination", "build/recovery/next-game-coverage-oct5/caviar-kernel-closure-oct6.md:original four setup call orders", "docs/recovery/ida9-functions.csv:shared helper 0x0066731C-0x00667375 remains a separate retained span on setup callback records"], "reason": "Replace this EXCLUDED S2d immediate-patch helper with a mapped typed setup operation. The four public setup callbacks preserve the pinned helper order; no executable-page writes are retained."}
-; symbol    ?caviar_shadow_clipped_patch@@YAXXZ
-?caviar_shadow_clipped_patch@@YAXXZ PROC PUBLIC
+; symbol    _caviar_shadow_clipped_patch
+_caviar_shadow_clipped_patch PROC PUBLIC
         mov eax, pixel_rows
         patch 3, tree1_row, tree4_row, flat1_row, flat4_row
         mov eax, shadow_buffer
@@ -350,7 +350,7 @@ flat1_next:
         dec eax
         patch 2, tree4_bl_pixel, flat4_bl_pixel
         ret
-?caviar_shadow_clipped_patch@@YAXXZ ENDP
+_caviar_shadow_clipped_patch ENDP
 
 _SELFMOD ENDS
 

@@ -74,33 +74,8 @@ _TEXT SEGMENT DWORD PUBLIC 'CODE'
 ;          alignment cascade burns 1 or 2 leading bytes so the bulk runs on
 ;          dwords, then an unrolled 16/8/4/2/1 remainder.
 ; ORIGINAL: 0x0063AF60 sub_63af60 0x0063AF60-0x0063B072 FILE BYTE_EXACT
-; symbol    ?vox_fill_colour_table@@YAXPAXKK@Z
-; LEVER: the fold is spelled on the RAW parameter, `(value << 16) +
-;        (value & 0xffff)`, with `+` not `|` - that is what reproduces the
-;        image's mov-copy/shl/and/add sequence (an earlier 16-bit pun of the
-;        parameter widened back to a 32-bit load and moved the `and` ahead of
-;        the copy; similarity 0.534 -> 0.613 on the rewrite).
-; LEVER: `_rotr(fill, 1)` gives the image's single `ror eax, 1`; the
-;        shift-or spelling `(fill >> 1) | (fill << 31)` compiles to
-;        shl/shr/or across two registers.
-; TRIED: the image's 16-bit argument load `mov ax, word ptr [esp+0xc]` with
-;        its `and eax, 0xffff` DEFERRED to the fold is not reachable from
-;        ANSI C++: an `unsigned short` parameter movzx's (prior artifact
-;        note), and a pun through the parameter's address widened anyway.
-;        MEASURED 2026-09-03 and still not reachable: narrowing the parameter
-;        through an `unsigned short` local (`unsigned short v = (unsigned
-;        short)value;` then `(v << 16) + v`, the promotion supplying the mask
-;        the image's `and eax,0xffff` performs) - const and non-const both -
-;        still compiles `mov ecx, dword ptr [esp+8]; and ecx,0xffff`, a FULL
-;        dword load with the mask folded in. VC6 narrows the mask, not the
-;        load. It did cut the /O2 body 106 -> 102 instructions, so the fold
-;        is a shade closer, but the 16-bit load itself stays out of reach.
-; TRIED: the odd-path dword loop as a plain `while` and as a guarded
-;        `do/while` both drift from the image's shr/je + dec/jne loop - VC6
-;        converts the store loop to rep stosd (+ push/pop edi) or lea forms,
-;        and the pointer lands in esi rather than the image's ebx.
-; Hand-written asm: 16-bit argument load, ror eax,1 and or edx,edx tests (MASM module, unaligned).
-?vox_fill_colour_table@@YAXPAXKK@Z PROC PUBLIC
+; symbol    _vox_fill_colour_table
+_vox_fill_colour_table PROC PUBLIC
         push ebx
         mov ax, word ptr [esp + 0ch]
         mov ebx, dword ptr [esp + 8]
@@ -183,7 +158,7 @@ fill_last_word:
 fill_done:
         pop ebx
         ret
-?vox_fill_colour_table@@YAXPAXKK@Z ENDP
+_vox_fill_colour_table ENDP
 
 ; Purpose: Blit a 16-bit source rectangle into the scene, skipping the
 ;          transparent key. The destination is the framebuffer at
@@ -195,32 +170,7 @@ fill_done:
 ;          next call resumes where this one stopped.
 ; ORIGINAL: 0x0063B072 sub_63b072 0x0063B072-0x0063B11C FILE BYTE_EXACT
 ; symbol    _vox_blit_transparent
-; size      170 bytes
-; callers   0   call targets   0
 ; kind      game
-; flags     sp_ready;purged_ok
-; //
-; HOMED from src/unrecovered/0063b072.cpp. Its three bindings are the scratch
-; slots named from the body's own arithmetic - g_00698b70 is the cursor the
-; inner loop stores through and the outer loop advances by the stride in
-; g_00698b78, and g_00698b74 is the source row length in bytes (the source
-; argument's width, shifted once).
-; NAMED 2026-09-04 from the same arithmetic: the per-pixel `if (value !=
-;        key) store` is a colour-key blit, and the render record's function
-;        slots (vox_size1_aligned_6c and friends) point into this run of
-;        code, so this is one of the engine's inner loops.
-; TRIED: `unsigned int acc_x` / `unsigned acc_y` are the image's own ecx/edx
-;        16.16 accumulators; spelling them `int` emits sar where the image
-;        has shr.
-; TRIED: 0 of 53 - the image pushes ebx/esi/edi/ebp and keeps the row count,
-;        the cursor and both accumulators in them for the whole double loop,
-;        while this tree spills the cursor and re-reads the two stride slots
-;        per iteration (62 instructions against 53). The callee-save wall
-;        again: no spelling - cached stride locals, a cursor advanced without
-;        the global, `short` against `unsigned short` for the pixel read -
-;        made VC6 dedicate the four registers. /c /O2 /Gy /GR- /GX.
-; Return Value: n/a
-; Hand-written asm: callee-saved quad push, esp-relative args, dec-memory loop counter (MASM module, unaligned).
 _vox_blit_transparent PROC PUBLIC
         save_regs
         check_size blit16_done
@@ -279,17 +229,9 @@ _vox_blit_transparent ENDP
 ;          else writing the slot between rows is seen.
 ; ORIGINAL: 0x0063B11C sub_63b11c 0x0063B11C-0x0063B1BF FILE BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence":["pinned:0x0063B11C-0x0063B1BF:four callee-saved pushes then plain RET; after saves stack +0x14/+0x18 are destination/source, +0x1C/+0x20 x/y, +0x24/+0x28 width/height, +0x2C/+0x30 16.16 x/y steps, +0x34/+0x38 source-byte/destination-word pitches, +0x3C palette","pinned:0x0063B11C:nonzero source-byte gate; reads destination word, indexes palette by that word, stores the result","pinned:0x0063B11C:reads/writes 0x00698B70 cursor and 0x00698B78 stride; 0x0063B072 uses the same state words","source:src/caviar.cpp:CaviarBlitStateCandidate and vox_blit_transparent own the typed shared state"],"reason":"Own this standalone global C-ABI 16-bit blitter in the Caviar renderer component based on its stack contract and shared-state effects; leave incoming selector/caller routes unresolved and claim no C++ class or complete caller domain."}
-; symbol   _sub_63b11c
-; size      163 bytes
-; prototype
-; callers   0   call targets   0
+; symbol   _vox_remap_16
 ; kind      game
-; flags     sp_ready;purged_ok
-; calls     (none)
-; Return Value: n/a
-; Status: Complete
-; Hand-written asm: callee-saved quad push, esp-relative args, dec-memory loop counter (MASM module, unaligned).
-_sub_63b11c PROC PUBLIC
+_vox_remap_16 PROC PUBLIC
         save_regs
         check_size remap16_done
         mov esi, source_ptr
@@ -335,7 +277,7 @@ remap16_skip:
 remap16_done:
         restore_regs
         ret
-_sub_63b11c ENDP
+_vox_remap_16 ENDP
 
 ; Purpose: Walk a scaled sprite into an 8-bit destination, skipping the one
 ;          transparent source byte value.
@@ -343,17 +285,9 @@ _sub_63b11c ENDP
 ;          is re-read every row like its 16-bit sibling above.
 ; ORIGINAL: 0x0063B1BF sub_63b1bf 0x0063B1BF-0x0063B241 FILE BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence":["pinned:0x0063B1BF-0x0063B241:four callee-saved pushes then plain RET; after saves stack +0x14/+0x18 are destination/source, +0x1C/+0x20 x/y, +0x24/+0x28 width/height, +0x2C fixed-point step, +0x30/+0x34 source/destination byte pitches, +0x38 transparent byte","pinned:0x0063B1BF:loads source byte, preserves destination for transparent matches, otherwise stores the source byte","pinned:0x0063B1BF:reads/writes 0x00698B70 cursor; sibling 0x0063B072 initializes and consumes the same cursor state","source:src/caviar.cpp:CaviarBlitStateCandidate and vox_blit_transparent own the typed shared state"],"reason":"Own this standalone global C-ABI 8-bit keyed blitter in the Caviar renderer component based on its stack contract and shared-state effects; leave incoming selector/caller routes unresolved and claim no C++ class or complete caller domain."}
-; symbol   _sub_63b1bf
-; size      130 bytes
-; prototype
-; callers   0   call targets   0
+; symbol   _vox_blit_transparent_8
 ; kind      game
-; flags     sp_ready;purged_ok
-; calls     (none)
-; Return Value: n/a
-; Status: Complete
-; Hand-written asm: callee-saved quad push, esp-relative args, dec-memory loop counter (MASM module, unaligned).
-_sub_63b1bf PROC PUBLIC
+_vox_blit_transparent_8 PROC PUBLIC
         save_regs
         check_size blit8_done
         mov esi, source_ptr
@@ -393,24 +327,16 @@ blit8_skip:
 blit8_done:
         restore_regs
         ret
-_sub_63b1bf ENDP
+_vox_blit_transparent_8 ENDP
 
 ; Purpose: Walk a scaled sprite into an 8-bit destination through a shading
 ;          table: each non-zero source byte replaces the destination byte
 ;          with table[destination byte].
 ; ORIGINAL: 0x0063B241 sub_63b241 0x0063B241-0x0063B2CB FILE BYTE_EXACT
 ; RECOVERY_BINDING: v1 {"evidence":["pinned:0x0063B241-0x0063B2CB:four callee-saved pushes then plain RET; after saves stack +0x14/+0x18 are destination/source, +0x1C/+0x20 x/y, +0x24/+0x28 width/height, +0x2C/+0x30 16.16 x/y steps, +0x34/+0x38 source/destination byte pitches, +0x3C lookup table","pinned:0x0063B241:nonzero source-byte gate; reads destination byte, indexes table by that byte, stores the result","pinned:0x0063B241:reads/writes 0x00698B70 cursor; 0x0063B072 initializes and consumes the cursor and pitch words","source:src/caviar.cpp:CaviarBlitStateCandidate and vox_blit_transparent own the typed shared state"],"reason":"Own this standalone global C-ABI 8-bit table blitter in the Caviar renderer component based on its stack contract and shared-state effects; leave incoming selector/caller routes unresolved and claim no C++ class or complete caller domain."}
-; symbol   _sub_63b241
-; size      138 bytes
-; prototype
-; callers   0   call targets   0
+; symbol   _vox_remap_8
 ; kind      game
-; flags     sp_ready;purged_ok
-; calls     (none)
-; Return Value: n/a
-; Status: Complete
-; Hand-written asm: callee-saved quad push, esp-relative args, dec-memory loop counter (MASM module, unaligned).
-_sub_63b241 PROC PUBLIC
+_vox_remap_8 PROC PUBLIC
         save_regs
         check_size remap8_done
         mov esi, source_ptr
@@ -453,7 +379,7 @@ remap8_skip:
 remap8_done:
         restore_regs
         ret
-_sub_63b241 ENDP
+_vox_remap_8 ENDP
 
 _TEXT ENDS
 END
