@@ -373,9 +373,7 @@ class ClassList : public virtual HeapNew {
         current_position_ = 0;
         current_ = head_;
         for (int traversed = 0; traversed < entry_count_; traversed++) {
-            if (current_->id == id) {
-                return 1;
-            }
+            if (current_->id == id) return 1;
             current_position_++;
             current_ = current_->next;
         }
@@ -416,15 +414,16 @@ class ClassList : public virtual HeapNew {
   }
   int num() { return entry_count_; }
   T *next_entry() {
-    if (!head_) {
+    if (head_ == 0) {
         return 0;
+    } else {
+        current_ = current_->next;
+        current_position_++;
+        if (current_position_ == entry_count_) {
+            current_position_ = 0;
+        }
+        return (T *)current_->payload;
     }
-
-    current_ = current_->next;
-    if (++current_position_ == entry_count_) {
-        current_position_ = 0;
-    }
-    return (T *)current_->payload;
   }
   T *prev_entry() {
     if (!head_) {
@@ -476,7 +475,7 @@ class ClassList : public virtual HeapNew {
   // The Mac's clip_ids__ClassList<12StringStruct>FUl (0x269C88): entries at or
   // below count go, later ones are rebased by it. Returns whether any went.
   int clip_ids(unsigned long count) {
-    if (head_ == 0) return 0;
+    if (!head_) return 0;
     int removed = 0;
     for (int i = 0; i < entry_count_; i++) {
         if ((unsigned long)current_->id > count) {
@@ -499,7 +498,7 @@ class ClassList : public virtual HeapNew {
             --entry_count_;
         }
     }
-    if (entry_count_ == 0) head_ = 0;
+    if (!entry_count_) head_ = 0;
     current_position_ = entry_count_ - 1;
     return removed;
   }

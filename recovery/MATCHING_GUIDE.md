@@ -672,10 +672,16 @@ raw field access where the original used inline accessors.
   and so does one of more than about 6 letters. Renaming one identifier the same
   way everywhere, to 6 letters or fewer, does not. This is why the empty methods
   are called `stub<n>`. Template bodies appear to count by their tokens.
-- **Lead: `ClassList::next_entry` is too cheap.** With `if (head_ == 0) return 0;`
-  and the rest in an `else`, or with the counter increment as its own statement,
-  `Net::choose_service` is exact without its `picker_spend(0)`. No other function
-  changes, but the output order does, so this has not landed.
+- **How to land a dearer header helper (2026-12-27).** `ClassList::next_entry` was
+  too cheap. With `if (head_ == 0) {`, the rest in a braced `else` and the counter
+  increment as its own statement, `Net::choose_service` is exact without its
+  `picker_spend(0)`, and no other code changes. All three parts are needed. The
+  output order moved in 32 units until about four tokens went from other
+  `ClassList` bodies: one pair of braces in `seek_id`, `!x` for `x == 0` twice in
+  `clip_ids`. The balance is narrow, a token more or less moves it. The order of
+  four units still differs from before (pushbutton, reports, alphanet, tech), but
+  LINK drops what moved there. So search with a few sensitive units (pushbutton,
+  apopup, councwin, console), then let a full build decide the last candidates.
 - **Unit boundaries from the image (measured 2026-11-19, `analysis/tumap.py`).**
   Our files are already in image order, so "adjacent in .text and in the
   literal run" holds for every neighbouring pair and proves nothing. What

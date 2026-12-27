@@ -2936,9 +2936,8 @@ int Net::enum_players(unsigned long player_id, unsigned long, const DPNAME *name
 
 
 
-// Dead /Ob2 budget probe (folds to no code) for session_picker_dialog, and
-// once for choose_service: one more inline site after its provider loop
-// leaves ServiceList::next_name too little room for next_entry, as in the image.
+// picker_spend is a dead /Ob2 budget probe (folds to no code) for
+// session_picker_dialog.
 // WORKAROUND(inline): free later sites for session_picker_dialog. Each
 // counts once in the depth-first division of the room left to the earlier
 // sites (MATCHING_GUIDE 2.8 rule 8) and charges nothing. Ten after the
@@ -2991,7 +2990,6 @@ int Net::choose_service() {
     // after allocation. The existing BasePop virtual deleting destructor is
     // the source-owned C++ spelling of that lifetime operation.
     delete popup;
-    picker_spend(0);  // WORKAROUND(inline): see picker_spend
     return result;
 }
 
