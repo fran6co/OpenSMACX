@@ -1466,10 +1466,10 @@ void ReportWin::on_group_clicked(int group, int, int state) {
 }
 
 static inline void set_lab_button_border(FlatButton *button) {
-    button->border_styles_[0] = &BoxKinds[27];
-    button->border_styles_[1] = &BoxKinds[28];
-    // WORKAROUND(volatile): All six redraws load the vtable after the last style store.
-    static_cast<BoxSpriteParams *volatile &>(button->border_styles_[2]) = &BoxKinds[29];
+    BoxSpriteParams **styles = button->border_styles_;
+    styles[0] = &BoxKinds[27];
+    styles[1] = &BoxKinds[28];
+    styles[2] = &BoxKinds[29];
     button->redraw();
 }
 
