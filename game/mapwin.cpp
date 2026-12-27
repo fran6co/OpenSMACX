@@ -4106,8 +4106,7 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
             }
             const int tile_y = y + row;
             for (int column = -half_width; column <= half_width; column += 2) {
-                const int column_x = x + column;
-                const int tile_x = wrap_map_x(column_x);
+                const int tile_x = wrap_map_x(x + column);
                 if (on_map(tile_x, tile_y)) {
                     if (tile_in_view(tile_x, tile_y, 0)) {
                         int pixel_x;
@@ -4156,8 +4155,7 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
                 (row <= 0 ? ABS(row) : (row & 1));
             const int tile_y = y + row;
             for (int column = -half_width; column <= half_width; column += 2) {
-                const int column_x = x + column;
-                const int tile_x = wrap_map_x(column_x);
+                const int tile_x = wrap_map_x(x + column);
                 // The image calls tile_in_view out of line here (0x4696A6): the
                 // original's /Ob2 budget was spent by now (see the probe above).
                 if (on_map(tile_x, tile_y) && tile_in_view(tile_x, tile_y, 0)) {

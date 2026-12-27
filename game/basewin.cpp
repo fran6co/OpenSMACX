@@ -2572,8 +2572,7 @@ void BaseWin::draw_commerce(int update_mode) {
                 && PlayersData[partner].sanction_turns == 0) {
                 say_colon();
                 says("+");
-                int receipts = BaseCommerceReceipts[partner];
-                say_num(receipts);
+                say_num(BaseCommerceReceipts[partner]);
             }
             Buffer::write_l(StringTemp, x, row_y);
 

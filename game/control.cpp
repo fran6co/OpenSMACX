@@ -1827,8 +1827,7 @@ void __cdecl random_events(int mode) {
         }
         seen = 0;
         for (int i = 0; i < 21; i++) {
-            int t = base.x + RadiusOffsetX[i];
-            int x2 = wrap_map_x(t);
+            int x2 = wrap_map_x(base.x + RadiusOffsetX[i]);
             int y2 = base.y + RadiusOffsetY[i];
             if (!on_map(x2, y2)) {
                 continue;
