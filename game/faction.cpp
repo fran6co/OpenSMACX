@@ -6920,11 +6920,6 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
 
     PopupDialogFactionID = other_faction_id;
     DiploMenuFlagA = 0;
-    // WORKAROUND(inline): two dead probes stand in for spend the image has
-    // and this body lacks: without them the BasePop teardowns after the
-    // loan and council paths expand deeper than the image's (0, 2, 4 and 6
-    // probes give 862, 808, 804 and 729 instructions against 808, with the
-    // propose_trade_maps call expanded).
 
     if (selection_ready == 0 && proposal_menu(faction_id, other_faction_id) == 0)
         return;
