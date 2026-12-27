@@ -97,6 +97,7 @@
 #include "font.h"
 #include "font_queue.h"
 #include "video.h"
+#include "faction_file.h"
 
 // .data: the initialised globals 0x00691870-0x00691B3C and the texts of their
 // initialisers 0x00691B40-0x00691BF7 lie after technology's last function
@@ -494,9 +495,7 @@ int __cdecl do_unity_crash(int x, int y, int faction_id) {
     }
     case 0x13: {
         for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-            clear();
-            says(Players[Bases[base_id].faction_id_current].filename);
-            CharUpperA(StringTemp);
+            say_faction_file(Bases[base_id].faction_id_current);
             if (has_fac(1, base_id, 0)
                 && (Players[Bases[base_id].faction_id_current].rule_flags & RFLAG_ALIEN) == 0
                 && strcmp(StringTemp, "FUNGBOY") != 0) {

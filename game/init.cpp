@@ -82,6 +82,7 @@
 #include "multidebug.h"  // MultiDebug, the standing debug window
 #include "datalink.h"  // DatalinkMain
 #include "video.h"
+#include "faction_file.h"
 
 // timer_daemon reads this climate gate before dispatch; its wider contract remains unresolved.
 // RECOVERY_OBJECT: v2 0x0068F21C 0x0068F220 ?WorldClimateSkipTerrainClear@@3IA 0x0058E360
@@ -2129,9 +2130,7 @@ void __cdecl alien_start() {
         return;
     }
 
-    clear();
-    says(Players[local_faction].filename);
-    CharUpperA(StringTemp);
+    say_faction_file(local_faction);
     if (strcmp(StringTemp, "FUNGBOY") == 0) {
         return;
     }
@@ -2142,9 +2141,7 @@ void __cdecl alien_start() {
             continue;
         }
 
-        clear();
-        says(Players[faction_id].filename);
-        CharUpperA(StringTemp);
+        say_faction_file(faction_id);
         if ((Players[faction_id].rule_flags & RFLAG_ALIEN) == 0 &&
             strcmp(StringTemp, "FUNGBOY") != 0) {
             continue;
@@ -2208,9 +2205,7 @@ void __cdecl planetfall(int faction_id) {
 
     parse_says(1, get_noun(faction_id), -1, -1);
 
-    clear();
-    says(Players[faction_id].filename);
-    CharUpperA(StringTemp);
+    say_faction_file(faction_id);
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0
         && strcmp(StringTemp, "USURPER") == 0) {
         clear();
