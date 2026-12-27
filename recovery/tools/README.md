@@ -1,7 +1,7 @@
 # Fast matching tools (2026-11-18)
 
 Screens only; confirm with `uv run recover measure` and bank with `uv run recover record`.
-Run from the repo root with `uv run python .opensmacx/tools/<tool>`. They use wine prefixes
+Run from the repo root with `uv run python recovery/tools/<tool>`. They use wine prefixes
 worker-21..34 (the queue uses 20) and never touch the worktree's build.
 
 Lanes: every tool takes its default wine prefix from `FE_PFX_BASE` (fe.py's `--pfx` included; the
@@ -1926,3 +1926,23 @@ an explicit `--pfx` is only needed to pick another lane.
 `/verbose` link log (`build/recovery/lnk/verbose.txt`) and the link command
 (`build/recovery/link.txt`), and compares its prediction with the log. See
 `recovery/COMPILER_EVIDENCE.md`, "Host runtime for VC6 LINK".
+
+- `relabel.py [write]`: refreshes the `_$E<n>` and `_$S<n>` names in annotations after a build renumbers them.
+
+## Removing workarounds (`workarounds/`, 2026-12-27)
+
+These compare a change with our own unmodified files, so they are only useful while the build is identical to the
+original. They need a finished build (`build/compile_commands.json`), never edit the source and use private copies under
+`build/recovery/tmp`. Run them from the repository root, for example
+`uv run python recovery/tools/workarounds/undo_each.py`. Do not edit `game/` or `libs/` while one runs.
+
+| Tool | Use | Time on 16 threads |
+|---|---|---|
+| `evaluator.py` | shared module; run on its own it checks that compiles repeat | 20 s |
+| `compare_tree.py` | committed tree against working tree: code and output order per unit | seconds |
+| `undo_each.py` | undoes each workaround alone and ranks them by rows changed | 40 s |
+| `fake_calls.py` | what each fake inline-budget call hides | 7 s |
+| `helper_cost.py [name ...]` | which shared helpers are too cheap for the inline budget | 11 s for two, about 11 min for all |
+| `search_rewrites.py <max rows> <seconds>` | undoes a workaround and searches small rewrites of its function | about 2 min for `6 30` |
+
+`target.py` remains the check that counts: 0 bytes may differ.

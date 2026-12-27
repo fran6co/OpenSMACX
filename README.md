@@ -116,6 +116,7 @@ uv run pytest packages/match-recovery/tests recovery/tests
 
 [AGENTS.md](AGENTS.md) has the rules, [recovery/README.md](recovery/README.md) the commands and
 [recovery/MATCHING_GUIDE.md](recovery/MATCHING_GUIDE.md) what we know about the compiler.
+[docs/HANDOVER.md](docs/HANDOVER.md) says what is left and where to continue.
 
 Never commit the game's files, the compilers, or anything made from them.
 
