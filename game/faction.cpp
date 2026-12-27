@@ -340,8 +340,6 @@ Status: Complete
 // BODY IN faction.h: six bodies call it where the image calls nothing.
 
 static void say_faction_noun(int, const int &);
-static inline void diplo_spend(int);
-static inline void diplo_spend_flat();
 
 /*
 Purpose: Check whether the primary faction has at least one of the specified treaties (bitfield)
@@ -3562,6 +3560,28 @@ reject_energy:
     return 0;
 }
 
+// Inferred: tech_trade repeats these statements; as inlines they give its inline budget in the image. add_label only
+// forwards a call, so it is the least certain. The names are ours.
+static inline void parse_tech(int slot, int tech) {
+    say_tech(StringTemp, tech, 1);
+    parse_says(slot, StringTemp, -1, -1);
+}
+
+static inline int known_bases(int owner, int faction) {
+    int count = 0;
+    for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
+        if (Bases[i].faction_id_current == owner &&
+            (Bases[i].faction_id_current == faction || (Bases[i].visibility & (1 << faction)))) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+static inline void add_label(LPCSTR label) {
+    strcat(StringTemp, label);
+}
+
 // ORIGINAL: 0x00541100 ?tech_trade@@YAHHHHHH@Z 0x00541100-0x00543A20;0x0065EB33-0x0065F1B4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned541100-543A20 and65EB33-65F1B4; native54119D/54122E establish directed pair cells", "Native541D18 quarter;541DE2 incoming eighth;541EA9 alternate eighth;541EFF unconditional partner-to-actor agenda", "Native542066 friction selector pair;542F3A accepted commlink return1;543094 cancellation state", "historical seed:src/unrecovered/00541100.cpp"], "reason": "Recover the full technology/commlink negotiation in its faction owner with a lexical Popup, directed player treaty/agenda/friction members, live offer selectors and original modal retry/transaction/result ordering. Preserve primary and cleanup spans and seed findings; no byte matching or game acceptance is asserted."}
 // symbol    ?tech_trade@@YAHHHHHH@Z
@@ -3610,7 +3630,7 @@ again:
         parse_says(3, get_adjective_insult_faction(actor), -1, -1);
         parse_says(4, get_phrase(actor, 3), -1, -1);
         clear();
-        strcat(StringTemp, "REJTECHHATE");
+        add_label("REJTECHHATE");
         say_num(context == 13 ? 0 : random(0, 3));
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
         return 0;
@@ -3650,7 +3670,7 @@ again:
                 parse_says(1, get_name(actor), -1, -1);
                 parse_says(2, get_phrase(actor, 3), -1, -1);
                 clear();
-                strcat(StringTemp, "REJTECHFEAR");
+                add_label("REJTECHFEAR");
                 say_num(context == 13 ? 0 : random(0, 2));
                 X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
                 return 0;
@@ -3678,7 +3698,7 @@ again:
                 parse_says(1, get_name(actor), -1, -1);
                 parse_says(2, get_phrase(actor, 3), -1, -1);
                 clear();
-                strcat(StringTemp, "REJTECHFEAR");   // distinct literal (no pooling)
+                add_label("REJTECHFEAR");   // distinct literal (no pooling)
                 say_num(context == 13 ? 0 : random(0, 2));
                 X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
                 return 0;
@@ -3716,7 +3736,7 @@ again:
                 }
                 parse_says(0, get_adjective_insult_faction(actor), -1, -1);
                 clear();
-                strcat(StringTemp, "REJTECHADVANCED");
+                add_label("REJTECHADVANCED");
                 say_num(missing != 0 ? 2 : random(0, 3));
                 X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
                 return 0;
@@ -3734,7 +3754,7 @@ again:
             parse_says(1, get_title(actor), -1, -1);
             parse_says(2, get_name(actor), -1, -1);
             clear();
-            strcat(StringTemp, "REJTECHPROJ");
+            add_label("REJTECHPROJ");
             say_num(DiploTradeOfferProject1 >= 0 ? random(0, 3) : 2);
             X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
             return 0;
@@ -3748,14 +3768,7 @@ again:
             DiploMapsTraded == 0 &&
             !has_treaty(actor, partner, 1) &&
             !(PlayersData[partner].flags & PFLAG_MAP_REVEALED)) {
-            count = 0;
-            for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
-                if (Bases[i].faction_id_current == actor &&
-                    (Bases[i].faction_id_current == partner ||
-                     (Bases[i].visibility & (1 << partner)))) {
-                    ++count;
-                }
-            }
+            count = known_bases(actor, partner);
             // 0x541550
             if (GameDataStateStorage.fields_.game_rules_ & 0x100) {
                 if (count == 0 && DiploFriction <= 7) {
@@ -3792,8 +3805,7 @@ again:
             return 0;
         }
         clear();
-        say_tech(StringTemp, DiploTradeOfferTech1, 1);
-        parse_says(0, StringTemp, -1, -1);
+        parse_tech(0, DiploTradeOfferTech1);
         X_pops("TECHSLAVE", 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
         net_tech(actor, DiploTradeOfferTech1, partner, 1);
         DiploTradeOfferTech1 = -1;
@@ -3819,8 +3831,7 @@ again:
                     return 0;
                 }
                 clear();
-                say_tech(StringTemp, DiploTradeOfferTech1, 1);
-                parse_says(0, StringTemp, -1, -1);
+                parse_tech(0, DiploTradeOfferTech1);
                 X_pops("TECHFREEBIE", 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
                 net_tech(actor, DiploTradeOfferTech1, partner, 1);
                 DiploTradeOfferTech1 = -1;
@@ -3840,16 +3851,8 @@ again:
         }
     }
 
-    diplo_spend(11);diplo_spend(12);diplo_spend(13);diplo_spend(14);diplo_spend_flat();diplo_spend(15);diplo_spend(16);diplo_spend(17);diplo_spend(18);diplo_spend(19);diplo_spend(20);diplo_spend(21);diplo_spend(22);diplo_spend(23);diplo_spend(24);diplo_spend(25);diplo_spend(26);diplo_spend(27);diplo_spend(28);  // WORKAROUND(inline)
     // 0x5416DC
-    count = 0;
-    for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
-        if (Bases[i].faction_id_current == partner &&
-            (Bases[i].faction_id_current == actor ||
-             (Bases[i].visibility & (1 << actor)))) {
-            ++count;
-        }
-    }
+    count = known_bases(partner, actor);
 
     // 0x541719: fifteen tests share the REJTECHLATER block below. The first
     // three are one `||` goto: that form lays the label block after every
@@ -3907,9 +3910,9 @@ again:
                 }
                 clear();
                 if (context == 13) {
-                    strcat(StringTemp, "REJCOMMLINK");
+                    add_label("REJCOMMLINK");
                 } else {
-                    strcat(StringTemp, "REJTECHLATER");
+                    add_label("REJTECHLATER");
                     int reply = random(0, 3);
                     // actor-major: PlayersData[actor].diplo_treaties[partner]
                     if (has_treaty(actor, partner, DTREATY_PACT | DTREATY_TREATY)) {
@@ -3935,13 +3938,11 @@ again:
         // 0x541968
         if (DiploTradeWantTech1 != 9999) {
             clear();
-            say_tech(StringTemp, DiploTradeWantTech1, 1);
-            parse_says(0, StringTemp, -1, -1);
+            parse_tech(0, DiploTradeWantTech1);
         }
         if (DiploTradeOfferTech1 >= 0) {
             clear();
-            say_tech(StringTemp, DiploTradeOfferTech1, 1);
-            parse_says(1, StringTemp, -1, -1);
+            parse_tech(1, DiploTradeOfferTech1);
         }
         // 0x5419CB
         if (context == 13) {
@@ -3959,8 +3960,7 @@ again:
         }
         if (DiploTradeWantTech2 >= 0) {
             clear();
-            say_tech(StringTemp, DiploTradeWantTech2, 1);
-            parse_says(2, StringTemp, -1, -1);
+            parse_tech(2, DiploTradeWantTech2);
         }
 
         parse_says(3, get_title(actor), -1, -1);
@@ -3991,8 +3991,7 @@ again:
             text_get();
             if (DiploTradeOfferTech2 >= 0 && DiploTradeOfferTech2 != DiploTradeOfferTech1) {
                 clear();
-                say_tech(StringTemp, DiploTradeOfferTech2, 1);
-                parse_says(9, StringTemp, -1, -1);
+                parse_tech(9, DiploTradeOfferTech2);
                 clear();                              // second clear (bug-for-bug)
                 parse_string(TextBufferGetPtr, StringTemp);
                 popup.item(StringTemp, 4);
@@ -4027,8 +4026,7 @@ again:
                        > tech_val(DiploTradeWantTech1, partner, 0)) {
                 if (DiploTradeOfferTech1 >= 0) {
                     clear();
-                    say_tech(StringTemp, DiploTradeOfferTech1, 1);
-                    parse_says(0, StringTemp, -1, -1);
+                    parse_tech(0, DiploTradeOfferTech1);
                 }
                 X_pops("REJTECHINSTEAD", 0x100000, FactionDiplomacyPortraits[partner], pop_wait);
                 DiploTradeOfferTech2 = -1;
@@ -4037,10 +4035,7 @@ again:
             swap(&DiploTradeOfferTech1, &DiploTradeOfferTech2);
             friction_delta = DiploTradeWantValue1 / 8;
         } else if (dialog_result == 2) {
-            // WORKAROUND(inline): with the dead block after the loop, gives the
-            // REJTECHSECOND exit the image's ten-state teardown (0x00543321).
-            diplo_spend_flat();
-            if (!has_treaty(partner, actor, 1)
+                    if (!has_treaty(partner, actor, 1)
                 || !has_treaty(partner, actor, 0x2000000)) {
                 if (!strcmp(Players[partner].filename, "HIVE") ||
                     (IsMultiplayerNet &&
@@ -4060,15 +4055,6 @@ again:
         break;
     }
 
-    diplo_spend_flat();  // WORKAROUND(inline)
-    // WORKAROUND(inline): dead stores that only grow tech_trade's /Ob2 budget;
-    // without them the probe above trades the REJTECHSECOND depth against
-    // the earlier five-state exits (zero-sum; the original caller was larger).
-    if (0) {
-        DiploHostility = 0; DiploHostility = 1; DiploHostility = 2;
-        DiploHostility = 3; DiploHostility = 4; DiploHostility = 5;
-        DiploHostility = 6; DiploHostility = 7; DiploHostility = 8;
-    }
     // 0x541EBC
     if (request_mode) {
         net_treaty_on(partner, actor, 0x1000000, 0);
@@ -10156,28 +10142,6 @@ Status: Complete
 // RECOVERY_BINDING: v1 {"evidence": ["git:5a0359249be19afbfdbfda27fdc219dda76c5a7c:src/recovered/00559160.cpp", "source:src/faction.h"], "reason": "The pinned entry returns Player::insult_leader after selecting leader gender and singular grammar; the Player type establishes this field and the original record stride."}
 // body game/faction.h
 // BODY IN faction.h, as `MEASURED inline`.
-
-// WORKAROUND(inline): dead /Ob2 budget spend; called with a constant it folds
-// to no code. The image tears down the early Popup exits of tech_trade with
-// an out-of-line ~Scroll; no natural spelling found yet supplies the spend
-// the original made after those exits (propose_attack needed only an `else`
-// after its REJWARFAR return; tech_trade's probes are real spend, free sites
-// there break 17-21 teardowns).
-static inline void diplo_spend(int x) {
-    if (x == 1) x = 2;
-    if (x == 2) x = 3;
-}
-
-// WORKAROUND(inline): diplo_spend's spend without its parameter. Each
-// diplo_spend expansion numbers one more local before tech_trade's final
-// teardown; with three of its sites (and the `top` local) spelled this way
-// the last ~RadioButton's `this` lands in an earlier local chunk and takes
-// the base side of the two `[esi+eax-4]` vtordisp stores (0x005435C2,
-// 0x005435D1), as in the image and in the function's earlier teardowns.
-static inline void diplo_spend_flat() {
-    if (DiploHostility == 12345 && 0) DiploHostility = 2;
-    if (DiploHostility == 12346 && 0) DiploHostility = 3;
-}
 
 /*
 Purpose: Get tech string for techID and store it into stringTemp buffer.
