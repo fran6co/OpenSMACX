@@ -1695,13 +1695,6 @@ Purpose: Run the destroy-order dialog on one vehicle: eligibility guards, the
 // identified. (Four probes until exec() and unbraced one-line ifs, two until the nested
 // weapon test and map_loc at its one use.)
 static inline int destroy_budget_probe1(int x) { if (x == 0) x = 1; return x; }
-static inline int console_budget_probe4(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    return x;
-}
 void Console::destroy(int veh_id) {
     // The original's UI cleanup addresses all belong to this one Popup.
     // Its genuine member/base lifetimes own normal and exceptional teardown.
@@ -4601,15 +4594,12 @@ static void update_then_redraw_vehicle_editor_tile(const Veh &vehicle) {
     draw_tile(x, y, 1);
 }
 
-
-
 // WORKAROUND(decl): name ours. editor_edit_veh's last two arms end in the
 // same run (store the picked field, draw_tile, update_data); as inline owners
 // they give the image's ~Popup teardown depths 1,2,2,2,5,5,5,7,11,7,13 (written
 // out, with the old dead probes, the HOME cancel teardown was 9 states: two
 // ~FlatButton and a ~StringList stage short). Names and homes unknown; no
 // out-of-line copy in the image.
-static inline void editor_veh_set_home(int vehicle_id, int selected_base);
 
 static inline void editor_veh_set_faction(int vehicle_id, int faction) {
     Vehs[vehicle_id].faction_id = static_cast<uint8_t>(faction);
@@ -4619,19 +4609,25 @@ static inline void editor_veh_set_faction(int vehicle_id, int faction) {
     ConsoleGlobal.update_data(0);
 }
 
+static inline void editor_veh_set_home(int vehicle_id, int selected_base) {
+    if (selected_base == 9999) {
+        selected_base = -1;
+    }
+    Vehs[vehicle_id].home_base_id = static_cast<int16_t>(selected_base);
+    // y and x are read before the call in both setters: the image loads both ahead of
+    // `push 1`, so the faction arm cross-jumps into this tail at the loads (0x4DE374 ->
+    // 0x4DE650; BACKEND 80). WORKAROUND(decl): named locals may not be the original spelling.
+    // The image's loads may have been compiler temporaries: with these locals the teardown after
+    // the tails is one round-robin temporary off (0x4DE69C on). Revisit in cleanup.
+    int y = Vehs[vehicle_id].y;
+    int x = Vehs[vehicle_id].x;
+    ::draw_tile(x, y, 1);
+    ConsoleGlobal.update_data(0);
+}
+
 // ORIGINAL: 0x004DDA50 ?editor_edit_veh@Console@@QAEXH@Z 0x004DDA50-0x004DE95B;0x0065B97E-0x0065BC13 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned4DDA50..4DE95B and65B97E..65BC13; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004dda50.cpp", "Popup=-53DC; Scroll=-21AC and embedded Dialogs/Spot/Sprite/buttons/Heap account for native teardown. Ordinary Popup destructor replaces the entire cleanup, without an extra explicit close.", "Veh+E is faction_id. Mode2 loads prototype+24 chassis_id and Chassis+4A unsigned range, not weapon offense. Initial selection/history comes from ConsoleGlobal absolute storage, not the incoming receiver. Morale and faction menus retain current-value defaults; native tile call pushes type,y,x and reads coordinates after update callbacks.", "recovery/tasks/console-scenario-owner-wave.json; recovery/tests/test_console_editor_edit_veh_host.py actual-source behavior and lifecycle controls"], "reason": "Recover vehicle-editor modes in the genuine Console owner using typed vehicle, prototype, faction and base storage and a lexical Popup. Preserve original identity, seed and historical obligations; this is not current byte or runtime acceptance."}
 // TRIED: like 0x005AE120, this has a real SEH frame with ~40 widget destructor calls; used the same real-RAII-for-Popup + separate-approximate-locals-for-the-rest strategy. The harder problem here was call ARGUMENTS: this compiler emits /EHsc calls through a FIXED scratch-slot area (puStack_20, pcStack_24, ... one slot per 4 bytes, reused across every call) rather than push/pop, because esp must stay constant for the fs:[0] chain - so Ghidra shows every call as `FUN_xxx();` with the real arguments as separate slot assignments beforehand, in scratch-slot order rather than argument order. Confirmed against several call sites' raw asm (veh_at, X_pop, strcat) that argument order is the REVERSE of assignment order (nearest-to-the-call assignment is arg1), and used that rule mechanically to reconstruct all ~50 call sites; ONE callee (itoa) broke the rule and was fixed by hand from its own push sequence. The scratch slots were declared `void *` uniformly (with `int *`/ `unsigned char *` kept only where real pointer arithmetic or dereference was needed) since their type varies call to call - this is why the rebuilt prologue class already diverges at #0. Every FUN_ callee resolved to a real name from the disassembly's own comments; none were guessed.
-// WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
-// argument folds it away. One charged site after the faction picker's return
-// (between the sixth and seventh ~Popup teardowns) gives every teardown the
-// image's calls (MATCHING_GUIDE 2.8 rules 8-9): it counts as a later site for
-// the six returns before it, and its charge leaves the closing teardown the
-// image's room (both ~ClassList<StringStruct> expanded, remove_all 4 calls).
-// Round 41 (2026-11-25): it replaces five probes (one before and one after
-// the EDITVEH confirmation, three after the EDITVEH2 reads) that kept the
-// early teardowns but starved the closing one (100 -> 71 fe rows). Without
-// a charge (an empty site) the closing teardown stays short (96 rows).
 void Console::editor_edit_veh(int vehicle_id) {
     Popup popup;
     auto_undo();
@@ -4673,13 +4669,27 @@ void Console::editor_edit_veh(int vehicle_id) {
 
     Vehs[vehicle_id].flags &= 0xF81F;
     Vehs[vehicle_id].state &= ~VSTATE_MONOLITH_UPGRADED;
-    if (popup_get_check_bit(0)) Vehs[vehicle_id].flags |= VFLAG_IS_OBJECTIVE;
-    if (popup_get_check_bit(1)) Vehs[vehicle_id].flags |= 0x0080;
-    if (popup_get_check_bit(2)) Vehs[vehicle_id].flags |= 0x0100;
-    if (popup_get_check_bit(3)) Vehs[vehicle_id].flags |= 0x0200;
-    if (popup_get_check_bit(4)) Vehs[vehicle_id].flags |= VFLAG_LURKER;
-    if (popup_get_check_bit(5)) Vehs[vehicle_id].flags |= VFLAG_INVISIBLE;
-    if (popup_get_check_bit(6)) Vehs[vehicle_id].state |= VSTATE_MONOLITH_UPGRADED;
+    if (popup_get_check_bit(0)) {
+        Vehs[vehicle_id].flags |= VFLAG_IS_OBJECTIVE;
+    }
+    if (popup_get_check_bit(1)) {
+        Vehs[vehicle_id].flags |= 0x0080;
+    }
+    if (popup_get_check_bit(2)) {
+        Vehs[vehicle_id].flags |= 0x0100;
+    }
+    if (popup_get_check_bit(3)) {
+        Vehs[vehicle_id].flags |= 0x0200;
+    }
+    if (popup_get_check_bit(4)) {
+        Vehs[vehicle_id].flags |= VFLAG_LURKER;
+    }
+    if (popup_get_check_bit(5)) {
+        Vehs[vehicle_id].flags |= VFLAG_INVISIBLE;
+    }
+    if (popup_get_check_bit(6)) {
+        Vehs[vehicle_id].state |= VSTATE_MONOLITH_UPGRADED;
+    }
     if (Vehs[vehicle_id].flags & VFLAG_INVISIBLE) {
         owner_set(Vehs[vehicle_id].x, Vehs[vehicle_id].y, -1);
     }
@@ -4709,15 +4719,7 @@ void Console::editor_edit_veh(int vehicle_id) {
         if (selected < 0) {
             return;
         }
-        int morale = selected - bonus;
-        if (morale >= 0) {
-            if (morale > 6) {
-                morale = 6;
-            }
-        } else {
-            morale = 0;
-        }
-        Vehs[vehicle_id].morale = static_cast<uint8_t>(morale);
+        Vehs[vehicle_id].morale = static_cast<uint8_t>(range(selected - bonus, 0, 6));
         if (!Vehs[vehicle_id].faction_id) {
             while (selected && selected < morale_alien(vehicle_id, 0)) {
                 // A named byte of the shifted flags is one more candidate in
@@ -4785,7 +4787,6 @@ void Console::editor_edit_veh(int vehicle_id) {
             return;
         }
         editor_veh_set_faction(vehicle_id, faction);
-        console_budget_probe4(5);  // WORKAROUND(inline): see console_budget_probe4
     } else if (ConsoleGroupAction == 4) {
         popup.start(PopupStartCaption, "EDITVEHHOME", -1, nullptr, 0x42);
         StringTemp[0] = '\0';
@@ -4844,8 +4845,8 @@ void Console::editor_kill_veh(int veh_id) {
 // original spent this budget on something not yet identified. Of the 210
 // four-pair placements, pairs 2-4 and the draw_tile pair come closest to the
 // image's register choices (sites 2-4 still reuse eax where the image does not).
-static inline int veh_cursor_x();
-static inline int veh_cursor_y();
+static inline int veh_cursor_x() { return ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]; }
+static inline int veh_cursor_y() { return ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]; }
 // ORIGINAL: 0x004DED00 ?editor_veh@Console@@QAEXXZ 0x004DED00-0x004DF4E5;0x0065BD30-0x0065BE73 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ded00.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: real RAII locals (Popup for the outer/who dialogs, plus individually-declared Scroll/FlatButton/BasePop/Spot/ Dialogs/Dialog/StringStruct/Sprite/Heap locals for the tile-edit-window cleanup block) so VC6 emits the SEH prologue/epilogue and destructor cascade itself, with item()/veh_avail/veh_init/bit_set/synch_bit/draw_tile argument order verified against raw disasm; compiles, MISMATCH #2 (this function has ~15 embedded local aggregates sharing/reusing stack ranges across mutually exclusive branches - true byte-exactness needs the exact source-level object layout, not attempted further here).
@@ -6539,24 +6540,3 @@ static inline int custom_my_faction_budget_probe(int x) {
     return x;
 }
 
-// WORKAROUND(decl): defining these three helpers after the editor callers
-// preserves the load order at 0x004E199D and in corner_the_market.
-static inline int veh_cursor_x() { return ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]; }
-
-static inline int veh_cursor_y() { return ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]; }
-
-static inline void editor_veh_set_home(int vehicle_id, int selected_base) {
-    if (selected_base == 9999) {
-        selected_base = -1;
-    }
-    Vehs[vehicle_id].home_base_id = static_cast<int16_t>(selected_base);
-    // y and x are read before the call in both setters: the image loads both ahead of
-    // `push 1`, so the faction arm cross-jumps into this tail at the loads (0x4DE374 ->
-    // 0x4DE650; BACKEND 80). WORKAROUND(decl): named locals may not be the original spelling.
-    // The image's loads may have been compiler temporaries: with these locals the teardown after
-    // the tails is one round-robin temporary off (0x4DE69C on). Revisit in cleanup.
-    int y = Vehs[vehicle_id].y;
-    int x = Vehs[vehicle_id].x;
-    ::draw_tile(x, y, 1);
-    ConsoleGlobal.update_data(0);
-}
