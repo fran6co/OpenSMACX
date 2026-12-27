@@ -2535,7 +2535,9 @@ void __cdecl close_opening() {
 
 
 // WORKAROUND(inline): dead spend for init_opening's top_menu expansions;
-// a constant argument folds it to no code.
+// a constant argument folds it to no code. top_menu calls close_opening out of
+// line at all four expansions, and this supplies the spend that refuses it.
+// The original's spend is not identified.
 static inline int init_opening_spend(int x) {
     if (x == 1) x = 3;
     if (x == 2) x = 5;
@@ -2558,29 +2560,20 @@ static __forceinline void display_opening(const char *filename) {
 // RECOVERY_BINDING: v1 {"evidence": ["task:opening-window-lifetime-owner", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:589B60..589D29;66026A..66028A", "source:src/unrecovered/00589b60.cpp complete original identity/spans and seed lessons retained; Buffer::pixel_height already negates the top-down DIB height."], "reason": "Recover opening-window construction, loading, presentation and popup-parent publication through genuine GraphicWin and Buffer lifetimes. Each callback-sensitive shared-slot reload is independent; no added null guard or failure-path behavior change."}
 // top_menu expands this four times and calls change_opening and close_opening.
 int __cdecl init_opening(const char *filename) {
-    // WORKAROUND(inline): top_menu calls close_opening out of line at all
-    // four expansions; two dead branchy expansions here supply the depth-2
-    // spend that refuses it (no natural spelling found yet).
-    init_opening_spend(0);
-    init_opening_spend(1);
-    if (OpeningWindow == 0) {
-        GraphicWin *const window = new GraphicWin();
-        OpeningWindow = window;
-        if (window == 0) {
+    init_opening_spend(0);  // WORKAROUND(inline): see init_opening_spend
+    if (!OpeningWindow) {
+        OpeningWindow = new GraphicWin();
+        if (!OpeningWindow) {
             return 4;
         }
-
         const int height = Win::screen_height_;
         const int width = Win::screen_width_;
-        const int result = window->init(0, 0, width, height,
-                                        0, 0x400000, 0, 0,
-                                        0);
-        if (result != 0) {
+        const int result = OpeningWindow->init(0, 0, width, height, 0, 0x400000, 0, 0, 0);
+        if (result) {
             close_opening();
             return result;
         }
     }
-
     display_opening(filename);
     return 0;
 }
@@ -3876,8 +3869,6 @@ static inline void apply_dialog_preference() {
 int __cdecl top_menu(int mode) {
     SetupWin setup;
     Popup popup;
-    int esi = 0;
-    int edi = 0;
 
     if (mode == 0) {
         IsMultiplayerPBEM = 0;
@@ -3885,120 +3876,121 @@ int __cdecl top_menu(int mode) {
     }
     prefs_load(0);
     prefs_use();
-    if (mode == 0 && (GameDataStateStorage.fields_.game_preferences_ & 0x800) != 0) {
+    if (mode == 0 && (GameDataStateStorage.fields_.game_preferences_ & 0x800)) {
         g_TOP_MENU_WAVE.load("fx\\opening menu.wav", 2);
         g_TOP_MENU_WAVE.play();
     }
     apply_dialog_preference();
 
-    if (ExpansionEnabled != 0) {
-        init_opening(Win::screen_width_ == 0x320
-            ? "xopeningb.pcx" : "xopeninga.pcx");
+    if (ExpansionEnabled) {
+        init_opening(Win::screen_width_ == 800 ? "xopeningb.pcx" : "xopeninga.pcx");
     } else {
-        init_opening(Win::screen_width_ == 0x320
-            ? "openingb.pcx" : "openinga.pcx");
+        init_opening(Win::screen_width_ == 800 ? "openingb.pcx" : "openinga.pcx");
     }
     setup.opening_window_snapshot_ = OpeningWindow;
     TurnUpkeepPhase = 0;
 
-    // The menu loop is left only through gotos to the shared exit below; the
-    // function ends in a top-level return, so it has no closing-brace
-    // teardown (the image has two teardown sites, not three).
-    do {
-        if (ExpansionEnabled != 0) {
-            init_opening(Win::screen_width_ == 0x320
-                ? "xopeningb.pcx" : "xopeninga.pcx");
+    for (;;) {
+        if (ExpansionEnabled) {
+            init_opening(Win::screen_width_ == 800 ? "xopeningb.pcx" : "xopeninga.pcx");
         } else {
-            init_opening(Win::screen_width_ == 0x320
-                ? "openingb.pcx" : "openinga.pcx");
+            init_opening(Win::screen_width_ == 800 ? "openingb.pcx" : "openinga.pcx");
         }
         setup.opening_window_snapshot_ = OpeningWindow;
         prefs_load(0);
         prefs_use();
 
-        edi = mode;
-        popup.start(PopupStartCaption, edi != 0 ? "HOTSEAT" : "TOPMENU",
-                    -1, 0, 0, 0);
-        if (edi == 0) popup.set_value(static_cast<int>(DefaultPrefs.top_menu));
-
-        esi = setup.do_menu(&popup, 1, 0);
-        if (esi < 0 || esi == 6) {
+        popup.start(PopupStartCaption, mode ? "HOTSEAT" : "TOPMENU", -1, 0, 0, 0);
+        if (mode == 0) {
+            popup.set_value(static_cast<int>(DefaultPrefs.top_menu));
+        }
+        int choice = setup.do_menu(&popup, 1, 0);
+        if (choice < 0 || choice == 6) {
             return 1;
         }
-
-        if (edi == 0) {
-            DefaultPrefs.top_menu = static_cast<uint32_t>(esi);
+        if (mode == 0) {
+            DefaultPrefs.top_menu = static_cast<uint32_t>(choice);
             prefs_save(0);
-        } else if (esi > 0) {
-            ++esi;
+        } else if (choice > 0) {
+            ++choice;
         }
 
-        if (static_cast<unsigned int>(esi) > 5) goto top_menu_normal_return;
-        switch (esi) {
+        int result = 0;
+        switch (choice) {
         case 0:
         case 1:
-            esi = map_menu(esi == 1 ? 1 : 0);
+            result = map_menu(choice == 1);
             break;
-
         case 3:
             GameDataLoadRequest = mode;
-            {
-                const int loaded = load_game(0, 0);
-                esi = loaded;
-                GameDataLoadRequest = 0;
-                if (loaded != 0) continue;
-            }
-            ControlTurnPhase = ConsoleGlobal.faction_id_;
-            if (GameSessionActive != 0) {
-                game_reload(0, 0);
+            result = load_game(0, 0);
+            GameDataLoadRequest = 0;
+            if (result == 0) {
+                ControlTurnPhase = ConsoleGlobal.faction_id_;
+                if (GameSessionActive) {
+                    game_reload(0, 0);
+                }
             }
             break;
-
         case 2:
             if (mode == 0) {
-                edi = 1;
-                esi = setup.do_menu("SCENARIOMENU", edi, 0);
-                if (esi < 0) continue;
-                if (esi == edi) goto top_menu_new_game;
-                if (esi == 2) {
-                    const int loaded = load_map();
-                    esi = loaded;
-                    if (loaded != 0) continue;
+                choice = setup.do_menu("SCENARIOMENU", 1, 0);
+                if (choice < 0) {
+                    result = 1;
+                    break;
+                }
+                if (choice == 1) {
+                    size_of_planet(1);
+                    MapOceanCoverage = 1;
+                    MapLandCoverage = 2 - MapOceanCoverage;
+                    MapErosiveForces = 1;
+                    MapPlanetaryOrbit = 1;
+                    MapCloudCover = 1;
+                    MapNativeLifeForms = 1;
+                    map_wipe();
                     config_game(3);
                     GameDataStateStorage.fields_.vehicle_current_count_ = 0;
-                    setup_game(edi);
+                    setup_game(1);
                     ControlTurnPhase = ConsoleGlobal.faction_id_;
                     GameDataStateStorage.fields_.game_state_ |= 0x080000E0u;
                     break;
                 }
-            } else {
-                esi = 0;
-            }
-            edi = IsMultiplayerPBEM;
-            {
-                const int loaded = load_game(1, 0);
-                if (edi != 0) {
-                    IsMultiplayerPBEM = 1;
-                    if (IsMultiplayerNet != 0) IsMultiplayerPBEM = 0;
-                } else {
-                    IsMultiplayerPBEM = 0;
+                if (choice == 2) {
+                    result = load_map();
+                    if (result == 0) {
+                        config_game(3);
+                        GameDataStateStorage.fields_.vehicle_current_count_ = 0;
+                        setup_game(1);
+                        ControlTurnPhase = ConsoleGlobal.faction_id_;
+                        GameDataStateStorage.fields_.game_state_ |= 0x080000E0u;
+                    }
+                    break;
                 }
-                if (loaded != 0) continue;
-            }
-            if (GameSessionActive != 0) {
-                game_reload(0, 0);
-            }
-            if (esi != 0) {
-                ControlTurnPhase = ConsoleGlobal.faction_id_;
-                GameDataStateStorage.fields_.game_state_ |= 0x080000E0u;
-                goto top_menu_normal_return;
-            }
-            esi = config_game(2);
-            if (esi != 0) {
-                read_rules(1);
-                break;
+            } else {
+                choice = 0;
             }
             {
+                const int pbem = IsMultiplayerPBEM;
+                const int error = load_game(1, 0);
+                IsMultiplayerPBEM = pbem && !IsMultiplayerNet;
+                if (error) {
+                    result = 1;
+                    break;
+                }
+                if (GameSessionActive) {
+                    game_reload(0, 0);
+                }
+                if (choice) {
+                    ControlTurnPhase = ConsoleGlobal.faction_id_;
+                    GameDataStateStorage.fields_.game_state_ |= 0x080000E0u;
+                    break;
+                }
+                const int cancelled = config_game(2);
+                if (cancelled) {
+                    read_rules(1);
+                    result = cancelled;
+                    break;
+                }
                 ControlTurnPhase = ConsoleGlobal.faction_id_;
                 parse_says(1, get_title(ConsoleGlobal.faction_id_), -1, -1);
                 parse_says(2, get_name(ConsoleGlobal.faction_id_), -1, -1);
@@ -4016,38 +4008,22 @@ int __cdecl top_menu(int mode) {
                 X_pop("SCENARIO", "INTRO", 0);
                 ConsoleGlobal.set_move(1);
             }
-            goto top_menu_normal_return;
-
-        case 4:
-            esi = multiplayer_init(0);
             break;
-
+        case 4:
+            result = multiplayer_init(0);
+            break;
         case 5:
             show_credits();
-            continue;
+            result = 1;
+            break;
         }
-        if (esi == 0) break;
-    } while (ExitTurnLoop == 0);
-    goto top_menu_normal_return;
+        if (!result || ExitTurnLoop) {
+            break;
+        }
+    }
 
-    top_menu_new_game:
-        size_of_planet(edi);
-        MapOceanCoverage = static_cast<uint32_t>(edi);
-        MapLandCoverage = static_cast<uint32_t>(edi);
-        MapErosiveForces = static_cast<uint32_t>(edi);
-        MapPlanetaryOrbit = static_cast<uint32_t>(edi);
-        MapCloudCover = static_cast<uint32_t>(edi);
-        MapNativeLifeForms = static_cast<uint32_t>(edi);
-        map_wipe();
-        config_game(3);
-        GameDataStateStorage.fields_.vehicle_current_count_ = 0;
-        setup_game(edi);
-        ControlTurnPhase = ConsoleGlobal.faction_id_;
-        GameDataStateStorage.fields_.game_state_ |= 0x080000E0u;
-
-top_menu_normal_return:
-    if ((mode == 0 && (GameDataStateStorage.fields_.game_preferences_ & 0x800) != 0) || g_TOP_MENU_WAVE.is_playing() != 0) {
-        g_TOP_MENU_WAVE.fade(0xBB8);
+    if ((mode == 0 && (GameDataStateStorage.fields_.game_preferences_ & 0x800)) || g_TOP_MENU_WAVE.is_playing()) {
+        g_TOP_MENU_WAVE.fade(3000);
         g_TOP_MENU_WAVE.unload();
     }
     return ExitTurnLoop;
