@@ -380,33 +380,6 @@ static int council_humans_present(uint32_t seated) {
         == GameDataStateStorage.fields_.lock_masks_.human_mask_;
 }
 
-// WORKAROUND(inline): dead /Ob2 budget stand-in (folds to no code). A
-// 16-way chain called once before on_left_click's Popup gives the image's
-// teardown topology (50 EH states; the deep sites call ~FlatButton out of
-// line at 0x00425933/0x00425AFA/0x00425B09) and its `this` spill to
-// [ebp-0x10]; no natural spending spelling has been found yet.
-static int council_click_budget_stand_in(int x)
-{
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
-    return x;
-}
-
-
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00424870 0x00425030 0x00425050 0x004248B6
 // ORIGINAL: 0x00424870 ?on_button_clicked@CouncWin@@QAEXH@Z 0x00424870-0x0042502F;0x00652D40-0x00652EC7 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00424870.cpp", "image:terranx_original.exe:0x00424870", "Council interface/window declarations identify embedded fonts/buttons, voting arrays and existing MainInterface/Console owners; original instructions determine call and state order."], "reason": "Recover the original in its genuine UI owner using typed members, real globals and declared operations. Retain seed spans and evidence; no current matching or runtime claim."}
@@ -524,12 +497,22 @@ void CouncWin::on_button_clicked(int button_id) {
     }
 }
 
+// Inferred: commlink_attempt has the same statements and also accepts this inline. It gives on_left_click the inline
+// budget of the image. The name is ours.
+static inline void call_player(int local_faction, int target_faction) {
+    CommlinkPending = 1;
+    DiplomacyWindow.faction_id_with_ = target_faction;
+    message_data(0x1501, target_faction, local_faction, target_faction, 0, 0);
+    parse_says(0, get_title(target_faction), -1, -1);
+    parse_says(1, get_name(target_faction), -1, -1);
+    parse_num(0, target_faction);
+}
+
 // ORIGINAL: 0x00425050 ?on_left_click@CouncWin@@QAEXHH@Z 0x00425050-0x00425B92;0x00652EC7-0x006530F4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00425050.cpp", "image:terranx_original.exe:0x00425050", "Council interface/window declarations identify embedded fonts/buttons, voting arrays and existing MainInterface/Console owners; original instructions determine call and state order."], "reason": "Recover the original in its genuine UI owner using typed members, real globals and declared operations. Retain seed spans and evidence; no current matching or runtime claim."}
 // symbol    ?on_left_click@CouncWin@@UAEXHH@Z
 // TRIED: `Popup popup;` RAII local with the council-vote business logic (Spot::check, treaty/pact gate checks, eligible-faction dialog population loop, popup.exec, network vs single-player branches with parse_says/message_data/NetMsg::pop/ buy_council_vote/diplomacy_ends/vtable slot62) converging on draw_leader+ popup.close(); the `0x4253ca` "reuse a2 as menu selection, skip the dialog" edge case was simplified to a direct jump to draw_leader (goto could not reach the shared merge point without crossing a block's initializations). Diverges at instr #10.
 void CouncWin::on_left_click(int x, int y) {
-    council_click_budget_stand_in(2);  // WORKAROUND(inline): see above
     Popup popup;
     int spot_faction;
     int spot_kind;
@@ -604,13 +587,7 @@ check_selection:
             goto draw;
         }
         if ((clicked_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
-            CommlinkPending = 1;
-            DiplomacyWindow.faction_id_with_ = clicked_faction;
-            message_data(0x1501, clicked_faction, ConsoleGlobal.faction_id_,
-                         clicked_faction, 0, 0);
-            parse_says(0, get_title(clicked_faction), -1, -1);
-            parse_says(1, get_name(clicked_faction), -1, -1);
-            parse_num(0, clicked_faction);
+            call_player(ConsoleGlobal.faction_id_, clicked_faction);
             NetMsgPrimary.pop("DIPLOCOMM", 0x1388, 0, nullptr);
             click_settled_ = 1;
             goto draw;

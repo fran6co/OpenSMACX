@@ -3011,6 +3011,13 @@ void __cdecl tech_analysis(int faction_id, int faction_id_with) {
     }
 }
 
+// Inferred: 31 places here repeat these two calls. As an inline they give proposal_menu the inline budget of the image.
+// The name is ours.
+static inline void say_text_line() {
+    clear();
+    parse_string(TextBufferGetPtr, StringTemp);
+}
+
 // ORIGINAL: 0x0053EB50 ?buy_council_vote@@YAXHHHH@Z 0x0053EB50-0x00540193;0x0065E75A-0x0065EB33 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned53EB50..540193 and65E75A..65EB33; git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0053eb50.cpp", "Native EDI=OTHER and EBX=FACTION; peer vote query precedes OTHER query; technology valuation rereads turn after every call; promised gift and treaty state reload after modal/parser callbacks. Popup teardown is ordinary lexical destruction, without duplicate close.", "RulesTechnology.name is the heap string address returned by Strings::put, not an ordinal; parse_say takes that address through its native32-bit integer ABI. Dialogue labels verified against bounded original strings and owned as C++ literals.", "recovery/tasks/interface-contract-report-closure.json; recovery/tests/test_council_vote_purchase.py actual-source corruption controls"], "reason": "Recover complete council vote purchasing in its genuine faction owner, including the custom modal negotiation missing from the retained seed. Use lexical Popup and source-owned labels, actual player/council/network storage and calls; preserve original spans, retained seed and all historical obligations. This is not matching or game acceptance."}
 // TRIED: plain `Popup popup;` local (compiler-generated dtor order diverges from original's manual close()+~Scroll()/~BasePop() split-unwind pattern); tail dialog/ListBox/EditGroup/SpriteBox/ CheckBox construction (menuResult<1 branch) is a raw vtable- poke sequence into untyped stack buffers (aiStack_3220 etc.) that was not reproduced - only the surrounding call order was.
@@ -3237,42 +3244,36 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
 
         // Every menu line is consumed even when its item is suppressed.
         text_get();
-        clear();
-        parse_string(TextBufferGetPtr, StringTemp);
+        say_text_line();
         popup.item(StringTemp, 0);
 
         text_get();
-        clear();
-        parse_string(TextBufferGetPtr, StringTemp);
+        say_text_line();
         if (PlayersData[faction].energy_reserves >= votes) {
             popup.item(StringTemp, 1);
         }
 
         text_get();
-        clear();
-        parse_string(TextBufferGetPtr, StringTemp);
+        say_text_line();
         if (DiploTradeWantTech1 >= 0 && DiploTradeWantTech2 < 0) {
             popup.item(StringTemp, 2);
         }
 
         text_get();
-        clear();
-        parse_string(TextBufferGetPtr, StringTemp);
+        say_text_line();
         if (DiploTradeWantTech1 >= 0 && DiploTradeWantTech2 >= 0 && DiploTradeWantTech3 < 0) {
             popup.item(StringTemp, 3);
         }
 
         text_get();
-        clear();
-        parse_string(TextBufferGetPtr, StringTemp);
+        say_text_line();
         if (DiploTradeWantTech1 >= 0 && DiploTradeWantTech2 >= 0 && DiploTradeWantTech3 >= 0 &&
             DiploTradeWantTech4 < 0) {
             popup.item(StringTemp, 4);
         }
 
         text_get();
-        clear();
-        parse_string(TextBufferGetPtr, StringTemp);
+        say_text_line();
         if (DiploTradeWantTech1 >= 0 && DiploTradeWantTech2 >= 0 && DiploTradeWantTech3 >= 0 &&
             DiploTradeWantTech4 >= 0) {
             popup.item(StringTemp, 5);
@@ -6792,37 +6793,6 @@ void __cdecl show_plan_for_base(int base_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned54DCF0-54F412 body and65FAE9-65FD5F generated cleanup; native modal keys and selection CFG", "Native54E25F proposalFA34;54EE5D counterofferFAB0;54E419 loopindex8=>other.agenda0;54E9A8/54EFB9 ListBox selection callback54B140", "Fresh COFF Base.visibility0A,facilities8C; Player59C;PlayerData20CC; existing Popup/Dialogs/PlanWin owners", "historical seed:src/unrecovered/0054dcf0.cpp"], "reason": "Recover the complete staged faction proposal and counteroffer menus with a real lexical Popup, typed faction/base/project filters, shared original proposal and counteroffer selectors, PlanWin base previews and ListBox selection notifications. Preserve original loop-index reuse through the declared agenda word rather than an out-of-bounds treaty array view. Preserve both original body and generated cleanup spans and seed findings; compiling coverage is not byte-exact or game acceptance."}
 // symbol    ?proposal_menu@@YAHHH@Z
 // TRIED: byte-exact prologue global-write order (a64cc load/cmp interleaved between fa30/fa7c/f7cc/fab0/fa34/fa5c in the original, sequential here); the six-panel Popup/Dialogs dispatch, item()/exec() gating and faction-loop strides are transcribed from raw disasm + the (uncorrupted for this function) Ghidra hypothesis cross-checked against it - diverges first at #11, in the prologue.
-// WORKAROUND(inline): charged dead spend standing in for an unidentified
-// inline expansion between proposal_menu's last early return and its closing
-// ~Popup teardown (2026-11-25 r42-a; replaces round 41's free site after the
-// final return). Without it the closing teardown gets the whole rest of the
-// budget and expands too deep; the free late site halved it, so the closing
-// ~Dialogs called ~RadioButton where the image expands it to close(). The
-// charge (not the count) is the lever: 40 or fewer one-line ifs change
-// nothing, 55-90 give all four teardowns the image's split (fe 61 -> 3 rows),
-// 120 expand too little again. 64 (2026-11-25 r44-a), not 70: propose_attack
-// is a front-end counter tie (161 rows at 58, 62, 64-66; 167 at 60, 63,
-// 68-78); 64 restores its round-41 161 rows. Empty arms (w1 r11,
-// 2026-12-03; BACKEND 65.1): the same charge with about 230 fewer symbol
-// numbers ahead of the loop temporaries, so the two has_fac sites take the
-// image's [stride+offset] order (fe 3 -> 1 row); assigning arms do not.
-static inline int proposal_menu_closing_spend(int x)
-{
-    if (x == 0) {} if (x == 1) {} if (x == 2) {} if (x == 3) {} if (x == 4) {}
-    if (x == 5) {} if (x == 6) {} if (x == 7) {} if (x == 8) {} if (x == 9) {}
-    if (x == 10) {} if (x == 11) {} if (x == 12) {} if (x == 13) {} if (x == 14) {}
-    if (x == 15) {} if (x == 16) {} if (x == 17) {} if (x == 18) {} if (x == 19) {}
-    if (x == 20) {} if (x == 21) {} if (x == 22) {} if (x == 23) {} if (x == 24) {}
-    if (x == 25) {} if (x == 26) {} if (x == 27) {} if (x == 28) {} if (x == 29) {}
-    if (x == 30) {} if (x == 31) {} if (x == 32) {} if (x == 33) {} if (x == 34) {}
-    if (x == 35) {} if (x == 36) {} if (x == 37) {} if (x == 38) {} if (x == 39) {}
-    if (x == 40) {} if (x == 41) {} if (x == 42) {} if (x == 43) {} if (x == 44) {}
-    if (x == 45) {} if (x == 46) {} if (x == 47) {} if (x == 48) {} if (x == 49) {}
-    if (x == 50) {} if (x == 51) {} if (x == 52) {} if (x == 53) {} if (x == 54) {}
-    if (x == 55) {} if (x == 56) {} if (x == 57) {} if (x == 58) {} if (x == 59) {}
-    if (x == 60) {} if (x == 61) {} if (x == 62) {} if (x == 63) {}
-    return x;
-}
 int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     int contact_count = 0;
     int commlink_count = 0;
@@ -6870,72 +6840,59 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         return 0;
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     popup.item(StringTemp, 0);
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     popup.item(StringTemp, 1);
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if ((PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_TREATY)
         && !(PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT)) {
         popup.item(StringTemp, 2);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (!(PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_TREATY)) {
         popup.item(StringTemp, 3);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (!(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
         popup.item(StringTemp, 4);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (commlink_count) {
         popup.item(StringTemp, 13);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     popup.item(StringTemp, 6);
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (PlayersData[faction_id].loan_balance[faction_id_with]
         && PlayersData[faction_id].energy_reserves
            >= PlayersData[faction_id].loan_balance[faction_id_with]) {
         popup.item(StringTemp, 11);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (contact_count) {
         popup.item(StringTemp, 8);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (PlayersData[faction_id_with].current_num_bases > 1 && swap_bases
         && !IsMultiplayerNet) {
         popup.item(StringTemp, 9);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
 
     DiploCurrentProposal = popup.exec(pop_wait);
     if (DiploCurrentProposal == 8) {
@@ -6953,8 +6910,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                     parse_says(0, get_title(i), -1, -1);
                     parse_says(1, get_name(i), -1, -1);
                     parse_says(2, get_noun(i), -1, -1);
-                    clear();
-                    parse_string(TextBufferGetPtr, StringTemp);
+                    say_text_line();
                     popup.item(StringTemp, i);
                 }
             }
@@ -6986,8 +6942,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                     parse_says(0, get_title(i), -1, -1);
                     parse_says(1, get_name(i), -1, -1);
                     parse_says(2, get_noun(i), -1, -1);
-                    clear();
-                    parse_string(TextBufferGetPtr, StringTemp);
+                    say_text_line();
                     popup.item(StringTemp, i);
                 }
             }
@@ -7058,60 +7013,50 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         return 0;
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     popup.item(StringTemp, 0);
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (DiploCurrentProposal == 6) {
         popup.item(StringTemp, DIPLO_OFFER_LOAN);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (DiploCurrentProposal != 1) {
         popup.item(StringTemp, DIPLO_OFFER_GOODWILL);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (DiploCurrentProposal != 1) {
         popup.item(StringTemp, DIPLO_OFFER_NAME_PRICE);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (DiploCurrentProposal != 1 && !(PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT)) {
         popup.item(StringTemp, DIPLO_OFFER_THREAT);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (DiploCurrentProposal != 1 && (PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT)) {
         popup.item(StringTemp, DIPLO_OFFER_THREAT);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (!(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
         popup.item(StringTemp, DIPLO_OFFER_TECH);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (DiploCurrentProposal == 1) {
         popup.item(StringTemp, DIPLO_OFFER_ALL_TECH);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (DiploCurrentProposal != 6) {
         popup.item(StringTemp, DIPLO_OFFER_ENERGY);
     }
     text_get();
-    clear();
-    parse_string(TextBufferGetPtr, StringTemp);
+    say_text_line();
     if (PlayersData[faction_id].current_num_bases > 1 && !IsMultiplayerNet
         && (DiploCurrentProposal == 9 || DiploCurrentProposal == 1)) {
         popup.item(StringTemp, DIPLO_OFFER_BASE);
@@ -7150,7 +7095,6 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     // Bases[base_id] expressions then reuse the first loop's value numbers, 15 fewer ahead of this
     // teardown, so the ~Popup vtordisp temporary lands at 0x7fa and the first store takes the image's
     // [eax+esi-4] order (0x54F21B).
-    proposal_menu_closing_spend(7);  // WORKAROUND(inline): see proposal_menu_closing_spend
     return DiploCurrentProposal;
 }
 
