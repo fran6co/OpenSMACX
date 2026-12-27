@@ -142,9 +142,7 @@ Spot::Spot() {
     // IMAGE ORDER, not declaration order - an initialiser list runs
     // in the order the members are declared, and the image writes
     // the two counts before the pointer.
-    max_count_ = 0;
-    add_count_ = 0;
-    spots_ = nullptr;
+    clear();
 }
 
 /*

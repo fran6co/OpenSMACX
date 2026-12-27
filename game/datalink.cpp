@@ -99,9 +99,7 @@ static inline void dl_upper_name(LPSTR name) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:f2ebb605:src/recovered/units/00432290.cpp"], "reason": "Original construction and reverse teardown establish real Flic/Caviar, an eighteen-element FlatButton array and eleven Font members. The owner performs its scalar initialization/reset; genuine member/base lifetimes replace manual vtables and original-address teardown."}
 // symbol    ??1Datalink@@UAE@XZ
 inline Datalink::~Datalink() {
-    history_[0] = 0;
-    history_count_ = 0;
-    suppress_history_ = 0;
+    close();
 }
 
 // The Datalink singleton, 0x00703EA0 in the shipped image - the storage the
@@ -177,9 +175,7 @@ Datalink DatalinkMain;  // 0x00703EA0
 // Historical scaffold experiment, retained from the replaced seed:
 // TRIED: the scaffold's own guessed Datalink layout (FlatButton x18, 3 Fonts, raw byte fields) does not match this ctor's real member offsets at all; rebuilt from the disassembly's own lea/call offsets instead (Flic@0xa28, Caviar@0x150c, an 18x0xb4c array block@0x2a3c, ButtonGroup@0xf594, ListBox(1)@0xf628, 11 Fonts, 4 StringBoxes), using `uint8_t pad[N - sizeof(Prev)]` gaps so the compiler validates each offset by refusing a negative/zero array. Declaring explicit `~Type()` on each real member (absent from the header) is what makes MSVC synthesize the EH frame/state-byte machinery at all - matches the original prologue, all 20 constructor calls incl. exact per-member SEH checkpoint values 0x0-0x13, and the whole epilogue byte-for-byte. Only remaining diff: one `lea`/`push` scheduling swap around the array block's argument setup (register-allocator choice, not a source-form lever found).
 Datalink::Datalink() {
-    history_[0] = 0;
-    history_count_ = 0;
-    suppress_history_ = 0;
+    close();
     category_ = 2;
 }
 
@@ -370,9 +366,7 @@ void Datalink::init() {
     // down on exit; it participates in the recorded cold cleanup span even
     // though no ordinary expression reads the local object.
     Buffer temporary_buffer;
-    history_[0] = 0;
-    history_count_ = 0;
-    suppress_history_ = 0;
+    close();
     register_iface(8);
     // 0x0042935B keeps this flag (setne) for the font block; the geometry
     // below compares the width again.
@@ -1954,7 +1948,7 @@ void Datalink::draw_entry() {
     case 12: draw_social(); break;
     case 13: draw_effect(); break;
     case 14:
-        draw_technology(*this, font1_, title_rect_, history_[0]);
+        draw_tech();
         break;
     case DatalinkFactionCategory: draw_faction(); break;
     }

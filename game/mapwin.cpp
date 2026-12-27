@@ -6188,7 +6188,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
                     static_cast<int16_t>(editor_tool == target_base ? -1 : target_base);
             } else {
                 parse_say(2, Triad[selected_triad], -1, -1);
-                NetMsgPrimary.pop("DESTNO", 0x1388, 0, nullptr);
+                veh_battle_msg("DESTNO", nullptr);
             }
         }
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);

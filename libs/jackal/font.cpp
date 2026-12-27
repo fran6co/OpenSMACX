@@ -177,22 +177,7 @@ int Font::init(LPCSTR font_name, int height, int style) {
         // than calling out to it. LEVER: guard clause polarity - the image
         // falls through into this (the `else` arm originally) rather than
         // jumping to it, so the condition is inverted to match.
-        height_offset_ = -1;
-        height_ = 0;
-        line_height_ = 0;
-        ascent_ = 0;
-        descent_ = 0;
-        if (font_obj_) {
-            DeleteObject(font_obj_);
-            font_obj_ = 0;
-        }
-        if (fot_file_name_) {
-            RemoveFontResourceA(fot_file_name_);
-            if (fot_file_name_) {
-                free(fot_file_name_);
-            }
-            fot_file_name_ = 0;
-        }
+        close();
     } else {
         // IMAGE ORDER: height_ before line_height_, same as the if-branch
         // above - [esi+0x10] (height_) is stored before [esi+0xc]

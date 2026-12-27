@@ -1400,10 +1400,7 @@ void DesignWin::draw_chassis(int redraw) {
 
     area.bottom = area.bottom - 5 - font1_.pixel_height() * 2;
     caviar_.reset_objects();
-    vehdraw_construct_chassis(factionID_,
-                              protoChassisType_,
-                              protoWeaponType_, 0,
-                              protoReactorType_, &caviar_);
+    construct_chassis();
     caviar_.set_scaling(0.05f);
     caviar_.set_scene_rotation(0.5233333706855774f, 0.0f, 0.0f);
     caviar_.render(this, (area.left + area.right) / 2,
@@ -1662,10 +1659,7 @@ void DesignWin::draw_reactor(int redraw) {
     area.bottom = area.bottom - 5 - height - font1_.pixel_height();
 
     caviar_.reset_objects();
-    vehdraw_construct_reactor(ConsoleGlobal.faction_id_,
-        protoChassisType_,
-        protoWeaponType_,
-        protoReactorType_, protoAbilityFlags_, &caviar_);
+    construct_reactor();
     caviar_.set_scaling(0.2f);
     caviar_.set_scene_rotation(0.5233333706855774f, 0.0f, 0.0f);
     caviar_.render(this, (area.left + area.right) / 2,

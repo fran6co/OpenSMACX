@@ -82,9 +82,7 @@ void SquareLock::unlock(int factionID) {
             }
         }
     }
-    flag = 0;
-    second = -1;
-    first = -1;
+    clear();
 }
 
 
@@ -240,10 +238,7 @@ int PlayerLock::lock(int factionID, int flags, int x1, int y1, int flags2,
         }
     }
 
-    for (int entry = 0; entry < 2; ++entry) {
-        entries_[entry].unlock(factionID);
-    }
-    active_ = 0;
+    unlock(factionID);
     return 1;
 }
 
@@ -311,10 +306,7 @@ void Lock::clear() {
     }
     // reset_map()'S BODY, INLINED: `osmx calls` names zero call targets.
     // NOT CACHED: see reset_map() above.
-    Map *const table = MapTiles;
-    for (int32_t index = 0; index < MapArea; ++index) {
-        table[index].val3 &= 0xC7;
-    }
+    reset_map();
 }
 
 /*

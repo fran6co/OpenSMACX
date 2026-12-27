@@ -497,7 +497,7 @@ again:
     MainInterfaceGlobal.restore_clip();
     MainInterfaceGlobal.update(0);
     do_non_input();
-    time_.pulse(&timer_callback_daemon, 0, 0x1388, 5);
+    pulse_timer();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.

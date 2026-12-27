@@ -184,7 +184,7 @@ void MultiWin::on_left_click(int x, int y) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
-        NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
+        veh_battle_msg("ELIMINATED", 0);
         return;
     }
 
@@ -275,7 +275,7 @@ void MultiWin::on_right_click(int x, int y) {
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
         // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG61017 0x00478150
-        NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
+        veh_battle_msg("ELIMINATED", 0);
         return;
     }
 

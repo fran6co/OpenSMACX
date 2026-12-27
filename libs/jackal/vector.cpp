@@ -35,9 +35,7 @@ Status: Complete
 // array constructor, and the constructor's address lies in this unit's run
 // (0x006343C0, just before close at 0x006343D0).
 Vector::Vector() {
-    x_ = 0.0f;
-    y_ = 0.0f;
-    z_ = 0.0f;
+    close();
 }
 
 /*

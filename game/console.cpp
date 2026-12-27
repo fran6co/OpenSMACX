@@ -3292,8 +3292,7 @@ void Console::human_turn() {
                 } else if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_PAUSE_END_TURN) == 0 ||
                            IsMultiplayerNet != 0) {
                     parse_num(0, static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_)));
-                    NetMsgPrimary.pop(flush_cache == 0 ? "ENDOFTURN1" : "ENDOFTURN",
-                                     0x1388, 0, nullptr);
+                    veh_battle_msg(flush_cache == 0 ? "ENDOFTURN1" : "ENDOFTURN", nullptr);
                 }
             }
             if (player_turn_active_ == 0) {
@@ -4468,7 +4467,7 @@ void Console::name_landmark(int x, int y) {
                              ConsoleGlobal.faction_id_)
             : valid_landmark(x, y, ConsoleGlobal.faction_id_);
         if (!valid) {
-            NetMsgPrimary.pop("LANDMARKNO", 5000, 0, nullptr);
+            veh_battle_msg("LANDMARKNO", nullptr);
             return;
         }
     }
@@ -4493,7 +4492,7 @@ void Console::name_landmark(int x, int y) {
         }
         if (new_landmark(x, y, ParseStrBuffer[0].str) < 0) {
             parse_num(0, 64);
-            NetMsgPrimary.pop("LANDMARKTOOMANY", 5000, 0, nullptr);
+            veh_battle_msg("LANDMARKTOOMANY", nullptr);
         }
         ::draw_map(1);
     }
@@ -4518,12 +4517,12 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
 // RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG67230 0x00516490
-        NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
+        veh_battle_msg("LANDMARKNONE", nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
         valid_landmark(x_coord, y_coord, ConsoleGlobal.faction_id_) == 0) {
-        NetMsgPrimary.pop("LANDMARKNO", 5000, 0, nullptr);
+        veh_battle_msg("LANDMARKNO", nullptr);
         return;
     }
 
@@ -4759,7 +4758,7 @@ void Console::end_my_turn() {
 
     if (ConsoleControlTurnActive != 0) return;
     if (edit_lock() != 0) {
-        NetMsgPrimary.pop("PROTECTED", 0x1388, 0, nullptr);
+        veh_battle_msg("PROTECTED", nullptr);
         return;
     }
 
@@ -4772,14 +4771,14 @@ void Console::end_my_turn() {
             parse_says(2, get_noun(GameDataStateStorage.fields_.net_turn_faction_), -1, -1);
             parse_says(3, NetDaemonNet.get_player_name(NetDaemonNet.who_2_pid(
                               GameDataStateStorage.fields_.net_turn_faction_)), -1, -1);
-            NetMsgPrimary.pop("SIMULWHOSE", 0x1388, 0, nullptr);
+            veh_battle_msg("SIMULWHOSE", nullptr);
             return;
         }
         if ((game_flags & 2) != 0 && (GameDataStateStorage.fields_.net_turn_flags_ & 0x10) == 0) {
             const int faction_bit = 1 << ConsoleGlobal.faction_id_;
             if ((NetDaemonNet.factions_waiting_mask() & faction_bit) != 0 &&
                 NetDaemonNet.factions_waiting_mask() != 0xFF) {
-                NetMsgPrimary.pop("ATTEMPTTOCANCEL", 0x1388, 0, nullptr);
+                veh_battle_msg("ATTEMPTTOCANCEL", nullptr);
                 message_data(0x2302, 0, GameDataStateStorage.fields_.turn_current_num_, 0, 0, 0);
                 return;
             }
@@ -4909,7 +4908,7 @@ void Console::governor_directives() { // 0x00516DA0
     }
 
     parse_says(0, StringTemp, -1, -1);
-    NetMsgPrimary.pop("GOVERNORCONTROLDONE", 5000, 0, nullptr);
+    veh_battle_msg("GOVERNORCONTROLDONE", nullptr);
     diplo_unlock();
 }
 
@@ -4924,25 +4923,25 @@ void Console::use_time_bonus() {
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG67366 0x00517060
-        NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
+        veh_battle_msg("SIMULNO", nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
 // RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG67369 0x00517060
-        NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
+        veh_battle_msg("NOTIMEBONUSES", nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
 // RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG67371 0x00517060
-        NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
+        veh_battle_msg("NOBONUSATEND", nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
 // RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG67373 0x00517060
-        NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
+        veh_battle_msg("NOBONUSDONE", nullptr);
         return;
     }
     message_data(0x2306, 0, 0, 0, 0, 0);
@@ -5570,7 +5569,7 @@ int Console::on_key_click(int typed_char, int key_code) {
         }
 
         if (edit_lock() != 0 && (typed_char == 'v' || typed_char == 'a')) {
-            NetMsgPrimary.pop("PROTECTED", 5000, 0, 0);
+            veh_battle_msg("PROTECTED", 0);
         }
         if (edit_lock() == 0) {
             // Table 0x51B830/0x51B854, input typed_char - 0x41.
@@ -6200,7 +6199,7 @@ int Console::on_key_click(int typed_char, int key_code) {
                 wait(selected_vehicle_);
             }
         } else if (edit_lock() != 0) {
-            NetMsgPrimary.pop("PROTECTED", 5000, 0, 0);
+            veh_battle_msg("PROTECTED", 0);
         }
     }
 
@@ -6218,7 +6217,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             break;
         }
         if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0) {
-            NetMsgPrimary.pop("SIMULNOT", 5000, 0, 0);
+            veh_battle_msg("SIMULNOT", 0);
             MultiWindow.draw(0);
             break;
         }
@@ -6486,11 +6485,11 @@ direction_keys:
                             return 1;
                         }
                         if (not_my_turn() != 0) {
-                            NetMsgPrimary.pop("SIMULNO", 5000, 0, 0);
+                            veh_battle_msg("SIMULNO", 0);
                             return 1;
                         }
                         if (veh_ready(selected_vehicle_) == 0) {
-                            NetMsgPrimary.pop("UNITMOVED", 5000, 0, 0);
+                            veh_battle_msg("UNITMOVED", 0);
                             field_23BE4_ = 0;
                             return 1;
                         }
@@ -6692,7 +6691,7 @@ void Console::menu_proc(int command) {
             set_move(0);
         } else {
 // RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG68197 0x0051BC70
-            NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
+            veh_battle_msg("PROTECTED", nullptr);
         }
         break;
     case 0x201:
@@ -6770,7 +6769,7 @@ void Console::menu_proc(int command) {
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
 // RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG68244 0x0051BC70
-            NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
+            veh_battle_msg("PROTECTED", nullptr);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                      ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], 1);

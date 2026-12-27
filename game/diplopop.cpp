@@ -896,13 +896,7 @@ void DiploPop::release_modal() {
 // TRIED: the SEH __try/__finally frame and its per-object unwind-state byte; the layout arithmetic (0x004407B3-0x00440A21) is transcribed as algebraically-simplified named quantities rather than a literal register-by-register replay, so it matches the VALUES the original computes but not the register shuffling that produces them.
 void DiploPop::init() {
     Flic layout_flic;
-    time1_.stop();
-    time2_.stop();
-    hide();
-    GraphicWin::close();
-    counterpart_faction_ = -1;
-    field_20B0_ = 0;
-    field_2154_ = 1;
+    close();
 
     // The native temporary is a real Flic: init reads decoded_width(), then
     // its ordinary destructor closes the file and destroys Buffer/Palette.

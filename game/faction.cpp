@@ -2495,7 +2495,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
         parse_says(0, get_noun(faction_id_with), -1, -1);
         parse_says(1, get_adjective(faction_id_with), -1, -1);
 // RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG62914 0x0053CE10
-        NetMsgPrimary.pop("TIMETOLEAVE", 5000, 0, nullptr);
+        veh_battle_msg("TIMETOLEAVE", nullptr);
     }
 }
 
@@ -2794,15 +2794,15 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
 // RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG63041 0x0053E4C0
-        NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
+        veh_battle_msg("WITHSUNWAR", 0);
         break;
     case 1:
 // RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG63043 0x0053E4C0
-        NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
+        veh_battle_msg("WITHSUNNO", 0);
         break;
     case 0:
 // RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG63045 0x0053E4C0
-        NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
+        veh_battle_msg("WITHSUNYES", 0);
         break;
     default:
         break;
@@ -5157,13 +5157,6 @@ void __cdecl make_gift(int giver, int receiver) {
         PlayersData[receiver].diplo_patience[giver] -= 2;
         return;
     }
-
-    // WORKAROUND(inline): four dead two-if diplo_spend probes between the
-    // tech-gift exits and the energy offer give the image's EH topology (the
-    // three tech-gift exits tear down with a two-state chain, not five).
-    // Twelve until set_picture's picture_enabled read ClassList::num() (H1):
-    // then the three inlined cause_friction adds flip operand order; 11 and
-    // 13 are exact, 12 is not.
 
     if (mode == 5) {
         popup.start(PopupStartCaption, "OFFERENERGY", -1, nullptr, 0x100000);
@@ -9986,10 +9979,10 @@ int __cdecl commlink_attempter(int faction_id, int contact_flags) {
         parse_says(1, get_name(contact_flags), -1, -1);
         parse_says(2, get_noun(contact_flags), -1, -1);
         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << contact_flags)) == 0) {
-            NetMsgPrimary.pop("ERADICATED", 5000, 0, NULL);
+            veh_battle_msg("ERADICATED", NULL);
             return 1;
         }
-        NetMsgPrimary.pop("NOTMETYET", 5000, 0, NULL);
+        veh_battle_msg("NOTMETYET", NULL);
         return 1;
     }
 
@@ -10003,7 +9996,7 @@ int __cdecl commlink_attempter(int faction_id, int contact_flags) {
     const int local_faction = ConsoleGlobal.faction_id_;
     if (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) == 0 &&
         (NetDaemonNet.factions_waiting_mask() & (1u << local_faction)) != 0) {
-        NetMsgPrimary.pop("ALREADYDONE", 5000, 0, NULL);
+        veh_battle_msg("ALREADYDONE", NULL);
         return 1;
     }
 
@@ -10036,7 +10029,7 @@ void __cdecl commlink_attempt(int target_faction) {
         return;
     }
     if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
-        NetMsgPrimary.pop("SUNSPOTSNO", 5000, 0, NULL);
+        veh_battle_msg("SUNSPOTSNO", NULL);
         return;
     }
     if (Players[local_faction].rule_flags & RFLAG_ALIEN && Players[target_faction].rule_flags & RFLAG_ALIEN) {
@@ -10065,14 +10058,14 @@ void __cdecl commlink_attempt(int target_faction) {
             parse_says(0, get_title(target_faction), -1, -1);
             parse_says(1, get_name(target_faction), -1, -1);
             parse_num(0, target_faction);
-            NetMsgPrimary.pop("DIPLOCOMM", 5000, 0, NULL);
+            veh_battle_msg("DIPLOCOMM", NULL);
             return;
         }
         log_say("Commlink open channel", local_faction, target_faction, 0);
         if (NetDaemonNet.open_channel(local_faction, target_faction)) {
             parse_says(0, get_title(target_faction), -1, -1);
             parse_says(1, get_name(target_faction), -1, -1);
-            NetMsgPrimary.pop("NOCHANNEL", 5000, 0, NULL);
+            veh_battle_msg("NOCHANNEL", NULL);
             return;
         }
     }

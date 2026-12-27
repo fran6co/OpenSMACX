@@ -56,21 +56,7 @@ MCIVideo::MCIVideo() {
 // Stop and close the MCI device, clear the window/player state, and restore
 // wave output.
 void MCIVideo::close() {
-    if (mciId_ != 0) {
-        MCI_DGV_WINDOW_PARMS windowParams;
-        MCI_GENERIC_PARMS stopParams;
-        MCI_GENERIC_PARMS closeParams;
-        windowParams.nCmdShow = 0;
-        mciSendCommandA(mciId_, MCI_WINDOW, MCI_DGV_WINDOW_STATE,
-                       reinterpret_cast<DWORD_PTR>(&windowParams));
-        mciSendCommandA(mciId_, MCI_STOP, 0,
-                       reinterpret_cast<DWORD_PTR>(&stopParams));
-        mciSendCommandA(mciId_, MCI_CLOSE, 0,
-                       reinterpret_cast<DWORD_PTR>(&closeParams));
-        mciId_ = 0;
-        ActiveVideoPlayer = 0;
-        state_flags_ &= ~1u;
-    }
+    stop();
 
     mciId_ = 0;
     window_handle_ = 0;

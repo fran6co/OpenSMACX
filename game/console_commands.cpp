@@ -148,34 +148,34 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     int y = Vehs[vehicle_id].y;
     int faction_id = Vehs[vehicle_id].faction_id;
     if (VehPrototypes[Vehs[vehicle_id].proto_id].plan != PLAN_COLONIZATION) {
-        NetMsgPrimary.pop("NEEDCOLONISTS", 5000, 0, nullptr);
+        veh_battle_msg("NEEDCOLONISTS", nullptr);
         return;
     }
     if (is_ocean(x, y) != (get_triad(vehicle_id) == TRIAD_SEA)) {
-        NetMsgPrimary.pop("NOTINTRIAD", 5000, 0, nullptr);
+        veh_battle_msg("NOTINTRIAD", nullptr);
         return;
     }
     if ((bit_at(x, y) & BIT_FUNGUS) &&
         (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
-        NetMsgPrimary.pop("FUNGUSDANGUS", 5000, 0, nullptr);
+        veh_battle_msg("FUNGUSDANGUS", nullptr);
         return;
     }
     if (bit_at(x, y) & BIT_MONOLITH) {
-        NetMsgPrimary.pop("NOTONMONOLITH", 5000, 0, nullptr);
+        veh_battle_msg("NOTONMONOLITH", nullptr);
         return;
     }
     int base_id = base_at(x, y);
     if ((map_loc(x, y)->val3 & ~0x3F) > 0x40 && (map_loc(x, y)->climate & ~0x1F) >= 0x60 &&
         base_id < 0) {
-        NetMsgPrimary.pop("NOTONROCKY", 5000, 0, nullptr);
+        veh_battle_msg("NOTONROCKY", nullptr);
         return;
     }
     if (not_my_turn()) {
-        NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
+        veh_battle_msg("SIMULNO", nullptr);
         return;
     }
     if (!veh_ready(vehicle_id)) {
-        NetMsgPrimary.pop("UNITMOVED", 5000, 0, nullptr);
+        veh_battle_msg("UNITMOVED", nullptr);
         return;
     }
 
@@ -184,7 +184,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
             int x2 = wrap_map_x(x + VehMoveDeltaX[i]);
             int y2 = y + VehMoveDeltaY[i];
             if (on_map(x2, y2) && base_who(x2, y2) >= 0) {
-                NetMsgPrimary.pop("BASETOONEAR", 5000, 0, nullptr);
+                veh_battle_msg("BASETOONEAR", nullptr);
                 return;
             }
         }
@@ -199,9 +199,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
             parse_says(5, get_title(other_id), -1, -1);
             parse_says(6, get_name(other_id), -1, -1);
             if (has_treaty(faction_id, other_id, DTREATY_PACT)) {
-                NetMsgPrimary.pop((map_loc(x, y)->climate & ~0x1F) < 0x60 ? "TERRPACT2"
-                                                            : "TERRPACT",
-                                  5000, 0, nullptr);
+                veh_battle_msg((map_loc(x, y)->climate & ~0x1F) < 0x60 ? "TERRPACT2" : "TERRPACT", nullptr);
                 return;
             }
             if (has_treaty(faction_id, other_id, DTREATY_TREATY)) {
@@ -281,7 +279,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
 
     ambience(0xD1);
     if (not_my_turn()) {
-        NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
+        veh_battle_msg("SIMULNO", nullptr);
         if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
             ::draw_map(1);
         }
@@ -295,7 +293,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     }
     if (VehPrototypes[Vehs[vehicle_id].proto_id].plan != PLAN_COLONIZATION) {
         NetDaemonNet.unlock_veh();
-        NetMsgPrimary.pop("NEEDCOLONISTS", 5000, 0, nullptr);
+        veh_battle_msg("NEEDCOLONISTS", nullptr);
         if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
             ::draw_map(1);
         }
@@ -303,7 +301,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     }
     if (is_ocean(x, y) != (get_triad(vehicle_id) == TRIAD_SEA)) {
         NetDaemonNet.unlock_veh();
-        NetMsgPrimary.pop("NOTINTRIAD", 5000, 0, nullptr);
+        veh_battle_msg("NOTINTRIAD", nullptr);
         if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
             ::draw_map(1);
         }
@@ -312,7 +310,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     if ((bit_at(x, y) & BIT_FUNGUS) &&
         (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
         NetDaemonNet.unlock_veh();
-        NetMsgPrimary.pop("FUNGUSDANGUS", 5000, 0, nullptr);
+        veh_battle_msg("FUNGUSDANGUS", nullptr);
         if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
             ::draw_map(1);
         }
@@ -320,7 +318,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     }
     if (bit_at(x, y) & BIT_MONOLITH) {
         NetDaemonNet.unlock_veh();
-        NetMsgPrimary.pop("NOTONMONOLITH", 5000, 0, nullptr);
+        veh_battle_msg("NOTONMONOLITH", nullptr);
         if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
             ::draw_map(1);
         }
@@ -328,7 +326,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     }
     if (!veh_ready(vehicle_id)) {
         NetDaemonNet.unlock_veh();
-        NetMsgPrimary.pop("UNITMOVED", 5000, 0, nullptr);
+        veh_battle_msg("UNITMOVED", nullptr);
         if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
             ::draw_map(1);
         }
@@ -352,7 +350,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
         int y2 = y + VehMoveDeltaY[i];
         if (on_map(x2, y2) && base_who(x2, y2) >= 0) {
             NetDaemonNet.unlock_veh();
-            NetMsgPrimary.pop("BASETOONEAR", 5000, 0, nullptr);
+            veh_battle_msg("BASETOONEAR", nullptr);
             if (GameDataStateStorage.fields_.game_preferences_ & 0x200) {
                 ::draw_map(1);
             }
@@ -378,7 +376,7 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     parse_says(0, Bases[base_id].name_string, -1, -1);
     parse_num(0, GameDataStateStorage.fields_.mission_year_current_);
     if (IsMultiplayerNet) {
-        NetMsgPrimary.pop("BASEFOUNDED", 5000, 0, nullptr);
+        veh_battle_msg("BASEFOUNDED", nullptr);
     } else if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
         popp(ScriptPopupFile, "BASEFOUNDED", 0,
              (map_loc(x, y)->climate & ~0x1F) < 0x60 ? "seabas_sm.pcx" : "al_col_sm.pcx",
@@ -459,11 +457,11 @@ void Console::unload(int veh_id) {
     }
     NetDaemonNet.unlock_veh();
     if (flags == 0) {
-        NetMsgPrimary.pop("UNLOADNO", 0x1388, 0, nullptr);
+        veh_battle_msg("UNLOADNO", nullptr);
         return;
     }
     if ((flags & 2) == 0) {
-        NetMsgPrimary.pop("UNLOADNEXT", 0x1388, 0, nullptr);
+        veh_battle_msg("UNLOADNEXT", nullptr);
         return;
     }
     field_23BE4_ = 0;
@@ -939,7 +937,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
             (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating >= 0 &&
              Vehs[vehicle_id].proto_id != 0xF)) {
             NetDaemonNet.unlock_veh();
-            NetMsgPrimary.pop("CANTGIVE", 5000, 0, nullptr);
+            veh_battle_msg("CANTGIVE", nullptr);
             return;
         }
         recipient_faction = 0;
@@ -948,7 +946,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
     if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR &&
         base_who(x, y) < 0 && (bit_at(x, y) & BIT_AIRBASE) == 0) {
         NetDaemonNet.unlock_veh();
-        NetMsgPrimary.pop("CANTGIVEAIR", 5000, 0, nullptr);
+        veh_battle_msg("CANTGIVEAIR", nullptr);
         return;
     }
 
@@ -1019,7 +1017,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
 
 void Console::disband(int veh_id) {
     if ((Vehs[veh_id].flags & 0x20) && !(GameDataStateStorage.fields_.game_state_ & 0x40)) {
-        NetMsgPrimary.pop("DISBANDOBJ", 5000, 0, nullptr);
+        veh_battle_msg("DISBANDOBJ", nullptr);
         return;
     }
 
@@ -1192,7 +1190,7 @@ activate:
     if (Vehs[vehicle].faction_id != faction_id_) return;
     log_say("Activate AWAKEN", vehicle, Vehs[vehicle].x, Vehs[vehicle].y);
     if (veh_jail(vehicle)) {
-        NetMsgPrimary.pop("INJAIL", 5000, 0, nullptr);
+        veh_battle_msg("INJAIL", nullptr);
         return;
     }
     if (IsMultiplayerNet && veh_selectable(vehicle) && !Vehs[vehicle].order &&
@@ -1208,7 +1206,7 @@ activate:
                 (IsMultiplayerNet && (ConsoleControlTurnActive ||
                  NetDaemonNet.automated_lock_active_))) {
                 if (IsMultiplayerNet)
-                    NetMsgPrimary.pop("ALREADYMOVED", 5000, 0, nullptr);
+                    veh_battle_msg("ALREADYMOVED", nullptr);
                 else
                     popv(ScriptPopupFile, "ALREADYMOVED", vehicle, 0);
             } else if (popv(ScriptPopupFile, "ALREADYMOVED2", vehicle, 0)) {
@@ -1833,25 +1831,25 @@ void Console::oblit(int vehicle_id) { // 0x004D5D30
     const int y = Vehs[vehicle_id].y;
 
     if (not_my_turn()) {
-        NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
+        veh_battle_msg("SIMULNO", nullptr);
         return;
     }
     if (!veh_ready(vehicle_id)) {
-        NetMsgPrimary.pop("UNITMOVED", 5000, 0, nullptr);
+        veh_battle_msg("UNITMOVED", nullptr);
         return;
     }
 
     int base_id = base_at(x, y);
     if (base_id < 0) {
-        NetMsgPrimary.pop("OBLITNOBASE", 5000, 0, nullptr);
+        veh_battle_msg("OBLITNOBASE", nullptr);
         return;
     }
     if (Bases[base_id].faction_id_current != faction_id) {
-        NetMsgPrimary.pop("OBLITNOTYOURS", 5000, 0, nullptr);
+        veh_battle_msg("OBLITNOTYOURS", nullptr);
         return;
     }
     if (is_objective(base_id)) {
-        NetMsgPrimary.pop("OBLITNOTOBJECTIVE", 5000, 0, nullptr);
+        veh_battle_msg("OBLITNOTOBJECTIVE", nullptr);
         return;
     }
 
@@ -2454,16 +2452,16 @@ void Console::road_to(int veh_id, int cursor_mode) {
     const Veh &vehicle = Vehs[veh_id];
     const int prototype_id = Vehs[veh_id].proto_id;
     if (VehPrototypes[prototype_id].plan != 9) {
-        NetMsgPrimary.pop("NEEDTERRAFORMERS", 5000, 0, 0);
+        veh_battle_msg("NEEDTERRAFORMERS", 0);
         return;
     }
     if (Chassis[VehPrototypes[prototype_id].chassis_id].triad != TRIAD_LAND) {
-        NetMsgPrimary.pop("NOTINTRIAD", 5000, 0, 0);
+        veh_battle_msg("NOTINTRIAD", 0);
         return;
     }
     const Map &tile = MapTiles[vehicle.y * MapLongitude + (vehicle.x >> 1)];
     if ((tile.climate & ~0x1F) < 0x60) {
-        NetMsgPrimary.pop("NOTINOCEAN", 5000, 0, 0);
+        veh_battle_msg("NOTINOCEAN", 0);
         return;
     }
     if (cursor_mode != 0x1C ||
@@ -2505,10 +2503,10 @@ void Console::designate(int veh_id) {
             int16_t proto = Vehs[veh_id].proto_id;
             parse_says(0, VehPrototypes[proto].veh_name, -1, -1);
             if ((Vehs[veh_id].state & 0x80) != 0) {
-                NetMsgPrimary.pop("DESIGNATED", 5000, 0, 0);
+                veh_battle_msg("DESIGNATED", 0);
                 return;
             }
-            NetMsgPrimary.pop("UNDESIGNATED", 5000, 0, 0);
+            veh_battle_msg("UNDESIGNATED", 0);
         }
     }
 }
@@ -2833,7 +2831,7 @@ void Console::set_bombing_run(int veh_id, int x_coord, int y_coord) {
     // faction, no bombing run.
     if (base_id < 0 ||
         (has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, DTREATY_VENDETTA)) == 0) {
-        NetMsgPrimary.pop("NOBOMB", 5000, 0, 0);
+        veh_battle_msg("NOBOMB", 0);
         return;
     }
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
@@ -2865,7 +2863,7 @@ void Console::set_road_to(int veh_id, int x_coord, int y_coord, int order) {
 
     const int target_index = MapLongitude * y_coord + (x_coord >> 1);
     if ((MapTiles[target_index].climate & ~0x1F) < 0x60) {
-        NetMsgPrimary.pop("NOTINOCEAN", 5000, 0, 0);
+        veh_battle_msg("NOTINOCEAN", 0);
         return;
     }
     if (MapTiles[target_index].region !=
@@ -2938,7 +2936,7 @@ void Console::convoy(int veh_id) {
     const int home_base_id = Vehs[veh_id].home_base_id;
     if (home_base_id >= 0) {
         if (can_convoy(Vehs[veh_id].x, Vehs[veh_id].y) == 0) {
-            NetMsgPrimary.pop("CANTCONVOY", 5000, 0, 0);
+            veh_battle_msg("CANTCONVOY", 0);
             NetDaemonNet.unlock_veh();
             return;
         }
@@ -2974,18 +2972,18 @@ void Console::convoy(int veh_id) {
 void Console::arty(int vehicle) {
     if (!can_arty(Vehs[vehicle].proto_id, 1)) return;
     if (not_my_turn()) {
-        NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
+        veh_battle_msg("SIMULNO", nullptr);
         return;
     }
     if (!veh_ready(vehicle)) {
-        NetMsgPrimary.pop("UNITMOVED", 5000, 0, nullptr);
+        veh_battle_msg("UNITMOVED", nullptr);
         return;
     }
     Map *const tile = map_loc(Vehs[vehicle].x, Vehs[vehicle].y);
     if ((tile->climate & ~0x1F) < 0x60 &&
         Chassis[VehPrototypes[Vehs[vehicle].proto_id].chassis_id].triad != 1 &&
         base_who(Vehs[vehicle].x, Vehs[vehicle].y) < 0) {
-        NetMsgPrimary.pop("SEAARTY", 5000, 0, nullptr);
+        veh_battle_msg("SEAARTY", nullptr);
         return;
     }
     ConsoleGlobal.cursor_on(10, static_cast<int>(Rules.artillery_max_rng));
@@ -3182,17 +3180,17 @@ void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x1000)) {
-        NetMsgPrimary.pop("EDITORNET", 5000, 0, nullptr);
+        veh_battle_msg("EDITORNET", nullptr);
         return;
     }
     if (!(GameDataStateStorage.fields_.game_state_ & 0x60) && !X_pop("SCENEDITOR", nullptr)) return;
     GameDataStateStorage.fields_.game_state_ = (GameDataStateStorage.fields_.game_state_ ^ 0x40) | 0x20;
     if (GameDataStateStorage.fields_.game_rules_ & 0x400) auto_save();
     if (GameDataStateStorage.fields_.game_state_ & 0x40) {
-        NetMsgPrimary.pop("EDITORON", 5000, 0, nullptr);
+        veh_battle_msg("EDITORON", nullptr);
         GameDataStateStorage.fields_.game_state_ |= 0x80;
     } else {
-        NetMsgPrimary.pop("EDITOROFF", 5000, 0, nullptr);
+        veh_battle_msg("EDITOROFF", nullptr);
         GameDataStateStorage.fields_.game_state_ &= ~0x80u;
     }
     if (((GameDataStateStorage.fields_.game_state_ & 0x80) != 0 &&
@@ -3236,7 +3234,7 @@ static inline const char *editor_who_title() {
 }
 
 static inline void editor_message(char *label) {
-    NetMsgPrimary.pop(label, 5000, 0, nullptr);
+    veh_battle_msg(label, nullptr);
 }
 
 // RECOVERY_LITERAL: v1 0x00688F6C 0x00688F76 $SG66398 0x004D9B0F
@@ -6419,7 +6417,7 @@ void Console::corner_the_market() { // 0x004E2000
         }
     }
     if (hq_base_id < 0) {
-        NetMsgPrimary.pop("CORNERNOHQ", 5000, 0, nullptr);
+        veh_battle_msg("CORNERNOHQ", nullptr);
         return;
     }
 
@@ -6430,13 +6428,13 @@ void Console::corner_the_market() { // 0x004E2000
 
     if (PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_) {
         parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN])));
-        NetMsgPrimary.pop("CORNERALREADY", 5000, 0, nullptr);
+        veh_battle_msg("CORNERALREADY", nullptr);
         goto shared_return;
     }
 
     if (PlayersData[faction_id].energy_reserves < amount) {
         parse_num(1, PlayersData[faction_id].energy_reserves);
-        NetMsgPrimary.pop("CORNERNOTYET", 5000, 0, nullptr);
+        veh_battle_msg("CORNERNOTYET", nullptr);
         return;
     }
 

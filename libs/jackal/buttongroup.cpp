@@ -34,12 +34,7 @@ Return Value: this
 Status: Complete
 */
 ButtonGroup::ButtonGroup() {
-    count_ = 0;
-    group_id_ = 0;
-    suppress_notify_ = 0;
-    for (int i = 0; i < 32; i++) {
-        buttons_[i] = 0;
-    }
+    close();
 }
 
 /*

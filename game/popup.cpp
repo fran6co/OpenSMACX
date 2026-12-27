@@ -346,7 +346,7 @@ int __cdecl veh_sprite_click(int veh_id) {
         return 1;
     }
     if (veh_jail(veh_id) != 0) {
-        NetMsgPrimary.pop("INJAIL", 5000, 0, 0);
+        veh_battle_msg("INJAIL", 0);
         return 0;
     }
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) == 0) {
@@ -381,7 +381,7 @@ int __cdecl veh_sprite_double_click(int veh_id) {
         return 1;
     }
     if (veh_jail(veh_id) != 0) {
-        NetMsgPrimary.pop("INJAIL", 5000, 0, 0);
+        veh_battle_msg("INJAIL", 0);
         return 0;
     }
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {

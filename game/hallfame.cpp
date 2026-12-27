@@ -493,9 +493,7 @@ void FameWin::on_redraw() {
 // symbol    ?on_key_click@FameWin@@UAEHHH@Z
 int FameWin::on_key_click(int, int code) {
   if ((code > 0x2F && code < 0x5B) || code == 0x1B || code == 0xD) {
-    buffer1_.close();
-    release_modal();
-    GraphicWin::close();
+    close();
   }
   return 1;
 }
@@ -522,9 +520,7 @@ void FameWin::on_left_click(int x, int y) {
 // symbol    ?on_button_clicked@FameWin@@UAEXH@Z
 void FameWin::on_button_clicked(int button_id) {
   if (button_id == 0x7B8) {
-    buffer1_.close();
-    release_modal();
-    GraphicWin::close();
+    close();
     return;
   }
   button_id -= 0x8AE;

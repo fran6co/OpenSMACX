@@ -258,11 +258,7 @@ Status: Source-owned member body; behavior retained, exactness not measured
 int CheckBox::item(char *text, int id, int state) {
     if (text == 0) return 3;
     const int position = item_list_.num();
-    if (state != 0) {
-        selected_position_ |= 1u << static_cast<uint32_t>(position);
-    } else {
-        selected_position_ &= ~(1u << static_cast<uint32_t>(position));
-    }
+    set_state_pos(position, state);
     StringList &items = item_list_;
     return items.add(text, id) != 0 ? 4 : 0;
 }

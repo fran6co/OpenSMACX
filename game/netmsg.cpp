@@ -139,11 +139,7 @@ void __cdecl NetMsg::timer_daemon(int token) {
 // Win's recovered slot-44 declaration makes this a virtual override in the
 // current class model; the original catalogue spelling is retained above.
 void NetMsg::on_button_clicked(int) {
-    if (is_showing_) {
-        is_showing_ = 0;
-        timer_.close();
-        Popup::hide();
-    }
+    close();
 }
 
 /*

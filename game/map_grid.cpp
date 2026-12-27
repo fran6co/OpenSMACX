@@ -473,10 +473,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
         if (was_water != is_water) {
             map_loc(x, y)->bit &= 0x7E1377A3u;
             for (int i = 1; i < 8; i++) {
-                if (i != 0) {
-                    Map *tile = map_loc(x, y);
-                    tile->visible[i] = tile->bit;
-                }
+                synch_bit(x, y, i);
             }
             if (GameDataStateStorage.fields_.turn_current_num_ != 0 &&
                 WorldClimateSkipTerritoryReset == 0) {

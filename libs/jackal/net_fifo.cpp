@@ -26,17 +26,7 @@ NetFifo::NetFifo() {
 // RECOVERY_BINDING: v1 {"evidence": ["pinned span 0x006339E0-0x00633A42", "NetFifo is a 0x24-byte embedded member at Net+0xE8/+0x10C/+0x130", "original instructions inline the same lock/drain/reset/unlock sequence as close before DeleteCriticalSection", "the typed destructor retains that sequence directly; the original instructions do not establish how the source factored the shared cleanup"], "reason": "The original full destructor belongs to the real NetFifo owner: it drains the queue under its lock, resets the queue, unlocks, then destroys the lock."}
 NetFifo::~NetFifo() {
 
-  EnterCriticalSection(&lock_);
-  while (head_ != 0) {
-    NetFifoNode *next = head_->next_;
-    free_if_set(head_->data_);
-    head_->data_ = 0;
-    free_if_set(head_);
-    head_ = next;
-  }
-  tail_ = 0;
-  count_ = 0;
-  LeaveCriticalSection(&lock_);
+  close();
     DeleteCriticalSection(&lock_);
 }
 

@@ -229,25 +229,13 @@ Buffer::Buffer() {
     // gets the process default; the other three start unset. Each slot's
     // shadow color defaults to -1, the value the drawing code tests for.
     fonts_[0] = FontDefault;
-    text_parameters_[0][0] = 0;
-    text_parameters_[1][0] = -1;
-    text_parameters_[2][0] = 2;
-    text_parameters_[3][0] = 2;
+    set_text_color(0, -1, 2, 2);
     fonts_[1] = nullptr;
-    text_parameters_[0][1] = -1;
-    text_parameters_[1][1] = -1;
-    text_parameters_[2][1] = 2;
-    text_parameters_[3][1] = 2;
+    set_text_color2(-1, -1, 2, 2);
     fonts_[2] = nullptr;
-    text_parameters_[0][2] = -1;
-    text_parameters_[1][2] = -1;
-    text_parameters_[2][2] = 2;
-    text_parameters_[3][2] = 2;
+    set_text_color3(-1, -1, 2, 2);
     fonts_[3] = nullptr;
-    text_parameters_[0][3] = -1;
-    text_parameters_[1][3] = -1;
-    text_parameters_[2][3] = 2;
-    text_parameters_[3][3] = 2;
+    set_text_color_hyper(-1, -1, 2, 2);
     has_palette_ = 0;
     field_580_ = 0;
     clip_region_ = nullptr;
@@ -454,25 +442,13 @@ void Buffer::close() {
     // Initialize the four parameter columns in the original store order.
     // Shadow offsets default to 2; the first foreground value is zero and
     // the other foreground/shadow-color values use the -1 sentinel.
-    text_parameters_[0][0] = 0;
-    text_parameters_[1][0] = 0xFFFFFFFFU;
-    text_parameters_[2][0] = 2;
-    text_parameters_[3][0] = 2;
+    set_text_color(0, -1, 2, 2);
     fonts_[1] = nullptr;
-    text_parameters_[0][1] = 0xFFFFFFFFU;
-    text_parameters_[1][1] = 0xFFFFFFFFU;
-    text_parameters_[2][1] = 2;
-    text_parameters_[3][1] = 2;
+    set_text_color2(-1, -1, 2, 2);
     fonts_[2] = nullptr;
-    text_parameters_[0][2] = 0xFFFFFFFFU;
-    text_parameters_[1][2] = 0xFFFFFFFFU;
-    text_parameters_[2][2] = 2;
-    text_parameters_[3][2] = 2;
+    set_text_color3(-1, -1, 2, 2);
     fonts_[3] = nullptr;
-    text_parameters_[0][3] = 0xFFFFFFFFU;
-    text_parameters_[1][3] = 0xFFFFFFFFU;
-    text_parameters_[2][3] = 2;
-    text_parameters_[3][3] = 2;
+    set_text_color_hyper(-1, -1, 2, 2);
     palette_ = nullptr;
     init_flags_ = 0;
 }

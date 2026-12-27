@@ -89,9 +89,7 @@ BOOL Strings::init(size_t mem_size) {
     // bytes precede alignment padding and the independently used labels keys.
     // RECOVERY_LITERAL: v1 0x006971FC 0x00697202 $SG44170 0x006168F0
     LPCSTR input = "-Nil-";
-    size_t len = strlen(input) + 1;
-    LPSTR table_addr = LPSTR(Heap::get(len));
-    strcpy(table_addr, input);
+    put(input);
     is_populated_ = true;
     return false; // successful
 }

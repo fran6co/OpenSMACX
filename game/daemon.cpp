@@ -392,8 +392,7 @@ Purpose: Initialize the 24 deletion records and the current owner. The image
 DeletionList::DeletionList() {
     current_owner_ = 0;
     for (int slot = 0; slot < 24; ++slot) {
-        records_[slot].acknowledgements_ = 0xFF;
-        records_[slot].count_ = 0;
+        clear(slot);
     }
 }
 
@@ -534,8 +533,7 @@ int DeletionList::add_deletion(int veh_id) {
     int slot = find_owner_slot(current_owner_);
     if (slot < 0) {
         slot = find_free_slot();
-        records_[slot].acknowledgements_ = 0xFF;
-        records_[slot].count_ = 0;
+        clear(slot);
         records_[slot].owner_ = current_owner_;
         records_[slot].acknowledgements_ = 0;
     }
@@ -2785,7 +2783,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
                     await_synch();
                 }
                 unlock_veh();
-                NetMsgPrimary.pop("GLOBALFAILED", 5000, 0, nullptr);
+                veh_battle_msg("GLOBALFAILED", nullptr);
                 return 0;
             }
         } else if (base_id >= 0 && Bases[base_id].population_size <= 1
@@ -5046,7 +5044,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             parse_says(2, get_noun(GameDataStateStorage.fields_.net_turn_faction_), -1, -1);
             parse_says(3, get_player_name(who_2_pid(GameDataStateStorage.fields_.net_turn_faction_)),
                        -1, -1);
-            NetMsgPrimary.pop("SIMULWHOSE", 5000, 0, 0);
+            veh_battle_msg("SIMULWHOSE", 0);
         }
         break;
     }
@@ -5101,7 +5099,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                         parse_says(3, process_slots_[named_slot].name_, -1, -1);
                     }
                 }
-                NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);
+                veh_battle_msg("SLOWPOKE", 0);
                 break;
             }
         }
@@ -5136,7 +5134,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                                     parse_says(3, process_slots_[named_slot].name_, -1, -1);
                                 }
                             }
-                            NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);
+                            veh_battle_msg("SLOWPOKE", 0);
                             break;
                         }
                     }
@@ -5244,8 +5242,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         MultiWindow.GraphicWin::redraw();
         parse_says(0, get_player_name(sender_id), -1, -1);
         parse_num(0, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].extra);
-        NetMsgPrimary.pop(faction == ConsoleGlobal.faction_id_ ? "WEBONUSED" : "HEBONUSED",
-                          5000, 0, 0);
+        veh_battle_msg(faction == ConsoleGlobal.faction_id_ ? "WEBONUSED" : "HEBONUSED", 0);
         break;
     }
 
@@ -5538,7 +5535,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         parse_say(1, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].name,
                   -1, -1);
         if (who == ConsoleGlobal.faction_id_) {
-            NetMsgPrimary.pop("WECHANGEDTIME", 5000, 0, 0);
+            veh_battle_msg("WECHANGEDTIME", 0);
             break;
         }
         parse_num(0, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].turn);
@@ -5551,7 +5548,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         says("HECHANGEDTIME");
         say_num(GameDataStateStorage.fields_.time_controls_selection_ != 0);
         log_say("He Changed:", StringTemp, 0, 0, 0);
-        NetMsgPrimary.pop(StringTemp, 5000, 0, 0);
+        veh_battle_msg(StringTemp, 0);
         break;
     }
 
@@ -5896,7 +5893,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         parse_says(0, get_title(packet->faction_), -1, -1);
         parse_says(1, get_name(packet->faction_), -1, -1);
-        NetMsgPrimary.pop("DIPLOCLOSE", 5000, 0, 0);
+        veh_battle_msg("DIPLOCLOSE", 0);
         break;
 
     case 0x1502:
@@ -5918,10 +5915,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         parse_says(1, get_name(packet->faction_), -1, -1);
         switch (packet->payload_10_) {
         case 0:
-            NetMsgPrimary.pop("DIPLOREFUSE", 5000, 0, 0);
+            veh_battle_msg("DIPLOREFUSE", 0);
             break;
         case 1:
-            NetMsgPrimary.pop("DIPLOREFUSE1", 5000, 0, 0);
+            veh_battle_msg("DIPLOREFUSE1", 0);
             break;
         }
         break;
@@ -5933,10 +5930,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         parse_says(1, get_name(packet->faction_), -1, -1);
         switch (packet->payload_10_) {
         case 0:
-            NetMsgPrimary.pop("DIPLOBUSY", 5000, 0, 0);
+            veh_battle_msg("DIPLOBUSY", 0);
             break;
         case 1:
-            NetMsgPrimary.pop("DIPLOBUSY1", 5000, 0, 0);
+            veh_battle_msg("DIPLOBUSY1", 0);
             break;
         }
         break;
@@ -6005,7 +6002,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         parse_says(0, get_title(packet->faction_), -1, -1);
         parse_says(1, get_name(packet->faction_), -1, -1);
         parse_says(2, get_noun(packet->faction_), -1, -1);
-        NetMsgPrimary.pop("VENDETTAWARNING", 5000, 0, 0);
+        veh_battle_msg("VENDETTAWARNING", 0);
         break;
 
     case 0x4E01:

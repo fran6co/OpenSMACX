@@ -313,10 +313,7 @@ int CaviarData::init(char *name) {
     if (name == 0) {
         return 0x10;
     }
-    if (record_) {
-        caviar_free_record(record_);
-        record_ = 0;
-    }
+    close();
     int fd = ::open(name, 0x8000);
     fileDescriptor_ = fd;
     if (fd == -1) {

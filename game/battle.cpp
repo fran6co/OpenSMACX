@@ -340,8 +340,7 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
 
     const int proto_id = Vehs[veh_id].proto_id;
     const int bust_level =
-        VehPrototypes[proto_id].plan == PLAN_PLANET_BUSTER
-            ? VehPrototypes[proto_id].reactor_id : 0;
+        planet_buster2(proto_id);
     // Native indexes the parallel pattern-count table at 0x66F8C4. Its
     // values are the radius cardinalities 1,9,25,... used by RadiusOffsetX/Y.
     const int weapon_count = RadiusRange[bust_level];

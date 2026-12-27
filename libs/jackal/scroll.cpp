@@ -892,10 +892,7 @@ Status: Complete
 */
 void Scroll::set_border_color(int color) {
     border_color_ = color;
-    set_rectangle_dimensions(&thumb_rect_, 0, 0, bar_thickness_, bar_thickness_);
-    if (border_color_ != -1) {
-        expand_rect(&thumb_rect_, -1, -1);
-    }
+    set_thumb_rect();
 }
 
 // BODY IN win.h, as `MEASURED inline`.

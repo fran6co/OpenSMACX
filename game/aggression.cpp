@@ -124,12 +124,12 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
         parse_says(3, get_title(faction_id), -1, -1);
         parse_says(4, get_name(faction_id), -1, -1);
         parse_says(5, get_noun(faction_id), -1, -1);
-        NetMsgPrimary.pop("INCITED", 0x1388, 0, nullptr);
+        veh_battle_msg("INCITED", nullptr);
     } else if (IsMultiplayerNet && partner_id == ConsoleGlobal.faction_id_ && (human & (1 << faction_id))) {
         parse_says(0, get_title(faction_id), -1, -1);
         parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, get_noun(faction_id), -1, -1);
-        NetMsgPrimary.pop("VENDETTAWARNING", 0x1388, 0, nullptr);
+        veh_battle_msg("VENDETTAWARNING", nullptr);
     }
     PlayersData[partner_id].loan_balance[faction_id] = 0;
     uint32_t treaty_flags = PlayersData[faction_id].diplo_treaties[partner_id];
@@ -303,7 +303,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         say_tech(StringTemp, cost, 0);
         parse_says(1, StringTemp, -1, -1);
 // RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62333 0x0050C340
-        NetMsgPrimary.pop("STOLETECH", 5000, 0, NULL);
+        veh_battle_msg("STOLETECH", NULL);
     }
 
     tech_achieved(faction_id, cost, faction_id_with, 0);
@@ -471,9 +471,9 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                 set_fac(FAC_HEADQUARTERS, base_id, 0);
                 if (faction_id_def != ConsoleGlobal.faction_id_) {
                     parse_says(2, get_noun(faction_id_def), -1, -1);
-                    NetMsgPrimary.pop("ESCAPED", 5000, 0, 0);
+                    veh_battle_msg("ESCAPED", 0);
                 } else if (IsMultiplayerNet) {
-                    NetMsgPrimary.pop("ESCAPED2", 5000, 0, 0);
+                    veh_battle_msg("ESCAPED2", 0);
                 }
                 if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def))) {
                     base_reset(best_base, 0);

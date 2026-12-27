@@ -236,20 +236,7 @@ Status: Complete
 */
 int Flic::init(Buffer *buffer, char *file_name, int x, int y,
                int transparent) {
-    FILE *file = file_;
-    origin_x_ = 0;
-    origin_y_ = 0;
-    decoder_flags_ = 0;
-    frame_ = 0;
-    destination_buffer_ = nullptr;
-    transparent_index_ = 0;
-    palette_offset_ = 0;
-    decoded_width_ = 0;
-    decoded_height_ = 0;
-    if (file) {
-        fclose(file);
-        file_ = nullptr;
-    }
+    close();
 
     if (file_name == nullptr) {
         return 0x10;
@@ -1000,12 +987,7 @@ void Flic::decode_chunk(DataChunk *chunk) {
             decode_byte_run_trans();
             break;
         case 0xd: {
-            set_rectangle_dimensions(&update_rect_, origin_x_, origin_y_,
-                                     decoded_width_, decoded_height_);
-            if (transparent_index_ != 0) {
-                background_buffer_.copy(destination_buffer_, 0, 0, origin_x_, origin_y_,
-                             decoded_width_, decoded_height_);
-            }
+            decode_black_trans();
             break;
         }
         case 0x10:
@@ -1030,10 +1012,7 @@ skip:
             decode_byte_run();
             break;
         case 0xd: {
-            set_rectangle_dimensions(&update_rect_, origin_x_, origin_y_,
-                                     decoded_width_, decoded_height_);
-            destination_buffer_->fill(origin_x_, origin_y_, decoded_width_,
-                           decoded_height_, 0);
+            fill();
             break;
         }
         case 0x10:

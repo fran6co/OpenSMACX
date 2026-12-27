@@ -2100,8 +2100,8 @@ void __cdecl world_polar_caps() {
     // and calls rand() rather than rnd(). The helper's canonical body is in
     // map_altitude.cpp, outside this caller TU.
     for (int x = 0; x < MapLongitudeBounds; x += 2) {
-        alt_put_detail(x, 0, AltNatural[3]);
-        alt_put_detail(x + 1, MapLatitudeBounds - 1, AltNatural[3]);
+        world_alt_put_detail(x, 0);
+        world_alt_put_detail(x + 1, MapLatitudeBounds - 1);
     }
     for (int i = 0; i < MapLongitudeBounds / 16; i++) {
         // rnd(MapLongitude, NULL)'s own body (0x00579770): the image has no
@@ -2113,28 +2113,28 @@ void __cdecl world_polar_caps() {
         } else {
             x_rand = rand() % seed;
         }
-        alt_put_detail(x_rand * 2, 0, AltNatural[3]);
+        world_alt_put_detail(x_rand * 2, 0);
         seed = MapLongitudeBounds / 2;
         if (seed - 1 <= 0) {
             x_rand = 0;
         } else {
             x_rand = rand() % seed;
         }
-        alt_put_detail(x_rand * 2 + 1, 1, AltNatural[3]);
+        world_alt_put_detail(x_rand * 2 + 1, 1);
         seed = MapLongitudeBounds / 2;
         if (seed - 1 <= 0) {
             x_rand = 0;
         } else {
             x_rand = rand() % seed;
         }
-        alt_put_detail(x_rand * 2 + 1, MapLatitudeBounds - 1, AltNatural[3]);
+        world_alt_put_detail(x_rand * 2 + 1, MapLatitudeBounds - 1);
         seed = MapLongitudeBounds / 2;
         if (seed - 1 <= 0) {
             x_rand = 0;
         } else {
             x_rand = rand() % seed;
         }
-        alt_put_detail(x_rand * 2, MapLatitudeBounds - 2, AltNatural[3]);
+        world_alt_put_detail(x_rand * 2, MapLatitudeBounds - 2);
     }
 }
 

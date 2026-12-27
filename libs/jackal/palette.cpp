@@ -244,10 +244,7 @@ Palette::~Palette() { close(); }
 Palette &Palette::operator=(const Palette &src) {
     memcpy(entries_, src.entries_, sizeof(entries_));
 
-    seed_ = 0;
-    while (seed_ == 0) {
-        seed_ = random(0, 0xffff);
-    }
+    reseed();
 
     return *this;
 }

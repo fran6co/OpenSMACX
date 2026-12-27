@@ -1665,10 +1665,7 @@ void StatusWin::activate_shown() {
 void StatusWin::on_left_click(int x, int y) {
     if (fInOnClick_ == 0) {
         ConsoleInfoWin.reset();
-        if (battle_report_shown_ != 0) {
-            battle_report_shown_ = 0;
-            g_BattleWin.release_iface_mode();
-        }
+        reset();
         TutWinBaseWindow.cancel_zoom_wait();
 
         int veh_id;

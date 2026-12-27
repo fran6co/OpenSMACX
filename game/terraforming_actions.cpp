@@ -549,7 +549,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
             && base_id >= 0 && Bases[base_id].faction_id_current == faction) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
 // RECOVERY_LITERAL: v1 0x00687B80 0x00687B8D $SG64373 0x004C9B00
-            NetMsgPrimary.pop("BOREHOLEMINE", 5000, 0, 0);
+            veh_battle_msg("BOREHOLEMINE", 0);
         }
     }
 
@@ -567,7 +567,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
                 parse_says(0, Bases[near_base].name_string, -1, -1);
                 parse_num(0, Rules.minerals_harvesting_forest);
 // RECOVERY_LITERAL: v1 0x00687B90 0x00687B9E $SG64379 0x004C9B00
-                NetMsgPrimary.pop("HARVESTFOREST", 5000, 0, 0);
+                veh_battle_msg("HARVESTFOREST", 0);
             }
             TutWinBaseWindow.check_base(near_base);
         }
@@ -589,10 +589,10 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
             parse_says(1, get_adjective(faction), -1, -1);
             if (faction == ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x00687BA0 0x00687BAA $SG64387 0x004C9B00
-                NetMsgPrimary.pop("TERRAMINE", 5000, 0, 0);
+                veh_battle_msg("TERRAMINE", 0);
             } else {
 // RECOVERY_LITERAL: v1 0x00687BAC 0x00687BB7 $SG64389 0x004C9B00
-                NetMsgPrimary.pop("TERRAYOURS", 5000, 0, 0);
+                veh_battle_msg("TERRAYOURS", 0);
             }
         }
         // BUG IN THE ORIGINAL (see above): gates on the local player's slot,
@@ -602,10 +602,10 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
             parse_says(1, get_adjective(faction), -1, -1);
             if (faction == ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x00687BB8 0x00687BC2 $SG64392 0x004C9B00
-                NetMsgPrimary.pop("DROWNMINE", 5000, 0, 0);
+                veh_battle_msg("DROWNMINE", 0);
             } else {
 // RECOVERY_LITERAL: v1 0x00687BC4 0x00687BCF $SG64394 0x004C9B00
-                NetMsgPrimary.pop("DROWNYOURS", 5000, 0, 0);
+                veh_battle_msg("DROWNYOURS", 0);
             }
         }
     }
@@ -761,7 +761,7 @@ void __cdecl action_staple(int base_id) {
             GenderDefault = Players[Bases[base_id].faction_id_current].is_leader_female;
             parse_says(2, Players[Bases[base_id].faction_id_current].name_leader, -1, -1);
 // RECOVERY_LITERAL: v1 0x00687D04 0x00687D14 $SG64468 0x004CA7F0
-            NetMsgPrimary.pop("NERVESTAPLETHEM", 5000, 0, 0);
+            veh_battle_msg("NERVESTAPLETHEM", 0);
         }
     }
     // Failed attempts and foreign bases still report the atrocity.
@@ -787,7 +787,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
         }
         if (rnd(2, "ACTIONDESTROY")) {
             if (faction_id == ConsoleGlobal.faction_id_) {
-                NetMsgPrimary.pop("ARTYBOMBFAILED", 5000, 0, 0);
+                veh_battle_msg("ARTYBOMBFAILED", 0);
             }
             return;
         }
@@ -823,7 +823,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
         && !rnd(4, "ACTIONDESTBOMB")) {
         if (faction_id == ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x00687D44 0x00687D4F $SG64503 0x004CAA50
-            NetMsgPrimary.pop("BOMBFAILED", 5000, 0, 0);
+            veh_battle_msg("BOMBFAILED", 0);
         }
     } else {
         uint32_t target_bits;
@@ -861,19 +861,19 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
             log_say("Arty Failed The Hard Way", bits, target_bits, 0);
             if (is_assault) {
                 if (faction_id == ConsoleGlobal.faction_id_) {
-                    NetMsgPrimary.pop("ARTYBOMBFAILED", 5000, 0, 0);
+                    veh_battle_msg("ARTYBOMBFAILED", 0);
                 }
             } else if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
                 && faction_id == ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x00687D7C 0x00687D87 $SG64527 0x004CAA50
-                NetMsgPrimary.pop("BOMBFAILED", 5000, 0, 0);
+                veh_battle_msg("BOMBFAILED", 0);
             }
             goto finish_destroy;
         }
         {
             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
                 && faction_id == ConsoleGlobal.faction_id_) {
-                NetMsgPrimary.pop("BOMBSUCCEEDED", 5000, 0, 0);
+                veh_battle_msg("BOMBSUCCEEDED", 0);
             }
             synch_bit(x, y, faction_id);
             int owner = whose_territory(faction_id ? faction_id : ConsoleGlobal.faction_id_, x, y, 0, 0);
@@ -888,7 +888,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
             }
             if (faction_id) {
                 if (is_assault && faction_id == ConsoleGlobal.faction_id_) {
-                    NetMsgPrimary.pop("BOMBARDSUCCEEDED", 5000, 0, 0);
+                    veh_battle_msg("BOMBARDSUCCEEDED", 0);
                 }
                 if (owner >= 0 && owner != faction_id
                     && has_treaty(faction_id, owner, DTREATY_COMMLINK)
@@ -900,7 +900,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
                         parse_says(0, get_noun(faction_id), -1, -1);
                         parse_says(1, Bases[base_id].name_string, -1, -1);
                         parse_says(3, get_adjective(faction_id), -1, -1);
-                        NetMsgPrimary.pop(is_assault ? "HAVEDESTROYED1" : "HAVEDESTROYED", 5000, 0, 0);
+                        veh_battle_msg(is_assault ? "HAVEDESTROYED1" : "HAVEDESTROYED", 0);
                     }
                 }
             } else if (is_known(x, y, ConsoleGlobal.faction_id_)
@@ -914,12 +914,12 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
                         if (Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER) {
                             popp(ScriptPopupFile, "SPOREFOREST", 0, "sporlnch_sm.pcx", 0);
                         } else {
-                            NetMsgPrimary.pop("ATEFOREST", 5000, 0, 0);
+                            veh_battle_msg("ATEFOREST", 0);
                         }
                     } else if (Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER) {
                         popp(ScriptPopupFile, "SPORESLAUNCHED", 0, "sporlnch_sm.pcx", 0);
                     } else {
-                        NetMsgPrimary.pop("ATESTUFF", 5000, 0, 0);
+                        veh_battle_msg("ATESTUFF", 0);
                     }
                 }
             }
@@ -1146,10 +1146,10 @@ void __cdecl action_road_to(int veh_id) {
                 parse_says(0, StringTemp, -1, -1);
                 if (order == ORDER_ROAD_TO) {
 // RECOVERY_LITERAL: v1 0x00687E20 0x00687E2B $SG64626 0x004CB580
-                    NetMsgPrimary.pop("ROADTODONE", 5000, 0, 0);
+                    veh_battle_msg("ROADTODONE", 0);
                 } else {
 // RECOVERY_LITERAL: v1 0x00687E2C 0x00687E37 $SG64628 0x004CB580
-                    NetMsgPrimary.pop("TUBETODONE", 5000, 0, 0);
+                    veh_battle_msg("TUBETODONE", 0);
                 }
             }
             return;
@@ -1665,7 +1665,7 @@ Status: BYTE_EXACT.
 void __cdecl action_feature() {
     if (IsMultiplayerNet) {
 // RECOVERY_LITERAL: v1 0x00687FDC 0x00687FE4 $SG64862 0x004CD060
-        NetMsgPrimary.pop("FEATURE", 0x1388, 0, 0);
+        veh_battle_msg("FEATURE", 0);
     }
 }
 
@@ -1678,11 +1678,11 @@ void __cdecl action_feature() {
 void __cdecl action_arty(int veh_id, int x, int y) {
     if (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_ &&
         veh_ready(veh_id) == 0) {
-        NetMsgPrimary.pop("UNITMOVED", 5000, 0, nullptr);
+        veh_battle_msg("UNITMOVED", nullptr);
         return;
     }
     if (cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, x, y) > 2) {
-        NetMsgPrimary.pop("OUTOFRANGE", 5000, 0, nullptr);
+        veh_battle_msg("OUTOFRANGE", nullptr);
         return;
     }
 
@@ -2471,15 +2471,15 @@ void __cdecl action_give(int vehicle_id, int faction_id) {
                     X_pop("GOTUNITOFFEND", nullptr);
                 }
             } else {
-                NetMsgPrimary.pop("GOTUNIT", 5000, 0, nullptr);
+                veh_battle_msg("GOTUNIT", nullptr);
             }
         }
     } else if (original_owner == ConsoleGlobal.faction_id_) {
         parse_says(3, get_noun(faction_id), -1, -1);
         if (faction_id) {
-            NetMsgPrimary.pop("GAVEUNIT", 5000, 0, nullptr);
+            veh_battle_msg("GAVEUNIT", nullptr);
         } else {
-            NetMsgPrimary.pop("GAVEWILD", 5000, 0, nullptr);
+            veh_battle_msg("GAVEWILD", nullptr);
         }
     }
 }

@@ -6910,8 +6910,7 @@ Status: Complete
 */
 void ReportIF::close_energy() {
     ReportWinGlobal.listBox_.close();
-    listBox1_.close();
-    listBox2_.close();
+    close_intel();
 }
 
 // ORIGINAL: 0x004A9050 ?draw_ops@ReportIf@@QAEXXZ 0x004A9050-0x004A9F85 BYTE_EXACT

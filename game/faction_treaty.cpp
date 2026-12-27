@@ -589,14 +589,14 @@ void __cdecl comm_check(int faction_id, int faction_id_with) {
             parse_says(0, get_title(faction_id_with), -1, -1);
             parse_says(1, get_name(faction_id_with), -1, -1);
             parse_says(2, get_noun(faction_id_with), -1, -1);
-            NetMsgPrimary.pop("NETMET", 5000, 0, nullptr);
+            veh_battle_msg("NETMET", nullptr);
         }
         if (faction_id_with == ConsoleGlobal.faction_id_
             && !has_treaty(faction_id, faction_id_with, 0x08000000)) {
             parse_says(0, get_title(faction_id), -1, -1);
             parse_says(1, get_name(faction_id), -1, -1);
             parse_says(2, get_noun(faction_id), -1, -1);
-            NetMsgPrimary.pop("NETMET", 5000, 0, nullptr);
+            veh_battle_msg("NETMET", nullptr);
         }
         return;
     }
@@ -676,7 +676,7 @@ void __cdecl enemies_war(int faction_id, int faction_id_with) {
         || GameDataStateStorage.fields_.game_state_ & 0x80) {
         parse_says(0, get_noun(faction_id), -1, -1);
         parse_says(1, get_noun(faction_id_with), -1, -1);
-        NetMsgPrimary.pop("ENEMYWAR", 5000, 0, nullptr);
+        veh_battle_msg("ENEMYWAR", nullptr);
     }
     treaty_on(faction_id, faction_id_with, DTREATY_VENDETTA);
     if (!has_treaty(faction_id, faction_id_with, 0x40000000)) {
@@ -735,7 +735,7 @@ void __cdecl pact_unpact(int faction_id, int faction_id_with) {
     parse_says(7, get_name(faction_id_with), -1, -1);
     parse_says(8, get_noun(faction_id_with), -1, -1);
 
-    NetMsgPrimary.pop("PACTUNPACT", 5000, 0, 0);
+    veh_battle_msg("PACTUNPACT", 0);
 }
 
 
@@ -758,7 +758,7 @@ void __cdecl enemies_unpact(int faction_id, int faction_id_with) {
 
         parse_says(1, get_noun(faction_id_with), -1, -1);
         parse_says(2, get_pact_hood(faction_id, faction_id_with), -1, -1);
-        NetMsgPrimary.pop("ENEMYPACTENDS", 5000, 0, nullptr);
+        veh_battle_msg("ENEMYPACTENDS", nullptr);
     }
 
     treaty_off(faction_id, faction_id_with, DTREATY_PACT);
@@ -791,7 +791,7 @@ void __cdecl pact_truce(int faction_id, int faction_id_with) {
     parse_says(5, get_name(faction_id_with), -1, -1);
     parse_says(6, get_noun(faction_id_with), -1, -1);
 
-    NetMsgPrimary.pop("PACTTRUCE", 5000, 0, 0);
+    veh_battle_msg("PACTTRUCE", 0);
 }
 
 
@@ -809,7 +809,7 @@ void __cdecl pact_treaty(int faction_id, int faction_id_with) {
     parse_says(4, get_noun(faction_id_with), -1, -1);
 
 // The prepared faction parser state feeds the PACTTREATY script topic.
-    NetMsgPrimary.pop("PACTTREATY", 5000, 0, 0);
+    veh_battle_msg("PACTTREATY", 0);
 }
 
 
@@ -860,7 +860,7 @@ void __cdecl enemies_team_up(int faction_id, int faction_id_with,
             }
             if (turncoat_faction == ConsoleGlobal.faction_id_) {
                 parse_says(0, get_noun(faction_id), -1, -1);
-                NetMsgPrimary.pop("TEAM", 5000, 0, 0);
+                veh_battle_msg("TEAM", 0);
             }
             PlayersData[turncoat_faction].diplo_spoke[faction_id_with] = GameDataStateStorage.fields_.turn_current_num_;
             PlayersData[turncoat_faction].diplo_spoke[faction_id] = GameDataStateStorage.fields_.turn_current_num_;
@@ -1446,7 +1446,7 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
     }
     if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
         if (actor_id == ConsoleGlobal.faction_id_) {
-            NetMsgPrimary.pop("ATROCITYSPOTS", 5000, 0, 0);
+            veh_battle_msg("ATROCITYSPOTS", 0);
         }
         return;
     }
@@ -1524,7 +1524,7 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
         says("1");
     }
     if (!(Players[actor_id].rule_flags & RFLAG_ALIEN)) {
-        NetMsgPrimary.pop(StringTemp, 5000, 0, 0);
+        veh_battle_msg(StringTemp, 0);
     }
     PlayersData[actor_id].sanction_turns += sanction_turns;
 }

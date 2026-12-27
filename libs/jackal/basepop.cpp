@@ -3909,12 +3909,7 @@ void BasePop::set_external_window(GraphicWin *external_window, int loc_x,
         // image's own addressing, and needs no pointer to the subobject.
         dialogs_.Dialog::requested_width_ = width;
         set_height(height);
-        if (loc_x != 0x2000) {
-            loc_a_ = loc_x;
-        }
-        if (loc_y != 0x2000) {
-            loc_b_ = loc_y;
-        }
+        set_loc(loc_x, loc_y);
         dialogs_.set_style_bits(3);
     }
 }

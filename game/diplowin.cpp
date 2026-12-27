@@ -666,7 +666,7 @@ void DiploWin::on_button_clicked(int button_id) {
         const int chosen = popup.exec(pop_wait);
         if (chosen >= 0) add_offer(0, 5, chosen);
       } else {
-        NetMsgPrimary.pop("DIPLONOVENDETTA", 0x1388, 0, 0);
+        veh_battle_msg("DIPLONOVENDETTA", 0);
       }
       break;
     }
