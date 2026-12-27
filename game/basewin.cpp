@@ -548,30 +548,6 @@ static inline void leave_base_view(BaseWin &window) {
         ConsoleGlobal.center();
 }
 
-// WORKAROUND(inline): queue_click's copy of delete_queue (0x00416FB0). The
-// image expands this code there (0x00409897), but charges it less /Ob2 budget
-// than the method: with delete_queue itself queue_click's closing
-// ~PopMenu teardown has 12 budget left and calls ??_DStringList twice, where
-// the image expands the first (0x00409546: ~StringList called, HeapNew's
-// teardown inline). production pins delete_queue's own size (its closing
-// teardown must stay below 43). The original spelling or helper is unknown.
-static inline void queue_click_delete_queue(BaseWin *win, int index) {
-    if (index > BaseCurrent->queue_size) {
-        int selected = --win->selected_queue_slot_;
-        win->selected_queue_slot_ = selected <= 1 ? 1 : selected;
-        return;
-    }
-    for (int slot = index; slot < LastQueueSlot; ++slot)
-        BaseCurrent->queue_production_id[slot] = BaseCurrent->queue_production_id[slot + 1];
-    int count = --BaseCurrent->queue_size;
-    if (win->selected_queue_slot_ > count) {
-        int selected = count;
-        if (selected <= 1) selected = 1;
-        win->selected_queue_slot_ = selected;
-    }
-    win->draw_queue(1);
-}
-
 // ORIGINAL: 0x00409200 ?queue_click@BaseWin@@QAEXHHHH@Z 0x00409200-0x0040A1B9;0x0065158B-0x006518EA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/00409200.cpp", "source:src/basewin.h", "image:0x409200"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
 // WORKAROUND(inline): dead /Ob2 budget probes for queue_click (fold away),
@@ -650,7 +626,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
             case 2:
                 if (!prodPicker_.is_visible()
                     && NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
-                queue_click_delete_queue(this, position);
+                delete_queue(position);
                 if (!prodPicker_.is_visible()) NetDaemonNet.unlock_base(BaseIDCurrentSelected);
                 break;
             case 3:
@@ -4430,8 +4406,7 @@ void BaseWin::delete_queue(int index) {
     for (int slot = index; slot < LastQueueSlot; ++slot) {
         BaseCurrent->queue_production_id[slot] = BaseCurrent->queue_production_id[slot + 1];
     }
-    --BaseCurrent->queue_size;
-    const int count = BaseCurrent->queue_size;
+    int count = --BaseCurrent->queue_size;
     if (selected_queue_slot_ > count) {
         selected_queue_slot_ = max(count, 1);
     }
