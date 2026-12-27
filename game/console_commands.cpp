@@ -2586,6 +2586,11 @@ void Console::set_patrol(int veh_id) {
     ConsoleGlobal.cursor_on(8, -1);
 }
 
+// Inferred: as an inline it gives use_ability the inline budget of the image. The name is ours.
+static inline void net_await_exec() {
+    NetDaemonNet.await_exec(1);
+}
+
 // ORIGINAL: 0x004D7F60 ?use_ability@Console@@QAEXH@Z 0x004D7F60-0x004D8A62;0x0065AFD2-0x0065B275 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004d7f60.cpp;source:src/console.h;image:0x004D7F60-0x004D8A62;image:0x0065AFD2-0x0065B275", "Popup constructor before entity reads:0x004D7F85-0x004D7FC4;native inline destruction:0x004D89BE-0x004D8A4A", "Chassis.missile and captured mask:0x004D8043-0x004D8072;missile base/altitude/radius:0x004D8160-0x004D8271;radius source:src/map.h", "Treaty row/arguments and locks:0x004D82D4-0x004D85CC;masked popcount and full selector result:0x004D8653-0x004D875A;drop state at Veh+4 and late moves:0x004D875A-0x004D89BE"], "reason": "Recover the Console ability order handler with automatic Popup lifetime, source-owned vehicle/design/map rules, faction treaties and NetDaemon locking. Preserve the captured terraform-bit mask, native missile/base/altitude gates, typed radius tables, live locked vehicle plan and drop-state/movement checks. The selector branch retains the original masked-popcount guard; no bug fix widens its natural reachability. Retain the full seed and compiler cleanup spans; this source interpretation is not a measured matching or runtime claim."}
 // TRIED: `Popup popup;` RAII (same class this catalog's introduce() at 0x0053D360 established: BasePop(0x3230)+Scroll scroll_, dialogs_ blob at +0x21D0) reproduces the prologue and the per-branch close()+return teardown the compiler generates automatically; matches 21 instructions. The deep branch after the bit_count()>=2 dialog picker (engineer-terraform vs. drop-range-cursor path) is a best-effort shape, not verified instruction-by-instruction against the disasm - next pass should re-derive LAB_004d875a/LAB_004d8969 precisely before trusting it beyond MISMATCH.
@@ -2679,7 +2684,7 @@ void Console::use_ability(int vehicle_id) {
             }
             if (IsMultiplayerNet != 0) {
                 message_data(0x2440, 0, entry_faction, target_faction, -1, 0);
-                NetDaemonNet.await_exec(1);
+                net_await_exec();
             } else {
                 double_cross(entry_faction, target_faction, -1);
             }
@@ -2693,14 +2698,14 @@ void Console::use_ability(int vehicle_id) {
         if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_TECTONIC_MISSILE) {
             if (IsMultiplayerNet != 0) {
                 message_veh(0x2417, vehicle_id, entry_x, entry_y);
-                NetDaemonNet.await_exec(1);
+                net_await_exec();
             } else {
                 action_tectonic(vehicle_id, entry_x, entry_y);
             }
         } else if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_FUNGAL_MISSILE) {
             if (IsMultiplayerNet != 0) {
                 message_veh(0x2418, vehicle_id, entry_x, entry_y);
-                NetDaemonNet.await_exec(1);
+                net_await_exec();
             } else {
                 action_fungal(vehicle_id, entry_x, entry_y);
             }
@@ -2727,8 +2732,6 @@ void Console::use_ability(int vehicle_id) {
     if ((ability & 0x10) != 0) {
         if (base_who(entry_x, entry_y) < 0 &&
             !(bit_at(entry_x, entry_y) & BIT_AIRBASE)) {
-            console_budget_probe4(5);  // WORKAROUND(inline): see console_budget_probe4
-            console_budget_probe4(5);  // WORKAROUND(inline): see console_budget_probe4
             X_pop("DROPBASE", nullptr);
             return;
         }
@@ -6142,6 +6145,11 @@ void Console::editor_rockiness() {
     }
 }
 
+// Inferred: as an inline it gives editor_natural the inline budget of the image; other units accept it too. The name is ours.
+static inline void bit_clear(int x, int y, int bit) {
+    bit_set(x, y, bit, 0);
+}
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E14D0 0x004E1E9C 0x004E1EDC 0x004E161B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E14D0 0x004E1EDC 0x004E1F1C 0x004E18D2
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
@@ -6197,10 +6205,9 @@ void Console::editor_natural(int place) {
         // y are what leave its search-loop piece in memory, so y is homed
         // at the cursor load (0x4E1609) as in the image (fe 87 -> 22 rows
         // with the shared tile locals below). The fresh bit is tested
-        // through a byte (0x4E1763 `mov cl,byte ptr [..+0xc]`): a narrow
-        // named intermediate; bit2_at's dword return gives `mov ecx,dword`.
-        const uint8_t fresh = static_cast<uint8_t>(map_loc(x, y)->visible[0]);
-        if (!(fresh & BIT2_FRESH) || !is_ocean(x, y)) {
+        // through a byte (0x4E1763 `mov cl,byte ptr [..+0xc]`), so
+        // not with bit2_at, whose dword return gives `mov ecx,dword`.
+        if (!(static_cast<uint8_t>(map_loc(x, y)->visible[0]) & BIT2_FRESH) || !is_ocean(x, y)) {
             return;
         }
         const int region = region_at(x, y);
@@ -6276,11 +6283,11 @@ void Console::editor_natural(int place) {
                 bit2_set(tile_x, tile_y, 1u << selected, 0);
                 code_set(tile_x, tile_y, 0);
                 if (selected == 4) {
-                    bit_set(tile_x, tile_y, 0x20, 0);
+                    bit_clear(tile_x, tile_y, 0x20);
                 } else if (selected == 5) {
-                    bit_set(tile_x, tile_y, 0x00102020, 0);
+                    bit_clear(tile_x, tile_y, 0x00102020);
                 } else if (selected == 12) {
-                    bit_set(tile_x, tile_y, 0x01100000, 0);
+                    bit_clear(tile_x, tile_y, 0x01100000);
                 }
                 const int landmark = find_landmark(tile_x, tile_y, 1);
                 if (landmark >= 0 &&
@@ -6289,7 +6296,6 @@ void Console::editor_natural(int place) {
                 }
             }
         }
-        console_budget_probe4(5);  // WORKAROUND(inline): preserve the Popup teardown depth.
     }
     world_climate();
     ::draw_map(1);
