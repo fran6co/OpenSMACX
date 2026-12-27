@@ -2,8 +2,7 @@
 """rules.py <rule> <unit> <pfx> [--write] : greedy single-site rewrites inside non-exact functions.
 A site is kept when no fe-exact function of the unit is lost and the unit's total diff drops.
 Rules: see RULES (ifswap, elifswap, ternary, cmpswap, earlyret, declswap, stmtswap, declsplit, unname, labelget,
-       labelraw, expand, contract, ternret, iftern, armdup, freshctr, gotoelse, elsegoto). analysis/fnsweep.py runs them on one function
-       ranked by the sdeck key.  Run under `uv run python`."""
+       labelraw, expand, contract, ternret, iftern, armdup, freshctr, gotoelse, elsegoto).  Run under `uv run python`."""
 import sys,re,os,json
 S=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,S); import fe
 R=fe.R
@@ -14,14 +13,6 @@ def spans_nonexact(t):
     for i,(p,ex,ad) in enumerate(ms):
         if ex: continue
         hi=ms[i+1][0] if i+1<len(ms) else len(t)
-        # a body holding other ORIGINAL markers (static objects, e.g. boom
-        # 0x00504AA0) extends to its closing brace, as in analysis/fnsweep.span
-        try:
-            if os.path.join(S,'analysis') not in sys.path: sys.path.append(os.path.join(S,'analysis'))
-            import armwo
-            bs,be,_=armwo.locate(t,ad)
-            if bs<hi<be: hi=be
-        except BaseException: pass
         out.append((p,hi))
     return out
 def mask(t):

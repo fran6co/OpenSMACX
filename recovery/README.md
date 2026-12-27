@@ -5,7 +5,6 @@
 | `tools/workarounds/`, `tools/target.py`, `tools/fe.py` | the tools for the remaining work; see `tools/README.md` |
 | `tools/protect_imports.py`, `terrain_data.py` | run by the build |
 | `tools/unrecovered.py` | writes the filler in `libs/*/unrecovered/` |
-| `tools/analysis/` | experiments on VC6 and VC5, and models of their code generators |
 | `MATCHING_GUIDE.md` | how VC6 turns source into code, measured |
 | `COMPILER_EVIDENCE.md`, `CAVIAR_EVIDENCE.md` | which compilers, flags and linker made the original |
 | `components/` | which original functions come from the C runtime, the system libraries and zlib |
@@ -18,3 +17,11 @@ The `recover` command is in [`packages/match-recovery`](../packages/match-recove
 Until 2026-12-27 `recover` could also measure and record single functions (`measure`, `diff`, `permute`,
 `check-matches`, `record`) and run recovery agents. All functions match now, so that code was removed. Commit
 `bb0c95272` is the last one with it. The guides still mention those commands where they say how a rule was found.
+
+`tools/analysis/`, the experiments on VC6 and VC5 and the models of their code generators, was removed the same day.
+Comments in the source and the guides cite its notes: "BACKEND 104.4" is section 104.4 of `vc6alloc/BACKEND.md`. To
+read them:
+
+```sh
+git show bb0c95272:recovery/tools/analysis/vc6alloc/BACKEND.md
+```

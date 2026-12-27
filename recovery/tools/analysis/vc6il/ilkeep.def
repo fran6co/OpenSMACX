@@ -1,4 +1,0 @@
-LIBRARY ilkeep
-EXPORTS
-    _InvokeCompilerPass@12=_Invoke@12
-    _AbortCompilerPass@4=_Abort@4

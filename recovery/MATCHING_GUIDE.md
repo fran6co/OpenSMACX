@@ -15,7 +15,8 @@ lever. Do not append per-function logs; commit messages carry those.
 
 Every function matches now, so parts 2-4 serve to replace stand-ins by the original's spelling. `recover measure`,
 `diff`, `permute`, `check-matches` and `record` were removed on 2026-12-27 (last in commit `bb0c95272`). The text below
-still names them where it says how a rule was found. Use `recovery/tools/fe.py` for one function and the build with
+still names them where it says how a rule was found. `analysis/` and BACKEND are gone too; `recovery/README.md` says how
+to read them. Use `recovery/tools/fe.py` for one function and the build with
 `recovery/tools/target.py` for the verdict.
 
 Tooling traps:

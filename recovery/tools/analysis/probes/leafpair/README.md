@@ -1,7 +1,0 @@
-# Pairs of directly added memory leaves (MATCHING_GUIDE 4.0zn)
-
-| script | question | answer |
-| --- | --- | --- |
-| run.py [name ..] | which leaf of `a + b` (two memory loads into registers, then `add r1, r2`) is loaded first and becomes the destination; variants in variants.py, header hdr.h; show.py / show2.py / show3.py reduce the listing to the leaf order | struct fields of one global indexed by a CSE row (`PDs[f].fight + PDs[f].power`): both leaves used once, the right operand; one leaf with a second use anywhere in the function (before or after), the other one; both with other uses, the one met first in the function (at the site, the left one), and every later site follows it whatever its spelling; the same rule numbers the leaves of a `while`/`for(;;)`/goto loop bound in source order but a `do { } while` bound in reverse; plain globals (`MSt.seed + GSt.turn`) at two sites: the right operand of the first site |
-| seq.py unit addr SYM:OFF@IMG .. [--src ALT] | the order of loads of chosen global operands in our compile vs the image (fe and measure mask them) | consider_designs: 6 swapped loads, web of 0x5826B5's row (2691 bound, 2708, 2720); probe: 2 (0x5A05D0) |
-| padseq.py unit addr LINE\|BLOCK N SPEC.. | the same with 0..N-1 prototypes before a line, or a unit pad block set to 0..N-1 lines (fe rows too) | probe's `MapRandSeed + turn` follows the unit's symbol counter (ProbeTopPad 0..63: right at 2, 5, 8, 11, 19, 21, 29-32, 34, 36, 40, 42, 48, 59, 62; no pattern); consider_designs never moves with pads after the includes |
