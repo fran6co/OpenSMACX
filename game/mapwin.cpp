@@ -1141,22 +1141,22 @@ void MapWin::calculate_dimensions() {
         view_origin_x_ = range(view_origin_x_, -4, MapLongitudeBounds + (2 - odd_row_columns_) * 2);
     }
     view_origin_x_ = ((view_origin_x_ ^ view_origin_y_) & 1) ^ view_origin_x_;
-    int fog_width;
     // WORKAROUND(decl): each fog extent goes through a block-local scaled
     // value, so by_zoom's shift finishes in eax before the copy as in the
-    // image (0x00462CC7, 0x00462D0E); the Mac stores by_zoom's result directly.
-    // Measured 2026-11-23: the Mac form (both fields from `?:`, then
-    // `field /= 3` for all three) is 25 rows, registers only (sar after the
-    // copy, a constant 1/0xff register); with a named-result by_zoom 21.
-    if ((view_flags_ & 2) && zoom_offset_ > -11) {
+    // image (0x00462CC7, 0x00462D0E). The Mac stores `fog ? by_zoom(..) : 0`
+    // directly; that form is 4 rows here, the place of the two shifts only.
+    BOOL fog = (view_flags_ & 2) && zoom_offset_ > -11;
+    int fog_width;
+    if (fog) {
         int scaled = by_zoom(12, zoom_offset_);
         fog_width = scaled;
     } else {
         fog_width = 0;
     }
     fog_width_ = fog_width;
+    fog = (view_flags_ & 2) && zoom_offset_ > -11;
     int fog_height;
-    if ((view_flags_ & 2) && zoom_offset_ > -11) {
+    if (fog) {
         int scaled = by_zoom(4, zoom_offset_);
         fog_height = scaled;
     } else {
@@ -1165,17 +1165,16 @@ void MapWin::calculate_dimensions() {
     fog_height_ = fog_height;
     altitude_scale_ = 0x19;
     if (GameDataStateStorage.fields_.game_more_preferences_ & 0x10000) {
-        altitude_scale_ = 8;
-        fog_width_ = fog_width / 3;
-        fog_height_ = fog_height / 3;
+        fog_width_ /= 3;
+        fog_height_ /= 3;
+        altitude_scale_ /= 3;
     }
     if (altitude_scale_ != cached_altitude_scale_) {
         cached_altitude_scale_ = altitude_scale_;
         clear_all_altitude();
     }
     if (zoom_offset_ != static_cast<int>(cached_zoom_offset_)) {
-        invalidate_all_brightness();
-        clear_all_altitude();
+        clear_terrain();
         cached_zoom_offset_ = zoom_offset_;
         int size = tile_pixel_height_ * 5 / 16;
         if (size > 12) {
