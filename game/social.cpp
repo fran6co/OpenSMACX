@@ -408,13 +408,11 @@ Status: Complete - testing (likely has multiple issues due to length + complexit
 */
 // Rewritten from the image 2026-11-11 (0.866 -> 0.972); remaining: one extra
 // frame slot (0x80 vs 0x7c) and the efficiency/planet tail-merge layout.
-// WORKAROUND(decl): the thirteen named locals tagged in the body (vehs x2,
-// top_rank, our_rank, bases x2, effic_idx, factor x2, support_val,
-// support_idx, morale, effic) each compile to the same code; together they
-// give the function the local-symbol count the image's operand keys and
-// registers need before growth_weight (fe 176 -> 36, layout rung -> register
-// rung; BACKEND 106.31). Any 12-15 such locals ahead of growth_weight work;
-// which locals the original named is unknown.
+// WORKAROUND(decl): the named locals tagged in the body (vehs, top_rank, our_rank,
+// bases x2, effic_idx, factor x2, support_idx, morale, effic) each compile to
+// the same code; together they give the function the local-symbol count the image's
+// operand keys and registers need before growth_weight. Which locals the
+// original named is unknown.
 void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_val,
                        int power_val, SocialCategory *output) {
     int fight_val;
@@ -446,25 +444,13 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
     // Four models for each of the four categories: 4^4 combinations.
     // A shift, like the best_combo >>= 2 decode below: `*= 4` gives the
     // counter ecx and combo_count eax; the image (0x5B4831) has the reverse.
-    // WORKAROUND(decl): value-number pad (sk r25, BACKEND 158 key sort). The second
-    // inline social_upheaval (L893 site) builds its cube on a copy of change_count in
-    // the image (0x5B5356 `mov ecx,eax`), which needs the difficulty ternary's value
-    // number shifted +21..+502 (cmord: 0x3eb vs change_count's symbol key 0x7880).
-    // The original evidently numbers more values before this point; which ones is
-    // unknown. 30..200 dead terms here all give 3 rows (5..25 and 300 do not).
-    int vn_pad =
-        faction_id * 3 + faction_id * 4 + faction_id * 5 + faction_id * 6 + faction_id * 7 + faction_id * 8 +
-        faction_id * 9 + faction_id * 10 + faction_id * 11 + faction_id * 12 + faction_id * 13 +
-        faction_id * 14 + faction_id * 15 + faction_id * 16 + faction_id * 17 + faction_id * 18 +
-        faction_id * 19 + faction_id * 20 + faction_id * 21 + faction_id * 22 + faction_id * 23 +
-        faction_id * 24 + faction_id * 25 + faction_id * 26 + faction_id * 27 + faction_id * 28 +
-        faction_id * 29 + faction_id * 30 + faction_id * 31 + faction_id * 32 + faction_id * 33 +
-        faction_id * 34 + faction_id * 35 + faction_id * 36 + faction_id * 37 + faction_id * 38 +
-        faction_id * 39 + faction_id * 40 + faction_id * 41 + faction_id * 42 + faction_id * 43 +
-        faction_id * 44 + faction_id * 45 + faction_id * 46 + faction_id * 47 + faction_id * 48 +
-        faction_id * 49 + faction_id * 50 + faction_id * 51 + faction_id * 52 + faction_id * 53 +
-        faction_id * 54 + faction_id * 55 + faction_id * 56 + faction_id * 57 + faction_id * 58 +
-        faction_id * 59 + faction_id * 60 + faction_id * 61 + faction_id * 62;
+    // WORKAROUND(decl): value-number pad. The second inline social_upheaval
+    // builds its cube on a copy of change_count in the image (0x5B5356
+    // `mov ecx,eax`), which needs the difficulty ternary's value number about a
+    // dozen higher than ours. The original evidently numbers more values before
+    // that point; which ones is unknown. Writing the economy clamp as range(),
+    // as the Mac twin has it, supplied some of them (8 dead terms before, 5 now).
+    int vn_pad = faction_id * 3 + faction_id * 4 + faction_id * 5 + faction_id * 6 + faction_id * 7;
     int combo_count = MaxSocialModelNum;
     for (int i = 1; i < MaxSocialCatNum; i++) {
         combo_count <<= 2;
@@ -600,11 +586,9 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         int effic_val = PlayersData[faction_id].efficiency_energy_by_level[effic_idx];
         int econ_weight = 0;
         if (soc_eff.values_[SocialEffect::ECONOMY] >= 2) {
-            int econ_val = soc_eff.values_[SocialEffect::ECONOMY];
-            if (econ_val > 4) {
-                econ_val = 4;
-            }
-            econ_weight = (PlayersData[faction_id].worked_tile_weight + econ_val * 2 - 4) / (threat + 1);
+            // Mac twin (0x1C2A50..0x1C2A84): both ends are tested, then `- 2` and `* 2`.
+            econ_weight = (PlayersData[faction_id].worked_tile_weight
+                + (range(soc_eff.values_[SocialEffect::ECONOMY], 2, 4) - 2) * 2) / (threat + 1);
         } else if (soc_eff.values_[SocialEffect::ECONOMY] > 0) {
             for (int r = 0; r < MaxContinentNum; r++) {
                 int factor = (PlayersData[faction_id].region_base_plan[r] != PLAN_DEFENSIVE) + 1;  // WORKAROUND(decl): named local, see above
@@ -643,19 +627,18 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score += econ_weight / rank_factor;
         // support
-        int support_val = soc_eff.values_[SocialEffect::SUPPORT];  // WORKAROUND(decl): named local, see above
-        int support_idx = range(support_val + 4, 0, 7);  // WORKAROUND(decl): named local, see above
+        int support_idx = range(soc_eff.values_[SocialEffect::SUPPORT] + 4, 0, 7);  // WORKAROUND(decl): named local, see above
         int support_weight = PlayersData[faction_id].support_cost_by_level[support_idx];
-        if (support_val <= -4) {
+        if (soc_eff.values_[SocialEffect::SUPPORT] <= -4) {
             support_weight *= 3;
         }
         if (threat) {
             support_weight *= 2;
-            if (support_val <= -3) {
+            if (soc_eff.values_[SocialEffect::SUPPORT] <= -3) {
                 support_weight *= 2;
             }
-            if ((support_val == -1
-                || support_val == -2)
+            if ((soc_eff.values_[SocialEffect::SUPPORT] == -1
+                || soc_eff.values_[SocialEffect::SUPPORT] == -2)
                 && soc_eff.values_[SocialEffect::ECONOMY] < 2) {
                 support_weight += support_weight / 2;
             }
