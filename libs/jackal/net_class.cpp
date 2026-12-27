@@ -2940,7 +2940,7 @@ int Net::enum_players(unsigned long player_id, unsigned long, const DPNAME *name
 // session_picker_dialog.
 // WORKAROUND(inline): free later sites for session_picker_dialog. Each
 // counts once in the depth-first division of the room left to the earlier
-// sites (MATCHING_GUIDE 2.8 rule 8) and charges nothing. Ten after the
+// sites (MATCHING_GUIDE 2.8 rule 8) and charges nothing. Five after the
 // session-list loop make next_name call current_entry (0x00631434) and leave
 // the two early exits' ~NetSessionPickerWin copies calling ??_DSessionList
 // (0x00631128, 0x0063121D), as the image does; the original's later inline
@@ -3071,7 +3071,6 @@ list:
       popup->dialogs().Dialogs::item(next_name(&sessions), row);
   }
   picker_free(); picker_free(); picker_free(); picker_free(); picker_free();
-  picker_free(); picker_free(); picker_free(); picker_free(); picker_free();
   popup->button("Create Session");
   {
     const int selected_row = popup->exec(0, 0);
@@ -3151,7 +3150,6 @@ join:
   picker_spend(13); picker_spend(14); picker_spend(15); picker_spend(16);
   picker_spend(17); picker_spend(18); picker_spend(19); picker_spend(20);
   picker_spend(21); picker_spend(22); picker_spend(23); picker_spend(24);
-  picker_spend(25);
   clear(name_buffer);
   says(name_buffer, ParseStrBuffer[0].str);
   return join_session(session, name_buffer, 0);

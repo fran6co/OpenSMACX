@@ -2227,19 +2227,9 @@ void __cdecl do_fungal_towers() {
     }
 }
 
-// WORKAROUND(inline): dead budget probe. Flat inline spend after
-// interlude's last early return gives the image's EH state numbering (final
-// teardown 0x26..0x29, last early return three states deep instead of four).
-// With the four CARETAKE label reads written out (the image pushes the two
-// -1 arguments before the label load, hoisted above the branch, which an
-// inline label_get argument does not allow) two calls give that numbering,
-// one and three do not (re-tuned 2026-11-23 for the Mac remove_all: a
-// two-if body; the one-if body no longer gives it). Natural spends tried and neutral: clear() for
-// the five StringTemp clears, get_title/get_name for the leader parse_says.
-static inline int interlude_spend(int x) {
-    if (x == 1) return 2;
-    if (x == 3) return 4;
-    return x;
+// Inferred: as an inline it gives interlude the image's EH state numbering. The name is ours.
+static inline void set_interlude(int id) {
+    GameDataStateStorage.fields_.game_interlude_flags_ |= 1 << id;
 }
 
 // ORIGINAL: 0x005230E0 ?interlude@@YAXHPADHH@Z 0x005230E0-0x00523B4E;0x0065D4F0-0x0065D6C8 BYTE_EXACT
@@ -2262,7 +2252,7 @@ void __cdecl interlude(int id, char *text, int mode, int ending) {
     says(Players[ConsoleGlobal.faction_id_].filename);
     CharUpperA(StringTemp);
     if (!strcmp(StringTemp, "FUNGBOY")) return;
-    if (id < 32) GameDataStateStorage.fields_.game_interlude_flags_ = GameDataStateStorage.fields_.game_interlude_flags_ | (1 << id);
+    if (id < 32) set_interlude(id);
     if (id == 6) GameDataStateStorage.fields_.game_interlude_flags_ |= 0x12;
     if (GameDataStateStorage.fields_.game_preferences_ & 0x40000) return;
 
@@ -2340,9 +2330,8 @@ void __cdecl interlude(int id, char *text, int mode, int ending) {
     } else {
         if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) return;
     }
-    interlude_spend(0);
-    
-    GameDataStateStorage.fields_.game_interlude_flags_ |= 1 << id;
+
+    set_interlude(id);
     clear();
     says("INTERLUDE");
     say_num(id);
@@ -4969,11 +4958,9 @@ static inline void net_skip_absent_turn() {
             next_player_turn();
         } else {
             const uint32_t bit = 1u << level;
-            const GameDataLockMaskBytes *const lock_bytes =
-                &GameDataStateStorage.fields_.lock_masks_;
-            if ((lock_bytes->human_mask_ & bit) == 0) {
+            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit) == 0) {
                 next_player_turn();
-            } else if ((lock_bytes->alive_mask_ & bit) == 0) {
+            } else if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit) == 0) {
                 next_player_turn();
             }
         }
