@@ -226,7 +226,6 @@ extern int PopupStylePreset;  // 0x006A721C
 class Wave;
 class FX;
 
-void __cdecl config_popups();
 void __cdecl popups_normal();
 void __cdecl popups_small();
 void __cdecl popups_tutorial();
@@ -274,10 +273,10 @@ inline void __cdecl popup_set_write_check_bit(int bit_index, int enabled) {   //
     bit_index = static_cast<int>(static_cast<unsigned int>(bit_index) & 31U);
     #endif
     if (enabled) {
-        unsigned int mask = 1U << bit_index;
+        unsigned int mask = 1 << bit_index;
         PopupWriteCheckState |= mask;
     } else {
-        unsigned int mask = 1U << bit_index;
+        unsigned int mask = 1 << bit_index;
         PopupWriteCheckState &= ~mask;
     }
 }
@@ -286,12 +285,13 @@ inline void __cdecl popup_set_write_check_bit(int bit_index, int enabled) {   //
 // debug spelling. Every Mac reader of the check state (set_ai, assemble,
 // config_game, editor_personality, editor_strategy, editor_rules,
 // editor_scen_rules, editor_scen_victory, editor_edit_veh, BaseWin::governor)
-// converts each bit with `(state & k) ? 1 : 0` before its own test or store,
-// assemble with a variable bit: this inline expanded in place. Its sites are
-// /Ob2 spend: they replace one editor_edit_veh budget probe and 12 of
-// config_game's site pads.
+// converts each bit to 1 or 0 before its own test or store, assemble with a
+// variable bit: this inline expanded in place. As two returns VC6 expands
+// set_ai as a plain method and tests the state anew for each field, as in the
+// image (0x00514FC2); as one `?:` it does neither.
 inline int __cdecl popup_get_check_bit(int bit_index) {
-    return (PopupWriteCheckState & (1 << bit_index)) ? 1 : 0;
+    if (PopupWriteCheckState & (1 << bit_index)) return 1;
+    return 0;
 }
 
 // Fill an existing popup with all six original time-control rows.

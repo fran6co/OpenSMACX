@@ -3687,35 +3687,6 @@ void Console::set_map_display() {
 
 
 
-static inline void edit_ai_priorities(int faction_id) {
-    // Mac order: clear the state, then one bit per priority field.
-    PopupWriteCheckState = 0;
-    popup_set_write_check_bit(0, PlayersData[faction_id].ai_growth);
-    popup_set_write_check_bit(1, PlayersData[faction_id].ai_tech);
-    popup_set_write_check_bit(2, PlayersData[faction_id].ai_wealth);
-    popup_set_write_check_bit(3, PlayersData[faction_id].ai_power);
-    // The pinned reads/writes at 96CDC0..96CDCC are the four named priority
-    // fields at PlayersData + 0x3E0..0x3EC (VC6 CodeView offsets 992..1004).
-    if (x_pop_short("TECHRANDOM", 1, (NullCallback)0) >= 0) {
-        // Readback: the image reads the state's low byte once into a register
-        // (0x514FC2 `mov cl, byte ptr`) and redoes `movsx; and K; shr k` per
-        // field, one value register in order. That is one int local set by an
-        // if/else per field and stored straight into the PlayersData field:
-        // the direct stores do not kill the enregistered global, and the
-        // branches keep each `(char)` test separate (a `?:` lets VC6 CSE the
-        // movsx; `int *` stores reload the byte per field).
-        int value;
-        if ((char)PopupWriteCheckState & 1) value = 1; else value = 0;
-        PlayersData[faction_id].ai_growth = value;
-        if ((char)PopupWriteCheckState & 2) value = 1; else value = 0;
-        PlayersData[faction_id].ai_tech = value;
-        if ((char)PopupWriteCheckState & 4) value = 1; else value = 0;
-        PlayersData[faction_id].ai_wealth = value;
-        if ((char)PopupWriteCheckState & 8) value = 1; else value = 0;
-        PlayersData[faction_id].ai_power = value;
-        synch_ai(faction_id);
-    }
-}
 
 /*
 Purpose: Edit one faction's four AI priority toggles through the checkbox
@@ -3734,7 +3705,18 @@ Purpose: Edit one faction's four AI priority toggles through the checkbox
 // Both menu_proc and on_key_click expand the editor. In on_key_click the
 // last two popup_set_write_check_bit sites call 0x51DCC0 (0x51846E, 0x51847C).
 void Console::set_ai(int faction_id) {
-    edit_ai_priorities(faction_id);
+    PopupWriteCheckState = 0;
+    popup_set_write_check_bit(0, PlayersData[faction_id].ai_growth);
+    popup_set_write_check_bit(1, PlayersData[faction_id].ai_tech);
+    popup_set_write_check_bit(2, PlayersData[faction_id].ai_wealth);
+    popup_set_write_check_bit(3, PlayersData[faction_id].ai_power);
+    if (x_pop_short("TECHRANDOM", 1, (NullCallback)0) >= 0) {
+        PlayersData[faction_id].ai_growth = popup_get_check_bit(0);
+        PlayersData[faction_id].ai_tech = popup_get_check_bit(1);
+        PlayersData[faction_id].ai_wealth = popup_get_check_bit(2);
+        PlayersData[faction_id].ai_power = popup_get_check_bit(3);
+        synch_ai(faction_id);
+    }
 }
 
 // RECOVERY_LITERAL: v1 0x0068A8D4 0x0068A8DF $SG67016 0x00515010
@@ -5597,7 +5579,7 @@ int Console::on_key_click(int typed_char, int key_code) {
                 break;
             case 'R':
                 if ((GameDataStateStorage.fields_.game_rules_ & 0x200) != 0) {
-                    edit_ai_priorities(ConsoleGlobal.faction_id_);
+                    set_ai(ConsoleGlobal.faction_id_);
                 } else {
                     set_tech(ConsoleGlobal.faction_id_);
                 }
@@ -6647,7 +6629,7 @@ void Console::menu_proc(int command) {
     case 0x106:
         // 0x514F50 expanded under the AI-priorities rule.
         if ((GameDataStateStorage.fields_.game_rules_ & 0x200) != 0) {
-            edit_ai_priorities(ConsoleGlobal.faction_id_);
+            set_ai(ConsoleGlobal.faction_id_);
         }
         break;
     case 0x107:

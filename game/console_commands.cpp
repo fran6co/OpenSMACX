@@ -4199,19 +4199,10 @@ void Console::editor_personality() {
 
     PlayersData[faction].flags &= ~0x03C00000u;
     PlayersData[faction].extension_words_[PD_FLAGS_EXT] &= ~0x20u;
-    // Readback as in set_ai: one int local set by an if/else per bit, then
-    // the Mac's second conversion (`!= 0`) at the store. The image loads the
-    // state once (0x4DBEBD) and redoes `movsx; and; shr; test; setne` per
-    // field; a `?:` lets VC6 CSE the movsx.
-    int value;
-    if ((char)PopupWriteCheckState & 1) value = 1; else value = 0;
-    PlayersData[faction].ai_growth = value != 0;
-    if ((char)PopupWriteCheckState & 2) value = 1; else value = 0;
-    PlayersData[faction].ai_tech = value != 0;
-    if ((char)PopupWriteCheckState & 4) value = 1; else value = 0;
-    PlayersData[faction].ai_wealth = value != 0;
-    if ((char)PopupWriteCheckState & 8) value = 1; else value = 0;
-    PlayersData[faction].ai_power = value != 0;
+    PlayersData[faction].ai_growth = popup_get_check_bit(0) != 0;
+    PlayersData[faction].ai_tech = popup_get_check_bit(1) != 0;
+    PlayersData[faction].ai_wealth = popup_get_check_bit(2) != 0;
+    PlayersData[faction].ai_power = popup_get_check_bit(3) != 0;
     if (popup_get_check_bit(4) && !popup_get_check_bit(5)) {
         PlayersData[faction].ai_fight = 1;
     } else if (popup_get_check_bit(5) && !popup_get_check_bit(4)) {
@@ -6415,7 +6406,7 @@ void Console::corner_the_market() { // 0x004E2000
     if (PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_) {
         parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN])));
         veh_battle_msg("CORNERALREADY", nullptr);
-        goto shared_return;
+        return;
     }
 
     if (PlayersData[faction_id].energy_reserves < amount) {
@@ -6432,7 +6423,7 @@ void Console::corner_the_market() { // 0x004E2000
     }
 
     PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] =
-        static_cast<int>(Rules.turns_corner_gbl_energy_mrkt) + GameDataStateStorage.fields_.turn_current_num_;
+        Rules.turns_corner_gbl_energy_mrkt + GameDataStateStorage.fields_.turn_current_num_;
     PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] = amount;
     PlayersData[faction_id].energy_reserves -= amount;
     synch_leader(faction_id);
@@ -6443,8 +6434,6 @@ void Console::corner_the_market() { // 0x004E2000
     parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN])));
     parse_num(1, PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE]);
     popp("CORNERING", "econwin_sm.pcx", nullptr);
-shared_return:
-    ;
 }
 
 /*
