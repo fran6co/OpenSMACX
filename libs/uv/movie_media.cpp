@@ -250,14 +250,14 @@ static inline MediaDescriptor *media_start_playback(MediaDescriptor *descriptor,
   descriptor->runtime = runtime;
   setup_sound_device(runtime);
   media_setup_surfaces(runtime);
-  InterlockedExchange(const_cast<LONG *>(&runtime->descriptor->state), 0);
+  InterlockedExchange(&runtime->descriptor->state, 0);
   if (descriptor != 0) { // native check follows earlier dereferences
     descriptor->runtime->protocol_gate = 1;
     if ((descriptor->flags & 0x00010000) != 0) {
       uintptr_t thread = _beginthread(media_worker_thread, 0, descriptor);
       descriptor->beginthread_result = (DWORD)thread;
       if (thread != (uintptr_t)-1) { // native failure does not free runtime
-        LONG *state = const_cast<LONG *>(&descriptor->state);
+        LONG *state = &descriptor->state;
         if (InterlockedExchange(state, 1) != 2) {
           do {
             Sleep(20);
@@ -279,7 +279,7 @@ static inline MediaDescriptor *media_start_playback(MediaDescriptor *descriptor,
         release_stream(r);
         r->release_session_interfaces();
         r->release_session_buffers();
-        InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), 6);
+        InterlockedExchange(&r->descriptor->state, 6);
         InterlockedExchange((LONG *)&r->descriptor->runtime, 0);
         free(r);
       }
@@ -300,18 +300,18 @@ static inline void media_worker_loop(MediaDescriptor *self) {
 
   if ((r->*start_output)() == 0) {
     r->descriptor->progress_value = 0;
-    InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), 1);
+    InterlockedExchange(&r->descriptor->state, 1);
     r->start_ticks = GetTickCount();
     for (;;) {
-      LONG observed = InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), 2);
+      LONG observed = InterlockedExchange(&r->descriptor->state, 2);
       MediaQueueRecord *record = &r->read_records[r->read_consumer_cursor % 24];
       if (observed == 3) {
-        InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), observed);
+        InterlockedExchange(&r->descriptor->state, observed);
         do {
           Sleep(20);
-          observed = InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), 3);
+          observed = InterlockedExchange(&r->descriptor->state, 3);
         } while (observed == 3);
-        InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), observed);
+        InterlockedExchange(&r->descriptor->state, observed);
       }
       if (observed == 4) break;
       if (observed != 2) continue;
@@ -376,7 +376,7 @@ static inline void media_worker_loop(MediaDescriptor *self) {
   }
 
   (r->*release_buffer)();
-  InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), 5);
+  InterlockedExchange(&r->descriptor->state, 5);
 }
 
 // Transferred typed media owners. The historical seed prose and ORIGINAL
@@ -750,7 +750,7 @@ extern "C" void __cdecl media_worker_thread(void *argument) {
     owner->release_stream_resources();
     owner->release_session_interfaces();
     owner->release_session_buffers();
-    InterlockedExchange(const_cast<LONG *>(&owner->descriptor->state), 6);
+    InterlockedExchange(&owner->descriptor->state, 6);
     InterlockedExchange((LONG *)&owner->descriptor->runtime, 0);
     free(owner);
   }
@@ -870,18 +870,18 @@ extern "C" void __fastcall media_play_loop(MediaDescriptor *descriptor) {
   if (r->start_audio_thread() != 0) goto finish_worker;
 
   r->descriptor->progress_value = 0;
-  InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), 1);
+  InterlockedExchange(&r->descriptor->state, 1);
   r->start_ticks = GetTickCount();
   for (;;) {
-    LONG observed = InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), 2);
+    LONG observed = InterlockedExchange(&r->descriptor->state, 2);
     MediaQueueRecord *record = &r->read_records[r->read_consumer_cursor % 24];
     if (observed == 3) {
-      InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), observed);
+      InterlockedExchange(&r->descriptor->state, observed);
       do {
         Sleep(20);
-        observed = InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), 3);
+        observed = InterlockedExchange(&r->descriptor->state, 3);
       } while (observed == 3);
-      InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), observed);
+      InterlockedExchange(&r->descriptor->state, observed);
     }
     if (observed == 4) break;
     if (observed != 2) continue;
@@ -983,7 +983,7 @@ extern "C" void __fastcall media_play_loop(MediaDescriptor *descriptor) {
   r->stop_audio_thread();
 finish_worker:
   r->release_playback_buffer();
-  InterlockedExchange(const_cast<LONG *>(&r->descriptor->state), 5);
+  InterlockedExchange(&r->descriptor->state, 5);
 }
 
 // ORIGINAL: 0x005CB610 sub_5cb610 0x005CB610-0x005CB652 BYTE_EXACT
@@ -991,8 +991,9 @@ finish_worker:
 // kind      game
 extern "C" int __cdecl media_is_playing(MediaDescriptor *d) {
   if (d->runtime != 0) {
-    if (d->runtime->protocol_gate != 0) return d->state != 6;
-    if (d->state == 2 || d->state == 3) return 1;
+    const volatile LONG &observed_state = d->state;
+    if (d->runtime->protocol_gate != 0) return observed_state != 6;
+    if (observed_state == 2 || observed_state == 3) return 1;
   }
   return 0;
 }
@@ -1004,11 +1005,12 @@ extern "C" int __cdecl media_stop(MediaDescriptor *d) {
   MediaRuntime *runtime = d->runtime;
   DWORD protocol_gate = 0;
   if (runtime != 0) protocol_gate = runtime->protocol_gate;
-  InterlockedExchange(const_cast<LONG *>(&d->state), 4);
+  InterlockedExchange(&d->state, 4);
+  const volatile LONG &observed_state = d->state;
   if (protocol_gate != 0) {
-    while (d->state != 6) Sleep(10);
+    while (observed_state != 6) Sleep(10);
   } else {
-    while (d->state != 5) Sleep(10);
+    while (observed_state != 5) Sleep(10);
   }
   return 0;
 }
@@ -2727,13 +2729,13 @@ extern "C" void __cdecl media_decode_adpcm_stereo(int count, int *cursor,
 // symbol    _media_audio_thread
 // kind      game
 // TRIED: the brief's parameterless contract - disasm reads one cdecl stack arg at entry+4 (matches IDA's void*) and never touches ecx, so this takes a void* param, not zero args. COM slots 4/11/19/20 on the interface at *(*self+0x5c) are exactly IDirectSoundBuffer::GetCurrentPosition/Lock/Unlock/Restore; ignored Ghidra's InterlockedExchange/Increment/Decrement names for the four 0x6690xx/0x669100 calls - those are wrong guesses at an unresolved fixed address, not real symbols.
-// The fields shared with this thread are volatile (movie_media.h): the image
+// The cursors shared with this thread are volatile (movie_media.h): the image
 // reloads each one straight after storing it.
 // Cursor comparisons and the modulo are signed.
 extern "C" void __cdecl media_audio_thread(void *argument) {
   MediaRuntime *r = (MediaRuntime *)argument;
   Sleep(10);
-  if (InterlockedExchange(const_cast<LONG *>(&r->audio_thread_signal), 1) != 0) {
+  if (InterlockedExchange(&r->audio_thread_signal, 1) != 0) {
     do {
       if (r->buffer_setup_finished != 0) {
         DWORD write_position;
@@ -2801,9 +2803,9 @@ extern "C" void __cdecl media_audio_thread(void *argument) {
           }
         }
       }
-      InterlockedIncrement(const_cast<LONG *>(&r->worker_wakeup_counter));
+      InterlockedIncrement(&r->worker_wakeup_counter);
       Sleep(10);
-    } while (InterlockedExchange(const_cast<LONG *>(&r->audio_thread_signal), 1) != 0);
+    } while (InterlockedExchange(&r->audio_thread_signal, 1) != 0);
   }
   _endthread();
 }
@@ -2813,7 +2815,7 @@ extern "C" void __cdecl media_audio_thread(void *argument) {
 // symbol    ?start_audio_thread@MediaRuntime@@QAEHXZ
 // kind      game
 int MediaRuntime::start_audio_thread() {
-  InterlockedExchange(const_cast<LONG *>(&audio_thread_signal), 1);
+  InterlockedExchange(&audio_thread_signal, 1);
   uintptr_t thread = _beginthread(media_audio_thread, 0, this);
   audio_thread = (DWORD)thread;
   SetThreadPriority((HANDLE)thread, 2);
@@ -2825,12 +2827,12 @@ int MediaRuntime::start_audio_thread() {
 // kind      game
 int MediaRuntime::stop_audio_thread() {
   if (audio_thread != 0) {
-    InterlockedExchange(const_cast<LONG *>(&audio_thread_signal), 0);
-    LONG observed = InterlockedExchange(const_cast<LONG *>(&audio_thread_signal), 0);
+    InterlockedExchange(&audio_thread_signal, 0);
+    LONG observed = InterlockedExchange(&audio_thread_signal, 0);
     if (observed == 0) {
       do {
         Sleep(10);
-        observed = InterlockedExchange(const_cast<LONG *>(&audio_thread_signal), 0);
+        observed = InterlockedExchange(&audio_thread_signal, 0);
       } while (observed == 0);
     }
     return 0;

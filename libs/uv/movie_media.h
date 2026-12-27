@@ -121,7 +121,7 @@ struct MediaDescriptor {
   LONG progress_counter;                         // +90; Interlocked increments
   // Shared with the media worker thread; the image reloads it per test.
   volatile LONG progress_value;                  // +94
-  volatile LONG state;                           // +98; the worker sets it, media_stop polls it
+  LONG state;                                    // +98; mixed atomic/plain use
   HWND window;                                   // +9c
   HMMIO stream;                                  // +a0
   DWORD priority;                                // +a4
@@ -248,8 +248,8 @@ struct MediaRuntime {
   LONG channel_state;                             // +3a0
   LONG channel_poll_result;                       // +3a4
   LONG channel_seek_position;                     // +3a8
-  volatile LONG worker_wakeup_counter;            // +3ac; interlocked increments
-  volatile LONG audio_thread_signal;              // +3b0; Interlocked access
+  LONG worker_wakeup_counter;                     // +3ac; interlocked increments
+  LONG audio_thread_signal;                             // +3b0; Interlocked access
   DWORD audio_thread;                  // +3b4; do not assume HANDLE
   volatile DWORD synthetic_playback_cursor;       // +3b8
   DWORD synthetic_cursor_mode;                    // +3bc
