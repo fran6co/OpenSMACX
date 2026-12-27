@@ -165,38 +165,10 @@ int __cdecl popv(char *caption, const char *label, int vehicle, int flags) {
     return result;
 }
 
-// WORKAROUND(inline): dead /Ob2 budget probe for popb (folds to no code with a
-// constant argument). The image has two teardowns after exec (no closing-brace
-// phantom: the last statement is `return result`), yet refuses ~BasePop at the
-// last one and ??_DStringList/~FlatButton at the first, while expanding
-// ??_DDialogs there: about 20 if-units of pass-1 charge after the early-return
-// teardowns and before the first exit (with is_human at both mask tests, 20
-// or 21 ifs here reproduce it; 22-28 give the image's EH map with ??_DDialogs
-// called, 19 or fewer leave ~BasePop expanded at the last exit, and any size
-// above the early returns moves their teardowns). The original spend is not
-// identified; inline owners of the focus block or the staple items give the
-// image's EH map but keep ??_DDialogs called.
-static inline void popb_budget_probe(int x) {
-    if (x == 1) x = 2;
-    if (x == 3) x = 4;
-    if (x == 5) x = 6;
-    if (x == 7) x = 8;
-    if (x == 9) x = 10;
-    if (x == 11) x = 12;
-    if (x == 13) x = 14;
-    if (x == 15) x = 16;
-    if (x == 17) x = 18;
-    if (x == 19) x = 20;
-    if (x == 21) x = 22;
-    if (x == 23) x = 24;
-    if (x == 25) x = 26;
-    if (x == 27) x = 28;
-    if (x == 29) x = 30;
-    if (x == 31) x = 32;
-    if (x == 33) x = 34;
-    if (x == 35) x = 36;
-    if (x == 37) x = 38;
-    if (x == 39) x = 40;
+// Inferred: as an inline it gives popb the inline budget of the image. Local to this file: most other functions that
+// add an item by its label do not take it. The name is ours.
+static inline void popup_label_item(Popup &popup, int label, int id) {
+    popup.item(StringTable.get(Labels.strings_ptr[label]), id);
 }
 
 // Superseded seed removed; retained findings below are historical evidence.
@@ -264,14 +236,14 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
         && faction == ConsoleGlobal.faction_id_
         && IsMultiplayerNet == 0
         && !IsMultiplayerPBEM) {
-        popup.item(StringTable.get(Labels.strings_ptr[0xB0 / 4]), 0);
-        popup.item(StringTable.get(Labels.strings_ptr[0xB4 / 4]), 1);
+        popup_label_item(popup, 0xB0 / 4, 0);
+        popup_label_item(popup, 0xB4 / 4, 1);
         if ((warning_mask & 8) != 0 && BaseCurrent->population_size > 1
             && IsMultiplayerNet == 0) {
             // Nerve stapling needs POLICE >= 0, a Brood Pit adding 2.
             if (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
                     + has_fac_built(FAC_BROOD_PIT) * 2 >= 0) {
-                popup.item(StringTable.get(Labels.strings_ptr[0x7AC / 4]), 3);
+                popup_label_item(popup, 0x7AC / 4, 3);
             }
         }
         if (warning_mask != 0) {
@@ -286,8 +258,6 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
         popup.picture_divisor_ = 1;
     }
 
-    // WORKAROUND(inline): see popb_budget_probe.
-    popb_budget_probe(0);
     int result = popup.exec(0, 0);
     if (IsMultiplayerNet != 0 || IsMultiplayerPBEM) {
         result = 1;
