@@ -97,13 +97,10 @@
 #include <cstdlib>
 #include <cstring>
 
-extern int ConsoleGroupAction;
 
 // assemble uses Popup's shared checkbox result word for Vehicle Groups;
 // do not duplicate the source-owned storage in apopup.cpp.
-extern int PopupWriteCheckState;
 // Existing free-function owners used by the commands below.
-int __cdecl veh_pick(int veh_id, const char *label, int flags);
 #include "worldwin.h"  // WorldClimateWorldWin - editor_flat / editor_clear redraw it
 #include "terraforming.h"  // Terraforming - destroy's option list reads its bit/label rows
 #include "buttongroup.h"  // ButtonGroup::set - the editor brush/paint selectors
@@ -201,20 +198,12 @@ void __cdecl ambience_veh(int vehicle);
 // are declared here so the console callers compile and measure; when the real
 // header lands, delete the line here. Their forwarders are at the end of
 // src/pending_bodies.cpp.
-void __cdecl save_map();                                  // 0x005ABB90 ?save_map@@YAXXZ
 // a2 is 0 at all three call sites and a3 is -1 at two of them; nothing in
 // the tree names either, so the forward declaration leaves them unnamed.
 void __cdecl set_dirty();                                 // 0x00592A80 ?set_dirty@@YAXXZ
-void __cdecl world_build();                               // 0x005C86E0 ?world_build@@YAXXZ
-void __cdecl world_fungus();                              // 0x005C3440 ?world_fungus@@YAXXZ
-int __cdecl veh_unmoved(int veh_id);                          // 0x005C1AB0 ?veh_unmoved@@YAHH@Z
-void __cdecl double_cross(int faction_id, int faction_id_with, int treaty);        // 0x0050BCC0 ?double_cross@@YAXHHH@Z
-int __cdecl resource_yield(int x, int y, int resource_kind, int faction_id, int a5); // 0x004E7DC0 ?resource_yield@@YAHHHHHH@Z
 void __cdecl hall_of_fame(int is_retire);                        // 0x0044AE50 ?hall_of_fame@@YAXH@Z
 void __cdecl show_replay();                               // 0x005ADBF0 ?show_replay@@YAXXZ
 void __cdecl design_new_veh(int faction_id, int proto_id);              // 0x00583CB0 ?design_new_veh@@YAXHH@Z
-void __cdecl message_veh(int veh_id, int payload_10, int payload_14, int target); // 0x00592E10 ?message_veh@@YAXHHHH@Z
-void __cdecl message_landmark(int landmark_id, int target, char *text, int payload_10, int payload_14, int payload_18, int payload_1C); // 0x00593110
 void __cdecl monument(int base_id);                            // 0x00476A50 ?monument@@YAXH@Z
 void __cdecl quayle(int base_id);                              // 0x00496670 ?quayle@@YAXH@Z
 
@@ -254,7 +243,6 @@ unsigned char ConsoleKeyByteRegion[6] = {0};
 // own, so it is declared here until that row lands; delete the line when it
 // does. editor_flat and editor_clear reach it as `mov ecx, 0x8e9f60` and tail
 // into GraphicWin::redraw.
-extern WorldWin WorldClimateWorldWin;  // 0x008E9F60
 
 // THE CURSOR SPRITE ARRAY sprite.cpp owns. Declared here because
 // Console::cursor_on hands its elements to Win::set_cursor by address; the
@@ -1787,27 +1775,16 @@ void Console::cursor_next(int x_coord, int y_coord) {
 // context from the first token rather than behind a file read. This
 
 
-// WORKAROUND(inline): invented name. on_key_click and menu_proc expand
-// prev_cursor (0x00510A60, no image callers); with this survey clear written
-// in place prev_cursor is just over VC6's per-callee auto-inline cap, and as
-// an inner inline it is under. The original helper is not identified.
-static inline void console_survey_off(Console *console) {
-    if (console->survey_mode_ != 0) {
-        console->survey_mode_ = 0;
-        MapWinTable[0]->draw_map(1);
-    }
-}
 
 void Console::prev_cursor() {
     cursor_blink_phase_ = 0;
-    console_survey_off(this);
+    if (survey_mode_) {
+        survey_mode_ = 0;
+        MapWinTable[0]->draw_map(1);
+    }
     MapWinTable[0]->draw_cursor();
-    if (ConsoleGlobal.cursor_active_ != 0) {
-        reset_turn_view();
-    }
-    if (--cursor_history_index_ < 0) {
-        cursor_history_index_ = 0x1F;
-    }
+    if (ConsoleGlobal.cursor_active_) reset_turn_view();
+    if (--cursor_history_index_ < 0) cursor_history_index_ = 0x1F;
     ConsoleStatusWin.set_loc(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                              ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]);
     MapWinTable[0]->focus(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -1962,8 +1939,6 @@ int Console::ready_search(int veh_id) {
     return result;
 }
 
-extern int SubInterfaceSlots[30];
-extern int ActiveIfaceIdStorage;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00510F50 ?ready@Console@@QAEXXZ 0x00510F50-0x00511471 BYTE_EXACT
