@@ -121,7 +121,7 @@ struct MediaDescriptor {
   LONG progress_counter;                         // +90; Interlocked increments
   // Shared with the media worker thread; the image reloads it per test.
   volatile LONG progress_value;                  // +94
-  LONG state;                                    // +98; mixed atomic/plain use
+  volatile LONG state;                           // +98; the worker sets it, media_stop polls it
   HWND window;                                   // +9c
   HMMIO stream;                                  // +a0
   DWORD priority;                                // +a4
@@ -227,10 +227,10 @@ struct MediaRuntime {
   // +364/+380/+384 are shared with the media worker thread; the image
   // loads each into a register before every compare.
   volatile LONG buffer_setup_finished;            // +364
-  DWORD playback_buffer_bytes;                    // +368
+  volatile DWORD playback_buffer_bytes;           // +368
   // Also advanced by the 5CDFA0 output thread; 5CE4B0 orders its store.
   volatile DWORD playback_cursor;                 // +36c
-  LONG output_consumer_cursor;                    // +370
+  volatile LONG output_consumer_cursor;           // +370
   // The producer cursors and the two record counters are read at every use
   // by read_payload/media_read_audio (0x005CA295, 0x005CA660): volatile, like the
   // pending_*_records counters they are incremented with.
@@ -248,10 +248,10 @@ struct MediaRuntime {
   LONG channel_state;                             // +3a0
   LONG channel_poll_result;                       // +3a4
   LONG channel_seek_position;                     // +3a8
-  LONG worker_wakeup_counter;                     // +3ac; interlocked increments
-  LONG audio_thread_signal;                             // +3b0; Interlocked access
+  volatile LONG worker_wakeup_counter;            // +3ac; interlocked increments
+  volatile LONG audio_thread_signal;              // +3b0; Interlocked access
   DWORD audio_thread;                  // +3b4; do not assume HANDLE
-  DWORD synthetic_playback_cursor;                // +3b8
+  volatile DWORD synthetic_playback_cursor;       // +3b8
   DWORD synthetic_cursor_mode;                    // +3bc
   DWORD emulated_device;                          // +3c0
   DWORD source_buffer_bytes;                      // +3c4
