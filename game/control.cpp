@@ -2954,20 +2954,14 @@ int Demo::init() {
 // The original walk reads Players[].rule_flags and Bases[] ownership,
 // population and facility bits. Compare population as signed, as in the image.
 int __cdecl generators(int faction_id, int *count_out) {
-    if (count_out != 0) {
-        *count_out = 0;
-    }
-    if ((Players[faction_id].rule_flags & RFLAG_ALIEN) == 0) {
-        return 0;
-    }
+    if (count_out) *count_out = 0;
+    if (!(Players[faction_id].rule_flags & RFLAG_ALIEN)) return 0;
     int count = 0;
     for (int index = 0; index < GameDataStateStorage.fields_.base_current_count_; ++index) {
-        if (Bases[index].faction_id_current == faction_id && has_fac(0x28, index, 0)) {
-            if (Bases[index].population_size
-                >= Rules.size_base_subspace_gen) {
-                ++count;
-            } else if (count_out != 0) {
-                ++*count_out;
+        if (Bases[index].faction_id_current == faction_id) {
+            if (has_fac(FAC_SUBSPACE_GENERATOR, index, 0)) {
+                if (Bases[index].population_size >= Rules.size_base_subspace_gen) ++count;
+                else if (count_out) ++*count_out;
             }
         }
     }
@@ -3005,36 +2999,6 @@ static void parse_player_identity(int faction_id) {
     parse_says(2, get_noun(faction_id), -1, -1);
 }
 
-
-// WORKAROUND(inline): generators(faction_id, NULL) as end_of_game expands it.
-// The image inlines generators here but keeps its has_fac call out of line
-// (0x00421670); calling generators() lets VC6 expand has_fac as well.
-// MEASURED 2026-11-19 (par-1): with generators() called directly, has_fac stays
-// expanded under 0-24 dead 4-if probes at the top of end_of_game and an
-// inline generator_win predicate owner; 32 probes refuse it only after
-// interlude/Lock::clear sites flip first (pass 1 binding). Kept.
-static inline int turn_generators(int faction_id, int *count_out) {
-    BOOL (__cdecl *const has_facility)(int, int, int) = has_fac;
-    if (count_out != 0) {
-        *count_out = 0;
-    }
-    if ((Players[faction_id].rule_flags & RFLAG_ALIEN) == 0) {
-        return 0;
-    }
-    int count = 0;
-    for (int index = 0; index < GameDataStateStorage.fields_.base_current_count_; ++index) {
-        if (Bases[index].faction_id_current == faction_id && has_facility(0x28, index, 0)) {
-            if (Bases[index].population_size
-                >= Rules.size_base_subspace_gen) {
-                ++count;
-            } else if (count_out != 0) {
-                ++*count_out;
-            }
-        }
-    }
-    return count;
-}
-
 // ORIGINAL: 0x00524870 ?end_of_game@@YAHH@Z 0x00524870-0x0052581F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:58721b2a7cbfa00521e18bec7e70fa3d8437a42d:src/unrecovered/00524870.cpp: retained complete native extent and seed findings", "src/game.h: game state, mission years, result flags and canonical end_of_game declaration", "src/base.h and src/faction.h: objective, faction, ranking and project owners", "src/netdaemon.h: original three-entry lock-state cleanup through typed members", "recovery/tasks/endgame-owner-oct5.json", "recovery/tests/test_end_of_game_actual_source.py"], "reason": "Recover complete endgame decisions, result dialogs, media, scores and multiplayer teardown through genuine source owners. Preserve original defects and branch ordering, including repeated cleanup in the separate net_control_turn caller. Historical spans/findings remain obligations, not byte or runtime acceptance."}
 // TRIED: mechanical transcription of the Ghidra decompilation (which already resolved the three provided jump tables into real switch/case), with every FUN_ callee re-derived from the disassembly's own `; ?mangled@Class` comments rather than guessed - all resolved to functions the scaffold already declares (X_pop, popp, interlude, num_objectives, compute_score, mon_winning_unify, report_score, hall_of_fame, quayle, show_credits, show_replay, has_fac, say_year, amovie_project, parse_num, parse_says) plus three fixed- receiver member calls confirmed from `mov ecx, ADDR; call` (Lock::clear at 0x93e230, AlphaNet::close and NetDaemon::hang_up both at 0x93cd90). Compiles and preserves every branch and both nested nested switches; did not chase the prologue-class mismatch (#0, push-vs-sub) given the size.
@@ -3063,7 +3027,7 @@ int __cdecl end_of_game(int check_victory) {
                 continue;
             }
 
-            if (turn_generators(faction_id, 0) >= Rules.subspace_generators_needed) {
+            if (generators(faction_id, NULL) >= Rules.subspace_generators_needed) {
                 PlayersData[faction_id].flags |= PlayerGeneratorWin;
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     EndgameExitReason = EndgameReason16;
