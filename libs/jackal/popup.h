@@ -150,9 +150,8 @@ class Popup : public BasePop {
 // The literal-file sites (sat_attack, supply_options, probe,
 // call_council...) are written out: the image pushes two separate copies of
 // the file name there (0x687150 / 0x687160 in sat_attack), so no one-parameter
-// owner. NetMsg::pop and popb keep the block written out: with this owner
-// NetMsg::pop expands one ~StringList the image calls (24 rows), popb moves
-// from 23 to 83 rows; their owners are not found yet.
+// owner. popb keeps the block written out: this owner moves it from 23 to 83
+// rows; its owner is not found yet.
 // WORKAROUND(decl): the helper's name and its exact signature are ours.
 inline void popup_load_picture(Popup &popup, const char *file) {
   int size[2];

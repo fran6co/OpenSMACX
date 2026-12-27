@@ -149,82 +149,42 @@ Purpose: Stop the message timer and hide the popup when a message is active.
 // ORIGINAL: 0x0047A890 ?pop@NetMsg@@QAEXPBDHHPBD@Z 0x0047A890-0x0047ACE3;0x00656550-0x0065664C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0047a890.cpp"], "reason": "Complete genuine NetMsg owner implementation replaces executable aliases/forwarders; original seed establishes catalogue identity and spans, native emitted symbols are separately recorded. Full private application compile/link and both native flag sets checked; preserve seed and historical claims, no exactness granted by binding."}
 // symbol    ?pop@NetMsg@@QAEXPBDHH0@Z
-// WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
-// argument folds it away. It spends the budget the image spends before this
-// function's Popup teardowns; the original's spend is not identified. Round 40
-// (2026-11-25): the hill-climbed set (2+3 one-test probes, 3+2 four-test
-// probes in four places) shrinks to three three-test expansions at the end
-// with the same fe result (2x6, 3x4-5, 4x4 and 5x3 also do; fewer do not).
-static inline int netmsg_pop_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 2;
-    if (x == 2) x = 3;
-    return x;
-}
 void NetMsg::pop(const char *label, int duration, int channel,
                  const char *target) {
-    // The original constructs this local Popup before either mode branch.
-    // It is the non-full dialog; the full branch operates on this NetMsg's
-    // inherited Popup subobject instead.
     Popup popup;
-    int width;
-    int height;
-
-    bool full = false;
-    if (channel != 0 &&
-        (channel <= 1 ||
-         SubInterfaceSlots[ActiveIfaceIdStorage] != 0)) {
-        full = true;
-    }
-    if (!full && ConsoleGlobal.is_visible() == 0 && IsMultiplayerNet != 0) {
-        full = true;
-    }
-
-    if (full) {
-        if (is_showing_ != 0) {
-            is_showing_ = 0;
-            timer_.close();
-            Popup::hide();
-        }
-
-        PopupStylePreset = 6;
-        BasePop::init(0x100, 0);
-        BasePop::set_loc(static_cast<int>(position_x_),
-                         static_cast<int>(position_y_));
-        if (Popup::start(PopupStartCaption, label, -1, nullptr, 0x180,
-                         nullptr) == 0) {
-            char button_label[80];
-            clear(button_label);
-            says(button_label, label_get(219));
-            BasePop::button(button_label);
-
-            is_showing_ = 1;
-            BasePop::exec(0, 0);
-            PopupStylePreset = 0;
-
-            if (duration > 0) {
-                timer_.start(NetMsg::timer_daemon, linger_time_ + 0x46,
-                             static_cast<uint32_t>(duration), 0x3c);
-            }
-        }
-        PopupStylePreset = 0;
-    } else {
+    if ((channel == 0 || (channel > 1 && SubInterfaceSlots[ActiveIfaceIdStorage] == 0))
+        && (ConsoleGlobal.is_visible() || !IsMultiplayerNet)) {
         popup.start(PopupStartCaption, label, -1, 0, 0);
-
-        // Native predicates: active is false only for a non-network game with a
-        // negative duration (47ABD3..47ABE9).
         const int active = IsMultiplayerNet != 0 || duration >= 0;
         popup.set_auto_hide_value(active);
-        if (target != nullptr && !active) {
-            LOAD_POPUP_PICTURE(popup, const_cast<char *>(target), width, height);
+        if (target && !active) {
+            popup_load_picture(popup, target);
         }
-
-        popup.BasePop::exec(0, 0);
+        popup.exec();
         return;
     }
-    netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe
-    netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe
-    netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe
+    close();
+    PopupStylePreset = 6;
+    BasePop::init(0x100, 0);
+    BasePop::set_loc(static_cast<int>(position_x_),
+                     static_cast<int>(position_y_));
+    if (Popup::start(PopupStartCaption, label, -1, nullptr, 0x180,
+                     nullptr) == 0) {
+        char button_label[80];
+        clear(button_label);
+        says(button_label, label_get(219));
+        BasePop::button(button_label);
+
+        is_showing_ = 1;
+        BasePop::exec(0, 0);
+        PopupStylePreset = 0;
+
+        if (duration > 0) {
+            timer_.start(NetMsg::timer_daemon, linger_time_ + 0x46,
+                         static_cast<uint32_t>(duration), 0x3c);
+        }
+    }
+    PopupStylePreset = 0;
 }
 
 /*
