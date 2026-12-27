@@ -756,7 +756,6 @@ static inline int omniscient_view() {
 
 typedef short (__stdcall *KeyStateFn)(int);
 
-static inline int click_probe(int);
 static inline void set_alt_cache(MapWin *, int, int, int, int);
 static inline void set_alt_detail(MapWin *, int, int, int, int);
 static inline TerrainCacheEntry *brighting_tile(TerrainCacheEntry *, int, int);
@@ -6052,6 +6051,22 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     return 0;
 }
 
+// Inferred: as inlines, all three together give click its inline budget in the image. cursor_to only forwards a call,
+// so it is the least certain. The names are ours.
+static inline void set_waypoint(int veh_id, int x, int y) {
+    Vehs[veh_id].waypoint_x[0] = static_cast<int16_t>(x);
+    Vehs[veh_id].waypoint_y[0] = static_cast<int16_t>(y);
+}
+
+static inline void add_waypoint(int veh_id, int x, int y) {
+    Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = static_cast<int16_t>(x);
+    Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = static_cast<int16_t>(y);
+}
+
+static inline void cursor_to(int x, int y) {
+    ConsoleGlobal.set_cursor(x, y);
+}
+
 // Original0x0046D5D0 handles a map click as one Popup lifetime spanning the
 // editor, base-routing, cursor-order and map-selection paths. The local
 // cursor mode is captured before Console::selected clears it; this is also
@@ -6187,13 +6202,12 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
         if ((ConsoleGlobal.cursor_active_ == 0 ||
              ConsoleGlobal.selected_vehicle_ < 0) &&
             ConsoleGlobal.field_23D1C_ != 0) {
-            ConsoleGlobal.set_cursor(tile_x, tile_y);
+            cursor_to(tile_x, tile_y);
             vehicle_id = veh_fake(0, ConsoleGlobal.faction_id_);
             Vehs[vehicle_id].x = static_cast<int16_t>(tile_x);
             Vehs[vehicle_id].y = static_cast<int16_t>(tile_y);
             Vehs[vehicle_id].order = 0x18;
-            Vehs[vehicle_id].waypoint_x[0] = static_cast<int16_t>(tile_x);
-            Vehs[vehicle_id].waypoint_y[0] = static_cast<int16_t>(tile_y);
+            set_waypoint(vehicle_id, tile_x, tile_y);
             Vehs[vehicle_id].state = 0;
             ConsoleGlobal.group(vehicle_id);
             return;
@@ -6211,15 +6225,11 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
         if ((Vehs[vehicle_id].state & 0x02000000U) != 0) {
             Vehs[vehicle_id].order = 0x18;
             Vehs[vehicle_id].state |= 0x02000200U;
-            Vehs[vehicle_id].waypoint_x[Vehs[vehicle_id].waypoint_count] =
-                static_cast<int16_t>(tile_x);
-            Vehs[vehicle_id].waypoint_y[Vehs[vehicle_id].waypoint_count] =
-                static_cast<int16_t>(tile_y);
+            add_waypoint(vehicle_id, tile_x, tile_y);
             Vehs[vehicle_id].state &= ~0x00010000U;
         } else {
             Vehs[vehicle_id].order = 0x18;
-            Vehs[vehicle_id].waypoint_x[0] = static_cast<int16_t>(tile_x);
-            Vehs[vehicle_id].waypoint_y[0] = static_cast<int16_t>(tile_y);
+            set_waypoint(vehicle_id, tile_x, tile_y);
             Vehs[vehicle_id].state &= ~0x02010000U;
             Vehs[vehicle_id].waypoint_count = 0;
             Vehs[vehicle_id].patrol_current_point = 0;
@@ -6266,7 +6276,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
     if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0 &&
         control_down && ConsoleControlTurnActive == 0) {
         ConsoleGlobal.set_view(1);
-        ConsoleGlobal.set_cursor(tile_x, tile_y);
+        cursor_to(tile_x, tile_y);
         auto_undo();
         editor(tile_x, tile_y, button);
         return;
@@ -6289,7 +6299,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
                 right_menu(tile_x, tile_y, pixel_x, pixel_y);
             } else {
                 ConsoleGlobal.set_view(button);
-                ConsoleGlobal.set_cursor(tile_x, tile_y);
+                cursor_to(tile_x, tile_y);
                 if (this == MapWinTable[0]) incremental_scroll_ = 1;
                 set_center(tile_x, tile_y, 1);
                 incremental_scroll_ = 0;
@@ -6302,16 +6312,13 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             right_menu(tile_x, tile_y, pixel_x, pixel_y);
             return;
         }
-        // WORKAROUND(inline): budget probe, see click_probe.
-        click_probe(1000); click_probe(1001); click_probe(1002); click_probe(1003);
-        click_probe(1004); click_probe(1005); click_probe(1006); click_probe(1007);
     }
 
     if (map_view_index_ == 0) {
         if (ConsoleGlobal.cursor_active_ == 0 || button != 0 ||
             ConsoleControlTurnActive != 0 || ConsoleGlobal.edit_lock() != 0) {
             ConsoleGlobal.set_view(button);
-            ConsoleGlobal.set_cursor(tile_x, tile_y);
+            cursor_to(tile_x, tile_y);
         }
     }
     if (button != 0 && field_1DD7C_ > 1) return;
@@ -7324,24 +7331,6 @@ void MapWin::clear_terrain() {
 int MapWin::get_relative_alt(int x, int y, int detail) {
     get_alt(x, y, detail);
     return get_relative_alt_raw(x, y, detail);
-}
-
-// WORKAROUND(inline): dead /Ob2 budget probe for MapWin::click. The image's
-// first 18 return sites tear the Popup down five states deep and the last
-// three six deep, final seven (116 EH states); without spend after the
-// right_menu return ours keeps sites 8-20 a level deeper (125 states). Ten
-// constant calls of this folded three-test chain reproduce the image's unwind
-// map and teardown calls exactly (as did eight four-test calls); no natural
-// spelling for that spend has been found yet. 2026-11-20: seven calls give
-// the image's EH map and call multiset at the current head (nine left the
-// base-zoom return's ~FlatButton, site 42 at 0x0046EAAA, out of line).
-// 2026-11-22: eight since the triad route took the Mac's `ok` flag (seven
-// duplicate the final teardown at 0x0046EAC2).
-static inline int click_probe(int x) {
-    if (x == 0) x = 7;
-    if (x == 1) x = 8;
-    if (x == 2) x = 9;
-    return x;
 }
 
 // ORIGINAL: 0x0046FE70 ?get_alt@MapWin@@QAEHHHH@Z 0x0046FE70-0x00470414 FILE BYTE_EXACT
