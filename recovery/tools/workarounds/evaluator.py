@@ -12,7 +12,6 @@ identical to the original.
 """
 
 import atexit
-import difflib
 import json
 import multiprocessing
 import os
@@ -22,7 +21,6 @@ import shlex
 import shutil
 import struct
 import subprocess
-from collections import Counter
 
 import capstone
 
@@ -186,20 +184,21 @@ def instructions(function):
 
 
 def _rows_apart(old, new):
+    """Rows to change between the two, moved instructions included."""
     a, b = instructions(old), instructions(new)
-    total = len(a)
-    while a and b and a[0] == b[0]:
-        # Trim the common start in one step.
-        n = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
-        a, b = a[n:], b[n:]
-    n = next((i for i, (x, y) in enumerate(zip(reversed(a), reversed(b))) if x != y), min(len(a), len(b)))
-    if n:
-        a, b = a[:-n], b[:-n]
-    rows = max(sum((Counter(a) - Counter(b)).values()), sum((Counter(b) - Counter(a)).values()))
-    if rows <= 60 and len(a) * len(b) <= 400000:
-        blocks = difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
-        rows = sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in blocks if tag != 'equal')
-    return rows or max(total, 1) / 1000
+    i = j = rows = 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            i, j = i + 1, j + 1
+            continue
+        # Resume at the nearest place where three instructions agree again.
+        skip = next(((n, m) for total in range(1, 400) for n in range(total + 1) for m in [total - n]
+                     if a[i + n:i + n + 3] == b[j + m:j + m + 3] and i + n < len(a) and j + m < len(b)), None)
+        if skip is None:
+            break
+        rows += max(skip)
+        i, j = i + skip[0], j + skip[1]
+    return rows + max(len(a) - i, len(b) - j) or 1  # equal text can still differ in jump destinations
 
 
 # Comparing
