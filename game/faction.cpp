@@ -1397,16 +1397,7 @@ void __cdecl mention_prototypes(int faction_id, int faction_id_with) {
             faction_id * MaxVehProtoFactionNum + proto_id;
         const int faction_proto_code = faction_proto + 0x61;
         if (wants_prototype(faction_proto, faction_id_with)) {
-            if (IsMultiplayerNet != 0) {
-                log_say(DiploLabelSendingTECH, faction_id_with,
-                        faction_proto_code, faction_id);
-                message_data(0x244B, 0, faction_id_with,
-                             faction_proto_code, faction_id, 0);
-                NetDaemonNet.await_diplo(0x44B);
-            } else {
-                tech_achieved(faction_id_with, faction_proto_code,
-                              faction_id, 0);
-            }
+            net_tech(faction_id_with, faction_proto_code, faction_id, 1);
         }
         VehPrototypes[faction_proto].flags |= PROTO_UNK_20;
 
@@ -1414,16 +1405,7 @@ void __cdecl mention_prototypes(int faction_id, int faction_id_with) {
             faction_id_with * MaxVehProtoFactionNum + proto_id;
         const int other_proto_code = other_proto + 0x61;
         if (wants_prototype(other_proto, faction_id)) {
-            if (IsMultiplayerNet != 0) {
-                log_say(DiploLabelSendingTECH, faction_id,
-                        other_proto_code, faction_id_with);
-                message_data(0x244B, 0, faction_id,
-                             other_proto_code, faction_id_with, 0);
-                NetDaemonNet.await_diplo(0x44B);
-            } else {
-                tech_achieved(faction_id, other_proto_code,
-                              faction_id_with, 0);
-            }
+            net_tech(faction_id, other_proto_code, faction_id_with, 1);
         }
         VehPrototypes[other_proto].flags |= PROTO_UNK_20;
     }
@@ -2420,14 +2402,7 @@ void __cdecl pact_ends(int faction_id, int partner_id) {
 // kind      game
 void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     PopupDialogFactionID = faction_id_with;
-    if (IsMultiplayerNet != 0) {
-        log_say(DiploLabelSendingTREATYON, faction_id_with, faction_id,
-                0x01000001);
-        message_data(0x2441, 0, faction_id_with, faction_id,
-                     0x01000001, 0);
-    } else {
-        treaty_on(faction_id_with, faction_id, 0x01000001);
-    }
+    net_treaty_on(faction_id_with, faction_id, 0x01000001, 0);
 
     PlayersData[faction_id_with].diplo_patience[faction_id] = 0;
     PlayersData[faction_id].diplo_spoke[faction_id_with] = GameDataStateStorage.fields_.turn_current_num_;
@@ -2451,13 +2426,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
 // RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG62893 0x0053CAF0
     X_pops("MAKEPACT", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
-    if (IsMultiplayerNet != 0) {
-        log_say(DiploLabelSendingTRADEMAPS, faction_id, faction_id_with, 0);
-        message_data(0x2448, 0, faction_id, faction_id_with, 0, 0);
-        NetDaemonNet.await_diplo(0x448);
-    } else {
-        trade_maps(faction_id, faction_id_with);
-    }
+    net_maps(faction_id, faction_id_with, 1);
 
     parse_says(0, get_pact(faction_id), -1, -1);
 // RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG62896 0x0053CAF0
@@ -2482,15 +2451,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
 // kind      game
 void __cdecl make_treaty(int faction_id, int faction_id_with) {
     PopupDialogFactionID = faction_id_with;
-    if (IsMultiplayerNet != 0) {
-        log_say(DiploLabelSendingTREATYON, faction_id_with, faction_id,
-                0x01000202);
-        message_data(0x2441, 0, faction_id_with, faction_id,
-                     0x01000202, 0);
-        NetDaemonNet.await_diplo(0x441);
-    } else {
-        treaty_on(faction_id_with, faction_id, 0x01000202);
-    }
+    net_treaty_on(faction_id_with, faction_id, 0x01000202, 1);
 
     PlayersData[faction_id_with].diplo_patience[faction_id] = 0;
     PlayersData[faction_id].diplo_spoke[faction_id_with] = GameDataStateStorage.fields_.turn_current_num_;
@@ -2546,12 +2507,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
 void __cdecl pledge_truce(int faction_id, int faction_id_with,
                           int show_dialogue) {
     PopupDialogFactionID = faction_id_with;
-    if (IsMultiplayerNet != 0) {
-        log_say(DiploLabelSendingTREATYON, faction_id_with, faction_id, 0x204);
-        message_data(0x2441, 0, faction_id_with, faction_id, 0x204, 0);
-    } else {
-        treaty_on(faction_id_with, faction_id, 0x204);
-    }
+    net_treaty_on(faction_id_with, faction_id, 0x204, 0);
 
     PlayersData[faction_id].diplo_spoke[faction_id_with] = GameDataStateStorage.fields_.turn_current_num_;
     diplomacy_check(faction_id, faction_id_with, 0);
@@ -2710,13 +2666,7 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
         itoa(busters, number, 10);
         says(number);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
-        if (IsMultiplayerNet) {
-            log_say(DiploLabelSendingSETTREATY, faction_id, other_faction_id, 0x4000);
-            message_data(0x2443, 0, faction_id, other_faction_id, 0x4000, 1);
-            NetDaemonNet.await_diplo(0x443);
-        } else {
-            set_treaty(faction_id, other_faction_id, 0x4000, 1);
-        }
+        net_set_treaty(faction_id, other_faction_id, 0x4000, 1, 1);
     }
 }
 
@@ -2873,13 +2823,7 @@ void __cdecl renounce_pact(int faction_id, int faction_id_with) {
     PlayersData[faction_id].integrity_blemishes =
         diplo_add(PlayersData[faction_id].integrity_blemishes, 1);
 
-    if (IsMultiplayerNet != 0) {
-        log_say(DiploLabelSendingTREATYOFF, faction_id_with, faction_id, 1);
-        message_data(0x2442, 0, faction_id_with, faction_id, 1, 0);
-        NetDaemonNet.await_diplo(0x442);
-    } else {
-        treaty_off(faction_id_with, faction_id, 1);
-    }
+    net_treaty_off(faction_id_with, faction_id, 1, 1);
 
     if (GameDataStateStorage.fields_.sunspot_duration_ <= 0 && !is_human(static_cast<uint32_t>(faction_id_with))) {
         diplomacy_check(faction_id, faction_id_with, 0);
@@ -2895,16 +2839,9 @@ void __cdecl renounce_pact(int faction_id, int faction_id_with) {
                FactionDiplomacyPortraits[faction_id_with], pop_wait);
     }
 
-    if (IsMultiplayerNet != 0) {
-        log_say(DiploLabelSendingPACTENDS, 0, 0, 0);
-        message_data(0x244D, 0, faction_id, faction_id_with, 0, 0);
-        NetDaemonNet.await_diplo(0x44D);
-    } else {
-        pact_ends(faction_id, faction_id_with);
-    }
+    net_pact_ends(faction_id, faction_id_with, 1);
 
-    log_say(DiploLabelReleasingDIPLOMATICLOCK, 0, 0, 0);
-    NetDaemonNet.unlock();
+    diplo_unlock();
 }
 
 // Rank four technology offers and two incoming requests. Project-linked
@@ -3427,13 +3364,7 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
         ConsoleGlobal.update_data(1);
     }
     const int purchased_tech = DiploTradeOfferTech1;
-    if (IsMultiplayerNet != 0) {
-        log_say(DiploLabelSendingTECH, faction_id, purchased_tech, other_faction_id);
-        message_data(0x244B, 0, faction_id, purchased_tech, other_faction_id, 0);
-        NetDaemonNet.await_diplo(0x44B);
-    } else {
-        tech_achieved(faction_id, purchased_tech, other_faction_id, 0);
-    }
+    net_tech(faction_id, purchased_tech, other_faction_id, 1);
 
     if (mode == 5) BestProtoForTrade = -1;
     ConsoleInfoWin.set_redraw_phase(0);
@@ -5554,13 +5485,7 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
         && !has_treaty(against_id, faction_id, DTREATY_PACT)
         && (DiploCanBetray || DiploAttackChance
             || (DiploFriction > (DiploPrevHostility ? 5 : 15) && !DiploFearScale))) {
-        if (IsMultiplayerNet) {
-            log_say(DiploLabelSendingTREATYON, against_id, faction_id, 0x10);
-            message_data(0x2441, 0, against_id, faction_id, 0x10, 0);
-            NetDaemonNet.await_diplo(0x441);
-        } else {
-            treaty_on(against_id, faction_id, DTREATY_VENDETTA);
-        }
+        net_treaty_on(against_id, faction_id, 0x10, 1);
         PlayersData[faction_id].diplo_spoke[against_id] = GameDataStateStorage.fields_.turn_current_num_;
         if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
             return 2;
@@ -5576,13 +5501,7 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
     if (!has_treaty(faction_id, against_id, DTREATY_PACT)) {
         int withdrawal_target = dont_withdrawal(faction_id, against_id);
         if (withdrawal_target && has_treaty(faction_id, against_id, DTREATY_TREATY)) {
-            if (IsMultiplayerNet) {
-                log_say(DiploLabelSendingDOUBLECROSS, against_id, faction_id, -1);
-                message_data(0x2440, 0, against_id, faction_id, -1, 0);
-                NetDaemonNet.await_diplo(0x440);
-            } else {
-                double_cross(against_id, faction_id, -1);
-            }
+            net_double_cross(against_id, faction_id, -1, 1);
             if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
                 return 2;
             }
@@ -5621,24 +5540,11 @@ int __cdecl demand_withdrawal(int faction_id, int against_id) {
             territory_notice = 1;
             parse_says(0, get_title(faction_id), -1, -1);
             if (X_pops("TURNABOUT", 0x100000, FactionDiplomacyPortraits[against_id], pop_wait)) {
-                if (IsMultiplayerNet) {
-                    log_say(DiploLabelSendingWITHDRAWAL, against_id, faction_id, 0);
-                    message_data(0x244a, 0, against_id, faction_id, 0, 0);
-                } else {
-                    do_withdrawal(against_id, faction_id);
-                }
+                net_withdrawal(against_id, faction_id, 0);
             }
         }
     }
-    int result;
-    if (IsMultiplayerNet) {
-        log_say(DiploLabelSendingWITHDRAWAL, faction_id, against_id, 0);
-        message_data(0x244a, 0, faction_id, against_id, 0, 0);
-        NetDaemonNet.await_diplo(0x44a);
-        result = 1;
-    } else {
-        result = do_withdrawal(faction_id, against_id);
-    }
+    int result = net_withdrawal(faction_id, against_id, 1);
     if (!territory_notice && GameDataStateStorage.fields_.sunspot_duration_ <= 0) {
         parse_says(0, get_name(faction_id), -1, -1);
         parse_says(1, get_adjective_leader(faction_id), -1, -1);
@@ -5682,13 +5588,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     char number[80];
     if (DiploCanBetray) {
         PlayersData[faction_id].diplo_spoke[other_faction_id] = GameDataStateStorage.fields_.turn_current_num_;
-        if (IsMultiplayerNet) {
-            log_say(DiploLabelSendingTREATYON, other_faction_id, faction_id, 0x10);
-            message_data(0x2441, 0, other_faction_id, faction_id, 0x10, 0);
-            NetDaemonNet.await_diplo(0x441);
-        } else {
-            treaty_on(other_faction_id, faction_id, 0x10);
-        }
+        net_treaty_on(other_faction_id, faction_id, 0x10, 1);
         diplomacy_caption(faction_id, other_faction_id);
         parse_says(0, get_title(faction_id), -1, -1);
         parse_says(1, get_name(faction_id), -1, -1);
@@ -5815,13 +5715,7 @@ offers:
         parse_says(0, get_adjective(DiploProposalFaction), -1, -1);
         X_pops("EXTORTCOMMLINK", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         int tech_id = DiploProposalFaction + 0x59;
-        if (IsMultiplayerNet) {
-            log_say(DiploLabelSendingTECH, faction_id, tech_id, other_faction_id);
-            message_data(0x244b, 0, faction_id, tech_id, other_faction_id, 0);
-            NetDaemonNet.await_diplo(0x44b);
-        } else {
-            tech_achieved(faction_id, tech_id, other_faction_id, 0);
-        }
+        net_tech(faction_id, tech_id, other_faction_id, 1);
         did_action = 1;
     }
     if (DiploTradeOfferTech1 >= 0 && DiploFearScale && DiploCurrentProposal == 4) {
@@ -5831,13 +5725,7 @@ offers:
         parse_says(1, StringTemp, -1, -1);
         X_pops("EXTORTTECH", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         int tech_id = DiploTradeOfferTech1;
-        if (IsMultiplayerNet) {
-            log_say(DiploLabelSendingTECH, faction_id, tech_id, other_faction_id);
-            message_data(0x244b, 0, faction_id, tech_id, other_faction_id, 0);
-            NetDaemonNet.await_diplo(0x44b);
-        } else {
-            tech_achieved(faction_id, tech_id, other_faction_id, 0);
-        }
+        net_tech(faction_id, tech_id, other_faction_id, 1);
         DiploTradeOfferTech1 = -1;
         did_action = 1;
     }
@@ -5857,37 +5745,19 @@ offers:
                 X_pops("BASENOCEDE", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
                 return;
             }
-            if (IsMultiplayerNet) {
-                log_say(DiploLabelSendingAGENDAON, faction_id, other_faction_id, 0x1000);
-                message_data(0x2444, 0, faction_id, other_faction_id, 0x1000, 0);
-                NetDaemonNet.await_diplo(0x444);
-            } else {
-                agenda_on(faction_id, other_faction_id, 0x1000);
-            }
+            net_agenda_on(faction_id, other_faction_id, 0x1000, 1);
         }
         int value = value_of_base(DiploAskBaseSwapID, other_faction_id, faction_id, DiploFearScale,
             (DiploPrevHostility || DiploAttackChance) ? 1 : 0);
         if (value > 0 && value < DiploFearScale * 25) {
-            log_say(DiploLabelGettingDIPLOMATICLOCK, 0, 0, 0);
-            timeGetTime();
-            while (!ExitTurnLoop && NetDaemonNet.add_global()) {
-                check_spock();
-                timeGetTime();
-            }
+            diplo_lock(0);
             parse_says(0, Bases[DiploAskBaseSwapID].name_string, -1, -1);
             net_cede_base(DiploAskBaseSwapID, faction_id, 1);
             X_pops("BASEOK", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             if (!has_treaty(other_faction_id, faction_id, 0x2000000)) {
-                if (IsMultiplayerNet) {
-                    log_say(DiploLabelSendingSETTREATY, other_faction_id, faction_id, 0x20);
-                    message_data(0x2443, 0, other_faction_id, faction_id, 0x20, 1);
-                    NetDaemonNet.await_diplo(0x443);
-                } else {
-                    set_treaty(other_faction_id, faction_id, 0x20, 1);
-                }
+                net_set_treaty(other_faction_id, faction_id, 0x20, 1, 1);
             }
-            log_say(DiploLabelReleasingDIPLOMATICLOCK, 0, 0, 0);
-            NetDaemonNet.unlock();
+            diplo_unlock();
             goto truce;
         }
     }
@@ -5896,13 +5766,7 @@ truce:
         if (has_treaty(faction_id, other_faction_id, DTREATY_TREATY)) {
             return;
         }
-        if (IsMultiplayerNet) {
-            log_say(DiploLabelSendingTREATYON, other_faction_id, faction_id, 4);
-            message_data(0x2441, 0, other_faction_id, faction_id, 4, 0);
-            NetDaemonNet.await_diplo(0x441);
-            return;
-        }
-        treaty_on(other_faction_id, faction_id, 4);
+        net_treaty_on(other_faction_id, faction_id, 4, 1);
         return;
     }
     if (has_treaty(other_faction_id, faction_id, DTREATY_PACT)) {
@@ -5915,21 +5779,9 @@ truce:
             parse_says(1, get_name(faction_id), -1, -1);
             parse_says(2, get_pact(faction_id), -1, -1);
             X_pops("ENDPACT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
-            log_say(DiploLabelGettingDIPLOMATICLOCK, 0, 0, 0);
-            timeGetTime();
-            while (!ExitTurnLoop && NetDaemonNet.add_global()) {
-                check_spock();
-                timeGetTime();
-            }
-            if (IsMultiplayerNet) {
-                log_say(DiploLabelSendingPACTENDS, 0, 0, 0);
-                message_data(0x244d, 0, faction_id, other_faction_id, 0, 0);
-                NetDaemonNet.await_diplo(0x44d);
-            } else {
-                pact_ends(faction_id, other_faction_id);
-            }
-            log_say(DiploLabelReleasingDIPLOMATICLOCK, 0, 0, 0);
-            NetDaemonNet.unlock();
+            diplo_lock(0);
+            net_pact_ends(faction_id, other_faction_id, 1);
+            diplo_unlock();
         }
         parse_says(0, get_name(faction_id), -1, -1);
         X_pops("FEND", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
@@ -5941,13 +5793,7 @@ truce:
         && PlayersData[other_faction_id].mil_strength_1
             > (PlayersData[faction_id].diff_level / 2 + PlayersData[faction_id].integrity_blemishes + 4)
                 * PlayersData[faction_id].mil_strength_1 / 4) {
-        if (IsMultiplayerNet) {
-            log_say(DiploLabelSendingTREATYON, faction_id, other_faction_id, 0x10);
-            message_data(0x2441, 0, faction_id, other_faction_id, 0x10, 0);
-            NetDaemonNet.await_diplo(0x441);
-        } else {
-            treaty_on(faction_id, other_faction_id, 0x10);
-        }
+        net_treaty_on(faction_id, other_faction_id, 0x10, 1);
         PlayersData[faction_id].diplo_spoke[other_faction_id] = GameDataStateStorage.fields_.turn_current_num_;
         diplomacy_caption(faction_id, other_faction_id);
         clear();
@@ -6199,17 +6045,8 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
     parse_says(0, Bases[plan_b].name_string, -1, -1);
     parse_says(1, Bases[plan_a].name_string, -1, -1);
 
-    // WORKAROUND(decl): one more named value in the function. The image
-    // recomputes &FactionDiplomacyPortraits[faction_b] at every call site;
-    // VC6 forwards that common sub-expression only when its candidate id is
-    // below the id of the `faction_b * 4` temporary it is built from
-    // (0x10720d63 walks in id order), and the ids are popped from the free
-    // list one per web, so the number of webs made before them decides it.
-    // Naming this result or the map-sharing answer above both give the
-    // image's code; which value the original named is unknown.
-    int accepted = X_pops("BATTLEPLANS", 0x100000,
-                          FactionDiplomacyPortraits[faction_b], pop_wait);
-    if (accepted) {
+    if (X_pops("BATTLEPLANS", 0x100000,
+               FactionDiplomacyPortraits[faction_b], pop_wait)) {
         // parse_set, not the two assignments written out: the gender value
         // is the inline's parameter in the image (no register pick).
         // get_title / get_name give the same registers but leave ~Dialogs 8
@@ -10258,13 +10095,7 @@ void __cdecl commlink_attempt(int target_faction) {
         return;
     }
     communicate(local_faction, target_faction, 1);
-    if (IsMultiplayerNet) {
-        log_say(DiploLabelSendingTREATYON, local_faction, target_faction, 0x88000008);
-        message_data(0x2441, 0, local_faction, target_faction, 0x88000008, 0);
-        NetDaemonNet.await_diplo(0x441);
-    } else {
-        treaty_on(local_faction, target_faction, 0x88000008);
-    }
+    net_treaty_on(local_faction, target_faction, 0x88000008, 1);
 }
 
 void __cdecl interlude(int id, char *filename, int arg3, int arg4);
