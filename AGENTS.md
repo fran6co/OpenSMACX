@@ -1,8 +1,7 @@
 # OpenSMACX
 
-The recovered C++ source of *Alien Crossfire*, kept for preservation. It is finished as far as the bytes go: the
-build is identical to the original game. What is left is making the source more faithful. `docs/HANDOVER.md` says
-where to continue.
+The recovered C++ source of *Alien Crossfire*, kept for preservation. The build is
+identical to the original game.
 
 ## What must stay true
 
@@ -67,7 +66,6 @@ tests for game functions.
 
 ## Read next
 
-- `docs/HANDOVER.md`: what is left and what was tried
 - `recovery/README.md`: what is in that folder
 - `recovery/MATCHING_GUIDE.md`: the measured rules of VC6
 - `docs/DECOMP_MAP.md`: the annotation comments

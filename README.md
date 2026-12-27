@@ -96,7 +96,7 @@ Every function has an `ORIGINAL:` comment with its address in the original.
 [docs/DECOMP_MAP.md](docs/DECOMP_MAP.md) explains these comments.
 
 `WORKAROUND(...)` comments mark places where the compiler gives the right bytes but the original
-probably said it differently. Removing them is the remaining work. `libs/caviar/unrecovered/` and
+probably said it differently. `libs/caviar/unrecovered/` and
 `libs/uv/unrecovered/` hold invented code in place of library code that the original program does
 not contain.
 
@@ -116,7 +116,6 @@ uv run pytest
 
 [AGENTS.md](AGENTS.md) has the rules, [recovery/README.md](recovery/README.md) lists the tools and
 [recovery/MATCHING_GUIDE.md](recovery/MATCHING_GUIDE.md) what we know about the compiler.
-[docs/HANDOVER.md](docs/HANDOVER.md) says what is left and where to continue.
 
 Never commit the game's files, the compilers, or anything made from them.
 
