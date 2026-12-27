@@ -1125,21 +1125,10 @@ int __cdecl can_call_council(int faction_id, int announce) {
 static inline void call_council_late_site() {}
 void __cdecl call_council(int faction_id) {
     Popup popup;
-    // WORKAROUND(inline): caller-size statements (fold to no code). With the
-    // two table_text sites in the proposal loop and the three late sites
-    // below, fewer than these 12 leave the SIMULNO return's ~Scroll
-    // (0x0052CCEB expands it) out of line; 20 expand the closing copy's
-    // second ~FlatButton (fe, 2026-12-03).
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
-    if (0) { CouncilPendingMessageArgs[0] = 0; }
+    // WORKAROUND(inline): caller-size statements (fold to no code). Without
+    // these two the SIMULNO return's ~Scroll (0x0052CCEB expands it) stays out
+    // of line. Two to six match, given the nested ifs and the three late sites
+    // below; with `&&` in place of the nested ifs it took twelve.
     if (0) { CouncilPendingMessageArgs[0] = 0; }
     if (0) { CouncilPendingMessageArgs[0] = 0; }
 
@@ -1149,8 +1138,10 @@ void __cdecl call_council(int faction_id) {
     if (faction_id == 0) {
         return;
     }
-    if (ConsoleControlTurnActive && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) || IsMultiplayerNet)) {
-        return;
+    if (ConsoleControlTurnActive) {
+        if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) || IsMultiplayerNet) {
+            return;
+        }
     }
     if (!can_call_council(faction_id,
             (faction_id == ConsoleGlobal.faction_id_ && is_human(faction_id)) ? 1 : 0)) {
@@ -1158,28 +1149,38 @@ void __cdecl call_council(int faction_id) {
     }
 
     int faction_bit = 1 << faction_id;
-    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
-            && GameDataStateStorage.fields_.governor_faction_ > 0
-            && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id * 2) & 0xF)) {
-        return;
+    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+        if (GameDataStateStorage.fields_.governor_faction_ > 0) {
+            if ((GameDataStateStorage.fields_.turn_current_num_ + faction_id * 2) & 0xF) {
+                return;
+            }
+        }
     }
-    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
-            && (GameDataStateStorage.fields_.game_state_ & 1)) {
-        return;
+    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+        if (GameDataStateStorage.fields_.game_state_ & 1) {
+            return;
+        }
     }
-    if (IsMultiplayerNet && (GameDataStateStorage.fields_.net_turn_flags_ & 0x10)
-            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
-            && GameDataStateStorage.fields_.net_turn_faction_ != faction_id) {
-        NetMsgPrimary.pop("SIMULNO", 0x1388, 0, 0);
-        return;
+    if (IsMultiplayerNet) {
+        if (GameDataStateStorage.fields_.net_turn_flags_ & 0x10) {
+            if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
+                if (GameDataStateStorage.fields_.net_turn_faction_ != faction_id) {
+                    NetMsgPrimary.pop("SIMULNO", 0x1388, 0, 0);
+                    return;
+                }
+            }
+        }
     }
     // An AI faction may not convene the Council while a human alien
     // faction is in the game.
     int i;
     for (i = 1; i < MaxPlayerNum; i++) {
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
-                && is_human(i) && (Players[i].rule_flags & RFLAG_ALIEN)) {
-            return;
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+            if (is_human(i)) {
+                if (Players[i].rule_flags & RFLAG_ALIEN) {
+                    return;
+                }
+            }
         }
     }
 
@@ -1194,25 +1195,29 @@ void __cdecl call_council(int faction_id) {
     LOAD_POPUP_PICTURE(popup, "council_sm.pcx", picture_width, picture_height);
 
     for (int proposal = 0; proposal < MaxProposalNum; proposal++) {
-        if (!has_tech(Proposal[proposal].preq_tech, faction_id)
-                && (!(GameDataStateStorage.fields_.game_state_ & 0x80)
-                    || !(GameDataStateStorage.fields_.game_state_ & 0x1000))) {
-            continue;
+        if (!has_tech(Proposal[proposal].preq_tech, faction_id)) {
+            if (!(GameDataStateStorage.fields_.game_state_ & 0x80)
+                    || !(GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+                continue;
+            }
         }
         if (Proposal[proposal].preq_tech < -1) {
             continue;
         }
         switch (proposal) {
         case PROP_ELECT_PLANETARY_GOVERNOR: {
-            if (!eligible(faction_id)
-                    && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
-                    && GameDataStateStorage.fields_.governor_faction_ > 0) {
-                continue;
+            if (!eligible(faction_id)) {
+                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+                    if (GameDataStateStorage.fields_.governor_faction_ > 0) {
+                        continue;
+                    }
+                }
             }
             int governor = GameDataStateStorage.fields_.governor_faction_;
-            if (governor == faction_id
-                    && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
-                continue;
+            if (governor == faction_id) {
+                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+                    continue;
+                }
             }
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
                 if (governor > 0) {
@@ -1235,8 +1240,10 @@ void __cdecl call_council(int faction_id) {
                 }
                 if (pledged_votes * 2 < total_votes) {
                     governor = GameDataStateStorage.fields_.governor_faction_;
-                    if (governor > 0 && !is_human(governor)) {
-                        continue;
+                    if (governor > 0) {
+                        if (!is_human(governor)) {
+                            continue;
+                        }
                     }
                 }
             }
@@ -1259,8 +1266,10 @@ void __cdecl call_council(int faction_id) {
             }
             alien_alive = 0;
             for (i = 1; i < MaxPlayerNum; i++) {
-                if ((Players[i].rule_flags & RFLAG_ALIEN) && is_alive(i)) {
-                    alien_alive = 1;
+                if (Players[i].rule_flags & RFLAG_ALIEN) {
+                    if (is_alive(i)) {
+                        alien_alive = 1;
+                    }
                 }
             }
             break;
@@ -1322,12 +1331,14 @@ void __cdecl call_council(int faction_id) {
         }
         if (proposal == 0) {
             for (i = 1; i < MaxPlayerNum; i++) {
-                if (i != GameDataStateStorage.fields_.governor_faction_ && eligible(i)) {
-                    int wants = wants_prop(faction_id, PROP_ELECT_PLANETARY_GOVERNOR, i);
-                    if (wants > max_wants) {
-                        max_wants = wants;
-                        selected_proposal = PROP_ELECT_PLANETARY_GOVERNOR;
-                        selected_faction = i;
+                if (i != GameDataStateStorage.fields_.governor_faction_) {
+                    if (eligible(i)) {
+                        int wants = wants_prop(faction_id, PROP_ELECT_PLANETARY_GOVERNOR, i);
+                        if (wants > max_wants) {
+                            max_wants = wants;
+                            selected_proposal = PROP_ELECT_PLANETARY_GOVERNOR;
+                            selected_faction = i;
+                        }
                     }
                 }
             }
@@ -1335,10 +1346,12 @@ void __cdecl call_council(int faction_id) {
             // alien_alive is set only by the Supreme Leader case above;
             // the original reads it uninitialized otherwise.
             int wants = wants_prop(faction_id, proposal, faction_id);
-            if (!alien_alive && wants > max_wants) {
-                max_wants = wants;
-                selected_proposal = proposal;
-                selected_faction = faction_id;
+            if (!alien_alive) {
+                if (wants > max_wants) {
+                    max_wants = wants;
+                    selected_proposal = proposal;
+                    selected_faction = faction_id;
+                }
             }
         }
     }
@@ -1352,45 +1365,52 @@ void __cdecl call_council(int faction_id) {
     } else {
         selection = selected_proposal;
     }
-    if (alien_alive && selection == PROP_UNITE_SUPREME_LEADER) {
-        if (faction_id == ConsoleGlobal.faction_id_
-                && is_human(faction_id)) {
-            NetMsgPrimary.pop("NOTWHILEALIENSLIVE", "council_sm.pcx");
+    if (alien_alive) {
+        if (selection == PROP_UNITE_SUPREME_LEADER) {
+            if (faction_id == ConsoleGlobal.faction_id_) {
+                if (is_human(faction_id)) {
+                    NetMsgPrimary.pop("NOTWHILEALIENSLIVE", "council_sm.pcx");
+                }
+            }
+            return;
         }
-        return;
     }
     if (selection < 0) {
         return;
     }
 
-    if (selection
-            && !((GameDataStateStorage.fields_.game_state_ & 0x80)
+    if (selection) {
+        if (!((GameDataStateStorage.fields_.game_state_ & 0x80)
                  && (GameDataStateStorage.fields_.game_state_ & 0x1000)
                  && is_human(faction_id))) {
-        int due = (faction_id == GameDataStateStorage.fields_.governor_faction_) ? Rules.min_turns_councils / 2 : Rules.min_turns_councils;
-        if (GameDataStateStorage.fields_.turn_current_num_ - PlayersData[faction_id].council_call_turn < due) {
-            if (faction_id == ConsoleGlobal.faction_id_
-                    && is_human(faction_id)) {
-                parse_num(0, game_year(PlayersData[ConsoleGlobal.faction_id_].council_call_turn));
-                parse_num(1, Rules.min_turns_councils);
-                parse_num(2, Rules.min_turns_councils / 2);
-                NetMsgPrimary.pop("COUNCILRECENTCALL", "council_sm.pcx");
+            int due = (faction_id == GameDataStateStorage.fields_.governor_faction_) ? Rules.min_turns_councils / 2 : Rules.min_turns_councils;
+            if (GameDataStateStorage.fields_.turn_current_num_ - PlayersData[faction_id].council_call_turn < due) {
+                if (faction_id == ConsoleGlobal.faction_id_) {
+                    if (is_human(faction_id)) {
+                        parse_num(0, game_year(PlayersData[ConsoleGlobal.faction_id_].council_call_turn));
+                        parse_num(1, Rules.min_turns_councils);
+                        parse_num(2, Rules.min_turns_councils / 2);
+                        NetMsgPrimary.pop("COUNCILRECENTCALL", "council_sm.pcx");
+                    }
+                }
+                return;
             }
-            return;
         }
     }
     int last_turn = GameDataStateStorage.fields_.council_last_resolution_turn_[selection];
-    if (GameDataStateStorage.fields_.turn_current_num_ - last_turn < Rules.min_turns_councils
-            && !((GameDataStateStorage.fields_.game_state_ & 0x80)
+    if (GameDataStateStorage.fields_.turn_current_num_ - last_turn < Rules.min_turns_councils) {
+        if (!((GameDataStateStorage.fields_.game_state_ & 0x80)
                  && (GameDataStateStorage.fields_.game_state_ & 0x1000)
                  && is_human(faction_id))) {
-        if (faction_id == ConsoleGlobal.faction_id_
-                && is_human(faction_id)) {
-            parse_num(0, game_year(last_turn));
-            parse_num(1, Rules.min_turns_councils);
-            NetMsgPrimary.pop("COUNCILRECENTPROP", "council_sm.pcx");
+            if (faction_id == ConsoleGlobal.faction_id_) {
+                if (is_human(faction_id)) {
+                    parse_num(0, game_year(last_turn));
+                    parse_num(1, Rules.min_turns_councils);
+                    NetMsgPrimary.pop("COUNCILRECENTPROP", "council_sm.pcx");
+                }
+            }
+            return;
         }
-        return;
     }
 
     if (IsMultiplayerNet) {
