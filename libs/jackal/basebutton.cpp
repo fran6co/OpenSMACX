@@ -634,13 +634,7 @@ void BaseButton::on_left_down(int, int) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00607720.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x607720 complete control/data-access review and src/basebutton.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 // symbol    ?on_left_up@BaseButton@@UAEXHH@Z
 void BaseButton::on_left_up(int, int) {
-    if (Win::pointer_owner3_ == this) {
-        Win::pointer_owner3_ = 0;
-        on_lose_mouse_capture();
-    }
-    if (Win::pointer_owner4_ == this) {
-        Win::pointer_owner4_ = 0;
-    }
+    release_pointer();
 
     if (win_parent_ == 0) {
         return;
@@ -825,13 +819,7 @@ void BaseButton::on_right_click(int a, int b) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00607a20.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x607a20 complete control/data-access review and src/basebutton.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 // symbol    ?on_left_click@BaseButton@@UAEXHH@Z
 void BaseButton::on_left_click(int, int) {
-    if (Win::pointer_owner3_ == this) {
-        Win::pointer_owner3_ = 0;
-        on_lose_mouse_capture();
-    }
-    if (Win::pointer_owner4_ == this) {
-        Win::pointer_owner4_ = 0;
-    }
+    release_pointer();
 
     Win::callback_window_ = win_parent_;
     if (notifications_muted_ == 0) {

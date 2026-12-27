@@ -1157,9 +1157,9 @@ void BaseWin::facilities_click(int facility, int, int, int) {
         parse_say(1, Facility[facility].name, -1, -1);
         int selection;
         if (Players[faction].rule_flags & 0x80) {
-            selection = popp(ScriptPopupFile, "FACMENU", 0, "alfacblt_sm.pcx", 0);
+            selection = popp("FACMENU", "alfacblt_sm.pcx", 0);
         } else {
-            selection = popp(ScriptPopupFile, "FACMENU", 0, "facblt_sm.pcx", 0);
+            selection = popp("FACMENU", "facblt_sm.pcx", 0);
         }
         if (selection) {
             if (selection == 1) {
@@ -1171,15 +1171,15 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 return;
             }
             if (facility >= 70) {
-                popp(ScriptPopupFile, "NOTPROJECT", 0, "secproj_sm.pcx", 0);
+                popp("NOTPROJECT", "secproj_sm.pcx", 0);
                 return;
             }
             if (!has_fac_built(facility)) {
                 if (Players[faction].rule_flags & 0x80) {
-                    popp(ScriptPopupFile, "DONTHAVEFAC", 0, "alfacblt_sm.pcx", 0);
+                    popp("DONTHAVEFAC", "alfacblt_sm.pcx", 0);
                     return;
                 }
-                popp(ScriptPopupFile, "DONTHAVEFAC", 0, "facblt_sm.pcx", 0);
+                popp("DONTHAVEFAC", "facblt_sm.pcx", 0);
                 return;
             }
             if (ConsoleControlTurnActive && IsMultiplayerNet) {
@@ -1189,26 +1189,26 @@ void BaseWin::facilities_click(int facility, int, int, int) {
             if ((BaseCurrent->state & BSTATE_FACILITY_SCRAPPED) && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
                 parse_says(0, BaseCurrent->name_string, -1, -1);
                 if (Players[faction].rule_flags & 0x80) {
-                    popp(ScriptPopupFile, "ONERECYCLE", 0, "alfacblt_sm.pcx", 0);
+                    popp("ONERECYCLE", "alfacblt_sm.pcx", 0);
                     return;
                 }
-                popp(ScriptPopupFile, "ONERECYCLE", 0, "facblt_sm.pcx", 0);
+                popp("ONERECYCLE", "facblt_sm.pcx", 0);
                 return;
             }
             if (facility == 1) {
                 if (Players[faction].rule_flags & 0x80) {
-                    popp(ScriptPopupFile, "HQRECYCLE", 0, "alfacblt_sm.pcx", 0);
+                    popp("HQRECYCLE", "alfacblt_sm.pcx", 0);
                     return;
                 }
-                popp(ScriptPopupFile, "HQRECYCLE", 0, "facblt_sm.pcx", 0);
+                popp("HQRECYCLE", "facblt_sm.pcx", 0);
                 return;
             }
             if (facility == 26 && (MapTiles[BaseCurrent->y * MapLongitude + (BaseCurrent->x >> 1)].climate & ~0x1F) < 0x60) {
                 if (Players[faction].rule_flags & 0x80) {
-                    popp(ScriptPopupFile, "PRESSURERECYCLE", 0, "alfacblt_sm.pcx", 0);
+                    popp("PRESSURERECYCLE", "alfacblt_sm.pcx", 0);
                     return;
                 }
-                popp(ScriptPopupFile, "PRESSURERECYCLE", 0, "facblt_sm.pcx", 0);
+                popp("PRESSURERECYCLE", "facblt_sm.pcx", 0);
                 return;
             }
             // 0x40C3E0 leaves the loop straight for the FREERECYCLE block, which
@@ -1228,10 +1228,10 @@ void BaseWin::facilities_click(int facility, int, int, int) {
             if (free_facility) {
                 parse_say(1, Facility[facility].name, -1, -1);
                 if (Players[faction].rule_flags & 0x80) {
-                    popp(ScriptPopupFile, "FREERECYCLE", 0, "alfacblt_sm.pcx", 0);
+                    popp("FREERECYCLE", "alfacblt_sm.pcx", 0);
                     return;
                 }
-                popp(ScriptPopupFile, "FREERECYCLE", 0, "facblt_sm.pcx", 0);
+                popp("FREERECYCLE", "facblt_sm.pcx", 0);
                 return;
             }
             if (!NetDaemonNet.lock_base(BaseIDCurrentSelected, selection == 3 ? 2 : 0, -1, -1)) {
@@ -1264,13 +1264,13 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                     says("0");
                 }
                 if (Players[faction].rule_flags & 0x80) {
-                    if (!popp(ScriptPopupFile, StringTemp, 0, "alfacblt_sm.pcx", 0)) {
+                    if (!popp(StringTemp, "alfacblt_sm.pcx", 0)) {
                         BaseComputedID = -1;
                         base_compute(0);
                         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
                         return;
                     }
-                } else if (!popp(ScriptPopupFile, StringTemp, 0, "facblt_sm.pcx", 0)) {
+                } else if (!popp(StringTemp, "facblt_sm.pcx", 0)) {
                     BaseComputedID = -1;
                     base_compute(0);
                     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
@@ -1667,7 +1667,7 @@ void BaseWin::draw_flash(int redraw_mode) {
             MainInterfaceGlobal.set_text_color(0xF9, -1, 1, 1);
         clear();
         say_num((proto_power(vehicle_id)
-               - range(proto_power(vehicle_id) - Vehs[vehicle_id].dmg_incurred, 0, 9999))
+               - veh_health(vehicle_id))
                   * 100 / proto_power(vehicle_id));
         says("%");
         MainInterfaceGlobal.write_l(StringTemp, next_x, y);
@@ -2047,8 +2047,7 @@ void BaseWin::draw_farm(int update_mode) {
     expand_rect(&panel, -1, -1);
     fill(&panel, 0x41);
     spot2_.kill_type(0);
-    spot2_.add(0, 0, rect->left, rect->top,
-               rect->right - rect->left, rect->bottom - rect->top);
+    spot2_.add(0, 0, rect);
 
     // 0x40F1B1..0x40F1F0: modes 2/3 are a switch (sub 2 / dec chain) whose
     // psych case cross-jumps into the selector's psych call; modes <= 1 test
@@ -4149,11 +4148,7 @@ void BaseWin::iface_click(int x, int y, int right, int is_double) {
         MainInterfaceGlobal.set_cursor(0x7F00);
     }
     drag_state_ = -1;
-    if (Win::pointer_owner3_ == this) {
-        Win::pointer_owner3_ = nullptr;
-        on_lose_mouse_capture();
-    }
-    if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = nullptr;
+    release_pointer();
     if (!is_visible() || (IsMultiplayerNet && NetDaemonNet.primary_state_.leading_words_[2])) return;
     int position, type;
     if (spot1_.check(x, y, &position, &type) < 0) {
@@ -4243,11 +4238,7 @@ void BaseWin::click(int x, int y, int right, int is_double) {
         MainInterfaceGlobal.set_cursor(0x7F00);
     }
     drag_state_ = -1;
-    if (Win::pointer_owner3_ == this) {
-        Win::pointer_owner3_ = nullptr;
-        on_lose_mouse_capture();
-    }
-    if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = nullptr;
+    release_pointer();
     if (!is_visible() || (IsMultiplayerNet && NetDaemonNet.primary_state_.leading_words_[2])) return;
     if (right) {
         if (in_box(x, y, &rect1_)) {
@@ -5431,14 +5422,7 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
         }
     }
 
-    if (Win::pointer_owner3_ == this) {
-        Win::pointer_owner3_ = 0;
-        // Front vtable slot 4 (0x10) - Win's on_lose_mouse_capture, the shared no-op.
-        on_lose_mouse_capture();
-    }
-    if (Win::pointer_owner4_ == this) {
-        Win::pointer_owner4_ = 0;
-    }
+    release_pointer();
 }
 
 // Fixed-slot bindings carried from 0041b110.cpp
@@ -5654,27 +5638,27 @@ void BaseWin::staple_the_bastards() {
     // preceding service calls, including the final multiplayer lock.
     if (police < 0) {
         if (Players[faction].rule_flags & 0x80u) {
-            popp(ScriptPopupFile, "NERVESTAPLEHELLNO", 0, "Alopdir.pcx", nullptr);
+            popp("NERVESTAPLEHELLNO", "Alopdir.pcx", nullptr);
         } else {
-            popp(ScriptPopupFile, "NERVESTAPLEHELLNO", 0, "talent_sm.pcx", nullptr);
+            popp("NERVESTAPLEHELLNO", "talent_sm.pcx", nullptr);
         }
         return;
     }
     if (BaseCurrent->nerve_staple_turns_left) {
         if (Players[faction].rule_flags & 0x80u) {
-            popp(ScriptPopupFile, "NERVESTAPLED", 0, "ALdrone_sm.pcx", nullptr);
+            popp("NERVESTAPLED", "ALdrone_sm.pcx", nullptr);
         } else {
-            popp(ScriptPopupFile, "NERVESTAPLED", 0, "drone_sm.pcx", nullptr);
+            popp("NERVESTAPLED", "drone_sm.pcx", nullptr);
         }
         return;
     }
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
     if (Players[faction].rule_flags & 0x80u) {
-        if (!popp(ScriptPopupFile, "NERVESTAPLE", 0, "ALdrone_sm.pcx", nullptr)) {
+        if (!popp("NERVESTAPLE", "ALdrone_sm.pcx", nullptr)) {
             NetDaemonNet.unlock_base(BaseIDCurrentSelected);
             return;
         }
-    } else if (!popp(ScriptPopupFile, "NERVESTAPLE", 0, "drone_sm.pcx", nullptr)) {
+    } else if (!popp("NERVESTAPLE", "drone_sm.pcx", nullptr)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
     }

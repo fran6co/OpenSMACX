@@ -262,16 +262,15 @@ void SocialWin::exit() {
             parse_num(0, upheaval);
             parse_num(1, PlayersData[factionID_].energy_reserves);
             if (upheaval > PlayersData[factionID_].energy_reserves) {
-                popp(ScriptPopupFile, "UPHEAVALTOOMUCH", 0, "genwarning_sm.pcx",
-                     pop_wait);
+                popp("UPHEAVALTOOMUCH", "genwarning_sm.pcx", pop_wait);
                 return;
             }
             if ((Players[factionID_].rule_flags & RFLAG_ALIEN) != 0) {
-                if (popp(ScriptPopupFile, "UPHEAVAL", 0, "Alopdir.pcx", pop_wait) == 0) {
+                if (popp("UPHEAVAL", "Alopdir.pcx", pop_wait) == 0) {
                     return;
                 }
             } else {
-                if (popp(ScriptPopupFile, "UPHEAVAL", 0, "talent_sm.pcx", pop_wait) == 0) {
+                if (popp("UPHEAVAL", "talent_sm.pcx", pop_wait) == 0) {
                     return;
                 }
             }

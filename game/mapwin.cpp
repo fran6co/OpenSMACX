@@ -7306,16 +7306,7 @@ void MapWin::invalidate_terrain(int x, int y, int radius) {
 
 void MapWin::clear_terrain() {
     invalidate_all_brightness();
-    if (owned_ != 0) {
-        for (int altitude_entry = 0; altitude_entry < MapArea;
-             ++altitude_entry) {
-            // An unsigned 0xFF byte store; a signed -1 is hoisted into a
-            // register.
-            for (int slot = 0; slot < 5; ++slot) {
-                owned_[altitude_entry].altitude[slot] = 0xFF;
-            }
-        }
-    }
+    clear_all_altitude();
 }
 
 // ORIGINAL: 0x0046FE00 ?get_relative_alt@MapWin@@QAEHHHH@Z 0x0046FE00-0x0046FE67 FILE BYTE_EXACT

@@ -57,5 +57,5 @@ Return Value: whatever Dialogs::item returns
 Status: Complete
 */
 int BasePop::add_asterisk_item() {
-    return dialogs_.Dialogs::item(BasePopItemMarkerText, -2);
+    return item(BasePopItemMarkerText, -2);
 }

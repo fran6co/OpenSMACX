@@ -7981,13 +7981,7 @@ int Win::on_sys_key(unsigned int vkey, long is_down, int repeat_count,
 // VOID, `ret 0x14`, and both dispatches are tail calls in the image.
 void Win::send_wheel_delta(int key, short delta, int x, int y, int horizontal) {
     int notches = delta / 120;
-    if ((iFlags_ & 0x200000) == 0 && (iSomeFlag_ & 8) == 0) {
-        if (horizontal == 0) {
-            on_mousewheel(notches);
-        } else {
-            vslot_30(notches);
-        }
-    }
+    send_to_window(notches, horizontal);
 }
 
 

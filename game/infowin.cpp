@@ -973,15 +973,7 @@ void InfoWin::right_menu(int x, int y) {
                 visible_characters_[0] = text_lengths_[0] + 1;
                 visible_characters_[1] = text_lengths_[1] + 1;
                 timer_pending_ = 0;
-                MainInterfaceGlobal.box_sprite(&pane_rects_[active_pane_],
-                                               &BoxKinds[18]);
-                // The original tests the pane-state array address, not contents.
-                if (pane_states_ != 0) {
-                    visible_characters_[0] = 0;
-                    visible_characters_[1] = 0;
-                }
-                setup_text();
-                draw_text(active_pane_);
+                draw_pane();
                 return;
             } else if (selection == 20) {
                 help_any();

@@ -1538,15 +1538,7 @@ typedef int (__stdcall *UnionRectFn)(RECT *, const RECT *, const RECT *);
 // indirect  0x004B8946 0x004B8955
 
 void StatusWin::on_redraw() {
-    init_fonts();
-    draw_status(-1, -1, -1, -1, 0);
-
-    RECT rect;
-    UnionRect(&rect, &MainInterfaceGlobal.status_hit_rect(),
-              &MainInterfaceGlobal.status_right_rect());
-    UnionRect(&rect, &rect, &MainInterfaceGlobal.status_left_rect());
-
-    MainInterfaceGlobal.soft_update(&rect);
+    redraw();
 }
 
 /*

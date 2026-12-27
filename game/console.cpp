@@ -4968,8 +4968,7 @@ void Console::use_time_bonus() {
 void Console::show_version() {
     parse_says(0, ConsoleVersionRelease, -1, -1);
     parse_says(1, ConsoleVersionBuildDate, -1, -1);
-    popp(ScriptPopupFile, "VERSIONCONTROLX", 0, "ac_logo_sm.pcx",
-         (NullCallback)0);
+    popp("VERSIONCONTROLX", "ac_logo_sm.pcx", (NullCallback)0);
 }
 
 // ORIGINAL: 0x005171D0 ?veh_key@Console@@QAEXHHH@Z 0x005171D0-0x0051778A FILE BYTE_EXACT

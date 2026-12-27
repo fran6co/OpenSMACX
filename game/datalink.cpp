@@ -1918,7 +1918,7 @@ void Datalink::draw_entry() {
     int selected = listBox_.get_selected_id();
     int category = selected / 10000;
     history_[0] = selected - category * 10000;
-    remember_topic(history_, history_count_, suppress_history_, category, history_[0]);
+    push_history(category, history_[0]);
     set_clip(&entry_clip_rect_);
     RECT frame = entry_frame_rect_;
     frame.left -= 23;

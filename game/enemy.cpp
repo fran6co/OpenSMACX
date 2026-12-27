@@ -2903,7 +2903,7 @@ int __cdecl alien_move(int veh_id) {
         }
         for (i = 0; i < 8; i++) {
             int x_raw = x + VehMoveDeltaX[i];
-            x2 = ((MapIsFlat & 1) ? x_raw : x_raw < 0 ? x_raw + MapLongitudeBounds : x_raw >= MapLongitudeBounds ? x_raw - MapLongitudeBounds : x_raw);
+            x2 = wrap_map_x(x_raw);
             y2 = y + VehMoveDeltaY[i];
             if (!on_map(x2, y2)) {
                 continue;
@@ -2951,10 +2951,10 @@ int __cdecl alien_move(int veh_id) {
                 return 0;
             }
             if (Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER) {
-                popp(ScriptPopupFile, "SPORELAUNCHSWARM", 0, "sporlnch_sm.pcx", 0);
+                popp("SPORELAUNCHSWARM", "sporlnch_sm.pcx", 0);
                 return 0;
             }
-            popp(ScriptPopupFile, "MINDWORMSWARM", 0, "mindworm_sm.pcx", 0);
+            popp("MINDWORMSWARM", "mindworm_sm.pcx", 0);
             return 0;
         }
         set_course(veh_id, 99, Bases[base_id].x, Bases[base_id].y);

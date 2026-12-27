@@ -1971,8 +1971,7 @@ void NetWin::draw_diffs() {
             Buffer::write_l(name, &field, strlen(name));
         }
         Buffer::restore_clip();
-        spot_.add(index, 4, rect->left, rect->top,
-                  rect->right - rect->left, rect->bottom - rect->top);
+        spot_.add(index, 4, rect);
     }
 }
 

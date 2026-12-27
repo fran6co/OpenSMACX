@@ -1448,7 +1448,7 @@ void __cdecl random_events(int mode) {
             draw_map(1);
         }
         GameDataStateStorage.fields_.dust_cloud_duration_ = 10;
-        popp(ScriptPopupFile, "BIGFATVOLCANO", 0, "volc_sm.pcx", 0);
+        popp("BIGFATVOLCANO", "volc_sm.pcx", 0);
         return;
     }
     case 15: {
@@ -1522,7 +1522,7 @@ void __cdecl random_events(int mode) {
             draw_map(1);
         }
         GameDataStateStorage.fields_.dust_cloud_duration_ = 10;
-        popp(ScriptPopupFile, "EATTHIS", 0, "astp_sm.pcx", 0);
+        popp("EATTHIS", "astp_sm.pcx", 0);
         return;
     }
     case 16: {
@@ -2358,7 +2358,7 @@ static inline void announce_ascent() {
     // picture and section keys, corroborating their shared original storage.
     // RECOVERY_LITERAL: v1 0x0068B58C 0x0068B593 $SG68695 0x005258C0
     // RECOVERY_LITERAL: v1 0x0068B57C 0x0068B58B $SG68694 0x005258C0
-    popp(ScriptPopupFile, "ASCENT", 0, "asctran_sm.pcx", 0);
+    popp("ASCENT", "asctran_sm.pcx", 0);
 }
 
 // ORIGINAL: 0x00523B50 ?ascent@@YAXXZ 0x00523B50-0x00523C58 BYTE_EXACT
@@ -2704,9 +2704,9 @@ static inline void change_sea_level() {
     world_climate();
     draw_map(1);
     if (sign > 0) {
-        popp(ScriptPopupFile, "SEARISING", 0, "searis_sm.pcx", 0);
+        popp("SEARISING", "searis_sm.pcx", 0);
     } else {
-        popp(ScriptPopupFile, "SEAFALLING", 0, "seafal_sm.pcx", 0);
+        popp("SEAFALLING", "seafal_sm.pcx", 0);
     }
 }
 
@@ -3220,32 +3220,26 @@ int __cdecl end_of_game(int check_victory) {
         }
         break;
     case EndgameReason6:
-        popp(ScriptPopupFile, "DIPLOMATICVICTORY", 0, "dipvic_sm.pcx", 0);
+        popp("DIPLOMATICVICTORY", "dipvic_sm.pcx", 0);
         break;
     case EndgameReason10:
         parse_player_identity(winner);
-        popp(ScriptPopupFile, "DIPLOMATICCOOP", 0, "dipvic_sm.pcx", 0);
+        popp("DIPLOMATICCOOP", "dipvic_sm.pcx", 0);
         break;
     case EndgameReason11:
         parse_player_identity(winner);
-        popp(ScriptPopupFile,
-             (has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u)) != 0
-                 ? "DIPLOMATICLOSE2" : "DIPLOMATICLOSE",
-             0, "dipvic_sm.pcx", 0);
+        popp((has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u)) != 0 ? "DIPLOMATICLOSE2" : "DIPLOMATICLOSE", "dipvic_sm.pcx", 0);
         break;
     case EndgameReason12:
-        popp(ScriptPopupFile, "ECONOMICVICTORY", 0, "econwin_sm.pcx", 0);
+        popp("ECONOMICVICTORY", "econwin_sm.pcx", 0);
         break;
     case EndgameReason13:
         parse_player_identity(winner);
-        popp(ScriptPopupFile, "ECONOMICCOOP", 0, "econwin_sm.pcx", 0);
+        popp("ECONOMICCOOP", "econwin_sm.pcx", 0);
         break;
     case EndgameReason14:
         parse_player_identity(winner);
-        popp(ScriptPopupFile,
-             (has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u)) != 0
-                 ? "ECONOMICLOSE2" : "ECONOMICLOSE",
-             0, "econwin_sm.pcx", 0);
+        popp((has_treaty(winner, ConsoleGlobal.faction_id_, 0x40020u)) != 0 ? "ECONOMICLOSE2" : "ECONOMICLOSE", "econwin_sm.pcx", 0);
         break;
     case EndgameReason9:
         // The sudden-death text names the selected faction, not the winner.
@@ -3259,7 +3253,7 @@ int __cdecl end_of_game(int check_victory) {
     case EndgameReason16:
         interlude(0x20, 0, 4, 0);
         parse_player_identity(winner);
-        popp(ScriptPopupFile, "ENDBEACON", 0, "beacon_sm.pcx", 0);
+        popp("ENDBEACON", "beacon_sm.pcx", 0);
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SECRET_PROJECT_MOVIES) != 0) {
             clear();
             says(Players[ConsoleGlobal.faction_id_].search_key);
@@ -3273,14 +3267,14 @@ int __cdecl end_of_game(int check_victory) {
         break;
     case EndgameReason17:
         parse_player_identity(winner);
-        popp(ScriptPopupFile, "ENDBEACONCOOP", 0, "beacon_sm.pcx", 0);
+        popp("ENDBEACONCOOP", "beacon_sm.pcx", 0);
         break;
     case EndgameReason18:
         if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) == 0) {
             interlude(0x1D, get_noun(winner), 1, 0);
         }
         parse_player_identity(winner);
-        popp(ScriptPopupFile, "ENDBEACONLOSE", 0, "beaconlose_sm.pcx", 0);
+        popp("ENDBEACONLOSE", "beaconlose_sm.pcx", 0);
         break;
     }
 
@@ -3337,7 +3331,7 @@ int __cdecl end_of_game(int check_victory) {
     show_replay();
     GameDataStateStorage.fields_.game_state_ |= EndgamePresented;
     if (IsMultiplayerNet != 0 || EndgameExitReason == EndgameReason7 ||
-        popp(ScriptPopupFile, "GAMEOVERMAN", 0, "stars_sm.pcx", 0) == 0) {
+        popp("GAMEOVERMAN", "stars_sm.pcx", 0) == 0) {
         GameRestartQueued = (IsMultiplayerNet == 0);
         net_hang_up_if_net();
         ExitTurnLoop = 1;
@@ -3404,7 +3398,7 @@ void __cdecl turn_upkeep() {
             }
         }
         if (announced_native_faction) {
-            popp(ScriptPopupFile, "ALIENSARRIVE", 0, "al_land_sm.pcx", 0);
+            popp("ALIENSARRIVE", "al_land_sm.pcx", 0);
             interlude(0x15, 0, 1, 0);
         }
     }
@@ -3783,14 +3777,14 @@ void __cdecl allocate_energy(int faction_id) {
         if (PlayersData[faction_id].energy_reserves * 11 - CurrentFactionEnergyReserves * 10 >= 0)
             return;
         if (10 - PlayersData[faction_id].se_alloc_psych - PlayersData[faction_id].se_alloc_labs < 5) {
-            if (!popp(ScriptPopupFile, "INFRASTRUCTURE", 0, "genwarning_sm.pcx", 0))
+            if (!popp("INFRASTRUCTURE", "genwarning_sm.pcx", 0))
                 return;
             social_select(faction_id);
             return;
         }
         if (!has_tech(VehPrototypes[1].preq_tech, faction_id)) return;
         if (GameDataStateStorage.fields_.turn_current_num_ % 5) return;
-        popp(ScriptPopupFile, "INFRASTRUCTURE2", 0, "genwarning_sm.pcx", 0);
+        popp("INFRASTRUCTURE2", "genwarning_sm.pcx", 0);
         return;
     }
 
@@ -4001,10 +3995,10 @@ void __cdecl production_phase(int faction_id) {
         && PlayersData[faction_id].sanction_turns) {
         if (!--PlayersData[faction_id].sanction_turns && faction_id == ConsoleGlobal.faction_id_) {
             if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                popp(ScriptPopupFile, "SANCTIONSENDALIEN", 0, "Alopdir.pcx", 0);
+                popp("SANCTIONSENDALIEN", "Alopdir.pcx", 0);
                 return;
             }
-            popp(ScriptPopupFile, "SANCTIONSEND", 0, "council_sm.pcx", 0);
+            popp("SANCTIONSEND", "council_sm.pcx", 0);
         }
     }
 }
@@ -4047,7 +4041,7 @@ void __cdecl faction_upkeep(int faction_id) {
             parse_says(2, get_noun(faction_id), -1, -1);
             parse_says(3, get_adjective(faction_id), -1, -1);
             parse_num(0, game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN]));
-            popp(ScriptPopupFile, "CORNERWARNING", 0, "econwin_sm.pcx", 0);
+            popp("CORNERWARNING", "econwin_sm.pcx", 0);
         }
     }
 
@@ -4078,7 +4072,7 @@ void __cdecl faction_upkeep(int faction_id) {
             && can_call_council(faction_id, 0)
             && !(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)) {
             GameDataStateStorage.fields_.game_state_ |= STATE_DISPLAYED_COUNCIL_AVAIL_MSG;
-            popp(ScriptPopupFile, "COUNCILOPEN", 0, "council_sm.pcx", 0);
+            popp("COUNCILOPEN", "council_sm.pcx", 0);
         }
         // The native test is the HUMAN bit, not is_alive().
         if (!is_human(faction_id)) {

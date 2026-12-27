@@ -167,16 +167,7 @@ TutWin::TutWin() {
     tour_running_ = 0;
     tour_stage_ = 0;
     pending_seen_flags_ = 0;
-    arrow_window_ = 0;
-    arrow_shown_ = 0;
-    map_tile_y_ = -1;
-    map_tile_x_ = -1;
-    arrow2_origin_x_ = -1;
-    popup_closed_ = 0;
-    picture_subject_ = -1;
-    popup_flags_ = 0;
-    key_pending_ = 0;
-    TutWinShownFlag = 0;
+    reset_state();
 }
 
 /*

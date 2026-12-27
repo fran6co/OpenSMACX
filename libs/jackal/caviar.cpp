@@ -527,9 +527,7 @@ int Caviar::init() {
     scene_context_.state_.draw_flags_ = 0;
     scene_context_.state_.instances_ = &slots_[0];
     scene_context_.state_.instance_steps_ = &instance_steps_[0];
-    scene_context_.state_.scene_offset_.values[0] = 0;
-    scene_context_.state_.scene_offset_.values[1] = 0;
-    scene_context_.state_.scene_offset_.values[2] = 0;
+    set_scene_offset(0, 0, 0);
     scene_context_.state_.scale_ = 1.0f;
 
     scene_context_.light_vector_ = scene_context_.state_.scene_offset_;

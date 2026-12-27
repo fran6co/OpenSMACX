@@ -1296,10 +1296,10 @@ void __cdecl base_kill(int base_id) {
         PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] = 0;
         PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] = 0;
         if (faction_id == ConsoleGlobal.faction_id_) {
-            popp(ScriptPopupFile, "CORNERFOILED", 0, "econwin_sm.pcx", 0);
+            popp("CORNERFOILED", "econwin_sm.pcx", 0);
         } else {
             parse_says(0, get_adjective(faction_id), -1, -1);
-            popp(ScriptPopupFile, "CORNERTHEMFOILED", 0, "econwin_sm.pcx", 0);
+            popp("CORNERTHEMFOILED", "econwin_sm.pcx", 0);
         }
     }
     if (Bases[base_id].population_size < 0) {
@@ -1509,7 +1509,7 @@ void __cdecl base_change(int base_id, int production_id) {
             } else {
                 wave_it(38);
             }
-            popp(ScriptPopupFile, "BEGINPROJECT", 0, "secproj_sm.pcx", 0);
+            popp("BEGINPROJECT", "secproj_sm.pcx", 0);
             PlayersData[faction].secret_project_intel[word] |= mask;
         }
         if (project == 31) {
@@ -1527,7 +1527,7 @@ void __cdecl base_change(int base_id, int production_id) {
         parse_say(1, Facility[ABS(previous)].name, -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
         parse_say(3, Facility[facility].name, -1, -1);
-        popp(ScriptPopupFile, "CHANGEPROJECT", 0, "secproj_sm.pcx", 0);
+        popp("CHANGEPROJECT", "secproj_sm.pcx", 0);
         PlayersData[faction].secret_project_intel[word] |= mask;
         bitmask(ABS(previous) - 70, &word, &mask);
         PlayersData[faction].secret_project_intel[word] &= ~mask;
@@ -1599,7 +1599,7 @@ void __cdecl base_reset(int base_id, int force) {
     while (choice == 3) {
         parse_says(0, Bases[base_id].name_string, -1, -1);
         parse_say(1, Facility[location].name, -1, -1);
-        choice = popp(ScriptPopupFile, "GOVPROJECT", 0, "secproj_sm.pcx", 0);
+        choice = popp("GOVPROJECT", "secproj_sm.pcx", 0);
         if (choice == 3) {
             help_topic(0x0B, location);
         }
@@ -7127,7 +7127,7 @@ void __cdecl base_hurry() {
     }
     parse_says(0, get_adjective(BaseCurrent->faction_id_current), -1, -1);
     parse_say(1, Facility[facility_index].name, -1, -1);
-    popp(ScriptPopupFile, "DONEPROJECT", 0, "secproj_sm.pcx", nullptr);
+    popp("DONEPROJECT", "secproj_sm.pcx", nullptr);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -7649,7 +7649,7 @@ void __cdecl drone_riot() {
         parse_says(2, get_adjective(target), -1, -1);
         if (!(GameDataStateStorage.fields_.game_state_ & 1)
             || GameDataStateStorage.fields_.game_state_ & 8) {
-            popp(ScriptPopupFile, "DRONEREVOLT", 0, "baseobl_sm.pcx", 0);
+            popp("DRONEREVOLT", "baseobl_sm.pcx", 0);
         }
     }
 }
@@ -8180,11 +8180,11 @@ void __cdecl base_ecology() {
             int change = ABS(GameDataStateStorage.fields_.climate_sea_level_delta_);
             parse_num(1, change * 1000 / 15);
             if (faction == ConsoleGlobal.faction_id_) {
-                popp(ScriptPopupFile, "TRIGGERWARMING", 0, "searis_sm.pcx", nullptr);
+                popp("TRIGGERWARMING", "searis_sm.pcx", nullptr);
                 return;
             }
             parse_says(0, get_noun(faction), -1, -1);
-            popp(ScriptPopupFile, "TRIGGERWARMING2", 0, "searis_sm.pcx", nullptr);
+            popp("TRIGGERWARMING2", "searis_sm.pcx", nullptr);
             return;
         }
     }
@@ -8234,7 +8234,7 @@ void __cdecl base_ecology() {
     GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
     parse_says(1, Players[ConsoleGlobal.faction_id_].name_leader, -1, -1);
     if (is_known(x, volcano_y, ConsoleGlobal.faction_id_)) {
-        popp(ScriptPopupFile, "VOLCANO", 0, "volc_sm.pcx", nullptr);
+        popp("VOLCANO", "volc_sm.pcx", nullptr);
     }
 }
 
@@ -8348,9 +8348,9 @@ int __cdecl base_upkeep(int base_id) {
             || ((1 << ConsoleGlobal.faction_id_) & Bases[BaseIDCurrentSelected].visibility)) {
             draw_map(1);
             if (Players[faction_id].rule_flags & 0x80) {
-                popp(ScriptPopupFile, "RENAMEBASE", 0, "al_col_sm.pcx", 0);
+                popp("RENAMEBASE", "al_col_sm.pcx", 0);
             } else {
-                popp(ScriptPopupFile, "RENAMEBASE", 0, "colfoun_sm.pcx", 0);
+                popp("RENAMEBASE", "colfoun_sm.pcx", 0);
             }
         }
         BaseCurrent->state &= ~0x10000u;

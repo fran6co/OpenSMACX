@@ -5795,7 +5795,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             parse_says(2, get_noun(packet->payload_10_), -1, -1);
             parse_says(3, get_adjective(packet->payload_10_), -1, -1);
             parse_num(0, game_year(packet->payload_14_));
-            popp(ScriptPopupFile, "CORNERWARNING", 0, "econwin_sm.pcx", 0);
+            popp("CORNERWARNING", "econwin_sm.pcx", 0);
         }
         break;
 

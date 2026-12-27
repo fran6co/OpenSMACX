@@ -474,8 +474,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
 // TRIED: transcribed from Ghidra's decompilation (which resolved the dataflow cleanly) with member calls fixed up (Spot::add, Buffer::set_font/set_text_color/write_cent_l, Strings::get, AlphaNet::who_2_pid, Net::get_player_name, NetMsg::pop, FX::play, message_data, wave_it) and the two `(x<0)?0:x` clamp bit-tricks written as plain clamps rather than neg/sbb/and. Compiles; diverges at instruction #3 (prologue - local frame size/shape, not chased further).
 // symbol    ?draw_time@MultiWin@@QAEXPAUtagRECT@@H@Z
 void MultiWin::draw_time(RECT *bounds, int draw_type) {
-  spot_.add(0, 2, bounds->left, bounds->top,
-            bounds->right - bounds->left, bounds->bottom - bounds->top);
+  spot_.add(0, 2, bounds);
   Buffer::set_font(&font2_, 0, 0, 0);
 
   // These locals are written only on the draw_type path in the original.

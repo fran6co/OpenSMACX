@@ -708,11 +708,7 @@ int PullDown::show(int x, int y, int (*poll)()) {
     set_modal(1, poll, 0);
     ActivePullDown = 0;
     if (!win_parent_) {
-        if (Win::pointer_owner3_ == this) {
-            Win::pointer_owner3_ = 0;
-            on_lose_mouse_capture();
-        }
-        if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = 0;
+        release_pointer();
     }
     Win::hide();
     do_all_draws();

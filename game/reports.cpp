@@ -3949,10 +3949,7 @@ void ReportWin::draw_sat() {
                             say_num(PlayersData[other].satellites_[satellite_index_]);
                         }
                         Buffer::write_cent_l(StringTemp, work);
-                        spot_.add(satellite_index_, other, work->left,
-                                  work->top,
-                                  work->right - work->left,
-                                  work->bottom - work->top);
+                        spot_.add(satellite_index_, other, work);
                     } else {
                         Buffer::set_text_color(0xFF, -1, 1, 1);
                         clear();

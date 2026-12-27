@@ -484,7 +484,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
     veh_skip(veh_id);
     Vehs[veh_id].terraforming_turns += turns_accum;
     if (bit_at(x, y) & BIT_BASE_IN_TILE) {
-        const int owner = map_loc(x, y)->val2 & 0xF;
+        const int owner = owner_at(x, y);
         if (owner < 8 && owner >= 0) {
             Vehs[veh_id].order = ORDER_NONE;
             return 0;
@@ -728,11 +728,11 @@ void __cdecl action_staple(int base_id) {
             if ((Players[faction].rule_flags & RFLAG_ALIEN) != 0) {
 // RECOVERY_LITERAL: v1 0x00687C84 0x00687C93 $SG64454 0x004CA7F0
 // RECOVERY_LITERAL: v1 0x00687C94 0x00687CA4 $SG64455 0x004CA7F0
-                popp(ScriptPopupFile, "NERVESTAPLEFAIL", 0, "ALdrone_sm.pcx", 0);
+                popp("NERVESTAPLEFAIL", "ALdrone_sm.pcx", 0);
             } else {
 // RECOVERY_LITERAL: v1 0x00687CA4 0x00687CB1 $SG64457 0x004CA7F0
 // RECOVERY_LITERAL: v1 0x00687CB4 0x00687CC4 $SG64458 0x004CA7F0
-                popp(ScriptPopupFile, "NERVESTAPLEFAIL", 0, "drone_sm.pcx", 0);
+                popp("NERVESTAPLEFAIL", "drone_sm.pcx", 0);
             }
         }
     } else {
@@ -746,11 +746,11 @@ void __cdecl action_staple(int base_id) {
             if ((Players[faction].rule_flags & RFLAG_ALIEN) != 0) {
 // RECOVERY_LITERAL: v1 0x00687CC4 0x00687CD3 $SG64462 0x004CA7F0
 // RECOVERY_LITERAL: v1 0x00687CD4 0x00687CE4 $SG64463 0x004CA7F0
-                popp(ScriptPopupFile, "NERVESTAPLEDONE", 0, "ALdrone_sm.pcx", 0);
+                popp("NERVESTAPLEDONE", "ALdrone_sm.pcx", 0);
             } else {
 // RECOVERY_LITERAL: v1 0x00687CE4 0x00687CF1 $SG64465 0x004CA7F0
 // RECOVERY_LITERAL: v1 0x00687CF4 0x00687D04 $SG64466 0x004CA7F0
-                popp(ScriptPopupFile, "NERVESTAPLEDONE", 0, "drone_sm.pcx", 0);
+                popp("NERVESTAPLEDONE", "drone_sm.pcx", 0);
             }
         } else {
             parse_says(0, Bases[base_id].name_string, -1, -1);
@@ -912,12 +912,12 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
                     ConsoleGlobal.focus(x, y, 0);
                     if (is_forest) {
                         if (Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER) {
-                            popp(ScriptPopupFile, "SPOREFOREST", 0, "sporlnch_sm.pcx", 0);
+                            popp("SPOREFOREST", "sporlnch_sm.pcx", 0);
                         } else {
                             veh_battle_msg("ATEFOREST", 0);
                         }
                     } else if (Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER) {
-                        popp(ScriptPopupFile, "SPORESLAUNCHED", 0, "sporlnch_sm.pcx", 0);
+                        popp("SPORESLAUNCHED", "sporlnch_sm.pcx", 0);
                     } else {
                         veh_battle_msg("ATESTUFF", 0);
                     }
@@ -1623,7 +1623,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
             }
         } else {
             Vehs[veh_id].dmg_incurred += VehPrototypes[Vehs[veh_id].proto_id].reactor_id * 2;
-            while (!range(proto_power(veh_id) - Vehs[veh_id].dmg_incurred, 0, 9999)) {
+            while (!veh_health(veh_id)) {
                 Vehs[veh_id].dmg_incurred--;
             }
         }
@@ -2053,17 +2053,17 @@ int __cdecl shoot_it(int attacker, int defender, int x, int y,
                     if (fungal_attack) {
                         if (defender == ConsoleGlobal.faction_id_) {
                             parse_says(1, get_adjective(attacker), -1, -1);
-                            popp(ScriptPopupFile, "FWESHOTIT2", 0, "space_sm.pcx", 0);
+                            popp("FWESHOTIT2", "space_sm.pcx", 0);
                         } else if (attacker == ConsoleGlobal.faction_id_) {
                             parse_says(1, get_adjective(Bases[base_id].faction_id_current), -1, -1);
-                            popp(ScriptPopupFile, "FTHEYSHOTIT2", 0, "space_sm.pcx", 0);
+                            popp("FTHEYSHOTIT2", "space_sm.pcx", 0);
                         }
                     } else if (defender == ConsoleGlobal.faction_id_) {
                         parse_says(1, get_adjective(attacker), -1, -1);
-                        popp(ScriptPopupFile, "TWESHOTIT2", 0, "space_sm.pcx", 0);
+                        popp("TWESHOTIT2", "space_sm.pcx", 0);
                     } else if (attacker == ConsoleGlobal.faction_id_) {
                         parse_says(1, get_adjective(Bases[base_id].faction_id_current), -1, -1);
-                        popp(ScriptPopupFile, "TTHEYSHOTIT2", 0, "space_sm.pcx", 0);
+                        popp("TTHEYSHOTIT2", "space_sm.pcx", 0);
                     }
                     return 1;
                 }
@@ -2081,13 +2081,13 @@ int __cdecl shoot_it(int attacker, int defender, int x, int y,
             result = 1;
             if (defender == ConsoleGlobal.faction_id_) {
                 if (fungal_attack) {
-                    popp(ScriptPopupFile, "FWEMUSTSAC", 0, "space_sm.pcx", 0);
+                    popp("FWEMUSTSAC", "space_sm.pcx", 0);
                 } else {
-                    popp(ScriptPopupFile, "TWEMUSTSAC", 0, "space_sm.pcx", 0);
+                    popp("TWEMUSTSAC", "space_sm.pcx", 0);
                 }
             } else if (attacker == ConsoleGlobal.faction_id_) {
                 parse_says(0, get_noun(defender), -1, -1);
-                popp(ScriptPopupFile, "THEYMUSTSAC", 0, "space_sm.pcx", 0);
+                popp("THEYMUSTSAC", "space_sm.pcx", 0);
             }
         } else {
             parse_num(0, PlayersData[defender].satellites_[sat]);
@@ -2095,11 +2095,11 @@ int __cdecl shoot_it(int attacker, int defender, int x, int y,
             parse_says(0, Bases[base_id].name_string, -1, -1);
             parse_says(1, get_adjective(attacker), -1, -1);
             if (fungal_attack) {
-                if (!popp(ScriptPopupFile, "FUNGALSAC", 0, "space_sm.pcx", 0)) {
+                if (!popp("FUNGALSAC", "space_sm.pcx", 0)) {
                     result = 1;
                     sacrifice = 1;
                 }
-            } else if (!popp(ScriptPopupFile, "TECTONICSAC", 0, "space_sm.pcx", 0)) {
+            } else if (!popp("TECTONICSAC", "space_sm.pcx", 0)) {
                 result = 1;
                 sacrifice = 1;
             }
@@ -2115,10 +2115,10 @@ int __cdecl shoot_it(int attacker, int defender, int x, int y,
         if (has_flechette) {
             if (defender == ConsoleGlobal.faction_id_) {
                 parse_says(1, get_adjective(attacker), -1, -1);
-                popp(ScriptPopupFile, "WEFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
+                popp("WEFAILEDFLECHETTE", "space_sm.pcx", 0);
             } else if (attacker == ConsoleGlobal.faction_id_) {
                 parse_says(1, get_adjective(defender), -1, -1);
-                popp(ScriptPopupFile, "THEYFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
+                popp("THEYFAILEDFLECHETTE", "space_sm.pcx", 0);
             }
         }
         return 0;
@@ -2135,17 +2135,17 @@ int __cdecl shoot_it(int attacker, int defender, int x, int y,
     if (fungal_attack) {
         if (defender == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(attacker), -1, -1);
-            popp(ScriptPopupFile, "FWESHOTIT", 0, "space_sm.pcx", 0);
+            popp("FWESHOTIT", "space_sm.pcx", 0);
         } else if (attacker == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(defender), -1, -1);
-            popp(ScriptPopupFile, "FTHEYSHOTIT", 0, "space_sm.pcx", 0);
+            popp("FTHEYSHOTIT", "space_sm.pcx", 0);
         }
     } else if (defender == ConsoleGlobal.faction_id_) {
         parse_says(1, get_adjective(attacker), -1, -1);
-        popp(ScriptPopupFile, "TWESHOTIT", 0, "space_sm.pcx", 0);
+        popp("TWESHOTIT", "space_sm.pcx", 0);
     } else if (attacker == ConsoleGlobal.faction_id_) {
         parse_says(1, get_adjective(defender), -1, -1);
-        popp(ScriptPopupFile, "TTHEYSHOTIT", 0, "space_sm.pcx", 0);
+        popp("TTHEYSHOTIT", "space_sm.pcx", 0);
     }
     return 1;
 }
@@ -2174,7 +2174,7 @@ void __cdecl action_tectonic(int vehicle_id, int x, int y) {
         parse_says(1, get_name(attacker), -1, -1);
         parse_says(2, get_noun(attacker), -1, -1);
         parse_says(3, Bases[base_id].name_string, -1, -1);
-        popp(ScriptPopupFile, "TECTONICMISSILE", 0, "tectonic_sm.pcx", nullptr);
+        popp("TECTONICMISSILE", "tectonic_sm.pcx", nullptr);
     }
     int hit_faction[MaxPlayerNum];
     int i;
@@ -2218,7 +2218,7 @@ void __cdecl action_tectonic(int vehicle_id, int x, int y) {
             parse_says(1, get_title(Vehs[vehicle_id].faction_id), -1, -1);
             parse_says(2, get_name(Vehs[vehicle_id].faction_id), -1, -1);
             parse_says(3, get_noun(Vehs[vehicle_id].faction_id), -1, -1);
-            popp(ScriptPopupFile, "TECMOFIED", 0, "tectonic_sm.pcx", nullptr);
+            popp("TECMOFIED", "tectonic_sm.pcx", nullptr);
         }
         ++TectonicDetonationCount[Vehs[vehicle_id].faction_id];
         WorldClimateWorldWin.redraw_flags_ |= 4;
@@ -2280,7 +2280,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
         parse_says(1, get_name(attacker), -1, -1);
         parse_says(2, get_noun(attacker), -1, -1);
         parse_says(3, Bases[base_id].name_string, -1, -1);
-        popp(ScriptPopupFile, "FUNGALMISSILE", 0, "fungpayld_sm.pcx", nullptr);
+        popp("FUNGALMISSILE", "fungpayld_sm.pcx", nullptr);
     }
     int hit_faction[MaxPlayerNum];
     for (i = 0; i < MaxPlayerNum; ++i) {
@@ -2360,7 +2360,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
         parse_says(1, get_title(Vehs[vehicle_id].faction_id), -1, -1);
         parse_says(2, get_name(Vehs[vehicle_id].faction_id), -1, -1);
         parse_says(3, get_noun(Vehs[vehicle_id].faction_id), -1, -1);
-        popp(ScriptPopupFile, "FUNGMOTIZED", 0, "fungpayld_sm.pcx", nullptr);
+        popp("FUNGMOTIZED", "fungpayld_sm.pcx", nullptr);
     }
 }
 
@@ -2560,15 +2560,15 @@ void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) 
         else --PlayersData[target].satellites_[type];
         ++PlayersData[attacker].sat_odp_deployed;
         if (attacker == ConsoleGlobal.faction_id_)
-            popp(ScriptPopupFile, "WEKILLEDIT", 0, "satbat_sm.pcx", 0);
+            popp("WEKILLEDIT", "satbat_sm.pcx", 0);
         else if (target == ConsoleGlobal.faction_id_)
-            popp(ScriptPopupFile, "THEYKILLEDIT", 0, "satbat_sm.pcx", 0);
+            popp("THEYKILLEDIT", "satbat_sm.pcx", 0);
     } else {
         --PlayersData[attacker].satellites_[3];
         if (attacker == ConsoleGlobal.faction_id_)
-            popp(ScriptPopupFile, "WEMUFFEDIT", 0, "satbat_sm.pcx", 0);
+            popp("WEMUFFEDIT", "satbat_sm.pcx", 0);
         else if (target == ConsoleGlobal.faction_id_)
-            popp(ScriptPopupFile, "THEYMUFFEDIT", 0, "satbat_sm.pcx", 0);
+            popp("THEYMUFFEDIT", "satbat_sm.pcx", 0);
     }
     if (ReportIfGlobal.report_category_ == 6 && SubInterfaceSlots[ActiveIfaceIdStorage] == 5)
         ReportIfGlobal.on_redraw();

@@ -1571,10 +1571,7 @@ void DesignWin::draw_armor(int redraw) {
     area.bottom = area.bottom - 5 - font1_.pixel_height() * 2;
     if (protoArmorType_ != 0) {
         caviar_.reset_objects();
-        vehdraw_construct_armor(ConsoleGlobal.faction_id_,
-            protoChassisType_,
-            protoWeaponType_,
-            protoArmorType_, 1, &caviar_);
+        construct_armor(1);
         caviar_.set_scaling(0.07f);
         caviar_.set_scene_rotation(0.5233333706855774f, 0.0f, 0.0f);
         if (protoArmorType_ == ARM_PROBABILITY_SHEATH) {
@@ -1817,9 +1814,7 @@ void DesignWin::draw_vehicle(int redraw) {
         caviar_.render(this, cx, n, 0x17);
         if (protoArmorType_ == ARM_PROBABILITY_SHEATH) {
             caviar_.reset_objects();                      // [esi+0x13b68] = 0
-            vehdraw_construct_armor(ConsoleGlobal.faction_id_,  // [0x939284]
-                                    protoChassisType_, protoWeaponType_,
-                                    protoArmorType_, 1, &caviar_);
+            construct_armor(1);
             caviar_.render_multi_table_dest(this, cx, n, 0x18,
                                             ArmorTransparentRemaps, 0x22);
         } else {
@@ -2323,11 +2318,9 @@ int DesignWin::design_it() {
                 if (strlen(name) && strcmp(name, VehPrototypes[slot].veh_name)) {
                     parse_says(0, VehPrototypes[slot].veh_name, -1, -1);
                     if (Players[factionID_].rule_flags & RFLAG_ALIEN) {
-                        popp(ScriptPopupFile, "INTRINSICNAME", 0,
-                             "alunit_sm.pcx", pop_wait);
+                        popp("INTRINSICNAME", "alunit_sm.pcx", pop_wait);
                     } else {
-                        popp(ScriptPopupFile, "INTRINSICNAME", 0,
-                             "unit_sm.pcx", pop_wait);
+                        popp("INTRINSICNAME", "unit_sm.pcx", pop_wait);
                     }
                 }
             } else if (strlen(name)
@@ -2366,11 +2359,9 @@ int DesignWin::design_it() {
         if (protoID_ < 0x40) {
             parse_says(0, VehPrototypes[protoID_].veh_name, -1, -1);
             if (Players[factionID_].rule_flags & RFLAG_ALIEN) {
-                popp(ScriptPopupFile, "INTRINSICTYPE", 0,
-                     "alunit_sm.pcx", pop_wait);
+                popp("INTRINSICTYPE", "alunit_sm.pcx", pop_wait);
             } else {
-                popp(ScriptPopupFile, "INTRINSICTYPE", 0,
-                     "unit_sm.pcx", pop_wait);
+                popp("INTRINSICTYPE", "unit_sm.pcx", pop_wait);
             }
             return 0;
         }
@@ -2424,11 +2415,9 @@ int DesignWin::design_it() {
             parse_num(0, PlayersData[factionID_].proto_id_active[protoID_]);
             int result;
             if (Players[factionID_].rule_flags & RFLAG_ALIEN) {
-                result = popp(ScriptPopupFile, "OVERWRITEPROTO", 0,
-                              "alunit_sm.pcx", pop_wait);
+                result = popp("OVERWRITEPROTO", "alunit_sm.pcx", pop_wait);
             } else {
-                result = popp(ScriptPopupFile, "OVERWRITEPROTO", 0,
-                              "unit_sm.pcx", pop_wait);
+                result = popp("OVERWRITEPROTO", "unit_sm.pcx", pop_wait);
             }
             // 0x004382C2: the refusal returns inline; the diplo_lock failure
             // arm is an else return that VC6 tail-merges into it.
@@ -2546,11 +2535,9 @@ void DesignWin::on_button_clicked(int button_id) {
         }
         int answer;
         if (Players[factionID_].rule_flags & 0x80) {
-            answer = popp(ScriptPopupFile, "RETIREALL", 0,
-                          "alunit_sm.pcx", 0);
+            answer = popp("RETIREALL", "alunit_sm.pcx", 0);
         } else {
-            answer = popp(ScriptPopupFile, "RETIREALL", 0,
-                          "unit_sm.pcx", 0);
+            answer = popp("RETIREALL", "unit_sm.pcx", 0);
         }
         if (!answer) {
             break;
@@ -2578,20 +2565,16 @@ void DesignWin::on_button_clicked(int button_id) {
         if (Players[factionID_].rule_flags & 0x80) {
             if (PlayersData[factionID_].proto_id_active[protoID_]) {
                 parse_num(0, PlayersData[factionID_].proto_id_active[protoID_]);
-                answer = popp(ScriptPopupFile, "RETIRETYPE", 0,
-                              "alunit_sm.pcx", pop_wait);
+                answer = popp("RETIRETYPE", "alunit_sm.pcx", pop_wait);
             } else {
-                answer = popp(ScriptPopupFile, "RETIRETYPE2", 0,
-                              "alunit_sm.pcx", pop_wait);
+                answer = popp("RETIRETYPE2", "alunit_sm.pcx", pop_wait);
             }
         } else {
             if (PlayersData[factionID_].proto_id_active[protoID_]) {
                 parse_num(0, PlayersData[factionID_].proto_id_active[protoID_]);
-                answer = popp(ScriptPopupFile, "RETIRETYPE", 0,
-                              "unit_sm.pcx", pop_wait);
+                answer = popp("RETIRETYPE", "unit_sm.pcx", pop_wait);
             } else {
-                answer = popp(ScriptPopupFile, "RETIRETYPE2", 0,
-                              "unit_sm.pcx", pop_wait);
+                answer = popp("RETIRETYPE2", "unit_sm.pcx", pop_wait);
             }
         }
         if (!answer) {
@@ -2723,19 +2706,15 @@ void DesignWin::on_button_clicked(int button_id) {
             // false here (match_count is 0) folds the same way.
             if (Players[factionID_].rule_flags & 0x80) {
                 if (match_count) {
-                    popp(ScriptPopupFile, "BADUPGRADE", 0, "alunit_sm.pcx",
-                         pop_wait);
+                    popp("BADUPGRADE", "alunit_sm.pcx", pop_wait);
                 } else {
-                    popp(ScriptPopupFile, "NOUPGRADE", 0, "alunit_sm.pcx",
-                         pop_wait);
+                    popp("NOUPGRADE", "alunit_sm.pcx", pop_wait);
                 }
             } else {
                 if (match_count) {
-                    popp(ScriptPopupFile, "BADUPGRADE", 0, "unit_sm.pcx",
-                         pop_wait);
+                    popp("BADUPGRADE", "unit_sm.pcx", pop_wait);
                 } else {
-                    popp(ScriptPopupFile, "NOUPGRADE", 0, "unit_sm.pcx",
-                         pop_wait);
+                    popp("NOUPGRADE", "unit_sm.pcx", pop_wait);
                 }
             }
             break;
@@ -2760,13 +2739,11 @@ void DesignWin::on_button_clicked(int button_id) {
         }
         if (Players[factionID_].rule_flags & 0x80) {
             if (selected) {
-                popp(ScriptPopupFile, "YESUPGRADE", 0, "alunit_sm.pcx",
-                     pop_wait);
+                popp("YESUPGRADE", "alunit_sm.pcx", pop_wait);
             }
         } else {
             if (selected) {
-                popp(ScriptPopupFile, "YESUPGRADE", 0, "unit_sm.pcx",
-                     pop_wait);
+                popp("YESUPGRADE", "unit_sm.pcx", pop_wait);
             }
         }
         break;
@@ -2821,11 +2798,9 @@ void DesignWin::on_button_clicked(int button_id) {
             SoundFX.play(0x2B);
         } else {
             if (Players[factionID_].rule_flags & 0x80) {
-                popp(ScriptPopupFile, "NOPRESET", 0, "alunit_sm.pcx",
-                     pop_wait);
+                popp("NOPRESET", "alunit_sm.pcx", pop_wait);
             } else {
-                popp(ScriptPopupFile, "NOPRESET", 0, "unit_sm.pcx",
-                     pop_wait);
+                popp("NOPRESET", "unit_sm.pcx", pop_wait);
             }
             SoundFX.play(0x27);
         }
@@ -3812,10 +3787,7 @@ void DesignWin::construct_vehicle() {
                              protoWeaponType_, &caviar_);
     DesignAutoBuildActive = 0;
 
-    vehdraw_construct_armor(ConsoleGlobal.faction_id_,
-                            protoChassisType_,
-                            protoWeaponType_,
-                            protoArmorType_, 0, &caviar_);
+    construct_armor(0);
     vehdraw_construct_reactor(ConsoleGlobal.faction_id_,
                               protoChassisType_,
                               protoWeaponType_,

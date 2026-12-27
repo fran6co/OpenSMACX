@@ -653,8 +653,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
             draw_tile_fixup(base_x, base_y, 1, 2);
         }
         ConsoleGlobal.update_data(0);
-        popp(ScriptPopupFile, label, 0,
-             faction_id == ConsoleGlobal.faction_id_ ? "liberate_sm.pcx" : "seized_sm.pcx", 0);
+        popp(label, faction_id == ConsoleGlobal.faction_id_ ? "liberate_sm.pcx" : "seized_sm.pcx", 0);
         ambience(0xD5);
     } else {
         draw_tile_fixup(base_x, base_y, 1, 2);

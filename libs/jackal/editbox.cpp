@@ -589,13 +589,7 @@ void EditBox::on_left_down(int x, int) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/00615ec0.cpp", "Pinned original EditBox table66A038 and direct call/branch evidence"], "reason": "EditBox owns this table override or its direct text helper: pinned primary table66A038 slots12,17,20,21,25,26,51,64 and original direct-call receivers establish ownership. Use existing Win slot signatures without changing their order; text_position returns the EAX index consumed by callers despite the catalogue void label."}
 // symbol    ?on_left_up@EditBox@@UAEXHH@Z
 void EditBox::on_left_up(int x, int) {
-    if (Win::pointer_owner3_ == this) {
-        Win::pointer_owner3_ = 0;
-        on_lose_mouse_capture();
-    }
-    if (Win::pointer_owner4_ == this) {
-        Win::pointer_owner4_ = 0;
-    }
+    release_pointer();
     cursor_ = text_position(x);
     redraw();
 }

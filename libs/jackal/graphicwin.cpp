@@ -1035,13 +1035,7 @@ extern "C" LRESULT __stdcall PrevWndFunc(HWND window, UINT message,
         }
         return 0;
     }
-    Win *const owner = reinterpret_cast<Win *>(
-        GetWindowLongA((HWND)window, GWL_USERDATA));
-    if (owner != 0) {
-        owner->on_size(static_cast<unsigned int>(wparam),
-                       static_cast<short>(lparam),
-                       static_cast<short>(static_cast<unsigned int>(lparam) >> 16));
-    }
+    win_forward_size((HWND)window, static_cast<unsigned int>(wparam), static_cast<short>(lparam), static_cast<short>(static_cast<unsigned int>(lparam) >> 16));
     return 0;
 }
 

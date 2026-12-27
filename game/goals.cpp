@@ -480,7 +480,7 @@ void __cdecl monolith(int veh_id) {
             value = 1;
         } else {
             SoundFX.play(6);
-            value = popp(ScriptPopupFile, "MONOLITH", 0, "monolith_sm.pcx", 0);
+            value = popp("MONOLITH", "monolith_sm.pcx", 0);
             SoundFX.stop(6);
             if (value == 2) {
                 GameDataStateStorage.fields_.game_more_preferences_ |= 0x800u;
@@ -1597,7 +1597,7 @@ int __cdecl study_artifact(int veh_id) {
     draw_tile(x, y, 2);
     if (faction_id == ConsoleGlobal.faction_id_) {
         SoundFX.play(0x23);
-        popp(ScriptPopupFile, message, 0, "art_dis_sm.pcx", 0);
+        popp(message, "art_dis_sm.pcx", 0);
     }
     PlayersData[faction_id].flags = (PlayersData[faction_id].flags & 0x10)
         ? PlayersData[faction_id].flags | 0x4 : PlayersData[faction_id].flags | 0x10;

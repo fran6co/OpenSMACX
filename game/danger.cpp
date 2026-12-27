@@ -90,7 +90,7 @@ void __cdecl danger(LPCSTR msg1, LPCSTR msg2, int num1, int num2, int num3) {
     // independently bounded DANGER and hasty_sm.pcx literals below.
 // RECOVERY_LITERAL: v1 0x0068D428 0x0068D42F $SG62181 0x00538F30
 // RECOVERY_LITERAL: v1 0x0068D418 0x0068D425 $SG62180 0x00538F30
-    popp(ScriptPopupFile, "DANGER", 0, "hasty_sm.pcx", 0);
+    popp("DANGER", "hasty_sm.pcx", 0);
 }
 
 /*

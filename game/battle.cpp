@@ -261,10 +261,10 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
             if (def_factionID == ConsoleGlobal.faction_id_) {
                 parse_says(1, get_adjective(atk_factionID), -1, -1);
-                popp(ScriptPopupFile, "WESHOTIT2", 0, "space_sm.pcx", 0);
+                popp("WESHOTIT2", "space_sm.pcx", 0);
             } else if (atk_factionID == ConsoleGlobal.faction_id_) {
                 parse_says(1, get_adjective(Bases[base_id].faction_id_current), -1, -1);
-                popp(ScriptPopupFile, "THEYSHOTIT2", 0, "space_sm.pcx", 0);
+                popp("THEYSHOTIT2", "space_sm.pcx", 0);
             }
             return 1;
         }
@@ -275,17 +275,17 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
             sacrifice = 1;
             bonus_hit = 1;
             if (def_factionID == ConsoleGlobal.faction_id_) {
-                popp(ScriptPopupFile, "WEMUSTSAC", 0, "space_sm.pcx", 0);
+                popp("WEMUSTSAC", "space_sm.pcx", 0);
             } else if (atk_factionID == ConsoleGlobal.faction_id_) {
                 parse_says(0, get_noun(def_factionID), -1, -1);
-                popp(ScriptPopupFile, "THEYMUSTSAC", 0, "space_sm.pcx", 0);
+                popp("THEYMUSTSAC", "space_sm.pcx", 0);
             }
         } else {
             parse_num(0, PlayersData[def_factionID].satellites_[sat]);
             const int near_base = base_find(xDest, yDest);
             parse_says(0, Bases[near_base].name_string, -1, -1);
             parse_says(1, get_adjective(atk_factionID), -1, -1);
-            if (!popp(ScriptPopupFile, "BUSTERSAC", 0, "space_sm.pcx", 0)) {
+            if (!popp("BUSTERSAC", "space_sm.pcx", 0)) {
                 bonus_hit = 1;
                 sacrifice = 1;
             }
@@ -294,10 +294,10 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
     if (!bonus_hit && adjacent_flechette) {
         if (def_factionID == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(atk_factionID), -1, -1);
-            popp(ScriptPopupFile, "WEFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
+            popp("WEFAILEDFLECHETTE", "space_sm.pcx", 0);
         } else if (atk_factionID == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(def_factionID), -1, -1);
-            popp(ScriptPopupFile, "THEYFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
+            popp("THEYFAILEDFLECHETTE", "space_sm.pcx", 0);
         }
     }
     if (sacrifice) {
@@ -320,10 +320,10 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
         parse_num(1, shots_left);
         if (def_factionID == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(atk_factionID), -1, -1);
-            popp(ScriptPopupFile, "WESHOTIT", 0, "space_sm.pcx", 0);
+            popp("WESHOTIT", "space_sm.pcx", 0);
         } else if (atk_factionID == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(def_factionID), -1, -1);
-            popp(ScriptPopupFile, "THEYSHOTIT", 0, "space_sm.pcx", 0);
+            popp("THEYSHOTIT", "space_sm.pcx", 0);
         }
     }
     return 1;
@@ -355,7 +355,7 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
         const char *const sound =
             (cursor_dist(Bases[nearest_base].x, Bases[nearest_base].y, x, y) <= bust_level)
             ? "baseobl_sm.pcx" : "astp_sm.pcx";
-        popp(ScriptPopupFile, "PLANETBUSTER", 0, sound, 0);
+        popp("PLANETBUSTER", sound, 0);
     }
 
     int notified[MaxPlayerNum];
@@ -2572,7 +2572,7 @@ inline void battle_nerve_gas_choice(int &att_faction, int &att_bit, int &veh_id,
         parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
         parse_say(1, Ability[abil_index(ABL_NERVE_GAS)].name, -1, -1);
         g_BattleWin.stop_timer();
-        if (popp(ScriptPopupFile, label, 0, picture, 0)) {
+        if (popp(label, picture, 0)) {
             Vehs[veh_id].state |= VSTATE_USED_NERVE_GAS;
         }
         g_BattleWin.pulse_timer();

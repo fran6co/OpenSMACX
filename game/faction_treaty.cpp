@@ -649,7 +649,7 @@ void __cdecl pact_attacks(int faction_id, int faction_id_with) {
     parse_says(2, get_noun(faction_id), -1, -1);
     parse_says(3, get_he_she(faction_id, 0), -1, -1);
     parse_says(4, get_noun(faction_id_with), -1, -1);
-    NetMsgPrimary.pop("PACTATTACKS", 5000, 0, 0);
+    veh_battle_msg("PACTATTACKS", 0);
 }
 
 
@@ -992,7 +992,7 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
             || GameDataStateStorage.fields_.game_state_ & 0x80) {
             parse_says(0, get_noun(faction_id), -1, -1);
             parse_says(1, get_noun(faction_id_with), -1, -1);
-            NetMsgPrimary.pop("ENEMYTRUCE", 5000, 0, nullptr);
+            veh_battle_msg("ENEMYTRUCE", nullptr);
         }
         treaty_on(faction_id, faction_id_with, DTREATY_TRUCE);
         return;
@@ -1007,7 +1007,7 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
             || GameDataStateStorage.fields_.game_state_ & 0x80) {
             parse_says(0, get_noun(faction_id), -1, -1);
             parse_says(1, get_noun(faction_id_with), -1, -1);
-            NetMsgPrimary.pop("ENEMYTREATY", 5000, 0, nullptr);
+            veh_battle_msg("ENEMYTREATY", nullptr);
         }
         treaty_on(faction_id, faction_id_with, DTREATY_TREATY);
         return;
@@ -1079,7 +1079,7 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
                         && !(has_treaty(faction_id_with, candidate, DTREATY_VENDETTA))) {
                         says("0");
                     }
-                    NetMsgPrimary.pop(StringTemp, 5000, 0, nullptr);
+                    veh_battle_msg(StringTemp, nullptr);
                 }
                 return;
             }
@@ -1577,7 +1577,7 @@ void __cdecl major_atrocity(int faction_id, int victim_id) {
         clear();
         says("MAJORATROCITY");
         say_num(faction_id != ConsoleGlobal.faction_id_);
-        popp(ScriptPopupFile, StringTemp, 0, "council_sm.pcx", 0);
+        popp(StringTemp, "council_sm.pcx", 0);
     }
 }
 
@@ -1630,22 +1630,13 @@ int __cdecl break_treaty(int faction_id, int target_faction_id,
             return 1;
         }
         if ((flags & 2) != 0) {
-            return popp(ScriptPopupFile,
-                        "BREAKINGTREATY", 0,
-                        "break_sm.pcx",
-                        nullptr) == 0;
+            return popp("BREAKINGTREATY", "break_sm.pcx", nullptr) == 0;
         }
         if ((flags & 4) != 0 && (flags & 0x10000) == 0) {
-            return popp(ScriptPopupFile,
-                        "BREAKINGTRUCE", 0,
-                        "break_sm.pcx",
-                        nullptr) == 0;
+            return popp("BREAKINGTRUCE", "break_sm.pcx", nullptr) == 0;
         }
         if ((treaty_bits & 0x10000) == 0) {
-            return popp(ScriptPopupFile,
-                        "BEGINVENDETTA", 0,
-                        "break_sm.pcx",
-                        nullptr) == 0;
+            return popp("BEGINVENDETTA", "break_sm.pcx", nullptr) == 0;
         }
     }
     return 0;

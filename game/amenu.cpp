@@ -251,13 +251,7 @@ void AlphaMenu::on_mouse_move(int x, int y) {
         MenuSelection = -1;
         redraw();
         on_update();
-        if (Win::pointer_owner3_ == this) {
-            Win::pointer_owner3_ = 0;
-            on_lose_mouse_capture();
-        }
-        if (Win::pointer_owner4_ == this) {
-            Win::pointer_owner4_ = 0;
-        }
+        release_pointer();
     } else {
         MenuSelection = position;
         redraw();

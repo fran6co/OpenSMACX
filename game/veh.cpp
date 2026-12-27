@@ -1755,9 +1755,9 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 format_prototype(m, 0);
                 format_prototype(rid, 1);
                 if (Players[faction_id].rule_flags & 0x80u) {
-                    popp(ScriptPopupFile, "PRODUPGRADE", 0, "alunit_sm.pcx", 0);
+                    popp("PRODUPGRADE", "alunit_sm.pcx", 0);
                 } else {
-                    popp(ScriptPopupFile, "PRODUPGRADE", 0, "unit_sm.pcx", 0);
+                    popp("PRODUPGRADE", "unit_sm.pcx", 0);
                 }
             }
         next_target:;

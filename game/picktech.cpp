@@ -548,11 +548,7 @@ void PickTech::on_mouse_move(int x, int y) {
 void PickTech::on_left_click(int x, int y) {
     on_mouse_move(x, y);
     if (selection_active_ != 0) {
-        if (Win::pointer_owner3_ == this) {
-            Win::pointer_owner3_ = 0;
-            on_lose_mouse_capture();
-        }
-        if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = 0;
+        release_pointer();
         release_modal();
     }
 }
@@ -620,11 +616,7 @@ int PickTech::on_key_click(int character, int key) {
             help_any();
             return 1;
         }
-        if (Win::pointer_owner3_ == this) {
-            Win::pointer_owner3_ = 0;
-            on_lose_mouse_capture();
-        }
-        if (Win::pointer_owner4_ == this) Win::pointer_owner4_ = 0;
+        release_pointer();
         release_modal();
         return 1;
     }

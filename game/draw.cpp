@@ -364,9 +364,9 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         // Health is re-expanded at every use (five proto_power copies,
         // 0x559C40..0x559DA9); the foreground reuses the rectangle the black
         // fill received.
-        if (range(proto_power(veh_id) - Vehs[veh_id].dmg_incurred, 0, 9999)) {
+        if (veh_health(veh_id)) {
             rect.bottom = (rect.bottom - rect.top)
-                * range(proto_power(veh_id) - Vehs[veh_id].dmg_incurred, 0, 9999)
+                * veh_health(veh_id)
                 / proto_power(veh_id) + rect.top;
             int health_color = 249;
             if (Vehs[veh_id].dmg_incurred < proto_power(veh_id) * 2 / 3) {

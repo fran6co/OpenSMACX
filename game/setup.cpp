@@ -1484,10 +1484,10 @@ search:
         }
         if (survivors - partners < 2) {
             if (partners) {
-                popp(ScriptPopupFile, "CONQCOOP", 0, "conq_sm.pcx", 0);
+                popp("CONQCOOP", "conq_sm.pcx", 0);
                 if (!EndgameExitReason) EndgameExitReason = 5;
             } else if (top_faction == ConsoleGlobal.faction_id_) {
-                popp(ScriptPopupFile, "CONQSING", 0, "conq_sm.pcx", 0);
+                popp("CONQSING", "conq_sm.pcx", 0);
                 if (!EndgameExitReason) EndgameExitReason = 4;
             }
             GameDataStateStorage.fields_.game_state_ |= 0x2001;
@@ -1783,9 +1783,9 @@ int __cdecl eliminate_player(int faction, int conqueror) {
     says(portrait, Players[faction].filename);
     says(portrait, "2.PCX");
     if (Players[faction].rule_flags & 0x80) {
-        popp(ScriptPopupFile, StringTemp, 0, restored ? "al_pod_sm.pcx" : portrait, 0);
+        popp(StringTemp, restored ? "al_pod_sm.pcx" : portrait, 0);
     } else {
-        popp(ScriptPopupFile, StringTemp, 0, restored ? "escpod_sm.pcx" : portrait, 0);
+        popp(StringTemp, restored ? "escpod_sm.pcx" : portrait, 0);
     }
     if (!restored) mon_killed_faction(conqueror, faction);
     if (!IsMultiplayerNet && (GameDataStateStorage.fields_.game_preferences_ & 0x10000000)
@@ -1821,9 +1821,9 @@ int __cdecl eliminate_player(int faction, int conqueror) {
                 MapWinTable[0]->set_center(x, y, 1);
                 parse_says(6, get_adjective(faction), -1, -1);
                 if (Players[faction].rule_flags & 0x80) {
-                    popp(ScriptPopupFile, "TRACKED", 0, "al_pod_sm.pcx", 0);
+                    popp("TRACKED", "al_pod_sm.pcx", 0);
                 } else {
-                    popp(ScriptPopupFile, "TRACKED", 0, "escpod_sm.pcx", 0);
+                    popp("TRACKED", "escpod_sm.pcx", 0);
                 }
             }
         }

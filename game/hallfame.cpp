@@ -480,8 +480,7 @@ void FameWin::on_redraw() {
       say_label(730);
       say_num(entry->year);
       write_cent_text(StringTemp, origin_x_, origin_y_, window_width_);
-      spot_.add(i, 0, cell->left, cell->top, cell->right - cell->left,
-                cell->bottom - cell->top);
+      spot_.add(i, 0, cell);
     }
     offset_rect(cell, 0, rect_height(&ranks_rect_) + 6);
   }

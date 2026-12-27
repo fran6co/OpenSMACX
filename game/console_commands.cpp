@@ -378,13 +378,9 @@ void Console::new_base(int vehicle_id) { // 0x004CF7C0
     if (IsMultiplayerNet) {
         veh_battle_msg("BASEFOUNDED", nullptr);
     } else if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-        popp(ScriptPopupFile, "BASEFOUNDED", 0,
-             (map_loc(x, y)->climate & ~0x1F) < 0x60 ? "seabas_sm.pcx" : "al_col_sm.pcx",
-             nullptr);
+        popp("BASEFOUNDED", (map_loc(x, y)->climate & ~0x1F) < 0x60 ? "seabas_sm.pcx" : "al_col_sm.pcx", nullptr);
     } else {
-        popp(ScriptPopupFile, "BASEFOUNDED", 0,
-             (map_loc(x, y)->climate & ~0x1F) < 0x60 ? "seabas_sm.pcx" : "colfoun_sm.pcx",
-             nullptr);
+        popp("BASEFOUNDED", (map_loc(x, y)->climate & ~0x1F) < 0x60 ? "seabas_sm.pcx" : "colfoun_sm.pcx", nullptr);
     }
     if (!IsMultiplayerNet) {
         TutWinBaseWindow.zoom(base_id, 1);
@@ -833,10 +829,10 @@ void Console::sentry(int vehicle_id, int parameter) { // 0x004D2220
                 if (Chassis[VehPrototypes[Vehs[stack_id].proto_id].chassis_id].triad == TRIAD_AIR
                     && VehPrototypes[Vehs[stack_id].proto_id].plan == 7) {
                     if (Players[faction_id_].rule_flags & RFLAG_ALIEN) {
-                        if (!popp(ScriptPopupFile, "AIRLOAD", 0, "alair_sm.pcx", nullptr)) {
+                        if (!popp("AIRLOAD", "alair_sm.pcx", nullptr)) {
                             return;
                         }
-                    } else if (!popp(ScriptPopupFile, "AIRLOAD", 0, "air_sm.pcx", nullptr)) {
+                    } else if (!popp("AIRLOAD", "air_sm.pcx", nullptr)) {
                         return;
                     }
                     break;
@@ -954,10 +950,9 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
         (Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating < 0 ||
          Vehs[vehicle_id].proto_id == 0xF)) {
         parse_says(0, get_noun(recipient_faction), -1, -1);
-        parse_says(1, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name, -1, -1);
+        parse_veh_name(1, vehicle_id);
         if (recipient_faction != 0) {
-            const int answer = popp(ScriptPopupFile, "CANGIVE2", 0,
-                                    "native_sm.pcx", nullptr);
+            const int answer = popp("CANGIVE2", "native_sm.pcx", nullptr);
             if (answer == 0) {
                 NetDaemonNet.unlock_veh();
                 return;
@@ -965,13 +960,13 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
             if (answer == 2) {
                 recipient_faction = 0;
             }
-        } else if (popp(ScriptPopupFile, "CANGIVE1", 0, "native_sm.pcx", nullptr) == 0) {
+        } else if (popp("CANGIVE1", "native_sm.pcx", nullptr) == 0) {
             NetDaemonNet.unlock_veh();
             return;
         }
     } else {
         parse_says(0, get_noun(recipient_faction), -1, -1);
-        parse_says(1, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name, -1, -1);
+        parse_veh_name(1, vehicle_id);
         int answer;
         if (Players[faction_id_].rule_flags & RFLAG_ALIEN) {
             answer = popp(ScriptPopupFile, "CANGIVE", 0,
@@ -1033,7 +1028,7 @@ void Console::disband(int veh_id) {
     const int veh_y = Vehs[veh_id].y;
     field_23BE4_ = 0;
     const int base_id = base_at(veh_x, veh_y);
-    parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+    parse_veh_name(0, veh_id);
     ::clear();
     says("DISBAND");
     if (base_id < 0) says("2");
@@ -1103,9 +1098,9 @@ void Console::disband(int x_coord, int y_coord) {
     if (base < 0) return;
     parse_says(0, Bases[base].name_string, -1, -1);
     if (Players[Bases[base].faction_id_current].rule_flags & 0x80) {
-        if (!popp(ScriptPopupFile, "DISBAND", 0, "al_col_sm.pcx", nullptr)) return;
+        if (!popp("DISBAND", "al_col_sm.pcx", nullptr)) return;
     } else {
-        if (!popp(ScriptPopupFile, "DISBAND", 0, "colfoun_sm.pcx", nullptr)) return;
+        if (!popp("DISBAND", "colfoun_sm.pcx", nullptr)) return;
     }
     const int faction = Bases[base].faction_id_current;
     base_kill(base);
@@ -1164,7 +1159,7 @@ void Console::activate(int x, int y, int current_selection) {
             (veh_selectable(vehicle) || Vehs[vehicle].order || (Vehs[vehicle].state & 0x4200))) {
             log_say("VEH ORDERS", vehicle, 0, 0);
             if (Vehs[vehicle].order > 2 && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x40000)) {
-                parse_says(0, VehPrototypes[Vehs[vehicle].proto_id].veh_name, -1, -1);
+                parse_veh_name(0, vehicle);
                 ::clear();
                 say_orders(vehicle);
                 parse_says(1, StringTemp, -1, -1);
@@ -1867,13 +1862,9 @@ void Console::oblit(int vehicle_id) { // 0x004D5D30
     parse_says(0, Bases[base_id].name_string, -1, -1);
     int confirmed;
     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-        confirmed = popp(ScriptPopupFile,
-                         Rules.tgl_oblit_base_atrocity ? "OBLIT" : "OBLITOK", 0,
-                         "al_col_sm.pcx", nullptr);
+        confirmed = popp(Rules.tgl_oblit_base_atrocity ? "OBLIT" : "OBLITOK", "al_col_sm.pcx", nullptr);
     } else {
-        confirmed = popp(ScriptPopupFile,
-                         Rules.tgl_oblit_base_atrocity ? "OBLIT" : "OBLITOK", 0,
-                         "colfoun_sm.pcx", nullptr);
+        confirmed = popp(Rules.tgl_oblit_base_atrocity ? "OBLIT" : "OBLITOK", "colfoun_sm.pcx", nullptr);
     }
     if (!confirmed) {
         NetDaemonNet.unlock_veh();
@@ -5782,12 +5773,7 @@ void Console::editor_fast() {
     if (flag80 != 0) {
         GameDataStateStorage.fields_.game_state_ = GameDataStateStorage.fields_.game_state_ | 0x80;
     }
-    unsigned char al = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
-    if ((al & 0x80) != 0 && (al & 0x40) != 0) {
-        MainInterfaceGlobal.flat_button_[2].show(0);
-    } else {
-        MainInterfaceGlobal.flat_button_[2].hide();
-    }
+    update_editor_button();
     ::draw_map(1);
 }
 
@@ -6438,7 +6424,7 @@ void Console::corner_the_market() { // 0x004E2000
         return;
     }
 
-    if (!popp(ScriptPopupFile, "CORNERMARKET", 0, "econwin_sm.pcx", nullptr)) {
+    if (!popp("CORNERMARKET", "econwin_sm.pcx", nullptr)) {
         return;
     }
     if (diplo_lock(0x32) != 0) {
@@ -6456,7 +6442,7 @@ void Console::corner_the_market() { // 0x004E2000
 
     parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN])));
     parse_num(1, PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE]);
-    popp(ScriptPopupFile, "CORNERING", 0, "econwin_sm.pcx", nullptr);
+    popp("CORNERING", "econwin_sm.pcx", nullptr);
 shared_return:
     ;
 }

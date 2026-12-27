@@ -862,10 +862,10 @@ void __cdecl council_action(int proposal, int faction_id) {
         parse_num(0, 20);
         parse_num(1, (WorldBuilder.sea_level_rises * 1000) / 15);
         if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) {
-            popp(ScriptPopupFile, "WILLFALLALIEN", 0, "seafal_sm.pcx", 0);
+            popp("WILLFALLALIEN", "seafal_sm.pcx", 0);
             return;
         }
-        popp(ScriptPopupFile, "WILLFALL", 0, "seafal_sm.pcx", 0);
+        popp("WILLFALL", "seafal_sm.pcx", 0);
         return;
 
     case PROP_MELT_POLAR_CAPS:
@@ -881,10 +881,10 @@ void __cdecl council_action(int proposal, int faction_id) {
         parse_num(0, 20);
         parse_num(1, (WorldBuilder.sea_level_rises * 1000) / 15);
         if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) {
-            popp(ScriptPopupFile, "WILLRISEALIEN", 0, "searis_sm.pcx", 0);
+            popp("WILLRISEALIEN", "searis_sm.pcx", 0);
             return;
         }
-        popp(ScriptPopupFile, "WILLRISE", 0, "searis_sm.pcx", 0);
+        popp("WILLRISE", "searis_sm.pcx", 0);
         return;
 
     case PROP_UNITE_SUPREME_LEADER: {
@@ -906,7 +906,7 @@ void __cdecl council_action(int proposal, int faction_id) {
 
                     candidate_found = 1;
                     council_parse_leader(candidate);
-                    popp(ScriptPopupFile, "DEFIES", 0, "dipvic_sm.pcx", 0);
+                    popp("DEFIES", "dipvic_sm.pcx", 0);
                     treaty_on(candidate, faction_id, DTREATY_VENDETTA);
                     agenda_on(candidate, faction_id, 0x2008);
                 }
@@ -935,7 +935,7 @@ void __cdecl council_action(int proposal, int faction_id) {
                 && has_treaty(ConsoleGlobal.faction_id_, faction_id, DTREATY_PACT)) {
                 council_parse_leader(faction_id);
                 if (!IsMultiplayerNet
-                    && popp(ScriptPopupFile, "ACCEDECOOP", 0, "dipvic_sm.pcx", 0)) {
+                    && popp("ACCEDECOOP", "dipvic_sm.pcx", 0)) {
                     candidate_found = 1;
                 } else {
                     GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
@@ -946,7 +946,7 @@ void __cdecl council_action(int proposal, int faction_id) {
             } else {
                 council_parse_leader(faction_id);
                 if (!IsMultiplayerNet
-                    && popp(ScriptPopupFile, "ACCEDE", 0, "dipvic_sm.pcx", 0)) {
+                    && popp("ACCEDE", "dipvic_sm.pcx", 0)) {
                     candidate_found = 1;
                 } else {
                     GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
@@ -959,7 +959,7 @@ void __cdecl council_action(int proposal, int faction_id) {
         if (!candidate_found) {
             return;
         }
-        popp(ScriptPopupFile, "DEFY", 0, "council_sm.pcx", 0);
+        popp("DEFY", "council_sm.pcx", 0);
         {
 
             for (int other = 1; other < MaxPlayerNum; ++other) {

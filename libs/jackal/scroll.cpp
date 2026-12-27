@@ -1340,13 +1340,7 @@ void Scroll::on_left_down(int x, int y) {
 void Scroll::on_left_up(int, int) {
     if (win_parent_ != 0) {
         redraw();
-        if (Win::pointer_owner3_ == this) {
-            Win::pointer_owner3_ = 0;
-            on_lose_mouse_capture();
-        }
-        if (Win::pointer_owner4_ == this) {
-            Win::pointer_owner4_ = 0;
-        }
+        release_pointer();
     }
 }
 

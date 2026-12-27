@@ -483,7 +483,7 @@ again:
     says(label_get(0x1E4 / 4));
     say_colon();
     says("{");
-    say_num(range(proto_power(first_vehicle_id) - Vehs[first_vehicle_id].dmg_incurred, 0, 9999));
+    say_num(veh_health(first_vehicle_id));
     says("}");
     MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
 

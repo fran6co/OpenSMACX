@@ -1364,7 +1364,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         PlayersData[faction_id].flags |= 0x200;
         if (GameDataStateStorage.fields_.turn_current_num_ && faction_id == ConsoleGlobal.faction_id_) {
             parse_say(0, Technology[tech_id].name, -1, -1);
-            popp(ScriptPopupFile, "SEEMAP2", 0, "native_sm.pcx", nullptr);
+            popp("SEEMAP2", "native_sm.pcx", nullptr);
             draw_map(1);
             set_dirty();
             WorldClimateWorldWin.GraphicWin::redraw();

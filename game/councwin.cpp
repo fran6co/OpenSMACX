@@ -682,12 +682,7 @@ int CouncWin::on_key_click(int, int key) {
             release_modal();
             TurnRedrawPending = 0;
             CouncilActive = 0;
-            for (int button = 0; button < 6; ++button) buttons_[button].close();
-            font1_.close();
-            font2_.close();
-            font3_.close();
-            font4_.close();
-            font5_.close();
+            close();
             do_all_draws();
             return 1;
         }
@@ -703,12 +698,7 @@ int CouncWin::on_key_click(int, int key) {
     release_modal();
     TurnRedrawPending = 0;
     CouncilActive = 0;
-    for (int button = 0; button < 6; ++button) buttons_[button].close(); // Original: vtable offset0x168.
-    font1_.close();
-    font2_.close();
-    font3_.close();
-    font4_.close();
-    font5_.close();
+    close();
     do_all_draws();
     if (!IsMultiplayerNet && resolution_result_ == 1)
         council_action(static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
@@ -1904,7 +1894,7 @@ void __cdecl council(int faction_id, int proposal, int target_faction) {
         parse_says(0, get_title(faction_id), -1, -1);
         parse_says(1, get_name(faction_id), -1, -1);
         parse_say(2, Proposal[proposal].name, -1, -1);
-        popp(ScriptPopupFile, "CALLSCOUNCIL", 0, "council_sm.pcx", 0);
+        popp("CALLSCOUNCIL", "council_sm.pcx", 0);
     }
 
     GameDataStateStorage.fields_.game_state_ |= 0x10000u;
@@ -1919,7 +1909,7 @@ void __cdecl council(int faction_id, int proposal, int target_faction) {
              PFLAG_BEEN_ELECTED_GOVERNOR) == 0) {
             PlayersData[ConsoleGlobal.faction_id_].flags |=
                 PFLAG_BEEN_ELECTED_GOVERNOR;
-            popp(ScriptPopupFile, "GOVERNOR", 0, "council_sm.pcx", 0);
+            popp("GOVERNOR", "council_sm.pcx", 0);
         }
     }
 }

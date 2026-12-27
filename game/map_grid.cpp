@@ -501,13 +501,13 @@ void __cdecl alt_set(int x, int y, int altitude) {
                                 if (faction_id == local) {
                                     ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
                                     parse_says(0, Bases[base_id].name_string, -1, -1);
-                                    popp(ScriptPopupFile, "BASESUBMERGED1", 0, "subbase_sm.pcx", 0);
+                                    popp("BASESUBMERGED1", "subbase_sm.pcx", 0);
                                 } else if (Bases[base_id].faction_id_current == local ||
                                            Bases[base_id].visibility & (1 << local)) {
                                     ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
                                     parse_says(0, Bases[base_id].name_string, -1, -1);
                                     parse_says(1, get_adjective(Bases[base_id].faction_id_current), -1, -1);
-                                    popp(ScriptPopupFile, "BASESUBMERGED3", 0, "subbase_sm.pcx", 0);
+                                    popp("BASESUBMERGED3", "subbase_sm.pcx", 0);
                                 }
                             }
                             base_kill(base_id);
