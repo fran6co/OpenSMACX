@@ -3600,8 +3600,6 @@ int Win::key_down_event(int key) {
     return result;
 }
 
-static int drb_budget_probe(int x);
-
 // ORIGINAL: 0x005EEDC0 ?key_up_event@Win@@QAEHH@Z 0x005EEDC0-0x005EEE67 FILE BYTE_EXACT
 // kind game
 // TRIED: `int result = 0;` declared after the recursion block (0.944 sim, edi push/xor split from the prologue) vs hoisted to the top before the flags check (0.96 sim, matches original's push-edi-then-xor ordering more closely, one push/xor pair still swapped). Landed the hoisted form. Recursive call's `this` is a COMPUTED pointer (field_D0->field_4, or 0), not the same `this` - matches the disassembly's explicit ecx reload, which ghidra's decompilation silently dropped.
@@ -3850,17 +3848,7 @@ void Win::draw_line_with_pen(int x1, int y1, int x2, int y2, void *pen, int) {
 
 // The image is four inlined copies of draw_line_with_pen (the line helper). It still
 // calls release_hdc out of line in all four and sync_palette in the last.
-// stand-in: dead /Ob2 budget probe. It folds away but spends enough budget
-// that, as in the image, every inlined draw_line_with_pen calls release_hdc out of
-// line and the last one calls sync_palette too. Window: 2 tests.
-static int drb_budget_probe(int x) {
-    if (x == 1) x = 2;
-    if (x == 2) x = 3;
-    return x;
-}
-
 void Win::draw_rect_border(int x1, int y1, int x2, int y2, HGDIOBJ pen1, HGDIOBJ pen2, int unused7) {
-    drb_budget_probe(0);  // stand-in, see above
     draw_line_with_pen(x1 + 1, y1, x2 + 1, y1, pen1, unused7);
     draw_line_with_pen(x1, y2, x2, y2, pen2, unused7);
     draw_line_with_pen(x1, y1, x1, y2, pen1, unused7);
@@ -3871,40 +3859,9 @@ void Win::draw_rect_border(int x1, int y1, int x2, int y2, HGDIOBJ pen1, HGDIOBJ
 // ORIGINAL: 0x005EF640 sub_5ef640 0x005EF640-0x005EF946 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:5091b297af78ce086d367a8da03ee93cc2be0c34:src/unrecovered/005ef640.cpp", "pinned:terranx_original:0x5ef640", "source:src/win.h", "source:src/graphicwin.h"], "reason": "Native Win receiver and four popped arguments, top/light bottom/dark left/light right/dark HDC acquisition order. Source names are descriptive, not recovered historical spellings. Preserve all original spans and historical findings; no new matching or full acceptance claim."}
 // symbol    ?draw_rect_edges@Win@@QAEXPAUtagRECT@@PAX1H@Z
-// WORKAROUND(inline): dead /Ob2 budget probe, 10 tests. It folds away but
-// spends the budget the image's caller had already spent: with it the four
-// direct line-helper expansions match 0x005EF640 exactly (the fourth calls
-// get_hdc out of line and expands sync_palette), without it the fourth
-// expands get_hdc and calls sync_palette, and through an inlined
-// draw_rect_border the frame grows one slot (measured 239/239 vs 72 off).
-static int dre_budget_probe(int x) {
-    if (x == 1) x = 2;
-    if (x == 2) x = 3;
-    if (x == 3) x = 4;
-    if (x == 4) x = 5;
-    if (x == 5) x = 6;
-    if (x == 6) x = 7;
-    if (x == 7) x = 8;
-    if (x == 8) x = 9;
-    if (x == 9) x = 10;
-    if (x == 10) x = 11;
-    return x;
-}
-
 void Win::draw_rect_edges(RECT *rect, HGDIOBJ light_pen, HGDIOBJ dark_pen,
                           int unused) {
-    dre_budget_probe(0);  // WORKAROUND(inline), see above
-    // The image is the four line helpers of draw_rect_border, expanded
-    // directly. Declaration order (bottom, right, top, left) picks the
-    // image's frame slots; 23 of the 24 orders measured miss.
-    int y2 = rect->bottom;
-    int x2 = rect->right;
-    int y1 = rect->top;
-    int x1 = rect->left;
-    draw_line_with_pen(x1 + 1, y1, x2 + 1, y1, light_pen, unused);
-    draw_line_with_pen(x1, y2, x2, y2, dark_pen, unused);
-    draw_line_with_pen(x1, y1, x1, y2, light_pen, unused);
-    draw_line_with_pen(x2, y1 + 1, x2, y2 + 1, dark_pen, unused);
+    draw_rect_border(rect->left, rect->top, rect->right, rect->bottom, light_pen, dark_pen, unused);
 }
 
 // ORIGINAL: 0x005EF950 sub_5ef950 0x005EF950-0x005EFB99 FILE BYTE_EXACT
@@ -6022,14 +5979,13 @@ Status: Complete
 // body stuck at a register-side plateau whose neighbourhood has moved
 // since: re-measure before believing it.
 void Win::sync_palette() {
-    // Re-tried 2026-08-27 with the named set_active_window call in place
-    // (its TRIED entry predated the swap off the fn-pointer binding): the
-    // honest member read measures like the temporary now. Keep members.
-    if (palette_seed_cache_ == PaletteActive->seed_) {
-        return;
+    // The seed is read again after the call: set_active_window can change it.
+    int seed = PaletteActive->seed_;
+    if (palette_seed_cache_ != seed) {
+        Palette::set_active_window(this);
+        seed = PaletteActive->seed_;
+        palette_seed_cache_ = seed;
     }
-    Palette::set_active_window(this);
-    palette_seed_cache_ = PaletteActive->seed_;
 }
 
 
