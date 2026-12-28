@@ -652,8 +652,8 @@ void ReportWin::init() {
             0x1000000, static_cast<Win *>(&ConsoleGlobal), 0, 0);
     } else {
         rect1_.bottom += 200;
-        rect1_.left = (Win::screen_width_ - rect1_.right) / 2;
-        rect1_.top = Win::screen_height_ - rect1_.bottom - 212;
+        rect1_.left = (screen_width_ - rect1_.right) / 2;
+        rect1_.top = screen_height_ - rect1_.bottom - 212;
         make_rect(&report_panel_rect_, 23, 0, rect1_.right, rect1_.bottom);
         make_rect(&energy_panel_rect_, 26, 3, rect1_.right - 6, rect1_.bottom - 56);
         GraphicWin::init(rect1_.left - 23, rect1_.top, rect1_.right + 78,
@@ -681,11 +681,11 @@ void ReportWin::reset() {
     }
 
 
-    Buffer::set_font(ReportIfGlobal.font12_, ReportIfGlobal.font12_,
+    set_font(ReportIfGlobal.font12_, ReportIfGlobal.font12_,
                     ReportIfGlobal.font14_, NULL);
-    Buffer::set_text_color(0x99, -1, 1, 1);
-    Buffer::set_text_color2(0xF2, -1, 1, 1);
-    Buffer::set_text_color3(0xE1, -1, 1, 1);
+    set_text_color(0x99, -1, 1, 1);
+    set_text_color2(0xF2, -1, 1, 1);
+    set_text_color3(0xE1, -1, 1, 1);
 
     rect1_.left = energy_panel_rect_.left;
     rect1_.top = energy_panel_rect_.top;
@@ -694,10 +694,10 @@ void ReportWin::reset() {
 
     report_work_rect_ = energy_panel_rect_;
 
-    Buffer::box_sprite(&report_panel_rect_, &BoxKinds[9]);
+    box_sprite(&report_panel_rect_, &BoxKinds[9]);
 
     expand_rect(&report_frame_rect_, 3, 3);
-    Buffer::box_sprite(&report_frame_rect_, &BoxKinds[3]);
+    box_sprite(&report_frame_rect_, &BoxKinds[3]);
     expand_rect(&report_frame_rect_, -3, -3);
 }
 
@@ -715,7 +715,7 @@ Status: Coverage transcription - unclaimed body
 void ReportWin::on_redraw() {
     reset();
     report_selection_ = -1;
-    Buffer::set_clip(&energy_panel_rect_);
+    set_clip(&energy_panel_rect_);
     switch (ReportIfGlobal.report_category_) {
     case 2: draw_labs(); break;
     case 3: draw_energy(); break;
@@ -726,7 +726,7 @@ void ReportWin::on_redraw() {
     case 8: draw_score(); break;
     case IntelReportCategory: draw_intel(); break;
     }
-    Buffer::restore_clip();
+    restore_clip();
 }
 
 // The security report lists predefined designs first, followed by the
@@ -1650,10 +1650,10 @@ void ReportWin::draw_labs() {
         int accumulated = PlayersData[faction].tech_accumulated;
         x = header.left + 3;
         y = header.top + 5;
-        Buffer::set_text_color3(0xE1, -1, 1, 1);
+        set_text_color3(0xE1, -1, 1, 1);
         clear();
         says("[");
-        Buffer::box_sprite(&frame, &BoxKinds[3]);
+        box_sprite(&frame, &BoxKinds[3]);
 
         // 0x498DA0: blind research hides the current technology unless the
         // game-state reveal bit is set. Literal order (0x686F70 before
@@ -1669,12 +1669,12 @@ void ReportWin::draw_labs() {
                     0x40,
                     WorldTechnologySymbols[PlayersData[faction].tech_id_researching].width());
             }
-            Buffer::box_sprite(&header, &BoxKinds[1]);
+            box_sprite(&header, &BoxKinds[1]);
             say_label(0x254 / 4);
             space();
             space();
             says("]");
-            x = Buffer::write_l(StringTemp, x, y);
+            x = write_l(StringTemp, x, y);
             clear();
             says("[");
             say_tech(PlayersData[faction].tech_id_researching, 0);
@@ -1689,9 +1689,9 @@ void ReportWin::draw_labs() {
             } else if (PlayersData[faction].tech_id_researching >= 0) {
                 says("]");
                 CharUpperA(StringTemp);
-                x = Buffer::write_l(StringTemp, x, y) + 0xF;
+                x = write_l(StringTemp, x, y) + 0xF;
                 clear();
-                Buffer::set_text_color3(mandate_color(tech_category(
+                set_text_color3(mandate_color(tech_category(
                     PlayersData[faction].tech_id_researching)), -1, 1, 1);
                 says("[");
                 says(table_text(Mandate[tech_category(
@@ -1708,7 +1708,7 @@ void ReportWin::draw_labs() {
             // 0x498DB3..0x498DF7
             header.left = frame.left + 3;
             x = header.left + 5;
-            Buffer::box_sprite(&header, &BoxKinds[1]);
+            box_sprite(&header, &BoxKinds[1]);
             say_label(0xAC4 / 4);
         }
 
@@ -1718,13 +1718,13 @@ void ReportWin::draw_labs() {
                 & RULES_BLIND_RESEARCH) == 0) {
             // 0x499124..0x499175
             says("]");
-            Buffer::write_l(StringTemp, x, y);
+            write_l(StringTemp, x, y);
             x = header.left + 3;
             y = header.top + 5;
         } else {
             // 0x4990C2..0x499122
             says("]");
-            Buffer::write_cent_text(StringTemp, x, y,
+            write_cent_text(StringTemp, x, y,
                                     header.right - header.left);
             // Genuine original: only the hidden branch moves the bar's left
             // edge (to the frame inset); x and y keep their header values.
@@ -1735,10 +1735,10 @@ void ReportWin::draw_labs() {
         // 0x499182..0x49941C: research bar. Cases 0..3 follow the image's
         // jump tables at 0x49B1DC/0x49B1EC/0x49B1FC/0x49B20C.
         switch (tech_category(PlayersData[faction].tech_id_researching)) {
-        case 0: Buffer::box_sprite(&bar, &BoxKinds[38]); break;
-        case 1: Buffer::box_sprite(&bar, &BoxKinds[41]); break;
-        case 2: Buffer::box_sprite(&bar, &BoxKinds[44]); break;
-        case 3: Buffer::box_sprite(&bar, &BoxKinds[47]); break;
+        case 0: box_sprite(&bar, &BoxKinds[38]); break;
+        case 1: box_sprite(&bar, &BoxKinds[41]); break;
+        case 2: box_sprite(&bar, &BoxKinds[44]); break;
+        case 3: box_sprite(&bar, &BoxKinds[47]); break;
         }
         saved_right = bar.right;
         // The range() store of max into bar.right itself is elided by VC6,
@@ -1749,7 +1749,7 @@ void ReportWin::draw_labs() {
                     + (bar_right - bar.left) * accumulated / v_4_L1788,
                     bar.left, bar_right);
         }
-        Buffer::set_clip(&bar);
+        set_clip(&bar);
         {
             // UNSURE: the image swaps bar.right with the saved right edge
             // (store order: saved first, then bar.right).
@@ -1758,17 +1758,17 @@ void ReportWin::draw_labs() {
             bar.right = swapped;
         }
         switch (tech_category(PlayersData[faction].tech_id_researching)) {
-        case 0: Buffer::box_sprite(&bar, &BoxKinds[36]); break;
-        case 1: Buffer::box_sprite(&bar, &BoxKinds[39]); break;
-        case 2: Buffer::box_sprite(&bar, &BoxKinds[42]); break;
-        case 3: Buffer::box_sprite(&bar, &BoxKinds[45]); break;
+        case 0: box_sprite(&bar, &BoxKinds[36]); break;
+        case 1: box_sprite(&bar, &BoxKinds[39]); break;
+        case 2: box_sprite(&bar, &BoxKinds[42]); break;
+        case 3: box_sprite(&bar, &BoxKinds[45]); break;
         }
         {
             int swapped = saved_right;
             saved_right = bar.right;
             bar.right = swapped;
         }
-        Buffer::restore_clip();
+        restore_clip();
         {
             // The image loads the old bar.left (0x499272), stores the new one
             // (0x499275), then forms the width term from the saved value.
@@ -1776,36 +1776,36 @@ void ReportWin::draw_labs() {
             bar.left = bar.right;
             bar.right = range(bar.left + (saved_right - prev) * EnergyLabsTotal / 100 / v_4_L1788, bar.left, saved_right);
         }
-        Buffer::set_clip(&bar);
+        set_clip(&bar);
         expand_rect(&bar, 7, 7);
         switch (tech_category(PlayersData[faction].tech_id_researching)) {
-        case 0: Buffer::box_sprite(&bar, &BoxKinds[36]); break;
-        case 1: Buffer::box_sprite(&bar, &BoxKinds[39]); break;
-        case 2: Buffer::box_sprite(&bar, &BoxKinds[42]); break;
-        case 3: Buffer::box_sprite(&bar, &BoxKinds[45]); break;
+        case 0: box_sprite(&bar, &BoxKinds[36]); break;
+        case 1: box_sprite(&bar, &BoxKinds[39]); break;
+        case 2: box_sprite(&bar, &BoxKinds[42]); break;
+        case 3: box_sprite(&bar, &BoxKinds[45]); break;
         }
         expand_rect(&bar, -7, -7);
-        Buffer::restore_clip();
+        restore_clip();
         // UNSURE: the image stores left, top, right, bottom here and right,
         // left, bottom, top for the next inflate; inflate_frame stores
         // left, right, top, bottom.
         expand_rect(&bar, -1, -1);
-        Buffer::set_clip(&bar);
+        set_clip(&bar);
         expand_rect(&bar, 7, 7);
         switch (tech_category(PlayersData[faction].tech_id_researching)) {
-        case 0: Buffer::box_sprite(&bar, &BoxKinds[38]); break;
-        case 1: Buffer::box_sprite(&bar, &BoxKinds[41]); break;
-        case 2: Buffer::box_sprite(&bar, &BoxKinds[44]); break;
-        case 3: Buffer::box_sprite(&bar, &BoxKinds[47]); break;
+        case 0: box_sprite(&bar, &BoxKinds[38]); break;
+        case 1: box_sprite(&bar, &BoxKinds[41]); break;
+        case 2: box_sprite(&bar, &BoxKinds[44]); break;
+        case 3: box_sprite(&bar, &BoxKinds[47]); break;
         }
         expand_rect(&bar, -7, -7);
-        Buffer::restore_clip();
+        restore_clip();
 
         // 0x499421..0x499521: discovery captions.
-        Buffer::set_text_color3(0xE1, -1, 1, 1);
+        set_text_color3(0xE1, -1, 1, 1);
         parse_num(0, TurnsToNextTech);
         parse_it(ScriptPopupFile, "DISCOV");
-        x = Buffer::write_l(StringTemp, x, y) + 4;
+        x = write_l(StringTemp, x, y) + 4;
         int turns;
         if (EnergyLabsTotal == 0) {
             turns = 9999;
@@ -1817,7 +1817,7 @@ void ReportWin::draw_labs() {
         parse_num(1, game_year(
             turns + GameDataStateStorage.fields_.turn_current_num_));
         parse_it(ScriptPopupFile, "NEXTDISCOV");
-        Buffer::write_l(StringTemp, x, y);
+        write_l(StringTemp, x, y);
     }
 
     // 0x499524..0x4995F2: chart geometry. rect1_ now holds the chart size.
@@ -1839,11 +1839,11 @@ void ReportWin::draw_labs() {
         // Genuine original: the Datalink host shrinks the chart height by
         // 200 on non-800-wide screens only while placing the tiers, then
         // restores it.
-        if (Win::screen_width_ != 800) rect1_.bottom -= 200;
+        if (screen_width_ != 800) rect1_.bottom -= 200;
         lab_y_[0] = (rect1_.bottom - lab_height_) / 2 + y;
         lab_y_[1] = lab_y_[0] - lab_height_ - 0x10;
         lab_y_[2] = lab_height_ + lab_y_[0] + 0x10;
-        if (Win::screen_width_ != 800) rect1_.bottom += 200;
+        if (screen_width_ != 800) rect1_.bottom += 200;
     }
     {
         // 0x4995F4..0x499660: the x and four-child y columns are walked by
@@ -1914,7 +1914,7 @@ void ReportWin::draw_labs() {
                 make_rect(&box, lab_x_[0] - 3,
                                          lab_y_[0] - 3, lab_width_ + 6,
                                          lab_height_ + 6);
-                host->Buffer::box_sprite(&box, &BoxKinds[3]);
+                host->box_sprite(&box, &BoxKinds[3]);
             }
         } else {
             // 0x499867..0x499ADD
@@ -1935,7 +1935,7 @@ void ReportWin::draw_labs() {
             make_rect(&box, lab_x_[0] - 3,
                                      lab_y_[4] - 3, lab_width_ + 6,
                                      lab_height_ + 6);
-            host->Buffer::box_sprite(&box, &BoxKinds[3]);
+            host->box_sprite(&box, &BoxKinds[3]);
 
             // Genuine original: the second line starts from lab_x_[1]
             // (0x5950), the first from labs_box_left_; both hold the same value.
@@ -1956,7 +1956,7 @@ void ReportWin::draw_labs() {
             make_rect(&box, lab_x_[0] - 3,
                                      lab_y_[5] - 3, lab_width_ + 6,
                                      lab_height_ + 6);
-            host->Buffer::box_sprite(&box, &BoxKinds[3]);
+            host->box_sprite(&box, &BoxKinds[3]);
         }
 
         // 0x499AE2..0x499FDB: children (button slots 3..6).
@@ -1985,7 +1985,7 @@ void ReportWin::draw_labs() {
                 make_rect(&box, lab_x_[2] - 3,
                     lab_y_[count - 1 + i] - 3, lab_width_ + 6,
                     lab_height_ + 6);
-                host->Buffer::box_sprite(&box, &BoxKinds[3]);
+                host->box_sprite(&box, &BoxKinds[3]);
             }
         } else if (count == 3) {
             // 0x499CBC: rows upper (y[1]), center (y[0]), lower (y[2]).
@@ -2015,7 +2015,7 @@ void ReportWin::draw_labs() {
                 make_rect(&box, lab_x_[2] - 3,
                     lab_y_[(i - 1) * 2 * (i - 1) - (i == 0)] - 3,
                     lab_width_ + 6, lab_height_ + 6);
-                host->Buffer::box_sprite(&box, &BoxKinds[3]);
+                host->box_sprite(&box, &BoxKinds[3]);
             }
         } else {
             // 0x499E5E: count 2 (or 0) uses y[4], y[5].
@@ -2039,7 +2039,7 @@ void ReportWin::draw_labs() {
                 make_rect(&box, lab_x_[2] - 3,
                     lab_y_[i + 4] - 3, lab_width_ + 6,
                     lab_height_ + 6);
-                host->Buffer::box_sprite(&box, &BoxKinds[3]);
+                host->box_sprite(&box, &BoxKinds[3]);
             }
         }
     }
@@ -2050,10 +2050,10 @@ void ReportWin::draw_labs() {
         char id[64];  // UNSURE: size from the frame gap (-0xc8 .. -0x88)
 
         // 0x499FE3..0x49A12C: first status row.
-        host->Buffer::set_font(ReportIfGlobal.font16_,
+        host->set_font(ReportIfGlobal.font16_,
                                ReportIfGlobal.font16_,
                                ReportIfGlobal.font16_, 0);
-        host->Buffer::set_text_color3(has_tech(ids[0], faction) ? 0xFF : 0xE1,
+        host->set_text_color3(has_tech(ids[0], faction) ? 0xFF : 0xE1,
                                       -1, 1, 1);
         clear();
         says("[");
@@ -2073,20 +2073,20 @@ void ReportWin::draw_labs() {
             y = (y - labs_text_height_) / 2;
             make_rect(&box, x, y - 3, lab_text_width_, labs_text_height_ + 3);
             expand_rect(&box, 3, 6);
-            host->Buffer::box_sprite(&box, &BoxKinds[3]);
+            host->box_sprite(&box, &BoxKinds[3]);
             expand_rect(&box, -3, -3);
-            host->Buffer::box_sprite(&box, &BoxKinds[0]);
-            y = host->Buffer::wrap_cent(StringTemp, x + 3, y, lab_text_width_ - 6);
+            host->box_sprite(&box, &BoxKinds[0]);
+            y = host->wrap_cent(StringTemp, x + 3, y, lab_text_width_ - 6);
         } else {
-            labs_text_height_ += host->Buffer::wrap_height(StringTemp,
+            labs_text_height_ += host->wrap_height(StringTemp,
                                                     lab_text_width_ - 6);
         }
 
         // 0x49A14A..0x49A2F1: second status row (category and depth).
-        host->Buffer::set_font(ReportIfGlobal.font14_,
+        host->set_font(ReportIfGlobal.font14_,
                                ReportIfGlobal.font14_,
                                ReportIfGlobal.font14_, 0);
-        host->Buffer::set_text_color3(mandate_color(tech_category(ids[0])),
+        host->set_text_color3(mandate_color(tech_category(ids[0])),
                                       -1, 1, 1);
         clear();
         says("[");
@@ -2097,11 +2097,11 @@ void ReportWin::draw_labs() {
         // Genuine original: report_line_height_ is added to the row result and then
         // taken back off y on both passes (0x49A235/0x49A268).
         if (pass) {
-            y = host->Buffer::wrap_cent(StringTemp, x + 3, y, lab_text_width_ - 6);
+            y = host->wrap_cent(StringTemp, x + 3, y, lab_text_width_ - 6);
             y += report_line_height_;
         } else {
             labs_text_height_ += report_line_height_
-                + host->Buffer::wrap_height(StringTemp, lab_text_width_ - 6);
+                + host->wrap_height(StringTemp, lab_text_width_ - 6);
         }
         y -= report_line_height_;
         if (pass) {
@@ -2123,14 +2123,14 @@ void ReportWin::draw_labs() {
         if (ids[0] + 1 != 0) {
             // 0x49A308..0x49A376: host text configuration.
             if (!datalink) {
-                host->Buffer::set_text_color(0xE1, -1, 1, 1);
-                host->Buffer::set_text_color2(0xE1, -1, 1, 1);
+                host->set_text_color(0xE1, -1, 1, 1);
+                host->set_text_color2(0xE1, -1, 1, 1);
             } else {
                 host->set_wrap_width(10);
-                host->Buffer::set_font(DatalinkMain.entry_text_font(), 0, 0,
+                host->set_font(DatalinkMain.entry_text_font(), 0, 0,
                                        DatalinkMain.entry_link_font());
-                host->Buffer::set_text_color(0x99, -1, 1, 1);
-                host->Buffer::set_text_color_hyper(0x96, -1, 1, 1);
+                host->set_text_color(0x99, -1, 1, 1);
+                host->set_text_color_hyper(0x96, -1, 1, 1);
             }
 
             // 0x49A37B..0x49A4E2: reactors.
@@ -2154,10 +2154,10 @@ void ReportWin::draw_labs() {
             }
             if (StringTemp[0]) {
                 if (pass) {
-                    y = host->Buffer::wrap(StringTemp, x + 3, y,
+                    y = host->wrap(StringTemp, x + 3, y,
                                            lab_text_width_ - 6);
                 } else {
-                    labs_text_height_ += host->Buffer::wrap_height(StringTemp,
+                    labs_text_height_ += host->wrap_height(StringTemp,
                                                             lab_text_width_ - 6);
                 }
             }
@@ -2190,10 +2190,10 @@ void ReportWin::draw_labs() {
             }
             if (StringTemp[0]) {
                 if (pass) {
-                    y = host->Buffer::wrap(StringTemp, x + 3, y,
+                    y = host->wrap(StringTemp, x + 3, y,
                                            lab_text_width_ - 6);
                 } else {
-                    labs_text_height_ += host->Buffer::wrap_height(StringTemp,
+                    labs_text_height_ += host->wrap_height(StringTemp,
                                                             lab_text_width_ - 6);
                 }
             }
@@ -2234,7 +2234,7 @@ void ReportWin::draw_labs() {
             }
             if (StringTemp[0]) {
                 if (pass) {
-                    y = host->Buffer::wrap(StringTemp, x + 3, y,
+                    y = host->wrap(StringTemp, x + 3, y,
                                            lab_text_width_ - 6);
                 } else {
                     labs_text_height_ += host->Buffer::wrap_height(StringTemp,
@@ -2497,15 +2497,15 @@ void ReportWin::on_button_passover(int button_id, int state) {
     make_rect(&marker, x, center_y, lab_text_width_, labs_text_height_ + 3);
     expand_rect(&marker, 3, 6);
     if (state != 0) {
-        host->Buffer::box_sprite(&marker, &BoxKinds[5]);
+        host->box_sprite(&marker, &BoxKinds[5]);
         expand_rect(&marker, -3, -3);
-        host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
+        host->box_sprite(&report_work_rect_, &BoxKinds[5]);
         labs_line(first_x, first_y, last_x, last_y,
                   lab_width_, lab_height_, 1);
     } else {
-        host->Buffer::box_sprite(&marker, &BoxKinds[3]);
+        host->box_sprite(&marker, &BoxKinds[3]);
         expand_rect(&marker, -3, -3);
-        host->Buffer::box_sprite(&report_work_rect_, &BoxKinds[3]);
+        host->box_sprite(&report_work_rect_, &BoxKinds[3]);
         labs_line(first_x, first_y, last_x, last_y,
                   lab_width_, lab_height_, 0);
     }
@@ -2829,15 +2829,15 @@ void ReportWin::draw_energy() {
                          account_head.right, energy_panel_rect_.bottom - 3};
     RECT list_body = {list_head.left, list_head.bottom + 2,
                       list_head.right, energy_panel_rect_.bottom - 3};
-    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[3]);
-    Buffer::box_sprite(&title, &BoxKinds[1]);
-    Buffer::box_sprite(&account_head, &BoxKinds[1]);
-    Buffer::box_sprite(&list_head, &BoxKinds[1]);
-    Buffer::box_sprite(&account_body, &BoxKinds[0]);
-    Buffer::box_sprite(&list_body, &BoxKinds[0]);
-    Buffer::set_text_color(0x99, -1, 1, 1);
-    Buffer::set_text_color2(0xF2, -1, 1, 1);
-    Buffer::set_text_color3(0xE1, -1, 1, 1);
+    box_sprite(&energy_panel_rect_, &BoxKinds[3]);
+    box_sprite(&title, &BoxKinds[1]);
+    box_sprite(&account_head, &BoxKinds[1]);
+    box_sprite(&list_head, &BoxKinds[1]);
+    box_sprite(&account_body, &BoxKinds[0]);
+    box_sprite(&list_body, &BoxKinds[0]);
+    set_text_color(0x99, -1, 1, 1);
+    set_text_color2(0xF2, -1, 1, 1);
+    set_text_color3(0xE1, -1, 1, 1);
     energy_compute(faction, 0);
 
     clear();
@@ -2850,7 +2850,7 @@ void ReportWin::draw_energy() {
     says("]");
     --title.top;
     --title.bottom;
-    Buffer::write_cent_l(StringTemp, &title);
+    write_cent_l(StringTemp, &title);
     ++title.top;
     ++title.bottom;
 
@@ -2860,7 +2860,7 @@ void ReportWin::draw_energy() {
     says("]");
     --account_head.top;
     --account_head.bottom;
-    Buffer::write_cent_l(StringTemp, &account_head);
+    write_cent_l(StringTemp, &account_head);
     ++account_head.top;
     ++account_head.bottom;
 
@@ -2873,13 +2873,13 @@ void ReportWin::draw_energy() {
     says("{");
     say_label(0xE4 / 4);
     say_colon();
-    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+    write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
     clear();
     says("{");
     say_num(PlayersData[faction].energy_reserves);
     says("}");
-    Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
+    write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Economy.
     rect1_.top += report_line_height_;
@@ -2888,13 +2888,13 @@ void ReportWin::draw_energy() {
     says("{");
     say_label(0x5F4 / 4);
     say_colon();
-    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+    write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
     clear();
     says("{");
     say_num(EnergyEconomyTotal);
     says("}");
-    Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
+    write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Maintenance.
     rect1_.top += report_line_height_;
@@ -2902,14 +2902,14 @@ void ReportWin::draw_energy() {
     says("{");
     say_label(0x5F8 / 4);
     say_colon();
-    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+    write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
     clear();
     says("{");
     says("-");
     say_num(EnergyMaintenanceTotal);
     says("}");
-    Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
+    write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Commerce.
     rect1_.top += report_line_height_;
@@ -2917,7 +2917,7 @@ void ReportWin::draw_energy() {
     says("{");
     say_label(0x5FC / 4);
     say_colon();
-    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+    write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
     clear();
     says("{");
@@ -2926,7 +2926,7 @@ void ReportWin::draw_energy() {
     }
     say_num(LoanPaymentDelta);
     says("}");
-    Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
+    write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Economic sanctions.
     if (PlayersData[faction].sanction_turns != 0) {
@@ -2944,14 +2944,14 @@ void ReportWin::draw_energy() {
         say_colon();
         says("}");
         CharUpperA(StringTemp);
-        Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+        write_l(StringTemp, rect1_.left, rect1_.top);
         clear();
         says("{");
         say_num(PlayersData[faction].sanction_turns);
         space();
         say_label(0x71C / 4);
         says("}");
-        Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
+        write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
     }
 
     // Faction interest rule.
@@ -2972,8 +2972,8 @@ void ReportWin::draw_energy() {
             says("PEN");
         }
         parse_it(ScriptPopupFile, StringTemp);
-        Buffer::wrap_flying(StringTemp, rect1_.left, rect1_.top, rect1_.right);
-        Buffer::wrap_flying_flush();
+        wrap_flying(StringTemp, rect1_.left, rect1_.top, rect1_.right);
+        wrap_flying_flush();
         rect1_.top += report_line_height_;
         rect1_.top += report_line_height_;
     }
@@ -3031,8 +3031,8 @@ void ReportWin::draw_energy() {
         } else {
             parse_it(ScriptPopupFile, "LOANINCOME");
         }
-        Buffer::wrap_flying(StringTemp, rect1_.left, rect1_.top, rect1_.right);
-        Buffer::wrap_flying_flush();
+        wrap_flying(StringTemp, rect1_.left, rect1_.top, rect1_.right);
+        wrap_flying_flush();
     }
 
     // Net income.
@@ -3042,7 +3042,7 @@ void ReportWin::draw_energy() {
     says("{");
     say_label(0xEFC / 4);
     say_colon();
-    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+    write_l(StringTemp, rect1_.left, rect1_.top);
     says("}");
     clear();
     says("{");
@@ -3052,7 +3052,7 @@ void ReportWin::draw_energy() {
     say_num(NetIncomeGlobal);
     say_label(0x5EC / 4);
     says("}");
-    Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
+    write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Default selection: the first owned base. Both tests are `x + 1 == 0`:
     // the image's `mov; inc; jne` (0x49CBA5, 0x49CBEE) and the Mac's
@@ -3077,13 +3077,13 @@ void ReportWin::draw_energy() {
     list->close();
     list->Dialog::init(&list_body, 0);
     expand_rect(&list_body, 3, 3);
-    list->Dialog::fixed_item_height_ = report_line_height_ + 3;
-    listBox_.Dialog::set_dialog_font(ReportIfGlobal.font12_,
+    list->fixed_item_height_ = report_line_height_ + 3;
+    listBox_.set_dialog_font(ReportIfGlobal.font12_,
                                      ReportIfGlobal.font12_,
                                      ReportIfGlobal.font12_);
-    listBox_.Dialog::set_dialog_text_color(0x99, -1, 1, 1);
-    listBox_.Dialog::set_dialog_text_color2(0x99, -1, 1, 1);
-    listBox_.Dialog::set_dialog_text_color3(0x99, -1, 1, 1);
+    listBox_.set_dialog_text_color(0x99, -1, 1, 1);
+    listBox_.set_dialog_text_color2(0x99, -1, 1, 1);
+    listBox_.set_dialog_text_color3(0x99, -1, 1, 1);
     listBox_.set_report_text_color(0xF2);
 
     if (list_built_) {
@@ -3098,7 +3098,7 @@ void ReportWin::draw_energy() {
         says("]");
         --list_head.top;
         --list_head.bottom;
-        Buffer::write_cent_l(StringTemp, &list_head);
+        write_cent_l(StringTemp, &list_head);
         ++list_head.top;
         ++list_head.bottom;
         for (facility = 0; facility < 0x41; ++facility) {
@@ -3175,7 +3175,7 @@ void ReportWin::draw_energy() {
         CharUpperA(StringTemp);
         --list_head.top;
         --list_head.bottom;
-        Buffer::write_cent_l(StringTemp, &list_head);
+        write_cent_l(StringTemp, &list_head);
         ++list_head.top;
         ++list_head.bottom;
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
@@ -3224,8 +3224,8 @@ void ReportWin::draw_energy() {
     list->item(StringTemp, 99999999);
     listBox_.frame_thickness_ = 0;
     listBox_.clear_selection_index();
-    listBox_.Dialog::frame_width_ = 0;
-    list->ListBox::attach(this, list->Dialog::window_x_, list->Dialog::window_y_, 0x81020);
+    listBox_.frame_width_ = 0;
+    list->ListBox::attach(this, list->window_x_, list->window_y_, 0x81020);
     list->set_selected_id(99999999);
     listBox_.show(0);
 }
@@ -3330,9 +3330,9 @@ void ReportWin::draw_ops() {
     make_rect(&icon, lower.left + 3, lower.top + 3, lab_width_, lab_height_);
     RECT text = {icon.right + 2, icon.top,                                   // [ebp-0x48]
         lower.right - 3, icon.bottom};
-    Buffer::box_sprite(&upper, &BoxKinds[0]);
-    Buffer::box_sprite(&title, &BoxKinds[1]);
-    Buffer::box_sprite(&lower, &BoxKinds[0]);
+    box_sprite(&upper, &BoxKinds[0]);
+    box_sprite(&title, &BoxKinds[1]);
+    box_sprite(&lower, &BoxKinds[0]);
     const int pitch = lab_height_ + 2;                           // [ebp-0x1c]
     const int rows = (lower.bottom - lower.top - 6) / pitch;     // [ebp-0x4c]
     flatButton4_.show(0);
@@ -3398,7 +3398,7 @@ void ReportWin::draw_ops() {
     says("]");
     --title.top;
     --title.bottom;
-    Buffer::write_cent_l(StringTemp, &title);
+    write_cent_l(StringTemp, &title);
     ++title.top;
     ++title.bottom;
 
@@ -3436,13 +3436,13 @@ void ReportWin::draw_ops() {
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0x400, 0, &report_work_rect_);
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0xC00, 0, &icon);
         if (selected_bases_[ReportIfGlobal.sort_entries_[list_index].base_id / 32] & (1 << (ReportIfGlobal.sort_entries_[list_index].base_id % 32))) {
-            Buffer::box_sprite(&text, &BoxKinds[2]);
-            Buffer::box_sprite(&text, &BoxKinds[5]);
-            Buffer::box_sprite(&icon, &BoxKinds[2]);
-            Buffer::box_sprite(&icon, &BoxKinds[5]);
+            box_sprite(&text, &BoxKinds[2]);
+            box_sprite(&text, &BoxKinds[5]);
+            box_sprite(&icon, &BoxKinds[2]);
+            box_sprite(&icon, &BoxKinds[5]);
         } else {
-            Buffer::box_sprite(&text, &BoxKinds[1]);
-            Buffer::box_sprite(&icon, &BoxKinds[1]);
+            box_sprite(&text, &BoxKinds[1]);
+            box_sprite(&icon, &BoxKinds[1]);
         }
         const unsigned int governor = Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor;
         if (governor & 0x80000000u) {
@@ -3452,7 +3452,7 @@ void ReportWin::draw_ops() {
                     // stores left, bottom, right, top; restore loads/stores
                     // left, right, top, bottom.
                     expand_rect(&icon, -1, -1);
-                    Buffer::box_sprite(&icon, &BoxKinds[36 + 3 * priority]);
+                    box_sprite(&icon, &BoxKinds[36 + 3 * priority]);
                     --icon.left;
                     ++icon.right;
                     --icon.top;
@@ -3470,8 +3470,8 @@ void ReportWin::draw_ops() {
             - by_zoom(75, -6))
             / 2 + icon.top + 1;
         base_draw(this, ReportIfGlobal.sort_entries_[list_index].base_id, rect1_.left, rect1_.top, -6, 0x40);
-        Buffer::set_text_color(0xE1, -1, 1, 1);
-        Buffer::set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_,
+        set_text_color(0xE1, -1, 1, 1);
+        set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_,
             ReportIfGlobal.font12_s1_, 0);
         select_base(ReportIfGlobal.sort_entries_[list_index].base_id);
         clear();
@@ -3479,37 +3479,37 @@ void ReportWin::draw_ops() {
         // Image reads project_base[30] (0x009A658C) inline: has_project.
         if (BaseCurrent->drone_total > BaseCurrent->talent_total
             && !has_project(SP_TELEPATHIC_MATRIX, faction)) {
-            Buffer::set_text_color(0xF9, -1, 1, 1);
+            set_text_color(0xF9, -1, 1, 1);
         } else if (!BaseCurrent->drone_total && BaseCurrent->population_size > 2
             && BaseCurrent->talent_total >= (BaseCurrent->population_size + 1) / 2) {
             says("(!)");
-            Buffer::set_text_color(0xFF, -1, 1, 1);
+            set_text_color(0xFF, -1, 1, 1);
         }
         rect1_.left = text.left + 5;
         CharUpperA(StringTemp);
-        Buffer::write_l(StringTemp, rect1_.left, text.top + 5);
+        write_l(StringTemp, rect1_.left, text.top + 5);
         clear();
         if (is_objective(ReportIfGlobal.sort_entries_[list_index].base_id)
             && !(GameDataStateStorage.fields_.game_rules_ & 0x20000000)) {
             // Genuine original: colour indexed by list position, not by the
             // sorted base id (Bases[list_index]).
-            Buffer::set_text_color(base_text_color(list_index),
+            set_text_color(base_text_color(list_index),
                 -1, 1, 1);
             says(label_get(0xE08 / 4));
             CharUpperA(StringTemp);
         } else if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & 0x80000000u) {
             for (int status_priority = 0; status_priority < 4; ++status_priority) {
                 if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & (0x1000000u << status_priority)) {
-                    Buffer::set_text_color(mandate_color(status_priority), -1, 1, 1);
+                    set_text_color(mandate_color(status_priority), -1, 1, 1);
                     says(label_get(0x824 / 4 + status_priority));
                     break;
                 }
             }
         } else {
-            Buffer::set_text_color(0xE1, -1, 1, 1);
+            set_text_color(0xE1, -1, 1, 1);
             strcat(StringTemp, label_get(0xBFC / 4));
         }
-        Buffer::write_l(StringTemp, rect1_.left + 20, text.bottom - report_line_height_ - 1);
+        write_l(StringTemp, rect1_.left + 20, text.bottom - report_line_height_ - 1);
         rect1_.left += 192;
         const int mode = buttonGroup1_.active_button_id_;
         if (mode == 0x8B3) {
@@ -3531,24 +3531,24 @@ void ReportWin::draw_ops() {
                 }
             }
             clear();
-            Buffer::set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_s1_,
+            set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_s1_,
                 ReportIfGlobal.font12_s1_, 0);
             if (production >= 0) {
                 says(VehPrototypes[production].veh_name);
                 BOOL has_proto_cost;                             // [ebp-0x98]
                 v_10 = veh_cost(production, BaseIDCurrentSelected, &has_proto_cost);
-                Buffer::set_text_color(
+                set_text_color(
                     mandate_color(TutWinBaseWindow.prodPicker_.edbc_unit(production)), -1, 1, 1);
             } else {
                 facility = -production;
                 v_10 = Facility[facility].cost;
                 says(table_text(Facility[facility].name));
-                Buffer::set_text_color(
+                set_text_color(
                     mandate_color(TutWinBaseWindow.prodPicker_.edbc_fac(facility)), -1, 1, 1);
             }
             rect1_.left += 60;
-            Buffer::write_l(StringTemp, rect1_.left, text_y);
-            Buffer::set_text_color(0xF2, -1, 1, 1);
+            write_l(StringTemp, rect1_.left, text_y);
+            set_text_color(0xF2, -1, 1, 1);
             clear();
             paren_on();
             // Five separate _itoa buffers in the image ([ebp-0xe8], -0x1d8,
@@ -3584,7 +3584,7 @@ void ReportWin::draw_ops() {
             }
             // Guarded write_right_l (0x005DD3B0) expansion: x is evaluated
             // before the null test (lea edi,[edx-4]).
-            Buffer::write_right_l(StringTemp, text.right - 4, text_y);
+            write_right_l(StringTemp, text.right - 4, text_y);
         } else if (mode == 0x8B4) {
             // UNSURE: `<= 1` from cmp reg,1 / jg (the 34 arm falls through).
             // 0x0049E3AF: `movsx edx, byte; cmp edx, 1 .. lea edi, [edx - 1]` - the population is an int local.
@@ -3692,8 +3692,8 @@ void ReportWin::draw_projects() {
     lab_width_ = (rect_width(&energy_panel_rect_) - 6) / 2 - 1;
     spot_.kill_type(0);
     spot_.reset_count();
-    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
-    Buffer::box_sprite(&title, &BoxKinds[1]);
+    box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    box_sprite(&title, &BoxKinds[1]);
     clear();
     says("[");
     says(get_adjective(viewer));
@@ -3703,7 +3703,7 @@ void ReportWin::draw_projects() {
     says("]");
     --title.top;
     --title.bottom;
-    Buffer::write_cent_l(StringTemp, &title);
+    write_cent_l(StringTemp, &title);
     ++title.top;
     ++title.bottom;
 
@@ -3775,10 +3775,10 @@ void ReportWin::draw_projects() {
                     }
                     if ((mode < 2 && base_id == report_selection_ - 0x400)
                         || (mode == 2 && project == report_selection_)) {
-                        Buffer::box_sprite(&report_work_rect_, &BoxKinds[2]);
-                        Buffer::box_sprite(&report_work_rect_, &BoxKinds[5]);
+                        box_sprite(&report_work_rect_, &BoxKinds[2]);
+                        box_sprite(&report_work_rect_, &BoxKinds[5]);
                     } else {
-                        Buffer::box_sprite(&report_work_rect_, &BoxKinds[1]);
+                        box_sprite(&report_work_rect_, &BoxKinds[1]);
                     }
                     SecretProjMapShapes[project].draw_mono(this,
                         rect1_.left + 2, rect1_.top + 1, mandate_color(1),
@@ -3789,13 +3789,13 @@ void ReportWin::draw_projects() {
                     rect1_.top += 5;
                     if (mode == 2) base_id = base_project(project);
                     // A destroyed project (-2) reads Bases[-2] as the image does.
-                    Buffer::set_text_color(ChatItemIdTable[Bases[base_id].faction_id_current], -1, 1, 1);
-                    Buffer::set_text_color3(ChatItemIdTable[Bases[base_id].faction_id_current], -1, 1, 1);
+                    set_text_color(ChatItemIdTable[Bases[base_id].faction_id_current], -1, 1, 1);
+                    set_text_color3(ChatItemIdTable[Bases[base_id].faction_id_current], -1, 1, 1);
                     clear();
                     if (mode == 2) says("[");
                     says(table_text(Facility[facility].name));
                     if (mode == 2) says("]");
-                    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+                    write_l(StringTemp, rect1_.left, rect1_.top);
                     rect1_.top += report_line_height_;
                     clear();
                     if (mode == 2) says("[");
@@ -3810,19 +3810,19 @@ void ReportWin::draw_projects() {
                         says(get_noun(Bases[base_id].faction_id_current));
                     }
                     if (mode == 2) says("]");
-                    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+                    write_l(StringTemp, rect1_.left, rect1_.top);
                     clear();
                     if (mode != 0) says("[");
                     if (mode < 2) {
-                        Buffer::set_text_color(0xF9, -1, 1, 1);
-                        Buffer::set_text_color3(0xF9, -1, 1, 1);
+                        set_text_color(0xF9, -1, 1, 1);
+                        set_text_color3(0xF9, -1, 1, 1);
                         say_label(0x6BC / 4);
                     } else {
                         says(get_noun(Bases[base_id].faction_id_current));
                     }
                     if (mode != 0) says("]");
                     rect1_.top += report_line_height_;
-                    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+                    write_l(StringTemp, rect1_.left, rect1_.top);
                 }
                 if (mode >= 2 || ++base_id >= GameDataStateStorage.fields_.base_current_count_) break;
             }
@@ -3857,8 +3857,8 @@ void ReportWin::draw_sat() {
     int orbital_tech = 0;
     RECT title = {energy_panel_rect_.left + 3, energy_panel_rect_.top + 3,
                   energy_panel_rect_.right - 3, energy_panel_rect_.top + report_line_height_ + 9};
-    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
-    Buffer::box_sprite(&title, &BoxKinds[1]);
+    box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    box_sprite(&title, &BoxKinds[1]);
     clear();
     says("[");
     says(get_adjective(faction_id));
@@ -3868,7 +3868,7 @@ void ReportWin::draw_sat() {
     says("]");
     --title.top;
     --title.bottom;
-    Buffer::write_cent_l(StringTemp, &title);
+    write_cent_l(StringTemp, &title);
     ++title.top;
     ++title.bottom;
     flatButton7_.show(0);
@@ -3899,9 +3899,9 @@ void ReportWin::draw_sat() {
                 if (other) {
                     clear();
                     says(get_noun(other));
-                    Buffer::set_text_color(ChatItemIdTable[other], ChatShadowColors[other], 1, 1);
+                    set_text_color(ChatItemIdTable[other], ChatShadowColors[other], 1, 1);
                     make_rect(work, rect1_.left, rect1_.top, heading_width, row_height);
-                    Buffer::write_l(StringTemp, work);
+                    write_l(StringTemp, work);
                 }
                 rect1_.left += heading_width;
                 make_rect(work, rect1_.left, rect1_.top, cell_width, row_height);
@@ -3921,23 +3921,23 @@ void ReportWin::draw_sat() {
                                 && PlayersData[other].satellites_[satellite_index_] != 0)) {
                             switch (satellite_index_) {
                             case 0:
-                                Buffer::set_text_color(0x98, -1, 1, 1);
+                                set_text_color(0x98, -1, 1, 1);
                                 break;
                             case 1:
-                                Buffer::set_text_color(0xDF, -1, 1, 1);
+                                set_text_color(0xDF, -1, 1, 1);
                                 break;
                             case 2:
-                                Buffer::set_text_color(0x62, -1, 1, 1);
+                                set_text_color(0x62, -1, 1, 1);
                                 break;
                             case 3:
-                                Buffer::set_text_color(0xF9, -1, 1, 1);
+                                set_text_color(0xF9, -1, 1, 1);
                                 break;
                             case 4:
-                                Buffer::set_text_color(0xFF, -1, 1, 1);
+                                set_text_color(0xFF, -1, 1, 1);
                                 break;
                             }
                         } else {
-                            Buffer::set_text_color(0xF8, -1, 1, 1);
+                            set_text_color(0xF8, -1, 1, 1);
                         }
                         clear();
                         if (satellite_index_ == 3) {
@@ -3950,15 +3950,15 @@ void ReportWin::draw_sat() {
                         } else {
                             say_num(PlayersData[other].satellites_[satellite_index_]);
                         }
-                        Buffer::write_cent_l(StringTemp, work);
+                        write_cent_l(StringTemp, work);
                         spot_.add(satellite_index_, other, work);
                     } else {
-                        Buffer::set_text_color(0xFF, -1, 1, 1);
+                        set_text_color(0xFF, -1, 1, 1);
                         clear();
                         says(StringTable.get(
                             ExpansionEnabled && satellite_index_ == 4
                                 ? Facility[41].name : Facility[65 + satellite_index_].name));
-                        Buffer::wrap_cent(StringTemp, work);
+                        wrap_cent(StringTemp, work);
                     }
                     work->left += cell_width;
                     work->right += cell_width;
@@ -3966,12 +3966,12 @@ void ReportWin::draw_sat() {
                 rect1_.top += row_height;
             }
         } else {
-            Buffer::set_font(ReportIfGlobal.font14_s1_, 0, 0, 0);
-            Buffer::set_text_color(0xE1, -1, 1, 1);
+            set_font(ReportIfGlobal.font14_s1_, 0, 0, 0);
+            set_text_color(0xE1, -1, 1, 1);
             clear();
             say_label(0xCC4 / 4);
             // Genuine original: passes right/bottom as width/height.
-            Buffer::write_cent(StringTemp, rect1_.left, rect1_.top,
+            write_cent(StringTemp, rect1_.left, rect1_.top,
                                      rect1_.right, rect1_.bottom);
         }
         return;
@@ -3999,7 +3999,7 @@ void ReportWin::draw_sat() {
     buffer2_.init(flic_.decoded_width_, flic_.decoded_height_, 0, 0);
     buffer2_.fill(9);
     flic_.init(&buffer2_, "satellite.flc", 0, 0, 0);
-    Buffer::box_sprite(&satellite_rect_, &BoxKinds[4]);
+    box_sprite(&satellite_rect_, &BoxKinds[4]);
     expand_rect(&satellite_rect_, -3, -3);
     satellite_total_ = 0;
     for (i = 1; i < 8; ++i) {
@@ -4144,7 +4144,7 @@ void ReportWin::start_attack(int attacker, int target, int type, int base_id) {
         explosion_rect_.right = left + 43;
         explosion_rect_.bottom = top + 47;
         buffer1_.init(43, 47, 0, 0);
-        Buffer::copy(&buffer1_, explosion_rect_.left,
+        copy(&buffer1_, explosion_rect_.left,
             explosion_rect_.top, 0, 0, 43, 47);
         time3_.init(sat_expl_daemon,
                     reinterpret_cast<int>(&ReportWinGlobal), 50, 5);
@@ -4155,7 +4155,7 @@ void ReportWin::start_attack(int attacker, int target, int type, int base_id) {
 // ORIGINAL: 0x004A0100 ?exp_anim@ReportWin@@QAEXXZ 0x004A0100-0x004A0248 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: git:649230f6:src/recovered/units/004a0100.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 void ReportWin::exp_anim() {
-    Buffer::set_clip(&satellite_rect_);
+    set_clip(&satellite_rect_);
     if (attack_done_ != 0) {
         time3_.stop();
         if (attack_applied_ == 0) {
@@ -4174,7 +4174,7 @@ void ReportWin::exp_anim() {
         if (++attack_frame_ >= 16) attack_done_ = 1;
         update(&explosion_rect_, 0);
     }
-    Buffer::restore_clip();
+    restore_clip();
 }
 
 /*
@@ -4312,8 +4312,8 @@ void ReportWin::draw_security() {
                   energy_panel_rect_.right - 3, energy_panel_rect_.top + report_line_height_ + 9};
     RECT row = {energy_panel_rect_.left + 3, title.bottom + 2,
                 energy_panel_rect_.right - 3, title.bottom + 43};
-    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
-    Buffer::box_sprite(&title, &BoxKinds[1]);
+    box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    box_sprite(&title, &BoxKinds[1]);
     const int rows = (energy_panel_rect_.bottom - row.top) / 43;
     clear();
     says("[");
@@ -4324,7 +4324,7 @@ void ReportWin::draw_security() {
     says("]");
     --title.top;
     --title.bottom;
-    Buffer::write_cent_l(StringTemp, &title);
+    write_cent_l(StringTemp, &title);
     ++title.top;
     ++title.bottom;
     spot_.kill_type(0);
@@ -4382,10 +4382,10 @@ void ReportWin::draw_security() {
             row.bottom += 43;
         }
         if (selected_prototypes_[i / 32] & (1 << (i % 32))) {
-            Buffer::box_sprite(&row, &BoxKinds[2]);
-            Buffer::box_sprite(&row, &BoxKinds[5]);
+            box_sprite(&row, &BoxKinds[2]);
+            box_sprite(&row, &BoxKinds[5]);
         } else {
-            Buffer::box_sprite(&row, &BoxKinds[1]);
+            box_sprite(&row, &BoxKinds[1]);
         }
         spot_.add(id, 0, row.left, row.top, row.right - row.left, row.bottom - row.top);
         rect1_.top = row.top;
@@ -4393,20 +4393,20 @@ void ReportWin::draw_security() {
         const int vehicle_y = row.top + 2;
         const int vehicle = veh_fake(id, faction_id);
         veh_draw(this, vehicle, energy_panel_rect_.left, vehicle_y, -6, 8, 0);
-        Buffer::set_text_color(0x99, -1, 1, 1);
-        Buffer::set_text_color2(0xF2, -1, 1, 1);
-        Buffer::set_text_color3(0xF9, -1, 1, 1);
-        Buffer::set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_s1_,
+        set_text_color(0x99, -1, 1, 1);
+        set_text_color2(0xF2, -1, 1, 1);
+        set_text_color3(0xF9, -1, 1, 1);
+        set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_s1_,
                          ReportIfGlobal.font12_s1_, 0);
         rect1_.left = 102;
         clear();
         if (VehPrototypes[id].obsolete_factions & (1 << faction_id)) says("-");
         says(VehPrototypes[id].veh_name);
-        Buffer::write_l(StringTemp, rect1_.left, text_y);
+        write_l(StringTemp, rect1_.left, text_y);
         rect1_.left = (rect1_.right >> 1) + 40;
         clear();
         say_stats(StringTemp, id, 0);
-        Buffer::write_l(StringTemp, rect1_.left, text_y);
+        write_l(StringTemp, rect1_.left, text_y);
         clear();
         says("{");
         say_num(PlayersData[faction_id].proto_id_active[id] > 250
@@ -4425,7 +4425,7 @@ void ReportWin::draw_security() {
         space();
         say_label(0x61C / 4);
         says("]");
-        Buffer::write_right_l(StringTemp, rect1_.right - 2, text_y);
+        write_right_l(StringTemp, rect1_.right - 2, text_y);
         rect1_.top += 43;
     }
 }
@@ -4443,9 +4443,9 @@ void ReportWin::draw_score() {
                   energy_panel_rect_.top + report_line_height_ + 9};
     RECT body = {energy_panel_rect_.left + 3, title.bottom + 2, energy_panel_rect_.right - 3,
                  energy_panel_rect_.bottom - 3};
-    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
-    Buffer::box_sprite(&title, &BoxKinds[1]);
-    Buffer::box_sprite(&body, &BoxKinds[1]);
+    box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    box_sprite(&title, &BoxKinds[1]);
+    box_sprite(&body, &BoxKinds[1]);
     clear();
     says("[");
     says(get_adjective(faction));
@@ -4455,7 +4455,7 @@ void ReportWin::draw_score() {
     says("]");
     --title.top;
     --title.bottom;
-    Buffer::write_cent_l(StringTemp, &title);
+    write_cent_l(StringTemp, &title);
     ++title.top;
     ++title.bottom;
     compute_score(faction, 0, 0, 0);
@@ -4477,13 +4477,13 @@ void ReportWin::draw_score() {
                 say_num(own);
                 space();
                 say_label(0xE0C / 4);
-                Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+                write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_;
                 clear();
                 say_num(total - own);
                 space();
                 say_label(0x1030 / 4);
-                Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+                write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_ * 3 / 2;
                 clear();
             } else {
@@ -4504,12 +4504,12 @@ void ReportWin::draw_score() {
         } else {
             says(TextBufferGetPtr);
         }
-        Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+        write_l(StringTemp, rect1_.left, rect1_.top);
         clear();
         if (PlayersData[faction].score_items_[item] >= 0) says("+ ");
         else says("- ");
         say_num(abs(PlayersData[faction].score_items_[item]));
-        Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
+        write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
         rect1_.top += report_line_height_;
     }
     // Genuine original: this PlayerData offset slot doubles as the outcome.
@@ -4528,12 +4528,12 @@ void ReportWin::draw_score() {
             space();
             says("-25%");
         }
-        Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+        write_l(StringTemp, rect1_.left, rect1_.top);
         clear();
         if (PlayersData[faction].score_items_[item] >= 0) says("+ ");
         else says("- ");
         say_num(abs(PlayersData[faction].score_items_[item]));
-        Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
+        write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
         rect1_.top += report_line_height_;
     }
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400)
@@ -4543,10 +4543,10 @@ void ReportWin::draw_score() {
         clear();
         say_label(0x1044 / 4);
         CharUpperA(StringTemp);
-        Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+        write_l(StringTemp, rect1_.left, rect1_.top);
         clear();
         says("+100%");
-        Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
+        write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
         rect1_.top += report_line_height_;
     }
     rect1_.top += report_line_height_;
@@ -4554,13 +4554,13 @@ void ReportWin::draw_score() {
     says("{");
     say_label(0x6C0 / 4);
     says("}");
-    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+    write_l(StringTemp, rect1_.left, rect1_.top);
     clear();
     says("{");
     if (PlayersData[faction].score_total < 0) says("- ");
     say_num(abs(PlayersData[faction].extension_words_[PD_SCORE]));
     says("}");
-    Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
+    write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
     rect1_.top += report_line_height_;
     rect1_.top += report_line_height_;
     if (GameDataStateStorage.fields_.game_state_ & 1) {
@@ -4586,7 +4586,7 @@ void ReportWin::draw_score() {
                 }
                 CharUpperA(StringTemp);
                 says("!");
-                Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+                write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_;
                 rect1_.top += report_line_height_;
             }
@@ -4629,7 +4629,7 @@ void ReportWin::draw_score() {
             // PlayerData byte offset, selecting DRAWSTRING below.
             CharUpperA(StringTemp);
             says("!");
-            Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+            write_l(StringTemp, rect1_.left, rect1_.top);
             rect1_.top += report_line_height_;
             rect1_.top += report_line_height_;
             for (int other = 1; other < 8; ++other) {
@@ -4657,18 +4657,18 @@ void ReportWin::draw_score() {
                 parse_says(3, StringTemp, -1, -1);
                 clear();
                 parse_string(TextBufferGetPtr, StringTemp);
-                Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
+                write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += report_line_height_;
             }
         }
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x20) {
-        Buffer::set_text_color(0xF9, -1, 1, 1);
-        Buffer::set_font(ReportIfGlobal.font32_, 0, 0, 0);
+        set_text_color(0xF9, -1, 1, 1);
+        set_font(ReportIfGlobal.font32_, 0, 0, 0);
         clear();
         say_label(0x1060 / 4);
         says("!");
-        Buffer::write_cent(StringTemp, rect1_.left, energy_panel_rect_.bottom - 50,
+        write_cent(StringTemp, rect1_.left, energy_panel_rect_.bottom - 50,
                                  rect1_.right, 50);
     }
     text_close();
@@ -4683,9 +4683,9 @@ void ReportWin::draw_intel() {
                   energy_panel_rect_.top + report_line_height_ + 9};
     RECT body = {energy_panel_rect_.left + 3, title.bottom + 2, energy_panel_rect_.right - 3,
                  energy_panel_rect_.bottom - 3};
-    Buffer::box_sprite(&energy_panel_rect_, &BoxKinds[0]);
-    Buffer::box_sprite(&title, &BoxKinds[1]);
-    Buffer::box_sprite(&body, &BoxKinds[1]);
+    box_sprite(&energy_panel_rect_, &BoxKinds[0]);
+    box_sprite(&title, &BoxKinds[1]);
+    box_sprite(&body, &BoxKinds[1]);
     clear();
     says("[");
     says(get_adjective(viewer));
@@ -4695,7 +4695,7 @@ void ReportWin::draw_intel() {
     says("]");
     --title.top;
     --title.bottom;
-    Buffer::write_cent_l(StringTemp, &title);
+    write_cent_l(StringTemp, &title);
     ++title.top;
     ++title.bottom;
     rect1_.left = body.left + 4;
@@ -4718,7 +4718,7 @@ void ReportWin::draw_intel() {
     says(get_noun(subject));
     says("]");
     CharUpperA(StringTemp);
-    Buffer::write_l(StringTemp, text_x, rect1_.top);
+    write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     rect1_.top += report_line_height_;
     diplomacy_check(viewer, subject, 0);
@@ -4730,20 +4730,20 @@ void ReportWin::draw_intel() {
         else if (relation & 2) say_label(0x350 / 4);
         else if (relation & 4) say_label(0x354 / 4);
     }
-    Buffer::write_l(StringTemp, text_x, rect1_.top);
+    write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     diplomacy_check(viewer, subject, 0);
     report_intel_label(0xE94 / 4);
     say_special(StringTemp, table_text(Mood[get_mood(DiploFriction)]), subject);
     CharUpperA(StringTemp);
-    Buffer::write_l(StringTemp, text_x, rect1_.top);
+    write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     report_intel_label(0x5A0 / 4);
     if (PlayersData[subject].ai_fight > 0) say_label(0x5A4 / 4);
     else if (PlayersData[subject].ai_fight < 0) say_label(0x5AC / 4);
     else say_label(0x5A8 / 4);
     CharUpperA(StringTemp);
-    Buffer::write_l(StringTemp, text_x, rect1_.top);
+    write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     clear();
     says("[");
@@ -4772,7 +4772,7 @@ void ReportWin::draw_intel() {
         if (priorities) say_comma();
         say_label(0x830 / 4);
     }
-    Buffer::write_l(StringTemp, text_x, rect1_.top);
+    write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     report_intel_label(0x5C0 / 4);
     int shown = 0;
@@ -4793,7 +4793,7 @@ void ReportWin::draw_intel() {
     }
     if (shown) {
         CharUpperA(StringTemp);
-        Buffer::write_l(StringTemp, text_x, rect1_.top);
+        write_l(StringTemp, text_x, rect1_.top);
         rect1_.top += report_line_height_;
     }
     int headquarters = -1;
@@ -4806,12 +4806,12 @@ void ReportWin::draw_intel() {
     report_intel_label(0x5C4 / 4);
     say_base(StringTemp, headquarters);
     CharUpperA(StringTemp);
-    Buffer::write_l(StringTemp, text_x, rect1_.top);
+    write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     report_intel_label(0xE4 / 4);
     say_num(PlayersData[subject].energy_reserves);
     if (informed) {
-        Buffer::write_l(StringTemp, text_x, rect1_.top);
+        write_l(StringTemp, text_x, rect1_.top);
         rect1_.top += report_line_height_;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 0x80) || !(GameDataStateStorage.fields_.game_rules_ & 0x200)) {
@@ -4822,7 +4822,7 @@ void ReportWin::draw_intel() {
         says("]");
         say_tech(PlayersData[subject].tech_id_researching, 0);
         if (informed) {
-            Buffer::write_l(StringTemp, text_x, rect1_.top);
+            write_l(StringTemp, text_x, rect1_.top);
             rect1_.top += report_line_height_;
         }
     }
@@ -4836,7 +4836,7 @@ void ReportWin::draw_intel() {
         space();
         says("]");
         say_num(council_votes(subject));
-        Buffer::write_l(StringTemp, text_x, rect1_.top);
+        write_l(StringTemp, text_x, rect1_.top);
     }
     rect1_.top += report_line_height_ + 20;
     for (shown = 0; shown < 4; ++shown) {
@@ -4850,7 +4850,7 @@ void ReportWin::draw_intel() {
         says(table_text(SocialCategories[shown].name[
             PlayersData[subject].soc_category_pending.models_[shown]]));
         CharUpperA(StringTemp);
-        Buffer::write_l(StringTemp, rect1_.left + 20,
+        write_l(StringTemp, rect1_.left + 20,
                        rect1_.top + shown * report_line_height_);
     }
     for (int faction = 1; faction < 8; ++faction) {
@@ -4881,7 +4881,7 @@ void ReportWin::draw_intel() {
         say_label(0x2D0 / 4);
         space();
         says(get_noun(faction));
-        Buffer::write_l(StringTemp, text_x + 125, rect1_.top);
+        write_l(StringTemp, text_x + 125, rect1_.top);
         rect1_.top += report_line_height_;
     }
 }
@@ -5003,8 +5003,8 @@ Status: Complete
 // ReportWin::on_key_click closes the same object with Win::release_modal.
 // done() releases its modal loop and gives up the active interface mode.
 void ReportIF::done() {
-    ReportWinGlobal.Win::release_modal();
-    SubInterface::release_iface_mode();
+    ReportWinGlobal.release_modal();
+    release_iface_mode();
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A3950 0x004A3CD4 0x004A3CF8 0x004A3962
@@ -5119,29 +5119,29 @@ void ReportIF::report(int report_id, int faction_id, int selection) {
 
 
 void ReportIF::reset() {
-    MainInterfaceGlobal.Buffer::box_sprite(&main_panel_rect_, &BoxKinds[33]);
-    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[33]);
-    MainInterfaceGlobal.Buffer::box_sprite(&info_panel_rect_, &BoxKinds[33]);
-    MainInterfaceGlobal.Buffer::set_clip(&lower_frame_rect_);
+    MainInterfaceGlobal.box_sprite(&main_panel_rect_, &BoxKinds[33]);
+    MainInterfaceGlobal.box_sprite(&right_frame_rect_, &BoxKinds[33]);
+    MainInterfaceGlobal.box_sprite(&info_panel_rect_, &BoxKinds[33]);
+    MainInterfaceGlobal.set_clip(&lower_frame_rect_);
     lower_frame_rect_.left -= 7;
-    MainInterfaceGlobal.Buffer::box_sprite(&lower_frame_rect_, &BoxKinds[33]);
+    MainInterfaceGlobal.box_sprite(&lower_frame_rect_, &BoxKinds[33]);
     lower_frame_rect_.left += 7;
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
     expand_rect(&main_panel_rect_, -3, -3);
     expand_rect(&right_frame_rect_, -3, -3);
     expand_rect(&info_panel_rect_, -4, -4);
     expand_rect(&lower_frame_rect_, -4, -4);
     lower_frame_rect_.left -= 3;
-    MainInterfaceGlobal.Buffer::box_sprite(&main_panel_rect_, &BoxKinds[3]);
-    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[3]);
-    MainInterfaceGlobal.Buffer::box_sprite(&info_panel_rect_, &BoxKinds[3]);
-    MainInterfaceGlobal.Buffer::box_sprite(&lower_frame_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&main_panel_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&right_frame_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&info_panel_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&lower_frame_rect_, &BoxKinds[3]);
 
     expand_rect(&info_panel_rect_, -3, -3);
     expand_rect(&lower_frame_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(&info_panel_rect_, &BoxKinds[0]);
-    MainInterfaceGlobal.Buffer::box_sprite(&lower_frame_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&info_panel_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&lower_frame_rect_, &BoxKinds[0]);
 
     lower_frame_rect_.left += 3;
     expand_rect(&main_panel_rect_, 3, 3);
@@ -5149,11 +5149,11 @@ void ReportIF::reset() {
     expand_rect(&info_panel_rect_, 7, 7);
     expand_rect(&lower_frame_rect_, 7, 7);
 
-    MainInterfaceGlobal.Buffer::set_font(font10_, font12_, font12_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
-    MainInterfaceGlobal.Buffer::set_text_color2(0x99, -1, 1, 1);
-    MainInterfaceGlobal.Buffer::set_text_color3(0xe1, -1, 1, 1);
-    MainInterfaceGlobal.Buffer::clear_links();
+    MainInterfaceGlobal.set_font(font10_, font12_, font12_, 0);
+    MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
+    MainInterfaceGlobal.set_text_color2(0x99, -1, 1, 1);
+    MainInterfaceGlobal.set_text_color3(0xe1, -1, 1, 1);
+    MainInterfaceGlobal.clear_links();
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A3FC0 0x004A4020 0x004A4044 0x004A3FD0
@@ -5349,7 +5349,7 @@ void ReportIF::on_status(int mode) {
             flatButtonsB_[topic].set_report_icons(&spritesA_[topic * 3], &spritesA_[topic * 3 + 1],
                                        &spritesA_[topic * 3 + 2]);
             flatButtonsB_[topic].set_bubble_text(StringTemp);
-            flatButtonsB_[topic].Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+            flatButtonsB_[topic].set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
             flatButtonsB_[topic].redraw();
             flatButtonsB_[topic].redraw();
         }
@@ -5402,15 +5402,15 @@ void ReportIF::on_status(int mode) {
         // The image halves draw_width_ signed (cdq/sar 0x4A45B0); the casts on
         // the int field are kept for the unit's symbol counter.
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
-                                 static_cast<int>(draw_width_) / 2 - 1, 20);
+                                 draw_width_ / 2 - 1, 20);
         flatButton1_.init(StringTemp, 0x92, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton1_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton1_.hide();
         clear();
         strcat(StringTemp, label_get(0x176));
         make_rect(&draw_workspace_rect_,
-                                 draw_x_ + static_cast<int>(draw_width_) / 2 + 1, draw_y_,
-                                 static_cast<int>(draw_width_) / 2, 20);
+                                 draw_x_ + draw_width_ / 2 + 1, draw_y_,
+                                 draw_width_ / 2, 20);
         flatButton2_.init(StringTemp, 0x93, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton2_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton2_.hide();
@@ -5426,15 +5426,15 @@ void ReportIF::on_status(int mode) {
         clear();
         strcat(StringTemp, label_get(0x1EE));
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_,
-                                 static_cast<int>(draw_width_) / 2 - 1, 20);
+                                 draw_width_ / 2 - 1, 20);
         flatButton3_.init(StringTemp, 0xD0A, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton3_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton3_.hide();
         clear();
         strcat(StringTemp, label_get(0x2AA));
         make_rect(&draw_workspace_rect_,
-                                 draw_x_ + static_cast<int>(draw_width_) / 2 + 1, draw_y_,
-                                 static_cast<int>(draw_width_) / 2, 20);
+                                 draw_x_ + draw_width_ / 2 + 1, draw_y_,
+                                 draw_width_ / 2, 20);
         flatButton4_.init(StringTemp, 0xD0B, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton4_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton4_.hide();
@@ -5450,14 +5450,14 @@ void ReportIF::on_status(int mode) {
         clear();
         strcat(StringTemp, label_get(0x2E8));
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
-                        draw_x_ + static_cast<int>(draw_width_) / 3 - 2, draw_y_ + 20);
+                        draw_x_ + draw_width_ / 3 - 2, draw_y_ + 20);
         window.flatButton4_.init(StringTemp, 0x8B3, &draw_workspace_rect_, &window, 0);
         window.flatButton4_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton4_.BaseButton::hide();
         clear();
         strcat(StringTemp, label_get(0x2E9));
-        set_rect(&draw_workspace_rect_, draw_x_ + static_cast<int>(draw_width_) / 3,
-                        draw_y_, draw_x_ + static_cast<int>(draw_width_) / 3 * 2,
+        set_rect(&draw_workspace_rect_, draw_x_ + draw_width_ / 3,
+                        draw_y_, draw_x_ + draw_width_ / 3 * 2,
                         draw_y_ + 20);
         window.flatButton5_.init(StringTemp, 0x8B4, &draw_workspace_rect_, &window, 0);
         window.flatButton5_.set_font_redraw(&TutWinBaseWindow.font1_);
@@ -5465,7 +5465,7 @@ void ReportIF::on_status(int mode) {
         clear();
         strcat(StringTemp, label_get(0x3F));
         set_rect(&draw_workspace_rect_,
-                        draw_x_ + static_cast<int>(draw_width_) / 3 * 2 + 2, draw_y_,
+                        draw_x_ + draw_width_ / 3 * 2 + 2, draw_y_,
                         draw_x_ + draw_width_, draw_y_ + 20);
         window.flatButton6_.init(StringTemp, 0x8B5, &draw_workspace_rect_, &window, 0);
         window.flatButton6_.set_font_redraw(&TutWinBaseWindow.font1_);
@@ -5484,13 +5484,13 @@ void ReportIF::on_status(int mode) {
         clear();
         strcat(StringTemp, label_get(0x32C));
         set_rect(&draw_workspace_rect_, draw_x_, draw_y_,
-                        draw_x_ + static_cast<int>(draw_width_) / 2 - 1, draw_y_ + 20);
+                        draw_x_ + draw_width_ / 2 - 1, draw_y_ + 20);
         window.flatButton7_.init(StringTemp, 0xD3C, &draw_workspace_rect_, &window, 0);
         window.flatButton7_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton7_.BaseButton::hide();
         clear();
         strcat(StringTemp, label_get(0x32D));
-        set_rect(&draw_workspace_rect_, draw_x_ + static_cast<int>(draw_width_) / 2 + 1,
+        set_rect(&draw_workspace_rect_, draw_x_ + draw_width_ / 2 + 1,
                         draw_y_, draw_x_ + draw_width_, draw_y_ + 20);
         window.flatButton8_.init(StringTemp, 0xD3D, &draw_workspace_rect_, &window, 0);
         window.flatButton8_.set_font_redraw(&TutWinBaseWindow.font1_);
@@ -5680,7 +5680,7 @@ void ReportIF::on_status(int mode) {
                                            faction_button_sprites_[slot][1],
                                            faction_button_sprites_[slot][2]);
                 flatButtonsA_[slot].set_bubble_text(StringTemp);
-                flatButtonsA_[slot].Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+                flatButtonsA_[slot].set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 flatButtonsA_[slot].redraw();
                 flatButtonsA_[slot].redraw();
             }
@@ -6255,9 +6255,9 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
             flatButton11_.show(0);
         }
     } else if (group == 0x6A) {
-        ReportWinGlobal.flatButton9_.BaseButton::hide();
+        ReportWinGlobal.flatButton9_.hide();
     } else if (group == 0xCE) {
-        ReportWinGlobal.flatButton9_.Win::show(0);
+        ReportWinGlobal.flatButton9_.show(0);
     }
     if (item == WorldMapItem) WorldClimateWorldWin.set_world_map();
     else if (item == DetailMapItem) WorldClimateWorldWin.set_detail_map();
@@ -6313,7 +6313,7 @@ void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
     int tech;
-    MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);
+    MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
@@ -6321,10 +6321,10 @@ void ReportIF::draw_labs() {
     flatButton1_.show(0);
     flatButton2_.show(0);
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 26);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[3]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_y_ += 32;
     draw_height_ -= 32;
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
@@ -6333,11 +6333,11 @@ void ReportIF::draw_labs() {
     ListBox *list = &listBox1_;
     list->close();
     list->Dialog::init(&draw_workspace_rect_, 0);
-    list->Dialog::fixed_item_height_ = line_advance_ + 3;
-    listBox1_.Dialog::set_dialog_font(font12_, font12_, font12_);
-    listBox1_.Dialog::set_dialog_text_color(0x99, -1, 1, 1);
-    listBox1_.Dialog::set_dialog_text_color2(0x99, -1, 1, 1);
-    listBox1_.Dialog::set_dialog_text_color3(0x99, -1, 1, 1);
+    list->fixed_item_height_ = line_advance_ + 3;
+    listBox1_.set_dialog_font(font12_, font12_, font12_);
+    listBox1_.set_dialog_text_color(0x99, -1, 1, 1);
+    listBox1_.set_dialog_text_color2(0x99, -1, 1, 1);
+    listBox1_.set_dialog_text_color3(0x99, -1, 1, 1);
     listBox1_.set_report_text_color(0xF2);
     listBox1_.set_write_callback(labs_write);
     if (field_1E1D8_) {
@@ -6405,8 +6405,8 @@ void ReportIF::draw_labs() {
     }
     listBox1_.frame_thickness_ = 0;
     listBox1_.clear_selection_index();
-    listBox1_.Dialog::frame_width_ = 0;
-    list->ListBox::attach(&MainInterfaceGlobal, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
+    listBox1_.frame_width_ = 0;
+    list->ListBox::attach(&MainInterfaceGlobal, list->window_x_, list->window_y_, 0x80020);
     if (field_1E1D8_) {
         list->set_selected_id(ReportWinGlobal.selected_tech_);
     } else {
@@ -6414,17 +6414,17 @@ void ReportIF::draw_labs() {
     }
     listBox1_.show(0);
     scroll_normal();
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
+    MainInterfaceGlobal.set_clip(&info_panel_rect_);
     int inset = monitor_mode_ ? 0x4C : 0;
     draw_x_ = info_panel_rect_.left + inset;
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - inset;
     draw_height_ = rect_height(&info_panel_rect_);
     clear();
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, 0);
+    MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
@@ -6436,9 +6436,9 @@ void ReportIF::draw_labs() {
         space();
         say_year(StringTemp);
     }
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
-    MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
+    MainInterfaceGlobal.set_font(font10_, font10_, font10_, 0);
+    MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
     clear();
     say_label(0x178);
@@ -6460,7 +6460,7 @@ void ReportIF::draw_labs() {
         space();
         space();
     } else {
-        MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
+        MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
         draw_y_ += line_advance_;
         clear();
     }
@@ -6474,40 +6474,40 @@ void ReportIF::draw_labs() {
         itoa(EnergyLabsTotal % 100 / 10, text, 10);
         says(text);
     }
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
+    MainInterfaceGlobal.set_clip(&right_frame_rect_);
     draw_x_ = right_frame_rect_.left + 6;
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
-    MainInterfaceGlobal.Buffer::set_font(font12_, font12_s1_, font14_s1_, 0);
+    MainInterfaceGlobal.set_font(font12_, font12_s1_, font14_s1_, 0);
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = right_frame_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
     if (PlayersData[report_faction_id_].theory_of_everything) {
-        MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(1), -1, 1, 1);
+        MainInterfaceGlobal.set_text_color3(mandate_color(1), -1, 1, 1);
         say_tech(PlayersData[report_faction_id_].tech_id_researching, 0);
         CharUpperA(StringTemp);
         space();
         itoa(PlayersData[report_faction_id_].theory_of_everything, text, 10);
         says(text);
     } else {
-        MainInterfaceGlobal.Buffer::set_text_color3(0xE1, -1, 1, 1);
+        MainInterfaceGlobal.set_text_color3(0xE1, -1, 1, 1);
         say_label(0x2C0);
     }
     says("]");
     draw_y_ += 4;
     draw_height_ -= 4;
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
     draw_y_ += line_advance_;
     draw_height_ -= line_advance_;
-    MainInterfaceGlobal.Buffer::set_text_color3(0xE1, -1, 1, 1);
+    MainInterfaceGlobal.set_text_color3(0xE1, -1, 1, 1);
     draw_height_ -= 2;
     const int bar_height = static_cast<int>(draw_height_) / 4 - 15;
     draw_x_ += 3;
@@ -6547,14 +6547,14 @@ void ReportIF::draw_labs() {
     draw_y_ += 8;
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[38]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[38]);
     draw_workspace_rect_.right = draw_width_ * explore_owned / explore_total + draw_x_;
-    MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
+    MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[36]);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[36]);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
-    MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(0), -1, 1, 1);
+    MainInterfaceGlobal.set_text_color3(mandate_color(0), -1, 1, 1);
     says("[");
     say_label(0x209);
     space();
@@ -6564,20 +6564,20 @@ void ReportIF::draw_labs() {
     says(text);
     says("%");
     says("]");
-    MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_ + 2,
+    MainInterfaceGlobal.write_l(StringTemp, draw_x_ + 2,
         (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
 
     draw_y_ += bar_height;
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[41]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[41]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * discover_owned / discover_total + draw_x_;
-    MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
+    MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[39]);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[39]);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
-    MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(1), -1, 1, 1);
+    MainInterfaceGlobal.set_text_color3(mandate_color(1), -1, 1, 1);
     says("[");
     say_label(0x20A);
     space();
@@ -6587,20 +6587,20 @@ void ReportIF::draw_labs() {
     says(text);
     says("%");
     says("]");
-    MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_ + 2,
+    MainInterfaceGlobal.write_l(StringTemp, draw_x_ + 2,
         (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
 
     draw_y_ += bar_height;
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[44]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[44]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * build_owned / build_total + draw_x_;
-    MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
+    MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[42]);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[42]);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
-    MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(2), -1, 1, 1);
+    MainInterfaceGlobal.set_text_color3(mandate_color(2), -1, 1, 1);
     says("[");
     say_label(0x20B);
     space();
@@ -6610,20 +6610,20 @@ void ReportIF::draw_labs() {
     says(text);
     says("%");
     says("]");
-    MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_ + 2,
+    MainInterfaceGlobal.write_l(StringTemp, draw_x_ + 2,
         (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
 
     draw_y_ += bar_height;
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[47]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[47]);
     draw_workspace_rect_.right = static_cast<int>(draw_width_) * conquer_owned / conquer_total + draw_x_;
-    MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
+    MainInterfaceGlobal.set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[45]);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[45]);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     draw_y_ += 15;
-    MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(3), -1, 1, 1);
+    MainInterfaceGlobal.set_text_color3(mandate_color(3), -1, 1, 1);
     says("[");
     say_label(0x20C);
     space();
@@ -6633,7 +6633,7 @@ void ReportIF::draw_labs() {
     says(text);
     says("%");
     says("]");
-    MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_ + 2,
+    MainInterfaceGlobal.write_l(StringTemp, draw_x_ + 2,
         (bar_height - static_cast<int>(line_advance_)) / 2 + draw_y_);
 }
 
@@ -6663,34 +6663,34 @@ void ReportIF::close_labs() {
 void ReportIF::draw_energy() {
     char text_a[80];
     energy_compute(report_faction_id_, 0);
-    MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);
+    MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, NULL);
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
     say_label(0xBE);
     space();
     say_label(0x2E6);
     says("]");
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     scroll_small();
     ListBox *bases = &listBox1_;
     bases->close();
     bases->Dialog::init(&draw_workspace_rect_, 0);
-    bases->Dialog::fixed_item_height_ = line_advance_ + 3;
-    listBox1_.Dialog::set_dialog_font(font12_, font12_, font12_);
-    listBox1_.Dialog::set_dialog_text_color(0x99, -1, 1, 1);
-    listBox1_.Dialog::set_dialog_text_color2(0x99, -1, 1, 1);
-    listBox1_.Dialog::set_dialog_text_color3(0x99, -1, 1, 1);
+    bases->fixed_item_height_ = line_advance_ + 3;
+    listBox1_.set_dialog_font(font12_, font12_, font12_);
+    listBox1_.set_dialog_text_color(0x99, -1, 1, 1);
+    listBox1_.set_dialog_text_color2(0x99, -1, 1, 1);
+    listBox1_.set_dialog_text_color3(0x99, -1, 1, 1);
     listBox1_.set_report_text_color(0xF2);
     for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
         if (Bases[base].faction_id_current == report_faction_id_) {
@@ -6716,8 +6716,8 @@ void ReportIF::draw_energy() {
     }
     listBox1_.frame_thickness_ = 0;
     listBox1_.clear_selection_index();
-    listBox1_.Dialog::frame_width_ = 0;
-    bases->ListBox::attach(&MainInterfaceGlobal, bases->Dialog::window_x_, bases->Dialog::window_y_, 0x80020);
+    listBox1_.frame_width_ = 0;
+    bases->ListBox::attach(&MainInterfaceGlobal, bases->window_x_, bases->window_y_, 0x80020);
     if (ReportWinGlobal.list_built_) {
         if (ReportWinGlobal.shared_report_selection() < 0x400)
             bases->set_selected_pos(0, 1);
@@ -6728,16 +6728,16 @@ void ReportIF::draw_energy() {
     }
     listBox1_.show(0);
     scroll_normal();
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
+    MainInterfaceGlobal.set_clip(&info_panel_rect_);
     draw_x_ = info_panel_rect_.left + (monitor_mode_ ? 0x4C : 0);
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - (monitor_mode_ ? 0x4C : 0);
     draw_height_ = rect_height(&info_panel_rect_);
     clear();
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, 0);
+    MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
@@ -6749,44 +6749,44 @@ void ReportIF::draw_energy() {
         space();
         say_year(StringTemp);
     }
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
-    MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
+    MainInterfaceGlobal.set_font(font10_, font10_, font10_, 0);
+    MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
     clear();
     say_label(0x39);
     say_colon();
     itoa(PlayersData[report_faction_id_].energy_reserves, text_a, 10);
     says(text_a);
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, 0);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
+    MainInterfaceGlobal.set_clip(&right_frame_rect_);
     draw_x_ = right_frame_rect_.left + 6;
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
     say_label(0x3C2);
     says("]");
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     scroll_small();
     ListBox *facilities = &listBox2_;
     facilities->close();
     facilities->Dialog::init(&draw_workspace_rect_, 0);
-    facilities->Dialog::fixed_item_height_ = line_advance_ + 3;
-    listBox2_.Dialog::set_dialog_font(font12_, font12_, font12_);
-    listBox2_.Dialog::set_dialog_text_color(0x99, -1, 1, 1);
-    listBox2_.Dialog::set_dialog_text_color2(0x99, -1, 1, 1);
-    listBox2_.Dialog::set_dialog_text_color3(0x99, -1, 1, 1);
+    facilities->fixed_item_height_ = line_advance_ + 3;
+    listBox2_.set_dialog_font(font12_, font12_, font12_);
+    listBox2_.set_dialog_text_color(0x99, -1, 1, 1);
+    listBox2_.set_dialog_text_color2(0x99, -1, 1, 1);
+    listBox2_.set_dialog_text_color3(0x99, -1, 1, 1);
     listBox2_.set_report_text_color(0xF2);
     for (int facility = 0; facility < 70; ++facility) {
         // Zero counts skip this row, not the remainder of the table.
@@ -6818,15 +6818,15 @@ void ReportIF::draw_energy() {
     }
     listBox2_.frame_thickness_ = 0;
     listBox2_.clear_selection_index();
-    listBox2_.Dialog::frame_width_ = 0;
-    facilities->ListBox::attach(&MainInterfaceGlobal, facilities->Dialog::window_x_, facilities->Dialog::window_y_, 0x80020);
+    listBox2_.frame_width_ = 0;
+    facilities->ListBox::attach(&MainInterfaceGlobal, facilities->window_x_, facilities->window_y_, 0x80020);
     if (ReportWinGlobal.list_built_)
         facilities->set_selected_pos(-1, 1);
     else
         facilities->set_selected_id(ReportWinGlobal.shared_report_selection());
     listBox2_.show(0);
     scroll_normal();
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 }
 
 /*
@@ -6870,7 +6870,7 @@ void ReportIF::draw_ops() {
             MainInterfaceGlobal.flat_button_[button].show(0);
         }
     }
-    MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);
+    MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 9;
     draw_y_ = main_panel_rect_.top + 40;
     draw_width_ = rect_width(&main_panel_rect_) - 18;
@@ -6878,11 +6878,11 @@ void ReportIF::draw_ops() {
     make_rect(&draw_workspace_rect_, main_panel_rect_.left + 6, main_panel_rect_.top + 6,
                              rect_width(&main_panel_rect_) - 12, 26);
     RECT *const workspace = &draw_workspace_rect_;
-    MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(workspace, &BoxKinds[3]);
     // The image reads and stores bottom through this (0x4A9101, 0x4A911E).
     draw_workspace_rect_.top = draw_workspace_rect_.bottom;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(workspace, &BoxKinds[3]);
     // One reassigned button pointer, as in close_ops: with two direct member
     // calls the function has one cached member location too many, the
     // header's stores then kill the main_panel_rect_.left CSE and its ebx
@@ -6897,11 +6897,11 @@ void ReportIF::draw_ops() {
         ListBox *list = &listBox1_;
         list->close();
         list->Dialog::init(workspace, 0);
-        list->Dialog::fixed_item_height_ = line_advance_ + 3;
-        listBox1_.Dialog::set_dialog_font(font12_, font12_, font12_);
-        listBox1_.Dialog::set_dialog_text_color(0x99, -1, 1, 1);
+        list->fixed_item_height_ = line_advance_ + 3;
+        listBox1_.set_dialog_font(font12_, font12_, font12_);
+        listBox1_.set_dialog_text_color(0x99, -1, 1, 1);
         listBox1_.Dialog::set_dialog_text_color2(0x99, -1, 1, 1);
-        listBox1_.Dialog::set_dialog_text_color3(0x99, -1, 1, 1);
+        listBox1_.set_dialog_text_color3(0x99, -1, 1, 1);
         listBox1_.set_report_text_color(0xF2);
         // Eight unrolled passes; each picks the first best own base.
         int winner;
@@ -7088,13 +7088,13 @@ void ReportIF::draw_ops() {
         }
         listBox1_.frame_thickness_ = 0;
         listBox1_.clear_selection_index();
-        listBox1_.Dialog::frame_width_ = 0;
-        list->ListBox::attach(&MainInterfaceGlobal, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
+        listBox1_.frame_width_ = 0;
+        list->ListBox::attach(&MainInterfaceGlobal, list->window_x_, list->Dialog::window_y_, 0x80020);
         listBox1_.set_selected_id(ReportWinGlobal.selected_topic_);
         listBox1_.show(0);
         scroll_normal();
-        MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
-        MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
+        MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
+        MainInterfaceGlobal.set_clip(&info_panel_rect_);
     } else {
         listBox1_.close();
         flatButton5_.show(0);
@@ -7104,7 +7104,7 @@ void ReportIF::draw_ops() {
         flatButton9_.show(0);
         flatButton10_.show(0);
         flatButton11_.show(0);
-        MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
+        MainInterfaceGlobal.set_clip(&info_panel_rect_);
     }
     draw_x_ = info_panel_rect_.left + (monitor_mode_ ? 0x4C : 0);
     draw_y_ = info_panel_rect_.top;
@@ -7112,7 +7112,7 @@ void ReportIF::draw_ops() {
     draw_height_ = rect_height(&info_panel_rect_);
     clear();
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+    MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
@@ -7124,17 +7124,17 @@ void ReportIF::draw_ops() {
         space();
         say_year(StringTemp);
     }
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
-    MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, 0);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
+    MainInterfaceGlobal.set_font(font10_, font10_, font10_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
     clear();
     say_label(0xE4/4);
     say_colon();
     say_num(PlayersData[report_faction_id_].energy_reserves);
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
-    MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(&right_frame_rect_);
     draw_x_ = right_frame_rect_.left + 6;
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 12;
@@ -7142,16 +7142,16 @@ void ReportIF::draw_ops() {
     MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[33]);
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     expand_rect(&draw_workspace_rect_, 3, 3);
-    MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(workspace, &BoxKinds[3]);
     expand_rect(workspace, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(workspace, &BoxKinds[0]);
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
+    MainInterfaceGlobal.box_sprite(workspace, &BoxKinds[0]);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, 0);
     clear();
     says("[");
     say_label(0xF0C/4);
     says("]");
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     clear();
     MainInterfaceGlobal.set_date(StringTemp);
 }
@@ -7196,7 +7196,7 @@ void ReportIF::draw_projects() {
             MainInterfaceGlobal.flat_button_[button].show(0);
         }
     }
-    MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);
+    MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
@@ -7205,18 +7205,18 @@ void ReportIF::draw_projects() {
     // The seed draws a narrow title frame followed by a second frame around
     // the selected project's description.  Both use the shared work rectangle.
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
 
     expand_rect(&draw_workspace_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, NULL);
+    MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
     say_label(0x32A);
     says("]");
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
 
     int project;
     if (ReportWinGlobal.shared_report_selection() < 0x400)
@@ -7235,34 +7235,34 @@ void ReportIF::draw_projects() {
         say_num(project);
         if (description.load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
             if (rect_height(&draw_workspace_rect_)
-                < MainInterfaceGlobal.Buffer::write_strings_height(
+                < MainInterfaceGlobal.write_strings_height(
                     &description, rect_width(&draw_workspace_rect_), 0)) {
-                MainInterfaceGlobal.Buffer::set_font(find_font(10, 0), find_font(10, 2),
+                MainInterfaceGlobal.set_font(find_font(10, 0), find_font(10, 2),
                                                      find_font(10, 1), 0);
             }
-            MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-            MainInterfaceGlobal.Buffer::write_strings(&description, draw_workspace_rect_.left,
+            MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
+            MainInterfaceGlobal.write_strings(&description, draw_workspace_rect_.left,
                 draw_workspace_rect_.top,
                 rect_width(&draw_workspace_rect_), 0);
         }
     } else if (ReportWinGlobal.shared_report_selection() + 1 == 0) {
         clear();
         say_label(0x32B);
-        MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-        MainInterfaceGlobal.Buffer::wrap(StringTemp, draw_workspace_rect_.left,
+        MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
+        MainInterfaceGlobal.wrap(StringTemp, draw_workspace_rect_.left,
             draw_workspace_rect_.top,
             rect_width(&draw_workspace_rect_));
     }
 
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
-    MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(&info_panel_rect_);
     draw_x_ = info_panel_rect_.left + (monitor_mode_ ? 0x4C : 0);
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - (monitor_mode_ ? 0x4C : 0);
     draw_height_ = rect_height(&info_panel_rect_);
     clear();
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
-    MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, NULL);
+    MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
     {
         // Named pointer: the image forms the field address in one lea and
         // reuses eax (0x004AA4F7); a Player * or get_adjective() does not.
@@ -7279,30 +7279,30 @@ void ReportIF::draw_projects() {
         space();
         say_year(StringTemp);
     }
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
-    MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
+    MainInterfaceGlobal.set_font(font10_, font10_, font10_, 0);
+    MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
+    MainInterfaceGlobal.set_clip(&right_frame_rect_);
     draw_x_ = right_frame_rect_.left + 6;
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
-    MainInterfaceGlobal.Buffer::box_sprite(&right_frame_rect_, &BoxKinds[33]);
+    MainInterfaceGlobal.box_sprite(&right_frame_rect_, &BoxKinds[33]);
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     expand_rect(&draw_workspace_rect_, 3, 3);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[3]);
     expand_rect(&draw_workspace_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
     say_label(0x3C3);
     says("]");
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     clear();
     MainInterfaceGlobal.set_date(StringTemp);
 }
@@ -7340,14 +7340,14 @@ void ReportIF::draw_sat() {
     // One counter for the faction-button pass and the satellite-kind pass:
     // the image keeps both in one frame slot (-0xC); 35 -> 25 fe rows.
     int i;
-    MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);
+    MainInterfaceGlobal.set_clip(&main_panel_rect_);
     if (ReportWinGlobal.buttonGroup2_.active_button_id_ == 0xD3C) {
         draw_x_ = main_panel_rect_.left + 6;
         draw_y_ = main_panel_rect_.top + 6;
         draw_width_ = rect_width(&main_panel_rect_) - 0xC;
         draw_height_ = rect_height(&main_panel_rect_) - 0xC;
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+        MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_x_ += 4;
         draw_y_ += 4;
         draw_width_ -= 8;
@@ -7361,9 +7361,9 @@ void ReportIF::draw_sat() {
         if (X_text_open(ScriptPopupFile, StringTemp)) {
             text_close();
         } else {
-            MainInterfaceGlobal.Buffer::set_font(font12_, 0, 0, 0);
-            MainInterfaceGlobal.Buffer::wrap_flying(paragraph, draw_x_, draw_y_, draw_width_);
-            MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+            MainInterfaceGlobal.set_font(font12_, 0, 0, 0);
+            MainInterfaceGlobal.wrap_flying(paragraph, draw_x_, draw_y_, draw_width_);
+            MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
             char *text;
             while (1) {
                 text = text_get();
@@ -7372,8 +7372,8 @@ void ReportIF::draw_sat() {
                     break;
                 }
                 if (*text == 0) {
-                    if (cw_gt(strlen(paragraph), 0)) MainInterfaceGlobal.Buffer::wrap_flying(paragraph);
-                    MainInterfaceGlobal.Buffer::wrap_flying_flush();
+                    if (cw_gt(strlen(paragraph), 0)) MainInterfaceGlobal.wrap_flying(paragraph);
+                    MainInterfaceGlobal.wrap_flying_flush();
                     text_close();
                     break;
                 }
@@ -7389,17 +7389,17 @@ void ReportIF::draw_sat() {
         draw_width_ = rect_width(&main_panel_rect_) - 0xC;
         draw_height_ = rect_height(&main_panel_rect_) - 0xC;
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+        MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
         draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+        MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         expand_rect(&draw_workspace_rect_, -3, -3);
-        MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, 0);
+        MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, 0);
         clear();
         says("[");
         say_label(0x3C6);
         says("]");
-        MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+        MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
         for (i = 1; i < 8; ++i) {
             if (i != ConsoleGlobal.faction_id_) {
                 elevators = 0;
@@ -7415,17 +7415,17 @@ void ReportIF::draw_sat() {
             }
         }
     }
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
+    MainInterfaceGlobal.set_clip(&info_panel_rect_);
     int inset = monitor_mode_ ? 0x4C : 0;
     draw_x_ = info_panel_rect_.left + inset;
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - inset;
     draw_height_ = rect_height(&info_panel_rect_);
     clear();
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, 0);
+    MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
     {
         // Named pointer as in draw_projects: the field address in one lea;
         // the image's instruction count (900) needs it.
@@ -7442,20 +7442,20 @@ void ReportIF::draw_sat() {
         space();
         say_year(StringTemp);
     }
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
-    MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
+    MainInterfaceGlobal.set_font(font10_, font10_, font10_, 0);
+    MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
+    MainInterfaceGlobal.set_clip(&right_frame_rect_);
     if (ReportWinGlobal.buttonGroup2_.active_button_id_ == 0xD3C) {
         draw_x_ = right_frame_rect_.left + 6;
         draw_y_ = right_frame_rect_.top + 6;
         draw_width_ = rect_width(&right_frame_rect_) - 0xC;
         draw_height_ = rect_height(&right_frame_rect_) - 0xC;
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+        MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_x_ += 4;
         draw_y_ += 4;
         draw_width_ -= 8;
@@ -7467,9 +7467,9 @@ void ReportIF::draw_sat() {
         if (X_text_open(ScriptPopupFile, StringTemp)) {
             text_close();
         } else {
-            MainInterfaceGlobal.Buffer::set_font(font12_, 0, 0, 0);
-            MainInterfaceGlobal.Buffer::wrap_flying(paragraph, draw_x_, draw_y_, draw_width_);
-            MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+            MainInterfaceGlobal.set_font(font12_, 0, 0, 0);
+            MainInterfaceGlobal.wrap_flying(paragraph, draw_x_, draw_y_, draw_width_);
+            MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
             char *text;
             while (1) {
                 text = text_get();
@@ -7478,8 +7478,8 @@ void ReportIF::draw_sat() {
                     break;
                 }
                 if (*text == 0) {
-                    if (strlen(paragraph) > 0) MainInterfaceGlobal.Buffer::wrap_flying(paragraph);
-                    MainInterfaceGlobal.Buffer::wrap_flying_flush();
+                    if (strlen(paragraph) > 0) MainInterfaceGlobal.wrap_flying(paragraph);
+                    MainInterfaceGlobal.wrap_flying_flush();
                     text_close();
                     break;
                 }
@@ -7495,18 +7495,18 @@ void ReportIF::draw_sat() {
         draw_width_ = rect_width(&right_frame_rect_) - 0xC;
         draw_height_ = rect_height(&right_frame_rect_) - 0xC;
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+        MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
         // The original lower panel deliberately uses the upper panel's bottom.
         draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-        MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+        MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
         expand_rect(&draw_workspace_rect_, -3, -3);
-        MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, 0);
+        MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, 0);
         clear();
         says("[");
         say_label(0x3C7);
         says("]");
-        MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+        MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
         draw_x_ = right_frame_rect_.left + 9;
         draw_y_ = right_frame_rect_.top + 32;
         draw_width_ = rect_width(&right_frame_rect_) - 18;
@@ -7524,7 +7524,7 @@ void ReportIF::draw_sat() {
                     if (!ExpansionEnabled) {
                         flatButtonsD_[4].hide();
                         field_1E234_ = 0;
-                        MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+                        MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
                         return;
                     }
                     name = Facility[41].name;
@@ -7548,7 +7548,7 @@ void ReportIF::draw_sat() {
                              rect_width(r), rect_height(r),
                              &MainInterfaceGlobal, 0);
                 FlatButton *button = &flatButtonsD_[i];
-                button->Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+                button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 button->redraw();
                 button->hide();
                 elevators = 0;
@@ -7566,12 +7566,12 @@ void ReportIF::draw_sat() {
                 || (selected - 65 < 4 && PlayersData[target].satellites_[selected - 65]))) {
                 buttonGroup4_.set(selected, 1);
             } else {
-                ReportWinGlobal.flatButton9_.BaseButton::hide();
+                ReportWinGlobal.flatButton9_.hide();
             }
             field_1E234_ = 0;
         }
     }
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 }
 
 /*
@@ -7628,9 +7628,9 @@ void ReportIF::close_sat() {
         --count;
     } while (count != 0);
 
-    ReportWinGlobal.flatButton9_.BaseButton::hide();
-    ReportWinGlobal.flatButton7_.BaseButton::hide();
-    ReportWinGlobal.flatButton8_.BaseButton::hide();
+    ReportWinGlobal.flatButton9_.hide();
+    ReportWinGlobal.flatButton7_.hide();
+    ReportWinGlobal.flatButton8_.hide();
     ReportWinGlobal.time2_.stop();
     ReportWinGlobal.time3_.stop();
 }
@@ -7652,26 +7652,26 @@ void ReportIF::draw_security() {
     { int q2 = 0; }
     { int q3 = 0; }
     { int q4 = 0; }
-    MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);
+    MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, NULL);
+    MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
     say_label(0x38A);
     says("]");
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
 
-    MainInterfaceGlobal.Buffer::set_font(font12_s1_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
+    MainInterfaceGlobal.set_font(font12_s1_, 0, 0, 0);
+    MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
     draw_y_ = draw_workspace_rect_.top + 3;
     draw_x_ += 4;
     draw_width_ -= 8;
@@ -7680,9 +7680,9 @@ void ReportIF::draw_security() {
         int queued = 0;
         int lost = 0;
         if (filter == triad_filter_) {
-            MainInterfaceGlobal.Buffer::set_text_color(0xF2, -1, 1, 1);
+            MainInterfaceGlobal.set_text_color(0xF2, -1, 1, 1);
         } else {
-            MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
+            MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
         }
         for (int row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
             int prototype_id = report_prototype_id(row, report_faction_id_);
@@ -7701,7 +7701,7 @@ void ReportIF::draw_security() {
         }
         clear();
         say_label(0x38B + filter);
-        MainInterfaceGlobal.Buffer::write_l(StringTemp, draw_x_, draw_y_);
+        MainInterfaceGlobal.write_l(StringTemp, draw_x_, draw_y_);
         char active_text[80];
         char queued_text[80];
         char lost_text[80];
@@ -7714,20 +7714,20 @@ void ReportIF::draw_security() {
         says("-");
         itoa(lost, lost_text, 10);
         says(lost_text);
-        MainInterfaceGlobal.Buffer::write_right_l(StringTemp, draw_x_ + draw_width_, draw_y_);
+        MainInterfaceGlobal.write_right_l(StringTemp, draw_x_ + draw_width_, draw_y_);
         make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_);
         spot_.add(filter, 0, &draw_workspace_rect_);
         if (filter == 3) {
             draw_y_ += line_advance_ - 1;
-            MainInterfaceGlobal.Buffer::line(draw_x_ - 1, draw_y_, draw_x_ + draw_width_, draw_y_, 0x99);
+            MainInterfaceGlobal.line(draw_x_ - 1, draw_y_, draw_x_ + draw_width_, draw_y_, 0x99);
             draw_y_ += 5;
         } else {
             draw_y_ += line_advance_;
         }
     }
 
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
-    MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(&info_panel_rect_);
     RECT *rect = &info_panel_rect_;
     int inset = monitor_mode_ ? 0x4C : 0;
     draw_x_ = inset + rect->left;
@@ -7735,8 +7735,8 @@ void ReportIF::draw_security() {
     draw_width_ = rect_width(rect) - inset;
     draw_height_ = rect_height(rect);
     clear();
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
-    MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, NULL);
+    MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
@@ -7748,34 +7748,34 @@ void ReportIF::draw_security() {
         space();
         say_year(StringTemp);
     }
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
-    MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
+    MainInterfaceGlobal.set_font(font10_, font10_, font10_, 0);
+    MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
+    MainInterfaceGlobal.set_clip(&right_frame_rect_);
     draw_x_ = right_frame_rect_.left + 6;
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     draw_workspace_rect_.top = draw_workspace_rect_.bottom + 2;
     // Original intentionally uses the FIRST panel's bottom for this frame.
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, NULL);
+    MainInterfaceGlobal.set_font(font12_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
     say_label(0x3BB);
     says("]");
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     flatButton12_.show(0);
     flatButton14_.show(0);
     flatButton13_.show(0);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 }
 
 // ORIGINAL: 0x004ABE30 ?close_security@ReportIf@@QAEXXZ 0x004ABE30-0x004ABE62 BYTE_EXACT
@@ -7794,16 +7794,16 @@ void ReportIF::close_security() {
 // tables. Its two separators are the shared space literal
 // (0x00682820, " ") and SocialWinCommaSpaceText (0x00682E90, ", ").
 void ReportIF::draw_score() {
-    MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);
+    MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
+    MainInterfaceGlobal.set_clip(&info_panel_rect_);
     int left_inset = monitor_mode_ != 0 ? 0x4C : 0;
     draw_x_ = info_panel_rect_.left + left_inset;
     draw_y_ = info_panel_rect_.top;
@@ -7812,8 +7812,8 @@ void ReportIF::draw_score() {
 
     clear();
 
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
-    MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, NULL);
+    MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
 
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
@@ -7828,21 +7828,21 @@ void ReportIF::draw_score() {
         say_year(StringTemp);
     }
 
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
 
-    MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, NULL);
-    MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
+    MainInterfaceGlobal.set_font(font10_, font10_, font10_, NULL);
+    MainInterfaceGlobal.set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
+    MainInterfaceGlobal.set_clip(&right_frame_rect_);
     draw_x_ = right_frame_rect_.left + 6;
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 }
 
 /*
@@ -7875,32 +7875,32 @@ void ReportIF::draw_intel() {
     int informed = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
         || spying(target) != 0
         || (PlayersData[report_faction_id_].diplo_treaties[target] & 1);
-    MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);
+    MainInterfaceGlobal.set_clip(&main_panel_rect_);
     draw_x_ = main_panel_rect_.left + 6;
     draw_y_ = main_panel_rect_.top + 6;
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, 0);
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
     say_label(0x175);
     says("]");
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     scroll_small();
     ListBox *list = &listBox1_;
     list->close();
     list->Dialog::init(&draw_workspace_rect_, 0);
-    list->Dialog::fixed_item_height_ = line_advance_ + 3;
-    listBox1_.Dialog::set_dialog_font(font12_, font12_, font12_);
-    listBox1_.Dialog::set_dialog_text_color(0x99, -1, 1, 1);
-    listBox1_.Dialog::set_dialog_text_color2(0x99, -1, 1, 1);
-    listBox1_.Dialog::set_dialog_text_color3(0x99, -1, 1, 1);
+    list->fixed_item_height_ = line_advance_ + 3;
+    listBox1_.set_dialog_font(font12_, font12_, font12_);
+    listBox1_.set_dialog_text_color(0x99, -1, 1, 1);
+    listBox1_.set_dialog_text_color2(0x99, -1, 1, 1);
+    listBox1_.set_dialog_text_color3(0x99, -1, 1, 1);
     listBox1_.set_report_text_color(0xF2);
     if (informed) {
         for (i = 0; i < 89; ++i) {
@@ -7914,21 +7914,21 @@ void ReportIF::draw_intel() {
     }
     listBox1_.frame_thickness_ = 0;
     listBox1_.clear_selection_index();
-    listBox1_.Dialog::frame_width_ = 0;
-    list->ListBox::attach(&MainInterfaceGlobal, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
+    listBox1_.frame_width_ = 0;
+    list->ListBox::attach(&MainInterfaceGlobal, list->window_x_, list->window_y_, 0x80020);
     listBox1_.show(0);
     scroll_normal();
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
+    MainInterfaceGlobal.set_clip(&info_panel_rect_);
     int inset = monitor_mode_ ? 0x4C : 0;
     draw_x_ = info_panel_rect_.left + inset;
     draw_y_ = info_panel_rect_.top;
     draw_width_ = rect_width(&info_panel_rect_) - inset;
     draw_height_ = rect_height(&info_panel_rect_);
     clear();
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
+    MainInterfaceGlobal.set_font(font14_, font14_s2_, font14_s1_, 0);
+    MainInterfaceGlobal.set_text_color(0xE1, -1, 1, 1);
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
     space();
@@ -7940,34 +7940,34 @@ void ReportIF::draw_intel() {
         space();
         say_year(StringTemp);
     }
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 
-    MainInterfaceGlobal.Buffer::set_clip(&right_frame_rect_);
+    MainInterfaceGlobal.set_clip(&right_frame_rect_);
     draw_x_ = right_frame_rect_.left + 6;
     draw_y_ = right_frame_rect_.top + 6;
     draw_width_ = rect_width(&right_frame_rect_) - 0xC;
     draw_height_ = rect_height(&right_frame_rect_) - 0xC;
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
     says("[");
     say_label(0x176);
     says("]");
-    MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
+    MainInterfaceGlobal.write_cent_text(StringTemp, draw_x_, draw_y_ + 4, draw_width_);
     set_rect(&draw_workspace_rect_, draw_x_, draw_workspace_rect_.bottom + 2,
                     draw_x_ + draw_width_, draw_y_ + draw_height_);
-    MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     scroll_small();
     list = &listBox2_;
     list->close();
     list->Dialog::init(&draw_workspace_rect_, 0);
-    list->Dialog::fixed_item_height_ = line_advance_ + 3;
-    listBox2_.Dialog::set_dialog_font(font12_, font12_, font12_);
-    listBox2_.Dialog::set_dialog_text_color(0x99, -1, 1, 1);
-    listBox2_.Dialog::set_dialog_text_color2(0x99, -1, 1, 1);
-    listBox2_.Dialog::set_dialog_text_color3(0x99, -1, 1, 1);
+    list->fixed_item_height_ = line_advance_ + 3;
+    listBox2_.set_dialog_font(font12_, font12_, font12_);
+    listBox2_.set_dialog_text_color(0x99, -1, 1, 1);
+    listBox2_.set_dialog_text_color2(0x99, -1, 1, 1);
+    listBox2_.set_dialog_text_color3(0x99, -1, 1, 1);
     listBox2_.set_report_text_color(0xF2);
     for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
         if (Bases[i].faction_id_current == target
@@ -7986,11 +7986,11 @@ void ReportIF::draw_intel() {
     }
     listBox2_.frame_thickness_ = 0;
     listBox2_.clear_selection_index();
-    listBox2_.Dialog::frame_width_ = 0;
-    list->ListBox::attach(&MainInterfaceGlobal, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
+    listBox2_.frame_width_ = 0;
+    list->ListBox::attach(&MainInterfaceGlobal, list->window_x_, list->window_y_, 0x80020);
     listBox2_.show(0);
     scroll_normal();
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
 }
 
 /*

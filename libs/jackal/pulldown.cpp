@@ -683,26 +683,26 @@ int PullDown::show(int x, int y, int (*poll)()) {
     if (win_parent_) {
         x = max(0, x);
         y = max(0, y);
-        if (x + dib_.bmiHeader.biWidth > Win::screen_width_)
-            x = Win::screen_width_ - dib_.bmiHeader.biWidth;
-        if (y - dib_.bmiHeader.biHeight > Win::screen_height_)
-            y = Win::screen_height_ + dib_.bmiHeader.biHeight;
+        if (x + dib_.bmiHeader.biWidth > screen_width_)
+            x = screen_width_ - dib_.bmiHeader.biWidth;
+        if (y - dib_.bmiHeader.biHeight > screen_height_)
+            y = screen_height_ + dib_.bmiHeader.biHeight;
     } else {
         ++x;
         ++y;
-        if (x + dib_.bmiHeader.biWidth > Win::screen_width_)
+        if (x + dib_.bmiHeader.biWidth > screen_width_)
             x -= dib_.bmiHeader.biWidth;
-        if (y - dib_.bmiHeader.biHeight > Win::screen_height_)
+        if (y - dib_.bmiHeader.biHeight > screen_height_)
             y += dib_.bmiHeader.biHeight;
         x = max(0, x);
         y = max(0, y);
     }
     PullDownState009B7B70 = 0;
     PullDownState009B7B74 = 0;
-    Win::move(x, y);
-    if (!win_parent_ && !Win::pointer_owner3_) {
-        Win::pointer_owner3_ = this;
-        Win::pointer_owner4_ = 0;
+    move(x, y);
+    if (!win_parent_ && !pointer_owner3_) {
+        pointer_owner3_ = this;
+        pointer_owner4_ = 0;
     }
     ActivePullDown = this;
     set_modal(1, poll, 0);

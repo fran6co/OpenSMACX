@@ -230,7 +230,7 @@ void MultiWin::on_right_click(int x, int y) {
     if (spot_.check(x, y, &faction, &kind) < 0 || faction < 0 || kind != 1)
         return;
 
-    Win::client_to_screen(&x, &y);
+    client_to_screen(&x, &y);
     menu.init(0);
 
     clear();
@@ -473,7 +473,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
 // symbol    ?draw_time@MultiWin@@QAEXPAUtagRECT@@H@Z
 void MultiWin::draw_time(RECT *bounds, int draw_type) {
   spot_.add(0, 2, bounds);
-  Buffer::set_font(&font2_, 0, 0, 0);
+  set_font(&font2_, 0, 0, 0);
 
   // These locals are written only on the draw_type path in the original.
   // Keep the original uninitialized read behavior on the other path.
@@ -536,8 +536,8 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     says(":");
     if (total_seconds <= 9) says("0");
     say_num(total_seconds);
-    Buffer::set_text_color(0xe4, -1, 1, 1);
-    Buffer::write_cent_l(StringTemp, bounds);
+    set_text_color(0xe4, -1, 1, 1);
+    write_cent_l(StringTemp, bounds);
     if (is_waiting == 0) {
       goto done;
     }
@@ -563,7 +563,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     CharUpperA(StringTemp);
     space();
     say_num(NetUpkeepPhase);
-    Buffer::write_cent_l(StringTemp, bounds);
+    write_cent_l(StringTemp, bounds);
     goto done;
   }
 
@@ -578,8 +578,8 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     const int player_id = NetDaemonNet.who_2_pid(
         GameDataStateStorage.fields_.net_turn_faction_);
     says(NetDaemonNet.get_player_name(player_id));
-    Buffer::set_text_color(0xe4, -1, 1, 1);
-    Buffer::write_cent_l(StringTemp, bounds);
+    set_text_color(0xe4, -1, 1, 1);
+    write_cent_l(StringTemp, bounds);
     goto done;
   }
 
@@ -630,11 +630,11 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
   }
 
   if (is_blinking == 0 || (MultiWindowFrameCount & 1u) == 0) {
-    Buffer::set_text_color(0xe4, -1, 1, 1);
+    set_text_color(0xe4, -1, 1, 1);
   } else {
-    Buffer::set_text_color(0, -1, 1, 1);
+    set_text_color(0, -1, 1, 1);
   }
-  Buffer::write_cent_l(StringTemp, bounds);
+  write_cent_l(StringTemp, bounds);
 done:
   MultiWindowLastSeconds = total_seconds;
 }
@@ -669,7 +669,7 @@ void MultiWin::draw(int draw_type) {
   spot_.kill_type(2);
   spot_.kill_type(0);
   spot_.kill_type(1);
-  GraphicWin::fill(9);
+  fill(9);
 
   int y = (IsMultiplayerNet && !panel_open_)
               ? sprite5_.height() * 7 + sprite7_.height() * 2 : 0;
@@ -826,22 +826,22 @@ void MultiWin::show() {
   int position = screen_rect.bottom - sprite3_.height();
   if (IsMultiplayerNet != 0) position -= 14 + sprite4_.height();
   const int slide = (position - screen_rect.top) / 5;
-  Win::frame_image_.set_clip(&screen_rect);
+  frame_image_.set_clip(&screen_rect);
 
   if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
-    Win::flip_clipped_ = 1;
+    flip_clipped_ = 1;
     for (int frame = 0; frame < 6; ++frame) {
       const DWORD start = timeGetTime();
       background.draw(&Win::frame_image_, 9, screen_rect.left, position, 1, 1);
-      Win::flip(&screen_rect);
+      flip(&screen_rect);
       position -= slide;
       do_sound();
       while (timeGetTime() - start < WindowAnimationFrameDelay) {
         do_sound();
       }
     }
-    Win::frame_image_.restore_clip();
-    Win::flip_clipped_ = 0;
+    frame_image_.restore_clip();
+    flip_clipped_ = 0;
   }
 
   if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.fade(50);
@@ -872,7 +872,7 @@ void MultiWin::hide() {
     ConsoleGlobal.screen_to_client(&console_rect);
 
     buffer_.init(pixel_width(), pixel_height(), 0, 0);
-    ConsoleGlobal.Buffer::copy(
+    ConsoleGlobal.copy(
         &buffer_, console_rect.left, console_rect.top, 0, 0,
         pixel_width(), pixel_height());
 
@@ -880,18 +880,18 @@ void MultiWin::hide() {
     int distance = screen_rect.bottom - sprite3_.height() - position;
     if (IsMultiplayerNet != 0) distance -= 14 + sprite4_.height();
     const int slide = distance / 5;
-    Win::frame_image_.set_clip(&screen_rect);
+    frame_image_.set_clip(&screen_rect);
     int limit = screen_rect.bottom - sprite3_.height();
     if (IsMultiplayerNet != 0) limit -= 14 + sprite4_.height();
 
     if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
-      Win::flip_clipped_ = 1;
+      flip_clipped_ = 1;
       for (int frame = 0; frame < 6; ++frame) {
         const DWORD start = timeGetTime();
         buffer_.copy(&Win::frame_image_, 0, 0, screen_rect.left, screen_rect.top,
                      pixel_width(), pixel_height());
         background.draw(&Win::frame_image_, 9, screen_rect.left, position, 1, 1);
-        Win::flip(&screen_rect);
+        flip(&screen_rect);
         position += slide;
         if (position >= limit) position = limit;
         do_sound();
@@ -903,10 +903,10 @@ void MultiWin::hide() {
         buffer_.copy(&Win::frame_image_, 0, 0, screen_rect.left, screen_rect.top,
                      pixel_width(), pixel_height());
         Buffer::draw(&Win::frame_image_, 9, screen_rect.left, limit, 1, 1);
-        Win::flip(&screen_rect);
+        flip(&screen_rect);
       }
-      Win::frame_image_.restore_clip();
-      Win::flip_clipped_ = 0;
+      frame_image_.restore_clip();
+      flip_clipped_ = 0;
     }
 
     if (GameDataStateStorage.fields_.game_preferences_ & 0x400) MultiplayerSound.fade(50);
@@ -966,7 +966,7 @@ void MultiWin::init() {
     bounds->bottom = height;
     PanelInitState |= 0x40;
     GraphicWin::init(bounds, 0, 0x01000000, &MainInterfaceGlobal, 0, 0);
-    GraphicWin::fill(9);
+    fill(9);
 
     int top = bounds_.bottom - (sprite7_.height() + sprites1_[0].height()) / 2;
     if (IsMultiplayerNet) {
@@ -998,11 +998,11 @@ void MultiWin::init() {
         flat_button1_.redraw();
     }
 
-    if (Win::screen_width_ == 800) {
-        Win::move(800 - pixel_width(), 0x166 - pixel_height());
+    if (screen_width_ == 800) {
+        move(800 - pixel_width(), 0x166 - pixel_height());
     } else {
-        Win::move((Win::screen_width_ + 0x400) / 2 - pixel_width(),
-                  Win::screen_height_ - 0xFF - pixel_height());
+        move((screen_width_ + 0x400) / 2 - pixel_width(),
+                  screen_height_ - 0xFF - pixel_height());
     }
     panel_open_ = 0;
     if (IsMultiplayerNet) Win::show(0);

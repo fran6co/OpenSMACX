@@ -1244,7 +1244,7 @@ void InfoWin::init() {
     }
     pane_rects_[1] = pane;
     UnionRect(&bounds_, &pane_rects_[0], &pane_rects_[1]);
-    timer_.start(InfoWin::timer_daemon, 10, 50, 50);
+    timer_.start(timer_daemon, 10, 50, 50);
 }
 
 // The compiler supplies the destructor.

@@ -253,31 +253,31 @@ void EditBox::on_redraw() {
             *p = '*';
         }
     }
-    Buffer::restore_clip();
-    GraphicWin::fill(fill_color_);
+    restore_clip();
+    fill(fill_color_);
     RECT area = rect2_;
     for (int i = 0; i < frame_width_; i++) {
-        Buffer::box(&area, frame_color1_, frame_color2_);
+        box(&area, frame_color1_, frame_color2_);
         expand_rect(&area, -1, -1);
     }
     expand_rect(&area, frame_width_ - text_inset_, frame_width_);
-    const int y = -(Buffer::text_line_height() + dib_.bmiHeader.biHeight) >> 1;
+    const int y = -(text_line_height() + dib_.bmiHeader.biHeight) >> 1;
     if (overwrite_mode_) {
         int x;
         if (focus_flags_ & 2) {
-            x = Buffer::text_width(masked, cursor_ - first_visible_);
+            x = text_width(masked, cursor_ - first_visible_);
         } else {
-            x = Buffer::text_width(text_ + first_visible_, cursor_ - first_visible_);
+            x = text_width(text_ + first_visible_, cursor_ - first_visible_);
         }
         x += text_inset_;
-        Buffer::vline(x, y, Buffer::text_line_height() + y,
+        vline(x, y, text_line_height() + y,
                       foreground_color());
     }
-    Buffer::set_clip(&area);
+    set_clip(&area);
     if (focus_flags_ & 2) {
-        Buffer::write_l(masked, &area);
+        write_l(masked, &area);
     } else {
-        Buffer::write_l(text_ + first_visible_, &area);
+        write_l(text_ + first_visible_, &area);
     }
 
     if (selection_start_ != cursor_) {
@@ -285,32 +285,32 @@ void EditBox::on_redraw() {
         int width;
         if (selection_start_ > cursor_) {
             if (focus_flags_ & 2) {
-                x = Buffer::text_width(masked, cursor_ - first_visible_);
+                x = text_width(masked, cursor_ - first_visible_);
                 x += text_inset_;
-                width = Buffer::text_width(masked, selection_start_ - cursor_);
+                width = text_width(masked, selection_start_ - cursor_);
             } else {
-                x = Buffer::text_width(text_ + first_visible_, cursor_ - first_visible_);
+                x = text_width(text_ + first_visible_, cursor_ - first_visible_);
                 x += text_inset_;
-                width = Buffer::text_width(text_ + cursor_, selection_start_ - cursor_);
+                width = text_width(text_ + cursor_, selection_start_ - cursor_);
             }
         } else {
             const int start = max(selection_start_, first_visible_);
             if (focus_flags_ & 2) {
-                x = Buffer::text_width(masked, start - first_visible_);
+                x = text_width(masked, start - first_visible_);
                 x += text_inset_;
-                width = Buffer::text_width(masked, cursor_ - selection_start_);
+                width = text_width(masked, cursor_ - selection_start_);
             } else {
-                x = Buffer::text_width(text_ + first_visible_, start - first_visible_);
+                x = text_width(text_ + first_visible_, start - first_visible_);
                 x += text_inset_;
-                width = Buffer::text_width(text_ + start, cursor_ - selection_start_);
+                width = text_width(text_ + start, cursor_ - selection_start_);
             }
         }
         const int foreground = text_foreground_ != -1 ? text_foreground_ : foreground_color();
         const int background = text_background_ != -1 ? text_background_ : fill_color_;
         const int temporary = foreground + 1;
-        Buffer::change_color(x, y, width, Buffer::text_line_height(), fill_color_, temporary);
-        Buffer::change_color(x, y, width, Buffer::text_line_height(), foreground_color(), background);
-        Buffer::change_color(x, y, width, Buffer::text_line_height(), temporary, foreground);
+        change_color(x, y, width, text_line_height(), fill_color_, temporary);
+        change_color(x, y, width, text_line_height(), foreground_color(), background);
+        change_color(x, y, width, text_line_height(), temporary, foreground);
     }
 }
 
@@ -509,7 +509,7 @@ int EditBox::on_key_down(int key) {
         char *p = &text_[cursor_];
         while (p > text_) {
             int available = pixel_width();
-            int width = Buffer::text_width(p);
+            int width = text_width(p);
             if (width >= available - text_inset_ * 2) break;
             --p;
         }
@@ -583,8 +583,8 @@ void EditBox::on_left_up(int x, int) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/00615f10.cpp", "Pinned original EditBox table66A038 and direct call/branch evidence"], "reason": "EditBox owns this table override or its direct text helper: pinned primary table66A038 slots12,17,20,21,25,26,51,64 and original direct-call receivers establish ownership. Use existing Win slot signatures without changing their order; text_position returns the EAX index consumed by callers despite the catalogue void label."}
 // symbol    ?on_mouse_move@EditBox@@UAEXHH@Z
 void EditBox::on_mouse_move(int x, int) {
-    if (Win::pointer_owner3_ == this ||
-        (Win::pointer_owner4_ == this && Win::pointer_owner3_ != 0 && Win::pointer_owner4_ != 0)) {
+    if (pointer_owner3_ == this ||
+        (pointer_owner4_ == this && pointer_owner3_ != 0 && pointer_owner4_ != 0)) {
         cursor_ = text_position(x);
         redraw();
     }
@@ -605,14 +605,14 @@ int EditBox::text_fits() {
     }
     if (focus_flags_ & 2) {
         int available = pixel_width();
-        int width = Buffer::text_width(masked,
+        int width = text_width(masked,
             cursor_ - first_visible_);
         if (width >= available - text_inset_ * 2) {
             return 0;
         }
     } else {
         int available = pixel_width();
-        int width = Buffer::text_width(text_ + first_visible_,
+        int width = text_width(text_ + first_visible_,
             cursor_ - first_visible_);
         if (width >= available - text_inset_ * 2) {
             return 0;
@@ -644,7 +644,7 @@ int EditBox::text_position(int x) {
     const int length = strlen(text);
     int count = 1;
     while (count < length) {
-        if (Buffer::text_width(text, count) > x) break;
+        if (text_width(text, count) > x) break;
         ++count;
     }
     if (count < cursor_)

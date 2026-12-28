@@ -98,7 +98,7 @@ int MultiDebug::init(Net *net, Win *window, unsigned char *shadow_table) {
     color_table_ = shadow_table;
     font_.init("Times New Roman", 0xa, 0);
     fill(0);
-    timer_.start(MultiDebug::timer_callback_daemon,
+    timer_.start(timer_callback_daemon,
                  reinterpret_cast<int>(this), 0x3e8, 5);
     return 0;
 }
@@ -163,22 +163,22 @@ void __cdecl MultiDebug::timer_callback_daemon(int context) {
 // The original primary table's slot 12 selects this painter. The timer's
 // inherited GraphicWin::redraw reaches it through ordinary virtual dispatch.
 void MultiDebug::on_redraw() {
-    Buffer::set_font(&font_, 0, 0, 0);
-    Buffer::set_text_color(255, -1, 1, 1);
-    GraphicWin::fill(0);
+    set_font(&font_, 0, 0, 0);
+    set_text_color(255, -1, 1, 1);
+    fill(0);
 
     char message[256];
     clear(message);
     says(message, "Host ID: ");
     say_num(message, net_->host_player_id());
-    Buffer::write_l(message, 3, 3);
-    int y = 3 + Buffer::text_line_height();
+    write_l(message, 3, 3);
+    int y = 3 + text_line_height();
 
     clear(message);
     says(message, "Local ID: ");
     say_num(message, net_->local_player_id());
-    Buffer::write_l(message, 3, y);
-    y += (Buffer::text_line_height() * 3) / 2;
+    write_l(message, 3, y);
+    y += (text_line_height() * 3) / 2;
 
     for (int index = 0; index < 16; ++index) {
         if (net_->player(index).player_id_ == 0) {
@@ -190,42 +190,42 @@ void MultiDebug::on_redraw() {
         say_num(message, index);
         strcat_period(message);
         strcat_space(message);
-        value_x = Buffer::write_l(message, value_x, y);
+        value_x = write_l(message, value_x, y);
         char *name = net_->player(index).name_and_tail_;
-        Buffer::write_l(name, value_x, y);
-        y += Buffer::text_line_height();
+        write_l(name, value_x, y);
+        y += text_line_height();
 
         // Keep the original independent conversions and fresh session reads.
         // A cached NetPlayer reference would outlive the intervening draws.
         clear(message);
         says(message, "Guaranteed count: ");
         say_num(message, net_->player(index).guaranteed_count_);
-        Buffer::write_l(message, value_x, y);
-        y += Buffer::text_line_height();
+        write_l(message, value_x, y);
+        y += text_line_height();
 
         clear(message);
         says(message, "Sending: ");
         say_num(message, net_->player(index).sending_);
-        Buffer::write_l(message, value_x, y);
-        y += Buffer::text_line_height();
+        write_l(message, value_x, y);
+        y += text_line_height();
 
         clear(message);
         says(message, "Average reply time: ");
         say_num(message, net_->player(index).average_reply_time_);
-        Buffer::write_l(message, value_x, y);
-        y += Buffer::text_line_height();
+        write_l(message, value_x, y);
+        y += text_line_height();
 
         clear(message);
         says(message, "Last time: ");
         say_num(message, net_->player(index).stamp_10_);
-        Buffer::write_l(message, value_x, y);
-        y += Buffer::text_line_height();
+        write_l(message, value_x, y);
+        y += text_line_height();
 
         clear(message);
         says(message, "Flags: ");
         say_num(message, net_->player(index).flags_14_);
-        Buffer::write_l(message, value_x, y);
-        y += Buffer::text_line_height();
+        write_l(message, value_x, y);
+        y += text_line_height();
     }
 }
 

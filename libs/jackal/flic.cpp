@@ -719,8 +719,8 @@ void Flic::decode_delta_flc() {
             if (line_hdr & 0x8000) {
                 max_touched = decoded_width_;
                 row[max_touched - 1] =
-                    static_cast<signed char>(line_hdr) +
-                                         static_cast<signed char>(palette_offset_);
+                    line_hdr +
+                                         palette_offset_;
                 fread(&line_hdr, 2, 1, file_);
             }
             unsigned char *dst = row;

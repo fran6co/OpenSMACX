@@ -272,8 +272,8 @@ void CouncWin::set_vote(int faction_id, int vote) {
                 // The Mac reads both status bytes directly (no copy).
                 if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit) != 0 &&
                     (GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit) == 0) {
-                    leader_label_kind_[faction] = council_get_vote(faction, static_cast<int>(proposal_id_),
-                                         static_cast<int>(proposal_target_));
+                    leader_label_kind_[faction] = council_get_vote(faction, proposal_id_,
+                                         proposal_target_);
                 }
             }
             --rounds;
@@ -408,7 +408,7 @@ void CouncWin::on_button_clicked(int button_id) {
                 if (leader_label_kind_[faction] == 0
                     && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction)) == 0) {
                     leader_label_kind_[faction] = council_get_vote(
-                        faction, static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
+                        faction, proposal_id_, proposal_target_);
                 }
             }
         }
@@ -612,7 +612,7 @@ int CouncWin::on_key_click(int, int key) {
             if (leader_label_kind_[faction] == 0 &&
                 (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) == 0) {
                 leader_label_kind_[faction] = council_get_vote(
-                    faction, static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
+                    faction, proposal_id_, proposal_target_);
             }
         }
         return 1;
@@ -695,7 +695,7 @@ void CouncWin::draw_leader(int factionID) {
     spot_.kill_type(rank);
     spot_.add(factionID, rank, &rect);
 
-    Buffer::box_sprite(&rect, &BoxKinds[0]);
+    box_sprite(&rect, &BoxKinds[0]);
     expand_rect(&rect, -1, -1);
 
     Buffer *buffer = this;
@@ -704,17 +704,17 @@ void CouncWin::draw_leader(int factionID) {
 
     const int centerX = (rect.right + rect.left) / 2;
     int textY = leader_portraits_[factionID][GameDataStateStorage.fields_.governor_faction_ == factionID ? 1 : 0]->height() + rect.top + 4;
-    Buffer::set_text_color(0xA0, -1, 1, 1);
-    Buffer::set_font(&font3_, 0, 0, 0);
+    set_text_color(0xA0, -1, 1, 1);
+    set_font(&font3_, 0, 0, 0);
 
     clear();
     says(get_title(factionID));
-    Buffer::write_cent_l(StringTemp, centerX, textY);
+    write_cent_l(StringTemp, centerX, textY);
 
     textY += font_line_advance(font3_);
     clear();
     says(get_name(factionID));
-    Buffer::write_cent_l(StringTemp, centerX, textY);
+    write_cent_l(StringTemp, centerX, textY);
 
     RECT badgeRect = rect;
     badgeRect.top = textY + font_line_advance(font3_) + 10;
@@ -733,33 +733,33 @@ void CouncWin::draw_leader(int factionID) {
     if (leader_label_kind_[factionID] != 0) {
         if (IsMultiplayerNet == 0 ||
             council_humans_present(arrived_mask_)) {
-            Buffer::set_text_color(0x41, -1, 1, 1);
+            set_text_color(0x41, -1, 1, 1);
             clear();
             switch (leader_label_kind_[factionID]) {
             case -1:
-                Buffer::box_sprite(&badgeRect, &BoxKinds[31]);
+                box_sprite(&badgeRect, &BoxKinds[31]);
                 say_label(0x7BC / 4);
                 break;
             case -2:
-                Buffer::box_sprite(&badgeRect, &BoxKinds[30]);
+                box_sprite(&badgeRect, &BoxKinds[30]);
                 say_label(0x7C0 / 4);
                 break;
             case -3:
-                Buffer::box_sprite(&badgeRect, &BoxKinds[32]);
+                box_sprite(&badgeRect, &BoxKinds[32]);
                 say_label(0x7C4 / 4);
                 break;
             case -4:
-                Buffer::box_sprite(&badgeRect, &BoxKinds[32]);
+                box_sprite(&badgeRect, &BoxKinds[32]);
                 say_label(0x7D4 / 4);
                 break;
             case -5:
-                Buffer::box_sprite(&badgeRect, &BoxKinds[32]);
+                box_sprite(&badgeRect, &BoxKinds[32]);
                 say_label(0x7D8 / 4);
                 break;
             default:
                 // A vote for a faction: its colour and its leader's name.
-                Buffer::box_sprite(&badgeRect, &BoxKinds[0]);
-                Buffer::set_text_color(ChatItemIdTable[leader_label_kind_[factionID]], -1, 1, 1);
+                box_sprite(&badgeRect, &BoxKinds[0]);
+                set_text_color(ChatItemIdTable[leader_label_kind_[factionID]], -1, 1, 1);
                 {
                     const int voted = leader_label_kind_[factionID];
                     says(get_name(voted));
@@ -767,8 +767,8 @@ void CouncWin::draw_leader(int factionID) {
                 break;
             }
             CharUpperA(StringTemp);
-            Buffer::set_font(&font4_, 0, 0, 0);
-            Buffer::write_cent_l(StringTemp, &badgeRect);
+            set_font(&font4_, 0, 0, 0);
+            write_cent_l(StringTemp, &badgeRect);
         }
     }
 
@@ -786,8 +786,8 @@ void CouncWin::draw_leader(int factionID) {
         says(StringTable.get(leader_tech_[factionID] != 1 ? Labels.strings_ptr[0x80C / 4]
                                                                   : Labels.strings_ptr[0x808 / 4]));
         CharUpperA(StringTemp);
-        Buffer::set_text_color(0xA0, -1, 1, 1);
-        Buffer::write_cent_l(StringTemp, &badgeRect);
+        set_text_color(0xA0, -1, 1, 1);
+        write_cent_l(StringTemp, &badgeRect);
     }
 
     soft_update(&rect);
@@ -800,30 +800,30 @@ void CouncWin::draw_leader(int factionID) {
 void CouncWin::draw_info() {
     int column = 0;
 redraw:
-    MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
+    MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     RECT inner = panel_rect_;
     RECT line = panel_rect_;
     line.bottom = line.top + 20;
-    MainInterfaceGlobal.Buffer::box_sprite(&line, &BoxKinds[6]);
-    MainInterfaceGlobal.Buffer::set_font(&font2_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0xa0, -1, 1, 1);
+    MainInterfaceGlobal.box_sprite(&line, &BoxKinds[6]);
+    MainInterfaceGlobal.set_font(&font2_, 0, 0, 0);
+    MainInterfaceGlobal.set_text_color(0xa0, -1, 1, 1);
     if (proposal_id_ == 1) {
-        MainInterfaceGlobal.Buffer::set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
+        MainInterfaceGlobal.set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
     }
 
     clear();
     say_label(0x7c8 / 4);
     CharUpperA(StringTemp);
-    MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &line);
+    MainInterfaceGlobal.write_cent_l(StringTemp, &line);
 
     inner.top = line.bottom + 2;
-    MainInterfaceGlobal.Buffer::box_sprite(&inner, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&inner, &BoxKinds[0]);
     expand_rect(&inner, -3, -3);
     clear();
     says(table_text(Proposal[proposal_id_].name));
     CharUpperA(StringTemp);
-    const int height = MainInterfaceGlobal.Buffer::wrap_height(StringTemp, inner.right - inner.left);
-    MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &inner);
+    const int height = MainInterfaceGlobal.wrap_height(StringTemp, inner.right - inner.left);
+    MainInterfaceGlobal.wrap_cent(StringTemp, &inner);
     inner.top += height;
     inner.bottom += height;
 
@@ -837,7 +837,7 @@ redraw:
         } else {
             says(table_text(Proposal[proposal_id_].description));
         }
-        MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &inner);
+        MainInterfaceGlobal.wrap_cent(StringTemp, &inner);
     }
 
     line = panel_rect_;
@@ -863,22 +863,22 @@ redraw:
                 }
             }
             say_num(votes);
-            MainInterfaceGlobal.Buffer::set_text_color(ChatItemIdTable[faction], -1, 1, 1);
+            MainInterfaceGlobal.set_text_color(ChatItemIdTable[faction], -1, 1, 1);
             if (column < 20) {
                 if (column > 2) {
                     column = 20;
                     goto redraw;
                 }
                 if (column > 1) {
-                    if (Win::screen_width_ < 0x400) {
+                    if (screen_width_ < 0x400) {
                         column = 20;
                         goto redraw;
                     }
-                    MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &line);
+                    MainInterfaceGlobal.write_cent_l(StringTemp, &line);
                 } else if (column != 0) {
-                    MainInterfaceGlobal.Buffer::write_right_l(StringTemp, &line);
+                    MainInterfaceGlobal.write_right_l(StringTemp, &line);
                 } else {
-                    MainInterfaceGlobal.Buffer::write_l(StringTemp, &line);
+                    MainInterfaceGlobal.write_l(StringTemp, &line);
                 }
             }
             ++column;
@@ -891,12 +891,12 @@ redraw:
                 votes += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[voter];
             }
         }
-        MainInterfaceGlobal.Buffer::set_text_color(0xfa, -1, 1, 1);
+        MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
         clear();
         say_label(0x7bc / 4);
         say_colon();
         say_num(votes);
-        MainInterfaceGlobal.Buffer::write_l(StringTemp, &line);
+        MainInterfaceGlobal.write_l(StringTemp, &line);
 
         votes = 0;
         for (voter = 1; voter < MaxPlayerNum; ++voter) {
@@ -905,12 +905,12 @@ redraw:
                 votes += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[voter];
             }
         }
-        MainInterfaceGlobal.Buffer::set_text_color(0xf9, -1, 1, 1);
+        MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
         clear();
         say_label(0x7c0 / 4);
         say_colon();
         say_num(votes);
-        MainInterfaceGlobal.Buffer::write_right_l(StringTemp, &line);
+        MainInterfaceGlobal.write_right_l(StringTemp, &line);
     }
 
     MainInterfaceGlobal.soft_update(&panel_rect_);
@@ -935,7 +935,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 // symbol    ?on_redraw@CouncWin@@UAEXXZ
 void CouncWin::on_redraw() {
     MainInterfaceGlobal.restore_clip();
-    Buffer::restore_clip();
+    restore_clip();
     MainInterfaceGlobal.restore_back(1);
 
     // One RECT serves the whole frame. The first inset frame is drawn on
@@ -948,12 +948,12 @@ void CouncWin::on_redraw() {
     rect.top = 0;
     rect.right = pixel_width() - 0x37;
     rect.bottom = 1 - dib_.bmiHeader.biHeight;
-    Buffer::box_sprite(&rect, &BoxKinds[9]);
+    box_sprite(&rect, &BoxKinds[9]);
     // The image insets only left, top and right here; bottom is untouched.
     rect.left += 4;
     rect.right -= 4;
     rect.top += 4;
-    Buffer::box_sprite(&rect, &BoxKinds[3]);
+    box_sprite(&rect, &BoxKinds[3]);
 
     draw_info();
     for (int faction = 1; faction < MaxPlayerNum; ++faction) {
@@ -965,7 +965,7 @@ void CouncWin::on_redraw() {
     }
 
     rect = result_rect_;
-    Buffer::box_sprite(&rect, &BoxKinds[0]);
+    box_sprite(&rect, &BoxKinds[0]);
     clear();
     expand_rect(&rect, -3, -3);
     ++rect.top;
@@ -974,9 +974,9 @@ void CouncWin::on_redraw() {
     switch (static_cast<int>(resolution_result_)) {
     case 1:
         if (proposal_id_ != 0) {
-            Buffer::set_text_color(0xfa, -1, 1, 1);
+            set_text_color(0xfa, -1, 1, 1);
         } else {
-            Buffer::set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
+            set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
         }
         if (proposal_id_ != 0) {
             if (proposal_id_ == 1) {
@@ -985,7 +985,7 @@ void CouncWin::on_redraw() {
                 const int faction = proposal_target_;
                 says(get_name(faction));
                 says("!!!");
-                Buffer::set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
+                set_text_color(ChatItemIdTable[proposal_target_], -1, 1, 1);
             } else {
                 say_label(0x7dc / 4);
             }
@@ -999,7 +999,7 @@ void CouncWin::on_redraw() {
         }
         break;
     case -1:
-        Buffer::set_text_color(0xf9, -1, 1, 1);
+        set_text_color(0xf9, -1, 1, 1);
         if (proposal_id_ != 0) {
             say_label(0x7e0 / 4);
             if (proposal_id_ == 1) {
@@ -1013,14 +1013,14 @@ void CouncWin::on_redraw() {
         }
         break;
     case -2:
-        Buffer::set_text_color(0xf9, -1, 1, 1);
+        set_text_color(0xf9, -1, 1, 1);
         say_label(0x7e4 / 4);
         break;
     }
 
-    Buffer::set_font(&font6_, 0, 0, 0);
+    set_font(&font6_, 0, 0, 0);
     CharUpperA(StringTemp);
-    Buffer::wrap_cent(StringTemp, &rect);
+    wrap_cent(StringTemp, &rect);
 }
 
 // The complete slide helpers are owned by apopup.cpp.
@@ -1173,7 +1173,7 @@ void CouncWin::on_status(int mode) {
             ++button;
             --count;
         } while (count != 0);
-        SubInterface::release_iface_mode();
+        release_iface_mode();
         slide_hide(this, 0);
         this->Win::hide();
         do_all_draws();
@@ -1406,8 +1406,8 @@ void CouncWin::show(int visible) {
     // image sets no return value: eax merely holds what the last call left.
     // The catalogue's `?show@CouncWin@@QAEHH@Z` guessed `H` from that, and
     // declaring Win::show virtual is what made the two spellings collide.
-    if (!Win::is_visible()) {
-        SubInterface::set_iface_mode();
+    if (!is_visible()) {
+        set_iface_mode();
     }
 }
 
@@ -1418,7 +1418,7 @@ void CouncWin::show(int visible) {
 // RECOVERY_BINDING: v1 {"evidence": ["pin:terranx_original.exe sha256 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; 0x00427150 is E9 3B 0D 1D 00, a five-byte jmp to 0x005F7E90 (Win::is_visible)", "pin:0x0066AAF0 is the CouncWin primary Win-view slot 2 word, equal to 0x00427150 and backed by a HIGHLOW relocation; the native generated check confirms the current candidate incorrectly points it at Win::hide", "src/win.h declares virtual void Win::hide() in slot 2 and int Win::is_visible(); src/councwin.h declares CouncWin as a Win-derived GraphicWin; void hide() override is the typed slot contract while preserving the original query body", "src/councwin.cpp has no callers of council_visible; on_status uses this->Win::hide() explicitly, which remains a base-qualified call after adding the override", "The mapped 0x00427150 ORIGINAL name/span/BYTE_EXACT claim remain unchanged; only current emitted symbol and typed owner declaration are corrected"], "reason": "Recover original CouncWin slot-2 behavior: the pinned entry at 0x00427150 tail-jumps to Win::is_visible instead of running Win::hide; the table cell at 0x0066AA9C selects this entry."}
 // symbol    ?hide@CouncWin@@UAEXXZ
 void CouncWin::hide() {
-    Win::is_visible();
+    is_visible();
 }
 
 // ORIGINAL: 0x00427160 ?close@CouncWin@@QAEXXZ 0x00427160-0x004271BE BYTE_EXACT
@@ -1465,7 +1465,7 @@ void CouncWin::init(int proposal, int faction_id) {
     RECT *first;
     RECT *bottom_row;
     {
-        int wide = Win::screen_width_ != 800;
+        int wide = screen_width_ != 800;
         // Both arms repeat the common rects; VC6 hoists the identical prefix
         // between the `wide` test and its branch.
         RECT *panel;
@@ -1606,13 +1606,13 @@ void CouncWin::init(int proposal, int faction_id) {
         leader_portraits_[i][1] = &FactionsImagesTable[i].council_big;
     }
 
-    const int height = Win::screen_height_ - MainInterfaceGlobal.field_D7C_;
+    const int height = screen_height_ - MainInterfaceGlobal.field_D7C_;
     // The window height lives in faction_id's dead slot ([ebp+0xC]).
     faction_id = 0x18b;
     if (height <= faction_id) {
         faction_id = height;
     }
-    int left = (Win::screen_width_ - 0x30c) / 2;
+    int left = (screen_width_ - 0x30c) / 2;
     int top = height - faction_id;
     GraphicWin::init(left, top, 0x32c,
                      faction_id, 0x1000000, &ConsoleGlobal);
@@ -1770,7 +1770,7 @@ void CouncWin::init(int proposal, int faction_id) {
     }
 
     set_modal(0, pop_wait, &MainInterfaceGlobal);
-    SubInterface::release_iface_mode();
+    release_iface_mode();
     if (alpha_visible) {
         ConsoleGlobal.alpha_menu_.show();
     }

@@ -318,7 +318,7 @@ inline int Datalink::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT
 // ORIGINAL: 0x00429180 ?exec@Datalink@@QAEXIH@Z 0x00429180-0x004292FC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:datalink-owner-coverage", "pinned:terranx_original.exe:429180..4292FC complete geometry, saved-state, list redraw, modal and restoration sequence", "source:src/reportwin.h:ReportWinGlobal shared_research_focus owns885F30; src/reportif.h existing category/faction fields", "historical seed:src/recovered/units/00429180.cpp"], "reason": "Recover the complete modal Datalink operation through its existing class, embedded text/list controls and real shared ReportWin/ReportIf state; preserve the original identity and seed findings without a new byte claim."}
 void Datalink::exec(unsigned int topic, int index) {
-    if (Win::screen_width_ == 0x320) {
+    if (screen_width_ == 0x320) {
         RECT area = lower_description_rect_;
         area.left += 3;
         area.top += 3;
@@ -351,7 +351,7 @@ void Datalink::exec(unsigned int topic, int index) {
     ReportWinGlobal.shared_research_focus() = saved_research_focus_;
     ReportIfGlobal.report_category_ = saved_report_category_;
     ReportIfGlobal.report_faction_id_ = saved_report_faction_;
-    SubInterface::release_iface_mode();
+    release_iface_mode();
 }
 
 
@@ -739,7 +739,7 @@ Status: Complete
 void Datalink::parse_id(int id, unsigned int *out_category, int *out_remainder) {
     const int quotient = id / 10000;
     *out_category = quotient;
-    *out_remainder = static_cast<unsigned int>(id) - static_cast<unsigned int>(quotient) * 10000U;
+    *out_remainder = id - quotient * 10000U;
 }
 
 /*
@@ -1743,8 +1743,8 @@ void Datalink::close() {
 Status: Complete
 */
 void Datalink::show(int visible) {
-    if (!Win::is_visible()) {
-        SubInterface::set_iface_mode();
+    if (!is_visible()) {
+        set_iface_mode();
     }
 }
 
@@ -1760,8 +1760,8 @@ void Datalink::show(int visible) {
 Status: Complete
 */
 void Datalink::hide() {
-    if (Win::is_visible()) {
-        SubInterface::release_iface_mode();
+    if (is_visible()) {
+        release_iface_mode();
     }
 }
 
@@ -2838,7 +2838,7 @@ void Datalink::draw_faction() {
     int width = rect.right - rect.left;
     rect.top = write_strings(&popup.unit_ids_, rect.left, rect.top, width, 0);
     rect.top += font_line_advance(body_font_);
-    if (Win::screen_width_ == 800) {
+    if (screen_width_ == 800) {
         set_wrap_width(0);
         stringBox_.clear();
         if (stringBox_.strings().load(file, "DATALINKS2", 1, 0) == 0) {
@@ -3177,7 +3177,7 @@ void Datalink::on_mouse_move(int, int) {
 void Datalink::on_button_passover(int button_id, int state) {
     if (category_ == 0xe) {
         // Original432029 calls49B220 directly, not through ReportWin's vtable.
-        ReportWinGlobal.ReportWin::on_button_passover(button_id, state);
+        ReportWinGlobal.on_button_passover(button_id, state);
     }
 }
 

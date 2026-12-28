@@ -325,7 +325,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     }
     int y = screen_height_ - menu_height;
     int x = screen_width_ - buffer2_.pixel_width();
-    GraphicWin::init(x, y,
+    init(x, y,
                      buffer2_.dib_.bmiHeader.biWidth, menu_height, 0x1000020,
                      opening_window_snapshot_);
 
@@ -335,10 +335,10 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
         color_table_ = BlueTintColorRemapTable;
     }
     show(0);
-    Buffer::set_text_color(0x41, -1, 1, 1);
-    Buffer::set_font(&font, NULL, NULL, NULL);
+    set_text_color(0x41, -1, 1, 1);
+    set_font(&font, NULL, NULL, NULL);
 
-    Win::flip_clipped_ = 1;
+    flip_clipped_ = 1;
     if ((GameDataStateStorage.fields_.game_preferences_ & 0x400) != 0) {
         wave.play();
     }
@@ -364,11 +364,11 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
 
     set_rect(&title_rect, 0x0F, 0, 0x12C, buffer2_.pixel_height());
     if (token[0] != '\0') {
-        Buffer::set_text_color(0x42, -1, 1, 1);
+        set_text_color(0x42, -1, 1, 1);
         title_rect.top += 0x1F;
         title_rect.bottom = title_rect.top + 0x1A;
         expand_rect(&title_rect, -4, -2);
-        Buffer::write_cent_l(token, &title_rect);
+        write_cent_l(token, &title_rect);
         --row_count_;
         expand_rect(&title_rect, 4, 2);
         title_rect.top = 0;
@@ -383,7 +383,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
         offset_rect(&title_rect, 0, buffer2_.pixel_height());
     }
 
-    Win::flip_clipped_ = 0;
+    flip_clipped_ = 0;
     for (int draw_row = 0; draw_row < row_count_; ++draw_row) {
         draw_item(draw_row, draw_row == selected_row_);
     }
@@ -501,11 +501,11 @@ void SetupWin::draw_item(int position, int selected) {
         row.top += 31;
         row.bottom = row.top + 26;
         // Original +0x444 is the inherited display Buffer, not buffer_ at +0xA44.
-        Buffer::set_clip(&row);
+        set_clip(&row);
         if (selected) {
-            Buffer::set_text_color(0xCA, -1, 1, 1);
+            set_text_color(0xCA, -1, 1, 1);
         } else {
-            Buffer::set_text_color(0xCD, -1, 1, 1);
+            set_text_color(0xCD, -1, 1, 1);
         }
 
         buffer2_.copy(this, 0, 0, row.left - 15, row.top - 31,
@@ -525,7 +525,7 @@ void SetupWin::draw_item(int position, int selected) {
             if (paren != 0) paren[-1] = 0;
 
             // The original re-reads the live list and label after string calls.
-            Buffer::write_cent_l(item_texts_->current_text(), &row);
+            write_cent_l(item_texts_->current_text(), &row);
         }
 
         if (selected && OpeningWindow != 0 &&
@@ -548,7 +548,7 @@ void SetupWin::draw_item(int position, int selected) {
                                               overlay->pixel_height());
             }
         }
-        Buffer::restore_clip();
+        restore_clip();
     }
 }
 

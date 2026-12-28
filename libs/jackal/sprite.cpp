@@ -102,9 +102,9 @@ void Sprite::close() {
     // The pixel buffer is only owned, accounted, and released while the
     // borrowed flag at 0x28 is clear.
     if (fObj1Exists_ == 0 && pcBits_ != 0) {
-        Sprite::memory_used_ = static_cast<unsigned int>(Sprite::memory_used_)
-            - static_cast<unsigned int>(iSpriteHeight_)
-                  * static_cast<unsigned int>(iSpriteWidth_);
+        memory_used_ = memory_used_
+            - iSpriteHeight_
+                  * iSpriteWidth_;
         // A SECOND TEST OF THE SAME POINTER, which the image really does: it
         // re-tests `[esi+4]` at 0x005E3845 before the free, even though the
         // outer condition already proved it non-zero: general.h's
@@ -134,9 +134,9 @@ int Sprite::init(char *filename, int width, int height) {
         return 0x10;
     }
     if (fObj1Exists_ == 0 && pcBits_ != 0) {
-        Sprite::memory_used_ = static_cast<unsigned int>(Sprite::memory_used_)
-            - static_cast<unsigned int>(iSpriteHeight_)
-                  * static_cast<unsigned int>(iSpriteWidth_);
+        memory_used_ = memory_used_
+            - iSpriteHeight_
+                  * iSpriteWidth_;
         free_if_set(pcBits_);
         pcBits_ = 0;
     }
@@ -1665,8 +1665,8 @@ Status: Complete with a temporary dependency on the four-argument overload
 int Sprite::draw(Buffer *buffer, int a, int b, int c, int x, int y) {
     // The ratio is swapped for the duration of the call and restored in the
     // reverse order the legacy body uses.
-    const int saved_numerator = Sprite::scale_numerator_;
-    const int saved_denominator = Sprite::scale_denominator_;
+    const int saved_numerator = scale_numerator_;
+    const int saved_denominator = scale_denominator_;
     set_global_scale(x, y);
     const int result = draw(buffer, a, b, c);
     set_global_scale(saved_numerator, saved_denominator);
@@ -1702,30 +1702,30 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
             return result;
         }
         result = PcxWork.draw(destination, transparent, x, y,
-                               Sprite::scale_numerator_, Sprite::scale_denominator_);
+                               scale_numerator_, scale_denominator_);
         PcxWork.close();
         return result;
     }
     if (pcBits_ == 0 || destination == 0 || destination->get_data() == 0) {
         return 3;
     }
-    if (Sprite::scale_numerator_ != Sprite::scale_denominator_
-        && (Sprite::cached_scale_numerator_ != Sprite::scale_numerator_
-            || Sprite::cached_scale_denominator_ != Sprite::scale_denominator_)) {
-        Sprite::scaling_ratio_ = static_cast<float>(Sprite::scale_numerator_) / Sprite::scale_denominator_;
-        if (Sprite::scaling_ratio_ > 4.0) {
+    if (scale_numerator_ != scale_denominator_
+        && (cached_scale_numerator_ != scale_numerator_
+            || cached_scale_denominator_ != scale_denominator_)) {
+        scaling_ratio_ = static_cast<float>(scale_numerator_) / scale_denominator_;
+        if (scaling_ratio_ > 4.0) {
             destination->free_data(1);
             return 0;
         }
         fill_scaling_table();
-        Sprite::cached_scale_numerator_ = Sprite::scale_numerator_;
-        Sprite::cached_scale_denominator_ = Sprite::scale_denominator_;
+        cached_scale_numerator_ = scale_numerator_;
+        cached_scale_denominator_ = scale_denominator_;
     }
     transparent = static_cast<unsigned char>(transparent);
     SpriteRasterSrcRowBytes = iSpriteWidth2_;
     SpriteRasterDestinationRowPitch = destination->stride_;
     source = pcBits_;
-    if (Sprite::scale_numerator_ == Sprite::scale_denominator_) {
+    if (scale_numerator_ == scale_denominator_) {
         h = iSpriteHeight_;
         w = iSpriteWidth_;
         start_y = y + iTopOffset_;
@@ -1855,10 +1855,10 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                     pop esi
         }
     } else {
-        scaled_height = iSpriteHeight_ * Sprite::scaling_ratio_;
-        scaled_cx = iSpriteWidth_ * Sprite::scaling_ratio_;
-        s_top = y + iTopOffset_ * Sprite::scaling_ratio_;
-        sc_left = x + iLeftOffset_ * Sprite::scaling_ratio_;
+        scaled_height = iSpriteHeight_ * scaling_ratio_;
+        scaled_cx = iSpriteWidth_ * scaling_ratio_;
+        s_top = y + iTopOffset_ * scaling_ratio_;
+        sc_left = x + iLeftOffset_ * scaling_ratio_;
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -1872,9 +1872,9 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
         dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
             + rc_clip.top * SpriteRasterDestinationRowPitch;
         SpriteRasterDestinationRowPitch = destination->stride_;
-        if (Sprite::scale_numerator_ < Sprite::scale_denominator_) {
-            if (original.right - original.left < Sprite::minimum_scaled_width_
-                || original.bottom - original.top < Sprite::minimum_scaled_height_) {
+        if (scale_numerator_ < scale_denominator_) {
+            if (original.right - original.left < minimum_scaled_width_
+                || original.bottom - original.top < minimum_scaled_height_) {
                 destination->free_data(1);
                 return 0;
             }
@@ -10242,9 +10242,9 @@ int Sprite::copy(Sprite *destination) {
         return 7;
     }
     if (destination->fObj1Exists_ == 0 && destination->pcBits_ != 0) {
-        Sprite::memory_used_ = static_cast<unsigned int>(Sprite::memory_used_)
-            - static_cast<unsigned int>(destination->iSpriteHeight_)
-                  * static_cast<unsigned int>(destination->iSpriteWidth_);
+        memory_used_ = memory_used_
+            - destination->iSpriteHeight_
+                  * destination->iSpriteWidth_;
         free_if_set(destination->pcBits_);
         destination->pcBits_ = 0;
     }
@@ -10405,17 +10405,17 @@ int Sprite::load(const char *filename) {
 // ORIGINAL: 0x005EB20F ?fill_scaling_table@Sprite@@QAEXXZ 0x005EB20F-0x005EB294 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned5EB20F..5EB294 divides larger by smaller scale operands, biases error by quotient parity, and fills9B3AD8 until9B4758. Integer error operations wrap32bits before signed branches; cache publication belongs to callers.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover the shared800-entry scale-step table generator with its original quotient-parity phase."}
 void Sprite::fill_scaling_table() {
-    const int larger = Sprite::scale_numerator_ > Sprite::scale_denominator_
-        ? Sprite::scale_numerator_ : Sprite::scale_denominator_;
-    const int smaller = Sprite::scale_numerator_ < Sprite::scale_denominator_
-        ? Sprite::scale_numerator_ : Sprite::scale_denominator_;
+    const int larger = scale_numerator_ > scale_denominator_
+        ? scale_numerator_ : scale_denominator_;
+    const int smaller = scale_numerator_ < scale_denominator_
+        ? scale_numerator_ : scale_denominator_;
     int quotient, twice_remainder, twice_divisor, error;
     if (smaller > 1) {
         quotient = larger / smaller;
-        twice_remainder = static_cast<unsigned int>(larger % smaller) * 2u;
-        twice_divisor = static_cast<unsigned int>(smaller) * 2u;
-        error = static_cast<unsigned int>(twice_remainder >> 1) -
-                                 static_cast<unsigned int>(twice_divisor);
+        twice_remainder = (larger % smaller) * 2u;
+        twice_divisor = smaller * 2u;
+        error = (twice_remainder >> 1) -
+                                 twice_divisor;
     } else {
         quotient = larger;
         error = twice_divisor = twice_remainder = 0;
@@ -10423,7 +10423,7 @@ void Sprite::fill_scaling_table() {
     // Original integer error accumulation wraps at 32 bits before its signed
     // branch. Positive scale operands alone do not guarantee no overflow.
     if (quotient & 1)
-        error = static_cast<unsigned int>(error) + static_cast<unsigned int>(larger);
+        error = error + larger;
     int i = 0;
     if (smaller == 1) {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
@@ -10431,11 +10431,11 @@ void Sprite::fill_scaling_table() {
         }
     } else {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
-            error = static_cast<unsigned int>(error) + static_cast<unsigned int>(twice_remainder);
+            error = error + twice_remainder;
             SpriteScalingDeltas[i] = quotient;
             if (error > 0) {
-                error = static_cast<unsigned int>(error) - static_cast<unsigned int>(twice_divisor);
-                SpriteScalingDeltas[i] = static_cast<unsigned int>(quotient) + 1u;
+                error = error - twice_divisor;
+                SpriteScalingDeltas[i] = quotient + 1u;
             }
         }
     }

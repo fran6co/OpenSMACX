@@ -170,7 +170,7 @@ void ImageButton::on_redraw() {
     if (HandleMain == 0 || win_parent_ == 0) {
         return;
     }
-    Win::callback_window_ = win_parent_;
+    callback_window_ = win_parent_;
     sync_to_palette(PaletteActive);
     RECT *const working = buffer_working_rect();
     RECT rectangle = *working;

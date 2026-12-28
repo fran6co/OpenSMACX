@@ -214,13 +214,13 @@ void SpriteBox::close() {
 
     spots_.shutdown();
     highlight_color_ = SpriteBoxDefaultField8;
-    Buffer::set_text_color(DialogStyleDefaults[5], DialogStyleDefaults[8],
+    set_text_color(DialogStyleDefaults[5], DialogStyleDefaults[8],
                            DialogStyleDefaults[11], DialogStyleDefaults[14]);
-    Buffer::set_text_color2(DialogStyleDefaults[6], DialogStyleDefaults[9],
+    set_text_color2(DialogStyleDefaults[6], DialogStyleDefaults[9],
                             DialogStyleDefaults[12], DialogStyleDefaults[15]);
-    Buffer::set_text_color3(DialogStyleDefaults[7], DialogStyleDefaults[10],
+    set_text_color3(DialogStyleDefaults[7], DialogStyleDefaults[10],
                             DialogStyleDefaults[13], DialogStyleDefaults[16]);
-    Buffer::set_font(DialogDefaultFonts[0], DialogDefaultFonts[1],
+    set_font(DialogDefaultFonts[0], DialogDefaultFonts[1],
                      DialogDefaultFonts[2], 0);
 }
 
@@ -332,11 +332,11 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     if (parent == 0) return 3;
     if (HandleMain == 0) return 7;
     calculate_dimensions();
-    Dialog::window_x_ = x;
-    Dialog::window_y_ = y;
+    window_x_ = x;
+    window_y_ = y;
     if ((parent->iFlags_ & 0x1000) == 0) flags |= 0x100000;
     const int init_result = GraphicWin::init(
-        x, y, Dialog::laid_out_width_, Dialog::laid_out_height_, flags, parent);
+        x, y, laid_out_width_, laid_out_height_, flags, parent);
     if (init_result != 0) return init_result;
 
     spots_.init(list_.num());
@@ -345,7 +345,7 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     // field_54_ is read before abs and parked in a dead parameter home
     // (0x00610613), then stored to rect.right after the call (0x00610650).
     RECT rect;
-    const int cell_height = Dialog::item_height_;
+    const int cell_height = item_height_;
     const int right = sprite_width_;
     const int top = abs(cell_height - sprite_height_) >> 1;
     rect.left = 0;
@@ -354,17 +354,17 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     rect.bottom = cell_height + top;
     // Park the cursor on the last entry; each item below advances first.
     list_.seek_pos(-1);
-    for (int column = 0; column < Dialog::column_count_; ++column) {
-        for (int row = 0; row < Dialog::row_count_; ++row) {
+    for (int column = 0; column < column_count_; ++column) {
+        for (int row = 0; row < row_count_; ++row) {
             spots_.add(list_.next_id(), 0, &rect);
-            rect.top += Dialog::item_height_;
-            rect.bottom += Dialog::item_height_;
+            rect.top += item_height_;
+            rect.bottom += item_height_;
             if (list_.current_position_ == list_.num() - 1) break;
         }
         if (list_.current_position_ == list_.num() - 1) break;
-        rect.top = abs(Dialog::item_height_ - sprite_height_) >> 1;
+        rect.top = abs(item_height_ - sprite_height_) >> 1;
         rect.bottom = sprite_height_;
-        const int gap = Dialog::cell_spacing_ + Dialog::item_width_;
+        const int gap = cell_spacing_ + item_width_;
         rect.left += gap;
         rect.right += gap;
     }
@@ -374,7 +374,7 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
     set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
     set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
-    set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
+    set_font(font1_, font2_, font3_, 0);
     return 0;
 }
 
@@ -395,7 +395,7 @@ int SpriteBox::sprite(Sprite *row_sprite, char *text, int id) {
     list->field_24_ = 0;
     if (list->add(id) != 0) return 4;
     if (text != 0) {
-        StringList &items = Dialog::item_list_;
+        StringList &items = item_list_;
         if ( items.add(text, id) != 0) return 4;
     }
     return 0;
@@ -415,7 +415,7 @@ int SpriteBox::calculate_dimensions() {
     set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
     set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
     set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
-    set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
+    set_font(font1_, font2_, font3_, 0);
 
     label_width_ = 0;
     sprite_width_ = 0;
@@ -425,7 +425,7 @@ int SpriteBox::calculate_dimensions() {
     for (int i = list_.num(); i > 0; --i) {
         // The image reads payload+4 even without a list head.
         Sprite *const sprite = next_sprite(list_);
-        char *const label = Dialog::item_list_.next_text();
+        char *const label = item_list_.next_text();
         int width = sprite->width() * static_cast<int>(scale_numerator_)
                     / static_cast<int>(scale_denominator_);
         if (sprite_width_ > width) width = sprite_width_;
@@ -442,26 +442,26 @@ int SpriteBox::calculate_dimensions() {
     label_height_ = text_line_height();
     int row_height = sprite_height_;
     if (static_cast<int>(label_height_) > row_height) row_height = label_height_;
-    Dialog::item_height_ = Dialog::cell_spacing_ + row_height;
-    Dialog::item_width_ = label_width_ + Dialog::margin_ * 2 + sprite_width_;
-    Dialog::row_count_ = list_.num() < Dialog::max_rows_
-        ? list_.num() : Dialog::max_rows_;
-    if ((Dialog::style_bits_ & 1) != 0 && Dialog::requested_height_ != 0) {
-        Dialog::row_count_ = Dialog::requested_height_ / Dialog::item_height_;
-        Dialog::laid_out_height_ = Dialog::requested_height_;
+    item_height_ = cell_spacing_ + row_height;
+    item_width_ = label_width_ + margin_ * 2 + sprite_width_;
+    row_count_ = list_.num() < max_rows_
+        ? list_.num() : max_rows_;
+    if ((style_bits_ & 1) != 0 && requested_height_ != 0) {
+        row_count_ = requested_height_ / item_height_;
+        laid_out_height_ = requested_height_;
     } else {
-        Dialog::laid_out_height_ = Dialog::item_height_ * Dialog::row_count_ + Dialog::cell_spacing_;
+        laid_out_height_ = item_height_ * row_count_ + cell_spacing_;
     }
-    if ((Dialog::style_bits_ & 2) != 0 && Dialog::requested_width_ != 0) {
-        Dialog::column_count_ = Dialog::requested_width_ / Dialog::item_width_;
-        Dialog::laid_out_width_ = Dialog::requested_width_;
+    if ((style_bits_ & 2) != 0 && requested_width_ != 0) {
+        column_count_ = requested_width_ / item_width_;
+        laid_out_width_ = requested_width_;
     } else {
-        Dialog::column_count_ =
-            (Dialog::row_count_ + list_.num() - 1) / Dialog::row_count_;
-        int height = (Dialog::item_width_ + Dialog::cell_spacing_)
-                     * Dialog::column_count_ - Dialog::cell_spacing_;
-        if (Dialog::requested_width_ > height) height = Dialog::requested_width_;
-        Dialog::laid_out_width_ = height;
+        column_count_ =
+            (row_count_ + list_.num() - 1) / row_count_;
+        int height = (item_width_ + cell_spacing_)
+                     * column_count_ - cell_spacing_;
+        if (requested_width_ > height) height = requested_width_;
+        laid_out_width_ = height;
     }
     return 0;
 }
@@ -478,20 +478,20 @@ static inline Sprite *current_list_sprite(SpriteList &list) {
 void SpriteBox::draw_item(int position) {
     Win *const parent = win_parent_;
     if (parent == 0) return;
-    const int column = position / Dialog::row_count_;
-    int x = (Dialog::item_width_ + Dialog::cell_spacing_) * column;
-    int y = (position - Dialog::row_count_ * column) * Dialog::item_height_ + (Dialog::cell_spacing_ >> 1);
+    const int column = position / row_count_;
+    int x = (item_width_ + cell_spacing_) * column;
+    int y = (position - row_count_ * column) * item_height_ + (cell_spacing_ >> 1);
 
     if (!list_.seek_pos(position)) return;
-    if (!Dialog::item_list_.seek_pos(position)) return;
+    if (!item_list_.seek_pos(position)) return;
 
     // The image stores bottom, right, top, left (0x00610D89..0x00610D9E)
     // from one vbtable fetch: both extents are read before the first store
     // (the address-taken RECT otherwise forces a re-fetch). Written right
     // first, VC6 schedules the bottom store first, as the image does.
     RECT area;
-    const int height = Dialog::item_height_;
-    const int width = Dialog::item_width_;
+    const int height = item_height_;
+    const int width = item_width_;
     area.right = width + x;
     area.bottom = height + y;
     area.top = y;
@@ -499,11 +499,11 @@ void SpriteBox::draw_item(int position) {
 
     static_cast<GraphicWin *>(parent)->copy(
         this,
-        Dialog::window_x_ + x,
-        Dialog::window_y_ + y,
-        x, y, Dialog::item_width_, Dialog::item_height_);
+        window_x_ + x,
+        window_y_ + y,
+        x, y, item_width_, item_height_);
 
-    y += (Dialog::item_height_ -
+    y += (item_height_ -
           current_list_sprite(list_)->height() * static_cast<int>(scale_numerator_) / static_cast<int>(scale_denominator_)) / 2;
     x += (sprite_width_ -
           // This one read goes through the guarded entry helper (the head
@@ -522,19 +522,19 @@ void SpriteBox::draw_item(int position) {
         set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
         set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
         set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
-        set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
+        set_font(font1_, font2_, font3_, 0);
     }
 
-    if (Dialog::selected_position_ == position && highlight_selected_ != 0) {
+    if (selected_position_ == position && highlight_selected_ != 0) {
         box(x, ++y, x + current_list_sprite(list_)->width() * static_cast<int>(scale_numerator_) /
                           static_cast<int>(scale_denominator_) - 1,
-            Dialog::item_height_ + y - 3,
+            item_height_ + y - 3,
             highlight_color_, highlight_color_);
     }
 
     // The guarded two-argument writer: the image forms the Buffer receiver
     // (no null check) before testing the text (0x0061100C..0x00611018).
-    Buffer::write_l(Dialog::item_list_.current_text(), &area);
+    write_l(item_list_.current_text(), &area);
 }
 
 /*
@@ -582,10 +582,10 @@ void SpriteBox::on_left_click(int x, int y) {
 
     if (click_callback_ != 0) callback_result = click_callback_(item_id);
 
-    const int previous = Dialog::selected_position_;
-    Dialog::selected_position_ = id_to_pos(item_id);
+    const int previous = selected_position_;
+    selected_position_ = id_to_pos(item_id);
     draw_item(previous);
-    draw_item(Dialog::selected_position_);
+    draw_item(selected_position_);
     on_update();
     if (callback_result != 0) {
         PostMessageA(HandleMain, WM_KEYDOWN, VK_RETURN, 0);
@@ -830,7 +830,7 @@ void SpriteBox::on_redraw() {
     Win *parent = win_parent_;
     if (parent != 0) {
         static_cast<GraphicWin *>(parent)->copy(
-            this, Dialog::window_x_, Dialog::window_y_, 0, 0,
+            this, window_x_, window_y_, 0, 0,
             pixel_width(), pixel_height());
         // The original null-parent branch exits past both the blit and rows;
         // keep the row pass within the same gate.
@@ -850,36 +850,36 @@ int SpriteBox::on_key_down(int key) {
     switch (key) {
     case VK_UP:
     case VK_NUMPAD8:
-        if (Dialog::selected_position_ == 0) return 1;
-        Dialog::selected_position_--;
-        draw_item(Dialog::selected_position_ + 1);
+        if (selected_position_ == 0) return 1;
+        selected_position_--;
+        draw_item(selected_position_ + 1);
         break;
     case VK_DOWN:
     case VK_NUMPAD2:
-        if (Dialog::selected_position_ == list_.num() - 1) return 1;
-        Dialog::selected_position_++;
-        draw_item(Dialog::selected_position_ - 1);
+        if (selected_position_ == list_.num() - 1) return 1;
+        selected_position_++;
+        draw_item(selected_position_ - 1);
         break;
     case VK_LEFT:
     case VK_NUMPAD4:
     {
-        if (Dialog::column_count_ == 1) return 1;
-        if (Dialog::selected_position_ < Dialog::row_count_) return 1;
-        const int previous = Dialog::selected_position_;
-        Dialog::selected_position_ = previous - Dialog::row_count_;
+        if (column_count_ == 1) return 1;
+        if (selected_position_ < row_count_) return 1;
+        const int previous = selected_position_;
+        selected_position_ = previous - row_count_;
         draw_item(previous);
         break;
     }
     case VK_RIGHT:
     case VK_NUMPAD6:
     {
-        if (Dialog::column_count_ == 1) return 1;
-        if (Dialog::selected_position_ >=
-            (Dialog::column_count_ - 1) * Dialog::row_count_) return 1;
-        const int previous = Dialog::selected_position_;
-        Dialog::selected_position_ = previous + Dialog::row_count_;
-        if (Dialog::selected_position_ > list_.num() - 1) {
-            Dialog::selected_position_ = previous;
+        if (column_count_ == 1) return 1;
+        if (selected_position_ >=
+            (column_count_ - 1) * row_count_) return 1;
+        const int previous = selected_position_;
+        selected_position_ = previous + row_count_;
+        if (selected_position_ > list_.num() - 1) {
+            selected_position_ = previous;
             return 1;
         }
         draw_item(previous);
@@ -888,7 +888,7 @@ int SpriteBox::on_key_down(int key) {
     default:
         return 0;
     }
-    draw_item(Dialog::selected_position_);
+    draw_item(selected_position_);
     on_update();
     return 1;
 }

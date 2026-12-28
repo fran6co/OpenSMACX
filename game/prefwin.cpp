@@ -652,7 +652,7 @@ void PrefWin::init() {
   accepted_ = 0;
 
   int top;                                                    // edi
-  if (Win::screen_width_ == 800) {                                // 48D868 [9B7B1C]
+  if (screen_width_ == 800) {                                // 48D868 [9B7B1C]
     // ? 48D876: image loads 0x32 into eax once, subtracts it from [8578D0]
     // and stores it to [872CA8]; either two constant statements or
     // `PrefWinVolumeBarTop -= (PrefWinNarrowDisplayVerticalOffset = 50);`
@@ -661,17 +661,17 @@ void PrefWin::init() {
     top = 0;                                                  // 48D88E
     frame_adjustment = 0x50;                                  // 48D890
   } else {
-    top = Win::screen_height_ - 0x26A;                            // 48D899 [9B7B20]
+    top = screen_height_ - 0x26A;                            // 48D899 [9B7B20]
   }
   // 48D8A4: x = Win::screen_width_/2 - PrefWinDisplayWidth/2 (both signed /2).
   // Parent = Console (0x9156B0) converted to Win* through its virtual base,
   // with the compiler's null test (48D8C0).
-  int left = Win::screen_width_ / 2 - PrefWinDisplayWidth / 2;
+  int left = screen_width_ / 2 - PrefWinDisplayWidth / 2;
   GraphicWin::init(left, top,
                    PrefWinDisplayWidth + 0x4E, PrefWinDisplayHeight,
                    PrefWinCaption /* 0x872CAC */, 0x1000000,
                    console_window(), 0, 0);                   // 48D8F9
-  GraphicWin::fill(9);                                        // 48D902
+  fill(9);                                        // 48D902
 
   font1_ = find_font(10, 0);                                  // 48D90A  (current src: 16)
   font2_ = find_font(12, 0);                                  // 48D918
@@ -684,9 +684,9 @@ void PrefWin::init() {
   // 0x872C90/0x872C9C (= ConsolePrefWin+0x1B3B8 / +0x1B3C4), not through esi,
   // although the receiver is this->Buffer (esi+0x444). Source likely spells
   // them ConsolePrefWin.font2_ / ConsolePrefWin.font5_.
-  Buffer::set_font(ConsolePrefWin.font2_, ConsolePrefWin.font2_,
+  set_font(ConsolePrefWin.font2_, ConsolePrefWin.font2_,
                    ConsolePrefWin.font5_, 0);                 // 48D987
-  Buffer::set_text_color(IfaceColorTable[1], IfaceColorTable[4], 1, 1);
+  set_text_color(IfaceColorTable[1], IfaceColorTable[4], 1, 1);
 
   // ---- page tabs: label copied into StringTemp, then BaseButton::init ----
   clear();                                          // 48D9AA
@@ -696,7 +696,7 @@ void PrefWin::init() {
                       PrefsCategoryTop,
                       PrefWinCategoryButtonExtentX, PrefWinTitleButtonHeight,
                       preference_window() /* 0x8578D8 */, 0); // 48D9FD
-  button->Buffer::set_font(&TutWinBaseWindow.font1_ /* 0x6E84B4 */, 0, 0, 0); // 48DA10
+  button->set_font(&TutWinBaseWindow.font1_ /* 0x6E84B4 */, 0, 0, 0); // 48DA10
   button->redraw();              // ? 48DA19 virtual slot +0xF8 // 48DA19
 
   clear();                                          // 48DA24
@@ -1275,9 +1275,9 @@ void PrefWin::display(int page) {
   RECT buttons;
   make_rect(&buttons, PrefsButtonPanelLeft, PrefsButtonAreaTop,
       PrefWinButtonWidth, PrefCategoryPanelHeight);
-  Buffer::box_sprite(&outer, &BoxKinds[9]);
-  Buffer::box_sprite(&inner, &BoxKinds[9]);
-  Buffer::box_sprite(&buttons, &BoxKinds[18]);
+  box_sprite(&outer, &BoxKinds[9]);
+  box_sprite(&inner, &BoxKinds[9]);
+  box_sprite(&buttons, &BoxKinds[18]);
   get_preferences();
   volumeMainToggle_.toggled_ = 0;
   if (volumeMusicToggle_.toggled_) volumeMainToggle_.toggled_ = 1;
@@ -1297,7 +1297,7 @@ void PrefWin::display(int page) {
   redraw();
   slide_show(this, 0);
   show(3);
-  Win::set_def_focus(preference_window());
+  set_def_focus(preference_window());
   set_modal(0, pop_wait, NULL);
   if (~GameDataStateStorage.fields_.game_preferences_ & 0x20000000)
     DialogStyleDefaults[17] |= 4u;
@@ -1374,7 +1374,7 @@ void PrefWin::destroy() {
   cancelButton_.set_pressed_visual(0);
   slide_hide(this, 0);
   hide();
-  Win::set_def_focus(console_window());
+  set_def_focus(console_window());
   release_modal();
 }
 
@@ -1939,7 +1939,7 @@ void PrefWin::redraw_option() {
   RECT rect = {left, top,
       PrefContentPanelWidth + left,
       PrefWinOptionPanelExtentY + top};
-  Buffer::box_sprite(&rect, &BoxKinds[18]);
+  box_sprite(&rect, &BoxKinds[18]);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1949,7 +1949,7 @@ void PrefWin::redraw_volume() {
   const int top = PrefWinVolumePanelY - PrefWinNarrowDisplayVerticalOffset;
   RECT rect = {PrefWinVolumePanelLeft, top, PrefVolumeBoxWidth + PrefWinVolumePanelLeft, PrefVolumePanelHeight + top};
   if (current_page_ == 4)
-    Buffer::box_sprite(&rect, &BoxKinds[9]);
+    box_sprite(&rect, &BoxKinds[9]);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.

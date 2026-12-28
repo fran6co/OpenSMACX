@@ -110,7 +110,7 @@ void WorldWin::hide_all() {
     // Hiding both views must not overwrite the selection restored by show_all.
     MainInterfaceGlobal.button_group(1).set(-1, 0);
     MapWinTable[1]->hide();
-    WorldClimateWorldWin.Win::hide();
+    WorldClimateWorldWin.hide();
 }
 
 void __cdecl set_dirty();
@@ -137,7 +137,7 @@ void WorldWin::right_menu(int x, int y) {
         tile_x < 0 || tile_x >= MapLongitudeBounds) {
         in_range = 0;
     }
-    Win::client_to_screen(&x, &y);
+    client_to_screen(&x, &y);
     menu.init(0);
     menu.add_item(4, label_text(0x300));
     menu.add_separator(0x63);
@@ -269,7 +269,7 @@ Status: Complete
 */
 void WorldWin::follow_center(int xCoord, int yCoord) {
     on_redraw();
-    GraphicWin::soft_update();
+    soft_update();
 }
 
 // The redraw rebuilds the owned MapWin and buffers according to redraw_flags_.
@@ -283,10 +283,10 @@ void WorldWin::on_redraw() {
     const int cell_size = ((scale + 1) / 4) * 4;
     if (redraw_flags_ & 8) {
         redraw_flags_ |= 4;
-        map_pixel_width_ = static_cast<unsigned int>(MapLongitudeBounds / 2) *
-            static_cast<unsigned int>(cell_size) * 2u;
-        map_pixel_height_ = static_cast<unsigned int>(MapLatitudeBounds / 2 - 2) *
-            static_cast<unsigned int>(cell_size);
+        map_pixel_width_ = (MapLongitudeBounds / 2) *
+            cell_size * 2u;
+        map_pixel_height_ = (MapLatitudeBounds / 2 - 2) *
+            cell_size;
         mapWin_.margin_x_ = 0;
         mapWin_.margin_y_ = 0;
         mapWin_.center_x_ = MapLongitudeBounds / 2;
@@ -302,36 +302,36 @@ void WorldWin::on_redraw() {
     if (redraw_flags_ & 5) {
         if (redraw_flags_ & 4) {
             set_dirty();
-            mapWin_.GraphicWin::fill(0);
+            mapWin_.fill(0);
         } else {
             buffer2_.copy(&mapWin_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
         }
         mapWin_.view_flags_ = 0x80000000;
         mapWin_.draw_map(0);
-        mapWin_.Buffer::copy(&buffer2_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
+        mapWin_.copy(&buffer2_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
         clear_dirty();
     }
     if (redraw_flags_ & 6) {
         buffer2_.copy(&mapWin_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
         mapWin_.view_flags_ = 0x80000080;
         mapWin_.gen_bases_only();
-        mapWin_.Buffer::copy(&buffer1_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
+        mapWin_.copy(&buffer1_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
     }
-    if (Buffer::pixel_width() >= map_pixel_width_ &&
-        Buffer::pixel_height() >= map_pixel_height_) {
-        map_origin_x_ = (Buffer::pixel_width() - map_pixel_width_) / 2;
-        map_origin_y_ = (Buffer::pixel_height() - map_pixel_height_) / 2;
+    if (pixel_width() >= map_pixel_width_ &&
+        pixel_height() >= map_pixel_height_) {
+        map_origin_x_ = (pixel_width() - map_pixel_width_) / 2;
+        map_origin_y_ = (pixel_height() - map_pixel_height_) / 2;
         buffer1_.copy(this, 0, 0,
                       map_origin_x_, map_origin_y_,
-                      mapWin_.Buffer::pixel_width(),
-                      mapWin_.Buffer::pixel_height());
+                      mapWin_.pixel_width(),
+                      mapWin_.pixel_height());
     } else {
         SetStretchBltMode(Buffer::get_hdc(), 0);
         Buffer::release_hdc(1);
         buffer1_.copy(this, 0, 0,
                       map_pixel_width_, map_pixel_height_, 0, 0,
-                      Buffer::pixel_width(),
-                      -Buffer::dib_.bmiHeader.biHeight);
+                      pixel_width(),
+                      -dib_.bmiHeader.biHeight);
         map_origin_x_ = 0;
         map_origin_y_ = 0;
     }
@@ -390,8 +390,8 @@ int WorldWin::pixel_to_tile(int pixel_x, int pixel_y, int *tile_x, int *tile_y) 
     int negative_height;
 
     if (origin_x == 0 && map_origin_y_ == 0) {
-        width = Buffer::pixel_width();
-        negative_height = -Buffer::dib_.bmiHeader.biHeight;
+        width = pixel_width();
+        negative_height = -dib_.bmiHeader.biHeight;
     } else {
         if (pixel_x < origin_x) {
             return 1;
@@ -401,11 +401,11 @@ int WorldWin::pixel_to_tile(int pixel_x, int pixel_y, int *tile_x, int *tile_y) 
             return 1;
         }
 
-        const int view_width = mapWin_.GraphicWin::pixel_width();
+        const int view_width = mapWin_.pixel_width();
         if (pixel_x >= view_width + origin_x) {
             return 1;
         }
-        const int view_height = mapWin_.GraphicWin::dib_.bmiHeader.biHeight;
+        const int view_height = mapWin_.dib_.bmiHeader.biHeight;
         if (pixel_y >= origin_y - view_height) {
             return 1;
         }
@@ -442,16 +442,16 @@ int WorldWin::tile_to_pixel(int tile_x, int tile_y, int *pixel_x, int *pixel_y) 
     }
 
     if (map_origin_x_ == 0 && map_origin_y_ == 0) {
-        *pixel_x = (Buffer::dib_.bmiHeader.biWidth * tile_x) / MapLongitudeBounds;
-        *pixel_y = -((Buffer::dib_.bmiHeader.biHeight * row) /
+        *pixel_x = (dib_.bmiHeader.biWidth * tile_x) / MapLongitudeBounds;
+        *pixel_y = -((dib_.bmiHeader.biHeight * row) /
                      MapLatitudeBounds);
         return 0;
     }
 
-    *pixel_x = (mapWin_.GraphicWin::dib_.bmiHeader.biWidth * tile_x) /
+    *pixel_x = (mapWin_.dib_.bmiHeader.biWidth * tile_x) /
                    MapLongitudeBounds + map_origin_x_;
     *pixel_y = map_origin_y_ -
-               (mapWin_.GraphicWin::dib_.bmiHeader.biHeight * row) /
+               (mapWin_.dib_.bmiHeader.biHeight * row) /
                    MapLatitudeBounds;
     return 0;
 }
@@ -484,7 +484,7 @@ Status: Complete
 */
 void WorldWin::set_center(int x, int y) {
     on_redraw();
-    GraphicWin::soft_update();
+    soft_update();
 }
 
 /*
@@ -500,7 +500,7 @@ Status: Complete
 */
 void WorldWin::focus(int x_coord, int y_coord) {
     on_redraw();
-    GraphicWin::soft_update();
+    soft_update();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -527,23 +527,23 @@ void WorldWin::draw_box() {
     const int line_top = rect.top;
     const int line_bottom = rect.bottom - 1;
     if (rect.left > rect.right) {
-        Buffer::hline(map_origin_x_, line_right, line_top, 0xFF);
-        Buffer::hline(map_origin_x_, line_right - 1, line_bottom, 0xFF);
-        Buffer::vline(line_right, line_top + 1, line_bottom, 0xFF);
+        hline(map_origin_x_, line_right, line_top, 0xFF);
+        hline(map_origin_x_, line_right - 1, line_bottom, 0xFF);
+        vline(line_right, line_top + 1, line_bottom, 0xFF);
         const int edge = map_origin_x_ != 0
-                             ? mapWin_.GraphicWin::pixel_width() +
+                             ? mapWin_.pixel_width() +
                                    map_origin_x_ - 1
-                             : Buffer::pixel_width() - 1;
-        Buffer::hline(line_left + 1, edge, line_top, 0xFF);
+                             : pixel_width() - 1;
+        hline(line_left + 1, edge, line_top, 0xFF);
         const int bottom_edge = map_origin_x_ != 0
-                                    ? mapWin_.GraphicWin::pixel_width() +
+                                    ? mapWin_.pixel_width() +
                                           map_origin_x_ - 1
-                                    : Buffer::pixel_width() - 1;
-        Buffer::hline(line_left, bottom_edge, line_bottom, 0xFF);
-        Buffer::vline(line_left, line_top, line_bottom - 1, 0xFF);
+                                    : pixel_width() - 1;
+        hline(line_left, bottom_edge, line_bottom, 0xFF);
+        vline(line_left, line_top, line_bottom - 1, 0xFF);
         return;
     }
-    Buffer::box(&rect, 0xFF, 0xFF);
+    box(&rect, 0xFF, 0xFF);
 }
 
 // ORIGINAL: 0x004C47F0 ?UNK3@WorldWin@@QAEXXZ 0x004C47F0-0x004C499C BYTE_EXACT

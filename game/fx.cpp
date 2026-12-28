@@ -363,8 +363,8 @@ void __cdecl wave_it(int wave_id) {
 // ORIGINAL: 0x00445650 ?ok_callback@@YAXXZ 0x00445650-0x0044569D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:bc1f9997:src/recovered/00445650.cpp", "image:original complete function instructions", "source:src/wave.cpp"], "reason": "Home the original behavioral dependency in its base/audio domain using typed state and existing named callees; retained seed provenance and original spans remain restoration evidence, not runtime acceptance."}
 void __cdecl ok_callback() {
-    gSelectionClickWave.Wave::set_pitch(EffectOkPitch);
-    gSelectionClickWave.Wave::play();
+    gSelectionClickWave.set_pitch(EffectOkPitch);
+    gSelectionClickWave.play();
     int pitch = EffectOkPitch;
     if (pitch >= 0) {
         pitch -= 300;
@@ -441,7 +441,7 @@ void __cdecl popup_wave_callback(BasePopTextBlock *popup, int) {
         if (FactionMusic) FactionMusic->production();
     }
     if (popup->field_104_ == 0x10) {
-        SoundFX.FX::play(0x38);
+        SoundFX.play(0x38);
     }
 }
 
@@ -586,8 +586,8 @@ void FX::init() {
     engine_effect_index_ = -1;
     BasePop::set_def_sound(popup_wave_callback, &FxPopupSoundDefaults);
 
-    gSelectionClickWave.Wave::load("fx\\ok.wav", 0);
-    gSelectionClickWave.Wave::set_volume(0x3C);
+    gSelectionClickWave.load("fx\\ok.wav", 0);
+    gSelectionClickWave.set_volume(0x3C);
     WaveOutput.add_to_group(1, &gSelectionClickWave);
     effects_[0].init("fx\\psi attack.wav", 0);
     WaveOutput.add_to_group(1, &effects_[0]);
@@ -719,69 +719,69 @@ void FX::init() {
     AutoSoundDefaults.val_36_ = 0;
     AutoSoundDefaults.val_37_ = 0;
 
-    InterfaceSpokenMessages[0].Wave::init("fx\\CPU pod recovered.wav", 0x80);
-    InterfaceSpokenMessages[1].Wave::init("fx\\CPU data pod recovered.wav", 0x80);
-    InterfaceSpokenMessages[2].Wave::init("fx\\CPU invalid command.wav", 0x80);
-    InterfaceSpokenMessages[3].Wave::init("fx\\CPU invalid base site.wav", 0x80);
-    InterfaceSpokenMessages[4].Wave::init("fx\\CPU invalid terraform.wav", 0x80);
-    InterfaceSpokenMessages[5].Wave::init("fx\\CPU improved already.wav", 0x80);
-    InterfaceSpokenMessages[6].Wave::init("fx\\CPU lacks ability.wav", 0x80);
-    InterfaceSpokenMessages[7].Wave::init("fx\\CPU combat units only.wav", 0x80);
-    InterfaceSpokenMessages[8].Wave::init("fx\\CPU nocando.wav", 0x80);
-    InterfaceSpokenMessages[9].Wave::init("fx\\CPU insufficient energy.wav", 0x80);
-    InterfaceSpokenMessages[10].Wave::init("fx\\CPU nn already linked.wav", 0x80);
-    InterfaceSpokenMessages[11].Wave::init("fx\\CPU PT insufficient exp.wav", 0x80);
-    InterfaceSpokenMessages[12].Wave::init("fx\\CPU system error.wav", 0x80);
-    InterfaceSpokenMessages[13].Wave::init("fx\\CPU combat report.wav", 0x80);
-    InterfaceSpokenMessages[14].Wave::init("fx\\CPU artifact lost.wav", 0x80);
-    InterfaceSpokenMessages[15].Wave::init("fx\\CPU faction gone.wav", 0x80);
-    InterfaceSpokenMessages[16].Wave::init("fx\\CPU indigenous lifeforms.wav", 0x80);
-    InterfaceSpokenMessages[17].Wave::init("fx\\CPU improvement destroyed.wav", 0x80);
-    InterfaceSpokenMessages[18].Wave::init("fx\\CPU enemy pt gone.wav", 0x80);
-    InterfaceSpokenMessages[20].Wave::init("fx\\CPU terraform complete.wav", 0x80);
-    InterfaceSpokenMessages[21].Wave::init("fx\\CPU mission accomplished.wav", 0x80);
-    InterfaceSpokenMessages[22].Wave::init("fx\\CPU pt compromised.wav", 0x80);
-    InterfaceSpokenMessages[23].Wave::init("fx\\CPU mission aborted.wav", 0x80);
-    InterfaceSpokenMessages[24].Wave::init("fx\\CPU resource shortfall.wav", 0x80);
-    InterfaceSpokenMessages[25].Wave::init("fx\\CPU prod complete.wav", 0x80);
-    InterfaceSpokenMessages[26].Wave::init("fx\\CPU max population.wav", 0x80);
-    InterfaceSpokenMessages[27].Wave::init("fx\\CPU new orders.wav", 0x80);
-    InterfaceSpokenMessages[28].Wave::init("fx\\CPU drone riots.wav", 0x80);
-    InterfaceSpokenMessages[29].Wave::init("fx\\CPU drone riots over.wav", 0x80);
-    InterfaceSpokenMessages[30].Wave::init("fx\\CPU golden age begun.wav", 0x80);
-    InterfaceSpokenMessages[32].Wave::init("fx\\CPU request confirmation.wav", 0x80);
-    InterfaceSpokenMessages[33].Wave::init("fx\\CPU time up.wav", 0x80);
-    InterfaceSpokenMessages[34].Wave::init("fx\\CPU units engaged.wav", 0x80);
-    InterfaceSpokenMessages[35].Wave::init("fx\\CPU are you certain1.wav", 0x80);
-    InterfaceSpokenMessages[36].Wave::init("fx\\CPU project initiated.wav", 0x80);
-    InterfaceSpokenMessages[37].Wave::init("fx\\CPU project complete.wav", 0x80);
-    InterfaceSpokenMessages[38].Wave::init("fx\\CPU enemy project initiated.wav", 0x80);
-    InterfaceSpokenMessages[39].Wave::init("fx\\CPU unit lost.wav", 0x80);
-    InterfaceSpokenMessages[40].Wave::init("fx\\CPU nutrient resources.wav", 0x80);
-    InterfaceSpokenMessages[42].Wave::init("fx\\CPU mineral resources.wav", 0x80);
-    InterfaceSpokenMessages[41].Wave::init("fx\\CPU energy resources.wav", 0x80);
-    InterfaceSpokenMessages[43].Wave::init("fx\\CPU please don't go.wav", 0x80);
-    InterfaceSpokenMessages[44].Wave::init("fx\\CPU review your options.wav", 0x80);
+    InterfaceSpokenMessages[0].init("fx\\CPU pod recovered.wav", 0x80);
+    InterfaceSpokenMessages[1].init("fx\\CPU data pod recovered.wav", 0x80);
+    InterfaceSpokenMessages[2].init("fx\\CPU invalid command.wav", 0x80);
+    InterfaceSpokenMessages[3].init("fx\\CPU invalid base site.wav", 0x80);
+    InterfaceSpokenMessages[4].init("fx\\CPU invalid terraform.wav", 0x80);
+    InterfaceSpokenMessages[5].init("fx\\CPU improved already.wav", 0x80);
+    InterfaceSpokenMessages[6].init("fx\\CPU lacks ability.wav", 0x80);
+    InterfaceSpokenMessages[7].init("fx\\CPU combat units only.wav", 0x80);
+    InterfaceSpokenMessages[8].init("fx\\CPU nocando.wav", 0x80);
+    InterfaceSpokenMessages[9].init("fx\\CPU insufficient energy.wav", 0x80);
+    InterfaceSpokenMessages[10].init("fx\\CPU nn already linked.wav", 0x80);
+    InterfaceSpokenMessages[11].init("fx\\CPU PT insufficient exp.wav", 0x80);
+    InterfaceSpokenMessages[12].init("fx\\CPU system error.wav", 0x80);
+    InterfaceSpokenMessages[13].init("fx\\CPU combat report.wav", 0x80);
+    InterfaceSpokenMessages[14].init("fx\\CPU artifact lost.wav", 0x80);
+    InterfaceSpokenMessages[15].init("fx\\CPU faction gone.wav", 0x80);
+    InterfaceSpokenMessages[16].init("fx\\CPU indigenous lifeforms.wav", 0x80);
+    InterfaceSpokenMessages[17].init("fx\\CPU improvement destroyed.wav", 0x80);
+    InterfaceSpokenMessages[18].init("fx\\CPU enemy pt gone.wav", 0x80);
+    InterfaceSpokenMessages[20].init("fx\\CPU terraform complete.wav", 0x80);
+    InterfaceSpokenMessages[21].init("fx\\CPU mission accomplished.wav", 0x80);
+    InterfaceSpokenMessages[22].init("fx\\CPU pt compromised.wav", 0x80);
+    InterfaceSpokenMessages[23].init("fx\\CPU mission aborted.wav", 0x80);
+    InterfaceSpokenMessages[24].init("fx\\CPU resource shortfall.wav", 0x80);
+    InterfaceSpokenMessages[25].init("fx\\CPU prod complete.wav", 0x80);
+    InterfaceSpokenMessages[26].init("fx\\CPU max population.wav", 0x80);
+    InterfaceSpokenMessages[27].init("fx\\CPU new orders.wav", 0x80);
+    InterfaceSpokenMessages[28].init("fx\\CPU drone riots.wav", 0x80);
+    InterfaceSpokenMessages[29].init("fx\\CPU drone riots over.wav", 0x80);
+    InterfaceSpokenMessages[30].init("fx\\CPU golden age begun.wav", 0x80);
+    InterfaceSpokenMessages[32].init("fx\\CPU request confirmation.wav", 0x80);
+    InterfaceSpokenMessages[33].init("fx\\CPU time up.wav", 0x80);
+    InterfaceSpokenMessages[34].init("fx\\CPU units engaged.wav", 0x80);
+    InterfaceSpokenMessages[35].init("fx\\CPU are you certain1.wav", 0x80);
+    InterfaceSpokenMessages[36].init("fx\\CPU project initiated.wav", 0x80);
+    InterfaceSpokenMessages[37].init("fx\\CPU project complete.wav", 0x80);
+    InterfaceSpokenMessages[38].init("fx\\CPU enemy project initiated.wav", 0x80);
+    InterfaceSpokenMessages[39].init("fx\\CPU unit lost.wav", 0x80);
+    InterfaceSpokenMessages[40].init("fx\\CPU nutrient resources.wav", 0x80);
+    InterfaceSpokenMessages[42].init("fx\\CPU mineral resources.wav", 0x80);
+    InterfaceSpokenMessages[41].init("fx\\CPU energy resources.wav", 0x80);
+    InterfaceSpokenMessages[43].init("fx\\CPU please don't go.wav", 0x80);
+    InterfaceSpokenMessages[44].init("fx\\CPU review your options.wav", 0x80);
     for (int index = 0; index < 45; ++index) {
         WaveOutput.add_to_group(0, &InterfaceSpokenMessages[index]);
     }
-    g_ALPHAMENU_WAVE.Wave::load("fx\\amenu2.wav", 0x11);
+    g_ALPHAMENU_WAVE.load("fx\\amenu2.wav", 0x11);
     WaveOutput.add_to_group(1, &g_ALPHAMENU_WAVE);
-    g_ALPHAMENU_WAVE.Sound::set_pan(-32);
-    g_ALPHAMENU_WAVE.Wave::set_volume(0x64);
-    VehScootWave.Wave::load("fx\\scoot.wav", 0x11);
+    g_ALPHAMENU_WAVE.set_pan(-32);
+    g_ALPHAMENU_WAVE.set_volume(0x64);
+    VehScootWave.load("fx\\scoot.wav", 0x11);
     WaveOutput.add_to_group(1, &VehScootWave);
-    gMouseWave.Wave::load("fx\\passover.wav", 0x11);
-    gMouseWave.Wave::set_volume(0x3C);
+    gMouseWave.load("fx\\passover.wav", 0x11);
+    gMouseWave.set_volume(0x3C);
     WaveOutput.add_to_group(1, &gMouseWave);
-    gMenuShownWave.Wave::load("fx\\menu up.wav", 0x10);
+    gMenuShownWave.load("fx\\menu up.wav", 0x10);
     WaveOutput.add_to_group(1, &gMenuShownWave);
-    gMenuShownWave.Wave::set_pitch(0xC8);
-    gMenuShownWave.Wave::set_volume(0x2D);
-    gSoundPulldownClosing.Wave::load("fx\\menu down.wav", 0x10);
+    gMenuShownWave.set_pitch(0xC8);
+    gMenuShownWave.set_volume(0x2D);
+    gSoundPulldownClosing.load("fx\\menu down.wav", 0x10);
     WaveOutput.add_to_group(1, &gSoundPulldownClosing);
-    gSoundPulldownClosing.Wave::set_volume(0x64);
-    gSoundPulldownClosing.Wave::set_pitch(0x12C);
+    gSoundPulldownClosing.set_volume(0x64);
+    gSoundPulldownClosing.set_pitch(0x12C);
 }
 
 /*

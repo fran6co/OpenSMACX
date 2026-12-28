@@ -189,7 +189,7 @@ void __cdecl treaty_on(int faction_id, int faction_id_with, int treaty) {
     PlayersData[faction_id_with].diplo_treaties[faction_id] |= treaty;
     if ((faction_id == local_faction || faction_id_with == local_faction)
         && (treaty & 0x1f) && MultiWindow.panel_open()) {
-        MultiWindow.GraphicWin::redraw();
+        MultiWindow.redraw();
     }
 }
 

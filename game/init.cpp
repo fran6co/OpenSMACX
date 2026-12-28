@@ -2412,7 +2412,7 @@ Popup ConfigFactionPreview;
 // RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG67751 0x005898A0
 void __cdecl thumb_routine(int faction) {
     if (ExpansionEnabled) {
-        PickWinGlobal.GraphicWin::redraw();
+        PickWinGlobal.redraw();
 // RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG67745 0x005898A0
         if (strcmp(Players[faction].filename, "JENN282") == 0) {
             ConfigFactionPreview.close();
@@ -2433,12 +2433,12 @@ void __cdecl thumb_routine(int faction) {
     Sprite *const diplomacy = &FactionsImagesTable[faction].diplomacy;
     ConfigFactionPreview.set_caller_picture(ConfigFactionPreview.picture_enabled()
         ? 0 : diplomacy);
-    ConfigFactionPreview.dialogs().SpriteBox::sprite(diplomacy, 0, 0);
-    ConfigFactionPreview.Win::set_caption(Players[faction].formal_name_faction);
+    ConfigFactionPreview.dialogs().sprite(diplomacy, 0, 0);
+    ConfigFactionPreview.set_caption(Players[faction].formal_name_faction);
     ConfigFactionPreview.set_string_font(PopupMenuTypeface, PopupBoxMenuBoldFont, PopupMenuItalicFont, 0);
     PopupModalActive = 1;
     ConfigFactionPreview.set_loc(5, 0x136);
-    ConfigFactionPreview.BasePop::exec(0, 0);
+    ConfigFactionPreview.exec(0, 0);
     PopupModalActive = 0;
 }
 
@@ -4040,11 +4040,11 @@ int __cdecl desktop_init(int fresh) {
         draw_map(1);
     }
 
-    MainInterfaceGlobal.Win::show(0);
-    ConsoleGlobal.Win::show(0);
+    MainInterfaceGlobal.show(0);
+    ConsoleGlobal.show(0);
     if (IsMultiplayerPBEM) {
-        ConsoleGlobal.cover_window_.GraphicWin::fill(0);
-        ConsoleGlobal.cover_window_.Win::show(0);
+        ConsoleGlobal.cover_window_.fill(0);
+        ConsoleGlobal.cover_window_.show(0);
     }
     do_all_non_input();
     close_opening();
@@ -4081,11 +4081,11 @@ void __cdecl desktop_close() {
     TutWinBaseWindow.close();
     mapwin_system_shutdown();
     ConsoleStatusWin.close();
-    WorldClimateWorldWin.GraphicWin::close();
+    WorldClimateWorldWin.close();
     // The MultiWin object's GraphicWin front - the image closes that base
     // directly (`call 0x5d4e40` on `mov ecx, 0x7fd648`).
-    MultiWindow.GraphicWin::close();
-    MainInterfaceGlobal.Win::hide();
+    MultiWindow.close();
+    MainInterfaceGlobal.hide();
 }
 
 

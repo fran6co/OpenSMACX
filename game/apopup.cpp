@@ -408,7 +408,7 @@ void Popup::close() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:e32d920c:src/recovered/units/00404920.cpp original identity/spans and historical exact obligation", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x404920 branch/call audit including second external_window_ test at0x404A2E", "source:src/basepop.h dialogs_ and external_window_; src/listbox.h capacity; src/maininterface.h panel_height; src/menu.cpp menu-up Wave owner"], "reason": "Restore Popup show behavior through real BasePop state, Dialog virtual base, Scroll member and qualified Win base operations; historical opaque exact scaffolding is not the product owner."}
 // symbol    ?show@Popup@@UAEXH@Z
 void Popup::show(int requested_mode) {
-    if (Win::is_visible()) {
+    if (is_visible()) {
         return;
     }
 
@@ -419,22 +419,22 @@ void Popup::show(int requested_mode) {
     }
 
     if (external_window_ == 0) {
-        const int main_visible = MainInterfaceGlobal.Win::is_visible();
+        const int main_visible = MainInterfaceGlobal.is_visible();
         if (main_visible != 0
             && (auto_hide_mode == 0 || auto_hide_mode == 5)) {
             // Native reads the top-down DIB's negative biHeight at this+4C8;
             // pixel_height() exposes its positive magnitude instead.
-            const int move_y = Win::screen_height_ - this->Buffer::pixel_height()
+            const int move_y = screen_height_ - this->pixel_height()
                 - MainInterfaceGlobal.field_D7C_;
-            const int move_x = (Win::screen_width_ - this->Buffer::pixel_width()
+            const int move_x = (screen_width_ - this->pixel_width()
                                 + 0x20) / 2;
-            Win::move(move_x, move_y);
+            move(move_x, move_y);
             gMenuShownWave.play();
             slide_show(this, 0);
 
             if (dialogs_.kind_ == 2
-                && dialogs_.Dialog::item_list_.num()
-                       > dialogs_.ListBox::visible_item_capacity()) {
+                && dialogs_.item_list_.num()
+                       > dialogs_.visible_item_capacity()) {
                 scroll_show(this, &scroll_);
             }
 
@@ -445,8 +445,8 @@ void Popup::show(int requested_mode) {
     }
 
     if (external_window_ != 0 && dialogs_.kind_ == 2
-        && dialogs_.Dialog::item_list_.num()
-               > dialogs_.ListBox::visible_item_capacity()) {
+        && dialogs_.item_list_.num()
+               > dialogs_.visible_item_capacity()) {
         scroll_show(this, &scroll_);
     }
     Win::show(requested_mode);
@@ -526,7 +526,7 @@ int Popup::calculate_dimensions() {
         lc28 = 0;
     if (caller_sprite_ != NULL) {
         if (external_window_ == &DiplomacyPopup
-            && Win::screen_width_ == 800) {
+            && screen_width_ == 800) {
             if (dialogs_.kind_ != 8 && dialogs_.get_num_items() > 5) {
                 caller_sprite_ = NULL;
             }
@@ -534,17 +534,17 @@ int Popup::calculate_dimensions() {
             const int width = caller_sprite_->width()
                 * picture_scale_ / picture_divisor_
                 + padding_;
-            int extra_width = dialogs_.Dialog::laid_out_width_;
-            if (extra_width == 0) extra_width = dialogs_.Dialog::requested_width_;
+            int extra_width = dialogs_.laid_out_width_;
+            if (extra_width == 0) extra_width = dialogs_.requested_width_;
             extra_width += width;
             if (PopupModalActive != 0) {
                 extra_width = 700;
-            } else if (Win::screen_width_ == 800) {
+            } else if (screen_width_ == 800) {
                 if (extra_width >= 0x1EE) extra_width = 0x1EE;
-            } else if (extra_width >= Win::screen_width_ - 0x16E) {
-                extra_width = Win::screen_width_ - 0x16E;
+            } else if (extra_width >= screen_width_ - 0x16E) {
+                extra_width = screen_width_ - 0x16E;
             }
-            dialogs_.Dialog::requested_width_ = extra_width;
+            dialogs_.requested_width_ = extra_width;
         }
     }
 
@@ -576,16 +576,16 @@ int Popup::calculate_dimensions() {
 
     if (mode == 1000) return BasePop::calculate_dimensions();
 
-    dialogs_.Dialog::frame_width_ = 0;
-    dialogs_.Dialog::margin_ = 0;
-    if (mode != 5) dialogs_.Dialog::fixed_item_height_ = 0x13;
-    dialogs_.Dialog::cell_spacing_ = 3;
+    dialogs_.frame_width_ = 0;
+    dialogs_.margin_ = 0;
+    if (mode != 5) dialogs_.fixed_item_height_ = 0x13;
+    dialogs_.cell_spacing_ = 3;
     button_height_ = 0x14;
     if (mode != 5) {
         if (dialogs_.kind_ == 1) {
-            dialogs_.Dialog::glyph_width_ = 0x1B;
+            dialogs_.glyph_width_ = 0x1B;
         } else {
-            dialogs_.Dialog::glyph_width_ = 3;
+            dialogs_.glyph_width_ = 3;
         }
     }
 
@@ -594,7 +594,7 @@ int Popup::calculate_dimensions() {
     } else {
         default_margin_top_ = 0x12;
     }
-    const bool interface_visible = MainInterfaceGlobal.Win::is_visible() != 0;
+    const bool interface_visible = MainInterfaceGlobal.is_visible() != 0;
     if (!interface_visible || (mode != 0 && mode != 5)) {
         default_margin_left_ = 10;
         default_margin_right_ = 0xC;
@@ -608,8 +608,8 @@ int Popup::calculate_dimensions() {
     } else {
         default_margin_left_ = 0x21;
         default_margin_right_ = 0x43;
-        default_margin_bottom_ = Win::screen_width_ == 800 ? 0x1E : 0x32;
-        fallback_parent_window_ = static_cast<GraphicWin *>(&ConsoleGlobal);
+        default_margin_bottom_ = screen_width_ == 800 ? 0x1E : 0x32;
+        fallback_parent_window_ = &ConsoleGlobal;
     }
 
     default_button_gap_ = 9;
@@ -625,7 +625,7 @@ int Popup::calculate_dimensions() {
     const int result = BasePop::calculate_dimensions();
     if (result != 0) return result;
 
-    if (external_window_ == NULL && MainInterfaceGlobal.Win::is_visible() != 0
+    if (external_window_ == NULL && MainInterfaceGlobal.is_visible() != 0
         && (mode == 0 || mode == 5)) {
         const int current_height = popup_height_;
         if (current_height < 300) {
@@ -1101,7 +1101,7 @@ int Popup::on_draw_background() {
 
   if (external_window_ == &DiplomacyPopup) {
     GraphicWin *const window = external_window_;
-    Buffer::restore_clip();
+    restore_clip();
     RECT *const diplomacy_rect = window->buffer_working_rect();
     outer = *diplomacy_rect;
     outer.right -= 0x37;
@@ -1148,11 +1148,11 @@ int Popup::on_draw_background() {
     expand_rect(&outer, 3, 3);
     window->box_sprite(&outer, &BoxKinds[3]);
   } else {
-  Buffer::restore_clip();
-  GraphicWin::fill(9);
-  const RECT &working_rect = Buffer::clip_rect();
+  restore_clip();
+  fill(9);
+  const RECT &working_rect = clip_rect();
   outer = working_rect;
-  if (MainInterfaceGlobal.Win::is_visible() && (type == 0 || type == 5)) {
+  if (MainInterfaceGlobal.is_visible() && (type == 0 || type == 5)) {
     outer.left += 0x17;
     outer.right -= 0x37;
     outer.bottom += 5;
@@ -1172,7 +1172,7 @@ int Popup::on_draw_background() {
     if (type == 6 || type == 2) {
       expand_rect(&title, -9, -9);
     }
-    if (MainInterfaceGlobal.Win::is_visible() && (type == 0 || type == 5)) {
+    if (MainInterfaceGlobal.is_visible() && (type == 0 || type == 5)) {
       title.left += 0x1a;
       title.right -= 0x3a;
     } else {
@@ -1217,8 +1217,8 @@ int Popup::on_draw_background() {
   // 0x406181 skips the stores at 0x40619D..0x4061AD; with no anchor,
   // 0x406205 reads the unwritten rectangle. Preserve that original error path.
   if (dialogs_.kind_ != -1) {
-    make_rect(&description, x, y, dialogs_.Dialog::laid_out_width_,
-                             dialogs_.Dialog::laid_out_height_);
+    make_rect(&description, x, y, dialogs_.laid_out_width_,
+                             dialogs_.laid_out_height_);
     if (text_height_ != 0) {
       description.left -= 3;
       description.right += 3;
@@ -1276,7 +1276,7 @@ Scroll *Popup::on_listbox_scroll_create() {
     }
     scroll_normal();
 
-    RECT area = this->Buffer::rect2_;
+    RECT area = this->rect2_;
     area.top += 0xd;
     const int gap = MainInterfaceGlobal.scroll_frame_sprite(0).height();
     const int row_height = MainInterfaceGlobal.scroll_frame_sprite(1).height();
@@ -1285,7 +1285,7 @@ Scroll *Popup::on_listbox_scroll_create() {
     const int top = rows * row_height
                     + MainInterfaceGlobal.scroll_frame_sprite(2).height()
                     + gap - 0xa;
-    const int left = this->Buffer::pixel_width() - 0x2b;
+    const int left = this->pixel_width() - 0x2b;
 
     scroll_.init(left, 0x15, 0x18, top, this, -1, 1);
     scroll_.hide();
@@ -1303,7 +1303,7 @@ Scroll *Popup::on_listbox_scroll_delete(Scroll *scroll) {
     if (auto_hide_value_ / 10000 == 1000) {
         return scroll;
     }
-    if (Win::is_visible()) {
+    if (is_visible()) {
         scroll_hide(this, scroll);
     }
     return 0;

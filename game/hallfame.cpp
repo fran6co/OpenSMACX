@@ -66,8 +66,8 @@ int FameWin::init() {
     origin_x_ = 0x77;
     origin_y_ = 0x50;
     make_rect(&frame_rect_, 0x77, 0x50, window_width_, window_height_);
-    int y = Win::screen_height_ - 0x300;
-    int x = (Win::screen_width_ - 0x400) / 2;
+    int y = screen_height_ - 0x300;
+    int x = (screen_width_ - 0x400) / 2;
     GraphicWin::init(x, y, 0x400, 0x300, "", 0x1000000, 0, 0, 0);
   }
 
@@ -123,7 +123,7 @@ int FameWin::init() {
     flatButtons2_[award].set_report_icons(&sprites_[award][1], &sprites_[award][0],
                             &sprites_[award][0]);
     flatButtons2_[award].set_bubble_text(StringTemp);
-    flatButtons2_[award].Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+    flatButtons2_[award].set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
     flatButtons2_[award].redraw();
     flatButtons2_[award].redraw();
     flatButtons2_[award].hide();
@@ -156,7 +156,7 @@ int FameWin::init() {
                             &FactionsImagesTable[faction].report_logo[0],
                             &FactionsImagesTable[faction].report_logo[0]);
     button.set_bubble_text(StringTemp);
-    button.Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+    button.set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
     button.redraw();
     button.redraw();
     button.hide();
@@ -173,7 +173,7 @@ int FameWin::init() {
                       cell_rect_.right - cell_rect_.left, cell_rect_.bottom - cell_rect_.top, this, 0);
     button.set_border_styles(&BoxKinds[47], &BoxKinds[46],
                                    &BoxKinds[45]);
-    button.Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+    button.set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
     button.redraw();
     button.hide();
   }

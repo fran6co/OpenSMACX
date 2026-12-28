@@ -616,7 +616,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
     synch_bit(x, y, faction);
     draw_tiles(x, y, 2);
     if (veh_count_before != GameDataStateStorage.fields_.vehicle_current_count_) {
-        TutWinBaseWindow.GraphicWin::redraw();
+        TutWinBaseWindow.redraw();
     } else {
         TutWinBaseWindow.check_veh(veh_id);
         TutWinBaseWindow.check_loc(x, y, 2);

@@ -1123,7 +1123,7 @@ Status: Complete
 // established here, and caller coverage is bounded to recovered edges.
 void Scroll::set_pos(int position) {
     if (win_parent_ != NULL) {
-        Win::callback_window_ = win_parent_;
+        callback_window_ = win_parent_;
         if (position < range_minimum_) {
             position_ = range_minimum_;
         } else if (position > range_maximum_) {
@@ -1169,11 +1169,11 @@ void Scroll::on_mouse_move(int x, int y) {
     if (win_parent_ == NULL) {
         return;
     }
-    Win *active = Win::pointer_owner1_;
+    Win *active = pointer_owner1_;
     if (active == NULL) {
-        active = Win::pointer_owner2_;
+        active = pointer_owner2_;
     }
-    if (active != this || Win::sizing_flag_ == 0) {
+    if (active != this || sizing_flag_ == 0) {
         return;
     }
 
@@ -1256,7 +1256,7 @@ void Scroll::on_mouse_move(int x, int y) {
         }
     }
 
-    Win::callback_window_ = win_parent_;
+    callback_window_ = win_parent_;
     if (saved_position != position_) {
         if (range_reversed_ == 0U) {
             win_parent_->on_scrolling(scroll_id_, position_);
@@ -1350,7 +1350,7 @@ void Scroll::on_mousewheel_down(int delta) {
     if (parent == NULL) {
         return;
     }
-    Win::callback_window_ = parent;
+    callback_window_ = parent;
 
     const int next = position_ + 1;
     if (next > range_maximum_) {
@@ -1391,7 +1391,7 @@ void Scroll::on_mousewheel_up(int delta) {
     if (parent == NULL) {
         return;
     }
-    Win::callback_window_ = parent;
+    callback_window_ = parent;
 
     const int next = position_ - 1;
     if (next < range_minimum_) {
@@ -1476,7 +1476,7 @@ int Scroll::on_key_click(int, int key) {
     }
 
     {
-        Win::callback_window_ = win_parent_;
+        callback_window_ = win_parent_;
         handled = 1;
         // Native606625 chooses the mapping branch before the virtual callback;
         // 606655/60668B reload its values afterward without retesting reversal.
@@ -1524,7 +1524,7 @@ void Scroll::on_redraw() {
 
     if (border_color_ != -1) {
         const int color = static_cast<unsigned char>(border_color_);
-        Buffer::box(&rect2_, color, color);
+        box(&rect2_, color, color);
     }
 
     RECT thumb;
@@ -1532,7 +1532,7 @@ void Scroll::on_redraw() {
     fill(&thumb, track_color_);
 
     if (track_sprite_ != NULL) {
-        Buffer::tile(track_sprite_, 0, 0, 0, 0,
+        tile(track_sprite_, 0, 0, 0, 0,
                      pixel_width(), pixel_height());
     }
 
@@ -1551,7 +1551,7 @@ void Scroll::on_redraw() {
     // Native6067F2/6067FC and60684B use signed comparisons. The stored
     // word can retain a negative set_bevel_thickness(int) bit pattern.
     for (int layer = 0; layer < static_cast<LONG>(bevel_thickness_); ++layer) {
-        Buffer::box(&thumb, bevel_upper_, bevel_lower_);
+        box(&thumb, bevel_upper_, bevel_lower_);
         ++thumb.left;
         --thumb.right;
         ++thumb.top;
@@ -1612,7 +1612,7 @@ int Scroll::on_button_pressed(int button_id) {
                 break;
             }
 
-            Win::callback_window_ = win_parent_;
+            callback_window_ = win_parent_;
             if (old_position != position_) {
                 if (range_reversed_ == 0U) {
                     win_parent_->on_scrolling(scroll_id_, position_);
@@ -1654,7 +1654,7 @@ void Scroll::on_button_clicked(int button_id) {
     }
 
     last_step_time_ = 0;
-    Win::callback_window_ = parent;
+    callback_window_ = parent;
     ListBoxGlobalDDC = 0;
 
     switch (button_id) {

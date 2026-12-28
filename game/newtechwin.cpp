@@ -428,10 +428,10 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
             rect_width(&boxes[box_index]), rect_height(&boxes[box_index]),
             this, 0, -1);
         StringBox &box = stringBoxes_[box_index];
-        box.Buffer::set_font(find_font(0xe, 0), find_font(0xe, 1),
+        box.set_font(find_font(0xe, 0), find_font(0xe, 1),
                              find_font(0xe, 2),
                              find_font(0xe, IsMultiplayerNet != 0 ? 2 : 3));
-        box.Buffer::set_text_color(0xe1, -1, 1, 1);
+        box.set_text_color(0xe1, -1, 1, 1);
         CurrentTechnologyBoxIndex = box_index;
         help_tech_info(info, technology_id_,
                        ConsoleGlobal.faction_id_, box_index);
@@ -442,9 +442,9 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     expand_rect(&rect, -3, -3);
     stringBox2_.init(rect.left, rect.top, rect.right - rect.left,
                      rect.bottom - rect.top, this, 0, -1);
-    stringBox2_.Buffer::set_font(find_font(0xc, 0), find_font(0xc, 1),
+    stringBox2_.set_font(find_font(0xc, 0), find_font(0xc, 1),
                                  find_font(0xc, 2), 0);
-    stringBox2_.Buffer::set_text_color(0x98, -1, 1, 1);
+    stringBox2_.set_text_color(0x98, -1, 1, 1);
     clear();
     says("TECH");
     say_num(technology_id_);
@@ -460,7 +460,7 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     FlatButton &ok_button = flatButtons_[0];
     ok_button.set_border_styles(&BoxKinds[27], &BoxKinds[28],
                                 &BoxKinds[29]);
-    ok_button.Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
+    ok_button.set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
     ok_button.redraw();
     ok_button.redraw();
 

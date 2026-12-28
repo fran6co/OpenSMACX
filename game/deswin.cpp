@@ -247,26 +247,26 @@ int SelectPartWin::draw_chassis(int part_index, RECT *cell, int is_selected) {
         caviar_.render(this, (cell->right + cell->left) / 2,
                        (cell->bottom + cell->top) / 2, 6);
 
-        Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
+        set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
         RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
         clear();
         strcat(StringTemp, table_text(Chassis[slot].offsv_1_name));
         CharUpperA(StringTemp);
-        Buffer::wrap_cent(&font1_, StringTemp, &rect);
+        wrap_cent(&font1_, StringTemp, &rect);
 
-        Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+        set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
         rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         clear();
         says(table_text(Triad[Chassis[slot].triad]));
-        Buffer::set_font(&font1_, 0, 0, 0);
-        Buffer::write_l(StringTemp, &rect);
+        set_font(&font1_, 0, 0, 0);
+        write_l(StringTemp, &rect);
 
         clear();
         say_num(Chassis[slot].speed);
-        Buffer::set_font(&font2_, 0, 0, 0);
-        Buffer::write_right_l(StringTemp, &rect);
+        set_font(&font2_, 0, 0, 0);
+        write_right_l(StringTemp, &rect);
     }
     return !has_tech_failed;
 }
@@ -382,16 +382,16 @@ int SelectPartWin::draw_weapon(int part_index, RECT *cell, int is_selected) {
         caviar_.render(this, (cell->right + cell->left) / 2,
                        (cell->bottom + cell->top) / 2, 6);
 
-        Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
+        set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
         RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
         clear();
         says(table_text(Weapon[slot].name));
-        Buffer::set_font(&font1_, 0, 0, 0);
+        set_font(&font1_, 0, 0, 0);
         CharUpperA(StringTemp);
-        Buffer::wrap_cent(StringTemp, &rect);
+        wrap_cent(StringTemp, &rect);
 
-        Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+        set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
         rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         int mode = Weapon[slot].mode;
@@ -399,9 +399,9 @@ int SelectPartWin::draw_weapon(int part_index, RECT *cell, int is_selected) {
         says(StringTable.get(
             mode < 3 ? Labels.strings_ptr[0x204 / 4]
                      : Labels.strings_ptr[0x200 / 4]));
-        Buffer::write_l(StringTemp, &rect);
+        write_l(StringTemp, &rect);
 
-        Buffer::set_font(&font2_, 0, 0, 0);
+        set_font(&font2_, 0, 0, 0);
         clear();
         if (Weapon[slot].offense_rating == -1) {
             say_label(0x310 / 4);
@@ -412,7 +412,7 @@ int SelectPartWin::draw_weapon(int part_index, RECT *cell, int is_selected) {
                   num_buf, 10);
             says(num_buf);
         }
-        Buffer::write_right_l(StringTemp, &rect);
+        write_right_l(StringTemp, &rect);
     }
     return !has_tech_failed;
 }
@@ -489,23 +489,23 @@ int SelectPartWin::draw_armor(int part_index, RECT *cell, int is_selected) {
             }
         }
 
-        Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
+        set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
         RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
-        Buffer::set_font(&font1_, 0, 0, 0);
+        set_font(&font1_, 0, 0, 0);
         clear();
         strcat(StringTemp, table_text(Armor[slot].name));
         CharUpperA(StringTemp);
-        Buffer::wrap_cent(StringTemp, &rect);
+        wrap_cent(StringTemp, &rect);
 
-        Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+        set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
         rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         clear();
         if (Armor[slot].mode < 3) {
             say_label(0x1F8 / 4);
         }
-        Buffer::write_l(StringTemp, &rect);
+        write_l(StringTemp, &rect);
 
         clear();
         if (Armor[slot].defense_rating < 0) {
@@ -513,8 +513,8 @@ int SelectPartWin::draw_armor(int part_index, RECT *cell, int is_selected) {
         } else {
             say_num(Armor[slot].defense_rating);
         }
-        Buffer::set_font(&font2_, 0, 0, 0);
-        Buffer::write_right_l(StringTemp, &rect);
+        set_font(&font2_, 0, 0, 0);
+        write_right_l(StringTemp, &rect);
     }
     return !has_tech_failed;
 }
@@ -577,26 +577,26 @@ int SelectPartWin::draw_reactor(int part_index, RECT *cell, int is_selected) {
         caviar_.render(this, (cell->right + cell->left) / 2,
                        (cell->bottom + cell->top) / 2, 6);
 
-        Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
+        set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
         RECT rect = *cell;
         rect.bottom = rect.top + font_line_advance(font1_);
-        Buffer::set_font(&font1_, 0, 0, 0);
+        set_font(&font1_, 0, 0, 0);
         clear();
         says(table_text(Reactor[slot - 1].name));
         CharUpperA(StringTemp);
-        Buffer::wrap_cent(StringTemp, &rect);
+        wrap_cent(StringTemp, &rect);
 
-        Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+        set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
         rect = *cell;
         rect.top = rect.bottom - font_line_advance(font1_);
         clear();
         say_label(0x1E4 / 4);
-        Buffer::write_l(StringTemp, &rect);
+        write_l(StringTemp, &rect);
 
-        Buffer::set_font(&font2_, 0, 0, 0);
+        set_font(&font2_, 0, 0, 0);
         clear();
         say_num(slot);
-        Buffer::write_right_l(StringTemp, &rect);
+        write_right_l(StringTemp, &rect);
     }
     return !has_tech_failed;
 }
@@ -857,13 +857,13 @@ int SelectPartWin::draw_part(int part_index, int is_selected) {
         rect.right = x + 128;
         rect.bottom = top + 91;
         if (part_index >= part_count_) {
-            Buffer::tile(&TutWinBaseWindow.sprite6_, rect.left, rect.top,
+            tile(&TutWinBaseWindow.sprite6_, rect.left, rect.top,
                          rect.left, rect.top, rect.right - rect.left,
                          rect.bottom - rect.top);
             return 1;
         }
-        Buffer::set_clip(&rect);
-        Buffer::box_sprite(&rect, &BoxKinds[is_selected ? 2 : 0]);
+        set_clip(&rect);
+        box_sprite(&rect, &BoxKinds[is_selected ? 2 : 0]);
         expand_rect(&rect, -3, -3);
         int result;  // left uninitialised for an unknown part_kind_, as in the image
         switch (part_kind_) {
@@ -880,7 +880,7 @@ int SelectPartWin::draw_part(int part_index, int is_selected) {
                 result = draw_reactor(part_index, &rect, is_selected);
                 break;
         }
-        Buffer::restore_clip();
+        restore_clip();
         return result;
     }
     return 1;
@@ -1237,22 +1237,22 @@ void DesignWin::store_preview() {
 void DesignWin::draw_info() {
     Font font;
     RECT panel = info_panel_rect_;
-    MainInterfaceGlobal.Buffer::set_clip(&panel);
+    MainInterfaceGlobal.set_clip(&panel);
     font.init(DefaultFontFace, 0x12, 1);
 
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[3]);
     expand_rect(&panel, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[0]);
     expand_rect(&panel, -3, -3);
 
-    MainInterfaceGlobal.Buffer::set_text_color(0xE0, -1, 1, 1);
-    MainInterfaceGlobal.Buffer::set_font(&font, 0, 0, 0);
+    MainInterfaceGlobal.set_text_color(0xE0, -1, 1, 1);
+    MainInterfaceGlobal.set_font(&font, 0, 0, 0);
 
     RECT text = panel;
     text.bottom = text.top + font_line_advance(font);
     clear();
     say_label(0xE4C / 4);
-    MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &text);
+    MainInterfaceGlobal.write_cent_l(StringTemp, &text);
 
     clear();
     if (protoID_ < 0x40) {
@@ -1317,12 +1317,12 @@ void DesignWin::draw_info() {
     }
 
     int shift = panel.bottom - panel.top
-        - MainInterfaceGlobal.Buffer::wrap_height(StringTemp, text.right - text.left);
+        - MainInterfaceGlobal.wrap_height(StringTemp, text.right - text.left);
     text.top += shift;
     text.bottom += shift;
-    MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &text);
+    MainInterfaceGlobal.wrap_cent(StringTemp, &text);
     MainInterfaceGlobal.soft_update(&info_panel_rect_);
-    MainInterfaceGlobal.Buffer::restore_clip();
+    MainInterfaceGlobal.restore_clip();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1332,7 +1332,7 @@ void DesignWin::draw_chassis(int redraw) {
     (void)redraw;
     int width;
     RECT area = component_panel_rects_[component_panel_chassis];
-    Buffer::set_clip(&area);
+    set_clip(&area);
     buffer_.copy(this, &area);
 
     RECT title = area;
@@ -1341,9 +1341,9 @@ void DesignWin::draw_chassis(int redraw) {
     clear();
     say_label(0x140 / 4);
     CharUpperA(StringTemp);
-    Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
+    set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
-        Buffer::write_cent_l(&font2_, StringTemp, &title,
+        write_cent_l(&font2_, StringTemp, &title,
                              static_cast<int>(strlen(StringTemp)));
     }
 
@@ -1355,10 +1355,10 @@ void DesignWin::draw_chassis(int redraw) {
     caviar_.render(this, (area.left + area.right) / 2,
                    (area.bottom + area.top) / 2, 2);
 
-    Buffer::set_font(&font1_, 0, 0, 0);
+    set_font(&font1_, 0, 0, 0);
     area.top = area.bottom;
     area.bottom = area.top + font1_.pixel_height();
-    Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
+    set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     clear();
     says(table_text(Chassis[protoChassisType_].offsv_1_name));
     CharUpperA(StringTemp);
@@ -1367,24 +1367,24 @@ void DesignWin::draw_chassis(int redraw) {
         int advance = -font_line_advance(font1_);
         area.top += advance;
         area.bottom += advance;
-        Buffer::wrap_cent(StringTemp, &area);
+        wrap_cent(StringTemp, &area);
         advance = font_line_advance(font1_);
         area.top += advance;
         area.bottom += advance;
     } else {
-        Buffer::write_cent_l(StringTemp, &area);
+        write_cent_l(StringTemp, &area);
     }
 
     const int advance = font1_.pixel_height() + 3;
     area.top += advance;
     area.bottom += advance;
-    Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+    set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     clear();
     says(table_text(Triad[Chassis[protoChassisType_].triad]));
     space();
     char number[80];
     say_num(Chassis[protoChassisType_].speed);
-    Buffer::write_cent_l(StringTemp, &area);
+    write_cent_l(StringTemp, &area);
 }
 
 // The image's shared design-window auto-build latch at 0x00733974. The
@@ -1401,7 +1401,7 @@ void DesignWin::draw_weapon(int redraw) {
     (void)redraw;
     int width;
     RECT area = component_panel_rects_[component_panel_weapon];
-    Buffer::set_clip(&area);
+    set_clip(&area);
     buffer_.copy(this, &area);
 
     RECT title = area;
@@ -1411,9 +1411,9 @@ void DesignWin::draw_weapon(int redraw) {
     says(StringTable.get(Weapon[protoWeaponType_].offense_rating
         ? Labels.strings_ptr[0x204 / 4] : Labels.strings_ptr[0x200 / 4]));
     CharUpperA(StringTemp);
-    Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
+    set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
-        Buffer::write_cent_l(&font2_, StringTemp, &title,
+        write_cent_l(&font2_, StringTemp, &title,
                              static_cast<int>(strlen(StringTemp)));
     }
 
@@ -1439,10 +1439,10 @@ void DesignWin::draw_weapon(int redraw) {
     caviar_.set_scene_rotation(0.5233333706855774f, 0.0f, 0.0f);
     caviar_.render(this, center_x, center_y, 6);
 
-    Buffer::set_font(&font1_, 0, 0, 0);
+    set_font(&font1_, 0, 0, 0);
     area.top = area.bottom;
     area.bottom = area.top + font1_.pixel_height();
-    Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
+    set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     clear();
     says(table_text(Weapon[protoWeaponType_].name));
     CharUpperA(StringTemp);
@@ -1451,18 +1451,18 @@ void DesignWin::draw_weapon(int redraw) {
         int advance = -font_line_advance(font1_);
         area.top += advance;
         area.bottom += advance;
-        Buffer::wrap_cent(StringTemp, &area);
+        wrap_cent(StringTemp, &area);
         advance = font_line_advance(font1_);
         area.top += advance;
         area.bottom += advance;
     } else {
-        Buffer::write_cent_l(StringTemp, &area);
+        write_cent_l(StringTemp, &area);
     }
 
     const int advance = font1_.pixel_height() + 3;
     area.top += advance;
     area.bottom += advance;
-    Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+    set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     int mode = Weapon[protoWeaponType_].mode;
     clear();
     char number[80];
@@ -1481,7 +1481,7 @@ void DesignWin::draw_weapon(int redraw) {
             say_num(Weapon[protoWeaponType_].offense_rating);
         }
     }
-    Buffer::write_cent_l(StringTemp, &area);
+    write_cent_l(StringTemp, &area);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1491,7 +1491,7 @@ void DesignWin::draw_armor(int redraw) {
     (void)redraw;
     int width;
     RECT area = component_panel_rects_[component_panel_armor];
-    Buffer::set_clip(&area);
+    set_clip(&area);
     buffer_.copy(this, &area);
 
     RECT title = area;
@@ -1500,9 +1500,9 @@ void DesignWin::draw_armor(int redraw) {
     ::clear();
     say_label(0x1F8 / 4);
     CharUpperA(StringTemp);
-    Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
+    set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
-        Buffer::write_cent_l(&font2_, StringTemp, &title,
+        write_cent_l(&font2_, StringTemp, &title,
                              static_cast<int>(strlen(StringTemp)));
     }
 
@@ -1522,10 +1522,10 @@ void DesignWin::draw_armor(int redraw) {
         }
     }
 
-    Buffer::set_font(&font1_, 0, 0, 0);
+    set_font(&font1_, 0, 0, 0);
     area.top = area.bottom;
     area.bottom = area.top + font1_.pixel_height();
-    Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
+    set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     ::clear();
     says(table_text(protoArmorType_
         ? Armor[protoArmorType_].name : Labels.strings_ptr[0x64 / 4]));
@@ -1535,18 +1535,18 @@ void DesignWin::draw_armor(int redraw) {
         int advance = -font_line_advance(font1_);
         area.top += advance;
         area.bottom += advance;
-        Buffer::wrap_cent(StringTemp, &area);
+        wrap_cent(StringTemp, &area);
         advance = font_line_advance(font1_);
         area.top += advance;
         area.bottom += advance;
     } else {
-        Buffer::write_cent_l(StringTemp, &area);
+        write_cent_l(StringTemp, &area);
     }
 
     const int advance = font1_.pixel_height() + 3;
     area.top += advance;
     area.bottom += advance;
-    Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+    set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     if (Armor[protoArmorType_].mode < 3) {
         ::clear();
         say_label(0xA6C / 4);
@@ -1556,7 +1556,7 @@ void DesignWin::draw_armor(int redraw) {
         } else {
             say_num(Armor[protoArmorType_].defense_rating);
         }
-        Buffer::write_cent_l(StringTemp, &area);
+        write_cent_l(StringTemp, &area);
     }
 }
 
@@ -1566,7 +1566,7 @@ void DesignWin::draw_armor(int redraw) {
 void DesignWin::draw_reactor(int redraw) {
     (void)redraw;
     RECT area = component_panel_rects_[component_panel_reactor];
-    Buffer::set_clip(&area);
+    set_clip(&area);
     buffer_.copy(this, &area);
 
     RECT title = area;
@@ -1575,13 +1575,13 @@ void DesignWin::draw_reactor(int redraw) {
     clear();
     say_label(0x13C / 4);
     CharUpperA(StringTemp);
-    Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
+    set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
-        Buffer::write_cent_l(&font2_, StringTemp, &title,
+        write_cent_l(&font2_, StringTemp, &title,
                              static_cast<int>(strlen(StringTemp)));
     }
 
-    Buffer::set_font(&font1_, 0, 0, 0);
+    set_font(&font1_, 0, 0, 0);
     clear();
     if (protoAbilityFlags_ & 0x8000) {
         say_label(0x584 / 4);
@@ -1590,7 +1590,7 @@ void DesignWin::draw_reactor(int redraw) {
     says(table_text(Reactor[protoReactorType_ - 1].name));
     CharUpperA(StringTemp);
     // stand-in: operand order flips the render midpoint's left/right loads.
-    int height = Buffer::wrap_height(StringTemp, -area.left + area.right);
+    int height = wrap_height(StringTemp, -area.left + area.right);
     area.bottom = area.bottom - 5 - height - font1_.pixel_height();
 
     caviar_.reset_objects();
@@ -1603,14 +1603,14 @@ void DesignWin::draw_reactor(int redraw) {
     area.top = area.bottom;
     area.bottom = area.top + font1_.pixel_height();
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-    area.top = Buffer::wrap_cent(StringTemp, &area);
+    area.top = wrap_cent(StringTemp, &area);
     area.bottom = area.top + font1_.pixel_height();
-    Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+    set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     clear();
     say_label(0x1E4 / 4);
     space();
     say_num(protoReactorType_);
-    Buffer::write_cent_l(StringTemp, &area);
+    write_cent_l(StringTemp, &area);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1619,7 +1619,7 @@ void DesignWin::draw_reactor(int redraw) {
 void DesignWin::draw_special_1(int redraw) {
     (void)redraw;
     RECT area = component_panel_rects_[component_panel_special_one];
-    Buffer::set_clip(&area);
+    set_clip(&area);
     buffer_.copy(this, &area);
 
     RECT title = area;
@@ -1633,19 +1633,19 @@ void DesignWin::draw_special_1(int redraw) {
 // RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63872 0x00435B30
     says("1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
-    Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
-    area.top = Buffer::wrap_cent(&font2_, StringTemp, &title);
-    Buffer::set_font(&font1_, 0, 0, 0);
-    Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+    set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
+    area.top = wrap_cent(&font2_, StringTemp, &title);
+    set_font(&font1_, 0, 0, 0);
+    set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
 
     if (protoAbilityIDs_[0] < 0) {
         clear();
         say_label(0x64 / 4);
-        Buffer::write_cent_l(StringTemp, &area);
+        write_cent_l(StringTemp, &area);
         return;
     }
 
-    Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
+    set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     clear();
     says("{");
     says(table_text(Ability[protoAbilityIDs_[0]].name));
@@ -1653,8 +1653,8 @@ void DesignWin::draw_special_1(int redraw) {
     space();
     says("}");
     says(table_text(Ability[protoAbilityIDs_[0]].description));
-    area.top = area.bottom - Buffer::wrap_height(StringTemp, area.right - area.left);
-    Buffer::wrap_cent(StringTemp, &area);
+    area.top = area.bottom - wrap_height(StringTemp, area.right - area.left);
+    wrap_cent(StringTemp, &area);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1663,7 +1663,7 @@ void DesignWin::draw_special_1(int redraw) {
 void DesignWin::draw_special_2(int redraw) {
     (void)redraw;
     RECT area = component_panel_rects_[component_panel_special_two];
-    Buffer::set_clip(&area);
+    set_clip(&area);
     buffer_.copy(this, &area);
 
     RECT title = area;
@@ -1677,19 +1677,19 @@ void DesignWin::draw_special_2(int redraw) {
 // RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63883 0x00435DE0
     says("2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
-    Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
-    area.top = Buffer::wrap_cent(&font2_, StringTemp, &title);
-    Buffer::set_font(&font1_, 0, 0, 0);
-    Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
+    set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
+    area.top = wrap_cent(&font2_, StringTemp, &title);
+    set_font(&font1_, 0, 0, 0);
+    set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
 
     if (protoAbilityIDs_[1] < 0) {
         clear();
         say_label(0x64 / 4);
-        Buffer::write_cent_l(StringTemp, &area);
+        write_cent_l(StringTemp, &area);
         return;
     }
 
-    Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
+    set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
     clear();
     says("{");
     says(table_text(Ability[protoAbilityIDs_[1]].name));
@@ -1697,8 +1697,8 @@ void DesignWin::draw_special_2(int redraw) {
     space();
     says("}");
     says(table_text(Ability[protoAbilityIDs_[1]].description));
-    area.top = area.bottom - Buffer::wrap_height(StringTemp, area.right - area.left);
-    Buffer::wrap_cent(StringTemp, &area);
+    area.top = area.bottom - wrap_height(StringTemp, area.right - area.left);
+    wrap_cent(StringTemp, &area);
 }
 
 // The image inlines a null test of the text before strlen at each of these
@@ -1718,7 +1718,7 @@ void DesignWin::draw_vehicle(int redraw) {
     int n;
 
     src = vehicle_panel_rect_;
-    Buffer::set_clip(&src);
+    set_clip(&src);
     buffer_.copy(this, &src);           // neg/sbb/and: null-checked Buffer* of this
 
     ++anim_tick_;
@@ -1759,8 +1759,8 @@ void DesignWin::draw_vehicle(int redraw) {
     }
 
     // 0x43636b
-    Buffer::set_font(&font3_, 0, 0, 0);
-    Buffer::set_text_color(TextColourTable[140], TextColourTable[141], 1, 1);
+    set_font(&font3_, 0, 0, 0);
+    set_text_color(TextColourTable[140], TextColourTable[141], 1, 1);
     dest = src;                                           // all four stores kept
     dest.bottom = dest.top + font_line_advance(font3_);
     n = font_line_advance(font3_) * 2;                    // add eax,eax
@@ -1787,7 +1787,7 @@ void DesignWin::draw_vehicle(int redraw) {
     CharUpperA(StringTemp);
     // Mac twin: only src.top takes the result, then a whole `dest = src`
     // copy (the image's dest.top store carries the same value).
-    src.top = Buffer::wrap_cent(StringTemp, &dest);
+    src.top = wrap_cent(StringTemp, &dest);
     store_preview();
     dest = src;
     dest.top = dest.bottom - font_line_advance(font3_);
@@ -1810,21 +1810,21 @@ void DesignWin::draw_vehicle(int redraw) {
     }
     space();                              // 0x682820
     says(ability_names);
-    Buffer::write_cent_l(StringTemp, &dest);              // inline null-check wrapper
+    write_cent_l(StringTemp, &dest);              // inline null-check wrapper
     stats_rect_ = dest;                                   // lea ecx,[esi+0xb3c] struct copy
 
     if (Weapon[protoWeaponType_].mode == 7) {
         n = font_line_advance(font3_) * 3 / 2;
         dest.top += n;                                    // Mac order: top, bottom
         dest.bottom += n;
-        Buffer::set_font(&font2_, 0, 0, 0);
+        set_font(&font2_, 0, 0, 0);
         clear();
         say_label(0x360 / 4);
         say_colon();                         // 0x682e94
         const int capacity = transport_val(protoChassisType_, protoAbilityFlags_,
                                            protoReactorType_);
         say_num(capacity);
-        Buffer::write_cent_l(StringTemp, &dest);
+        write_cent_l(StringTemp, &dest);
     }
     // 0x4367e1
     if (Weapon[protoWeaponType_].offense_rating > 1
@@ -1835,13 +1835,13 @@ void DesignWin::draw_vehicle(int redraw) {
         n = font_line_advance(font3_) * 3 / 2;
         dest.top += n;
         dest.bottom += n;
-        Buffer::set_font(&font2_, 0, 0, 0);
+        set_font(&font2_, 0, 0, 0);
         clear();
         says("+");                          // 0x68356c
         say_num(Rules.combat_pct_infantry_vs_base);
         says("% ");                         // 0x683570
         say_label(0x88c / 4);
-        Buffer::write_cent_l(StringTemp, &dest);
+        write_cent_l(StringTemp, &dest);
     }
     // 0x436912
     if (Weapon[protoWeaponType_].offense_rating > 0
@@ -1852,19 +1852,19 @@ void DesignWin::draw_vehicle(int redraw) {
         n = font_line_advance(font3_) * 3 / 2;
         dest.top += n;
         dest.bottom += n;
-        Buffer::set_font(&font2_, 0, 0, 0);
+        set_font(&font2_, 0, 0, 0);
         clear();
         says("+");                          // 0x683574
         say_num(Rules.combat_pct_mobile_open_ground);
         says("% ");                         // 0x683578
         say_label(0x98c / 4);
-        Buffer::write_cent_l(StringTemp, &dest);
+        write_cent_l(StringTemp, &dest);
     }
 
     // 0x436a43
-    Buffer::set_text_color2(TextColourTable[142], TextColourTable[143], 1, 1);
-    Buffer::set_text_color(TextColourTable[144], TextColourTable[145], 1, 1);
-    Buffer::set_font(&font2_, 0, 0, 0);
+    set_text_color2(TextColourTable[142], TextColourTable[143], 1, 1);
+    set_text_color(TextColourTable[144], TextColourTable[145], 1, 1);
+    set_font(&font2_, 0, 0, 0);
     dest = src;                                           // all four stores kept
     dest.bottom = dest.top + font_line_advance(font3_);   // still font3_ (edi)
 
@@ -1893,11 +1893,11 @@ void DesignWin::draw_vehicle(int redraw) {
         && Armor[protoArmorType_].defense_rating > 1
         && Weapon[protoWeaponType_].cost > 1) {
         says("!");                          // 0x683584
-        Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
-        Buffer::set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
+        set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
+        set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
     }
     CharUpperA(StringTemp);
-    Buffer::write_cent_l(StringTemp, &dest);
+    write_cent_l(StringTemp, &dest);
     // 0x436cc6: vehicle_rect_ = dest;  (second half)
     vehicle_rect_ = dest;                                  // 0x436cc6 struct copy
     int adv = font_line_advance(font2_);
@@ -1955,21 +1955,21 @@ void DesignWin::draw_vehicle(int redraw) {
     // the expanded UNK2 (its parameter), as at the name test above.
     if ((VehPrototypes[protoID_].obsolete_factions & (1 << factionID_))  // byte test cl,dl
         && matches_prototype(protoID_)) {
-        Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
-        Buffer::set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
+        set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
+        set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
         if ((static_cast<int>(anim_tick_) / 12) % 3) {        // signed: imul 0x2aaaaaab; sar 1
             clear();
             say_label(0xe40 / 4);
             CharUpperA(StringTemp);
-            Buffer::write_cent_l(&font2_, StringTemp, &dest);         // guarded; tail-merged at 0x4371af
+            write_cent_l(&font2_, StringTemp, &dest);         // guarded; tail-merged at 0x4371af
         }
         // ---- see "src advance" note below
         adv = font_line_advance(font2_);
         src.top += adv;
         src.bottom += adv;
     } else {
-        Buffer::set_text_color(TextColourTable[148], TextColourTable[149], 1, 1);
-        Buffer::set_text_color2(TextColourTable[146], TextColourTable[147], 1, 1);
+        set_text_color(TextColourTable[148], TextColourTable[149], 1, 1);
+        set_text_color2(TextColourTable[146], TextColourTable[147], 1, 1);
         if (custom) {
             // Unnamed proto_cost result: the image forms the product in its
             // edi and loads total_cost afterwards (signed /100, 0x51eb851f).
@@ -1987,11 +1987,11 @@ void DesignWin::draw_vehicle(int redraw) {
                 && Armor[protoArmorType_].defense_rating > 1  // signed (jle)
                 && Weapon[protoWeaponType_].cost > 1) {       // unsigned (jbe)
                 says("!");                      // 0x683590
-                Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
-                Buffer::set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
+                set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
+                set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
             }
             CharUpperA(StringTemp);
-            Buffer::write_cent_l(&font2_, StringTemp, &dest);         // guarded (0x437194..0x4371bd)
+            write_cent_l(&font2_, StringTemp, &dest);         // guarded (0x437194..0x4371bd)
             adv = font_line_advance(font2_);                  // 0x4371c2 (the kept copy)
             src.top += adv;
             src.bottom += adv;
@@ -1999,7 +1999,7 @@ void DesignWin::draw_vehicle(int redraw) {
             clear();
             say_label(0x3a4 / 4);
             CharUpperA(StringTemp);
-            Buffer::write_cent_l(&font2_, StringTemp, &dest);         // guarded; jumps into 0x43719d
+            write_cent_l(&font2_, StringTemp, &dest);         // guarded; jumps into 0x43719d
             adv = font_line_advance(font2_);
             src.top += adv;
             src.bottom += adv;
@@ -2016,17 +2016,17 @@ void DesignWin::draw_vehicle(int redraw) {
     // !custom path (cur code's skip_to_name flag expresses the same thing).
 
     // 0x43723a
-    Buffer::set_text_color2(0xde, -1, 1, 1);
-    Buffer::set_text_color(TextColourTable[150], TextColourTable[151], 1, 1);
+    set_text_color2(0xde, -1, 1, 1);
+    set_text_color(TextColourTable[150], TextColourTable[151], 1, 1);
     int x = src.left + 0x14;                                  // [ebp-0x4]
     adv = font_line_advance(font2_);
     int y = (vehicle_panel_rect_.bottom + vehicle_panel_rect_.top) / 2 - adv * 4;  // edi; member, not src
     CharUpperA(preset_names_[6]);                             // +0x1437e
-    Buffer::write_l(&font2_, preset_names_[6], x, y);                 // guarded (test ebx), 0x5db580
+    write_l(&font2_, preset_names_[6], x, y);                 // guarded (test ebx), 0x5db580
     y += font_line_advance(font2_);
 
-    Buffer::set_text_color2(TextColourTable[152], TextColourTable[153], 1, 1);
-    Buffer::set_text_color(TextColourTable[154], TextColourTable[155], 1, 1);
+    set_text_color2(TextColourTable[152], TextColourTable[153], 1, 1);
+    set_text_color(TextColourTable[154], TextColourTable[155], 1, 1);
     clear();
     if (Weapon[protoWeaponType_].mode < 3) {                  // unsigned (jae)
         says("{");                              // 0x683594
@@ -2040,14 +2040,14 @@ void DesignWin::draw_vehicle(int redraw) {
         } else {
             say_num(Weapon[protoWeaponType_].offense_rating);
         }
-        Buffer::write_l(StringTemp, x, y);                            // guarded; tail -> 0x4374a8
+        write_l(StringTemp, x, y);                            // guarded; tail -> 0x4374a8
     } else {
         says("{");                              // 0x6835a0
         says(preset_names_[14]);                // +0x144e6
         says("}");                              // 0x6835a4
         space();
         say_num(Weapon[protoWeaponType_].cost);
-        Buffer::write_l(StringTemp, x, y);                            // guarded, 0x5dcea0
+        write_l(StringTemp, x, y);                            // guarded, 0x5dcea0
     }
 
     y += font_line_advance(font2_);                           // 0x4374b4
@@ -2062,7 +2062,7 @@ void DesignWin::draw_vehicle(int redraw) {
         } else {
             say_num(Armor[protoArmorType_].defense_rating);
         }
-        Buffer::write_l(StringTemp, x, y);
+        write_l(StringTemp, x, y);
     }
 
     y += font_line_advance(font2_);                           // 0x4375a4
@@ -2076,7 +2076,7 @@ void DesignWin::draw_vehicle(int redraw) {
     space();
     const int speed = speed_proto(PreviewPrototype) / Rules.move_rate_roads;      // idiv [0x949738]
     say_num(speed);
-    Buffer::write_l(StringTemp, x, y);
+    write_l(StringTemp, x, y);
 
     y += font_line_advance(font2_);                           // 0x4376a4
     clear();
@@ -2085,7 +2085,7 @@ void DesignWin::draw_vehicle(int redraw) {
     says("}");                                  // 0x6835bc
     space();
     say_num(protoReactorType_);
-    Buffer::write_l(StringTemp, x, y);
+    write_l(StringTemp, x, y);
 
     y += font_line_advance(font2_);                           // 0x437752
     clear();
@@ -2106,7 +2106,7 @@ void DesignWin::draw_vehicle(int redraw) {
             StringTemp[7] = 0;
         }
     }
-    Buffer::write_l(StringTemp, x, y);
+    write_l(StringTemp, x, y);
 
     y += font_line_advance(font2_);                           // 0x437871
     clear();
@@ -2127,26 +2127,26 @@ void DesignWin::draw_vehicle(int redraw) {
             StringTemp[7] = 0;
         }
     }
-    Buffer::write_l(StringTemp, x, y);
+    write_l(StringTemp, x, y);
 }
 
 // ORIGINAL: 0x004379A0 ?on_redraw@DesignWin@@QAEXXZ 0x004379A0-0x00437B95 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/004379a0.cpp;InterfaceBoxStyles source ownership in src/game.cpp;MainInterface primary_font and working rectangle"], "reason": "Restore the design frame and caption through real screen and embedded Buffer objects, redraw all editor panels, and frame the union of the lower panels."}
 // symbol    ?on_redraw@DesignWin@@UAEXXZ
 void DesignWin::on_redraw() {
-    MainInterfaceGlobal.Buffer::restore_clip();
-    Buffer::restore_clip();
+    MainInterfaceGlobal.restore_clip();
+    restore_clip();
     MainInterfaceGlobal.restore_back(1);
-    MainInterfaceGlobal.Buffer::box_sprite(&frame_rect_, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&frame_rect_, &BoxKinds[3]);
     RECT caption = caption_rect_;
-    MainInterfaceGlobal.Buffer::box_sprite(&caption, &BoxKinds[6]);
+    MainInterfaceGlobal.box_sprite(&caption, &BoxKinds[6]);
     expand_rect(&caption, -3, -3);
     clear();
-    MainInterfaceGlobal.Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
+    MainInterfaceGlobal.set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
     say_label(0xA70 / 4);
-    MainInterfaceGlobal.Buffer::set_text_color(0xF0, -1, 1, 1);
+    MainInterfaceGlobal.set_text_color(0xF0, -1, 1, 1);
     CharUpperA(StringTemp);
-    MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &caption);
+    MainInterfaceGlobal.write_cent_l(StringTemp, &caption);
     check_abil();
     draw_chassis(0);
     draw_weapon(0);
@@ -2158,12 +2158,12 @@ void DesignWin::on_redraw() {
     draw_info();
     draw_stack();
     draw_flash();
-    Buffer::restore_clip();
+    restore_clip();
     UnionRect(&caption, &lower_panel_rows_[lower_panel_cancel],
               &lower_panel_rows_[lower_panel_done]);
     UnionRect(&caption, &caption, &lower_panel_rows_[lower_panel_rename]);
     expand_rect(&caption, 3, 3);
-    Buffer::box_sprite(&caption, &BoxKinds[3]);
+    box_sprite(&caption, &BoxKinds[3]);
 }
 
 // ORIGINAL: 0x00437BA0 ?on_mouse_move@DesignWin@@QAEXHH@Z 0x00437BA0-0x00437BD5 FILE BYTE_EXACT
@@ -2177,8 +2177,8 @@ void DesignWin::on_redraw() {
 // calls     0x005F8500 0x005FAB00
 // Homed from src/recovered/units/00437ba0.cpp.
 void DesignWin::on_mouse_move(int xCoord, int yCoord) {
-    Win::clear_bubble_text();
-    Win::clear_bubble_text();
+    clear_bubble_text();
+    clear_bubble_text();
 
     int position;
     int type;
@@ -3804,7 +3804,7 @@ int DesignWin::init() {
     close();
 
     // Inlined SubInterface::register_iface: field_4_ = 1, SubInterfaceTable[1].
-    SubInterface::register_iface(1);
+    register_iface(1);
 
     font1_.init(DefaultFontFace, 10, 0);
     font1_.height_offset_ = 3;
@@ -3885,12 +3885,12 @@ int DesignWin::init() {
     const int frame_height = 0x258 - MainInterfaceGlobal.field_D7C_;
     buffer_.load_pcx("deswin.pcx", 0, 0x0A, 0xEC);
     GraphicWin::init(0, 0, buffer_.pixel_width(), frame_height, 0x01000000,
-                     static_cast<GraphicWin *>(&ConsoleGlobal));
-    move((Win::screen_width_ - pixel_width() + 0x20) / 2,
-         -pixel_height() - MainInterfaceGlobal.field_D7C_ + Win::screen_height_);
+                     &ConsoleGlobal);
+    move((screen_width_ - pixel_width() + 0x20) / 2,
+         -pixel_height() - MainInterfaceGlobal.field_D7C_ + screen_height_);
     // The source pointer is the null-checked Buffer view of this; the extent
     // is read through this directly ([esi+0x4C4]/[esi+0x4C8]).
-    buffer_.copy(static_cast<GraphicWin *>(this), 0, 0,
+    buffer_.copy(this, 0, 0,
                  pixel_width(), pixel_height());
 
     // Two columns of seven automatic-design buttons (ids 9..22).
@@ -4067,7 +4067,7 @@ int DesignWin::init() {
         flatButtons_[i].set_text_color(0x41, -1, 1, 1);
         flatButtons_[i].set_border_styles(&BoxKinds[27],
             &BoxKinds[29], &BoxKinds[29]);
-        flatButtons_[i].Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
+        flatButtons_[i].set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
         flatButtons_[i].redraw();
     }
     flatButtons_[23].set_scroll_icons(&MainInterfaceGlobal.sprites12_[0],
@@ -4284,8 +4284,8 @@ void DesignWin::on_iface_right_down(int, int) {
 // flags     frame;hidden;sp_ready;purged_ok
 // Homed from src/recovered/units/0043d350.cpp.
 void DesignWin::on_iface_mouse_move(int mouse_x, int mouse_y) {
-    Win::clear_bubble_text();
-    Win::clear_bubble_text();
+    clear_bubble_text();
+    clear_bubble_text();
 
     int position;
     int type;
@@ -4316,8 +4316,8 @@ void DesignWin::on_iface_mouse_move(int mouse_x, int mouse_y) {
 // flags     sp_ready;purged_ok
 // Homed from src/recovered/units/0043d3c0.cpp.
 void DesignWin::on_iface_mouse_leave(int mouse_x, int mouse_y) {
-    Win::clear_bubble_text();
-    Win::clear_bubble_text();
+    clear_bubble_text();
+    clear_bubble_text();
     if (hover_spot_ != 0x3F) {
         hover_spot_ = 0x3F;
         draw_flash();
@@ -4496,11 +4496,11 @@ void DesignWin::center_stack(int proto_id, int redraw) {
 void DesignWin::draw_stack() {
     Font font;
     RECT rc = stack_panel_rect_;
-    MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, rc.left, rc.top,
+    MainInterfaceGlobal.restore_clip();
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, rc.left, rc.top,
                                      rc.left, rc.top,
                                      rc.right - rc.left, rc.bottom - rc.top);
-    MainInterfaceGlobal.Buffer::box_sprite(&rc, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&rc, &BoxKinds[3]);
 
     // The strip spans from the stack frame's right edge to the left edge of
     // the neighbouring rectangle at +0xCCC (`mov eax,[ebx+0xccc]` at
@@ -4514,8 +4514,8 @@ void DesignWin::draw_stack() {
     const int y_base = rc.top;
 
     font.init(DefaultFontFace, 10, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x9F, -1, 1, 1);
-    MainInterfaceGlobal.Buffer::set_font(&font, 0, 0, 0);
+    MainInterfaceGlobal.set_text_color(0x9F, -1, 1, 1);
+    MainInterfaceGlobal.set_font(&font, 0, 0, 0);
     spot1_.kill_type(0);
 
     // The image takes the height first, (bottom - top) + y_base, as the
@@ -4559,11 +4559,11 @@ void DesignWin::draw_stack() {
         } else {
             selector = proto_id == hover_spot_;
         }
-        MainInterfaceGlobal.Buffer::box_sprite(&rc, &BoxKinds[selector]);
+        MainInterfaceGlobal.box_sprite(&rc, &BoxKinds[selector]);
         spot1_.add(proto_id, 0, rc.left, rc.top, rc.right - rc.left,
                    rc.bottom - rc.top);
         expand_rect(&rc, -inset, -inset);
-        MainInterfaceGlobal.Buffer::set_clip(&rc);
+        MainInterfaceGlobal.set_clip(&rc);
 
         if (!(VehPrototypes[proto_id].flags & PROTO_ACTIVE)) {
             clear();
@@ -4572,34 +4572,34 @@ void DesignWin::draw_stack() {
             space();
             says("#");
             say_num(proto_id % 64 + 1);
-            MainInterfaceGlobal.Buffer::set_text_color(0x9F, -1, 1, 1);
-            MainInterfaceGlobal.Buffer::set_font(&font, 0, 0, 0);
-            MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &rc);
+            MainInterfaceGlobal.set_text_color(0x9F, -1, 1, 1);
+            MainInterfaceGlobal.set_font(&font, 0, 0, 0);
+            MainInterfaceGlobal.wrap_cent(StringTemp, &rc);
 
             const int step = spacer + 2;
             x_base += step;
             expand_rect(&rc, inset, inset);
             rc.left += step;
             rc.right += step;
-            MainInterfaceGlobal.Buffer::restore_clip();
+            MainInterfaceGlobal.restore_clip();
         } else {
             const int unit_id = veh_fake(proto_id, factionID_);
             veh_draw(&MainInterfaceGlobal, unit_id, x_base + 0xF, y_base + 0xC,
                      -10, 0x1048, 0);
 
             RECT label = rc;
-            MainInterfaceGlobal.Buffer::set_text_color(0x9F, -1, 1, 1);
+            MainInterfaceGlobal.set_text_color(0x9F, -1, 1, 1);
             clear();
             if (proto_id < 0x40) {
                 says("* ");
                 if (VehPrototypes[proto_id].obsolete_factions & (1 << factionID_)) {
-                    MainInterfaceGlobal.Buffer::set_text_color(0xF8, -1, 1, 1);
+                    MainInterfaceGlobal.set_text_color(0xF8, -1, 1, 1);
                     say_label(0xE40 / 4);
                 } else {
                     says(VehPrototypes[proto_id].veh_name);
                 }
             } else if (VehPrototypes[proto_id].obsolete_factions & (1 << factionID_)) {
-                MainInterfaceGlobal.Buffer::set_text_color(
+                MainInterfaceGlobal.set_text_color(
                     0xF8 + (PlayersData[factionID_].proto_id_active[proto_id] ? 7 : 0),
                     -1, 1, 1);
                 say_label(0xE40 / 4);
@@ -4631,9 +4631,9 @@ void DesignWin::draw_stack() {
                 }
             }
             label.bottom = label.top + font_line_advance(font);
-            MainInterfaceGlobal.Buffer::set_clip(&label);
-            MainInterfaceGlobal.Buffer::write_l(StringTemp, &label);
-            MainInterfaceGlobal.Buffer::restore_clip();
+            MainInterfaceGlobal.set_clip(&label);
+            MainInterfaceGlobal.write_l(StringTemp, &label);
+            MainInterfaceGlobal.restore_clip();
 
             label = rc;
             label.top = label.bottom - font_line_advance(font);
@@ -4650,7 +4650,7 @@ void DesignWin::draw_stack() {
                 say_num(proto_id);
                 paren_off();
             }
-            MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &label);
+            MainInterfaceGlobal.write_cent_l(StringTemp, &label);
             spot1_.add(proto_id, 0, rc.left, rc.top, rc.right - rc.left,
                        rc.bottom - rc.top);
 
@@ -4663,7 +4663,7 @@ void DesignWin::draw_stack() {
     }
 
     MainInterfaceGlobal.soft_update(&stack_panel_rect_);
-    MainInterfaceGlobal.Buffer::restore_clip();
+    MainInterfaceGlobal.restore_clip();
 }
 
 
@@ -4692,11 +4692,11 @@ void DesignWin::draw_flash() {
     }
     const int owner = shown / 64;
 
-    MainInterfaceGlobal.Buffer::set_clip(&preview_panel_rect_);
+    MainInterfaceGlobal.set_clip(&preview_panel_rect_);
     RECT rc = preview_panel_rect_;
-    MainInterfaceGlobal.Buffer::box_sprite(&rc, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&rc, &BoxKinds[3]);
     expand_rect(&rc, -3, -3);
-    MainInterfaceGlobal.Buffer::box_sprite(&rc, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&rc, &BoxKinds[0]);
     expand_rect(&rc, -3, -3);
 
     // Only an active prototype (with its tech owned, for own-faction rows)
@@ -4706,7 +4706,7 @@ void DesignWin::draw_flash() {
          || ((VehPrototypes[shown].flags & PROTO_ACTIVE)
              && (owner != 0 || has_tech(VehPrototypes[shown].preq_tech, factionID_))))
         && shown >= 0) {
-        if (Win::screen_width_ == 0x320) {
+        if (screen_width_ == 0x320) {
             stat_font.init(DefaultFontFace, 10, 0);
         } else {
             stat_font.init(DefaultFontFace, 12, 0);
@@ -4748,17 +4748,17 @@ void DesignWin::draw_flash() {
             }
             CharUpperA(StringTemp);
 
-            MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[82],
+            MainInterfaceGlobal.set_text_color(TextColourTable[82],
                                                        TextColourTable[83], 1, 1);
-            MainInterfaceGlobal.Buffer::set_font(&title_font, 0, 0, 0);
-            const int title_bottom = MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &rc);
+            MainInterfaceGlobal.set_font(&title_font, 0, 0, 0);
+            const int title_bottom = MainInterfaceGlobal.wrap_cent(StringTemp, &rc);
             rc.right -= 2;
             rc.top = title_bottom + 2;
             rc.left += 2;
             rc.bottom -= 2;
             rc.bottom -= font_line_advance(stat_font);
-            MainInterfaceGlobal.Buffer::set_font(&stat_font, 0, 0, 0);
-            MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[14],
+            MainInterfaceGlobal.set_font(&stat_font, 0, 0, 0);
+            MainInterfaceGlobal.set_text_color(TextColourTable[14],
                                                        TextColourTable[15], 1, 1);
 
             y = rc.top;
@@ -4774,7 +4774,7 @@ void DesignWin::draw_flash() {
                 }
             }
             paren_off();
-            y = MainInterfaceGlobal.Buffer::wrap_cent(
+            y = MainInterfaceGlobal.wrap_cent(
                 StringTemp, line_left, y, rc.right - rc.left) + 3;
 
             if (shown != 0x3F) {
@@ -4782,21 +4782,21 @@ void DesignWin::draw_flash() {
                 say_num(PlayersData[factionID_].proto_id_active[shown]);
                 space();
                 says(label_get(0xE80 / 4));
-                y = MainInterfaceGlobal.Buffer::wrap_cent(
+                y = MainInterfaceGlobal.wrap_cent(
                     StringTemp, line_left, y, rc.right - rc.left);
 
                 clear();
                 say_num(PlayersData[factionID_].proto_id_queue[shown]);
                 space();
                 says(label_get(0xE84 / 4));
-                y = MainInterfaceGlobal.Buffer::wrap_cent(
+                y = MainInterfaceGlobal.wrap_cent(
                     StringTemp, line_left, y, rc.right - rc.left);
 
                 if (VehPrototypes[shown].obsolete_factions & (1 << factionID_)) {
                     clear();
                     says(label_get(0xE40 / 4));
                     CharUpperA(StringTemp);
-                    MainInterfaceGlobal.Buffer::wrap_cent(
+                    MainInterfaceGlobal.wrap_cent(
                         StringTemp, line_left, y, rc.right - rc.left);
                 }
             }
@@ -4804,7 +4804,7 @@ void DesignWin::draw_flash() {
 
     }
     MainInterfaceGlobal.soft_update(&preview_panel_rect_);
-    MainInterfaceGlobal.Buffer::restore_clip();
+    MainInterfaceGlobal.restore_clip();
     draw_stack();
 }
 
@@ -5049,7 +5049,7 @@ int DesignWin::exec(int faction_id, int prototype_id) {
         redraw();
     } else {
         show(0);
-        time_.start(DesignWin::timer_function, 0, 0x28, 5);
+        time_.start(timer_function, 0, 0x28, 5);
     }
     design_result_ = 0;
     DesignWindowSelf = this;

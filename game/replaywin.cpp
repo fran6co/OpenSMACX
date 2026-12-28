@@ -340,22 +340,22 @@ void ReplayWin::make_bases() {
 // kind      game
 // symbol    ?on_redraw@ReplayWin@@UAEXXZ
 void ReplayWin::on_redraw() {
-    GraphicWin::fill(9);
+    fill(9);
     RECT title = *buffer_working_rect();
-    Buffer::box_sprite(&title, &BoxKinds[9]);
+    box_sprite(&title, &BoxKinds[9]);
 
     title.left += 4;
     title.right -= 4;
     title.top += 4;
     title.bottom = title.top + 0x14;
-    Buffer::box_sprite(&title, &BoxKinds[6]);
+    box_sprite(&title, &BoxKinds[6]);
 
     expand_rect(&title, -3, -3);
-    Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
-    Buffer::set_text_color(TextColourTable[180], TextColourTable[181], 1, 1);
+    set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
+    set_text_color(TextColourTable[180], TextColourTable[181], 1, 1);
     char *const title_text = year_label_;
     if (title_text) {
-        Buffer::write_cent_l(title_text, &title, strlen(title_text));
+        write_cent_l(title_text, &title, strlen(title_text));
     }
 
     make_bases();
@@ -372,7 +372,7 @@ void ReplayWin::init() {
 
     RECT rect = {0, 0, 0x320, 0x258};
     GraphicWin::init(&rect, 0, 0x1000000, 0, 0, 0);
-    Win::center();
+    center();
 
     const int zoom_x = (((rect.right - rect.left) * 2) /
                         MapLongitudeBounds << 4) / 100 - 0x10;
@@ -400,7 +400,7 @@ void ReplayWin::init() {
     rect.bottom = rect.top + 0x14;
     // Named written-out label (MATCHING_GUIDE 4.0x): the image loads the
     // label into edx before ecx = &StringTable (2 -> 0 rows).
-    flat_button_.BaseButton::init(label_text(0xDB), -1, rect.left, rect.top,
+    flat_button_.init(label_text(0xDB), -1, rect.left, rect.top,
                                   rect.right - rect.left,
                                   rect.bottom - rect.top, this, 0);
     flat_button_.set_text_color(0x41, -1, 1, 1);
@@ -408,7 +408,7 @@ void ReplayWin::init() {
                                     &BoxKinds[29],
                                     &BoxKinds[29]);
     FlatButton *button = &flat_button_;
-    button->Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
+    button->set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
     button->redraw();
     map_win_.show(0);
     map_win_.view_flags_ |= 0x2000000;

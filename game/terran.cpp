@@ -505,7 +505,7 @@ int __cdecl do_unity_crash(int x, int y, int faction_id) {
         if (faction_id == ConsoleGlobal.faction_id_) {
             draw_map(1);
             WorldClimateWorldWin.redraw_flags_ |= 4;
-            WorldClimateWorldWin.GraphicWin::redraw();
+            WorldClimateWorldWin.redraw();
             SoundFX.play(0x16);
             NetMsgPrimary.pop("UNITYRADAR", -5000, 0, "foundradar_sm.pcx");
             SoundFX.fade(0x16);

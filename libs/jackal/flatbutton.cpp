@@ -356,7 +356,7 @@ static inline int flatbutton_text_fits(FlatButton *button, char *text, int width
 // symbol    ?on_redraw@FlatButton@@UAEXXZ
 // TRIED: faithful port of the 4-way fill/box_sprite/8-tile/bevel-box draw dispatch (indexed by the clamped 0/1/2 state, using the FlatButton pseudo-arrays at 0xAD4/AC8/B10/B1C/B28/B34/AE0/AEC/AF8/B04/B40 via raw offset casts) plus the trailing text layout; verified Buffer.width_/ height_ land at 0x4C4/0x4C8 (buffer_ embedded at 0x444, matching Win's real size) and Sprite.iWidth_/iHeight_/cTransparentIndex_ against the disassembly's +0x18/+0x1c/+8. The tail's Ghidra "unaff_EBX"/"unaff_EBP" are mistraced [esp+0x14]/[esp+0x1c] RECT slots, not live registers; rebuilt from raw asm as rectLeft/rectRight instead. The final two-string fallback clip-rect arithmetic (stack-slot reuse interacting with a push) was approximated rather than traced exactly. Compiles and matches through instr #14; not chased further given the size.
 void FlatButton::on_redraw() {
-  Win::callback_window_ = get_parent();
+  callback_window_ = get_parent();
   if (HandleMain == 0 || get_parent() == 0) {
     return;
   }
@@ -511,25 +511,25 @@ void FlatButton::on_redraw() {
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/recovered/units/00608500.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x00608500; physical VC6 COFF emitted symbol ?on_mouse_move@FlatButton@@UAEXHH@Z."]}
 // symbol    ?on_mouse_move@FlatButton@@UAEXHH@Z
 void FlatButton::on_mouse_move(int x, int y) {
-    Win *active = Win::pointer_owner1_;
+    Win *active = pointer_owner1_;
     if (active == NULL) {
-        active = Win::pointer_owner2_;
+        active = pointer_owner2_;
     }
     if (active == this) {
         BaseButton::on_mouse_move(x, y);
         return;
     }
-    RECT hit_rect = this->Buffer::rect2_;
+    RECT hit_rect = this->rect2_;
     const unsigned int dy = 0u - hit_rect.top;
     const unsigned int dx = 0u - hit_rect.left;
-    hit_rect.left = static_cast<unsigned int>(hit_rect.left) + dx;
-    hit_rect.right = static_cast<unsigned int>(hit_rect.right) + dx;
-    hit_rect.top = static_cast<unsigned int>(hit_rect.top) + dy;
-    hit_rect.bottom = static_cast<unsigned int>(hit_rect.bottom) + dy;
+    hit_rect.left = hit_rect.left + dx;
+    hit_rect.right = hit_rect.right + dx;
+    hit_rect.top = hit_rect.top + dy;
+    hit_rect.bottom = hit_rect.bottom + dy;
     if (in_box(x, y, &hit_rect) == 0) {
         if (is_hovered_ == 1) {
             time1_.stop();
-            if (bubble_text_ != 0) Win::clear_bubble_text();
+            if (bubble_text_ != 0) clear_bubble_text();
             is_hovered_ = 0;
             if (win_parent_ != 0) {
                 win_parent_->on_button_passover(button_id_, 0);
@@ -537,7 +537,7 @@ void FlatButton::on_mouse_move(int x, int y) {
             redraw();
         }
     } else if (is_hovered_ == 0) {
-        if (Win::button_hover_hook_ != 0) Win::button_hover_hook_();
+        if (button_hover_hook_ != 0) button_hover_hook_();
         is_hovered_ = 1;
         if (win_parent_ != 0) {
             win_parent_->on_button_passover(button_id_, 1);
@@ -555,11 +555,11 @@ void FlatButton::on_mouse_move(int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["Original608660..6086EC; retired seed git:ee30a69d:src/unrecovered/00608660.cpp records the same identity and spans.", "The pressed/hover state is basebutton.h's own model: time1_ at 0xA1C (time.h's own stop), field_A74_/field_A78_, bubble_text_ at 0xA80, plus the hover-pair slots 0x009B7ACC/0x9B7AD0/0x9B7AD4 and the buddy pointer at +0xC4 in GraphicWin's region.", "Pinned FlatButton vtable at 0x669754 selects 0x608660 in inherited Win slot 18; the body dispatches slots 17/40/62. Current Win/BaseButton/GraphicWin declarations own the callback slots, state, timer and parent fields."], "reason": "Move the complete leave callback into FlatButton's genuine slot-18 override; preserve the pinned state, timer, bubble, parent-notification and redraw order."}
 // symbol    ?on_mouse_leave@FlatButton@@UAEXHH@Z
 void FlatButton::on_mouse_leave(int x, int y) {
-    Win *active = Win::pointer_owner1_;
+    Win *active = pointer_owner1_;
     if (active == NULL) {
-        active = Win::pointer_owner2_;
+        active = pointer_owner2_;
     }
-    if (active == this && Win::sizing_flag_ == 1) {
+    if (active == this && sizing_flag_ == 1) {
         on_mouse_move(x, y);
         return;
     }
@@ -567,7 +567,7 @@ void FlatButton::on_mouse_leave(int x, int y) {
     if (is_hovered_ == 1) {
         time1_.stop();
         if (bubble_text_ != NULL) {
-            Win::clear_bubble_text();
+            clear_bubble_text();
         }
         Win *const buddy = win_parent_;
         is_hovered_ = 0;

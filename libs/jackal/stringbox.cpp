@@ -263,7 +263,7 @@ int StringBox::add(char *text, int index, int flag) {
     if (result != 0) {
         return result;
     }
-    StringBox::add_fixup();
+    add_fixup();
     return 0;
 }
 

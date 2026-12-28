@@ -225,16 +225,16 @@ int CheckBox::attach(GraphicWin *parent, int x, int y, int flags) {
     if (parent == 0) return 3;
     if (HandleMain == 0) return 7;
     calculate_dimensions();
-    Dialog::window_x_ = x;
-    Dialog::window_y_ = y;
+    window_x_ = x;
+    window_y_ = y;
     if ((parent->iFlags_ & 0x1000) == 0) flags |= 0x100000;
     const int init_result = GraphicWin::init(
-        x, y, Dialog::laid_out_width_, Dialog::laid_out_height_, flags, parent);
+        x, y, laid_out_width_, laid_out_height_, flags, parent);
     if (init_result != 0) return init_result;
-    Buffer::set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
-    Buffer::set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
-    Buffer::set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
-    Buffer::set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
+    set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
+    set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
+    set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
+    set_font(font1_, font2_, font3_, 0);
     return 0;
 }
 
@@ -334,11 +334,11 @@ Return Value: n/a
 Status: Complete
 */
 void CheckBox::set_state_id(int id, int value) {
-    Dialog::item_list_.seek_id(id);
+    item_list_.seek_id(id);
     if (value != 0) {
-        Dialog::selected_position_ |= 1U << Dialog::item_list_.current_position_;
+        selected_position_ |= 1U << item_list_.current_position_;
     } else {
-        Dialog::selected_position_ &= ~(1U << Dialog::item_list_.current_position_);
+        selected_position_ &= ~(1U << item_list_.current_position_);
     }
 }
 
@@ -359,10 +359,10 @@ Return Value: (1 << ordinal) & state word - nonzero when `id`'s box is checked
 Status: Complete
 */
 int CheckBox::get_state_id(int id) {
-    Dialog::item_list_.seek_id(id);
+    item_list_.seek_id(id);
     const unsigned int mask =
-        1U << Dialog::item_list_.current_position_;
-    return Dialog::selected_position_ & mask;
+        1U << item_list_.current_position_;
+    return selected_position_ & mask;
 }
 
 
@@ -448,57 +448,57 @@ void CheckBox::set_state_flag(long value) {
 // ORIGINAL: 0x0060ED10 ?calculate_dimensions@CheckBox@@QAEHXZ 0x0060ED10-0x0060F02B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/0060ed10.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x60ed10 complete control/data-access review and src/jackal/checkbox.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 int CheckBox::calculate_dimensions() {
-    if (Dialog::item_list_.num() == 0) {
+    if (item_list_.num() == 0) {
         return 7;
     }
-    Buffer::set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
-    Buffer::set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
-    Buffer::set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
-    Buffer::set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
+    set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
+    set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
+    set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
+    set_font(font1_, font2_, font3_, 0);
 
     // windows.h `max`: one store of the larger sprite edge (0x0060EE03).
-    if (Dialog::glyph_width_ == 0 && checked_sprite_ != 0 && unchecked_sprite_ != 0) {
-        Dialog::glyph_width_ = max(unchecked_sprite_->width(), checked_sprite_->width());
+    if (glyph_width_ == 0 && checked_sprite_ != 0 && unchecked_sprite_ != 0) {
+        glyph_width_ = max(unchecked_sprite_->width(), checked_sprite_->width());
     }
-    if (Dialog::fixed_item_height_ == -1) {
+    if (fixed_item_height_ == -1) {
         if (unchecked_sprite_ != 0 && checked_sprite_ != 0) {
-            Dialog::item_height_ = max(unchecked_sprite_->height(), checked_sprite_->height());
+            item_height_ = max(unchecked_sprite_->height(), checked_sprite_->height());
         } else {
-            Dialog::item_height_ = 0;
+            item_height_ = 0;
         }
     } else {
-        Dialog::item_height_ = Dialog::fixed_item_height_;
+        item_height_ = fixed_item_height_;
     }
 
-    Dialog::row_count_ = Dialog::item_list_.num();
+    row_count_ = item_list_.num();
     int max_text_width = 0;
-    for (int i = 0; i < Dialog::item_list_.num(); ++i) {
-        const int width = Buffer::text_width(Dialog::item_list_.next_text());
+    for (int i = 0; i < item_list_.num(); ++i) {
+        const int width = text_width(item_list_.next_text());
         if (width > max_text_width) {
             max_text_width = width;
         }
     }
-    Dialog::item_width_ = Dialog::cell_spacing_ + Dialog::glyph_width_ + max_text_width;
+    item_width_ = cell_spacing_ + glyph_width_ + max_text_width;
     // windows.h `max`: text_height() runs again when it is the larger one.
-    Dialog::item_height_ = max(Dialog::item_height_, Buffer::text_height());
+    item_height_ = max(item_height_, text_height());
 
-    if ((Dialog::style_bits_ & 2) != 0 && Dialog::requested_width_ != 0) {
-        Dialog::laid_out_width_ = Dialog::requested_width_;
-        Dialog::item_width_ = (Dialog::requested_width_ - Dialog::margin_ * 2) / Dialog::requested_columns_
-                          - Dialog::cell_spacing_;
+    if ((style_bits_ & 2) != 0 && requested_width_ != 0) {
+        laid_out_width_ = requested_width_;
+        item_width_ = (requested_width_ - margin_ * 2) / requested_columns_
+                          - cell_spacing_;
     } else {
-        Dialog::laid_out_width_ = max(Dialog::requested_width_ + Dialog::margin_ * 2,
-                                Dialog::item_width_ * Dialog::requested_columns_ + Dialog::margin_ * 2);
-        Dialog::item_width_ = (Dialog::laid_out_width_ - Dialog::margin_ * 2)
-                          / Dialog::requested_columns_ - Dialog::cell_spacing_;
-        Dialog::laid_out_width_ -= Dialog::cell_spacing_;
+        laid_out_width_ = max(requested_width_ + margin_ * 2,
+                                item_width_ * requested_columns_ + margin_ * 2);
+        item_width_ = (laid_out_width_ - margin_ * 2)
+                          / requested_columns_ - cell_spacing_;
+        laid_out_width_ -= cell_spacing_;
     }
-    Dialog::column_count_ = Dialog::requested_columns_;
-    if ((Dialog::style_bits_ & 1) != 0 && Dialog::requested_height_ != 0) {
-        Dialog::laid_out_height_ = Dialog::requested_height_;
-        Dialog::row_count_ = Dialog::requested_height_ / Dialog::item_height_;
+    column_count_ = requested_columns_;
+    if ((style_bits_ & 1) != 0 && requested_height_ != 0) {
+        laid_out_height_ = requested_height_;
+        row_count_ = requested_height_ / item_height_;
     } else {
-        Dialog::laid_out_height_ = (Dialog::item_height_ + Dialog::cell_spacing_) * Dialog::row_count_;
+        laid_out_height_ = (item_height_ + cell_spacing_) * row_count_;
     }
     return 0;
 }
@@ -518,41 +518,41 @@ void CheckBox::draw_item(int position, int state, int) {
     }
 
     int extra_height = 0;
-    Dialog::item_list_.seek_pos(-1);
+    item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
-        if (next_flags(&(Dialog::item_list_)) > 1) {
-            extra_height += max(Dialog::item_height_,
-                                Buffer::text_line_height() *
-                                    Dialog::item_list_.current_flags())
-                          - Dialog::item_height_;
+        if (next_flags(&(item_list_)) > 1) {
+            extra_height += max(item_height_,
+                                text_line_height() *
+                                    item_list_.current_flags())
+                          - item_height_;
         }
     }
 
-    const int x = (Dialog::item_width_ + Dialog::cell_spacing_) *
-                      (position / Dialog::row_count_) +
-                  Dialog::margin_;
-    const int y = (Dialog::cell_spacing_ >> 1) +
+    const int x = (item_width_ + cell_spacing_) *
+                      (position / row_count_) +
+                  margin_;
+    const int y = (cell_spacing_ >> 1) +
                   (extra_height +
-                   (position - position / Dialog::row_count_ * Dialog::row_count_) *
-                       (Dialog::item_height_ + Dialog::cell_spacing_));
-    if (!Dialog::item_list_.seek_pos(position)) {
+                   (position - position / row_count_ * row_count_) *
+                       (item_height_ + cell_spacing_));
+    if (!item_list_.seek_pos(position)) {
         return;
     }
 
-    const int item_height = max(Dialog::item_height_,
-                                Buffer::text_line_height() *
-                                    Dialog::item_list_.current_flags());
+    const int item_height = max(item_height_,
+                                text_line_height() *
+                                    item_list_.current_flags());
 
     RECT area;
-    make_rect(&area, x, y, Dialog::item_width_, item_height);
+    make_rect(&area, x, y, item_width_, item_height);
 
     if (parent->on_dialog_item_back_draw(
-            this, Dialog::pos_to_id(position),
-            state != 0 ? 2 : Dialog::hover_index_ == position,
+            this, pos_to_id(position),
+            state != 0 ? 2 : hover_index_ == position,
             &area) == 0) {
         static_cast<GraphicWin *>(parent)->copy(
-            this, Dialog::window_x_ + x, Dialog::window_y_ + y, x, y,
-            Dialog::item_width_, item_height);
+            this, window_x_ + x, window_y_ + y, x, y,
+            item_width_, item_height);
 
         if (checked_sprite_ != 0 && unchecked_sprite_ != 0) {
             if (state != 0) {
@@ -569,37 +569,37 @@ void CheckBox::draw_item(int position, int state, int) {
         }
     }
 
-    area.top += Buffer::fonts_[0]->descent();
-    area.left += Dialog::glyph_width_;
-    if (Dialog::item_list_.current_flags() == 1) {
-        char *separator = strchr(Dialog::item_list_.current_text(), '|');
+    area.top += fonts_[0]->descent();
+    area.left += glyph_width_;
+    if (item_list_.current_flags() == 1) {
+        char *separator = strchr(item_list_.current_text(), '|');
         if (separator == 0) {
-            Buffer::write_l(Dialog::item_list_.current_text(), &area);
+            write_l(item_list_.current_text(), &area);
         } else {
             *separator = 0;
-            Buffer::write_l(Dialog::item_list_.current_text(), &area);
+            write_l(item_list_.current_text(), &area);
             *separator = '|';
             ++separator;
-            Buffer::write_right_l(separator, &area);
+            write_right_l(separator, &area);
         }
     } else {
-        char *separator = strchr(Dialog::item_list_.current_text(), '|');
+        char *separator = strchr(item_list_.current_text(), '|');
         if (separator == 0) {
-            Buffer::wrap(Dialog::item_list_.current_text(), &area);
+            wrap(item_list_.current_text(), &area);
         } else {
             *separator = 0;
-            Buffer::wrap(Dialog::item_list_.current_text(), &area);
+            wrap(item_list_.current_text(), &area);
             *separator = '|';
             ++separator;
-            Buffer::write_right_l(separator, &area);
+            write_right_l(separator, &area);
         }
     }
 
-    if (Dialog::focus_color_ != -1 &&
-        state != 0 && Win::is_dialog_focus() != 0) {
+    if (focus_color_ != -1 &&
+        state != 0 && is_dialog_focus() != 0) {
         make_rect(&area, 0, 0, area.right - area.left, item_height);
-        offset_rect(&area, Dialog::glyph_width_, y);
-        Buffer::dotted_box(&area, Dialog::focus_color_);
+        offset_rect(&area, glyph_width_, y);
+        dotted_box(&area, focus_color_);
     }
 }
 
@@ -609,16 +609,16 @@ void CheckBox::draw_item(int position, int state, int) {
 // symbol    ?on_left_down@CheckBox@@UAEXHH@Z
 void CheckBox::on_left_down(int x, int y) {
     CheckBox *const box = this;
-    Win::callback_window_ = win_parent_;
-    const int rows = Dialog::row_count_;
-    const int cell_width = Dialog::item_width_ + Dialog::cell_spacing_;
-    const int cell_height = Dialog::item_height_ + Dialog::cell_spacing_;
+    callback_window_ = win_parent_;
+    const int rows = row_count_;
+    const int cell_width = item_width_ + cell_spacing_;
+    const int cell_height = item_height_ + cell_spacing_;
     const int position = (x / cell_width) * rows + y / cell_height;
-    const int id = Dialog::pos_to_id(position);
+    const int id = pos_to_id(position);
     flip_state_id(id);
-    if (Dialog::pos_to_id(focused_position_) != id) {
+    if (pos_to_id(focused_position_) != id) {
         draw_item(focused_position_, is_position_checked(focused_position_), 0);
-        focused_position_ = Dialog::id_to_pos(id);
+        focused_position_ = id_to_pos(id);
     }
     WinNotify callback = key_notification_callback_;
     if (callback != 0) callback(box->selected_position_);
@@ -627,8 +627,8 @@ void CheckBox::on_left_down(int x, int y) {
     // and the state word from it); get_state_id(id) here ties 7 rows.
     box->item_list_.seek_id(id);
     const int current_position = box->item_list_.current_position_;
-    draw_item(Dialog::id_to_pos(id),
-              (1u << static_cast<unsigned int>(current_position)) & box->selected_position_, 1);
+    draw_item(id_to_pos(id),
+              (1u << current_position) & box->selected_position_, 1);
     soft_update();
 }
 
@@ -664,7 +664,7 @@ Status: Source-owned member body; behavior retained, exactness not measured
 */
 int CheckBox::on_key_down(int key) {
     CheckBox *const box = this;
-    Win::callback_window_ = win_parent_;
+    callback_window_ = win_parent_;
     draw_item(focused_position_,
               (1u << focused_position_) & box->selected_position_,
               0);
@@ -678,22 +678,22 @@ int CheckBox::on_key_down(int key) {
     case 0x28:
     case 0x62: {
         ++focused_position_;
-        focused_position_ = focused_position_ < Dialog::item_list_.num() - 1
-            ? focused_position_ : Dialog::item_list_.num() - 1;
+        focused_position_ = focused_position_ < item_list_.num() - 1
+            ? focused_position_ : item_list_.num() - 1;
         break;
     }
     case 0x25:
     case 0x64:
-        focused_position_ += Dialog::row_count_;
-        if (focused_position_ >= Dialog::item_list_.num()) {
-            focused_position_ -= Dialog::row_count_;
+        focused_position_ += row_count_;
+        if (focused_position_ >= item_list_.num()) {
+            focused_position_ -= row_count_;
         }
         break;
     case 0x27:
     case 0x66:
-        focused_position_ -= Dialog::row_count_;
+        focused_position_ -= row_count_;
         if (focused_position_ < 0) {
-            focused_position_ += Dialog::row_count_;
+            focused_position_ += row_count_;
         }
         break;
     case 0x20:
@@ -736,10 +736,10 @@ Return Value: n/a
 Status: Complete
 */
 void CheckBox::on_left_double_click(int x_coord, int y_coord) {
-    Win::callback_window_ = win_parent_;
+    callback_window_ = win_parent_;
     WinNotify callback = double_click_callback_;
     if (callback != 0) {
-        callback(Dialog::selected_position_);
+        callback(selected_position_);
     }
 }
 
@@ -754,19 +754,19 @@ void CheckBox::on_redraw() {
     // Native60FAB0 retains this parent across back-draw and fallback copying.
     Win *const parent = win_parent_;
     if (parent == 0) return;
-    Win::callback_window_ = parent;
+    callback_window_ = parent;
     const int handled = parent->on_dialog_back_draw(
         this);
     if (handled == 0) {
         static_cast<GraphicWin *>(parent)->copy(
-            this, Dialog::window_x_, Dialog::window_y_, 0, 0,
+            this, window_x_, window_y_, 0, 0,
             pixel_width(),
             -dib_.bmiHeader.biHeight);
     }
     CheckBox *const box = this;
-    for (int position = 0; position < Dialog::item_list_.num(); ++position) {
+    for (int position = 0; position < item_list_.num(); ++position) {
         draw_item(position,
-                  box->selected_position_ & (1u << static_cast<unsigned int>(position)),
+                  box->selected_position_ & (1u << position),
                   focused_position_ == position);
     }
 }
@@ -813,21 +813,21 @@ Purpose: A check box mouse move: locate the row under the cursor from the
 Status: Source-owned member body; behavior retained, exactness not measured
 */
 void CheckBox::on_mouse_move(int x_coord, int y_coord) {
-    const int cell_width = (Dialog::item_width_ +
-                                            Dialog::cell_spacing_);
-    const int cell_height = (Dialog::item_height_ +
-                                             Dialog::cell_spacing_);
+    const int cell_width = (item_width_ +
+                                            cell_spacing_);
+    const int cell_height = (item_height_ +
+                                             cell_spacing_);
     // Native60FBD3..60FBE7 divides each coordinate first, then multiplies
     // the x quotient by the row count. IMUL/ADD retain 32-bit wrapping.
     const unsigned int position = (x_coord / cell_width)
-                              * Dialog::row_count_
+                              * row_count_
                               + (y_coord / cell_height);
     if (((1u << position) & selected_position_) != 0) {
         // Native60FC00 skips redraw when the selected hover is already clear.
-        if (Dialog::hover_index_ == 0xFFFFFFFFu) return;
-        Dialog::hover_index_ = 0xFFFFFFFFu;
+        if (hover_index_ == 0xFFFFFFFFu) return;
+        hover_index_ = 0xFFFFFFFFu;
     } else {
-        Dialog::hover_index_ = position;
+        hover_index_ = position;
     }
     redraw();
 }
@@ -888,8 +888,8 @@ int __cdecl CheckBox::init_class() {
     if (result != 0) {
         return result;
     }
-    CheckBox::shared_sprite1_.extract(&buf, 0x109, 1, 0x44, 0x20, 0x20, 0);
-    CheckBox::shared_sprite2_.extract(&buf, 0x109, 0x22, 0x44, 0x20, 0x20, 0);
+    shared_sprite1_.extract(&buf, 0x109, 1, 0x44, 0x20, 0x20, 0);
+    shared_sprite2_.extract(&buf, 0x109, 0x22, 0x44, 0x20, 0x20, 0);
     return 0;
 }
 
@@ -911,8 +911,8 @@ Return Value: n/a
 Status: Complete
 */
 void CheckBox::close_class() {
-    CheckBox::shared_sprite1_.close();
-    CheckBox::shared_sprite2_.close();
+    shared_sprite1_.close();
+    shared_sprite2_.close();
 }
 
 // ORIGINAL: 0x0060FD80 sub_60fd80 0x0060FD80-0x0060FD88 FILE BYTE_EXACT

@@ -150,7 +150,7 @@ void DiploPop::show(int) {
 Status: Complete
 */
 void DiploPop::hide() {
-    if (Win::is_visible()) {
+    if (is_visible()) {
         // QUALIFIED: the image emits a direct `call 0x5edcd0`, not a vtable
         // dispatch. `Win::hide` is virtual now, so an unqualified call would
         // go through slot 2 - which is what made this claim regress.
@@ -218,8 +218,8 @@ void DiploPop::on_button_clicked(int button_id) {
 // ORIGINAL: 0x0043F2B0 ?start@DiploPop@@QAEXH@Z 0x0043F2B0-0x0043F5B5 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0043f2b0.cpp", "image:terranx_original.exe:0x0043F2B0", "source:docs/recovery/subobject-sites.csv:MainInterface22DFC"], "reason": "Recover the genuine diplomacy popup startup using embedded Flic/Time members, borrowed faction Sprite objects and MainInterface sprite11. Native same-faction fast path, FLIC failure/fallback and stored-frame update remain distinct."}
 void DiploPop::start(int faction_id) {
-    BasePop::set_def_external_window(this, 0, 0, Buffer::pixel_width(), Buffer::pixel_height());
-    const int alternate_size = Win::screen_width_ != 800;
+    BasePop::set_def_external_window(this, 0, 0, pixel_width(), pixel_height());
+    const int alternate_size = screen_width_ != 800;
     diplomacy_check(ConsoleGlobal.faction_id_, faction_id, 0);
     if (counterpart_faction_ != faction_id) {
         counterpart_faction_ = faction_id;
@@ -412,7 +412,7 @@ void DiploPop::draw_info() {
     RECT r = rect1_;
     r.right = ((r.right - r.left) + 3) / 2 - 3 + r.left;
     RECT box = r;
-    Buffer::set_wrap_width(15);
+    set_wrap_width(15);
 
     do {
         r = box;
@@ -422,7 +422,7 @@ void DiploPop::draw_info() {
         const int faction = panel == 0 ? counterpart_faction_
                                        : ConsoleGlobal.faction_id_;
         Sprite *const portrait = &FactionsImagesTable[faction].diplomacy_logo;
-        if (Win::screen_width_ == 800) {
+        if (screen_width_ == 800) {
             portrait->draw_mono(&MainInterfaceGlobal, portrait->transparent_index(),
                                 (r.right - portrait->width() - r.left) / 2 + r.left,
                                 (r.bottom - portrait->height() - r.top) / 2 + r.top,
@@ -442,7 +442,7 @@ void DiploPop::draw_info() {
         name_area.bottom = font_line_advance(font3_) + name_area.top;
         name_area.top += 2;
         int y = MainInterfaceGlobal.wrap_cent(StringTemp, &name_area);
-        if (Win::screen_width_ != 800) {
+        if (screen_width_ != 800) {
             r.left += portrait->width() + 2;
         }
 

@@ -594,7 +594,7 @@ int __cdecl alt_natural(int x, int y) {
     int natural = 0;
     // Native SUB wraps the metadata dword, then JGE orders the result and
     // threshold as signed32. These bit conversions use the VC6/x86 contract.
-    const int contour = static_cast<unsigned int>(alt_detail_at(x, y)) - static_cast<unsigned int>(MapSeaLevel);
+    const int contour = alt_detail_at(x, y) - MapSeaLevel;
     for (int threshold = ALT_3_LEVELS_ABOVE_SEA; threshold >= 0; threshold--) {
         if (contour >= AltNatural[threshold]) {
             natural = threshold;

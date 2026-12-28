@@ -190,7 +190,7 @@ int Menu::init(Win *owner) {
         height, 0x8020, owner);
     if (result != 0) return result;
 
-    Buffer::set_markup_enabled(0);
+    set_markup_enabled(0);
     adjust();
     show(0);
     return 0;
@@ -247,7 +247,7 @@ Font *MenuDefaultFont = 0; // 0x009B7B94, shared by menu sizing and the setter
 // symbol    ?set_def_font@Menu@@SAXPAVFont@@@Z
 void Menu::set_def_font(Font *font) {
     MenuDefaultFont = font;
-    Win::update_menus();
+    update_menus();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.

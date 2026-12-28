@@ -664,7 +664,7 @@ void __cdecl line_timer(int timer_id) {
     // The image makes this a DIRECT call (0x50EEBF -> 0x48AF30
     // ?on_redraw@PlanWin@@QAEXXZ), not a slot-12 dispatch; the qualified
     // spelling suppresses the virtual call the shared name now implies.
-    PlanWindow.PlanWin::on_redraw();
+    PlanWindow.on_redraw();
 
     for (int slot = 0; slot < MapWinTableSlots; ++slot) {
         MapWin *const window = MapWinTable[slot];
@@ -705,7 +705,7 @@ void __cdecl turn_timer(int timer_id) {
     if (IsMultiplayerNet != 0) {
         if (BattleStateWords[BattleTimerHold] == 0) {
             if (TurnRedrawPending != 0) {
-                CouncilScreen.GraphicWin::redraw();
+                CouncilScreen.redraw();
             }
             MultiWindow.draw(1);
         }
@@ -770,7 +770,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl go_reset() {
-    ConsoleGlobal.cover_window_.Win::hide();
+    ConsoleGlobal.cover_window_.hide();
     UiGotoTimer.close();
 
     for (int index = 0; index < MapWinTableSlots; ++index) {
@@ -1220,7 +1220,7 @@ void Console::on_nc_left_down(int x_coord, int y_coord) {
         } else {
             splitter_y2_ = -1;
         }
-        if (Win::pointer_owner4_ == 0) {
+        if (pointer_owner4_ == 0) {
             take_pointer();
         }
     }
@@ -1232,7 +1232,7 @@ void Console::on_nc_left_down(int x_coord, int y_coord) {
         } else {
             splitter_x2_ = -1;
         }
-        if (Win::pointer_owner4_ == 0) {
+        if (pointer_owner4_ == 0) {
             take_pointer();
         }
     }
@@ -1355,9 +1355,9 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
     }
 
     if (splitter_armed(splitter_x1_, splitter_x2_, splitter_y1_, splitter_y2_)) {
-        GraphicWin::update(0, ConsoleDragLineY,
+        update(0, ConsoleDragLineY,
                            static_cast<int>(pixel_width()), 1, NULL);
-        GraphicWin::update(ConsoleDragLineX, 0, 1,
+        update(ConsoleDragLineX, 0, 1,
                            -dib_.bmiHeader.biHeight, NULL);
         window_line_raw(static_cast<int>(pixel_width()), line_y,
                         0, line_y, 0, 1, 0);
@@ -1385,7 +1385,7 @@ void Console::cursor_on(int cursor_shape) {
         if (window != NULL && (slot == 0 || window->view_active_ != 0)) {
             Sprite *const sprite = &Cursors[cursor_shape];
             if (window->cursor_sprite_ != sprite) {
-                window->GraphicWin::set_cursor(sprite,
+                window->set_cursor(sprite,
                     CursorHotspotX[cursor_shape], CursorHotspotY[cursor_shape]);
                 // set_cursor may dispatch callbacks. Publish to the window
                 // we called, not a replacement installed in its table slot.
@@ -1662,7 +1662,7 @@ int Console::focus(int x_coord, int y_coord, int faction_id) {
                 // index, and as a fresh load. Do NOT reuse `window`:
                 // cursor_next may have republished the table.
                 MapWin *const primary = MapWinTable[0];
-                if (primary->MapWin::focus(x_coord, y_coord) != 0) {
+                if (primary->focus(x_coord, y_coord) != 0) {
                     focused = 1;
                     continue;
                 }
@@ -1670,7 +1670,7 @@ int Console::focus(int x_coord, int y_coord, int faction_id) {
                 // returned. Re-read, do NOT hoist and do not share with the
                 // load above. The literal 1 is the draw type.
                 MapWin *const repaint = MapWinTable[0];
-                repaint->MapWin::draw_map(1);
+                repaint->draw_map(1);
                 continue;
             }
             // Latch already clear (0x00510936 je 0x510964): fall through to the
@@ -1682,7 +1682,7 @@ int Console::focus(int x_coord, int y_coord, int faction_id) {
         MapWin *const target = MapWinTable[slot];
         // Specialisation 4: a successful focus on slots 1..7 is discarded; only
         // the primary window raises the flag.
-        if (target->MapWin::focus(x_coord, y_coord) != 0
+        if (target->focus(x_coord, y_coord) != 0
             && slot == 0) {
             focused = 1;
         }
@@ -3304,7 +3304,7 @@ void Console::update_data(int change_flags) {
     // 0x0051488B push eax / 0x0051488C call 0x458900.
     ConsoleInfoWin.change(change_flags);
     // 0x00514891 mov ecx,0x8c5568 / 0x00514896 call 0x4b9ea0.
-    ConsoleStatusWin.StatusWin::redraw();
+    ConsoleStatusWin.redraw();
     // 0x0051489B mov ecx,[0x7d3c3c] - a load, not an address-of - then
     // 0x005148A1 call 0x46fb10. The slot is read here, never cached.
     MapWinTable[0]->main_caption();
@@ -3646,8 +3646,8 @@ void Console::zoom(int zoom_command, int window_index) {
     if (window_index < 0) {
         WorldClimateWorldWin.get_mouse_pos(&mouse_x, &mouse_y);
         if (in_box(mouse_x, mouse_y, 0, 0,
-                   WorldClimateWorldWin.Buffer::pixel_width(),
-                   WorldClimateWorldWin.Buffer::pixel_height()) != 0 &&
+                   WorldClimateWorldWin.pixel_width(),
+                   WorldClimateWorldWin.pixel_height()) != 0 &&
             WorldClimateWorldWin.pixel_to_tile(mouse_x, mouse_y,
                                                &tile_x, &tile_y) == 0 &&
             on_map(tile_x, tile_y) &&
@@ -3670,8 +3670,8 @@ void Console::zoom(int zoom_command, int window_index) {
                 }
                 MapWinTable[slot]->get_mouse_pos(&mouse_x, &mouse_y);
                 if (in_box(mouse_x, mouse_y, 0, 0,
-                           MapWinTable[slot]->Buffer::pixel_width(),
-                           MapWinTable[slot]->Buffer::pixel_height()) == 0 ||
+                           MapWinTable[slot]->pixel_width(),
+                           MapWinTable[slot]->pixel_height()) == 0 ||
                     MapWinTable[slot]->pixel_to_tile(mouse_x, mouse_y,
                                                      &tile_x, &tile_y) != 0 ||
                     !on_map(tile_x, tile_y)) {
@@ -3725,7 +3725,7 @@ void Console::zoom(int zoom_command, int window_index) {
         }
         MapWinTable[slot]->draw_map(1);
     }
-    WorldClimateWorldWin.GraphicWin::redraw();
+    WorldClimateWorldWin.redraw();
 }
 
 // ORIGINAL: 0x00515400 ?center@Console@@QAEXXZ 0x00515400-0x00515423 BYTE_EXACT
@@ -5831,7 +5831,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             break;
         }
         WorldClimateWorldWin.redraw_flags_ |= 4;
-        WorldClimateWorldWin.GraphicWin::redraw();
+        WorldClimateWorldWin.redraw();
     } else if (edit_lock() == 0) {
         if (normalized == '*') {
             zoom_to_upkeep_base();
@@ -6216,7 +6216,7 @@ void Console::load_proc(int save_slot, int faction_id) {
         do_all_draws();
         ::draw_map(1);
         WorldClimateWorldWin.redraw_flags_ |= 4;
-        WorldClimateWorldWin.GraphicWin::redraw();
+        WorldClimateWorldWin.redraw();
     }
     menu_update();
 }
@@ -6513,7 +6513,7 @@ base_names_done:
             MainInterfaceGlobal.flat_button_[2].hide();
         }
         ::draw_map(1);
-        WorldClimateWorldWin.GraphicWin::redraw();
+        WorldClimateWorldWin.redraw();
         desktop_update();
         ConsoleInfoWin.change(0);
         ConsoleStatusWin.redraw();
@@ -6709,9 +6709,9 @@ void Console::init(int) {
     garrison_selection_marked_ = 0;
 
     if ((~PanelInitState & 1u) != 0) {
-        iface_width_ = Win::screen_width_;
+        iface_width_ = screen_width_;
         MainScreenWidth = iface_width_;
-        iface_height_ = Win::screen_height_ - MainInterfaceGlobal.field_D7C_;
+        iface_height_ = screen_height_ - MainInterfaceGlobal.field_D7C_;
         IfaceScreenHeight = iface_height_;
 
         ConsoleMenuBounds.left = 0;
@@ -6726,7 +6726,7 @@ void Console::init(int) {
 
     cover_window_.init(0, 0, pixel_width(), pixel_height(), 0, 0x01000022,
                         this, 0, 0);
-    Win::set_def_focus(this);
+    set_def_focus(this);
 
     (void)alpha_menu_.menu_init();
     alpha_menu_.set_menu_proc(&Console::menu_daemon);

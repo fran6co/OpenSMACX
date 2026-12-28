@@ -601,8 +601,8 @@ Status: Complete
 //   qualified. Explicit C++ qualification keeps the direct call even though
 //   MainInterface correctly implements the interface's virtual slot13.
 void BattleWin::on_iface_button_clicked(int button_id) {
-    SubInterface::release_iface_mode();
-    MainInterfaceGlobal.MainInterface::on_iface_button_clicked(button_id);
+    release_iface_mode();
+    MainInterfaceGlobal.on_iface_button_clicked(button_id);
 }
 
 /*

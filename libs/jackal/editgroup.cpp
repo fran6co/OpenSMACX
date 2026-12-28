@@ -158,36 +158,36 @@ void EditGroup::close() {
 int EditGroup::attach(GraphicWin *parent, int x, int y, int flags) {
     if (parent == 0) return 3;
     calculate_dimensions();
-    Dialog::window_x_ = x;
-    Dialog::window_y_ = y;
+    window_x_ = x;
+    window_y_ = y;
     if ((parent->iFlags_ & 0x1000) == 0) flags |= 0x100000;
-    const int result = GraphicWin::init(x, y, Dialog::laid_out_width_,
-                                        Dialog::laid_out_height_, flags, parent);
+    const int result = GraphicWin::init(x, y, laid_out_width_,
+                                        laid_out_height_, flags, parent);
     if (result != 0) return result;
 
-    Buffer::set_text_color(Dialog::text_color_a_, Dialog::text_color_b_,
-                           Dialog::text_color_c_, Dialog::text_color_d_);
-    Buffer::set_text_color2(Dialog::text_color_2a_, Dialog::text_color_2b_,
-                            Dialog::text_color_2c_, Dialog::text_color_2d_);
-    Buffer::set_text_color3(Dialog::text_color_3a_, Dialog::text_color_3b_,
-                            Dialog::text_color_3c_, Dialog::text_color_3d_);
-    Buffer::set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
+    set_text_color(text_color_a_, text_color_b_,
+                           text_color_c_, text_color_d_);
+    set_text_color2(text_color_2a_, text_color_2b_,
+                            text_color_2c_, text_color_2d_);
+    set_text_color3(text_color_3a_, text_color_3b_,
+                            text_color_3c_, text_color_3d_);
+    set_font(font1_, font2_, font3_, 0);
 
     int index = 0;
-    const int margin = Dialog::cell_spacing_;
-    const int cell_height = Dialog::item_height_ - margin;
-    const int box_width = Dialog::item_width_ - margin * 2 - label_width_;
+    const int margin = cell_spacing_;
+    const int cell_height = item_height_ - margin;
+    const int box_width = item_width_ - margin * 2 - label_width_;
     const int base_top = margin >> 1;
-    const int base_left = Dialog::glyph_width_ + margin * 2 + label_width_;
+    const int base_left = glyph_width_ + margin * 2 + label_width_;
     RECT base;
     base.left = base_left;
     base.right = box_width + base_left;
     base.top = base_top;
     base.bottom = cell_height + base_top;
-    for (int column = 0; column < Dialog::column_count_; ++column) {
+    for (int column = 0; column < column_count_; ++column) {
         RECT cell = base;
-        offset_rect(&cell, Dialog::item_width_ * column, 0);
-        for (int row = 0; row < Dialog::row_count_; ++row) {
+        offset_rect(&cell, item_width_ * column, 0);
+        for (int row = 0; row < row_count_; ++row) {
             if (boxes_[index] != 0) {
                 delete boxes_[index];
             }
@@ -198,23 +198,23 @@ int EditGroup::attach(GraphicWin *parent, int x, int y, int flags) {
             if (box_result != 0) return box_result;
 
             // Original 0x611DD2 tests AH bit 0x10 of Dialog::style_bits_.
-            if ((Dialog::style_bits_ & 0x1000) != 0) {
+            if ((style_bits_ & 0x1000) != 0) {
                 boxes_[index]->focus_flags_ |= 2;
             }
-            boxes_[index]->set_text_color(Dialog::text_color_a_, Dialog::text_color_b_,
-                                          Dialog::text_color_c_, Dialog::text_color_d_);
-            boxes_[index]->set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
+            boxes_[index]->set_text_color(text_color_a_, text_color_b_,
+                                          text_color_c_, text_color_d_);
+            boxes_[index]->set_font(font1_, font2_, font3_, 0);
             boxes_[index]->max_length_ = limits_[index];
             boxes_[index]->set_text(text_buffers_[index]);
-            boxes_[index]->fill_color_ = Dialog::edit_fill_color_;
+            boxes_[index]->fill_color_ = edit_fill_color_;
             boxes_[index]->frame_color1_ = frame_color1_;
             boxes_[index]->frame_color2_ = frame_color2_;
             boxes_[index]->frame_width_ = frame_width_;
-            boxes_[index]->text_inset_ = Dialog::margin_;
+            boxes_[index]->text_inset_ = margin_;
             boxes_[index]->select_all();
             boxes_[index]->show(0);
 
-            offset_rect(&cell, 0, Dialog::item_height_);
+            offset_rect(&cell, 0, item_height_);
             ++index;
         }
     }
@@ -282,7 +282,7 @@ void EditGroup::set_text(char *text, int index) {
     EditBox *const box = boxes_[index];
     if (box) {
         // A NAMED METHOD, not the seam: the image emits `call rel32` here.
-        box->EditBox::set_text(text);
+        box->set_text(text);
     }
 }
 
@@ -400,12 +400,12 @@ int EditGroup::calculate_dimensions() {
         }
         const int edit_width = text_width(text_buffers_[i]);
         if (edit_width > edit_width_) {
-            edit_width_ = edit_width + Dialog::margin_ * 2;
+            edit_width_ = edit_width + margin_ * 2;
         }
     }
 
     edit_width_ = max(edit_width_, 10);
-    item_width_ = glyph_width_ + (cell_spacing_ + Dialog::margin_) * 2 + edit_width_ + label_width_;
+    item_width_ = glyph_width_ + (cell_spacing_ + margin_) * 2 + edit_width_ + label_width_;
     item_height_ = text_line_height() + cell_spacing_;
 
     if ((style_bits_ & 2) && requested_width_) {
@@ -433,35 +433,35 @@ int EditGroup::calculate_dimensions() {
 void EditGroup::on_redraw() {
     Win *const parent = win_parent_;
     if (parent == 0) return;
-    Win::callback_window_ = parent;
+    callback_window_ = parent;
     static_cast<GraphicWin *>(parent)->copy(
-        this, Dialog::window_x_, Dialog::window_y_, 0, 0,
+        this, window_x_, window_y_, 0, 0,
         pixel_width(),
         -dib_.bmiHeader.biHeight);
 
-    const int base_left = Dialog::glyph_width_ +
-                          Dialog::margin_;
-    const int base_top = Dialog::cell_spacing_ >> 1;
+    const int base_left = glyph_width_ +
+                          margin_;
+    const int base_top = cell_spacing_ >> 1;
     RECT base;
     base.left = base_left;
-    base.right = base.left + Dialog::item_width_;
+    base.right = base.left + item_width_;
     base.top = base_top;
-    base.bottom = Dialog::item_height_ -
-                  Dialog::cell_spacing_ + base_top;
+    base.bottom = item_height_ -
+                  cell_spacing_ + base_top;
 
     item_list_.seek_pos(-1);
 
     int column = 0;
-    while (column < Dialog::column_count_) {
+    while (column < column_count_) {
         RECT label_area = base;
-        offset_rect(&label_area, Dialog::item_width_ * column, 0);
+        offset_rect(&label_area, item_width_ * column, 0);
 
         int row = 0;
-        while (row < Dialog::row_count_) {
+        while (row < row_count_) {
             char *const label = item_list_.next_text();
-            Buffer::write_l(label, &label_area);
+            write_l(label, &label_area);
 
-            offset_rect(&label_area, 0, Dialog::item_height_);
+            offset_rect(&label_area, 0, item_height_);
             ++row;
         }
         ++column;

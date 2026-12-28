@@ -84,8 +84,8 @@ int MonuWin::init() {
     make_rect(&client_rect_, x, y, width, height);
     // Named, y first: the image's run 0x472365-0x472381.
     {
-      int y = Win::screen_height_ - 0x300;
-      int x = (Win::screen_width_ - 0x400) / 2;
+      int y = screen_height_ - 0x300;
+      int x = (screen_width_ - 0x400) / 2;
       GraphicWin::init(x, y, 0x400, 0x300,
                        "", 0x1000000, 0, 0, 0);
     }
@@ -286,10 +286,10 @@ void MonuWin::on_redraw() {
   int row;
   int type;
   MonumentRecord *rec;
-  Buffer::set_font(ReportIfGlobal.font12_, 0, 0, 0);
-  Buffer::set_text_color(0xF2, -1, 1, 1);
+  set_font(ReportIfGlobal.font12_, 0, 0, 0);
+  set_text_color(0xF2, -1, 1, 1);
   preview_faction_or_page_ = ConsoleGlobal.faction_id_;
-  Buffer::restore_clip();
+  restore_clip();
   if (selection_pending_ != 0) {
     Buffer panel;
     if (monitor_mode_ != 0) {
@@ -720,10 +720,10 @@ void MonuWin::on_redraw() {
       description.load("monument", "KILLFACTION", 1, 0);        // 0x686744 / 0x686738
       break;  // falls straight into the shared tail at 0x475E50
     }
-    Buffer::set_clip(&rects_3134_[1]);
-    Buffer::write_strings(&description, rects_3134_[1].left, rects_3134_[1].top,
+    set_clip(&rects_3134_[1]);
+    write_strings(&description, rects_3134_[1].left, rects_3134_[1].top,
                   rect_width(&rects_3134_[1]), 0);
-    Buffer::restore_clip();
+    restore_clip();
     clear();
     if (type == 0xD) {
       says(Players[preview_faction_or_page_].filename);

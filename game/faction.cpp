@@ -4094,7 +4094,7 @@ void __cdecl trade_maps(int faction_id, int other_faction_id) {
     if (faction_id == ConsoleGlobal.faction_id_ ||
         other_faction_id == ConsoleGlobal.faction_id_) {
         WorldClimateWorldWin.redraw_flags_ |= 4;
-        WorldClimateWorldWin.GraphicWin::redraw();
+        WorldClimateWorldWin.redraw();
         draw_map(1);
     }
 }
@@ -5977,7 +5977,7 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
         }
 
         if (count) {
-            popup.dialogs().ListBox::set_selection_callback(battle_routine);
+            popup.dialogs().set_selection_callback(battle_routine);
             // The selection reuses attack_a (as the loop reuses plan_a): the
             // image keeps attack_a in the parameter home [ebp+8] that the
             // counter and the selection also use.
@@ -6713,7 +6713,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         }
         if (commlink_count) {
             PlanWindow.show(0);
-            popup.dialogs().ListBox::set_selection_callback(battle_routine);
+            popup.dialogs().set_selection_callback(battle_routine);
             DiploAskBaseSwapID = popup.exec(pop_wait);
             if (DiploAskBaseSwapID < 0) {
                 DiploCurrentProposal = 0;
@@ -6811,7 +6811,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
             }
         }
         PlanWindow.show(0);
-        popup.dialogs().ListBox::set_selection_callback(battle_routine);
+        popup.dialogs().set_selection_callback(battle_routine);
         DiploBidBaseSwapID = popup.exec(pop_wait);
         if (DiploBidBaseSwapID < 0) {
             DiploCurrentProposal = 0;

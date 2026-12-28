@@ -257,8 +257,8 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   cursor_.y = 5;
   GraphicWin::init(5, 5, 0x316, 0x12C, PickWinCaptionBuffer,
                    0x01000000, 0, 0, 0);
-  Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
-  Buffer::set_text_color(TextColourTable[68], TextColourTable[69], 1, 1);
+  set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
+  set_text_color(TextColourTable[68], TextColourTable[69], 1, 1);
 
   make_rect(&frame_rect_, 0, 0, cursor_.width, cursor_.height);
   header_panel_rect_ = frame_rect_;
@@ -343,10 +343,10 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   listBox_.init(&list_area_rect_, 0);
   listBox_.frame_thickness_ = 0;
   listBox_.clear_selection_index();
-  listBox_.Dialog::frame_width_ = 0;
-  listBox_.Dialog::margin_ = 0;
-  listBox_.Dialog::fixed_item_height_ = 0x13;
-  listBox_.Dialog::cell_spacing_ = 3;
+  listBox_.frame_width_ = 0;
+  listBox_.margin_ = 0;
+  listBox_.fixed_item_height_ = 0x13;
+  listBox_.cell_spacing_ = 3;
   PickWinListAccess::set_win_flags(this, 0x40);
   listBox_.clear_style_bits(4);
   listBox_.double_click_callback_ = list_was_dblclicked;
@@ -396,14 +396,14 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00489660.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
 // symbol    ?on_redraw@PickWin@@UAEXXZ
 void PickWin::on_redraw() {
-  GraphicWin::fill(9);
-  Buffer::box_sprite(&frame_rect_, &BoxKinds[9]);
-  Buffer::box_sprite(&header_panel_rect_, &BoxKinds[3]);
+  fill(9);
+  box_sprite(&frame_rect_, &BoxKinds[9]);
+  box_sprite(&header_panel_rect_, &BoxKinds[3]);
   expand_rect(&header_panel_rect_, -3, -3);
-  Buffer::box_sprite(&header_panel_rect_, &BoxKinds[6]);
+  box_sprite(&header_panel_rect_, &BoxKinds[6]);
   clear();
   say_label(0x45A);
-  Buffer::write_cent_l(StringTemp, &header_panel_rect_);
+  write_cent_l(StringTemp, &header_panel_rect_);
   expand_rect(&header_panel_rect_, 3, 3);
 
   RECT group;
@@ -412,9 +412,9 @@ void PickWin::on_redraw() {
   group.right = list_area_rect_.right + 0x12;
   group.bottom = list_area_rect_.bottom;
   expand_rect(&group, 3, 3);
-  Buffer::box_sprite(&group, &BoxKinds[3]);
+  box_sprite(&group, &BoxKinds[3]);
 
-  int selected = listBox_.Dialog::get_selected_id();
+  int selected = listBox_.get_selected_id();
   int row_y = play_selected_rect_.top + 10;
   int line_y = row_y + 0x39;
   int center_x = (play_selected_rect_.left + play_selected_rect_.right) / 2;
@@ -422,28 +422,28 @@ void PickWin::on_redraw() {
   int join_x = (list_x + play_selected_rect_.right) / 2;
 
   if (buttonGroup_.active_button_id_ == 0x105) {
-    Buffer::vline(center_x, play_random_rect_.bottom - 2, line_y - 2, 0xE0);
-    Buffer::put_pixel(center_x + 1, line_y - 1, 0xE0);
-    Buffer::hline(center_x + 2, join_x, line_y, 0xE0);
-    Buffer::vline(join_x, row_y + 2, row_y + 0x70, 0xE0);
+    vline(center_x, play_random_rect_.bottom - 2, line_y - 2, 0xE0);
+    put_pixel(center_x + 1, line_y - 1, 0xE0);
+    hline(center_x + 2, join_x, line_y, 0xE0);
+    vline(join_x, row_y + 2, row_y + 0x70, 0xE0);
     for (int row = 0; row < 7; ++row) {
       int y = row_y + row * 0x13;
-      Buffer::put_pixel(join_x + 1, y + (row != 0 ? -(row == 6) : 1), 0xE0);
-      Buffer::hline(join_x + 2, list_x, y, 0xE0);
+      put_pixel(join_x + 1, y + (row != 0 ? -(row == 6) : 1), 0xE0);
+      hline(join_x + 2, list_x, y, 0xE0);
       sprite5_.draw(this, list_x, y - 6);
     }
   } else if (selected > 0 && selected < 8) {
     --selected;
     int y = row_y + selected * 0x13;
-    Buffer::hline(play_selected_rect_.right, join_x - 2, row_y, 0xE0);
+    hline(play_selected_rect_.right, join_x - 2, row_y, 0xE0);
     if (selected != 0) {
-      Buffer::put_pixel(join_x - 1, row_y + 1, 0xE0);
-      Buffer::put_pixel(join_x + 1, y - 1, 0xE0);
-      Buffer::vline(join_x, row_y + 2, y - 2, 0xE0);
+      put_pixel(join_x - 1, row_y + 1, 0xE0);
+      put_pixel(join_x + 1, y - 1, 0xE0);
+      vline(join_x, row_y + 2, y - 2, 0xE0);
     } else {
-      Buffer::hline(join_x - 2, join_x + 2, row_y, 0xE0);
+      hline(join_x - 2, join_x + 2, row_y, 0xE0);
     }
-    Buffer::hline(join_x + 2, list_x, y, 0xE0);
+    hline(join_x + 2, list_x, y, 0xE0);
     sprite5_.draw(this, list_x, y - 6);
   }
 
@@ -503,7 +503,7 @@ void PickWin::on_group_clicked(int group, int, int mode) {
   }
 
   if (mode == 0x105) {
-    group_selection_ = listBox_.Dialog::get_selected_id();
+    group_selection_ = listBox_.get_selected_id();
     listBox_.set_selected_pos(-1, 1);
   } else {
     listBox_.set_selected_id(group_selection_);
@@ -562,10 +562,10 @@ void PickWin::on_button_clicked(int button) {
     listBox_.init(&list_area_rect_, 0);
     listBox_.frame_thickness_ = 0;
     listBox_.clear_selection_index();
-    listBox_.Dialog::frame_width_ = 0;
-    listBox_.Dialog::margin_ = 0;
-    listBox_.Dialog::fixed_item_height_ = 0x13;
-    listBox_.Dialog::cell_spacing_ = 3;
+    listBox_.frame_width_ = 0;
+    listBox_.margin_ = 0;
+    listBox_.fixed_item_height_ = 0x13;
+    listBox_.cell_spacing_ = 3;
     PickWinListAccess::set_win_flags(this, 0x40);
     for (faction = 1; faction < 8; ++faction) {
       if (pick_mode_ != 2 ||
@@ -587,7 +587,7 @@ void PickWin::on_button_clicked(int button) {
       // Through a pointer: the image forms ListBox's this and both position
       // reads off the list box's own address in edi.
       ListBox *box = &listBox_;
-      box->ListBox::attach(this, box->Dialog::window_x_, box->Dialog::window_y_, 0x80020);
+      box->ListBox::attach(this, box->window_x_, box->window_y_, 0x80020);
     }
     listBox_.set_selected_id((pick_mode_ & 2) ? ConsoleGlobal.faction_id_
                                                : DefaultPrefs.faction_id);
@@ -600,8 +600,8 @@ void PickWin::on_button_clicked(int button) {
 
   case 0x108:
     picked_faction_ = buttonGroup_.active_button_id_ == 0x105
-        ? static_cast<int>(group_selection_)
-        : listBox_.Dialog::get_selected_id();
+        ? group_selection_
+        : listBox_.get_selected_id();
     random_pick_ = buttonGroup_.active_button_id_ == 0x105 ? 0x105 : 0;
     release_modal();
     break;
@@ -622,7 +622,7 @@ void PickWin::on_button_clicked(int button) {
     }
     if (button == 0x104 || button == 0x105) break;
     if (button < 0x3039) {
-      picked_faction_ = listBox_.Dialog::get_selected_id();
+      picked_faction_ = listBox_.get_selected_id();
       random_pick_ = button;
       release_modal();
       break;
@@ -659,10 +659,10 @@ void PickWin::on_button_clicked(int button) {
       listBox_.init(&list_area_rect_, 0);
       listBox_.frame_thickness_ = 0;
     listBox_.clear_selection_index();
-      listBox_.Dialog::frame_width_ = 0;
-      listBox_.Dialog::margin_ = 0;
-      listBox_.Dialog::fixed_item_height_ = 0x13;
-      listBox_.Dialog::cell_spacing_ = 3;
+      listBox_.frame_width_ = 0;
+      listBox_.margin_ = 0;
+      listBox_.fixed_item_height_ = 0x13;
+      listBox_.cell_spacing_ = 3;
       PickWinListAccess::set_win_flags(this, 0x40);
       for (int row = 1; row < 8; ++row) {
         if (pick_mode_ != 2 ||
@@ -684,7 +684,7 @@ void PickWin::on_button_clicked(int button) {
         // Through a pointer: the image forms ListBox's this and both position
         // reads off the list box's own address in edi.
         ListBox *box = &listBox_;
-        box->ListBox::attach(this, box->Dialog::window_x_, box->Dialog::window_y_, 0x80020);
+        box->ListBox::attach(this, box->window_x_, box->window_y_, 0x80020);
       }
       listBox_.set_selected_id(faction);
       listBox_.set_selection_callback(field_6238_);

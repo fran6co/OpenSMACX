@@ -4137,8 +4137,8 @@ void __cdecl control_turn() {
                     TutWinBaseWindow.exit();
                     ConsoleGlobal.alpha_menu_.hide();
                     MultiWindow.hide();
-                    InterfaceMessageWin.listBox_.Win::hide();
-                    MainInterfaceGlobal.string_box_.Win::hide();
+                    InterfaceMessageWin.listBox_.hide();
+                    MainInterfaceGlobal.string_box_.hide();
                     WorldClimateWorldWin.hide_all();
 
                     RECT frame;
@@ -4153,12 +4153,12 @@ void __cdecl control_turn() {
                     frame = MainInterfaceGlobal.message_bounds_;
                     draw_frame(&frame);
                     frame = MainInterfaceGlobal.date_rect_;
-                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
+                    MainInterfaceGlobal.box_sprite(&frame, &BoxKinds[18]);
 
                     MainInterfaceGlobal.update(0);
                     ConsoleInfoWin.set_timer_suppression(1);
                     ConsoleGlobal.cover_window_.fill(0);
-                    ConsoleGlobal.cover_window_.Win::show(0);
+                    ConsoleGlobal.cover_window_.show(0);
                     do_all_draws();
                     MainInterfaceGlobal.string_box_.clear();
 
@@ -4235,7 +4235,7 @@ void __cdecl control_turn() {
 
                         WorldClimateWorldWin.show_all();
                         WorldClimateWorldWin.redraw();
-                        MainInterfaceGlobal.string_box_.Win::show(0);
+                        MainInterfaceGlobal.string_box_.show(0);
                         InterfaceMessageWin.clear();
 
                         if (FactionTurnCombatWins[ConsoleGlobal.faction_id_] != 0
@@ -4248,7 +4248,7 @@ void __cdecl control_turn() {
                             MainInterfaceGlobal.button_group(0).set(0x3E8, 1);
                         }
                         if (MainInterfaceGlobal.button_group(0).active_button_id_ == 0x3E8) {
-                            InterfaceMessageWin.listBox_.Win::show(0);
+                            InterfaceMessageWin.listBox_.show(0);
                         }
                         ConsoleGlobal.update_data(0);
                         start_timers();
@@ -5323,7 +5323,7 @@ void __cdecl control_game() {
             WorldClimateSkipTerrainClear = 1;
             ExitTurnLoop = 0;
             IsMultiplayerNet = 0;
-            lobby_status = NetDaemonNet.Net::check_for_lobby(CommandLineText,
+            lobby_status = NetDaemonNet.check_for_lobby(CommandLineText,
                                                               &LobbyAppGuid, 3, 9);
             
             if (lobby_status == 0) {
@@ -5346,10 +5346,10 @@ void __cdecl control_game() {
             }
             do {
                 if (GameRestartQueued != 0) {
-                    if (g_WAVE_GENERAL.Wave::is_playing() != 0) {
-                        g_WAVE_GENERAL.Sound::fade(2000);
+                    if (g_WAVE_GENERAL.is_playing() != 0) {
+                        g_WAVE_GENERAL.fade(2000);
                     }
-                    ConsoleGlobal.Win::hide();
+                    ConsoleGlobal.hide();
                     do_all_draws();
                     strcpy(SaveNameBuffer, "");
                     filefind_set_alternative(SaveNameBuffer);
@@ -5386,10 +5386,10 @@ void __cdecl control_game() {
 
                 if (IsMultiplayerPBEM != 0) {
                     ConsoleGlobal.cover_window_.fill(0);
-                    ConsoleGlobal.cover_window_.Win::show(0);
+                    ConsoleGlobal.cover_window_.show(0);
                 } else {
                     ConsoleGlobal.cover_window_.fill(9);
-                    ConsoleGlobal.cover_window_.Win::hide();
+                    ConsoleGlobal.cover_window_.hide();
                 }
                 if (desktop_init(ControlTurnPhase == 0) != 0) {
                     goto close_opening;

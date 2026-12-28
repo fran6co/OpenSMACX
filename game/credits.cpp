@@ -176,11 +176,11 @@ void Credits::draw_credits() {
   }
   while (y < graphicWin2_.pixel_height() &&
          line_index < line_count_) {
-    graphicWin2_.Buffer::set_text_color(0, -1, 1, 1);
+    graphicWin2_.set_text_color(0, -1, 1, 1);
     const int width = graphicWin2_.pixel_width();
     char *line = lines_[line_index];
     if (line != 0) {
-      graphicWin2_.Buffer::write_cent_l(line, 0, y, width, strlen(line));
+      graphicWin2_.write_cent_l(line, 0, y, width, strlen(line));
     }
     y += line_height_;
     ++line_index;
@@ -188,9 +188,9 @@ void Credits::draw_credits() {
   int x = 0;
   int y2 = 0;
   for (int count = 7; count > -1; --count, y2 -= 2) {
-    graphicWin2_.Buffer::change_color(0, x, graphicWin2_.pixel_width(),
+    graphicWin2_.change_color(0, x, graphicWin2_.pixel_width(),
                                       2, 0, count);
-    graphicWin2_.Buffer::change_color(0, y2 - graphicWin2_.dib_.bmiHeader.biHeight - 1,
+    graphicWin2_.change_color(0, y2 - graphicWin2_.dib_.bmiHeader.biHeight - 1,
                                       graphicWin2_.pixel_width(), 2, 0,
                                       count);
     x += 2;

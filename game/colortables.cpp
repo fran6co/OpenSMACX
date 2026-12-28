@@ -283,12 +283,9 @@ create_tables:
                 source_palette = VbpCaviarData.record_->palette_ + row * 256 + 0x302;
                 for (color = 0; color < 256; ++color) {
                     shade = g_PALETTE1.entries()[source_palette[color]];
-                    shade.peRed = static_cast<int>(
-                        shade.peRed * static_cast<float>(tint.peRed) * (1.0f / 255.0f));
-                    shade.peGreen = static_cast<int>(
-                        shade.peGreen * static_cast<float>(tint.peGreen) * (1.0f / 255.0f));
-                    shade.peBlue = static_cast<int>(
-                        shade.peBlue * static_cast<float>(tint.peBlue) * (1.0f / 255.0f));
+                    shade.peRed = shade.peRed * static_cast<float>(tint.peRed) * (1.0f / 255.0f);
+                    shade.peGreen = shade.peGreen * static_cast<float>(tint.peGreen) * (1.0f / 255.0f);
+                    shade.peBlue = shade.peBlue * static_cast<float>(tint.peBlue) * (1.0f / 255.0f);
                     BodySideColourTables[faction_id][row][color] = g_PALETTE1.get_nearest_palette_index(
                             shade.peRed, shade.peGreen, shade.peBlue, 0);
                 }

@@ -335,7 +335,7 @@ void BaseButton::set_text_color(int color1, int color2, int color3, int color4) 
     if (!win_parent_) {
         return;
     }
-    Buffer::sync_to_palette(PaletteActive);
+    sync_to_palette(PaletteActive);
     Buffer::set_text_color(color1, color2, color3, color4);
 }
 
@@ -354,7 +354,7 @@ void BaseButton::set_text_color2(int color1, int color2, int color3, int color4)
     if (!win_parent_) {
         return;
     }
-    Buffer::sync_to_palette(PaletteActive);
+    sync_to_palette(PaletteActive);
     Buffer::set_text_color2(color1, color2, color3, color4);
 }
 
@@ -373,7 +373,7 @@ void BaseButton::set_text_color3(int color1, int color2, int color3, int color4)
     if (!win_parent_) {
         return;
     }
-    Buffer::sync_to_palette(PaletteActive);
+    sync_to_palette(PaletteActive);
     Buffer::set_text_color3(color1, color2, color3, color4);
 }
 
@@ -577,7 +577,7 @@ int BaseButton::set_bubble_text(LPCSTR input) {
 // symbol    ?on_left_down@BaseButton@@UAEXHH@Z
 void BaseButton::on_left_down(int, int) {
     grab_pointer();
-    Win::clear_bubble_text();
+    clear_bubble_text();
 
     if (is_pressed_ == 0) {
         Win *const sound_parent = win_parent_;
@@ -598,7 +598,7 @@ void BaseButton::on_left_down(int, int) {
     }
 
     press_time_ = timeGetTime();
-    Win::callback_window_ = win_parent_;
+    callback_window_ = win_parent_;
     if (notifications_muted_ == 0) {
         Sound *const owner = win_parent_->legacy_sound_28();
         if (owner != 0 && owner->is_playing() == 0) {
@@ -725,8 +725,8 @@ int BaseButton::on_key_up(int a) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:cdfbd8b3:src/recovered/units/00607820.cpp", "source:src/win.h:WinPointerOwner1/WinPointerOwner2/WinSizingFlag", "source:src/win.h:on_mouse_move is slot 17"], "reason": "Dispatch the leave feedback through the real Win virtual when this button is the active pointer owner."}
 // symbol    ?on_mouse_leave@BaseButton@@UAEXHH@Z
 void BaseButton::on_mouse_leave(int x, int y) {
-    Win *active = Win::pointer_owner1_ ? Win::pointer_owner1_ : Win::pointer_owner2_;
-    if (active == this && Win::sizing_flag_ == 1) {
+    Win *active = pointer_owner1_ ? pointer_owner1_ : pointer_owner2_;
+    if (active == this && sizing_flag_ == 1) {
         on_mouse_move(x, y);
     }
 }
@@ -738,19 +738,19 @@ void BaseButton::on_mouse_leave(int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00607850.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x607850 complete control/data-access review and src/basebutton.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 // symbol    ?on_mouse_move@BaseButton@@UAEXHH@Z
 void BaseButton::on_mouse_move(int x, int y) {
-    RECT area = Buffer::rect2_;
+    RECT area = rect2_;
     const unsigned int dy = 0u - area.top;
     const unsigned int dx = 0u - area.left;
-    area.left = static_cast<unsigned int>(area.left) + dx;
-    area.right = static_cast<unsigned int>(area.right) + dx;
-    area.top = static_cast<unsigned int>(area.top) + dy;
-    area.bottom = static_cast<unsigned int>(area.bottom) + dy;
+    area.left = area.left + dx;
+    area.right = area.right + dx;
+    area.top = area.top + dy;
+    area.bottom = area.bottom + dy;
 
-    Win *active = Win::pointer_owner1_;
+    Win *active = pointer_owner1_;
     if (active == 0) {
-        active = Win::pointer_owner2_;
+        active = pointer_owner2_;
     }
-    if (active != this || Win::sizing_flag_ == 0) {
+    if (active != this || sizing_flag_ == 0) {
         return;
     }
 
@@ -821,13 +821,13 @@ void BaseButton::on_right_click(int a, int b) {
 void BaseButton::on_left_click(int, int) {
     release_pointer();
 
-    Win::callback_window_ = win_parent_;
+    callback_window_ = win_parent_;
     if (notifications_muted_ == 0) {
         const int hook_id = button_id_;
         if (hook_id == -1) {
-            if (Win::ok_hook_ != 0) Win::ok_hook_();
+            if (ok_hook_ != 0) ok_hook_();
         } else if (hook_id == -2) {
-            if (Win::cancel_hook_ != 0) Win::cancel_hook_();
+            if (cancel_hook_ != 0) cancel_hook_();
         }
         Win *const sound_parent = win_parent_;
         Sound *const owner = sound_parent->legacy_sound_31();
@@ -905,10 +905,10 @@ void BaseButton::timer_callback(int stage) {
             client_to_screen(&x, &stage);
             const unsigned int dy = stage - area.top;
             const unsigned int dx = x - area.left;
-            area.left = static_cast<unsigned int>(area.left) + dx;
-            area.right = static_cast<unsigned int>(area.right) + dx;
-            area.top = static_cast<unsigned int>(area.top) + dy;
-            area.bottom = static_cast<unsigned int>(area.bottom) + dy;
+            area.left = area.left + dx;
+            area.right = area.right + dx;
+            area.top = area.top + dy;
+            area.bottom = area.bottom + dy;
             Win::set_bubble_text(bubble_text_, &area);
         }
     } else if (stage == 1) {

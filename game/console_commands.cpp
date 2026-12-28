@@ -2116,7 +2116,7 @@ void Console::go_to(int subject, int order, int grouped) {
     PlanWindow.center_x_ = source_x;
     RouteFromY = source_y;
     PlanWindow.center_y_ = source_y;
-    PlanWindow.GraphicWin::show(0);
+    PlanWindow.show(0);
     for (;;) {
         ::clear();
         switch (order) {
@@ -3156,7 +3156,7 @@ void Console::editor_on() {
     }
     set_dirty();
     ::draw_map(1);
-    WorldClimateWorldWin.GraphicWin::redraw();
+    WorldClimateWorldWin.redraw();
     desktop_update();
     update_data(0);
 }
@@ -5449,7 +5449,7 @@ void Console::editor_set_brush() {
     ConsoleInfoWin.set_redraw_phase(7);
     ConsoleInfoWin.on_redraw();
     MainInterfaceGlobal.draw_edit_pane();
-    if (Win::screen_width_ != 0x320) {
+    if (screen_width_ != 0x320) {
         const int brush_button = MapEditorBrushId + 0x40C;
         if (MainInterfaceGlobal.button_group(3).active_button_id_ != brush_button) {
             MainInterfaceGlobal.button_group(3).set(brush_button, 1);
@@ -5479,7 +5479,7 @@ void Console::editor_flat() {
     auto_undo();
     MapIsFlat ^= 1;
     ::draw_map(1);
-    WorldClimateWorldWin.GraphicWin::redraw();
+    WorldClimateWorldWin.redraw();
     if (MapIsFlat & 1) {
         X_pop("MAPFLAT", (NullCallback)0);
         return;
@@ -5694,7 +5694,7 @@ void Console::editor_clear() {
     Paths.init();
     map_wipe();
     ::draw_map(1);
-    WorldClimateWorldWin.GraphicWin::redraw();
+    WorldClimateWorldWin.redraw();
 }
 
 // ORIGINAL: 0x004E1300 ?editor_clear_vehicles@Console@@QAEXXZ 0x004E1300-0x004E137F FILE BYTE_EXACT

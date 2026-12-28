@@ -561,9 +561,9 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
             left.f0 = -1;
-            if (Texture::setup_edge(&left, top)) {
+            if (setup_edge(&left, top)) {
                 right.f0 = 1;
-                if (Texture::setup_edge(&right, top) && borrowed_ != 0) {
+                if (setup_edge(&right, top) && borrowed_ != 0) {
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
@@ -599,7 +599,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
                             TextureRasterScratch530 = right.accumB;
                             TextureRasterSpanLeft = right.accumC;
                             if (--left.counter == 0) {
-                                if (!Texture::setup_edge(&left, left.id)) {
+                                if (!setup_edge(&left, left.id)) {
                                     done = 1;
                                     goto edges_done;
                                 }
@@ -607,7 +607,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
                                 texture_uv_edge_step(left);
                             }
                             if (--right.counter == 0) {
-                                if (!Texture::setup_edge(&right, right.id)) {
+                                if (!setup_edge(&right, right.id)) {
                                     done = 1;
                                 }
                             } else {
@@ -1053,9 +1053,9 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
             left.f0 = -1;
-            if (Texture::setup_edge(&left, top)) {
+            if (setup_edge(&left, top)) {
                 right.f0 = 1;
-                if (Texture::setup_edge(&right, top)) {
+                if (setup_edge(&right, top)) {
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
@@ -1091,7 +1091,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
                             TextureRasterScratch530 = right.accumB;
                             TextureRasterSpanLeft = right.accumC;
                             if (--left.counter == 0) {
-                                if (!Texture::setup_edge(&left, left.id)) {
+                                if (!setup_edge(&left, left.id)) {
                                     done = 1;
                                     goto edges_done;
                                 }
@@ -1099,7 +1099,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
                                 texture_uv_edge_step(left);
                             }
                             if (--right.counter == 0) {
-                                if (!Texture::setup_edge(&right, right.id)) {
+                                if (!setup_edge(&right, right.id)) {
                                     done = 1;
                                 }
                             } else {
@@ -1899,9 +1899,9 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
             left.f0 = -1;
-            if (Texture::setup_edge_gouraud(&left, top)) {
+            if (setup_edge_gouraud(&left, top)) {
                 right.f0 = 1;
-                if (Texture::setup_edge_gouraud(&right, top)) {
+                if (setup_edge_gouraud(&right, top)) {
                     unsigned short control;
                     // Hand-written assembly: truncating 24-bit FPU control
                     // word, then 1.0 kept on the FPU stack for the rows.
@@ -1941,7 +1941,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
                             TextureRasterScratch530 = right.accumB;
                             TextureRasterSpanLeft = right.accumC;
                             if (--left.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&left, left.id)) {
+                                if (!setup_edge_gouraud(&left, left.id)) {
                                     done = 1;
                                     goto edges_done;
                                 }
@@ -1949,7 +1949,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
                                 texture_lit_edge_step(left);
                             }
                             if (--right.counter == 0) {
-                                if (!Texture::setup_edge_gouraud(&right, right.id)) {
+                                if (!setup_edge_gouraud(&right, right.id)) {
                                     done = 1;
                                 }
                             } else {

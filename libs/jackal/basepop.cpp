@@ -1100,7 +1100,7 @@ void BasePop::set_height(int height) {
     // member form the two arms are self-contained and the duplication is
     // gone. Measured BYTE_EXACT here.
     if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-        Win::screen_width_ >= 0x400) {
+        screen_width_ >= 0x400) {
         dialogs_.set_requested_height((height * 3) / 2);
     } else {
         dialogs_.set_requested_height(height);
@@ -1137,7 +1137,7 @@ void BasePop::set_width(int width) {
     // mov edx,[edx+8]` before the store. dipedit.cpp's
     // `list_box_.Dialog::style_bits_ &= ~4` is the same form.
     if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-        Win::screen_width_ >= 0x400) {
+        screen_width_ >= 0x400) {
         dialogs_.set_requested_width((width * 3) / 2);
     } else {
         dialogs_.set_requested_width(width);
@@ -1206,7 +1206,7 @@ Return Value: the embedded CheckBox's state word
 Status: Complete
 */
 unsigned int BasePop::read_check() {
-    return dialogs_.CheckBox::state_word();
+    return dialogs_.state_word();
 }
 
 // ORIGINAL: 0x00601BF0 ?start@BasePop@@QAEHPADPBDH0HPAUGraphicWin@@@Z 0x00601BF0-0x006025F9 FILE BYTE_EXACT
@@ -1727,10 +1727,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
     // The item count uses the Dialog virtual base at 0x602632. The image
     // computes &dialogs_ for attach at 0x602BC7.
-    if (dialogs_.Dialog::item_list_.num() == 0) {
+    if (dialogs_.item_list_.num() == 0) {
         dialogs_.kind_ = -1;
     }
-    if (dialogs_.SpriteBox::list_.num() > 1 && external_window_ == 0) {
+    if (dialogs_.list_.num() > 1 && external_window_ == 0) {
         dialogs_.kind_ = 8;
     }
 
@@ -1742,7 +1742,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         // The two show bits on the embedded Dialog virtual base: the image
         // adjusts the receiver once (0x602758..0x602763, no null test) and
         // never holds &dialogs_ in a register.
-        dialogs_.Dialog::set_style_bits_0_1(1);
+        dialogs_.set_style_bits_0_1(1);
     } else {
         external_window_ = 0;
         popup_flags_ &= 0xffefffff;
@@ -1770,7 +1770,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         } else {
             style |= 0x400000;
         }
-        if (GraphicWin::default_top_left_ != 0) {
+        if (default_top_left_ != 0) {
             style |= 0x10000000;
         }
         if ((popup_flags_ & 0x4100) != 0) {
@@ -1821,43 +1821,43 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 if (loc_a_ == 0x1000) {
                     popup_x_ = (owner_window_->client_rect().left -
                                    owner_window_->client_rect().right +
-                                   Win::screen_width_) >> 1;
+                                   screen_width_) >> 1;
                 } else if (loc_a_ < 0) {
                     popup_x_ = owner_window_->client_rect().left -
                                   owner_window_->client_rect().right +
-                                  loc_a_ + Win::screen_width_;
+                                  loc_a_ + screen_width_;
                 } else {
                     popup_x_ = loc_a_;
                 }
                 if (loc_b_ == 0x1000) {
                     popup_y_ = (owner_window_->client_rect().top -
                                    owner_window_->client_rect().bottom +
-                                   Win::screen_height_) >> 1;
+                                   screen_height_) >> 1;
                 } else if (loc_b_ < 0) {
                     popup_y_ = owner_window_->client_rect().top -
                                   owner_window_->client_rect().bottom +
-                                  loc_b_ + Win::screen_height_;
+                                  loc_b_ + screen_height_;
                 } else {
                     popup_y_ = loc_b_;
                 }
             } else {
                 if (loc_a_ == 0x1000) {
-                    popup_x_ = (Win::screen_width_ -
+                    popup_x_ = (screen_width_ -
                                    owner_window_->pixel_width()) >> 1;
                 } else if (loc_a_ < 0) {
                     popup_x_ = loc_a_ -
                                   owner_window_->pixel_width() +
-                                  Win::screen_width_;
+                                  screen_width_;
                 } else {
                     popup_x_ = loc_a_;
                 }
                 if (loc_b_ == 0x1000) {
-                    popup_y_ = (Win::screen_height_ -
+                    popup_y_ = (screen_height_ -
                                    owner_window_->pixel_height()) >> 1;
                 } else if (loc_b_ < 0) {
                     popup_y_ = loc_b_ -
                                   owner_window_->pixel_height() +
-                                  Win::screen_height_;
+                                  screen_height_;
                 } else {
                     popup_y_ = loc_b_;
                 }
@@ -1902,10 +1902,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         }
         if (dialogs_.kind_ != -1) {
             if ((popup_flags_ & 0x800000) != 0) {
-                dialogs_.Dialog::style_bits_ |= 0x1000;
+                dialogs_.style_bits_ |= 0x1000;
             }
-            dialogs_.SpriteBox::highlight_selected_ = exec_attach_flags(popup_flags_) & 0x800;  // WORKAROUND(inline): see exec_attach_flags
-            dialogs_.Dialogs::attach(
+            dialogs_.highlight_selected_ = exec_attach_flags(popup_flags_) & 0x800;  // WORKAROUND(inline): see exec_attach_flags
+            dialogs_.attach(
                 dialogs_.kind_, owner_window_, x, y,
                 (popup_style_ & 0x40) | 0x80000);
             dialogs_.show(0);
@@ -2246,7 +2246,7 @@ int BasePop::calculate_dimensions() {
         padding_ = 0;
         const int gap = default_button_gap_;
         button_gap_ = gap;
-    } else if ((popup_flags_ & 0x400) == 0 && Win::screen_width_ >= 0x400) {
+    } else if ((popup_flags_ & 0x400) == 0 && screen_width_ >= 0x400) {
         // SIGNED: the image's `cdq / sub eax,edx / sar eax,1` is the signed
         // divide, and the fields are the unsigned dwords they are stored in.
         padding_ = (default_padding_ * 3) / 2;
@@ -2314,7 +2314,7 @@ int BasePop::calculate_dimensions() {
         // dialog_width_ loads into eax (0x603A71..0x603A75).
         const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
                           - default_right - left;
-        dialogs_.Dialog::requested_width_ = width;
+        dialogs_.requested_width_ = width;
         const int shrink = button_count_ != 0 ? button_height_ : 0;
         // WORKAROUND(decl): subtract through a reference to load the
         // bottom margin before the top one at 0x603AAB and 0x603AB1.
@@ -2324,12 +2324,12 @@ int BasePop::calculate_dimensions() {
         height -= margin_bottom_;
         height -= margin_top_;
         if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-            Win::screen_width_ >= 0x400) {
+            screen_width_ >= 0x400) {
             height = (height * 3) / 2;
         }
-        dialogs_.Dialog::requested_height_ = height;
+        dialogs_.requested_height_ = height;
         set_loc(default_loc_a_, default_loc_b_);
-        dialogs_.Dialog::set_style_bit_0_and_1(1);
+        dialogs_.set_style_bit_0_and_1(1);
     }
 
     int result = dialogs_.calculate_dimensions();
@@ -2339,17 +2339,17 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0) {
         // With a window attached the popup's own edges win outright.
-        popup_width_ = dialogs_.Dialog::laid_out_width();
-        popup_height_ = dialogs_.Dialog::laid_out_height();
+        popup_width_ = dialogs_.laid_out_width();
+        popup_height_ = dialogs_.laid_out_height();
     } else {
         // Without one the list's own edge competes with the drawn popup's
         // (the windef max macro: the edge expression is evaluated twice),
         // and control_x_ offsets it when it is set at all.
         int width = control_x_;
         if (width == -1) {
-            popup_width_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_) + padding_ * 2;
+            popup_width_ = max(static_cast<int>(dialogs_.laid_out_width()), picture_inset_x_) + padding_ * 2;
         } else {
-            const int edge = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_);
+            const int edge = max(static_cast<int>(dialogs_.laid_out_width()), picture_inset_x_);
             // WORKAROUND(decl): the reference keeps the running width in
             // EBP and folds the padding load into the add at 0x603C58.
             int &offset = width;
@@ -2358,7 +2358,7 @@ int BasePop::calculate_dimensions() {
             popup_width_ = offset;
         }
     }
-    dialogs_height_ = dialogs_.Dialog::laid_out_height_;
+    dialogs_height_ = dialogs_.laid_out_height_;
     // The kind decides which sub-dialog this popup configures. `double_click`
     // is the notification each of the three slots receives.
     // WORKAROUND(inline): these six dialogs() calls keep the side
@@ -2373,32 +2373,32 @@ int BasePop::calculate_dimensions() {
         break;
       case 3:
         if (value_ != -1) {
-            dialogs_.ListBox::set_selected_id(value_);
+            dialogs_.set_selected_id(value_);
         } else {
-            dialogs_.ListBox::set_selected_pos(0, 1);
+            dialogs_.set_selected_pos(0, 1);
         }
         dialogs().ListBox::double_click_callback_ =
             &BasePop::double_click;
         break;
       case 5:
         if (value_ != -1) {
-            dialogs_.EditGroup::set_text_limits(value_);
+            dialogs_.set_text_limits(value_);
         }
         break;
       case 9:
-        dialogs().SpriteBox::click_callback_ =
+        dialogs().click_callback_ =
             sprite_click_callback_;
         dialogs().SpriteBox::double_click_callback_ =
             sprite_double_click_callback_;
-        dialogs_.SpriteBox::set_redraw_callback(redraw_callback_);
-        dialogs_.SpriteBox::scale_denominator_ = picture_divisor_;               // 0x2260
-        dialogs().SpriteBox::scale_numerator_ = picture_scale_;               // 0x225c
+        dialogs_.set_redraw_callback(redraw_callback_);
+        dialogs_.scale_denominator_ = picture_divisor_;               // 0x2260
+        dialogs().scale_numerator_ = picture_scale_;               // 0x225c
         break;
       default:
         if (value_ != -1) {
             dialogs_.Dialog::set_selected_id(value_);
         } else {
-            dialogs_.Dialog::selected_position_ = 0;
+            dialogs_.selected_position_ = 0;
         }
         dialogs().RadioButton::double_click_callback_ =
             &BasePop::double_click;
@@ -2500,7 +2500,7 @@ int BasePop::calculate_dimensions() {
         popup_height_ = dialog_height_;
         if (dialogs_.kind_ == -1) {
             dialogs_height_ = 0;
-            dialogs_.Dialog::laid_out_height_ = 0;
+            dialogs_.laid_out_height_ = 0;
         }
     } else {
         popup_height_ = button_height_ + max(text_height_, picture_inset_y_) + dialogs_height_ + padding_ * 2;
@@ -2558,7 +2558,7 @@ void BasePop::on_button_clicked(int button_id) {
         if (dialogs_.kind_ == 1) {
             selected_id_ = read_check();
         } else {
-            selected_id_ = dialogs_.Dialog::get_selected_id();
+            selected_id_ = dialogs_.get_selected_id();
         }
     }
     switch (button_id) {
@@ -2655,7 +2655,7 @@ int BasePop::on_key_down(int key) {
         // (0xbc + 0x10) and +0x2314 is Dialog::selected_position_ (0xec): the
         // image walks the Dialogs vbtable for the first and the CheckBox's for
         // the second, both spelling the same shared base.
-        if (dialogs_.Dialog::item_list_.num() != 0) {
+        if (dialogs_.item_list_.num() != 0) {
             if (kind == 1) {
                 // The image walks the CHECKBOX vbtable (+0x2228) for this read
                 // and the Dialogs one (+0x21d0) for entry_count_ above; spelling
@@ -2668,7 +2668,7 @@ int BasePop::on_key_down(int key) {
                 selected_id_ = read_check();
                 return 1;
             }
-            selected_id_ = dialogs_.Dialog::get_selected_id();
+            selected_id_ = dialogs_.get_selected_id();
         }
     }
     return 1;
@@ -2745,13 +2745,13 @@ void __cdecl BasePop::double_click(int button_id) {
         unsigned int flags = pop->popup_flags_;
         if (tab != 1) {
             if (tab != -1) {
-                if (pop->dialogs_.Dialog::item_list_.num() != 0) {
+                if (pop->dialogs_.item_list_.num() != 0) {
                     if (pop->dialogs_.kind_ == 1) {
                         pop->selected_id_ =
                             pop->read_check();
                     } else {
                         pop->selected_id_ =
-                            pop->dialogs_.Dialog::get_selected_id();
+                            pop->dialogs_.get_selected_id();
                     }
                 }
             }
@@ -3529,7 +3529,7 @@ void BasePop::on_redraw() {
                 tile(background_sprite_, 0, 0, 0, 0, pixel_width(),
                      pixel_height());
             } else {
-                GraphicWin::fill(background_color_);
+                fill(background_color_);
             }
         }
 
@@ -3562,7 +3562,7 @@ void BasePop::on_redraw() {
             // natively, the same spelling every other base-subobject call
             // in this body uses.
             redraw_callback_(caller_sprite_, owner_window_,
-                             dialogs_.SpriteBox::pos_to_id(0), right, bottom);
+                             dialogs_.pos_to_id(0), right, bottom);
         } else {
             caller_sprite_->draw(
                 owner_window_ != 0 ? owner_window_

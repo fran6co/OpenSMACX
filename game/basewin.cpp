@@ -350,9 +350,9 @@ void BaseWin::psych_row(int x, int y, int width, int sprite_width,
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00408B20-0x00408E93 complete body and 0x00651579-0x0065158B Font cleanup funclet.", "image:0x00408B51 addresses panel RECT at BaseWin+0x40B8C; 0x00408B70 addresses inherited Buffer+0x444; 0x00408B4B saves its clip at BaseWin+0x464.", "image:0x00408BBF reads Sprite height+0x1C and 0x00408E21 reads width+0x18. 0x00408E32-0x00408E35 passes half-panel width minus4, not y.", "image:0x00408B20-0x00408E93 sets caption overrides before set_font, resets them to minus1, and restores clip before local Font destruction. It does not restore the borrowed font pointer; subsequent caller lifetime closure remains unproved."], "reason": "Display the shared five psych-stage histories with a genuine local Font and inherited Buffer, retaining label decisions, duplicate-stage skipping and original restoration/lifetime behavior."}
 void BaseWin::draw_psych() {
     Font font;
-    RECT saved_clip = Buffer::current_clip();
-    Buffer::set_clip(&rect1_);
-    GraphicWin::fill(0);
+    RECT saved_clip = current_clip();
+    set_clip(&rect1_);
+    fill(0);
     font.init(DefaultFontFace, 12, 1);
 
     const int faction = BaseCurrent->faction_id_current;
@@ -361,7 +361,7 @@ void BaseWin::draw_psych() {
     const int row_pitch = CitizenSmallPointerSprites[0].height() + 1;
     MapWinCaptionScale = 30;
     MapWinCaptionDivisor = 38;
-    Buffer::set_font(&font, 0, 0, 0);
+    set_font(&font, 0, 0, 0);
     const int text_offset = row_pitch / 2 - font.pixel_height() / 2;
     int stage = 0;
     for (int row = 0; row < 5; ++row, ++stage) {
@@ -403,8 +403,8 @@ void BaseWin::draw_psych() {
                 say_label(327);
                 break;
             }
-            Buffer::set_text_color(TextColourTable[114], TextColourTable[115], 1, 1);
-            Buffer::write_cent_text(StringTemp, caption_x, panel.top + 2 + row * row_pitch + text_offset - 2, half_width);
+            set_text_color(TextColourTable[114], TextColourTable[115], 1, 1);
+            write_cent_text(StringTemp, caption_x, panel.top + 2 + row * row_pitch + text_offset - 2, half_width);
             const int row_x = panel.left + 2;
             psych_row(row_x, panel.top + 2 + row * row_pitch, half_width, CitizenSmallPointerSprites[0].width() + 1,
                 BasePsychTalents[stage], BasePsychDrones[stage], BasePsychSuperDrones[stage]);
@@ -412,14 +412,14 @@ void BaseWin::draw_psych() {
     }
     MapWinCaptionScale = -1;
     MapWinCaptionDivisor = -1;
-    Buffer::set_clip(&saved_clip);
+    set_clip(&saved_clip);
 }
 
 // ORIGINAL: 0x00408EB0 ?draw_support@BaseWin@@QAEXXZ 0x00408EB0-0x004090BF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/00408eb0.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 void BaseWin::draw_support() {
     RECT saved = Buffer::rect1_;
-    Buffer::set_clip(&rect1_);
+    set_clip(&rect1_);
     fill(&rect1_, 0);
     const RECT area = rect1_;
     mapWin_.init(2, 0);
@@ -443,7 +443,7 @@ void BaseWin::draw_support() {
     int y = (area.bottom - area.top) / 2 - height / 2 + area.top;
     mapWin_.copy(this, 0, 0, x, y, width, height);
     soft_update(&rect1_);
-    Buffer::set_clip(&saved);
+    set_clip(&saved);
 }
 
 // Original indexed loads identify distinct starts at 0x0066A1A0 and
@@ -1227,7 +1227,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 ConsoleInfoWin.set_redraw_phase(0);
                 ConsoleInfoWin.on_redraw();
                 redraw();
-                MainInterfaceGlobal.GraphicWin::redraw();
+                MainInterfaceGlobal.redraw();
             }
         }
     }
@@ -1450,7 +1450,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     expand_rect(&area, -3, -3);
     MainInterfaceGlobal.box_sprite(&area, &BoxKinds[0]);
     expand_rect(&area, -3, -3);
-    if (Win::screen_width_ == 800) normal.init(DefaultFontFace, 10, 0);
+    if (screen_width_ == 800) normal.init(DefaultFontFace, 10, 0);
     else normal.init(DefaultFontFace, 12, 0);
     title.init(DefaultFontFace, 12, 1);
     const int center_x = (area.left + area.right) / 2;
@@ -1625,7 +1625,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     if (redraw_mode) MainInterfaceGlobal.update(&queue_help_rect_, 0);
     else MainInterfaceGlobal.soft_update(&queue_help_rect_);
     // Original 40E30D deliberately selects this+444, not the world canvas.
-    Buffer::set_clip(&saved_clip);
+    set_clip(&saved_clip);
 }
 
 // RECOVERY_LITERAL: v2 merged 0x0066AA2C 0x0066AA30 __real@4@3ff98ee7a70000000000 0x0040E360
@@ -1683,7 +1683,7 @@ void BaseWin::draw_production(int update_mode) {
     spot1_.kill_type(5);
     spot1_.add(0, 5, &queue_help_rect_);
 
-    if (Win::screen_width_ == 0x320) unit_font.init(DefaultFontFace, 10, 0);
+    if (screen_width_ == 0x320) unit_font.init(DefaultFontFace, 10, 0);
     else unit_font.init(DefaultFontFace, 12, 0);
     detail_font.init(DefaultFontFace, 12, 1);
 
@@ -1940,7 +1940,7 @@ void BaseWin::draw_production(int update_mode) {
     else MainInterfaceGlobal.soft_update(&queue_help_rect_);
     // Bug-for-bug: the clip saved from MainInterfaceGlobal is restored into
     // this window's own Buffer (BaseWin+0x444), not MainInterfaceGlobal.
-    Buffer::set_clip(&saved_clip);
+    set_clip(&saved_clip);
 }
 
 // WORKAROUND(inline): the four-corner altitude sum of one farm tile; the
@@ -1969,9 +1969,9 @@ void BaseWin::draw_farm(int update_mode) {
     int tile; int resource;
     RECT *const rect = &rect1_;
     RECT panel = *rect;
-    RECT saved_clip = Buffer::current_clip();
-    Buffer::set_clip(&panel);
-    Buffer::box_sprite(rect, &BoxKinds[15]);
+    RECT saved_clip = current_clip();
+    set_clip(&panel);
+    box_sprite(rect, &BoxKinds[15]);
     expand_rect(&panel, -1, -1);
     fill(&panel, 0x41);
     spot2_.kill_type(0);
@@ -2139,51 +2139,51 @@ draw_map:
         // update/soft_update tail recomputes it (0x40FC84 `lea eax,[ecx+..]`).
         half_tile = rect1_.right - 2;
         const int text_top = rect1_.top + 2;
-        Buffer::set_font(font, 0, 0, 0);
+        set_font(font, 0, 0, 0);
         clear();
         if (BaseCurrent->event & 0x200) {
             say_label(760);
             say_colon();
             say_label(758);
-            Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
+            set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
         } else if (BaseCurrent->event & 0x400) {
             say_label(761);
             say_colon();
             say_label(759);
-            Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
+            set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
         } else if (BaseCurrent->event & 0x800) {
             say_label(762);
             say_colon();
             say_label(758);
-            Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
+            set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
         } else if (BaseCurrent->event & 0x1000) {
             say_label(763);
             say_colon();
             say_label(759);
-            Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
+            set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
         } else if (BaseCurrent->event & 0x2000) {
             say_label(764);
             say_colon();
             say_label(758);
-            Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
+            set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
         } else if (BaseCurrent->event & 0x4000) {
             say_label(765);
             say_colon();
             say_label(759);
-            Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
+            set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
         } else if (GameDataStateStorage.fields_.dust_cloud_duration_ > 0) {
             say_label(766);
             say_colon();
             say_label(759);
-            Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
+            set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
         }
-        Buffer::write_right_l(StringTemp, half_tile, text_top);
+        write_right_l(StringTemp, half_tile, text_top);
     }
     Sprite::set_global_scale(1, 1);
     MapWinCaptionDivisor = MapWinCaptionScale = -1;
     if (update_mode) update(&rect1_, 0);
     else soft_update(&rect1_);
-    Buffer::set_clip(&saved_clip);
+    set_clip(&saved_clip);
 }
 
 // 0040FCC0..004103A7, EH cleanup00651AF8..00651B0D.
@@ -2193,24 +2193,24 @@ draw_map:
 void BaseWin::draw_facilities(int update_mode) {
     Font font;
     RECT outer = facilities_help_rect_;
-    RECT saved_clip = Buffer::current_clip();
-    Buffer::set_clip(&outer); spot2_.kill_type(2);
-    font.init(DefaultFontFace, Win::screen_width_ != 800 ? 12 : 10, 0);
-    Buffer::box_sprite(&facilities_help_rect_, &BoxKinds[3]);
+    RECT saved_clip = current_clip();
+    set_clip(&outer); spot2_.kill_type(2);
+    font.init(DefaultFontFace, screen_width_ != 800 ? 12 : 10, 0);
+    box_sprite(&facilities_help_rect_, &BoxKinds[3]);
     clear();
     // One RECT local serves the title and then the content panel (EBP-20).
     RECT content = facilities_title_rect_;
-    Buffer::box_sprite(&content, &BoxKinds[6]); expand_rect(&content, -3, -3);
-    Buffer::set_font(&font1_, 0, 0, 0);
+    box_sprite(&content, &BoxKinds[6]); expand_rect(&content, -3, -3);
+    set_font(&font1_, 0, 0, 0);
     say_label(0x110 / 4);
-    Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
+    set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     CharUpperA(StringTemp);
-    Buffer::write_cent_l(StringTemp, &content);
-    Buffer::set_font(&font, 0, 0, 0);
-    Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
+    write_cent_l(StringTemp, &content);
+    set_font(&font, 0, 0, 0);
+    set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
     content = rect2_;
     if (flatButtons_[21].is_visible()) content.bottom = rect20_.top;
-    Buffer::box_sprite(&content, &BoxKinds[0]); expand_rect(&content, -3, -3);
+    box_sprite(&content, &BoxKinds[0]); expand_rect(&content, -3, -3);
     const int row_height = font_line_advance(font);
     int capacity = (content.bottom - content.top) / row_height;
     if (font_line_advance(font) * capacity + font.pixel_height() <= content.bottom - content.top) ++capacity;
@@ -2241,8 +2241,8 @@ void BaseWin::draw_facilities(int update_mode) {
         clear();
         if (redundant(facility, BaseCurrent->faction_id_current)) {
             if (has_fac_built(facility)) says("*");
-            Buffer::set_text_color(TextColourTable[124], TextColourTable[125], 1, 1);
-        } else Buffer::set_text_color(TextColourTable[122], TextColourTable[123], 1, 1);
+            set_text_color(TextColourTable[124], TextColourTable[125], 1, 1);
+        } else set_text_color(TextColourTable[122], TextColourTable[123], 1, 1);
         says(table_text(Facility[facility].name));
         if (facility == 8 && (BaseCurrent->state & 0x400u)) {
             space(); paren_on();
@@ -2255,7 +2255,7 @@ void BaseWin::draw_facilities(int update_mode) {
             if (last_space) *last_space = 0;
             else StringTemp[strlen(StringTemp) - 1] = 0;
         }
-        Buffer::write_l(StringTemp, content.left + 1, y);
+        write_l(StringTemp, content.left + 1, y);
         // 0x410306..0x410327: the row rectangle reuses the clip RECT's slot.
         outer = content;
         outer.top = y;
@@ -2266,7 +2266,7 @@ void BaseWin::draw_facilities(int update_mode) {
     }
     if (update_mode) update(&facilities_help_rect_, 0);
     else soft_update(&facilities_help_rect_);
-    Buffer::set_clip(&saved_clip);
+    set_clip(&saved_clip);
 }
 
 // Garrison frames use style3. Original 0x410485 loads style9's mask pointer
@@ -2417,16 +2417,16 @@ void BaseWin::draw_commerce(int update_mode) {
     // EBP-50 holds the clip rectangle first and a (dead) report copy later.
     RECT rect = commerce_outer_rect_;
     RECT saved_clip = Buffer::rect1_;
-    Buffer::set_clip(&rect);
-    Buffer::box_sprite(&commerce_outer_rect_, &BoxKinds[3]);
+    set_clip(&rect);
+    box_sprite(&commerce_outer_rect_, &BoxKinds[3]);
 
     font.init(DefaultFontFace, 10, 1);
     // One RECT local serves the title and then the report panel (EBP-24).
     RECT report = commerce_title_rect_;
-    Buffer::box_sprite(&report, &BoxKinds[6]);
+    box_sprite(&report, &BoxKinds[6]);
     expand_rect(&report, -3, -3);
-    Buffer::set_font(&font1_, NULL, NULL, NULL);
-    Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
+    set_font(&font1_, NULL, NULL, NULL);
+    set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     clear();
     if ((Players[Bases[focusedBaseID_].faction_id_current].rule_flags & RFLAG_ALIEN) != 0) {
         say_label(1107);
@@ -2434,12 +2434,12 @@ void BaseWin::draw_commerce(int update_mode) {
         say_label(313);
         CharUpperA(StringTemp);
     }
-    Buffer::write_cent_l(StringTemp, &report);
+    write_cent_l(StringTemp, &report);
 
-    Buffer::set_font(&font, NULL, NULL, NULL);
-    Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
+    set_font(&font, NULL, NULL, NULL);
+    set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
     report = commerce_report_rect_;
-    Buffer::box_sprite(&report, &BoxKinds[0]);
+    box_sprite(&report, &BoxKinds[0]);
     expand_rect(&report, -3, -3);
     int faction = BaseCurrent->faction_id_current;
     // 0x410AF5: the report copy into the first rectangle is never read.
@@ -2449,7 +2449,7 @@ void BaseWin::draw_commerce(int update_mode) {
     int wrote_row = 0;
     int row_pitch = (report.bottom - report.top) / 6;
     if ((Players[faction].rule_flags & RFLAG_ALIEN) != 0) {
-        Buffer::set_font(&font1_, NULL, NULL, NULL);
+        set_font(&font1_, NULL, NULL, NULL);
         int score = 0;
         for (int facility = 0; facility < 70; ++facility) {
             if (BaseCurrent->facilities_built[facility / 8] & (1 << (facility % 8))) {
@@ -2462,22 +2462,22 @@ void BaseWin::draw_commerce(int update_mode) {
         score /= 2;
         if (PlayersData[faction].sanction_turns == 0 && score != 0) {
             clear();
-            Buffer::set_text_color(0xFF, -1, 1, 1);
+            set_text_color(0xFF, -1, 1, 1);
             says("+");
             say_num(score);
             space();
             say_label(36);
             CharUpperA(StringTemp);
-            Buffer::write_cent_l(StringTemp, &report);
-            Buffer::set_font(&font, NULL, NULL, NULL);
+            write_cent_l(StringTemp, &report);
+            set_font(&font, NULL, NULL, NULL);
             wrote_row = 1;
         } else if (PlayersData[faction].sanction_turns != 0) {
-            Buffer::set_font(&font1_, NULL, NULL, NULL);
+            set_font(&font1_, NULL, NULL, NULL);
             clear();
             say_label(1125);
-            Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
-            Buffer::write_cent_l(StringTemp, &report);
-            Buffer::set_font(&font, NULL, NULL, NULL);
+            set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
+            write_cent_l(StringTemp, &report);
+            set_font(&font, NULL, NULL, NULL);
             wrote_row = 1;
         }
     } else {
@@ -2493,7 +2493,7 @@ void BaseWin::draw_commerce(int update_mode) {
             const int row_y = y + row * row_pitch;
             clear();
             says(get_noun(partner));
-            Buffer::set_text_color(commerce_color(partner), -1, 1, 1);  // WORKAROUND(inline): see commerce_color
+            set_text_color(commerce_color(partner), -1, 1, 1);  // WORKAROUND(inline): see commerce_color
             CharUpperA(StringTemp);
             if (PlayersData[faction].sanction_turns == 0
                 && PlayersData[partner].sanction_turns == 0) {
@@ -2501,7 +2501,7 @@ void BaseWin::draw_commerce(int update_mode) {
                 says("+");
                 say_num(BaseCommerceReceipts[partner]);
             }
-            Buffer::write_l(StringTemp, x, row_y);
+            write_l(StringTemp, x, row_y);
 
             clear();
             int detail_y = row_y + font.pixel_height() + 1;
@@ -2510,10 +2510,10 @@ void BaseWin::draw_commerce(int update_mode) {
                 && PlayersData[partner].sanction_turns == 0) {
                 // 0x410EE3: the pact test rereads BaseCurrent's faction.
                 says((has_treaty(BaseCurrent->faction_id_current, partner, DTREATY_PACT)) != 0 ? label_get(645) : label_get(644));
-                detail_x = Buffer::write_l(StringTemp, detail_x, detail_y);
+                detail_x = write_l(StringTemp, detail_x, detail_y);
                 if (BaseCommercePartnerReceipts[partner] != BaseCommerceReceipts[partner]) {
                     const int partner_color = ChatItemIdTable[partner];
-                    Buffer::set_text_color(partner_color, -1, 1, 1);
+                    set_text_color(partner_color, -1, 1, 1);
                     clear();
                     space();
                     says("(");
@@ -2523,10 +2523,10 @@ void BaseWin::draw_commerce(int update_mode) {
                     int partner_receipts = BaseCommercePartnerReceipts[partner];
                     say_num(partner_receipts);
                     says(")");
-                    Buffer::write_l(StringTemp, detail_x, detail_y);
+                    write_l(StringTemp, detail_x, detail_y);
                 }
             } else {
-                Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
+                set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
                 say_label(450);
                 space();
                 paren_on();
@@ -2536,21 +2536,21 @@ void BaseWin::draw_commerce(int update_mode) {
                 says(turns);
                 paren_off();
                 CharUpperA(StringTemp);
-                Buffer::write_l(StringTemp, detail_x, detail_y);
+                write_l(StringTemp, detail_x, detail_y);
             }
             ++row;
         }
     }
     if (!wrote_row) {
-        Buffer::set_font(&font1_, NULL, NULL, NULL);
-        Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
+        set_font(&font1_, NULL, NULL, NULL);
+        set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
         clear();
         say_label(25);
-        Buffer::write_cent_l(StringTemp, &commerce_report_rect_);
+        write_cent_l(StringTemp, &commerce_report_rect_);
     }
-    if (update_mode) GraphicWin::update(&commerce_outer_rect_, 0);
-    else GraphicWin::soft_update(&commerce_outer_rect_);
-    Buffer::set_clip(&saved_clip);
+    if (update_mode) update(&commerce_outer_rect_, 0);
+    else soft_update(&commerce_outer_rect_);
+    set_clip(&saved_clip);
 }
 
 // ORIGINAL: 0x00411240 ?draw_nutrients@BaseWin@@QAEXH@Z 0x00411240-0x00411973;0x00651B37-0x00651B4C BYTE_EXACT
@@ -2561,27 +2561,27 @@ void BaseWin::draw_nutrients(int update_mode) {
     // EBP-54 holds the clip rectangle first and the grid area afterwards.
     RECT rect = nutrient_outer_rect_;
     RECT saved_clip = Buffer::rect1_;
-    Buffer::set_clip(&rect);
+    set_clip(&rect);
     Buffer::box_sprite(&nutrient_outer_rect_, &BoxKinds[3]);
 
-    if (Win::screen_width_ == 800) font.init(DefaultFontFace, 10, 0);
+    if (screen_width_ == 800) font.init(DefaultFontFace, 10, 0);
     else font.init(DefaultFontFace, 12, 0);
     // One RECT local serves the title and then the content panel (EBP-1C).
     RECT content = nutrient_title_rect_;
-    Buffer::box_sprite(&content, &BoxKinds[6]);
+    box_sprite(&content, &BoxKinds[6]);
     expand_rect(&content, -3, -3);
-    Buffer::set_font(&font1_, NULL, NULL, NULL);
-    Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
+    set_font(&font1_, NULL, NULL, NULL);
+    set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     clear();
     say_label(520);
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &content);
 
     content = nutrient_content_rect_;
-    Buffer::box_sprite(&content, &BoxKinds[0]);
+    box_sprite(&content, &BoxKinds[0]);
     expand_rect(&content, -3, -3);
-    Buffer::set_font(&font, NULL, NULL, NULL);
-    Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
+    set_font(&font, NULL, NULL, NULL);
+    set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
 
     rect = content;
     rect.bottom -= 2 * font_line_advance(font);
@@ -2642,27 +2642,27 @@ void BaseWin::draw_nutrients(int update_mode) {
         for (int column = 0; column < columns; column++) {
             if (index < stored) {
                 if (cell_height < 8) {
-                    GraphicWin::fill(&cell, 0x95);
+                    fill(&cell, 0x95);
                 } else {
                     Buffer::tile(&sprites3_[1], cell.left, cell.top, cell.left, cell.top,
                                  cell.right - cell.left, cell.bottom - cell.top);
                 }
             } else {
                 if (cell_height < 8) {
-                    GraphicWin::fill(&cell, 0x98);
+                    fill(&cell, 0x98);
                 } else {
-                    Buffer::tile(&sprites3_[0], cell.left, cell.top, cell.left, cell.top,
+                    tile(&sprites3_[0], cell.left, cell.top, cell.left, cell.top,
                                  cell.right - cell.left, cell.bottom - cell.top);
                 }
             }
             if (surplus < 0) {
                 if (index >= surplus + stored && index < stored) {
-                    Buffer::box(&cell, 0x6c, 0x6c);
+                    box(&cell, 0x6c, 0x6c);
                 }
             } else if (surplus > 0) {
                 // 0x411687: the gain band compares index + 1, not index.
                 if (index + 1 <= surplus + stored && index + 1 > stored) {
-                    Buffer::box(&cell, 0x95, 0x95);
+                    box(&cell, 0x95, 0x95);
                 }
             }
             cell.left += cell_width;
@@ -2714,9 +2714,9 @@ void BaseWin::draw_nutrients(int update_mode) {
     Buffer::write_cent_text(StringTemp, content.left,
                             content.bottom - font_line_advance(font) - 2,
                             rect.right - rect.left);
-    if (update_mode) GraphicWin::update(&nutrient_outer_rect_, 0);
-    else GraphicWin::soft_update(&nutrient_outer_rect_);
-    Buffer::set_clip(&saved_clip);
+    if (update_mode) update(&nutrient_outer_rect_, 0);
+    else soft_update(&nutrient_outer_rect_);
+    set_clip(&saved_clip);
 }
 
 // Fixed-slot bindings carried from 00411980.cpp
@@ -2735,21 +2735,21 @@ void BaseWin::draw_nutrients(int update_mode) {
 void BaseWin::draw_energy_alloc(int update_mode) {
     Font font;
     int faction = BaseCurrent->faction_id_current;
-    int wide = Win::screen_width_ != 800;
+    int wide = screen_width_ != 800;
     RECT *const content = &production_content_rect_;
     RECT clip = *content;
     RECT saved_clip = Buffer::rect1_;
-    Buffer::set_clip(&clip);
+    set_clip(&clip);
     font.init(DefaultFontFace, 12, 1);
-    Buffer::set_font(&font, NULL, NULL, NULL);
+    set_font(&font, NULL, NULL, NULL);
 
     // EBP-4C: the working-area frame first, then the allocation chart frame.
     RECT rect;
     rect = Buffer::rect2_;
     rect.left += 23;
     rect.right -= 55;
-    Buffer::box_sprite(&rect, &BoxKinds[9]);
-    Buffer::box_sprite(content, &BoxKinds[3]);
+    box_sprite(&rect, &BoxKinds[9]);
+    box_sprite(content, &BoxKinds[3]);
     rect.left = 346;
     rect.top = 284;
     rect.right = 696;
@@ -2759,7 +2759,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
         rect.top = shift + 284;
         rect.bottom = shift + 346;
     }
-    Buffer::box_sprite(&rect, &BoxKinds[0]);
+    box_sprite(&rect, &BoxKinds[0]);
 
     // EBP-2C is the row/label rectangle; base_row keeps the row origin and
     // steps 21 pixels per allocation row.
@@ -2774,7 +2774,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
         row.bottom = shift + 283;
     }
     RECT base_row = row;
-    Buffer::set_font(&font, NULL, NULL, NULL);
+    set_font(&font, NULL, NULL, NULL);
 
     int labs_pct = PlayersData[faction].se_alloc_labs;
     int psych_pct = PlayersData[faction].se_alloc_psych;
@@ -2797,191 +2797,191 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     } else {
         text.left = content->left + 3;
     }
-    Buffer::box_sprite(&text, &BoxKinds[6]);
+    box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
-    Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
+    set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
     clear();
     say_label(36);
     space();
     say_label(654);
     CharUpperA(StringTemp);
     if (!wide) {
-        Buffer::write_l(StringTemp, &text);
+        write_l(StringTemp, &text);
     } else {
-        Buffer::write_cent_l(StringTemp, &text);
+        write_cent_l(StringTemp, &text);
     }
 
     // Economy row (help rectangle 5).
     base_row.top += 21;
     base_row.bottom += 21;
     row = base_row;
-    Buffer::set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
+    set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
     text = row;
     expenses_help_rects_[5] = row;
     text.right = 297;
-    Buffer::box_sprite(&text, &BoxKinds[6]);
+    box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
     clear();
     say_label(366);
     CharUpperA(StringTemp);
-    Buffer::write_cent_l(StringTemp, &text);
+    write_cent_l(StringTemp, &text);
     text = row;
     text.left = 299;
     text.right = 344;
-    Buffer::box_sprite(&text, &BoxKinds[6]);
+    box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
     clear();
     say_num(econ_pct * 10);
     say_percent();
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
     text.right = 376;
     clear();
     say_num(econ);
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
     row.left = text.right;
     clear();
     space();
     say_label(36);
     CharUpperA(StringTemp);
     says("  +");
-    Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
-    row.left = Buffer::write_l(StringTemp, &row);
+    set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
+    row.left = write_l(StringTemp, &row);
     text.right = row.left + 26;
-    Buffer::set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
+    set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
     clear();
     say_num(econ_extra);
     if (BaseCurrent->queue_production_id[0] == -69 && BaseCurrent->surplus[RSC_MINERALS] > 0) {
         says("*");
     }
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
     row.left = text.right;
-    Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
+    set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
     clear();
     space();
     say_label(95);
     CharUpperA(StringTemp);
     space();
     says("=");
-    row.left = Buffer::write_l(StringTemp, &row);
+    row.left = write_l(StringTemp, &row);
     text.right = row.left + 29;
-    Buffer::set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
+    set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
     clear();
     say_num(econ_total);
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
 
     // Labs row (help rectangle 4).
     base_row.top += 21;
     base_row.bottom += 21;
     row = base_row;
     expenses_help_rects_[4] = row;
-    Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
+    set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
     text = row;
     text.right = 297;
-    Buffer::box_sprite(&text, &BoxKinds[6]);
+    box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
     clear();
     say_label(60);
     CharUpperA(StringTemp);
-    Buffer::write_cent_l(StringTemp, &text);
+    write_cent_l(StringTemp, &text);
     text = row;
     text.left = 299;
     text.right = 344;
-    Buffer::box_sprite(&text, &BoxKinds[6]);
+    box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
     clear();
     say_num(labs_pct * 10);
     say_percent();
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
     text.right = 376;
     clear();
     say_num(labs);
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
     row.left = text.right;
     clear();
     space();
     say_label(36);
     CharUpperA(StringTemp);
     says("  +");
-    Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
-    row.left = Buffer::write_l(StringTemp, &row);
+    set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
+    row.left = write_l(StringTemp, &row);
     text.right = row.left + 26;
-    Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
+    set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
     clear();
     say_num(labs_extra);
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
     row.left = text.right;
-    Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
+    set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
     clear();
     space();
     say_label(95);
     CharUpperA(StringTemp);
     space();
     says("=");
-    row.left = Buffer::write_l(StringTemp, &row);
+    row.left = write_l(StringTemp, &row);
     text.right = row.left + 29;
-    Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
+    set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
     clear();
     say_num(labs_total);
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
 
     // Psych row (help rectangle 3).
     base_row.top += 21;
     base_row.bottom += 21;
     row = base_row;
     expenses_help_rects_[3] = row;
-    Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
+    set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
     text = row;
     text.right = 297;
-    Buffer::box_sprite(&text, &BoxKinds[6]);
+    box_sprite(&text, &BoxKinds[6]);
     expand_rect(&text, -3, -3);
     clear();
     say_label(318);
     CharUpperA(StringTemp);
-    Buffer::write_cent_l(StringTemp, &text);
+    write_cent_l(StringTemp, &text);
     text = row;
     text.left = 299;
     text.right = 344;
-    Buffer::box_sprite(&text, &BoxKinds[6]);
+    box_sprite(&text, &BoxKinds[6]);
     text.right = 336;
     clear();
     say_num(psych_pct * 10);
     say_percent();
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
     text.right = 376;
     clear();
     say_num(psych);
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
     row.left = text.right;
     clear();
     space();
     say_label(36);
     CharUpperA(StringTemp);
     says("  +");
-    Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
-    row.left = Buffer::write_l(StringTemp, &row);
+    set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
+    row.left = write_l(StringTemp, &row);
     text.right = row.left + 26;
-    Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
+    set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
     clear();
     say_num(psych_extra);
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
     row.left = text.right;
-    Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
+    set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
     clear();
     space();
     say_label(95);
     CharUpperA(StringTemp);
     space();
     says("=");
-    row.left = Buffer::write_l(StringTemp, &row);
+    row.left = write_l(StringTemp, &row);
     text.right = row.left + 29;
-    Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
+    set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
     clear();
     say_num(psych_total);
-    Buffer::write_right_l(StringTemp, &text);
+    write_right_l(StringTemp, &text);
 
-    if (update_mode) GraphicWin::update(content, 0);
-    else GraphicWin::soft_update(content);
-    Buffer::set_clip(&saved_clip);
+    if (update_mode) update(content, 0);
+    else soft_update(content);
+    set_clip(&saved_clip);
 }
 
 // ORIGINAL: 0x00412AA0 ?draw_expenses@BaseWin@@QAEXH@Z 0x00412AA0-0x00414B38;0x00651B61-0x00651B76 BYTE_EXACT
@@ -3019,7 +3019,7 @@ void BaseWin::draw_expenses(int update_mode) {
     int i;
     int left;
 
-    wide = Win::screen_width_ != 800;
+    wide = screen_width_ != 800;
     deficit = 0;
     if (wide) {
         draw_energy_alloc(update_mode);
@@ -3032,18 +3032,18 @@ void BaseWin::draw_expenses(int update_mode) {
     // first too (0x412B1B, then Buffer::rect1_ at 0x412B43).
     clip = production_outer_rect_;
     saved_clip = Buffer::rect1_;
-    Buffer::set_clip(&clip);
+    set_clip(&clip);
     box.left = 23;
     box.top = 0;
     box.right = 703;
     box.bottom = 404;
-    Buffer::box_sprite(&box, &BoxKinds[9]);
-    Buffer::box_sprite(&production_outer_rect_, &BoxKinds[3]);
+    box_sprite(&box, &BoxKinds[9]);
+    box_sprite(&production_outer_rect_, &BoxKinds[3]);
     box.left = 298;
     box.top = 263;
     box.right = 697;
     box.bottom = 325;
-    Buffer::box_sprite(&box, &BoxKinds[0]);
+    box_sprite(&box, &BoxKinds[0]);
     box = production_outer_rect_;
 
     energy_ineff = BaseCurrent->inefficiency[RSC_ENERGY];
@@ -3071,7 +3071,7 @@ void BaseWin::draw_expenses(int update_mode) {
     line.right = 696;
     line.bottom = 283;
     row = line;
-    Buffer::set_font(&font, NULL, NULL, NULL);
+    set_font(&font, NULL, NULL, NULL);
 
     // ---- Nutrients (help rectangle 1) ----
     title = line;
@@ -3086,11 +3086,11 @@ void BaseWin::draw_expenses(int update_mode) {
     }
     Buffer::box_sprite(&title, &BoxKinds[6]);
     expand_rect(&title, -3, -3);
-    Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
+    set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
     clear();
     say_label(520);
     CharUpperA(StringTemp);
-    Buffer::write_cent_l(StringTemp, &title);
+    write_cent_l(StringTemp, &title);
 
     v = BaseCurrent->intake_2[RSC_NUTRIENTS];
     // Mac twin (0x7A324..0x7A358): left = 0x130 stored, then left += 3, right -= 3,
@@ -3099,25 +3099,25 @@ void BaseWin::draw_expenses(int update_mode) {
     expand_rect(&line, -3, -3);
     clear();
     if (v >= 0) {
-        Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
+        set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
     } else {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
     }
     if (v < 0) {
         says("-");
-        line.left = Buffer::write_l(StringTemp, &line);
+        line.left = write_l(StringTemp, &line);
         clear();
     }
     if (ABS(v) < 100 && v >= 0) {
         itoa(0, number, 10);
         says(number);
-        line.left = Buffer::write_l(StringTemp, &line);
+        line.left = write_l(StringTemp, &line);
         clear();
     }
     if (ABS(v) < 10) {
         itoa(0, number, 10);
         says(number);
-        line.left = Buffer::write_l(StringTemp, &line);
+        line.left = write_l(StringTemp, &line);
         clear();
     }
     itoa(ABS(v), number, 10);
@@ -3125,19 +3125,19 @@ void BaseWin::draw_expenses(int update_mode) {
     line.left = Buffer::write_l(StringTemp, &line);
     clear();
     says(" - ");
-    line.left = Buffer::write_l(StringTemp, &line);
+    line.left = write_l(StringTemp, &line);
     clear();
     v = nutrient_cost;
     if (v < 100) {
         itoa(0, number, 10);
         says(number);
-        line.left = Buffer::write_l(StringTemp, &line);
+        line.left = write_l(StringTemp, &line);
         clear();
     }
     if (v < 10) {
         itoa(0, number, 10);
         says(number);
-        line.left = Buffer::write_l(StringTemp, &line);
+        line.left = write_l(StringTemp, &line);
         clear();
     }
     itoa(ABS(v), number, 10);
@@ -3197,13 +3197,13 @@ void BaseWin::draw_expenses(int update_mode) {
     says("  =  ");
     v = nutrient;
     if (v < 0) {
-        Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
+        set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
     } else {
-        Buffer::set_text_color(TextColourTable[92], TextColourTable[93], 1, 1);
+        set_text_color(TextColourTable[92], TextColourTable[93], 1, 1);
     }
     if (v >= 0) {
         says("+");
-        line.left = Buffer::write_l(StringTemp, &line);
+        line.left = write_l(StringTemp, &line);
     } else {
         deficit = 1;
         says("-");
@@ -3714,7 +3714,7 @@ void BaseWin::draw_queue(int update_mode) {
         MainInterfaceGlobal.set_clip(&row);
         MainInterfaceGlobal.box_sprite(&queue_outer_rect_, &BoxKinds[3]);
 
-        if (Win::screen_width_ == 0x320) {
+        if (screen_width_ == 0x320) {
             row_font.init(DefaultFontFace, 10, 0);
             row_font.height_offset_ = 4;
             compact_font.init(DefaultFontFace, 8, 0);
@@ -3746,7 +3746,7 @@ void BaseWin::draw_queue(int update_mode) {
         MainInterfaceGlobal.box_sprite(&content, &BoxKinds[0]);
         // The sides always move in by 5; only the vertical margin depends on
         // the 800-pixel layout (0x4152E8..0x41530B).
-        if (Win::screen_width_ == 0x320) {
+        if (screen_width_ == 0x320) {
             content.left += 5;
             content.right -= 5;
             content.top += 5;
@@ -3846,34 +3846,34 @@ void BaseWin::draw_queue(int update_mode) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00415730.cpp", "src/basewin.h", "src/alpha.h", "src/faction.h", "src/base.h", "src/interface_palette.cpp", "src/jackal/font.h"], "reason": "Recover the miscellaneous base panel through its owned rectangle, label and string table, live Base and PlayerData fields, font line advance, and shared palette rather than executable addresses and raw self-offsets. The retained seed remains for byte restoration."}
 void BaseWin::draw_misc(int update_mode) {
     RECT panel = rect5_;
-    Buffer::set_clip(&panel);
-    Buffer::box_sprite(&panel, &BoxKinds[3]);
+    set_clip(&panel);
+    box_sprite(&panel, &BoxKinds[3]);
     panel.left += 3;
     panel.right -= 3;
     panel.top += 3;
     panel.bottom -= 3;
-    Buffer::box_sprite(&panel, &BoxKinds[0]);
+    box_sprite(&panel, &BoxKinds[0]);
     panel.left += 3;
     panel.right -= 3;
     panel.top += 3;
     panel.bottom -= 3;
 
     Font *font = find_font(12, 0);
-    Buffer::set_font(font, NULL, NULL, NULL);
+    set_font(font, NULL, NULL, NULL);
     const int height = font_line_advance(*font) * 3;
     int x = panel.left;
     int y = (panel.bottom - height - panel.top) / 2 + panel.top;
 
-    Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
+    set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
     clear();
     say_label(730);
-    x = Buffer::write_l(StringTemp, x, y);
+    x = write_l(StringTemp, x, y);
 
     clear();
-    Buffer::set_text_color(TextColourTable[106], TextColourTable[107], 1, 1);
+    set_text_color(TextColourTable[106], TextColourTable[107], 1, 1);
     space();
     say_year(StringTemp);
-    Buffer::write_l(StringTemp, x, y);
+    write_l(StringTemp, x, y);
 
     y += font_line_advance(*font);
     x = panel.left;
@@ -3881,16 +3881,16 @@ void BaseWin::draw_misc(int update_mode) {
     clear();
     say_label(36);
     say_colon();
-    Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
-    x = Buffer::write_l(StringTemp, x, y);
+    set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
+    x = write_l(StringTemp, x, y);
 
     clear();
     char number[80];
     itoa(PlayersData[faction].energy_reserves - PlayersData[faction].hurry_cost_total,
         number, 10);
     says(number);
-    Buffer::set_text_color(TextColourTable[106], TextColourTable[107], 1, 1);
-    Buffer::write_l(StringTemp, x, y);
+    set_text_color(TextColourTable[106], TextColourTable[107], 1, 1);
+    write_l(StringTemp, x, y);
 
     y += font_line_advance(*font);
     x = panel.left;
@@ -3901,11 +3901,11 @@ void BaseWin::draw_misc(int update_mode) {
     itoa(BaseCurrent->eco_damage, number, 10);
     says(number);
     if (BaseCurrent->eco_damage == 0) {
-        Buffer::set_text_color(TextColourTable[98], TextColourTable[99], 1, 1);
+        set_text_color(TextColourTable[98], TextColourTable[99], 1, 1);
     } else {
-        Buffer::set_text_color(TextColourTable[100], TextColourTable[101], 1, 1);
+        set_text_color(TextColourTable[100], TextColourTable[101], 1, 1);
     }
-    Buffer::write_l(StringTemp, x, y);
+    write_l(StringTemp, x, y);
 
     if (update_mode != 0) {
         update(&rect5_, NULL);
@@ -3923,21 +3923,21 @@ void BaseWin::draw_info(int update_mode) {
     panel.top -= 3;
     panel.right += 3;
     panel.bottom += 3;
-    MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
+    MainInterfaceGlobal.restore_clip();
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[3]);
 
     RECT clip = info_title_rect_;
-    RECT previous_clip = MainInterfaceGlobal.Buffer::current_clip();
-    MainInterfaceGlobal.Buffer::set_clip(&clip);
+    RECT previous_clip = MainInterfaceGlobal.current_clip();
+    MainInterfaceGlobal.set_clip(&clip);
     panel = info_title_rect_;
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[3]);
 
     const int trim = -6 - sprites8_[6].width();
     panel.left -= trim;
     panel.right += trim;
     panel.top += 3;
     panel.bottom -= 3;
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[0]);
     panel.left += 3;
     panel.right -= 3;
     panel.top += 3;
@@ -3961,16 +3961,16 @@ void BaseWin::draw_info(int update_mode) {
         font_size -= 2;
     }
 
-    MainInterfaceGlobal.Buffer::set_text_color(
+    MainInterfaceGlobal.set_text_color(
         ChatItemIdTable[BaseCurrent->faction_id_current], -1, 1, 1);
-    MainInterfaceGlobal.Buffer::set_font(find_font(font_size, 1), 0, 0, 0);
-    MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &panel);
+    MainInterfaceGlobal.set_font(find_font(font_size, 1), 0, 0, 0);
+    MainInterfaceGlobal.write_cent_l(StringTemp, &panel);
     if (update_mode) {
         MainInterfaceGlobal.update(&info_title_rect_, NULL);
     } else {
         MainInterfaceGlobal.soft_update(&info_title_rect_);
     }
-    MainInterfaceGlobal.Buffer::set_clip(&previous_clip);
+    MainInterfaceGlobal.set_clip(&previous_clip);
 }
 
 // ORIGINAL: 0x00415DD0 ?focus@BaseWin@@QAEXXZ 0x00415DD0-0x00415E52 BYTE_EXACT
@@ -4056,7 +4056,7 @@ void BaseWin::gov_on(int priorities) {
     // Original 0x004160A8 dispatches Win slot 62 on this receiver. The
     // following call at 0x004160B3 is direct, to GraphicWin::redraw.
     redraw();
-    MainInterfaceGlobal.GraphicWin::redraw();
+    MainInterfaceGlobal.redraw();
     if (!(BaseCurrent->governor & GOV_ACTIVE)) {
         draw_radius(BaseCurrent->x, BaseCurrent->y, 2, 2);
     }
@@ -4152,7 +4152,7 @@ void __stdcall bubble_me_elmo2(char *text, int x, int y) {
     rect.top = y;
     rect.right = x;
     rect.bottom = y;
-    MainInterfaceGlobal.Win::set_bubble_text(text, &rect);
+    MainInterfaceGlobal.set_bubble_text(text, &rect);
 }
 
 // ORIGINAL: 0x004165D0 ?click@BaseWin@@QAEXHHHH@Z 0x004165D0-0x00416D83 BYTE_EXACT
@@ -4198,32 +4198,32 @@ void BaseWin::click(int x, int y, int right, int is_double) {
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[0])
-            && (Win::screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
+            && (screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC80 / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[2])
-            && (Win::screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
+            && (screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC84 / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[1])
-            && (Win::screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
+            && (screen_width_ == 0x400 || !flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC88 / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[3])
-            && (Win::screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
+            && (screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC8C / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[4])
-            && (Win::screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
+            && (screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC90 / 4]), x, y);
             return;
         }
         if (in_box(x, y, &expenses_help_rects_[5])
-            && (Win::screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
+            && (screen_width_ == 0x400 || flatButtons_[17].selected_state())) {
             bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC94 / 4]), x, y);
             return;
         }
@@ -4251,11 +4251,11 @@ void BaseWin::click(int x, int y, int right, int is_double) {
 // ORIGINAL: 0x00416D90 ?recompute@BaseWin@@QAEXH@Z 0x00416D90-0x00416DCA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00416D90-0x00416DCA tests Win visibility, selects focusedBaseID_, recomputes, dispatches Win redraw slot 62 and directly redraws MainInterfaceGlobal", "source:src/basewin.h", "source:src/base.h", "source:src/maininterface.h"], "reason": "Refresh the selected base through typed focus state and real virtual/direct redraw calls; the integer argument is unused by the original."}
 void BaseWin::recompute(int) {
-    if (Win::is_visible()) {
+    if (is_visible()) {
         set_base(focusedBaseID_);
         base_compute(1);
         redraw();
-        MainInterfaceGlobal.GraphicWin::redraw();
+        MainInterfaceGlobal.redraw();
     }
 }
 
@@ -4455,7 +4455,7 @@ setup:
                 if (from_network == 0)
                     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
                 redraw();
-                MainInterfaceGlobal.GraphicWin::redraw();
+                MainInterfaceGlobal.redraw();
                 for (i = 0; i <= BaseCurrent->queue_size; ++i) {
                     const int id = BaseCurrent->queue_production_id[i];
                     if (id >= 0) {
@@ -4649,7 +4649,7 @@ setup:
     selected_queue_slot_ = 0;
     base_compute(1);
     redraw();
-    MainInterfaceGlobal.GraphicWin::redraw();
+    MainInterfaceGlobal.redraw();
     draw_radius(BaseCurrent->x, BaseCurrent->y, 1, 2);
     if (ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] == BaseCurrent->x
         && ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] == BaseCurrent->y)
@@ -4991,10 +4991,10 @@ void BaseWin::base_killed(int base_id) {
 // ORIGINAL: 0x0041A7A0 ?check_base@BaseWin@@QAEXH@Z 0x0041A7A0-0x0041A7DF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original41A7A6 calls Win::is_visible before reading focusedBaseID_+40B0C.41A7BA rejects unequal base-id bits; the remaining chain is base_compute(1), virtual Win slot62 on this, then direct GraphicWin::redraw on MainInterfaceGlobal7AE820. No set_base or additional guard occurs.", "Existing source base_compute4EC3B0 has the observed void interface; the seed return-int declaration and manual VCall table are not the product model. Seed claim and full original span remain restoration obligations. Real downstream base-energy and BaseWin painting recovery remain separate."], "reason": "Recover the visible selected-base refresh through real BaseWin state and C++ dispatch, replacing the vehicle callers original-address seam."}
 void BaseWin::check_base(int base_id) {
-    if (Win::is_visible() && base_id == focusedBaseID_) {
+    if (is_visible() && base_id == focusedBaseID_) {
         base_compute(1);
         redraw();
-        MainInterfaceGlobal.GraphicWin::redraw();
+        MainInterfaceGlobal.redraw();
     }
 }
 
@@ -5004,11 +5004,11 @@ void BaseWin::check_base(int base_id) {
 // ORIGINAL: 0x0041A7E0 ?check_loc@BaseWin@@QAEXHHH@Z 0x0041A7E0-0x0041A8A7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original41A7F3 uses focusedBaseID_+40B0C and Bases stride134;41A80A/11 sign extend y/x before distance calculation. Win visibility gates every coordinate access. MapIsFlat bit0, MapLongitude half-width and MapLongitudeBounds width govern the wrapped x difference.", "Original41A81B..41A87D is x_dist followed by abs(y-base_y) and the two-distance vector_dist metric;41A882 accepts distance equal to radius. The refresh chain forces base_compute once, virtual this redraw, then direct main-interface GraphicWin redraw, without selecting another current base. Existing helpers retain the finite valid-coordinate domain; no new malformed-index or overflow policy is introduced."], "reason": "Recover the visible base screen proximity refresh using typed Base coordinates and existing cylindrical-map hex distance helpers."}
 void BaseWin::check_loc(int x, int y, int radius) {
-    if (Win::is_visible()) {
+    if (is_visible()) {
         if (vector_dist(x, y, Bases[focusedBaseID_].x, Bases[focusedBaseID_].y) <= radius) {
             base_compute(1);
             redraw();
-            MainInterfaceGlobal.GraphicWin::redraw();
+            MainInterfaceGlobal.redraw();
         }
     }
 }
@@ -5051,12 +5051,12 @@ void BaseWin::zoom(int base_id, int wait) {
 
     SoundFX.play(15);
     ambience(30);
-    if (!Win::is_visible()) {
+    if (!is_visible()) {
         show(0);
     } else {
         redraw();
     }
-    MainInterfaceGlobal.GraphicWin::redraw();
+    MainInterfaceGlobal.redraw();
     animation_step_ = 0;
 
     // Original 0x0041AA4B..0x0041AE02 tutorial checks publish stages and
@@ -5142,7 +5142,7 @@ void BaseWin::zoom(int base_id, int wait) {
     }
 
     if (wait != 0) {
-        while (zoom_wait_pending_ && Win::is_visible() && !ExitTurnLoop) {
+        while (zoom_wait_pending_ && is_visible() && !ExitTurnLoop) {
             wait_2();
         }
     }
@@ -5151,7 +5151,7 @@ void BaseWin::zoom(int base_id, int wait) {
 // ORIGINAL: 0x0041AE40 ?soft_zoom@BaseWin@@QAEXH@Z 0x0041AE40-0x0041AF12 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0041AE40-0x0041AF12"], "reason": "Recover the original base-selection/cache operation with source-owned state and typed fields. The archived seed remains an obligation until this product definition is freshly remeasured."}
 void BaseWin::soft_zoom(int base_id) {
-    if (!Win::is_visible()) {
+    if (!is_visible()) {
         focus_base(base_id);
         displayed_production_id_ = Bases[base_id].queue_production_id[0];
         return;
@@ -5214,7 +5214,7 @@ void BaseWin::timer_callback(int, void *) {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0041AF50; retired seed provenance git:ac469904:src/recovered/0041af50.cpp; all original spans and historical obligations retained.", "image:41E8D0 initializes existing Font/FlatButton/Sprite/RECT and Caviar camera members; 420A70 tears down the same declaration order.", "image:41AF5B supplies ConsoleGlobal GraphicWin virtual-base receiver939444; qualified Console callback leaves the result intact.", "image:40B8F8 borrows the vehicle-ID pointer in NetDaemon row1 payload; normal menu cancel-1 reads inherited GraphicWinA0C. Undefined icon-spacing/invalid-index/modal-borrow inputs remain explicit."], "reason": "Genuine BaseWin owner with actual members, automatic base/member lifetimes and native callback receivers, not fixed executable-address forwarding or raw self-offset access."}
 // symbol    ?on_key_click@BaseWin@@UAEHHH@Z
 int BaseWin::on_key_click(int repeat, int key) {
-    return ConsoleGlobal.Console::on_key_click(repeat, key);
+    return ConsoleGlobal.on_key_click(repeat, key);
 }
 
 /*
@@ -5301,7 +5301,7 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
             // instead of reusing the outer one.
             // Original 0x007AEC94 is MainInterfaceGlobal + 0x474:
             // its inherited Buffer::rect2_, not separate clip storage.
-            const RECT &interface_clip = MainInterfaceGlobal.Buffer::clip_rect();
+            const RECT &interface_clip = MainInterfaceGlobal.clip_rect();
             rect.left = interface_clip.left;
             rect.top = interface_clip.top;
             rect.right = interface_clip.right;
@@ -6308,7 +6308,7 @@ void BaseWin::on_iface_left_up(int xCoord, int yCoord) {
             // 0x0041DD88..A8 loads left/top/right before storing left, then
             // loads bottom and stores top/right/bottom. Historical spelling
             // trials above are not a proof of the current compiler schedule.
-            const RECT &tutorial_clip = TutWinBaseWindow.Buffer::clip_rect();
+            const RECT &tutorial_clip = TutWinBaseWindow.clip_rect();
             local_rect.left = tutorial_clip.left;
             local_rect.top = tutorial_clip.top;
             local_rect.right = tutorial_clip.right;
@@ -6335,13 +6335,13 @@ void BaseWin::on_iface_left_up(int xCoord, int yCoord) {
     // Original 0x0041DE26 adjusts the latter by -0xA14 before comparing;
     // the declared hierarchy owns that adjustment, not a raw pointer cast.
     Win *const self = this;
-    if (Win::pointer_owner3_ == self) {
-        Win::pointer_owner3_ = 0;
+    if (pointer_owner3_ == self) {
+        pointer_owner3_ = 0;
         // Front vtable slot 4 (0x10) - Win's on_lose_mouse_capture, the shared no-op.
         on_lose_mouse_capture();
     }
-    if (Win::pointer_owner4_ == self) {
-        Win::pointer_owner4_ = 0;
+    if (pointer_owner4_ == self) {
+        pointer_owner4_ = 0;
     }
 }
 
@@ -6508,8 +6508,8 @@ Purpose: Clear the queue hover and restore the base-production selection
 // TRIED: two `char*` bases (self, self-0xa14) computed via arithmetic instead of matching the single-esi-reuse register shape
 */
 void BaseWin::on_iface_mouse_leave(int, int) {
-    Win::clear_bubble_text();
-    Win::clear_bubble_text();
+    clear_bubble_text();
+    clear_bubble_text();
 
     if (queue_highlight_ != 0) {
         queue_highlight_ = 0;
@@ -6725,7 +6725,7 @@ void BaseWin::on_redraw() {
     draw_nutrients(0);
     draw_supported(0);
     draw_garrison(0);
-    GraphicWin::soft_update();
+    soft_update();
     MainInterfaceGlobal.soft_update();
 }
 
@@ -6797,7 +6797,7 @@ void BaseWin::init() {
     WaveOutput.add_to_group(1, &BaseWindowWave);
     BaseWindowWave.set_volume(65);
     BaseWindowWave.set_pitch(300);
-    const int expanded = Win::screen_width_ != 800;
+    const int expanded = screen_width_ != 800;
     register_iface(3);
 
     // Both original resolution paths initialize these same rectangles.
@@ -6816,7 +6816,7 @@ void BaseWin::init() {
         set_rect(&nutrient_outer_rect_, 27, 33, 163, 143);
         set_rect(&production_outer_rect_, 166, 260, 699, 349);
         production_content_rect_ = production_outer_rect_;
-        const int available = Win::screen_height_ - MainInterfaceGlobal.field_D7C_;
+        const int available = screen_height_ - MainInterfaceGlobal.field_D7C_;
         if (available > 398) window_height = 398;
         else window_height = available;
     } else {
@@ -6943,20 +6943,20 @@ void BaseWin::init() {
     camera.values[2] = 1.0f;
     caviar_.shadow_vector() = camera;
     caviar_.light_vector() = camera;
-    time_.init(BaseWin::timer_callback, 0, this, 50, 5);
-    const int left = (Win::screen_width_ - 726) / 2;
-    const int top = Win::screen_height_ - MainInterfaceGlobal.field_D7C_ - window_height;
+    time_.init(timer_callback, 0, this, 50, 5);
+    const int left = (screen_width_ - 726) / 2;
+    const int top = screen_height_ - MainInterfaceGlobal.field_D7C_ - window_height;
     GraphicWin::init(left, top, 758, window_height, 0x05000000,
-        static_cast<GraphicWin *>(&ConsoleGlobal));
-    GraphicWin::fill(9);
+        &ConsoleGlobal);
+    fill(9);
     r = *buffer_working_rect();
     r.left += 23; r.right -= 55; r.bottom += 3;
-    Buffer::box_sprite(&r, &BoxKinds[9]);
+    box_sprite(&r, &BoxKinds[9]);
     set_rect(&r, 27, 4, 699, 30);
-    Buffer::box_sprite(&r, &BoxKinds[12]);
+    box_sprite(&r, &BoxKinds[12]);
     UnionRect(&r, &rect6_, &rect7_);
     expand_rect(&r, 3, 3);
-    Buffer::box_sprite(&r, &BoxKinds[3]);
+    box_sprite(&r, &BoxKinds[3]);
 
     assets.load_pcx("ter1wreck.pcx", 0, 10, 236);
     // One cursor per strip: a single function-wide cursor (24 references)

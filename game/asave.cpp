@@ -83,14 +83,14 @@ void AlphaSave::init() {
     int visible = ConsoleGlobal.is_visible();
     int top = !visible + 0x1A;
     int inset = visible ? 0x17 : 0;
-    int x = (Win::screen_width_ - 0x13C) / 2 - inset;
+    int x = (screen_width_ - 0x13C) / 2 - inset;
     // The Mac reads the panel field directly (no accessor): an inline
     // accessor call is loaded before Win::screen_height_ (2026-11-22, 38 -> 0).
-    int y = Win::screen_height_ - MainInterfaceGlobal.field_D7C_ - top - 0x177;
+    int y = screen_height_ - MainInterfaceGlobal.field_D7C_ - top - 0x177;
     GraphicWin::init(x, y, visible ? 0x18A : 0x14E,
                      (visible ? 0 : -9) + top + 0x177, 0x1001000,
                      visible ? &ConsoleGlobal : 0);
-    GraphicWin::fill(9);
+    fill(9);
 
     RECT frame = *buffer_working_rect();
     if (visible) {
@@ -202,15 +202,15 @@ char *AlphaSave::save() {
     right -= 3;
     caption.bottom = top + 0x14;
 
-    Buffer::box_sprite(&caption, &BoxKinds[6]);
-    Buffer::set_text_color(0xA0, -1, 1, 1);
-    Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
+    box_sprite(&caption, &BoxKinds[6]);
+    set_text_color(0xA0, -1, 1, 1);
+    set_font(find_font(0xE, 1), 0, 0, 0);
     clear();
     say_label(674);
     CharUpperA(StringTemp);
     char *text = StringTemp;
     if (text != 0) {
-        Buffer::write_cent_l(text, &caption, strlen(text));
+        write_cent_l(text, &caption, strlen(text));
     }
 
     ActiveAlphaSave = this;
@@ -247,15 +247,15 @@ char *AlphaSave::load() {
     right -= 3;
     caption.bottom = top + 0x14;
 
-    Buffer::box_sprite(&caption, &BoxKinds[6]);
-    Buffer::set_text_color(0xA0, -1, 1, 1);
-    Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
+    box_sprite(&caption, &BoxKinds[6]);
+    set_text_color(0xA0, -1, 1, 1);
+    set_font(find_font(0xE, 1), 0, 0, 0);
     clear();
     say_label(673);
     CharUpperA(StringTemp);
     char *text = StringTemp;
     if (text != 0) {
-        Buffer::write_cent_l(text, &caption, strlen(text));
+        write_cent_l(text, &caption, strlen(text));
     }
 
     ActiveAlphaSave = this;
@@ -276,7 +276,7 @@ char *AlphaSave::load() {
 // This routine does not read its argument: the choice is whether the main
 // Console is already visible, not the caller's requested display mode.
 void AlphaSave::show(int) {
-    if (Win::is_visible()) {
+    if (is_visible()) {
         return;
     }
     if (ConsoleGlobal.is_visible()) {
@@ -296,7 +296,7 @@ void AlphaSave::show(int) {
 // symbol    ?hide@AlphaSave@@UAEXXZ
 // The exact standalone unit was retired after this typed path was recorded.
 void AlphaSave::hide() {
-    if (!Win::is_visible()) {
+    if (!is_visible()) {
         return;
     }
     if (ConsoleGlobal.is_visible()) {
@@ -367,7 +367,7 @@ Scroll *AlphaSave::on_listbox_scroll_create() {
     scroll_normal();
     scroll_.init(0x147, 0x15, 0x18, 0xd8, this, -1, 1);
     scroll_.hide();
-    if (Win::is_visible()) {
+    if (is_visible()) {
         scroll_show(this, &scroll_);
     }
     return &scroll_;
@@ -376,7 +376,7 @@ Scroll *AlphaSave::on_listbox_scroll_create() {
 // ORIGINAL: 0x00407ED0 ?on_listbox_scroll_delete@AlphaSave@@QAEHPAUScroll@@@Z 0x00407ED0-0x00407EF3 BYTE_EXACT
 // symbol    ?on_listbox_scroll_delete@AlphaSave@@UAEPAVScroll@@PAV2@@Z
 Scroll *AlphaSave::on_listbox_scroll_delete(Scroll *scroll) {
-    if (Win::is_visible()) {
+    if (is_visible()) {
         scroll_hide(this, scroll);
     }
     return 0;

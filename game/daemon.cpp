@@ -570,7 +570,7 @@ int NetDaemon::init(int option) {
     primary_state_.flags_ = 0;
     primary_state_.leading_words_[2] = 0;
 
-    if (!AlphaNet::setup(option)) {
+    if (!setup(option)) {
         result = 0;
     }
     return result;
@@ -677,7 +677,7 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
     } else if (same_host) {
         unsigned short packet[16];
         packet[0] = 0x1F01;
-        NetDaemonNet.Net::send(packet, 0x20, id, 1);
+        NetDaemonNet.send(packet, 0x20, id, 1);
     }
 }
 
@@ -1020,7 +1020,7 @@ int NetDaemon::send_files() {
         }
         control.opcode = FilePathReceived;
         control.source_player = local_index;
-        Net::send(&control, 0x20,
+        send(&control, 0x20,
             static_cast<unsigned long>(host_player_id_), 1);
         clear(SaveNameBuffer);
         says(SaveNameBuffer, executable_path);
@@ -1618,7 +1618,7 @@ always sets both before this reads them on the taken path.
 int NetDaemon::receive() {
     unsigned long first;
     unsigned long second;
-    void *result = NetDaemonNet.Net::get(&first, &second);
+    void *result = NetDaemonNet.get(&first, &second);
     if (result == 0) {
         return 0;
     }
@@ -1638,7 +1638,7 @@ void NetDaemon::net_tasks() {
   wait_task();
   unsigned long sender;
   unsigned long channel;
-  void *result = NetDaemonNet.Net::get(&sender, &channel);
+  void *result = NetDaemonNet.get(&sender, &channel);
   if (result != 0) {
     process_message(static_cast<char *>(result), channel,
                     static_cast<int>(sender));
@@ -2503,7 +2503,7 @@ int NetDaemon::send_message(char *message, unsigned long length, int target) {
         const unsigned short flags = header->flags;
         if (flags & 0x4000) {
             header->timestamp = timeGetTime();
-            return Net::send(message, length, 0, 1);
+            return send(message, length, 0, 1);
         }
         if (flags & 0x8000) {
             if (NetDaemonNet.primary_state_.session_phase_ == 1) {
@@ -2512,14 +2512,14 @@ int NetDaemon::send_message(char *message, unsigned long length, int target) {
                 value = host_player_id();
             }
             target = value;
-            return Net::send(message, length, target, 1);
+            return send(message, length, target, 1);
         }
         if (flags & 0xA000) {
             if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && ConsoleControlTurnActive == 0 &&
                 GameDataStateStorage.fields_.net_turn_faction_ > 0 &&
                 NetDaemonNet.primary_state_.session_phase_ > 1) {
-                return Net::send(message, length,
-                                 AlphaNet::who_2_pid(GameDataStateStorage.fields_.net_turn_faction_), 1);
+                return send(message, length,
+                                 who_2_pid(GameDataStateStorage.fields_.net_turn_faction_), 1);
             }
             if (NetDaemonNet.primary_state_.session_phase_ == 1) {
                 value = target;
@@ -2527,16 +2527,16 @@ int NetDaemon::send_message(char *message, unsigned long length, int target) {
                 value = host_player_id();
             }
             target = value;
-            return Net::send(message, length, target, 1);
+            return send(message, length, target, 1);
         }
 
         if (NetDaemonNet.primary_state_.session_phase_ == 1) {
             value = target;
         } else {
-            value = AlphaNet::who_2_pid(target);
+            value = who_2_pid(target);
         }
         target = value;
-        result = Net::send(message, length, target, 1);
+        result = send(message, length, target, 1);
     }
     return result;
 }
@@ -4524,7 +4524,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         int duration = TimeControl[GameDataStateStorage.fields_.time_controls_selection_].extra * 1000;
         GameDataStateStorage.fields_.turn_control_duration_milliseconds_ += duration;
         NetDaemonWaitTicks += duration;
-        MultiWindow.GraphicWin::redraw();
+        MultiWindow.redraw();
         parse_says(0, get_player_name(sender_id), -1, -1);
         parse_num(0, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].extra);
         veh_battle_msg(faction == ConsoleGlobal.faction_id_ ? "WEBONUSED" : "HEBONUSED", 0);
@@ -4815,7 +4815,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         set_time_controls();
         NetDaemonWaitTicks =
             GameDataStateStorage.fields_.turn_control_duration_milliseconds_ - elapsed;
-        MultiWindow.GraphicWin::redraw();
+        MultiWindow.redraw();
         parse_says(0, get_player_name(sender_id), -1, -1);
         parse_say(1, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].name,
                   -1, -1);
@@ -4915,7 +4915,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         if (primary_state_.leading_words_[0] != 0) {
             if (NetWinSessionData.fields_.mode_ == 2 || NetWinSessionData.fields_.mode_ == 3) {
                 notification.opcode_ = 0x0F0E;
-                NetDaemonNet.Net::send(&notification, sizeof(notification),
+                NetDaemonNet.send(&notification, sizeof(notification),
                                        process_slots_[lobby_slot].pid_, 1);
             }
         }

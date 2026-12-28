@@ -101,7 +101,7 @@ int QuayleWin::init() {
   button->set_border_styles(&BoxKinds[47],
                                     &BoxKinds[46],
                                     &BoxKinds[45]);
-  button->Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+  button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
   button->redraw();
   button->hide();
 
@@ -114,7 +114,7 @@ int QuayleWin::init() {
   button->set_border_styles(&BoxKinds[47],
                                  &BoxKinds[46],
                                  &BoxKinds[45]);
-  button->Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+  button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
   button->redraw();
   button->hide();
   fill(0);
@@ -268,8 +268,8 @@ void QuayleWin::on_redraw() {
       list_box_.frame_thickness_ = 0;
       list_box_.selected_fill_color_ = -1;
       list_box_.set_selection_changed(1);
-      list_box_.Dialog::frame_width_ = 0;
-      list->ListBox::attach(this, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
+      list_box_.frame_width_ = 0;
+      list->ListBox::attach(this, list->window_x_, list->window_y_, 0x80020);
       list_box_.set_selected_pos(0, 1);
       list_box_.show(0);
     }

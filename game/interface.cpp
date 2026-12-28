@@ -204,8 +204,8 @@ void __cdecl bung_momma() {
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/unrecovered/00459680.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
 int MainInterface::init(int) {
     Buffer assets;
-    const int screen_height_on_entry = Win::screen_height_;
-    const int screen_width_on_entry = Win::screen_width_;
+    const int screen_height_on_entry = screen_height_;
+    const int screen_width_on_entry = screen_width_;
     RECT r;
     int j, k, tool, x, y;
     int row_y;
@@ -229,7 +229,7 @@ int MainInterface::init(int) {
     // No SetRect: every rectangle is stored field by field. field_D7C_ and
     // rect4_ are set in both arms (Mac witness: each arm opens with the 213
     // store; the image hoists the first two stores above the branch).
-    if (Win::screen_width_ == 800) {
+    if (screen_width_ == 800) {
         field_D7C_ = 213;
         make_rect(&rect4_, 4, 56, 241, 196);
         make_rect(&right_frame_rect_, 555, 57, 241, 196);
@@ -319,7 +319,7 @@ int MainInterface::init(int) {
     font1_.init(DefaultFontFace, 14, 1);
     font2_.init(DefaultFontFace, 12, 0);
     font3_.init(DefaultFontFace, 12, 1);
-    if (assets.load_pcx(Win::screen_width_ == 800 ? "console_A.pcx" : "console2_A.pcx",
+    if (assets.load_pcx(screen_width_ == 800 ? "console_A.pcx" : "console2_A.pcx",
                         0, 10, 236)) return 1;
     spot_.add(5, 0, end_turn_rect_.left, end_turn_rect_.top,
               end_turn_rect_.right - end_turn_rect_.left,
@@ -329,8 +329,8 @@ int MainInterface::init(int) {
     // `this` converts to Buffer * (null-tested in the image) as the copy
     // destination; the destination size is read through this directly.
     assets.copy(this, 0, 0, assets.pixel_width(), assets.pixel_height(),
-                0, 0, Buffer::pixel_width(), Buffer::pixel_height());
-    if (Win::screen_width_ == 800) {
+                0, 0, pixel_width(), pixel_height());
+    if (screen_width_ == 800) {
         sprites13_[0].init("iface_up_A.pcx", 0, 0);
         sprites13_[1].init("iface_down_A.pcx", 0, 0);
     } else {
@@ -344,7 +344,7 @@ int MainInterface::init(int) {
     flic2_.init(this, "turn.flc", end_turn_rect_.left, end_turn_rect_.top, 1);
     // Two pushes merged into one call (0x0045A021..035): an if/else, not
     // a selected pointer like the console_A load above.
-    if (Win::screen_width_ == 800) {
+    if (screen_width_ == 800) {
         assets.load_pcx("console_x_A.pcx", 0, 10, 236);
     } else {
         assets.load_pcx("console_x2_A.pcx", 0, 10, 236);
@@ -368,7 +368,7 @@ int MainInterface::init(int) {
         x += 191;
         y = 1;
     }
-    if (Win::screen_width_ == 800) {
+    if (screen_width_ == 800) {
         sprites4_[0].extract(&assets, WinFillColour, 194, 136, 131, 51, 0);
         sprites4_[1].extract(&assets, WinFillColour, 194, 188, 166, 48, 0);
         sprites3_[0].extract(&assets, WinFillColour, 194, 237, 131, 51, 0);
@@ -407,7 +407,7 @@ int MainInterface::init(int) {
                              r.bottom - r.top, 0);
         offset_rect(&r, 0, r.bottom - r.top + 1);
     }
-    if (Win::screen_width_ == 800) {
+    if (screen_width_ == 800) {
         sprites2_[0].extract(&assets, WinFillColour, 683, 1, 15, 529, 0);
         sprites2_[1].extract(&assets, WinFillColour, 699, 1, 8, 529, 0);
         sprites2_[2].extract(&assets, WinFillColour, 708, 1, 8, 529, 0);
@@ -488,8 +488,8 @@ int MainInterface::init(int) {
     offset_rect(&r, -r.left, 0);
     offset_rect(&r, status_hit_rect_.right - (r.right - r.left) - 4, 0);
     adjacent_panel_right_rect_ = r;
-    Buffer::set_font(&font1_, 0, 0, 0);
-    Buffer::set_text_color(64, -1, 1, 1);
+    set_font(&font1_, 0, 0, 0);
+    set_text_color(64, -1, 1, 1);
     button_group_[0].init(0, 0);
     button_group_[1].init(1, 0);
     button_group_[2].init(2, 1);
@@ -516,7 +516,7 @@ int MainInterface::init(int) {
     flat_button_[2].hide();
     for (k = 0; k < 3; k++) {
         button_group_[0].add(&flat_button_[k]);
-        flat_button_[k].Buffer::set_font(&font1_, 0, 0, 0);
+        flat_button_[k].set_font(&font1_, 0, 0, 0);
         flat_button_[k].redraw();
         flat_button_[k].redraw();
     }
@@ -657,7 +657,7 @@ int MainInterface::init(int) {
     button_group_[2].set(1011, 1);
     editor_tools_rect_.left = 0;
     editor_tools_rect_.right = 0;
-    if (Win::screen_width_ != 800) {
+    if (screen_width_ != 800) {
         for (k = 36; k < InterfaceButtonCount; k++) {
             UnionRect(&editor_tools_rect_, &editor_tools_rect_, &brush_button_rects_[k - 36]);
             flat_button_[k].init(0, k + 1000, &brush_button_rects_[k - 36],
@@ -707,11 +707,11 @@ void __cdecl main_interface_timer_callback(int, void *);
 // for extra find_font arguments; original45B5B7..45B5E5 retains all three.
 // TRIED: the 30-way switch is transcribed from the actual jump table (0x0045BBF8) and case table (0x0045BC24) read out of the image with pefile, not hand-decoded, so the VALUES it produces should be right even though the emitted `cmp`/`jmp` shape won't match a real jump table; find_font's three call sites each push one more dword than the declared 2-int signature consumes (`add esp,8` after three pushes) - the extra value is dropped rather than guessed at.
 void MainInterface::draw_edit_pane() {
-    if (Win::screen_width_ < 1024 || MainInterfaceGlobal.button_group_[0].active_button_id_ != 1002) return;
+    if (screen_width_ < 1024 || MainInterfaceGlobal.button_group_[0].active_button_id_ != 1002) return;
     RECT rect = editor_text_rect_;
-    MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[22], TextColourTable[23], 1, 1);
-    MainInterfaceGlobal.Buffer::set_font(find_font(10, 0), find_font(10, 2), find_font(10, 1), 0);
-    MainInterfaceGlobal.Buffer::box_sprite(&rect, &BoxKinds[0]);
+    MainInterfaceGlobal.set_text_color(TextColourTable[22], TextColourTable[23], 1, 1);
+    MainInterfaceGlobal.set_font(find_font(10, 0), find_font(10, 2), find_font(10, 1), 0);
+    MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[0]);
     expand_rect(&rect, -4, -4);
     const int x = rect.left;
     int y = rect.top;
@@ -723,8 +723,8 @@ void MainInterface::draw_edit_pane() {
     says(line, "{");
     says(line, MapFilePath);
     says(line, "}");
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
+    MainInterfaceGlobal.write_l(line, x, y);
+    y += MainInterfaceGlobal.text_line_height();
 
     clear(line);
     says(line, label_get(0x6A4 / 4));
@@ -742,8 +742,8 @@ void MainInterface::draw_edit_pane() {
     case 29: { LPSTR name = Natural[10].name_short; says(line, StringTable.get(name)); } break;
     default: says(line, StringTable.get(Terraforming[MapEditorPaintId - 6].name[0])); break;
     }
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
+    MainInterfaceGlobal.write_l(line, x, y);
+    y += MainInterfaceGlobal.text_line_height();
 
     clear(line);
     says(line, label_get(0x684 / 4));
@@ -753,8 +753,8 @@ void MainInterface::draw_edit_pane() {
     } else {
         say_num(line, MapEditorBrushId != 0 ? MapEditorBrushId - 1 : 0);
     }
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
+    MainInterfaceGlobal.write_l(line, x, y);
+    y += MainInterfaceGlobal.text_line_height();
 
     clear(line);
     says(line, label_get(0xD7C / 4));
@@ -768,8 +768,8 @@ void MainInterface::draw_edit_pane() {
     } else {
         says(line, label_get(0xD84 / 4));
     }
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
+    MainInterfaceGlobal.write_l(line, x, y);
+    y += MainInterfaceGlobal.text_line_height();
 
     clear(line);
     says(line, label_get(0x84 / 4));
@@ -778,8 +778,8 @@ void MainInterface::draw_edit_pane() {
     // Original 0x45BA7E loads the cloud setting, not the planet-size setting.
     says(line, label_get(0x50 / 4 + MapCloudCover));
     says(line, "}");
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
+    MainInterfaceGlobal.write_l(line, x, y);
+    y += MainInterfaceGlobal.text_line_height();
 
     clear(line);
     says(line, "{");
@@ -791,8 +791,8 @@ void MainInterface::draw_edit_pane() {
         says(line, label_get(0xF54 / 4));
     }
     says(line, "}");
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
+    MainInterfaceGlobal.write_l(line, x, y);
+    y += MainInterfaceGlobal.text_line_height();
     soft_update(&editor_text_rect_);
 }
 
@@ -825,12 +825,12 @@ void MainInterface::on_redraw() {
     }
     case 2: {
         box_sprite(&editor_panel_rect_, &BoxKinds[3]);
-        if (Win::screen_width_ != 800)
+        if (screen_width_ != 800)
             box_sprite(&editor_tools_rect_, &BoxKinds[3]);
         InterfaceMessageWin.listBox_.hide();
         ConsoleInfoWin.timer_.stop();
         for (int button = 11; button < InterfaceButtonCount; ++button) {
-            if (Win::screen_width_ == 800 && button == 36) break;
+            if (screen_width_ == 800 && button == 36) break;
             flat_button_[button].show(0);
         }
         draw_edit_pane();
@@ -876,7 +876,7 @@ void MainInterface::set_date(char *) {
     clear();
     say_label(0x90 / 4);
     say_colon();
-    say_num(static_cast<unsigned int>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
+    say_num(PlayersData[ConsoleGlobal.faction_id_].energy_reserves
           - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total);
     if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
     soft_update(&outline);
@@ -971,7 +971,7 @@ void MainInterface::timer_callback_daemon(int timer_id) {
         alert_ += 1;
         UnionRect(&local,
                   &menu_animation_bounds_, &multiplayer_animation_bounds_);
-        GraphicWin::soft_update(&local);
+        soft_update(&local);
         break;
     }
 }
@@ -1040,22 +1040,22 @@ void MainInterface::stub1(int) {
 
 void MainInterface::restore_back(int reset_clip) {
     if (reset_clip != 0) {
-        MainInterfaceGlobal.Buffer::restore_clip();
+        MainInterfaceGlobal.restore_clip();
     }
     RECT r;
     r = rect4_;
     expand_rect(&r, -1, -1);
-    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
     r = MainInterfaceTileFlag ? lower_animation_bounds_ : lower_frame_rect_;
     expand_rect(&r, -1, -1);
     r.left -= 1;
-    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
     r = MainInterfaceTileFlag ? rect1_ : info_panel_frame_;
     expand_rect(&r, -1, -1);
-    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
     r = right_frame_rect_;
     expand_rect(&r, -1, -1);
-    MainInterfaceGlobal.Buffer::tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
+    MainInterfaceGlobal.tile(BoxKinds[9].mask_, r.left, r.top, r.left, r.top, r.right - r.left, r.bottom - r.top);
 }
 
 // ORIGINAL: 0x0045C3A0 ?redraw_complete@MainInterface@@QAEXXZ 0x0045C3A0-0x0045C5AF FILE BYTE_EXACT
@@ -1840,13 +1840,13 @@ void MainInterface::on_iface_right_down(int mouse_x, int mouse_y) {
     int spotType;
     int result = spot_.check(mouse_x, mouse_y, &spotType, 0);
     if (result != -1 && spotType == 5) {
-        Win::client_to_screen(&mouse_x, &mouse_y);
+        client_to_screen(&mouse_x, &mouse_y);
         RECT rect;
         rect.left = mouse_x;
         rect.top = mouse_y;
         rect.right = mouse_x;
         rect.bottom = mouse_y;
-        Win::set_bubble_text(StringTable.get(Labels.strings_ptr[0x313]), &rect);
+        set_bubble_text(StringTable.get(Labels.strings_ptr[0x313]), &rect);
     }
 }
 
@@ -2147,7 +2147,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
     Buffer frame_buffer;
     Buffer background;
 
-    if (window != 0 && window->Win::is_visible()) {
+    if (window != 0 && window->is_visible()) {
         return;
     }
 
@@ -2159,15 +2159,15 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
         const int wide = Win::screen_width_ != 800;
         const int frame_edge = wide ? 0xEE : 0x5E;
         const int frame_divisor = IsMultiplayerNet != 0 ? 3 : 5;
-        RECT area = window->Buffer::clip_rect();
+        RECT area = window->clip_rect();
         window->client_to_screen(&area);
-        background.init(MainInterfaceGlobal.Buffer::pixel_width(),
-                        MainInterfaceGlobal.Buffer::pixel_height(), 0, 0);
+        background.init(MainInterfaceGlobal.pixel_width(),
+                        MainInterfaceGlobal.pixel_height(), 0, 0);
         background.fill(WinFillColour);
         MainInterfaceGlobal.update_window_to_buffer(&background);
 
-        frame_buffer.resize(window->Buffer::pixel_width(),
-                            window->Buffer::pixel_height());
+        frame_buffer.resize(window->pixel_width(),
+                            window->pixel_height());
         frame_buffer.fill(WinFillColour);
         window->update_window_to_buffer(&frame_buffer);
 
@@ -2232,7 +2232,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
             g_MAININTERFACE_WAVE.fade(0x32);
         }
 
-        window->Buffer::restore_clip();
+        window->restore_clip();
         left_outer.draw(window, frame_x[0] - area.left,
                         max(animation_y, frame_edge) - area.top, 1, 1);
         left_inner.draw(window, frame_x[1] - area.left, 0, 1, 1);
@@ -2247,10 +2247,10 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
             MainInterfaceGlobal.bottom_bounds().top, 1, 1);
         MainInterfaceTileFlag = 1;
         // The image passes &rect1_ itself (0x45D8EE push 0x7AF5E0).
-        MainInterfaceGlobal.Buffer::set_clip(
+        MainInterfaceGlobal.set_clip(
             &MainInterfaceGlobal.rect1_);
         MainInterfaceGlobal.restore_back(0);
-        MainInterfaceGlobal.Buffer::restore_clip();
+        MainInterfaceGlobal.restore_clip();
         MainInterfaceGlobal.soft_update();
     }
     Win::flip_clipped_ = 0;
@@ -2270,7 +2270,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
     Buffer interface_background;  // native FA20, constructed second
     Buffer screen_restore;        // native EF10, constructed third
 
-    if (window != 0 && window->Win::is_visible() != 0
+    if (window != 0 && window->is_visible() != 0
         && (GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0
         && IsMultiplayerNet == 0) {
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SOUND_EFFECTS) != 0)
@@ -2281,28 +2281,28 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         const int frame_divisor = (IsMultiplayerNet != 0
                                    || FactionUpkeepActive != 0
                                    || ConsoleControlTurnActive != 0) ? 3 : 5;
-        area = window->Buffer::clip_rect();
+        area = window->clip_rect();
         window->client_to_screen(&area);
 
-        interface_background.init(MainInterfaceGlobal.Buffer::pixel_width(),
-                                  MainInterfaceGlobal.Buffer::pixel_height(), 0, 0);
+        interface_background.init(MainInterfaceGlobal.pixel_width(),
+                                  MainInterfaceGlobal.pixel_height(), 0, 0);
         interface_background.fill(WinFillColour);
         MainInterfaceGlobal.update_window_to_buffer(&interface_background);
 
         // Native initializes the third local before initializing/filling the first.
         // The declarations above still preserve compiler cleanup order.
-        screen_restore.init(window->Buffer::pixel_width(),
-                            window->Buffer::pixel_height(), 0, 0);
+        screen_restore.init(window->pixel_width(),
+                            window->pixel_height(), 0, 0);
 
-        window_frame.init(window->Buffer::pixel_width(),
-                          window->Buffer::pixel_height(), 0, 0);
+        window_frame.init(window->pixel_width(),
+                          window->pixel_height(), 0, 0);
         window_frame.fill(WinFillColour);
 
         // Native 0x45DB05/1B clears the two client-side bands before capturing
         // the target frame at 0x45DB3A.
-        window->fill(0, 0, 0x17, window->Buffer::pixel_height(), 9);
-        window->fill(window->Buffer::pixel_width() - 0x17, 0, 0x17,
-                     window->Buffer::pixel_height(), 9);
+        window->fill(0, 0, 0x17, window->pixel_height(), 9);
+        window->fill(window->pixel_width() - 0x17, 0, 0x17,
+                     window->pixel_height(), 9);
         window->update_window_to_buffer(&window_frame);
         window->update_back_to_window(&screen_restore);
 
@@ -2333,8 +2333,8 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         for (int frame = 0; frame < frame_divisor; ++frame) {
             const DWORD started = timeGetTime();
             screen_restore.copy(&Win::frame_image_, 0, 0, area.left, area.top,
-                                window->Buffer::pixel_width(),
-                                window->Buffer::pixel_height());
+                                window->pixel_width(),
+                                window->pixel_height());
             window_frame.draw(&Win::frame_image_, 9, area.left, frame_y, 1, 1);
 
             left_outer.draw(&Win::frame_image_, frame_x[0], max(frame_y, frame_edge), 1, 1);
@@ -2375,9 +2375,9 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         MainInterfaceTileFlag = 0;
         area = MainInterfaceGlobal.info_frame_rect();
         area.bottom += 0x64;
-        MainInterfaceGlobal.Buffer::set_clip(&area);
+        MainInterfaceGlobal.set_clip(&area);
         MainInterfaceGlobal.restore_back(0);
-        MainInterfaceGlobal.Buffer::restore_clip();
+        MainInterfaceGlobal.restore_clip();
         MainInterfaceGlobal.soft_update();
     }
     Win::flip_clipped_ = 0;
@@ -2394,19 +2394,19 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     Buffer interface_background;  // native -0x10EC, constructed second
     Buffer screen_save;           // native -0xB64, constructed third
 
-    if (scroll->Win::is_visible()) {
+    if (scroll->is_visible()) {
         return;
     }
 
     const int wide = Win::screen_width_ != 800;
     const int frame_edge = wide ? 0xEE : 0x5E;
     const int vertical_step = IsMultiplayerNet != 0 ? 3 : 6;
-    RECT area = window->Buffer::clip_rect();
+    RECT area = window->clip_rect();
     window->client_to_screen(&area);
     const RECT original_area = area;
 
-    interface_background.init(MainInterfaceGlobal.Buffer::pixel_width(),
-                              MainInterfaceGlobal.Buffer::pixel_height(), 0, 0);
+    interface_background.init(MainInterfaceGlobal.pixel_width(),
+                              MainInterfaceGlobal.pixel_height(), 0, 0);
     interface_background.fill(WinFillColour);
     MainInterfaceGlobal.update_window_to_buffer(&interface_background);
 
@@ -2421,7 +2421,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     RECT screen_save_area = area;
     ConsoleGlobal.screen_to_client(&screen_save_area);
     // `Buffer::copy` reads from its receiver and writes to its first argument.
-    ConsoleGlobal.Buffer::copy(
+    ConsoleGlobal.copy(
         &screen_save, screen_save_area.left, screen_save_area.top, 0, 0,
         screen_save.pixel_width(), screen_save.pixel_height());
 
@@ -2455,7 +2455,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
             Win::frame_image_.restore_clip();
             Win::flip_clipped_ = 0;
         }
-        window->Buffer::restore_clip();
+        window->restore_clip();
     }
 
     scroll_frame.init(area.right - area.left, area.bottom - area.top, 0, 0);
@@ -2509,11 +2509,11 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
     }
 
     scroll_frame.draw(window, 9,
-                      window->Buffer::pixel_width() - scroll_frame.pixel_width(),
+                      window->pixel_width() - scroll_frame.pixel_width(),
                       area.top - original_area.top, 1, 1);
 
     scroll->resize(0x18, panel_bottom - 0xA, 0);
-    scroll->move(window->Buffer::pixel_width() - 0x2B, 0x15);
+    scroll->move(window->pixel_width() - 0x2B, 0x15);
     scroll->show(0);
 }
 // ORIGINAL: 0x0045E540 ?scroll_hide@@YAXPAUGraphicWin@@PAUScroll@@@Z 0x0045E540-0x0045EB5A;0x006557CD-0x006557F8 BYTE_EXACT
@@ -2527,17 +2527,17 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
     Buffer interface_background;  // native -0x10F8, constructed second
     Buffer screen_restore;        // native -0x5E8, constructed third
 
-    if (scroll->Win::is_visible() == 0)
+    if (scroll->is_visible() == 0)
         return;
 
     const int wide = Win::screen_width_ != 0x320;
     const int frame_edge = wide ? 0xEE : 0x5E;
-    RECT area = window->Buffer::clip_rect();
+    RECT area = window->clip_rect();
     window->client_to_screen(&area);
     const RECT original_area = area;
 
-    interface_background.init(MainInterfaceGlobal.Buffer::pixel_width(),
-                              MainInterfaceGlobal.Buffer::pixel_height(), 0, 0);
+    interface_background.init(MainInterfaceGlobal.pixel_width(),
+                              MainInterfaceGlobal.pixel_height(), 0, 0);
     interface_background.fill(WinFillColour);
     MainInterfaceGlobal.update_window_to_buffer(&interface_background);
 
@@ -2549,13 +2549,13 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
     screen_restore.init(area.right - area.left, area.bottom - area.top, 0, 0);
     RECT console_area = area;
     ConsoleGlobal.screen_to_client(&console_area);
-    ConsoleGlobal.Buffer::copy(
+    ConsoleGlobal.copy(
         &screen_restore, console_area.left, console_area.top, 0, 0,
         screen_restore.pixel_width(), screen_restore.pixel_height());
 
     window_frame.init(area.right - area.left, area.bottom - area.top, 0, 0);
     // Native 0x45E78E adjusts to the Buffer base without a null test.
-    window->Buffer::copy(&window_frame, area.left - original_area.left,
+    window->copy(&window_frame, area.left - original_area.left,
                          area.top - original_area.top, 0, 0,
                          window_frame.pixel_width(), window_frame.pixel_height());
 
@@ -2623,18 +2623,18 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
             Win::frame_image_.restore_clip();
             Win::flip_clipped_ = 0;
         }
-        window->Buffer::restore_clip();
+        window->restore_clip();
     }
 
     // Native 0x45EA97 negates each origin once and adds it to both edges.
     offset_rect(&area, -original_area.left, -original_area.top);
-    window->Buffer::set_clip(&area);
+    window->set_clip(&area);
     window->fill(9);
     window_frame.draw(window, 9,
                       frame_x - original_area.left,
                       max(closing_y, area.top) - original_area.top,
                       1, 1);
-    window->Buffer::restore_clip();
+    window->restore_clip();
     scroll->hide();
 }
 /*

@@ -335,25 +335,25 @@ void SocialWin::maximize_effect(int effect_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004af1e0.cpp; source:src/socialwin.h:tutRect1_,font1_; source:src/alpha.h:label_get; source:src/strings.h:StringTemp; source:src/game.cpp:InterfaceBoxStyles"], "reason": "Home the presets panel painter on SocialWin with its typed RECT, Buffer base, font and source-owned strings."}
 void SocialWin::draw_presets() {
     RECT panel = tutRect1_;
-    Buffer::set_clip(&panel);
-    Buffer::box_sprite(&panel, &BoxKinds[3]);
+    set_clip(&panel);
+    box_sprite(&panel, &BoxKinds[3]);
 
     expand_rect(&panel, -3, -3);
 
     RECT title = panel;
     title.bottom = title.top + 0x14;
-    Buffer::box_sprite(&title, &BoxKinds[6]);
+    box_sprite(&title, &BoxKinds[6]);
 
     clear();
     say_label(69);
     CharUpperA(StringTemp);
 
-    Buffer::set_font(&font1_, 0, 0, 0);
-    Buffer::set_text_color(0x9f, -1, 1, 1);
+    set_font(&font1_, 0, 0, 0);
+    set_text_color(0x9f, -1, 1, 1);
     // The image null-checks the text before measuring it.
     char *const text = StringTemp;
     if (text != 0) {
-        Buffer::write_cent_l(text, &title, strlen(text));
+        write_cent_l(text, &title, strlen(text));
     }
 
     soft_update(&tutRect1_);
@@ -405,37 +405,37 @@ void SocialWin::draw_presets() {
 void SocialWin::draw_social(int category) {
     RECT *header = &categoryHeaders_[category];
     RECT rect = *header;
-    Buffer::set_clip(&rect);
-    Buffer::box_sprite(&rect, &BoxKinds[3]);
+    set_clip(&rect);
+    box_sprite(&rect, &BoxKinds[3]);
     expand_rect(&rect, -3, -3);
     RECT title = rect;
     title.bottom = title.top + 20;
-    Buffer::box_sprite(&title, &BoxKinds[6]);
+    box_sprite(&title, &BoxKinds[6]);
 
     clear();
     says(table_text(SocialCategories[category].type));
-    Buffer::set_text_color(0x9f, -1, 1, 1);
-    Buffer::set_font(&font1_, 0, 0, 0);
+    set_text_color(0x9f, -1, 1, 1);
+    set_font(&font1_, 0, 0, 0);
     CharUpperA(StringTemp);
     char *heading = StringTemp;
     if (heading != 0) {
-        Buffer::write_cent_l(heading, &title, strlen(heading));
+        write_cent_l(heading, &title, strlen(heading));
     }
 
     for (int row = 0; row < 4; ++row) {
         if (society_avail(category, row, factionID_) == 0) {
             title = modelRects_[category * 4 + row];
-            Buffer::box_sprite(&title, &BoxKinds[6]);
+            box_sprite(&title, &BoxKinds[6]);
             title.top += 0x16;
             title.bottom += 0x16;
-            Buffer::box_sprite(&title, &BoxKinds[6]);
+            box_sprite(&title, &BoxKinds[6]);
             continue;
         }
 
         rect = modelRects_[category * 4 + row];
         rect.top += 0x16;
         rect.bottom += 0x16;
-        Buffer::box_sprite(&rect, &BoxKinds[6]);
+        box_sprite(&rect, &BoxKinds[6]);
 
         int icon_count = 0;
         int number_count = 0;
@@ -528,25 +528,25 @@ void SocialWin::draw_social(int category) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004af8c0.cpp; source:src/socialwin.h:tooltipFactionPower_,effectIcons_,font1_; source:src/faction.h:Player.noun_faction,noun_gender,is_noun_plural,PlayerData.soc_effect_base; image:0x004AF8C0-0x004AFB5D"], "reason": "Recover the faction-power panel on SocialWin typed rectangle, inherited Buffer, effect sprites, and Player records, including the noun-format defaults consumed by faction text rendering."}
 void SocialWin::draw_faction_basal() {
     RECT panel = tooltipFactionPower_;
-    Buffer::set_clip(&panel);
-    Buffer::box_sprite(&panel, &BoxKinds[3]);
+    set_clip(&panel);
+    box_sprite(&panel, &BoxKinds[3]);
 
     expand_rect(&panel, -3, -3);
     RECT title = panel;
     title.bottom = title.top + 0x14;
-    Buffer::box_sprite(&title, &BoxKinds[6]);
+    box_sprite(&title, &BoxKinds[6]);
 
     clear();
     const int faction = factionID_;
     says(get_noun(faction));
     CharUpperA(StringTemp);
-    Buffer::set_font(&font1_, 0, 0, 0);
-    Buffer::set_text_color(0x9f, -1, 1, 1);
-    Buffer::write_cent_l(StringTemp, &title);
+    set_font(&font1_, 0, 0, 0);
+    set_text_color(0x9f, -1, 1, 1);
+    write_cent_l(StringTemp, &title);
 
     title = panel;
     title.top = title.bottom - 0x14;
-    Buffer::box_sprite(&title, &BoxKinds[6]);
+    box_sprite(&title, &BoxKinds[6]);
     panel = title;
     int total = 0;
     for (int effect = 0; effect < MaxSocialEffectNum; ++effect) {
@@ -613,22 +613,22 @@ static inline int upheaval_magnitude(int value) {
 */
 void SocialWin::draw_info() {
     RECT rect = tutRect14_;
-    Buffer::set_clip(&tutRect14_);
+    set_clip(&tutRect14_);
     RECT title = rect;
     title.bottom = rect.top + 20;
-    MainInterfaceGlobal.Buffer::box_sprite(&title, &BoxKinds[6]);
+    MainInterfaceGlobal.box_sprite(&title, &BoxKinds[6]);
 
     clear();
     say_label(0x2BB);
     CharUpperA(StringTemp);
-    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x9c, -1, 1, 1);
-    MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &title);
+    MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+    MainInterfaceGlobal.set_text_color(0x9c, -1, 1, 1);
+    MainInterfaceGlobal.write_cent_l(StringTemp, &title);
 
     rect.top = title.bottom + 2;
-    MainInterfaceGlobal.Buffer::box_sprite(&rect, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[0]);
     expand_rect(&rect, -3, -3);
-    MainInterfaceGlobal.Buffer::set_font(&font5_, 0, 0, 0);
+    MainInterfaceGlobal.set_font(&font5_, 0, 0, 0);
 
     // Original 0x96CC28 is PlayersData::soc_upheaval_cost_paid at +0x248.
     const int upheaval = social_upheaval(factionID_, &socCategory_)
@@ -636,7 +636,7 @@ void SocialWin::draw_info() {
 
     int x = rect.left;
     int y;
-    if (Win::screen_width_ == 800) {
+    if (screen_width_ == 800) {
         y = font_line_advance(font5_) + rect.top;
     } else {
         y = ((rect.bottom - font_line_advance(font5_) * 2) - rect.top) / 2 + rect.top;
@@ -646,8 +646,8 @@ void SocialWin::draw_info() {
     say_label(0x3BF);
     say_colon();
     say_num(NetIncomeGlobal);
-    MainInterfaceGlobal.Buffer::set_text_color(0xa0, -1, 1, 1);
-    MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
+    MainInterfaceGlobal.set_text_color(0xa0, -1, 1, 1);
+    MainInterfaceGlobal.write_l(StringTemp, x, y);
 
     y += font_line_advance(font5_);
     clear();
@@ -656,9 +656,9 @@ void SocialWin::draw_info() {
     say_num(TurnsToNextTech);
     space();
     say_label(49);
-    MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
+    MainInterfaceGlobal.write_l(StringTemp, x, y);
 
-    if (Win::screen_width_ == 800) {
+    if (screen_width_ == 800) {
         y += font_line_advance(font5_);
     } else {
         x += (rect.right - rect.left) / 2;
@@ -702,8 +702,8 @@ void SocialWin::draw_info() {
             says("% ");
             say_label(169);
         }
-        MainInterfaceGlobal.Buffer::set_text_color(0xf9, -1, 1, 1);
-        MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
+        MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
+        MainInterfaceGlobal.write_l(StringTemp, x, y);
         y += font_line_advance(font5_);
     }
 
@@ -716,22 +716,22 @@ void SocialWin::draw_info() {
         say_num(upheaval_magnitude(upheaval));
         space();
         say_label(351);
-        MainInterfaceGlobal.Buffer::set_text_color(0xa0, -1, 1, 1);
-        MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
+        MainInterfaceGlobal.set_text_color(0xa0, -1, 1, 1);
+        MainInterfaceGlobal.write_l(StringTemp, x, y);
     } else if (upheaval > 0) {
-        MainInterfaceGlobal.Buffer::set_text_color(0xf9, -1, 1, 1);
+        MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
         clear();
         say_label(349);
         say_colon();
         say_num(upheaval);
         space();
         say_label(351);
-        MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
+        MainInterfaceGlobal.write_l(StringTemp, x, y);
     }
 
     MainInterfaceGlobal.soft_update(&tutRect14_);
     do_sound();
-    Buffer::restore_clip();
+    restore_clip();
 }
 
 // ORIGINAL: 0x004B0410 ?draw_overview@SocialWin@@QAEXXZ 0x004B0410-0x004B089A BYTE_EXACT
@@ -747,27 +747,27 @@ void SocialWin::draw_overview() {
         }
     }
 
-    MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::set_wrap_width(5);
+    MainInterfaceGlobal.restore_clip();
+    MainInterfaceGlobal.set_wrap_width(5);
 
     RECT panel = tooltipEffects_;
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[3]);
     expand_rect(&panel, -3, -3);
     RECT title_rect = panel;
     title_rect.bottom = title_rect.top + 20;
-    MainInterfaceGlobal.Buffer::box_sprite(&title_rect, &BoxKinds[6]);
+    MainInterfaceGlobal.box_sprite(&title_rect, &BoxKinds[6]);
 
-    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
+    MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+    MainInterfaceGlobal.set_text_color(0x9f, -1, 1, 1);
 
     char *title = label_text(0x2e4);
     if (title != 0) {
-        MainInterfaceGlobal.Buffer::write_cent_l(title, &title_rect, strlen(title));
+        MainInterfaceGlobal.write_cent_l(title, &title_rect, strlen(title));
     }
 
     panel.top = title_rect.bottom + 2;
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[0]);
-    MainInterfaceGlobal.Buffer::set_font(&font7_, 0, 0, 0);
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[0]);
+    MainInterfaceGlobal.set_font(&font7_, 0, 0, 0);
 
     panel.left += 20;
     const int number_x = panel.left - 5;
@@ -809,7 +809,7 @@ void SocialWin::draw_overview() {
             strcpy(descriptions[effect], text_item());
         }
         last_description_length = strlen(descriptions[effect]);
-        content_height += MainInterfaceGlobal.Buffer::wrap_height(
+        content_height += MainInterfaceGlobal.wrap_height(
             descriptions[effect], panel.right - panel.left);
     }
     text_close();
@@ -820,17 +820,17 @@ void SocialWin::draw_overview() {
             continue;
         }
         if (selected_effect == effect) {
-            MainInterfaceGlobal.Buffer::set_text_color(0xff, -1, 1, 1);
+            MainInterfaceGlobal.set_text_color(0xff, -1, 1, 1);
         } else if (effectMaximize_ == effect) {
-            MainInterfaceGlobal.Buffer::set_text_color(0x9c, -1, 1, 1);
+            MainInterfaceGlobal.set_text_color(0x9c, -1, 1, 1);
         } else if (socEffect_.values_[effect]
                    == PlayersData[factionID_].soc_effect_pending.values_[effect]) {
-            MainInterfaceGlobal.Buffer::set_text_color(0xa0, -1, 1, 1);
+            MainInterfaceGlobal.set_text_color(0xa0, -1, 1, 1);
         } else if (socEffect_.values_[effect]
                    > PlayersData[factionID_].soc_effect_pending.values_[effect]) {
-            MainInterfaceGlobal.Buffer::set_text_color(0xfa, -1, 1, 1);
+            MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
         } else {
-            MainInterfaceGlobal.Buffer::set_text_color(0xf9, -1, 1, 1);
+            MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
         }
 
         clear();
@@ -839,22 +839,22 @@ void SocialWin::draw_overview() {
             says("+");
         }
         say_num(socEffect_.values_[effect]);
-        MainInterfaceGlobal.Buffer::set_font(&font7_, 0, 0, 0);
-        MainInterfaceGlobal.Buffer::write_right_l(StringTemp, number_x, panel.top);
+        MainInterfaceGlobal.set_font(&font7_, 0, 0, 0);
+        MainInterfaceGlobal.write_right_l(StringTemp, number_x, panel.top);
         socEffectOrig_.values_[effect] =
             PlayersData[factionID_].soc_effect_pending.values_[effect];
 
         // The original reuses the final parsed description's length for
         // every row, skipping all wraps when that last description is empty.
         if (last_description_length != 0) {
-            MainInterfaceGlobal.Buffer::set_font(&font7_, 0, 0, 0);
-            panel.top = MainInterfaceGlobal.Buffer::wrap(descriptions[effect], &panel);
+            MainInterfaceGlobal.set_font(&font7_, 0, 0, 0);
+            panel.top = MainInterfaceGlobal.wrap(descriptions[effect], &panel);
         }
         // A separate cursor that never feeds the wrapping RECT's top.
         row_pitch_cursor += font_line_advance(font7_);
     }
 
-    MainInterfaceGlobal.Buffer::set_wrap_width(5);
+    MainInterfaceGlobal.set_wrap_width(5);
     MainInterfaceGlobal.soft_update(&tooltipEffects_);
     do_sound();
 }
@@ -865,14 +865,14 @@ void SocialWin::draw_overview() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004b08a0.cpp; source:src/socialwin.h:tooltipEconomy_,energyAllocSlider_,energyAllocLock_; source:src/faction.h:PlayerData.se_alloc_psych,se_alloc_labs; image:0x004B08A0-0x004B0AF2"], "reason": "Home the economy allocation panel on SocialWin’s typed rectangles, slider buffers, font, and PlayerData allocation values."}
 void SocialWin::draw_economy_alloc() {
     RECT panel = tooltipEconomy_;
-    MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[6]);
+    MainInterfaceGlobal.restore_clip();
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[6]);
     expand_rect(&panel, -3, -3);
 
     RECT title = panel;
     expand_rect(&title, -0x17, 0);
     title.bottom = title.top + 0x14;
-    MainInterfaceGlobal.Buffer::box(&title, 0xbc, 0xbc);
+    MainInterfaceGlobal.box(&title, 0xbc, 0xbc);
 
     const int remaining = 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs;
     clear();
@@ -882,11 +882,11 @@ void SocialWin::draw_economy_alloc() {
     say_percent();
     CharUpperA(StringTemp);
 
-    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
+    MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+    MainInterfaceGlobal.set_text_color(0x9f, -1, 1, 1);
     char *const text = StringTemp;
     if (text != 0) {
-        MainInterfaceGlobal.Buffer::write_cent_l(text, &title, strlen(text));
+        MainInterfaceGlobal.write_cent_l(text, &title, strlen(text));
     }
 
     panel.top = panel.bottom - energyAllocLock_[0].height();
@@ -895,12 +895,12 @@ void SocialWin::draw_economy_alloc() {
     panel.left += (panel.right - panel.left) * remaining / 10;
     if (panel.left < panel.right) {
         title.right = panel.left + (remaining != 0);
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[0], panel.left, panel.top,
+        MainInterfaceGlobal.tile(&energyAllocSlider_[0], panel.left, panel.top,
                      panel.left, panel.top, panel.right - panel.left,
                      panel.bottom - panel.top);
     }
     if (title.left < title.right) {
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[1], title.left, title.top,
+        MainInterfaceGlobal.tile(&energyAllocSlider_[1], title.left, title.top,
                      title.left, title.top, title.right - title.left,
                      title.bottom - title.top);
     }
@@ -914,14 +914,14 @@ void SocialWin::draw_economy_alloc() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004b0b00.cpp; source:src/socialwin.h:tooltipLabs_,energyAllocSlider_,energyAllocLock_; source:src/faction.h:PlayerData.se_alloc_labs; image:0x004B0B00-0x004B0D42"], "reason": "Home the labs allocation panel on SocialWin’s typed rectangles, slider buffers, font, and PlayerData lab allocation."}
 void SocialWin::draw_labs_alloc() {
     RECT panel = tooltipLabs_;
-    MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[6]);
+    MainInterfaceGlobal.restore_clip();
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[6]);
     expand_rect(&panel, -3, -3);
 
     RECT title = panel;
     expand_rect(&title, -0x17, 0);
     title.bottom = title.top + 0x14;
-    MainInterfaceGlobal.Buffer::box(&title, 0xbc, 0xbc);
+    MainInterfaceGlobal.box(&title, 0xbc, 0xbc);
 
     const int allocation = PlayersData[factionID_].se_alloc_labs;
     clear();
@@ -931,11 +931,11 @@ void SocialWin::draw_labs_alloc() {
     say_percent();
     CharUpperA(StringTemp);
 
-    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
+    MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+    MainInterfaceGlobal.set_text_color(0x9f, -1, 1, 1);
     char *const text = StringTemp;
     if (text != 0) {
-        MainInterfaceGlobal.Buffer::write_cent_l(text, &title, strlen(text));
+        MainInterfaceGlobal.write_cent_l(text, &title, strlen(text));
     }
 
     // The title rectangle is reused for the allocated share and the panel
@@ -946,12 +946,12 @@ void SocialWin::draw_labs_alloc() {
     panel.left += (panel.right - panel.left) * allocation / 10;
     if (panel.left < panel.right) {
         title.right = panel.left + (allocation != 0);
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[2], panel.left, panel.top,
+        MainInterfaceGlobal.tile(&energyAllocSlider_[2], panel.left, panel.top,
                      panel.left, panel.top, panel.right - panel.left,
                      panel.bottom - panel.top);
     }
     if (title.left < title.right) {
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[3], title.left, title.top,
+        MainInterfaceGlobal.tile(&energyAllocSlider_[3], title.left, title.top,
                      title.left, title.top, title.right - title.left,
                      title.bottom - title.top);
     }
@@ -972,15 +972,15 @@ void SocialWin::draw_labs_alloc() {
 
 void SocialWin::draw_psych_alloc() {
     RECT local_rect = tooltipPsych_;
-    MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&local_rect, &BoxKinds[6]);
+    MainInterfaceGlobal.restore_clip();
+    MainInterfaceGlobal.box_sprite(&local_rect, &BoxKinds[6]);
 
     expand_rect(&local_rect, -3, -3);
 
     RECT box_rect = local_rect;
     expand_rect(&box_rect, -0x17, 0);
     box_rect.bottom = box_rect.top + 0x14;
-    MainInterfaceGlobal.Buffer::box(&box_rect, 0xbc, 0xbc);
+    MainInterfaceGlobal.box(&box_rect, 0xbc, 0xbc);
 
     const int allocation = PlayersData[factionID_].se_alloc_psych;
     clear();
@@ -990,11 +990,11 @@ void SocialWin::draw_psych_alloc() {
     say_percent();
     CharUpperA(StringTemp);
 
-    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
+    MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+    MainInterfaceGlobal.set_text_color(0x9f, -1, 1, 1);
     char *const text = StringTemp;
     if (text != 0) {
-        MainInterfaceGlobal.Buffer::write_cent_l(text, &box_rect, strlen(text));
+        MainInterfaceGlobal.write_cent_l(text, &box_rect, strlen(text));
     }
 
     local_rect.top = local_rect.bottom - energyAllocLock_[0].height();
@@ -1003,12 +1003,12 @@ void SocialWin::draw_psych_alloc() {
     local_rect.left += (local_rect.right - local_rect.left) * allocation / 10;
     if (local_rect.left < local_rect.right) {
         box_rect.right = local_rect.left + (allocation != 0);
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[4], local_rect.left, local_rect.top,
+        MainInterfaceGlobal.tile(&energyAllocSlider_[4], local_rect.left, local_rect.top,
                      local_rect.left, local_rect.top, local_rect.right - local_rect.left,
                      local_rect.bottom - local_rect.top);
     }
     if (box_rect.left < box_rect.right) {
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[5], box_rect.left, box_rect.top,
+        MainInterfaceGlobal.tile(&energyAllocSlider_[5], box_rect.left, box_rect.top,
                      box_rect.left, box_rect.top, box_rect.right - box_rect.left,
                      box_rect.bottom - box_rect.top);
     }
@@ -1094,14 +1094,14 @@ int SocialWin::immune(int soc_category, int soc_model, int effect_id) {
 // indirect  0x004B1162 0x004B12CA
 */
 void SocialWin::draw_mouseover() {
-    MainInterfaceGlobal.Buffer::restore_clip();
+    MainInterfaceGlobal.restore_clip();
 
     RECT rect = tutRect9_;
-    MainInterfaceGlobal.Buffer::box_sprite(&rect, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[3]);
     expand_rect(&rect, -3, -3);
     RECT title = rect;
     title.bottom = title.top + 20;
-    MainInterfaceGlobal.Buffer::box_sprite(&title, &BoxKinds[6]);
+    MainInterfaceGlobal.box_sprite(&title, &BoxKinds[6]);
 
     // The image leaves these unset on the -2 path and still reads them in
     // the drawing pass's project tests.
@@ -1112,23 +1112,23 @@ void SocialWin::draw_mouseover() {
             clear();
             say_label(0xB94 / 4);
             CharUpperA(StringTemp);
-            MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-            MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
-            MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &title);
+            MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+            MainInterfaceGlobal.set_text_color(0x9f, -1, 1, 1);
+            MainInterfaceGlobal.write_cent_l(StringTemp, &title);
         } else {
             category = hover_selection_ / 4;
             model = hover_selection_ % 4;
             clear();
             says(table_text(SocialCategories[category].name[model]));
             CharUpperA(StringTemp);
-            MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-            MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
-            MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &title);
+            MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+            MainInterfaceGlobal.set_text_color(0x9f, -1, 1, 1);
+            MainInterfaceGlobal.write_cent_l(StringTemp, &title);
         }
     }
 
     rect.top = title.bottom + 2;
-    MainInterfaceGlobal.Buffer::box_sprite(&rect, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&rect, &BoxKinds[0]);
 
     if (hover_selection_ != -1) {
         expand_rect(&rect, -3, -3);
@@ -1159,7 +1159,7 @@ void SocialWin::draw_mouseover() {
         }
 
         const int line_height = effectIcons_[0].height();
-        MainInterfaceGlobal.Buffer::set_font(&font3_, 0, 0, 0);
+        MainInterfaceGlobal.set_font(&font3_, 0, 0, 0);
         rect.top += ((rect.bottom - line_height * count) - rect.top) / 2;
         rect.left += 3;
         rect.bottom = line_height + rect.top;
@@ -1200,14 +1200,14 @@ void SocialWin::draw_mouseover() {
                 if (value < 0) {
 // RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG61542 0x004B1080
                     says("-");
-                    MainInterfaceGlobal.Buffer::set_text_color(0x67, -1, 1, 1);
+                    MainInterfaceGlobal.set_text_color(0x67, -1, 1, 1);
                 } else {
 // RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG61544 0x004B1080
                     says("+");
-                    MainInterfaceGlobal.Buffer::set_text_color(0x98, -1, 1, 1);
+                    MainInterfaceGlobal.set_text_color(0x98, -1, 1, 1);
                 }
                 say_num(ABS(value));
-                MainInterfaceGlobal.Buffer::write_l(StringTemp, &rect);
+                MainInterfaceGlobal.write_l(StringTemp, &rect);
 
                 effectIcons_[(effect < 3 ? effect * 9 : (effect - 1) * 9) + 6
                                                + (value >= 0 ? 2 : 1)].draw(
@@ -1216,7 +1216,7 @@ void SocialWin::draw_mouseover() {
                 rect.left = rect.left + 0x10 + effectIcons_[0].width();
                 clear();
                 says(SocialEffects[effect].set2);
-                MainInterfaceGlobal.Buffer::write_l(StringTemp, &rect);
+                MainInterfaceGlobal.write_l(StringTemp, &rect);
                 rect.left = rect.left - 0x10 - effectIcons_[0].width();
                 rect.top += line_height;
                 rect.bottom += line_height;
@@ -1334,21 +1334,21 @@ typedef void (__cdecl *SoundHookFn)(char *);
 // RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004b19a0.cpp; source:src/socialwin.h:tooltipEconomy_,tooltipLabs_,tooltipPsych_,tutRect11_,tutRect12_,tutRect13_,flatButtons_; source:src/graphicwin.h:GraphicWin Buffer base; image:0x004B19A0-0x004B1B19"], "reason": "Recover SocialWin repaint orchestration through its real category/allocation rectangles, inherited GraphicWin Buffer and typed FlatButton child controls; retain the established panel ordering and child redraw sequence."}
 // symbol    ?on_redraw@SocialWin@@UAEXXZ
 void SocialWin::on_redraw() {
-    MainInterfaceGlobal.Buffer::restore_clip();
+    MainInterfaceGlobal.restore_clip();
 
-    Buffer::restore_clip();
+    restore_clip();
     MainInterfaceGlobal.restore_back(1);
 
     RECT panel;
     UnionRect(&panel, &tooltipLabs_, &tooltipPsych_);
     UnionRect(&panel, &panel, &tooltipEconomy_);
     expand_rect(&panel, 3, 3);
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &BoxKinds[3]);
+    MainInterfaceGlobal.box_sprite(&panel, &BoxKinds[3]);
 
     UnionRect(&panel, &tutRect11_, &tutRect13_);
     UnionRect(&panel, &panel, &tutRect12_);
     expand_rect(&panel, 3, 3);
-    Buffer::box_sprite(&panel, &BoxKinds[3]);
+    box_sprite(&panel, &BoxKinds[3]);
 
     draw_presets();
     for (int category = 0; category < MaxSocialCatNum; ++category) {
@@ -1964,7 +1964,7 @@ Status: Complete
 */
 void SocialWin::show(int visible) {
     if (!is_visible()) {
-        SubInterface::set_iface_mode();
+        set_iface_mode();
     }
 }
 
@@ -1981,7 +1981,7 @@ Status: Complete
 */
 void SocialWin::hide() {
     if (is_visible()) {
-        SubInterface::release_iface_mode();
+        release_iface_mode();
     }
 }
 
@@ -2076,7 +2076,7 @@ void SocialWin::init(int faction_id) {
     int positive = (viewed_faction < 0) ? 1 : 0;
     viewed_faction = ABS(viewed_faction);
     factionID_ = viewed_faction;
-    int wide_screen = Win::screen_width_ != 800;
+    int wide_screen = screen_width_ != 800;
 
     // 0x4B2848: two constants (4 and -4) = the expand helper with -4, -4.
     tutRect14_ = MainInterfaceGlobal.info_panel_frame();
@@ -2293,19 +2293,19 @@ void SocialWin::init(int faction_id) {
     }
 
     {
-        int cx = (Win::screen_width_ - 0x321) / 2;
+        int cx = (screen_width_ - 0x321) / 2;
         // Original 0x007AF59C is MainInterface::field_D7C_ at +0xD7C.
-        int cy = (Win::screen_height_ - MainInterfaceGlobal.field_D7C_) - 0x162;
+        int cy = (screen_height_ - MainInterfaceGlobal.field_D7C_) - 0x162;
         GraphicWin::init(cx, cy, 0x341, 0x162, 0x1000000,
             &ConsoleGlobal);
     }
-    GraphicWin::fill(9);
+    fill(9);
     rect.left = 0x17;
     rect.top = 0;
     rect.right = 0x30a;
     rect.bottom = 0x162;
     // 0x4B32F1: lea ecx,[esi+0x444] with no null test = a member call.
-    Buffer::box_sprite(&rect, &BoxKinds[9]);
+    box_sprite(&rect, &BoxKinds[9]);
     {
         // 0x4B331A..0x4B3384: factionID_ is read once; the two fields are
         // re-read through the same scaled index after the member stores. The

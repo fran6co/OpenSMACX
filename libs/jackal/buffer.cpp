@@ -432,7 +432,7 @@ void Buffer::close() {
     field_514_ = 0;
     font_slot_ = 0;
     markup_pending_ = 0;
-    markup_enabled_ = Buffer::field520_default_;
+    markup_enabled_ = field520_default_;
     fonts_[0] = FontDefault;
     // Initialize the four parameter columns in the original store order.
     // Shadow offsets default to 2; the first foreground value is zero and
@@ -3337,7 +3337,7 @@ int Buffer::wrap_height(char * text, int width) {
         return 0;
     }
     field_18_ = 0;
-    Buffer::str_height_ = 0;
+    str_height_ = 0;
     field_14_ = field_10_;
     char *line = text;
     int total = 0;
@@ -3345,7 +3345,7 @@ int Buffer::wrap_height(char * text, int width) {
         int len = strlen(line);
         int lineWidth = width;
         char *next = find_line_break_l(line, &lineWidth, len);
-        Buffer::str_height_ = 0;
+        str_height_ = 0;
         total += text_line_height();
         line = next;
         field_18_++;
@@ -4516,7 +4516,7 @@ int Buffer::write_right_l(char *text, RECT *area, int len) {
 
 int Buffer::wrap(char * text, RECT * bounds) {
     if (text != 0 && bounds != 0) {
-        Buffer::str_height_ = 0;
+        str_height_ = 0;
         field_18_ = 0;
         field_14_ = field_10_;
 
@@ -4569,7 +4569,7 @@ int Buffer::wrap(char *text, int x, int y, int width) {
         return y;
     }
 
-    Buffer::str_height_ = 0;
+    str_height_ = 0;
     field_18_ = 0;
     field_14_ = field_10_;
 
@@ -4616,7 +4616,7 @@ int Buffer::wrap_cent(char * text, int x_coord, int y_coord, int width) {
         return y_coord;
     }
 
-    Buffer::str_height_ = 0;
+    str_height_ = 0;
     field_18_ = 0;
     char *line = text;
 
@@ -4712,7 +4712,7 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
     if (text == 0 || rect == 0) {
         return rect->top;
     }
-    Buffer::str_height_ = 0;
+    str_height_ = 0;
     field_18_ = 0;
     int left = rect->left;
     int width = rect->right - left;
@@ -4724,7 +4724,7 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
         if (str == 0) {
             nextStr = 0;
         } else {
-            Buffer::str_height_ = 0;
+            str_height_ = 0;
             unsigned int fullLen = strlen(str);
             nextStr = find_line_break_l(str, &lineWidth, fullLen);
             if (nextStr != 0) {
@@ -4769,7 +4769,7 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
     if (text == 0) {
         return y_coord;
     }
-    Buffer::str_height_ = 0;
+    str_height_ = 0;
     field_18_ = 0;
     field_14_ = field_10_;
     int current_y = y_coord;
@@ -4779,7 +4779,7 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
         if (text == 0) {
             next = 0;
         } else {
-            Buffer::str_height_ = 0;
+            str_height_ = 0;
             unsigned int length = strlen(text);
             next = find_line_break_l(text, &y_coord,
                                      length);
@@ -4832,7 +4832,7 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
 
 int Buffer::wrap_right(char *text, RECT *area) {
     if (text != 0 && area != 0) {
-        Buffer::str_height_ = 0;
+        str_height_ = 0;
         int oldField10 = field_10_;
         field_18_ = 0;
         field_14_ = oldField10;
@@ -4846,7 +4846,7 @@ int Buffer::wrap_right(char *text, RECT *area) {
             if (cur == 0) {
                 found = 0;
             } else {
-                Buffer::str_height_ = 0;
+                str_height_ = 0;
                 unsigned int len = strlen(cur);
                 found = find_line_break_l(cur, &localWidth, (int)len);
                 if (found != 0) {
@@ -4915,9 +4915,9 @@ int Buffer::wrap_height_flying(char *text, int wrap_width) {
     field_18_ = 0;
     field_14_ = value;
     markup_pending_ = 0;
-    Buffer::flying_width_ = wrap_width;
-    Buffer::flying_y_ = 0;
-    Buffer::str_height_ = 0;
+    flying_width_ = wrap_width;
+    flying_y_ = 0;
+    str_height_ = 0;
     return wrap_height_flying(text);
 }
 
@@ -4935,38 +4935,38 @@ int Buffer::wrap_height_flying(char *text, int wrap_width) {
 // `line` copies the text after the font default, as the Mac moves r4 there
 // (0x22820C `mr r26,r4`) while it saves `this` at entry (BACKEND 72).
 int Buffer::wrap_height_flying(char *text) {
-    if (Buffer::flying_width_ == 0) {
+    if (flying_width_ == 0) {
         return 0;
     }
     if (text == 0) {
-        return Buffer::flying_y_;
+        return flying_y_;
     }
     if (fonts_[0] == 0) {
         fonts_[0] = FontDefault;
     }
     char *line = text;
     if (*text == '\0') {
-        return Buffer::flying_y_;
+        return flying_y_;
     }
     while (line != 0) {
         int length = strlen(line);
-        int remaining = Buffer::flying_width_ - Buffer::str_height_;
+        int remaining = flying_width_ - str_height_;
         char *next = find_line_break_l(line, &remaining, length);
         if (next == 0) {
             break;
         }
         field_18_ = field_18_ + 1;
         int lineAdvance = text_line_height();
-        Buffer::str_height_ = 0;
-        Buffer::flying_y_ = Buffer::flying_y_ + lineAdvance;
+        str_height_ = 0;
+        flying_y_ = flying_y_ + lineAdvance;
         if (field_14_ != 0) {
-            Buffer::flying_width_ = Buffer::flying_width_ - field_14_;
+            flying_width_ = flying_width_ - field_14_;
             field_14_ = 0;
         }
         line = next;
     }
-    Buffer::str_height_ += text_width(" ");
-    return Buffer::flying_y_;
+    str_height_ += text_width(" ");
+    return flying_y_;
 }
 
 // ORIGINAL: 0x005DDEF0 ?wrap_height_flying_flush@Buffer@@QAEHXZ 0x005DDEF0-0x005DDF5F FILE BYTE_EXACT
@@ -4979,19 +4979,19 @@ int Buffer::wrap_height_flying(char *text) {
 // working copy - scaffold materialised by --work
 
 int Buffer::wrap_height_flying_flush() {
-    if (Buffer::str_height_ != 0) {
+    if (str_height_ != 0) {
         if (fonts_[0] == 0) {
             fonts_[0] = FontDefault;
         }
         Font *font = fonts_[0];
         int height = (font->height_offset_ >= 0) ? font->height_ + font->height_offset_
                                           : font->line_height_;
-        Buffer::flying_y_ += height;
+        flying_y_ += height;
         field_18_++;
     }
-    Buffer::flying_width_ = 0;
+    flying_width_ = 0;
     reset_text_state();
-    return Buffer::flying_y_;
+    return flying_y_;
 }
 
 // QueryInterface output at 62CDBD, interface load/call at 62CDEF and
@@ -5064,10 +5064,10 @@ int Buffer::wrap_flying(char *text, int start_x, int start_y, int wrap_width) {
     unsigned int saved = field_10_;
     field_18_ = 0;
     field_14_ = saved;
-    Buffer::flying_x_ = start_x;
-    Buffer::flying_y_ = start_y;
-    Buffer::flying_width_ = wrap_width;
-    Buffer::str_height_ = 0;
+    flying_x_ = start_x;
+    flying_y_ = start_y;
+    flying_width_ = wrap_width;
+    str_height_ = 0;
     markup_pending_ = 0;
     clear(BufferStringWork);
     return wrap_flying(text);
@@ -5088,25 +5088,25 @@ int Buffer::wrap_flying(char *text, int start_x, int start_y, int wrap_width) {
 // `line` copies the text after the null test (Mac 0x2284E0 `mr r22,r4`;
 // `this` is saved at entry), as in wrap_height_flying (BACKEND 72).
 int Buffer::wrap_flying(char *text) {
-    if (Buffer::flying_width_ == 0) {
+    if (flying_width_ == 0) {
         return 0;
     }
     if (text == 0) {
-        return Buffer::flying_y_;
+        return flying_y_;
     }
     char *line = text;
     if (*text == 0) {
-        return Buffer::flying_y_;
+        return flying_y_;
     }
     for (;;) {
         if (BufferStringWork[0] != 0) {
             strcat_space(BufferStringWork);
-            Buffer::str_height_ += text_width(" ");
+            str_height_ += text_width(" ");
         }
         char *next;
-        if (Buffer::str_height_ < Buffer::flying_width_) {
+        if (str_height_ < flying_width_) {
             int length = strlen(line);
-            int avail = Buffer::flying_width_ - Buffer::str_height_;
+            int avail = flying_width_ - str_height_;
             next = find_line_break_l(line, &avail, length);
         } else {
             next = line;
@@ -5118,20 +5118,20 @@ int Buffer::wrap_flying(char *text) {
         char *end = BufferStringWork + strlen(BufferStringWork);
         memcpy(end, line, next - line);
         end[next - line] = 0;
-        write_multi_font_raw(BufferStringWork, Buffer::flying_x_, Buffer::flying_y_);
+        write_multi_font_raw(BufferStringWork, flying_x_, flying_y_);
         clear(BufferStringWork);
-        Buffer::str_height_ = 0;
+        str_height_ = 0;
         field_18_ = field_18_ + 1;
-        Buffer::flying_y_ = Buffer::flying_y_ + text_line_height();
+        flying_y_ = flying_y_ + text_line_height();
         if (field_14_ != 0) {
-            Buffer::flying_width_ = Buffer::flying_width_ - field_14_;
-            Buffer::flying_x_ = Buffer::flying_x_ + field_14_;
+            flying_width_ = flying_width_ - field_14_;
+            flying_x_ = flying_x_ + field_14_;
             field_14_ = 0;
         }
         line = next;
     }
     says(BufferStringWork, line);
-    return Buffer::flying_y_;
+    return flying_y_;
 }
 
 // ORIGINAL: 0x005DE1D0 ?wrap_flying_flush@Buffer@@QAEHXZ 0x005DE1D0-0x005DE2DE BYTE_EXACT
@@ -5146,15 +5146,15 @@ int Buffer::wrap_flying(char *text) {
 int Buffer::wrap_flying_flush() {
     const char *const text = (const char *)BufferStringWork;
     if (text[0] != '\0') {
-        write_multi_font_raw(const_cast<char *>(text), Buffer::flying_x_, Buffer::flying_y_);
+        write_multi_font_raw(const_cast<char *>(text), flying_x_, flying_y_);
         int lineAdvance = text_line_height();
-        Buffer::flying_y_ = Buffer::flying_y_ + lineAdvance;
+        flying_y_ = flying_y_ + lineAdvance;
         field_18_ = field_18_ + 1;
     }
     *BufferStringWork = 0;
-    Buffer::flying_width_ = 0;
+    flying_width_ = 0;
     select_text_slot(0);
-    return Buffer::flying_y_;
+    return flying_y_;
 }
 
 // ORIGINAL: 0x005DE2E0 sub_5de2e0 0x005DE2E0-0x005DE31A FILE BYTE_EXACT

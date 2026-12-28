@@ -183,10 +183,10 @@ void __cdecl send_faction_data(int slot_id) {
         memcpy(packet + 1, NetWinDialog.faction_records_,
                records * 3 + 0x194);
         if (slot_id < 0) {
-            NetDaemonNet.Net::send(packet, size, 0, 1);
+            NetDaemonNet.send(packet, size, 0, 1);
             return;
         }
-        NetDaemonNet.Net::send(
+        NetDaemonNet.send(
             packet, size, NetDaemonNet.process_slots_[slot_id].pid_, 1);
     }
 }
@@ -218,10 +218,10 @@ void __cdecl send_all_player_packets(int slot_id) {
     memcpy(packet.rows_, &NetWinLobbyRows.rows_[1], sizeof(packet.rows_));
     if (slot_id < 0) {
         packet.header_.opcode_ |= 0x4000;
-        NetDaemonNet.Net::send(&packet, sizeof(packet), 0, 1);
+        NetDaemonNet.send(&packet, sizeof(packet), 0, 1);
     } else {
         packet.header_.opcode_ |= 0x1000;
-        NetDaemonNet.Net::send(&packet, sizeof(packet), NetDaemonNet.process_slots_[slot_id].pid_, 1);
+        NetDaemonNet.send(&packet, sizeof(packet), NetDaemonNet.process_slots_[slot_id].pid_, 1);
     }
 }
 
@@ -277,7 +277,7 @@ void __cdecl send_session_packet(int slot_id, int target) {
     packet.options_ = NetWinSessionOptions.fields_;
     if (target < 0) {
         packet.opcode_ = 0x4F02;
-        NetDaemonNet.Net::send(&packet, sizeof(packet), 0, 1);
+        NetDaemonNet.send(&packet, sizeof(packet), 0, 1);
         return;
     }
     unsigned int who;
@@ -288,7 +288,7 @@ void __cdecl send_session_packet(int slot_id, int target) {
         who = NetDaemonNet.host_player_id_;
         packet.opcode_ = 0x2F02;
     }
-    NetDaemonNet.Net::send(&packet, sizeof(packet), who, 1);
+    NetDaemonNet.send(&packet, sizeof(packet), who, 1);
 }
 
 /*
@@ -312,7 +312,7 @@ void __cdecl send_session2_packet(int slot_id, int target) {
     packet.session_ = NetWinSessionData.fields_;
     if (target < 0) {
         packet.opcode_ = 0x4F03;
-        NetDaemonNet.Net::send(&packet, sizeof(packet), 0, 1);
+        NetDaemonNet.send(&packet, sizeof(packet), 0, 1);
         return;
     }
     unsigned int who;
@@ -323,7 +323,7 @@ void __cdecl send_session2_packet(int slot_id, int target) {
         packet.opcode_ = 0x2F03;
         who = NetDaemonNet.host_player_id_;
     }
-    NetDaemonNet.Net::send(&packet, sizeof(packet), who, 1);
+    NetDaemonNet.send(&packet, sizeof(packet), who, 1);
 }
 
 /*
@@ -471,7 +471,7 @@ void NetWin::on_button_clicked(int clicked_id) {
                                             "PASSWORDSNOTVALIDATED", 0);
                         NetWinLobbyLeavePacket packet;
                         packet.header_.opcode_ = LobbyPassword;
-                        NetDaemonNet.Net::send(&packet, sizeof(packet),
+                        NetDaemonNet.send(&packet, sizeof(packet),
                                                NetDaemonNet.host_player_id_, 1);
                         return;
                     }
@@ -697,7 +697,7 @@ void NetWin::pick_player() {
         popup.dialogs().edit(label, gender_text, 0x17);
     }
     popup.set_loc(0x1000, 0x1000);
-    if (popup.exec(0, NetWin::modal_callback_daemon) < 0) {
+    if (popup.exec(0, modal_callback_daemon) < 0) {
         return;
     }
 
@@ -944,7 +944,7 @@ void NetWin::pick_diff(int slot) {
     int y;
     get_mouse_pos(&x, &y);
     client_to_screen(&x, &y);
-    const int answer = pop_menu.exec(x, y, NetWin::modal_callback_daemon);
+    const int answer = pop_menu.exec(x, y, modal_callback_daemon);
     memcpy(&row, &NetWinLobbyRows.rows_[slot], sizeof(row));
     if (answer >= 0) {
         row.difficulty_ = answer;
@@ -1146,7 +1146,7 @@ void NetWin::pick_map() {
     NetWinLobbyLeavePacket leave_packet;
     if (loaded_game != 0) {
         leave_packet.header_.opcode_ = LobbyPassword;
-        NetDaemonNet.Net::send(&leave_packet, sizeof(leave_packet),
+        NetDaemonNet.send(&leave_packet, sizeof(leave_packet),
                                NetDaemonNet.host_player_id_, 1);
     }
 }
@@ -1549,25 +1549,25 @@ Status: Coverage transcription - unclaimed body
 */
 void NetWin::draw_custom_rules() {
     spot_.kill_type(1);
-    Buffer::box_sprite(&setup_rects_[47], &BoxKinds[3]);
-    Buffer::box_sprite(&setup_rects_[46], &BoxKinds[0]);
+    box_sprite(&setup_rects_[47], &BoxKinds[3]);
+    box_sprite(&setup_rects_[46], &BoxKinds[0]);
 
     clear();
     say_label(0xF9C / 4);
     CharUpperA(StringTemp);
-    Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
-    Buffer::set_text_color(0xE1, -1, 1, 1);
-    Buffer::write_cent_l(StringTemp, &setup_rects_[46]);
+    set_font(find_font(0xE, 1), 0, 0, 0);
+    set_text_color(0xE1, -1, 1, 1);
+    write_cent_l(StringTemp, &setup_rects_[46]);
 
-    Buffer::box_sprite(&setup_rects_[48], &BoxKinds[0]);
-    Buffer::box_sprite(&setup_rects_[49], &BoxKinds[0]);
+    box_sprite(&setup_rects_[48], &BoxKinds[0]);
+    box_sprite(&setup_rects_[49], &BoxKinds[0]);
 
     // One row rectangle walks both columns; the checkbox sits at its left
     // edge and the label 0x19 to the right of it. Native 47FA56 loads the
     // left edge before the top.
     const int left = setup_rects_[48].left - 0x14;
     int top = setup_rects_[48].top;
-    Buffer::set_font(find_font(0xC, 1), 0, 0, 0);
+    set_font(find_font(0xC, 1), 0, 0, 0);
     RECT rect;
     rect.left = left;
     rect.top = top;
@@ -1586,15 +1586,15 @@ void NetWin::draw_custom_rules() {
     }
     rect.left += 0x19;
     if (free_tech) {
-        Buffer::set_text_color(0xDE, -1, 1, 1);
+        set_text_color(0xDE, -1, 1, 1);
     } else {
-        Buffer::set_text_color(0xE4, -1, 1, 1);
+        set_text_color(0xE4, -1, 1, 1);
     }
     char text[0x100];
     clear(text);
     says(text, label_get(0x10A4 / 4));
     says(text, ".");
-    Buffer::write_l(text, &rect);
+    write_l(text, &rect);
     rect.left -= 0x19;
     rect.top += 0x14;
     rect.bottom += 0x14;
@@ -1683,11 +1683,11 @@ void NetWin::draw_custom_rules() {
         rect.left += 0x19;
         if (line != 0) {
             if (state != 0) {
-                Buffer::set_text_color(0xDE, -1, 1, 1);
+                set_text_color(0xDE, -1, 1, 1);
             } else {
-                Buffer::set_text_color(0xE4, -1, 1, 1);
+                set_text_color(0xE4, -1, 1, 1);
             }
-            Buffer::write_l(line, &rect);
+            write_l(line, &rect);
         }
         rect.left -= 0x19;
         if (row == 7) {
@@ -1759,7 +1759,7 @@ void NetWin::draw_factions() {
             && index >= faction_records_->record_type_) {
             break;
         }
-        Buffer::box_sprite(&setup_rects_[13 + index], &BoxKinds[0]);
+        box_sprite(&setup_rects_[13 + index], &BoxKinds[0]);
         if (NetWinSessionData.fields_.mode_ == 3
             && NetWinLobbyRows.rows_[index + 1].identity_ == -1) {
             continue;
@@ -1780,13 +1780,13 @@ void NetWin::draw_factions() {
                            + (field.bottom - arrow.height() - field.top) / 2);
         }
 
-        Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
-        Buffer::set_text_color(get_player_color(index + 1), 0, 1, 1);
+        set_font(find_font(0xE, 1), 0, 0, 0);
+        set_text_color(get_player_color(index + 1), 0, 1, 1);
         // Mac build (2000-05-03): left += 4, right -= 4, then right -= 7.
         field.left += 4;
         field.right -= 4;
         field.right -= 7;
-        Buffer::set_clip(&field);
+        set_clip(&field);
 
         clear();
         // Native 47FFF3/480043: each name branch writes its own ": <noun>"
@@ -1812,8 +1812,8 @@ void NetWin::draw_factions() {
                 says(NetWinLobbyRows.rows_[index + 1].noun_faction_);
             }
         }
-        Buffer::write_l(StringTemp, &field);
-        Buffer::restore_clip();
+        write_l(StringTemp, &field);
+        restore_clip();
         spot_.add(index, 3, setup_rects_[13 + index].left,
                   setup_rects_[13 + index].top,
                   setup_rects_[13 + index].right - setup_rects_[13 + index].left,
@@ -1854,7 +1854,7 @@ void NetWin::draw_diffs() {
             break;
         }
         RECT *rect = &setup_rects_[20 + index];
-        Buffer::box_sprite(rect, &BoxKinds[0]);
+        box_sprite(rect, &BoxKinds[0]);
         if (NetWinSessionData.fields_.mode_ == 3
             && NetWinLobbyRows.rows_[index + 1].identity_ == -1) {
             continue;
@@ -1874,19 +1874,19 @@ void NetWin::draw_diffs() {
                            + (field.bottom - arrow.height() - field.top) / 2);
         }
 
-        Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
-        Buffer::set_text_color(get_player_color(slot), 0, 1, 1);
+        set_font(find_font(0xE, 1), 0, 0, 0);
+        set_text_color(get_player_color(slot), 0, 1, 1);
         field = *rect;
         // Mac build (2000-05-03): left += 4, right -= 4, then right -= 7.
         field.left += 4;
         field.right -= 4;
-        Buffer::set_clip(&field);
+        set_clip(&field);
         char *name = StringTable.get(
             Difficulty[static_cast<signed char>(NetWinLobbyRows.rows_[index + 1].difficulty_)]);
         if (name != 0) {
-            Buffer::write_l(name, &field, strlen(name));
+            write_l(name, &field, strlen(name));
         }
-        Buffer::restore_clip();
+        restore_clip();
         spot_.add(index, 4, rect);
     }
 }
@@ -1919,30 +1919,30 @@ void NetWin::draw_player_names() {
     // title through label_get: the image loads ecx = &NetDaemonNet before
     // the id and the label before ecx = &StringTable (31 -> 0 rows).
     int pid_idx = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
-    Buffer::box_sprite(&setup_rects_[5],
+    box_sprite(&setup_rects_[5],
                        &BoxKinds[3]);
     RECT *title_rect = &setup_rects_[4];
-    Buffer::box_sprite(title_rect, &BoxKinds[6]);
+    box_sprite(title_rect, &BoxKinds[6]);
 
     clear();
     say_label(0x414 / 4);
     CharUpperA(StringTemp);
-    Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
-    Buffer::set_text_color(0xE1, -1, 1, 1);
-    Buffer::write_cent_l(StringTemp, title_rect);
+    set_font(find_font(0xE, 1), 0, 0, 0);
+    set_text_color(0xE1, -1, 1, 1);
+    write_cent_l(StringTemp, title_rect);
 
     for (int row = 0; row < 7; ++row) {
         if (NetWinSessionData.fields_.mode_ == 3
             && row >= faction_records_->record_type_) {
             break;
         }
-        Buffer::box_sprite(&setup_rects_[row + 6], &BoxKinds[0]);
-        Buffer::box_sprite(&setup_rects_[row + 27], &BoxKinds[0]);
+        box_sprite(&setup_rects_[row + 6], &BoxKinds[0]);
+        box_sprite(&setup_rects_[row + 27], &BoxKinds[0]);
 
         // The ready glyph: element 2 when the record block's leading byte
         // says the slot holds a player.
         int ready = NetWinLobbyRows.rows_[row + 1].ready_ != 0 ? 2 : 0;
-        Buffer::box_sprite(&setup_rects_[row + 36], &BoxKinds[48 + ready]);
+        box_sprite(&setup_rects_[row + 36], &BoxKinds[48 + ready]);
 
         if (NetWinSessionData.fields_.mode_ == 3 && NetWinLobbyRows.rows_[row + 1].identity_ == -1) {
             continue;
@@ -1986,14 +1986,14 @@ void NetWin::draw_player_names() {
             }
         }
 
-        Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
-        Buffer::set_text_color(get_player_color(row + 1), 0, 1, 1);
+        set_font(find_font(0xE, 1), 0, 0, 0);
+        set_text_color(get_player_color(row + 1), 0, 1, 1);
         // The name field: the rectangle again, inset by four.
         field = setup_rects_[row + 6];
         // Mac build (2000-05-03): left += 4, right -= 4, then right -= 7.
         field.left += 4;
         field.right -= 4;
-        Buffer::set_clip(&field);
+        set_clip(&field);
 
         clear();
         if (NetWinLobbyRows.rows_[row + 1].identity_ == -1) {
@@ -2018,8 +2018,8 @@ void NetWin::draw_player_names() {
                 say_num(matches);
             }
         }
-        Buffer::write_l(StringTemp, &field);
-        Buffer::restore_clip();
+        write_l(StringTemp, &field);
+        restore_clip();
 
         // 4807B7: the union lands in the text rectangle.
         ::UnionRect(&field, &setup_rects_[row + 36], &setup_rects_[row + 6]);
@@ -2078,27 +2078,27 @@ void NetWin::draw_session_info() {
     // before the pinned spot cleanup.
     StringList list;
     spot_.kill_type(0);
-    Buffer::box_sprite(&setup_rects_[3], &BoxKinds[3]);
-    Buffer::box_sprite(&setup_rects_[2], &BoxKinds[6]);
+    box_sprite(&setup_rects_[3], &BoxKinds[3]);
+    box_sprite(&setup_rects_[2], &BoxKinds[6]);
 
     clear();
     if (NetDaemonNet.allocation_node().session_name_ != 0) {
         says(NetDaemonNet.allocation_node().session_name_);
     }
     CharUpperA(StringTemp);
-    Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
-    Buffer::set_text_color(0xE1, -1, 1, 1);
-    Buffer::set_clip(&setup_rects_[2]);
-    Buffer::write_cent_l(StringTemp, &setup_rects_[2]);
-    Buffer::restore_clip();
+    set_font(find_font(0xE, 1), 0, 0, 0);
+    set_text_color(0xE1, -1, 1, 1);
+    set_clip(&setup_rects_[2]);
+    write_cent_l(StringTemp, &setup_rects_[2]);
+    restore_clip();
 
     RECT *panel = &setup_rects_[1];
-    Buffer::box_sprite(panel, &BoxKinds[0]);
+    box_sprite(panel, &BoxKinds[0]);
     RECT field = *panel;
     expand_rect(&field, -4, -4);
-    Buffer::set_clip(&field);
-    Buffer::set_text_color(0xDF, -1, 1, 1);
-    Buffer::set_text_color2(0xE2, -1, 1, 1);
+    set_clip(&field);
+    set_text_color(0xDF, -1, 1, 1);
+    set_text_color2(0xE2, -1, 1, 1);
 
     int col = field.left;
     int row = field.top;
@@ -2107,7 +2107,7 @@ void NetWin::draw_session_info() {
     int next;
     int avail;
     // The wrapped-text width every write measures against.
-    Buffer::set_wrap_width(0x14);
+    set_wrap_width(0x14);
 
     // Difficulty: {label: } <difficulty name>.
     clear();
@@ -2118,14 +2118,14 @@ void NetWin::draw_session_info() {
     space();
     says(table_text(Difficulty[range(
         NetWinSessionOptions.fields_.difficulty_, 0, 6)]));
-    written = Buffer::write_l(StringTemp, col, row);
+    written = write_l(StringTemp, col, row);
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
         MultiplayerComboArrowShapes[0].draw(
             this, MultiplayerComboArrowShapes[0].transparent_index(),
             written + 3, row);
     }
-    spot_.add(2, 0, col, row, written - col + 0x1E, Buffer::text_line_height());
-    row += Buffer::text_line_height();
+    spot_.add(2, 0, col, row, written - col + 0x1E, text_line_height());
+    row += text_line_height();
 
     // Time controls.
     clear();
@@ -2136,14 +2136,14 @@ void NetWin::draw_session_info() {
     space();
     says(table_text(
         TimeControl[NetWinSessionOptions.fields_.time_control_].name));
-    written = Buffer::write_l(StringTemp, col, row);
+    written = write_l(StringTemp, col, row);
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
         MultiplayerComboArrowShapes[0].draw(
             this, MultiplayerComboArrowShapes[0].transparent_index(),
             written + 3, row);
     }
-    spot_.add(3, 0, col, row, written - col + 0x1E, Buffer::text_line_height());
-    row += Buffer::text_line_height() * 2;
+    spot_.add(3, 0, col, row, written - col + 0x1E, text_line_height());
+    row += text_line_height() * 2;
 
     // Rules or scenario, with the game mode in parentheses.
     clear();
@@ -2177,11 +2177,11 @@ void NetWin::draw_session_info() {
         paren_off();
         break;
     }
-    bottom = Buffer::wrap(StringTemp, col, row,
+    bottom = wrap(StringTemp, col, row,
                           setup_rects_[1].right - setup_rects_[1].left - 0x1E);
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
         MultiplayerComboArrowShapes[0].draw(
-            this, BufferWriteWrapEndpoint + 3, bottom - Buffer::text_line_height());
+            this, BufferWriteWrapEndpoint + 3, bottom - text_line_height());
     }
     spot_.add(0, 0, col, row, rect_width(&setup_rects_[1]),
               bottom - row);
@@ -2209,12 +2209,12 @@ void NetWin::draw_session_info() {
             NetWinSessionOptions.fields_.planet_size_, 0, 0x1F)]);
     }
     avail = field.right - col - 10;
-    if (Buffer::text_width(StringTemp) > avail) {
+    if (text_width(StringTemp) > avail) {
         written = field.right - 10;
-        next = Buffer::wrap(StringTemp, col, bottom, avail);
+        next = wrap(StringTemp, col, bottom, avail);
     } else {
-        written = Buffer::write_l(StringTemp, col, bottom);
-        next = bottom + Buffer::text_line_height();
+        written = write_l(StringTemp, col, bottom);
+        next = bottom + text_line_height();
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
@@ -2242,12 +2242,12 @@ void NetWin::draw_session_info() {
     }
     avail = field.right - col - 10;
     bottom = next;
-    if (Buffer::text_width(StringTemp) > avail) {
+    if (text_width(StringTemp) > avail) {
         written = field.right - 10;
-        next = Buffer::wrap(StringTemp, col, bottom, avail);
+        next = wrap(StringTemp, col, bottom, avail);
     } else {
-        written = Buffer::write_l(StringTemp, col, bottom);
-        next = bottom + Buffer::text_line_height();
+        written = write_l(StringTemp, col, bottom);
+        next = bottom + text_line_height();
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
@@ -2275,12 +2275,12 @@ void NetWin::draw_session_info() {
     }
     avail = field.right - col - 10;
     bottom = next;
-    if (Buffer::text_width(StringTemp) > avail) {
+    if (text_width(StringTemp) > avail) {
         written = field.right - 10;
-        next = Buffer::wrap(StringTemp, col, bottom, avail);
+        next = wrap(StringTemp, col, bottom, avail);
     } else {
-        written = Buffer::write_l(StringTemp, col, bottom);
-        next = bottom + Buffer::text_line_height();
+        written = write_l(StringTemp, col, bottom);
+        next = bottom + text_line_height();
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
@@ -2308,12 +2308,12 @@ void NetWin::draw_session_info() {
     }
     avail = field.right - col - 10;
     bottom = next;
-    if (Buffer::text_width(StringTemp) > avail) {
+    if (text_width(StringTemp) > avail) {
         written = field.right - 10;
-        next = Buffer::wrap(StringTemp, col, bottom, avail);
+        next = wrap(StringTemp, col, bottom, avail);
     } else {
-        written = Buffer::write_l(StringTemp, col, bottom);
-        next = bottom + Buffer::text_line_height();
+        written = write_l(StringTemp, col, bottom);
+        next = bottom + text_line_height();
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
@@ -2341,12 +2341,12 @@ void NetWin::draw_session_info() {
     }
     avail = field.right - col - 10;
     bottom = next;
-    if (Buffer::text_width(StringTemp) > avail) {
+    if (text_width(StringTemp) > avail) {
         written = field.right - 10;
-        next = Buffer::wrap(StringTemp, col, bottom, avail);
+        next = wrap(StringTemp, col, bottom, avail);
     } else {
-        written = Buffer::write_l(StringTemp, col, bottom);
-        next = bottom + Buffer::text_line_height();
+        written = write_l(StringTemp, col, bottom);
+        next = bottom + text_line_height();
     }
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
@@ -2358,7 +2358,7 @@ void NetWin::draw_session_info() {
         && NetWinSessionData.fields_.scenario_text_wire_tail_[0] == 0) {
         spot_.add(8, 0, col, bottom, written - col + 0x1E, next - bottom);
     }
-    next += Buffer::text_line_height();
+    next += text_line_height();
     row = next;
 
     if (NetWinSessionData.fields_.mode_ == 3 || NetWinSessionData.fields_.mode_ == 2) {
@@ -2380,7 +2380,7 @@ void NetWin::draw_session_info() {
                 }
             }
         }
-        Buffer::set_text_color(next != 0 ? 0xF9 : 0xF1, -1, 1, 1);
+        set_text_color(next != 0 ? 0xF9 : 0xF1, -1, 1, 1);
         clear();
         says("{");
         says(label_get(0x113C / 4));
@@ -2389,16 +2389,16 @@ void NetWin::draw_session_info() {
         space();
         say_num(next);
         avail = field.right - col - 10;
-        if (Buffer::text_width(StringTemp) > avail) {
+        if (text_width(StringTemp) > avail) {
             written = field.right - 10;
-            bottom = Buffer::wrap(StringTemp, col, row, avail);
+            bottom = wrap(StringTemp, col, row, avail);
         } else {
-            written = Buffer::write_l(StringTemp, col, row);
-            bottom = row + Buffer::text_line_height();
+            written = write_l(StringTemp, col, row);
+            bottom = row + text_line_height();
         }
     }
 
-    Buffer::restore_clip();
+    restore_clip();
     soft_update(&setup_rects_[3]);
 }
 
@@ -2426,24 +2426,24 @@ void NetWin::on_redraw() {
     if (is_visible() == 0) {
         return;
     }
-    Buffer::box_sprite(buffer_working_rect(),
+    box_sprite(buffer_working_rect(),
                        &BoxKinds[9]);
 
     // The banner rectangle: painted as 0xA14 holds it, then inset by three
     // on every side and painted again - the inset copy is the one the title
     // is centred in.
     RECT banner = setup_rects_[0];
-    Buffer::box_sprite(&banner, &BoxKinds[3]);
+    box_sprite(&banner, &BoxKinds[3]);
     expand_rect(&banner, -3, -3);
-    Buffer::box_sprite(&banner, &BoxKinds[6]);
+    box_sprite(&banner, &BoxKinds[6]);
 
     clear();
     say_label(0x3F0 / 4);
     CharUpperA(StringTemp);
-    Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
-    Buffer::set_text_color(0xE1, -1, 1, 1);
+    set_font(find_font(0xE, 1), 0, 0, 0);
+    set_text_color(0xE1, -1, 1, 1);
     if (StringTemp != 0) {
-        Buffer::write_cent_l(StringTemp, &banner,
+        write_cent_l(StringTemp, &banner,
                              strlen(StringTemp));
     }
 
@@ -2920,9 +2920,9 @@ int NetWin::exec() {
         text_close();
     }
 
-    GraphicWin::init(0, 0, 0x320, 0x258, "",
+    init(0, 0, 0x320, 0x258, "",
                      0x05000000, NULL, NULL, NULL);
-    Win::center();
+    center();
     top_inset_ = 0x1A;
 
     // Native setup rectangle span [this+0xA14,this+0xD34): 50 RECTs.
@@ -2999,7 +2999,7 @@ int NetWin::exec() {
                     rect_height(&setup_rects_[43]) - 6, this, NULL, -1);
     // init closes the prior list and clears its callback; install afterward.
     stringBox_.set_write_strings_callback(&NetWin::string_callback);
-    stringBox_.Buffer::set_text_color(0xFF, -1, 1, 1);
+    stringBox_.set_text_color(0xFF, -1, 1, 1);
     stringBox_.set_visible_rows(100);
     stringBox_.show(0);
 
@@ -3013,7 +3013,7 @@ int NetWin::exec() {
     editBox_.iFlags_ |= 0x01000100;
     editBox_.set_fill_color(9);
     editBox_.frame_width_ = 0;
-    editBox_.Buffer::set_text_color(0xE1, -1, 1, 1);
+    editBox_.set_text_color(0xE1, -1, 1, 1);
     editBox_.set_text_background(0x41);
     editBox_.set_text_foreground(0xE1);
     editBox_.set_max_length(0x80);

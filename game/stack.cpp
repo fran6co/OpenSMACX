@@ -1017,7 +1017,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
     if (GameDataStateStorage.fields_.turn_current_num_) {
         draw_radius(x0, y0, faction_id == ConsoleGlobal.faction_id_ ? radius_tier : 0, 2);
         if (faction_id == ConsoleGlobal.faction_id_ && radius_tier) {
-            WorldClimateWorldWin.GraphicWin::redraw();
+            WorldClimateWorldWin.redraw();
         }
         if (count > 8 && faction_id == ConsoleGlobal.faction_id_
             && (Players[faction_id].rule_flags & 0x80)) {

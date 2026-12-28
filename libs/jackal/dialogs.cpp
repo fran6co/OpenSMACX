@@ -1331,8 +1331,8 @@ int Dialogs::calculate_dimensions() {
       case 4:
         return EditGroup::calculate_dimensions();
       default:
-        Dialog::laid_out_width_ = 0;
-        Dialog::laid_out_height_ = 0;
+        laid_out_width_ = 0;
+        laid_out_height_ = 0;
         return 0;
     }
 }
@@ -1485,10 +1485,10 @@ int Dialogs::get_num_items() {
         case 2:
         case 4:
         case 16: {
-            return Dialog::item_list_.num();
+            return item_list_.num();
         }
         case 8:
-            return SpriteBox::list_.num();
+            return list_.num();
         default:
             return 0;
     }

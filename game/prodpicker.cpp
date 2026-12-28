@@ -512,7 +512,7 @@ void ProdPicker::calculate() {
         panel_height_ = TutWinBaseWindow.pixel_height();
         const int avail = panel_width_ - 0x51;
         column_count_ = 5;
-        visible_rows_ = (Win::screen_width_ > 800) + 3;
+        visible_rows_ = (screen_width_ > 800) + 3;
         cell_width_ = avail / column_count_;
         row_height_ = default_row_height_;
         column_count_ = avail / cell_width_;
@@ -593,7 +593,7 @@ int ProdPicker::stub1(int) {
 // kind      game
 void ProdPicker::on_mousewheel(int delta) {
     if (delta < 0) {
-        const int count = 0U - static_cast<unsigned int>(delta);
+        const int count = 0U - delta;
         if (count > 0) {
             Scroll *const scroll = &scroll_;
             int remaining = count;
@@ -1069,7 +1069,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                      &TutWinBaseWindow);
             } else {
                 const RECT &baseRect = TutWinBaseWindow.outer_rect();
-                Win *const consoleWindow = static_cast<GraphicWin *>(&ConsoleGlobal);
+                Win *const consoleWindow = &ConsoleGlobal;
                 init(baseRect.left, baseRect.top, panel_width_,
                      panel_height_, 0x1000020, consoleWindow);
             }

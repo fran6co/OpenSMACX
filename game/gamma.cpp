@@ -132,8 +132,8 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
     int inset = 4;
     int button_height = 20;
     int font_height = 14;
-    const int screen_height = Win::screen_height_;
-    const int screen_width = Win::screen_width_;
+    const int screen_height = screen_height_;
+    const int screen_width = screen_width_;
     make_rect(&rect1_, 0, 0, width, height);
     offset_rect(&rect1_, (screen_width - rect_width(&rect1_)) / 2,
                 (screen_height - rect_height(&rect1_)) / 2);
@@ -150,9 +150,9 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
     offset_rect(&rect5_, rect_width(&rect5_) + 3, 0);
 
     font_.init("Arial", font_height, 1);
-    GraphicWin::init(0, 0, screen_width, screen_height, 0,
+    init(0, 0, screen_width, screen_height, 0,
                      0);
-    GraphicWin::fill(0xF8);
+    fill(0xF8);
 
     scroll_.init(&rect3_, this, 0, 0);
     scroll_.set_border_color(0);
@@ -313,22 +313,22 @@ void Gamma::on_redraw() {
     const int top = label_area.top;
     const int height = label_area.bottom - top;
     for (int color = 10; color < 246; ++color) {
-        Buffer::line(x, top, x, top + height, color);
+        line(x, top, x, top + height, color);
         ++x;
     }
 
     const int delta = label_area.top - label_area.bottom - 3;
     label_area.top += delta;
     label_area.bottom += delta;
-    GraphicWin::fill(&label_area, 0xF8);
-    Buffer::set_font(&font_, 0, 0, 0);
-    Buffer::set_text_color(0, -1, 1, 1);
+    fill(&label_area, 0xF8);
+    set_font(&font_, 0, 0, 0);
+    set_text_color(0, -1, 1, 1);
 
     char value_text[80];
     value_text[0] = 0;
     sprintf(value_text, "%f", gamma_);
-    Buffer::write_cent_l(value_text, &label_area);
-    GraphicWin::soft_update();
+    write_cent_l(value_text, &label_area);
+    soft_update();
 }
 
 // ORIGINAL: 0x005C9520 ?adjust_palette@Gamma@@QAEXXZ 0x005C9520-0x005C95E0 BYTE_EXACT
@@ -341,7 +341,7 @@ void Gamma::adjust_palette() {
                            1.0 / gamma_);
         if (value < 0.0) value = 0.0;
         else if (value > 1.0) value = 1.0;
-        const unsigned char shade = static_cast<int>(value * 235.99);
+        const unsigned char shade = value * 235.99;
         palette_.entries_[i + 10].peRed = shade;
         palette_.entries_[i + 10].peGreen = shade;
         palette_.entries_[i + 10].peBlue = shade;

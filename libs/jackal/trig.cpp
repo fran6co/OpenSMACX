@@ -73,7 +73,7 @@ int __cdecl trig_init() {
 // RECOVERY_LITERAL: v1 0x00671028 0x00671030 __real@8@400effff000000000000 0x0063B940
 // RECOVERY_LITERAL: v1 0x00671030 0x00671038 __real@8@3ff7c9d9b456e9139000 0x0063B940
     for (int sample = 0; sample < 256; sample++) {
-        SinTable[sample] = sin(static_cast<double>(sample) * 0.006159985596078431) * 65535.0;
+        SinTable[sample] = sin(sample * 0.006159985596078431) * 65535.0;
     }
     sin(0x40000000, 100);
     return sin(0xe02d82d7, 100);
@@ -156,5 +156,5 @@ int __cdecl sin(int angle, int scale) {
 Status: Complete
 */
 int __cdecl cos(int angle, int scale) {
-    return sin(static_cast<unsigned int>(angle) + 0x3fffffffU, scale);
+    return sin(angle + 0x3fffffffU, scale);
 }

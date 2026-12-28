@@ -87,7 +87,7 @@ int AlphaMenu::init(Win *parent) {
   int frame_y;
   Sprite *frame;
   int remaining;
-  if (Win::screen_width_ == 0x320) {
+  if (screen_width_ == 0x320) {
     result = sheet.load_pcx("menu.pcx", NULL, 10, 0xEC);
     sprite1_.extract(&sheet, WinFillColour, 1, 1, 0x8A, 6, NULL);
     frame_y = 8;
@@ -117,7 +117,7 @@ int AlphaMenu::init(Win *parent) {
       0, 0, 0x51, 0x8F, 0x1000000, &MainInterfaceGlobal);
   if (init_result != 0) return init_result;
 
-  Buffer::set_markup_enabled(0);
+  set_markup_enabled(0);
   adjust();
   return 0;
 }
@@ -161,15 +161,15 @@ void AlphaMenu::compute() {
 void AlphaMenu::adjust() {
   const int height = sprites_[0].height() * count_ + sprite1_.height();
   resize(sprite1_.width(), height, 0);
-  const int screen_width = Win::screen_width_;
+  const int screen_width = screen_width_;
   const RECT &bounds = MainInterfaceGlobal.window_bounds_;
   if (screen_width == 0x320) {
     const int y = bounds.top - bounds.bottom - height;
-    Win::move(0, y + Win::screen_height_);
+    move(0, y + screen_height_);
   } else {
     const int y = bounds.top - bounds.bottom - height;
     const int x = (screen_width - 0x400) / 2;
-    Win::move(x, y + Win::screen_height_);
+    move(x, y + screen_height_);
   }
   compute();
   redraw();
@@ -180,9 +180,9 @@ void AlphaMenu::adjust() {
 // RECOVERY_BINDING: v1 {"evidence": ["Retired seed provenance: src/unrecovered/00402f40.cpp,004032a0.cpp,00403af0.cpp and src/recovered/units/00403340.cpp,00403680.cpp,00403830.cpp; pinned original callback style27/29, positive hide height, branch-only clip restoration and actual caller dispatch audited by coordinator."], "reason": "Recover AlphaMenu owner behavior through existing Menu/GraphicWin/Buffer inheritance and owned Sprite lifetimes; historical seed identity and extents remain obligations, not measurement claims."}
 // symbol    ?on_redraw@AlphaMenu@@UAEXXZ
 void AlphaMenu::on_redraw() {
-  GraphicWin::fill(9);
+  fill(9);
   sprite1_.draw(this, 0, 0, 1, 1);
-  Buffer::set_font(PopupBoxMenuBoldFont, NULL, NULL, NULL);
+  set_font(PopupBoxMenuBoldFont, NULL, NULL, NULL);
 
   int y = sprite1_.height();
   int i;
@@ -202,14 +202,14 @@ void AlphaMenu::on_redraw() {
 
     if (i == open_index_) {
       if (entries_[i].flags & 2)
-        Buffer::set_text_color(TextColourTable[34], TextColourTable[35], 1, 1);
+        set_text_color(TextColourTable[34], TextColourTable[35], 1, 1);
       else
-        Buffer::set_text_color(TextColourTable[30], TextColourTable[31], 1, 1);
+        set_text_color(TextColourTable[30], TextColourTable[31], 1, 1);
     } else {
       if (entries_[i].flags & 2)
-        Buffer::set_text_color(TextColourTable[36], TextColourTable[37], 1, 1);
+        set_text_color(TextColourTable[36], TextColourTable[37], 1, 1);
       else
-        Buffer::set_text_color(TextColourTable[32], TextColourTable[33], 1, 1);
+        set_text_color(TextColourTable[32], TextColourTable[33], 1, 1);
     }
 
     char text[256];
@@ -222,7 +222,7 @@ void AlphaMenu::on_redraw() {
     CharUpperA(text);
     char *label = text;
     if (label != 0) {
-      Buffer::write_l(label, &row, strlen(label));
+      write_l(label, &row, strlen(label));
     }
   }
 }
@@ -303,25 +303,25 @@ void AlphaMenu::show() {
   const int frame_x = animation_frame_x();
   int y = screen_rect.bottom - sprite1_.height();
   const int step = (screen_rect.bottom - screen_rect.top) / 5;
-  Win::frame_image_.set_clip(&screen_rect);
+  frame_image_.set_clip(&screen_rect);
 
   if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
-    Win::flip_clipped_ = 1;
+    flip_clipped_ = 1;
     for (int frame = 0; frame != 6; ++frame) {
       const DWORD started = timeGetTime();
-      Buffer::draw(&Win::frame_image_, 9,
+      draw(&Win::frame_image_, 9,
                                         frame_x, y, 1, 1);
       flip(&screen_rect);
       y -= step;
       do_sound();
       wait_for_animation_frame(started);
     }
-    Win::frame_image_.restore_clip();
-    Win::flip_clipped_ = 0;
+    frame_image_.restore_clip();
+    flip_clipped_ = 0;
   }
 
-  Win::frame_image_.restore_clip();
-  Win::flip_clipped_ = 0;
+  frame_image_.restore_clip();
+  flip_clipped_ = 0;
   Win::show(3);
   MainInterfaceGlobal.flat_button_[3].set_pressed_visual(1);
   MainInterfaceGlobal.flat_button_[3].redraw();
@@ -349,24 +349,24 @@ void AlphaMenu::hide() {
   buffer_.init(width, height, 0, 0);
   const int console_copy_height = pixel_height();
   const int console_copy_width = pixel_width();
-  ConsoleGlobal.Buffer::copy(
+  ConsoleGlobal.copy(
       &buffer_, console_rect.left, console_rect.top, 0, 0,
       console_copy_width, console_copy_height);
 
   const int frame_x = animation_frame_x();
   int y = screen_rect.top;
   const int step = (screen_rect.bottom - screen_rect.top) / 5;
-  Win::frame_image_.set_clip(&screen_rect);
+  frame_image_.set_clip(&screen_rect);
   const int target_y = screen_rect.bottom - sprite1_.height();
   if ((GameDataStateStorage.fields_.game_preferences_ & 0x8000000) != 0 && IsMultiplayerNet == 0) {
-    Win::flip_clipped_ = 1;
+    flip_clipped_ = 1;
     for (int frame = 0; frame != 6; ++frame) {
       const DWORD started = timeGetTime();
       const int frame_copy_height = pixel_height();
       const int frame_copy_width = pixel_width();
       buffer_.copy(&Win::frame_image_, 0, 0, screen_rect.left, screen_rect.top,
                    frame_copy_width, frame_copy_height);
-      Buffer::draw(&Win::frame_image_, 9, frame_x, y, 1, 1);
+      draw(&Win::frame_image_, 9, frame_x, y, 1, 1);
       flip(&screen_rect);
       y += step;
       if (y >= target_y) y = target_y;
@@ -378,12 +378,12 @@ void AlphaMenu::hide() {
       const int final_copy_width = pixel_width();
       buffer_.copy(&Win::frame_image_, 0, 0, screen_rect.left, screen_rect.top,
                    final_copy_width, final_copy_height);
-      Buffer::draw(&Win::frame_image_, 9,
+      draw(&Win::frame_image_, 9,
                    screen_rect.left, target_y, 1, 1);
       flip(&screen_rect);
     }
-    Win::frame_image_.restore_clip();
-    Win::flip_clipped_ = 0;
+    frame_image_.restore_clip();
+    flip_clipped_ = 0;
   }
 
   Win::hide();
@@ -400,11 +400,11 @@ int __cdecl AlphaMenu::fill_func(GraphicWin *target, int mode, RECT *clip) {
   RECT draw_clip = *clip;
   draw_clip.left = 1;
   draw_clip.right = target->buffer_working_rect()->right - 1;
-  target->Buffer::set_clip(&draw_clip);
+  target->set_clip(&draw_clip);
   BoxSpriteParams *styles = &BoxKinds[27];
-  target->Buffer::box_sprite(target->buffer_working_rect(),
+  target->box_sprite(target->buffer_working_rect(),
                              styles + (mode != 0 ? 2 : 0));
-  target->Buffer::restore_clip();
+  target->restore_clip();
   return 1;
 }
 
@@ -412,7 +412,7 @@ int __cdecl AlphaMenu::fill_func(GraphicWin *target, int mode, RECT *clip) {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned image 0x00403B70 calls Buffer::box_sprite at 0x005E2DD3 with the target Buffer::rect2_ at target+0x474 and style record 0x0078D960, which is InterfaceBoxStyles[27]."], "reason": "Recover AlphaMenu static backfill callback using the supplied GraphicWin and its typed Buffer subobject."}
 // symbol    ?backfill_func@AlphaMenu@@SAHPAVGraphicWin@@@Z
 int AlphaMenu::backfill_func(GraphicWin *target) {
-    target->Buffer::box_sprite(target->buffer_working_rect(), &BoxKinds[27]);
+    target->box_sprite(target->buffer_working_rect(), &BoxKinds[27]);
     return 1;
 }
 

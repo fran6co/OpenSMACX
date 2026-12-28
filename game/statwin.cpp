@@ -710,7 +710,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             && !(GameDataStateStorage.fields_.game_more_preferences_
                  & MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH)) {
             draw_my_dest(vehicle_id);
-            ConsoleGlobal.cover_window_.Win::show(0);
+            ConsoleGlobal.cover_window_.show(0);
         } else {
             hide_cover_window();
         }

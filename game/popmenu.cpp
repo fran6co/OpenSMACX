@@ -38,11 +38,11 @@ int PopMenu::exec(int x, int y, int (*poll)()) {
         char *text = dialogs_.item_list_.current_text();
         int id = dialogs_.item_list_.current_id();
         // Dialog menu separator literal at 0x006900C8.
-        if (strcmp(text, "*") == 0) PullDown::add_separator(id);
-        else PullDown::add_item(id, text);
+        if (strcmp(text, "*") == 0) add_separator(id);
+        else add_item(id, text);
     }
     PullDown::show(x, y, poll);
-    return PullDown::get_selected();
+    return get_selected();
 }
 
 /*

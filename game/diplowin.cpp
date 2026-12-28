@@ -1135,48 +1135,48 @@ void DiploWin::on_redraw() {
 
   RECT area = MainInterfaceGlobal.right_frame_rect_;
   expand_rect(&area, -4, -4);
-  MainInterfaceGlobal.Buffer::box_sprite(&area, &BoxKinds[3]);
+  MainInterfaceGlobal.box_sprite(&area, &BoxKinds[3]);
 
   area = MainInterfaceGlobal.rect4_;
   expand_rect(&area, -4, -4);
-  MainInterfaceGlobal.Buffer::box_sprite(&area, &BoxKinds[3]);
+  MainInterfaceGlobal.box_sprite(&area, &BoxKinds[3]);
 
   UnionRect(&area, &portrait_rect_[0], &portrait_rect_[1]);
   UnionRect(&area, &area, &caption_rect_);
   expand_rect(&area, 3, 3);
 
-  Buffer::box_sprite(&area, &BoxKinds[3]);
+  box_sprite(&area, &BoxKinds[3]);
 
   UnionRect(&area, &button_rects_[2], &button_rects_[3]);
   UnionRect(&area, &area, &button_rects_[4]);
   expand_rect(&area, 3, 3);
-  Buffer::box_sprite(&area, &BoxKinds[3]);
+  box_sprite(&area, &BoxKinds[3]);
 
   area = trade_title_rect_;
-  Buffer::box_sprite(&area, &BoxKinds[6]);
+  box_sprite(&area, &BoxKinds[6]);
   expand_rect(&area, -3, -3);
-  Buffer::set_font(find_font(14, 1), 0, 0, 0);
-  Buffer::set_text_color(0x99, -1, 1, 1);
+  set_font(find_font(14, 1), 0, 0, 0);
+  set_text_color(0x99, -1, 1, 1);
 
   // RECOVERY_LITERAL: v1 0x007492D4 0x007492D5 $SG59927 0x004436C0
   LPSTR title = Language == 0 ? "TRADE" : "";
-  Buffer::write_cent_l(title, &area);
+  write_cent_l(title, &area);
 
   area = trade_group_rect_;
-  Buffer::box_sprite(&area, &BoxKinds[3]);
+  box_sprite(&area, &BoxKinds[3]);
 
   area = diplomacy_title_rect_;
-  Buffer::box_sprite(&area, &BoxKinds[6]);
+  box_sprite(&area, &BoxKinds[6]);
   expand_rect(&area, -3, -3);
   // RECOVERY_LITERAL: v1 0x007492D8 0x007492D9 $SG59929 0x004436C0
   title = Language == 0 ? "DIPLOMACY" : "";
-  Buffer::write_cent_l(title, &area);
+  write_cent_l(title, &area);
 
   area = diplomacy_group_rect_;
-  Buffer::box_sprite(&area, &BoxKinds[3]);
+  box_sprite(&area, &BoxKinds[3]);
 
   area = caption_rect_;
-  Buffer::box_sprite(&area, &BoxKinds[6]);
+  box_sprite(&area, &BoxKinds[6]);
   expand_rect(&area, -3, -3);
 
   clear();
@@ -1195,27 +1195,27 @@ void DiploWin::on_redraw() {
       PlayersData[faction_id_].diplo_treaties[faction_id_with_];
   if ((treaties & 1) != 0) {
     say_label(0x34C / 4);
-    Buffer::set_text_color2(0xFA, -1, 1, 1);
+    set_text_color2(0xFA, -1, 1, 1);
   } else if ((treaties & 2) != 0) {
     say_label(0x350 / 4);
-    Buffer::set_text_color2(0xFA, -1, 1, 1);
+    set_text_color2(0xFA, -1, 1, 1);
   } else if ((treaties & 4) != 0) {
     say_label(0x354 / 4);
-    Buffer::set_text_color2(0xFA, -1, 1, 1);
+    set_text_color2(0xFA, -1, 1, 1);
   } else if ((treaties & 0x10) != 0) {
     say_label(0x358 / 4);
-    Buffer::set_text_color2(0xF9, -1, 1, 1);
+    set_text_color2(0xF9, -1, 1, 1);
   } else {
     say_label(0x784 / 4);
-    Buffer::set_text_color2(0xFB, -1, 1, 1);
+    set_text_color2(0xFB, -1, 1, 1);
   }
   says("}");
   paren_off();
-  Buffer::write_cent_l(StringTemp, &area);
+  write_cent_l(StringTemp, &area);
 
   if (MainInterfaceTileFlag != 0) {
-    MainInterfaceGlobal.Buffer::box_sprite(&transcript_rect_, &BoxKinds[0]);
-    MainInterfaceGlobal.Buffer::box_sprite(&chat_edit_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&transcript_rect_, &BoxKinds[0]);
+    MainInterfaceGlobal.box_sprite(&chat_edit_rect_, &BoxKinds[0]);
   }
 
   draw_who();
@@ -1545,8 +1545,8 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   faction_id_with_ = faction_id_with;
 
   int window_height = 0x254 - MainInterfaceGlobal.field_D7C_;
-  int window_x = (Win::screen_width_ - 0x320) / 2;
-  int window_y = Win::screen_height_ - MainInterfaceGlobal.field_D7C_ - window_height;
+  int window_x = (screen_width_ - 0x320) / 2;
+  int window_y = screen_height_ - MainInterfaceGlobal.field_D7C_ - window_height;
 
   // 0x443F82: the outer window, shrunk 0x17 each side, then 0x20 more on the right.
   make_rect(&frame_rect_, 0, 0, 0x340, window_height);
@@ -1679,11 +1679,11 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   rc.bottom = rc.top + 0x14;
   chat_edit_rect_ = rc;
 
-  GraphicWin::init(window_x, window_y, 0x340, window_height, 0x05000000,
+  init(window_x, window_y, 0x340, window_height, 0x05000000,
                    &ConsoleGlobal);
   top_inset_ = 0x1A;
   fill(9);
-  Buffer::box_sprite(&frame_rect_, &BoxKinds[9]);
+  box_sprite(&frame_rect_, &BoxKinds[9]);
 
   stringBox_.init(transcript_rect_.left + 3, transcript_rect_.top + 3,
                   rect_width(&transcript_rect_) - 6,

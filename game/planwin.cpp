@@ -314,9 +314,9 @@ Status: Complete
 // RECOVERY_BINDING: v1 {"evidence": ["The body sets MapWin +0x1DD70, fills the GraphicWin virtual base, redraws the MapWin, then copies that base's Buffer into PlanWin's own Buffer using DIB width and top-down height.", "MapWin virtually inherits GraphicWin and PlanWin declares its own Buffer at +0x21A70. Typed base conversions follow the vbtable; Buffer::dib_ supplies the observed +0x4C4/+0x4C8 dimensions.", "Pinned48B432 forms ECX=virtual GraphicWin base+0x444 (Buffer source);48B43D pushes PlanWin+0x21A70 as destination before Buffer::copy5D95B0. Its five-argument wrapper and full blitter preserve receiver-as-source and pointer-argument-as-destination."], "reason": "Recover PlanWin's backing-image refresh through its real MapWin/GraphicWin hierarchy and typed buffers."}
 void PlanWin::back_redraw() {
     view_flags_ = 0x84010002;
-    GraphicWin::fill(0);
+    fill(0);
     draw_map(0);
-    Buffer::copy(&buffer_, 0, 0, pixel_width(),
+    copy(&buffer_, 0, 0, pixel_width(),
                  pixel_height());
 }
 
@@ -541,7 +541,7 @@ void PlanWin::init(char *) {
     active_ = 1;
     line_count_ = 0;
     map_view_index_ = 1;
-    MapWin::clear(1);
+    clear(1);
     MapWin::init(3, 0);
     zoom_offset_ = -14;
 

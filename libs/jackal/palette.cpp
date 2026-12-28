@@ -593,7 +593,7 @@ int Palette::init_cycle(int key, int first, int count, unsigned long interval) {
     if (internal_[slot].time == 0) {
         return 4;
     }
-    internal_[slot].time->init(Palette::timer_callback, key, this,
+    internal_[slot].time->init(timer_callback, key, this,
                                interval, 5);
     return 0;
 }

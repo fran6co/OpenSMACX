@@ -120,8 +120,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     if (tech < 0) return 0;
 
     page_state_ = 0;
-    Buffer::set_text_color(MessageWinTextColor, 0, 1, 1);
-    Buffer::set_text_color2(MessageWinTextColor, 0, 1, 1);
+    set_text_color(MessageWinTextColor, 0, 1, 1);
+    set_text_color2(MessageWinTextColor, 0, 1, 1);
     page_width_ = rect_width(rect);
     title_baseline_ = title_font_.line_advance();
     // Mac twin 0x1714CC and image 0x484D07 store page_x_ before page_pen_y_
@@ -134,12 +134,12 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
 
     clear();
     if (item_count_ <= 8) {
-        if (Win::screen_width_ != 800)
-            Buffer::set_font(find_font(0x14, 1), find_font(0x14, 1), find_font(0x14, 2), 0);
+        if (screen_width_ != 800)
+            set_font(find_font(0x14, 1), find_font(0x14, 1), find_font(0x14, 2), 0);
         else
-            Buffer::set_font(find_font(0x12, 1), find_font(0x12, 1), find_font(0x12, 2), 0);
+            set_font(find_font(0x12, 1), find_font(0x12, 1), find_font(0x12, 2), 0);
     } else {
-        Buffer::set_font(find_font(0x0C, 1), find_font(0x0C, 1), find_font(0x0C, 2), 0);
+        set_font(find_font(0x0C, 1), find_font(0x0C, 1), find_font(0x0C, 2), 0);
     }
     say_tech(tech, 0);
     if (tech == TECH_TRANT) {
@@ -148,9 +148,9 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         say_num(count + 1);
     }
     strcpy(text_buffer, StringTemp);
-    if (Buffer::text_width(StringTemp) > page_width_ - 2 &&
+    if (text_width(StringTemp) > page_width_ - 2 &&
         strchr(StringTemp, ' ') == 0) {
-        while (Buffer::text_width(text_buffer) > page_width_ - 2 && strlen(text_buffer) != 0)
+        while (text_width(text_buffer) > page_width_ - 2 && strlen(text_buffer) != 0)
             text_buffer[strlen(text_buffer) - 1] = '\0';
         strcat_space(text_buffer);
         const size_t suffix_offset = strlen(text_buffer);
@@ -164,24 +164,24 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     const int category = tech_category(tech);
     const int requirement_count = tech_recurse(tech, 0);
     if (item_count_ > 8)
-        Buffer::set_text_color(mandate_color(category), 0, 1, 1);
+        set_text_color(mandate_color(category), 0, 1, 1);
     if (item_count_ > 8) {
         // Mac twin 0x171734-0x17178C reads every edge straight from rect, with no named
         // left/top and no pointer copy. Written that way, rect->top here repeats the value read
         // at 0x484D15, so the earlier `row_pitch_ + rect->top` takes the image's operand order
         // (`mov edx,eax; add edx,[ecx+4]`).
-        const int wrapped_height = Buffer::wrap_height(text_buffer, rect_width(rect) - 4);
-        page_pen_y_ = Buffer::wrap_cent(text_buffer, rect->left + 2,
+        const int wrapped_height = wrap_height(text_buffer, rect_width(rect) - 4);
+        page_pen_y_ = wrap_cent(text_buffer, rect->left + 2,
             (rect_height(rect) - wrapped_height) / 2 + rect->top,
             rect_width(rect) - 4);
     } else {
-        page_pen_y_ = Buffer::wrap_cent(text_buffer, page_x_ + 2,
+        page_pen_y_ = wrap_cent(text_buffer, page_x_ + 2,
                                       page_pen_y_, page_width_ - 6);
     }
     if (item_count_ > 8) return 1;
 
-    Buffer::set_font(&title_font_, &body_font_primary_, &body_font_secondary_, 0);
-    Buffer::set_text_color(mandate_color(category), 0, 1, 1);
+    set_font(&title_font_, &body_font_primary_, &body_font_secondary_, 0);
+    set_text_color(mandate_color(category), 0, 1, 1);
     clear();
     // The values passed to StringTable.get here and in the rule-table loops below take the dying
     // operand's register without moving the round-robin pointer (0x48500F, 0x485259, 0x4859CF,
@@ -189,10 +189,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     says(table_text(Mandate[category].name_caps));
     strcat_space(StringTemp);
     say_num(requirement_count);
-    page_pen_y_ = Buffer::wrap_cent(StringTemp, page_x_ + 1, page_pen_y_,
+    page_pen_y_ = wrap_cent(StringTemp, page_x_ + 1, page_pen_y_,
                                     page_width_ - 2);
-    Buffer::set_text_color(MessageWinTextColor, 0, 1, 1);
-    Buffer::set_text_color2(0x5F, 0, 1, 1);
+    set_text_color(MessageWinTextColor, 0, 1, 1);
+    set_text_color2(0x5F, 0, 1, 1);
 
     int metric;
     // 4850C8..4850DB: the 800-wide arm keeps two explicit stores (`jl;
@@ -201,7 +201,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     // form for the three-way chain and later cross-jumps the identical
     // arms, deleting the middle compare. The middle threshold is not in
     // the image; the Mac twin's is `> 0xC8` (0x1718C0).
-    if (Win::screen_width_ == 800) {
+    if (screen_width_ == 800) {
         if (cell_width_ >= 0xF0) metric = -0x0C;
         else if (cell_width_ > 0xC8) metric = -0x0E;
         else metric = -0x0E;
@@ -253,7 +253,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             // RECOVERY_LITERAL: v1 0x006869A8 0x006869B7 $SG59374 0x00484C60
             "TECHSHORTS.TXT", StringTemp, 1, 0);
         if (loaded == 0) {
-            page_pen_y_ = Buffer::write_strings(&technology_notes, page_x_ + 4,
+            page_pen_y_ = write_strings(&technology_notes, page_x_ + 4,
                                                  page_pen_y_, page_width_ - 8, 0);
             technology_notes.close();
         }
@@ -661,16 +661,16 @@ int PickTech::draw_item(int item, int selected) {
     rect.right += rect.left;
     rect.bottom += rect.top;
 
-    Buffer::set_clip(&rect);
+    set_clip(&rect);
     rect.right -= 3;
     rect.bottom -= 3;
     rect.left = max(rect.left, 3);
-    rect.right = min(rect.right, Buffer::pixel_width() - 3);
+    rect.right = min(rect.right, pixel_width() - 3);
     rect.top = max(rect.top, 0x1D);
-    rect.bottom = min(rect.bottom, Buffer::pixel_height() - 3);
-    Buffer::box_sprite(&rect, &BoxKinds[selected ? 2 : 0]);
+    rect.bottom = min(rect.bottom, pixel_height() - 3);
+    box_sprite(&rect, &BoxKinds[selected ? 2 : 0]);
     const int result = draw_tech(technology_ids_[item], &rect, selected);
-    Buffer::restore_clip();
+    restore_clip();
     return result;
 }
 
@@ -961,14 +961,14 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
         int title_height;
         int header_height;
         if (item_count_ <= 8) {
-            if (Win::screen_width_ == 800) {
+            if (screen_width_ == 800) {
                 title_height = 12;
                 header_height = 14;
             } else {
                 title_height = 14;
                 header_height = 18;
             }
-        } else if (Win::screen_width_ == 800) {
+        } else if (screen_width_ == 800) {
             // 0x0048797C keeps a dead `cmp eax, 0x320` here: both arms of
             // the screen-width test store the same sizes.
             title_height = 10;
@@ -995,20 +995,20 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
         row_count_ = items / columns + (items % columns != 0);
         const int rows = row_count_;
         if (items <= 8)
-            cell_width_ = Win::screen_width_ / columns - 20;
+            cell_width_ = screen_width_ / columns - 20;
         else
-            cell_width_ = (Win::screen_width_ - 20) / columns;
+            cell_width_ = (screen_width_ - 20) / columns;
         int cell_width;
-        const int third = Win::screen_width_ / 3;
+        const int third = screen_width_ / 3;
         cell_width = cell_width_;
         if (cell_width >= third) cell_width = third;
         cell_width_ = cell_width;
         const int cell_height = (3 * cell_width) / 2;
         cell_height_ = cell_height;
-        cell_height_ = max(cell_height, Win::screen_height_ / 2);
-        if (cell_height_ * rows + 29 > Win::screen_height_)
-            cell_height_ = items <= 8 ? Win::screen_height_ / rows - 40
-                                      : (Win::screen_height_ - 69) / rows;
+        cell_height_ = max(cell_height, screen_height_ / 2);
+        if (cell_height_ * rows + 29 > screen_height_)
+            cell_height_ = items <= 8 ? screen_height_ / rows - 40
+                                      : (screen_height_ - 69) / rows;
         row_pitch_ = 10;
         const int width = (cell_width + 1) * columns + 1;
         GraphicWin::init(0, 0, width, (cell_height_ + 1) * rows + 30, 0x05000800, 0);

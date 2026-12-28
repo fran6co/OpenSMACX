@@ -214,10 +214,10 @@ int __cdecl init_sound(void *window, unsigned long backends) {
         // (`call 0x4c57a0` / `call 0x4c5a10`, receiver in ecx), not through
         // the vtables - an unqualified call virtual-dispatches and the
         // shapes diverge.
-        MidiOutput.Midi_Device::init(window, 2);
+        MidiOutput.init(window, 2);
     }
     if ((backends & 8) != 0) {
-        InputWaveDevice.Wave_In_Device::init(window, backends);
+        InputWaveDevice.init(window, backends);
     }
     WaveDeviceReleaseGuard = 1;
     return 0;
@@ -2553,8 +2553,7 @@ void Wave::set_volume(int volume) {
         const double reciprocal = 1.0 / 127.0;
         double scaled = volume;
         scaled *= reciprocal;
-        level = static_cast<__int64>(
-            scaled * static_cast<double>(WaveOutput.groups_[group_slot_].volume));
+        level = scaled * static_cast<double>(WaveOutput.groups_[group_slot_].volume);
     }
     if (device_) {
         device_->set_volume(level);

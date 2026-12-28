@@ -3558,7 +3558,7 @@ void MapWin::draw_base_names() {
                     set_text_color(0xFF, 0, 1, 1);
                 }
             }
-            Buffer::write_cent_l(text, pixel_x + tile_center_dx_,
+            write_cent_l(text, pixel_x + tile_center_dx_,
                          pixel_y + zoom_unit_ * 7 / 2);
 
             if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0 &&
@@ -3580,7 +3580,7 @@ void MapWin::draw_base_names() {
                     says(text, table_text(Facility[-production_id].name));
                 }
                 paren_off(text);
-                Buffer::write_cent_l(text, pixel_x + tile_center_dx_,
+                write_cent_l(text, pixel_x + tile_center_dx_,
                              pixel_y + zoom_unit_ * 7 / 2 +
                                  font_line_advance(font_a_));
             } else if ((GameDataStateStorage.fields_.game_more_preferences_ &
@@ -3591,7 +3591,7 @@ void MapWin::draw_base_names() {
                     text[0] = '\0';
                     says(text, label_get(898));
                     CharUpperA(text);
-                    Buffer::write_cent_l(text, pixel_x + tile_center_dx_,
+                    write_cent_l(text, pixel_x + tile_center_dx_,
                                  pixel_y + zoom_unit_ * 7 / 2 +
                                      font_line_advance(font_a_));
                 }
@@ -3602,7 +3602,7 @@ void MapWin::draw_base_names() {
                     text[0] = '\0';
                     says(text, label_get(898));
                     CharUpperA(text);
-                    Buffer::write_cent_l(text, pixel_x + tile_center_dx_,
+                    write_cent_l(text, pixel_x + tile_center_dx_,
                                  pixel_y + zoom_unit_ * 7 / 2 +
                                      font_line_advance(font_a_));
                 }
@@ -3639,7 +3639,7 @@ void MapWin::draw_base_names() {
                     says(text, table_text(Facility[-production_id].name));
                 }
                 paren_off(text);
-                Buffer::write_cent_l(text, pixel_x + tile_center_dx_,
+                write_cent_l(text, pixel_x + tile_center_dx_,
                              pixel_y + zoom_unit_ * 7 / 2 +
                                  font_line_advance(font_a_));
             }
@@ -3676,7 +3676,7 @@ void MapWin::draw_base_names() {
                 }
             }
             tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
-            Buffer::write_cent_l(MapLandmark[index].name, pixel_x + tile_center_dx_,
+            write_cent_l(MapLandmark[index].name, pixel_x + tile_center_dx_,
                          pixel_y + zoom_unit_ * 7 / 2);
         }
         set_clip(&saved_clip);
@@ -3993,10 +3993,10 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
     if (compute_clip(x, y, radius, &clip) == 0) {
         return;
     }
-    Buffer::set_clip(&clip);
+    set_clip(&clip);
     if (radius == 0 && skip_terrain == 0) {
         if ((view_flags_ & 0x10000000U) == 0) {
-            GraphicWin::fill(&clip, 0x41);
+            fill(&clip, 0x41);
         }
         int tile_x = wrap_map_x(x - 1);
         const int tile_y = y - 3;
@@ -4073,7 +4073,7 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
     if ((view_flags_ & 0x20000) != 0) {
         draw_legend();
     }
-    Buffer::restore_clip();
+    restore_clip();
 }
 
 void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
@@ -4125,8 +4125,8 @@ void MapWin::draw_legend() {
         ::clear();
         const int label = MapDirectionPermutation[direction];
         say_num(label);
-        Buffer::set_text_color(0xFF, 0, 1, 1);
-        Buffer::write_cent(&legend_font, StringTemp, pixel_x, pixel_y,
+        set_text_color(0xFF, 0, 1, 1);
+        write_cent(&legend_font, StringTemp, pixel_x, pixel_y,
                            tile_pixel_width_, tile_pixel_height_);
     }
 }
@@ -4142,15 +4142,15 @@ void MapWin::draw_wars() {
     const int character_width = font->width("W");
     int y = font_line_advance(*font);
     int max_width = character_width;
-    Buffer::set_font(font, 0, 0, 0);
+    set_font(font, 0, 0, 0);
 
     for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         int width = character_width;
         ::clear();
         says(get_noun(faction));
         say_colon();
-        Buffer::set_text_color(InfoFactionTextColors[faction], 0, 1, 1);
-        width = Buffer::write_l(StringTemp, width, y);
+        set_text_color(InfoFactionTextColors[faction], 0, 1, 1);
+        width = write_l(StringTemp, width, y);
         if (max_width <= width) {
             max_width = width;
         }
@@ -4168,7 +4168,7 @@ void MapWin::draw_wars() {
     for (int row = 1; row < MaxPlayerNum; ++row) {
         int x = max_width;
         for (int column = 1; column < MaxPlayerNum; ++column) {
-            Buffer::set_text_color(InfoFactionTextColors[column], 0, 1, 1);
+            set_text_color(InfoFactionTextColors[column], 0, 1, 1);
             const unsigned int flags = PlayersData[row].diplo_treaties[column];
             if ((flags & 8U) == 0) {
                 letter = '-';
@@ -4183,7 +4183,7 @@ void MapWin::draw_wars() {
             }
             StringTemp[1] = '\0';
             StringTemp[0] = letter;
-            Buffer::write_l(StringTemp, x, y);
+            write_l(StringTemp, x, y);
             x += character_width;
         }
         y += (font_b_.height_offset_ >= 0 ? font_b_.pixel_height() + font_b_.height_offset_ : font_b_.line_height());
@@ -4305,7 +4305,7 @@ void MapWin::gen_map(int viewer_faction, int skip_units) {
     int py;
     if (skip_units == 0) {
         if ((view_flags_ & 0x82000000) == 0 && incremental_scroll_ == 0) {
-            GraphicWin::fill(0x41);
+            fill(0x41);
         }
         for (i = 0; i < visible_rows(this); i++) {
             row = view_origin_y_ + i;
@@ -4405,9 +4405,9 @@ void MapWin::draw_radius(int x, int y, int radius, int draw_type) {
         RECT clip;
         if (compute_clip(x, y, radius, &clip) != 0) {
             if (draw_type < 2) {
-                GraphicWin::soft_update(&clip);
+                soft_update(&clip);
             } else {
-                GraphicWin::soft_update(&clip);
+                soft_update(&clip);
                 do_all_draws();
             }
         }
@@ -4493,7 +4493,7 @@ void MapWin::draw_map(int draw_type) {
         }
         // 0x0046A5D6..46A5FD: a 16-byte copy of the buffer's saved clip
         // (Buffer+0x30) that nothing reads before it is overwritten.
-        rect = Buffer::clip_rect();
+        rect = clip_rect();
 
         if (old_x == view_origin_x_) {
             horizontal_damage_.left = 0;
@@ -4607,9 +4607,9 @@ void MapWin::draw_map(int draw_type) {
         const int source_y = dy < 0 ? -dy : 0;
         const int dest_x = max(dx, 0);
         const int dest_y = max(dy, 0);
-        Buffer::copy(this, source_x, source_y, dest_x, dest_y,
-                     Buffer::pixel_width(),
-                     -Buffer::dib_.bmiHeader.biHeight);
+        copy(this, source_x, source_y, dest_x, dest_y,
+                     pixel_width(),
+                     -dib_.bmiHeader.biHeight);
         for (int corner = 0; corner < 4; ++corner) {
             TileCornerCopy[corner].x -= dx;
             TileCornerCopy[corner].y -= dy;
@@ -4627,42 +4627,42 @@ void MapWin::draw_map(int draw_type) {
             if (view_origin_x_ < old_x) {
                 make_rect(
                     &horizontal_pixels,
-                    Buffer::pixel_width() - ABS(dx), 0,
-                    ABS(dx), -Buffer::dib_.bmiHeader.biHeight);
-                GraphicWin::fill(
-                    Buffer::pixel_width() - ABS(dx), 0,
-                    ABS(dx), -Buffer::dib_.bmiHeader.biHeight, 0);
+                    pixel_width() - ABS(dx), 0,
+                    ABS(dx), -dib_.bmiHeader.biHeight);
+                fill(
+                    pixel_width() - ABS(dx), 0,
+                    ABS(dx), -dib_.bmiHeader.biHeight, 0);
             } else {
                 make_rect(&horizontal_pixels, 0, 0,
                                          ABS(dx),
-                                         -Buffer::dib_.bmiHeader.biHeight);
-                GraphicWin::fill(0, 0, ABS(dx),
-                                 -Buffer::dib_.bmiHeader.biHeight, 0);
+                                         -dib_.bmiHeader.biHeight);
+                fill(0, 0, ABS(dx),
+                                 -dib_.bmiHeader.biHeight, 0);
             }
         } else if (dx < 0) {
             // 46AA64: neg edi, then width - edi: the same |dx| form as the
             // branch above (the abs value is materialised, then subtracted).
             make_rect(&horizontal_pixels,
-                                     Buffer::pixel_width() - ABS(dx), 0,
-                                     ABS(dx), -Buffer::dib_.bmiHeader.biHeight);
-            GraphicWin::fill(Buffer::pixel_width() - ABS(dx), 0, ABS(dx),
-                             -Buffer::dib_.bmiHeader.biHeight, 0);
+                                     pixel_width() - ABS(dx), 0,
+                                     ABS(dx), -dib_.bmiHeader.biHeight);
+            fill(pixel_width() - ABS(dx), 0, ABS(dx),
+                             -dib_.bmiHeader.biHeight, 0);
         } else {
             make_rect(&horizontal_pixels, 0, 0, dx,
-                                     -Buffer::dib_.bmiHeader.biHeight);
-            GraphicWin::fill(0, 0, dx, -Buffer::dib_.bmiHeader.biHeight, 0);
+                                     -dib_.bmiHeader.biHeight);
+            fill(0, 0, dx, -dib_.bmiHeader.biHeight, 0);
         }
 
         if (dy < 0) {
             make_rect(&vertical_pixels, 0,
-                                     -Buffer::dib_.bmiHeader.biHeight - ABS(dy),
-                                     Buffer::pixel_width(), ABS(dy));
-            GraphicWin::fill(0, -Buffer::dib_.bmiHeader.biHeight - ABS(dy),
-                             Buffer::pixel_width(), ABS(dy), 0);
+                                     -dib_.bmiHeader.biHeight - ABS(dy),
+                                     pixel_width(), ABS(dy));
+            fill(0, -dib_.bmiHeader.biHeight - ABS(dy),
+                             pixel_width(), ABS(dy), 0);
         } else {
             make_rect(&vertical_pixels, 0, 0,
-                                     Buffer::pixel_width(), dy);
-            GraphicWin::fill(0, 0, Buffer::pixel_width(), dy, 0);
+                                     pixel_width(), dy);
+            fill(0, 0, pixel_width(), dy, 0);
         }
     }
 
@@ -4674,13 +4674,13 @@ void MapWin::draw_map(int draw_type) {
         gen_map(faction, draw_type < 0);
     } else {
         if (IsRectEmpty(&vertical_pixels)) {
-            Buffer::set_clip(&horizontal_pixels);
+            set_clip(&horizontal_pixels);
             const int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0
                                     ? -1 : ConsoleGlobal.faction_id_;
             gen_map(faction, draw_type < 0);
         } else if (IsRectEmpty(&horizontal_pixels)) {
             vertical_pixels.top -= 10;
-            Buffer::set_clip(&vertical_pixels);
+            set_clip(&vertical_pixels);
             const int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0
                                     ? -1 : ConsoleGlobal.faction_id_;
             gen_map(faction, draw_type < 0);
@@ -4688,7 +4688,7 @@ void MapWin::draw_map(int draw_type) {
             vertical_pixels.top -= 10;
             rect = vertical_damage_;
             vertical_damage_.left = horizontal_damage_.right;
-            Buffer::set_clip(&horizontal_pixels);
+            set_clip(&horizontal_pixels);
             int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0
                               ? -1 : ConsoleGlobal.faction_id_;
             gen_map(faction, draw_type < 0);
@@ -4698,7 +4698,7 @@ void MapWin::draw_map(int draw_type) {
             // may have changed it. The old seed omitted this second save.
             rect = horizontal_damage_;
             horizontal_damage_.left = horizontal_damage_.right;
-            Buffer::set_clip(&vertical_pixels);
+            set_clip(&vertical_pixels);
             faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0
                           ? -1 : ConsoleGlobal.faction_id_;
             gen_map(faction, draw_type < 0);
@@ -4708,7 +4708,7 @@ void MapWin::draw_map(int draw_type) {
             ConsoleGlobal.get_mouse_pos(&mouse_x, &mouse_y);
             on_mouse_move(mouse_x, mouse_y);
         }
-        Buffer::restore_clip();
+        restore_clip();
     }
     if (draw_type != 0) {
         on_update();
@@ -6575,7 +6575,7 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                          segment < Vehs[vehicle].waypoint_count + 1 +
                                        (feedback_repeat_ != 0 && Vehs[vehicle].waypoint_count != 0);
                          ++segment) {
-                        Win::update_cursor(0, 1);
+                        update_cursor(0, 1);
                         const int start_x = segment != 0 ? Vehs[vehicle].waypoint_x[segment - 1]
                                                          : Vehs[vehicle].x;
                         const int start_y = segment != 0 ? Vehs[vehicle].waypoint_y[segment - 1]
@@ -6599,7 +6599,7 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                                   feedback_triad_, feedback_repeat_, 3, 5, 1);
                     }
                 } else {
-                    Win::update_cursor(0, 1);
+                    update_cursor(0, 1);
                     feedback_proto_ = 10;
                     feedback_x_[0] = Bases[picked_base_id_].x;
                     feedback_y_[0] = Bases[picked_base_id_].y;
@@ -6906,7 +6906,7 @@ void MapWin::standard_caption() {
     }
     says(StringTable.get(text));
 
-    Win::set_caption(StringTemp);
+    set_caption(StringTemp);
 }
 
 /*
@@ -7510,7 +7510,7 @@ void MapWin::init(int mode, int update) {
     if (map_view_index_ != 0) {
         // config_popups publishes this borrowed font. The original reads
         // the cache directly, including its pre-initialization null value.
-        Win::window_font_ = WindowMapLabelTypeface;
+        window_font_ = WindowMapLabelTypeface;
     }
     if (mode == 0) {
         do_image_buttons();

@@ -79,7 +79,7 @@ void Interlude::on_redraw() {
     const int height = art_.dib_.bmiHeader.biHeight;
     art_.copy(canvas, 0, 0, (pixel_width() - width) / 2,
               (height - dib_.bmiHeader.biHeight) / 2, width, -height);
-    Buffer::write_strings(&captions_, text_rect_.left, text_rect_.top,
+    write_strings(&captions_, text_rect_.left, text_rect_.top,
                            rect_width(&text_rect_), 0);
 }
 

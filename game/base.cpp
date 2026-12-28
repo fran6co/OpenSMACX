@@ -6527,7 +6527,7 @@ production_again:
                 popp(ScriptPopupFile, "SEEMAP", 0, "space_sm.pcx", 0);
                 set_dirty();
                 draw_map(1);
-                WorldClimateWorldWin.GraphicWin::redraw();
+                WorldClimateWorldWin.redraw();
             }
         }
     } else {
@@ -6620,7 +6620,7 @@ production_again:
                 }
                 if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000
                     && GameDataStateStorage.fields_.game_more_preferences_ & 0x20000) {
-                    g_WAVE_GENERAL.Sound::fade(2000);
+                    g_WAVE_GENERAL.fade(2000);
                 }
             } else {
                 clear();
