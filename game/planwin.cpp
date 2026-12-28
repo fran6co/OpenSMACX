@@ -171,16 +171,19 @@ void PlanWin::add_line(int base_id1, int base_id2, int color) {
     add_line(Bases[base_id1].x, Bases[base_id1].y, Bases[base_id2].x, Bases[base_id2].y, color);
 }
 
-// Midpoint along the shorter horizontal interval on a wrapped map. The
-// original uses the same three-stage calculation for two input pairs and
-// then for their midpoints; on a flat map it does not wrap the result.
+// Midpoint along the shorter horizontal interval on a wrapped map. opticenter
+// calls it and drops the result: the image keeps only the second xrange, as a
+// call, because the first one was expanded and removed as unused.
 static inline int plan_horizontal_midpoint(int left, int right) {
     int distance = abs(right - left);
+    int x;
     if (!(MapIsFlat & 1) && distance > MapLongitudeBounds / 2) {
         distance -= MapLongitudeBounds / 2;
-        return wrap_map_x(distance / 2 + max(left, right));
+        x = xrange(distance / 2 + max(left, right));
+    } else {
+        x = xrange(distance / 2 + min(left, right));
     }
-    return wrap_map_x(distance / 2 + min(left, right));
+    return x;
 }
 
 // ORIGINAL: 0x0048AF20 ?clear_lines@PlanWin@@QAEXXZ 0x0048AF20-0x0048AF2B BYTE_EXACT
@@ -309,10 +312,6 @@ Status: Complete
 
 // ORIGINAL: 0x0048B3F0 ?back_redraw@PlanWin@@QAEXXZ 0x0048B3F0-0x0048B445 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The body sets MapWin +0x1DD70, fills the GraphicWin virtual base, redraws the MapWin, then copies that base's Buffer into PlanWin's own Buffer using DIB width and top-down height.", "MapWin virtually inherits GraphicWin and PlanWin declares its own Buffer at +0x21A70. Typed base conversions follow the vbtable; Buffer::dib_ supplies the observed +0x4C4/+0x4C8 dimensions.", "Pinned48B432 forms ECX=virtual GraphicWin base+0x444 (Buffer source);48B43D pushes PlanWin+0x21A70 as destination before Buffer::copy5D95B0. Its five-argument wrapper and full blitter preserve receiver-as-source and pointer-argument-as-destination."], "reason": "Recover PlanWin's backing-image refresh through its real MapWin/GraphicWin hierarchy and typed buffers."}
-// WORKAROUND(noinline): opticenter (this band) and four other units call
-// 0x0048B3F0 out of line; /Ob2 expands it into opticenter here. opticenter
-// also refuses xrange (below), so this is its budget, not the size cap.
-#pragma auto_inline(off)
 void PlanWin::back_redraw() {
     view_flags_ = 0x84010002;
     GraphicWin::fill(0);
@@ -320,7 +319,6 @@ void PlanWin::back_redraw() {
     Buffer::copy(&buffer_, 0, 0, dib_.bmiHeader.biWidth,
                  -dib_.bmiHeader.biHeight);
 }
-#pragma auto_inline(on)
 
 static inline bool planwin_base_known_to_faction(const Base &base, int faction) {
     if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) return true;
@@ -355,17 +353,7 @@ void PlanWin::opticenter(int x1, int y1, int x2, int y2, int force_redraw) {
     const int32_t old_zoom = zoom_offset_;
     const uint32_t old_x = center_x_;
     const uint32_t old_y = center_y_;
-    const int x_distance = abs(x2 - x1);
-    const bool map_is_flat = (MapIsFlat & 1) != 0;
-    if (map_is_flat || x_distance <= MapLongitudeBounds / 2) {
-        const int left_x = (x1 < x2) ? x1 : x2;
-        const int middle_x = left_x + x_distance / 2;
-        // The pinned body calls xrange here and discards the returned value.
-        // WORKAROUND(noinline): the image calls the header inline's copy
-        // 0x0048BEE0 here; ours has the budget to expand it.
-        int (__cdecl *const xrange_call)(int) = xrange;
-        (void)xrange_call(middle_x);
-    }
+    plan_horizontal_midpoint(x1, x2);
     center_x_ = x1;
     center_y_ = y1;
     zoom_offset_ = -14;
@@ -374,34 +362,37 @@ void PlanWin::opticenter(int x1, int y1, int x2, int y2, int force_redraw) {
         ++zoom_offset_;
         calculate_dimensions();
 
+        bool tiles_fit = true;
         int index;
         for (index = 0; index < 25; ++index) {
-            int x = wrap_map_x(RadiusOffsetX[index] + x1);
+            int x = xrange(RadiusOffsetX[index] + x1);
             const int y = RadiusOffsetY[index] + y1;
-            if (y < 0 || y >= MapLatitudeBounds ||
-                x < 0 || x >= MapLongitudeBounds) {
+            if (y < 0 || y >= MapLatitudeBounds || x < 0 || x >= MapLongitudeBounds) {
                 continue;
             }
             if (!tile_in_view(x, y, 0)) {
-                goto too_far;
+                tiles_fit = false;
+                break;
             }
         }
-        for (index = 0; index < 25; ++index) {
-            int x = wrap_map_x(RadiusOffsetX[index] + x2);
-            const int y = RadiusOffsetY[index] + y2;
-            if (y < 0 || y >= MapLatitudeBounds ||
-                x < 0 || x >= MapLongitudeBounds) {
-                continue;
+        if (tiles_fit) {
+            for (index = 0; index < 25; ++index) {
+                int x = xrange(RadiusOffsetX[index] + x2);
+                const int y = RadiusOffsetY[index] + y2;
+                if (y < 0 || y >= MapLatitudeBounds || x < 0 || x >= MapLongitudeBounds) {
+                    continue;
+                }
+                if (!tile_in_view(x, y, 0)) {
+                    tiles_fit = false;
+                    break;
+                }
             }
-            if (!tile_in_view(x, y, 0)) {
-                goto too_far;
-            }
+        }
+        if (!tiles_fit) {
+            --zoom_offset_;
+            break;
         }
     } while (zoom_offset_ < -10);
-    goto done;
-too_far:
-    --zoom_offset_;
-done:
 
     calculate_dimensions();
     if (force_redraw || old_x != center_x_ ||
@@ -426,7 +417,7 @@ void PlanWin::monocenter(int x, int y, int force_redraw) {
 
         bool tiles_fit = true;
         for (int index = 0; index < 81; ++index) {
-            int sample_x = wrap_map_x(RadiusOffsetX[index] + x);
+            int sample_x = xrange(RadiusOffsetX[index] + x);
             const int sample_y = RadiusOffsetY[index] + y;
             if (sample_y < 0 || sample_y >= MapLatitudeBounds ||
                 sample_x < 0 || sample_x >= MapLongitudeBounds) {
@@ -446,11 +437,7 @@ void PlanWin::monocenter(int x, int y, int force_redraw) {
     calculate_dimensions();
     if (force_redraw || old_x != center_x_ ||
         old_y != center_y_ || old_zoom != zoom_offset_) {
-        view_flags_ = 0x84010002U;
-        GraphicWin::fill(0);
-        draw_map(0);
-        Buffer::copy(&buffer_, 0, 0, dib_.bmiHeader.biWidth,
-                     -dib_.bmiHeader.biHeight);
+        back_redraw();
     }
 }
 
