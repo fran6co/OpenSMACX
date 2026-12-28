@@ -192,36 +192,6 @@ unsigned int __cdecl scan_out_line_poly(int left, int right) {
     }
 }
 
-// The Mac build scans PolygonVertices. On Win32 the minimum index replaces
-// the vertices argument only for a strict decrease (0x6266CA, 0x626EBA).
-// WORKAROUND(type): model that shared 32-bit slot explicitly. If no Y is
-// below 32767, the edge calls can receive the original pointer bits as an
-// index. The index stored here is never dereferenced as a pointer.
-static inline int find_polygon_bounds(Vert *&vertex_slot, int count,
-                                      int &minimum_y, int &maximum_y) {
-    minimum_y = 32767;
-    maximum_y = -32765;
-    for (int vertex = 0; vertex < count; ++vertex) {
-        const int y = PolygonVertices[vertex].y;
-        // WORKAROUND(volatile): VC6 counts both cursor uses during register
-        // allocation, then folds the redundant test. This keeps the cursor
-        // in ECX and compares the sample in EDI at 0x6266C1 and 0x626EB1.
-        const volatile int &ordinate = PolygonVertices[vertex].y;
-        const int next_minimum = y < minimum_y ? y : minimum_y;
-        if (next_minimum != minimum_y &&
-            (ordinate != minimum_y || ordinate == minimum_y)) {
-            minimum_y = y;
-            vertex_slot = reinterpret_cast<Vert *>(vertex);
-        }
-        if (y > maximum_y) {
-            // The maximum reloads Y at 0x6266D1 and 0x626EC1.
-            maximum_y = ordinate;
-            PolygonBottomVertex = vertex;
-        }
-    }
-    return reinterpret_cast<int>(vertex_slot);
-}
-
 // Geometry follows the original signed, non-overflowing arithmetic domain.
 // PolygonBottomVertex retains its previous value if no Y exceeds -32765.
 // ORIGINAL: 0x00626620 ?polygon@@YAHPAUBuffer@@PAUVert@@HH@Z 0x00626620-0x00626900 FILE BYTE_EXACT
@@ -244,47 +214,52 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
             PolygonClipLeft = clip->left;
             PolygonClipBottom.coordinate = clip->bottom - 1;
             PolygonClipTop.coordinate = clip->top;
-            {
-                int minimum_y, maximum_y;
-                const int minimum_vertex = find_polygon_bounds(
-                    vertices, count, minimum_y, maximum_y);
-                if (minimum_y < maximum_y) {
-                    EdgeScanPoly backward;
-                    EdgeScanPoly forward;
-                    PolygonY.coordinate = minimum_y;
-                    backward.direction = -1;
-                    if (setup_edge_poly(&backward, minimum_vertex)) {
-                        forward.direction = 1;
-                        if (setup_edge_poly(&forward, minimum_vertex)
-                            && PolygonY.coordinate < PolygonClipBottom.coordinate) {
-                            do {
-                                if (PolygonY.coordinate >= PolygonClipTop.coordinate) {
-                                    if (backward.x < forward.x) {
-                                        scan_out_line_poly(backward.x, forward.x);
-                                    } else {
-                                        scan_out_line_poly(forward.x, backward.x);
-                                    }
+            int min_y = 0x7fff;
+            int max_y = -0x7ffd;
+            int top;
+            EdgeScanPoly left;
+            EdgeScanPoly right;
+            // The tests read the argument and the stores the published copy,
+            // as in Texture's scans and in the Mac build.
+            for (int i = 0; i < count; ++i) {
+                if (vertices[i].y < min_y) {
+                    min_y = PolygonVertices[i].y;
+                    top = i;
+                }
+                if (vertices[i].y > max_y) {
+                    max_y = PolygonVertices[i].y;
+                    PolygonBottomVertex = i;
+                }
+            }
+            if (min_y < max_y) {
+                PolygonY.coordinate = min_y;
+                left.direction = -1;
+                if (setup_edge_poly(&left, top)) {
+                    right.direction = 1;
+                    if (setup_edge_poly(&right, top)
+                        && PolygonY.coordinate < PolygonClipBottom.coordinate) {
+                        do {
+                            if (PolygonY.coordinate >= PolygonClipTop.coordinate) {
+                                if (left.x < right.x) {
+                                    scan_out_line_poly(left.x, right.x);
+                                } else {
+                                    scan_out_line_poly(right.x, left.x);
                                 }
-                                if (!advance_flat_polygon_edge(&backward)) {
-                                    break;
-                                }
-                                if (!advance_flat_polygon_edge(&forward)) {
-                                    break;
-                                }
-                                ++PolygonY.coordinate;
-                            } while (PolygonY.coordinate < PolygonClipBottom.coordinate);
-                        }
+                            }
+                            if (!advance_flat_polygon_edge(&left)) {
+                                break;
+                            }
+                            if (!advance_flat_polygon_edge(&right)) {
+                                break;
+                            }
+                            ++PolygonY.coordinate;
+                        } while (PolygonY.coordinate < PolygonClipBottom.coordinate);
                     }
                 }
             }
-            // One release per arm, as polygon_gouraud; VC6 merges them.
-            buffer->free_data(1);
-        } else {
-            buffer->free_data(1);
         }
-    } else {
-        buffer->free_data(1);
     }
+    buffer->free_data(1);
     return 0;
 }
 
@@ -632,46 +607,51 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
             PolygonClipLeft = clip->left;
             PolygonClipBottom.coordinate = clip->bottom - 1;
             PolygonClipTop.coordinate = clip->top;
-            {
-                int minimum_y, maximum_y;
-                const int minimum_vertex = find_polygon_bounds(
-                    vertices, count, minimum_y, maximum_y);
-                if (minimum_y < maximum_y) {
-                    EdgeScanPoly backward;
-                    EdgeScanPoly forward;
-                    PolygonY.coordinate = minimum_y;
-                    backward.direction = -1;
-                    if (setup_edge_poly(&backward, minimum_vertex)) {
-                        forward.direction = 1;
-                        if (setup_edge_poly(&forward, minimum_vertex)
-                            && PolygonY.coordinate < PolygonClipBottom.coordinate) {
-                            do {
-                                if (PolygonY.coordinate >= PolygonClipTop.coordinate) {
-                                    if (backward.x < forward.x) {
-                                        scan_out_line_poly_dest(backward.x, forward.x);
-                                    } else {
-                                        scan_out_line_poly_dest(forward.x, backward.x);
-                                    }
+            int min_y = 0x7fff;
+            int max_y = -0x7ffd;
+            int top;
+            EdgeScanPoly left;
+            EdgeScanPoly right;
+            // The tests read the argument and the stores the published copy,
+            // as in Texture's scans and in the Mac build.
+            for (int i = 0; i < count; ++i) {
+                if (vertices[i].y < min_y) {
+                    min_y = PolygonVertices[i].y;
+                    top = i;
+                }
+                if (vertices[i].y > max_y) {
+                    max_y = PolygonVertices[i].y;
+                    PolygonBottomVertex = i;
+                }
+            }
+            if (min_y < max_y) {
+                PolygonY.coordinate = min_y;
+                left.direction = -1;
+                if (setup_edge_poly(&left, top)) {
+                    right.direction = 1;
+                    if (setup_edge_poly(&right, top)
+                        && PolygonY.coordinate < PolygonClipBottom.coordinate) {
+                        do {
+                            if (PolygonY.coordinate >= PolygonClipTop.coordinate) {
+                                if (left.x < right.x) {
+                                    scan_out_line_poly_dest(left.x, right.x);
+                                } else {
+                                    scan_out_line_poly_dest(right.x, left.x);
                                 }
-                                if (!advance_flat_polygon_edge(&backward)) {
-                                    break;
-                                }
-                                if (!advance_flat_polygon_edge(&forward)) {
-                                    break;
-                                }
-                                ++PolygonY.coordinate;
-                            } while (PolygonY.coordinate < PolygonClipBottom.coordinate);
-                        }
+                            }
+                            if (!advance_flat_polygon_edge(&left)) {
+                                break;
+                            }
+                            if (!advance_flat_polygon_edge(&right)) {
+                                break;
+                            }
+                            ++PolygonY.coordinate;
+                        } while (PolygonY.coordinate < PolygonClipBottom.coordinate);
                     }
                 }
             }
-            // One release per arm, as polygon_gouraud; VC6 merges them.
-            buffer->free_data(1);
-        } else {
-            buffer->free_data(1);
         }
-    } else {
-        buffer->free_data(1);
     }
+    buffer->free_data(1);
     return 0;
 }
