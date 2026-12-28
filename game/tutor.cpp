@@ -1659,6 +1659,11 @@ int TutWin::reset() {
     return 0;
 }
 
+// A line of the arrow in the theme colour. The name is ours.
+static inline void arrow_line(Win *window, int x1, int y1, int x2, int y2) {
+    window->window_line_raw(x1, y1, x2, y2, PopupThemeWindowColor, 2, 2);
+}
+
 /*
 Purpose: Step the receiver back to the subobject ??_GTutWin@@UAEPAXI@Z expects,
          then forward unchanged.
@@ -1700,12 +1705,9 @@ Status: Complete
 */
 void TutWin::draw_arrow() {
     if (arrow_shown_ != 0) {
-        arrow_window_->window_line_raw(arrow_origin_x_, arrow_origin_y_, arrow_target_x_,
-                                     arrow_target_y_, PopupThemeWindowColor, 2, 2);
-        int head = arrow2_origin_x_;
-        if (head >= 0) {
-            arrow_window_->window_line_raw(head, arrow2_origin_y_, arrow2_target_x_,
-                                         arrow2_target_y_, PopupThemeWindowColor, 2, 2);
+        arrow_line(arrow_window_, arrow_origin_x_, arrow_origin_y_, arrow_target_x_, arrow_target_y_);
+        if (arrow2_origin_x_ >= 0) {
+            arrow_line(arrow_window_, arrow2_origin_x_, arrow2_origin_y_, arrow2_target_x_, arrow2_target_y_);
         }
     }
 }
@@ -1870,25 +1872,7 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     }
     popup_flags_ = flags;
     arrow_shown_ = 1;
-    // WORKAROUND(inline): draw_arrow (0x004BDEA0) written out with its arguments
-    // as named locals. The image's expansion loads all five arguments of each
-    // window_line_raw call into registers before the pushes (0x4BE3BA-0x4BE3F3,
-    // 0x4BE40B-0x4BE42A); the plain `draw_arrow();` call expands with the loads
-    // between the pushes (r105 nm, 38 -> 21 rows with the locals in this order).
-    {
-        int ty = arrow_target_y_;
-        int ox = arrow_origin_x_;
-        int tx = arrow_target_x_;
-        int oy = arrow_origin_y_;
-        arrow_window_->window_line_raw(ox, oy, tx, ty, PopupThemeWindowColor, 2, 2);
-        int head = arrow2_origin_x_;
-        if (head >= 0) {
-            int hy = arrow2_origin_y_;
-            int hy2 = arrow2_target_y_;
-            int hx2 = arrow2_target_x_;
-            arrow_window_->window_line_raw(head, hy, hx2, hy2, PopupThemeWindowColor, 2, 2);
-        }
-    }
+    draw_arrow();
 
     start(TutorialPopupCaption, text, -1, 0, popup_flags, 0);
     // The OK label is label_text like the other two: its value is an anonymous
