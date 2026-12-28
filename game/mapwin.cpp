@@ -3222,30 +3222,6 @@ inline int __cdecl gen_window_terrain(MapWin *window, int zoom, int faction,
                                     x, y, pixel_x, pixel_y);
 }
 
-// WORKAROUND(inline): gen_map's copy of gen_tile. gen_radius expands the member
-// itself. In gen_map the member expands too, but its on_map call (0x469E4E)
-// then expands as well, where the image calls it.
-static inline void gen_tile_expanded(MapWin *window, int x, int y, int viewer_faction, int draw_units) {
-    int pixel_x;
-    int pixel_y;
-    window->tile_to_pixel(x, y, &pixel_x, &pixel_y);
-    const int flags = window->view_flags_;
-    const int zoom = window->zoom_offset_;
-    MapWin::gen_terrain_poly(window, window, zoom, viewer_faction, -1, flags,
-                     x, y, pixel_x, pixel_y);
-    // WORKAROUND(noinline): the image calls on_map (0x004712A0) out of line
-    // inside this expansion (0x469283, 0x46930F); the original's /Ob2
-    // budget refused the nested inline.
-    // MEASURED 2026-11-19 (par-1): plain on_map expands at both gen_radius sites
-    // (5 -> 227) and breaks gen_map; 16 dead probes in gen_radius refuse it only
-    // after tile_in_view/wrap_map_x flip first. Kept.
-    BOOL (__cdecl *const on_map_call)(int, int) = on_map;
-    if (on_map_call(x, y) && draw_units != 0) {
-        window->draw_vehicles(x, y, pixel_x, pixel_y - window->tile_center_dy_, viewer_faction);
-        window->gen_overlays(x, y);
-    }
-}
-
 // ORIGINAL: 0x004672C0 ?direct_dest_line@MapWin@@QAEXHHHHHHHH@Z 0x004672C0-0x0046742C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original4672C0..46742C; retired seed git:5605e9af:src/recovered/units/004672c0.cpp records this identity and exact span.", "Original467388 uses source Y as the default color; both tile conversions precede center-offset reads, and cover rendering performs both screen-to-client conversions."], "reason": "MapWin projects both endpoints and draws the route edge on either CoverWindow or its own Buffer. Preserve both target branches and the original phase/color selection; the patterned Buffer dependency remains explicitly unfinished."}
 void MapWin::direct_dest_line(int x1, int y1, int x2, int y2, int triad,
@@ -4275,27 +4251,6 @@ Purpose: Generate the whole visible map - background, terrain, vehicles,
          callee.
 // ORIGINAL: 0x00469CA0 ?gen_map@MapWin@@QAEXHH@Z 0x00469CA0-0x0046A292 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original469CA0..46A292; retired seed git:5605e9af:src/unrecovered/00469ca0.cpp records this identity and exact span."], "reason": "The three scan passes are implemented as a typed MapWin member over its owned viewport and damage rectangles, with the image's terrain, vehicle, overlay, label and legend helpers retained as real calls."}
-// TRIED (retired seed git:5605e9af:src/unrecovered/00469ca0.cpp): faithful three-loop transcription matched through instruction #28 and diverged at
-//            #29 on the i&1 parity scheduling in the row/column base
-//            computation; hoisting `i & 1` to a temp changed nothing. The
-//            body below spells the scans idiomatically instead.
-// TRIED: 2026-09-21 variant deck (four spellings of the row/col base and
-//            count select: inline ternary, hoisted parity temp, parity
-//            between the two bases, if-selected count) - all four compile
-//            gen_map to identical sizes (1488 bytes /c /O2 /Gy /GR- /GX,
-//            1456 bytes with /Oy-) against the original's 1522, so the
-//            parity spelling is byte-neutral and the ternary form stays.
-//            The remaining extent gap is allocator-shaped: the image
-//            memory-homes the vehicle/overlay scans' eight +/-2 zoom
-//            margins at [ebp-0x30..-0x1c] through store-then-reload chains
-//            inside a 0x38-byte frame, keeps the scan index in the dead a2
-//            parameter slot and the third scan's column base in the dead a1
-//            slot, and reloads MapLongitudeBounds once per iteration into a
-//            register this tree re-reads; none of that is reachable by
-//            spelling, and the emitted call/reference set (fill, both
-//            bounds globals, MapIsFlat, tile_to_pixel, gen_terrain_poly,
-//            draw_vehicles, gen_overlays, draw_base_names, draw_legend,
-//            draw_wars, on_map) agrees with the image's nine targets.
 // size      1522 bytes
 // prototype void (__thiscall ?gen_map@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
 // callers   1   call targets   9
@@ -4303,15 +4258,6 @@ Purpose: Generate the whole visible map - background, terrain, vehicles,
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x00462F00 0x004632D0 0x00466CA0 0x00467DE0 0x004688E0 0x00469720 0x004698D0 0x004712A0 0x005D5250
 */
-// NOTE: written for use WITHOUT the surrounding `#pragma inline_depth(0)` /
-// `#pragma inline_depth(8)` pair. The image expands three helpers inline in
-// every scan: on_map's bounds test (0x469D60..0x469D82, 0x469F0D..0x469F2E,
-// 0x46A10D..0x46A12E), the seam wrap (0x469D31..0x469D5D and the two copies)
-// and, in the terrain scan, gen_tile with a4 == 0 (0x469E02..0x469E4E: the
-// flags word loads at 0x469E13 before the null-checked Buffer conversion and
-// the nested on_map call at 0x469E4E is out of line with its result
-// discarded). inline_depth(0) suppresses all of these, which is why the old
-// body had to hand-copy them.
 // The vehicle and overlay scans test the tile against both damage rectangles
 // widened by two tiles. The image copies each rectangle through a pointer
 // temporary (lea eax,[esi+0x21a58]; mov edx,eax at 0x469F42 and 0x46A142) and
@@ -4340,6 +4286,25 @@ static inline int tile_near_damage(int x, int y, const RECT *vertical,
                  ? x >= near_horizontal.left || x < near_horizontal.right
                  : x >= near_horizontal.left && x < near_horizontal.right));
 }
+
+// The terrain scan tests the tile against the rectangles themselves. The Mac has
+// the same test as one small function with early returns. The name is ours.
+static inline BOOL tile_in_area(int x, int y, const RECT *area) {
+    if (y < area->top || y > area->bottom) {
+        return 0;
+    }
+    if (area->left > area->right && !(MapIsFlat & 1)) {
+        return x >= area->left || x < area->right;
+    }
+    return x >= area->left && x < area->right;
+}
+
+// All three scans run over this many rows. Inferred: with the sum written out
+// the first scan expands on_map inside gen_tile, which the image calls.
+static inline int visible_rows(MapWin *window) {
+    return window->rows_above_ + window->rows_below_ + 1;
+}
+
 void MapWin::gen_map(int viewer_faction, int skip_units) {
     int i;
     int row;
@@ -4349,7 +4314,7 @@ void MapWin::gen_map(int viewer_faction, int skip_units) {
         if ((view_flags_ & 0x82000000) == 0 && incremental_scroll_ == 0) {
             GraphicWin::fill(0x41);
         }
-        for (i = 0; i < rows_above_ + rows_below_ + 1; i++) {
+        for (i = 0; i < visible_rows(this); i++) {
             row = view_origin_y_ + i;
             const int odd = i & 1;
             const int start = view_origin_x_ + odd;
@@ -4361,27 +4326,15 @@ void MapWin::gen_map(int viewer_faction, int skip_units) {
                 // rectangles straight from the members (0x469D92..0x469E00).
                 if (on_map(wrapped, row) &&
                     (incremental_scroll_ == 0 ||
-                     (row >= vertical_damage_.top && row <= vertical_damage_.bottom &&
-                      (vertical_damage_.left > vertical_damage_.right && (MapIsFlat & 1) == 0
-                           ? wrapped >= vertical_damage_.left ||
-                                 wrapped < vertical_damage_.right
-                           : wrapped >= vertical_damage_.left &&
-                                 wrapped < vertical_damage_.right)) ||
-                     (row >= horizontal_damage_.top && row <= horizontal_damage_.bottom &&
-                      (horizontal_damage_.left > horizontal_damage_.right && (MapIsFlat & 1) == 0
-                           ? wrapped >= horizontal_damage_.left ||
-                                 wrapped < horizontal_damage_.right
-                           : wrapped >= horizontal_damage_.left &&
-                                 wrapped < horizontal_damage_.right)))) {
-                    // 0x469E02..0x469E53: gen_tile(wrapped, row, viewer_faction, 0)
-                    // expanded inline (see gen_radius).
-                    gen_tile_expanded(this, wrapped, row, viewer_faction, 0);
+                     tile_in_area(wrapped, row, &vertical_damage_) ||
+                     tile_in_area(wrapped, row, &horizontal_damage_))) {
+                    gen_tile(wrapped, row, viewer_faction, 0);
                 }
             }
         }
     }
 
-    for (i = 0; i < rows_above_ + rows_below_ + 1; i++) {
+    for (i = 0; i < visible_rows(this); i++) {
         row = view_origin_y_ + i;
         const int odd = i & 1;
         const int start = view_origin_x_ + odd;
@@ -4401,7 +4354,7 @@ void MapWin::gen_map(int viewer_faction, int skip_units) {
     draw_base_names();
 
     if ((view_flags_ & 0x2000) != 0) {
-        for (i = 0; i < rows_above_ + rows_below_ + 1; i++) {
+        for (i = 0; i < visible_rows(this); i++) {
             row = view_origin_y_ + i;
             const int odd = i & 1;
             const int start = view_origin_x_ + odd;
