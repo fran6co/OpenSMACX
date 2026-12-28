@@ -164,9 +164,9 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   Buffer source;
   int i;
 
-  init_faction_ = static_cast<unsigned int>(faction);
+  init_faction_ = faction;
   field_6238_ = callback;
-  pick_mode_ = static_cast<unsigned int>(mode);
+  pick_mode_ = mode;
   random_pick_ = 0;
 
   if (text_open(AlphaxFileID, "FACTIONS")) return;
@@ -430,7 +430,7 @@ void PickWin::on_redraw() {
       int y = row_y + row * 0x13;
       Buffer::put_pixel(join_x + 1, y + (row != 0 ? -(row == 6) : 1), 0xE0);
       Buffer::hline(join_x + 2, list_x, y, 0xE0);
-      sprite5_.draw(static_cast<Buffer *>(this), list_x, y - 6);
+      sprite5_.draw(this, list_x, y - 6);
     }
   } else if (selected > 0 && selected < 8) {
     --selected;
@@ -444,7 +444,7 @@ void PickWin::on_redraw() {
       Buffer::hline(join_x - 2, join_x + 2, row_y, 0xE0);
     }
     Buffer::hline(join_x + 2, list_x, y, 0xE0);
-    sprite5_.draw(static_cast<Buffer *>(this), list_x, y - 6);
+    sprite5_.draw(this, list_x, y - 6);
   }
 
   flatButton1_.show(0);
@@ -599,15 +599,15 @@ void PickWin::on_button_clicked(int button) {
   }
 
   case 0x108:
-    picked_faction_ = static_cast<unsigned int>(buttonGroup_.active_button_id_ == 0x105
+    picked_faction_ = buttonGroup_.active_button_id_ == 0x105
         ? static_cast<int>(group_selection_)
-        : listBox_.Dialog::get_selected_id());
+        : listBox_.Dialog::get_selected_id();
     random_pick_ = buttonGroup_.active_button_id_ == 0x105 ? 0x105 : 0;
     release_modal();
     break;
 
   case 0x103:
-    picked_faction_ = static_cast<unsigned int>(-1);
+    picked_faction_ = -1;
     random_pick_ = 0;
     release_modal();
     break;
@@ -615,15 +615,15 @@ void PickWin::on_button_clicked(int button) {
   default:
     if (button <= 0) break;
     if (button < 8) {
-      picked_faction_ = static_cast<unsigned int>(button);
+      picked_faction_ = button;
       random_pick_ = 0;
       release_modal();
       break;
     }
     if (button == 0x104 || button == 0x105) break;
     if (button < 0x3039) {
-      picked_faction_ = static_cast<unsigned int>(listBox_.Dialog::get_selected_id());
-      random_pick_ = static_cast<unsigned int>(button);
+      picked_faction_ = listBox_.Dialog::get_selected_id();
+      random_pick_ = button;
       release_modal();
       break;
     }
@@ -633,14 +633,14 @@ void PickWin::on_button_clicked(int button) {
       client_to_screen(&x, &y);
       menu.init();
       int index;
-      for (index = 0; index < static_cast<int>(custom_faction_count_) + 14; ++index) {
+      for (index = 0; index < custom_faction_count_ + 14; ++index) {
         menu.dialogs().item(faction_menu_items_[index], index);
       }
       clear();
       say_label(0x462);
       // WORKAROUND(inline): the image reads the row count as a named value
       // (eax, outside the round-robin cursor), as through an inline accessor.
-      const int rows = static_cast<int>(custom_faction_count_);
+      const int rows = custom_faction_count_;
       menu.dialogs().item(StringTemp, rows + 14);
       const int chosen = menu.exec(x, y, 0);
       flatButtons10_[button - 0x3039].is_hovered_ = 0;
@@ -648,7 +648,7 @@ void PickWin::on_button_clicked(int button) {
       if (chosen == -1) break;
 
       const int faction = button - 0x3038;
-      if (chosen == static_cast<int>(custom_faction_count_) + 14) {
+      if (chosen == custom_faction_count_ + 14) {
         strcpy(Players[faction].filename, "JENN282");
         strcpy(Players[faction].search_key, "JENN282");
       } else {

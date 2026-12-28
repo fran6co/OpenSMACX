@@ -88,7 +88,7 @@ void Fractal::init() {
     // grid_[1]: 18 rows of 18 columns of rand() % 16, then the two wraps.
     for (int row = 0; row < 18; ++row) {
         for (int col = 0; col < 18; ++col) {
-            grid_[1][row][col] = static_cast<char>(rand() % 16);
+            grid_[1][row][col] = rand() % 16;
         }
         grid_[1][row][18] = grid_[1][row][0];
     }
@@ -580,7 +580,7 @@ void __cdecl build_hills(int altitude) {
             continue;
         }
         int plat_mod = WorldBuilder.plateau_mod
-            * (2u - static_cast<unsigned int>(MapOceanCoverage));
+            * (2u - MapOceanCoverage);
         if (altitude != ALT_1_LEVEL_ABOVE_SEA) {
             plat_mod /= 4;
         }
@@ -848,7 +848,7 @@ void __cdecl world_fungus() {
     Fractal fractal;
     fractal.init();
 
-    int fungus_level = (static_cast<unsigned int>(MapNativeLifeForms) - 1u) * WorldBuilder.fungus;
+    int fungus_level = (MapNativeLifeForms - 1u) * WorldBuilder.fungus;
 
     for (int y_coord = 0; y_coord < MapLatitudeBounds; y_coord++) {
         for (int x_coord = y_coord & 1; x_coord < MapLongitudeBounds; x_coord += 2) {
@@ -1270,7 +1270,7 @@ void __cdecl world_shorelines() {
             int depth = tile->contour - MapSeaLevel;
 
             for (int natural_index = 6; natural_index >= 0; natural_index--) {
-                if (depth >= static_cast<int>(AltNatural[natural_index])) {
+                if (depth >= AltNatural[natural_index]) {
                     altitude = natural_index;
                     break;
                 }
@@ -2817,7 +2817,7 @@ void __cdecl world_borehole(int x, int y) {
             return;
         }
     }
-    int seed = static_cast<int>(timeGetTime());
+    int seed = timeGetTime();
     int val4 = (seed >> 3) & 3;
     seed &= 7;
     int val1 = 8;
@@ -3467,7 +3467,7 @@ void __cdecl world_build() {
         // first, as the image does.
         WorldLandBrushCount = 0;
         // Unsigned builder rules wrap; the quotients are signed.
-        WorldLandTarget = static_cast<int>(((2 - MapOceanCoverage) * WorldBuilder.land_mod
+        WorldLandTarget = (((2 - MapOceanCoverage) * WorldBuilder.land_mod
             + WorldBuilder.land_base) * MapArea) / 3200;
         int island_target = WorldBuilder.islands * MapArea / 3200;
 
@@ -3487,7 +3487,7 @@ void __cdecl world_build() {
         }
 
         if (MapErosiveForces >= 1) {
-            int hills = static_cast<int>(((MapErosiveForces - 1) * WorldBuilder.hills_mod
+            int hills = (((MapErosiveForces - 1) * WorldBuilder.hills_mod
                 + WorldBuilder.hills_base) * MapArea) / 3200;
             if (MapOceanCoverage == 2) {
                 hills /= 2;
@@ -3520,7 +3520,7 @@ void __cdecl world_build() {
 
     if (WorldClimateSkipTerrainClear == 0) {
         MapWinSlots &table = MapWinTable;
-        for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); slot++) {
+        for (int slot = 0; slot < MapWinTableSlots; slot++) {
             if (table[slot]->view_active_ != 0) {
                 table[slot]->clear_terrain();
             }

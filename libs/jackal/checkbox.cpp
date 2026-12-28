@@ -336,9 +336,9 @@ Status: Complete
 void CheckBox::set_state_id(int id, int value) {
     Dialog::item_list_.seek_id(id);
     if (value != 0) {
-        Dialog::selected_position_ |= 1U << static_cast<unsigned int>(Dialog::item_list_.current_position_);
+        Dialog::selected_position_ |= 1U << Dialog::item_list_.current_position_;
     } else {
-        Dialog::selected_position_ &= ~(1U << static_cast<unsigned int>(Dialog::item_list_.current_position_));
+        Dialog::selected_position_ &= ~(1U << Dialog::item_list_.current_position_);
     }
 }
 
@@ -361,8 +361,8 @@ Status: Complete
 int CheckBox::get_state_id(int id) {
     Dialog::item_list_.seek_id(id);
     const unsigned int mask =
-        1U << static_cast<unsigned int>(Dialog::item_list_.current_position_);
-    return static_cast<int>(Dialog::selected_position_ & mask);
+        1U << Dialog::item_list_.current_position_;
+    return Dialog::selected_position_ & mask;
 }
 
 
@@ -381,9 +381,9 @@ Status: Complete
 */
 void CheckBox::set_state_pos(int pos, int state) {
     if (state) {
-        selected_position_ |= 1U << static_cast<unsigned int>(pos);
+        selected_position_ |= 1U << pos;
     } else {
-        selected_position_ &= ~(1U << static_cast<unsigned int>(pos));
+        selected_position_ &= ~(1U << pos);
     }
 }
 
@@ -429,7 +429,7 @@ void CheckBox::set_state_flag(long value) {
     // Win slot 62 is a virtual dispatch here. A qualified GraphicWin call
     // would suppress it. Actual virtual bases supply the receiver adjustments
     // for both the member write and the most-derived redraw implementation.
-    selected_position_ = static_cast<int>(value);
+    selected_position_ = value;
     redraw();
 }
 
@@ -547,8 +547,8 @@ void CheckBox::draw_item(int position, int state, int) {
     make_rect(&area, x, y, Dialog::item_width_, item_height);
 
     if (parent->on_dialog_item_back_draw(
-            static_cast<GraphicWin *>(this), Dialog::pos_to_id(position),
-            state != 0 ? 2 : Dialog::hover_index_ == static_cast<unsigned int>(position),
+            this, Dialog::pos_to_id(position),
+            state != 0 ? 2 : Dialog::hover_index_ == position,
             &area) == 0) {
         static_cast<GraphicWin *>(parent)->copy(
             this, Dialog::window_x_ + x, Dialog::window_y_ + y, x, y,
@@ -595,7 +595,7 @@ void CheckBox::draw_item(int position, int state, int) {
         }
     }
 
-    if (Dialog::focus_color_ != static_cast<unsigned int>(-1) &&
+    if (Dialog::focus_color_ != -1 &&
         state != 0 && Win::is_dialog_focus() != 0) {
         make_rect(&area, 0, 0, area.right - area.left, item_height);
         offset_rect(&area, Dialog::glyph_width_, y);
@@ -628,7 +628,7 @@ void CheckBox::on_left_down(int x, int y) {
     box->item_list_.seek_id(id);
     const int current_position = box->item_list_.current_position_;
     draw_item(Dialog::id_to_pos(id),
-              static_cast<int>((1u << static_cast<unsigned int>(current_position)) & box->selected_position_), 1);
+              (1u << static_cast<unsigned int>(current_position)) & box->selected_position_, 1);
     soft_update();
 }
 
@@ -665,8 +665,8 @@ Status: Source-owned member body; behavior retained, exactness not measured
 int CheckBox::on_key_down(int key) {
     CheckBox *const box = this;
     Win::callback_window_ = win_parent_;
-    draw_item(static_cast<int>(focused_position_),
-              static_cast<int>((1u << focused_position_) & box->selected_position_),
+    draw_item(focused_position_,
+              (1u << focused_position_) & box->selected_position_,
               0);
 
     switch (key) {
@@ -705,10 +705,10 @@ int CheckBox::on_key_down(int key) {
 
     WinNotify callback = key_notification_callback_;
     if (callback != 0) {
-        callback(static_cast<int>(box->selected_position_));
+        callback(box->selected_position_);
     }
-    draw_item(static_cast<int>(focused_position_),
-              static_cast<int>((1u << focused_position_) & box->selected_position_),
+    draw_item(focused_position_,
+              (1u << focused_position_) & box->selected_position_,
               1);
     soft_update();
     return 1;
@@ -756,18 +756,18 @@ void CheckBox::on_redraw() {
     if (parent == 0) return;
     Win::callback_window_ = parent;
     const int handled = parent->on_dialog_back_draw(
-        static_cast<GraphicWin *>(this));
+        this);
     if (handled == 0) {
         static_cast<GraphicWin *>(parent)->copy(
             this, Dialog::window_x_, Dialog::window_y_, 0, 0,
-            static_cast<int>(pixel_width()),
-            -static_cast<int>(dib_.bmiHeader.biHeight));
+            pixel_width(),
+            -dib_.bmiHeader.biHeight);
     }
     CheckBox *const box = this;
     for (int position = 0; position < Dialog::item_list_.num(); ++position) {
         draw_item(position,
-                  static_cast<int>(box->selected_position_ & (1u << static_cast<unsigned int>(position))),
-                  focused_position_ == static_cast<unsigned int>(position));
+                  box->selected_position_ & (1u << static_cast<unsigned int>(position)),
+                  focused_position_ == position);
     }
 }
 
@@ -819,15 +819,15 @@ void CheckBox::on_mouse_move(int x_coord, int y_coord) {
                                              Dialog::cell_spacing_);
     // Native60FBD3..60FBE7 divides each coordinate first, then multiplies
     // the x quotient by the row count. IMUL/ADD retain 32-bit wrapping.
-    const unsigned int position = static_cast<unsigned int>(x_coord / cell_width)
+    const unsigned int position = (x_coord / cell_width)
                               * Dialog::row_count_
-                              + static_cast<unsigned int>(y_coord / cell_height);
+                              + (y_coord / cell_height);
     if (((1u << position) & selected_position_) != 0) {
         // Native60FC00 skips redraw when the selected hover is already clear.
         if (Dialog::hover_index_ == 0xFFFFFFFFu) return;
         Dialog::hover_index_ = 0xFFFFFFFFu;
     } else {
-        Dialog::hover_index_ = static_cast<unsigned int>(position);
+        Dialog::hover_index_ = position;
     }
     redraw();
 }

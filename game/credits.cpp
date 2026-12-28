@@ -89,7 +89,7 @@ static char CreditsFileLabel[] = "CREDITS";
 void Credits::load() {
   line_count_ = 0;
   unload();
-  g_CREDITS_WAVE.load(const_cast<char *>(CreditsOpeningMenuWavePath), 2);
+  g_CREDITS_WAVE.load(CreditsOpeningMenuWavePath, 2);
 
   if (text_open(CreditsFileLabel, CreditsSectionLabel) == 0) {
     max_line_width_ = 0;

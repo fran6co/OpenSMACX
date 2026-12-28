@@ -175,7 +175,7 @@ void __cdecl bung_momma() {
     const int box_y = MainInterfaceGlobal.title_bounds().bottom - box_height;
 
     StringBox &box = MainInterfaceGlobal.shared_string_box();
-    Win *const parent = static_cast<Win *>(&ConsoleGlobal);
+    Win *const parent = &ConsoleGlobal;
     box.init(box_x, box_y, box_width, box_height, parent, 0, 0x1000022);
     box.set_draw_mode(1);
     box.set_visible_rows(4);
@@ -183,7 +183,7 @@ void __cdecl bung_momma() {
     box.set_font(font, 0, 0, 0);
     box.set_text_color(0x5F, -1, 1, 1);
     box.clear();
-    static_cast<Win &>(box).Win::show(0);
+    box.Win::show(0);
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00459680 0x0045B500 0x0045B52C 0x0045B1DC
@@ -876,8 +876,8 @@ void MainInterface::set_date(char *) {
     clear();
     say_label(0x90 / 4);
     say_colon();
-    say_num(static_cast<int>(static_cast<unsigned int>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
-          - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total));
+    say_num(static_cast<unsigned int>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
+          - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total);
     if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
     soft_update(&outline);
 }
@@ -2046,7 +2046,7 @@ void SubInterface::delete_iface_mode() {
 // ORIGINAL: 0x0045D310 ?set_iface_mode@SubInterface@@QAEXXZ 0x0045D310-0x0045D37D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0045d310.cpp", "image:terranx_original.exe:0x0045D310", "source:src/maininterface.h:SubInterfaceTable and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
 void SubInterface::set_iface_mode() {
-    int mode = static_cast<int>(interface_id_);
+    int mode = interface_id_;
     const int current = SubInterfaceSlots[ActiveIfaceIdStorage];
     if (current == mode) {
         return;
@@ -2055,17 +2055,17 @@ void SubInterface::set_iface_mode() {
         return;
     }
     // The image repeats the mode/current comparison here.
-    if (static_cast<int>(interface_id_) != current) {
+    if (interface_id_ != current) {
         SubInterface *previous = SubInterfaceTable[current];
         ++ActiveIfaceIdStorage;
-        SubInterfaceSlots[ActiveIfaceIdStorage] = static_cast<int>(interface_id_);
+        SubInterfaceSlots[ActiveIfaceIdStorage] = interface_id_;
         if (previous != 0) {
             previous->on_status(0);
         }
     }
     MainInterfaceGlobal.set_clip(MainInterfaceGlobal.buffer_working_rect());
     // Both callbacks may change the receiver's mode or registry entry.
-    mode = static_cast<int>(interface_id_);
+    mode = interface_id_;
     SubInterface *next = SubInterfaceTable[mode];
     if (next != 0) {
         next->on_status(1);
@@ -2108,11 +2108,11 @@ inline int MainInterface::on_iface_dialog_item_back_draw(GraphicWin *, int, int,
 void SubInterface::release_iface_mode() {
     int depth = ActiveIfaceIdStorage;
     if (depth != 0) {
-        if (SubInterfaceSlots[depth] != static_cast<int>(interface_id_)) {
+        if (SubInterfaceSlots[depth] != interface_id_) {
             // Remove every buried occurrence, scanning downward after each
             // shift. The original does not stop after the first match.
             for (int index = depth - 1; index >= 1; --index) {
-                if (SubInterfaceSlots[index] == static_cast<int>(interface_id_)) {
+                if (SubInterfaceSlots[index] == interface_id_) {
                     for (int move = index; move < depth; ++move) {
                         SubInterfaceSlots[move] = SubInterfaceSlots[move + 1];
                     }
@@ -2123,7 +2123,7 @@ void SubInterface::release_iface_mode() {
         } else {
             --depth;
             ActiveIfaceIdStorage = depth;
-            const int mode = static_cast<int>(interface_id_);
+            const int mode = interface_id_;
             const int next_mode = SubInterfaceSlots[depth];
             if (mode != next_mode) {
                 SubInterface *previous = SubInterfaceTable[mode];
@@ -2220,8 +2220,8 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
                 if (animation_y <= area.top) animation_y = area.top;
                 Win::frame_image_.set_clip(&area);
                 do_sound();
-                while (static_cast<DWORD>(timeGetTime() - started)
-                       < static_cast<DWORD>(WindowAnimationFrameDelay)) {
+                while ((timeGetTime() - started)
+                       < WindowAnimationFrameDelay) {
                     do_sound();
                 }
             }
@@ -2233,17 +2233,17 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
         }
 
         window->Buffer::restore_clip();
-        left_outer.draw(static_cast<Buffer *>(window), frame_x[0] - area.left,
+        left_outer.draw(window, frame_x[0] - area.left,
                         max(animation_y, frame_edge) - area.top, 1, 1);
-        left_inner.draw(static_cast<Buffer *>(window), frame_x[1] - area.left, 0, 1, 1);
-        right_inner.draw(static_cast<Buffer *>(window), frame_x[2] - area.left, 0, 1, 1);
+        left_inner.draw(window, frame_x[1] - area.left, 0, 1, 1);
+        right_inner.draw(window, frame_x[2] - area.left, 0, 1, 1);
         if (animation_y <= frame_edge) animation_y = frame_edge;
-        right_outer.draw(static_cast<Buffer *>(window), frame_x[3] - area.left, animation_y - area.top, 1, 1);
+        right_outer.draw(window, frame_x[3] - area.left, animation_y - area.top, 1, 1);
     }
 
     if ((mode & 2) != 0) {
         MainInterfaceGlobal.interface_down_sprite().draw(
-            static_cast<Buffer *>(&MainInterfaceGlobal), MainInterfaceGlobal.bottom_bounds().left,
+            &MainInterfaceGlobal, MainInterfaceGlobal.bottom_bounds().left,
             MainInterfaceGlobal.bottom_bounds().top, 1, 1);
         MainInterfaceTileFlag = 1;
         // The image passes &rect1_ itself (0x45D8EE push 0x7AF5E0).
@@ -2356,8 +2356,8 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
                     delay = WindowAnimationFrameDelay;
                 else
                     delay = WindowAnimationFrameDelay / 2;
-                if (static_cast<DWORD>(timeGetTime() - started)
-                    >= static_cast<DWORD>(delay))
+                if ((timeGetTime() - started)
+                    >= delay)
                     break;
             } while (true);
         }
@@ -2368,7 +2368,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
 
     if ((mode & 2) != 0) {
         MainInterfaceGlobal.interface_up_sprite().draw(
-            static_cast<Buffer *>(&MainInterfaceGlobal),
+            &MainInterfaceGlobal,
             MainInterfaceGlobal.interface_up_sprite().transparent_index(),
             MainInterfaceGlobal.bottom_bounds().left,
             MainInterfaceGlobal.bottom_bounds().top, 1, 1);
@@ -2447,7 +2447,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
                 edge_y -= PopupScrollVerticalFrameCount;
                 Win::frame_image_.set_clip(&area);
                 do_sound();
-                while (static_cast<DWORD>(timeGetTime() - started)
+                while ((timeGetTime() - started)
                        < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
                     do_sound();
                 }
@@ -2499,7 +2499,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
             frame_x += PopupSlideStepX;
             Win::frame_image_.set_clip(&area);
             do_sound();
-            while (static_cast<DWORD>(timeGetTime() - started)
+            while ((timeGetTime() - started)
                    < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
                 do_sound();
             }
@@ -2508,7 +2508,7 @@ void __cdecl scroll_show(GraphicWin *window, Scroll *scroll) {
         Win::flip_clipped_ = 0;
     }
 
-    scroll_frame.draw(static_cast<Buffer *>(window), 9,
+    scroll_frame.draw(window, 9,
                       window->Buffer::pixel_width() - scroll_frame.pixel_width(),
                       area.top - original_area.top, 1, 1);
 
@@ -2579,7 +2579,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
             frame_x -= PopupSlideStepX;
             Win::frame_image_.set_clip(&area);
             do_sound();
-            while (static_cast<DWORD>(timeGetTime() - started)
+            while ((timeGetTime() - started)
                    < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
                 do_sound();
             }
@@ -2615,7 +2615,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
                 closing_y += PopupScrollVerticalFrameCount;
                 Win::frame_image_.set_clip(&area);
                 do_sound();
-                while (static_cast<DWORD>(timeGetTime() - started)
+                while ((timeGetTime() - started)
                        < static_cast<DWORD>(WindowAnimationFrameDelay) / 2) {
                     do_sound();
                 }
@@ -2630,7 +2630,7 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
     offset_rect(&area, -original_area.left, -original_area.top);
     window->Buffer::set_clip(&area);
     window->fill(9);
-    window_frame.draw(static_cast<Buffer *>(window), 9,
+    window_frame.draw(window, 9,
                       frame_x - original_area.left,
                       max(closing_y, area.top) - original_area.top,
                       1, 1);

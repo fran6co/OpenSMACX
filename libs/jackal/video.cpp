@@ -412,14 +412,14 @@ int Video::play_at(int x, int y) {
 //        duplicates it per arm, and that is what defers the edi save.
 int Video::play() {
   if (media_file_ == 0) return 7;
-  if ((static_cast<unsigned char>(flags_) & 0x10) != 0) {
+  if ((flags_ & 0x10) != 0) {
     read_frame();
   } else {
     while (read_frame() != 0) {}
     decode_frame(0);
   }
-  log_say("play()", "Starting", static_cast<int>(timeGetTime()), 0, 0);
-  if ((static_cast<unsigned char>(flags_) & 1) == 0) {
+  log_say("play()", "Starting", timeGetTime(), 0, 0);
+  if ((flags_ & 1) == 0) {
     sound_state_.set_target_frame(target_frame_);
   } else {
     last_tick_ = timeGetTime();
@@ -501,7 +501,7 @@ int Video::advance_frame() {
   if (media_file_ == 0) return 7;
   log_say("Entering advance_frame",
           VideoAdvanceEntryLogContext,
-          static_cast<int>(timeGetTime()), 0, 0);
+          timeGetTime(), 0, 0);
   if (child_chunk_.ckid != 0 && mmioAscend(media_file_, &child_chunk_, 0) != 0)
     goto fail;
   child_chunk_.ckid = 0;
@@ -509,13 +509,13 @@ int Video::advance_frame() {
     if (mmioDescend(media_file_, &child_chunk_, &parent_chunk_, 0) != 0) goto fail;
     if (child_chunk_.ckid == video_chunk_id_) break;
     if (child_chunk_.ckid == audio_chunk_id_) {
-      const int now = static_cast<int>(timeGetTime());
+      const int now = timeGetTime();
       log_say("advance_frame()", "Advancing audio.", now,
               child_chunk_.cksize, 0);
       MMIOINFO *const record = static_cast<MMIOINFO *>(
           sound_state_.acquire_audio_buffer(static_cast<int>(child_chunk_.cksize)));
       if (record != 0) {
-        if (static_cast<LONG>(child_chunk_.cksize) !=
+        if (child_chunk_.cksize !=
             mmioRead(media_file_, record->pchBuffer,
                      child_chunk_.cksize)) goto fail;
         record->pchEndRead = record->pchBuffer + child_chunk_.cksize;
@@ -531,7 +531,7 @@ int Video::advance_frame() {
   ++buffered_frame_;
   log_say("Exiting advance_frame",
           VideoAdvanceVideoLogContext,
-          static_cast<int>(timeGetTime()), 0, 0);
+          timeGetTime(), 0, 0);
   return 0;
 fail:
   return 1;
@@ -629,8 +629,8 @@ int Video::decode_frame_process() {
   // RECOVERY_LITERAL: v1 0x00698870 0x00698879 $SG47597 0x00637870
   // RECOVERY_LITERAL: v1 0x0069887C 0x00698891 $SG47598 0x00637870
   log_say("decode_frame_process", "Entering",
-          static_cast<int>(timeGetTime()), 0, 0);
-  if ((static_cast<unsigned char>(flags_) & 0x10) != 0) return 0;
+          timeGetTime(), 0, 0);
+  if ((flags_ & 0x10) != 0) return 0;
   play_frame();
   return decode_frame(0);
 }
@@ -641,8 +641,8 @@ void Video::read_frame_process() {
   // RECOVERY_LITERAL: v1 0x00698894 0x0069889D $SG47605 0x006378B0
   // RECOVERY_LITERAL: v1 0x006988A0 0x006988B3 $SG47606 0x006378B0
   log_say("read_frame_process", "Entering",
-          static_cast<int>(timeGetTime()), 0, 0);
-  if ((static_cast<unsigned char>(flags_) & 0x10) == 0) {
+          timeGetTime(), 0, 0);
+  if ((flags_ & 0x10) == 0) {
     int result = play_frame();
     while (result != 0 && (result = decode_frame(0)) != 0) {
       result = play_frame();
@@ -683,7 +683,7 @@ int Video::decode_frame(int destination_index) {
     flags_ &= 0xFFFF7FFFU;
   } else {
     {
-      const int now = static_cast<int>(timeGetTime());
+      const int now = timeGetTime();
       log_say("decode_frame()", now, target_frame_, 0);
     }
     if ((decode_output_flags_ & 1) == 0) {
@@ -726,7 +726,7 @@ int Video::decode_frame(int destination_index) {
                            viewport_y_ + height),
                          x_offset, y_offset) != 0) {
         log_say("decode_frame()", "Decode failed!",
-                static_cast<int>(timeGetTime()), 0, 0);
+                timeGetTime(), 0, 0);
         return 0;
       }
 
@@ -763,31 +763,31 @@ int Video::read_frame() {
   int result;
   if (child_chunk_.cksize == 0) {
     result = frame_queue_.allocate(&position, 0,
-                                  static_cast<unsigned int>(buffered_frame_), 1);
+                                  buffered_frame_, 1);
     if (result != 0) return 0;
 // RECOVERY_LITERAL: v1 0x00698918 0x00698925 $SG47664 0x00637C30
     log_say("read_frame()", "Read data--still frame", buffered_frame_,
             frame_queue_.count(), 0);
   } else {
     result = frame_queue_.allocate(&position,
-        static_cast<int>(child_chunk_.cksize),
-        static_cast<unsigned int>(buffered_frame_), 0);
+        child_chunk_.cksize,
+        buffered_frame_, 0);
     if (result == 0x14) return 0;
     if (position == 0) {
       log_say("read_frame()", "Null data in fifo::add",
-              static_cast<int>(timeGetTime()), 0, 0);
+              timeGetTime(), 0, 0);
       return 0;
     }
     unsigned int remaining = child_chunk_.cksize;
     while (remaining != 0) {
       const unsigned int chunk = min(0x10000, remaining);
       const LONG bytes_read = mmioRead(media_file_,
-          reinterpret_cast<HPSTR>(position), static_cast<LONG>(chunk));
+          reinterpret_cast<HPSTR>(position), chunk);
       if (bytes_read == 0) {
         flags_ &= 0xFFFF7FFFU;
         return 0;
       }
-      remaining -= static_cast<unsigned int>(bytes_read);
+      remaining -= bytes_read;
       position += bytes_read;
     }
     log_say("read_frame()", "Read data--normal frame", buffered_frame_,
@@ -814,12 +814,12 @@ int Video::play_frame() {
     const unsigned int elapsed = timeGetTime() - last_tick_;
     const unsigned int scale = video_stream_header_.dwScale;
     const unsigned int rate = video_stream_header_.dwRate;
-    current_frame = static_cast<int>((rate * elapsed) / scale / 1000);
+    current_frame = (rate * elapsed) / scale / 1000;
   }
   if (current_frame < target_frame_) return 0;
   if (current_frame == target_frame_ && (flags_ & 0x1000) == 0) return 0;
   {
-    const int now = static_cast<int>(timeGetTime());
+    const int now = timeGetTime();
     log_say("play_frame()", "Entering", now, current_frame - target_frame_, 0);
   }
   if (current_frame > target_frame_) {
@@ -889,7 +889,7 @@ finish:
   }
   if (target_frame_ == frame_count_ - 1) flags_ &= 0xFFFF7FFFU;
   flags_ &= 0xFFFFEFFFU;
-  log_say("play_frame()", "Exiting", static_cast<int>(timeGetTime()), 0, 0);
+  log_say("play_frame()", "Exiting", timeGetTime(), 0, 0);
   return 1;
 }
 

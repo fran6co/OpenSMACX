@@ -150,7 +150,7 @@ int __cdecl zoc_sea(int x, int y, int faction_id) {
                         }
                         if (!IsMultiplayerNet) {
                             const short invisible =
-                                static_cast<short>(Vehs[veh_id].flags & VFLAG_INVISIBLE);
+                                Vehs[veh_id].flags & VFLAG_INVISIBLE;
                             if (invisible == 0) {
                                 return owner + 1;
                             }

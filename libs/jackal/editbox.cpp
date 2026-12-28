@@ -231,7 +231,7 @@ void EditBox::set_text(char *text) {
             strcat(text_, text);
         }
         selection_start_ = 0;
-        cursor_ = static_cast<unsigned int>(strlen(text_));
+        cursor_ = strlen(text_);
         redraw();
     }
 }
@@ -325,7 +325,7 @@ int EditBox::on_key_click(int character, int) {
         MessageBeep(0);
         return 1;
     }
-    char ch = static_cast<char>(character);
+    char ch = character;
     if (selection_start_ != cursor_) {
         if (selection_start_ < cursor_) {
             text_[selection_start_] = ch;
@@ -514,7 +514,7 @@ int EditBox::on_key_down(int key) {
             --p;
         }
         if (p != text_) ++p;
-        first_visible_ = static_cast<int>(p - text_);
+        first_visible_ = p - text_;
         redraw();
         return 1;
     }
@@ -641,7 +641,7 @@ int EditBox::text_position(int x) {
         text = text_ + first_visible_;
     }
     if (*text == 0) return 0;
-    const int length = static_cast<int>(strlen(text));
+    const int length = strlen(text);
     int count = 1;
     while (count < length) {
         if (Buffer::text_width(text, count) > x) break;

@@ -443,25 +443,25 @@ void FlatButton::on_redraw() {
   } else {
     int count = 0;
     if (frame_color_ != 0xFFFFFFFFU) {
-      box(&rectangle, static_cast<int>(frame_color_), static_cast<int>(frame_color_));
+      box(&rectangle, frame_color_, frame_color_);
       expand_rect(&rectangle, -1, -1);
       // The image tests `not edx; test dh,0x10` on the parent's flags
       // (0x00608238); the Mac twin reads win_parent_ and iFlags_ directly.
       if ((~win_parent_->iFlags_ & 0x1000) && is_dialog_focus() != 0) {
-        box(&rectangle, static_cast<int>(frame_color_), static_cast<int>(frame_color_));
+        box(&rectangle, frame_color_, frame_color_);
         expand_rect(&rectangle, -1, -1);
         count = 1;
       }
     }
     if (is_pressed_ == 0) {
       while (count < bevel_thickness_) {
-        box(&rectangle, static_cast<int>(bevel_upper_), static_cast<int>(bevel_lower_));
+        box(&rectangle, bevel_upper_, bevel_lower_);
         expand_rect(&rectangle, -1, -1);
         ++count;
       }
     } else {
       while (count < bevel_thickness_) {
-        box(&rectangle, static_cast<int>(bevel_lower_), static_cast<int>(bevel_upper_));
+        box(&rectangle, bevel_lower_, bevel_upper_);
         expand_rect(&rectangle, -1, -1);
         ++count;
       }
@@ -470,13 +470,13 @@ void FlatButton::on_redraw() {
   }
 
   if (name_ != 0) {
-    const int text_color = static_cast<int>(state_text_color_[state]);
+    const int text_color = state_text_color_[state];
     if (text_color >= 0) {
       set_text_color(text_color, -1, 1, 1);
     }
     if (get_parent() != 0
         && get_parent()->on_button_text_draw(this, name_,
-                                                static_cast<int>(button_id_)) == 0) {
+                                                button_id_) == 0) {
       const int shift = wrap_height(name_, rect_width(&rectangle) - 6)
           - text_line_height() + text_height();
       const int y = (rect_height(&rectangle) - shift) / 2 + rectangle.top;
@@ -520,19 +520,19 @@ void FlatButton::on_mouse_move(int x, int y) {
         return;
     }
     RECT hit_rect = this->Buffer::rect2_;
-    const unsigned int dy = 0u - static_cast<unsigned int>(hit_rect.top);
-    const unsigned int dx = 0u - static_cast<unsigned int>(hit_rect.left);
-    hit_rect.left = static_cast<int>(static_cast<unsigned int>(hit_rect.left) + dx);
-    hit_rect.right = static_cast<int>(static_cast<unsigned int>(hit_rect.right) + dx);
-    hit_rect.top = static_cast<int>(static_cast<unsigned int>(hit_rect.top) + dy);
-    hit_rect.bottom = static_cast<int>(static_cast<unsigned int>(hit_rect.bottom) + dy);
+    const unsigned int dy = 0u - hit_rect.top;
+    const unsigned int dx = 0u - hit_rect.left;
+    hit_rect.left = static_cast<unsigned int>(hit_rect.left) + dx;
+    hit_rect.right = static_cast<unsigned int>(hit_rect.right) + dx;
+    hit_rect.top = static_cast<unsigned int>(hit_rect.top) + dy;
+    hit_rect.bottom = static_cast<unsigned int>(hit_rect.bottom) + dy;
     if (in_box(x, y, &hit_rect) == 0) {
         if (is_hovered_ == 1) {
             time1_.stop();
             if (bubble_text_ != 0) Win::clear_bubble_text();
             is_hovered_ = 0;
             if (win_parent_ != 0) {
-                win_parent_->on_button_passover(static_cast<int>(button_id_), 0);
+                win_parent_->on_button_passover(button_id_, 0);
             }
             redraw();
         }
@@ -540,11 +540,11 @@ void FlatButton::on_mouse_move(int x, int y) {
         if (Win::button_hover_hook_ != 0) Win::button_hover_hook_();
         is_hovered_ = 1;
         if (win_parent_ != 0) {
-            win_parent_->on_button_passover(static_cast<int>(button_id_), 1);
+            win_parent_->on_button_passover(button_id_, 1);
         }
         if (bubble_text_ != 0) {
             time1_.init(timer_callback_daemon, 0,
-                        static_cast<BaseButton *>(this), 1000, 5);
+                        this, 1000, 5);
             time1_.pulse();
         }
         redraw();
@@ -572,7 +572,7 @@ void FlatButton::on_mouse_leave(int x, int y) {
         Win *const buddy = win_parent_;
         is_hovered_ = 0;
         if (buddy != NULL) {
-            buddy->on_button_passover(static_cast<int>(button_id_), 0);
+            buddy->on_button_passover(button_id_, 0);
         }
         redraw();
     }

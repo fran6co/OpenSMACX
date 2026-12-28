@@ -269,7 +269,7 @@ int NetFifo::get(void *data, int key, int *type, int *len) {
 
   NetFifoNode *prev = 0;
   while (cur != 0) {
-    if (cur->key_ == static_cast<unsigned int>(key)) break;
+    if (cur->key_ == key) break;
     prev = cur;
     cur = cur->next_;
     if (cur == 0) {
@@ -284,7 +284,7 @@ int NetFifo::get(void *data, int key, int *type, int *len) {
 
 
   if (len != 0) {
-    *len = static_cast<int>(cur->data_size_);
+    *len = cur->data_size_;
   }
   if (cur->data_ != 0) {
     if (data != 0) {

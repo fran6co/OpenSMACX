@@ -283,12 +283,10 @@ void WorldWin::on_redraw() {
     const int cell_size = ((scale + 1) / 4) * 4;
     if (redraw_flags_ & 8) {
         redraw_flags_ |= 4;
-        map_pixel_width_ = static_cast<int>(
-            static_cast<unsigned int>(MapLongitudeBounds / 2) *
-            static_cast<unsigned int>(cell_size) * 2u);
-        map_pixel_height_ = static_cast<int>(
-            static_cast<unsigned int>(MapLatitudeBounds / 2 - 2) *
-            static_cast<unsigned int>(cell_size));
+        map_pixel_width_ = static_cast<unsigned int>(MapLongitudeBounds / 2) *
+            static_cast<unsigned int>(cell_size) * 2u;
+        map_pixel_height_ = static_cast<unsigned int>(MapLatitudeBounds / 2 - 2) *
+            static_cast<unsigned int>(cell_size);
         mapWin_.margin_x_ = 0;
         mapWin_.margin_y_ = 0;
         mapWin_.center_x_ = MapLongitudeBounds / 2;
@@ -306,7 +304,7 @@ void WorldWin::on_redraw() {
             set_dirty();
             mapWin_.GraphicWin::fill(0);
         } else {
-            buffer2_.copy(static_cast<Buffer *>(&mapWin_), 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
+            buffer2_.copy(&mapWin_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
         }
         mapWin_.view_flags_ = 0x80000000;
         mapWin_.draw_map(0);
@@ -314,7 +312,7 @@ void WorldWin::on_redraw() {
         clear_dirty();
     }
     if (redraw_flags_ & 6) {
-        buffer2_.copy(static_cast<Buffer *>(&mapWin_), 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
+        buffer2_.copy(&mapWin_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
         mapWin_.view_flags_ = 0x80000080;
         mapWin_.gen_bases_only();
         mapWin_.Buffer::copy(&buffer1_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
@@ -323,14 +321,14 @@ void WorldWin::on_redraw() {
         Buffer::pixel_height() >= map_pixel_height_) {
         map_origin_x_ = (Buffer::pixel_width() - map_pixel_width_) / 2;
         map_origin_y_ = (Buffer::pixel_height() - map_pixel_height_) / 2;
-        buffer1_.copy(static_cast<Buffer *>(this), 0, 0,
+        buffer1_.copy(this, 0, 0,
                       map_origin_x_, map_origin_y_,
                       mapWin_.Buffer::pixel_width(),
                       mapWin_.Buffer::pixel_height());
     } else {
         SetStretchBltMode(Buffer::get_hdc(), 0);
         Buffer::release_hdc(1);
-        buffer1_.copy(static_cast<Buffer *>(this), 0, 0,
+        buffer1_.copy(this, 0, 0,
                       map_pixel_width_, map_pixel_height_, 0, 0,
                       Buffer::pixel_width(),
                       -Buffer::dib_.bmiHeader.biHeight);

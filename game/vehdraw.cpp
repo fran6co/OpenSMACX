@@ -809,7 +809,7 @@ void __cdecl vehdraw_construct_vehicle(int veh_id, Caviar *renderer) {
     }
     int morale;
     if (Vehs[veh_id].faction_id != 0) morale = morale_veh(veh_id, 0, 0);
-    else morale = static_cast<int>(morale_alien(veh_id, ConsoleGlobal.faction_id_));
+    else morale = morale_alien(veh_id, ConsoleGlobal.faction_id_);
     // Morale calculation may change the vehicle/prototype state.
     proto_id = Vehs[veh_id].proto_id;
     switch (proto_id) {

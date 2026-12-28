@@ -243,7 +243,7 @@ void __cdecl clear_all_offers() {
 // symbol    ?string_callback@DiploWin@@SAXHH@Z
 void __cdecl DiploWin::string_callback(int faction_id, int unused) {
   (void)unused;
-  Buffer &canvas = static_cast<Buffer &>(DiplomacyWindow.stringBox_);
+  Buffer &canvas = DiplomacyWindow.stringBox_;
   canvas.set_text_color(ChatItemIdTable[faction_id],
                         ChatShadowColors[faction_id], 1, 1);
 }
@@ -549,7 +549,7 @@ void DiploWin::on_button_clicked(int button_id) {
 
       for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         if (faction == faction_id_ || faction == faction_id_with_) continue;
-        if (!is_alive(static_cast<unsigned int>(faction))) continue;
+        if (!is_alive(faction)) continue;
         if (has_treaty(faction_id_, faction, 8) == 0)
           continue;
         if (has_treaty(faction_id_with_, faction, 8) != 0)
@@ -621,7 +621,7 @@ void DiploWin::on_button_clicked(int button_id) {
 
       for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         if (faction == faction_id_ || faction == faction_id_with_) continue;
-        if (!is_alive(static_cast<unsigned int>(faction))) continue;
+        if (!is_alive(faction)) continue;
         if (has_treaty(faction_id_, faction, 8) == 0)
           continue;
         if (has_treaty(faction_id_with_, faction, 8) != 0) continue;
@@ -1264,7 +1264,7 @@ void DiploWin::hide() {
 // symbol ?on_status@DiploWin@@UAEXH@Z
 void DiploWin::on_status(int mode) {
   if (mode != 0) {
-    GraphicWin *const front = static_cast<GraphicWin *>(this);
+    GraphicWin *const front = this;
     front->on_redraw();
     for (int i = 0; i != 13; ++i) {
       flatButtons_[i].show(0);
@@ -1282,7 +1282,7 @@ void DiploWin::on_status(int mode) {
   stringBox_.hide();
   editBox_.time_.stop();
   editBox_.hide();
-  GraphicWin *const front = static_cast<GraphicWin *>(this);
+  GraphicWin *const front = this;
   slide_hide(front, 2);
   front->Win::hide();
   for (int i = 0; i != 13; ++i) {
@@ -1680,7 +1680,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   chat_edit_rect_ = rc;
 
   GraphicWin::init(window_x, window_y, 0x340, window_height, 0x05000000,
-                   static_cast<GraphicWin *>(&ConsoleGlobal));
+                   &ConsoleGlobal);
   top_inset_ = 0x1A;
   fill(9);
   Buffer::box_sprite(&frame_rect_, &BoxKinds[9]);
@@ -1688,13 +1688,13 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   stringBox_.init(transcript_rect_.left + 3, transcript_rect_.top + 3,
                   rect_width(&transcript_rect_) - 6,
                   rect_height(&transcript_rect_) - 6,
-                  static_cast<Win *>(&MainInterfaceGlobal), 0, -1);
+                  &MainInterfaceGlobal, 0, -1);
   stringBox_.set_write_strings_callback(&DiploWin::string_callback);
   stringBox_.set_text_color(0xFF, -1, 1, 1);
   stringBox_.set_visible_rows(100);
 
   editBox_.init(&chat_edit_rect_,
-                  static_cast<Win *>(&MainInterfaceGlobal), 0);
+                  &MainInterfaceGlobal, 0);
   editBox_.add_window_flags(0x01000000);
   editBox_.set_fill_color(9);
   editBox_.set_frame_width(0);

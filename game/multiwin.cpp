@@ -178,7 +178,7 @@ void MultiWin::on_left_click(int x, int y) {
     int kind;
     if (spot_.check(x, y, &faction, &kind) < 0) return;
 
-    if (!is_alive(static_cast<unsigned int>(faction))) {
+    if (!is_alive(faction)) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
@@ -268,7 +268,7 @@ void MultiWin::on_right_click(int x, int y) {
     const int action = menu.item_id(selected);
     if (action < 0) return;
 
-    if (!is_alive(static_cast<unsigned int>(faction))) {
+    if (!is_alive(faction)) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
@@ -496,7 +496,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
           unsigned int bits;
           int value;
         } after_tick;
-        after_tick.bits = static_cast<unsigned int>(NetDaemonWaitTicks) - 500u;
+        after_tick.bits = NetDaemonWaitTicks - 500u;
         NetDaemonWaitTicks = max(0, after_tick.value);
       } else {
         const int council_time = CouncilScreen.vote_time_left_;
@@ -507,8 +507,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
           int value;
         } after_tick;
         after_tick.bits = CouncilScreen.vote_time_left_ - 500u;
-        CouncilScreen.vote_time_left_ = static_cast<unsigned int>(
-            max(0, after_tick.value));
+        CouncilScreen.vote_time_left_ = max(0, after_tick.value);
       }
     } else {
       is_blinking = 1;
@@ -523,7 +522,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     const int council_time = CouncilScreen.vote_time_left_;
     signed_time = max(0, council_time);
   }
-  countdown_ms = static_cast<unsigned int>(signed_time);
+  countdown_ms = signed_time;
   total_seconds = (signed_time + 999) / 1000;
   minutes = total_seconds / 60;
   total_seconds -= minutes * 60;
@@ -837,7 +836,7 @@ void MultiWin::show() {
       Win::flip(&screen_rect);
       position -= slide;
       do_sound();
-      while (timeGetTime() - start < static_cast<DWORD>(WindowAnimationFrameDelay)) {
+      while (timeGetTime() - start < WindowAnimationFrameDelay) {
         do_sound();
       }
     }
@@ -896,7 +895,7 @@ void MultiWin::hide() {
         position += slide;
         if (position >= limit) position = limit;
         do_sound();
-        while (timeGetTime() - start < static_cast<DWORD>(WindowAnimationFrameDelay)) {
+        while (timeGetTime() - start < WindowAnimationFrameDelay) {
           do_sound();
         }
       }
@@ -973,7 +972,7 @@ void MultiWin::init() {
     if (IsMultiplayerNet) {
         flat_button2_.init(StringTable.get(Labels.strings_ptr[0x110]), 0, 10, top,
                            sprites1_[0].width(), sprites1_[0].height(),
-                           static_cast<Win *>(this), 0);
+                           this, 0);
         flat_button2_.hide();
         flat_button2_.set_report_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
         // 0x0047A28E: the colours are stored this-relative, not through
@@ -989,7 +988,7 @@ void MultiWin::init() {
     if (!ExpansionEnabled || !(Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN)) {
         flat_button1_.init(StringTable.get(Labels.strings_ptr[0x1FA]), 1, 10, top,
                            sprites1_[0].width(), sprites1_[0].height(),
-                           static_cast<Win *>(this), 0);
+                           this, 0);
         flat_button1_.hide();
         flat_button1_.set_report_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
         // 0x0047A34E: stored this-relative, as for flat_button2_.

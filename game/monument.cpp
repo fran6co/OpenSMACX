@@ -887,19 +887,19 @@ void MonuWin::on_mouse_move(int x, int y) {
   }
 
   if (y == 0xD) {
-    Buffer *canvas = static_cast<Buffer *>(this);
+    Buffer *canvas = this;
     Sprite &sprite = sprite_first_;
     sprite.draw(canvas, rects_3134_[0].left,
                 rects_3134_[0].top);
   } else if (y < 0xF) {
-    Buffer *canvas = static_cast<Buffer *>(this);
+    Buffer *canvas = this;
     Sprite &sprite = sprites_2EA0_[y];
     sprite.draw(canvas, rects_3134_[0].left,
                 rects_3134_[0].top);
   } else {
     // These victory/defeat records store the counterpart faction (0..7) and
     // index one run that starts at the last sprite of the preceding array.
-    Buffer *canvas = static_cast<Buffer *>(this);
+    Buffer *canvas = this;
     Sprite &sprite = sprites_33AC_[6 + FactionMonuments[preview_faction_or_page_]
                                            .records_[y].word_8_];
     sprite.draw(canvas, rects_3134_[0].left,
@@ -995,7 +995,7 @@ void __cdecl clear_monuments() {
 // ORIGINAL: 0x00476B70 ?mon_colony_founded@@YAXHPAD@Z 0x00476B70-0x00476C84 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:terranx_original.exe:0x00476B70-0x00476C84", "source:src/recovered/units/00476b70.cpp", "Original faction stride4F4, record0 flag/first-owner words and name copy to4AC determine existing type ownership; preserve24byte strncpy behavior."], "reason": "Recover first colony founding in the shared genuine FactionMonuments owner, including first-achiever selection, the bounded faction-owned base-name field and live local notification."}
 void __cdecl mon_colony_founded(int faction_id, char *base_name) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[0];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1043,7 +1043,7 @@ void __cdecl mon_colony_founded(int faction_id, char *base_name) {
 // ORIGINAL: 0x00476C90 ?mon_tech_discovered@@YAXHH@Z 0x00476C90-0x00476D93 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original00476C90 and seed git:a75c7108cd0be125d2ace1672e14a2f5994624b6:src/recovered/units/00476c90.cpp; record1 at factionstride4F4, year0, payload8, firstownerC, achieved10, firstflag14 and latesttype498 are independently established by native stores.", "The original calls game_year before alien/duplicate guards and includes all eight peer records regardless of peer flags; later qualifying first-achiever ties win."], "reason": "Recover the complete native milestone producer against genuine shared monument records, with typed peer selection and live local notification rather than executable-address table views."}
 void __cdecl mon_tech_discovered(int faction_id, int tech_id) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[1];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1088,7 +1088,7 @@ void __cdecl mon_tech_discovered(int faction_id, int tech_id) {
 // ORIGINAL: 0x00476DA0 ?mon_secrets_of_tech@@YAXH@Z 0x00476DA0-0x00476EDD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00476da0.cpp preserved original identity/extent; pinned instructions and independent family review establish317byte body and fields; actual-source milestone/reset controls verify shared ownership and native branches"], "reason": "Record first/repeated technology secrets in genuine shared monument record2, retain first-achiever peer interpretation and notify the live local faction."}
 void __cdecl mon_secrets_of_tech(int faction_id) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[2];
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0)
         return;
@@ -1161,7 +1161,7 @@ Status: Coverage transcription of the retained seed
 // RECOVERY_BINDING: v1 {"evidence":["Pinned original entry 0x00476EE0 and its complete recorded span identify mon_prototype_built.","src/game.h defines MonumentRecord/MonumentFaction and the shared FactionMonuments[8] object; the body uses those typed record/faction owners rather than a second table view.","Existing src/game.cpp milestone producers already own neighboring records 0,1,2,4,5,6,7,12; this event family fills record types 3,8,9,10,11,13,14,15..20 on the same owner.","Actual callers remain in src/base.cpp (build/turn events), src/faction.cpp (faction death), and src/game.cpp (unification); notification calls resolve through the existing monument UI API.","Historical seed comments and unclaimed/non-byte-exact status are retained; no new byte or semantic claim is made."],"reason":"Keep this milestone producer with the existing source-owned FactionMonuments event family. Retain the exact branch order, record writes, unchecked faction indices, current-local-faction notification timing, and original matching/restoration obligations."}
 // TRIED: MonRecord struct + reinterpret_cast<MonRecord*>(base)+a1 array indexing reproduces every instruction from the flag/active check onward byte-for-byte; only the prologue diverges at MISMATCH #6 (original reserves the `year` local with `push ecx` ahead of the ebx/esi callee-save pushes - same wall as 0x00477840's sibling, and every C form tried here has the compiler push ebx/esi first instead).
 void __cdecl mon_prototype_built(int faction_id) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[3];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1204,7 +1204,7 @@ void __cdecl mon_prototype_built(int faction_id) {
 // ORIGINAL: 0x00476FE0 ?mon_facility_built@@YAXHPAD@Z 0x00476FE0-0x004770F2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 00476FE0 and seed git:e927e439956c244db241fec9d58207d347487c19:src/recovered/units/00476fe0.cpp; faction stride4F4, record4, name field4C4 and24byte strncpy are established by the complete native body.", "Native first-achiever selection includes all eight peer factions; alien target and duplicate events return without updates. Local notification reads the live ConsoleGlobal owner after game_year and name copying."], "reason": "Recover the native milestone and its bounded base-name storage in the genuine shared FactionMonuments owner, not a duplicate raw table view."}
 void __cdecl mon_facility_built(int faction_id, char *base_name) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[4];
 
     if (record.achieved_ != 0 || (Players[faction_id].rule_flags & RFLAG_ALIEN) != 0) {
@@ -1252,7 +1252,7 @@ void __cdecl mon_facility_built(int faction_id, char *base_name) {
 // ORIGINAL: 0x00477100 ?mon_secret_project@@YAXHH@Z 0x00477100-0x00477207 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original00477100 and seed git:a75c7108cd0be125d2ace1672e14a2f5994624b6:src/recovered/units/00477100.cpp; record5 at factionstride4F4, year0, payload8, firstownerC, achieved10, firstflag14 and latesttype498 are independently established by native stores.", "The original calls game_year before alien/duplicate guards and includes all eight peer records regardless of peer flags; later qualifying first-achiever ties win."], "reason": "Recover the complete native milestone producer against genuine shared monument records, with typed peer selection and live local notification rather than executable-address table views."}
 void __cdecl mon_secret_project(int faction_id, int project_id) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[5];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1298,7 +1298,7 @@ void __cdecl mon_secret_project(int faction_id, int project_id) {
 // symbol    ?mon_enemy_destroyed@@YAXHH@Z
 // kind      game
 void __cdecl mon_enemy_destroyed(int faction_id, int target_faction) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[6];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 ||
@@ -1344,7 +1344,7 @@ void __cdecl mon_enemy_destroyed(int faction_id, int target_faction) {
 // ORIGINAL: 0x00477320 ?mon_conquer_base@@YAXHPAD@Z 0x00477320-0x00477434 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 00477320 and seed git:e927e439956c244db241fec9d58207d347487c19:src/recovered/units/00477320.cpp; faction stride4F4, record7, name field4DC and24byte strncpy are established by the complete native body.", "Native first-achiever selection includes all eight peer factions; alien target and duplicate events return without updates. Local notification reads the live ConsoleGlobal owner after game_year and name copying."], "reason": "Recover the native milestone and its bounded base-name storage in the genuine shared FactionMonuments owner, not a duplicate raw table view."}
 void __cdecl mon_conquer_base(int faction_id, char *base_name) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[7];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1398,7 +1398,7 @@ Status: Coverage transcription of the retained seed
 // RECOVERY_BINDING: v1 {"evidence":["Pinned original entry 0x00477440 and its complete recorded span identify mon_naval_unit_built.","src/game.h defines MonumentRecord/MonumentFaction and the shared FactionMonuments[8] object; the body uses those typed record/faction owners rather than a second table view.","Existing src/game.cpp milestone producers already own neighboring records 0,1,2,4,5,6,7,12; this event family fills record types 3,8,9,10,11,13,14,15..20 on the same owner.","Actual callers remain in src/base.cpp (build/turn events), src/faction.cpp (faction death), and src/game.cpp (unification); notification calls resolve through the existing monument UI API.","Historical seed comments and unclaimed/non-byte-exact status are retained; no new byte or semantic claim is made."],"reason":"Keep this milestone producer with the existing source-owned FactionMonuments event family. Retain the exact branch order, record writes, unchecked faction indices, current-local-faction notification timing, and original matching/restoration obligations."}
 // TRIED: MonRecord struct + reinterpret_cast<MonRecord*>(base)+a1 array indexing reproduces every instruction from the flag/active check onward byte-for-byte; only the prologue diverges at MISMATCH #6 (original reserves the `year` local with `push ecx` ahead of the ebx/esi callee-save pushes - same wall as 0x00477840's sibling, and every C form tried here has the compiler push ebx/esi first instead).
 void __cdecl mon_naval_unit_built(int faction_id) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[8];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1449,7 +1449,7 @@ Status: Coverage transcription of the retained seed
 // RECOVERY_BINDING: v1 {"evidence":["Pinned original entry 0x00477540 and its complete recorded span identify mon_air_unit_built.","src/game.h defines MonumentRecord/MonumentFaction and the shared FactionMonuments[8] object; the body uses those typed record/faction owners rather than a second table view.","Existing src/game.cpp milestone producers already own neighboring records 0,1,2,4,5,6,7,12; this event family fills record types 3,8,9,10,11,13,14,15..20 on the same owner.","Actual callers remain in src/base.cpp (build/turn events), src/faction.cpp (faction death), and src/game.cpp (unification); notification calls resolve through the existing monument UI API.","Historical seed comments and unclaimed/non-byte-exact status are retained; no new byte or semantic claim is made."],"reason":"Keep this milestone producer with the existing source-owned FactionMonuments event family. Retain the exact branch order, record writes, unchecked faction indices, current-local-faction notification timing, and original matching/restoration obligations."}
 // TRIED: MonRecord struct + reinterpret_cast<MonRecord*>(base)+a1 array indexing reproduces every instruction from the flag/active check onward byte-for-byte; only the prologue diverges at MISMATCH #6 (original reserves the `year` local with `push ecx` ahead of the ebx/esi callee-save pushes - same wall as 0x00477840's sibling, and every C form tried here has the compiler push ebx/esi first instead).
 void __cdecl mon_air_unit_built(int faction_id) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[9];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1500,7 +1500,7 @@ Status: Coverage transcription of the retained seed
 // RECOVERY_BINDING: v1 {"evidence":["Pinned original entry 0x00477640 and its complete recorded span identify mon_native_life_bred.","src/game.h defines MonumentRecord/MonumentFaction and the shared FactionMonuments[8] object; the body uses those typed record/faction owners rather than a second table view.","Existing src/game.cpp milestone producers already own neighboring records 0,1,2,4,5,6,7,12; this event family fills record types 3,8,9,10,11,13,14,15..20 on the same owner.","Actual callers remain in src/base.cpp (build/turn events), src/faction.cpp (faction death), and src/game.cpp (unification); notification calls resolve through the existing monument UI API.","Historical seed comments and unclaimed/non-byte-exact status are retained; no new byte or semantic claim is made."],"reason":"Keep this milestone producer with the existing source-owned FactionMonuments event family. Retain the exact branch order, record writes, unchecked faction indices, current-local-faction notification timing, and original matching/restoration obligations."}
 // TRIED: MonRecord struct + reinterpret_cast<MonRecord*>(base)+a1 array indexing reproduces every instruction from the flag/active check onward byte-for-byte; only the prologue diverges at MISMATCH #6 (original reserves the `year` local with `push ecx` ahead of the ebx/esi callee-save pushes - same wall as 0x00477840's sibling, and every C form tried here has the compiler push ebx/esi first instead).
 void __cdecl mon_native_life_bred(int faction_id) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[10];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1551,7 +1551,7 @@ Status: Coverage transcription of the retained seed
 // RECOVERY_BINDING: v1 {"evidence":["Pinned original entry 0x00477740 and its complete recorded span identify mon_first_in_space.","src/game.h defines MonumentRecord/MonumentFaction and the shared FactionMonuments[8] object; the body uses those typed record/faction owners rather than a second table view.","Existing src/game.cpp milestone producers already own neighboring records 0,1,2,4,5,6,7,12; this event family fills record types 3,8,9,10,11,13,14,15..20 on the same owner.","Actual callers remain in src/base.cpp (build/turn events), src/faction.cpp (faction death), and src/game.cpp (unification); notification calls resolve through the existing monument UI API.","Historical seed comments and unclaimed/non-byte-exact status are retained; no new byte or semantic claim is made."],"reason":"Keep this milestone producer with the existing source-owned FactionMonuments event family. Retain the exact branch order, record writes, unchecked faction indices, current-local-faction notification timing, and original matching/restoration obligations."}
 // TRIED: MonRecord struct + reinterpret_cast<MonRecord*>(base)+a1 array indexing reproduces every instruction from the flag/active check onward byte-for-byte; only the prologue diverges at MISMATCH #6 (original reserves the `year` local with `push ecx` ahead of the ebx/esi callee-save pushes - same wall as 0x00477840's sibling, and every C form tried here has the compiler push ebx/esi first instead).
 void __cdecl mon_first_in_space(int faction_id) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[11];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1595,7 +1595,7 @@ void __cdecl mon_first_in_space(int faction_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original00477840 and seed git:a75c7108cd0be125d2ace1672e14a2f5994624b6:src/unrecovered/00477840.cpp; record12 at factionstride4F4, year0, firstownerC, achieved10, firstflag14 and latesttype498 are independently established by native stores.", "The original calls game_year before alien/duplicate guards and includes all eight peer records regardless of peer flags; later qualifying first-achiever ties win."], "reason": "Recover the complete native milestone producer against genuine shared monument records, with typed peer selection and live local notification rather than executable-address table views."}
 // TRIED: single `if(!(flag)&&active==0)` short-circuit form vs hoisting `winner`/`count=0` before the scan loop - both land the same MISMATCH #3 (original reserves the stack slot for `year` with `push ecx` ahead of the ebx/esi pushes; every C form tried here has the compiler push ebx/esi first instead).
 void __cdecl mon_built_preserve(int faction_id) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[12];
 
     if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0 || record.achieved_ != 0) {
@@ -1655,7 +1655,7 @@ Status: Coverage transcription - unclaimed body
 // RECOVERY_BINDING: v1 {"evidence":["Pinned original entry 0x00477940 and its complete recorded span identify mon_winning_unify.","src/game.h defines MonumentRecord/MonumentFaction and the shared FactionMonuments[8] object; the body uses those typed record/faction owners rather than a second table view.","Existing src/game.cpp milestone producers already own neighboring records 0,1,2,4,5,6,7,12; this event family fills record types 3,8,9,10,11,13,14,15..20 on the same owner.","Actual callers remain in src/base.cpp (build/turn events), src/faction.cpp (faction death), and src/game.cpp (unification); notification calls resolve through the existing monument UI API.","Historical seed comments and unclaimed/non-byte-exact status are retained; no new byte or semantic claim is made."],"reason":"Keep this milestone producer with the existing source-owned FactionMonuments event family. Retain the exact branch order, record writes, unchecked faction indices, current-local-faction notification timing, and original matching/restoration obligations."}
 // kind game
 void __cdecl mon_winning_unify(int faction_id, int counterpart) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[13];
     if ((Players[faction_id].rule_flags & 0x80) != 0) {
         return;
@@ -1693,7 +1693,7 @@ Status: Coverage transcription - unclaimed body
 // TRIED: `extern "C"` on the already-declared plain-linkage game_year/monument callees conflicts as C2732; a byte-table extern for 0x94CD18 compiles but the `lea` vs `sub` MISMATCH stayed open.
 // kind game
 void __cdecl mon_winning_trans(int faction_id, int counterpart) {
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     MonumentRecord &record = FactionMonuments[faction_id].records_[14];
     if ((Players[faction_id].rule_flags & 0x80) != 0) {
         return;
@@ -1735,7 +1735,7 @@ Status: Coverage transcription - unclaimed body
 void __cdecl mon_killed_faction(int faction_id, int counterpart) {
     // The image tests the -1 sentinel as `chosen + 1` (lea/test).
     int chosen = -1;
-    const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+    const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
     for (int index = 0; index < 6; ++index) {
         if (FactionMonuments[faction_id].records_[index + 0xF].achieved_ == 0
             && chosen + 1 == 0) {

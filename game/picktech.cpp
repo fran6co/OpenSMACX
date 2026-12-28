@@ -465,7 +465,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 text_buffer[1] = '\0';
                 says(text_buffer);
                 strcat_space(StringTemp);
-                say_num(static_cast<unsigned char>(Weapon[weapon_id].cost));
+                say_num(Weapon[weapon_id].cost);
             }
             paren_off(StringTemp);
             // RECOVERY_LITERAL: v1 0x00686A24 0x00686A26 $SG59482 0x00484C60
@@ -744,13 +744,13 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
             ++flag;
             const int military = 2 * tech_mil(tech_id) + tech_tech(tech_id);
             const int military_score = (military + 2) / 3 +
-                static_cast<int>(random(0, (2 * military) / 3 + 1));
+                random(0, (2 * military) / 3 + 1);
             if (military_score >= best_military_score)
                 best_military_score = military_score;
             const int economic = 2 * (tech_colonize(tech_id) + tech_infra(tech_id)) +
                 tech_tech(tech_id);
             const int economic_score = (economic + 2) / 3 +
-                static_cast<int>(random(0, (2 * economic) / 3 + 1));
+                random(0, (2 * economic) / 3 + 1);
             if (economic_score >= best_economic_score)
                 best_economic_score = economic_score;
             technology_ids_[item_count_] = tech_id;

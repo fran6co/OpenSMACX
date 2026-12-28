@@ -1263,7 +1263,7 @@ int __cdecl armor_budget(int faction_id, int max_cost) {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned57F1D0..57F4B0: category snapshot after proto_bung_put;57F28D current-count guard;57F2B3/2C7 live full mask;57F3BA post-stack prototype reload;57F410 predefined branch bypasses active-bit clearing.", "Native57F434..47F inclusive queue walk, first-slot -69 and nonfirst shift/decrement; descending kill path preserves compacted storage. Existing typed owners in veh/base/faction/net headers.", "recovery/tasks/vehicle-special-actions-coverage.json central reviewed recovery; retained src/recovered/units/0057f1d0.cpp and immutable baseline."], "reason": "Recover complete prototype retirement with native descending-compaction traversal, live visibility mask, base/stack fallback, current prototype mineral refund and inclusive queue cleanup. Preserve source identity, full seed and original spans; this is not matching or runtime acceptance."}
 void __cdecl retire_proto(int prototype_id, int faction_id) {
     proto_bung_put(faction_id, prototype_id);
-    const int category = static_cast<unsigned char>(VehPrototypes[prototype_id].category);
+    const int category = VehPrototypes[prototype_id].category;
     int replacement = -1;
     int replacement_score = -1;
 
@@ -1271,7 +1271,7 @@ void __cdecl retire_proto(int prototype_id, int faction_id) {
         const int candidate_id = faction_id * MaxVehProtoFactionNum + slot;
         if (candidate_id != prototype_id
             && VehPrototypes[candidate_id].flags & PROTO_ACTIVE
-            && static_cast<unsigned char>(VehPrototypes[candidate_id].category) == category) {
+            && VehPrototypes[candidate_id].category == category) {
             const int score =
                 (VehPrototypes[candidate_id].obsolete_factions & (1 << faction_id)) ? 1 : 2;
             if (score > replacement_score) {
@@ -1296,7 +1296,7 @@ void __cdecl retire_proto(int prototype_id, int faction_id) {
                 && (!(Vehs[vehicle_id].visibility & enabled_factions)
                     || base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) > 0)
                 && Vehs[vehicle_id].faction_id == faction_id) {
-                Vehs[vehicle_id].proto_id = static_cast<short>(replacement);
+                Vehs[vehicle_id].proto_id = replacement;
                 PlayersData[faction_id].proto_id_active[prototype_id]--;
                 PlayersData[faction_id].proto_id_active[replacement]++;
                 continue;
@@ -1683,7 +1683,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 if (options) synch_obs(m);
                 continue;
             }
-            const unsigned char bit = static_cast<unsigned char>(1 << faction_id);
+            const unsigned char bit = 1 << faction_id;
             VehPrototypes[m].obsolete_factions |= bit;
             if (options) synch_obs(m);
             int processed = 0;

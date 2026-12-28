@@ -556,7 +556,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int count, Vert *uv) {
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = static_cast<int>(texture_pointer_address(TextureRasterPixelBase));
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -1014,7 +1014,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
         TextureRasterVertexCount = 4;
         TextureRasterEdgeVerticesA = corners_;
     }
-    TextureRasterLightThreshold = static_cast<int>(TextureRasterKey);
+    TextureRasterLightThreshold = TextureRasterKey;
     TextureRasterBufferStride = buffer->stride_;
     TextureRasterTextureWidth = iWidth_;
     RECT *clip = &buffer->rect1_;
@@ -1048,7 +1048,7 @@ void Texture::draw_trans(Buffer *buffer, Vert *vertices, int use_eight_vertices)
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = static_cast<int>(texture_pointer_address(TextureRasterPixelBase));
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;
@@ -1849,7 +1849,7 @@ int TextureLightCeiling = 256;
 
 void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *uv) {
     TextureRasterPixelBase = buffer->get_data();
-    TextureRasterLightThreshold = static_cast<int>(TextureRasterKey);
+    TextureRasterLightThreshold = TextureRasterKey;
     // Hand-written assembly: the blitters reset the FPU with FINIT.
     __asm finit
     TextureRasterEdgeVerticesB = vertices;
@@ -1894,7 +1894,7 @@ void Texture::draw(Buffer *buffer, Vert *vertices, int *zvals, int count, Vert *
         }
         if (min_y < max_y) {
             const int stride = TextureRasterBufferStride;
-            const int base = static_cast<int>(texture_pointer_address(TextureRasterPixelBase));
+            const int base = texture_pointer_address(TextureRasterPixelBase);
             TextureRasterRowOffset = stride * min_y + base;
             TextureRasterClipBottom = TextureRasterClipBottom * stride + base;
             TextureRasterClipTop = TextureRasterClipTop * stride + base;

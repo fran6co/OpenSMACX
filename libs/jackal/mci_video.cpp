@@ -157,7 +157,7 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
                         reinterpret_cast<DWORD>(&openParams)) != 0) {
         return 1;
     }
-    mciId_ = static_cast<unsigned short>(openParams.wDeviceID);
+    mciId_ = openParams.wDeviceID;
 
     // Both STATUS requests reuse this block, including any untouched outputs.
     // The plain 0x10-byte block: the image's PUT block starts right after it.
@@ -232,7 +232,7 @@ int MCIVideo::play() {
     }
 
     MCI_PLAY_PARMS playParams; playParams.dwTo = 0; playParams.dwFrom = 0;
-    const WORD callbackWindow = static_cast<WORD>(reinterpret_cast<UINT_PTR>(window_handle_));
+    const WORD callbackWindow = reinterpret_cast<UINT_PTR>(window_handle_);
     playParams.dwCallback = callbackWindow;
     if (mciSendCommandA(mciId_, MCI_PLAY,
                         MCI_NOTIFY, reinterpret_cast<DWORD>(&playParams)) != 0) {
@@ -271,7 +271,7 @@ int MCIVideo::status() {
     mciSendCommandA(device_id, MCI_STATUS,
                     MCI_STATUS_ITEM,
                     reinterpret_cast<DWORD>(&params));
-    return static_cast<int>(params.dwReturn);
+    return params.dwReturn;
 }
 
 // ORIGINAL: 0x00600320 ?is_playing@MCIVideo@@QAEHXZ 0x00600320-0x00600326 BYTE_EXACT
@@ -279,7 +279,7 @@ int MCIVideo::status() {
 // symbol    ?is_playing@MCIVideo@@QAEHXZ
 // kind      game
 int MCIVideo::is_playing() {
-    return static_cast<int>(state_flags_ & 1U);
+    return state_flags_ & 1U;
 }
 
 

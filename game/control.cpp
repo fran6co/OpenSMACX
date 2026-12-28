@@ -2222,7 +2222,7 @@ void __cdecl do_fungal_towers() {
         synch_bit(x, y, 7);
         draw_tile(x, y, 2);
 
-        Vehs[vehicle_id].morale = static_cast<unsigned char>(morale_alien(vehicle_id, 0));
+        Vehs[vehicle_id].morale = morale_alien(vehicle_id, 0);
         spot_all(vehicle_id, 1);
     }
 }
@@ -2419,7 +2419,7 @@ void __cdecl set_time_controls() {
     }
 
     const int event_bonus = TimeControl[GameDataStateStorage.fields_.time_controls_selection_].event *
-        static_cast<int>(NetDaemonNet.latest_turn_word_);
+        NetDaemonNet.latest_turn_word_;
     if (active_factions != 0) {
         seconds = max(seconds, (weighted_base_count + eligible_vehicle_support) / active_factions + event_bonus);
     }
@@ -3065,10 +3065,10 @@ int __cdecl end_of_game(int check_victory) {
                 }
             } else if (((faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0 ||
                         (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_SOLO_MISSION) == 0) &&
-                       static_cast<int>(ScenarioSave.objectives_sudden_death_victory) >= 1 &&
+                       ScenarioSave.objectives_sudden_death_victory >= 1 &&
                        num_objectives(faction_id,
                            GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE) >=
-                           static_cast<int>(ScenarioSave.objectives_sudden_death_victory)) {
+                           ScenarioSave.objectives_sudden_death_victory) {
                 GameDataStateStorage.fields_.game_state_ |= EndgameRecorded;
                 EndgameExitReason = EndgameReason9;
                 if (selected_faction < 0 || faction_id == ConsoleGlobal.faction_id_) {
@@ -3130,8 +3130,7 @@ int __cdecl end_of_game(int check_victory) {
             if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
                 amovie_project("losealien");
             } else {
-                amovie_project(const_cast<char *>(
-                    Players[ConsoleGlobal.faction_id_].is_leader_female ? "losewoman" : "loseman"));
+                amovie_project(Players[ConsoleGlobal.faction_id_].is_leader_female ? "losewoman" : "loseman");
             }
         }
         break;
@@ -4132,7 +4131,7 @@ void __cdecl control_turn() {
 
                     if (SubInterfaceSlots[ActiveIfaceIdStorage] == 10) {
                         g_BattleWin.stop_timer();
-                        static_cast<SubInterface &>(g_BattleWin).release_iface_mode();
+                        g_BattleWin.release_iface_mode();
                     }
                     stop_timers();
                     TutWinBaseWindow.exit();
@@ -4156,7 +4155,7 @@ void __cdecl control_turn() {
                     frame = MainInterfaceGlobal.date_rect_;
                     MainInterfaceGlobal.Buffer::box_sprite(&frame, &BoxKinds[18]);
 
-                    MainInterfaceGlobal.update(static_cast<GraphicWin *>(0));
+                    MainInterfaceGlobal.update(0);
                     ConsoleInfoWin.set_timer_suppression(1);
                     ConsoleGlobal.cover_window_.fill(0);
                     ConsoleGlobal.cover_window_.Win::show(0);
@@ -4189,13 +4188,13 @@ void __cdecl control_turn() {
                             }
                         } else {
                             password_hash = checksum_password(ParseStrBuffer[0].str);
-                            if (password_hash != static_cast<unsigned int>(PlayersData[faction].extension_words_[PD_PASSWORD_HASH])) {
+                            if (password_hash != PlayersData[faction].extension_words_[PD_PASSWORD_HASH]) {
                                 if (PlayersData[faction].extension_words_[PD_PASSWORD_HASH] == 0) {
                                     if (X_pop_ask("VERIFYPASSWORD", 0x50, "",
-                                                  static_cast<int (__cdecl *)()>(0), 0x800000) != 0) {
+                                                  0, 0x800000) != 0) {
                                         again = 1;
                                     } else if (checksum_password(ParseStrBuffer[0].str) == password_hash) {
-                                        PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = static_cast<int>(password_hash);
+                                        PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = password_hash;
                                     } else {
                                         again = 1;
                                     }
@@ -4440,7 +4439,7 @@ int __cdecl net_upkeep_phase(int phase) {
                 says("UPKEEP");
                 say_num(phase);
                 NetMsgPrimary.pop(StringTemp, 0, 1,
-                                  static_cast<const char *>(0));
+                                  0);
                 sent_upkeep = 1;
             }
             time_base = timeGetTime();
@@ -4510,7 +4509,7 @@ void __cdecl net_upkeep() {
     if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
     ++NetUpkeepPhase;
     message_data(0x2305, 0,
-                 static_cast<int>(NetDaemonNet.network_message_count()),
+                 NetDaemonNet.network_message_count(),
                  0, 0, 0);
 
     if (NetDaemonNet.primary_state_.trailing_words_[8] != 0) {
@@ -4550,10 +4549,10 @@ void __cdecl net_upkeep() {
                     log_say("Upkeep Advance", Players[faction].name_leader,
                             faction, PlayersData[faction].earned_techs_saved, 0);
                     --PlayersData[faction].earned_techs_saved;
-                    tech_advance(static_cast<int>(faction));
+                    tech_advance(faction);
                     if ((bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
                         flags |= (faction ==
-                                  static_cast<unsigned int>(ConsoleGlobal.faction_id_))
+                                  ConsoleGlobal.faction_id_)
                             + 1u;
                     }
                 }
@@ -4562,15 +4561,15 @@ void __cdecl net_upkeep() {
 // RECOVERY_LITERAL: v1 0x0068BC0C 0x0068BC19 $SG69765 0x005290A0
                     log_say("Set Research", faction, 0, 0);
                     PlayersData[faction].tech_id_researching =
-                        tech_selection(static_cast<int>(faction));
+                        tech_selection(faction);
                     if ((bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
                         flags |= (faction ==
-                                  static_cast<unsigned int>(ConsoleGlobal.faction_id_))
+                                  ConsoleGlobal.faction_id_)
                             + 1u;
                     }
                 }
                 if ((PlayersData[faction].flags & 2u) != 0) {
-                    consider_designs(static_cast<int>(faction));
+                    consider_designs(faction);
                 }
                 PlayersData[faction].flags &= ~2u;
             }
@@ -4605,7 +4604,7 @@ void __cdecl net_upkeep() {
                 if ((VehPrototypes[i].obsolete_factions & faction_bit) == 0 &&
                     static_cast<short>(proto_flags & 0x100u) != 0) {
                     flags = 1;
-                    VehPrototypes[i].flags = static_cast<unsigned short>(proto_flags & 0xFEFFu);
+                    VehPrototypes[i].flags = proto_flags & 0xFEFFu;
                     if (faction == ConsoleGlobal.faction_id_ &&
                         (GameDataStateStorage.fields_.game_more_preferences_ & 0x100000u) != 0) {
                         upgrade_prototypes(ConsoleGlobal.faction_id_,
@@ -4899,7 +4898,7 @@ void __cdecl net_end_of_turn() {
 
 // RECOVERY_LITERAL: v1 0x0068BD9C 0x0068BDB8 $SG69940 0x00529F30
     log_say("Entering 'end of turn' loop",
-            static_cast<int>(NetDaemonNet.factions_waiting_mask()),
+            NetDaemonNet.factions_waiting_mask(),
             NetDaemonNet.turn_done_mask_,
             GameDataStateStorage.fields_.game_state_ & 2u);
     SoundFX.play(0x22);
@@ -4937,7 +4936,7 @@ void __cdecl net_end_of_turn() {
                 break;
             }
             if (sent_finishing == 0 &&
-                static_cast<DWORD>(timeGetTime() - start_time) > 0x3E8) {
+                (timeGetTime() - start_time) > 0x3E8) {
 // RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG69957 0x00529F30
                 NetMsgPrimary.pop("FINISHINGTURN", 0, 0, NULL);
                 sent_finishing = 1;
@@ -4953,7 +4952,7 @@ void __cdecl net_end_of_turn() {
         if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
 // RECOVERY_LITERAL: v1 0x0068BDC8 0x0068BDD9 $SG69962 0x00529F30
             log_say("Ready to proceed",
-                    static_cast<int>(NetDaemonNet.factions_waiting_mask()),
+                    NetDaemonNet.factions_waiting_mask(),
                     GameDataStateStorage.fields_.lock_masks_.human_mask_, 0);
         } else {
             goto wait_for_players;
@@ -5102,7 +5101,7 @@ void __cdecl net_control_turn() {
         }
 
         set_time_controls();
-        NetDaemonWaitTicks = static_cast<int>(GameDataStateStorage.fields_.turn_control_duration_milliseconds_);
+        NetDaemonWaitTicks = GameDataStateStorage.fields_.turn_control_duration_milliseconds_;
         ConsoleControlTurnActive = 0;
         NetDaemonNet.primary_state_.trailing_words_[4] = 0;
         GameDataStateStorage.fields_.game_state_ &= 0xFFFFF7FFu;
@@ -5156,7 +5155,7 @@ void __cdecl net_control_turn() {
                         goto turn_skipped;
                     }
                     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
-                        NetDaemonWaitTicks = static_cast<int>(GameDataStateStorage.fields_.turn_control_duration_milliseconds_);
+                        NetDaemonWaitTicks = GameDataStateStorage.fields_.turn_control_duration_milliseconds_;
                         GameDataStateStorage.fields_.game_state_ &= 0xFFFFF7FFu;
                         NetLocalTurnDone = 0;
                         NetDaemonNet.factions_waiting_mask() &= ~(1u << ConsoleGlobal.faction_id_);
@@ -5325,7 +5324,7 @@ void __cdecl control_game() {
             ExitTurnLoop = 0;
             IsMultiplayerNet = 0;
             lobby_status = NetDaemonNet.Net::check_for_lobby(CommandLineText,
-                                                              const_cast<_GUID *>(&LobbyAppGuid), 3, 9);
+                                                              &LobbyAppGuid, 3, 9);
             
             if (lobby_status == 0) {
                 // Holding Shift skips the lobby's "is the intro complete" registry

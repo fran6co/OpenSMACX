@@ -385,7 +385,7 @@ void Buffer::close() {
             }
         } else if ((init_flags_ & 4U) == 0) {
             if (previous_bitmap_ != 0) {
-                SelectObject(hdc_, reinterpret_cast<HGDIOBJ>(previous_bitmap_));
+                SelectObject(hdc_, previous_bitmap_);
                 previous_bitmap_ = NULL;
             }
             DeleteDC(hdc_);
@@ -3153,7 +3153,7 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
         unsigned int requested = write_font_slot_;
         bounds_height = 0;
         font_slot = fonts_[requested] != 0 ? requested : 0;
-        color_slot = text_parameters_[0][requested] != static_cast<unsigned int>(-1) ? requested : 0;
+        color_slot = text_parameters_[0][requested] != -1 ? requested : 0;
         if (fonts_[0] != 0 && fonts_[0]->height_ > 0) bounds_height = fonts_[0]->height_;
         if (fonts_[1] != 0 && fonts_[1]->height_ > bounds_height) bounds_height = fonts_[1]->height_;
         if (fonts_[2] != 0 && fonts_[2]->height_ > bounds_height) bounds_height = fonts_[2]->height_;
@@ -3162,10 +3162,10 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
     SelectObject(hdc2_, fonts_[font_slot]->font_obj_);
     // Native005DBE61 reloads EDI from the selected color slot. Both shadow
     // banks and the non-special foreground use that slot, not always bank0.
-    if (text_parameters_[1][color_slot] != static_cast<unsigned int>(-1)) {
+    if (text_parameters_[1][color_slot] != -1) {
         BUFFER_SET_TEXT_COLOR(text_parameters_[1][color_slot]);
-        TextOutA(hdc2_, static_cast<int>(text_parameters_[2][color_slot]) + x,
-                   static_cast<int>(text_parameters_[3][color_slot]) + y, text, length);
+        TextOutA(hdc2_, text_parameters_[2][color_slot] + x,
+                   text_parameters_[3][color_slot] + y, text, length);
     }
     int remaining = length;
     int second_bounds = 0;
@@ -3179,14 +3179,14 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
 
     char *cursor = text;
     for (;;) {
-        int special = static_cast<int>(field_528_);
+        int special = field_528_;
         if (special >= 0) {
-            field_528_ = static_cast<unsigned int>(-1);
+            field_528_ = -1;
             second_bounds = 1;
         } else {
             char *delimiter = strchr(cursor, '~');
             int segment_length = delimiter != 0
-                ? static_cast<int>(delimiter - cursor) : remaining;
+                ? delimiter - cursor : remaining;
             BUFFER_SET_TEXT_COLOR(text_parameters_[0][color_slot]);
             TextOutA(hdc2_, x, y, cursor, segment_length);
             if (delimiter == 0) {
@@ -3202,7 +3202,7 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
         char *delimiter = strchr(cursor, '~');
         int segment_length;
         if (delimiter != 0) {
-            segment_length = static_cast<int>(delimiter - cursor);
+            segment_length = delimiter - cursor;
         } else {
             segment_length = remaining;
             field_528_ = special;
@@ -3463,7 +3463,7 @@ char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
             }
             if (fonts_[field_514_]) {
                 found = fonts_[field_514_]->find_line_break_l(
-                    segment, line_width, static_cast<int>(cursor - segment));
+                    segment, line_width, cursor - segment);
                 if (found != 0) {
                     markup_pending_ = 0;
                     if (found[-1] == ' ' || found == segment) {
@@ -3473,7 +3473,7 @@ char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
                 }
             } else {
                 found = fonts_[0]->find_line_break_l(
-                    segment, line_width, static_cast<int>(cursor - segment));
+                    segment, line_width, cursor - segment);
                 if (found != 0) {
                     markup_pending_ = 0;
                     if (found[-1] == ' ' || found == segment) {
@@ -3494,7 +3494,7 @@ char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
                 char *const close = strchr(cursor, '>');
                 next_slot = 0;
                 if (close) {
-                    max_length -= static_cast<int>(close - cursor) + 1;
+                    max_length -= (close - cursor) + 1;
                     segment = close + 1;
                 }
                 markup_pending_ = next_slot;
@@ -3504,7 +3504,7 @@ char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
         }
         if (fonts_[field_514_]) {
             found = fonts_[field_514_]->find_line_break_l(
-                segment, line_width, static_cast<int>(cursor - segment));
+                segment, line_width, cursor - segment);
             if (found != 0) {
                 markup_pending_ = 0;
                 if (found[-1] == ' ' || found == segment) {
@@ -3514,7 +3514,7 @@ char *Buffer::find_line_break_l(char * text, int * line_width, int max_length) {
             }
         } else {
             found = fonts_[0]->find_line_break_l(
-                segment, line_width, static_cast<int>(cursor - segment));
+                segment, line_width, cursor - segment);
             if (found != 0) {
                 markup_pending_ = 0;
                 if (found[-1] == ' ' || found == segment) {
@@ -3576,7 +3576,7 @@ int Buffer::text_width(LPSTR text) {
     if (!text) {
         return 0;
     }
-    return text_width(text, static_cast<int>(strlen(text)));
+    return text_width(text, strlen(text));
 }
 
 /*
@@ -3760,7 +3760,7 @@ int Buffer::text_width(LPSTR text, int len) {
             LPSTR const close = strchr(cursor, '>');
             next_slot = 0;
             if (close) {
-                len -= static_cast<int>(close - cursor) + 1;
+                len -= (close - cursor) + 1;
                 segment = close + 1;
             }
             markup_pending_ = next_slot;
@@ -4532,7 +4532,7 @@ int Buffer::wrap(char * text, RECT * bounds) {
             nextStr = find_line_break(str, width);
             if (nextStr != 0) {
                 BufferWriteWrapEndpoint =
-                    write_l(str, x, y, static_cast<int>(nextStr - str));
+                    write_l(str, x, y, nextStr - str);
             } else {
                 BufferWriteWrapEndpoint = write_l(str, x, y);
             }
@@ -4581,7 +4581,7 @@ int Buffer::wrap(char *text, int x, int y, int width) {
         nextStr = find_line_break(str, width);
         if (nextStr != 0) {
             BufferWriteWrapEndpoint =
-                write_l(str, x, y, static_cast<int>(nextStr - str));
+                write_l(str, x, y, nextStr - str);
         } else {
             BufferWriteWrapEndpoint = write_l(str, x, y);
         }
@@ -4726,13 +4726,13 @@ int Buffer::wrap_cent(char * text, RECT * rect) {
         } else {
             Buffer::str_height_ = 0;
             unsigned int fullLen = strlen(str);
-            nextStr = find_line_break_l(str, &lineWidth, static_cast<int>(fullLen));
+            nextStr = find_line_break_l(str, &lineWidth, fullLen);
             if (nextStr != 0) {
                 write_cent_l(str, left, yPos, width,
-                             static_cast<int>(nextStr - str));
+                             nextStr - str);
             } else {
                 write_cent_l(str, left, yPos, width,
-                             static_cast<int>(strlen(str)));
+                             strlen(str));
             }
         }
         field_18_ = field_18_ + 1;
@@ -4782,13 +4782,13 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
             Buffer::str_height_ = 0;
             unsigned int length = strlen(text);
             next = find_line_break_l(text, &y_coord,
-                                     static_cast<int>(length));
+                                     length);
             if (next != 0) {
                 write_right_l(text, x_coord, current_y,
-                              static_cast<int>(next - text));
+                              next - text);
             } else {
                 write_right_l(text, x_coord, current_y,
-                              static_cast<int>(strlen(text)));
+                              strlen(text));
             }
         }
         field_18_ = field_18_ + 1;
@@ -4949,7 +4949,7 @@ int Buffer::wrap_height_flying(char *text) {
         return Buffer::flying_y_;
     }
     while (line != 0) {
-        int length = static_cast<int>(strlen(line));
+        int length = strlen(line);
         int remaining = Buffer::flying_width_ - Buffer::str_height_;
         char *next = find_line_break_l(line, &remaining, length);
         if (next == 0) {
@@ -5105,7 +5105,7 @@ int Buffer::wrap_flying(char *text) {
         }
         char *next;
         if (Buffer::str_height_ < Buffer::flying_width_) {
-            int length = static_cast<int>(strlen(line));
+            int length = strlen(line);
             int avail = Buffer::flying_width_ - Buffer::str_height_;
             next = find_line_break_l(line, &avail, length);
         } else {
@@ -5840,13 +5840,13 @@ int Buffer::write_pcx(char *filename) {
         header.x_min = 0;
         header.y_min = 0;
         const int last_x = pixel_width() - 1;
-        header.x_max = static_cast<short>(last_x);
-        header.y_max = -1 - static_cast<short>(dib_.bmiHeader.biHeight);
+        header.x_max = last_x;
+        header.y_max = -1 - dib_.bmiHeader.biHeight;
         header.h_res = 0;
         header.v_res = 0;
         header.reserved_40 = 0;
         header.planes = 1;
-        header.bytes_per_line = static_cast<short>(stride_);
+        header.bytes_per_line = stride_;
         header.palette_type = 0;
         header.screen_width = 0;
         header.screen_height = 0;
@@ -5871,10 +5871,10 @@ int Buffer::write_pcx(char *filename) {
                 // Mac witness (write_pcx__6BufferFPc +0x284): three arms, the
                 // escaped pair written out in both the run and the high-value arm.
                 if (count > 1) {
-                    *view++ = static_cast<unsigned char>(count | 0xc0);
+                    *view++ = count | 0xc0;
                     *view++ = value;
                 } else if (value >= 0x40) {
-                    *view++ = static_cast<unsigned char>(count | 0xc0);
+                    *view++ = count | 0xc0;
                     *view++ = value;
                 } else {
                     *view++ = value;
@@ -5949,7 +5949,7 @@ int Buffer::write_bmp(char *filename) {
     BITMAPINFOHEADER info_header;
     // RECOVERY_LITERAL: v1 0x00696CF8 0x00696CFB $SG49657 0x005DF910
     file_header.bfType = *reinterpret_cast<const WORD *>("BM");
-    file_header.bfSize = static_cast<DWORD>(0x436 - stride_ * dib_.bmiHeader.biHeight);
+    file_header.bfSize = 0x436 - stride_ * dib_.bmiHeader.biHeight;
     file_header.bfOffBits = 0x436;
     file_header.bfReserved1 = 0;
     file_header.bfReserved2 = 0;
@@ -7506,7 +7506,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                 goto done;
             }
             pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
-            *pixel = static_cast<unsigned char>(color);
+            *pixel = color;
             if (x2 >= clip.right) {
                 x2 = clip.right - 1;
             }
@@ -7522,7 +7522,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                 }
                 ++pixel;
                 ++x1;
-                *pixel = static_cast<unsigned char>(color);
+                *pixel = color;
             }
         } else {
             error = 2 * dx - dy;
@@ -7541,7 +7541,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                 goto done;
             }
             pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
-            *pixel = static_cast<unsigned char>(color);
+            *pixel = color;
             if (y2 >= clip.bottom) {
                 y2 = clip.bottom - 1;
             }
@@ -7557,7 +7557,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                 }
                 ++y1;
                 pixel += stride_;
-                *pixel = static_cast<unsigned char>(color);
+                *pixel = color;
             }
         }
     } else {
@@ -7582,7 +7582,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                 goto done;
             }
             pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
-            *pixel = static_cast<unsigned char>(color);
+            *pixel = color;
             if (x2 >= clip.right) {
                 x2 = clip.right - 1;
             }
@@ -7598,7 +7598,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                 }
                 ++x1;
                 ++pixel;
-                *pixel = static_cast<unsigned char>(color);
+                *pixel = color;
             }
         } else {
             error = 2 * dx - dy;
@@ -7617,7 +7617,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                 goto done;
             }
             pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y1 + x1;
-            *pixel = static_cast<unsigned char>(color);
+            *pixel = color;
             if (y2 < clip.top) {
                 y2 = clip.top;
             }
@@ -7638,7 +7638,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                 }
                 --y1;
                 pixel -= stride_;
-                *pixel = static_cast<unsigned char>(color);
+                *pixel = color;
             }
         }
     }
@@ -8091,7 +8091,7 @@ int Buffer::put_pixel(int pixel_x, int pixel_y, int color) {
         unsigned char *pixel = static_cast<unsigned char *>(locked_bits_)
             + stride_ * pixel_y + pixel_x;
         if (pixel != NULL) {
-            *pixel = static_cast<unsigned char>(color);
+            *pixel = color;
         }
     }
     free_data(1);

@@ -174,15 +174,15 @@ void ImageButton::on_redraw() {
     sync_to_palette(PaletteActive);
     RECT *const working = buffer_working_rect();
     RECT rectangle = *working;
-    fill(static_cast<int>(color_));
+    fill(color_);
 
     int bevel_count = 0;
     if (frame_color_ != 0xFFFFFFFFU) {
-        box(&rectangle, static_cast<int>(frame_color_), static_cast<int>(frame_color_));
+        box(&rectangle, frame_color_, frame_color_);
         expand_rect(&rectangle, -1, -1);
         if (is_dialog_focus() != 0) {
-            box(&rectangle, static_cast<int>(frame_color_),
-                static_cast<int>(frame_color_));
+            box(&rectangle, frame_color_,
+                frame_color_);
             expand_rect(&rectangle, -1, -1);
             bevel_count = 1;
         }
@@ -202,8 +202,8 @@ void ImageButton::on_redraw() {
 
     if (is_pressed_ == 0) {
         while (bevel_count < bevel_thickness_) {
-            box(&rectangle, static_cast<int>(bevel_upper_),
-                static_cast<int>(bevel_lower_));
+            box(&rectangle, bevel_upper_,
+                bevel_lower_);
             expand_rect(&rectangle, -1, -1);
             ++bevel_count;
         }
@@ -218,8 +218,8 @@ void ImageButton::on_redraw() {
         }
     } else {
         while (bevel_count < bevel_thickness_) {
-            box(&rectangle, static_cast<int>(bevel_lower_),
-                static_cast<int>(bevel_upper_));
+            box(&rectangle, bevel_lower_,
+                bevel_upper_);
             expand_rect(&rectangle, -1, -1);
             ++bevel_count;
         }

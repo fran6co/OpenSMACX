@@ -92,7 +92,7 @@ void __cdecl message_veh(int opcode, int payload_10, int payload_14,
 void __cdecl message_base(int opcode, int payload_10, char *text, int target) {
     MessageBaseTextRecord message;
 
-    message.opcode_ = static_cast<short>(opcode);
+    message.opcode_ = opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.time_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -287,7 +287,7 @@ void __cdecl message_chat(int opcode, int target, char *text) {
         char text_[0x100];
     } message;
 
-    message.opcode_ = static_cast<short>(opcode);
+    message.opcode_ = opcode;
     message.faction_ = ConsoleGlobal.faction_id_;
     message.time_ = timeGetTime();
     message.turn_ = NetDaemonNet.deletion_list_.sequence_bits();

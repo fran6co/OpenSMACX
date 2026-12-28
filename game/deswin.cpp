@@ -2989,8 +2989,8 @@ void DesignWin::check_abil() {
             || !abil_cond(ability_id, protoChassisType_,
                           protoWeaponType_,
                           protoArmorType_)
-            || (bit_count(static_cast<int>(protoAbilityFlags_)) > 1
-                && (bit_count(static_cast<int>(protoAbilityFlags_)) != 2
+            || (bit_count(protoAbilityFlags_) > 1
+                && (bit_count(protoAbilityFlags_) != 2
                     || !has_tech(Rules.tech_two_spec_abilities,
                                  factionID_)))) {
             protoAbilityFlags_ &= ~bit;
@@ -3027,8 +3027,8 @@ void DesignWin::suggest_abil(int ability) {
                    protoArmorType_)) {
         return;
     }
-    if (bit_count(static_cast<int>(protoAbilityFlags_)) > 1) return;
-    if (bit_count(static_cast<int>(protoAbilityFlags_)) != 0
+    if (bit_count(protoAbilityFlags_) > 1) return;
+    if (bit_count(protoAbilityFlags_) != 0
         && !has_tech(Rules.tech_two_spec_abilities,
                      factionID_)) {
         return;
@@ -3042,7 +3042,7 @@ void DesignWin::suggest_abil(int ability) {
             return;
         }
     }
-    protoAbilityFlags_ |= static_cast<unsigned int>(ability);
+    protoAbilityFlags_ |= ability;
     for (int slot = 0; slot < 2; ++slot) {
         protoAbilityIDs_[slot] = -1;
     }
@@ -3070,8 +3070,8 @@ void DesignWin::suggest_abil(int ability) {
 
 
 void DesignWin::delete_abil(int ability) {
-    if ((static_cast<unsigned int>(ability) & protoAbilityFlags_) != 0) {
-        protoAbilityFlags_ &= ~static_cast<unsigned int>(ability);
+    if ((ability & protoAbilityFlags_) != 0) {
+        protoAbilityFlags_ &= ~ability;
         int *ability_ids = protoAbilityIDs_;
         for (int reset = 0; reset < 2; ++reset) ability_ids[reset] = -1;
         int i = 0;
@@ -3784,7 +3784,7 @@ void DesignWin::close() {
     protoReactorType_ = 1;
     field_14210_ = 0;
     mineralCostFactor_ = 0;
-    hover_spot_ = static_cast<unsigned int>(-1);
+    hover_spot_ = -1;
     clear(prototype_name_);
     font1_.close();
     font2_.close();
@@ -3885,12 +3885,12 @@ int DesignWin::init() {
     const int frame_height = 0x258 - MainInterfaceGlobal.field_D7C_;
     buffer_.load_pcx("deswin.pcx", 0, 0x0A, 0xEC);
     GraphicWin::init(0, 0, buffer_.pixel_width(), frame_height, 0x01000000,
-                     static_cast<Win *>(static_cast<GraphicWin *>(&ConsoleGlobal)));
+                     static_cast<GraphicWin *>(&ConsoleGlobal));
     move((Win::screen_width_ - pixel_width() + 0x20) / 2,
          -pixel_height() - MainInterfaceGlobal.field_D7C_ + Win::screen_height_);
     // The source pointer is the null-checked Buffer view of this; the extent
     // is read through this directly ([esi+0x4C4]/[esi+0x4C8]).
-    buffer_.copy(static_cast<Buffer *>(static_cast<GraphicWin *>(this)), 0, 0,
+    buffer_.copy(static_cast<GraphicWin *>(this), 0, 0,
                  pixel_width(), pixel_height());
 
     // Two columns of seven automatic-design buttons (ids 9..22).
@@ -3907,7 +3907,7 @@ int DesignWin::init() {
             CharUpperA(TextBufferGetPtr);
             flatButtons_[DesignGridButtonIndex + 9].init(
                 TextBufferGetPtr, DesignGridButtonIndex + 9, column_x, y,
-                grid_width, 0x15, static_cast<Win *>(&MainInterfaceGlobal), 0);
+                grid_width, 0x15, &MainInterfaceGlobal, 0);
             flatButtons_[DesignGridButtonIndex + 9].set_bubble_text(
                 label_text(0xCEC / 4));
             y += 0x17;
@@ -3956,7 +3956,7 @@ int DesignWin::init() {
     clear();
     say_label(0xE58 / 4);
     CharUpperA(StringTemp);
-    flatButtons_[1].init(StringTemp, 1, &apply_rect_, static_cast<Win *>(this), 0);
+    flatButtons_[1].init(StringTemp, 1, &apply_rect_, this, 0);
     flatButtons_[1].set_bubble_text(label_text(0xE7C / 4));
 
     clear();
@@ -3964,13 +3964,13 @@ int DesignWin::init() {
     CharUpperA(StringTemp);
     flatButtons_[2].init(StringTemp, 2, proto_rect_.left, proto_rect_.top,
         proto_rect_.right - proto_rect_.left,
-        proto_rect_.bottom - proto_rect_.top, static_cast<Win *>(this), 0);
+        proto_rect_.bottom - proto_rect_.top, this, 0);
     flatButtons_[2].set_bubble_text(label_text(0x1028 / 4));
 
     clear();
     say_label(0xE74 / 4);
     CharUpperA(StringTemp);
-    flatButtons_[0].init(StringTemp, 0, &retire_rect_, static_cast<Win *>(this), 0);
+    flatButtons_[0].init(StringTemp, 0, &retire_rect_, this, 0);
     flatButtons_[0].set_bubble_text(label_text(0xE78 / 4));
 
     clear();
@@ -3978,7 +3978,7 @@ int DesignWin::init() {
     CharUpperA(StringTemp);
     flatButtons_[3].init(StringTemp, 3, retire_all_rect_.left, retire_all_rect_.top,
         retire_all_rect_.right - retire_all_rect_.left,
-        retire_all_rect_.bottom - retire_all_rect_.top, static_cast<Win *>(this), 0);
+        retire_all_rect_.bottom - retire_all_rect_.top, this, 0);
     flatButtons_[3].set_bubble_text(label_text(0x1038 / 4));
 
     clear();
@@ -3991,7 +3991,7 @@ int DesignWin::init() {
             - lower_panel_rows_[lower_panel_obsolete].left,
         lower_panel_rows_[lower_panel_obsolete].bottom
             - lower_panel_rows_[lower_panel_obsolete].top,
-        static_cast<Win *>(this), 0);
+        this, 0);
     flatButtons_[6].set_bubble_text(label_text(0xC58 / 4));
 
     clear();
@@ -4004,7 +4004,7 @@ int DesignWin::init() {
             - lower_panel_rows_[lower_panel_upgrade].left,
         lower_panel_rows_[lower_panel_upgrade].bottom
             - lower_panel_rows_[lower_panel_upgrade].top,
-        static_cast<Win *>(this), 0);
+        this, 0);
     flatButtons_[7].set_bubble_text(label_text(0xC5C / 4));
 
     // Index select (and/neg/sbb) for the label, but a branch per bubble arm.
@@ -4021,7 +4021,7 @@ int DesignWin::init() {
             - lower_panel_rows_[lower_panel_cancel].left,
         lower_panel_rows_[lower_panel_cancel].bottom
             - lower_panel_rows_[lower_panel_cancel].top,
-        static_cast<Win *>(this), 0);
+        this, 0);
     flatButtons_[8].set_bubble_text((VehPrototypes[protoID_].flags & 0x80)
                                     ? label_text(0xC64 / 4)
                                     : label_text(0xC60 / 4));
@@ -4036,7 +4036,7 @@ int DesignWin::init() {
             - lower_panel_rows_[lower_panel_done].left,
         lower_panel_rows_[lower_panel_done].bottom
             - lower_panel_rows_[lower_panel_done].top,
-        static_cast<Win *>(this), 0);
+        this, 0);
     flatButtons_[4].set_bubble_text(label_text(0xC50 / 4));
 
     // Rename has its own label (0x0043CEBF..CF0), not Done's StringTemp.
@@ -4050,17 +4050,17 @@ int DesignWin::init() {
             - lower_panel_rows_[lower_panel_rename].left,
         lower_panel_rows_[lower_panel_rename].bottom
             - lower_panel_rows_[lower_panel_rename].top,
-        static_cast<Win *>(this), 0);
+        this, 0);
     flatButtons_[5].set_bubble_text(label_text(0xC54 / 4));
 
     flatButtons_[23].init("", 0x17, stack_button_rect_.left,
         stack_button_rect_.top, stack_button_rect_.right - stack_button_rect_.left,
         stack_button_rect_.bottom - stack_button_rect_.top,
-        static_cast<Win *>(&MainInterfaceGlobal), 0);
+        &MainInterfaceGlobal, 0);
     flatButtons_[24].init("", 0x18, adjacent_button_rect_.left,
         adjacent_button_rect_.top, adjacent_button_rect_.right - adjacent_button_rect_.left,
         adjacent_button_rect_.bottom - adjacent_button_rect_.top,
-        static_cast<Win *>(&MainInterfaceGlobal), 0);
+        &MainInterfaceGlobal, 0);
 
     for (i = 0; i < 25; ++i) {
         flatButtons_[i].hide();
@@ -4157,7 +4157,7 @@ void DesignWin::hide() {
 // slide and show the window - or close it all back down.
 void DesignWin::on_status(int mode) {
     if (mode != 0) {
-        static_cast<GraphicWin *>(this)->on_redraw();
+        this->on_redraw();
         FlatButton *button = flatButtons_;
         int count = 0x19;
         do {
@@ -4557,7 +4557,7 @@ void DesignWin::draw_stack() {
         if (proto_id == protoID_) {
             selector = 2;
         } else {
-            selector = proto_id == static_cast<int>(hover_spot_);
+            selector = proto_id == hover_spot_;
         }
         MainInterfaceGlobal.Buffer::box_sprite(&rc, &BoxKinds[selector]);
         spot1_.add(proto_id, 0, rc.left, rc.top, rc.right - rc.left,
@@ -4686,7 +4686,7 @@ void DesignWin::draw_flash() {
     store_preview();
 
     // The scratch row stands for the selected prototype while it is unchanged.
-    int shown = static_cast<int>(hover_spot_);
+    int shown = hover_spot_;
     if (shown == 0x3F && matches_prototype(protoID_)) {
         shown = protoID_;
     }
@@ -4739,7 +4739,7 @@ void DesignWin::draw_flash() {
                                protoChassisType_,
                                protoWeaponType_,
                                protoArmorType_,
-                               static_cast<int>(protoAbilityFlags_),
+                               protoAbilityFlags_,
                                protoReactorType_);
                     says(proto_name);
                 }
@@ -5008,8 +5008,7 @@ int DesignWin::exec(int faction_id, int prototype_id) {
     faction_id = ABS(faction_id);
     factionID_ = faction_id;
     enemy_capabilities(faction_id);
-    mineralCostFactor_ = static_cast<unsigned int>(
-        cost_factor(factionID_, 1, -1));
+    mineralCostFactor_ = cost_factor(factionID_, 1, -1);
     for (int clear = 0; clear < 2; ++clear) {
         protoAbilityIDs_[clear] = -1;
     }
@@ -5063,7 +5062,7 @@ int DesignWin::exec(int faction_id, int prototype_id) {
             TutorialWindow.des_rect(&TutWinDesWindow.vehicle_panel_rect_, &x, &y);
             MapWin *const map = MapWinTable[0];
             GraphicWin *const owner = map == 0
-                ? 0 : static_cast<GraphicWin *>(map);
+                ? 0 : map;
             TutorialWindow.tut_win(owner, "DESWIN", x, y, 0, 1, -1, -1);
         }
         if (!interactive_run) {
@@ -5081,7 +5080,7 @@ int DesignWin::exec(int faction_id, int prototype_id) {
         }
     }
 
-    return static_cast<int>(design_result_);
+    return design_result_;
 }
 
 // Original interface table 0x0066B0F4 slot 1 targets this shared complete body.

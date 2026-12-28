@@ -222,8 +222,8 @@ void __cdecl crash_landing(int faction_id) {
     int tile_pixel_y;
     MapWinTable[0]->tile_to_pixel(tile_x, tile_y, &tile_pixel_x, &tile_pixel_y);
 
-    float x = static_cast<float>(MapWinTable[0]->pixel_width() - 0x15f);
-    float y = static_cast<float>(MapWinTable[0]->pixel_height() - 0x197);
+    float x = MapWinTable[0]->pixel_width() - 0x15f;
+    float y = MapWinTable[0]->pixel_height() - 0x197;
     float target_x;
     float target_y;
     float x_step;
@@ -233,17 +233,13 @@ void __cdecl crash_landing(int faction_id) {
     // at the fmul.
     if (fungus) {
         x = 0.0f;
-        target_x = static_cast<float>(
-            MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8);
-        target_y = static_cast<float>(
-            MapWinTable[0]->tile_pixel_height() / 2 + tile_pixel_y - 0xc0);
+        target_x = MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8;
+        target_y = MapWinTable[0]->tile_pixel_height() / 2 + tile_pixel_y - 0xc0;
         x_step = (target_x - x) * (1.0f / 30.0f);
         y_step = (target_y - y) * (1.0f / 30.0f);
     } else {
-        target_x = static_cast<float>(
-            MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8);
-        target_y = static_cast<float>(
-            MapWinTable[0]->tile_pixel_height() / 2 + tile_pixel_y - 0xc0);
+        target_x = MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8;
+        target_y = MapWinTable[0]->tile_pixel_height() / 2 + tile_pixel_y - 0xc0;
         x_step = (target_x - x) * (1.0f / 30.0f);
         y_step = (target_y - y) * (1.0f / 30.0f);
     }
@@ -252,8 +248,8 @@ void __cdecl crash_landing(int faction_id) {
     RECT previous_rect;
     // The image converts y first (0x5AE62C) but stores the top after the
     // left (0x5AE63B, 0x5AE63E): the top is a named value.
-    const int top = static_cast<int>(y);
-    previous_rect.left = static_cast<int>(x);
+    const int top = y;
+    previous_rect.left = x;
     previous_rect.top = top;
     previous_rect.right = previous_rect.left + 0x15f;
     previous_rect.bottom = previous_rect.top + 0x197;
@@ -265,25 +261,25 @@ void __cdecl crash_landing(int faction_id) {
         captured_screen.copy(MapWinTable[0], &previous_rect);
 
         if (fungus) {
-            x = x_step - static_cast<float>(frame / 2) + x + 7.0f;
+            x = x_step - (frame / 2) + x + 7.0f;
         } else {
-            x = static_cast<float>(frame / 2) + x_step - 7.0f + x;
+            x = (frame / 2) + x_step - 7.0f + x;
         }
-        y = static_cast<float>(frame) + y_step - 15.0f + y;
+        y = frame + y_step - 15.0f + y;
 
         pod_animation.decode_stored_frame();
         smoke_animation.decode_stored_frame();
 
-        pod_frame.draw(MapWinTable[0], 9, static_cast<int>(x), static_cast<int>(y), 1, 1);
+        pod_frame.draw(MapWinTable[0], 9, x, y, 1, 1);
         if (!fungus) {
             smoke_frame.draw_multi_table_dest(
-                MapWinTable[0], 0xff, static_cast<int>(x), static_cast<int>(y), 1, 1,
+                MapWinTable[0], 0xff, x, y, 1, 1,
                 ExplosionRemaps[12]);
         }
 
         RECT frame_rect;
-        frame_rect.left = static_cast<int>(x);
-        frame_rect.top = static_cast<int>(y);
+        frame_rect.left = x;
+        frame_rect.top = y;
         frame_rect.right = frame_rect.left + 0x15f;
         frame_rect.bottom = frame_rect.top + 0x197;
         UnionRect(&previous_rect, &frame_rect, &previous_rect);
@@ -414,7 +410,7 @@ void __cdecl time_warp() {
         if (!is_alive(faction_id)) continue;
         base_id = base_find(0, 0, faction_id);
         if (base_id < 0) continue;
-        Bases[base_id].population_size = static_cast<signed char>(initial_population);
+        Bases[base_id].population_size = initial_population;
         if (Players[faction_id].rule_talent) ++Bases[base_id].population_size;
         if (Players[faction_id].rule_drone || Players[faction_id].rule_population)
             --Bases[base_id].population_size;
@@ -607,7 +603,7 @@ void __cdecl time_warp() {
                 // start base's home [ebp-0xC] (slotpack: one symbol, 28 -> 7 rows).
                 base_id = base_init(faction_id, best_x, best_y);
                 Bases[base_id].population_size =
-                    static_cast<signed char>(expansion_count - round);
+                    expansion_count - round;
                 if (Bases[base_id].population_size > 2)
                     set_fac(FAC_RECREATION_COMMONS, base_id, 1);
                 if (Bases[base_id].population_size > 3)
@@ -1449,9 +1445,9 @@ search:
         unsigned int ranked_last = GameDataStateStorage.fields_.faction_rankings_[7];
         // The surviving top-ranked faction is its own variable (image home -0x10,
         // 0x5B232E/0x5B2374/0x5B2599), not the duplicate-name counter (-0xc).
-        int top_faction = faction == static_cast<int>(ranked_last)
-            ? static_cast<int>(GameDataStateStorage.fields_.faction_rankings_[6])
-            : static_cast<int>(ranked_last);
+        int top_faction = faction == ranked_last
+            ? GameDataStateStorage.fields_.faction_rankings_[6]
+            : ranked_last;
         int survivors = 0, partners = 0;
         for (int survivor = 1; survivor < 8; ++survivor) {
             if (!is_alive(survivor)) continue;

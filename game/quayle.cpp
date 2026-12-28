@@ -266,7 +266,7 @@ void QuayleWin::on_redraw() {
       }
       ListBox *list = &list_box_;
       list_box_.frame_thickness_ = 0;
-      list_box_.selected_fill_color_ = static_cast<unsigned int>(-1);
+      list_box_.selected_fill_color_ = -1;
       list_box_.set_selection_changed(1);
       list_box_.Dialog::frame_width_ = 0;
       list->ListBox::attach(this, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);

@@ -394,7 +394,7 @@ int __cdecl get_sound_version() {
     if (SoundDllModule == 0) {
         return 0;
     }
-    return static_cast<int>(reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->version());
+    return reinterpret_cast<SoundDllEntries *>(SoundDllProcs)->version();
 }
 
 // Ordinal 1 is the device-creation callback already typed by
@@ -1000,11 +1000,11 @@ Return Value: n/a
 Status: Complete
 */
 void Sound::set_delay(unsigned int delay) {
-    int value = static_cast<int>(delay);
+    int value = delay;
     delay_ = value;
     Sound *device = device_;
     if (device) {
-        device->set_delay(static_cast<unsigned int>(value));
+        device->set_delay(value);
     }
 }
 
@@ -1457,8 +1457,7 @@ int Wave::play() {
 
     int result = 0;
     if (group_slot_ < 0x10) {
-        if (static_cast<unsigned char>(
-                WaveOutput.is_group_disabled(group_slot_))) {
+        if (WaveOutput.is_group_disabled(group_slot_)) {
             return 0x14;
         }
         if (flags_54_ & 0x10) {
@@ -1466,11 +1465,11 @@ int Wave::play() {
         }
     }
     if (device_) {
-        result = static_cast<Wave *>(device_)->play();
+        result = device_->play();
     } else if (flags_54_ & 0x10) {
         Wave::load();
         if (device_) {
-            result = static_cast<Wave *>(device_)->play();
+            result = device_->play();
         }
     } else {
         result = 0x14;
@@ -1555,12 +1554,12 @@ void Wave::init(char *group_id, unsigned long flags) {
             const int created = soundx_create_sound(&device_, resolved, 1);
             if (!created) {
                 device_->set_attrib(
-                    static_cast<unsigned long>(get_attrib()));
+                    get_attrib());
                 attach();
             }
         }
         if (device_) {
-            static_cast<Wave *>(device_)->set_attrib(flags);
+            device_->set_attrib(flags);
         }
     }
     if (flags & 1) {
@@ -1669,7 +1668,7 @@ int Wave::is_playing() {
         // `cmp ecx, eax` / `jbe`: the length is compared unsigned, so a negative
         // stored length reads as a very long one rather than as already finished.
         if (start_time_ != 0 &&
-            static_cast<unsigned int>(ms_length_) > timeGetTime() - start_time_) {
+            ms_length_ > timeGetTime() - start_time_) {
             return 1;
         }
         return 0;
@@ -1762,7 +1761,7 @@ int Wave::dyna_load(char *fname) {
     }
     if (created == 0) {
         device_->set_attrib(
-            static_cast<unsigned long>(get_attrib()));
+            get_attrib());
         attach();
     }
     return created;
@@ -1821,7 +1820,7 @@ int Wave::load(const char *fname) {
     if (flags & 0x10) {
         attribs |= 0x80;
     }
-    static_cast<Wave *>(device_)->set_attrib(static_cast<unsigned long>(attribs));
+    device_->set_attrib(attribs);
     // The original calls Sound::load (0x004C6280) directly, not this
     // Wave overload. Qualification preserves the non-recursive base call.
     const int loaded = Sound::load(fname);
@@ -1829,9 +1828,9 @@ int Wave::load(const char *fname) {
         return loaded;
     }
     ms_length_ = static_cast<Wave *>(device_)->get_ms_length();
-    static_cast<Wave *>(device_)->set_volume(volume_);
+    device_->set_volume(volume_);
     static_cast<Wave *>(device_)->set_pitch(pitch_);
-    static_cast<Wave *>(device_)->set_pan(static_cast<int>(pan_8_));
+    device_->set_pan(pan_8_);
     return 0;
 }
 
@@ -1911,7 +1910,7 @@ int Wave::load() {
         if (flags & 0x20) {
             attribs |= 0x100;
         }
-        static_cast<Wave *>(device_)->set_attrib(static_cast<unsigned long>(attribs));
+        device_->set_attrib(attribs);
         // The original calls Sound::load (0x004C6280) directly. Virtual
         // dispatch here would recurse into Wave's filename overload.
         result = Sound::load(fname);
@@ -2010,7 +2009,7 @@ int Wave::reload() {
         if (is_looping()) {
             attribs |= 2;
         }
-        static_cast<Wave *>(device_)->set_attrib(static_cast<unsigned long>(attribs));
+        device_->set_attrib(attribs);
         result = static_cast<Wave *>(device_)->reload();
         // The image's every exit - the reload error, the already-loaded bit,
         // the loop-flag jump and this fall-through - merges into ONE tail.
@@ -2021,7 +2020,7 @@ int Wave::reload() {
                 flags_40_ |= 1;
                 attach();
                 if (loop_flag_30_) {
-                    static_cast<Wave *>(device_)->set_loop_state(1);
+                    device_->set_loop_state(1);
                 }
             }
         }
@@ -2063,11 +2062,11 @@ int Wave::unload() {
     if (device_) {
         // The original call is through provider slot 5; this uses the typed
         // Sound prefix and leaves emitted-call matching to native review.
-        result = static_cast<Wave *>(device_)->unload();
+        result = device_->unload();
     }
     // `mov al, byte ptr [esi+0x54]` at 0x004C6EB4: unload is the one place
     // that narrows the 0x54 dword, and only bit 1 is wanted.
-    const unsigned char flags = static_cast<unsigned char>(flags_54_);
+    const unsigned char flags = flags_54_;
     device_ = NULL;
     if (!(flags & 2)) {
         detach();
@@ -2162,7 +2161,7 @@ int Wave::set_attrib(unsigned long attrib) {
         flags_54_ |= 0x20;
     }
     if (device_) {
-        static_cast<Wave *>(device_)->set_attrib(attrib);
+        device_->set_attrib(attrib);
     }
     return 0;
 }
@@ -2189,7 +2188,7 @@ Status: Complete
 int Wave::get_attrib() {
     int result = 0;
     if (device_) {
-        result = static_cast<Wave *>(device_)->get_attrib();
+        result = device_->get_attrib();
     }
     if (loop_flag_30_) {
         result |= 2;
@@ -2278,7 +2277,7 @@ Status: Complete
 */
 int Wave::get_game_hwnd() {
     if (device_) {
-        return static_cast<Wave *>(device_)->get_game_hwnd();
+        return device_->get_game_hwnd();
     }
     return 0;
 }
@@ -2552,13 +2551,13 @@ void Wave::set_volume(int volume) {
         // 26/33 MISMATCH.
 // RECOVERY_LITERAL: v1 0x0066E530 0x0066E538 __real@8@3ff88102040810204000 0x004C7130
         const double reciprocal = 1.0 / 127.0;
-        double scaled = static_cast<double>(volume);
+        double scaled = volume;
         scaled *= reciprocal;
-        level = static_cast<int>(static_cast<__int64>(
-            scaled * static_cast<double>(WaveOutput.groups_[group_slot_].volume)));
+        level = static_cast<__int64>(
+            scaled * static_cast<double>(WaveOutput.groups_[group_slot_].volume));
     }
     if (device_) {
-        static_cast<Wave *>(device_)->set_volume(level);
+        device_->set_volume(level);
     }
 }
 
@@ -3789,10 +3788,10 @@ int Midi::unload() {
     int result = 0;
     if (device_ != NULL) {
         if (is_playing() == 0) {
-            static_cast<Midi *>(device_)->unload();
+            device_->unload();
             soundx_delete_sound(device_);
         } else {
-            result = static_cast<Midi *>(device_)->unload();
+            result = device_->unload();
         }
         device_ = NULL;
     }
@@ -4710,10 +4709,10 @@ int VoiceRx::init(unsigned long size, void *context, unsigned long flags) {
 // symbol    ?release@VoiceRx@@UAEHXZ
 int VoiceRx::release() {
     if (device_ != 0) {
-        if (static_cast<VoiceRx *>(device_)->is_playing() == 0) {
+        if (device_->is_playing() == 0) {
             soundx_delete_sound(device_);
         } else {
-            static_cast<VoiceRx *>(device_)->release();
+            device_->release();
         }
         device_ = 0;
     }
@@ -4764,7 +4763,7 @@ Status: Complete
 */
 int VoiceRx::stop() {
     if (device_ != 0) {
-        static_cast<VoiceRx *>(device_)->stop();
+        device_->stop();
     }
     return 0;
 }
@@ -4785,7 +4784,7 @@ Status: Complete
 */
 int VoiceRx::unload() {
     if (device_ != 0) {
-        return static_cast<VoiceRx *>(device_)->unload();
+        return device_->unload();
     }
     return 0x13;
 }
@@ -4923,7 +4922,7 @@ Return Value: 0, always
 */
 int VoiceTx::release() {
     if (device_ != 0) {
-        static_cast<VoiceTx *>(device_)->release();
+        device_->release();
     }
     return 0;
 }
@@ -4992,7 +4991,7 @@ int VoiceTx::stop() {
         flags_54_ &= ~1u;
         WaveOutput.enable();
         if (device_ != 0) {
-            return static_cast<VoiceTx *>(device_)->stop();
+            return device_->stop();
         }
     }
     return 0;

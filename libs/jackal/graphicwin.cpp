@@ -568,8 +568,8 @@ void GraphicWin::fill(int color) {
     Buffer *const surface = this;
     // The DIB's own dimensions: biHeight is stored negative (top-down), so
     // the vertical passes negate it back.
-    int width = static_cast<int>(pixel_width());
-    int height = static_cast<int>(dib_.bmiHeader.biHeight);
+    int width = pixel_width();
+    int height = dib_.bmiHeader.biHeight;
     parent->Buffer::copy(
         surface, origin_x, origin_y, 0, 0, width, -height);
     unsigned char *const table = GraphicWin::color_map_table_;
@@ -580,8 +580,8 @@ void GraphicWin::fill(int color) {
     // 0x005D5302 and 0x005D5308, so a blit that resized the surface is seen
     // by the remap. map_colors uses exclusive bounds, but the original caller
     // still subtracts one: its remap omits the final row and column.
-    width = static_cast<int>(pixel_width());
-    height = static_cast<int>(dib_.bmiHeader.biHeight);
+    width = pixel_width();
+    height = dib_.bmiHeader.biHeight;
     Buffer::map_colors(0, 0, width - 1, -1 - height, table);
     } else {
         Buffer::fill(color);
@@ -815,14 +815,14 @@ void GraphicWin::update(GraphicWin *) {
     int height = rect2_.bottom - rect2_.top;
     int width = rect2_.right - rect2_.left;
 
-    if (static_cast<Win *>(this)->is_visible()) {
+    if (this->is_visible()) {
         RECT rect;
         rect.left = 0;
         rect.top = 0;
         rect.right = width;
         rect.bottom = height;
-        static_cast<Win *>(this)->update_window(&rect);
-        static_cast<Win *>(this)->client_to_screen(&rect);
+        this->update_window(&rect);
+        this->client_to_screen(&rect);
         Win::flip(&rect);
     }
 }
@@ -928,7 +928,7 @@ void GraphicWin::redraw() {
     state &= 0xFFFFFFFEU;
     paint_state_ = state;
 
-    if (!static_cast<Win *>(this)->is_visible()) {
+    if (!this->is_visible()) {
         return;
     }
     // The surface RECT inside the Buffer subobject - the same field
@@ -936,7 +936,7 @@ void GraphicWin::redraw() {
     RECT area = rect2_;
     int x_offset = 0;
     int y_offset = 0;
-    static_cast<Win *>(this)->client_to_screen(&x_offset, &y_offset);
+    this->client_to_screen(&x_offset, &y_offset);
     area.left += x_offset;
     area.right += x_offset;
     area.top += y_offset;

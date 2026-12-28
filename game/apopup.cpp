@@ -525,7 +525,7 @@ int Popup::calculate_dimensions() {
         lc19 = 0, lc20 = 0, lc21 = 0, lc22 = 0, lc23 = 0, lc24 = 0, lc25 = 0, lc26 = 0, lc27 = 0,
         lc28 = 0;
     if (caller_sprite_ != NULL) {
-        if (external_window_ == static_cast<Win *>(&DiplomacyPopup)
+        if (external_window_ == &DiplomacyPopup
             && Win::screen_width_ == 800) {
             if (dialogs_.kind_ != 8 && dialogs_.get_num_items() > 5) {
                 caller_sprite_ = NULL;
@@ -562,7 +562,7 @@ int Popup::calculate_dimensions() {
     if (TurnRedrawPending != 0 || mode == 6) popup_flags_ |= 0x200000;
 
     // Tier i of the a/b colour slots takes the table's pair 2i, 2i+1.
-    if (external_window_ == static_cast<Win *>(&DiplomacyPopup)) {
+    if (external_window_ == &DiplomacyPopup) {
         for (int i = 0; i < 3; ++i) {
             (&string_color_a_)[i] = TextColourTable[182 + i * 2];
             (&string_color_b_)[i] = TextColourTable[183 + i * 2];
@@ -609,7 +609,7 @@ int Popup::calculate_dimensions() {
         default_margin_left_ = 0x21;
         default_margin_right_ = 0x43;
         default_margin_bottom_ = Win::screen_width_ == 800 ? 0x1E : 0x32;
-        fallback_parent_window_ = static_cast<Win *>(static_cast<GraphicWin *>(&ConsoleGlobal));
+        fallback_parent_window_ = static_cast<GraphicWin *>(&ConsoleGlobal);
     }
 
     default_button_gap_ = 9;
@@ -1057,7 +1057,7 @@ int Popup::on_dialog_item_back_draw(GraphicWin *canvas, int, int sprite_id, RECT
         return 0;
     }
 
-    Buffer *const buffer = static_cast<Buffer *>(canvas);
+    Buffer *const buffer = canvas;
     buffer->restore_clip();
 
     RECT local_rect = *bounds;
@@ -1074,7 +1074,7 @@ int Popup::on_dialog_item_back_draw(GraphicWin *canvas, int, int sprite_id, RECT
 
     buffer->box_sprite(&local_rect, &BoxKinds[27 + sprite_id]);
 
-    if (external_window_ == static_cast<Win *>(&DiplomacyPopup)) {
+    if (external_window_ == &DiplomacyPopup) {
         buffer->set_text_color(TextColourTable[192 - sprite_id * 2],
                                TextColourTable[193 - sprite_id * 2], 1, 1);
         return 1;

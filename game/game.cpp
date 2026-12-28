@@ -269,8 +269,8 @@ int __cdecl game_io(MapWin *record, FILE *file) {
             : encrypt_read(field, 4, 1, file);
     } else {
         result = GameDataWriteMode != 0
-            ? static_cast<int>(fwrite(field, 4, 1, file))
-            : static_cast<int>(fread(field, 4, 1, file));
+            ? fwrite(field, 4, 1, file)
+            : fread(field, 4, 1, file);
     }
     if (result == 0) return 1;
 
@@ -281,8 +281,8 @@ int __cdecl game_io(MapWin *record, FILE *file) {
             : encrypt_read(field, 4, 1, file);
     } else {
         result = GameDataWriteMode != 0
-            ? static_cast<int>(fwrite(field, 4, 1, file))
-            : static_cast<int>(fread(field, 4, 1, file));
+            ? fwrite(field, 4, 1, file)
+            : fread(field, 4, 1, file);
     }
     if (result == 0) return 1;
 
@@ -293,8 +293,8 @@ int __cdecl game_io(MapWin *record, FILE *file) {
             : encrypt_read(field, 4, 1, file);
     } else {
         result = GameDataWriteMode != 0
-            ? static_cast<int>(fwrite(field, 4, 1, file))
-            : static_cast<int>(fread(field, 4, 1, file));
+            ? fwrite(field, 4, 1, file)
+            : fread(field, 4, 1, file);
     }
     if (result == 0) return 1;
 
@@ -305,8 +305,8 @@ int __cdecl game_io(MapWin *record, FILE *file) {
             : encrypt_read(field, 4, 1, file);
     } else {
         result = GameDataWriteMode != 0
-            ? static_cast<int>(fwrite(field, 4, 1, file))
-            : static_cast<int>(fread(field, 4, 1, file));
+            ? fwrite(field, 4, 1, file)
+            : fread(field, 4, 1, file);
     }
     if (result == 0) return 1;
 
@@ -317,8 +317,8 @@ int __cdecl game_io(MapWin *record, FILE *file) {
             : encrypt_read(field, 4, 1, file);
     } else {
         result = GameDataWriteMode != 0
-            ? static_cast<int>(fwrite(field, 4, 1, file))
-            : static_cast<int>(fread(field, 4, 1, file));
+            ? fwrite(field, 4, 1, file)
+            : fread(field, 4, 1, file);
     }
     if (result == 0) return 1;
 
@@ -329,8 +329,8 @@ int __cdecl game_io(MapWin *record, FILE *file) {
             : encrypt_read(field, 4, 1, file);
     } else {
         result = GameDataWriteMode != 0
-            ? static_cast<int>(fwrite(field, 4, 1, file))
-            : static_cast<int>(fread(field, 4, 1, file));
+            ? fwrite(field, 4, 1, file)
+            : fread(field, 4, 1, file);
     }
     return result == 0;
 }
@@ -673,8 +673,8 @@ int __cdecl game_data(FILE *file, int write_mode) {
 
     if (GameDataStateStorage.fields_.save_daemon_state_word_ >= 4) {
         GameDataEncryptedMode =
-            static_cast<int>(GameDataStateStorage.fields_.game_state_
-                             & 0x10000000u);
+            GameDataStateStorage.fields_.game_state_
+                             & 0x10000000u;
         if (GameDataEncryptedMode != 0) {
             if (game_data_candidate_transfer(
                     file, &GameDataStateStorage, 0x398) == 0)
@@ -917,7 +917,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
         return 1;
     if (ReplayEventBytes != 0
         && game_data_candidate_transfer(file, ReplayEvents,
-                                        static_cast<unsigned int>(ReplayEventBytes)) == 0)
+                                        ReplayEventBytes) == 0)
         return 1;
     if (game_data_candidate_transfer(file, Continents, 0xE00) == 0)
         return 1;
@@ -961,7 +961,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
         if (vehicle_format >= 3) {
             if (game_data_candidate_transfer(
                     file, Vehs,
-                    static_cast<unsigned int>(GameDataStateStorage.fields_.vehicle_current_count_) * 0x34u) == 0)
+                    GameDataStateStorage.fields_.vehicle_current_count_ * 0x34u) == 0)
                 return 1;
         } else {
             GameDataLegacyVehRow *const old_rows =
@@ -969,7 +969,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                     mem_get(GameDataStateStorage.fields_.vehicle_current_count_ * 0x30));
             if (game_data_candidate_transfer(
                     file, old_rows,
-                    static_cast<unsigned int>(GameDataStateStorage.fields_.vehicle_current_count_) * 0x30u) == 0)
+                    GameDataStateStorage.fields_.vehicle_current_count_ * 0x30u) == 0)
                 return 1;
             for (int vehicle_id = 0; vehicle_id < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle_id) {
                 Vehs[vehicle_id].x = old_rows[vehicle_id].x;
@@ -1160,7 +1160,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                     if (fwrite(&string_id, 4, 1, file) == 0)
                         return 1;
                     strcpy(StringTemp, MessageWinDeferredBaseMessages[faction].current_text());
-                    string_length = static_cast<int>(strlen(StringTemp));
+                    string_length = strlen(StringTemp);
                     if (fwrite(&string_length, 4, 1, file) == 0)
                         return 1;
                     if (string_length != 0
@@ -1200,7 +1200,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                         if (fwrite(&string_id, 4, 1, file) == 0)
                             return 1;
                         strcpy(StringTemp, DiplomacyChatHistory[row][column].current_text());
-                        string_length = static_cast<int>(strlen(StringTemp));
+                        string_length = strlen(StringTemp);
                         if (fwrite(&string_length, 4, 1, file) == 0)
                             return 1;
                         if (string_length != 0
@@ -1341,7 +1341,7 @@ int __cdecl save_daemon(char *save_path) {
 
     DWORD save_tick = timeGetTime();
     if ((GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) != 0 && IsMultiplayerNet == 0) {
-        my_srand(static_cast<int>(save_tick));
+        my_srand(save_tick);
     }
 
     GameDataStateStorage.fields_.save_daemon_state_word_ = 0xC;
@@ -1524,7 +1524,7 @@ int __cdecl load_daemon(LPCSTR path, int linearize_contours) {
                 if (strstr(path, "multi") != 0 && IsMultiplayerNet == 0) {
                     ConsoleGlobal.cursor_active_ = 0;
                     GameDataStateStorage.fields_.game_state_ |= 0x10C0;
-                    const unsigned char state_low_byte = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
+                    const unsigned char state_low_byte = GameDataStateStorage.fields_.game_state_;
                     if ((state_low_byte & 0x80) != 0 && (state_low_byte & 0x40) != 0) {
                         MainInterfaceGlobal.flat_button_[2].show(0);
                     } else {
@@ -1670,7 +1670,7 @@ void __cdecl yearmotize(char *text) {
             (p == text || !isdigit(p[-1]))) {
             char buf[80];
             clear(buf);
-            const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
+            const int year = game_year(GameDataStateStorage.fields_.turn_current_num_);
             say_num(buf, year);
             p[0] = buf[0];
             p[1] = buf[1];
@@ -1923,8 +1923,7 @@ again:
         strcpy(name, extension);
     }
     file_box.set_def_name(name);
-    file_box.set_def_ext(const_cast<char *>(
-        mode != 0 ? ScenarioFileExtension : SaveGameFileExtension));
+    file_box.set_def_ext(mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
     file_box.add_filter(filter, mode != 0 ? label_text(0x9C8 / 4)
                                           : label_text(0x674 / 4));
 
@@ -1990,7 +1989,7 @@ again:
 
     GameSessionActive = strcmp(SaveNameBuffer, previous_name);
     filefind_set_alternative(SaveNameBuffer);
-    mode |= static_cast<int>(GameDataStateStorage.fields_.game_state_ & 0x10u);
+    mode |= GameDataStateStorage.fields_.game_state_ & 0x10u;
 
     if (IsMultiplayerNet == 0 && IsMultiplayerPBEM == 0) {
         for (faction = 1; faction < MaxPlayerNum; ++faction) {

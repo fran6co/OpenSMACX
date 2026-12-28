@@ -4631,7 +4631,7 @@ long __cdecl OnNCHitTest(HWND hwnd, int x, int y) {
     }
     return DefWindowProcA(
         hwnd, 0x84, 0,
-        (static_cast<unsigned int>(static_cast<unsigned short>(y)) << 16)
+        (static_cast<unsigned short>(y) << 16)
             | static_cast<unsigned short>(x));
 }
 
@@ -5460,23 +5460,23 @@ void Win::set_rects() {
 
         this->buffer1_->init(this->client_width(), barH, 0, 0);
         this->buffer1_->sync_to_palette(PaletteActive);
-        this->buffer1_->fill(static_cast<unsigned char>(WinFillColour));
+        this->buffer1_->fill(WinFillColour);
 
         this->buffer4_->init(this->client_width(), bottomBar, 0, 0);
         this->buffer4_->sync_to_palette(PaletteActive);
-        this->buffer4_->fill(static_cast<unsigned char>(WinFillColour));
+        this->buffer4_->fill(WinFillColour);
 
         this->buffer3_->init(this->border_thickness_,
                               this->client_height() - bottomBar - barH,
                               0, 0);
         this->buffer3_->sync_to_palette(PaletteActive);
-        this->buffer3_->fill(static_cast<unsigned char>(WinFillColour));
+        this->buffer3_->fill(WinFillColour);
 
         this->buffer2_->init(this->border_thickness_,
                               this->client_height() - bottomBar - barH,
                               0, 0);
         this->buffer2_->sync_to_palette(PaletteActive);
-        this->buffer2_->fill(static_cast<unsigned char>(WinFillColour));
+        this->buffer2_->fill(WinFillColour);
 
         this->on_redraw_nc(0, -1);
     }
@@ -6664,7 +6664,7 @@ void Win::on_paint(RECT *area) {
     int x;
     int y;
     hdc = get_hdc();
-    index = static_cast<int>(fill_color_index_);
+    index = fill_color_index_;
     source = buffer5_;
     brush = CreateSolidBrush(
         RGB(PaletteActive->entries_[index].peRed,
@@ -7502,8 +7502,7 @@ Win *__cdecl get_mouse_window_recurse(Win * window, int * x, int * y) {
         return window;
     }
     {
-        unsigned char pixel = static_cast<unsigned char>(
-            static_cast<GraphicWin *>(window)->get_pixel(*x, *y));
+        unsigned char pixel = static_cast<GraphicWin *>(window)->get_pixel(*x, *y);
         if (pixel == WinFillColour) {
             goto tail;
         }

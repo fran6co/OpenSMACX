@@ -8925,8 +8925,8 @@ L_578da8:
     tx = xrange(x + VehMoveDeltaX[move_choice.best_dir]);
     ty = y + VehMoveDeltaY[move_choice.best_dir];
     Vehs[veh_id].order = 0x58;
-    Vehs[veh_id].waypoint_x[0] = static_cast<short>(tx);
-    Vehs[veh_id].waypoint_y[0] = static_cast<short>(ty);
+    Vehs[veh_id].waypoint_x[0] = tx;
+    Vehs[veh_id].waypoint_y[0] = ty;
     goto finish_orders;
 finish_orders:
     if (Vehs[veh_id].order < 0x18)

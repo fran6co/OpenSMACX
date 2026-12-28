@@ -3676,8 +3676,8 @@ int NetDaemon::fixup_message(char * message) {
                 header->argument_2, header->sequence);
             Veh *vehicle = reinterpret_cast<Veh *>(message + sizeof(SyncHeaderPrefix));
             if (vehicle->order == 1 && vehicle->waypoint_x[0] >= 0) {
-                vehicle->waypoint_x[0] = static_cast<short>(deletion_list_.convert(
-                    vehicle->waypoint_x[0], header->sequence));
+                vehicle->waypoint_x[0] = deletion_list_.convert(
+                    vehicle->waypoint_x[0], header->sequence);
                 if (vehicle->waypoint_x[0] == -1) {
                     vehicle->order = 0;
                 }

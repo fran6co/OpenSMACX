@@ -170,13 +170,13 @@ void MultiDebug::on_redraw() {
     char message[256];
     clear(message);
     says(message, "Host ID: ");
-    say_num(message, static_cast<int>(net_->host_player_id()));
+    say_num(message, net_->host_player_id());
     Buffer::write_l(message, 3, 3);
     int y = 3 + Buffer::text_line_height();
 
     clear(message);
     says(message, "Local ID: ");
-    say_num(message, static_cast<int>(net_->local_player_id()));
+    say_num(message, net_->local_player_id());
     Buffer::write_l(message, 3, y);
     y += (Buffer::text_line_height() * 3) / 2;
 
@@ -199,25 +199,25 @@ void MultiDebug::on_redraw() {
         // A cached NetPlayer reference would outlive the intervening draws.
         clear(message);
         says(message, "Guaranteed count: ");
-        say_num(message, static_cast<int>(net_->player(index).guaranteed_count_));
+        say_num(message, net_->player(index).guaranteed_count_);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
 
         clear(message);
         says(message, "Sending: ");
-        say_num(message, static_cast<int>(net_->player(index).sending_));
+        say_num(message, net_->player(index).sending_);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
 
         clear(message);
         says(message, "Average reply time: ");
-        say_num(message, static_cast<int>(net_->player(index).average_reply_time_));
+        say_num(message, net_->player(index).average_reply_time_);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
 
         clear(message);
         says(message, "Last time: ");
-        say_num(message, static_cast<int>(net_->player(index).stamp_10_));
+        say_num(message, net_->player(index).stamp_10_);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
 

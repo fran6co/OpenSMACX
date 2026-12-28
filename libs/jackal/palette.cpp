@@ -570,7 +570,7 @@ int Palette::init_cycle(int key, int first, int count, unsigned long interval) {
 
     int slot = get_pos(key);
 
-    if (static_cast<int>(internal_[slot].key) == key) {
+    if (internal_[slot].key == key) {
         if (internal_[slot].time != 0) {
             delete internal_[slot].time;
             internal_[slot].time = 0;
@@ -594,7 +594,7 @@ int Palette::init_cycle(int key, int first, int count, unsigned long interval) {
         return 4;
     }
     internal_[slot].time->init(Palette::timer_callback, key, this,
-                               static_cast<unsigned int>(interval), 5);
+                               interval, 5);
     return 0;
 }
 
@@ -622,7 +622,7 @@ different program.
 */
 int Palette::start_cycle(int key) {
     int slot = get_pos(key);
-    if (static_cast<int>(internal_[slot].key) != key) {
+    if (internal_[slot].key != key) {
         return 0xB;
     }
     internal_[slot].time->start();
@@ -929,7 +929,7 @@ int Palette::get_pos(int value) {
     // loading the constant: no `mov eax, 5` before the epilogue.
     int index = 0;
     for (; index < 5; ++index) {
-        const int slot = static_cast<int>(internal_[index].key);
+        const int slot = internal_[index].key;
         // `value == slot`, not `slot == value`: the image compares in that
         // order and the two spell `cmp esi, ecx` and `cmp ecx, esi`.
         if (value == slot || slot == -1) {

@@ -867,7 +867,7 @@ void Console::hold(int veh_id, int waypoint_y) {
         return;
     }
 
-    Vehs[veh_id].waypoint_y[0] = static_cast<short>(waypoint_y);
+    Vehs[veh_id].waypoint_y[0] = waypoint_y;
     Vehs[veh_id].order = ORDER_HOLD;
     synch_veh(veh_id);
     NetDaemonNet.await_synch();
@@ -1623,7 +1623,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
     }
     if (NetDaemonNet.exec_pending_ != 0 ||
         NetDaemonNet.lock_veh(&vehicle_id, 0, -1, -1, 0) == 0) {
-        Vehs[vehicle_id].order = static_cast<unsigned char>(terraform_id + ORDER_FARM);
+        Vehs[vehicle_id].order = terraform_id + ORDER_FARM;
         synch_veh(vehicle_id);
         log_say("Issuing Vehicle Orders", vehicle_id, terraform_id + ORDER_FARM, 0);
         if (IsMultiplayerNet) {
@@ -2051,8 +2051,8 @@ void Console::go_to(int subject, int order, int grouped) {
                 return;
             }
             subject = veh_fake(0, ConsoleGlobal.faction_id_);
-            Vehs[subject].x = static_cast<short>(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]);
-            Vehs[subject].y = static_cast<short>(ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]);
+            Vehs[subject].x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+            Vehs[subject].y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
             Vehs[subject].state = 0;
         }
         if (NetDaemonNet.lock_veh(&subject, 0, -1, -1, 0)) {
@@ -2238,7 +2238,7 @@ void Console::go_to(int subject, int order, int grouped) {
                                        * (Chassis[VehPrototypes[Vehs[subject].proto_id].chassis_id].range
                                           - Vehs[subject].terraforming_turns - 1)
                                    + veh_moves(subject))
-                                      / static_cast<int>(Rules.move_rate_roads)) {
+                                      / Rules.move_rate_roads) {
                                 continue;
                             }
                         }
@@ -2341,7 +2341,7 @@ void Console::go_to(int subject, int order, int grouped) {
             if (selected == 9999) {
                 selected = -1;
             }
-            Bases[base_id].auto_forward_slots[triad] = static_cast<short>(selected);
+            Bases[base_id].auto_forward_slots[triad] = selected;
             ::draw_map(1);
         } else if (order == -3) {
             if (Bases[selected].x != Vehs[subject].x || Bases[selected].y != Vehs[subject].y) {
@@ -2364,7 +2364,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 Vehs[subject].waypoint_y[1] = Bases[selected].y;
                 synch_veh(subject);
             } else {
-                Vehs[subject].order = static_cast<char>(order);
+                Vehs[subject].order = order;
                 if (order == ORDER_MOVE_TO) {
                     Vehs[subject].waypoint_x[0] = Bases[selected].x;
                     Vehs[subject].waypoint_y[0] = Bases[selected].y;
@@ -2450,7 +2450,7 @@ void Console::road_to(int veh_id, int cursor_mode) {
 void Console::designate(int veh_id) {
     short proto_id = Vehs[veh_id].proto_id;
     unsigned char weapon_id = VehPrototypes[proto_id].weapon_id;
-    unsigned char offense = static_cast<unsigned char>(Weapon[weapon_id].offense_rating);
+    unsigned char offense = Weapon[weapon_id].offense_rating;
     if (offense != 0) {
         int lockResult = NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0);
         if (lockResult == 0) {
@@ -2487,7 +2487,7 @@ void Console::go_home(int veh_id) {
         if (base_id >= 0) {
             if (Bases[base_id].faction_id_current == Vehs[veh_id].faction_id) {
                 const int old_base = Vehs[veh_id].home_base_id;
-                Vehs[veh_id].home_base_id = static_cast<short>(base_id);
+                Vehs[veh_id].home_base_id = base_id;
                 synch_veh(veh_id);
                 NetDaemonNet.await_synch();
                 NetDaemonNet.unlock_veh();
@@ -2667,11 +2667,11 @@ void Console::use_ability(int vehicle_id) {
         popup.init(0x40, 0);
         for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
             const unsigned int ability_bit = 1u << ability_id;
-            if (has_abil(Vehs[vehicle_id].proto_id, static_cast<int>(ability_bit)) == 0) {
+            if (has_abil(Vehs[vehicle_id].proto_id, ability_bit) == 0) {
                 continue;
             }
             popup.item(StringTable.get(Ability[ability_id].name),
-                                 static_cast<int>(ability_bit));
+                                 ability_bit);
         }
         ability = popup.exec();
         if (ability < 0) {
@@ -2752,7 +2752,7 @@ void Console::automate(int veh_id, int order) {
             Vehs[veh_id].order = 0;
         }
     }
-    Vehs[veh_id].order_auto_type = static_cast<unsigned char>(order);
+    Vehs[veh_id].order_auto_type = order;
     Vehs[veh_id].order = 0;
     Vehs[veh_id].state = (Vehs[veh_id].state & 0xFCFFFFFF) | 0x200;
     Vehs[veh_id].waypoint_count = 0;
@@ -2791,8 +2791,8 @@ void Console::set_bombing_run(int veh_id, int x_coord, int y_coord) {
     // bit, then park the target in waypoint slot 1 as an auto bombing run.
     Vehs[veh_id].state = (Vehs[veh_id].state & 0xFCFFFFFFu) | 0x200;
     Vehs[veh_id].order_auto_type = ORDERA_BOMBING_RUN;
-    Vehs[veh_id].waypoint_x[1] = static_cast<short>(x_coord);
-    Vehs[veh_id].waypoint_y[1] = static_cast<short>(y_coord);
+    Vehs[veh_id].waypoint_x[1] = x_coord;
+    Vehs[veh_id].waypoint_y[1] = y_coord;
     synch_veh(veh_id);
     NetDaemonNet.await_synch();
     NetDaemonNet.unlock_veh();
@@ -2824,9 +2824,9 @@ void Console::set_road_to(int veh_id, int x_coord, int y_coord, int order) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
     }
-    Vehs[veh_id].order = static_cast<signed char>(order);
-    Vehs[veh_id].waypoint_x[0] = static_cast<short>(x_coord);
-    Vehs[veh_id].waypoint_y[0] = static_cast<short>(y_coord);
+    Vehs[veh_id].order = order;
+    Vehs[veh_id].waypoint_x[0] = x_coord;
+    Vehs[veh_id].waypoint_y[0] = y_coord;
     synch_veh(veh_id);
     NetDaemonNet.await_synch();
     NetDaemonNet.unlock_veh();
@@ -2905,7 +2905,7 @@ void Console::convoy(int veh_id) {
         const int choice = x_pop_short("SUPPLYEXTRACT", 0x40, 0);
         if (choice >= 0) {
             Vehs[veh_id].order = 3;
-            Vehs[veh_id].order_auto_type = static_cast<unsigned char>(choice);
+            Vehs[veh_id].order_auto_type = choice;
             synch_veh(veh_id);
             NetDaemonNet.await_synch();
         }
@@ -2936,7 +2936,7 @@ void Console::arty(int vehicle) {
         veh_battle_msg("SEAARTY", NULL);
         return;
     }
-    ConsoleGlobal.cursor_on(10, static_cast<int>(Rules.artillery_max_rng));
+    ConsoleGlobal.cursor_on(10, Rules.artillery_max_rng);
     int pixel_x, pixel_y;
     MapWinTable[0]->get_mouse_pos(&pixel_x, &pixel_y);
     MapWinTable[0]->on_mouse_move(pixel_x, pixel_y);
@@ -3309,7 +3309,7 @@ void DipEdit::on_button_clicked(int button_id) {
         treaty_off(faction_index_, selected_target_, 0x1f);
         set_treaty(faction_index_, selected_target_, 0x02043c20, FALSE);
         set_treaty(faction_index_, selected_target_,
-                   static_cast<int>(0xdd9bc3c0), FALSE);
+                   0xdd9bc3c0, FALSE);
         set_agenda(faction_index_, selected_target_, 0x1f89, FALSE);
 
         // The pair's shared status word decides what the vendetta-intensity
@@ -3692,9 +3692,9 @@ void DipEdit::do_check() {
 
     // The second table view, eight unsigned int elements (0x20 bytes) further
     // into the same SpyingStatusTable storage.
-    cb->set_state_id(static_cast<int>(0x80000000U) | DTREATY_COMMLINK,
+    cb->set_state_id(0x80000000U | DTREATY_COMMLINK,
         PlayersData[faction_index_].diplo_agenda[selected_target_] & DTREATY_COMMLINK);
-    cb->set_state_id(static_cast<int>(0x80000000U) | DTREATY_WANT_TO_TALK,
+    cb->set_state_id(0x80000000U | DTREATY_WANT_TO_TALK,
         PlayersData[faction_index_].diplo_agenda[selected_target_] & DTREATY_WANT_TO_TALK);
 
     // The redraw goes through the embedded CheckBox's own virtual dispatch
@@ -3812,13 +3812,13 @@ void DipEdit::init(int faction_index) {
 
     selected_target_ = faction_index_;
     for (int i = 1; i < MaxPlayerNum; i++) {
-        if (i == static_cast<int>(faction_index_)) {
+        if (i == faction_index_) {
             continue;
         }
         ::clear();
         says(get_noun(i));
         list_box_.item(StringTemp, i);
-        if (selected_target_ == static_cast<int>(faction_index_)) {
+        if (selected_target_ == faction_index_) {
             selected_target_ = i;
             list_box_.set_selected_id(i);
         }
@@ -3857,9 +3857,9 @@ void DipEdit::init(int faction_index) {
     check_box_.item(StringTable.get(Labels.strings_ptr[871]), DTREATY_HAVE_SURRENDERED, 0);
     check_box_.item(StringTable.get(Labels.strings_ptr[872]), DTREATY_SHALL_BETRAY, 0);
     check_box_.item(StringTable.get(Labels.strings_ptr[873]), DTREATY_ATROCITY_VICTIM, 0);
-    check_box_.item(StringTable.get(Labels.strings_ptr[874]), static_cast<int>(0x80000000U)
+    check_box_.item(StringTable.get(Labels.strings_ptr[874]), 0x80000000U
                     | DTREATY_COMMLINK, 0);
-    check_box_.item(StringTable.get(Labels.strings_ptr[894]), static_cast<int>(0x80000000U)
+    check_box_.item(StringTable.get(Labels.strings_ptr[894]), 0x80000000U
                     | DTREATY_WANT_TO_TALK, 0);
     check_box_.attach(this, rect.left, rect.top, DTREATY_WANT_REVENGE);
     check_box_.show(0);
@@ -4632,7 +4632,7 @@ void Console::editor_edit_veh(int vehicle_id) {
         if (selected < 0) {
             return;
         }
-        Vehs[vehicle_id].morale = static_cast<unsigned char>(range(selected - bonus, 0, 6));
+        Vehs[vehicle_id].morale = range(selected - bonus, 0, 6);
         if (!Vehs[vehicle_id].faction_id) {
             while (selected && selected < morale_alien(vehicle_id, 0)) {
                 // A named byte of the shifted flags is one more candidate in
@@ -4643,16 +4643,14 @@ void Console::editor_edit_veh(int vehicle_id) {
                 if (!rank) {
                     break;
                 }
-                Vehs[vehicle_id].flags = static_cast<short>(
-                    (rank * 8 - 8) | (Vehs[vehicle_id].flags & ~0x18));
+                Vehs[vehicle_id].flags = (rank * 8 - 8) | (Vehs[vehicle_id].flags & ~0x18);
             }
             while (selected <= 6 && selected > morale_alien(vehicle_id, 0)) {
                 const int rank = (Vehs[vehicle_id].flags >> 3) & 3;
                 if (rank >= 3) {
                     break;
                 }
-                Vehs[vehicle_id].flags = static_cast<short>(
-                    (rank * 8 + 8) | (Vehs[vehicle_id].flags & ~0x18));
+                Vehs[vehicle_id].flags = (rank * 8 + 8) | (Vehs[vehicle_id].flags & ~0x18);
             }
         }
         ConsoleGlobal.update_data(0);
@@ -4679,11 +4677,11 @@ void Console::editor_edit_veh(int vehicle_id) {
         if (popup.exec() < 0) {
             return;
         }
-        Vehs[vehicle_id].dmg_incurred = static_cast<unsigned char>(atoi(ParseStrBuffer[0].str));
-        Vehs[vehicle_id].moves_expended = static_cast<unsigned char>(atoi(ParseStrBuffer[1].str));
-        Vehs[vehicle_id].year_end_lurking = static_cast<unsigned char>(atoi(ParseStrBuffer[2].str));
+        Vehs[vehicle_id].dmg_incurred = atoi(ParseStrBuffer[0].str);
+        Vehs[vehicle_id].moves_expended = atoi(ParseStrBuffer[1].str);
+        Vehs[vehicle_id].year_end_lurking = atoi(ParseStrBuffer[2].str);
         if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range > 1) {
-            Vehs[vehicle_id].terraforming_turns = static_cast<unsigned char>(atoi(ParseStrBuffer[3].str));
+            Vehs[vehicle_id].terraforming_turns = atoi(ParseStrBuffer[3].str);
         }
         update_then_redraw_vehicle_editor_tile(Vehs[vehicle_id]);
     } else if (ConsoleGroupAction == 3) {
@@ -4838,7 +4836,7 @@ again:
                                      ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                                      ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]);
         if (vehicle >= 0) {
-            Vehs[vehicle].morale = static_cast<unsigned char>(ScenarioVehicleMorale);
+            Vehs[vehicle].morale = ScenarioVehicleMorale;
             draw_tile_fixup(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                             ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_],
                             VehPrototypes[Vehs[vehicle].proto_id].ability_flags & ABL_DEEP_RADAR, 2);
@@ -4848,7 +4846,7 @@ again:
             }
             if (!is_alive(ScenarioVehicleFaction)) {
                 GameDataStateStorage.fields_.lock_masks_.alive_mask_ |=
-                    static_cast<unsigned char>(1 << ScenarioVehicleFaction);
+                    1 << ScenarioVehicleFaction;
             }
         }
     }
@@ -4922,7 +4920,7 @@ void Console::editor_view() {
         PopupStylePreset = 6;
         if (X_pop("EDITORCONTROLALL", NULL) != 0) {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ =
-                static_cast<unsigned char>(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & 0xFEu);
+                GameDataStateStorage.fields_.lock_masks_.alive_mask_ & 0xFEu;
         }
         GameDataStateStorage.fields_.game_state_ |= 0x80u;
         PopupStylePreset = 0;
@@ -4940,7 +4938,7 @@ void Console::editor_view() {
         PopupStylePreset = 6;
         if (X_pop("EDITORCONTROL", NULL) == 0) {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ =
-                static_cast<unsigned char>(1u << selected);
+                1u << selected;
         } else {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ = 0;
         }
@@ -5125,7 +5123,7 @@ again:
                 int ignored_b;
                 bitmask(selected, &ignored_a, &ignored_b);
                 GameDataStateStorage.fields_.game_tech_achieved_[selected] &=
-                    static_cast<unsigned char>(~(1 << ScenarioTechFaction));
+                    ~(1 << ScenarioTechFaction);
             } else {
                 tech_achieved(ScenarioTechFaction, selected, 0, 0);
             }
@@ -5195,7 +5193,7 @@ void Console::editor_energy() {
 void Console::editor_date() {
     auto_undo();
     const int accepted = X_pop_ask_number(
-        "EDITORYEAR", static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_)), 0);
+        "EDITORYEAR", game_year(GameDataStateStorage.fields_.turn_current_num_), 0);
     if (accepted == 0) {
         GameDataStateStorage.fields_.turn_current_num_ = ParseNumTable[0] - ScenarioSave.starting_mission_year;
         if (GameDataStateStorage.fields_.turn_current_num_ < 1) {
@@ -5260,7 +5258,7 @@ void Console::editor_eliminate() {
         return;
     }
 
-    const unsigned char mask = static_cast<unsigned char>(~(1 << faction));
+    const unsigned char mask = ~(1 << faction);
     GameDataStateStorage.fields_.lock_masks_.human_mask_ &= mask;
     GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= mask;
     kill_faction_bases(faction);
@@ -5944,12 +5942,12 @@ void Console::editor_natural(int place) {
         // with the shared tile locals below). The fresh bit is tested
         // through a byte (0x4E1763 `mov cl,byte ptr [..+0xc]`), so
         // not with bit2_at, whose dword return gives `mov ecx,dword`.
-        if (!(static_cast<unsigned char>(map_loc(x, y)->visible[0]) & BIT2_FRESH) || !is_ocean(x, y)) {
+        if (!(map_loc(x, y)->visible[0] & BIT2_FRESH) || !is_ocean(x, y)) {
             return;
         }
         const int region = region_at(x, y);
-        for (int row = 0; row < static_cast<int>(MapLatitudeBounds); ++row) {
-            for (int column = row & 1; column < static_cast<int>(MapLongitudeBounds); column += 2) {
+        for (int row = 0; row < MapLatitudeBounds; ++row) {
+            for (int column = row & 1; column < MapLongitudeBounds; column += 2) {
                 if (region_at(column, row) == region) {
                     bit2_set(column, row, BIT2_FRESH, 0);
                     const int landmark = find_landmark(column, row, 1);

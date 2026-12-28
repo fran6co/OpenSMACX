@@ -6548,7 +6548,7 @@ void ReportIF::draw_labs() {
     clear();
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 15);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[38]);
-    draw_workspace_rect_.right = static_cast<int>(draw_width_) * explore_owned / explore_total + draw_x_;
+    draw_workspace_rect_.right = draw_width_ * explore_owned / explore_total + draw_x_;
     MainInterfaceGlobal.Buffer::set_clip(&draw_workspace_rect_);
     draw_workspace_rect_.right = draw_width_ + draw_x_;
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[36]);
@@ -7978,7 +7978,7 @@ void ReportIF::draw_intel() {
             say_base(StringTemp, i);
             says("|");
             // Original movzx intentionally treats current population as unsigned.
-            itoa(informed ? static_cast<unsigned char>(Bases[i].population_size)
+            itoa(informed ? Bases[i].population_size
                 : Bases[i].faction_pop_size_intel[report_faction_id_], number, 10);
             says(number);
             listBox2_.item(StringTemp, i);

@@ -342,7 +342,7 @@ Return Value: n/a
 Status: Complete
 */
 void Lock::unlock(int slot) {
-    if (global_owner_ == static_cast<unsigned int>(slot)) {
+    if (global_owner_ == slot) {
         global_owner_ = 0;
         global_held_ = 0;
     }
@@ -374,7 +374,7 @@ void Lock::check_global() {
     }
     for (int index = 1; index < 8; ++index) {
         // Skip the record whose slot IS the global lock's own owner.
-        if (index == static_cast<int>(global_owner_)) {
+        if (index == global_owner_) {
             continue;
         }
         for (int entry = 0; entry < 2; ++entry) {
@@ -386,7 +386,7 @@ void Lock::check_global() {
     // IMAGE ORDER: field_E4_ cleared BEFORE the call, though its arguments
     // are already pushed by then.
     global_held_ = 0;
-    message_data(0x1205, static_cast<int>(global_owner_), 0, 0, 0, 0);
+    message_data(0x1205, global_owner_, 0, 0, 0, 0);
 }
 
 
@@ -412,12 +412,12 @@ int Lock::check_global_2(int owner) {
     if (global_held_ == 0) {
         return 0;
     }
-    if (static_cast<unsigned int>(owner) != global_owner_) {
+    if (owner != global_owner_) {
         return 0;
     }
     for (int index = 1; index < 8; ++index) {
         // Skip the record whose slot IS the global lock's own owner.
-        if (index == static_cast<int>(global_owner_)) {
+        if (index == global_owner_) {
             continue;
         }
         for (int entry = 0; entry < 2; ++entry) {
@@ -446,10 +446,10 @@ Return Value: 0 on success, 1 when another owner holds the lock
 Status: Complete
 */
 int Lock::global_lock(int owner) {
-    if (global_owner_ != 0 && global_owner_ != static_cast<unsigned int>(owner)) {
+    if (global_owner_ != 0 && global_owner_ != owner) {
         return 1;
     }
-    global_owner_ = static_cast<unsigned int>(owner);
+    global_owner_ = owner;
     global_held_ = 1;
     return 0;
 }
@@ -479,7 +479,7 @@ Status: Complete
 */
 int Lock::lock(int slot, int flags, int first_x, int first_y, int second_flags, int second_x, int second_y) {
     // Refuse when another owner already holds the global lock.
-    if (global_owner_ != 0 && global_owner_ != static_cast<unsigned int>(slot)) {
+    if (global_owner_ != 0 && global_owner_ != slot) {
         return 1;
     }
     const int take_global = flags & 2;
@@ -506,7 +506,7 @@ failed:
             record.entries_[entry].unlock(slot);
         }
         record.active_ = 0;
-        if (global_owner_ == static_cast<unsigned int>(slot)) {
+        if (global_owner_ == slot) {
             global_held_ = 0;
             global_owner_ = 0;
         }

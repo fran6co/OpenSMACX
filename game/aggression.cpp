@@ -840,7 +840,7 @@ void __cdecl clock_wait(int milliseconds) {
     do {
         do_all_draws();
         do_non_input();
-    } while (timeGetTime() - started < static_cast<DWORD>(milliseconds));
+    } while (timeGetTime() - started < milliseconds);
 }
 
 /*

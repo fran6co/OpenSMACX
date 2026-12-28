@@ -1839,7 +1839,7 @@ Font *__cdecl find_font(int size, int style) {
         int delta = ABS(candidate - size);
         if (delta < best_delta) {
             best_delta = delta;
-            best_index = static_cast<int>(index);
+            best_index = index;
         }
     }
     // Each size occupies four consecutive style slots in the table.
@@ -1909,7 +1909,7 @@ void __cdecl popups_normal() {
     Win::static_defaults_[3] = 1;
     Win::static_defaults_[4] = 1;
     BasePopButtonDefaults[BasePopButtonSetting::Color].color =
-        static_cast<unsigned char>(PopupThemeSurfaceColor);
+        PopupThemeSurfaceColor;
     BasePop::set_def_button_color(0, -1, 1, 1);
     BasePop::set_def_button_color2(0, -1, 1, 1);
     BasePop::set_def_button_color3(0, -1, 1, 1);
@@ -1955,7 +1955,7 @@ void __cdecl popups_normal() {
     ListBoxDefault24 = PopupThemeBevelUpper;
     ListBoxCloseDynamicDefault = PopupThemeBevelLower;
     DialogFieldB4Default = 1;
-    DialogFieldB8Default = static_cast<unsigned int>(-1);
+    DialogFieldB8Default = -1;
     ListBoxDefault14 = PopupThemeSurfaceColor;
     ListBoxDefault10 = 0x41;
     EditBoxDefaultB24 = PopupThemeSurfaceColor;
@@ -3169,7 +3169,7 @@ pbem_selection:
 pbem_commit:
         if (IsMultiplayerPBEM) {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ =
-                static_cast<unsigned char>(human_mask);
+                human_mask;
             for (selected = 1; selected < 8; ++selected) {
                 if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << selected)) break;
             }
@@ -3180,7 +3180,7 @@ pbem_commit:
     }
     ConsoleGlobal.faction_id_ = selected;
     GameDataStateStorage.fields_.lock_masks_.human_mask_ =
-        static_cast<unsigned char>(1 << selected);
+        1 << selected;
 time_controls:
     if (IsMultiplayerNet) {
         time_controls_dialog(&popup);
@@ -3441,14 +3441,14 @@ int __cdecl size_of_planet(int mode) {
             say_label(0x1104 / 4);
             popup.item(StringTemp, 0x63);
 
-            int choice = static_cast<int>(DefaultPrefs.ini.custom_world[0]);
+            int choice = DefaultPrefs.ini.custom_world[0];
             popup.set_value(choice);
             if (mode == 1) {
-                MapSizePlanet = static_cast<unsigned int>(choice);
+                MapSizePlanet = choice;
             } else {
                 if (mode == 2) choice = popup.exec();
                 else choice = setup.do_menu(&popup, 1, 0);
-                MapSizePlanet = static_cast<unsigned int>(choice);
+                MapSizePlanet = choice;
                 if (choice < 0) {
                     return 1;
                 }
@@ -3457,9 +3457,9 @@ int __cdecl size_of_planet(int mode) {
                 // remembered.
                 if (popup.input_poll_state() != 0) {
                     choice = rnd(5, "INIT1");
-                    MapSizePlanet = static_cast<unsigned int>(choice);
+                    MapSizePlanet = choice;
                 } else if (choice != 0x63) {
-                    DefaultPrefs.ini.custom_world[0] = static_cast<unsigned int>(choice);
+                    DefaultPrefs.ini.custom_world[0] = choice;
                 }
             }
             if (choice == 0x63) {
@@ -3561,12 +3561,12 @@ int __cdecl map_menu(int quick_start) {
 map_menu_retry:
     MapSetupStatus = 0;
     popup.start("MAPMENU");
-    choice = static_cast<int>(DefaultPrefs.map_type);
+    choice = DefaultPrefs.map_type;
     popup.set_value(choice);
     if (quick_start == 0) choice = setup.do_menu(&popup, 1, quick_start);
     if (choice < 0) return 1;
 
-    DefaultPrefs.map_type = static_cast<unsigned int>(choice);
+    DefaultPrefs.map_type = choice;
     prefs_save(0);
 map_menu_dispatch:
     switch (choice) {
@@ -3674,7 +3674,7 @@ int __cdecl multiplayer_init(int startup_mode) {
                     const signed char selected =
                         NetWinSessionOptions.fields_.planet_size_;
                     const int index = selected == -1 ? (int)rnd(5, "INIT1") : selected;
-                    MapSizePlanet = static_cast<unsigned int>(index);
+                    MapSizePlanet = index;
                     MapLongitudeBounds = longitude[index] << 1;
                     MapLatitudeBounds = latitude[index];
                 }
@@ -3707,10 +3707,9 @@ int __cdecl multiplayer_init(int startup_mode) {
             GameDataStateStorage.fields_.net_turn_flags_ |= 0x10u;
         else
             GameDataStateStorage.fields_.net_turn_flags_ &= ~0x10u;
-        GameDataStateStorage.fields_.time_controls_selection_ = static_cast<unsigned char>(
-            NetWinSessionOptions.fields_.time_control_);
+        GameDataStateStorage.fields_.time_controls_selection_ = NetWinSessionOptions.fields_.time_control_;
         ConsoleGlobal.faction_id_ =
-            NetDaemonNet.pid_2_who(static_cast<unsigned long>(NetDaemonNet.local_player_id()));
+            NetDaemonNet.pid_2_who(NetDaemonNet.local_player_id());
 
         if (NetWinSessionData.fields_.mode_ == 3) {
             GameDataStateStorage.fields_.game_state_ |= 0x10u;
@@ -3850,14 +3849,14 @@ int __cdecl top_menu(int mode) {
 
         popup.start(mode ? "HOTSEAT" : "TOPMENU");
         if (mode == 0) {
-            popup.set_value(static_cast<int>(DefaultPrefs.top_menu));
+            popup.set_value(DefaultPrefs.top_menu);
         }
         int choice = setup.do_menu(&popup, 1, 0);
         if (choice < 0 || choice == 6) {
             return 1;
         }
         if (mode == 0) {
-            DefaultPrefs.top_menu = static_cast<unsigned int>(choice);
+            DefaultPrefs.top_menu = choice;
             prefs_save(0);
         } else if (choice > 0) {
             ++choice;
@@ -4180,7 +4179,7 @@ int __cdecl system_init() {
     // Construct only slots 1..7, publishing each after construction. Keep
     // the genuine new-expression so failed construction releases its storage;
     // slot zero is published separately below as the existing Console.
-    for (int slot = 1; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+    for (int slot = 1; slot < MapWinTableSlots; ++slot) {
         MapWinTable[slot] = new MapWin;
     }
 

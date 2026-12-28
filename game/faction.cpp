@@ -1700,7 +1700,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (Players[other].soc_ideology_category[0] >= 0 && Players[other].soc_ideology_model[0]
         && PlayersData[faction].soc_category_pending.models_[Players[other].soc_ideology_category[0]]
         && PlayersData[faction].soc_category_pending.models_[Players[other].soc_ideology_category[0]]
-            != static_cast<unsigned int>(Players[other].soc_ideology_model[0])) {
+            != Players[other].soc_ideology_model[0]) {
         ideology = 1;
         if (has_agenda(other, faction, 1)) {
             ideology = 2;
@@ -1751,7 +1751,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     int faction_morale = Players[faction].rule_morale + 16
         + range(PlayersData[faction].soc_effect_pending.values_[SocialEffect::MORALE], -4, 4);
     int effect = range(PlayersData[other].soc_effect_pending.values_[SocialEffect::MORALE], -4, 4);
-    const int &opponent = static_cast<int>(other);
+    const int &opponent = other;
     int other_morale = Players[opponent].rule_morale + 16 + effect;
     for (int clear_region = 1; clear_region < 128; clear_region++) {
         DiplomacyRegionMask[clear_region] = 0;
@@ -2390,7 +2390,7 @@ void __cdecl pact_ends(int faction_id, int partner_id) {
         }
         popup.exec();
     } else if (spying(faction_id) || spying(partner_id)
-            || (static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_) & 0x80)
+            || (GameDataStateStorage.fields_.game_state_ & 0x80)
             || has_treaty(ConsoleGlobal.faction_id_, faction_id, DTREATY_PACT)
             || has_treaty(ConsoleGlobal.faction_id_, partner_id, DTREATY_PACT)) {
         // Neither side is the local player: announce only to an observer.
@@ -2478,7 +2478,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
 // RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG62906 0x0053CE10
     says("MAKETREATY");
-    const int choice = static_cast<int>(random(0, 2));
+    const int choice = random(0, 2);
     say_num(choice);
     X_pops(StringTemp, 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -2812,7 +2812,7 @@ void __cdecl renounce_pact(int faction_id, int faction_id_with) {
 
     net_treaty_off(faction_id_with, faction_id, 1, 1);
 
-    if (GameDataStateStorage.fields_.sunspot_duration_ <= 0 && !is_human(static_cast<unsigned int>(faction_id_with))) {
+    if (GameDataStateStorage.fields_.sunspot_duration_ <= 0 && !is_human(faction_id_with)) {
         diplomacy_check(faction_id, faction_id_with, 0);
         diplomacy_caption(faction_id, faction_id_with);
 
@@ -3004,7 +3004,7 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
     }
 
     if (TurnRedrawPending &&
-        choice == static_cast<int>(CouncilScreen.leader_label_kind_[other])) {
+        choice == CouncilScreen.leader_label_kind_[other]) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         X_pop("BUYALREADY", pop_wait);
@@ -3076,7 +3076,7 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
         votes = votes * 3 / 4;
     }
     if (proposal == 0 && count == 0 &&
-        static_cast<int>(CouncilScreen.leader_label_kind_[other]) == other) {
+        CouncilScreen.leader_label_kind_[other] == other) {
         votes *= 2;
     }
 
@@ -3381,8 +3381,7 @@ int __cdecl energy_trade(int faction, int other) {
         if (amount < PlayersData[other].energy_reserves)
             amount = PlayersData[other].energy_reserves;
         net_energy(other, -amount, faction, amount, 1);
-        PlayersData[other].diplo_patience[faction] = static_cast<char>(
-            static_cast<unsigned char>(PlayersData[other].diplo_patience[faction]) + 2u);
+        PlayersData[other].diplo_patience[faction] = static_cast<unsigned char>(PlayersData[other].diplo_patience[faction]) + 2u;
         clear();
         says("ENERGYFREEBIE");
         int pick = random(0, 2);
@@ -4062,8 +4061,8 @@ void __cdecl trade_maps(int faction_id, int other_faction_id) {
     PlayersData[other_faction_id].traded_maps |=
         (1 << faction_id) | PlayersData[faction_id].traded_maps;
 
-    const unsigned char mask_a = static_cast<unsigned char>(1 << faction_id);
-    const unsigned char mask_b = static_cast<unsigned char>(1 << other_faction_id);
+    const unsigned char mask_a = 1 << faction_id;
+    const unsigned char mask_b = 1 << other_faction_id;
     Map *tile = MapTiles;
     for (int tile_id = 0; tile_id < MapArea; ++tile, ++tile_id) {
         if ((tile->visibility & mask_a) != 0) {
@@ -5217,8 +5216,8 @@ void __cdecl make_gift(int giver, int receiver) {
             base_value = diplo_mul(base_value, 2);
 
         favored =
-            base_value >= static_cast<int>(PlayersData[receiver].energy_reserves) / 2 &&
-            base_value >= static_cast<int>(PlayersData[giver].energy_reserves) / 3 &&
+            base_value >= PlayersData[receiver].energy_reserves / 2 &&
+            base_value >= PlayersData[giver].energy_reserves / 3 &&
             base_value >= diplo_mul(GameDataStateStorage.fields_.turn_current_num_, 2);
         if (strcmp(Players[giver].filename, "BELIEVE") == 0)
             favored = 1;
@@ -6441,10 +6440,10 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
                           requested_value);
             int amount = numerator /
                 diplo_mul(PlayersData[faction_id_req].ranking, 2);
-            if (GameDataStateStorage.fields_.faction_rankings_[7] == static_cast<unsigned int>(faction_id_res)) amount = diplo_mul(amount, 2);
+            if (GameDataStateStorage.fields_.faction_rankings_[7] == faction_id_res) amount = diplo_mul(amount, 2);
 
             if (DiplomacyProposalMode == DIPLO_OFFER_ENERGY || DiplomacyProposalMode == DIPLO_OFFER_NAME_PRICE) {
-                if (static_cast<int>(PlayersData[faction_id_res].energy_reserves) < amount) {
+                if (PlayersData[faction_id_res].energy_reserves < amount) {
                     if (DiplomacyProposalMode == DIPLO_OFFER_ENERGY) {
                         parse_num(0, amount);
                         X_pops("NOBASESWAP", 0x100000,

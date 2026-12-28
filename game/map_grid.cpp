@@ -485,8 +485,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                     PlayersData[faction_id].flags |= 0x00080000u;
                     FloodedBaseCount[faction_id]++;
                     if (is_objective(base_id)) {
-                        Bases[base_id].population_size = static_cast<signed char>(
-                            max(1, Bases[base_id].population_size));
+                        Bases[base_id].population_size = max(1, Bases[base_id].population_size);
                     }
                     if (Bases[base_id].population_size <= 0) {
                         if (PlayersData[faction_id].current_num_bases > 1 &&
@@ -595,10 +594,9 @@ int __cdecl alt_natural(int x, int y) {
     int natural = 0;
     // Native SUB wraps the metadata dword, then JGE orders the result and
     // threshold as signed32. These bit conversions use the VC6/x86 contract.
-    const int contour = static_cast<int>(
-        static_cast<unsigned int>(alt_detail_at(x, y)) - static_cast<unsigned int>(MapSeaLevel));
+    const int contour = static_cast<unsigned int>(alt_detail_at(x, y)) - static_cast<unsigned int>(MapSeaLevel);
     for (int threshold = ALT_3_LEVELS_ABOVE_SEA; threshold >= 0; threshold--) {
-        if (contour >= static_cast<int>(AltNatural[threshold])) {
+        if (contour >= AltNatural[threshold]) {
             natural = threshold;
             break;
         }
@@ -780,8 +778,8 @@ Status: Complete
 void __cdecl site_set(int x, int y, int site) {
     Map *const tile = map_loc(x, y);
     const unsigned char old_value = tile->val2;
-    const unsigned char site_byte = static_cast<unsigned char>(site);
-    tile->val2 = static_cast<unsigned char>((old_value & 0x0F) | (site_byte << 4));
+    const unsigned char site_byte = site;
+    tile->val2 = (old_value & 0x0F) | (site_byte << 4);
 }
 // BODY IN map.h, as `MEASURED inline`: the image writes it out at
 // some call sites and calls it at others, and a .cpp definition is only ever
@@ -844,7 +842,7 @@ Status: Complete
 */
 void __cdecl rocky_set(int x, int y, int rocky) {
     Map *tile = map_loc(x, y);
-    tile->val3 = static_cast<unsigned char>((tile->val3 & 0x3F) | (rocky << 6));
+    tile->val3 = (tile->val3 & 0x3F) | (rocky << 6);
     tile->visible[0] |= 0x400000; // TODO: identify value
     WorldClimateWorldWin.redraw_flags_ |= 1;
 }
@@ -1020,7 +1018,7 @@ void __cdecl code_set(int x, int y, int code) {
     // and reading and writing `tile->bit2` twice puts the 0xc on the `mov`
     // instead. Taking `&tile->bit2` once is what produces the image's lea.
     int *const field = &map_loc(x, y)->visible[0];
-    *field = (*field & 0xFFFFFF) | (static_cast<unsigned int>(code) << 24);
+    *field = (*field & 0xFFFFFF) | (code << 24);
     WorldClimateWorldWin.redraw_flags_ |= 4;
 }
 /*
@@ -1569,7 +1567,7 @@ void __cdecl delete_landmark(int x, int y) {
 
     code_set(x, y, -1 - type);
 
-    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+    for (int slot = 0; slot < MapWinTableSlots; ++slot) {
         if (MapWinTable[slot]->view_active_ != 0) {
             // Native 0x592915 stores immediate 0x0098967F at +8; this is a
             // numeric cache sentinel (9,999,999), not a pointer.

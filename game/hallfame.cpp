@@ -118,7 +118,7 @@ int FameWin::init() {
   for (int award = 0; award < 6; ++award) {
     clear();
     say_label(974 + award);
-    flatButtons2_[award].init(0, award + 0x8AE, award * static_cast<int>(window_width_) + origin_x_,
+    flatButtons2_[award].init(0, award + 0x8AE, award * window_width_ + origin_x_,
                 origin_y_, 0x4F, 0x4F, this, 0);
     flatButtons2_[award].set_report_icons(&sprites_[award][1], &sprites_[award][0],
                             &sprites_[award][0]);
@@ -133,7 +133,7 @@ int FameWin::init() {
   origin_x_ = ((int)window_width_ - 0x46) / 2 + factions_rect_.left;
   origin_y_ = (rect_height(&factions_rect_) - 0x46) / 2 + factions_rect_.top;
   buttonGroup_.init(0x15, 0);
-  selectedRecord_ = static_cast<unsigned int>(-1);
+  selectedRecord_ = -1;
 
   for (int i = 0; i < MaxPlayerNum - 1; ++i) {
     const int faction = i + 1;
@@ -148,7 +148,7 @@ int FameWin::init() {
 
     FlatButton &button = flatButtons1_[i];
     make_rect(&cell_rect_,
-                  i * static_cast<int>(window_width_) + origin_x_,
+                  i * window_width_ + origin_x_,
                   origin_y_, 0x46, 0x46);
     button.init(0, faction, cell_rect_.left, cell_rect_.top, cell_rect_.right - cell_rect_.left,
                 cell_rect_.bottom - cell_rect_.top, this, 0);
@@ -216,7 +216,7 @@ void FameWin::on_redraw() {
   flatButton3_.show(0);
 
   int faction = buttonGroup_.active_button_id_;
-  i = static_cast<int>(selectedRecord_);
+  i = selectedRecord_;
   clear();
   says("hof_");
   say_num(faction);
@@ -460,7 +460,7 @@ void FameWin::on_redraw() {
     origin_y_ = cell_rect_.top + 3;
     window_width_ = rect_width(cell);
     if ((entry->present & 1) != 0) {
-      if (i == static_cast<int>(selectedRecord_)) set_text_color(0x9B, -1, 1, 1);
+      if (i == selectedRecord_) set_text_color(0x9B, -1, 1, 1);
       else set_text_color(0xE6, -1, 1, 1);
       clear();
       says(entry->leader_title);
@@ -574,7 +574,7 @@ void FameWin::try_to_add_me() {
   if (rank < 2) demote(1);
   if (rank < 1) demote(0);
 
-  selectedRecord_ = static_cast<unsigned int>(rank);
+  selectedRecord_ = rank;
   HallOfFameRecord &record = HallOfFameRecords[factionID_ * 5 + rank - 5];
   record.rating = rating;
   record.leader_one = leader_score;
@@ -612,7 +612,7 @@ void FameWin::try_to_add_me() {
             sizeof(record.faction_noun));
   }
 
-  record.difficulty = static_cast<unsigned char>(PlayersData[factionID_].diff_level);
+  record.difficulty = PlayersData[factionID_].diff_level;
   if ((GameDataStateStorage.fields_.game_rules_ & 0x400) != 0) record.present |= 2;
   if ((GameDataStateStorage.fields_.game_state_ & 0x2000) != 0) {
     record.present |= 8;
@@ -632,7 +632,7 @@ void FameWin::try_to_add_me() {
   int rank_index;
   for (faction_index = 0; faction_index < 7; ++faction_index) {
     for (rank_index = 0; rank_index < 5; ++rank_index) {
-      if (faction_index == static_cast<int>(factionID_) - 1 && rank_index == rank) continue;
+      if (faction_index == factionID_ - 1 && rank_index == rank) continue;
       HallOfFameRecord &other = HallOfFameRecords[faction_index * 5 + rank_index];
       if ((other.present & 1) == 0) continue;
       ++count;
@@ -659,7 +659,7 @@ void FameWin::try_to_add_me() {
   count = 0;
   for (faction_index = 0; faction_index < 7; ++faction_index) {
     for (rank_index = 0; rank_index < 5; ++rank_index) {
-      if (faction_index == static_cast<int>(factionID_) - 1 && rank_index == rank) continue;
+      if (faction_index == factionID_ - 1 && rank_index == rank) continue;
       HallOfFameRecord &other = HallOfFameRecords[faction_index * 5 + rank_index];
       if ((other.present & 1) == 0 || (other.present & 8) == 0) continue;
       ++count;
@@ -675,7 +675,7 @@ void FameWin::try_to_add_me() {
   count = 0;
   for (faction_index = 0; faction_index < 7; ++faction_index) {
     for (rank_index = 0; rank_index < 5; ++rank_index) {
-      if (faction_index == static_cast<int>(factionID_) - 1 && rank_index == rank) continue;
+      if (faction_index == factionID_ - 1 && rank_index == rank) continue;
       HallOfFameRecord &other = HallOfFameRecords[faction_index * 5 + rank_index];
       if ((other.present & 1) == 0 || (other.present & 4) == 0) continue;
       ++count;
@@ -721,9 +721,9 @@ void FameWin::demote(int rank) {
   buffer.write_pcx(StringTemp);
 
   const HallOfFameRecord &source =
-      HallOfFameRecords[static_cast<int>(factionID_) * 5 + rank - 5];
+      HallOfFameRecords[factionID_ * 5 + rank - 5];
   HallOfFameRecord &destination =
-      HallOfFameRecords[static_cast<int>(factionID_) * 5 + rank - 4];
+      HallOfFameRecords[factionID_ * 5 + rank - 4];
   destination.present = source.present;
   destination.award_flags = source.award_flags;
   destination.year = source.year;

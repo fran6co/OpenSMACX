@@ -1879,10 +1879,9 @@ void PrefWin::on_button_clicked(int button_id) {
   switch (button_id) {
     case 6:
       g_PALETTE1 = g_PALETTE2;
-      PrefWinGammaCorrection = static_cast<float>(
-          gamma.exec(&g_PALETTE1, PrefWinGammaCorrection, 0));
+      PrefWinGammaCorrection = gamma.exec(&g_PALETTE1, PrefWinGammaCorrection, 0);
       prefs_put("Gamma Correction",
-          static_cast<int>(PrefWinGammaCorrection * 100.0f), 0);
+          PrefWinGammaCorrection * 100.0f, 0);
       break;
     case 0x5E:
       if (current_page_ == 2) {

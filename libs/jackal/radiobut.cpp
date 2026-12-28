@@ -453,8 +453,8 @@ void RadioButton::draw_item(int position, int state) {
     make_rect(&area, x, y, Dialog::item_width_, item_height);
 
     if (parent->on_dialog_item_back_draw(
-            static_cast<GraphicWin *>(this), Dialog::pos_to_id(position),
-            state != 0 ? 2 : Dialog::hover_index_ == static_cast<unsigned int>(position),
+            this, Dialog::pos_to_id(position),
+            state != 0 ? 2 : Dialog::hover_index_ == position,
             &area) == 0) {
         static_cast<GraphicWin *>(parent)->copy(
             this, Dialog::window_x_ + x, Dialog::window_y_ + y, x, y,
@@ -500,7 +500,7 @@ void RadioButton::draw_item(int position, int state) {
         }
     }
 
-    if (Dialog::focus_color_ != static_cast<unsigned int>(-1) &&
+    if (Dialog::focus_color_ != -1 &&
         state != 0 && Win::is_dialog_focus() != 0) {
         make_rect(&area, 0, 0, area.right - area.left, item_height);
         offset_rect(&area, Dialog::glyph_width_, y);
@@ -544,7 +544,7 @@ void RadioButton::on_left_down(int x, int y) {
     Dialog::selected_position_ = position;
     if (selection_callback_ != 0) selection_callback_(Dialog::selected_position_);
     draw_item(position, 1);
-    Dialog::hover_index_ = static_cast<unsigned int>(-1);
+    Dialog::hover_index_ = -1;
     soft_update();
     if ((Dialog::style_bits_ & 4) != 0 && win_parent_ != 0) {
         win_parent_->on_button_clicked(-1);
@@ -673,12 +673,12 @@ void RadioButton::on_redraw() {
     Win::callback_window_ = parent;
     if (parent == 0) return;
     const int handled = parent->on_dialog_back_draw(
-        static_cast<GraphicWin *>(this));
+        this);
     if (handled == 0) {
         static_cast<GraphicWin *>(parent)->copy(
             this, Dialog::window_x_, Dialog::window_y_, 0, 0,
-            static_cast<int>(pixel_width()),
-            -static_cast<int>(dib_.bmiHeader.biHeight));
+            pixel_width(),
+            -dib_.bmiHeader.biHeight);
     }
     for (int position = 0; position < Dialog::item_list_.num(); ++position) {
         if (Dialog::selected_position_ == position) {
@@ -733,9 +733,9 @@ void RadioButton::on_mouse_move(int x, int y) {
     if (position == Dialog::selected_position_) {
         const unsigned int previous_hover = Dialog::hover_index_;
         position = -1;
-        if (previous_hover == static_cast<unsigned int>(position)) return;
+        if (previous_hover == position) return;
     }
-    Dialog::hover_index_ = static_cast<unsigned int>(position);
+    Dialog::hover_index_ = position;
     redraw();
 }
 

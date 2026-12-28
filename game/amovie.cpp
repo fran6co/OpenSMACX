@@ -216,8 +216,8 @@ int AlphaMovie::exec(char *movie_name) {
         }
     }
 
-    const int video_height = static_cast<int>(mciVideo_.blit_height_);
-    const int video_width = static_cast<int>(mciVideo_.blit_width_);
+    const int video_height = mciVideo_.blit_height_;
+    const int video_width = mciVideo_.blit_width_;
     const int y = (screen_height - video_height) / 2;
     const int x = (screen_width - video_width) / 2;
     MoveWindow(mciVideo_.window_handle_, x, y, video_width, video_height, FALSE);

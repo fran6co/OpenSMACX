@@ -315,10 +315,10 @@ void ReplayWin::make_bases() {
     for (int site_id = 0; site_id < 512; ++site_id) {
         const ReplayBaseSite &site = base_sites_[site_id];
         if (site.x < 0) continue;
-        next_base->x = static_cast<short>(site.x);
-        next_base->y = static_cast<short>(site.y);
+        next_base->x = site.x;
+        next_base->y = site.y;
         next_base->population_size = 1;
-        next_base->faction_id_current = static_cast<unsigned char>(site.faction_id);
+        next_base->faction_id_current = site.faction_id;
         // volatile: stand-in for the image's reload of the stored y at
         // 0x005AD5C2; no plain spelling found.
         bit_set(next_base->x, *(volatile short *)&next_base->y, 1, 1);
@@ -545,11 +545,11 @@ void __cdecl replay_base(int type, int x, int y, int faction_id) {
 // RECOVERY_LITERAL: v1 0x00691450 0x00691461 $SG49652 0x005ADE80
     log_say("Replay Base Info", GameDataStateStorage.fields_.turn_current_num_, type, ReplayEventBytes);
     ReplayEventRecord event;
-    event.turn = static_cast<short>(GameDataStateStorage.fields_.turn_current_num_);
-    event.type = static_cast<unsigned char>(type);
-    event.x = static_cast<short>(x);
-    event.y = static_cast<short>(y);
-    event.faction_id = static_cast<unsigned char>(faction_id);
+    event.turn = GameDataStateStorage.fields_.turn_current_num_;
+    event.type = type;
+    event.x = x;
+    event.y = y;
+    event.faction_id = faction_id;
     memcpy(ReplayEvents + ReplayEventBytes, &event, sizeof(event));
     ReplayEventBytes += sizeof(ReplayEventRecord);
 }

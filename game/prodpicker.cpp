@@ -400,10 +400,10 @@ void ProdPicker::calculate() {
                         != base_making(last_id, BaseIDCurrentSelected)
                     && PlayersData[picker_faction_].diff_level > 1) {
                     const int minerals =
-                        BaseCurrent->minerals_accumulated_2 > static_cast<int>(Rules.retool_exemption)
-                        ? (BaseCurrent->minerals_accumulated_2 - static_cast<int>(Rules.retool_exemption))
-                            * (100 - static_cast<int>(Rules.retool_pct_pen_prod_chg)) / 100
-                            + static_cast<int>(Rules.retool_exemption)
+                        BaseCurrent->minerals_accumulated_2 > Rules.retool_exemption
+                        ? (BaseCurrent->minerals_accumulated_2 - Rules.retool_exemption)
+                            * (100 - Rules.retool_pct_pen_prod_chg) / 100
+                            + Rules.retool_exemption
                         : BaseCurrent->minerals_accumulated_2;
                     cost -= minerals;
                     proto_cost -= minerals;
@@ -593,8 +593,7 @@ int ProdPicker::stub1(int) {
 // kind      game
 void ProdPicker::on_mousewheel(int delta) {
     if (delta < 0) {
-        const int count = static_cast<int>(
-            0U - static_cast<unsigned int>(delta));
+        const int count = 0U - static_cast<unsigned int>(delta);
         if (count > 0) {
             Scroll *const scroll = &scroll_;
             int remaining = count;
@@ -616,7 +615,7 @@ void ProdPicker::on_mousewheel(int delta) {
 // kind      game
 // symbol    ?on_redraw@ProdPicker@@UAEXXZ
 void ProdPicker::on_redraw() {
-    int item = static_cast<int>(first_visible_);
+    int item = first_visible_;
     for (; item < first_visible_ + visible_capacity_; ++item) {
         draw_item(item, 0);
     }
@@ -747,14 +746,14 @@ void ProdPicker::on_right_click(int x, int y) {
     // Native's signed upper-bound check admits cancellation (-1), whose
     // items_[-1].id is GraphicWin's word at +0xA0C (original behaviour).
     const unsigned int action = selectedItem < 0x40
-        ? static_cast<unsigned int>(menu.item_id(selectedItem)) : 0xffffffffU;
+        ? menu.item_id(selectedItem) : 0xffffffffU;
 
     // Original SUB EAX,1 wraps for every 32-bit callback/item word.
     switch (action - 1U) {
     case 0:
     {
         VehPrototypes[productionId].obsolete_factions |=
-            static_cast<unsigned char>(1U << BaseCurrent->faction_id_current);
+            1U << BaseCurrent->faction_id_current;
         synch_proto(productionId);
         calculate();
         redraw();
@@ -767,8 +766,7 @@ void ProdPicker::on_right_click(int x, int y) {
     {
         for (int proto = 0; proto < MaxVehProtoNum; ++proto) {
             if (VehPrototypes[proto].flags & PROTO_ACTIVE)
-                VehPrototypes[proto].obsolete_factions &= static_cast<unsigned char>(
-                    ~(1U << BaseCurrent->faction_id_current));
+                VehPrototypes[proto].obsolete_factions &= ~(1U << BaseCurrent->faction_id_current);
         }
         calculate();
         redraw();
@@ -793,8 +791,8 @@ void ProdPicker::on_left_click(int x, int y) {
     selected_item_ = first_visible_ + (y / row_height_ * column_count_ + x / cell_width_);
     if (oldSelection != selected_item_) {
         blink_color_ = 0;
-        draw_item(static_cast<int>(oldSelection), 0);
-        draw_item(static_cast<int>(selected_item_), 0);
+        draw_item(oldSelection, 0);
+        draw_item(selected_item_, 0);
         soft_update();
     }
 }
@@ -945,7 +943,7 @@ void ProdPicker::on_redraw_nc(RECT *, int) {
 void ProdPicker::on_button_clicked(int button_id) {
     switch (button_id) {
     case 0:
-        if (selected_item_ == static_cast<unsigned int>(-1)) return;
+        if (selected_item_ == -1) return;
         selected_action_ = 1;
         break;
     case 1:
@@ -955,7 +953,7 @@ void ProdPicker::on_button_clicked(int button_id) {
         selected_action_ = 3;
         break;
     case 2:
-        if (selected_item_ == static_cast<unsigned int>(-1)) return;
+        if (selected_item_ == -1) return;
         // The same action as case 7, written out here and again in the
         // switch's last case, not a fall-through. VC6 merges the two
         // identical endings into the last case, lays that case and the code
@@ -967,7 +965,7 @@ void ProdPicker::on_button_clicked(int button_id) {
         selected_action_ = 4;
         break;
     case 5:
-        if (selected_item_ == static_cast<unsigned int>(-1)) return;
+        if (selected_item_ == -1) return;
         selected_action_ = 5;
         break;
     case 6:
@@ -978,7 +976,7 @@ void ProdPicker::on_button_clicked(int button_id) {
         break;
     case -2:
         selected_action_ = 0;
-        selected_item_ = static_cast<unsigned int>(-1);
+        selected_item_ = -1;
         break;
     case 7:
         selected_action_ = 7;
@@ -1038,7 +1036,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             BoxSpriteParams localTemplate = BoxKinds[0];
             localTemplate.mask_ = &localBuffer2;
             blink_color_ = 0;
-            picker_faction_ = static_cast<unsigned int>(factionId);
+            picker_faction_ = factionId;
             picker_base_ = base;
             caviar_.init();
             view_angle_y_ = 0.0f;
@@ -1066,22 +1064,21 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             calculate();
 
             if (TutWinBaseWindow.is_visible()) {
-                init(0, 0, static_cast<int>(panel_width_),
-                     static_cast<int>(panel_height_), 0x1004020,
+                init(0, 0, panel_width_,
+                     panel_height_, 0x1004020,
                      &TutWinBaseWindow);
             } else {
                 const RECT &baseRect = TutWinBaseWindow.outer_rect();
-                Win *const consoleWindow = static_cast<Win *>(
-                    static_cast<GraphicWin *>(&ConsoleGlobal));
-                init(baseRect.left, baseRect.top, static_cast<int>(panel_width_),
-                     static_cast<int>(panel_height_), 0x1000020, consoleWindow);
+                Win *const consoleWindow = static_cast<GraphicWin *>(&ConsoleGlobal);
+                init(baseRect.left, baseRect.top, panel_width_,
+                     panel_height_, 0x1000020, consoleWindow);
             }
 
             fill(9);
             RECT frame;
             make_rect(&frame, 0x17, 0,
-                                     static_cast<int>(panel_width_) - 0x4E,
-                                     static_cast<int>(panel_height_));
+                                     panel_width_ - 0x4E,
+                                     panel_height_);
             box_sprite(&frame, &localTemplate);
 
             button_width_ = 100;
@@ -1120,48 +1117,48 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
         }
 
         const int yFixed = row_height_ * visible_rows_ + 8;
-        int y = static_cast<int>(button_width_);
+        int y = button_width_;
         int x = ((pixel_width()
                   - (y + 3) * button_count_) - 0x20) / 2
             + (button_count_ - 1) * (y + 3);
         RECT footer;
         footer.bottom = yFixed + 0x14;
-        footer.right = static_cast<int>(button_width_) + x;
+        footer.right = button_width_ + x;
 
         clear();
         says(label_text(0x198 / 4));
         if (Language != 2) CharUpperA(StringTemp);
         flatButtons_[0].init(StringTemp, -2, x, yFixed,
-                             static_cast<int>(button_width_), 0x14, this, 0);
-        x += -3 - static_cast<int>(button_width_);
+                             button_width_, 0x14, this, 0);
+        x += -3 - button_width_;
 
         if (queue_slot_ != 0) {
             clear();
             says(label_text(0x728 / 4));
             CharUpperA(StringTemp);
             flatButtons_[3].init(StringTemp, 4, x, yFixed,
-                                 static_cast<int>(button_width_), 0x14,
+                                 button_width_, 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(button_width_);
+            x += -3 - button_width_;
             clear();
             says(label_text(0x72C / 4));
             CharUpperA(StringTemp);
             flatButtons_[2].init(StringTemp, 5, x, yFixed,
-                                 static_cast<int>(button_width_), 0x14,
+                                 button_width_, 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(button_width_);
+            x += -3 - button_width_;
             clear();
             say_label(0xFE8 / 4);
             CharUpperA(StringTemp);
             flatButtons_[1].init(StringTemp, 7, x, yFixed,
-                                 static_cast<int>(button_width_), 0x14,
+                                 button_width_, 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
             clear();
             says(label_text(0x194 / 4));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, -1, x, yFixed,
-                                 static_cast<int>(button_width_), 0x14,
+                                 button_width_, 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
         } else {
@@ -1174,7 +1171,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                 says(label_text(0x4F4 / 4));
                 CharUpperA(StringTemp);
                 flatButtons_[6].init(StringTemp, 6, x, yFixed,
-                                     static_cast<int>(button_width_), 0x14,
+                                     button_width_, 0x14,
                                      this, 0);
                 x += -3 - static_cast<int>(button_width_);
             }
@@ -1183,14 +1180,14 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             says(label_text(0x194 / 4));
             CharUpperA(StringTemp);
             flatButtons_[2].init(StringTemp, -1, x, yFixed,
-                                 static_cast<int>(button_width_), 0x14,
+                                 button_width_, 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
             clear();
             says(label_text(0x9B4 / 4));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, 1, x, yFixed,
-                                 static_cast<int>(button_width_), 0x14,
+                                 button_width_, 0x14,
                                  this, 0);
             x += -3 - static_cast<int>(button_width_);
         }
@@ -1201,7 +1198,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
         says(label_text(0x19C / 4));
         CharUpperA(StringTemp);
         flatButtons_[5].init(StringTemp, 0, x, yFixed,
-                             static_cast<int>(button_width_), 0x14, this, 0);
+                             button_width_, 0x14, this, 0);
 
         for (int buttonIndex = 0; buttonIndex < 8; ++buttonIndex) {
             flatButtons_[buttonIndex].set_font(&font4_, 0, 0, 0);

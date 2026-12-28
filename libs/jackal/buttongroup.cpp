@@ -78,9 +78,9 @@ void ButtonGroup::init(int group_id, int flags) {
     for (int i = 0; i < 32; i++) {
         buttons_[i] = 0;
     }
-    group_id_ = static_cast<unsigned int>(group_id);
+    group_id_ = group_id;
     active_button_id_ = -2;
-    group_flags_ = static_cast<unsigned int>(flags);
+    group_flags_ = flags;
 }
 
 /*
@@ -168,7 +168,7 @@ int ButtonGroup::button_click(int clicked_id) {
                 active_index = index;
                 found_active = 1;
             }
-            if (button_id == static_cast<unsigned int>(clicked_id)) {
+            if (button_id == clicked_id) {
                 found_clicked = 1;
                 clicked_index = index;
             }
@@ -201,13 +201,13 @@ int ButtonGroup::button_click(int clicked_id) {
             // parent member (+0xC4). The public accessor owns that read;
             // preserve the original direct dereference without a null guard.
             buttons_[0]->get_parent()->on_group_clicked(
-                found_active ? static_cast<int>(buttons_[active_index]->button_id_) : -1,
-                found_clicked ? static_cast<int>(buttons_[clicked_index]->button_id_) : -1);
+                found_active ? buttons_[active_index]->button_id_ : -1,
+                found_clicked ? buttons_[clicked_index]->button_id_ : -1);
             if (count_ != 0) {
                 buttons_[0]->get_parent()->on_group_clicked(
-                    static_cast<int>(group_id_),
-                    found_active ? static_cast<int>(buttons_[active_index]->button_id_) : -1,
-                    found_clicked ? static_cast<int>(buttons_[clicked_index]->button_id_) : -1);
+                    group_id_,
+                    found_active ? buttons_[active_index]->button_id_ : -1,
+                    found_clicked ? buttons_[clicked_index]->button_id_ : -1);
             }
         }
     }

@@ -539,7 +539,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                 UnionRect(&area[j], &end_clip, &start_clip);
             }
         }
-        Vehs[veh_id].facing = static_cast<signed char>(direction);
+        Vehs[veh_id].facing = direction;
     } else {
         if ((IsMultiplayerNet && Vehs[veh_id].faction_id != ConsoleGlobal.faction_id_) != 0) {
             WorldClimateWorldWin.set_detail_map();
@@ -556,7 +556,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
         if (IsMultiplayerNet) {
             if (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_) delay = 0;
             move_frames = 4;
-            Vehs[veh_id].facing = static_cast<signed char>(direction);
+            Vehs[veh_id].facing = direction;
         }
         for (i = 0; i < 8; ++i) {
             if (!MapWinTable[i]) continue;
@@ -569,12 +569,12 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                 MapWinTable[i]->tile_to_pixel(next_x, next_y, &end_x[i], &end_y[i]);
                 start_y[i] -= MapWinTable[i]->tile_center_dy_;
                 end_y[i] -= MapWinTable[i]->tile_center_dy_;
-                position[i].x_ = static_cast<float>(start_x[i]);
-                position[i].y_ = static_cast<float>(start_y[i]);
-                destination.x_ = static_cast<float>(end_x[i]);
-                destination.y_ = static_cast<float>(end_y[i]);
+                position[i].x_ = start_x[i];
+                position[i].y_ = start_y[i];
+                destination.x_ = end_x[i];
+                destination.y_ = end_y[i];
                 increment[i] = destination - position[i];
-                increment[i].scale(1.0f / static_cast<float>(move_frames));
+                increment[i].scale(1.0f / move_frames);
                 position[i] += increment[i];
                 set_rect(&area[i],
                     min(start_x[i], end_x[i]),
@@ -635,11 +635,11 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
             for (i = 0; i < 8; ++i) {
                 if (active[i]) {
                     make_rect(&tile_rect,
-                        static_cast<int>(position[i].x_), static_cast<int>(position[i].y_),
+                        position[i].x_, position[i].y_,
                         rect_width(&area[i]), rect_height(&area[i]));
                     if (IntersectRect(&intersection, &tile_rect, &area[i])) {
                         veh_draw(MapWinTable[i], veh_id,
-                            static_cast<int>(position[i].x_), static_cast<int>(position[i].y_),
+                            position[i].x_, position[i].y_,
                             MapWinTable[i]->zoom_offset_, 0x22, frame);
                         MapWinTable[i]->update(&area[i], 0);
                         saved[i].copy(MapWinTable[i],

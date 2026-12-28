@@ -339,7 +339,7 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
         x, y, Dialog::laid_out_width_, Dialog::laid_out_height_, flags, parent);
     if (init_result != 0) return init_result;
 
-    spots_.init(static_cast<int>(list_.num()));
+    spots_.init(list_.num());
     // The image's four-slot frame is this RECT: left at [esp+0x10] and right
     // at [esp+0x18] stay in memory, top/bottom live in edi/ebp.
     // field_54_ is read before abs and parked in a dead parameter home
@@ -479,8 +479,8 @@ void SpriteBox::draw_item(int position) {
     Win *const parent = win_parent_;
     if (parent == 0) return;
     const int column = position / Dialog::row_count_;
-    int x = (static_cast<int>(Dialog::item_width_) + Dialog::cell_spacing_) * column;
-    int y = (position - Dialog::row_count_ * column) * static_cast<int>(Dialog::item_height_) + (Dialog::cell_spacing_ >> 1);
+    int x = (Dialog::item_width_ + Dialog::cell_spacing_) * column;
+    int y = (position - Dialog::row_count_ * column) * Dialog::item_height_ + (Dialog::cell_spacing_ >> 1);
 
     if (!list_.seek_pos(position)) return;
     if (!Dialog::item_list_.seek_pos(position)) return;
@@ -490,34 +490,34 @@ void SpriteBox::draw_item(int position) {
     // (the address-taken RECT otherwise forces a re-fetch). Written right
     // first, VC6 schedules the bottom store first, as the image does.
     RECT area;
-    const int height = static_cast<int>(Dialog::item_height_);
-    const int width = static_cast<int>(Dialog::item_width_);
+    const int height = Dialog::item_height_;
+    const int width = Dialog::item_width_;
     area.right = width + x;
     area.bottom = height + y;
     area.top = y;
     area.left = sprite_width_ + x + 4;
 
-    static_cast<Buffer *>(static_cast<GraphicWin *>(parent))->copy(
-        static_cast<Buffer *>(this),
-        static_cast<int>(Dialog::window_x_) + x,
-        static_cast<int>(Dialog::window_y_) + y,
+    static_cast<GraphicWin *>(parent)->copy(
+        this,
+        Dialog::window_x_ + x,
+        Dialog::window_y_ + y,
         x, y, Dialog::item_width_, Dialog::item_height_);
 
-    y += (static_cast<int>(Dialog::item_height_) -
+    y += (Dialog::item_height_ -
           current_list_sprite(list_)->height() * static_cast<int>(scale_numerator_) / static_cast<int>(scale_denominator_)) / 2;
     x += (sprite_width_ -
           // This one read goes through the guarded entry helper (the head
           // test twice, as StringStruct::current_entry has it), which keeps
           // every link of the chase in eax (0x00610E1B).
           current_list_sprite(list_)->width() * static_cast<int>(scale_numerator_) / static_cast<int>(scale_denominator_)) / 2;
-    const int scale_numerator = static_cast<int>(scale_numerator_);
-    const int scale_denominator = static_cast<int>(scale_denominator_);
+    const int scale_numerator = scale_numerator_;
+    const int scale_denominator = scale_denominator_;
     if (redraw_callback_ == 0) {
-        current_list_sprite(list_)->draw(static_cast<Buffer *>(this), x, y,
+        current_list_sprite(list_)->draw(this, x, y,
                          scale_numerator, scale_denominator);
     } else {
         Sprite::set_global_scale(scale_numerator, scale_denominator);
-        redraw_callback_(current_list_sprite(list_), static_cast<GraphicWin *>(this),
+        redraw_callback_(current_list_sprite(list_), this,
                          list_.current_id(), x, y);
         set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
         set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
@@ -528,8 +528,8 @@ void SpriteBox::draw_item(int position) {
     if (Dialog::selected_position_ == position && highlight_selected_ != 0) {
         box(x, ++y, x + current_list_sprite(list_)->width() * static_cast<int>(scale_numerator_) /
                           static_cast<int>(scale_denominator_) - 1,
-            static_cast<int>(Dialog::item_height_) + y - 3,
-            static_cast<int>(highlight_color_), static_cast<int>(highlight_color_));
+            Dialog::item_height_ + y - 3,
+            highlight_color_, highlight_color_);
     }
 
     // The guarded two-argument writer: the image forms the Buffer receiver
@@ -965,7 +965,7 @@ unsigned int SpriteBox::id_to_pos(int id) {
             list_.current_ = entry->next;
         }
     }
-    return static_cast<unsigned int>(list_.current_position_);
+    return list_.current_position_;
 }
 
 

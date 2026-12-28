@@ -534,7 +534,7 @@ Status: Complete
 void Dialogs::on_scrolled(int code, int pos) {
     switch (kind_) {
         case 2:
-            static_cast<ListBox *>(this)->ListBox::on_scrolling(code, pos);
+            this->ListBox::on_scrolling(code, pos);
             break;
         default:
             break;
@@ -562,7 +562,7 @@ Status: Complete
 void Dialogs::on_scrolling(int a, int b) {
     switch (kind_) {
         case 2:
-            static_cast<ListBox *>(this)->ListBox::on_scrolling(a, b);
+            this->ListBox::on_scrolling(a, b);
             break;
         default:
             break;

@@ -239,7 +239,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                     if (i != faction &&
                         (has_treaty(faction, i, DTREATY_PACT)) != 0 &&
                         (has_treaty(faction, i, DTREATY_HAVE_SURRENDERED)) != 0 &&
-                        CouncilScreen.leader_label_kind_[i] == static_cast<unsigned int>(option)) {
+                        CouncilScreen.leader_label_kind_[i] == option) {
                         score = 999;
                     }
                 }
@@ -268,8 +268,8 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                             score = -1;
                         }
                         if (Players[faction].soc_ideology_category[0] >= 0) {
-                            int model = static_cast<int>(PlayersData[option].soc_category_pending.models_[
-                                Players[faction].soc_ideology_category[0]]);
+                            int model = PlayersData[option].soc_category_pending.models_[
+                                Players[faction].soc_ideology_category[0]];
                             if (model != 0) {
                                 if (model != Players[faction].soc_ideology_model[0]) {
                                     score--;
@@ -280,8 +280,8 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                             }
                         }
                         if (Players[faction].soc_ideology_category[1] >= 0) {
-                            int model = static_cast<int>(PlayersData[option].soc_category_pending.models_[
-                                Players[faction].soc_ideology_category[1]]);
+                            int model = PlayersData[option].soc_category_pending.models_[
+                                Players[faction].soc_ideology_category[1]];
                             if (model != 0 && model == Players[faction].soc_ideology_model[1]) {
                                 score--;
                                 flag = 1;
@@ -371,7 +371,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
         // next test). If that does not reproduce, try the nested form
         // `if (option == faction) { if (score < 1) score = 1; break; }` inside.
         if (static_cast<int>(CouncilScreen.leader_label_kind_[option]) > 0 &&  // signed jle at 0x52B3CB
-            CouncilScreen.leader_label_kind_[option] != static_cast<unsigned int>(option) &&
+            CouncilScreen.leader_label_kind_[option] != option &&
             option != faction) {
             score--;
             if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & option_bit) == 0) {
@@ -1016,9 +1016,9 @@ int __cdecl can_call_council(int faction_id, int announce) {
         return 0;
     }
 
-    if ((static_cast<unsigned char>(GameDataStateStorage.fields_.net_turn_flags_) & 4) != 0) {
+    if ((GameDataStateStorage.fields_.net_turn_flags_ & 4) != 0) {
         const unsigned char state =
-            static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
+            GameDataStateStorage.fields_.game_state_;
         if ((state & 0x40) == 0 || (state & 0x80) == 0) {
             return 0;
         }
@@ -1037,7 +1037,7 @@ int __cdecl can_call_council(int faction_id, int announce) {
         if (announce != 0 && faction_id == ConsoleGlobal.faction_id_ &&
             ((1 << faction_id) &
              GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
-            NetMsgPrimary.pop("COUNCILHOT", static_cast<const char *>(0));
+            NetMsgPrimary.pop("COUNCILHOT", 0);
         }
         return 0;
     }
@@ -1059,7 +1059,7 @@ int __cdecl can_call_council(int faction_id, int announce) {
                     i != faction_id) {
                     if ((has_treaty(faction_id, i, 0x8000008)) == 0) {
                         bool check_more = true;
-                        if ((static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_) & 0x80) !=
+                        if ((GameDataStateStorage.fields_.game_state_ & 0x80) !=
                             0) {
                             const unsigned int bit_a1 = 1u << faction_id;
                             if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ &

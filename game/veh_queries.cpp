@@ -368,7 +368,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
             Vehs[vehicle_id].flags |= VFLAG_IS_OBJECTIVE;
         }
     } else if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
-        Vehs[vehicle_id].home_base_id = static_cast<short>(base_id);
+        Vehs[vehicle_id].home_base_id = base_id;
         if (BaseComputedID == base_id) {
             BaseComputedID = -1;
         }
@@ -1208,7 +1208,7 @@ int __cdecl veh_selectable(int veh_id) {
     if (Vehs[veh_id].faction_id != ConsoleGlobal.faction_id_) {
         return 0;
     }
-    if ((Vehs[veh_id].flags & 0x40) != 0 && static_cast<short>(Vehs[veh_id].flags & 0x400) != 0) {
+    if ((Vehs[veh_id].flags & 0x40) != 0 && (Vehs[veh_id].flags & 0x400) != 0) {
         return 0;
     }
     if (veh_jail(veh_id)) {

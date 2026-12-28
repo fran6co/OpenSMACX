@@ -188,7 +188,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
   edit_box_bounds_ = parameters->edit_box_bounds_;
   list_box_bounds_ = parameters->list_box_bounds_;
 
-  edit_box_.init(&edit_box_bounds_, static_cast<Win *>(parent), 0);
+  edit_box_.init(&edit_box_bounds_, parent, 0);
   edit_box_.max_length_ = 0x104;
   // The image forms the receiver (lea ecx) before reading its vtable through
   // ecx: show is called through a pointer to the box.
@@ -196,13 +196,13 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
   edit->show(0);
 
   result = flat_button2_.init(BasePopDefaultOkText, -1,
-                       &parameters->button2_bounds_, static_cast<Win *>(parent), 0);
+                       &parameters->button2_bounds_, parent, 0);
   if (result != 0) {
     return result;
   }
 
   result = flat_button1_.init(BasePopDefaultCancelText, -2,
-                       &parameters->button1_bounds_, static_cast<Win *>(parent), 0);
+                       &parameters->button1_bounds_, parent, 0);
   if (result != 0) {
     return result;
   }
@@ -781,8 +781,8 @@ void FileWin::on_button_clicked(int button_id) {
             }
             return;
         }
-        if (Win::pending_focus_ == static_cast<Win *>(&edit_box_)) {
-            modal_window_->list_.seek_id((int)static_cast<Win *>(&edit_box_));
+        if (Win::pending_focus_ == &edit_box_) {
+            modal_window_->list_.seek_id((int)(&edit_box_));
         }
         accept_name();
         return;

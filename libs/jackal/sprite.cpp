@@ -102,10 +102,9 @@ void Sprite::close() {
     // The pixel buffer is only owned, accounted, and released while the
     // borrowed flag at 0x28 is clear.
     if (fObj1Exists_ == 0 && pcBits_ != 0) {
-        Sprite::memory_used_ = static_cast<int>(
-            static_cast<unsigned int>(Sprite::memory_used_)
+        Sprite::memory_used_ = static_cast<unsigned int>(Sprite::memory_used_)
             - static_cast<unsigned int>(iSpriteHeight_)
-                  * static_cast<unsigned int>(iSpriteWidth_));
+                  * static_cast<unsigned int>(iSpriteWidth_);
         // A SECOND TEST OF THE SAME POINTER, which the image really does: it
         // re-tests `[esi+4]` at 0x005E3845 before the free, even though the
         // outer condition already proved it non-zero: general.h's
@@ -135,10 +134,9 @@ int Sprite::init(char *filename, int width, int height) {
         return 0x10;
     }
     if (fObj1Exists_ == 0 && pcBits_ != 0) {
-        Sprite::memory_used_ = static_cast<int>(
-            static_cast<unsigned int>(Sprite::memory_used_)
+        Sprite::memory_used_ = static_cast<unsigned int>(Sprite::memory_used_)
             - static_cast<unsigned int>(iSpriteHeight_)
-                  * static_cast<unsigned int>(iSpriteWidth_));
+                  * static_cast<unsigned int>(iSpriteWidth_);
         free_if_set(pcBits_);
         pcBits_ = 0;
     }
@@ -1857,10 +1855,10 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y) {
                     pop esi
         }
     } else {
-        scaled_height = static_cast<int>(iSpriteHeight_ * Sprite::scaling_ratio_);
-        scaled_cx = static_cast<int>(iSpriteWidth_ * Sprite::scaling_ratio_);
-        s_top = static_cast<int>(y + iTopOffset_ * Sprite::scaling_ratio_);
-        sc_left = static_cast<int>(x + iLeftOffset_ * Sprite::scaling_ratio_);
+        scaled_height = iSpriteHeight_ * Sprite::scaling_ratio_;
+        scaled_cx = iSpriteWidth_ * Sprite::scaling_ratio_;
+        s_top = y + iTopOffset_ * Sprite::scaling_ratio_;
+        sc_left = x + iLeftOffset_ * Sprite::scaling_ratio_;
         rc_clip.left = sc_left;
         rc_clip.top = s_top;
         rc_clip.right = sc_left + scaled_cx;
@@ -10244,10 +10242,9 @@ int Sprite::copy(Sprite *destination) {
         return 7;
     }
     if (destination->fObj1Exists_ == 0 && destination->pcBits_ != 0) {
-        Sprite::memory_used_ = static_cast<int>(
-            static_cast<unsigned int>(Sprite::memory_used_)
+        Sprite::memory_used_ = static_cast<unsigned int>(Sprite::memory_used_)
             - static_cast<unsigned int>(destination->iSpriteHeight_)
-                  * static_cast<unsigned int>(destination->iSpriteWidth_));
+                  * static_cast<unsigned int>(destination->iSpriteWidth_);
         free_if_set(destination->pcBits_);
         destination->pcBits_ = 0;
     }
@@ -10263,8 +10260,8 @@ int Sprite::copy(Sprite *destination) {
     destination->iLeftOffset_ = 0;
     destination->iTopOffset_ = 0;
     destination->fObj1Exists_ = 0;
-    unsigned int size = static_cast<unsigned int>(iSpriteWidth2_);
-    size *= static_cast<unsigned int>(iSpriteHeight_);
+    unsigned int size = iSpriteWidth2_;
+    size *= iSpriteHeight_;
     unsigned char *pixels = static_cast<unsigned char *>(mem_get(size));
     destination->pcBits_ = pixels;
     if (pixels == 0) {
@@ -10321,7 +10318,7 @@ int Sprite::create_blank(int width, int height, int depth) {
     iLeftOffset_ = 0;
     iHeight_ = height;
     iTopOffset_ = 0;
-    cTransparentIndex_ = static_cast<unsigned char>(depth);
+    cTransparentIndex_ = depth;
     pcBits_ = static_cast<unsigned char *>(mem_get(1));
     return pcBits_ ? 0 : 4;
 }
@@ -10357,11 +10354,11 @@ int Sprite::save(const char *filename) {
     cursor++->value = iLeftOffset_;
     cursor++->value = iTopOffset_;
     unsigned char *byte_cursor = reinterpret_cast<unsigned char *>(cursor);
-    *byte_cursor++ = static_cast<unsigned char>(cTransparentIndex_);
+    *byte_cursor++ = cTransparentIndex_;
     cursor = reinterpret_cast<SpriteFileInt *>(byte_cursor);
     cursor++->value = iSpriteWidth2_;
     memcpy(cursor, pcBits_,
-           static_cast<unsigned int>(iSpriteHeight_) * iSpriteWidth2_);
+           iSpriteHeight_ * iSpriteWidth2_);
     fm.close();
     return 0;
 }
@@ -10415,10 +10412,10 @@ void Sprite::fill_scaling_table() {
     int quotient, twice_remainder, twice_divisor, error;
     if (smaller > 1) {
         quotient = larger / smaller;
-        twice_remainder = static_cast<int>(static_cast<unsigned int>(larger % smaller) * 2u);
-        twice_divisor = static_cast<int>(static_cast<unsigned int>(smaller) * 2u);
-        error = static_cast<int>(static_cast<unsigned int>(twice_remainder >> 1) -
-                                 static_cast<unsigned int>(twice_divisor));
+        twice_remainder = static_cast<unsigned int>(larger % smaller) * 2u;
+        twice_divisor = static_cast<unsigned int>(smaller) * 2u;
+        error = static_cast<unsigned int>(twice_remainder >> 1) -
+                                 static_cast<unsigned int>(twice_divisor);
     } else {
         quotient = larger;
         error = twice_divisor = twice_remainder = 0;
@@ -10426,7 +10423,7 @@ void Sprite::fill_scaling_table() {
     // Original integer error accumulation wraps at 32 bits before its signed
     // branch. Positive scale operands alone do not guarantee no overflow.
     if (quotient & 1)
-        error = static_cast<int>(static_cast<unsigned int>(error) + static_cast<unsigned int>(larger));
+        error = static_cast<unsigned int>(error) + static_cast<unsigned int>(larger);
     int i = 0;
     if (smaller == 1) {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
@@ -10434,11 +10431,11 @@ void Sprite::fill_scaling_table() {
         }
     } else {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
-            error = static_cast<int>(static_cast<unsigned int>(error) + static_cast<unsigned int>(twice_remainder));
+            error = static_cast<unsigned int>(error) + static_cast<unsigned int>(twice_remainder);
             SpriteScalingDeltas[i] = quotient;
             if (error > 0) {
-                error = static_cast<int>(static_cast<unsigned int>(error) - static_cast<unsigned int>(twice_divisor));
-                SpriteScalingDeltas[i] = static_cast<int>(static_cast<unsigned int>(quotient) + 1u);
+                error = static_cast<unsigned int>(error) - static_cast<unsigned int>(twice_divisor);
+                SpriteScalingDeltas[i] = static_cast<unsigned int>(quotient) + 1u;
             }
         }
     }

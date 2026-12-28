@@ -191,9 +191,8 @@ void SocialWin::reset() {
 
     resetting_ = 1;
     for (int category = 0; category < 4; ++category) {
-        const int model = static_cast<int>(
-            PlayersData[factionID_].soc_category_pending.models_[category]);
-        socCategory_.models_[category] = static_cast<unsigned int>(model);
+        const int model = PlayersData[factionID_].soc_category_pending.models_[category];
+        socCategory_.models_[category] = model;
         buttonGroups_[category].set(model + category * 4, 1);
     }
     resetting_ = 0;
@@ -205,10 +204,10 @@ void SocialWin::reset() {
     }
 
     const int allocations_changed =
-        PlayersData[factionID_].se_alloc_psych != static_cast<int>(savedAlloc_[1]) ||
-        PlayersData[factionID_].se_alloc_labs != static_cast<int>(savedAlloc_[2]);
-    PlayersData[factionID_].se_alloc_psych = static_cast<int>(savedAlloc_[1]);
-    PlayersData[factionID_].se_alloc_labs = static_cast<int>(savedAlloc_[2]);
+        PlayersData[factionID_].se_alloc_psych != savedAlloc_[1] ||
+        PlayersData[factionID_].se_alloc_labs != savedAlloc_[2];
+    PlayersData[factionID_].se_alloc_psych = savedAlloc_[1];
+    PlayersData[factionID_].se_alloc_labs = savedAlloc_[2];
 
     for (int allocation = 0; allocation < 3; ++allocation) {
         pendingAlloc_[allocation] = savedAlloc_[allocation];
@@ -632,7 +631,7 @@ void SocialWin::draw_info() {
     MainInterfaceGlobal.Buffer::set_font(&font5_, 0, 0, 0);
 
     // Original 0x96CC28 is PlayersData::soc_upheaval_cost_paid at +0x248.
-    const int upheaval = static_cast<int>(social_upheaval(factionID_, &socCategory_))
+    const int upheaval = social_upheaval(factionID_, &socCategory_)
         - PlayersData[factionID_].soc_upheaval_cost_paid;
 
     int x = rect.left;
@@ -1046,7 +1045,7 @@ int SocialWin::immune(int soc_category, int soc_model, int effect_id) {
     int base_id = GameDataStateStorage.fields_.secret_project_.cloning_vats();
     if (base_id >= 0) {
         unsigned char base_faction_id = Bases[base_id].faction_id_current;
-        faction_owns_base = (static_cast<int>(base_faction_id) == factionID_);
+        faction_owns_base = (base_faction_id == factionID_);
     }
     if (faction_owns_base) {
         if ((soc_category == 2 && soc_model == 1)
@@ -1062,7 +1061,7 @@ int SocialWin::immune(int soc_category, int soc_model, int effect_id) {
     base_id = GameDataStateStorage.fields_.secret_project_.network_backbone();
     if (base_id >= 0) {
         unsigned char base_faction_id = Bases[base_id].faction_id_current;
-        faction_owns_base = (static_cast<int>(base_faction_id) == factionID_);
+        faction_owns_base = (base_faction_id == factionID_);
     }
     if (faction_owns_base) {
         if (soc_category == 3 && soc_model == 1) {
@@ -1666,7 +1665,7 @@ void SocialWin::allocate_energy(int allocation_id, int percent) {
 */
 void SocialWin::on_status(int mode) {
     if (mode != 0) {
-        static_cast<GraphicWin *>(this)->on_redraw();
+        this->on_redraw();
         FlatButton *button = flatButtons_;
         int count = 0x23;
         do {
@@ -2298,7 +2297,7 @@ void SocialWin::init(int faction_id) {
         // Original 0x007AF59C is MainInterface::field_D7C_ at +0xD7C.
         int cy = (Win::screen_height_ - MainInterfaceGlobal.field_D7C_) - 0x162;
         GraphicWin::init(cx, cy, 0x341, 0x162, 0x1000000,
-            static_cast<Win *>(&ConsoleGlobal));
+            &ConsoleGlobal);
     }
     GraphicWin::fill(9);
     rect.left = 0x17;
@@ -2352,7 +2351,7 @@ void SocialWin::init(int faction_id) {
             // later calls reuse it.
             RECT *cell = &modelRects_[j + faction_id * 4];
             int id = j + faction_id * 4;
-            static_cast<BaseButton *>(&flatButtons_[id])->init(StringTemp,
+            (&flatButtons_[id])->init(StringTemp,
                 id, cell->left, cell->top, rect_width(cell),
                 rect_height(cell), this, 0);
             FlatButton *button = &flatButtons_[id];
@@ -2362,14 +2361,14 @@ void SocialWin::init(int faction_id) {
             // label_text: the image loads the label (0x4B347A) into edx, the
             // round-robin register of an anonymous temporary, not label_get's
             // named local (eax).
-            static_cast<BaseButton *>(button)->set_bubble_text(
+            button->set_bubble_text(
                 label_text(0xCF0 / 4));
-            buttonGroups_[faction_id].add(static_cast<BaseButton *>(button));
+            buttonGroups_[faction_id].add(button);
         }
         // 0x4B34AF: the selected button id is the model plus row * 4. A named
         // local, so the sum is a candidate: the image computes it in eax, not
         // the next round-robin register.
-        const int selected = static_cast<int>(socCategory_.models_[faction_id]) + faction_id * 4;
+        const int selected = socCategory_.models_[faction_id] + faction_id * 4;
         buttonGroups_[faction_id].set(selected, 1);
     }
 
@@ -2393,7 +2392,7 @@ void SocialWin::init(int faction_id) {
         CharUpperA(StringTemp);
         RECT *cell = &tutRects2_[index];
         FlatButton *button = &flatButtons_[17 + index];
-        static_cast<BaseButton *>(button)->init(StringTemp, index + 0x11,
+        button->init(StringTemp, index + 0x11,
             cell->left, cell->top, rect_width(cell),
             rect_height(cell), this, 0);
         button->hide();
@@ -2402,9 +2401,9 @@ void SocialWin::init(int faction_id) {
         // label_text: the label is an anonymous temporary (a round-robin
         // pick), as at 0xCF0 above; with label_get's named local the pointer
         // is one pick behind and 0x4B362F loads Labels into eax, not ecx.
-        static_cast<BaseButton *>(button)->set_bubble_text(
+        button->set_bubble_text(
             label_text(0xCF4 / 4 + index));
-        buttonGroup_.add(static_cast<BaseButton *>(button));
+        buttonGroup_.add(button);
     }
 
     {
@@ -2425,7 +2424,7 @@ void SocialWin::init(int faction_id) {
         // wrote out is not evidenced (every single site measures the same).
         // Two toggles now use the five-argument form (BACKEND 175) and the
         // lock reads go through a local pointer to keep the count in range.
-        static_cast<BaseButton *>(button)->init(StringTemp, 0x10,
+        button->init(StringTemp, 0x10,
             tutRect11_.left, tutRect11_.top, tutRect11_.right - tutRect11_.left,
             tutRect11_.bottom - tutRect11_.top, this, 0);
         button->hide();
@@ -2439,7 +2438,7 @@ void SocialWin::init(int faction_id) {
         say_label(0x4F4 / 4);
         CharUpperA(StringTemp);
         FlatButton *button = &flatButtons_[27];
-        BaseButton *base_button = static_cast<BaseButton *>(button);
+        BaseButton *base_button = button;
         base_button->init(StringTemp, 0x1B,
             &tutRect12_, this, 0);
         base_button->hide();
@@ -2454,7 +2453,7 @@ void SocialWin::init(int faction_id) {
         strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x194 / 4]));
         CharUpperA(StringTemp);
         FlatButton *button = &flatButtons_[28];
-        BaseButton *base_button = static_cast<BaseButton *>(button);
+        BaseButton *base_button = button;
         base_button->init(StringTemp, 0x1C,
             &tutRect13_, this, 0);
         base_button->hide();
@@ -2504,11 +2503,11 @@ void SocialWin::init(int faction_id) {
     // image (no loop). Even toggles borrow arrows 0..2, odd ones 3..5.
     {
         FlatButton *toggle = &flatButtons_[29];
-        static_cast<BaseButton *>(toggle)->init(0, 0x1d, &tutRects1_[3], &MainInterfaceGlobal, 0);
+        toggle->init(0, 0x1d, &tutRects1_[3], &MainInterfaceGlobal, 0);
         toggle->hide();
         toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
-        static_cast<BaseButton *>(toggle)->set_bubble_text(
+        toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[0xD24 / 4]));
     }
     {
@@ -2519,13 +2518,13 @@ void SocialWin::init(int faction_id) {
         // deferred and frees its id just before the effect loop's re-split;
         // the image needs exactly two of those ids gone (latch 0x4B35FE:
         // button, effect, cell, f). Any two of [4]..[8] measure the same.
-        static_cast<BaseButton *>(toggle)->init(0, 0x1e, tutRects1_[4].left, tutRects1_[4].top,
+        toggle->init(0, 0x1e, tutRects1_[4].left, tutRects1_[4].top,
             tutRects1_[4].right - tutRects1_[4].left, tutRects1_[4].bottom - tutRects1_[4].top,
             &MainInterfaceGlobal, 0);
         toggle->hide();
         toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
-        static_cast<BaseButton *>(toggle)->set_bubble_text(
+        toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[0xD24 / 4]));
     }
     {
@@ -2536,40 +2535,40 @@ void SocialWin::init(int faction_id) {
         // deferred and frees its id just before the effect loop's re-split;
         // the image needs exactly two of those ids gone (latch 0x4B35FE:
         // button, effect, cell, f). Any two of [4]..[8] measure the same.
-        static_cast<BaseButton *>(toggle)->init(0, 0x1f, tutRects1_[5].left, tutRects1_[5].top,
+        toggle->init(0, 0x1f, tutRects1_[5].left, tutRects1_[5].top,
             tutRects1_[5].right - tutRects1_[5].left, tutRects1_[5].bottom - tutRects1_[5].top,
             &MainInterfaceGlobal, 0);
         toggle->hide();
         toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
-        static_cast<BaseButton *>(toggle)->set_bubble_text(
+        toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[0xD28 / 4]));
     }
     {
         FlatButton *toggle = &flatButtons_[32];
-        static_cast<BaseButton *>(toggle)->init(0, 0x20, &tutRects1_[6], &MainInterfaceGlobal, 0);
+        toggle->init(0, 0x20, &tutRects1_[6], &MainInterfaceGlobal, 0);
         toggle->hide();
         toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
-        static_cast<BaseButton *>(toggle)->set_bubble_text(
+        toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[0xD28 / 4]));
     }
     {
         FlatButton *toggle = &flatButtons_[33];
-        static_cast<BaseButton *>(toggle)->init(0, 0x21, &tutRects1_[7], &MainInterfaceGlobal, 0);
+        toggle->init(0, 0x21, &tutRects1_[7], &MainInterfaceGlobal, 0);
         toggle->hide();
         toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
-        static_cast<BaseButton *>(toggle)->set_bubble_text(
+        toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[0xD2C / 4]));
     }
     {
         FlatButton *toggle = &flatButtons_[34];
-        static_cast<BaseButton *>(toggle)->init(0, 0x22, &tutRects1_[8], &MainInterfaceGlobal, 0);
+        toggle->init(0, 0x22, &tutRects1_[8], &MainInterfaceGlobal, 0);
         toggle->hide();
         toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
-        static_cast<BaseButton *>(toggle)->set_bubble_text(
+        toggle->set_bubble_text(
             StringTable.get(Labels.strings_ptr[0xD2C / 4]));
     }
 

@@ -148,8 +148,8 @@ int Cursor::init(Sprite *sprite, int hotspot_x, int hotspot_y) {
     color_info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     color_info.bmiHeader.biWidth = CursorWidth;
     color_info.bmiHeader.biHeight = -CursorHeight;
-    color_info.bmiHeader.biPlanes = static_cast<WORD>(GetDeviceCaps(display_dc, PLANES));
-    color_info.bmiHeader.biBitCount = static_cast<WORD>(GetDeviceCaps(display_dc, BITSPIXEL));
+    color_info.bmiHeader.biPlanes = GetDeviceCaps(display_dc, PLANES);
+    color_info.bmiHeader.biBitCount = GetDeviceCaps(display_dc, BITSPIXEL);
     DeleteDC(display_dc);
     color_info.bmiHeader.biCompression = BI_RGB;
     color_info.bmiHeader.biSizeImage = 0;

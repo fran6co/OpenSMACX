@@ -482,5 +482,5 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl Time::close_class() {
-    TimeInitCount = static_cast<int>(static_cast<unsigned int>(TimeInitCount) - 1U);
+    TimeInitCount = static_cast<unsigned int>(TimeInitCount) - 1U;
 }

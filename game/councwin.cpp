@@ -148,7 +148,7 @@ int CouncWin::make_resolution(int resolve) {
         if ((Players[faction].rule_flags & RFLAG_ALIEN) != 0) {
             continue;
         }
-        if (static_cast<int>(leader_label_kind_[faction]) == 0) {
+        if (leader_label_kind_[faction] == 0) {
             return 0;
         }
         if (static_cast<int>(leader_label_kind_[faction]) < -2) {
@@ -158,7 +158,7 @@ int CouncWin::make_resolution(int resolve) {
             continue;
         }
         vote_total += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[faction];
-        if (static_cast<int>(leader_label_kind_[faction]) == -1) {
+        if (leader_label_kind_[faction] == -1) {
             votes_for += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[faction];
         } else {
             votes_other += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[faction];
@@ -168,7 +168,7 @@ int CouncWin::make_resolution(int resolve) {
             }
         }
         if (static_cast<int>(leader_label_kind_[faction]) > 0) {
-            option_votes[static_cast<int>(leader_label_kind_[faction])] += leader_tech_[faction];
+            option_votes[leader_label_kind_[faction]] += leader_tech_[faction];
         }
     }
 
@@ -187,7 +187,7 @@ int CouncWin::make_resolution(int resolve) {
                         if (count == greatest) {
                             if (GameDataStateStorage.fields_.governor_faction_ == candidate) {
                                 proposal_target_ = candidate;
-                            } else if (GameDataStateStorage.fields_.governor_faction_ != static_cast<int>(proposal_target_)) {
+                            } else if (GameDataStateStorage.fields_.governor_faction_ != proposal_target_) {
                                 proposal_target_ = 0;
                             }
                         } else {
@@ -200,9 +200,9 @@ int CouncWin::make_resolution(int resolve) {
             resolution_result_ = proposal_target_ != 0 ? 1 : -1;
         } else if (votes_other >= votes_for ||
                    (proposal_id_ == 1 && votes_for < vote_total * 3 / 4)) {
-            resolution_result_ = static_cast<unsigned int>(-1);
+            resolution_result_ = -1;
         } else if (governor_objection != 0) {
-            resolution_result_ = static_cast<unsigned int>(-2);
+            resolution_result_ = -2;
         } else {
             resolution_result_ = 1;
         }
@@ -215,17 +215,17 @@ int CouncWin::make_resolution(int resolve) {
                 if ((human_factions & (1 << faction)) != 0 &&
                     faction != console_faction) {
                     // Native 0x42462F indexes the slot by faction itself.
-                    CouncilNotifyProposalId[faction] = static_cast<int>(proposal_id_);
-                    CouncilNotifyResolutionResult[faction] = static_cast<int>(resolution_result_);
+                    CouncilNotifyProposalId[faction] = proposal_id_;
+                    CouncilNotifyResolutionResult[faction] = resolution_result_;
                 }
             }
         }
 
         redraw();
-        GameDataStateStorage.fields_.council_last_resolution_turn_[static_cast<int>(proposal_id_)] = GameDataStateStorage.fields_.turn_current_num_;
+        GameDataStateStorage.fields_.council_last_resolution_turn_[proposal_id_] = GameDataStateStorage.fields_.turn_current_num_;
         for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-            PlayersData[faction].council_bought_vote[static_cast<int>(proposal_id_)] = 0;
-            PlayersData[faction].council_vote_buyer[static_cast<int>(proposal_id_)] = 0;
+            PlayersData[faction].council_bought_vote[proposal_id_] = 0;
+            PlayersData[faction].council_vote_buyer[proposal_id_] = 0;
         }
         for (int button = 0; button < 6; ++button) {
             buttons_[button].hide();
@@ -233,12 +233,12 @@ int CouncWin::make_resolution(int resolve) {
         }
 
         if (resolution_result_ == 1) {
-            if (static_cast<int>(proposal_id_) == 0) {
-                GameDataStateStorage.fields_.governor_faction_ = static_cast<int>(proposal_target_);
+            if (proposal_id_ == 0) {
+                GameDataStateStorage.fields_.governor_faction_ = proposal_target_;
                 redraw();
             }
             if (IsMultiplayerNet) {
-                council_action(static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
+                council_action(proposal_id_, proposal_target_);
             }
         }
     }
@@ -253,7 +253,7 @@ void CouncWin::set_vote(int faction_id, int vote) {
         return;
     }
 
-    leader_label_kind_[faction_id] = static_cast<unsigned int>(vote);
+    leader_label_kind_[faction_id] = vote;
 
     int calculate_computer_votes = 1;
     for (int faction = 0; faction < MaxPlayerNum; ++faction) {
@@ -272,16 +272,15 @@ void CouncWin::set_vote(int faction_id, int vote) {
                 // The Mac reads both status bytes directly (no copy).
                 if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit) != 0 &&
                     (GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit) == 0) {
-                    leader_label_kind_[faction] = static_cast<unsigned int>(
-                        council_get_vote(faction, static_cast<int>(proposal_id_),
-                                         static_cast<int>(proposal_target_)));
+                    leader_label_kind_[faction] = council_get_vote(faction, static_cast<int>(proposal_id_),
+                                         static_cast<int>(proposal_target_));
                 }
             }
             --rounds;
         } while (rounds != 0);
     }
 
-    static_cast<GraphicWin *>(this)->redraw();
+    this->redraw();
     if (IsMultiplayerNet != 0) {
         if (NetDaemonNet.primary_state_.leading_words_[0] != 0 &&
             make_resolution(0) != 0) {
@@ -397,7 +396,7 @@ void CouncWin::on_button_clicked(int button_id) {
             close();
             do_all_draws();
             if (!IsMultiplayerNet && resolution_result_ == 1) {
-                council_action(static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
+                council_action(proposal_id_, proposal_target_);
             }
         } else {
             // Wait while any human vote is already cast.
@@ -408,8 +407,8 @@ void CouncWin::on_button_clicked(int button_id) {
             for (faction = 0; faction < MaxPlayerNum; ++faction) {
                 if (leader_label_kind_[faction] == 0
                     && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction)) == 0) {
-                    leader_label_kind_[faction] = static_cast<unsigned int>(council_get_vote(
-                        faction, static_cast<int>(proposal_id_), static_cast<int>(proposal_target_)));
+                    leader_label_kind_[faction] = council_get_vote(
+                        faction, static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
                 }
             }
         }
@@ -612,8 +611,8 @@ int CouncWin::on_key_click(int, int key) {
         for (int faction = 0; faction < MaxPlayerNum; ++faction) {
             if (leader_label_kind_[faction] == 0 &&
                 (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) == 0) {
-                leader_label_kind_[faction] = static_cast<unsigned int>(council_get_vote(
-                    faction, static_cast<int>(proposal_id_), static_cast<int>(proposal_target_)));
+                leader_label_kind_[faction] = council_get_vote(
+                    faction, static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
             }
         }
         return 1;
@@ -624,7 +623,7 @@ int CouncWin::on_key_click(int, int key) {
     close();
     do_all_draws();
     if (!IsMultiplayerNet && resolution_result_ == 1)
-        council_action(static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
+        council_action(proposal_id_, proposal_target_);
     return 1;
 }
 
@@ -736,7 +735,7 @@ void CouncWin::draw_leader(int factionID) {
             council_humans_present(arrived_mask_)) {
             Buffer::set_text_color(0x41, -1, 1, 1);
             clear();
-            switch (static_cast<int>(leader_label_kind_[factionID])) {
+            switch (leader_label_kind_[factionID]) {
             case -1:
                 Buffer::box_sprite(&badgeRect, &BoxKinds[31]);
                 say_label(0x7BC / 4);
@@ -762,7 +761,7 @@ void CouncWin::draw_leader(int factionID) {
                 Buffer::box_sprite(&badgeRect, &BoxKinds[0]);
                 Buffer::set_text_color(ChatItemIdTable[leader_label_kind_[factionID]], -1, 1, 1);
                 {
-                    const int voted = static_cast<int>(leader_label_kind_[factionID]);
+                    const int voted = leader_label_kind_[factionID];
                     says(get_name(voted));
                 }
                 break;
@@ -833,7 +832,7 @@ redraw:
         if (proposal_id_ == 1) {
             say_label(0xe10 / 4);
             say_colon();
-            const int leader = static_cast<int>(proposal_target_);
+            const int leader = proposal_target_;
             says(get_name(leader));
         } else {
             says(table_text(Proposal[proposal_id_].description));
@@ -859,7 +858,7 @@ redraw:
             int votes = 0;
             for (int voter = 1; voter < MaxPlayerNum; ++voter) {
                 if ((Players[voter].rule_flags & RFLAG_ALIEN) == 0
-                    && static_cast<int>(leader_label_kind_[voter]) == faction) {
+                    && leader_label_kind_[voter] == faction) {
                     votes += leader_tech_[voter];
                 }
             }
@@ -888,7 +887,7 @@ redraw:
         int votes = 0;
         for (int voter = 1; voter < MaxPlayerNum; ++voter) {
             if ((Players[voter].rule_flags & RFLAG_ALIEN) == 0
-                && static_cast<int>(leader_label_kind_[voter]) == -1) {
+                && leader_label_kind_[voter] == -1) {
                 votes += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[voter];
             }
         }
@@ -902,7 +901,7 @@ redraw:
         votes = 0;
         for (voter = 1; voter < MaxPlayerNum; ++voter) {
             if ((Players[voter].rule_flags & RFLAG_ALIEN) == 0
-                && static_cast<int>(leader_label_kind_[voter]) == -2) {
+                && leader_label_kind_[voter] == -2) {
                 votes += static_cast<int>(proposal_id_) > 1 ? 1 : leader_tech_[voter];
             }
         }
@@ -947,8 +946,8 @@ void CouncWin::on_redraw() {
 
     rect.left = 0x17;
     rect.top = 0;
-    rect.right = static_cast<int>(pixel_width()) - 0x37;
-    rect.bottom = 1 - static_cast<int>(dib_.bmiHeader.biHeight);
+    rect.right = pixel_width() - 0x37;
+    rect.bottom = 1 - dib_.bmiHeader.biHeight;
     Buffer::box_sprite(&rect, &BoxKinds[9]);
     // The image insets only left, top and right here; bottom is untouched.
     rect.left += 4;
@@ -995,7 +994,7 @@ void CouncWin::on_redraw() {
             says(get_name(faction));
             space();
             say_label(
-                GameDataStateStorage.fields_.governor_faction_ == static_cast<int>(governor_at_open_)
+                GameDataStateStorage.fields_.governor_faction_ == governor_at_open_
                     ? 0x200 : 0x1fd);
         }
         break;
@@ -1071,9 +1070,9 @@ void CouncWin::on_mouse_leave(int mouse_x, int mouse_y) {
 void CouncWin::on_mouse_move(int x, int y) {
     const int check_result = spot_.check(x, y, &y, 0);
     if (check_result == -1) {
-        const int leader = static_cast<int>(hover_leader_);
+        const int leader = hover_leader_;
         if (leader != -1) {
-            hover_leader_ = static_cast<unsigned int>(-1);
+            hover_leader_ = -1;
             draw_leader(leader);
         }
         return;
@@ -1084,15 +1083,15 @@ void CouncWin::on_mouse_move(int x, int y) {
     if (y == ConsoleGlobal.faction_id_) {
         return;
     }
-    const int current = static_cast<int>(hover_leader_);
+    const int current = hover_leader_;
     if (current == y) {
         return;
     }
     if (current != -1) {
-        hover_leader_ = static_cast<unsigned int>(-1);
+        hover_leader_ = -1;
         draw_leader(current);
     }
-    hover_leader_ = static_cast<unsigned int>(y);
+    hover_leader_ = y;
     draw_leader(y);
 }
 
@@ -1156,7 +1155,7 @@ Status: Complete
 //   the virtual dispatch.
 void CouncWin::on_status(int mode) {
     if (mode != 0) {
-        static_cast<GraphicWin *>(this)->on_redraw();
+        this->on_redraw();
         for (int i = 0; i < 6; i++) {
             if (i != 5) {
                 buttons_[i].show(0);
@@ -1445,7 +1444,7 @@ void CouncWin::close() {
 void CouncWin::arrived(int faction_id) {
     arrived_mask_ |= (1 << faction_id);
     if (TurnRedrawPending != 0) {
-        static_cast<GraphicWin *>(this)->redraw();
+        this->redraw();
         const int humans = GameDataStateStorage.fields_.lock_masks_.human_mask_;
         const int alive = GameDataStateStorage.fields_.lock_masks_.alive_mask_;
         if ((alive & humans & arrived_mask_) == humans) {
@@ -1590,7 +1589,7 @@ void CouncWin::init(int proposal, int faction_id) {
                     || (proposal != ConsoleGlobal.faction_id_ && !IsMultiplayerNet && !IsMultiplayerPBEM))
                     ? council_get_vote(proposal, proposal_id_, faction_id) : 0;
                 if (!is_alive(proposal)) {
-                    leader_label_kind_[proposal] = static_cast<unsigned int>(-5);
+                    leader_label_kind_[proposal] = -5;
                 }
             }
         }
@@ -1701,7 +1700,7 @@ void CouncWin::init(int proposal, int faction_id) {
                 for (proposal = 1; proposal < MaxPlayerNum; proposal++) {
                     if (!(Players[proposal].rule_flags & RFLAG_ALIEN)
                         && is_alive(proposal)
-                        && static_cast<int>(leader_label_kind_[proposal]) == candidate) {
+                        && leader_label_kind_[proposal] == candidate) {
                         support[candidate] += leader_tech_[proposal];
                     }
                 }
@@ -1805,8 +1804,8 @@ void __cdecl council(int faction_id, int proposal, int target_faction) {
     } else {
         // PBEM resumes the stored council call in place of the arguments.
         faction_id = PbemCouncilCaller;
-        proposal = static_cast<int>(CouncilScreen.proposal_id_);
-        target_faction = static_cast<int>(CouncilScreen.proposal_target_);
+        proposal = CouncilScreen.proposal_id_;
+        target_faction = CouncilScreen.proposal_target_;
     }
 
     if (faction_id != ConsoleGlobal.faction_id_ ||

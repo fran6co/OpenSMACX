@@ -1761,7 +1761,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         Win *&parent = storage;
         parent = external_window_;
         parent = parent ? parent : fallback_parent_window_;
-        int style = static_cast<int>(popup_style_);
+        int style = popup_style_;
         if ((popup_flags_ & 0x20) != 0) {
             style |= 0x20;
         }
@@ -1843,24 +1843,20 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             } else {
                 if (loc_a_ == 0x1000) {
                     popup_x_ = (Win::screen_width_ -
-                                   static_cast<int>(
-                                       owner_window_->pixel_width())) >> 1;
+                                   owner_window_->pixel_width()) >> 1;
                 } else if (loc_a_ < 0) {
                     popup_x_ = loc_a_ -
-                                  static_cast<int>(
-                                      owner_window_->pixel_width()) +
+                                  owner_window_->pixel_width() +
                                   Win::screen_width_;
                 } else {
                     popup_x_ = loc_a_;
                 }
                 if (loc_b_ == 0x1000) {
                     popup_y_ = (Win::screen_height_ -
-                                   static_cast<int>(
-                                       owner_window_->pixel_height())) >> 1;
+                                   owner_window_->pixel_height()) >> 1;
                 } else if (loc_b_ < 0) {
                     popup_y_ = loc_b_ -
-                                  static_cast<int>(
-                                      owner_window_->pixel_height()) +
+                                  owner_window_->pixel_height() +
                                   Win::screen_height_;
                 } else {
                     popup_y_ = loc_b_;
@@ -1868,8 +1864,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             }
         } else {
             if (loc_a_ == 0x1000) {
-                popup_x_ = (static_cast<int>(
-                                   owner_window_->pixel_width()) -
+                popup_x_ = (owner_window_->pixel_width() -
                                popup_width_) >> 1;
             } else if (loc_a_ < 0) {
                 // WORKAROUND(decl): keep the right-relative branch separate
@@ -1880,8 +1875,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 popup_x_ = loc_a_;
             }
             if (loc_b_ == 0x1000) {
-                popup_y_ = (static_cast<int>(
-                                   owner_window_->pixel_height()) -
+                popup_y_ = (owner_window_->pixel_height() -
                                popup_height_) >> 1;
             } else if (loc_b_ < 0) {
                 popup_y_ =
@@ -1897,12 +1891,12 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
         // Attach the selected control below the freshly drawn text. The original
         // ignores attachment failure and still publishes the shared window.
-        y = static_cast<int>(PopupLastDrawnBottom);
+        y = PopupLastDrawnBottom;
         if (text_height_ != 0) {
             y += button_gap_;
         }
         if (control_x_ < 0) {
-            x = static_cast<int>(BasePopLastRightEdge);
+            x = BasePopLastRightEdge;
         } else {
             x = control_x_;
         }
@@ -1913,15 +1907,15 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             dialogs_.SpriteBox::highlight_selected_ = exec_attach_flags(popup_flags_) & 0x800;  // WORKAROUND(inline): see exec_attach_flags
             dialogs_.Dialogs::attach(
                 dialogs_.kind_, owner_window_, x, y,
-                static_cast<int>((popup_style_ & 0x40) | 0x80000));
+                (popup_style_ & 0x40) | 0x80000);
             dialogs_.show(0);
         }
 
         // THE ROW ORIGIN. The provider adjusts X, Y and style. Buttons advance
         // horizontally from its X; its Y remains the shared baseline.
-        y = popup_height_ - static_cast<int>(margin_bottom_) -
-                       padding_ - static_cast<int>(button_height_);
-        x = -static_cast<int>(margin_right_);
+        y = popup_height_ - margin_bottom_ -
+                       padding_ - button_height_;
+        x = -margin_right_;
         int row_style = 0;
         on_adjust_button_placement(&x, &y, &row_style);
         flags = x;
@@ -1935,10 +1929,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                         // WORKAROUND(inline): keep the OK offsets explicit.
                         // Expanding button_step here also merges the two
                         // owner-relative X paths at 0x602AE2..0x602AF8.
-                        x = flags - (button_gap_ + static_cast<int>(button_width_));
+                        x = flags - (button_gap_ + button_width_);
                     } else {
-                        x = flags + (button_gap_ + static_cast<int>(button_width_)) *
-                                        static_cast<int>(queued_button_count_);
+                        x = flags + (button_gap_ + button_width_) *
+                                        queued_button_count_;
                     }
                 }
 
@@ -1960,8 +1954,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
                 // THE FIRST ROW, the window's own OK row.
                 flat_button1_.init(ok_text_, -1, x, y,
-                                   static_cast<int>(button_width_),
-                                   static_cast<int>(button_height_), this, row_style);
+                                   button_width_,
+                                   button_height_, this, row_style);
                 basepop_set_tiles(&flat_button1_, 0, default_block_);
                 basepop_set_tiles(&flat_button1_, 1, default_block_);
                 basepop_set_tiles(&flat_button1_, 2, default_block_);
@@ -1995,8 +1989,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 item_buttons_[index] = new FlatButton();
                 item_buttons_[index]->init(
                     item_ids_.next_text(),
-                    index + 1, x, y, static_cast<int>(button_width_),
-                    static_cast<int>(button_height_), this, row_style);
+                    index + 1, x, y, button_width_,
+                    button_height_, this, row_style);
                 basepop_set_tiles(item_buttons_[index], 0, default_block_, true);
                 basepop_set_tiles(item_buttons_[index], 1, default_block_);
                 basepop_set_tiles(item_buttons_[index], 2, default_block_, true);
@@ -2047,8 +2041,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
                 // THE LAST ROW, the window's own Cancel row.
                 flat_button2_.init(cancel_text_, -2, x, y,
-                                   static_cast<int>(button_width_),
-                                   static_cast<int>(button_height_), this, row_style);
+                                   button_width_,
+                                   button_height_, this, row_style);
                 basepop_set_tiles(&flat_button2_, 0, default_block_);
                 basepop_set_tiles(&flat_button2_, 1, default_block_);
                 basepop_set_tiles(&flat_button2_, 2, default_block_);
@@ -2102,10 +2096,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             if (external_window_ != 0) {
                 answer = external_window_->set_modal(
                     (popup_flags_ >> 0x15) & 1, callback,
-                    static_cast<Win *>(0));
+                    0);
             } else {
                 answer = set_modal((popup_flags_ >> 0x15) & 1,
-                                        callback, static_cast<Win *>(0));
+                                        callback, 0);
             }
             WinModalFocus = saved_focus;
             BasePopModalLeft = client_rect_.left;
@@ -2138,7 +2132,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             if ((popup_flags_ & 0x40) != 0) {
                 return -1;
             }
-            return static_cast<int>(BasePopDefaultExecResult);
+            return BasePopDefaultExecResult;
         }
         return selected_id_;
     }
@@ -2423,11 +2417,11 @@ int BasePop::calculate_dimensions() {
     text_height_ = 0;
     if (wrap_kind == 3) {
         text_height_ += owner_window_->text_line_height();
-        owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
+        owner_window_->wrap_height_flying(0, text_left);
     } else if (wrap_kind == 2) {
         char *text = unit_ids_.current_text();
         text_height_ += owner_window_->wrap_height(text, text_left);
-        owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
+        owner_window_->wrap_height_flying(0, text_left);
     } else {
         char *text = unit_ids_.current_text();
         owner_window_->wrap_height_flying(text, text_left);
@@ -2447,11 +2441,11 @@ int BasePop::calculate_dimensions() {
             text_height_ += owner_window_->wrap_height_flying_flush();
             if (kind == 2) {
                 text_height_ += wrap_height(text, text_left);
-                owner_window_->wrap_height_flying(static_cast<char *>(0),
+                owner_window_->wrap_height_flying(0,
                                                   text_left);
             } else if (kind == 3) {
                 text_height_ += owner_window_->text_line_height();
-                owner_window_->wrap_height_flying(static_cast<char *>(0),
+                owner_window_->wrap_height_flying(0,
                                                   text_left);
             } else {
                 owner_window_->wrap_height_flying(unit_ids_.current_text(), text_left);
@@ -2701,7 +2695,7 @@ Return Value: 1 when bit 14 of popup_flags_ is clear, 0 when it is set
 Status: Complete
 */
 int BasePop::on_key_click(int, int) {
-    return static_cast<int>((~popup_flags_ >> 14) & 1U);
+    return (~popup_flags_ >> 14) & 1U;
 }
 
 /*
@@ -2721,7 +2715,7 @@ Return Value: 1 when bit 14 of popup_flags_ is clear, 0 when it is set
 Status: Complete
 */
 int BasePop::on_key_up(int) {
-    return static_cast<int>((~popup_flags_ >> 14) & 1U);
+    return (~popup_flags_ >> 14) & 1U;
 }
 
 // ORIGINAL: 0x006044D0 ?double_click@BasePop@@QAEXH@Z 0x006044D0-0x00604581 FILE BYTE_EXACT
@@ -3148,10 +3142,10 @@ which the decompiler renders as four indistinguishable stores. Writing a dword
 there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
 */
 void BasePop::set_button_color(char c1, int c2, int c3, int c4) {
-    button_color_a_ = static_cast<unsigned char>(c1);
-    button_color_b_ = static_cast<unsigned int>(c2);
-    button_color_c_ = static_cast<unsigned int>(c3);
-    button_color_d_ = static_cast<unsigned int>(c4);
+    button_color_a_ = c1;
+    button_color_b_ = c2;
+    button_color_c_ = c3;
+    button_color_d_ = c4;
 }
 
 /*
@@ -3169,10 +3163,10 @@ which the decompiler renders as four indistinguishable stores. Writing a dword
 there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
 */
 void BasePop::set_button_color2(char c1, int c2, int c3, int c4) {
-    button_color_2a_ = static_cast<unsigned char>(c1);
-    button_color_2b_ = static_cast<unsigned int>(c2);
-    button_color_2c_ = static_cast<unsigned int>(c3);
-    button_color_2d_ = static_cast<unsigned int>(c4);
+    button_color_2a_ = c1;
+    button_color_2b_ = c2;
+    button_color_2c_ = c3;
+    button_color_2d_ = c4;
 }
 
 // Fixed-slot bindings carried from 00600f00.cpp
@@ -3192,10 +3186,10 @@ which the decompiler renders as four indistinguishable stores. Writing a dword
 there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
 */
 void BasePop::set_button_color3(char c1, int c2, int c3, int c4) {
-    button_color_3a_ = static_cast<unsigned char>(c1);
-    button_color_3b_ = static_cast<unsigned int>(c2);
-    button_color_3c_ = static_cast<unsigned int>(c3);
-    button_color_3d_ = static_cast<unsigned int>(c4);
+    button_color_3a_ = c1;
+    button_color_3b_ = c2;
+    button_color_3c_ = c3;
+    button_color_3d_ = c4;
 }
 
 // Preserve the single caret case (count 3) and consume a third caret
@@ -3264,10 +3258,10 @@ Purpose: Set default string colour tier 0 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_string_color(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][0] = static_cast<unsigned int>(c1);
-    BasePopDefaultStringColors[1][0] = static_cast<unsigned int>(c2);
-    BasePopDefaultStringColors[2][0] = static_cast<unsigned int>(c3);
-    BasePopDefaultStringColors[3][0] = static_cast<unsigned int>(c4);
+    BasePopDefaultStringColors[0][0] = c1;
+    BasePopDefaultStringColors[1][0] = c2;
+    BasePopDefaultStringColors[2][0] = c3;
+    BasePopDefaultStringColors[3][0] = c4;
 }
 
 // Fixed-slot bindings carried from 006044d0.cpp
@@ -3285,10 +3279,10 @@ Purpose: Set default string colour tier 1 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_string_color2(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][1] = static_cast<unsigned int>(c1);
-    BasePopDefaultStringColors[1][1] = static_cast<unsigned int>(c2);
-    BasePopDefaultStringColors[2][1] = static_cast<unsigned int>(c3);
-    BasePopDefaultStringColors[3][1] = static_cast<unsigned int>(c4);
+    BasePopDefaultStringColors[0][1] = c1;
+    BasePopDefaultStringColors[1][1] = c2;
+    BasePopDefaultStringColors[2][1] = c3;
+    BasePopDefaultStringColors[3][1] = c4;
 }
 
 /*
@@ -3304,10 +3298,10 @@ Purpose: Set default string colour tier 2 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_string_color3(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][2] = static_cast<unsigned int>(c1);
-    BasePopDefaultStringColors[1][2] = static_cast<unsigned int>(c2);
-    BasePopDefaultStringColors[2][2] = static_cast<unsigned int>(c3);
-    BasePopDefaultStringColors[3][2] = static_cast<unsigned int>(c4);
+    BasePopDefaultStringColors[0][2] = c1;
+    BasePopDefaultStringColors[1][2] = c2;
+    BasePopDefaultStringColors[2][2] = c3;
+    BasePopDefaultStringColors[3][2] = c4;
 }
 
 /*
@@ -3323,10 +3317,10 @@ Purpose: Set default string colour tier 3 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_string_color_hyper(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][3] = static_cast<unsigned int>(c1);
-    BasePopDefaultStringColors[1][3] = static_cast<unsigned int>(c2);
-    BasePopDefaultStringColors[2][3] = static_cast<unsigned int>(c3);
-    BasePopDefaultStringColors[3][3] = static_cast<unsigned int>(c4);
+    BasePopDefaultStringColors[0][3] = c1;
+    BasePopDefaultStringColors[1][3] = c2;
+    BasePopDefaultStringColors[2][3] = c3;
+    BasePopDefaultStringColors[3][3] = c4;
 }
 
 /*
@@ -3367,10 +3361,10 @@ Purpose: Set default button colour tier 0 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_button_color(int c1, int c2, int c3, int c4) {
-    BasePopDefaultButtonColors[0][0] = static_cast<unsigned int>(c1);
-    BasePopDefaultButtonColors[1][0] = static_cast<unsigned int>(c2);
-    BasePopDefaultButtonColors[2][0] = static_cast<unsigned int>(c3);
-    BasePopDefaultButtonColors[3][0] = static_cast<unsigned int>(c4);
+    BasePopDefaultButtonColors[0][0] = c1;
+    BasePopDefaultButtonColors[1][0] = c2;
+    BasePopDefaultButtonColors[2][0] = c3;
+    BasePopDefaultButtonColors[3][0] = c4;
 }
 
 // Fixed-slot bindings carried from 00601ac0.cpp
@@ -3388,10 +3382,10 @@ Purpose: Set default button colour tier 1 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_button_color2(int c1, int c2, int c3, int c4) {
-    BasePopDefaultButtonColors[0][1] = static_cast<unsigned int>(c1);
-    BasePopDefaultButtonColors[1][1] = static_cast<unsigned int>(c2);
-    BasePopDefaultButtonColors[2][1] = static_cast<unsigned int>(c3);
-    BasePopDefaultButtonColors[3][1] = static_cast<unsigned int>(c4);
+    BasePopDefaultButtonColors[0][1] = c1;
+    BasePopDefaultButtonColors[1][1] = c2;
+    BasePopDefaultButtonColors[2][1] = c3;
+    BasePopDefaultButtonColors[3][1] = c4;
 }
 
 /*
@@ -3407,10 +3401,10 @@ Purpose: Set default button colour tier 2 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_button_color3(int c1, int c2, int c3, int c4) {
-    BasePopDefaultButtonColors[0][2] = static_cast<unsigned int>(c1);
-    BasePopDefaultButtonColors[1][2] = static_cast<unsigned int>(c2);
-    BasePopDefaultButtonColors[2][2] = static_cast<unsigned int>(c3);
-    BasePopDefaultButtonColors[3][2] = static_cast<unsigned int>(c4);
+    BasePopDefaultButtonColors[0][2] = c1;
+    BasePopDefaultButtonColors[1][2] = c2;
+    BasePopDefaultButtonColors[2][2] = c3;
+    BasePopDefaultButtonColors[3][2] = c4;
 }
 
 // ORIGINAL: 0x00604A80 ?on_modal@BasePop@@QAAHXZ 0x00604A80-0x00604A8E BYTE_EXACT
@@ -3545,7 +3539,7 @@ void BasePop::on_redraw() {
             // Centred on the surface, its height measured against the DIB's
             // top-down (negative) biHeight.
             center_sprite_->draw(
-                static_cast<Buffer *>(this), center_sprite_->cTransparentIndex_,
+                this, center_sprite_->cTransparentIndex_,
                 // The image divides this centring term signed (cdq/sub/sar
                 // at 0x00604BD9): field_21C8_ is an int.
                 (pixel_width() - center_sprite_->iWidth_ -
@@ -3571,8 +3565,8 @@ void BasePop::on_redraw() {
                              dialogs_.SpriteBox::pos_to_id(0), right, bottom);
         } else {
             caller_sprite_->draw(
-                owner_window_ != 0 ? static_cast<Buffer *>(owner_window_)
-                                   : static_cast<Buffer *>(0),
+                owner_window_ != 0 ? owner_window_
+                                   : 0,
                 caller_sprite_->cTransparentIndex_, right, bottom, picture_scale_,
                 picture_divisor_);
         }

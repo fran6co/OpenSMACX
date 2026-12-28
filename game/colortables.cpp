@@ -190,7 +190,7 @@ void __cdecl colortables_init_faction(int faction_id) {
     territory_index_by_faction[faction_id] = source_buffer.get_pixel(0xA1, 0x2EB);
     {
         const unsigned char weight_sample =
-            static_cast<unsigned char>(source_buffer.get_pixel(0xA1, 0x2F5));
+            source_buffer.get_pixel(0xA1, 0x2F5);
         if (weight_sample == WinFillColour) {
             return;
         }
@@ -199,7 +199,7 @@ void __cdecl colortables_init_faction(int faction_id) {
     }
     {
         const unsigned char body_sample =
-            static_cast<unsigned char>(source_buffer.get_pixel(0x1B3, 0x2E9));
+            source_buffer.get_pixel(0x1B3, 0x2E9);
         if (body_sample == WinFillColour) {
             return;
         }
@@ -283,15 +283,14 @@ create_tables:
                 source_palette = VbpCaviarData.record_->palette_ + row * 256 + 0x302;
                 for (color = 0; color < 256; ++color) {
                     shade = g_PALETTE1.entries()[source_palette[color]];
-                    shade.peRed = static_cast<unsigned char>(static_cast<int>(
-                        shade.peRed * static_cast<float>(tint.peRed) * (1.0f / 255.0f)));
-                    shade.peGreen = static_cast<unsigned char>(static_cast<int>(
-                        shade.peGreen * static_cast<float>(tint.peGreen) * (1.0f / 255.0f)));
-                    shade.peBlue = static_cast<unsigned char>(static_cast<int>(
-                        shade.peBlue * static_cast<float>(tint.peBlue) * (1.0f / 255.0f)));
-                    BodySideColourTables[faction_id][row][color] = static_cast<unsigned char>(
-                        g_PALETTE1.get_nearest_palette_index(
-                            shade.peRed, shade.peGreen, shade.peBlue, 0));
+                    shade.peRed = static_cast<int>(
+                        shade.peRed * static_cast<float>(tint.peRed) * (1.0f / 255.0f));
+                    shade.peGreen = static_cast<int>(
+                        shade.peGreen * static_cast<float>(tint.peGreen) * (1.0f / 255.0f));
+                    shade.peBlue = static_cast<int>(
+                        shade.peBlue * static_cast<float>(tint.peBlue) * (1.0f / 255.0f));
+                    BodySideColourTables[faction_id][row][color] = g_PALETTE1.get_nearest_palette_index(
+                            shade.peRed, shade.peGreen, shade.peBlue, 0);
                 }
             }
             memcpy(view, BodySideColourTables[faction_id], 0xC000);
@@ -579,7 +578,7 @@ make_armor:
 
     for (i = 0; i < 24; ++i) {
         for (int entry = 0; entry < 256; ++entry) {
-            UniformColorTablesSet[i][entry] = static_cast<unsigned char>(i);
+            UniformColorTablesSet[i][entry] = i;
         }
     }
 

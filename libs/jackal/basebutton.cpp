@@ -397,10 +397,10 @@ Purpose: Set the primary default text colours shared by every button.
 Status: Complete
 */
 void BaseButton::set_def_text_color(int color1, int color2, int color3, int color4) {
-    BaseButtonDefaults[5] = static_cast<unsigned int>(color1);
-    BaseButtonDefaults[8] = static_cast<unsigned int>(color2);
-    BaseButtonDefaults[11] = static_cast<unsigned int>(color3);
-    BaseButtonDefaults[14] = static_cast<unsigned int>(color4);
+    BaseButtonDefaults[5] = color1;
+    BaseButtonDefaults[8] = color2;
+    BaseButtonDefaults[11] = color3;
+    BaseButtonDefaults[14] = color4;
 }
 
 /*
@@ -416,10 +416,10 @@ Purpose: Set the secondary default text colours shared by every button.
 Status: Complete
 */
 void BaseButton::set_def_text_color2(int color1, int color2, int color3, int color4) {
-    BaseButtonDefaults[6] = static_cast<unsigned int>(color1);
-    BaseButtonDefaults[9] = static_cast<unsigned int>(color2);
-    BaseButtonDefaults[12] = static_cast<unsigned int>(color3);
-    BaseButtonDefaults[15] = static_cast<unsigned int>(color4);
+    BaseButtonDefaults[6] = color1;
+    BaseButtonDefaults[9] = color2;
+    BaseButtonDefaults[12] = color3;
+    BaseButtonDefaults[15] = color4;
 }
 
 /*
@@ -435,10 +435,10 @@ Purpose: Set the tertiary default text colours shared by every button.
 Status: Complete
 */
 void BaseButton::set_def_text_color3(int color1, int color2, int color3, int color4) {
-    BaseButtonDefaults[7] = static_cast<unsigned int>(color1);
-    BaseButtonDefaults[10] = static_cast<unsigned int>(color2);
-    BaseButtonDefaults[13] = static_cast<unsigned int>(color3);
-    BaseButtonDefaults[16] = static_cast<unsigned int>(color4);
+    BaseButtonDefaults[7] = color1;
+    BaseButtonDefaults[10] = color2;
+    BaseButtonDefaults[13] = color3;
+    BaseButtonDefaults[16] = color4;
 }
 
 /*
@@ -512,7 +512,7 @@ int BaseButton::set_name(LPCSTR input) {
     size_t len = 0;
     if (input) {
         len = strlen(input) + 1;
-        name_ = (LPSTR)mem_get(static_cast<int>(len));
+        name_ = (LPSTR)mem_get(len);
         if (!name_) {
             return 4;
         }
@@ -554,7 +554,7 @@ int BaseButton::set_bubble_text(LPCSTR input) {
     }
     if (input) {
         size_t len = strlen(input) + 1;
-        LPSTR const allocated = (LPSTR)mem_get(static_cast<int>(len));
+        LPSTR const allocated = (LPSTR)mem_get(len);
         bubble_text_ = allocated;
         if (!allocated) {
             return 4;
@@ -586,9 +586,9 @@ void BaseButton::on_left_down(int, int) {
         if (owner != 0 && owner->is_playing() == 0) owner->play();
         // Both group paths notify the parent in the original.
         if (group_) {
-            win_parent_->on_button_down(static_cast<int>(button_id_));
+            win_parent_->on_button_down(button_id_);
         } else {
-            win_parent_->on_button_down(static_cast<int>(button_id_));
+            win_parent_->on_button_down(button_id_);
         }
         redraw();
         if (repeat_interval_ != 0xFFFFFFFFU) {
@@ -605,19 +605,19 @@ void BaseButton::on_left_down(int, int) {
             owner->play();
         }
         if (group_) {
-            if (win_parent_->on_button_pressed(static_cast<int>(button_id_)) != 0 &&
+            if (win_parent_->on_button_pressed(button_id_) != 0 &&
                 repeat_interval_ != 0xFFFFFFFFU) {
                 time2_.pulse(timer_callback_daemon, 1, this, repeat_interval_, 5);
             }
         } else {
-            if (win_parent_->on_button_pressed(static_cast<int>(button_id_)) != 0 &&
+            if (win_parent_->on_button_pressed(button_id_) != 0 &&
                 repeat_interval_ != 0xFFFFFFFFU) {
                 time2_.pulse(timer_callback_daemon, 1, this, repeat_interval_, 5);
             }
         }
     }
     if (press_callback_ != 0) {
-        press_callback_(static_cast<int>(button_id_));
+        press_callback_(button_id_);
     }
 }
 
@@ -652,9 +652,9 @@ void BaseButton::on_left_up(int, int) {
             owner->play();
         }
         if (group_) {
-            win_parent_->on_button_up(static_cast<int>(button_id_));
+            win_parent_->on_button_up(button_id_);
         } else {
-            win_parent_->on_button_up(static_cast<int>(button_id_));
+            win_parent_->on_button_up(button_id_);
         }
         redraw();
     }
@@ -739,12 +739,12 @@ void BaseButton::on_mouse_leave(int x, int y) {
 // symbol    ?on_mouse_move@BaseButton@@UAEXHH@Z
 void BaseButton::on_mouse_move(int x, int y) {
     RECT area = Buffer::rect2_;
-    const unsigned int dy = 0u - static_cast<unsigned int>(area.top);
-    const unsigned int dx = 0u - static_cast<unsigned int>(area.left);
-    area.left = static_cast<int>(static_cast<unsigned int>(area.left) + dx);
-    area.right = static_cast<int>(static_cast<unsigned int>(area.right) + dx);
-    area.top = static_cast<int>(static_cast<unsigned int>(area.top) + dy);
-    area.bottom = static_cast<int>(static_cast<unsigned int>(area.bottom) + dy);
+    const unsigned int dy = 0u - area.top;
+    const unsigned int dx = 0u - area.left;
+    area.left = static_cast<unsigned int>(area.left) + dx;
+    area.right = static_cast<unsigned int>(area.right) + dx;
+    area.top = static_cast<unsigned int>(area.top) + dy;
+    area.bottom = static_cast<unsigned int>(area.bottom) + dy;
 
     Win *active = Win::pointer_owner1_;
     if (active == 0) {
@@ -761,9 +761,9 @@ void BaseButton::on_mouse_move(int x, int y) {
         Sound *const owner = sound_parent->legacy_sound_29();
         if (owner != 0 && owner->is_playing() == 0) owner->play();
         if (group_) {
-            win_parent_->on_button_up(static_cast<int>(button_id_));
+            win_parent_->on_button_up(button_id_);
         } else {
-            win_parent_->on_button_up(static_cast<int>(button_id_));
+            win_parent_->on_button_up(button_id_);
         }
         redraw();
         return;
@@ -782,9 +782,9 @@ void BaseButton::on_mouse_move(int x, int y) {
             Sound *const owner = sound_parent->legacy_sound_30();
             if (owner != 0 && owner->is_playing() == 0) owner->play();
             if (group_) {
-                win_parent_->on_button_down(static_cast<int>(button_id_));
+                win_parent_->on_button_down(button_id_);
             } else {
-                win_parent_->on_button_down(static_cast<int>(button_id_));
+                win_parent_->on_button_down(button_id_);
             }
             redraw();
         }
@@ -823,7 +823,7 @@ void BaseButton::on_left_click(int, int) {
 
     Win::callback_window_ = win_parent_;
     if (notifications_muted_ == 0) {
-        const int hook_id = static_cast<int>(button_id_);
+        const int hook_id = button_id_;
         if (hook_id == -1) {
             if (Win::ok_hook_ != 0) Win::ok_hook_();
         } else if (hook_id == -2) {
@@ -835,14 +835,14 @@ void BaseButton::on_left_click(int, int) {
             owner->play();
         }
         if (group_ == 0 ||
-            group_->button_click(static_cast<int>(button_id_)) != 0) {
+            group_->button_click(button_id_) != 0) {
             Win *const notification_parent = win_parent_;
-            const int notification_id = static_cast<int>(button_id_);
+            const int notification_id = button_id_;
             notification_parent->on_button_clicked(notification_id);
         }
     }
     if (click_callback_ != 0) {
-        click_callback_(static_cast<int>(button_id_));
+        click_callback_(button_id_);
     }
 }
 
@@ -903,12 +903,12 @@ void BaseButton::timer_callback(int stage) {
             // This arm reuses the now-dead stage argument for the Y coordinate.
             stage = 0;
             client_to_screen(&x, &stage);
-            const unsigned int dy = static_cast<unsigned int>(stage) - static_cast<unsigned int>(area.top);
-            const unsigned int dx = static_cast<unsigned int>(x) - static_cast<unsigned int>(area.left);
-            area.left = static_cast<int>(static_cast<unsigned int>(area.left) + dx);
-            area.right = static_cast<int>(static_cast<unsigned int>(area.right) + dx);
-            area.top = static_cast<int>(static_cast<unsigned int>(area.top) + dy);
-            area.bottom = static_cast<int>(static_cast<unsigned int>(area.bottom) + dy);
+            const unsigned int dy = stage - area.top;
+            const unsigned int dx = x - area.left;
+            area.left = static_cast<unsigned int>(area.left) + dx;
+            area.right = static_cast<unsigned int>(area.right) + dx;
+            area.top = static_cast<unsigned int>(area.top) + dy;
+            area.bottom = static_cast<unsigned int>(area.bottom) + dy;
             Win::set_bubble_text(bubble_text_, &area);
         }
     } else if (stage == 1) {
@@ -967,7 +967,7 @@ void BaseButton::set(int value) {
     // Slot 0xB4 is Win::on_button_toggled, the parent's value-changed notifier; the
     // id goes first and the new value second. Read AFTER the store above, so
     // a redraw that retargeted the button is seen here.
-    win_parent_->on_button_toggled(static_cast<int>(button_id_), value);
+    win_parent_->on_button_toggled(button_id_, value);
 }
 
 /*

@@ -2424,12 +2424,12 @@ void __cdecl action_give(int vehicle_id, int faction_id) {
         } else {
             proto_id = Vehs[i].proto_id;
         }
-        Vehs[i].faction_id = static_cast<unsigned char>(faction_id);
-        Vehs[i].proto_id = static_cast<short>(proto_id);
+        Vehs[i].faction_id = faction_id;
+        Vehs[i].proto_id = proto_id;
         Vehs[i].order = ORDER_NONE;
         Vehs[i].state &= 0xFCFFBDFF;
         const int home_base_id = base_find(x, y, faction_id);
-        Vehs[i].home_base_id = static_cast<short>(home_base_id >= 0 ? home_base_id : -1);
+        Vehs[i].home_base_id = home_base_id >= 0 ? home_base_id : -1;
         if (base_who(x, y) < 0) {
             owner_set(x, y, faction_id);
         }

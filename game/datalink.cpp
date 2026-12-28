@@ -330,7 +330,7 @@ void Datalink::exec(unsigned int topic, int index) {
         const int width = area.right - area.left;
         const int height = area.bottom - area.top;
 
-        stringBox_.init(x, y, width, height, static_cast<Win *>(this),
+        stringBox_.init(x, y, width, height, this,
                         0, -1);
         Font *const hyperlink_font = &link_font_;
         stringBox_.set_font(&secondary_body_font_, 0, 0, hyperlink_font);
@@ -339,18 +339,18 @@ void Datalink::exec(unsigned int topic, int index) {
         stringBox_.set_text_color_hyper(0x96, -1, 1, 1);
     }
 
-    saved_research_focus_ = static_cast<unsigned int>(ReportWinGlobal.shared_research_focus());
+    saved_research_focus_ = ReportWinGlobal.shared_research_focus();
     saved_report_category_ = ReportIfGlobal.report_category_;
-    saved_report_faction_ = static_cast<unsigned int>(ReportIfGlobal.report_faction_id_);
+    saved_report_faction_ = ReportIfGlobal.report_faction_id_;
     ReportIfGlobal.report_faction_id_ = ConsoleGlobal.faction_id_;
 
     set_cat(topic, 1);
     set_index(index, 0);
     set_modal(1, pop_wait, &MainInterfaceGlobal);
 
-    ReportWinGlobal.shared_research_focus() = static_cast<int>(saved_research_focus_);
+    ReportWinGlobal.shared_research_focus() = saved_research_focus_;
     ReportIfGlobal.report_category_ = saved_report_category_;
-    ReportIfGlobal.report_faction_id_ = static_cast<int>(saved_report_faction_);
+    ReportIfGlobal.report_faction_id_ = saved_report_faction_;
     SubInterface::release_iface_mode();
 }
 
@@ -543,7 +543,7 @@ void Datalink::init() {
     // [G] 0x004299C7..0x00429A23: the parent is converted first and kept in
     // a frame slot ([ebp-0x20]); height then width are computed before any
     // push, and left/top are reloaded for their own pushes.
-    Win *parent = static_cast<Win *>(&ConsoleGlobal);
+    Win *parent = &ConsoleGlobal;
     const int frame_height = rect_height(&entry_frame_rect_);
     const int frame_width = entry_frame_rect_.right - entry_frame_rect_.left;
     GraphicWin::init(entry_frame_rect_.left, entry_frame_rect_.top,
@@ -573,7 +573,7 @@ void Datalink::init() {
     listBox_.set_cell_spacing(0);
     listBox_.frame_width_ = 0;
     listBox_.set_dialog_font(&font2_, 0, 0);
-    listBox_.attach(static_cast<GraphicWin *>(this), rect.left, rect.top,
+    listBox_.attach(this, rect.left, rect.top,
                     0x1000020);
     buttonGroup_.init(0, 0);
 
@@ -584,7 +584,7 @@ void Datalink::init() {
         topic_buttons_[i].init(label_text(0xb20 / 4 + i), i,
                                row.left, row.top, row.right - row.left,
                                row.bottom - row.top,
-                               static_cast<Win *>(&MainInterfaceGlobal), 0);
+                               &MainInterfaceGlobal, 0);
         topic_buttons_[i].set_border_styles(&BoxKinds[27],
                                              &BoxKinds[28],
                                              &BoxKinds[29]);
@@ -604,7 +604,7 @@ void Datalink::init() {
                             topic_button_bounds_[17].top,
                             topic_button_bounds_[17].right - topic_button_bounds_[17].left,
                             topic_button_bounds_[17].bottom - topic_button_bounds_[17].top,
-                            static_cast<Win *>(this), 0);
+                            this, 0);
     button->Buffer::set_font(
         &auxiliary_font4_, 0, 0, 0);
     button->redraw();
@@ -619,7 +619,7 @@ void Datalink::init() {
                             topic_button_bounds_[16].top,
                             topic_button_bounds_[16].right - topic_button_bounds_[16].left,
                             topic_button_bounds_[16].bottom - topic_button_bounds_[16].top,
-                            static_cast<Win *>(this), 0);
+                            this, 0);
     button->Buffer::set_font(
         &auxiliary_font4_, 0, 0, 0);
     button->redraw();
@@ -637,7 +637,7 @@ void Datalink::init() {
     const int w1 = rect.right - rect.left;
     blurb_box_.init(rect.left, rect.top, w1,
                     h1,
-                    static_cast<Win *>(&MainInterfaceGlobal), 0, -1);
+                    &MainInterfaceGlobal, 0, -1);
     blurb_box_.Buffer::set_font(&auxiliary_font8_, 0, 0, 0);
     blurb_box_.Buffer::set_text_color(0x98, -1, 1, 1);
     blurb_box_.Buffer::set_text_color2(0x96, -1, 1, 1);
@@ -650,7 +650,7 @@ void Datalink::init() {
     const int w2 = rect.right - rect.left;
     concept_box_.init(rect.left, rect.top, w2,
                       h2,
-                      static_cast<Win *>(this), 0, -1);
+                      this, 0, -1);
     concept_box_.Buffer::set_font(&body_font_, 0, 0, &link_font_);
     concept_box_.Buffer::set_text_color(0x98, -1, 1, 1);
     concept_box_.Buffer::set_text_color2(0x96, -1, 1, 1);
@@ -663,7 +663,7 @@ void Datalink::init() {
     const int w3 = rect.right - rect.left;
     detail_box_.init(rect.left, rect.top, w3,
                      h3,
-                     static_cast<Win *>(this), 0, -1);
+                     this, 0, -1);
     detail_box_.Buffer::set_font(&body_font_, 0, 0, &link_font_);
     detail_box_.Buffer::set_text_color(0x98, -1, 1, 1);
     detail_box_.Buffer::set_text_color2(0x96, -1, 1, 1);
@@ -738,9 +738,8 @@ Status: Complete
 */
 void Datalink::parse_id(int id, unsigned int *out_category, int *out_remainder) {
     const int quotient = id / 10000;
-    *out_category = static_cast<unsigned int>(quotient);
-    *out_remainder = static_cast<int>(
-        static_cast<unsigned int>(id) - static_cast<unsigned int>(quotient) * 10000U);
+    *out_category = quotient;
+    *out_remainder = static_cast<unsigned int>(id) - static_cast<unsigned int>(quotient) * 10000U;
 }
 
 /*
@@ -887,7 +886,7 @@ void Datalink::set_cat(unsigned int category, int index) {
     // store on the empty-list path).
     listBox_.clear_items();
 
-    buttonGroup_.set(static_cast<int>(category), 0);
+    buttonGroup_.set(category, 0);
 
     switch (category) {
     case 2:  set_cat_all();         break;
@@ -2023,7 +2022,7 @@ void Datalink::draw_unit() {
     const int vehicle = veh_fake(id, ConsoleGlobal.faction_id_);
     Vehs[vehicle].morale = 4; // 0x42CA86: Vehs+0x24, stride 0x34.
     set_clip(&illustration_rect_);
-    veh_draw(static_cast<Buffer *>(this), vehicle, illustration_rect_.left,
+    veh_draw(this, vehicle, illustration_rect_.left,
              illustration_rect_.top, 4, 0x40, 0);
     restore_clip();
     set_font(&font1_, 0, 0, 0);
@@ -2182,7 +2181,7 @@ void Datalink::draw_chassis() {
     vehdraw_construct_chassis(ConsoleGlobal.faction_id_, id, 0, 0, 1, &caviar_);
     caviar_.set_scaling(0.1f);
     RECT *area = &illustration_rect_;
-    caviar_.render(static_cast<Buffer *>(this), (area->left + area->right) / 2,
+    caviar_.render(this, (area->left + area->right) / 2,
                    (area->top + area->bottom) / 2, 6);
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
@@ -2295,7 +2294,7 @@ void Datalink::draw_reactor() {
     vehdraw_construct_reactor(ConsoleGlobal.faction_id_, -1, -1, id, 0, &caviar_);
     caviar_.set_scaling(0.2f);
     RECT *area = &illustration_rect_;
-    caviar_.render(static_cast<Buffer *>(this), (area->left + area->right) / 2,
+    caviar_.render(this, (area->left + area->right) / 2,
                    (area->top + area->bottom) / 2, 6);
     set_font(&font1_, 0, 0, 0);
     set_text_color(0xE0, -1, 1, 1);
@@ -2349,7 +2348,7 @@ void Datalink::draw_weapon() {
     } else {
         caviar_.set_scaling(0.2f);
     }
-    caviar_.render(static_cast<Buffer *>(this),
+    caviar_.render(this,
                    (illustration_rect_.left + illustration_rect_.right) / 2,
                    (illustration_rect_.top + illustration_rect_.bottom) / 2, 6);
     restore_clip();
@@ -2423,10 +2422,10 @@ void Datalink::draw_defense() {
         const int x = (illustration_rect_.left + illustration_rect_.right) / 2;
         const int y = (illustration_rect_.top + illustration_rect_.bottom) / 2;
         if (armor_id == 5) {
-            caviar_.render_multi_table_dest(static_cast<Buffer *>(this), x, y,
+            caviar_.render_multi_table_dest(this, x, y,
                 24, ArmorTransparentRemaps, 6);
         } else {
-            caviar_.render(static_cast<Buffer *>(this), x, y, 6);
+            caviar_.render(this, x, y, 6);
         }
         restore_clip();
     }
@@ -3048,7 +3047,7 @@ int Datalink::on_link_clicked(int, char *link) {
         return 0;
     }
 
-    show_topic(static_cast<unsigned int>(category), facility);
+    show_topic(category, facility);
     return 0;
 }
 

@@ -115,7 +115,7 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
     target_palette_ = target;
     initialGamma_ = initial_gamma;
     if (apply_only != 0) {
-        adjust_pal(static_cast<double>(initial_gamma));
+        adjust_pal(initial_gamma);
         return initial_gamma;
     }
 
@@ -167,7 +167,7 @@ double Gamma::exec(Palette *target, float initial_gamma, int apply_only) {
     scroll_.set_sprite_left(0, 0, 0);
     scroll_.set_sprite_right(0, 0, 0);
     scroll_.set_range(1, 400);
-    scroll_.set_pos(static_cast<int>(initial_gamma * 100.0f));
+    scroll_.set_pos(initial_gamma * 100.0f);
     scroll_.show(0);
 
     PushButton *ok = &pushButton1_;
@@ -274,7 +274,7 @@ void Gamma::on_scrolling(int code, int position) {
 void Gamma::on_button_clicked(int button_id) {
     switch (button_id) {
     case -1:
-        gamma_ = static_cast<double>(scroll_.position()) * 0.01;
+        gamma_ = scroll_.position() * 0.01;
         break;
     case -2:
         gamma_ = initialGamma_;
@@ -335,14 +335,13 @@ void Gamma::on_redraw() {
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier source-owned body in src/stringstruct.cpp and retained original seed at git:ee30a69d", "Gamma's Scroll position occupies Gamma+0x191C and Palette entries begin at Gamma+0xA68", "Original ramp writes 236 RGB triples, reseeds and sets the Palette, then calls Win slot 12"], "reason": "Keep gamma-ramp behavior in its owning translation unit and operate on Palette entries and Scroll state rather than executable addresses or object offsets."}
 // symbol    ?adjust_palette@Gamma@@QAEXXZ
 void Gamma::adjust_palette() {
-    gamma_ = static_cast<double>(scroll_.position()) * 0.01;
+    gamma_ = scroll_.position() * 0.01;
     for (int i = 0; i < 236; i++) {
-        double value = pow(static_cast<double>(i) / 235.0,
+        double value = pow(i / 235.0,
                            1.0 / gamma_);
         if (value < 0.0) value = 0.0;
         else if (value > 1.0) value = 1.0;
-        const unsigned char shade = static_cast<unsigned char>(
-            static_cast<int>(value * 235.99));
+        const unsigned char shade = static_cast<int>(value * 235.99);
         palette_.entries_[i + 10].peRed = shade;
         palette_.entries_[i + 10].peGreen = shade;
         palette_.entries_[i + 10].peBlue = shade;
@@ -379,12 +378,12 @@ void Gamma::adjust_pal(double gamma) {
         else if (rgb[2] > 1.0) rgb[2] = 1.0;
 
         int bytes[3];
-        bytes[0] = static_cast<int>(rgb[0] * 235.99);
-        bytes[1] = static_cast<int>(rgb[1] * 235.99);
-        bytes[2] = static_cast<int>(rgb[2] * 235.99);
-        target_palette_->entries_[index + 10].peRed = static_cast<BYTE>(bytes[0]);
-        target_palette_->entries_[index + 10].peGreen = static_cast<BYTE>(bytes[1]);
-        target_palette_->entries_[index + 10].peBlue = static_cast<BYTE>(bytes[2]);
+        bytes[0] = rgb[0] * 235.99;
+        bytes[1] = rgb[1] * 235.99;
+        bytes[2] = rgb[2] * 235.99;
+        target_palette_->entries_[index + 10].peRed = bytes[0];
+        target_palette_->entries_[index + 10].peGreen = bytes[1];
+        target_palette_->entries_[index + 10].peBlue = bytes[2];
     }
     target_palette_->reseed();
     target_palette_->set();

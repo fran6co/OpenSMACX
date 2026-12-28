@@ -245,7 +245,7 @@ void DiploPop::start(int faction_id) {
         // The Mac build keeps the unfolded `(alt ? 31 : 27) - 5` and
         // `(alt ? 100 : 90) - 10`; the folded constants move VC6's
         // faction_id/alternate_size register choice.
-        if (flic2_.init(static_cast<Buffer *>(&MainInterfaceGlobal), StringTemp,
+        if (flic2_.init(&MainInterfaceGlobal, StringTemp,
                         (alternate_size ? 31 : 27) - 5, (alternate_size ? 100 : 90) - 10, 1)) {
             return;
         }
@@ -255,8 +255,8 @@ void DiploPop::start(int faction_id) {
         clear();
         says(Players[faction_id].filename);
         says(".flc");
-        if (flic1_.init(static_cast<Buffer *>(&MainInterfaceGlobal), StringTemp, x, y, 0)) {
-            if (flic1_.init(static_cast<Buffer *>(&MainInterfaceGlobal), "faction.flc", x, y, 0)) {
+        if (flic1_.init(&MainInterfaceGlobal, StringTemp, x, y, 0)) {
+            if (flic1_.init(&MainInterfaceGlobal, "faction.flc", x, y, 0)) {
                 return;
             }
         }
@@ -596,7 +596,7 @@ void DiploPop::on_status(int mode) {
     if (mode) {
         on_redraw();
         for (int i = 0; i < 3; ++i) flatButtons_[i].show(0);
-        slide_show(static_cast<GraphicWin *>(this), 2);
+        slide_show(this, 2);
         Win::show(3);
         time1_.start();
         time2_.start();
@@ -609,7 +609,7 @@ void DiploPop::on_status(int mode) {
         time1_.stop();
         time2_.stop();
         flic2_.rewind();
-        slide_hide(static_cast<GraphicWin *>(this), 2);
+        slide_hide(this, 2);
         for (int i = 0; i < 3; ++i) flatButtons_[i].hide();
         MainInterfaceGlobal.flat_button(6).hide();
         MainInterfaceGlobal.flat_button(7).hide();
@@ -901,7 +901,7 @@ void DiploPop::init() {
     // The native temporary is a real Flic: init reads decoded_width(), then
     // its ordinary destructor closes the file and destroys Buffer/Palette.
     RECT rect;
-    layout_flic.init(static_cast<Buffer *>(this),
+    layout_flic.init(this,
                      "faction.flc", 0, 0, 0);
     int frame_width = 0x28;
     if (layout_flic.decoded_width() >= 0x28) {
@@ -966,7 +966,7 @@ void DiploPop::init() {
     // +0xDE0 directly at both sites.
     GraphicWin::init(0, 0, 0x2BC,
                      (Win::screen_width_ == 0x320)
-                         ? (0x258 - MainInterfaceGlobal.field_D7C_) : 0x1C2, 0x05000000, static_cast<Win *>(&ConsoleGlobal));
+                         ? (0x258 - MainInterfaceGlobal.field_D7C_) : 0x1C2, 0x05000000, &ConsoleGlobal);
     top_inset_ = 0x1A;
     move((Win::screen_width_ - pixel_width() + 0x20) / 2,
          Win::screen_height_ - pixel_height() - MainInterfaceGlobal.field_D7C_);

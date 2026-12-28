@@ -968,7 +968,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
 // kind      game
 // TRIED: homed into general.cpp 2026-09-03 - does not compile: the body calls
 void __cdecl social_select(int faction_id) {
-    const unsigned char state = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
+    const unsigned char state = GameDataStateStorage.fields_.game_state_;
     if ((state & (STATE_SCENARIO_EDITOR | STATE_OMNISCIENT_VIEW)) == 0 &&
         (GameDataStateStorage.fields_.net_turn_flags_ & 8u) != 0)
         return;

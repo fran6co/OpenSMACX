@@ -3829,7 +3829,7 @@ void __cdecl load_voxels() {
          reinterpret_cast<int>(row) < reinterpret_cast<int>(end);
          ++row, num += 24) {
         for (int color = 0; color < 256; ++color) {
-            (*row)[color] = static_cast<unsigned char>(num / 24);
+            (*row)[color] = num / 24;
         }
     }
 }
@@ -3972,7 +3972,7 @@ void __cdecl load_terrain() {
     coast = CoastPaletteValues;
     for (y = 344; y < 395; y += 17) {
         for (x = 130; x < 186; x += 14) {
-            *coast++ = static_cast<unsigned char>(PcxParseTemp1Surface.get_pixel(x, y));
+            *coast++ = PcxParseTemp1Surface.get_pixel(x, y);
         }
     }
     for (i = 0; i < 256; ++i) {
@@ -3992,7 +3992,7 @@ void __cdecl load_terrain() {
         remap[i] = 0;
     }
     for (i = 0; i < 9; ++i) {
-        remap[static_cast<unsigned char>(nine_colors[i] + 10)] = static_cast<unsigned char>(i);
+        remap[static_cast<unsigned char>(nine_colors[i] + 10)] = i;
     }
     scratch.fill(9);
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
@@ -4738,8 +4738,8 @@ void __cdecl load_cycling() {
         const int first = text_item_number();
         const int colors = text_item_number();
         const unsigned long interval =
-            static_cast<unsigned int>(text_item_number());
-        const int palette_first = static_cast<int>(static_cast<unsigned int>(first) + 10u);
+            text_item_number();
+        const int palette_first = static_cast<unsigned int>(first) + 10u;
         g_PALETTE1.init_cycle(cycle, palette_first, colors, interval);
         g_PALETTE1.start_cycle(cycle);
     }
@@ -4974,7 +4974,7 @@ void __cdecl load_interface(int mode) {
     for (int window_id = 1; window_id < 8; ++window_id) {
         MapWin *window = MapWinTable[window_id];
         if (window != 0 && window->view_active_ != 0) {
-            GraphicWin *display = static_cast<GraphicWin *>(window);
+            GraphicWin *display = window;
             display->set_frame_top_right(&SpareButtonSprite31);
             display->compute_min_size();
             // Reload the published slot after the call, as the original does.

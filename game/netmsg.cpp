@@ -127,7 +127,7 @@ void NetMsg::close() {
 // kind      game
 // symbol    ?timer_daemon@NetMsg@@CAXH@Z
 void __cdecl NetMsg::timer_daemon(int token) {
-    if ((static_cast<unsigned int>(token) - 0x46U) != 0) {
+    if ((token - 0x46U) != 0) {
         NetMsgSecondary.close();
     } else {
         NetMsgPrimary.close();

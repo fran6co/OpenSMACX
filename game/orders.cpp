@@ -346,7 +346,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
     Vehs[veh_id].order = ORDER_CONVOY;
     // The convoy's resource goes in order_auto_type (Veh+0x26, image store
     // at 0x59456B), not probe_sabotage_id (+0x2D).
-    Vehs[veh_id].order_auto_type = static_cast<unsigned char>(action - 2);
+    Vehs[veh_id].order_auto_type = action - 2;
     return 0;
 }
 
@@ -1958,7 +1958,7 @@ finish_arrival:
                 }
             }
             if (direction >= 0 && direction < 8) {
-                Vehs[veh_id].facing = static_cast<signed char>(direction);
+                Vehs[veh_id].facing = direction;
                 Vehs[veh_id].state |= 0x10000;
             } else {
                 Vehs[veh_id].state &= ~0x10000;

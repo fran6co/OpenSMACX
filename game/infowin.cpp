@@ -1223,9 +1223,9 @@ void InfoWin::init() {
     if ((PanelInitState & 4) == 0) configure_panel_bounds();
 
     if (Win::screen_width_ == 800) {
-        font_.init(const_cast<char *>(DefaultFontFace), 10, 0);
+        font_.init(DefaultFontFace, 10, 0);
     } else {
-        font_.init(const_cast<char *>(DefaultFontFace), 12, 0);
+        font_.init(DefaultFontFace, 12, 0);
     }
     font_.height_offset_ = 4;
 

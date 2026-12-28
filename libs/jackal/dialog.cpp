@@ -322,7 +322,7 @@ int Dialog::init() {
     list->close();
     if (heap_size_ != 0) {
         Heap *heap = &heap_;
-        if (heap->init(static_cast<size_t>(heap_size_))) {
+        if (heap->init(heap_size_)) {
             return 4;
         }
         list->remove_all();
@@ -356,7 +356,7 @@ int Dialog::init(int left, int top, int right, int bottom, int heap_size) {
 
     if (heap_size != 0) {
         Heap *heap = &heap_;
-        if (heap->init(static_cast<size_t>(heap_size))) {
+        if (heap->init(heap_size)) {
             return 4;
         }
         StringList *list = &item_list_;
@@ -410,7 +410,7 @@ int Dialog::init(RECT *rect, int heap_size) {
     // the null-rect guard (0x00609486..0x0060948E).
     int result;
     if (heap_size != 0) {
-        if (heap_.init(static_cast<size_t>(heap_size))) {
+        if (heap_.init(heap_size)) {
             result = 4;
             goto done;
         }
@@ -449,7 +449,7 @@ int Dialog::init(int heap_size) {
     heap_size_ = heap_size;
     if (heap_size != 0) {
         Heap *heap = &heap_;
-        if (heap->init(static_cast<size_t>(heap_size))) {
+        if (heap->init(heap_size)) {
             return 4;
         }
         StringList *list = &item_list_;

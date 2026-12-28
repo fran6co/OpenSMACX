@@ -261,16 +261,16 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     StringList *const entries = &menu_entries_;
     entries->init(0);
 
-    font.init(const_cast<char *>(DefaultFontFace), 0x12, 1);
+    font.init(DefaultFontFace, 0x12, 1);
     wave.load("fx\\menu out.wav");
-    selected_row_ = static_cast<unsigned int>(flags);
+    selected_row_ = flags;
     clear(token);
 
     if (menu_popup_ != NULL) {
         item_texts_ = &menu_popup_->dialogs().item_list_;
-        row_count_ = static_cast<unsigned int>(item_texts_->num());
+        row_count_ = item_texts_->num();
         if (menu_popup_->value() >= 0) {
-            selected_row_ = static_cast<unsigned int>(menu_popup_->value());
+            selected_row_ = menu_popup_->value();
         }
         if (menu_popup_->caption_text() != NULL) {
             says(token, menu_popup_->caption_text());
@@ -385,7 +385,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
 
     Win::flip_clipped_ = 0;
     for (int draw_row = 0; draw_row < row_count_; ++draw_row) {
-        draw_item(draw_row, draw_row == static_cast<int>(selected_row_));
+        draw_item(draw_row, draw_row == selected_row_);
     }
     soft_update();
     set_modal(0, NULL, NULL);
@@ -417,9 +417,9 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     hide();
 
     if (menu_popup_ != NULL && static_cast<int>(selected_row_) >= 0) {
-        return menu_popup_->dialogs_.Dialog::pos_to_id(static_cast<int>(selected_row_));
+        return menu_popup_->dialogs_.Dialog::pos_to_id(selected_row_);
     }
-    return static_cast<int>(selected_row_);
+    return selected_row_;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -444,12 +444,12 @@ void SetupWin::on_mouse_move(int x, int y) {
         return;
     }
 
-    if (position == static_cast<int>(selected_row_)) {
+    if (position == selected_row_) {
         return;
     }
 
-    draw_item(static_cast<int>(selected_row_), 0);
-    selected_row_ = static_cast<unsigned int>(position);
+    draw_item(selected_row_, 0);
+    selected_row_ = position;
     draw_item(position, 1);
     soft_update();
 }
@@ -464,20 +464,20 @@ int SetupWin::on_key_click(int, int key) {
     int next;
     switch (key) {
     case 0x26:
-        current = static_cast<int>(selected_row_);
+        current = selected_row_;
         next = current == 0 ? row_count_ - 1 : current - 1;
         goto selection_changed;
     case 0x28:
-        current = static_cast<int>(selected_row_);
+        current = selected_row_;
         next = current == row_count_ - 1 ? 0 : current + 1;
 selection_changed:
         draw_item(current, 0);
-        selected_row_ = static_cast<unsigned int>(next);
+        selected_row_ = next;
         draw_item(next, 1);
         soft_update();
         return 1;
     case 0x1b:
-        selected_row_ = static_cast<unsigned int>(-1);
+        selected_row_ = -1;
         release_modal();
         return 1;
     case 0x0d:

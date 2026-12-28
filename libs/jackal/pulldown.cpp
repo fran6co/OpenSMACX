@@ -747,7 +747,7 @@ void PullDown::on_left_down(int x, int y) {
     if (PtInRect(&rc, pt) == 0) {
         hide();
         flush_input();
-        do_all_tasks(static_cast<Win *>(this));
+        do_all_tasks(this);
         Menu *const menu = menu_;
         selected_ = -1;
         if (menu != NULL) {
@@ -1331,7 +1331,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
 
         char *const label = items_[old_selected].text;
         if (label != 0) {
-          write_l(label, &row, static_cast<int>(strlen(label)));
+          write_l(label, &row, strlen(label));
         }
         if (mnemonic != 0) {
           const int underline_height = row.bottom - row.top;
@@ -1341,12 +1341,12 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
           const int underline_y =
               row.bottom - ((underline_height - text_line_height()) / 2) - leading;
           const int underline_left =
-              text_width(text, static_cast<int>(mnemonic - text)) + row.left;
+              text_width(text, mnemonic - text) + row.left;
           hline(underline_left, underline_left + letter_width, underline_y,
                 underline_color);
         }
         if (right_text != 0) {
-          write_right_l(right_text, &row, static_cast<int>(strlen(right_text)));
+          write_right_l(right_text, &row, strlen(right_text));
         }
       }
       expand_rect(&row, PullDownTextPadding, 0);
@@ -1424,7 +1424,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
 
         char *const label = items_[new_selected].text;
         if (label != 0) {
-          write_l(label, &row, static_cast<int>(strlen(label)));
+          write_l(label, &row, strlen(label));
         }
         if (mnemonic != 0) {
           const int underline_color = foreground_color();
@@ -1436,12 +1436,12 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
           const int underline_y =
               row.bottom - ((underline_height - text_height()) / 2) - leading;
           const int underline_left =
-              text_width(text, static_cast<int>(mnemonic - text)) + row.left;
+              text_width(text, mnemonic - text) + row.left;
           hline(underline_left, underline_left + letter_width, underline_y,
                 underline_color);
         }
         if (right_text != 0) {
-          write_right_l(right_text, &row, static_cast<int>(strlen(right_text)));
+          write_right_l(right_text, &row, strlen(right_text));
         }
       }
       expand_rect(&row, PullDownTextPadding, 0);

@@ -148,7 +148,7 @@ void NewTechWin::on_redraw() {
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &title_rect_,
-                             static_cast<unsigned int>(strlen(StringTemp)));
+                             strlen(StringTemp));
     }
 
     this->box_sprite(&label_rects_[0], &BoxKinds[6]);
@@ -157,7 +157,7 @@ void NewTechWin::on_redraw() {
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[0],
-                             static_cast<unsigned int>(strlen(StringTemp)));
+                             strlen(StringTemp));
     }
 
     this->box_sprite(&label_rects_[1], &BoxKinds[6]);
@@ -166,7 +166,7 @@ void NewTechWin::on_redraw() {
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[1],
-                             static_cast<unsigned int>(strlen(StringTemp)));
+                             strlen(StringTemp));
     }
 
     this->box_sprite(&label_rects_[2], &BoxKinds[6]);
@@ -175,7 +175,7 @@ void NewTechWin::on_redraw() {
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[2],
-                             static_cast<unsigned int>(strlen(StringTemp)));
+                             strlen(StringTemp));
     }
 
     this->box_sprite(&label_rects_[3], &BoxKinds[6]);
@@ -184,7 +184,7 @@ void NewTechWin::on_redraw() {
     CharUpperA(StringTemp);
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &label_rects_[3],
-                             static_cast<unsigned int>(strlen(StringTemp)));
+                             strlen(StringTemp));
     }
 
     this->box_sprite(&row_rects_[0], &BoxKinds[0]);
@@ -196,7 +196,7 @@ void NewTechWin::on_redraw() {
     this->box_sprite(rect, &BoxKinds[0]);
 
     this->set_font(find_font(0x28, 0), 0, 0, 0);
-    this->set_text_color(mandate_color(tech_category(static_cast<int>(technology_id_))),
+    this->set_text_color(mandate_color(tech_category(technology_id_)),
                          -1, 1, 1);
 
     scratch = *rect;
@@ -204,8 +204,8 @@ void NewTechWin::on_redraw() {
     scratch.bottom = this->text_line_height() + scratch.top;
 
     clear();
-    say_tech(StringTemp, static_cast<int>(technology_id_), 0);
-    if (static_cast<int>(technology_id_) == TECH_TRANT) {
+    say_tech(StringTemp, technology_id_, 0);
+    if (technology_id_ == TECH_TRANT) {
         // PlayersData+0x368 is theory_of_everything; the neutral member name
         // and exact offset are already independently established in
         // faction.h and consumed by picktech/faction/reportif.
@@ -217,16 +217,16 @@ void NewTechWin::on_redraw() {
     }
     if (StringTemp != 0) {
         this->write_cent_l(StringTemp, &scratch,
-                             static_cast<unsigned int>(strlen(StringTemp)));
+                             strlen(StringTemp));
     }
 
     scratch = *rect;
     scratch.top += this->text_line_height() + 3;
     scratch.bottom -= 3;
-    WorldTechnologySymbols[static_cast<int>(technology_id_)].draw_mono(this,
+    WorldTechnologySymbols[technology_id_].draw_mono(this,
                          scratch.left + (rect_width(&scratch) - 0xA0) / 2,
                          scratch.top + (rect_height(&scratch) - 0xA0) / 2,
-                         mandate_color(tech_category(static_cast<int>(technology_id_))),
+                         mandate_color(tech_category(technology_id_)),
                          0xA0, 0xD7);
 
     this->box_sprite(&bottom_rect_, &BoxKinds[0]);
@@ -308,7 +308,7 @@ void NewTechWin::on_group_clicked(int, int group) {
         clear();
 // RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG59096 0x00483EB0
         says("TECH");
-        say_num(static_cast<int>(technology_id_));
+        say_num(technology_id_);
         stringBox2_.clear();
         stringBox2_.strings().load(DatalinkBlurbFile, StringTemp, 1, 0);
         break;
@@ -316,7 +316,7 @@ void NewTechWin::on_group_clicked(int, int group) {
         clear();
 // RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG59099 0x00483EB0
         says("TECH");
-        say_num(static_cast<int>(technology_id_));
+        say_num(technology_id_);
         stringBox2_.clear();
 // RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG59101 0x00483EB0
         stringBox2_.strings().load("techlongs", StringTemp, 1, 0);
@@ -330,8 +330,8 @@ void NewTechWin::on_group_clicked(int, int group) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00483f90.cpp retained full original extent; independent pinned geometry review and actual-source controls in recovery/tests/test_newtechwin_exec_behavior.py"], "reason": "Technology popup uses real embedded controls, callback receiver, shared data owners, audio and modal hyperlink dispatch."}
 // TRIED: literal transcription of the RECT-cascade prologue (traced every register's concrete value through ~150 straight-line instrs) plus the loop-over-4-StringBox body using a LOCAL scratch array (the original inset math lives on the stack, not the object's fields - the loop never writes field_AA4_ etc back). Named scaffold members (flatButtons_[3], buttonGroup_, stringBoxes_[4], stringBox2_) used directly instead of raw offsets where the class already typed them. Compiles; not chased to byte-exact given size (2175 bytes).
 void NewTechWin::exec(int technology_id, int other_faction_id) {
-    other_faction_id_ = static_cast<unsigned int>(other_faction_id);
-    technology_id_ = static_cast<unsigned int>(technology_id);
+    other_faction_id_ = other_faction_id;
+    technology_id_ = technology_id;
     RECT boxes[4];
     RECT strip;
     RECT rect;
@@ -433,7 +433,7 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
                              find_font(0xe, IsMultiplayerNet != 0 ? 2 : 3));
         box.Buffer::set_text_color(0xe1, -1, 1, 1);
         CurrentTechnologyBoxIndex = box_index;
-        help_tech_info(info, static_cast<int>(technology_id_),
+        help_tech_info(info, technology_id_,
                        ConsoleGlobal.faction_id_, box_index);
         box.show(0);
     }
@@ -447,7 +447,7 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     stringBox2_.Buffer::set_text_color(0x98, -1, 1, 1);
     clear();
     says("TECH");
-    say_num(static_cast<int>(technology_id_));
+    say_num(technology_id_);
     stringBox2_.strings().load(DatalinkBlurbFile, StringTemp, 1, 0);
     stringBox2_.add_fixup();
     stringBox2_.show(0);
@@ -482,7 +482,7 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
 
     clear();
     says("voices\\tech");
-    say_num(static_cast<int>(technology_id_));
+    say_num(technology_id_);
     says(".mp3");
     if ((GameDataStateStorage.fields_.game_more_preferences_ & MPREF_AV_VOICEOVER_TECH_FAC) != 0 &&
         is_human(ConsoleGlobal.faction_id_)) {

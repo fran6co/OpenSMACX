@@ -864,17 +864,17 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             if (best < 1) best = 1;
             else best = most_objectives(0, 0); // Original calls twice here.
             if (num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000) >= best)
-                items[7] = static_cast<int>(ScenarioSave.victory_achieve_bonus_points);
+                items[7] = ScenarioSave.victory_achieve_bonus_points;
         } else {
             const int mine = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000);
             required = ScenarioSave.objective_req_victory; // Original re-reads after call.
-            if (mine >= required) items[7] = static_cast<int>(ScenarioSave.victory_achieve_bonus_points);
+            if (mine >= required) items[7] = ScenarioSave.victory_achieve_bonus_points;
         }
     }
     for (int total_item = 0; total_item < 9; ++total_item)
         *total += items[total_item];
     if (MapNativeLifeForms != 1 && !(GameDataStateStorage.fields_.game_state_ & 0x10)) {
-        const int difference = (static_cast<int>(MapNativeLifeForms) - 1) * *total / 4;
+        const int difference = (MapNativeLifeForms - 1) * *total / 4;
         items[5] = difference;
         *total += difference;
     }
@@ -886,7 +886,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             if (other_total > best) best = other_total;
         }
         if (*total >= best) {
-            items[7] = ScenarioSave.victory_achieve_bonus_points ? static_cast<int>(ScenarioSave.victory_achieve_bonus_points) : 1000; // Original does NOT add this late bonus to total.
+            items[7] = ScenarioSave.victory_achieve_bonus_points ? ScenarioSave.victory_achieve_bonus_points : 1000; // Original does NOT add this late bonus to total.
         }
     } else if (recursive) return;
     const int score = *total;

@@ -281,7 +281,7 @@ Status: Complete
 */
 void Spot::kill_specific(int position, int type) {
     // Keep the original modulo-2^32 reverse start when count is INT_MIN.
-    for (int i = static_cast<int>(static_cast<unsigned int>(add_count_) - 1u); i >= 0; i--) {
+    for (int i = static_cast<unsigned int>(add_count_) - 1u; i >= 0; i--) {
         if (spots_[i].position == position && spots_[i].type == type) {
             if (i >= 0 && i < add_count_) {
                 for (int j = i; j < add_count_ - 1; j++) {
@@ -410,7 +410,7 @@ Status: Complete
 int Spot::get_rect(int position, int type, RECT *spot_rect) {
     // This source expression historically subtracts in the 32-bit unsigned
     // domain before converting back to int; retain INT_MIN wrap behavior.
-    int offset = static_cast<int>(static_cast<unsigned int>(add_count_) - 1u);
+    int offset = static_cast<unsigned int>(add_count_) - 1u;
     if (offset < 0) {
         return -1;
     }

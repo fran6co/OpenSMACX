@@ -175,10 +175,10 @@ int EditGroup::attach(GraphicWin *parent, int x, int y, int flags) {
 
     int index = 0;
     const int margin = Dialog::cell_spacing_;
-    const int cell_height = static_cast<int>(Dialog::item_height_) - margin;
-    const int box_width = static_cast<int>(Dialog::item_width_) - margin * 2 - label_width_;
+    const int cell_height = Dialog::item_height_ - margin;
+    const int box_width = Dialog::item_width_ - margin * 2 - label_width_;
     const int base_top = margin >> 1;
-    const int base_left = static_cast<int>(Dialog::glyph_width_) + margin * 2 + label_width_;
+    const int base_left = Dialog::glyph_width_ + margin * 2 + label_width_;
     RECT base;
     base.left = base_left;
     base.right = box_width + base_left;
@@ -186,7 +186,7 @@ int EditGroup::attach(GraphicWin *parent, int x, int y, int flags) {
     base.bottom = cell_height + base_top;
     for (int column = 0; column < Dialog::column_count_; ++column) {
         RECT cell = base;
-        offset_rect(&cell, static_cast<int>(Dialog::item_width_) * column, 0);
+        offset_rect(&cell, Dialog::item_width_ * column, 0);
         for (int row = 0; row < Dialog::row_count_; ++row) {
             if (boxes_[index] != 0) {
                 delete boxes_[index];
@@ -214,7 +214,7 @@ int EditGroup::attach(GraphicWin *parent, int x, int y, int flags) {
             boxes_[index]->select_all();
             boxes_[index]->show(0);
 
-            offset_rect(&cell, 0, static_cast<int>(Dialog::item_height_));
+            offset_rect(&cell, 0, Dialog::item_height_);
             ++index;
         }
     }
@@ -333,7 +333,7 @@ Status: Complete
 */
 void EditGroup::set_text_limits(int limit) {
     for (size_t index = 0; index < sizeof(limits_) / sizeof(limits_[0]); ++index) {
-        limits_[index] = static_cast<unsigned int>(limit);
+        limits_[index] = limit;
     }
 }
 
@@ -436,17 +436,17 @@ void EditGroup::on_redraw() {
     Win::callback_window_ = parent;
     static_cast<GraphicWin *>(parent)->copy(
         this, Dialog::window_x_, Dialog::window_y_, 0, 0,
-        static_cast<int>(pixel_width()),
-        -static_cast<int>(dib_.bmiHeader.biHeight));
+        pixel_width(),
+        -dib_.bmiHeader.biHeight);
 
-    const int base_left = static_cast<int>(Dialog::glyph_width_) +
-                          static_cast<int>(Dialog::margin_);
+    const int base_left = Dialog::glyph_width_ +
+                          Dialog::margin_;
     const int base_top = Dialog::cell_spacing_ >> 1;
     RECT base;
     base.left = base_left;
-    base.right = base.left + static_cast<int>(Dialog::item_width_);
+    base.right = base.left + Dialog::item_width_;
     base.top = base_top;
-    base.bottom = static_cast<int>(Dialog::item_height_) -
+    base.bottom = Dialog::item_height_ -
                   Dialog::cell_spacing_ + base_top;
 
     item_list_.seek_pos(-1);
@@ -454,14 +454,14 @@ void EditGroup::on_redraw() {
     int column = 0;
     while (column < Dialog::column_count_) {
         RECT label_area = base;
-        offset_rect(&label_area, static_cast<int>(Dialog::item_width_) * column, 0);
+        offset_rect(&label_area, Dialog::item_width_ * column, 0);
 
         int row = 0;
         while (row < Dialog::row_count_) {
             char *const label = item_list_.next_text();
             Buffer::write_l(label, &label_area);
 
-            offset_rect(&label_area, 0, static_cast<int>(Dialog::item_height_));
+            offset_rect(&label_area, 0, Dialog::item_height_);
             ++row;
         }
         ++column;

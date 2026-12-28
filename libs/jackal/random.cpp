@@ -151,7 +151,7 @@ unsigned int Random::get(int min, int max) {
         max ^= min;
         min ^= max;
     }
-    const unsigned int range = static_cast<unsigned int>(max) - min;
+    const unsigned int range = max - min;
     seed_ = seed_ * 0x19660D + 0x3C6EF35F;
     // A LOCAL MASK, NOT THE `LOWORD` MACRO. `LOWORD(seed_)` truncates to a
     // 16-bit rvalue and VC6 satisfies that by RE-READING the low word from
@@ -182,7 +182,7 @@ Status: Complete
 double Random::get() {
     seed_ = seed_ * 0x19660D + 0x3C6EF35F;
     unsigned int bits = (seed_ & 0x7FFFFF) | 0x3F800000;
-    return static_cast<double>(*reinterpret_cast<float *>(&bits)) - 1.0;
+    return (*reinterpret_cast<float *>(&bits)) - 1.0;
 }
 
 // ORIGINAL: 0x006257E0 ?random_reseed@@YAXK@Z 0x006257E0-0x006257F9 BYTE_EXACT

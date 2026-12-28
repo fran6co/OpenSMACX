@@ -417,9 +417,9 @@ void Scroll::close() {
     scroll_flags_ = ScrollDefaultFlags;
     border_color_ = ScrollCloseStaticDefaults.border_color;
     range_reversed_ = 0;
-    range_minimum_ = static_cast<int>(ScrollDefaultPosition);
+    range_minimum_ = ScrollDefaultPosition;
     range_maximum_ = ScrollCloseStaticDefaults.range_maximum;
-    position_ = static_cast<int>(ScrollDefaultPosition);
+    position_ = ScrollDefaultPosition;
     drag_position_ = 0xFFFFFFFFU;
     last_step_time_ = 0;
     repeat_delay_ = ScrollCloseStaticDefaults.field_A30;
@@ -742,7 +742,7 @@ Purpose: Set the color shared by the scrollbar and both end buttons.
 Status: Complete
 */
 void Scroll::set_button_color(int color) {
-    const unsigned int value = static_cast<unsigned int>(color);
+    const unsigned int value = color;
     color_ = value;
     FlatButton &left_button = flat_button_left_;
     FlatButton &right_button = flat_button_right_;
@@ -768,7 +768,7 @@ Purpose: Set the bevel thickness shared by the scrollbar and both end buttons.
 Status: Complete
 */
 void Scroll::set_bevel_thickness(int thickness) {
-    const unsigned int value = static_cast<unsigned int>(thickness);
+    const unsigned int value = thickness;
     bevel_thickness_ = value;
     FlatButton &left_button = flat_button_left_;
     FlatButton &right_button = flat_button_right_;
@@ -794,7 +794,7 @@ Purpose: Set the upper bevel color shared by the scrollbar and both end buttons.
 Status: Complete
 */
 void Scroll::set_bevel_upper(int color) {
-    const unsigned int value = static_cast<unsigned int>(color);
+    const unsigned int value = color;
     bevel_upper_ = value;
     FlatButton &left_button = flat_button_left_;
     FlatButton &right_button = flat_button_right_;
@@ -820,7 +820,7 @@ Purpose: Set the lower bevel color shared by the scrollbar and both end buttons.
 Status: Complete
 */
 void Scroll::set_bevel_lower(int color) {
-    const unsigned int value = static_cast<unsigned int>(color);
+    const unsigned int value = color;
     bevel_lower_ = value;
     FlatButton &left_button = flat_button_left_;
     FlatButton &right_button = flat_button_right_;
@@ -1594,7 +1594,7 @@ int Scroll::on_button_pressed(int button_id) {
             static_cast<int>(timeGetTime() - static_cast<DWORD>(last_step_time_)) >=
                 repeat_delay_) {
             if (last_step_time_ == 0) {
-                last_step_time_ = static_cast<int>(timeGetTime());
+                last_step_time_ = timeGetTime();
             }
 
             ListBoxGlobalDDC = 0;
@@ -1635,7 +1635,7 @@ int Scroll::on_button_pressed(int button_id) {
             drag_position_ = 0xFFFFFFFFU;
             redraw();
             const DWORD elapsed = timeGetTime() - start_time;
-            const DWORD duration = 1000U / static_cast<DWORD>(repeat_rate_);
+            const DWORD duration = 1000U / repeat_rate_;
             if (elapsed < duration) {
                 Sleep(duration - elapsed);
             }
@@ -1808,20 +1808,20 @@ void Scroll::compute_thumb_rect(RECT *rect) {
             drag_position_ += extent >> 1;
             if (pixel_width() > pixel_height()) {
                 drag_position_ = max(0, min(static_cast<LONG>(drag_position_), pixel_width() - far_edge));
-                offset_rect(rect, static_cast<LONG>(drag_position_), 0);
+                offset_rect(rect, drag_position_, 0);
             } else {
                 drag_position_ = max(0, min(static_cast<LONG>(drag_position_), pixel_height() - far_edge));
-                offset_rect(rect, 0, static_cast<LONG>(drag_position_));
+                offset_rect(rect, 0, drag_position_);
             }
         } else {
             const LONG far_edge = rect->left + extent;
             drag_position_ += extent >> 1;
             if (pixel_width() > pixel_height()) {
                 drag_position_ = max(far_edge, min(static_cast<LONG>(drag_position_), pixel_width() - (far_edge << 1)));
-                offset_rect(rect, static_cast<LONG>(drag_position_), 0);
+                offset_rect(rect, drag_position_, 0);
             } else {
                 drag_position_ = max(far_edge, min(static_cast<LONG>(drag_position_), pixel_height() - (far_edge << 1)));
-                offset_rect(rect, 0, static_cast<LONG>(drag_position_));
+                offset_rect(rect, 0, drag_position_);
             }
         }
         drag_position_ = -1;

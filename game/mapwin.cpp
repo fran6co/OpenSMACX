@@ -1097,7 +1097,7 @@ void MapWin::calculate_dimensions() {
     rows_above_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + static_cast<int>(half_tile_height_) - 1) / tile_pixel_height_;
     even_row_columns_ = (pixel_width() + tile_center_dy_ * 2 + tile_width - 1) / tile_width;
     rows_below_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + static_cast<int>(half_tile_height_) - 1) / tile_pixel_height_;
-    if (this == static_cast<MapWin *>(&ConsoleGlobal)) {
+    if (this == &ConsoleGlobal) {
         const int y = center_y_;
         const int x = center_x_;
         MapWinPrimaryCorner.left = x;
@@ -1161,7 +1161,7 @@ void MapWin::calculate_dimensions() {
         cached_altitude_scale_ = altitude_scale_;
         clear_all_altitude();
     }
-    if (zoom_offset_ != static_cast<int>(cached_zoom_offset_)) {
+    if (zoom_offset_ != cached_zoom_offset_) {
         clear_terrain();
         cached_zoom_offset_ = zoom_offset_;
         int size = tile_pixel_height_ * 5 / 16;
@@ -4791,7 +4791,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl draw_radius(int x_coord, int y_coord, int radius, int draw_type) {
-    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+    for (int slot = 0; slot < MapWinTableSlots; ++slot) {
         MapWin *const window = MapWinTable[slot];
         if (window != NULL) {
             if (slot == 0 ||
@@ -4974,7 +4974,7 @@ Status: Complete
 void __cdecl draw_map(int draw_type) {
     // Reload each slot after earlier callbacks; the primary slot bypasses
     // the activity gate. The image walks the same eight-pointer storage.
-    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+    for (int slot = 0; slot < MapWinTableSlots; ++slot) {
         MapWin *const window = MapWinTable[slot];
         if (window != NULL) {
             if (slot == 0 ||
@@ -5039,7 +5039,7 @@ void MapWin::set_center(int x, int y, int draw_type) {
     center_y_ = y;
 
     int destination;
-    if (this == static_cast<MapWin *>(&ConsoleGlobal)) {
+    if (this == &ConsoleGlobal) {
         destination = DestinationVehicleId;
         if (destination >= 0 &&
             (Vehs[destination].faction_id == ConsoleGlobal.faction_id_ ||
@@ -5069,7 +5069,7 @@ void MapWin::set_center(int x, int y, int draw_type) {
 // TRIED: literal register-mirroring transcription (eax/ecx/edx/ebx/edi as plain int locals) of the singleton-fast-path vs. wrap/clamp slow-path split on `this == 0x9156b0`; the sign-extraction idiom `and 0x80000000; neg; sbb; and 2; add 2` reduced to `(field < 0) ? 4 : 2`. MISMATCH #4 push/xor in the prologue - compiles and the branch/merge structure follows the disasm.
 int MapWin::focus(int x, int y) {
     int moved = 0;
-    if (this == static_cast<MapWin *>(&ConsoleGlobal)) {
+    if (this == &ConsoleGlobal) {
         if (in_box(x, y, &MapWinPrimaryCorner) == 0) {
             if (map_view_index_ == 0) {
                 ConsoleGlobal.field_23BFC_ = 1;
@@ -5087,8 +5087,8 @@ int MapWin::focus(int x, int y) {
     const int right = wrap_map_x(left + even_row_columns_ * 2 - 2);
     const int bottom = top + rows_below_ * 2 - 2;
     if (!(MapIsFlat & 1)) {
-        if (x <= static_cast<int>(odd_row_columns_ * 2) &&
-            left >= MapLongitudeBounds - static_cast<int>(odd_row_columns_ * 2)) {
+        if (x <= (odd_row_columns_ * 2) &&
+            left >= MapLongitudeBounds - (odd_row_columns_ * 2)) {
             x += MapLongitudeBounds;
         }
     }
@@ -5138,8 +5138,8 @@ int MapWin::focus(int x, int y) {
 // TRIED: `mov edx,edx` prologue zeroing (used explicit `bool`/int locals instead of a single xor'd register reused for 0); divergence is in the prologue register setup (push vs xor at insn #4), not in the switch body, which was cross-checked field-for-field against game/map.h's Map struct and the 11-entry jump table.
 void MapWin::editor(int tile_x, int tile_y, int erase) {
     if (editor_drag_ != 0) {
-        if (tile_x == static_cast<int>(editor_last_x_) &&
-            tile_y == static_cast<int>(editor_last_y_)) return;
+        if (tile_x == editor_last_x_ &&
+            tile_y == editor_last_y_) return;
         editor_last_x_ = tile_x;
         editor_last_y_ = tile_y;
     }
@@ -5695,8 +5695,8 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         if (net_blocked || net_mask) break;
         if (NetDaemonNet.lock_veh(&selected_vehicle, net_mask, -1, -1, net_mask) != 0) break;
         Vehs[selected_vehicle].order = ORDER_MOVE_TO;
-        Vehs[selected_vehicle].waypoint_x[0] = static_cast<short>(tile_x);
-        Vehs[selected_vehicle].waypoint_y[0] = static_cast<short>(tile_y);
+        Vehs[selected_vehicle].waypoint_x[0] = tile_x;
+        Vehs[selected_vehicle].waypoint_y[0] = tile_y;
         Vehs[selected_vehicle].state &= ~0x00010000U;
         synch_veh(selected_vehicle);
         NetDaemonNet.unlock_veh();
@@ -5711,7 +5711,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         ConsoleGlobal.set_move(net_mask);
         if (selected_vehicle >= 0) break;
         GameDataStateStorage.fields_.game_state_ |= 2U;
-        ConsoleGlobal.field_23BE4_ = static_cast<unsigned int>(net_mask);
+        ConsoleGlobal.field_23BE4_ = net_mask;
         break;
     case 4:
         ConsoleGlobal.set_center(Vehs[selected_vehicle].x,
@@ -5741,8 +5741,8 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
             }
         }
         GameDataStateStorage.fields_.game_state_ |= 2U;
-        ConsoleGlobal.field_23BE4_ = static_cast<unsigned int>(net_mask);
-        ConsoleGlobal.player_turn_active_ = static_cast<unsigned int>(net_mask);
+        ConsoleGlobal.field_23BE4_ = net_mask;
+        ConsoleGlobal.player_turn_active_ = net_mask;
         break;
     case 0xA:
         help_any();
@@ -5979,7 +5979,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             }
             if (ok) {
                 Bases[editor_tool].auto_forward_slots[selected_triad] =
-                    static_cast<short>(editor_tool == target_base ? -1 : target_base);
+                    editor_tool == target_base ? -1 : target_base;
             } else {
                 parse_say(2, Triad[selected_triad], -1, -1);
                 veh_battle_msg("DESTNO", NULL);
@@ -5998,8 +5998,8 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             ConsoleGlobal.field_23D1C_ != 0) {
             cursor_to(tile_x, tile_y);
             vehicle_id = veh_fake(0, ConsoleGlobal.faction_id_);
-            Vehs[vehicle_id].x = static_cast<short>(tile_x);
-            Vehs[vehicle_id].y = static_cast<short>(tile_y);
+            Vehs[vehicle_id].x = tile_x;
+            Vehs[vehicle_id].y = tile_y;
             Vehs[vehicle_id].order = 0x18;
             set_waypoint(vehicle_id, tile_x, tile_y);
             Vehs[vehicle_id].state = 0;
@@ -6267,10 +6267,10 @@ void MapWin::on_right_down(int x_coord, int y_coord) {
     KeyStateFn get_key_state = &::GetAsyncKeyState;
 
     unsigned char shift_down = 0;
-    shift_down = static_cast<unsigned char>(static_cast<unsigned short>(get_key_state(0x10)) >> 8);
+    shift_down = static_cast<unsigned short>(get_key_state(0x10)) >> 8;
     if (shift_down) {
         unsigned char ctrl_down = 0;
-        ctrl_down = static_cast<unsigned char>(static_cast<unsigned short>(get_key_state(0x11)) >> 8);
+        ctrl_down = static_cast<unsigned short>(get_key_state(0x11)) >> 8;
         if (ctrl_down) {
             goto check_flag;
         }
@@ -6282,7 +6282,7 @@ void MapWin::on_right_down(int x_coord, int y_coord) {
 
     {
         unsigned char ctrl_down2 = 0;
-        ctrl_down2 = static_cast<unsigned char>(static_cast<unsigned short>(get_key_state(0x11)) >> 8);
+        ctrl_down2 = static_cast<unsigned short>(get_key_state(0x11)) >> 8;
         if (ctrl_down2) {
             goto abort;
         }
@@ -6546,11 +6546,11 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
             MapMouseFeedbackBusy = 1;
             do_all_non_input();
             MapMouseFeedbackBusy = 0;
-            if (feedback_hover_x_ != static_cast<unsigned int>(tile_x) ||
+            if (feedback_hover_x_ != tile_x ||
                 feedback_hover_y_ != tile_y) {
 
                 ConsoleGlobal.cover_window_.fill(9);
-                feedback_hover_x_ = static_cast<unsigned int>(tile_x);
+                feedback_hover_x_ = tile_x;
                 feedback_hover_y_ = tile_y;
 
                 if (ConsoleGlobal.selected_vehicle_ >= 0) {
@@ -6650,7 +6650,7 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                 // 46F5DD tests StringTemp's ADDRESS, not its first character.
                 if (StringTemp) {
                     ConsoleGlobal.cover_window_.write_l(StringTemp, pixel_x, text_y,
-                                                        static_cast<int>(strlen(StringTemp)));
+                                                        strlen(StringTemp));
                 }
             }
         }
@@ -7245,7 +7245,7 @@ void MapWin::compute_lighting_table() {
                 if (root != 0) {
                     light /= root;
                 }
-                MapLightingTable[quadrant * 49 + i * 7 + j - 8] = static_cast<signed char>(light);
+                MapLightingTable[quadrant * 49 + i * 7 + j - 8] = light;
             }
         }
     }
@@ -7342,7 +7342,7 @@ int MapWin::get_point_light(int x, int y, int corner) {
     int total = 0;
     int localLight = 0;
 
-    unsigned int rec = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].visible[0];
+    unsigned int rec = MapTiles[MapLongitude * y + (x >> 1)].visible[0];
     if (rec & 1) {
         const int shade = static_cast<int>(rec) >> 0x18;
         if (shade >= 0) {
@@ -7410,10 +7410,10 @@ void MapWin::init(RECT *bounds, char *caption, int flags) {
     view_active_ = 1;
 
     if ((view_flags_ & 0x1000000U) != 0 ||
-        this == static_cast<MapWin *>(&ConsoleGlobal)) {
+        this == &ConsoleGlobal) {
         return;
     }
-    if (this == static_cast<MapWin *>(&PlanWindow)) {
+    if (this == &PlanWindow) {
         if (DiplomacyPopup.is_visible() != 0) {
             GraphicWin::init(bounds, caption, flags, &MainInterfaceGlobal, 0, 0);
             return;
@@ -7636,7 +7636,7 @@ void __cdecl mapwin_system_init(int reset_windows) {
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
         if (MapWinTable[slot] == NULL) continue;
         if (reset_windows != 0) {
-            MapWinTable[slot]->clear(static_cast<int>(slot));
+            MapWinTable[slot]->clear(slot);
             MapWinTable[slot]->view_active_ = slot == 0;
             if (slot == 1) MapWinTable[1]->view_active_ = 1;
         }

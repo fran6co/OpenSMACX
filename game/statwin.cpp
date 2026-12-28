@@ -313,7 +313,7 @@ void __cdecl say_orders(char *text, int veh_id) {
         }
     }
 
-    if ((static_cast<unsigned char>(Vehs[veh_id].order) & 0x3F) == ORDER_MOVE_TO) {
+    if ((Vehs[veh_id].order & 0x3F) == ORDER_MOVE_TO) {
         strcat_space(text);
         say_loc(text, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0], 0,
                 ((Vehs[veh_id].state & 0x02000200u) == 0x02000200u
@@ -390,7 +390,7 @@ void StatusWin::init_fonts() {
 // ORIGINAL: 0x004B4A20 ?set_title@StatusWin@@QAEXH@Z 0x004B4A20-0x004B4BE3 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004b4a20.cpp", "StringTemp, label_get and vehicle/console declarations in src/", "StatusWin tile members in src/statuswin.h"], "reason": "Recover title assembly using source-owned string, label, console and vehicle state."}
 void StatusWin::set_title(int title_id) {
-    const unsigned int flags = static_cast<unsigned int>(title_id);
+    const unsigned int flags = title_id;
     clear();
 
     if (flags != 0) {
@@ -460,7 +460,7 @@ void __cdecl draw_my_dest(int vehicle_id) {
                             vehicle.waypoint_x[0], vehicle.waypoint_y[0],
                             prototype_id, vehicle.faction_id, route_color,
                             0, 3, 5, 1);
-    ConsoleGlobal.cover_window_.update(static_cast<GraphicWin *>(0));
+    ConsoleGlobal.cover_window_.update(0);
     DestinationVehicleId = vehicle_id;
 }
 
@@ -836,7 +836,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         }
     }
     if (!add_spot) {
-        MainInterfaceGlobal.update(&area, static_cast<GraphicWin *>(0));
+        MainInterfaceGlobal.update(&area, 0);
     }
 }
 

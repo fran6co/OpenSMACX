@@ -1010,7 +1010,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         break;
     case 20:
         if (Bases[focusedBaseID_].faction_id_current == Vehs[vehicle_id].faction_id) {
-            Vehs[vehicle_id].home_base_id = static_cast<short>(focusedBaseID_);
+            Vehs[vehicle_id].home_base_id = focusedBaseID_;
             synch_veh(vehicle_id);
             NetDaemonNet.await_synch();
         }
@@ -1713,9 +1713,8 @@ void BaseWin::draw_production(int update_mode) {
         const int display = veh_fake(vehicle_id, BaseCurrent->faction_id_current);
         if (vehicle_id < 0x40 &&
             get_proto_offense_rating(vehicle_id) < 0) {
-            Vehs[display].morale = static_cast<unsigned char>(
-                breed_mod(BaseIDCurrentSelected,
-                          BaseCurrent->faction_id_current) + 1);
+            Vehs[display].morale = breed_mod(BaseIDCurrentSelected,
+                          BaseCurrent->faction_id_current) + 1;
         }
         MapWinCaptionScale = render_width;
         MapWinCaptionDivisor = 0x64;
@@ -1724,11 +1723,11 @@ void BaseWin::draw_production(int update_mode) {
                      text_y - render_height / 2, 1, 0xCC, 0) != 0) {
             caviar_.reset_objects();
             vehdraw_construct_vehicle(display, &caviar_);
-            caviar_.set_scaling(static_cast<float>(render_width) *
+            caviar_.set_scaling(render_width *
                                 0.000699999975040555f);
             caviar_.set_scene_rotation(
                 // The image converts this counter with a signed fild.
-                static_cast<float>(animation_step_ + 0x1e) *
+                (animation_step_ + 0x1e) *
                     0.017444444820284843f,
                 0.0f, 0.0f);
             caviar_.render(&MainInterfaceGlobal, center_x, text_y, 0);
@@ -3773,7 +3772,7 @@ void BaseWin::draw_queue(int update_mode) {
             if (selected_queue_slot_ == queue_index) {
                 MainInterfaceGlobal.tile(BoxKinds[29].mask_, row.left, row.top, row.left, row.top,
                              row.right - row.left, row.bottom - row.top);
-            } else if (queue_highlight_ == static_cast<unsigned int>(queue_index)) {
+            } else if (queue_highlight_ == queue_index) {
                 MainInterfaceGlobal.tile(BoxKinds[27].mask_, row.left, row.top, row.left, row.top,
                              row.right - row.left, row.bottom - row.top);
             }
@@ -3785,7 +3784,7 @@ void BaseWin::draw_queue(int update_mode) {
             RECT text_rect = row;
             char item_name[256];
             clear(item_name);
-            if (queue_index > static_cast<int>(BaseCurrent->queue_size)) {
+            if (queue_index > BaseCurrent->queue_size) {
                 MainInterfaceGlobal.set_text_color(TextColourTable[138], TextColourTable[139], 1, 1);
                 strcat(item_name, label_get(460));
             } else {
@@ -3801,7 +3800,7 @@ void BaseWin::draw_queue(int update_mode) {
                 }
             }
             if (selected_queue_slot_ == queue_index
-                || queue_highlight_ == static_cast<unsigned int>(queue_index)) {
+                || queue_highlight_ == queue_index) {
                 MainInterfaceGlobal.set_text_color(0x41, -1, 1, 1);
             }
             char *display_name = item_name;
@@ -4253,7 +4252,7 @@ void BaseWin::click(int x, int y, int right, int is_double) {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00416D90-0x00416DCA tests Win visibility, selects focusedBaseID_, recomputes, dispatches Win redraw slot 62 and directly redraws MainInterfaceGlobal", "source:src/basewin.h", "source:src/base.h", "source:src/maininterface.h"], "reason": "Refresh the selected base through typed focus state and real virtual/direct redraw calls; the integer argument is unused by the original."}
 void BaseWin::recompute(int) {
     if (Win::is_visible()) {
-        set_base(static_cast<int>(focusedBaseID_));
+        set_base(focusedBaseID_);
         base_compute(1);
         redraw();
         MainInterfaceGlobal.GraphicWin::redraw();
@@ -5891,8 +5890,8 @@ void BaseWin::base_editor() {
         const int faction = popup.exec();
         if (faction > 0) {
             owner_set(BaseCurrent->x, BaseCurrent->y, faction);
-            BaseCurrent->faction_id_former = static_cast<unsigned char>(faction);
-            BaseCurrent->faction_id_current = static_cast<unsigned char>(faction);
+            BaseCurrent->faction_id_former = faction;
+            BaseCurrent->faction_id_current = faction;
             BaseCurrent->queue_size = 0;
             BaseCurrent->production_id_last = 0;
             BaseCurrent->queue_production_id[0] = 0;
@@ -5922,11 +5921,11 @@ void BaseWin::base_editor() {
                 // not to a separate return teardown.
                 if (X_pop_ask_number("CHANGECONQUEST", BaseCurrent->assimilation_turns_left, 0))
                     break;
-                BaseCurrent->assimilation_turns_left = static_cast<unsigned char>(ParseNumTable[0]);
+                BaseCurrent->assimilation_turns_left = ParseNumTable[0];
             } else {
                 BaseCurrent->assimilation_turns_left = 0;
             }
-            BaseCurrent->faction_id_former = static_cast<unsigned char>(faction);
+            BaseCurrent->faction_id_former = faction;
             base_compute(1);
             redraw();
             draw_map(1);
@@ -6335,7 +6334,7 @@ void BaseWin::on_iface_left_up(int xCoord, int yCoord) {
     // Slots hold the primary Win base, not the SubInterface receiver.
     // Original 0x0041DE26 adjusts the latter by -0xA14 before comparing;
     // the declared hierarchy owns that adjustment, not a raw pointer cast.
-    Win *const self = static_cast<Win *>(this);
+    Win *const self = this;
     if (Win::pointer_owner3_ == self) {
         Win::pointer_owner3_ = 0;
         // Front vtable slot 4 (0x10) - Win's on_lose_mouse_capture, the shared no-op.
@@ -6948,7 +6947,7 @@ void BaseWin::init() {
     const int left = (Win::screen_width_ - 726) / 2;
     const int top = Win::screen_height_ - MainInterfaceGlobal.field_D7C_ - window_height;
     GraphicWin::init(left, top, 758, window_height, 0x05000000,
-        static_cast<Win *>(static_cast<GraphicWin *>(&ConsoleGlobal)));
+        static_cast<GraphicWin *>(&ConsoleGlobal));
     GraphicWin::fill(9);
     r = *buffer_working_rect();
     r.left += 23; r.right -= 55; r.bottom += 3;
