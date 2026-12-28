@@ -336,40 +336,6 @@ void CouncWin::set_vote(int faction_id, int vote) {
 // Slot 44 of the front vtable - the catalogue's
 // ?on_button_clicked@CouncWin@@QAEXH@Z, 0x00424870, 1983 bytes.
 
-// stand-in: a dead, constant-folded helper that only spends /Ob2 inline
-// budget. The image's two ~Popup teardowns in on_button_clicked show it spent
-// more budget than the recovered body (an inline not yet identified); this
-// reproduces the image's EH states and emits no code.
-static int council_budget_stand_in(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
-    if (x == 16) x = 49;
-    if (x == 17) x = 52;
-    if (x == 18) x = 55;
-    if (x == 19) x = 58;
-    if (x == 20) x = 61;
-    if (x == 21) x = 64;
-    if (x == 22) x = 67;
-    if (x == 23) x = 70;
-    if (x == 24) x = 73;
-    if (x == 25) x = 76;
-    if (x == 26) x = 79;
-    return x;
-}
 
 
 
@@ -411,7 +377,6 @@ void CouncWin::on_button_clicked(int button_id) {
         break;
 
     case 5:
-        if (council_budget_stand_in(5) == 0) TurnRedrawPending = 9;  // stand-in, folds away
         on_key_click(0, 0x0d);
         break;
 
@@ -430,7 +395,7 @@ void CouncWin::on_button_clicked(int button_id) {
                 // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG60196 0x00424870
                 // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG60197 0x00424870
                 LOAD_POPUP_PICTURE(popup, "council_sm.pcx", width, height);
-                popup.item(StringTable.get(Labels.strings_ptr[0x7c4 / 4]), 0);
+                popup.item(label_text(0x7c4 / 4), 0);
                 for (int faction = 1; faction < MaxPlayerNum; ++faction) {
                     if ((Players[faction].rule_flags & RFLAG_ALIEN) == 0
                         && is_alive(faction)
@@ -455,11 +420,20 @@ void CouncWin::on_button_clicked(int button_id) {
         break;
 
     case -2:
-        if (resolution_result_ == 0
+        if (resolution_result_ != 0
             // Native 0x424B09 tests game_state_ (0x9A64C0).
-            && ((static_cast<uint8_t>(GameDataStateStorage.fields_.game_state_) & 0x40) == 0
-                || IsMultiplayerNet || IsMultiplayerPBEM)
-            && (!IsMultiplayerPBEM || leader_label_kind_[ConsoleGlobal.faction_id_] == 0)) {
+            || ((GameDataStateStorage.fields_.game_state_ & 0x40) != 0
+                && !IsMultiplayerNet && !IsMultiplayerPBEM)
+            || (IsMultiplayerPBEM && leader_label_kind_[ConsoleGlobal.faction_id_] != 0)) {
+            release_modal();
+            TurnRedrawPending = 0;
+            CouncilActive = 0;
+            close();
+            do_all_draws();
+            if (!IsMultiplayerNet && resolution_result_ == 1) {
+                council_action(static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
+            }
+        } else {
             // Wait while any human vote is already cast.
             int faction;
             for (faction = 0; faction < MaxPlayerNum; ++faction) {
@@ -472,22 +446,6 @@ void CouncWin::on_button_clicked(int button_id) {
                     leader_label_kind_[faction] = static_cast<uint32_t>(council_get_vote(
                         faction, static_cast<int>(proposal_id_), static_cast<int>(proposal_target_)));
                 }
-            }
-        } else {
-            release_modal();
-            TurnRedrawPending = 0;
-            CouncilActive = 0;
-            for (int button = 0; button < 6; ++button) {
-                buttons_[button].close();
-            }
-            font1_.close();
-            font2_.close();
-            font3_.close();
-            font4_.close();
-            font5_.close();
-            do_all_draws();
-            if (!IsMultiplayerNet && resolution_result_ == 1) {
-                council_action(static_cast<int>(proposal_id_), static_cast<int>(proposal_target_));
             }
         }
         break;
