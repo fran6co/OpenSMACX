@@ -129,9 +129,10 @@
 #include "socialwin.h"
 #include "game_data_state_window.h"
 
-// WORKAROUND(inline): identity inline levels found by the vc6alloc search
-// (acc probes); the original accessors at these sites are unknown.
-template <class T> inline T acc_val_probe(const T &v) { return v; }
+// The model chosen in one category. The name is ours.
+static inline int social_model(const SocialCategory &social, int category) {
+    return social.models_[category];
+}
 
 /*
 Purpose: Calculate the social engineering effect modifiers for the specified faction.
@@ -522,15 +523,11 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             // back from soc_cat (`stw r0,0(r30); lwz r0,0(r30)`), with no local. The
             // tech index then folds in place (0x5B4A96 `add ecx,esi`); a `model` local
             // put its symbol after the index's value number (`lea eax,[esi+ecx]`).
-            // WORKAROUND(inline): the identity probe on the subscript, not on the
-            // has_tech argument. Without it the probe-weight sum at 0x5B5423 loads
-            // PlayersData[faction_id] first (indexed-load key vn mod 4, cmord); 32-term
-            // pads cannot move that. The original accessor here is unknown.
             soc_cat.models_[j] = bits & 3;
-            if (soc_cat.models_[j]) {
+            if (social_model(soc_cat, j)) {
                 if ((Players[faction_id].soc_ideology_category[1] == j
-                    && Players[faction_id].soc_ideology_model[1] == soc_cat.models_[j])
-                    || !has_tech(SocialCategories[j].preq_tech[acc_val_probe(soc_cat.models_[j])], faction_id)) {
+                    && Players[faction_id].soc_ideology_model[1] == social_model(soc_cat, j))
+                    || !has_tech(SocialCategories[j].preq_tech[social_model(soc_cat, j)], faction_id)) {
                     unavailable = true;
                     break;
                 }

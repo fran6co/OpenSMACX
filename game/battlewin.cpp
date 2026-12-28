@@ -151,12 +151,11 @@ extern Sprite AttackSealurkSmallIcon;
 
 
 
-// WORKAROUND(inline): call-wrapping inline levels around the two faction-name
-// set_text_color calls (vc6alloc search, swrap probe); the original helpers are unknown.
-template <class O, class T0, class T1, class T2, class T3>
-inline void report_name_color(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.set_text_color(p0, p1, p2, p3); }
-template <class O, class T0, class T1, class T2, class T3>
-inline void report_unit_color(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.set_text_color(p0, p1, p2, p3); }
+// Text and shadow colour with the usual last two arguments. The name is ours.
+static inline void set_text_colors(int color, int shadow) {
+    MainInterfaceGlobal.set_text_color(color, shadow, 1, 1);
+}
+
 // ORIGINAL: 0x00421B50 ?battle_report@BattleWin@@QAEXHHHHH@Z 0x00421B50-0x00422BFC;0x00652BA0-0x00652BCB BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00421b50.cpp:original hot and cold spans", "pinned terranx_original.exe SHA256:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_battlewin_battle_report_behavior.py", "recovery/tests/battlewin_battle_report_host_control.cpp"], "reason": "Recover the complete two-vehicle battle report through the real SubInterface owner, embedded Time, local Font lifetimes, MainInterface canvas, typed vehicle rules and inline battle modifier text rows."}
 // Literal storage from the pinned image's operands in this body (w1 r79): the
@@ -257,8 +256,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     RECT name_rect = battle_rects_[2];
     expand_rect(&name_rect, -3, -3);
     name_rect.top = y;
-    report_name_color(MainInterfaceGlobal, ChatItemIdTable[first_faction],
-                      ChatShadowColors[first_faction], 1, 1);
+    set_text_colors(ChatItemIdTable[first_faction], ChatShadowColors[first_faction]);
     MainInterfaceGlobal.wrap_cent(Players[first_faction].formal_name_faction, &name_rect);
 
     // Portrait of the second vehicle's faction in rect 3.
@@ -284,8 +282,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     name_rect.top = y;
     // Same spelling as the first name's colour: the image's argument loads
     // (0x42208F/0x42209C, eax then ecx) match the first block's (0x421F5D).
-    report_name_color(MainInterfaceGlobal, ChatItemIdTable[second_faction],
-                      ChatShadowColors[second_faction], 1, 1);
+    set_text_colors(ChatItemIdTable[second_faction], ChatShadowColors[second_faction]);
     MainInterfaceGlobal.wrap_cent(Players[second_faction].formal_name_faction, &name_rect);
     UnionRect(&name_rect, &battle_rects_[2], &battle_rects_[3]);
 
@@ -374,10 +371,7 @@ again:
         paren_off();
     }
     MainInterfaceGlobal.set_font(find_font(Win::screen_width_ != 800 ? 16 : 12, 1), 0, 0, 0);
-    report_unit_color(MainInterfaceGlobal,
-        ChatItemIdTable[first_vehicle_id == second_vehicle_id ? second_faction : first_faction],
-        ChatShadowColors[first_vehicle_id == second_vehicle_id ? second_faction : first_faction],
-        1, 1);
+    set_text_colors(ChatItemIdTable[first_vehicle_id == second_vehicle_id ? second_faction : first_faction], ChatShadowColors[first_vehicle_id == second_vehicle_id ? second_faction : first_faction]);
     row_y = MainInterfaceGlobal.wrap_cent(StringTemp, text_x, row_y, wide ? width / 2 : width);
     MainInterfaceGlobal.set_font(&font_main, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(MessageWinTextColor, -1, 1, 1);

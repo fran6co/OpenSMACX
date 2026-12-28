@@ -3281,10 +3281,16 @@ void ReportWin::on_selected(int selection_id, int) {
     soft_update();
 }
 
-// WORKAROUND(inline): identity and call-wrapping inline levels in draw_ops
-// (vc6alloc search, acc and swrap probes); the original helpers are unknown.
-static inline void draw_ops_set_base(int base_id) { set_base(base_id); }
-static inline int draw_ops_value(int v) { return v; }
+// Make a base current and compute it. The name is ours.
+static inline void select_base(int base_id) {
+    set_base(base_id);
+    base_compute(0);
+}
+
+// The colour of the faction that holds a base. The name is ours.
+static inline int base_text_color(int base_id) {
+    return InfoFactionTextColors[Bases[base_id].faction_id_current];
+}
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0049D540 0x0049EAEC 0x0049EB0C 0x0049D882
 // ORIGINAL: 0x0049D540 ?draw_ops@ReportWin@@QAEXXZ 0x0049D540-0x0049EAEB;0x00659435-0x00659447 BYTE_EXACT
@@ -3470,8 +3476,7 @@ void ReportWin::draw_ops() {
         Buffer::set_text_color(0xE1, -1, 1, 1);
         Buffer::set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_,
             ReportIfGlobal.font12_s1_, 0);
-        draw_ops_set_base(ReportIfGlobal.sort_entries_[list_index].base_id);
-        base_compute(0);
+        select_base(ReportIfGlobal.sort_entries_[list_index].base_id);
         clear();
         say_base(StringTemp, ReportIfGlobal.sort_entries_[list_index].base_id);
         // Image reads project_base[30] (0x009A658C) inline: has_project.
@@ -3491,7 +3496,7 @@ void ReportWin::draw_ops() {
             && !(GameDataStateStorage.fields_.game_rules_ & 0x20000000)) {
             // Genuine original: colour indexed by list position, not by the
             // sorted base id (Bases[list_index]).
-            Buffer::set_text_color(draw_ops_value(InfoFactionTextColors[Bases[list_index].faction_id_current]),
+            Buffer::set_text_color(base_text_color(list_index),
                 -1, 1, 1);
             strcat(StringTemp, label_get(0xE08 / 4));
             CharUpperA(StringTemp);
