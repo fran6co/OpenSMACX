@@ -1974,8 +1974,8 @@ again:
     file_box.set_def_name(name);
     file_box.set_def_ext(const_cast<char *>(
         mode != 0 ? ScenarioFileExtension : SaveGameFileExtension));
-    file_box.add_filter(filter, mode != 0 ? StringTable.get(Labels.strings_ptr[0x9C8 / 4])
-                                          : StringTable.get(Labels.strings_ptr[0x674 / 4]));
+    file_box.add_filter(filter, mode != 0 ? label_text(0x9C8 / 4)
+                                          : label_text(0x674 / 4));
 
     clear(extension);
     says(extension, ".");
@@ -2202,7 +2202,7 @@ void __cdecl save_map() {
     clear(filter);
     says(filter, "*.");
     says(filter, MapFileExtension);
-    box.add_filter(filter, StringTable.get(Labels.strings_ptr[0x678 / 4]));
+    box.add_filter(filter, label_text(0x678 / 4));
 
     char *const selection = box.save();
     do_all_draws();

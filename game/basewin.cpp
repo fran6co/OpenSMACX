@@ -7086,7 +7086,7 @@ void BaseWin::init() {
     // WORKAROUND(decl): which site keeps the direct reads is not evidenced:
     // flash_rect_a_ measures the same as rect6_.
     flatButtons_[20].init(StringTemp, 20, &queue_button_rect_, &MainInterfaceGlobal, 0);
-    flatButtons_[20].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC30 / 4]));
+    flatButtons_[20].set_bubble_text(label_text(0xC30 / 4));
     clear();
     say_label(0x108 / 4);
     r = info_title_rect_;
@@ -7124,30 +7124,30 @@ void BaseWin::init() {
     say_label(0x814 / 4);
     CharUpperA(StringTemp);
     flatButtons_[12].init(StringTemp, 12, &flash_rect_a_, &MainInterfaceGlobal, 0);
-    flatButtons_[12].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC28 / 4]));
+    flatButtons_[12].set_bubble_text(label_text(0xC28 / 4));
     clear();
     say_label(0xAC / 4);
     CharUpperA(StringTemp);
     flatButtons_[13].init(StringTemp, 13, &flash_rect_b_, &MainInterfaceGlobal, 0);
-    flatButtons_[13].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC2C / 4]));
+    flatButtons_[13].set_bubble_text(label_text(0xC2C / 4));
     clear();
     say_label(0x4FC / 4);
     CharUpperA(StringTemp);
     set_rect(&rect10_, 169, 234, 297, 254);
     flatButtons_[10].init(StringTemp, 10, &rect10_, this, 0);
-    flatButtons_[10].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC1C / 4]));
+    flatButtons_[10].set_bubble_text(label_text(0xC1C / 4));
     clear();
     say_label(0xD4 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect9_, 299, 234, 427, 254);
     flatButtons_[9].init(StringTemp, 9, &rect9_, this, 0);
-    flatButtons_[9].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC20 / 4]));
+    flatButtons_[9].set_bubble_text(label_text(0xC20 / 4));
     clear();
     say_label(0x4F8 / 4);
     CharUpperA(StringTemp);
     set_rect(&rect11_, 429, 234, 557, 254);
     flatButtons_[11].init(StringTemp, 11, &rect11_, this, 0);
-    flatButtons_[11].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC24 / 4]));
+    flatButtons_[11].set_bubble_text(label_text(0xC24 / 4));
     clear();
     say_label(0x824 / 4);
     CharUpperA(StringTemp);
@@ -7159,7 +7159,7 @@ void BaseWin::init() {
     flatButtons_[4].state_text_color_[0] = TextColourTable[62];
     flatButtons_[4].state_text_color_[1] = TextColourTable[63];
     flatButtons_[4].state_text_color_[2] = TextColourTable[64];
-    flatButtons_[4].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC08 / 4]));
+    flatButtons_[4].set_bubble_text(label_text(0xC08 / 4));
     clear();
     say_label(0x828 / 4);
     CharUpperA(StringTemp);
@@ -7171,7 +7171,7 @@ void BaseWin::init() {
     flatButtons_[5].state_text_color_[0] = TextColourTable[62];
     flatButtons_[5].state_text_color_[1] = TextColourTable[63];
     flatButtons_[5].state_text_color_[2] = TextColourTable[64];
-    flatButtons_[5].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC0C / 4]));
+    flatButtons_[5].set_bubble_text(label_text(0xC0C / 4));
     clear();
     say_label(0xA54 / 4);
     CharUpperA(StringTemp);
@@ -7193,7 +7193,7 @@ void BaseWin::init() {
     flatButtons_[8].state_text_color_[0] = TextColourTable[65];
     flatButtons_[8].state_text_color_[1] = TextColourTable[66];
     flatButtons_[8].state_text_color_[2] = TextColourTable[67];
-    flatButtons_[8].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC18 / 4]));
+    flatButtons_[8].set_bubble_text(label_text(0xC18 / 4));
     clear();
     say_label(0xA54 / 4);
     CharUpperA(StringTemp);
@@ -7215,7 +7215,7 @@ void BaseWin::init() {
     flatButtons_[6].state_text_color_[0] = TextColourTable[62];
     flatButtons_[6].state_text_color_[1] = TextColourTable[63];
     flatButtons_[6].state_text_color_[2] = TextColourTable[64];
-    flatButtons_[6].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC10 / 4]));
+    flatButtons_[6].set_bubble_text(label_text(0xC10 / 4));
     clear();
     say_label(0x830 / 4);
     CharUpperA(StringTemp);
@@ -7227,7 +7227,7 @@ void BaseWin::init() {
     flatButtons_[7].state_text_color_[0] = TextColourTable[62];
     flatButtons_[7].state_text_color_[1] = TextColourTable[63];
     flatButtons_[7].state_text_color_[2] = TextColourTable[64];
-    flatButtons_[7].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC14 / 4]));
+    flatButtons_[7].set_bubble_text(label_text(0xC14 / 4));
     clear();
     say_label(0xA58 / 4);
     CharUpperA(StringTemp);
@@ -7244,7 +7244,7 @@ void BaseWin::init() {
     say_label(0xD38 / 4);
     CharUpperA(StringTemp);
     flatButtons_[21].init(StringTemp, 21, &rect20_, this, 0);
-    flatButtons_[21].set_bubble_text(StringTable.get(Labels.strings_ptr[0xD3C / 4]));
+    flatButtons_[21].set_bubble_text(label_text(0xD3C / 4));
     if (!expanded) {
     clear();
     say_label(0xA4C / 4);

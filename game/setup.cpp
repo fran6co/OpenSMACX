@@ -2003,9 +2003,9 @@ void __cdecl setup_game(int reload) {
 
     // The original publishes the default human's labels before the optional
     // new-game diplomacy/time-warp branch, whose callbacks observe them.
-    strcpy(Players[0].formal_name_faction, StringTable.get(Labels.strings_ptr[245]));
-    strcpy(Players[0].noun_faction, StringTable.get(Labels.strings_ptr[245]));
-    strcpy(get_adjective(0), StringTable.get(Labels.strings_ptr[244]));
+    strcpy(Players[0].formal_name_faction, label_text(245));
+    strcpy(Players[0].noun_faction, label_text(245));
+    strcpy(get_adjective(0), label_text(244));
 
     if (reload == 0) {
         // Pair every unpaired social_faction with a distinct random partner.

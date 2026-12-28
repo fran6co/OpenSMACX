@@ -762,7 +762,7 @@ void SocialWin::draw_overview() {
     MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
 
-    char *title = StringTable.get(Labels.strings_ptr[0x2e4]);
+    char *title = label_text(0x2e4);
     if (title != 0) {
         MainInterfaceGlobal.Buffer::write_cent_l(title, &title_rect, strlen(title));
     }

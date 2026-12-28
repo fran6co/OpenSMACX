@@ -352,7 +352,7 @@ char *__cdecl get_pact(int faction_id) {
     PluralityDefault = 0;
     int noun = Players[faction_id].is_leader_female;
     GenderDefault = noun;
-    return StringTable.get(Labels.strings_ptr[noun != 0 ? 0xca : 0xc9]);
+    return label_text(noun != 0 ? 0xca : 0xc9);
 }
 
 
@@ -375,7 +375,7 @@ char *__cdecl get_pacts(int faction_id) {
     PluralityDefault = 1;
     int noun = Players[faction_id].is_leader_female;
     GenderDefault = noun;
-    return StringTable.get(Labels.strings_ptr[noun != 0 ? 0xcc : 0xcb]);
+    return label_text(noun != 0 ? 0xcc : 0xcb);
 }
 
 

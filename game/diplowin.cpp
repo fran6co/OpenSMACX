@@ -1233,7 +1233,7 @@ void DiploWin::on_redraw() {
   clear();
   // A named, written-out label: the image loads it before `mov ecx` and
   // rotates the scratch registers of the label_get site after it.
-  title = StringTable.get(Labels.strings_ptr[0x748 / 4]);
+  title = label_text(0x748 / 4);
   says(title);
   space();
   space();

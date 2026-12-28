@@ -946,16 +946,16 @@ void InfoWin::right_menu(int x, int y) {
     PullDown menu;
     MainInterfaceGlobal.client_to_screen(&x, &y);
     menu.init(0);
-    if (state_valid(0)) menu.add_item(0, StringTable.get(Labels.strings_ptr[0x92C / 4]));
-    if (state_valid(1)) menu.add_item(1, StringTable.get(Labels.strings_ptr[0x930 / 4]));
-    if (state_valid(2)) menu.add_item(2, StringTable.get(Labels.strings_ptr[0x934 / 4]));
-    if (state_valid(3)) menu.add_item(3, StringTable.get(Labels.strings_ptr[0x938 / 4]));
-    if (state_valid(4)) menu.add_item(4, StringTable.get(Labels.strings_ptr[0x948 / 4]));
-    if (state_valid(5)) menu.add_item(5, StringTable.get(Labels.strings_ptr[0x94C / 4]));
-    if (state_valid(6)) menu.add_item(6, StringTable.get(Labels.strings_ptr[0x950 / 4]));
-    if (state_valid(7)) menu.add_item(7, StringTable.get(Labels.strings_ptr[0x954 / 4]));
+    if (state_valid(0)) menu.add_item(0, label_text(0x92C / 4));
+    if (state_valid(1)) menu.add_item(1, label_text(0x930 / 4));
+    if (state_valid(2)) menu.add_item(2, label_text(0x934 / 4));
+    if (state_valid(3)) menu.add_item(3, label_text(0x938 / 4));
+    if (state_valid(4)) menu.add_item(4, label_text(0x948 / 4));
+    if (state_valid(5)) menu.add_item(5, label_text(0x94C / 4));
+    if (state_valid(6)) menu.add_item(6, label_text(0x950 / 4));
+    if (state_valid(7)) menu.add_item(7, label_text(0x954 / 4));
     menu.add_separator(99);
-    menu.add_item(20, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
+    menu.add_item(20, label_text(0x8FC / 4));
     menu.show(x, y, pop_expire);
 
     if ((GameDataStateStorage.fields_.game_state_ & STATE_UNK_800) == 0) {

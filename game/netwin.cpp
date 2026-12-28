@@ -1356,10 +1356,10 @@ void NetWin::pick_ocean() {
     pop_menu.init();
     Dialogs &dialogs = pop_menu.dialogs();
     int index = 0;
-    char *label = StringTable.get(Labels.strings_ptr[0xFE4 / 4]);
+    char *label = label_text(0xFE4 / 4);
     dialogs.item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
-        label = StringTable.get(Labels.strings_ptr[slot + 0xF60 / 4]);
+        label = label_text(slot + 0xF60 / 4);
         dialogs.item(label, slot + 1);
     }
     int x;
@@ -1392,10 +1392,10 @@ void NetWin::pick_erosion() {
     pop_menu.init();
     Dialogs &dialogs = pop_menu.dialogs();
     int index = 0;
-    char *label = StringTable.get(Labels.strings_ptr[0xFE4 / 4]);
+    char *label = label_text(0xFE4 / 4);
     dialogs.item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
-        label = StringTable.get(Labels.strings_ptr[slot + 0xF6C / 4]);
+        label = label_text(slot + 0xF6C / 4);
         dialogs.item(label, slot + 1);
     }
     int x;
@@ -1428,10 +1428,10 @@ void NetWin::pick_native() {
     pop_menu.init();
     Dialogs &dialogs = pop_menu.dialogs();
     int index = 0;
-    char *label = StringTable.get(Labels.strings_ptr[0xFE4 / 4]);
+    char *label = label_text(0xFE4 / 4);
     dialogs.item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
-        label = StringTable.get(Labels.strings_ptr[slot + 0xF90 / 4]);
+        label = label_text(slot + 0xF90 / 4);
         dialogs.item(label, slot + 1);
     }
     int x;
@@ -1465,10 +1465,10 @@ void NetWin::pick_clouds() {
     pop_menu.init();
     Dialogs &dialogs = pop_menu.dialogs();
     int index = 0;
-    char *label = StringTable.get(Labels.strings_ptr[0xFE4 / 4]);
+    char *label = label_text(0xFE4 / 4);
     dialogs.item(label, index);
     for (int slot = 0; slot < 3; ++slot) {
-        label = StringTable.get(Labels.strings_ptr[slot + 0xF84 / 4]);
+        label = label_text(slot + 0xF84 / 4);
         dialogs.item(label, slot + 1);
     }
     int x;
@@ -2593,7 +2593,7 @@ void NetWin::fill_player(NetWinLobbyRow *lobby_row, int slot) {
     if (slot == -1) {
         clear(lobby_row->noun_faction_);
         says(lobby_row->noun_faction_,
-               StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
+               label_text(0xFE4 / 4));
         return;
     }
     strcpy(lobby_row->leader_name_, faction_records_->records_[slot].leader_name_);
@@ -2663,7 +2663,7 @@ void NetWin::config_players() {
         strcpy(NetWinLobbyRows.rows_[i].leader_name_, Players[i].name_leader);
         strcpy(NetWinLobbyRows.rows_[i].formal_faction_name_, Players[i].formal_name_faction);
         strcpy(NetWinLobbyRows.rows_[i].noun_faction_,
-               StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
+               label_text(0xFE4 / 4));
         strcpy(NetWinLobbyRows.rows_[i].adjective_faction_, get_adjective(i));
         strcpy(NetWinLobbyRows.rows_[i].leader_title_, Players[i].title_leader);
         strcpy(NetWinLobbyRows.rows_[i].adjective_leader_, get_adjective_leader(i));
@@ -3050,8 +3050,8 @@ int NetWin::exec() {
     // Mac build (2000-05-03): one StringTable.get per arm; VC6 cross-jumps
     // the shared call (0x482ADF).
     char *button_text = NetDaemonNet.primary_state_.leading_words_[0] != 0
-        ? StringTable.get(Labels.strings_ptr[0x1058 / 4])
-        : StringTable.get(Labels.strings_ptr[0x1050 / 4]);
+        ? label_text(0x1058 / 4)
+        : label_text(0x1050 / 4);
     flatButton1_.init(button_text, 10, setup_rects_[34].left, setup_rects_[34].top,
                       setup_rects_[34].right - setup_rects_[34].left, setup_rects_[34].bottom - setup_rects_[34].top,
                       this, 0);

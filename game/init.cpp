@@ -2558,9 +2558,9 @@ int __cdecl init_opening(const char *filename) {
 // their editable gender field (Mac 0x1279D8 and 0x12806C).
 static inline void copy_leader_gender(char *destination, BOOL is_female) {
     if (is_female) {
-        strcpy(destination, StringTable.get(Labels.strings_ptr[739]));
+        strcpy(destination, label_text(739));
     } else {
-        strcpy(destination, StringTable.get(Labels.strings_ptr[738]));
+        strcpy(destination, label_text(738));
     }
 }
 

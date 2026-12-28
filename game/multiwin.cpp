@@ -244,22 +244,22 @@ void MultiWin::on_right_click(int x, int y) {
     char *const name = get_name(faction);
     says(name);
     menu.add_item(1, StringTemp);
-    menu.add_item(2, StringTable.get(Labels.strings_ptr[0x9F4 / 4]));
+    menu.add_item(2, label_text(0x9F4 / 4));
 
     if (has_treaty(ConsoleGlobal.faction_id_, faction, 7)) {
         menu.add_separator(0x63);
         if (has_treaty(ConsoleGlobal.faction_id_, faction, 1))
-            menu.add_item(8, StringTable.get(Labels.strings_ptr[0xE20 / 4]));
+            menu.add_item(8, label_text(0xE20 / 4));
         else
-            menu.add_item(9, StringTable.get(Labels.strings_ptr[0xE24 / 4]));
+            menu.add_item(9, label_text(0xE24 / 4));
     }
 
     menu.add_separator(0x63);
-    menu.add_item(3, StringTable.get(Labels.strings_ptr[0x9F8 / 4]));
+    menu.add_item(3, label_text(0x9F8 / 4));
     if (IsMultiplayerNet) {
         menu.add_separator(0x63);
-        menu.add_item(0xA, StringTable.get(Labels.strings_ptr[0x9FC / 4]));
-        menu.add_item(0xB, StringTable.get(Labels.strings_ptr[0xA00 / 4]));
+        menu.add_item(0xA, label_text(0x9FC / 4));
+        menu.add_item(0xB, label_text(0xA00 / 4));
     }
 
     menu.show(x, y, pop_expire);

@@ -5523,14 +5523,14 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     menu.init(0);
 
     if (map_view_index_ == 1) {
-        menu.add_item(0x320, StringTable.get(Labels.strings_ptr[0xC04 / 4]));
+        menu.add_item(0x320, label_text(0xC04 / 4));
         menu.add_separator(0x63);
-        menu.add_item(0x323, StringTable.get(Labels.strings_ptr[0xC68 / 4]));
-        menu.add_item(0x324, StringTable.get(Labels.strings_ptr[0xC6C / 4]));
-        menu.add_item(0x325, StringTable.get(Labels.strings_ptr[0xC70 / 4]));
+        menu.add_item(0x323, label_text(0xC68 / 4));
+        menu.add_item(0x324, label_text(0xC6C / 4));
+        menu.add_item(0x325, label_text(0xC70 / 4));
         menu.add_separator(0x63);
-        menu.add_item(0x321, StringTable.get(Labels.strings_ptr[0x910 / 4]));
-        menu.add_item(0x322, StringTable.get(Labels.strings_ptr[0x914 / 4]));
+        menu.add_item(0x321, label_text(0x910 / 4));
+        menu.add_item(0x322, label_text(0x914 / 4));
         menu.show(screen_x, screen_y, pop_expire);
         if ((GameDataStateStorage.fields_.game_state_ & 0x800U) != 0) return 0;
 
@@ -5595,14 +5595,14 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     // The original indexes its vehicle/prototype/chassis tables directly.
     if (ConsoleGlobal.cursor_active_ != 0 &&
         Chassis[VehPrototypes[Vehs[selected_vehicle].proto_id].chassis_id].triad == TRIAD_AIR) {
-        menu.add_item(0x6E, StringTable.get(Labels.strings_ptr[0xB18 / 4]));
+        menu.add_item(0x6E, label_text(0xB18 / 4));
     }
-    menu.add_item(2, StringTable.get(Labels.strings_ptr[0x8D4 / 4]));
+    menu.add_item(2, label_text(0x8D4 / 4));
     // 0x0046C4A6: byte test of bit 0x40 (scenario editor), not 0x4000.
     if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0 &&
         vehicle_id >= 0) {
-        menu.add_item(0x29A, StringTable.get(Labels.strings_ptr[0xDFC / 4]));
-        menu.add_item(0x29B, StringTable.get(Labels.strings_ptr[0x104C / 4]));
+        menu.add_item(0x29A, label_text(0xDFC / 4));
+        menu.add_item(0x29B, label_text(0x104C / 4));
     }
     if (base_id >= 0 && vehicle_id >= 0 &&
         stack_check(vehicle_id, 0xA, ConsoleGlobal.faction_id_, -1, -1) != 0 &&
@@ -5610,8 +5610,8 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         // 0x0046C549: each arm loads and pushes its own label string and the
         // two StringTable::get calls are cross-jumped into one.
         menu.add_item(6, stack_check(vehicle_id, 1, -1, -1, -1) == 1
-                             ? StringTable.get(Labels.strings_ptr[0x8E0 / 4])
-                             : StringTable.get(Labels.strings_ptr[0x8E4 / 4]));
+                             ? label_text(0x8E0 / 4)
+                             : label_text(0x8E4 / 4));
     }
     menu.add_separator(0x63);
 
@@ -5622,7 +5622,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
             Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_ ||
             spying(Bases[base_id].faction_id_current) != 0 ||
             (has_treaty(ConsoleGlobal.faction_id_, Bases[base_id].faction_id_current, 1U)) != 0) {
-            menu.add_item(5, StringTable.get(Labels.strings_ptr[0x894 / 4]));
+            menu.add_item(5, label_text(0x894 / 4));
         }
         // 0x0046C632: owner is tested before the omniscient bit, and the
         // trailing separator belongs to this block.
@@ -5632,7 +5632,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
             // the shared space literal; production also includes the label before the name.
             ::clear();
             space();
-            says(StringTable.get(Labels.strings_ptr[0x898 / 4]));
+            says(label_text(0x898 / 4));
             menu.add_item(0x33, StringTemp);
 
             ::clear();
@@ -5680,68 +5680,68 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     }
 
     if (ConsoleGlobal.cursor_active_ != 0) {
-        menu.add_item(1, StringTable.get(Labels.strings_ptr[0x8B4 / 4]));
+        menu.add_item(1, label_text(0x8B4 / 4));
         if (tile_x != Vehs[selected_vehicle].x || tile_y != Vehs[selected_vehicle].y) {
             if ((GameDataStateStorage.fields_.game_more_preferences_ &
                  MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS) != 0) {
-                menu.add_item(0x69, StringTable.get(Labels.strings_ptr[0x8B8 / 4]));
+                menu.add_item(0x69, label_text(0x8B8 / 4));
                 if (Chassis[VehPrototypes[Vehs[selected_vehicle].proto_id].chassis_id].triad ==
                         TRIAD_AIR &&
                     Weapon[VehPrototypes[Vehs[selected_vehicle].proto_id].weapon_id]
                             .offense_rating != 0) {
-                    menu.add_item(0x6A, StringTable.get(Labels.strings_ptr[0x8BC / 4]));
+                    menu.add_item(0x6A, label_text(0x8BC / 4));
                 }
             }
             if (has_abil(Vehs[selected_vehicle].proto_id, ABL_DROP_POD)) {
-                menu.add_item(0x67, StringTable.get(Labels.strings_ptr[0x8C0 / 4]));
+                menu.add_item(0x67, label_text(0x8C0 / 4));
             }
             if (can_arty(Vehs[selected_vehicle].proto_id, 1) &&
                 cursor_dist(tile_x, tile_y, Vehs[selected_vehicle].x,
                             Vehs[selected_vehicle].y) <= Rules.artillery_max_rng) {
-                menu.add_item(0x68, StringTable.get(Labels.strings_ptr[0x8C8 / 4]));
+                menu.add_item(0x68, label_text(0x8C8 / 4));
             }
         }
         // 0x0046CB14: VC6 folds the `>> 1` of cursor_dist into `& ~1` <= 2.
         if (cursor_dist(tile_x, tile_y, Vehs[selected_vehicle].x,
                         Vehs[selected_vehicle].y) <= 1) {
-            menu.add_item(0x65, StringTable.get(Labels.strings_ptr[0x8CC / 4]));
+            menu.add_item(0x65, label_text(0x8CC / 4));
             if (VehPrototypes[Vehs[selected_vehicle].proto_id].plan == 9) {
-                menu.add_item(0x66, StringTable.get(Labels.strings_ptr[0x8D0 / 4]));
+                menu.add_item(0x66, label_text(0x8D0 / 4));
             }
         }
-        menu.add_item(0xC7, StringTable.get(Labels.strings_ptr[0xE1C / 4]));
-        menu.add_item(0xC8, StringTable.get(Labels.strings_ptr[0x1098 / 4]));
+        menu.add_item(0xC7, label_text(0xE1C / 4));
+        menu.add_item(0xC8, label_text(0x1098 / 4));
         menu.add_separator(0x63);
     }
     if (ConsoleGlobal.cursor_active_ != 0) {
-        menu.add_item(4, StringTable.get(Labels.strings_ptr[0x8D8 / 4]));
+        menu.add_item(4, label_text(0x8D8 / 4));
     } else if (ConsoleGlobal.edit_lock() == 0) {
-        menu.add_item(3, StringTable.get(Labels.strings_ptr[0x8DC / 4]));
+        menu.add_item(3, label_text(0x8DC / 4));
     }
 
     if (base_id < 0 && vehicle_id >= 0 &&
         stack_check(vehicle_id, 0xA, ConsoleGlobal.faction_id_, -1, -1) != 0 &&
         ConsoleGlobal.edit_lock() == 0) {
         menu.add_item(6, stack_check(vehicle_id, 1, -1, -1, -1) == 1
-                             ? StringTable.get(Labels.strings_ptr[0x8E0 / 4])
-                             : StringTable.get(Labels.strings_ptr[0x8E4 / 4]));
+                             ? label_text(0x8E0 / 4)
+                             : label_text(0x8E4 / 4));
     }
-    menu.add_item(8, StringTable.get(Labels.strings_ptr[0x8E8 / 4]));
+    menu.add_item(8, label_text(0x8E8 / 4));
     if ((GameDataStateStorage.fields_.game_more_preferences_ &
          MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS) != 0) {
         menu.add_separator(0x63);
         if (find_landmark(tile_x, tile_y, 1) >= 0) {
-            menu.add_item(9, StringTable.get(Labels.strings_ptr[0x8EC / 4]));
-            menu.add_item(0xB, StringTable.get(Labels.strings_ptr[0x8F0 / 4]));
+            menu.add_item(9, label_text(0x8EC / 4));
+            menu.add_item(0xB, label_text(0x8F0 / 4));
         } else {
-            menu.add_item(9, StringTable.get(Labels.strings_ptr[0x8F4 / 4]));
+            menu.add_item(9, label_text(0x8F4 / 4));
         }
     }
     // 0x0046CCE4: the preference test skips only the landmark entries; this
     // separator and items 7 and 0xA are added unconditionally.
     menu.add_separator(0x63);
-    menu.add_item(7, StringTable.get(Labels.strings_ptr[0x8F8 / 4]));
-    menu.add_item(0xA, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
+    menu.add_item(7, label_text(0x8F8 / 4));
+    menu.add_item(0xA, label_text(0x8FC / 4));
 
     if (ConsoleControlTurnActive != 0) {
         menu.disable_item(1);

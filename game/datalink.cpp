@@ -277,7 +277,7 @@ char DatalinkTerraformSecondSeparator[] = "|";
 // The label each category's filler draws centred in the entry rectangle, read
 // out of the label blob the way dipedit.cpp reads it:
 // `mov eax, ds:0x9b90f8; mov ecx, [eax + <slot>]` - slot / 4 is the index.
-#define CATEGORY_LABEL(slot) StringTable.get(Labels.strings_ptr[(slot)])
+#define CATEGORY_LABEL(slot) label_text((slot))
 
 // See datalink.h. Defined out of line only so VCall's declaration, which
 // basewin.cpp also carries locally, is not dragged into every TU that includes

@@ -1752,7 +1752,7 @@ void StatusWin::on_right_click(int x, int y, int) {
     if (spot_.check(x, y, &object_index, &menu_id) >= 0) {
         if (menu_id == 3) {
             display_menu.init();
-            char *text = StringTable.get(Labels.strings_ptr[0xFEC / 4]);
+            char *text = label_text(0xFEC / 4);
             display_menu.dialogs().item(text, 0);
             text = label_text(0xFF0 / 4);
             display_menu.dialogs().item(text, 1);

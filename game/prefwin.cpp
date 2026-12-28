@@ -1433,7 +1433,7 @@ void PrefWin::update_pref_buttons() {
     case 2: {
       warnPrefCheckBox_.show(0);
       FlatButton &more_button = moreButton_;
-      more_button.set_name(StringTable.get(Labels.strings_ptr[label_index(0x1100)]));
+      more_button.set_name(label_text(label_index(0x1100)));
       more_button.show(0);
       break;
     }
@@ -1958,27 +1958,27 @@ void PrefWin::change_volume_button_text(int button_id) {
   switch (button_id) {
     case 0x57:
       if (!volumeVoiceToggle_.toggled_)
-        volumeVoiceToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43A]));
+        volumeVoiceToggle_.set_name(label_text(0x43A));
       else
-        volumeVoiceToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43B]));
+        volumeVoiceToggle_.set_name(label_text(0x43B));
       return;
     case 0x56:
       if (!volumeSFXToggle_.toggled_)
-        volumeSFXToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43C]));
+        volumeSFXToggle_.set_name(label_text(0x43C));
       else
-        volumeSFXToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43D]));
+        volumeSFXToggle_.set_name(label_text(0x43D));
       return;
     case 0x58:
       if (!volumeMusicToggle_.toggled_)
-        volumeMusicToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43E]));
+        volumeMusicToggle_.set_name(label_text(0x43E));
       else
-        volumeMusicToggle_.set_name(StringTable.get(Labels.strings_ptr[0x43F]));
+        volumeMusicToggle_.set_name(label_text(0x43F));
       return;
     case 0x55:
       if (!volumeMainToggle_.toggled_)
-        volumeMainToggle_.set_name(StringTable.get(Labels.strings_ptr[0x438]));
+        volumeMainToggle_.set_name(label_text(0x438));
       else
-        volumeMainToggle_.set_name(StringTable.get(Labels.strings_ptr[0x439]));
+        volumeMainToggle_.set_name(label_text(0x439));
       return;
     default:
       return;

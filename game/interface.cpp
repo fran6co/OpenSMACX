@@ -1067,7 +1067,7 @@ void MainInterface::redraw_complete() {
     RECT button_rect;
     MainInterfaceGlobal.set_text_color(0x65, -1, 1, 1);
     clear(text);
-    says(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
+    says(text, label_text(0x68 / 4));
     CharUpperA(text);
     spot_.get_rect(5, 0, &button_rect);
     MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
@@ -1088,10 +1088,10 @@ void MainInterface::redraw_complete() {
         && NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
         && (NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_))) {
         clear(text);
-        says(text, StringTable.get(Labels.strings_ptr[0x3FC / 4]));
+        says(text, label_text(0x3FC / 4));
     } else {
         clear(text);
-        says(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
+        says(text, label_text(0x68 / 4));
     }
     ++MainInterfaceRedrawCount;
     CharUpperA(text);
