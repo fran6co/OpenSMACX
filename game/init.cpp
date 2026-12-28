@@ -3072,20 +3072,12 @@ parse_factions:
             }
             if (!special_count && rand() % 2) {
                 int start = rand() % 7;
-                int attempt = start;
-                // WORKAROUND(volatile): the image computes the offset in eax at
-                // 0x58B546 and reloads it from [ebp-0x2C] on each iteration.
-                int bias;
-                const int &offset = 1 - start;
-                static_cast<volatile int &>(bias) = offset;
-                do {
-                    int i = attempt % 7;
-                    if (!strcmp(Players[i + 1].filename, "JENN282")) {
-                        if (!special_a) special_a = i + 1;
-                        else if (!special_b) special_b = i + 1;
+                for (int j = 1; j < 8; ++j) {
+                    if (!strcmp(Players[(j + start - 1) % 7 + 1].filename, "JENN282")) {
+                        if (!special_a) special_a = (j + start - 1) % 7 + 1;
+                        else if (!special_b) special_b = (j + start - 1) % 7 + 1;
                     }
-                    ++attempt;
-                } while (bias + attempt < 8);
+                }
 
                 if (!special_a || !special_b) {
                     special_a = 0;
