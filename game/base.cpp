@@ -1272,8 +1272,7 @@ int __cdecl base_init(int faction_id, int x, int y) {
     Bases[base_id].mineral_surplus_final = 0;
     base_mark(base_id);
     reset_territory();
-    BaseIDCurrentSelected = base_id;
-    BaseCurrent = &Bases[base_id];
+    set_base(base_id);
     base_compute(1);
     WorldClimateWorldWin.redraw_flags_ |= 2;
     return base_id;
@@ -6188,8 +6187,7 @@ production_again:
             if (prototype_new) {
                 int base_id = BaseIDCurrentSelected;
                 prune_protos(faction_id, proto_id, 0);
-                BaseIDCurrentSelected = base_id;
-                BaseCurrent = &Bases[base_id];
+                set_base(base_id);
                 base_compute(0);
             }
         } else {
@@ -8215,17 +8213,10 @@ void __cdecl base_ecology() {
 
 // ORIGINAL: 0x004F79C0 ?base_upkeep@@YAHH@Z 0x004F79C0-0x004F7FDA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["original:0x004F79C0-0x004F7FDA:pinned Base upkeep span","original:0x004F7D9E,0x004F7DDC,0x004F7E1D:BaseCurrent is reloaded at the native parser/climate callback boundaries","original:0x004F7BF6-0x004F7C01:actor and partner rule-flags use distinct faction indexes","source:src/base.h:Base, Bases, BaseCurrent, and the canonical Base-upkeep call surface","source:src/faction.h:Player and PlayerData arrays distinguish actor, partner, loans, energy and sanctions"],"reason":"Recover Base upkeep with native callback reloads and independently indexed actor/partner commerce state through the existing Base, Player and PlayerData owners."}
-// LEVER: set_base-like prologue with a local &Bases[base_id] (reused when
-//        BaseCurrent is restored), plain int accumulation, signed /8 %8 bit
-//        test, project walk through a local project_base pointer, and the
-//        focus/rename visibility tests written inline. Remaining gap: the
-//        commerce loop's three pointer inductions take different registers.
 int __cdecl base_upkeep(int base_id) {
     // Native event/log text remains inline: "al_col_sm.pcx" 0x689EA4..0x689EB2, "RENAMEBASE" 0x689EB4..0x689EBF and 0x689ED0..0x689EDB, "colfoun_sm.pcx" 0x689EC0..0x689ECF, "UPKEEP zoom-to-base" 0x689EDC..0x689EF0, and "FINISHED zoom-to-base" 0x689EF0..0x689F06.
 
-    BaseIDCurrentSelected = base_id;
-    Base *base = &Bases[base_id];
-    BaseCurrent = base;
+    set_base(base_id);
     const int faction_id = BaseCurrent->faction_id_current;
     BaseProductionZoomRequested = 0;
     Bases[base_id].state &= 0xDFFFFDFFu;
@@ -8263,8 +8254,7 @@ int __cdecl base_upkeep(int base_id) {
         }
     }
 
-    BaseIDCurrentSelected = base_id;
-    BaseCurrent = base;
+    set_base(base_id);
     base_compute(0);
     base_ecology();
     PlayersData[faction_id].energy_reserves += BaseCurrent->energy_total_[0];
@@ -8357,12 +8347,7 @@ int __cdecl base_upkeep(int base_id) {
     }
     if (BaseCurrent->nerve_staple_turns_left != 0) --BaseCurrent->nerve_staple_turns_left;
     BaseCurrent->state &= 0xFFDFFFF7u;
-    // stand-in: a volatile read forces the image's turn-then-base load order;
-    // every plain spelling of the sum loads BaseIDCurrentSelected first
-    // (fe masks the operands and reads the plain read as equal; measure: SHAPE_EXACT).
-    const int turn = *(volatile int *)&GameDataStateStorage.fields_.turn_current_num_;
-    const int selected = BaseIDCurrentSelected;
-    if (((selected + turn) & 7) == 0) {
+    if (((GameDataStateStorage.fields_.turn_current_num_ + BaseIDCurrentSelected) & 7) == 0) {
         BaseCurrent->state &= 0xFFEFFFFFu;
     }
     return 0;
