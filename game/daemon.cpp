@@ -725,6 +725,29 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
     }
 }
 
+// The lock and diplomacy channel messages. The names follow the strings that the
+// handlers log ("From Server: LOCK OK", "From Client: RELOCK").
+enum LockMessage {
+    LockOk = 0x1201,
+    LockFailed = 0x1202,
+    LockFailedGlobal = 0x1203,
+    LockFailedUpkeep = 0x1204,
+    LockGlobalReady = 0x1205,
+    LockExecDone = 0x1206,
+    LockAddOk = 0x1207,
+    LockAddFailed = 0x1208,
+    ChannelReply = 0x1240,
+    LockRequest = 0x2210,
+    LockRequestGlobal = 0x2211,
+    LockRelease = 0x2212,
+    LockAcknowledge = 0x2213,
+    LockRelock = 0x2214,
+    LockAdd = 0x2215,
+    LockOkGlobal = 0x2216,
+    ChannelOpen = 0x8240,
+    ChannelClose = 0x8241,
+};
+
 // The local faction holds the turn in a turn-based network game. Its two
 // expansions in on_player_deleted keep the inlined return value (sete) the
 // image tests at 52E559 and 52E78C.
@@ -801,7 +824,7 @@ player_found:
                 if ((lock->active_ & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                     == GameDataStateStorage.fields_.lock_masks_.human_mask_) {
                     log_say("SPECIAL Sending EXEC DONE to", faction, 0, 0);
-                    message_data(0x1206, faction, 0, 0, 0, 0);
+                    message_data(LockExecDone, faction, 0, 0, 0, 0);
                     lock->active_ |= 1;
                 }
             }
@@ -1887,7 +1910,7 @@ int NetDaemon::open_channel(int payload_10, int payload_14) {
     channel_requested_ = 1;
     channel_reply_ = 0;
 
-    message_data(0x8240, 0, payload_10, payload_14, 0, 0);
+    message_data(ChannelOpen, 0, payload_10, payload_14, 0, 0);
 
     DWORD (WINAPI *const timeGetTime_)() = timeGetTime;
     int savedE904 = NetDaemonNet.action_mode_;
@@ -1945,7 +1968,7 @@ Status: Complete
 */
 void NetDaemon::close_channel() {
     if (IsMultiplayerNet != 0) {
-        message_data(0x8241, 0, 0, 0, 0, 0);
+        message_data(ChannelClose, 0, 0, 0, 0, 0);
         // 0x1BA0 is lock_state_[1].dword_[14].
         channel_requested_ = 0;
     }
@@ -1985,7 +2008,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
     locks_.global_reply_ = 0;
 
     log_say((char *)"Client requesting lock", ConsoleGlobal.faction_id_, x, y);
-    message_lock(0x2210, target, x, y, payload_18, payload_1C, scratch, 0);
+    message_lock(LockRequest, target, x, y, payload_18, payload_1C, scratch, 0);
 
     scratch = NetDaemonNet.action_mode_;
     NetBusyCount = NetBusyCount + 1;
@@ -2094,7 +2117,7 @@ int NetDaemon::add_lock(int target, int x, int y) {
 
     log_say("Client requesting ADD LOCK", ConsoleGlobal.faction_id_, 0, 0);
     lock_reply_ = 0;
-    message_lock(0x2215, target, x, y, 0, -1, -1, 0);
+    message_lock(LockAdd, target, x, y, 0, -1, -1, 0);
 
     int savedVal = NetDaemonNet.action_mode_;
     DWORD (WINAPI *const timeGetTimeFn)() = timeGetTime;
@@ -2157,7 +2180,7 @@ int NetDaemon::add_global() {
     NetPlayerDropped = 0;
     lock_reply_ = 0;
     locks_.global_reply_ = 0;
-    message_data(0x2211, 0, 0, 0, 0, 0);
+    message_data(LockRequestGlobal, 0, 0, 0, 0, 0);
     int saved_e904 = NetDaemonNet.action_mode_;
     NetBusyCount = NetBusyCount + 1;
     unsigned long start_time1 = timeGetTime();
@@ -2266,7 +2289,7 @@ void NetDaemon::unlock() {
     if (IsMultiplayerNet != 0) {
         // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG66367 0x00530D00
         log_say("Client releasing lock", ConsoleGlobal.faction_id_, 0, 0);
-        message_data(0x2212, 0, 0, 0, 0, 0);
+        message_data(LockRelease, 0, 0, 0, 0, 0);
         exec_pending_ = 0;
         lock_held_ = 0;
         move_requests_ = 0;
@@ -2486,20 +2509,6 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
     return ExitTurnLoop;
 }
 
-// Fixed-slot bindings carried from 00531300.cpp
-
-// WORKAROUND(inline): veh_drop spells out the wait loop, but all four
-// await_exec paths share these literals. await_synch has its own AWAITEXEC.
-static inline void log_exec_waiting() {
-    log_say("Client waiting for acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
-}
-
-static inline char *exec_wait_popup() { return "AWAITEXEC"; }
-
-static inline void log_exec_received() {
-    log_say("Client received acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
-}
-
 // ORIGINAL: 0x00531300 ?await_exec@NetDaemon@@QAEXH@Z 0x00531300-0x00531477 FILE BYTE_EXACT
 // size      375 bytes
 // prototype void (__thiscall ?await_exec@NetDaemon@@QAEXH@Z)(NetDaemon* this, int)
@@ -2543,9 +2552,9 @@ static inline void log_exec_received() {
 
 void NetDaemon::await_exec(int opcode) {
     if (IsMultiplayerNet != 0) {
-        log_exec_waiting();
-        NetDaemonWaitTicks += wait(exec_wait_popup(), &exec_pending_, 1, 2000);
-        log_exec_received();
+        log_say("Client waiting for acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
+        NetDaemonWaitTicks += wait("AWAITEXEC", &exec_pending_, 1, 2000);
+        log_say("Client received acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
         if (opcode != 0) {
             unlock_veh();
         }
@@ -2883,65 +2892,25 @@ int NetDaemon::veh_drop(int veh_id, int x, int y) {
     }
 
     int base_id = base_at(x, y);
-    if (base_id >= 0
-        && Bases[base_id].faction_id_current != Vehs[veh_id].faction_id
-        && (has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, 1U)) == 0) {
-        if (veh_who(x, y) >= 0) {
-            goto airdrop;
+    if (base_id >= 0 && Bases[base_id].faction_id_current != Vehs[veh_id].faction_id
+        && !has_treaty(Vehs[veh_id].faction_id, Bases[base_id].faction_id_current, 1U)
+        && veh_who(x, y) < 0 && add_global() != 0) {
+        if (veh_locked_ != 0) {
+            Vehs[veh_id].order = 0;
+            Vehs[veh_id].state &= 0xFCFFBDFFU;
+            synch_veh(veh_id);
+            await_synch();
         }
-        if (add_global() != 0) {
-            if (veh_locked_ != 0) {
-                Vehs[veh_id].order = 0;
-                Vehs[veh_id].state &= 0xFCFFBDFFU;
-                synch_veh(veh_id);
-                await_synch();
-            }
-            unlock_veh();
-            return 0;
-        }
+        unlock_veh();
+        return 0;
     }
-
-airdrop:
-    if (action_airdrop(veh_id, x, y, 1) != 0
-        && veh_moves(veh_id) != 0) {
-        message_data(0x2403, 0, veh_id, x, y, 0);
-        // WORKAROUND(inline): the image expands await_exec(1) and its wait
-        // here (literals 0x0068C390/0x0068C3B4/0x0068C3C0) but keeps receive
-        // out of line and expands unlock_veh's unlock; no spelling of the
-        // helpers reproduces that split, so the expansion is written out.
-        if (IsMultiplayerNet != 0) {
-            log_exec_waiting();
-            // Native reuses the dead coordinate parameters for the saved
-            // action mode and the wait start time.
-            y = NetDaemonNet.action_mode_;
-            ++NetBusyCount;
-            x = timeGetTime();
-            int showed_wait_popup = 0;
-            while (exec_pending_ == 1) {
-                if (ExitTurnLoop != 0) break;
-                if (!showed_wait_popup && timeGetTime() - x > 2000) {
-                    showed_wait_popup = 1;
-                    NetMsgPrimary.pop(exec_wait_popup(), 0, 2, nullptr);
-                }
-                wait_task();
-                // A constant member pointer keeps receive out of line here.
-                int (NetDaemon::*const receive_call)() = &NetDaemon::receive;
-                (this->*receive_call)();
-                locks_.check_global();
-                check_spock();
-            }
-            if (showed_wait_popup) NetMsgPrimary.close();
-            NetDaemonNet.action_mode_ = y;
-            --NetBusyCount;
-            log_exec_received();
-            unlock_veh();
-            exec_pending_ = 0;
-        }
-        return 1;
+    if (action_airdrop(veh_id, x, y, 1) == 0 || veh_moves(veh_id) == 0) {
+        unlock_veh();
+        return 0;
     }
-
-    unlock_veh();
-    return 0;
+    message_data(0x2403, 0, veh_id, x, y, 0);
+    await_exec(1);
+    return 1;
 }
 
 // RECOVERY_LITERAL: v1 0x0068C4C8 0x0068C4F4 $SG66615 0x00532570
@@ -3027,7 +2996,7 @@ void NetDaemon::end_of_event(int faction_id, int turn_value) {
         if (exec_lock_pending_ != 0) {
             log_say("Remaining Locked2", 0, 0, 0);
             exec_lock_pending_ = 0;
-            message_data(0x2214, 0, 0, 0, 0, 0);
+            message_data(LockRelock, 0, 0, 0, 0, 0);
             return;
         }
         exec_pending_ = 0;
@@ -4403,7 +4372,7 @@ int NetDaemon::fixup_message(char * message) {
     return 0;
 }
 
-// The image cross-jumps the three LOCK FAILED tails (0x1202/0x1203 into
+// The image cross-jumps the three LOCK FAILED tails (LockFailed/LockFailedGlobal into
 // 0x1204's copy) the way an inline body's expansions merge; the repeated
 // block was one inline helper. Name provisional.
 static inline void progress_backoff() {
@@ -4862,14 +4831,14 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         break;
     }
 
-    case 0x1201:
+    case LockOk:
         log_say("From Server: LOCK OK", 0, 0, 0);
         lock_reply_ = 1;
         NetDaemonProgressInterval = 0;
         NetDaemonProgressLastTick = 0;
         break;
 
-    case 0x2216:
+    case LockOkGlobal:
         log_say("From Server: LOCK OK GLOBAL", 0, 0, 0);
         lock_reply_ = 1;
         NetDaemonProgressInterval = 0;
@@ -4877,88 +4846,89 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         locks_.global_reply_ = 1;
         break;
 
-    case 0x1202:
+    case LockFailed:
         log_say("From Server: LOCK FAILED", 0, 0, 0);
         lock_reply_ = 2;
         progress_backoff();
         break;
 
-    case 0x1203:
+    case LockFailedGlobal:
         log_say("From Server: LOCK FAILED GLOBAL", 0, 0, 0);
         lock_reply_ = 3;
         progress_backoff();
         break;
 
-    case 0x1204:
+    case LockFailedUpkeep:
         log_say("From Server: LOCK FAILED UPKEEP", 0, 0, 0);
         lock_reply_ = 4;
         progress_backoff();
         break;
 
-    case 0x1205:
+    case LockGlobalReady:
         log_say("From Server: GLOBAL LOCK READY", 0, 0, 0);
         locks_.global_reply_ = 1;
         break;
 
-    case 0x1206:
+    case LockExecDone:
         log_say("From Server: EXEC DONE", exec_lock_pending_, 0, 0);
         if (exec_lock_pending_) {
             log_say("Remaining locked", 0, 0, 0);
             exec_lock_pending_ = 0;
-            message_data(0x2214, 0, 0, 0, 0, 0);
+            message_data(LockRelock, 0, 0, 0, 0, 0);
         } else {
             exec_pending_ = 0;
         }
         break;
 
-    case 0x2210:
+    case LockRequest:
         log_say("From Client: LOCK", who, packet->payload_10_, packet->payload_14_);
         if ((SpockHelpActive || NetLocalTurnDone) &&
             who != ConsoleGlobal.faction_id_) {
             log_say("(Sending: Lock failed -- REJECT)", 0, 0, 0);
-            message_data(0x1203, who, 0, 0, 0, 0);
+            message_data(LockFailedGlobal, who, 0, 0, 0, 0);
             break;
         }
         if (ConsoleControlTurnActive) {
             log_say("(Sending: Lock failed -- UPKEEP)", 0, 0, 0);
-            message_data(0x1203, who, 0, 0, 0, 0);
+            message_data(LockFailedGlobal, who, 0, 0, 0, 0);
             break;
         }
         if (locks_.lock(who, packet->payload_18_, packet->payload_10_,
                         packet->payload_14_, *(int *)(message + 0x24),
                         packet->payload_1C_, *(int *)(message + 0x20))) {
             log_say("(Sending: Lock Failed)", 0, 0, 0);
+            // LockFailed, or LockFailedGlobal while someone holds the global lock.
             message_data(0x1202 + (locks_.global_owner_ != 0), who, 0, 0, 0, 0);
             break;
         }
         log_say("(Sending: Lock OK)", 0, 0, 0);
         if (message[0x18] & 2) {
             if (locks_.check_global_2(who)) {
-                message_data(0x2216, who, 0, 0, 0, 0);
+                message_data(LockOkGlobal, who, 0, 0, 0, 0);
             } else {
-                message_data(0x1201, who, 0, 0, 0, 0);
+                message_data(LockOk, who, 0, 0, 0, 0);
             }
         } else {
-            message_data(0x1201, who, 0, 0, 0, 0);
+            message_data(LockOk, who, 0, 0, 0, 0);
         }
         break;
 
-    case 0x2211:
+    case LockRequestGlobal:
         log_say("From Client: LOCK GLOBAL", who, 0, 0);
         if (locks_.global_lock(who)) {
             message_data(0x1202 + (locks_.global_owner_ != 0), who, 0, 0, 0, 0);
             break;
         }
-        message_data(0x1201, who, 0, 0, 0, 0);
+        message_data(LockOk, who, 0, 0, 0, 0);
         locks_.check_global();
         break;
 
-    case 0x2212:
+    case LockRelease:
         log_say("From Client: Ready to unlock", who, 0, 0);
         locks_.unlock(who);
         break;
 
-    case 0x2213: {
+    case LockAcknowledge: {
         log_say("From Client: ACKNOWLEDGE", who, packet->payload_10_, 0);
         int idx = packet->payload_10_;
         who_2_idx(idx);
@@ -4985,39 +4955,39 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             break;
         }
         log_say("Sending EXEC DONE to", idx, 0, 0);
-        message_data(0x1206, idx, 0, 0, 0, 0);
+        message_data(LockExecDone, idx, 0, 0, 0, 0);
         owner->active_ |= 1;
         break;
     }
 
-    case 0x2214:
+    case LockRelock:
         log_say("From Client: RELOCK", who, 0, 0);
         locks_.records_[who].active_ = 0;
         break;
 
-    case 0x2215:
+    case LockAdd:
         if (SpockHelpActive || NetLocalTurnDone) {
             log_say("(Sending: Lock failed -- REJECT)", 0, 0, 0);
-            message_data(0x1208, who, 0, 0, 0, 0);
+            message_data(LockAddFailed, who, 0, 0, 0, 0);
         } else {
             log_say("From Client: ADD LOCK", who, packet->payload_10_, packet->payload_14_);
             if (locks_.add_lock(who, packet->payload_18_, packet->payload_10_,
                                 packet->payload_14_)) {
                 log_say("(Sending: Add failed)", 0, 0, 0);
-                message_data(0x1208, who, 0, 0, 0, 0);
+                message_data(LockAddFailed, who, 0, 0, 0, 0);
             } else {
                 log_say("(Sending: Add OK)", 0, 0, 0);
-                message_data(0x1207, who, 0, 0, 0, 0);
+                message_data(LockAddOk, who, 0, 0, 0, 0);
             }
         }
         break;
 
-    case 0x1208:
+    case LockAddFailed:
         log_say("From Server: ADD LOCK FAIL", 0, 0, 0);
         lock_reply_ = 2;
         break;
 
-    case 0x1207:
+    case LockAddOk:
         log_say("From Server: ADD LOCK OK", 0, 0, 0);
         lock_reply_ = 1;
         break;
@@ -5557,7 +5527,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         NetMsgPrimary.pop("CHANGINGSERVERS", 0, 2, 0);
         break;
 
-    case 0x8240: {
+    case ChannelOpen: {
         unsigned int open_mask = (1u << packet->payload_10_) | (1u << packet->payload_14_);
         int newly_opened = (open_mask & open_channel_mask_) == 0;
         if (newly_opened) {
@@ -5566,7 +5536,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         log_say("Received OPEN CHANNEL request", who, packet->payload_10_,
                 packet->payload_14_);
-        message_data(0x1240, who, newly_opened, 0, 0, 0);
+        message_data(ChannelReply, who, newly_opened, 0, 0, 0);
         break;
     }
 
@@ -5638,7 +5608,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         break;
     }
 
-    case 0x1240:
+    case ChannelReply:
         if (packet->payload_10_) {
             channel_reply_ = 1;
             log_say("Received OPEN CHANNEL SUCCESS", 0, 0, 0);
@@ -5648,7 +5618,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         break;
 
-    case 0x8241:
+    case ChannelClose:
         open_channel_mask_ &= ~faction_masks_[who];
         log_say("Received CLOSE CHANNEL", who, faction_masks_[who],
                 open_channel_mask_);
