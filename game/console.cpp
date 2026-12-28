@@ -1408,18 +1408,7 @@ void Console::cursor_on(int cursor_shape) {
 void Console::cursor_on(int cursor_shape, int veh_id) {
     cursor_mode_ = static_cast<uint32_t>(cursor_shape);
     cursor_range_ = veh_id;
-    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
-        MapWin *const window = MapWinTable[slot];
-        if (window != nullptr && (slot == 0 || window->view_active_ != 0)) {
-            Sprite *const sprite = &Cursors[cursor_shape];
-            if (window->cursor_sprite_ != sprite) {
-                window->GraphicWin::set_cursor(sprite,
-                    CursorHotspotX[cursor_shape], CursorHotspotY[cursor_shape]);
-                window->cursor_sprite_ = sprite;
-            }
-        }
-    }
-    do_non_input();
+    cursor_on(cursor_shape);
 }
 
 // ORIGINAL: 0x00510520 ?cursor_off@Console@@QAEXXZ 0x00510520-0x005105BE FILE BYTE_EXACT

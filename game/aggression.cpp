@@ -1040,30 +1040,6 @@ BOOL __cdecl port_to_coast(int base_id, int region) {
     return false;
 }
 
-static inline BOOL __cdecl port_to_port_body(int base_id_src, int base_id_dst) {
-    int last_region = -1;
-    uint32_t i = 0;
-    for (;;) { // is_coast()
-        // The source base's coordinates are read in the loop: the optimiser
-        // hoists them after the flat-bit test and the last_region store, as
-        // naval_base's expansion has them (0x50E425..0x50E44B).
-        int x_radius = wrap_map_x(Bases[base_id_src].x + VehMoveDeltaX[i]);
-        int y_radius = Bases[base_id_src].y + VehMoveDeltaY[i];
-        if (on_map(x_radius, y_radius) && is_ocean(x_radius, y_radius)) {
-            int region_src = region_at(x_radius, y_radius);
-            if (region_src != last_region) { // reduce redundant checks especially sea bases
-                last_region = region_src;
-                if (base_on_sea(base_id_dst, region_src)) {
-                    return true;
-                }
-            }
-        }
-        if (++i >= 8) {
-            return false;
-        }
-    }
-}
-
 /*
 Purpose: Check to see if two port bases share a common body of water determined by region.
 // ORIGINAL: 0x0050E160 ?port_to_port@@YAHHH@Z 0x0050E160-0x0050E306 BYTE_EXACT
@@ -1095,7 +1071,27 @@ Return Value: Are both ports accessible by water to each other? true/false
 Status: Complete
 */
 BOOL __cdecl port_to_port(int base_id_src, int base_id_dst) {
-    return port_to_port_body(base_id_src, base_id_dst);
+    int last_region = -1;
+    uint32_t i = 0;
+    for (;;) { // is_coast()
+        // The source base's coordinates are read in the loop: the optimiser
+        // hoists them after the flat-bit test and the last_region store, as
+        // naval_base's expansion has them (0x50E425..0x50E44B).
+        int x_radius = wrap_map_x(Bases[base_id_src].x + VehMoveDeltaX[i]);
+        int y_radius = Bases[base_id_src].y + VehMoveDeltaY[i];
+        if (on_map(x_radius, y_radius) && is_ocean(x_radius, y_radius)) {
+            int region_src = region_at(x_radius, y_radius);
+            if (region_src != last_region) { // reduce redundant checks especially sea bases
+                last_region = region_src;
+                if (base_on_sea(base_id_dst, region_src)) {
+                    return true;
+                }
+            }
+        }
+        if (++i >= 8) {
+            return false;
+        }
+    }
 }
 
 /*

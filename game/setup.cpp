@@ -1885,14 +1885,7 @@ void __cdecl setup_game(int reload) {
     if (IsMultiplayerNet) DefaultPrefs.ini.preferences &= ~0x20u;
     prefs_use();
 
-    ScenarioSave.objective_achieve_points = 0;
-    ScenarioSave.objective_req_victory = 9999;
-    ScenarioSave.objectives_sudden_death_victory = 9999;
-    ScenarioSave.victory_achieve_bonus_points = 0;
-    ScenarioSave.starting_mission_year = Rules.normal_starting_year;
-    ScenarioSave.ending_mission_year = GameDataStateStorage.fields_.diff_level_current_ < 3
-        ? Rules.normal_end_year_low_three_diff
-        : Rules.normal_end_year_high_three_diff;
+    clear_scenario();
 
     clear_monuments();
     wipe_undo();

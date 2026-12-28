@@ -41,23 +41,6 @@ Time *Time::TimeModal = 0;
 // piece compiles in decides what can be inlined into it.
 // ---------------------------------------------------------------------------
 
-inline void Time::stop_pending_events() {
-  // HOISTED, as the image has it: the flush test is read BEFORE the
-  // kill block, not after.
-  const int had_flush = ~oneshot_state_ & TimeOneShot;
-  if (id_event_) {
-    if (count_ < 50) {
-      timeKillEvent(id_event_);
-    } else {
-      KillTimer(HandleMain, id_event_);
-    }
-    id_event_ = 0;
-  }
-  if (had_flush) {
-    flush_timer();
-  }
-}
-
 /*
 // ORIGINAL: 0x006161D0 ??0Time@@QAE@XZ 0x006161D0-0x006161F6 BYTE_EXACT
 // size      38 bytes
@@ -95,7 +78,7 @@ Time::Time() {
 // notes     Staged hybrid export redirect calls the source-owned destructor
 */
 Time::~Time() {
-    close_impl();
+    close();
 }
 
 /*
@@ -113,14 +96,11 @@ Return Value: n/a
 Status: Complete
 */
 void Time::init(void(__cdecl *callback)(int), int param, uint32_t cnt, uint32_t res) {
-    // IN THE IMAGE'S STORE ORDER at 0x006162AA: callback1_, then the four
-    // zeroed fields out of declaration order (oneshot_state_, tick_posted_,
-    // unk_2_, callback2_, cb_param2_), then the three arguments.
-    stop_pending_events();
-    callback1_ = callback;
+    stop();
     oneshot_state_ = 0;
     tick_posted_ = 0;
     unk_2_ = 0;
+    callback1_ = callback;
     callback2_ = 0;
     cb_param2_ = 0;
     cb_param1_ = param;
@@ -144,15 +124,13 @@ Status: Complete
 */
 void Time::init(void(__cdecl *callback)(int, void *), int param, void *param2, uint32_t cnt,
                 uint32_t res) {
-    // IN THE IMAGE'S STORE ORDER at 0x0061631A, which is not the one-argument
-    // overload's: the two callback fields come first here.
-    stop_pending_events();
-    callback2_ = callback;
-    cb_param2_ = param2;
+    stop();
     oneshot_state_ = 0;
     tick_posted_ = 0;
     unk_2_ = 0;
     callback1_ = 0;
+    callback2_ = callback;
+    cb_param2_ = param2;
     cb_param1_ = param;
     count_ = cnt;
     resolution_ = res;
@@ -172,53 +150,12 @@ Purpose: Start an instance of the class with a single parameter callback.
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005FD370
 // indirect  0x0061636E 0x0061637C 0x006163D8 0x006163ED
-// LEVER: WRONG CALLEE - init() (0x00616260, BYTE_EXACT as its own
-//        out-of-line function) is hand-inlined here: the image writes its
-//        whole body out at this call site (flush_timer(), reached via
-//        stop(), is the only call it keeps), rather than calling
-//        0x00616260.
-// LEVER: this copy's store ladder is NOT init()'s. init() keeps
-//        callback1_ first; here the image emits oneshot_state_/
-//        tick_posted_/unk_2_ FIRST and callback1_ fourth
-//        (0x006163A3..0x006163AB), which is what lets VC6 defer the
-//        callback argument's register past the `cmp ecx, ebx` that tests
-//        it at 0x006163A1. Writing the three zero stores before the
-//        callback store took this 65/69 MNEMONIC_ONLY -> 69/69 BYTE_EXACT
-//        in one move.
-// TRIED: cb_param1_ first, as the image's own first store (0x0061639A)
-//        reads - MISMATCH 57/69, so the image's emitted order is its
-//        scheduler's, not the source's; the zeros-first spelling is the
-//        one it reproduces from.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
 uint32_t Time::start(void(__cdecl *callback)(int), int param, uint32_t cnt, uint32_t res) {
-    // init() (0x00616260, BYTE_EXACT as its own out-of-line function) is
-    // hand-inlined here: the image writes its whole body out at this call
-    // site (init() itself inlines the cancellation core, whose flush_timer() call is the
-    // only one that survives), rather than calling 0x00616260. The store
-    // ladder is this copy's own - see the LEVER above.
-    stop_pending_events();
-    oneshot_state_ = 0;
-    tick_posted_ = 0;
-    unk_2_ = 0;
-    callback1_ = callback;
-    callback2_ = 0;
-    cb_param2_ = 0;
-    cb_param1_ = param;
-    count_ = cnt;
-    resolution_ = res;
-    if (!callback) {
-        return 7;
-    }
-    oneshot_state_ = 0;
-    if (count_ < 50) {
-        id_event_ = timeSetEvent(count_, resolution_, (LPTIMECALLBACK)MultimediaProc,
-            (UINT_PTR)this, TIME_PERIODIC);
-    } else {
-        id_event_ = SetTimer(HandleMain, (UINT_PTR)this, count_, (TIMERPROC)TimerProc);
-    }
-    return id_event_ ? 0 : 2;
+    init(callback, param, cnt, res);
+    return start();
 }
 
 /*
@@ -232,55 +169,13 @@ Purpose: Start an instance of the class with a two parameter callback.
 // flags     sp_ready;purged_ok
 // calls     0x005FD370
 // indirect  0x0061642E 0x0061643C 0x0061649C 0x006164B2
-// LEVER: WRONG CALLEE - init() (the two-parameter-callback overload,
-//        BYTE_EXACT as its own out-of-line function) is hand-inlined here:
-//        the image writes its whole body out at this call site (stop()'s
-//        flush_timer() call is the only one that survives), rather than
-//        calling init(), matching the single-parameter `start` sibling above.
-// LEVER: same store ladder as that sibling - oneshot_state_/tick_posted_/
-//        unk_2_ FIRST, then callback1_, then the callback store, then the
-//        two cb_param fields. The image's own emitted order here is
-//        cb_param2_, cb_param1_, the three zeros, callback1_, callback2_
-//        (0x0061645A..0x00616475) - its scheduler hoists the two argument
-//        stores, and the spelling it reproduces that from is the
-//        zeros-first one, not the emitted one. 65/70 MNEMONIC_ONLY ->
-//        70/70 BYTE_EXACT.
-// TRIED: cb_param2_/cb_param1_ first, matching the emitted order literally
-//        - MISMATCH 58/70: the ladder is right but VC6 loads `cnt` instead
-//        of `callback` into its third preload register. The source has to
-//        keep the callback store AFTER callback1_; the rest of the ladder
-//        follows init()'s.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
 uint32_t Time::start(void(__cdecl *callback)(int, void *), int param, void *param2, uint32_t cnt,
                      uint32_t res) {
-    // init() (the two-parameter-callback overload, BYTE_EXACT as its own
-    // out-of-line function) is hand-inlined here: the image writes its whole
-    // body out at this call site (init() itself inlines the cancellation core, whose
-    // flush_timer() call is the only one that survives), rather than calling
-    // it as init(callback, param, param2, cnt, res).
-    stop_pending_events();
-    oneshot_state_ = 0;
-    tick_posted_ = 0;
-    unk_2_ = 0;
-    callback1_ = 0;
-    callback2_ = callback;
-    cb_param2_ = param2;
-    cb_param1_ = param;
-    count_ = cnt;
-    resolution_ = res;
-    if (!callback) {
-        return 7;
-    }
-    oneshot_state_ = 0;
-    if (count_ < 50) {
-        id_event_ = timeSetEvent(count_, resolution_, (LPTIMECALLBACK)MultimediaProc,
-            (UINT_PTR)this, TIME_PERIODIC);
-    } else {
-        id_event_ = SetTimer(HandleMain, (UINT_PTR)this, count_, (TIMERPROC)TimerProc);
-    }
-    return id_event_ ? 0 : 2;
+    init(callback, param, param2, cnt, res);
+    return start();
 }
 
 /*
@@ -297,56 +192,14 @@ Purpose: Start a pulse instance of the class with a single parameter callback.
 // flags     sp_ready;purged_ok
 // calls     0x005FD370
 // indirect  0x006164EE 0x006164FC 0x00616558 0x0061656D
-// LEVER: WRONG CALLEE - same fix as the `start` sibling immediately above:
-//        init() hand-inlined here.
-// LEVER: the same store ladder as that sibling - oneshot_state_/tick_posted_/
-//        unk_2_ FIRST, callback1_ fourth - is what took this 63/69
-//        MNEMONIC_ONLY to 69/69 BYTE_EXACT. The image's emitted order here
-//        (0x0061651A..0x0061652B) is cb_param1_, the three zeros, then
-//        callback1_; the spelling VC6 produces that from is zeros-first,
-//        and moving cb_param1_ to the front as the emitted order reads
-//        measures WORSE (see the `start` sibling's TRIED).
-// TRIED: TIME_ONESHOT in the multimedia arm, which the upstream OpenSMACX
-//        "bug fix" comment asks for - 68/69, the one differing instruction
-//        being the image's `push 1` at 0x0061654E. TIME_PERIODIC is what
-//        shipped; see the BUG IN THE ORIGINAL note in the body.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
 uint32_t Time::pulse(void(__cdecl *callback)(int), int param, uint32_t cnt, uint32_t res) {
-    // init() (0x00616260, BYTE_EXACT as its own out-of-line function) is
-    // hand-inlined here: the image writes its whole body out at this call
-    // site (init() itself inlines the cancellation core, whose flush_timer() call is the
-    // only one that survives), rather than calling 0x00616260.
-    stop_pending_events();
-    oneshot_state_ = 0;
-    tick_posted_ = 0;
-    unk_2_ = 0;
-    callback1_ = callback;
-    callback2_ = 0;
-    cb_param2_ = 0;
-    cb_param1_ = param;
-    count_ = cnt;
-    resolution_ = res;
-    if (!callback) {
-        return 7;
-    }
-    oneshot_state_ = 0;
-    if (count_ < 50) {
-        // BUG IN THE ORIGINAL: fuEvent is TIME_PERIODIC here, copy-pasted
-        // from start() - the image pushes 1 at 0x0061654E, not 0. The
-        // two-parameter pulse below and the parameterless pulse both push
-        // TIME_ONESHOT, so this one really is the odd one out and the
-        // multimedia path of this overload is periodic like start()'s.
-        // Reproduced deliberately: TIME_ONESHOT (0) is a different program,
-        // and the upstream OpenSMACX "bug fix" comment that changed it is
-        // not what shipped.
-        id_event_ = timeSetEvent(count_, resolution_, (LPTIMECALLBACK)MultimediaProc,
-            (UINT_PTR)this, TIME_PERIODIC);
-    } else {
-        id_event_ = SetTimer(HandleMain, (UINT_PTR)this, count_, (TIMERPROC)TimerProc);
-    }
-    return id_event_ ? 0 : 2;
+    // BUG IN THE ORIGINAL: this starts the periodic timer. The two-parameter
+    // overload calls pulse().
+    init(callback, param, cnt, res);
+    return start();
 }
 
 /*
@@ -360,49 +213,13 @@ Purpose: Start a pulse instance of the class with a two parameter callback.
 // flags     sp_ready;purged_ok
 // calls     0x005FD370
 // indirect  0x006165AE 0x006165BC 0x00616619 0x00616635
-// LEVER: WRONG CALLEE - init() (the two-parameter-callback overload,
-//        BYTE_EXACT as its own out-of-line function) is hand-inlined here,
-//        matching Time::start's two-parameter-callback overload above.
-// LEVER: and the same store ladder as that overload - oneshot_state_/
-//        tick_posted_/unk_2_ first, then callback1_, THEN the callback
-//        store, then cb_param2_/cb_param1_. Both two-parameter bodies
-//        wanted the callback store in fifth position and refused it
-//        anywhere earlier (58/70 from every spelling that hoisted it); the
-//        parameterless-ladder sibling is the one that named the shape.
-// TRIED: cb_param2_/cb_param1_ hoisted to the front to read like the
-//        emitted order - MISMATCH 58/70, the third preload register going
-//        to `cnt` instead of `callback`. Same wall as the `start`
-//        two-parameter sibling; the zeros-first ladder is the only spelling
-//        of the two that reproduces both.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
 uint32_t Time::pulse(void(__cdecl *callback)(int, void *), int param, void *param2, uint32_t cnt,
                      uint32_t res) {
-    // init() (the two-parameter-callback overload, BYTE_EXACT as its own
-    // out-of-line function) is hand-inlined here: the image writes its whole
-    // body out at this call site, rather than calling it directly.
-    stop_pending_events();
-    oneshot_state_ = 0;
-    tick_posted_ = 0;
-    unk_2_ = 0;
-    callback1_ = 0;
-    callback2_ = callback;
-    cb_param2_ = param2;
-    cb_param1_ = param;
-    count_ = cnt;
-    resolution_ = res;
-    if (!callback) {
-        return 7;
-    }
-    if (count_ < 50) {
-        id_event_ = timeSetEvent(count_, resolution_, (LPTIMECALLBACK)MultimediaProc,
-            (UINT_PTR)this, TIME_ONESHOT);
-    } else {
-        oneshot_state_ = TimeOneShot;
-        id_event_ = SetTimer(HandleMain, (UINT_PTR)this, count_, (TIMERPROC)TimerProc);
-    }
-    return id_event_ ? 0 : 2;
+    init(callback, param, param2, cnt, res);
+    return pulse();
 }
 
 /*
@@ -481,29 +298,25 @@ Status: Complete
 */
 
 void Time::stop() {
-    stop_pending_events();
+    // HOISTED, as the image has it: the flush test is read BEFORE the
+    // kill block, not after.
+    const int had_flush = ~oneshot_state_ & TimeOneShot;
+    if (id_event_) {
+        if (count_ < 50) {
+            timeKillEvent(id_event_);
+        } else {
+            KillTimer(HandleMain, id_event_);
+        }
+        id_event_ = 0;
+    }
+    if (had_flush) {
+        flush_timer();
+    }
 }
 
-// System timer cancellation imports used by the shared stop implementation.
+// System timer cancellation imports used by stop().
 // RECOVERY_IMPORT: v1 __imp__timeKillEvent@4 WINMM.dll name:timeKillEvent
 // RECOVERY_IMPORT: v1 __imp__KillTimer@8 USER32.dll name:KillTimer
-
-// Timer teardown belongs together. Other TUs see only the close declaration;
-// close and destruction share a private teardown implementation in this TU.
-// The retained TRIED notes below describe the former mixed-TU arrangement.
-
-inline void Time::close_impl() {
-    stop_pending_events();
-    callback1_ = 0;
-    oneshot_state_ = 0;
-    callback2_ = 0;
-    cb_param2_ = 0;
-    cb_param1_ = 0;
-    count_ = 0;
-    resolution_ = 5;
-    tick_posted_ = 0;
-    unk_2_ = 0;
-}
 
 /*
 Purpose: Close out an instance of the class.
@@ -532,7 +345,16 @@ Status: Complete
 
 
 void Time::close() {
-    close_impl();
+    stop();
+    callback1_ = 0;
+    oneshot_state_ = 0;
+    callback2_ = 0;
+    cb_param2_ = 0;
+    cb_param1_ = 0;
+    count_ = 0;
+    resolution_ = 5;
+    tick_posted_ = 0;
+    unk_2_ = 0;
 }
 
 

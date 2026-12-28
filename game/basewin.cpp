@@ -67,7 +67,7 @@
 #include "datalink.h"
 #include "veh.h"
 #include "interlude.h"
-#include "interface_palette.h"
+#include "netdaemon.h"
 #include "wave_device.h"
 #include "infowin.h"
 #include "console.h"
@@ -80,7 +80,7 @@
 #include "worldwin.h"
 #include "text.h"
 #include "popmenu.h"
-#include "netdaemon.h"
+#include "interface_palette.h"
 #include "win_pointer.h"
 #include "council.h"
 #include "reportif.h"
@@ -523,30 +523,9 @@ int BaseWin::farm_get(int farm_x, int farm_y) {
     return -1;
 }
 
-static inline void refresh_base(BaseWin &window) {
-    if (window.Win::is_visible()) {
-        set_base(static_cast<int>(window.focusedBaseID_));
-        base_compute(1);
-        window.redraw();
-        MainInterfaceGlobal.GraphicWin::redraw();
-    }
-}
-
 static const int FirstQueueRow = 2;
 static const int LastQueueSlot = ProductionQueueSize - 1;
 
-
-static inline void leave_base_view(BaseWin &window) {
-    const int visible = TutWinBaseWindow.is_visible();
-    window.zoom_wait_pending_ = 0;
-    window.time_.stop();
-    if (TutWinBaseWindow.is_visible()) TutWinBaseWindow.release_iface_mode();
-    do_all_draws();
-    if (!visible || !ConsoleGlobal.cursor_active_ || ConsoleGlobal.selected_vehicle_ < 0) return;
-    if (!ConsoleGlobal.tile_in_view(Vehs[ConsoleGlobal.selected_vehicle_].x,
-                                    Vehs[ConsoleGlobal.selected_vehicle_].y, 2))
-        ConsoleGlobal.center();
-}
 
 // ORIGINAL: 0x00409200 ?queue_click@BaseWin@@QAEXHHHH@Z 0x00409200-0x0040A1B9;0x0065158B-0x006518EA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/00409200.cpp", "source:src/basewin.h", "image:0x409200"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
@@ -712,18 +691,18 @@ void BaseWin::farm_click(int x, int y, int) {
             }
             if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
         } else {
-            refresh_base(*this);
+            recompute(0);
             NetDaemonNet.unlock_base(BaseIDCurrentSelected);
             return;
         }
     } else if (previous > 0) {
         if (!(BaseCurrent->resource_sqr_radius & (1u << previous))) {
-            refresh_base(*this);
+            recompute(0);
             NetDaemonNet.unlock_base(BaseIDCurrentSelected);
             return;
         }
         if (BaseCurrent->resource_sqr_radius & (1u << position)) {
-            refresh_base(*this);
+            recompute(0);
             NetDaemonNet.unlock_base(BaseIDCurrentSelected);
             return;
         }
@@ -740,7 +719,7 @@ void BaseWin::farm_click(int x, int y, int) {
             ++BaseCurrent->specialist_total;
         } else {
             if (FarmStatus[position]) {
-                refresh_base(*this);
+                recompute(0);
                 NetDaemonNet.unlock_base(BaseIDCurrentSelected);
                 return;
             }
@@ -783,7 +762,7 @@ void BaseWin::farm_click(int x, int y, int) {
                     if (score < worst_score) { worst_score = score; worst_position = i; }
                 }
                 if (!worst_position) {
-                    refresh_base(*this);
+                    recompute(0);
                     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
                     return;
                 }
@@ -794,7 +773,7 @@ void BaseWin::farm_click(int x, int y, int) {
             BaseCurrent->resource_sqr_radius |= 1u << position;
         }
     }
-    refresh_base(*this);
+    recompute(0);
     log_say("BASE: changed farming locations", BaseIDCurrentSelected, 0, 0);
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
 }
@@ -875,7 +854,7 @@ void BaseWin::pop_click(int position, int, int, int) {
         set_specialist(position, result);
     }
     log_say("BASE: changed citizen professions", BaseIDCurrentSelected, 0, 0);
-    refresh_base(*this);
+    recompute(0);
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
 }
 
@@ -944,7 +923,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
             ConsoleGlobal.set_move(1);
             ConsoleGlobal.mark_garrison_selection();
             // 0x40B240..0x40B3AD: exit() expanded in place on this.
-            if (TutWinBaseWindow.is_visible()) leave_base_view(*this);
+            if (TutWinBaseWindow.is_visible()) exit();
             else if (ReportWinGlobal.is_visible()) ReportIfGlobal.done();
             return;
         }
@@ -958,7 +937,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         NetDaemonNet.unlock_veh();
         ConsoleGlobal.set_move(1);
         ConsoleGlobal.mark_garrison_selection();
-        if (TutWinBaseWindow.is_visible()) leave_base_view(*this);
+        if (TutWinBaseWindow.is_visible()) exit();
         else if (ReportWinGlobal.is_visible()) ReportIfGlobal.done();
         return;
     }
@@ -1024,7 +1003,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         ConsoleGlobal.selected_vehicle_ = vehicle_id;
         ConsoleGlobal.set_move(1);
         ConsoleGlobal.mark_garrison_selection();
-        if (TutWinBaseWindow.is_visible()) leave_base_view(*this);
+        if (TutWinBaseWindow.is_visible()) exit();
         else if (ReportWinGlobal.is_visible()) ReportIfGlobal.done();
         NetDaemonNet.unlock_veh(); // native unlock is AFTER dismissal in this arm
         return;
@@ -1074,7 +1053,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         // Native 40BE21 LOADS slot zero, not the separate FarmMapInstance object.
         MapWinTable[0]->set_center(Vehs[vehicle_id].x, Vehs[vehicle_id].y, 1);
         ConsoleGlobal.set_cursor(Vehs[vehicle_id].x, Vehs[vehicle_id].y);
-        if (TutWinBaseWindow.is_visible()) leave_base_view(*this);
+        if (TutWinBaseWindow.is_visible()) exit();
         else if (ReportWinGlobal.is_visible()) ReportIfGlobal.done();
         return;
     }
@@ -1083,7 +1062,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         // 0x40B9D5..0x40BA0E: BaseWin::recompute expanded in place (Win
         // visibility, set_base(focusedBaseID_), base_compute(1), virtual
         // redraw on the window, direct MainInterfaceGlobal redraw).
-        refresh_base(TutWinBaseWindow);
+        TutWinBaseWindow.recompute(0);
         TutWinBaseWindow.draw_garrison(1);
     } else if (ReportWinGlobal.is_visible()) {
         ReportWinGlobal.redraw();
@@ -4277,7 +4256,12 @@ void BaseWin::click(int x, int y, int right, int is_double) {
 // ORIGINAL: 0x00416D90 ?recompute@BaseWin@@QAEXH@Z 0x00416D90-0x00416DCA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00416D90-0x00416DCA tests Win visibility, selects focusedBaseID_, recomputes, dispatches Win redraw slot 62 and directly redraws MainInterfaceGlobal", "source:src/basewin.h", "source:src/base.h", "source:src/maininterface.h"], "reason": "Refresh the selected base through typed focus state and real virtual/direct redraw calls; the integer argument is unused by the original."}
 void BaseWin::recompute(int) {
-    refresh_base(*this);
+    if (Win::is_visible()) {
+        set_base(static_cast<int>(focusedBaseID_));
+        base_compute(1);
+        redraw();
+        MainInterfaceGlobal.GraphicWin::redraw();
+    }
 }
 
 /*
@@ -4966,7 +4950,15 @@ void BaseWin::rename() {
 // ORIGINAL: 0x0041A4C0 ?exit@BaseWin@@QAEXXZ 0x0041A4C0-0x0041A609 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041a4c0.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 void BaseWin::exit() {
-    leave_base_view(*this);
+    const int visible = TutWinBaseWindow.is_visible();
+    zoom_wait_pending_ = 0;
+    time_.stop();
+    if (TutWinBaseWindow.is_visible()) TutWinBaseWindow.release_iface_mode();
+    do_all_draws();
+    if (!visible || !ConsoleGlobal.cursor_active_ || ConsoleGlobal.selected_vehicle_ < 0) return;
+    if (!ConsoleGlobal.tile_in_view(Vehs[ConsoleGlobal.selected_vehicle_].x,
+                                    Vehs[ConsoleGlobal.selected_vehicle_].y, 2))
+        ConsoleGlobal.center();
 }
 
 /*
@@ -4992,7 +4984,7 @@ void BaseWin::base_killed(int base_id) {
         if (focusedBaseID_ > base_id) {
             --focusedBaseID_;
         } else if (focusedBaseID_ == base_id) {
-            leave_base_view(*this);
+            exit();
         }
     }
 }
@@ -5871,11 +5863,11 @@ void BaseWin::base_editor() {
     switch (action) {
     case 1:
         if (BaseCurrent->population_size < 99) ++BaseCurrent->population_size;
-        refresh_base(*this);
+        recompute(0);
         break;
     case 2:
         if (BaseCurrent->population_size > 1) --BaseCurrent->population_size;
-        refresh_base(*this);
+        recompute(0);
         break;
     case 3: base_editor_fac(); break;
     case 4: base_editor_proj(); break;
@@ -5906,7 +5898,7 @@ void BaseWin::base_editor() {
         parse_says(0, BaseCurrent->name_string, -1, -1);
         if (X_pop("REALLYKILLBASE", 0)) {
             base_kill(BaseIDCurrentSelected);
-            leave_base_view(*this);
+            exit();
             draw_map(1);
         }
         break;
@@ -6017,7 +6009,7 @@ void BaseWin::on_button_clicked(int button_id) {
         return;
     case -2:
     case 0:
-        leave_base_view(*this);
+        exit();
         return;
     case 1: rename(); return;
     case 12: production(0, 0); return;

@@ -29,25 +29,6 @@
 // RECOVERY_IMPORT: v1 __imp__SetEndOfFile@4 KERNEL32.dll name:SetEndOfFile
 // RECOVERY_IMPORT: v1 __imp__SetFilePointer@16 KERNEL32.dll name:SetFilePointer
 
-// The image expands cleanup inside Filemap but calls close from external
-// consumers. Keep the implementation visible only to this owning TU.
-inline void Filemap::close_impl() {
-    if (map_view_addr_) {
-        UnmapViewOfFile(map_view_addr_);
-        map_view_addr_ = 0;
-    }
-    if (file_map_) {
-        CloseHandle(file_map_);
-        file_map_ = 0;
-    }
-    if (file_ != INVALID_HANDLE_VALUE) {
-        CloseHandle(file_);
-        file_ = 0;
-    }
-    // Original 6287C0 writes only +0, +8 and +4; retain file_size_.
-}
-
-
 // ---------------------------------------------------------------------------
 // Merged from the retired src/filemap_recovery.cpp on 2026-08-20, following
 // src/text_recovery.cpp, which went into text.cpp on 2026-08-15. A class's
@@ -120,7 +101,7 @@ Filemap *Filemap::init(LPCSTR file_name) {
 // notes     Staged hybrid export redirect calls the source-owned destructor
 */
 Filemap::~Filemap() {
-    close_impl();
+    close();
 }
 
 /*
@@ -151,7 +132,7 @@ LPVOID Filemap::open_read(LPCSTR file_name, BOOL is_sequential) {
     const DWORD flags = is_sequential
         ? (FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL)
         : (FILE_FLAG_RANDOM_ACCESS | FILE_ATTRIBUTE_NORMAL);
-    close_impl();
+    close();
     LPCSTR file_paths = filefind_get(file_name);
     if (!file_paths) {
         file_paths = file_name;
@@ -168,12 +149,12 @@ LPVOID Filemap::open_read(LPCSTR file_name, BOOL is_sequential) {
     // where the image has a copy.
     file_map_ = CreateFileMapping(file_, NULL, PAGE_READONLY, 0, 0, NULL);
     if (!file_map_) {
-        close_impl();
+        close();
         return NULL;
     }
     map_view_addr_ = MapViewOfFile(file_map_, FILE_MAP_READ, 0, 0, 0);
     if (!map_view_addr_) {
-        close_impl();
+        close();
         return NULL;
     }
     file_size_ = GetFileSize(file_, NULL);
@@ -202,7 +183,7 @@ LPVOID Filemap::open(LPCSTR file_name, BOOL is_sequential) {
     const DWORD flags = is_sequential
         ? (FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL)
         : (FILE_FLAG_RANDOM_ACCESS | FILE_ATTRIBUTE_NORMAL);
-    close_impl();
+    close();
     LPCSTR file_paths = filefind_get(file_name);
     if (!file_paths) {
         file_paths = file_name;
@@ -215,12 +196,12 @@ LPVOID Filemap::open(LPCSTR file_name, BOOL is_sequential) {
     }
     file_map_ = CreateFileMapping(file_, NULL, PAGE_READWRITE, 0, 0, NULL);
     if (!file_map_) {
-        close_impl();
+        close();
         return NULL;
     }
     map_view_addr_ = MapViewOfFile(file_map_, FILE_MAP_ALL_ACCESS, 0, 0, 0);
     if (!map_view_addr_) {
-        close_impl();
+        close();
         return NULL;
     }
     file_size_ = GetFileSize(file_, NULL);
@@ -257,7 +238,7 @@ LPVOID Filemap::create(LPCSTR file_name, uint32_t size, BOOL is_sequential) {
     const DWORD flags = is_sequential
         ? (FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL)
         : (FILE_FLAG_RANDOM_ACCESS | FILE_ATTRIBUTE_NORMAL);
-    close_impl();
+    close();
     file_size_ = size;
     file_ = CreateFileA(file_name, GENERIC_READ | GENERIC_WRITE, 0, NULL,
                         CREATE_ALWAYS, flags, NULL);
@@ -272,22 +253,22 @@ LPVOID Filemap::create(LPCSTR file_name, uint32_t size, BOOL is_sequential) {
     // block, and folds the shared CloseHandle(file_map_)/CloseHandle(file_)
     // tail across all four via cross-jumping).
     if (SetFilePointer(file_, size, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER) {
-        close_impl();
+        close();
         return NULL;
     }
     SetEndOfFile(file_);
     if (SetFilePointer(file_, 0, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER) {
-        close_impl();
+        close();
         return NULL;
     }
     file_map_ = CreateFileMapping(file_, NULL, PAGE_READWRITE, 0, 0, NULL);
     if (!file_map_) {
-        close_impl();
+        close();
         return NULL;
     }
     map_view_addr_ = MapViewOfFile(file_map_, FILE_MAP_ALL_ACCESS, 0, 0, 0);
     if (!map_view_addr_) {
-        close_impl();
+        close();
         return NULL;
     }
     memset(map_view_addr_, 0, size);
@@ -308,7 +289,19 @@ Return Value: n/a
 Status: Complete
 */
 void Filemap::close() {
-    close_impl();
+    if (map_view_addr_) {
+        UnmapViewOfFile(map_view_addr_);
+        map_view_addr_ = 0;
+    }
+    if (file_map_) {
+        CloseHandle(file_map_);
+        file_map_ = 0;
+    }
+    if (file_ != INVALID_HANDLE_VALUE) {
+        CloseHandle(file_);
+        file_ = 0;
+    }
+    // Original 6287C0 writes only +0, +8 and +4; retain file_size_.
 }
 
 
@@ -342,7 +335,7 @@ void Filemap::close(LPVOID new_addr) {
     // reaches by `jmp` - the image has ONE copy of that tail, this tree had
     // two before the reshape.
     if (new_addr < map_view_addr_) {
-        close_impl();
+        close();
         return;
     }
     LONG new_size = LONG(new_addr) - LONG(map_view_addr_);
@@ -355,7 +348,7 @@ void Filemap::close(LPVOID new_addr) {
         file_map_ = 0;
     }
     if (SetFilePointer(file_, new_size, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER) {
-        close_impl();
+        close();
         return;
     }
     SetEndOfFile(file_);
