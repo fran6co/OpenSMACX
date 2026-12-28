@@ -4171,8 +4171,7 @@ static inline void progress_backoff() {
 // WORKAROUND(inline): retaining the updated byte through the comparison
 // gives the CL store and AL mask at 0x535EBC..0x535EC8.
 static inline bool acknowledge_lock(PlayerLock &record, int who) {
-    const unsigned char bits =
-        (record.active_ |= static_cast<unsigned char>(1u << who));
+    unsigned char bits = record.active_ |= 1 << who;
     return (bits & GameDataStateStorage.fields_.lock_masks_.human_mask_) ==
         GameDataStateStorage.fields_.lock_masks_.human_mask_;
 }
@@ -4358,9 +4357,6 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     MessageDataRecord *packet = reinterpret_cast<MessageDataRecord *>(message);
     int sequence = packet->sequence_;
     int faction = packet->faction_;
-    // WORKAROUND(decl): binding the sender before the opcode keeps both
-    // human mask reads in DeletionList::ack at 0x535E6E and 0x535E76.
-    const int ack_sender = who;
     unsigned short type = packet->opcode_;
 
     // The masked file-transfer response band; 0x1501 bypasses interception.
@@ -4717,31 +4713,18 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         log_say("From Client: ACKNOWLEDGE", who, packet->payload_10_, 0);
         int idx = packet->payload_10_;
         who_2_idx(idx);
-        deletion_list_.ack(packet->sequence_, ack_sender);
-        // WORKAROUND(decl): share the sender slot across active() and
-        // message_data, reloading it before stack cleanup at 0x535EF5.
-        PlayerLock *record;
-        PlayerLock *&saved = record;
-        record = &locks_.records_[idx];
-        if (!locks_.records_[idx].active()) {
-            break;
+        int owner = packet->sequence_;
+        // WORKAROUND(decl): passing a copy of the sender keeps both human
+        // mask reads in DeletionList::ack at 0x535E6E and 0x535E76.
+        int faction_id = who;
+        deletion_list_.ack(owner, faction_id);
+        // Mac witness: the test is kept as a flag before the branch (0xCF2F0).
+        bool pending = locks_.records_[idx].active() && !(locks_.records_[idx].active_ & 1);
+        if (pending && acknowledge_lock(locks_.records_[idx], who)) {
+            log_say("Sending EXEC DONE to", idx, 0, 0);
+            message_data(LockExecDone, idx, 0, 0, 0, 0);
+            locks_.records_[idx].active_ |= 1;
         }
-
-        PlayerLock *owner = saved;
-        // WORKAROUND(volatile): test bit zero in memory at 0x535EA9,
-        // then read the flags again for the update at 0x535EB8.
-        // VC6 folds the redundant condition after it affects register
-        // allocation for the FlatButton vtable loads at 0x5382FE and 0x538303.
-        if ((static_cast<const volatile unsigned char &>(owner->active_) & 1) &&
-            (owner->active_ != 0 || owner->active_ == 0)) {
-            break;
-        }
-        if (!acknowledge_lock(*owner, who)) {
-            break;
-        }
-        log_say("Sending EXEC DONE to", idx, 0, 0);
-        message_data(LockExecDone, idx, 0, 0, 0, 0);
-        owner->active_ |= 1;
         break;
     }
 
@@ -5042,9 +5025,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         log_say("From Client: WITHDRAW END-OF-TURN", who, 0, 0);
         // WORKAROUND(inline): spelling out the first waiting-mask access
         // keeps the operands of the 0x53614A test in image order.
-        if (NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF &&
-            (NetDaemonNet.factions_waiting_mask() & (1 << who)) &&
-            packet->payload_10_ == GameDataStateStorage.fields_.turn_current_num_) {
+        if (NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
+            && (NetDaemonNet.factions_waiting_mask() & (1 << who))
+            && packet->payload_10_ == GameDataStateStorage.fields_.turn_current_num_) {
             NetDaemonNet.factions_waiting_mask() &= ~(1 << who);
             message_data(0x1302, who, GameDataStateStorage.fields_.turn_current_num_, 0, 0, 0);
             for (slot = 1; slot <= player_count_; ++slot) {
@@ -5062,11 +5045,11 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case 0x1302:
         log_say("From Server: WITHDRAW APPROVED", 0, 0, 0);
         if ((GameDataStateStorage.fields_.game_state_ & 2)
-            && NetDaemonNet.factions_waiting_mask() != 0xFF
-            && ((NetDaemonNet.factions_waiting_mask() & (1 << ConsoleGlobal.faction_id_))
+            && NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
+            && ((NetDaemonNet.primary_state_.trailing_words_[6] & (1 << ConsoleGlobal.faction_id_))
                 || NetDaemonNet.primary_state_.leading_words_[0])
             && packet->payload_10_ == GameDataStateStorage.fields_.turn_current_num_) {
-            NetDaemonNet.factions_waiting_mask() &= ~(1 << ConsoleGlobal.faction_id_);
+            NetDaemonNet.primary_state_.trailing_words_[6] &= ~(1 << ConsoleGlobal.faction_id_);
             NetDaemonNet.turn_done_mask_ &= ~(1 << ConsoleGlobal.faction_id_);
             GameDataStateStorage.fields_.game_state_ &= ~2;
         }
