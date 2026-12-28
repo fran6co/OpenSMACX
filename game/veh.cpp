@@ -3126,10 +3126,10 @@ again:
         NetDaemonNet.unlock();
         if (Players[faction_id].rule_flags & 0x80) {
             if (slot >= MaxVehProtoFactionNum)
-                popp(ScriptPopupFile, "NOUPGRADE", 0, "alunit_sm.pcx", 0);
+                popp("NOUPGRADE", "alunit_sm.pcx", 0);
         } else {
             if (slot >= MaxVehProtoFactionNum)
-                popp(ScriptPopupFile, "NOUPGRADE", 0, "unit_sm.pcx", 0);
+                popp("NOUPGRADE", "unit_sm.pcx", 0);
         }
         goto again;
     }

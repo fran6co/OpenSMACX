@@ -5796,14 +5796,10 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                 if (!UpgradePromptAnswered) {
                     int result;
                     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-                        result = popp(ScriptPopupFile,
-                            flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", 0,
-                            Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
+                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
                                 : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
                     } else {
-                        result = popp(ScriptPopupFile,
-                            flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", 0,
-                            Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
+                        result = popp(flag_clear ? "UPGRADEPROTO2" : "UPGRADEPROTO", Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
                                 : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
                     }
                     if (!result) {
@@ -5839,16 +5835,12 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
 no_energy:
     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
         if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-            popp(ScriptPopupFile,
-                flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
-                Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
+            popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
                     : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
         }
     } else {
         if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-            popp(ScriptPopupFile,
-                flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
-                Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
+            popp(flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
                     : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
         }
     }

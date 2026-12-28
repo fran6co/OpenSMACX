@@ -989,8 +989,7 @@ confirm_action:
             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
             if (success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier + 1, base_id)) {
-                menu_choice = popp(ScriptPopupFile, "ADVVIRUS", 0,
-                              is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0);
+                menu_choice = popp("ADVVIRUS", is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0);
             } else {
                 menu_choice = 0;
             }

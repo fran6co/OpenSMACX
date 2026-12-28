@@ -969,19 +969,15 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
         parse_veh_name(1, vehicle_id);
         int answer;
         if (Players[faction_id_].rule_flags & RFLAG_ALIEN) {
-            answer = popp(ScriptPopupFile, "CANGIVE", 0,
-                Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR
+            answer = popp("CANGIVE", Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR
                     ? "alair_sm.pcx"
                     : Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_SEA
-                        ? "navun_sm.pcx" : "alunit_sm.pcx",
-                nullptr);
+                        ? "navun_sm.pcx" : "alunit_sm.pcx", nullptr);
         } else {
-            answer = popp(ScriptPopupFile, "CANGIVE", 0,
-                Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR
+            answer = popp("CANGIVE", Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR
                     ? "air_sm.pcx"
                     : Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_SEA
-                        ? "navun_sm.pcx" : "unit_sm.pcx",
-                nullptr);
+                        ? "navun_sm.pcx" : "unit_sm.pcx", nullptr);
         }
         if (answer == 0) {
             NetDaemonNet.unlock_veh();
@@ -1035,19 +1031,15 @@ void Console::disband(int veh_id) {
 
     int answer;
     if (Players[faction_id_].rule_flags & 0x80u) {
-        answer = popp(ScriptPopupFile, StringTemp, 0,
-            Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2
+        answer = popp(StringTemp, Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2
                 ? "alair_sm.pcx"
                 : Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 1
-                    ? "navun_sm.pcx" : "alunit_sm.pcx",
-            nullptr);
+                    ? "navun_sm.pcx" : "alunit_sm.pcx", nullptr);
     } else {
-        answer = popp(ScriptPopupFile, StringTemp, 0,
-            Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2
+        answer = popp(StringTemp, Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2
                 ? "air_sm.pcx"
                 : Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 1
-                    ? "navun_sm.pcx" : "unit_sm.pcx",
-            nullptr);
+                    ? "navun_sm.pcx" : "unit_sm.pcx", nullptr);
     }
     if (!answer) {
         NetDaemonNet.unlock_veh();

@@ -1571,17 +1571,17 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
             parse_says(1, get_noun(faction_id), -1, -1);
             if (Players[faction_id].rule_flags & 0x80u) {
-                popp(ScriptPopupFile, drop_range(faction_id) > Rules.max_airdrop_sans_orb_insert
+                popp(drop_range(faction_id) > Rules.max_airdrop_sans_orb_insert
 // RECOVERY_LITERAL: v1 0x00687F8C 0x00687F9B $SG64827 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687F9C 0x00687FA8 $SG64828 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687FA8 0x00687FB4 $SG64829 0x004CC360
-                    ? "MADEORBITAL" : "MADEAIRDROP", 0, "al_drop_sm.pcx", 0);
+                    ? "MADEORBITAL" : "MADEAIRDROP", "al_drop_sm.pcx", 0);
             } else {
-                popp(ScriptPopupFile, drop_range(faction_id) > Rules.max_airdrop_sans_orb_insert
+                popp(drop_range(faction_id) > Rules.max_airdrop_sans_orb_insert
 // RECOVERY_LITERAL: v1 0x00687FB4 0x00687FC1 $SG64831 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687FC4 0x00687FD0 $SG64832 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687FD0 0x00687FDC $SG64833 0x004CC360
-                    ? "MADEORBITAL" : "MADEAIRDROP", 0, "airdp_sm.pcx", 0);
+                    ? "MADEORBITAL" : "MADEAIRDROP", "airdp_sm.pcx", 0);
             }
         }
         Vehs[veh_id].state |= VSTATE_MADE_AIRDROP;
@@ -1840,13 +1840,11 @@ void __cdecl action_oblit(int veh_id, int base_id) {
 
     if ((int)veh_faction == ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x0068800C 0x00688015 $SG64927 0x004CD4E0
-        popp(ScriptPopupFile, "OBLITTED", 0,
-// RECOVERY_LITERAL: v1 0x00687FFC 0x0068800B $SG64926 0x004CD4E0
+        popp("OBLITTED", // RECOVERY_LITERAL: v1 0x00687FFC 0x0068800B $SG64926 0x004CD4E0
              "baseobl_sm.pcx", 0);
     } else if ((int)base_former == ConsoleGlobal.faction_id_ || audible) {
 // RECOVERY_LITERAL: v1 0x00688028 0x00688032 $SG64933 0x004CD4E0
-        popp(ScriptPopupFile, "OBLITTED2", 0,
-// RECOVERY_LITERAL: v1 0x00688018 0x00688027 $SG64932 0x004CD4E0
+        popp("OBLITTED2", // RECOVERY_LITERAL: v1 0x00688018 0x00688027 $SG64932 0x004CD4E0
              "baseobl_sm.pcx", 0);
     }
 
