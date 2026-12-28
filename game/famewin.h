@@ -13,8 +13,6 @@
 // RECOVERY_BASE: v1 FameWin GraphicWin 0x0 0x0044B200
 class FameWin : public GraphicWin {
  public:
-  friend void __cdecl hall_of_fame(int add_current_player);
-
   int init();
   void close();
   virtual void on_redraw();
@@ -24,6 +22,7 @@ class FameWin : public GraphicWin {
   int on_key_click(int key, int code);
   void try_to_add_me();
   void demote(int rank);
+  void select_faction(int faction_id) { buttonGroup_.set(faction_id, 1); }
 
  private:
   // Provisional name: init 0x00448400 stores 0 or 0x77 (centring 800x600);

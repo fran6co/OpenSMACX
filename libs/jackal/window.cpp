@@ -3137,7 +3137,7 @@ void Win::resize_event(int width, int height) {
 // for Sound receivers in the other dispatchers. Installation remains unknown.
 void Win::publish_callback_window() {
     Win::callback_window_ = this;
-    WinNullaryEventCallback callback = close_hook_;
+    void (__cdecl *callback)() = close_hook_;
     if (callback != 0) {
         callback();
     }
@@ -3192,7 +3192,7 @@ void Win::dispatch_17(int a, int b, int alternate) {
     }
     if (alternate == 0) {
         Win::callback_window_ = this;
-        WinMouseMoveHookFn hook = mouse_move_hook_;
+        WinMouseEventCallback hook = mouse_move_hook_;
         if (hook != 0) {
             hook(a, b);
         }

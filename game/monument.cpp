@@ -965,8 +965,7 @@ void __cdecl monument(int from_load) {
     const int result = MonumentWindowGlobal.init();
     if (result != 0) return;
     MonumentWindowGlobal.selection_pending_ = from_load != 0;
-    Win &modal_window = MonumentWindowGlobal;
-    modal_window.set_modal(result, 0, 0);
+    MonumentWindowGlobal.modal();
     MonumentWindowGlobal.GraphicWin::close();
     do_all_draws();
 }

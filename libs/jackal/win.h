@@ -66,7 +66,6 @@ class GraphicWin;
 // image dispatches through them: `mouse_move_hook_` is called with the
 // position on every non-parent mouse move, `key_hook_` with the virtual
 // key on every key-down. Both default to null and the bodies null-test.
-typedef void (__cdecl *WinMouseMoveHookFn)(int x, int y);
 // Control notifications pass one selected id with caller-owned stack cleanup
 // (RadioButton 0x0060E20C-0x0060E210, CheckBox 0x0060FAA6-0x0060FAA9).
 // The installed BasePop callback returns with plain ret at 0x00604580.
@@ -77,9 +76,7 @@ typedef int (__cdecl *WinKeyHookFn)(int key);
 // Conservative callback views for the remaining Win event words. The image
 // proves these call shapes and observed return use, but not the declarations
 // originally used by their installers (which remain outside this source).
-typedef void (__cdecl *WinNullaryEventCallback)();
 typedef void (__cdecl *WinMouseEventCallback)(int x, int y);
-typedef int (__cdecl *WinKeyClickCallback)(int key, int flags);
 // The hook's EAX value becomes display_action's result when no child sound
 // follows; this is a register-return contract, not a semantic hook result.
 typedef int (__cdecl *WinDisplayActionHookFn)();
@@ -686,10 +683,10 @@ class Win : public AutoSound {
   // callable views; coordinate callers clean eight bytes and ignore EAX.
   // The zero-argument +0x404 caller also ignores EAX, so its exact original
   // declaration is not observable. No nonzero installer is recovered here.
-  WinNullaryEventCallback close_hook_;  // provisional: 0x005EE460 calls it before on_sys_close
+  void (__cdecl *close_hook_)();  // provisional: 0x005EE460 calls it before on_sys_close
   // 0x408. A CALLBACK, not storage: `on_mouse_move` calls it with the
   // position when the move is not from a parent. Was `uint32_t field_408_`.
-  WinMouseMoveHookFn mouse_move_hook_;
+  WinMouseEventCallback mouse_move_hook_;
   // Provisional name: 0x005EE570 calls it before on_left_double_click
   WinMouseEventCallback left_double_click_hook_;
   // Provisional name: 0x005EE610 calls it before on_right_double_click
@@ -702,7 +699,7 @@ class Win : public AutoSound {
   WinMouseEventCallback right_down_hook_;  // provisional: 0x005EE950 calls it before on_right_down
   WinMouseEventCallback right_up_hook_;  // provisional: 0x005EE9F0 calls it before on_right_up
   // Provisional name: key_click_event 0x005EEA90 calls it with (key, flags)
-  WinKeyClickCallback key_click_hook_;
+  int (__cdecl *key_click_hook_)(int, int);
   // 0x430. A CALLBACK, not storage: `key_down_event` calls it with the
   // virtual key and keeps its return. Was `uint32_t field_430_`.
   WinKeyHookFn key_hook_;
@@ -902,6 +899,9 @@ class Win : public AutoSound {
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_double_clicked@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_double_clicked(int, int) {}  // slot55, original0x00404260
   virtual int set_modal(int flag, int (*poll)(), Win *owner);  // slot 57  0x005EE190
+  // The windows run through a global object are called through the table, as
+  // this-> calls are. The name is ours.
+  int modal(int (*poll)() = 0, Win *owner = 0) { return set_modal(0, poll, owner); }
   virtual void release_modal();  // slot 58  0x005EE280
   // The modal loop calls slot 59 (+0xEC) and tests the full EAX result.
   // BasePop and AlphaMovie provide the original continuation policies.

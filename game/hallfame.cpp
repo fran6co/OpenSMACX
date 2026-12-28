@@ -751,29 +751,12 @@ void FameWin::demote(int rank) {
 // kind      game
 int __cdecl hof_load();
 int __cdecl hof_save();
-// WORKAROUND(inline): dead budget probe. The image's hall_of_fame
-// (0x0044AE50) expands hof_load and hof_save with their transfer_hall_of_fame bodies,
-// keeps hof_load's inner clear_hall_of_fame as the only out-of-line call to
-// 0x0044AF70 and expands hof_save's; the standalone hof_load/hof_save/
-// transfer_hall_of_fame copies expand it everywhere. Two zero-code expansions after the
-// set_modal call reproduce that split (without them every clear_hall_of_fame
-// expands: 10 calls against the image's 11); no natural spelling found yet.
-static int hof_probe(int x) {
-  if (x == 1) x = 3;
-  if (x == 2) x = 5;
-  return x;
-}
 void __cdecl hall_of_fame(int add_current_player) {
   hof_load();
   if (g_FAMEWIN.init() != 0) return;
   if (add_current_player != 0) g_FAMEWIN.try_to_add_me();
-  g_FAMEWIN.buttonGroup_.set(ConsoleGlobal.faction_id_, 1);
-  Win &modal_window = g_FAMEWIN;
-  modal_window.set_modal(0, pop_wait, 0);
-  int pr = 0;
-  pr += hof_probe(0);
-  pr += hof_probe(0);
-  if (pr == 7) return;
+  g_FAMEWIN.select_faction(ConsoleGlobal.faction_id_);
+  g_FAMEWIN.modal(pop_wait);
   hof_save();
 }
 

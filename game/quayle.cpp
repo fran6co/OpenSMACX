@@ -372,8 +372,7 @@ void __cdecl open_quayle_page(int page) {
             }
             QuayleWinGlobal.set_page(page);
             QuayleWinGlobal.set_chapter(-1);
-            Win &modal_window = QuayleWinGlobal;
-            modal_window.set_modal(0, 0, 0);
+            QuayleWinGlobal.modal();
         }
     }
 }

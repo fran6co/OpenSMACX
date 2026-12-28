@@ -8065,8 +8065,7 @@ void __cdecl report_labs() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 2;
     if (SubInterfaceSlots[active_iface] != 5) {
-        Win &modal_window = ReportWinGlobal;
-        modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
+        ReportWinGlobal.modal(pop_wait, &MainInterfaceGlobal);
     } else {
         ReportIfGlobal.report(2, ReportIfGlobal.report_faction_id(), 0);
     }
@@ -8078,8 +8077,7 @@ void __cdecl report_energy() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 3;
     if (SubInterfaceSlots[active_iface] != 5) {
-        Win &modal_window = ReportWinGlobal;
-        modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
+        ReportWinGlobal.modal(pop_wait, &MainInterfaceGlobal);
     } else {
         ReportIfGlobal.report(3, ReportIfGlobal.report_faction_id(), 0);
     }
@@ -8091,8 +8089,7 @@ void __cdecl report_ops() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 4;
     if (SubInterfaceSlots[active_iface] != 5) {
-        Win &modal_window = ReportWinGlobal;
-        modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
+        ReportWinGlobal.modal(pop_wait, &MainInterfaceGlobal);
     } else {
         ReportIfGlobal.report(4, ReportIfGlobal.report_faction_id(), 0);
     }
@@ -8104,8 +8101,7 @@ void __cdecl report_projects() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 5;
     if (SubInterfaceSlots[active_iface] != 5) {
-        Win &modal_window = ReportWinGlobal;
-        modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
+        ReportWinGlobal.modal(pop_wait, &MainInterfaceGlobal);
     } else {
         ReportIfGlobal.report(5, ReportIfGlobal.report_faction_id(), 0);
     }
@@ -8117,8 +8113,7 @@ void __cdecl report_sat() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 6;
     if (SubInterfaceSlots[active_iface] != 5) {
-        Win &modal_window = ReportWinGlobal;
-        modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
+        ReportWinGlobal.modal(pop_wait, &MainInterfaceGlobal);
     } else {
         ReportIfGlobal.report(6, ReportIfGlobal.report_faction_id(), 0);
     }
@@ -8130,8 +8125,7 @@ void __cdecl report_security() {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 7;
     if (SubInterfaceSlots[active_iface] != 5) {
-        Win &modal_window = ReportWinGlobal;
-        modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
+        ReportWinGlobal.modal(pop_wait, &MainInterfaceGlobal);
     } else {
         ReportIfGlobal.report(7, ReportIfGlobal.report_faction_id(), 0);
     }
@@ -8143,8 +8137,7 @@ void __cdecl report_score(int) {
     int active_iface = ActiveIfaceIdStorage;
     ReportIfGlobal.report_category_ = 8;
     if (SubInterfaceSlots[active_iface] != 5) {
-        Win &modal_window = ReportWinGlobal;
-        modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
+        ReportWinGlobal.modal(pop_wait, &MainInterfaceGlobal);
     } else {
         ReportIfGlobal.report(8, ReportIfGlobal.report_faction_id(), 0);
     }
@@ -8157,8 +8150,7 @@ void __cdecl report_intel(int selection) {
     ReportIfGlobal.report_category_ = IntelReportCategory;
     ReportIfGlobal.set_report_selection(selection);
     if (SubInterfaceSlots[active_iface] != 5) {
-        Win &modal_window = ReportWinGlobal;
-        modal_window.set_modal(0, pop_wait, &MainInterfaceGlobal);
+        ReportWinGlobal.modal(pop_wait, &MainInterfaceGlobal);
     } else {
         ReportIfGlobal.report(0, ReportIfGlobal.report_faction_id(), selection);
     }
