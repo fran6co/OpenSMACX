@@ -5580,11 +5580,8 @@ void BaseWin::staple_the_bastards() {
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) return;
     const int faction = BaseCurrent->faction_id_current;
     parse_says(0, BaseCurrent->name_string, -1, -1);
-    // WORKAROUND(noinline): a function pointer keeps the MEASURED inline has_fac
-    // out of line; the image calls 0x00421670 here (0x0041B5C5).
-    BOOL (__cdecl *const has_facility)(int, int, int) = has_fac;
     const int police = PlayersData[faction].soc_effect_active.values_[SocialEffect::POLICE]
-        + has_facility(0x23, BaseIDCurrentSelected, 0) * 2;
+        + has_fac_built(0x23) * 2;
     // Each original popup arm reads the rule flag and script after the
     // preceding service calls, including the final multiplayer lock.
     if (police < 0) {
@@ -5622,49 +5619,41 @@ void BaseWin::staple_the_bastards() {
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
 }
 
+// Start a menu line with the name of a facility. The image keeps a separator
+// literal for each of the three calls. The name is ours.
+static inline void say_facility(int facility_id, LPSTR separator) {
+    clear();
+    strcat(StringTemp, table_text(Facility[facility_id].name));
+    strcat(StringTemp, separator);
+}
+
 // ORIGINAL: 0x0041B790 ?base_editor_fac@BaseWin@@QAEXXZ 0x0041B790-0x0041BBBC;0x0065249C-0x0065255E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041b790.cpp", "source:src/basewin.h", "image:0x41b790"], "reason": "Recover the full base-editor callee in its actual BaseWin owner with one genuine Popup lifetime and original cancellation, menu IDs, typed data mutations and virtual redraw; preserve original seed evidence and outstanding structural/matching obligations."}
 void BaseWin::base_editor_fac() {
     int previous = -1;
     Popup popup;
-    // A top-level goto loop: a for(;;) here gives VC6 a phantom closing-brace
-    // Popup teardown (35 EH states against the image's 17).
-again:
-    {
+    while (1) {
         // Original41B7DD publishes the modal kind before parsing the name.
         PopupStylePreset = 6;
         parse_says(0, BaseCurrent->name_string, -1, -1);
         popup.start("EDITORFAC", 0x42);
-        popup.set_cancel_text(StringTable.get(Labels.strings_ptr[0x438 / 4]));
-        popup.set_ok_text(StringTable.get(Labels.strings_ptr[0xFC0 / 4]));
+        popup.set_cancel_text(label_text(0x438 / 4));
+        popup.set_ok_text(label_text(0xFC0 / 4));
         for (int facility = 1; facility < 65; ++facility) {
-            clear();
-            strcat(StringTemp, table_text(Facility[facility].name));
-            strcat(StringTemp, "|");
-            // The image calls the out-of-line has_fac here (0x0041B88F) and
-            // inlines the one after the menu.
-            // WORKAROUND(noinline): a local function pointer keeps this one
-            // site out of line; VC6 /Ob2 otherwise expands the header inline.
-            BOOL (__cdecl *const has_fac_call)(int, int, int) = has_fac;
-            int built_now = has_fac_call(facility, BaseIDCurrentSelected, 0);
-            if (built_now) {
+            say_facility(facility, "|");
+            if (has_fac_built(facility)) {
                 // Unlike the old seed, retain the facility-name prefix on
                 // the already-built branch (original41B859..41B8A6).
                 say_label(0xD50 / 4);
             } else if (facility_avail(facility, BaseCurrent->faction_id_current,
                                       BaseIDCurrentSelected, 0)) {
-                // This clear and rebuild are in both original branches.
-                clear();
-                strcat(StringTemp, table_text(Facility[facility].name));
-                strcat(StringTemp, "|");
+                say_facility(facility, "|");
                 // say_label names the label value, which reaches eax
                 // in all three arms, so VC6 cross-jumps their common
                 // push/get/strcat tail (0x41B8A6 and 0x41B907 jump to 0x41B937).
                 say_label(0x3DC / 4);
             } else {
-                clear();
-                strcat(StringTemp, table_text(Facility[facility].name));
-                strcat(StringTemp, "|");
+                say_facility(facility, "|");
                 say_label(0x4D8 / 4);
             }
             popup.item(StringTemp, facility);
@@ -5672,15 +5661,10 @@ again:
         if (previous >= 0) popup.set_value(previous);
         const int selected = popup.exec();
         PopupStylePreset = 0;
-        if (selected < 0) return;
+        if (selected < 0) break;
         // Query uses the live selected base; mutation uses this window's
         // focused ID, as the original41B99B/41B9DE separately loads them.
-        const int base_id = BaseIDCurrentSelected;
-        int built = 0;
-        if (selected < 65) {
-            built = has_fac(selected, base_id, 0);
-        }
-        if (built) {
+        if (has_fac_built(selected)) {
             set_fac(selected, focusedBaseID_, 0);
         } else {
             set_fac(selected, focusedBaseID_, 1);
@@ -5688,7 +5672,6 @@ again:
         previous = selected;
         redraw(); // primary virtual slot62, not the on_redraw callback
     }
-    goto again;
 }
 
 // base_editor_proj: the image's first cancel return calls ~Scroll and
