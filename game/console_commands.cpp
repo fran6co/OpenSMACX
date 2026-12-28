@@ -3193,16 +3193,6 @@ void Console::editor_on() {
     update_data(0);
 }
 
-// The faction picker list shared by the EDITORWHO popups. These small
-// shared helpers also reproduce the original's /Ob2 inline budget, which
-// sets each Popup teardown's inline depth.
-static inline void popup_faction_items(Popup &popup, int first_faction) {
-    for (int faction = first_faction; faction < MaxPlayerNum; ++faction) {
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        popup.dialogs().item(Players[faction].noun_faction, faction);
-    }
-}
-
 // 0x004D9AD0 ?editor_who@Console@@QAEHHH@Z - which faction/personality the
 // scenario editor is working on. The catalogue, the partition and
 // editor_energy's own call list all name this address (span
@@ -3211,14 +3201,6 @@ static inline void popup_faction_items(Popup &popup, int first_faction) {
 // The picker calls Dialogs::item on the Popup's +0x21D0 member: original
 // popup stack slot -0x5388 plus 0x21D0 equals the item receiver -0x31B8.
 // Its automatic destructor owns the historical teardown sequence.
-static inline const char *editor_who_title() {
-    return "EDITORWHO";
-}
-
-static inline void editor_message(char *label) {
-    veh_battle_msg(label, nullptr);
-}
-
 // RECOVERY_LITERAL: v1 0x00688F6C 0x00688F76 $SG66398 0x004D9B0F
 // ORIGINAL: 0x004D9AD0 ?editor_who@Console@@QAEHHH@Z 0x004D9AD0-0x004D9DB4;0x0065B275-0x0065B347 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/004d9ad0.cpp", "source:src/console_commands.cpp:Console::editor_diplomacy", "source:src/faction.h:Player", "source:src/basepop.h:BasePop"], "reason": "Recover the editor faction picker through the typed popup, dialog member, faction nouns and post-start default value; C++ lifetime replaces the seed's explicit teardown. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
@@ -3228,33 +3210,14 @@ static inline void editor_message(char *label) {
 int Console::editor_who(int default_faction, int first_faction) {
     Popup popup;
     PopupStylePreset = 6;
-    popup.start(PopupStartCaption, editor_who_title(), -1, 0, 0x40);
-    popup_faction_items(popup, first_faction);
-    if (default_faction >= 0) {
-        popup.set_value(default_faction);
-    }
-    const int selected = popup.exec(0, 0);
-    PopupStylePreset = 0;
-    return selected;
-}
-
-
-// stand-in: the image inlines editor_who into custom_my_faction and
-// editor_diplomacy, where its five-argument start stays out of line (the
-// member pointer forces that call) and its faction loop is expanded.
-static inline int editor_who_inline(int default_faction, int first_faction) {
-    Popup popup;
-    PopupStylePreset = 6;
-    int (Popup::*const start5)(char *, const char *, int, char *, int) = &Popup::start;
-    (popup.*start5)(PopupStartCaption, editor_who_title(), -1, 0, 0x40);
+    popup.start("EDITORWHO", 0x40);
     for (int faction = first_faction; faction < MaxPlayerNum; ++faction) {
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        popup.dialogs().item(Players[faction].noun_faction, faction);
+        popup.item(get_noun(faction), faction);
     }
     if (default_faction >= 0) {
         popup.set_value(default_faction);
     }
-    const int selected = popup.exec(0, 0);
+    const int selected = popup.exec();
     PopupStylePreset = 0;
     return selected;
 }
@@ -4043,9 +4006,7 @@ Purpose: Open the diplomacy editor. A modal list popup asks which faction to
 */
 void Console::editor_diplomacy() {
     DipEdit edit;
-    // The image inlines editor_who here: its nested start is the out-of-line
-    // five-argument form and the default faction is a spilled parameter.
-    const int result = editor_who_inline(ConsoleGlobal.faction_id_, 1);
+    const int result = editor_who(ConsoleGlobal.faction_id_, 1);
     if (result < 0) {
         return;
     }
@@ -4496,21 +4457,19 @@ Purpose: Customise one faction's leader and faction names: pick the faction on
 // callers   2   call targets   20
 // calls     0x004048A0 0x00404900 0x00406380 0x004064D0 0x00406880 0x00406C00 0x00406E60 0x0043EF70 0x00532E00 0x005D4DD0 0x00602600 0x00605370 0x00607040 0x00607DA0 0x00611F80 0x00612A70 0x006169A0 0x00645460 0x00645550 0x0064FDF0
 */
-// WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
-// argument folds it away. It spends the budget the image spends before this
-// function's Popup teardown (found by recover permute --probe-sweep); the
-// original's spend is not identified. With the per-arm strcpy below, 21 to 25
-// tests give the image (2026-11-22; 20 was tuned for the ternary form).
-static inline int custom_my_faction_budget_probe(int x);
+// The seven fields of the names box. The teardown of the box needs the inline
+// budget that one level more per field takes. The name is ours.
+static inline int popup_edit(Popup &popup, char *label, char *text, int limit) {
+    return popup.dialogs().edit(label, text, limit);
+}
+
 void Console::custom_my_faction() {
-    custom_my_faction_budget_probe(2);  // WORKAROUND(inline): see custom_my_faction_budget_probe
     Popup popup;
     char name_buf[0x100];
     int faction_idx;
 
-    const unsigned char state = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
-    if ((state & 0x40) != 0 && (state & 0x80) != 0) {
-        faction_idx = editor_who_inline(ConsoleGlobal.faction_id_, 1);
+    if ((GameDataStateStorage.fields_.game_state_ & 0x40) && (GameDataStateStorage.fields_.game_state_ & 0x80)) {
+        faction_idx = editor_who(ConsoleGlobal.faction_id_, 1);
         if (faction_idx < 0) {
             return;
         }
@@ -4521,19 +4480,19 @@ void Console::custom_my_faction() {
     // The question's wording follows the leader's current gender; one strcpy
     // per arm, as the Mac build calls it (VC6 merges the tails).
     if (Players[faction_idx].is_leader_female) {
-        strcpy(name_buf, StringTable.get(Labels.strings_ptr[0x2E3]));
+        strcpy(name_buf, label_text(0x2E3));
     } else {
-        strcpy(name_buf, StringTable.get(Labels.strings_ptr[0x2E2]));
+        strcpy(name_buf, label_text(0x2E2));
     }
 
-    popup.start(PopupStartCaption, "CUSTOMNAMES", -1, nullptr, 0x44);
-    popup.dialogs().edit(label_text(0x2B8 / 4), Players[faction_idx].name_leader, 0x17);
-    popup.dialogs().edit(label_text(0x2BC / 4), Players[faction_idx].formal_name_faction, 0x27);
-    popup.dialogs().edit(label_text(0x2C0 / 4), Players[faction_idx].noun_faction, 0x17);
-    popup.dialogs().edit(label_text(0x2C4 / 4), Players[faction_idx].adj_name_faction, 0x17);
-    popup.dialogs().edit(label_text(0x78C / 4), Players[faction_idx].title_leader, 0x17);
-    popup.dialogs().edit(label_text(0x790 / 4), Players[faction_idx].adj_leader, 0x17);
-    popup.dialogs().edit(label_text(0x794 / 4), name_buf, 0x17);
+    popup.start("CUSTOMNAMES", 0x44);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2B8 / 4]), Players[faction_idx].name_leader, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2BC / 4]), Players[faction_idx].formal_name_faction, 0x27);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2C0 / 4]), Players[faction_idx].noun_faction, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x2C4 / 4]), Players[faction_idx].adj_name_faction, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x78C / 4]), Players[faction_idx].title_leader, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x790 / 4]), Players[faction_idx].adj_leader, 0x17);
+    popup_edit(popup, StringTable.get(Labels.strings_ptr[0x794 / 4]), name_buf, 0x17);
 
     if (popup.exec() < 0) {
         return;
@@ -4839,7 +4798,7 @@ void Console::editor_kill_veh(int veh_id) {
 }
 
 // WORKAROUND(inline): cursor-coordinate accessors spending /Ob2 budget. With
-// editor_who_inline, eight expansions (any of the first nine argument pairs;
+// editor_who expanded, eight expansions (any of the first nine argument pairs;
 // position only moves register ties) give the image's 29-state EH map and its
 // out-of-line five-argument start; zero gives 34 states, all 24 give 24. The
 // original spent this budget on something not yet identified. Of the 210
@@ -4879,8 +4838,7 @@ again:
             goto again;
         case 2:
         {
-            // The image's editor_who copy calls start 0x0043EF70 out of line.
-            const int chosen = editor_who_inline(ScenarioVehicleFaction, 0);
+            const int chosen = editor_who(ScenarioVehicleFaction, 0);
             if (chosen >= 0) ScenarioVehicleFaction = chosen;
             goto again;
         }
@@ -6358,12 +6316,12 @@ int Console::edit_lock() {
 void Console::editor_lock2() {
     if (GameDataStateStorage.fields_.game_state_ & STATE_EDITOR_ONLY_MODE) {
         GameDataStateStorage.fields_.game_state_ &= ~STATE_EDITOR_ONLY_MODE;
-        editor_message("PROTECTOFF");
+        veh_battle_msg("PROTECTOFF", nullptr);
         MainInterfaceGlobal.draw_edit_pane();
         return;
     }
     GameDataStateStorage.fields_.game_state_ |= STATE_EDITOR_ONLY_MODE;
-    editor_message("PROTECTON");
+    veh_battle_msg("PROTECTON", nullptr);
     if (ConsoleGlobal.cursor_active_ != 0) {
         set_view(1);
     }
@@ -6511,32 +6469,3 @@ Purpose: Step the receiver back to the subobject ??_GDipEdit@@UAEPAXI@Z
 Return Value: the forwarded call's
 Status: Complete
 */
-
-
-static inline int custom_my_faction_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
-    if (x == 16) x = 49;
-    if (x == 17) x = 52;
-    if (x == 18) x = 55;
-    if (x == 19) x = 58;
-    if (x == 20) x = 61;
-    if (x == 21) x = 64;
-    if (x == 22) x = 67;
-    return x;
-}
-
