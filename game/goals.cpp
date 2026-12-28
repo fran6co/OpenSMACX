@@ -553,9 +553,7 @@ void __cdecl monolith(int veh_id) {
             SoundFX.play(0x22);
             clear();
             says("MONOLITH");
-            char decimal[0x50];
-            itoa(value != 0, decimal, 10);
-            says(decimal);
+            say_num(value != 0);
             if (GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
                 veh_battle_msg(StringTemp, "monolith_sm.pcx");
             } else {

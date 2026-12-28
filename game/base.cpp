@@ -659,8 +659,7 @@ void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final, BOOL is_se
     says(name_out, get_noun(faction_id));
     strcat_space(name_out);
     char digits[80];
-    itoa(++offset, digits, 10);
-    says(name_out, digits);
+    say_num(name_out, ++offset);
     if (text_open(Players[faction_id].filename, "BASES")) {
         return;
     }

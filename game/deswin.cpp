@@ -1383,8 +1383,7 @@ void DesignWin::draw_chassis(int redraw) {
     says(table_text(Triad[Chassis[protoChassisType_].triad]));
     space();
     char number[80];
-    itoa(Chassis[protoChassisType_].speed, number, 10);
-    says(number);
+    say_num(Chassis[protoChassisType_].speed);
     Buffer::write_cent_l(StringTemp, &area);
 }
 
@@ -1470,8 +1469,7 @@ void DesignWin::draw_weapon(int redraw) {
     if (mode >= 3) {
         say_label(0x200 / 4);
         space();
-        itoa(Weapon[protoWeaponType_].cost, number, 10);
-        says(number);
+        say_num(Weapon[protoWeaponType_].cost);
     } else {
         say_label(0x204 / 4);
         space();
@@ -1480,8 +1478,7 @@ void DesignWin::draw_weapon(int redraw) {
         } else if (Weapon[protoWeaponType_].offense_rating >= 0x63) {
             says("*");
         } else {
-            itoa(Weapon[protoWeaponType_].offense_rating, number, 10);
-            says(number);
+            say_num(Weapon[protoWeaponType_].offense_rating);
         }
     }
     Buffer::write_cent_l(StringTemp, &area);
@@ -1612,9 +1609,7 @@ void DesignWin::draw_reactor(int redraw) {
     clear();
     say_label(0x1E4 / 4);
     space();
-    char number[80];
-    itoa(protoReactorType_, number, 10);
-    says(number);
+    say_num(protoReactorType_);
     Buffer::write_cent_l(StringTemp, &area);
 }
 

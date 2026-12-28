@@ -4538,7 +4538,6 @@ int __cdecl propose_treaty(int actor, int other)
     int mode_allows_offer = 0;
     int offer_made = 0;
     int offer_taken = 0;
-    char number[80];
     if ((!partner_threat && DiploFriction > bias * 2 + 10
             && PlayersData[actor].tech_commerce_bonus >= PlayersData[other].tech_commerce_bonus)
         || DiploFriction > 15 || has_treaty(other, actor, 0x20)
@@ -4572,8 +4571,7 @@ int __cdecl propose_treaty(int actor, int other)
             clear();
             says("GIMMETECH");
             int pick = random(0, 2);
-            itoa(pick, number, 10);
-            says(number);
+            say_num(pick);
             response = X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             if (response <= 1) {
                 break;
@@ -4602,8 +4600,7 @@ int __cdecl propose_treaty(int actor, int other)
         clear();
         says("GIMMEENERGY");
         int pick = random(0, 2);
-        itoa(pick, number, 10);
-        says(number);
+        say_num(pick);
         if (!X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait)) {
             accepted = 0;
         } else {
@@ -5134,9 +5131,7 @@ void __cdecl make_gift(int giver, int receiver) {
         do {
             offered_energy = offered_energy / 2 / 25 * 25;
             clear();
-            char amount_text[80];
-            itoa(offered_energy, amount_text, 10);
-            says(amount_text);
+            say_num(offered_energy);
             popup.item(StringTemp, offered_energy);
         } while (offered_energy != 0);
 
@@ -5522,7 +5517,6 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     }
     PlayersData[other_faction_id].diplo_patience[faction_id] = (char)mood;
     tech_analysis(faction_id, other_faction_id);
-    char number[80];
     if (DiploCanBetray) {
         PlayersData[faction_id].diplo_spoke[other_faction_id] = GameDataStateStorage.fields_.turn_current_num_;
         net_treaty_on(other_faction_id, faction_id, 0x10, 1);
@@ -5532,8 +5526,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         clear();
         says("PROVOKED");
         int pick = random(0, 2);
-        itoa(pick, number, 10);
-        says(number);
+        say_num(pick);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return;
     }
@@ -5713,8 +5706,7 @@ truce:
         clear();
         says("PROVOKED");
         int pick = random(0, 2);
-        itoa(pick, number, 10);
-        says(number);
+        say_num(pick);
         say_leader(0, 1, faction_id);
         parse_says(2, get_noun_phrase(faction_id, 8), -1, -1);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);

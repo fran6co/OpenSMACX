@@ -201,7 +201,7 @@ void __cdecl say_tech(LPSTR output, int tech_id, BOOL category_lvl) {
             paren_off(output);
         }
     } else {
-        strcat(output, VehPrototypes[tech_id - 97].veh_name);
+        says(output, VehPrototypes[tech_id - 97].veh_name);
         strcat_space(output);
         says(output, label_get(185)); // 'Prototype'
     }

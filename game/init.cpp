@@ -3943,7 +3943,7 @@ int __cdecl top_menu(int mode) {
                 parse_says(1, get_title(ConsoleGlobal.faction_id_), -1, -1);
                 parse_says(2, get_name(ConsoleGlobal.faction_id_), -1, -1);
                 parse_says(3, get_noun(ConsoleGlobal.faction_id_), -1, -1);
-                StringTemp[0] = '\0';
+                clear();
                 say_label(0);
                 space();
                 say_year(StringTemp);

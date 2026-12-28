@@ -4574,7 +4574,6 @@ void __cdecl load_icons() {
 void __cdecl load_misc() {
     int index;
     char number[80];
-    char second_number[80];
 
     for (index = 0; index < 89; ++index) {
         clear();
@@ -4582,8 +4581,7 @@ void __cdecl load_misc() {
         if (index < 10) {
             says("0");
         }
-        itoa(index, number, 10);
-        says(number);
+        say_num(index);
         WorldTechnologySymbols[index].init(StringTemp, 0, 0);
         WorldTechnologySymbols[index].iWidth_ = 0xD7;
         WorldTechnologySymbols[index].iHeight_ = 0xD7;
@@ -4600,11 +4598,9 @@ void __cdecl load_misc() {
             says("0");
         }
         if (index > 64) {
-            itoa(index - 0x1F, number, 10);
-            says(number);
+            say_num(index - 0x1F);
         } else {
-            itoa(index, second_number, 10);
-            says(second_number);
+            say_num(index);
         }
         FacilityTerGraphics[index].init(StringTemp, 0, 0);
         FacilityTerGraphics[index].iWidth_ = 0xD7;
@@ -4617,8 +4613,7 @@ void __cdecl load_misc() {
         if (index < 10) {
             says("0");
         }
-        itoa(index, second_number, 10);
-        says(second_number);
+        say_num(index);
         SecretProjMapShapes[index].init(StringTemp, 0, 0);
         SecretProjMapShapes[index].iWidth_ = 0xD7;
         SecretProjMapShapes[index].iHeight_ = 0xD7;

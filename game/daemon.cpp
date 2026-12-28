@@ -1052,7 +1052,7 @@ int NetDaemon::send_files() {
                         found_file.nFileSizeLow;
                     NetDaemonNet.file_index_records_[file_count].checksum =
                         checksum_file(found_file.cFileName);
-                    NetDaemonNet.file_index_records_[file_count].filename[0] = '\0';
+                    clear(NetDaemonNet.file_index_records_[file_count].filename);
                     char *const filename = NetDaemonNet.file_index_records_[file_count].filename;
                     says(filename, found_file.cFileName);
                     send_message(reinterpret_cast<char *>(
