@@ -78,7 +78,7 @@ int UnusedLookupFlag = 0;
 void __cdecl say_reactor(char *text, int reactor_id, int with_detail) {
     Strings *strings = &StringTable;
     LPSTR name = Reactor[reactor_id].name;
-    strcat(text, strings->get(name));
+    says(text, strings->get(name));
     if (with_detail != 0) {
         strcat_space(text);
         paren_on(text);
@@ -99,26 +99,26 @@ void __cdecl say_weapon(char *text, int weapon_id, int with_detail) {
     char *output = text;
     Strings *strings = &StringTable;
     LPSTR name = Weapon[weapon_id].name;
-    strcat(output, strings->get(name));
+    says(output, strings->get(name));
     if (with_detail != 0) {
         strcat_space(output);
         paren_on(output);
         if (Weapon[weapon_id].offense_rating != 0) {
             LPSTR label = Labels.strings_ptr[0x204 / 4];
-            strcat(output, strings->get(label));
+            says(output, strings->get(label));
             strcat_colon(output);
             if (Weapon[weapon_id].offense_rating < 0) {
                 label = Labels.strings_ptr[0x310 / 4];
-                strcat(output, strings->get(label));
+                says(output, strings->get(label));
             } else {
                 say_num(output, Weapon[weapon_id].offense_rating);
             }
             for (int i = 0; i < Weapon[weapon_id].mode; ++i) {
-                strcat(output, SayWeaponModeStarText);
+                says(output, SayWeaponModeStarText);
             }
         } else {
             LPSTR label = Labels.strings_ptr[0x284 / 4];
-            strcat(output, strings->get(label));
+            says(output, strings->get(label));
         }
         paren_off(output);
     }
@@ -132,7 +132,7 @@ void __cdecl say_armor(char *text, int armor_id, int with_detail) {
     char *output = text;
     Strings *strings = &StringTable;
     LPSTR name = Armor[armor_id].name;
-    strcat(output, strings->get(name));
+    says(output, strings->get(name));
     if (with_detail != 0) {
         strcat_space(output);
         paren_on(output);
@@ -142,12 +142,12 @@ void __cdecl say_armor(char *text, int armor_id, int with_detail) {
         strcat_colon(output);
         if (Armor[armor_id].defense_rating < 0) {
             LPSTR negative_label = Labels.strings_ptr[0x310 / 4];
-            strcat(output, strings->get(negative_label));
+            says(output, strings->get(negative_label));
         } else {
             say_num(output, Armor[armor_id].defense_rating);
         }
         for (int i = 0; i < Armor[armor_id].mode; ++i) {
-            strcat(output, SayArmorModeStarText);
+            says(output, SayArmorModeStarText);
         }
         paren_off(output);
     }
@@ -160,7 +160,7 @@ void __cdecl say_armor(char *text, int armor_id, int with_detail) {
 void __cdecl say_chassis(char *text, int chassis_id, int with_detail) {
     Strings *strings = &StringTable;
     LPSTR name = Chassis[chassis_id].offsv_1_name;
-    strcat(text, strings->get(name));
+    says(text, strings->get(name));
     if (with_detail != 0) {
         strcat_space(text);
         paren_on(text);
@@ -182,7 +182,7 @@ void __cdecl say_chassis(char *text, int chassis_id, int with_detail) {
         default:
             goto close_detail;
         }
-        strcat(text, StringTable.get(triad_label));
+        says(text, StringTable.get(triad_label));
 close_detail:
         paren_off(text);
     }
@@ -222,7 +222,7 @@ Status: Measured BYTE_EXACT here in place (wave 8 record-then-retire); the
 void __cdecl say_facility(char *text, int facility_id, int with_cost) {
     Strings *strings = &StringTable;
     LPSTR name = Facility[facility_id].name;
-    strcat(text, strings->get(name));
+    says(text, strings->get(name));
     if (with_cost != 0) {
         strcat_space(text);
         paren_on(text);
@@ -275,7 +275,7 @@ Status: Complete
 void __cdecl say_project(char *output, int project_id, int with_cost) {
     Strings &string_table = StringTable;
     LPSTR project_name = Facility[FacilitySPStart + project_id].name;
-    strcat(output, string_table.get(project_name));
+    says(output, string_table.get(project_name));
     if (with_cost != 0) {
         strcat_space(output);
         paren_on(output);
@@ -308,7 +308,7 @@ Status: Measured BYTE_EXACT here in place (wave 8 record-then-retire); the
 void __cdecl say_society(char *text, int society_id, int with_model) {
     Strings *strings = &StringTable;
     LPSTR type = SocialCategories[society_id].type;
-    strcat(text, strings->get(type));
+    says(text, strings->get(type));
     if (with_model != 0) {
         strcat_space(text);
         paren_on(text);
@@ -340,7 +340,7 @@ Status: Measured BYTE_EXACT here in place (wave 8 record-then-retire); the
         for the 7-int scale and loads StringTable after it.
 */
 void __cdecl say_ability(char *text, int ability_id, int with_detail) {
-    strcat(text, table_text(Ability[ability_id].name));
+    says(text, table_text(Ability[ability_id].name));
     if (with_detail != 0) {
         strcat_space(text);
         paren_on(text);
@@ -378,7 +378,7 @@ void __cdecl say_techs(char *text, int tech_id, int with_detail) {
 // calls     0x006169A0 0x00645470
 // PRESERVED UNIT - measured MISMATCH.
 void __cdecl say_vehicles(char *text, int chassis_id, int with_height) {
-    strcat(text, VehPrototypes[chassis_id].veh_name);
+    says(text, VehPrototypes[chassis_id].veh_name);
     if (with_height != 0) {
         strcat_space(text);
         paren_on(text);

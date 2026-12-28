@@ -875,7 +875,7 @@ void Console::hold(int veh_id, int waypoint_y) {
     TutWinBaseWindow.check_veh(veh_id);
     ::draw_tile(x_coord, y_coord, 1);
 
-    if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT) {
+    if (go_to_plan(veh_id) != PLAN_ALIEN_ARTIFACT) {
         return;
     }
     // Base-owner test laid out as the image has it (not base_who's shape).
@@ -1080,7 +1080,7 @@ void Console::disband(int x_coord, int y_coord) {
     auto_undo();
     const int base = base_at(x_coord, y_coord);
     if (base < 0) return;
-    parse_says(0, Bases[base].name_string, -1, -1);
+    parse_base_name(0, base);
     if (Players[Bases[base].faction_id_current].rule_flags & 0x80) {
         if (!popp("DISBAND", "al_col_sm.pcx", NULL)) return;
     } else {
@@ -2711,7 +2711,7 @@ void Console::use_ability(int vehicle_id) {
 // ORIGINAL: 0x004D8A70 ?automate@Console@@QAEXHH@Z 0x004D8A70-0x004D8CC9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8a70.cpp"], "reason": "Seed 004d8a70 identifies the automation order and extent; typed Veh, prototype, chassis, terrain and NetDaemon owners match its accessed records."}
 void Console::automate(int veh_id, int order) {
-    if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9) {
+    if (go_to_plan(veh_id) == 9) {
         if ((order == 2 || order == 1) &&
             (get_triad(veh_id) != TRIAD_LAND ||
              (MapTiles[(Vehs[veh_id].x >> 1) + Vehs[veh_id].y * MapLongitude].climate & ~0x1F) < 0x60)) {
@@ -2901,7 +2901,7 @@ void Console::convoy(int veh_id) {
                 : Resource[resource].name_plural;
             parse_say(resource, name, -1, -1);
         }
-        parse_says(3, Bases[home_base_id].name_string, -1, -1);
+        parse_base_name(3, home_base_id);
         const int choice = x_pop_short("SUPPLYEXTRACT", 0x40, 0);
         if (choice >= 0) {
             Vehs[veh_id].order = 3;
@@ -5093,7 +5093,7 @@ again:
                 continue;
             }
             ::clear();
-            say_tech(StringTemp, tech_id, 0);
+            say_tech(tech_id, 0);
             says("|");
             append_editor_tech_status(tech_id);
             popup.dialogs().item(StringTemp, tech_id);

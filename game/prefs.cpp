@@ -228,7 +228,7 @@ int __cdecl prefs_get(LPCSTR key_name, int default_value, BOOL use_default) {
     char number[80];
     clear();
     itoa(default_value, number, 10);
-    strcat(StringTemp, number);
+    says(number);
     if (use_default) {
         strcpy(TextBufferGetPtr, StringTemp);
     } else {

@@ -632,7 +632,7 @@ void FX::init() {
     effects_[75].init("fx\\missile", 0xC0);
     WaveOutput.add_to_group(1, &effects_[75]);
     effects_[4].init("wpn laser2.wav", 0xC0);
-    effects_[4].set_pitch(1100);
+    set_pitch(4, 1100);
     WaveOutput.add_to_group(1, &effects_[4]);
     effects_[73].init("wpn particle.wav", 0xC0);
     WaveOutput.add_to_group(1, &effects_[73]);
@@ -836,7 +836,7 @@ void FX::play(int effect, int, int) {
             if (playing) {
                 effects_[0].set_pitch(effects_[0].pitch_ + 100);
             } else {
-                effects_[0].set_pitch(0);
+                set_pitch(0, 0);
             }
         }
     }
@@ -871,7 +871,7 @@ void FX::play(int effect) {
             if (playing) {
                 effects_[0].set_pitch(effects_[0].pitch_ + 100);
             } else {
-                effects_[0].set_pitch(0);
+                set_pitch(0, 0);
             }
         }
     }
@@ -942,7 +942,7 @@ Purpose: Adjust the active engine effect's pitch if one is selected.
 */
 void FX::engine_pitch(int pitch) {
     if (engine_effect_index_ >= 0) {
-        effects_[engine_effect_index_].set_pitch(pitch);
+        set_pitch(engine_effect_index_, pitch);
     }
 }
 

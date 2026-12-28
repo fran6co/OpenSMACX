@@ -328,7 +328,7 @@ Status: Complete
 */
 void __cdecl say_offense(LPSTR stat, int proto_id) {
     if (has_abil(proto_id, ABL_AIR_SUPERIORITY)) {
-        strcat(stat, "<");
+        says(stat, "<");
     }
     if (can_arty(proto_id, true)) {
         paren_on(stat);
@@ -336,29 +336,29 @@ void __cdecl say_offense(LPSTR stat, int proto_id) {
     int off_rating = offense_proto(proto_id, -1, 0);
     say_num(stat, off_rating);
     if (has_abil(proto_id, ABL_DROP_POD)) {
-        strcat(stat, "^");
+        says(stat, "^");
     }
     if (has_abil(proto_id, ABL_AMPHIBIOUS)) {
-        strcat(stat, "~");
+        says(stat, "~");
     }
     if (has_abil(proto_id, ABL_NERVE_GAS)) {
-        strcat(stat, "x");
+        says(stat, "x");
     }
     if (has_abil(proto_id, ABL_EMPATHIC)) {
-        strcat(stat, "e");
+        says(stat, "e");
     }
     if (has_abil(proto_id, ABL_BLINK_DISPLACER)) {
-        strcat(stat, "!");
+        says(stat, "!");
     }
     if (can_arty(proto_id, true)) {
         paren_off(stat);
     }
     if (has_abil(proto_id, ABL_AIR_SUPERIORITY)) {
-        strcat(stat, ">");
+        says(stat, ">");
     }
     unsigned char weapon_id = VehPrototypes[proto_id].weapon_id;
     if (weapon_id == WPN_RESONANCE_LASER || weapon_id == WPN_RESONANCE_BOLT) {
-        strcat(stat, "r");
+        says(stat, "r");
     }
 }
 /*
@@ -378,31 +378,31 @@ Status: Complete
 void __cdecl say_defense(LPSTR stat, int proto_id) {
     if (has_abil(proto_id, ABL_AAA)) {
 // RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG64321 0x0057D6D0
-        strcat(stat, "<");
+        says(stat, "<");
     }
     int def_rating = armor_proto(proto_id, -1, 0);
     say_num(stat, def_rating);
     if (has_abil(proto_id, ABL_COMM_JAMMER)) {
 // RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG64324 0x0057D6D0
-        strcat(stat, "+");
+        says(stat, "+");
     }
     if (has_abil(proto_id, ABL_TRANCE)) {
 // RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG64326 0x0057D6D0
-        strcat(stat, "t");
+        says(stat, "t");
     }
     if (has_abil(proto_id, ABL_AAA)) {
 // RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG64328 0x0057D6D0
-        strcat(stat, ">");
+        says(stat, ">");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_PULSE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_PULSE_8_ARMOR) {
 // RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG64331 0x0057D6D0
-        strcat(stat, "p");
+        says(stat, "p");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_RESONANCE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_RESONANCE_8_ARMOR) {
 // RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG64334 0x0057D6D0
-        strcat(stat, "r");
+        says(stat, "r");
     }
 }
 /*
@@ -434,28 +434,28 @@ void __cdecl say_stats_3(LPSTR stat, int proto_id) {
     signed char off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
 // RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG64341 0x0057D7D0
-        strcat(stat, "?"); // PSI
+        says(stat, "?"); // PSI
     } else if (off_rating >= 99) {
 // RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG64344 0x0057D7D0
-        strcat(stat, "*");
+        says(stat, "*");
     } else {
         say_offense(stat, proto_id);
     }
 // RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG64346 0x0057D7D0
-    strcat(stat, "-");
+    says(stat, "-");
     if (get_proto_defense_rating(proto_id) < 0) {
 // RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG64348 0x0057D7D0
-        strcat(stat, "?");
+        says(stat, "?");
     } else {
         say_defense(stat, proto_id);
     }
 // RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG64350 0x0057D7D0
-    strcat(stat, "-");
+    says(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
     say_num(stat, speed);
     if (VehPrototypes[proto_id].reactor_id > RECT_FISSION) {
 // RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG64353 0x0057D7D0
-        strcat(stat, "*");
+        says(stat, "*");
         say_num(stat, VehPrototypes[proto_id].reactor_id);
     }
 }
@@ -484,31 +484,31 @@ Status: Complete
 void __cdecl say_stats_2(LPSTR stat, int proto_id) {
     signed char off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
-        strcat(stat, label_get(196)); // 'Psi'
+        says(stat, label_get(196)); // 'Psi'
     } else if (off_rating >= 99) {
-        strcat(stat, "*");
+        says(stat, "*");
     } else {
         say_offense(stat, proto_id);
     }
-    strcat(stat, "-");
+    says(stat, "-");
     if (get_proto_defense_rating(proto_id) < 0) {
-        strcat(stat, label_get(196)); // 'Psi'
+        says(stat, label_get(196)); // 'Psi'
     } else {
         say_defense(stat, proto_id);
     }
-    strcat(stat, "-");
+    says(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
     say_num(stat, speed);
     if (get_proto_triad(proto_id) == TRIAD_SEA) {
         strcat_space(stat);
-        strcat(stat, label_get(163)); // 'Sea'
+        says(stat, label_get(163)); // 'Sea'
     }
     if (get_proto_triad(proto_id) == TRIAD_AIR) {
         strcat_space(stat);
-        strcat(stat, label_get(162)); // 'Air'
+        says(stat, label_get(162)); // 'Air'
     }
     if (VehPrototypes[proto_id].reactor_id > 1) {
-        strcat(stat, "*");
+        says(stat, "*");
         say_num(stat, VehPrototypes[proto_id].reactor_id);
     }
 }
@@ -551,31 +551,31 @@ Status: Complete
 void __cdecl say_stats(LPSTR stat, int proto_id, LPSTR custom_spacer) {
     if (VehPrototypes[proto_id].plan == PLAN_RECONNAISANCE && get_proto_triad(proto_id) == TRIAD_LAND && get_proto_offense_rating(proto_id) == 1 && get_proto_defense_rating(proto_id) == 1
         && !VehPrototypes[proto_id].ability_flags) {
-        strcat(stat, table_text(PlansFullName[3]));
+        says(stat, table_text(PlansFullName[3]));
         strcat_comma(stat);
     } else if (Weapon[VehPrototypes[proto_id].weapon_id].mode < 3) { // Projectile, energy, missile
         if (VehPrototypes[proto_id].plan != PLAN_DEFENSIVE || (get_proto_offense_rating(proto_id) >= 0 && get_proto_offense_rating(proto_id) <= get_proto_defense_rating(proto_id))) {
-            strcat(stat, table_text(PlansShortName[VehPrototypes[proto_id].plan]));
+            says(stat, table_text(PlansShortName[VehPrototypes[proto_id].plan]));
         } else {
-            strcat(stat, table_text(Labels.strings_ptr[312]));
+            says(stat, table_text(Labels.strings_ptr[312]));
         }
         strcat_comma(stat);
     }
     if (get_proto_offense_rating(proto_id) < 0) {
-        strcat(stat, label_get(196)); // 'Psi'
+        says(stat, label_get(196)); // 'Psi'
         goto append_spacer;
     } else if (Weapon[VehPrototypes[proto_id].weapon_id].mode < 3) {
         say_offense(stat, proto_id);
 append_spacer:
         if (custom_spacer) {
-            strcat(stat, custom_spacer);
+            says(stat, custom_spacer);
         } else {
-            strcat(stat, "/");
+            says(stat, "/");
         }
     } else {
         if (get_proto_defense_rating(proto_id) == 1 && !VehPrototypes[proto_id].ability_flags && (Chassis[VehPrototypes[proto_id].chassis_id].speed == 1
             || (Weapon[VehPrototypes[proto_id].weapon_id].mode == WPN_MODE_TRANSPORT && VehPrototypes[proto_id].chassis_id == CHSI_FOIL))) {
-            strcat(stat, table_text(PlansFullName[Weapon[VehPrototypes[proto_id].weapon_id].mode]));
+            says(stat, table_text(PlansFullName[Weapon[VehPrototypes[proto_id].weapon_id].mode]));
             if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
                 paren_on(stat);
                 say_num(stat, VehPrototypes[proto_id].carry_capacity);
@@ -587,7 +587,7 @@ append_spacer:
             goto append_triad;
         }
         {
-            strcat(stat, table_text(PlansShortName[Weapon[VehPrototypes[proto_id].weapon_id].mode]));
+            says(stat, table_text(PlansShortName[Weapon[VehPrototypes[proto_id].weapon_id].mode]));
         }
         if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
             paren_on(stat);
@@ -597,14 +597,14 @@ append_spacer:
         strcat_comma(stat);
     }
     if (get_proto_defense_rating(proto_id) < 0) {
-        strcat(stat, label_get(196)); // 'Psi'
+        says(stat, label_get(196)); // 'Psi'
     } else {
         say_defense(stat, proto_id);
     }
     if (custom_spacer) {
-        strcat(stat, custom_spacer);
+        says(stat, custom_spacer);
     } else {
-        strcat(stat, "/");
+        says(stat, "/");
     }
     {
         int speed = speed_proto(proto_id) / Rules.move_rate_roads;
@@ -613,16 +613,16 @@ append_spacer:
 append_triad:
     if (get_proto_triad(proto_id) == TRIAD_SEA) {
         strcat_space(stat);
-        strcat(stat, label_get(163)); // 'Sea'
+        says(stat, label_get(163)); // 'Sea'
     }
     if (get_proto_triad(proto_id) == TRIAD_AIR) {
         strcat_space(stat);
-        strcat(stat, label_get(162)); // 'Air'
+        says(stat, label_get(162)); // 'Air'
     }
     if (VehPrototypes[proto_id].reactor_id > 1) {
         strcat_space(stat);
         paren_on(stat);
-        strcat(stat, "*");
+        says(stat, "*");
         say_num(stat, VehPrototypes[proto_id].reactor_id);
         paren_off(stat);
     }

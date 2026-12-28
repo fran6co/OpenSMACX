@@ -383,7 +383,7 @@ int Spot::check(int x, int y, int *spot_pos, int *spot_type, RECT *spot_rect) {
                 *spot_type = spots_[i].type;
             }
             if (spot_rect) {
-                *spot_rect = spots_[i].rect;
+                get_rect_at(i, spot_rect);
             }
             return i;
         }
@@ -417,7 +417,7 @@ int Spot::get_rect(int position, int type, RECT *spot_rect) {
     for (int i = offset; i >= 0; i--) {
         if (spots_[i].position == position && spots_[i].type == type) {
             if (spot_rect) {
-                *spot_rect = spots_[i].rect;
+                get_rect_at(i, spot_rect);
             }
             return i;
         }

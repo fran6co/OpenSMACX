@@ -1281,16 +1281,16 @@ void __cdecl call_council(int faction_id) {
             break;
         }
 
-        StringTemp[0] = 0;
+        clear();
         // Both texts go through the table_text inline: the offset becomes its
         // parameter, an allocator candidate (eax), instead of a regasg
         // round-robin temporary. Written at the call, the two loads are two
         // more round-robin temporaries (eax, ecx), which put the description
         // in ecx and rotate the is_human and Players-row registers at
         // 0x0052D1BF..0x0052D1E7.
-        strcat(StringTemp, table_text(Proposal[proposal].name));
-        strcat(StringTemp, "|");
-        strcat(StringTemp, table_text(Proposal[proposal].description));
+        says(table_text(Proposal[proposal].name));
+        says("|");
+        says(table_text(Proposal[proposal].description));
         popup.dialogs().item(StringTemp, proposal);
         rendered_count++;
         if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {

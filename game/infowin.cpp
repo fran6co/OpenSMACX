@@ -187,7 +187,7 @@ void InfoWin::setup_text() {
         x = pane_rects_[i].left + 5;
         y = pane_rects_[i].top + 5;
         for (j = 0; j < 12; j++) {
-            row_text_[i][j][0] = 0;
+            clear(row_text_[i][j]);
             row_x_[i][j] = x;
             row_y_[i][j] = y;
             y += row_pitch;
@@ -207,32 +207,32 @@ void InfoWin::setup_text() {
 
         switch (pane_states_[pane] % 8) {
         case 0:
-            text[0] = 0;
+            clear(text);
             line_height = 0;
-            strcat(text, label_get(0));
+            says(text, label_get(0));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_year(text);
-            strcat(text, "}");
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
             energy_compute(faction, 0);
             if (PlayersData[faction].tech_id_researching >= 0
                 && (GameDataStateStorage.fields_.game_state_ & 0x80
                     || !(GameDataStateStorage.fields_.game_rules_ & 0x200))) {
-                text[0] = 0;
-                strcat(text, label_get(0x6A));
+                clear(text);
+                says(text, label_get(0x6A));
                 strcat_colon(text);
-                strcat(text, "{");
+                says(text, "{");
                 strcat(text, table_text(
                     Technology[PlayersData[faction].tech_id_researching].name));
-                strcat(text, "}");
+                says(text, "}");
                 strcpy(row_text_[pane][k++], text);
             }
             k = 2;
-            text[0] = 0;
-            strcat(text, table_text(Energy[0].abbrev));
+            clear(text);
+            says(text, table_text(Energy[0].abbrev));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_num(text, (10 - PlayersData[faction].se_alloc_psych
                                          - PlayersData[faction].se_alloc_labs) * 10);
             strcat_percent(text);
@@ -240,26 +240,26 @@ void InfoWin::setup_text() {
             strcat_space(text);
             paren_on(text);
             if (NetIncomeGlobal >= 0) {
-                strcat(text, "+");
+                says(text, "+");
             }
             say_num(text, NetIncomeGlobal);
-            strcat(text, "/");
-            strcat(text, label_get(0x30));
+            says(text, "/");
+            says(text, label_get(0x30));
             paren_off(text);
-            strcat(text, "}");
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, table_text(Energy[1].abbrev));
+            clear(text);
+            says(text, table_text(Energy[1].abbrev));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_num(text, PlayersData[faction].se_alloc_psych * 10);
             strcat_percent(text);
-            strcat(text, "}");
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, table_text(Energy[2].abbrev));
+            clear(text);
+            says(text, table_text(Energy[2].abbrev));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_num(text, PlayersData[faction].se_alloc_labs * 10);
             strcat_percent(text);
             if (TurnsToNextTech < 9000) {
@@ -268,83 +268,83 @@ void InfoWin::setup_text() {
                 paren_on(text);
                 say_num(text, TurnsToNextTech);
                 strcat_space(text);
-                strcat(text, label_get(0x31));
+                says(text, label_get(0x31));
                 paren_off(text);
             }
-            strcat(text, "}");
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
             break;
 
         case 1:
             energy_compute(faction, 0);
-            text[0] = 0;
+            clear(text);
             line_height = 0;
-            strcat(text, label_get(300));
+            says(text, label_get(300));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_num(text, PlayersData[faction].tech_commerce_bonus + 1);
-            strcat(text, "}");
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, label_get(301));
+            clear(text);
+            says(text, label_get(301));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_num(text, PlayersData[faction].turn_commerce_income);
-            strcat(text, label_get(304));
-            strcat(text, "}");
+            says(text, label_get(304));
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
+            clear(text);
             strcat(text, label_get(302));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_num(text, EnergyEconomyTotal);
             strcat(text, label_get(304));
-            strcat(text, "}");
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
             if (Language == 0) {
-                text[0] = 0;
-                strcat(text, "Total Costs");
+                clear(text);
+                says(text, "Total Costs");
                 strcat_colon(text);
-                strcat(text, "{");
+                says(text, "{");
                 say_num(text, NetIncomeGlobal - EnergyEconomyTotal);
-                strcat(text, label_get(304));
-                strcat(text, "}");
+                says(text, label_get(304));
+                says(text, "}");
                 strcpy(row_text_[pane][k++], text);
             }
-            text[0] = 0;
-            strcat(text, label_get(0x3BF));
+            clear(text);
+            says(text, label_get(0x3BF));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_num(text, NetIncomeGlobal);
-            strcat(text, label_get(304));
-            strcat(text, "}");
+            says(text, label_get(304));
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
             break;
 
         case 2: {
             int other = DiploFrictionFactionID;
             line_height = 0;
-            text[0] = 0;
+            clear(text);
             parse_set(Players[other].noun_gender, Players[other].is_noun_plural);
-            strcat(text, Players[other].formal_name_faction);
+            says(text, Players[other].formal_name_faction);
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, get_title(other));
+            clear(text);
+            says(text, get_title(other));
             strcat_space(text);
-            strcat(text, get_name(other));
+            says(text, get_name(other));
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
+            clear(text);
             say_special(text, table_text(Mood[get_mood(DiploFriction)]), other);
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
+            clear(text);
             if (has_treaty(faction, other, 1)) {
-                strcat(text, label_get(0xD3));
+                says(text, label_get(0xD3));
             } else if (has_treaty(faction, other, 2)) {
-                strcat(text, label_get(0xD4));
+                says(text, label_get(0xD4));
             } else if (has_treaty(faction, other, 4)) {
-                strcat(text, label_get(0xD5));
+                says(text, label_get(0xD5));
             } else if (has_treaty(faction, other, 0x10)) {
-                strcat(text, label_get(0xD6));
+                says(text, label_get(0xD6));
             }
             // The image tests the buffer address itself (0x00456EE2), not its
             // first character, so the treaty row is always published.
@@ -356,37 +356,37 @@ void InfoWin::setup_text() {
 
         case 3:
             line_height = 0;
-            text[0] = 0;
+            clear(text);
             parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-            strcat(text, Players[faction].formal_name_faction);
+            says(text, Players[faction].formal_name_faction);
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, get_title(faction));
+            clear(text);
+            says(text, get_title(faction));
             strcat_space(text);
-            strcat(text, get_name(faction));
+            says(text, get_name(faction));
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, label_get(0xDE));
+            clear(text);
+            says(text, label_get(0xDE));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_special(text, table_text(
                 Repute[range(PlayersData[faction].integrity_blemishes, 0, 7)]), faction);
-            strcat(text, "}");
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, label_get(0xDF));
+            clear(text);
+            says(text, label_get(0xDF));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_special(text, table_text(
                 Might[7 - range(PlayersData[faction].ranking, 1, 7)].adj_start), faction);
-            strcat(text, "}");
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, label_get(0x3C0));
+            clear(text);
+            says(text, label_get(0x3C0));
             strcat_colon(text);
-            strcat(text, "{");
+            says(text, "{");
             say_num(text, council_votes(faction));
-            strcat(text, "}");
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
             break;
 
@@ -401,14 +401,14 @@ void InfoWin::setup_text() {
                     best = j;
                 }
             }
-            text[0] = 0;
-            strcat(text, label_get(0x41C / 4));
+            clear(text);
+            says(text, label_get(0x41C / 4));
             strcat_colon(text);
-            strcat(text, "{");
-            strcat(text, get_title(best));
+            says(text, "{");
+            says(text, get_title(best));
             strcat_space(text);
-            strcat(text, get_name(best));
-            strcat(text, "}");
+            says(text, get_name(best));
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
 
             value = 0;
@@ -420,14 +420,14 @@ void InfoWin::setup_text() {
                     best = j;
                 }
             }
-            text[0] = 0;
-            strcat(text, label_get(0x420 / 4));
+            clear(text);
+            says(text, label_get(0x420 / 4));
             strcat_colon(text);
-            strcat(text, "{");
-            strcat(text, get_title(best));
+            says(text, "{");
+            says(text, get_title(best));
             strcat_space(text);
-            strcat(text, get_name(best));
-            strcat(text, "}");
+            says(text, get_name(best));
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
 
             value = 0;
@@ -439,14 +439,14 @@ void InfoWin::setup_text() {
                     best = j;
                 }
             }
-            text[0] = 0;
-            strcat(text, label_get(0x424 / 4));
+            clear(text);
+            says(text, label_get(0x424 / 4));
             strcat_colon(text);
-            strcat(text, "{");
-            strcat(text, get_title(best));
+            says(text, "{");
+            says(text, get_title(best));
             strcat_space(text);
-            strcat(text, get_name(best));
-            strcat(text, "}");
+            says(text, get_name(best));
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
 
             value = 0;
@@ -458,14 +458,14 @@ void InfoWin::setup_text() {
                     best = j;
                 }
             }
-            text[0] = 0;
-            strcat(text, label_get(0x4F0 / 4));
+            clear(text);
+            says(text, label_get(0x4F0 / 4));
             strcat_colon(text);
-            strcat(text, "{");
-            strcat(text, get_title(best));
+            says(text, "{");
+            says(text, get_title(best));
             strcat_space(text);
-            strcat(text, get_name(best));
-            strcat(text, "}");
+            says(text, get_name(best));
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
 
             value = 0;
@@ -487,25 +487,25 @@ void InfoWin::setup_text() {
                     }
                 }
             }
-            text[0] = 0;
-            strcat(text, label_get(0x97C / 4));
+            clear(text);
+            says(text, label_get(0x97C / 4));
             strcat_colon(text);
-            strcat(text, "{");
-            strcat(text, get_title(best));
+            says(text, "{");
+            says(text, get_title(best));
             strcat_space(text);
-            strcat(text, get_name(best));
-            strcat(text, "}");
+            says(text, get_name(best));
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
             // Signed test in the image (test/jle, 0x004577F4).
             if ((int)GameDataStateStorage.fields_.top_human_faction_ > 0) {
-                text[0] = 0;
-                strcat(text, label_get(0x428 / 4));
+                clear(text);
+                says(text, label_get(0x428 / 4));
                 strcat_colon(text);
-                strcat(text, "{");
-                strcat(text, get_title(GameDataStateStorage.fields_.faction_rankings_[7]));
+                says(text, "{");
+                says(text, get_title(GameDataStateStorage.fields_.faction_rankings_[7]));
                 strcat_space(text);
-                strcat(text, get_name(GameDataStateStorage.fields_.faction_rankings_[7]));
-                strcat(text, "}");
+                says(text, get_name(GameDataStateStorage.fields_.faction_rankings_[7]));
+                says(text, "}");
                 strcpy(row_text_[pane][k++], text);
             }
             break;
@@ -513,14 +513,14 @@ void InfoWin::setup_text() {
         case 5:
             line_height = 0;
             MainInterfaceGlobal.set_clip(&rect);
-            text[0] = 0;
+            clear(text);
             if ((ScenarioSave.objective_req_victory < 9000
                  || ScenarioSave.objectives_sudden_death_victory < 9000)
                 && !ScenarioSave.objective_achieve_points) {
-                strcat(text, label_get(899));
+                says(text, label_get(899));
                 CharUpperA(text);
             } else {
-                strcat(text, label_get(0x1B8));
+                says(text, label_get(0x1B8));
             }
             strcpy(row_text_[pane][k++], text);
             {
@@ -556,8 +556,8 @@ void InfoWin::setup_text() {
                     rect.top--;
                     rect.bottom++;
                     // Only the noun's first letter labels the bar (0x00457AE0).
-                    text[0] = 0;
-                    strcat(text, get_noun(i));
+                    clear(text);
+                    says(text, get_noun(i));
                     text[1] = 0;
                     MainInterfaceGlobal.set_font(&font_, 0, 0, 0);
                     MainInterfaceGlobal.set_text_color(ChatItemIdTable[i],
@@ -573,14 +573,14 @@ void InfoWin::setup_text() {
         case 4:
             line_height = 0;
             MainInterfaceGlobal.set_clip(&rect);
-            text[0] = 0;
+            clear(text);
             if ((ScenarioSave.objective_req_victory < 9000
                  || ScenarioSave.objectives_sudden_death_victory < 9000)
                 && !ScenarioSave.objective_achieve_points) {
-                strcat(text, label_get(899));
+                says(text, label_get(899));
                 CharUpperA(text);
             } else {
-                strcat(text, label_get(0x1B8));
+                says(text, label_get(0x1B8));
             }
             strcpy(row_text_[pane][k++], text);
             {
@@ -636,8 +636,8 @@ void InfoWin::setup_text() {
             // not a width.
             k = 1;
             for (i = 7; i > 0; i--) {
-                text[0] = 0;
-                strcat(text, get_noun(GameDataStateStorage.fields_.faction_rankings_[i]));
+                clear(text);
+                says(text, get_noun(GameDataStateStorage.fields_.faction_rankings_[i]));
                 while (strlen(text)
                        && rect.right - rect.left - MainInterfaceGlobal.text_width(text) - 2 < x) {
                     text[strlen(text) - 1] = 0;
@@ -648,84 +648,84 @@ void InfoWin::setup_text() {
             break;
 
         case 7:
-            text[0] = 0;
+            clear(text);
             line_height = 0;
-            strcat(text, label_get(0x6AC / 4));
+            says(text, label_get(0x6AC / 4));
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, label_get(0x6A8 / 4));
+            clear(text);
+            says(text, label_get(0x6A8 / 4));
             strcat_colon(text);
-            strcat(text, "{");
-            strcat(text, MapFilePath);
-            strcat(text, "}");
+            says(text, "{");
+            says(text, MapFilePath);
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, label_get(0x6A4 / 4));
+            clear(text);
+            says(text, label_get(0x6A4 / 4));
             strcat_colon(text);
             switch (MapEditorPaintId) {
             case 0:
-                strcat(text, label_get(0xEBC / 4));
+                says(text, label_get(0xEBC / 4));
                 break;
             case 1:
-                strcat(text, label_get(0xEC0 / 4));
+                says(text, label_get(0xEC0 / 4));
                 break;
             case 2:
-                strcat(text, label_get(0xEC4 / 4));
+                says(text, label_get(0xEC4 / 4));
                 break;
             case 3:
-                strcat(text, label_get(0xEC8 / 4));
+                says(text, label_get(0xEC8 / 4));
                 break;
             case 4:
-                strcat(text, label_get(0xECC / 4));
+                says(text, label_get(0xECC / 4));
                 break;
             case 5:
-                strcat(text, label_get(0xED0 / 4));
+                says(text, label_get(0xED0 / 4));
                 break;
             case 26:
-                strcat(text, table_text(Natural[2].name_short));
+                says(text, table_text(Natural[2].name_short));
                 break;
             case 27:
-                strcat(text, table_text(Natural[6].name_short));
+                says(text, table_text(Natural[6].name_short));
                 break;
             case 28:
-                strcat(text, table_text(Natural[3].name_short));
+                says(text, table_text(Natural[3].name_short));
                 break;
             case 29:
-                strcat(text, table_text(Natural[10].name_short));
+                says(text, table_text(Natural[10].name_short));
                 break;
             default:
-                strcat(text, StringTable.get(Terraforming[MapEditorPaintId - 6].name[0]));
+                says(text, StringTable.get(Terraforming[MapEditorPaintId - 6].name[0]));
                 break;
             }
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, label_get(0x684 / 4));
+            clear(text);
+            says(text, label_get(0x684 / 4));
             strcat_colon(text);
             if (MapEditorBrushId == 1) {
-                strcat(text, label_get(0x688 / 4));
+                says(text, label_get(0x688 / 4));
             } else {
                 say_num(text, MapEditorBrushId ? MapEditorBrushId - 1 : 0);
             }
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, label_get(0xD7C / 4));
+            clear(text);
+            says(text, label_get(0xD7C / 4));
             strcat_colon(text);
             say_num(text, MapLongitudeBounds / 2);
-            strcat(text, "x");
+            says(text, "x");
             say_num(text, MapLatitudeBounds);
             strcat_space(text);
             if (MapIsFlat & 1) {
-                strcat(text, label_get(0xD80 / 4));
+                says(text, label_get(0xD80 / 4));
             } else {
-                strcat(text, label_get(0xD84 / 4));
+                says(text, label_get(0xD84 / 4));
             }
             strcpy(row_text_[pane][k++], text);
-            text[0] = 0;
-            strcat(text, label_get(0x84 / 4));
+            clear(text);
+            says(text, label_get(0x84 / 4));
             strcat_colon(text);
-            strcat(text, "{");
-            strcat(text, label_get(0x14 + MapCloudCover));
-            strcat(text, "}");
+            says(text, "{");
+            says(text, label_get(0x14 + MapCloudCover));
+            says(text, "}");
             strcpy(row_text_[pane][k++], text);
             break;
         }

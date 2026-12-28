@@ -2137,7 +2137,7 @@ void Datalink::draw_unit() {
     space();
     says("{");
     char name[256];
-    name[0] = 0;
+    clear(name);
     say_tech(name, tech, 0);
     if (tech >= 0) {
         char link[256];
@@ -2250,7 +2250,7 @@ void Datalink::draw_chassis() {
     says("{");
     const int tech = Chassis[id].preq_tech;
     char name[256];
-    name[0] = 0;
+    clear(name);
     say_tech(name, tech, 0);
     if (tech >= 0) {
         char link[256];

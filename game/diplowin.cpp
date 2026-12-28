@@ -1078,11 +1078,11 @@ void DiploWin::draw_offers() {
                     // which follow "VENDETTA" in diplowin's unpooled data.
                     // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG59911 0x00443170
                     says("(");
-                    say_tech(StringTemp, offer_value_[1][i], side);
+                    say_tech(offer_value_[1][i], side);
                     // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG59912 0x00443170
                     says(")");
                 } else {
-                    say_tech(StringTemp, offer_value_[side][i], 1);
+                    say_tech(offer_value_[side][i], 1);
                 }
                 break;
             case 1: {

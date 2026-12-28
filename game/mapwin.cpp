@@ -3538,10 +3538,10 @@ void MapWin::draw_base_names() {
             // 0x00467F8B: the font is selected per drawn base, not once.
             set_font(&font_a_, 0, 0, 0);
             text[0] = '\0';
-            strcat(text, Bases[base_id].name_string);
+            says(text, Bases[base_id].name_string);
             if ((Bases[base_id].state & 0x10U) != 0 &&
                 Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_) {
-                strcat(text, " (*)");
+                says(text, " (*)");
             }
             set_text_color(ChatItemIdTable[Bases[base_id].faction_id_current],
                            ChatShadowColors[Bases[base_id].faction_id_current], 1, 1);
@@ -3575,9 +3575,9 @@ void MapWin::draw_base_names() {
                 // at their shared push/call, each cleaned up by add esp,8.
                 const int production_id = Bases[base_id].queue_production_id[0];
                 if (production_id >= 0) {
-                    strcat(text, VehPrototypes[production_id].veh_name);
+                    says(text, VehPrototypes[production_id].veh_name);
                 } else {
-                    strcat(text, table_text(Facility[-production_id].name));
+                    says(text, table_text(Facility[-production_id].name));
                 }
                 paren_off(text);
                 Buffer::write_cent_l(text, pixel_x + tile_center_dx_,
@@ -3589,7 +3589,7 @@ void MapWin::draw_base_names() {
                 if (is_objective(base_id) &&
                     (GameDataStateStorage.fields_.game_rules_ & 0x20000000U) == 0) {
                     text[0] = '\0';
-                    strcat(text, label_get(898));
+                    says(text, label_get(898));
                     CharUpperA(text);
                     Buffer::write_cent_l(text, pixel_x + tile_center_dx_,
                                  pixel_y + zoom_unit_ * 7 / 2 +
@@ -3600,7 +3600,7 @@ void MapWin::draw_base_names() {
                 if (is_objective(base_id) &&
                     (GameDataStateStorage.fields_.game_rules_ & 0x20000000U) == 0) {
                     text[0] = '\0';
-                    strcat(text, label_get(898));
+                    says(text, label_get(898));
                     CharUpperA(text);
                     Buffer::write_cent_l(text, pixel_x + tile_center_dx_,
                                  pixel_y + zoom_unit_ * 7 / 2 +
@@ -3611,22 +3611,22 @@ void MapWin::draw_base_names() {
                 paren_on(text);
                 if (is_objective(base_id) &&
                     (GameDataStateStorage.fields_.game_rules_ & 0x20000000U) == 0) {
-                    strcat(text, label_get(898));
+                    says(text, label_get(898));
                     strcat_colon(text);
                     CharUpperA(text);
                 } else if ((Bases[base_id].governor & GOV_ACTIVE) != 0 &&
                            (Bases[base_id].governor & GOV_MANAGES_PRODUCTION) != 0) {
                     // 0x004684F1: one strcat per label; VC6 cross-jumps them.
                     if ((Bases[base_id].governor & GOV_PRIORITY_EXPLORE) != 0) {
-                        strcat(text, label_get(650));
+                        says(text, label_get(650));
                     } else if ((Bases[base_id].governor & GOV_PRIORITY_DISCOVER) != 0) {
-                        strcat(text, label_get(651));
+                        says(text, label_get(651));
                     } else if ((Bases[base_id].governor & GOV_PRIORITY_BUILD) != 0) {
-                        strcat(text, label_get(652));
+                        says(text, label_get(652));
                     } else if ((Bases[base_id].governor & GOV_PRIORITY_CONQUER) != 0) {
-                        strcat(text, label_get(653));
+                        says(text, label_get(653));
                     } else {
-                        strcat(text, label_get(649));
+                        says(text, label_get(649));
                     }
                     strcat_colon(text);
                 }
@@ -3634,9 +3634,9 @@ void MapWin::draw_base_names() {
                 // at their shared push/call, each cleaned up by add esp,8.
                 const int production_id = Bases[base_id].queue_production_id[0];
                 if (production_id >= 0) {
-                    strcat(text, VehPrototypes[production_id].veh_name);
+                    says(text, VehPrototypes[production_id].veh_name);
                 } else {
-                    strcat(text, table_text(Facility[-production_id].name));
+                    says(text, table_text(Facility[-production_id].name));
                 }
                 paren_off(text);
                 Buffer::write_cent_l(text, pixel_x + tile_center_dx_,
@@ -6558,19 +6558,12 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                     feedback_proto_ = Vehs[vehicle].proto_id;
                     feedback_repeat_ = ConsoleGlobal.cursor_mode_ == 8;
                     if (feedback_repeat_ != 0) {
-                        Vehs[vehicle].waypoint_x[Vehs[vehicle].waypoint_count] =
-                            static_cast<short>(tile_x);
-                        Vehs[vehicle].waypoint_y[Vehs[vehicle].waypoint_count] =
-                            static_cast<short>(tile_y);
+                        add_waypoint(vehicle, tile_x, tile_y);
                     } else if (ConsoleGlobal.cursor_mode_ == 1) {
                         if ((Vehs[vehicle].state & 0x02000000U) != 0) {
-                            Vehs[vehicle].waypoint_x[Vehs[vehicle].waypoint_count] =
-                                static_cast<short>(tile_x);
-                            Vehs[vehicle].waypoint_y[Vehs[vehicle].waypoint_count] =
-                                static_cast<short>(tile_y);
+                            add_waypoint(vehicle, tile_x, tile_y);
                         } else {
-                            Vehs[vehicle].waypoint_x[0] = static_cast<short>(tile_x);
-                            Vehs[vehicle].waypoint_y[0] = static_cast<short>(tile_y);
+                            set_waypoint(vehicle, tile_x, tile_y);
                             Vehs[vehicle].waypoint_count = 0;
                         }
                     }

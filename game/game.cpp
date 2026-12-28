@@ -1983,7 +1983,7 @@ again:
         if (slash != 0) {
             slash[1] = '\0';
         } else if (strlen(SaveNameBuffer) != 0) {
-            strcat(SaveNameBuffer, "\\");
+            says(SaveNameBuffer, "\\");
         }
         prefs_use();
     }
@@ -2360,7 +2360,7 @@ void __cdecl auto_undo() {
     // [ebp-0x150] and [ebp-0x50], which is where `sub esp, 0x250` comes from.
     char previous[256];
     char current[256];
-    previous[0] = 0;
+    clear(previous);
     for (int i = 9; i >= 1; i--) {
         clear(current);
         says(current, "saves\\auto\\Scenario Editor Undo ");

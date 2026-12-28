@@ -433,7 +433,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
     if (src_file_id) {
         strcpy(file_name_, src_file_id);
         if (!strchr(file_name_, '.')) {
-            strcat(file_name_, TextFileExtension);
+            says(file_name_, TextFileExtension);
         }
         close();
 // RECOVERY_LITERAL: v1 0x00696E7C 0x00696E7F $SG41985 0x005FDA00
@@ -461,7 +461,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
     char sect_header[80];
 // RECOVERY_LITERAL: v1 0x00696E84 0x00696E86 $SG41994 0x005FDA00
     strcpy(sect_header, "#");
-    strcat(sect_header, section_id);
+    says(sect_header, section_id);
     int seek_addr = text_search_index(file_name_, section_id);
     if (seek_addr >= 0) {
 // RECOVERY_LITERAL: v1 0x00696E88 0x00696E93 $SG41997 0x005FDA00
@@ -713,7 +713,7 @@ void TextIndex::make_index(LPCSTR source_txt) {
     section_count_ = 0;
     strcpy(file_name_, source_txt);
     if (!strchr(file_name_, '.')) {
-        strcat(file_name_, TextFileExtension); // append extension if missing
+        says(file_name_, TextFileExtension); // append extension if missing
     }
     char *txt_addr_base = static_cast<char *>(txt_file_map.open_read(file_name_, false));
     if (!txt_addr_base) {
@@ -768,7 +768,7 @@ int TextIndex::search_index(LPCSTR source_txt, LPCSTR section_txt) {
     char file_name_check[512];
     strcpy(file_name_check, source_txt);
     if (!strchr(file_name_check, '.')) {
-        strcat(file_name_check, TextFileExtension); // append extension if missing
+        says(file_name_check, TextFileExtension); // append extension if missing
     }
     if (!stricmp(file_name_check, file_name_)) {
         if (section_txt[0] == '#') {

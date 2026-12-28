@@ -1801,8 +1801,8 @@ void DesignWin::draw_vehicle(int redraw) {
     dest.bottom += n;
 
     clear();
-    say_stats_3(StringTemp, PreviewPrototype);
-    ability_names[0] = 0;
+    say_stats_3(PreviewPrototype);
+    clear(ability_names);
     for (i = 0; i < MaxAbilityNum; ++i) {
         if (protoAbilityFlags_ & (1 << i)) {
             if (strlen(StringTable.get(Ability[i].abbreviation)) != 0) {
@@ -2101,8 +2101,8 @@ void DesignWin::draw_vehicle(int redraw) {
     if (protoAbilityIDs_[0] < 0) {
         says("-");                              // 0x6835c8
     } else {
-        ability_names[0] = 0;                                 // [ebp-0x190]
-        strcat(ability_names, table_text(Ability[protoAbilityIDs_[0]].name));
+        clear(ability_names);                                 // [ebp-0x190]
+        says(ability_names, table_text(Ability[protoAbilityIDs_[0]].name));
         says(ability_names);
         StringTemp[6] = 0;                                    // stored after strchr's pushes
         char *word = strchr(ability_names, ' ');
@@ -2122,8 +2122,8 @@ void DesignWin::draw_vehicle(int redraw) {
     if (protoAbilityIDs_[1] < 0) {                            // loaded into esi (this dead)
         says("-");                              // 0x6835d4
     } else {
-        ability_names[0] = 0;
-        strcat(ability_names, table_text(Ability[protoAbilityIDs_[1]].name));
+        clear(ability_names);
+        says(ability_names, table_text(Ability[protoAbilityIDs_[1]].name));
         says(ability_names);
         StringTemp[6] = 0;
         char *word = strchr(ability_names, ' ');
@@ -2625,7 +2625,7 @@ void DesignWin::on_button_clicked(int button_id) {
             clear();
             ::says(VehPrototypes[id].veh_name);
             ::says("|");
-            say_stats_3(StringTemp, id);
+            say_stats_3(id);
             if (!(VehPrototypes[id].flags & 4)
                 && (VehPrototypes[protoID_].flags & 4)) {
                 ::says(" *");
@@ -3576,7 +3576,7 @@ void DesignWin::select_name() {
 // RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64676 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
-            prototype_name_[0] = 0;
+            clear(prototype_name_);
             VehPrototypes[protoID_].flags &= ~2;
         } else if (strcmp(name, ParseStrBuffer[0].str) != 0) {
             strncpy(prototype_name_, ParseStrBuffer[0].str, sizeof(prototype_name_));
@@ -3790,7 +3790,7 @@ void DesignWin::close() {
     field_14210_ = 0;
     mineralCostFactor_ = 0;
     hover_spot_ = static_cast<unsigned int>(-1);
-    prototype_name_[0] = 0;
+    clear(prototype_name_);
     font1_.close();
     font2_.close();
     font3_.close();
@@ -4647,7 +4647,7 @@ void DesignWin::draw_stack() {
             // line; the inline expression shifts the debug suffix's scratch
             // registers (0x0043DC3B onward) by one.
             const int stats_proto_id = Vehs[unit_id].proto_id;
-            say_stats_3(StringTemp, stats_proto_id);
+            say_stats_3(stats_proto_id);
             if ((GameDataStateStorage.fields_.game_state_ & 0x40)
                 && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
                 ::space();
@@ -5047,7 +5047,7 @@ int DesignWin::exec(int faction_id, int prototype_id) {
     for (int row = 0; row < 16; ++row) {
         text_get();
         preset_names_[row][0] = 0;
-        strcat(preset_names_[row], TextBufferGetPtr);
+        says(preset_names_[row], TextBufferGetPtr);
     }
     text_close();
 

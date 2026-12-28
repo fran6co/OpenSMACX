@@ -915,7 +915,7 @@ int BasePop::set_ok_text(char *text) {
         return 5;
     }
     *ok_text_ = 0;
-    strcat(ok_text_, text);
+    says(ok_text_, text);
     return 0;
 }
 
@@ -957,7 +957,7 @@ int BasePop::set_cancel_text(char *text) {
         return 5;
     }
     *cancel_text_ = 0;
-    strcat(cancel_text_, text);
+    says(cancel_text_, text);
     return 0;
 }
 
@@ -1947,14 +1947,14 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                     if (BasePopDefaultOkText != 0) {
                         ok_text_ = static_cast<char *>(
                             mem_get(strlen(BasePopDefaultOkText) + 1));
-                        ok_text_[0] = 0;
+                        clear(ok_text_);
                         char *caption = ok_text_;
-                        strcat(caption, BasePopDefaultOkText);
+                        says(caption, BasePopDefaultOkText);
                     } else {
                         ok_text_ = static_cast<char *>(mem_get(strlen("OK") + 1));
-                        ok_text_[0] = 0;
+                        clear(ok_text_);
                         char *caption = ok_text_;
-                        strcat(caption, "OK");
+                        says(caption, "OK");
                     }
                 }
 
@@ -2036,12 +2036,12 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                     if (BasePopDefaultCancelText != 0) {
                         cancel_text_ = static_cast<char *>(
                             mem_get(strlen(BasePopDefaultCancelText) + 1));
-                        cancel_text_[0] = 0;
-                        strcat(cancel_text_, BasePopDefaultCancelText);
+                        clear(cancel_text_);
+                        says(cancel_text_, BasePopDefaultCancelText);
                     } else {
                         cancel_text_ = static_cast<char *>(mem_get(strlen("Cancel") + 1));
-                        cancel_text_[0] = 0;
-                        strcat(cancel_text_, "OK");
+                        clear(cancel_text_);
+                        says(cancel_text_, "OK");
                     }
                 }
 
@@ -2631,8 +2631,8 @@ Purpose: Validate a start caption and install it as the popup's default.
 */
 int BasePop::set_def_file(char *text) {
     if (text != NULL && strlen(text) <= 0xC) {
-        PopupStartCaption[0] = 0;
-        strcat(PopupStartCaption, text);
+        clear(PopupStartCaption);
+        says(PopupStartCaption, text);
         return 0;
     }
     return 3;

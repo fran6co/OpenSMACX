@@ -797,7 +797,7 @@ void SocialWin::draw_overview() {
             return;
         }
 
-        descriptions[effect][0] = 0;
+        clear(descriptions[effect]);
         text_get();
         int row = text_item_number();
         strcpy(descriptions[effect], text_item());

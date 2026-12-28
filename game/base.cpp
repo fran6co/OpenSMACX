@@ -285,9 +285,9 @@ Status: Complete
 */
 void __cdecl say_base(LPSTR base_str, int base_id) {
     if (base_id < 0) {
-        strcat(base_str, label_get(25)); // 'NONE'
+        says(base_str, label_get(25)); // 'NONE'
     } else {
-        strcat(base_str, Bases[base_id].name_string);
+        says(base_str, Bases[base_id].name_string);
     }
 }
 
@@ -1166,7 +1166,7 @@ int __cdecl base_init(int faction_id, int x, int y) {
         = has_project(SP_PLANETARY_TRANS_SYS, faction_id) ? 3 : 1;
     Bases[base_id].visibility
         = static_cast<unsigned char>(map_loc(x, y)->visibility | (1 << faction_id));
-    Bases[base_id].name_string[0] = 0;
+    clear(Bases[base_id].name_string);
     name_base(faction_id, Bases[base_id].name_string, TRUE, is_ocean(x, y));
     Bases[base_id].state = 0;
     Bases[base_id].event = 0;
@@ -8401,7 +8401,7 @@ void __cdecl make_base_unique(int base_id) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
 // RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65104 0x004F7FE0
-        strcat(Bases[base_id].name_string, "-");
+        says(Bases[base_id].name_string, "-");
         say_num(Bases[base_id].name_string, collisions + 1);
     }
 }

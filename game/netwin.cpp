@@ -2619,7 +2619,7 @@ void NetWin::config_players() {
     unsigned char color = static_cast<unsigned char>(
         NetDaemonNet.allocation_node().max_players_);
     NetWinSessionData.fields_.mode_ = 0;
-    NetWinSessionData.fields_.scenario_text_wire_tail_[0] = 0;
+    clear(NetWinSessionData.fields_.scenario_text_wire_tail_);
     NetWinSessionOptions.fields_.status_ = 0xFF;
     NetWinSessionOptions.fields_.option_4_ = 0;
     NetWinSessionOptions.fields_.option_5_ = 0;

@@ -145,7 +145,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 output += len;
                 *output = 0;
                 input = num + 1;
-                strcat(output, ParseStrBuffer[number].str);
+                says(output, ParseStrBuffer[number].str);
                 output += strlen(output);
                 continue;
             }
@@ -181,7 +181,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 output += len;
                 *output = 0;
                 input = num + 1;
-                strcat(output, ParseStrBuffer[number].str);
+                says(output, ParseStrBuffer[number].str);
                 output += strlen(output);
                 continue;
             }
@@ -312,7 +312,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
             output += len;
             *output = 0;
             input = num + 1;
-            strcat(output, ParseStrBuffer[number].str);
+            says(output, ParseStrBuffer[number].str);
             output += strlen(output);
             continue;
           }
@@ -320,7 +320,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
     }
 
 done:
-    strcat(output, input);
+    says(output, input);
 
     if (Language == 1) { // French : handling for poor translations
         // Six inline 20-byte French prefix rows; the observed table window

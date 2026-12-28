@@ -775,7 +775,7 @@ void __cdecl time_warp() {
                     quality += 2;
                 if (quality > v_1c) {
                     v_1c = quality;
-                    veh_drop(veh_lift(veh_id), tx, ty);
+                    veh_put(veh_id, tx, ty);
                 }
             }
         }
@@ -1088,9 +1088,9 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         // into one 80-byte slot, as the two late `number` blocks below.
         char number[80];
         Players[faction].name_leader[21] = 0;
-        strcat(Players[faction].name_leader, "-");
+        says(Players[faction].name_leader, "-");
         itoa(duplicate + 1, number, 10);
-        strcat(Players[faction].name_leader, number);
+        says(Players[faction].name_leader, number);
     }
     duplicate = 0;
     for (int previous2 = 1; previous2 < faction; ++previous2)
@@ -1098,9 +1098,9 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
     if (duplicate) {
         char number[80];
         Players[faction].noun_faction[21] = 0;
-        strcat(Players[faction].noun_faction, "-");
+        says(Players[faction].noun_faction, "-");
         itoa(duplicate + 1, number, 10);
-        strcat(Players[faction].noun_faction, number);
+        says(Players[faction].noun_faction, number);
     }
     duplicate = 0;
     for (int previous3 = 1; previous3 < faction; ++previous3)
@@ -1108,9 +1108,9 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
     if (duplicate) {
         char number[80];
         Players[faction].formal_name_faction[37] = 0;
-        strcat(Players[faction].formal_name_faction, "-");
+        says(Players[faction].formal_name_faction, "-");
         itoa(duplicate + 1, number, 10);
-        strcat(Players[faction].formal_name_faction, number);
+        says(Players[faction].formal_name_faction, number);
     }
     for (int base = GameDataStateStorage.fields_.base_current_count_ - 1; base >= 0; --base)
         if (Bases[base].faction_id_current == faction) base_kill(base);

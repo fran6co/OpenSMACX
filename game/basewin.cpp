@@ -804,13 +804,13 @@ void BaseWin::pop_click(int position, int, int, int) {
         strcat(StringTemp, table_text(Citizen[i].singular_name));
         says("|");
         char text[256];
-        text[0] = 0;
+        clear(text);
         for (int k = 0; k < 3; ++k) {
             // The citizen bonuses are walked in step with Energy's three
             // abbreviations.
             if (Citizen[i].bonus[k]) {
                 if (strlen(text)) strcat_comma(text);
-                strcat(text, "+");
+                says(text, "+");
                 say_num(text, Citizen[i].bonus[k]);
                 strcat_space(text);
                 strcat(text, table_text(Energy[k].abbrev));
@@ -2357,7 +2357,7 @@ void BaseWin::draw_garrison(int update_mode) {
 
             clear();
             const int proto = Vehs[vehicle].proto_id;
-            say_stats_3(StringTemp, proto);
+            say_stats_3(proto);
             if ((GameDataStateStorage.fields_.game_state_ & 0x40)
                 && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
                 space();
@@ -3784,7 +3784,7 @@ void BaseWin::draw_queue(int update_mode) {
 
             RECT text_rect = row;
             char item_name[256];
-            item_name[0] = 0;
+            clear(item_name);
             if (queue_index > static_cast<int>(BaseCurrent->queue_size)) {
                 MainInterfaceGlobal.set_text_color(TextColourTable[138], TextColourTable[139], 1, 1);
                 strcat(item_name, label_get(460));
@@ -3792,12 +3792,12 @@ void BaseWin::draw_queue(int update_mode) {
                 MainInterfaceGlobal.set_text_color(TextColourTable[136], TextColourTable[137], 1, 1);
                 const int production = BaseCurrent->queue_production_id[queue_index];
                 if (production >= 0) {
-                    strcat(item_name, VehPrototypes[production].veh_name);
+                    says(item_name, VehPrototypes[production].veh_name);
                 } else {
                     // Facility.name is already an LPSTR; resolve it through the
                     // shared Strings API as the other facility-name callers do.
                     const int facility = -production;
-                    strcat(item_name, table_text(Facility[facility].name));
+                    says(item_name, table_text(Facility[facility].name));
                 }
             }
             if (selected_queue_slot_ == queue_index
@@ -5753,7 +5753,7 @@ void BaseWin::base_editor_copy(int copy_to) {
             } else if (Bases[base].faction_id_current == BaseCurrent->faction_id_current) {
                 continue;
             }
-            StringTemp[0] = 0;
+            clear();
             says(Bases[base].name_string);
             says("|");
             const int faction = Bases[base].faction_id_current;

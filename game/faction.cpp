@@ -4336,7 +4336,7 @@ int __cdecl propose_pact(int myFac, int otherFac) {
             parse_says(3, get_noun_phrase(otherFac, 9), -1, -1);
             if (DiploTradeWantTech2 >= 0) {
                 clear();
-                say_tech(StringTemp, DiploTradeWantTech2, 1);
+                say_tech(DiploTradeWantTech2, 1);
             }
             clear();
             says("GIMMETECH");
@@ -5391,7 +5391,7 @@ int __cdecl do_withdrawal(int faction_id, int other_faction_id) {
                     if (owner < 8 && owner >= 0 && owner != other_faction_id) continue;
                 }
 
-                veh_drop(veh_lift(veh_id), dest_x, dest_y);
+                veh_put(veh_id, dest_x, dest_y);
                 Vehs[veh_id].visibility = 0;
                 Vehs[veh_id].order = ORDER_NONE;
                 Vehs[veh_id].state &= 0xFCFFBDFF;
@@ -5404,7 +5404,7 @@ int __cdecl do_withdrawal(int faction_id, int other_faction_id) {
         if (base_id >= 0) {
             const int base_y = Bases[base_id].y;
             const int base_x = Bases[base_id].x;
-            veh_drop(veh_lift(veh_id), base_x, base_y);
+            veh_put(veh_id, base_x, base_y);
             Vehs[veh_id].visibility = 0;
             Vehs[veh_id].order = ORDER_NONE;
             Vehs[veh_id].state &= 0xFCFFBDFF;
@@ -5527,8 +5527,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         PlayersData[faction_id].diplo_spoke[other_faction_id] = GameDataStateStorage.fields_.turn_current_num_;
         net_treaty_on(other_faction_id, faction_id, 0x10, 1);
         diplomacy_caption(faction_id, other_faction_id);
-        parse_says(0, get_title(faction_id), -1, -1);
-        parse_says(1, get_name(faction_id), -1, -1);
+        say_leader(0, 1, faction_id);
         parse_says(2, get_noun_phrase(faction_id, 8), -1, -1);
         clear();
         says("PROVOKED");
@@ -5621,8 +5620,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
     }
 offers:
     if (demand && DiploCurrentProposal == 6) {
-        parse_says(0, get_title(faction_id), -1, -1);
-        parse_says(1, get_name(faction_id), -1, -1);
+        say_leader(0, 1, faction_id);
         parse_num(0, demand);
         X_pops("EXTORTENERGY", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         net_energy(faction_id, demand, other_faction_id, -demand, 1);
@@ -5658,8 +5656,7 @@ offers:
                     && (PlayersData[faction_id].region_total_bases[region]
                             < PlayersData[other_faction_id].region_total_bases[region]
                         || PlayersData[other_faction_id].region_total_bases[region] > base_count / 2))) {
-                parse_says(0, get_title(faction_id), -1, -1);
-                parse_says(1, get_name(faction_id), -1, -1);
+                say_leader(0, 1, faction_id);
                 X_pops("BASENOCEDE", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
                 return;
             }
@@ -5693,8 +5690,7 @@ truce:
                 || PlayersData[faction_id].tech_ranking > PlayersData[other_faction_id].tech_ranking)
             && !has_treaty(other_faction_id, faction_id, 0x2000000)
             && PlayersData[faction_id].ranking >= 5) {
-            parse_says(0, get_title(faction_id), -1, -1);
-            parse_says(1, get_name(faction_id), -1, -1);
+            say_leader(0, 1, faction_id);
             parse_says(2, get_pact(faction_id), -1, -1);
             X_pops("ENDPACT", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
             diplo_lock(0);
@@ -5719,14 +5715,12 @@ truce:
         int pick = random(0, 2);
         itoa(pick, number, 10);
         says(number);
-        parse_says(0, get_title(faction_id), -1, -1);
-        parse_says(1, get_name(faction_id), -1, -1);
+        say_leader(0, 1, faction_id);
         parse_says(2, get_noun_phrase(faction_id, 8), -1, -1);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return;
     }
-    parse_says(0, get_title(faction_id), -1, -1);
-    parse_says(1, get_name(faction_id), -1, -1);
+    say_leader(0, 1, faction_id);
     X_pops("IGNORE", 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
 }
 
@@ -6655,8 +6649,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                     && i != faction_id && i != faction_id_with
                     && ((PlayersData[faction_id].diplo_treaties[i] & DTREATY_COMMLINK)
                         || GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i))) {
-                    parse_says(0, get_title(i), -1, -1);
-                    parse_says(1, get_name(i), -1, -1);
+                    say_leader(0, 1, i);
                     parse_says(2, get_noun(i), -1, -1);
                     say_text_line();
                     popup.item(StringTemp, i);
@@ -6687,8 +6680,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                 if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i)
                     && i != faction_id && i != faction_id_with
                     && !(PlayersData[faction_id].diplo_treaties[i] & DTREATY_COMMLINK)) {
-                    parse_says(0, get_title(i), -1, -1);
-                    parse_says(1, get_name(i), -1, -1);
+                    say_leader(0, 1, i);
                     parse_says(2, get_noun(i), -1, -1);
                     say_text_line();
                     popup.item(StringTemp, i);
@@ -6748,8 +6740,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         DiplomacyProposalMode = DIPLO_OFFER_GOODWILL;
         return DiploCurrentProposal;
     }
-    parse_says(0, get_title(faction_id_with), -1, -1);
-    parse_says(1, get_name(faction_id_with), -1, -1);
+    say_leader(0, 1, faction_id_with);
     parse_says(2, get_pact_hood(faction_id, faction_id_with), -1, -1);
     diplomacy_caption(faction_id, faction_id_with);
     clear();
@@ -9901,8 +9892,7 @@ int __cdecl commlink_attempter(int faction_id, int contact_flags) {
     PopupDialogFactionID = contact_flags;
     if ((contact_flags & DTREATY_VENDETTA) != 0) {
         contact_flags &= ~DTREATY_VENDETTA;
-        parse_says(0, get_title(contact_flags), -1, -1);
-        parse_says(1, get_name(contact_flags), -1, -1);
+        say_leader(0, 1, contact_flags);
         parse_says(2, get_noun(contact_flags), -1, -1);
         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << contact_flags)) == 0) {
             veh_battle_msg("ERADICATED", NULL);

@@ -141,7 +141,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     } else {
         Buffer::set_font(find_font(0x0C, 1), find_font(0x0C, 1), find_font(0x0C, 2), 0);
     }
-    say_tech(StringTemp, tech, 0);
+    say_tech(tech, 0);
     if (tech == TECH_TRANT) {
         strcat_space(StringTemp);
         int count = PlayersData[faction_id_].theory_of_everything;
@@ -630,7 +630,7 @@ int PickTech::on_key_click(int character, int key) {
         for (i = 0; i < item_count_; ++i) {
             const int tech = technology_ids_[i];
             clear();
-            say_tech(StringTemp, tech, 0);
+            say_tech(tech, 0);
             if (toupper(character) == StringTemp[0]) {
                 selected = i;
                 break;

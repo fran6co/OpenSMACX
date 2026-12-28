@@ -149,7 +149,7 @@ void __cdecl say_special(char *output, char *text, int faction_id) {
     says(buffer, ">");
 
     parse_string(buffer, parsed);
-    strcat(output, parsed);
+    says(output, parsed);
 }
 
 
@@ -202,7 +202,7 @@ void __cdecl say_fac_special(char *output, char *text, int faction_id) {
     says(buffer, ">");
 
     parse_string(buffer, parsed);
-    strcat(output, parsed);
+    says(output, parsed);
 }
 
 

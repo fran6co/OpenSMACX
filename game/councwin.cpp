@@ -126,8 +126,7 @@ void __cdecl clear_council_notify(int faction_id) {
 
 void __cdecl clear_council_notify() {
     for (int i = 0; i < 8; i++) {
-        CouncilNotifyProposalId[i] = 0;
-        CouncilNotifyResolutionResult[i] = 0;
+        clear_council_notify(i);
     }
 }
 
@@ -1750,10 +1749,10 @@ void CouncWin::init(int proposal, int faction_id) {
                 if (DiploTradeOfferTech1 < 0) continue;
                 if (DiploTradeOfferTech2 < 0) continue;
                 clear();
-                say_tech(StringTemp, DiploTradeOfferTech1, 0);
+                say_tech(DiploTradeOfferTech1, 0);
                 parse_says(4, StringTemp, -1, -1);
                 clear();
-                say_tech(StringTemp, DiploTradeOfferTech2, 0);
+                say_tech(DiploTradeOfferTech2, 0);
                 parse_says(5, StringTemp, -1, -1);
                 diplomacy_caption(local, candidate);
                 parse_says(0, get_title(local), -1, -1);

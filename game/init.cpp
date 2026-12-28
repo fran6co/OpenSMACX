@@ -1573,7 +1573,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
     // TODO: Potential bug, look into issues with Veh data persisting between loaded saved games?
     if (tgl_all_rules) {
         for (int i = 0; i < MaxVehProtoNum; i++) {
-            VehPrototypes[i].veh_name[0] = 0;
+            clear(VehPrototypes[i].veh_name);
             VehPrototypes[i].flags = 0;
             VehPrototypes[i].category = 0;
         }

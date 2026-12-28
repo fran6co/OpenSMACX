@@ -232,7 +232,7 @@ BOOL __cdecl map_init() {
     say_label(676);
     says(".");
     strcpy((LPSTR)MapFilePath, StringTemp);
-    strcat((LPSTR)MapFilePath, MapFileExtension);
+    says((LPSTR)MapFilePath, MapFileExtension);
     MapLongitude = MapLongitudeBounds / 2;
     MapArea = (MapLongitudeBounds / 2) * MapLatitudeBounds;
     MapAreaSqRoot = quick_root(MapArea);

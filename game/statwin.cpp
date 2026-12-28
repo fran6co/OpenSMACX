@@ -125,16 +125,16 @@ void __cdecl say_morale(LPSTR morale_output, int veh_id, int faction_id_vs_nativ
     // "+" loop body, ")", and the designate-defender "(d)".
     if (Vehs[veh_id].proto_id < MaxVehProtoFactionNum &&
         (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER)) {
-        strcat(morale_output, table_text(Morale[morale].name_lifecycle));
+        says(morale_output, table_text(Morale[morale].name_lifecycle));
     } else {
-        strcat(morale_output, table_text(Morale[morale].name));
+        says(morale_output, table_text(Morale[morale].name));
     }
     if (VehPrototypes[Vehs[veh_id].proto_id].plan < PLAN_COLONIZATION) {
         int morale_penalty = 0;
         int home_base_id = Vehs[veh_id].home_base_id;
         if (home_base_id >= 0 && Bases[home_base_id].state & BSTATE_DRONE_RIOTS_ACTIVE && morale > 0
             && !(Players[faction_id].rule_flags & RFLAG_MORALE)) {
-            strcat(morale_output, " (-)");
+            says(morale_output, " (-)");
             morale_penalty = 1;
         }
         VehMoraleModifierCount = 0;
@@ -195,13 +195,13 @@ void __cdecl say_morale(LPSTR morale_output, int veh_id, int faction_id_vs_nativ
             strcat_space(morale_output);
             paren_on(morale_output);
             for (int i = 0; i < VehMoraleModifierCount; i++) {
-                strcat(morale_output, "+");
+                says(morale_output, "+");
             }
             paren_off(morale_output);
         }
         VehMoraleModifierCount -= morale_penalty;
         if (Vehs[veh_id].state & VSTATE_DESIGNATE_DEFENDER) {
-            strcat(morale_output, "(d)");
+            says(morale_output, "(d)");
         }
     }
     // TODO: assumes at least 1032 char nulled buffer (stringTemp), eventually remove
@@ -246,7 +246,7 @@ void __cdecl say_orders(char *text, int veh_id) {
             if (base_id >= 0) {
                 parse_says(0, Bases[base_id].name_string, -1, -1);
                 parse_string(prefix, suffix);
-                ::strcat(text, suffix);
+                ::says(text, suffix);
             }
         } else {
             char *label;
@@ -258,7 +258,7 @@ void __cdecl say_orders(char *text, int veh_id) {
             } else {
                 label = label_get(0x62C / 4);
             }
-            ::strcat(text, label);
+            ::says(text, label);
         }
         paren_off(text);
         strcat_space(text);
@@ -266,7 +266,7 @@ void __cdecl say_orders(char *text, int veh_id) {
 
     const unsigned int state_after_prefix = Vehs[veh_id].state;
     if ((state_after_prefix & 0x00004000u) != 0) {
-        ::strcat(text, table_text(Order[26].order[0]));
+        ::says(text, table_text(Order[26].order[0]));
         return;
     }
 
@@ -278,7 +278,7 @@ void __cdecl say_orders(char *text, int veh_id) {
                     Vehs[veh_id].waypoint_y[index], 0, 2, 0);
             if (index < Vehs[veh_id].waypoint_count) {
                 strcat_space(text);
-                ::strcat(text, label_get(0x660 / 4));
+                ::says(text, label_get(0x660 / 4));
                 strcat_space(text);
             }
         }
@@ -289,15 +289,15 @@ void __cdecl say_orders(char *text, int veh_id) {
     const int tile_index = Vehs[veh_id].y * MapLongitude
                         + (Vehs[veh_id].x >> 1);
     const int sea = (MapTiles[tile_index].climate & ~0x1F) < 0x60;
-    ::strcat(text, table_text(Order[Vehs[veh_id].order & 0x3F].order[sea]));
+    ::says(text, table_text(Order[Vehs[veh_id].order & 0x3F].order[sea]));
 
     if (Vehs[veh_id].order == ORDER_CONVOY) {
         strcat_space(text);
-        ::strcat(text, table_text(Resource[Vehs[veh_id].order_auto_type].name_plural));
+        ::says(text, table_text(Resource[Vehs[veh_id].order_auto_type].name_plural));
         const int base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
         if (base_id >= 0) {
             strcat_space(text);
-            ::strcat(text, label_get(0x6C8 / 4));
+            ::says(text, label_get(0x6C8 / 4));
             strcat_space(text);
             say_base(text, Vehs[veh_id].home_base_id);
         } else {
@@ -306,8 +306,8 @@ void __cdecl say_orders(char *text, int veh_id) {
                 Vehs[veh_id].order_auto_type, Vehs[veh_id].faction_id,
                 Vehs[veh_id].home_base_id, Vehs[veh_id].x, Vehs[veh_id].y);
             itoa(yield, number, 10);
-            ::strcat(text, number);
-            ::strcat(text, label_get(0x5EC / 4));
+            ::says(text, number);
+            ::says(text, label_get(0x5EC / 4));
             paren_off(text);
             strcat_space(text);
         }
@@ -324,7 +324,7 @@ void __cdecl say_orders(char *text, int veh_id) {
             Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count) {
             for (int index = 0; index < Vehs[veh_id].waypoint_count; ++index) {
                 strcat_space(text);
-                ::strcat(text, label_get(0x664 / 4));
+                ::says(text, label_get(0x664 / 4));
                 strcat_space(text);
                 say_loc(text, Vehs[veh_id].waypoint_x[index + 1],
                         Vehs[veh_id].waypoint_y[index + 1], 0, 2, 0);
@@ -333,7 +333,7 @@ void __cdecl say_orders(char *text, int veh_id) {
     }
     if (Vehs[veh_id].order == ORDER_MOVE) {
         strcat_space(text);
-        ::strcat(text, compass_name(Vehs[veh_id].waypoint_x[0]));
+        ::says(text, compass_name(Vehs[veh_id].waypoint_x[0]));
     }
     if (Vehs[veh_id].order == ORDER_ROAD_TO || Vehs[veh_id].order == ORDER_MAGTUBE_TO) {
         strcat_space(text);
@@ -539,7 +539,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
 
         clear();
         paren_on();
-        say_stats_3(StringTemp, Vehs[vehicle_id].proto_id);
+        say_stats_3(Vehs[vehicle_id].proto_id);
         if (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER) {
             says("#");
         }
@@ -774,9 +774,9 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                                        area.right - area.left);
             clear();
             if (has_fac(FAC_TACHYON_FIELD, base_id, 0)) {
-                strcat(StringTemp, table_text(Facility[FAC_TACHYON_FIELD].name));
+                says(table_text(Facility[FAC_TACHYON_FIELD].name));
             } else if (has_fac(FAC_PERIMETER_DEFENSE, base_id, 0)) {
-                strcat(StringTemp, table_text(Facility[FAC_PERIMETER_DEFENSE].name));
+                says(table_text(Facility[FAC_PERIMETER_DEFENSE].name));
             }
             if (strlen(StringTemp)) {
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,

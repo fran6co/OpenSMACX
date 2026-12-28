@@ -1677,7 +1677,7 @@ void ReportWin::draw_labs() {
             x = Buffer::write_l(StringTemp, x, y);
             clear();
             says("[");
-            say_tech(StringTemp, PlayersData[faction].tech_id_researching, 0);
+            say_tech(PlayersData[faction].tech_id_researching, 0);
             CharUpperA(StringTemp);
             if (PlayersData[faction].tech_id_researching
                 == MaxTechnologyNum - 1) {
@@ -1900,7 +1900,7 @@ void ReportWin::draw_labs() {
                 labs_line(labs_box_left_, lab_y_[0], lab_x_[0],
                           lab_y_[0], lab_width_, lab_height_, 0);
                 clear();
-                say_tech(StringTemp, ids[1], 0);
+                say_tech(ids[1], 0);
                 CharUpperA(StringTemp);
                 FlatButton *button = &flatButtons1_[1];
                 button->init(StringTemp, 0x379, lab_x_[0],
@@ -1921,7 +1921,7 @@ void ReportWin::draw_labs() {
             labs_line(labs_box_left_, lab_y_[0], lab_x_[0],
                       lab_y_[4], lab_width_, lab_height_, 0);
             clear();
-            say_tech(StringTemp, ids[1], 0);
+            say_tech(ids[1], 0);
             CharUpperA(StringTemp);
             FlatButton *button = &flatButtons1_[1];
             button->init(StringTemp, 0x379, lab_x_[0],
@@ -1942,7 +1942,7 @@ void ReportWin::draw_labs() {
             labs_line(lab_x_[1], lab_y_[0], lab_x_[0],
                       lab_y_[5], lab_width_, lab_height_, 0);
             clear();
-            say_tech(StringTemp, ids[2], 0);
+            say_tech(ids[2], 0);
             CharUpperA(StringTemp);
             button = &flatButtons1_[2];
             button->init(StringTemp, 0x37A, lab_x_[0],
@@ -2057,7 +2057,7 @@ void ReportWin::draw_labs() {
                                       -1, 1, 1);
         clear();
         says("[");
-        say_tech(StringTemp, ids[0], 0);
+        say_tech(ids[0], 0);
         CharUpperA(StringTemp);
         says("]");
         if (pass) {
@@ -3359,7 +3359,7 @@ void ReportWin::draw_ops() {
     // reused by is_alien_faction(faction) in the 0x8B4 page below.
     says(get_adjective(faction));
     space();
-    strcat(StringTemp, label_get(0xACC / 4));
+    says(label_get(0xACC / 4));
     if (selected_topic_) {
         // Image: three separate strcats, not one " - " literal.
         space();
@@ -3369,28 +3369,28 @@ void ReportWin::draw_ops() {
         // tail is VC6 cross-jumping.
         switch (selected_topic_) {
         case 1:
-            strcat(StringTemp, label_get(0xA0 / 4));
+            says(label_get(0xA0 / 4));
             break;
         case 2:
-            strcat(StringTemp, label_get(0xA4 / 4));
+            says(label_get(0xA4 / 4));
             break;
         case 3:
-            strcat(StringTemp, label_get(0xE4 / 4));
+            says(label_get(0xE4 / 4));
             break;
         case 4:
-            strcat(StringTemp, label_get(0xAAC / 4));
+            says(label_get(0xAAC / 4));
             break;
         case 5:
-            strcat(StringTemp, label_get(0xAB0 / 4));
+            says(label_get(0xAB0 / 4));
             break;
         case 6:
-            strcat(StringTemp, label_get(0xAB4 / 4));
+            says(label_get(0xAB4 / 4));
             break;
         case 7:
-            strcat(StringTemp, label_get(0xFC / 4));
+            says(label_get(0xFC / 4));
             break;
         case 8:
-            strcat(StringTemp, label_get(0xAB8 / 4));
+            says(label_get(0xAB8 / 4));
             break;
         }
     }
@@ -3495,13 +3495,13 @@ void ReportWin::draw_ops() {
             // sorted base id (Bases[list_index]).
             Buffer::set_text_color(base_text_color(list_index),
                 -1, 1, 1);
-            strcat(StringTemp, label_get(0xE08 / 4));
+            says(label_get(0xE08 / 4));
             CharUpperA(StringTemp);
         } else if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & 0x80000000u) {
             for (int status_priority = 0; status_priority < 4; ++status_priority) {
                 if (Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor & (0x1000000u << status_priority)) {
                     Buffer::set_text_color(mandate_color(status_priority), -1, 1, 1);
-                    strcat(StringTemp, label_get(0x824 / 4 + status_priority));
+                    says(label_get(0x824 / 4 + status_priority));
                     break;
                 }
             }
@@ -4820,7 +4820,7 @@ void ReportWin::draw_intel() {
         say_label(0x254 / 4);
         say_colon();
         says("]");
-        say_tech(StringTemp, PlayersData[subject].tech_id_researching, 0);
+        say_tech(PlayersData[subject].tech_id_researching, 0);
         if (informed) {
             Buffer::write_l(StringTemp, text_x, rect1_.top);
             rect1_.top += report_line_height_;
@@ -6361,7 +6361,7 @@ void ReportIF::draw_labs() {
             }
             if (best < MaxTechnologyNum) {
                 clear();
-                say_tech(StringTemp, best, 0);
+                say_tech(best, 0);
                 says("|");
                 says("[");
                 say_label(0x275 + (levels[best] & 3));
@@ -6492,7 +6492,7 @@ void ReportIF::draw_labs() {
     says("[");
     if (PlayersData[report_faction_id_].theory_of_everything) {
         MainInterfaceGlobal.Buffer::set_text_color3(mandate_color(1), -1, 1, 1);
-        say_tech(StringTemp, PlayersData[report_faction_id_].tech_id_researching, 0);
+        say_tech(PlayersData[report_faction_id_].tech_id_researching, 0);
         CharUpperA(StringTemp);
         space();
         itoa(PlayersData[report_faction_id_].theory_of_everything, text, 10);
@@ -7377,10 +7377,10 @@ void ReportIF::draw_sat() {
                     text_close();
                     break;
                 }
-                line[0] = 0;
+                clear(line);
                 parse_string(text, line);
-                strcat(paragraph, line);
-                strcat(paragraph, " ");
+                says(paragraph, line);
+                says(paragraph, " ");
             }
         }
     } else {
@@ -7483,10 +7483,10 @@ void ReportIF::draw_sat() {
                     text_close();
                     break;
                 }
-                line[0] = 0;
+                clear(line);
                 parse_string(text, line);
-                strcat(paragraph, line);
-                strcat(paragraph, " ");
+                says(paragraph, line);
+                says(paragraph, " ");
             }
         }
     } else {
@@ -7528,7 +7528,7 @@ void ReportIF::draw_sat() {
                         return;
                     }
                     name = Facility[41].name;
-                    strcat(StringTemp, StringTable.get(name));
+                    says(StringTable.get(name));
                 } else {
                     name = Facility[i + 65].name;
                     strcat(StringTemp, StringTable.get(name));
@@ -7906,7 +7906,7 @@ void ReportIF::draw_intel() {
         for (i = 0; i < 89; ++i) {
             if (has_tech(i, target)) {
                 clear();
-                say_tech(StringTemp, i, 0);
+                say_tech(i, 0);
                 if (!has_tech(i, report_faction_id_)) says(" (*)");
                 listBox1_.item(StringTemp, i);
             }

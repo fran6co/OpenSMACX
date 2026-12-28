@@ -145,9 +145,9 @@ void FileWin::close() {
     flat_button1_.close();
     edit_box_.close();
     list_box_.close();
-    selected_path_[0] = 0;
-    selected_basename_[0] = 0;
-    file_name_[0] = 0;
+    clear(selected_path_);
+    clear(selected_basename_);
+    clear(file_name_);
     extension_count_ = 0;
     clear(directory_);
 // RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG49734 0x00613900
@@ -292,7 +292,7 @@ char *FileWin::save() {
                 set_def_name(0);
             }
         } else {
-            strcat(file_name_, extension_filters_[0]);
+            says(file_name_, extension_filters_[0]);
         }
 
         WIN32_FIND_DATAA found;
@@ -349,7 +349,7 @@ char *FileWin::load() {
                 set_def_name(0);
             }
         } else {
-            strcat(file_name_, extension_filters_[0]);
+            says(file_name_, extension_filters_[0]);
         }
 
         WIN32_FIND_DATAA found;
@@ -415,7 +415,7 @@ int FileWin::add_def_ext(char *extension) {
     if (strlen(extension) > 4) {
         return 3;
     }
-    strcat(extension_filters_[extension_count_], extension);
+    says(extension_filters_[extension_count_], extension);
     ++extension_count_;
     return 0;
 }
@@ -452,7 +452,7 @@ int FileWin::set_def_name(char *name) {
 have_name:
     clear(file_name_);
     says(file_name_, tail);
-    if (head != 0 && head[1] == ':') strcat(head, "\\");
+    if (head != 0 && head[1] == ':') says(head, "\\");
     set_directory(head);
     return 0;
 }
@@ -886,7 +886,7 @@ int __cdecl FileWin::init_class() {
         return 4;
     }
     *s_filewin_text_ptr = 0;
-    strcat(s_filewin_text_ptr, str);
+    says(s_filewin_text_ptr, str);
     return 0;
 }
 

@@ -766,11 +766,7 @@ player_found:
 
     log_say(ParseStrBuffer[0].str, "Dropped *************************",
             static_cast<int>(id), slot, 0);
-    process_slots_[slot].state_.identity_ = -1;
-    process_slots_[slot].state_.ready_ = 0;
-    process_slots_[slot].state_.difficulty_ = 0;
-    process_slots_[slot].state_.faction_ = -1;
-    process_slots_[slot].state_.status_ = 2;
+    process_slots_[slot].state_.clear();
     if (NetDaemonNet.primary_state_.session_phase_ < 2) {
         NetWinLobbyRows.rows_[slot].identity_ = -1;
     }
@@ -1058,8 +1054,7 @@ int NetDaemon::send_files() {
                         checksum_file(found_file.cFileName);
                     NetDaemonNet.file_index_records_[file_count].filename[0] = '\0';
                     char *const filename = NetDaemonNet.file_index_records_[file_count].filename;
-                    strcat(filename,
-                           found_file.cFileName);
+                    says(filename, found_file.cFileName);
                     send_message(reinterpret_cast<char *>(
                         &NetDaemonNet.file_index_records_[file_count]), 0x11C, 0);
                     ++file_count;

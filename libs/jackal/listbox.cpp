@@ -194,9 +194,7 @@ void ListBox::close() {
     // Dialog::frame_width_ = 1, re-arming it through the virtual base as a
     // plain member write.
     frame_width_ = 1;
-    draw_callback_ = 0;
-    write_callback_ = 0;
-    fill_callback_ = 0;
+    set_callbacks(0, 0, 0);
     selection_callback_ = 0;
     double_click_callback_ = 0;
     scroll_axes_ = 0;

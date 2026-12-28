@@ -170,40 +170,40 @@ Status: Complete
 */
 void __cdecl say_tech(LPSTR output, int tech_id, BOOL category_lvl) {
     if (tech_id < -1) {
-        strcat(output, label_get(310)); // "Not Available"
+        says(output, label_get(310)); // "Not Available"
     } else if (tech_id < 0) {
-        strcat(output, label_get(25)); // "NONE"
+        says(output, label_get(25)); // "NONE"
     } else if (tech_id == 9999) {
-        strcat(output, label_get(306)); // "World Map"
+        says(output, label_get(306)); // "World Map"
     } else if (tech_id < MaxTechnologyNum) {
-        strcat(output, table_text(Technology[tech_id].name));
+        says(output, table_text(Technology[tech_id].name));
         if (category_lvl) {
             // " " and "(" are TWO separate appends - the image calls strcat
             // with 0x00682820 (" ") and then 0x00682E9C ("("), and there is no
             // " (" literal anywhere in it to fold the pair into.
             strcat_space(output);
             paren_on(output);
-            strcat(output, label_get(629 + tech_category(tech_id))); // 'E#', 'D#', 'B#', 'C#'
+            says(output, label_get(629 + tech_category(tech_id))); // 'E#', 'D#', 'B#', 'C#'
             say_num(output, tech_recurse(tech_id, 0));
             paren_off(output);
         }
     } else if (tech_id < 97) {
         int faction_id = tech_id - MaxTechnologyNum;
         if (!Language) {
-            strcat(output, get_adjective(faction_id));
+            says(output, get_adjective(faction_id));
             strcat_space(output);
-            strcat(output, label_get(487)); // 'Comm Frequency'
+            says(output, label_get(487)); // 'Comm Frequency'
         } else {
-            strcat(output, label_get(487)); // 'Comm Frequency'
+            says(output, label_get(487)); // 'Comm Frequency'
             strcat_space(output);
             paren_on(output);
-            strcat(output, get_noun(faction_id));
+            says(output, get_noun(faction_id));
             paren_off(output);
         }
     } else {
         strcat(output, VehPrototypes[tech_id - 97].veh_name);
         strcat_space(output);
-        strcat(output, label_get(185)); // 'Prototype'
+        says(output, label_get(185)); // 'Prototype'
     }
 }
 
@@ -220,7 +220,7 @@ Return Value: Pointer to TechName
 Status: Complete
 */
 LPSTR __cdecl tech_name(int tech_id, BOOL category_lvl) {
-    TechName[0] = 0;
+    clear(TechName);
     say_tech(TechName, tech_id, category_lvl);
     return TechName;
 }

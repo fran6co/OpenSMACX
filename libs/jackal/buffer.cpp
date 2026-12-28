@@ -4990,10 +4990,7 @@ int Buffer::wrap_height_flying_flush() {
         field_18_++;
     }
     Buffer::flying_width_ = 0;
-    write_font_slot_ = 0;
-    font_slot_ = 0;
-    field_514_ = 0;
-    markup_pending_ = 0;
+    reset_text_state();
     return Buffer::flying_y_;
 }
 
@@ -5072,7 +5069,7 @@ int Buffer::wrap_flying(char *text, int start_x, int start_y, int wrap_width) {
     Buffer::flying_width_ = wrap_width;
     Buffer::str_height_ = 0;
     markup_pending_ = 0;
-    BufferStringWork[0] = 0;
+    clear(BufferStringWork);
     return wrap_flying(text);
 }
 
