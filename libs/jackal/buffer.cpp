@@ -486,8 +486,8 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
     if (width < 0 || height < 0) {
         return 3;
     }
-    if (width == dib_.bmiHeader.biWidth
-        && height == -dib_.bmiHeader.biHeight) {
+    if (width == pixel_width()
+        && height == pixel_height()) {
         return 0;
     }
 
@@ -1080,10 +1080,10 @@ void Buffer::setup_buff_sprite(int colour) {
     }
     sprite_image_.pcBits_ = static_cast<unsigned char *>(get_data());
     sprite_image_.iSpriteWidth2_ = stride_;
-    sprite_image_.iSpriteWidth_ = dib_.bmiHeader.biWidth;
-    sprite_image_.iSpriteHeight_ = -dib_.bmiHeader.biHeight;
-    sprite_image_.iWidth_ = dib_.bmiHeader.biWidth;
-    sprite_image_.iHeight_ = -dib_.bmiHeader.biHeight;
+    sprite_image_.iSpriteWidth_ = pixel_width();
+    sprite_image_.iSpriteHeight_ = pixel_height();
+    sprite_image_.iWidth_ = pixel_width();
+    sprite_image_.iHeight_ = pixel_height();
     sprite_image_.iLeftOffset_ = 0;
     sprite_image_.iTopOffset_ = 0;
     sprite_image_.cTransparentIndex_ = (unsigned char)colour;
@@ -1904,7 +1904,7 @@ int Buffer::map_colors(RECT *area, unsigned char *table) {
         const int row_gap = stride_ - width;
         const int y = clipped.top;
         const int x = clipped.left;
-        if (x < dib_.bmiHeader.biWidth && y < -dib_.bmiHeader.biHeight) {
+        if (x < pixel_width() && y < pixel_height()) {
             unsigned char *pixel = acquire_pixels() != 0
                 ? stride_ * y + static_cast<unsigned char *>(locked_bits_) + x : 0;
             if (pixel == 0) {
@@ -4520,7 +4520,7 @@ int Buffer::wrap(char * text, RECT * bounds) {
         field_18_ = 0;
         field_14_ = field_10_;
 
-        int width = bounds->right - bounds->left;
+        int width = rect_width(bounds);
         int x = bounds->left;
         int y = bounds->top;
         char *str = text;
@@ -5277,7 +5277,7 @@ int Buffer::wrap_cent_flying_flush() {
 // To start: tools/decomp_status.py --work 0x005DE580
 
 int Buffer::change_color(int old_color, int new_color) {
-    return change_color(0, 0, dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight, old_color, new_color);
+    return change_color(0, 0, pixel_width(), pixel_height(), old_color, new_color);
 }
 
 // ORIGINAL: 0x005DE730 ?change_color@Buffer@@QAEHPAURECT@@HH@Z 0x005DE730-0x005DE8EB BYTE_EXACT
@@ -5300,8 +5300,8 @@ int Buffer::change_color(RECT *area, int find_color, int replace_color) {
     if (area == 0) {
         return 3;
     }
-    return change_color(area->left, area->top, area->right - area->left,
-                        area->bottom - area->top, find_color, replace_color);
+    return change_color(area->left, area->top, rect_width(area),
+                        rect_height(area), find_color, replace_color);
 }
 
 /*
@@ -5830,7 +5830,7 @@ int Buffer::write_pcx(char *filename) {
     // Mac witness (write_pcx__6BufferFPc +0x94): the size reads the
     // height field in place as width * -height * 2 + 0x80.
     unsigned char *view = static_cast<unsigned char *>(map.create(
-        name, static_cast<unsigned int>(pixel_width() * -dib_.bmiHeader.biHeight * 2 + 0x80), 1));
+        name, static_cast<unsigned int>(pixel_width() * pixel_height() * 2 + 0x80), 1));
     if (view == 0) {
         free_data(1);
         return 4;
@@ -5842,7 +5842,7 @@ int Buffer::write_pcx(char *filename) {
         header.bits_per_pixel = 8; // eight bits per plane
         header.x_min = 0;
         header.y_min = 0;
-        const int last_x = dib_.bmiHeader.biWidth - 1;
+        const int last_x = pixel_width() - 1;
         header.x_max = static_cast<short>(last_x);
         header.y_max = -1 - static_cast<short>(dib_.bmiHeader.biHeight);
         header.h_res = 0;
@@ -5858,7 +5858,7 @@ int Buffer::write_pcx(char *filename) {
         // The mapped view itself is the output cursor past the header.
         view += 0x80;
         // Original5DF7BC reads the row count after the header-copy call.
-        const int rows = -dib_.bmiHeader.biHeight;
+        const int rows = pixel_height();
         for (int row = 0; row < rows; ++row) {
             unsigned int col = 0;
             while (col < stride_) {
@@ -5958,12 +5958,12 @@ int Buffer::write_bmp(char *filename) {
     file_header.bfReserved2 = 0;
 
     info_header.biSize = 0x28;
-    info_header.biWidth = dib_.bmiHeader.biWidth;
-    info_header.biHeight = -dib_.bmiHeader.biHeight;
+    info_header.biWidth = pixel_width();
+    info_header.biHeight = pixel_height();
     info_header.biPlanes = 1;
     info_header.biBitCount = 8;
     info_header.biCompression = BI_RGB;
-    info_header.biSizeImage = -(dib_.bmiHeader.biWidth * dib_.bmiHeader.biHeight);
+    info_header.biSizeImage = -(pixel_width() * dib_.bmiHeader.biHeight);
     info_header.biXPelsPerMeter = 0;
     info_header.biYPelsPerMeter = 0;
     info_header.biClrUsed = 0x100;
@@ -5981,7 +5981,7 @@ int Buffer::write_bmp(char *filename) {
     unsigned char *row = static_cast<unsigned char *>(locked_bits_)
         - (current_height + 1) * stride_;
     for (int i = 0; i < -current_height; i++) {
-        fwrite(row, dib_.bmiHeader.biWidth, 1, file);
+        fwrite(row, pixel_width(), 1, file);
         row -= stride_;
     }
 
@@ -6276,11 +6276,11 @@ int Buffer::fill(RECT *area, int color) {
     }
     const int top = clipped.top;
     const int left = clipped.left;
-    if (clipped.left >= dib_.bmiHeader.biWidth) {
+    if (clipped.left >= pixel_width()) {
         return 0;
     }
     // `biHeight` holds the negative, so this is the plain bounds test.
-    if (clipped.top >= -dib_.bmiHeader.biHeight) {
+    if (clipped.top >= pixel_height()) {
         return 0;
     }
     char *destination = acquire_pixels() != 0
@@ -7700,10 +7700,10 @@ void Buffer::hline(int x1, int x2, int y, int color) {
     }
     // The DIB's own extent, and the height is NEGATIVE - a top-down DIB - so
     // the bound is its negation.
-    if (x1 >= dib_.bmiHeader.biWidth) {
+    if (x1 >= pixel_width()) {
         return;
     }
-    if (y >= -dib_.bmiHeader.biHeight) {
+    if (y >= pixel_height()) {
         return;
     }
     // The address is formed only for acquired bits and then tested again:
@@ -7779,10 +7779,10 @@ void Buffer::vline(int x, int y1, int y2, int color) {
     if (y2 >= rect1_.bottom) {
         y2 = rect1_.bottom - 1;
     }
-    if (x >= dib_.bmiHeader.biWidth) {
+    if (x >= pixel_width()) {
         return;
     }
-    if (y1 >= -dib_.bmiHeader.biHeight) {
+    if (y1 >= pixel_height()) {
         return;
     }
     char *pixel = acquire_pixels() != 0
@@ -7849,10 +7849,10 @@ void Buffer::dotted_hline(int x1, int x2, int y, int color) {
     if (x2 >= rect1_.right) {
         x2 = rect1_.right - 1;
     }
-    if (x1 >= dib_.bmiHeader.biWidth) {
+    if (x1 >= pixel_width()) {
         return;
     }
-    if (y >= -dib_.bmiHeader.biHeight) {
+    if (y >= pixel_height()) {
         return;
     }
     // EVERY OTHER BYTE, left to right: the run length is halved and the
@@ -7921,10 +7921,10 @@ void Buffer::dotted_vline(int x, int y1, int y2, int color) {
     if (y2 >= rect1_.bottom) {
         y2 = rect1_.bottom - 1;
     }
-    if (x >= dib_.bmiHeader.biWidth) {
+    if (x >= pixel_width()) {
         return;
     }
-    if (y1 >= -dib_.bmiHeader.biHeight) {
+    if (y1 >= pixel_height()) {
         return;
     }
     char *dest = acquire_pixels() != 0
@@ -8048,8 +8048,8 @@ int Buffer::get_pixel(int x, int y) {
     if (dib_bits_ == NULL && surface_ == NULL) {
         return 0;
     }
-    if (x < 0 || y < 0 || x >= dib_.bmiHeader.biWidth
-        || y >= -dib_.bmiHeader.biHeight) {
+    if (x < 0 || y < 0 || x >= pixel_width()
+        || y >= pixel_height()) {
         return 0;
     }
 
@@ -8085,8 +8085,8 @@ int Buffer::put_pixel(int pixel_x, int pixel_y, int color) {
     if (dib_bits_ == NULL && surface_ == NULL) {
         return 7;
     }
-    if (pixel_x < 0 || pixel_y < 0 || pixel_x >= dib_.bmiHeader.biWidth
-        || pixel_y >= -dib_.bmiHeader.biHeight) {
+    if (pixel_x < 0 || pixel_y < 0 || pixel_x >= pixel_width()
+        || pixel_y >= pixel_height()) {
         return 0;
     }
 

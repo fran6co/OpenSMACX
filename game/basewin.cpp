@@ -723,7 +723,7 @@ void BaseWin::farm_click(int x, int y, int) {
             }
             if (BaseCurrent->specialist_total == 0) {
                 int fight, growth, tech, wealth, power;
-                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction))
+                if ((is_human(faction))
                     && (BaseCurrent->governor & 0x80000000u)) {
                     growth = (BaseCurrent->governor >> 24) & 1;
                     tech = (BaseCurrent->governor >> 25) & 1;
@@ -966,7 +966,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         && (Vehs[vehicle_id].x != BaseCurrent->x || Vehs[vehicle_id].y != BaseCurrent->y)) {
         if (MapTiles[Vehs[vehicle_id].y * MapLongitude + (Vehs[vehicle_id].x >> 1)].region
                 == MapTiles[BaseCurrent->y * MapLongitude + (BaseCurrent->x >> 1)].region
-            || Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad != 0) {
+            || get_triad(vehicle_id) != 0) {
             menu.add_separator(99);
             menu.add_item(30, StringTable.get(Labels.strings_ptr[0xB84 / 4]));
         }
@@ -1712,7 +1712,7 @@ void BaseWin::draw_production(int update_mode) {
         const int render_height = (render_width * 75) / 100;
         const int display = veh_fake(vehicle_id, BaseCurrent->faction_id_current);
         if (vehicle_id < 0x40 &&
-            Weapon[VehPrototypes[vehicle_id].weapon_id].offense_rating < 0) {
+            get_proto_offense_rating(vehicle_id) < 0) {
             Vehs[display].morale = static_cast<unsigned char>(
                 breed_mod(BaseIDCurrentSelected,
                           BaseCurrent->faction_id_current) + 1);
@@ -2016,7 +2016,7 @@ draw_map:
         // a slot (106 rows); `half_tile * 4` folds to `lea eax,[ecx*4]` (2).
         int tile_w, span;
         span = (tile_w = half_tile * 2) * 2;
-        const int origin_x = (rect->right - rect->left) / 2
+        const int origin_x = (rect_width(rect)) / 2
             - tile_w + rect1_.left;
         const int origin_y = half_tile * 3 + 4 + rect1_.top;
 
@@ -2233,7 +2233,7 @@ void BaseWin::draw_facilities(int update_mode) {
         if (row == 0) facility = 26;
         else if (row == 26) facility = 0;
         if (row < 70) {
-            if (!has_fac(facility, BaseIDCurrentSelected, 0)
+            if (!has_fac_built(facility)
                 && !redundant(facility, BaseCurrent->faction_id_current)) continue;
         } else if (base_project(row - 70) != BaseIDCurrentSelected) continue;
         ++ordinal;
@@ -2241,7 +2241,7 @@ void BaseWin::draw_facilities(int update_mode) {
             || ordinal >= facility_scroll_pos_ + capacity) continue;
         clear();
         if (redundant(facility, BaseCurrent->faction_id_current)) {
-            if (has_fac(facility, BaseIDCurrentSelected, 0)) says("*");
+            if (has_fac_built(facility)) says("*");
             Buffer::set_text_color(TextColourTable[124], TextColourTable[125], 1, 1);
         } else Buffer::set_text_color(TextColourTable[122], TextColourTable[123], 1, 1);
         says(table_text(Facility[facility].name));
@@ -2756,7 +2756,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     rect.right = 696;
     rect.bottom = 346;
     if (wide) {
-        int shift = content->bottom - content->top + 3;
+        int shift = rect_height(content) + 3;
         rect.top = shift + 284;
         rect.bottom = shift + 346;
     }
@@ -2770,7 +2770,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     row.right = 696;
     row.bottom = 283;
     if (wide) {
-        int shift = content->bottom - content->top + 3;
+        int shift = rect_height(content) + 3;
         row.top = shift + 263;
         row.bottom = shift + 283;
     }
@@ -7025,7 +7025,7 @@ void BaseWin::init() {
     RECT *prev = &previous_button_rect_;
     *prev = r;
     flatButtons_[2].init(0, 2, prev->left, prev->top,
-        prev->right - prev->left, prev->bottom - prev->top, &MainInterfaceGlobal, 0);
+        rect_width(prev), rect_height(prev), &MainInterfaceGlobal, 0);
     flatButtons_[2].set_report_icons(&sprites8_[6], &sprites8_[7], &sprites8_[8]);
     flatButtons_[2].set_bubble_text(StringTemp);
     clear();
@@ -7035,7 +7035,7 @@ void BaseWin::init() {
     RECT *next = &next_button_rect_;
     *next = r;
     flatButtons_[3].init(0, 3, next->left, next->top,
-        next->right - next->left, next->bottom - next->top, &MainInterfaceGlobal, 0);
+        rect_width(next), rect_height(next), &MainInterfaceGlobal, 0);
     flatButtons_[3].set_report_icons(&sprites8_[9], &sprites8_[10], &sprites8_[11]);
     flatButtons_[3].set_field_A14(1);
     flatButtons_[3].set_bubble_text(StringTemp);

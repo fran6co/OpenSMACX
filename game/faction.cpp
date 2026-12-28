@@ -1517,8 +1517,8 @@ void __cdecl scan_prototypes(int faction_id, int faction_id_with) {
             continue;
         }
         int unmatched = 1;
-        int value = 3 * Weapon[VehPrototypes[proto_id].weapon_id].offense_rating
-            + 4 * (((7 - VehPrototypes[proto_id].plan) << 14) + Armor[VehPrototypes[proto_id].armor_id].defense_rating)
+        int value = 3 * get_proto_offense_rating(proto_id)
+            + 4 * (((7 - VehPrototypes[proto_id].plan) << 14) + get_proto_defense_rating(proto_id))
             + Chassis[VehPrototypes[proto_id].chassis_id].speed;
         for (int j = 0; unmatched && j < MaxVehProtoFactionNum; j++) {
             int rival_id = faction_id * MaxVehProtoFactionNum + j;
@@ -1531,7 +1531,7 @@ void __cdecl scan_prototypes(int faction_id, int faction_id_with) {
             if (VehPrototypes[rival_id].plan != VehPrototypes[proto_id].plan) {
                 continue;
             }
-            if (Chassis[VehPrototypes[rival_id].chassis_id].triad != Chassis[VehPrototypes[proto_id].chassis_id].triad) {
+            if (get_proto_triad(rival_id) != get_proto_triad(proto_id)) {
                 continue;
             }
             if (VehPrototypes[rival_id].reactor_id > VehPrototypes[proto_id].reactor_id) {
@@ -2767,7 +2767,7 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
         return;
     }
     if (IsMultiplayerNet != 0 &&
-        (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_id_with)) != 0) {
+        (is_human(faction_id_with)) != 0) {
         return;
     }
 
@@ -5369,7 +5369,7 @@ int __cdecl do_withdrawal(int faction_id, int other_faction_id) {
         if ((tile.climate & ~0x1F) < ALT_BIT_SHORE_LINE) continue;
         if (tile.territory != faction_id) continue;
 
-        if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_LAND &&
+        if (get_proto_triad(proto_id) == TRIAD_LAND &&
             veh_cargo(veh_id) != 0) {
             for (int neighbor = 0; neighbor < 8; ++neighbor) {
                 const int dest_x = wrap_map_x(VehMoveDeltaX[neighbor] + x);
@@ -6309,7 +6309,7 @@ void __cdecl give_a_base(int base_id, int new_owner) {
         }
         unsigned char plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
         if (!(((plan == 2 || plan == 3) && !dist)
-            || (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA
+            || (get_triad(veh_id) == TRIAD_SEA
                 && (!dist || (map_loc(Vehs[veh_id].x, Vehs[veh_id].y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE)))) {
             Bases[base_id].faction_id_current = (unsigned char)new_owner;
             int found = base_find(x, y, old_owner);
@@ -6595,13 +6595,13 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     popup.item(StringTemp, 1);
     text_get();
     say_text_line();
-    if ((PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_TREATY)
-        && !(PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_PACT)) {
+    if ((has_treaty(faction_id, faction_id_with, DTREATY_TREATY))
+        && !(has_treaty(faction_id, faction_id_with, DTREATY_PACT))) {
         popup.item(StringTemp, 2);
     }
     text_get();
     say_text_line();
-    if (!(PlayersData[faction_id].diplo_treaties[faction_id_with] & DTREATY_TREATY)) {
+    if (!(has_treaty(faction_id, faction_id_with, DTREATY_TREATY))) {
         popup.item(StringTemp, 3);
     }
     text_get();
@@ -6697,7 +6697,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
             DiploProposalFaction = popup.exec(pop_wait);
             if (DiploProposalFaction < 0) {
                 DiploCurrentProposal = 0;
-            } else if (!(PlayersData[faction_id_with].diplo_treaties[DiploProposalFaction] & DTREATY_COMMLINK)
+            } else if (!(has_treaty(faction_id_with, DiploProposalFaction, DTREATY_COMMLINK))
                 && !has_project(SP_EMPATH_GUILD, faction_id_with)) {
                 parse_says(0, get_title(DiploProposalFaction), -1, -1);
                 parse_says(1, get_name(DiploProposalFaction), -1, -1);

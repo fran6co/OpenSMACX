@@ -424,7 +424,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
         weap_strat(VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id, faction);
     const int armor_value =
         arm_strat(VehPrototypes[Vehs[vehicle_id].proto_id].armor_id, faction);
-    if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad != TRIAD_LAND || has_abil(Vehs[vehicle_id].proto_id, 0x10)) {
+    if (get_triad(vehicle_id) != TRIAD_LAND || has_abil(Vehs[vehicle_id].proto_id, 0x10)) {
         return vehicle_id;
     }
     if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE) {
@@ -883,7 +883,7 @@ int __cdecl offense_proto(int proto_id, int veh_id_def, BOOL is_bombard) {
     // Vehs, so id -1 reads signed WORD0x9527FE: bits16..31 of the live
     // Reactor[0].name_short pointer. This relies on the verified VC6 layout,
     // not portable array bounds; other invalid indices are not normalized.
-    if ((is_bombard || (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating >= 0
+    if ((is_bombard || (get_proto_offense_rating(proto_id) >= 0
         && (veh_id_def < 0 || get_defense_rating(veh_id_def) >= 0)))
         && Vehs[veh_id_def].proto_id != BSC_SPORE_LAUNCHER
         && proto_id != BSC_SPORE_LAUNCHER) {
@@ -966,7 +966,7 @@ int __cdecl speed_proto(int proto_id) {
     if (proto_id == BSC_FUNGAL_TOWER) {
         return 0; // cannot move
     }
-    if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_AIR) {
+    if (get_proto_triad(proto_id) == TRIAD_AIR) {
         speed_val += VehPrototypes[proto_id].reactor_id * 2;
     }
     if (Weapon[VehPrototypes[proto_id].weapon_id].mode == WPN_MODE_TRANSPORT) {
@@ -976,13 +976,13 @@ int __cdecl speed_proto(int proto_id) {
         speed_val--;
     }
     if (has_abil(proto_id, ABL_ANTIGRAV_STRUTS)) {
-        if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_AIR) {
+        if (get_proto_triad(proto_id) == TRIAD_AIR) {
             speed_val += VehPrototypes[proto_id].reactor_id * 2;
         } else {
             speed_val++;
         }
     }
-    if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_AIR) {
+    if (get_proto_triad(proto_id) == TRIAD_AIR) {
         if (has_abil(proto_id, ABL_FUEL_NANOCELLS)) {
             speed_val += 2;
         }
@@ -1027,7 +1027,7 @@ int __cdecl speed(int veh_id, BOOL skip_morale) {
     }
     if (Vehs[veh_id].dmg_incurred) {
         int proto_id = Vehs[veh_id].proto_id;
-        unsigned char triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
+        unsigned char triad = get_proto_triad(proto_id);
         if (triad != TRIAD_AIR) {
             // proto_power()'s body, written against this block's proto_id
             // twice: the image shares one prototype address across the
