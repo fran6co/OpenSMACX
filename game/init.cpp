@@ -2524,57 +2524,32 @@ Return Value: n/a
 */
 void __cdecl close_opening() {
     Win *console_window = &ConsoleGlobal;
-    GraphicWin *opening = OpeningWindow;
-    // Publish the ordinary C++ conversion to the fallback parent window.
     BasePopDefaultField322C = console_window;
-    if (opening != 0) {
-        delete opening;
+    if (OpeningWindow != 0) {
+        delete OpeningWindow;
         OpeningWindow = 0;
     }
-}
-
-
-// WORKAROUND(inline): dead spend for init_opening's top_menu expansions;
-// a constant argument folds it to no code. top_menu calls close_opening out of
-// line at all four expansions, and this supplies the spend that refuses it.
-// The original's spend is not identified.
-static inline int init_opening_spend(int x) {
-    if (x == 1) x = 3;
-    if (x == 2) x = 5;
-    if (x == 4) x = 7;
-    return x;
-}
-
-
-// WORKAROUND(inline): all four top_menu sites expand the presentation steps.
-static __forceinline void display_opening(const char *filename) {
-    OpeningWindow->fill(0);
-    change_opening(const_cast<char *>(filename));
-    g_PALETTE1.set();
-    OpeningWindow->show(0);
-    do_all_draws();
-    BasePopDefaultField322C = OpeningWindow;
 }
 
 // ORIGINAL: 0x00589B60 ?init_opening@@YAHPBD@Z 0x00589B60-0x00589D29;0x0066026A-0x0066028A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:opening-window-lifetime-owner", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:589B60..589D29;66026A..66028A", "source:src/unrecovered/00589b60.cpp complete original identity/spans and seed lessons retained; Buffer::pixel_height already negates the top-down DIB height."], "reason": "Recover opening-window construction, loading, presentation and popup-parent publication through genuine GraphicWin and Buffer lifetimes. Each callback-sensitive shared-slot reload is independent; no added null guard or failure-path behavior change."}
 // top_menu expands this four times and calls change_opening and close_opening.
 int __cdecl init_opening(const char *filename) {
-    init_opening_spend(0);  // WORKAROUND(inline): see init_opening_spend
     if (!OpeningWindow) {
         OpeningWindow = new GraphicWin();
-        if (!OpeningWindow) {
-            return 4;
-        }
-        const int height = Win::screen_height_;
-        const int width = Win::screen_width_;
-        const int result = OpeningWindow->init(0, 0, width, height, 0, 0x400000, 0, 0, 0);
+        if (!OpeningWindow) return 4;
+        const int result = OpeningWindow->init(0, 0, Win::screen_width_, Win::screen_height_, 0x400000, 0);
         if (result) {
             close_opening();
             return result;
         }
     }
-    display_opening(filename);
+    OpeningWindow->fill(0);
+    change_opening(const_cast<char *>(filename));
+    g_PALETTE1.set();
+    OpeningWindow->show(0);
+    do_all_draws();
+    BasePopDefaultField322C = OpeningWindow;
     return 0;
 }
 
