@@ -45,8 +45,6 @@
 // WORKAROUND(decl): not used here. The number of declarations before the code
 // decides register choices and the order of the inline functions.
 #include <io.h>
-#include <conio.h>
-#include <mmsystem.h>
 #include "netdaemon.h"
 #include "net_checksum_report.h"
 #include "log.h"  // log_say, source-owned at 0x006262F0
@@ -2063,8 +2061,7 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
     log_say("Getting auto lock", *veh_id,
             static_cast<int>(static_cast<signed char>(Vehs[*veh_id].order)), 0);
     ++NetBusyCount;
-    DWORD (WINAPI *const ticks)() = timeGetTime;
-    DWORD retry_time = ticks();
+    DWORD retry_time = timeGetTime();
     const DWORD initial_time = retry_time;
     // This is the daemon's existing state entry at this+0x1BB4, not
     // separate storage or an executable-address flag.
@@ -2075,15 +2072,15 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
         if (lock_veh(veh_id, target, -1, -1, 0) == 0) break;
         // The warning uses the initial time; retry pacing uses its own
         // moving timestamp. Resetting both prevents the native warning.
-        if (!awaiting_orders && ticks() - initial_time > 500U) {
+        if (!awaiting_orders && timeGetTime() - initial_time > 500U) {
             awaiting_orders = 1;
             NetMsgPrimary.pop("AWAITORDERS", 0, 2, 0);
         } else {
             log_say("(Auto lock delay)", *veh_id, 0, 0);
-            while (ticks() - retry_time < 250U && ExitTurnLoop == 0) {
+            while (timeGetTime() - retry_time < 250U && ExitTurnLoop == 0) {
                 net_tasks();
             }
-            retry_time = ticks();
+            retry_time = timeGetTime();
         }
         check_spock();
     }
@@ -2309,14 +2306,13 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
             (void)other_faction_found;
 
             if (have_other_vehicle) {
-                DWORD (WINAPI *get_time)() = timeGetTime;
-                DWORD start = get_time();
+                DWORD start = timeGetTime();
                 do {
                     do_all_non_input();
                     receive();
                     locks_.check_global();
                     if (ExitTurnLoop != 0) break;
-                } while (get_time() - start < 500);
+                } while (timeGetTime() - start < 500);
             }
             return 1;
         }

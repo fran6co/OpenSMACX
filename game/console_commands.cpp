@@ -25,6 +25,9 @@
 // on_button_clicked literal (0x00688F78) between editor_who and
 // editor_reset_faction. The filename is ours.
 #include "stdafx.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <io.h>
 #include "technology.h"
 #include "console.h"
 #include "interface_fonts.h"
@@ -32,7 +35,7 @@
 // RECOVERY_IMPORT: v1 __imp__GetKeyState@4 USER32.dll name:GetKeyState
 #include "prefwin.h"
 #include "interlude.h"
-#include "base.h"
+#include "popup.h"
 #include "datalink.h"
 #include "worldwin.h"
 #include "multiwin.h"
@@ -42,7 +45,7 @@
 #include "base_port.h"
 #include "terraforming.h"
 #include "general.h"
-#include "popup.h"
+#include "base.h"
 #include "basepop.h"
 #include "infowin.h"
 #include "map.h"
@@ -56,9 +59,6 @@
 #include "graphicwin.h"
 #include "spritebox.h"
 #include "net_class.h"
-// WORKAROUND(decl): not used here. The number of declarations before the code
-// decides register choices and the order of the inline functions.
-#include <memory.h>
 #include "menu.h"
 #include "sprite.h"
 #include "time.h"
@@ -817,27 +817,18 @@ void Console::sentry(int vehicle_id, int parameter) { // 0x004D2220
     if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_LAND
         && base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) < 0
         && (bit_at(Vehs[vehicle_id].x, Vehs[vehicle_id].y) & BIT_AIRBASE) == 0) {
-        // veh_top(vehicle_id), expanded in place by the image.
-        int leader_id = vehicle_id;
-        if (vehicle_id >= 0) {
-            for (short i = Vehs[leader_id].prev_veh_id_stack; i >= 0;
-                 i = Vehs[i].prev_veh_id_stack) {
-                leader_id = i;
-            }
-
-            for (int stack_id = leader_id; stack_id >= 0;
-                 stack_id = Vehs[stack_id].next_veh_id_stack) {
-                if (Chassis[VehPrototypes[Vehs[stack_id].proto_id].chassis_id].triad == TRIAD_AIR
-                    && VehPrototypes[Vehs[stack_id].proto_id].plan == 7) {
-                    if (Players[faction_id_].rule_flags & RFLAG_ALIEN) {
-                        if (!popp("AIRLOAD", "alair_sm.pcx", NULL)) {
-                            return;
-                        }
-                    } else if (!popp("AIRLOAD", "air_sm.pcx", NULL)) {
+        for (int stack_id = veh_top(vehicle_id); stack_id >= 0;
+             stack_id = Vehs[stack_id].next_veh_id_stack) {
+            if (Chassis[VehPrototypes[Vehs[stack_id].proto_id].chassis_id].triad == TRIAD_AIR
+                && VehPrototypes[Vehs[stack_id].proto_id].plan == 7) {
+                if (Players[faction_id_].rule_flags & RFLAG_ALIEN) {
+                    if (!popp("AIRLOAD", "alair_sm.pcx", NULL)) {
                         return;
                     }
-                    break;
+                } else if (!popp("AIRLOAD", "air_sm.pcx", NULL)) {
+                    return;
                 }
+                break;
             }
         }
     }
