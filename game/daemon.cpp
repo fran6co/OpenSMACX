@@ -91,6 +91,30 @@
 // RECOVERY_OBJECT: v4 0x0093AC88 0x0093AD8C ?NetDaemonFileTransferPath@@3PADA 0x005337AB target ?NetTransferFilePath@@3PADA
 char NetTransferFilePath[0x104];
 
+// The lock, diplomacy channel and host messages. The names follow the strings that the
+// handlers log ("From Server: LOCK OK", "From Client: RELOCK").
+enum NetMessage {
+    LockOk = 0x1201,
+    LockFailed = 0x1202,
+    LockFailedGlobal = 0x1203,
+    LockFailedUpkeep = 0x1204,
+    LockGlobalReady = 0x1205,
+    LockExecDone = 0x1206,
+    LockAddOk = 0x1207,
+    LockAddFailed = 0x1208,
+    ChannelReply = 0x1240,
+    LockRequest = 0x2210,
+    LockRequestGlobal = 0x2211,
+    LockRelease = 0x2212,
+    LockAcknowledge = 0x2213,
+    LockRelock = 0x2214,
+    LockAdd = 0x2215,
+    LockOkGlobal = 0x2216,
+    ServerChange = 0x4B00,
+    ChannelOpen = 0x8240,
+    ChannelClose = 0x8241,
+};
+
 // The eleven incoming rule tables share one receive buffer. SyncFacility
 // transfers 134 records of 0x30 bytes (0x533307), using only 0x1920 bytes.
 // Both Mac builds place the next global 0x2000 bytes after this buffer.
@@ -654,7 +678,7 @@ void NetDaemon::hang_up() {
         }
         open_channel_mask_ &=
             ~faction_masks_[ConsoleGlobal.faction_id_];
-        message_data(0x4b00, 0, 0, 0, 0, 0);
+        message_data(ServerChange, 0, 0, 0, 0, 0);
     }
 L145:
     NetMsgPrimary.close();
@@ -724,29 +748,6 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
         NetDaemonNet.Net::send(packet, 0x20, id, 1);
     }
 }
-
-// The lock and diplomacy channel messages. The names follow the strings that the
-// handlers log ("From Server: LOCK OK", "From Client: RELOCK").
-enum LockMessage {
-    LockOk = 0x1201,
-    LockFailed = 0x1202,
-    LockFailedGlobal = 0x1203,
-    LockFailedUpkeep = 0x1204,
-    LockGlobalReady = 0x1205,
-    LockExecDone = 0x1206,
-    LockAddOk = 0x1207,
-    LockAddFailed = 0x1208,
-    ChannelReply = 0x1240,
-    LockRequest = 0x2210,
-    LockRequestGlobal = 0x2211,
-    LockRelease = 0x2212,
-    LockAcknowledge = 0x2213,
-    LockRelock = 0x2214,
-    LockAdd = 0x2215,
-    LockOkGlobal = 0x2216,
-    ChannelOpen = 0x8240,
-    ChannelClose = 0x8241,
-};
 
 // The local faction holds the turn in a turn-based network game. Its two
 // expansions in on_player_deleted keep the inlined return value (sete) the
@@ -1854,7 +1855,6 @@ void NetDaemon::net_tasks() {
 // Fixed-slot bindings carried from 005303b0.cpp
 
 // ORIGINAL: 0x005303B0 ?wait@NetDaemon@@QAEHPADPAHHH@Z 0x005303B0-0x00530493 FILE BYTE_EXACT
-// symbol    ?wait@NetDaemon@@QAEHPADPAIHH@Z
 // working copy - scaffold materialised by --work
 // size      227 bytes
 // prototype int (__thiscall ?wait@NetDaemon@@QAEHPADPAHHH@Z)(NetDaemon* this, int8*, int*, int, int)
@@ -1864,7 +1864,7 @@ void NetDaemon::net_tasks() {
 // calls     0x0047A7D0 0x0047A890 0x0051F1B0 0x00534400 0x005901D0 0x005FC700 0x00630A00
 // indirect  0x005303CF 0x005303F9
 
-int NetDaemon::wait(char *message, uint32_t *state, int value, int timeout) {
+int NetDaemon::wait(char *message, int *state, int value, int timeout) {
     int saved = NetDaemonNet.action_mode_;
     ++NetBusyCount;
     DWORD start = timeGetTime();
@@ -1912,39 +1912,7 @@ int NetDaemon::open_channel(int payload_10, int payload_14) {
 
     message_data(ChannelOpen, 0, payload_10, payload_14, 0, 0);
 
-    DWORD (WINAPI *const timeGetTime_)() = timeGetTime;
-    int savedE904 = NetDaemonNet.action_mode_;
-    (NetBusyCount)++;
-    const DWORD start_time = timeGetTime_();
-
-    int sentAwait = 0;
-    while (channel_reply_ == 0) {
-      if (ExitTurnLoop != 0) {
-        break;
-      }
-      if (!sentAwait) {
-        const DWORD elapsed = timeGetTime_() - start_time;
-        if (elapsed > 0x640) {
-          sentAwait = 1;
-          NetMsgPrimary.pop("AWAITCHANNEL", 0, 2, 0);
-        }
-      }
-      wait_task();
-
-      unsigned long sender, length;
-      void *gotten = NetDaemonNet.Net::get(&sender, &length);
-      if (gotten != 0) {
-        process_message(static_cast<char *>(gotten), length, static_cast<int>(sender));
-      }
-      locks_.check_global();
-      check_spock();
-    }
-    if (sentAwait) {
-      NetMsgPrimary.close();
-    }
-
-    NetDaemonNet.action_mode_ = savedE904;
-    (NetBusyCount)--;
+    wait("AWAITCHANNEL", &channel_reply_, 0, 1600);
 
     if (channel_reply_ >= 2) {
       channel_requested_ = 0;
@@ -2010,70 +1978,12 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
     log_say((char *)"Client requesting lock", ConsoleGlobal.faction_id_, x, y);
     message_lock(LockRequest, target, x, y, payload_18, payload_1C, scratch, 0);
 
-    scratch = NetDaemonNet.action_mode_;
-    NetBusyCount = NetBusyCount + 1;
-    unsigned long t0 = timeGetTime();
-    int waited = 0;
-    while (lock_reply_ == 0) {
-        if (ExitTurnLoop != 0) {
-            break;
-        }
-        if (!waited) {
-            unsigned long now = timeGetTime();
-            if (now - t0 > 0x640) {
-                waited = 1;
-                NetMsgPrimary.pop((const char *)"AWAITLOCK", 0, 2, (const char *)0);
-            }
-        }
-        wait_task();
-        unsigned long sender, length;
-        void *got = NetDaemonNet.Net::get(&sender, &length);
-        if (got != 0) {
-            this->process_message(static_cast<char *>(got), length, static_cast<int>(sender));
-        }
-        locks_.check_global();
-        check_spock();
-    }
-    if (waited) {
-        NetMsgPrimary.close();
-    }
-
-    NetDaemonNet.action_mode_ = scratch;
-    NetBusyCount = NetBusyCount - 1;
+    wait("AWAITLOCK", &lock_reply_, 0, 1600);
 
     if (lock_reply_ == 1) {
         lock_word_1BC8_ = 0;
         if ((unsigned char)target & 2) {
-            scratch = NetDaemonNet.action_mode_;
-            NetBusyCount = NetBusyCount + 1;
-            unsigned long t0b = timeGetTime();
-            target = (int)t0b;
-            int waited2 = 0;
-            while (locks_.global_reply_ == 0) {
-                if (ExitTurnLoop != 0) {
-                    break;
-                }
-                if (!waited2) {
-                    unsigned long now2 = timeGetTime();
-                    if (now2 - (unsigned long)target > 0x320) {
-                        waited2 = 1;
-                        NetMsgPrimary.pop((const char *)"AWAITGLOBALLOCK", 0, 2, (const char *)0);
-                    }
-                }
-                wait_task();
-                unsigned long sender, length;
-                void *got2 = NetDaemonNet.Net::get(&sender, &length);
-                if (got2 != 0) {
-                    this->process_message(static_cast<char *>(got2), length, static_cast<int>(sender));
-                }
-                locks_.check_global();
-                check_spock();
-            }
-            if (waited2) {
-                NetMsgPrimary.close();
-            }
-            NetDaemonNet.action_mode_ = scratch;
-            NetBusyCount = NetBusyCount - 1;
+            wait("AWAITGLOBALLOCK", &locks_.global_reply_, 0, 800);
         }
         if (NetPlayerDropped == 0) {
             return 0;
@@ -2119,43 +2029,9 @@ int NetDaemon::add_lock(int target, int x, int y) {
     lock_reply_ = 0;
     message_lock(LockAdd, target, x, y, 0, -1, -1, 0);
 
-    int savedVal = NetDaemonNet.action_mode_;
-    DWORD (WINAPI *const timeGetTimeFn)() = timeGetTime;
-    ++NetBusyCount;
-    y = timeGetTimeFn();
-
-    int popped = 0;
-    NetMsg *netMsg = &NetMsgPrimary;
-    Lock &lock = locks_;
-
-    while (lock_reply_ == 0) {
-        if (ExitTurnLoop != 0) {
-            break;
-        }
-        if (!popped) {
-            if (static_cast<unsigned int>(timeGetTimeFn() - y) > 0x640) {
-                popped = 1;
-                netMsg->pop("AWAITLOCK", 0, 2, 0);
-            }
-        }
-        wait_task();
-        unsigned long sender, length;
-        void *msgResult = NetDaemonNet.Net::get(&sender, &length);
-        if (msgResult != 0) {
-            process_message(static_cast<char *>(msgResult),
-                             length, static_cast<int>(sender));
-        }
-        lock.check_global();
-        check_spock();
-    }
-    if (popped) {
-        netMsg->close();
-    }
-
-    NetDaemonNet.action_mode_ = savedVal;
-    --NetBusyCount;
+    wait("AWAITLOCK", &lock_reply_, 0, 1600);
     if (lock_reply_ != 1) {
-        netMsg->pop("NOLOCK", 5000, 2, 0);
+        NetMsgPrimary.pop("NOLOCK", 5000, 2, 0);
     }
     return lock_reply_ != 1;
 }
@@ -2181,62 +2057,10 @@ int NetDaemon::add_global() {
     lock_reply_ = 0;
     locks_.global_reply_ = 0;
     message_data(LockRequestGlobal, 0, 0, 0, 0, 0);
-    int saved_e904 = NetDaemonNet.action_mode_;
-    NetBusyCount = NetBusyCount + 1;
-    unsigned long start_time1 = timeGetTime();
-
-    int warned1 = 0;
-    while (lock_reply_ == 0) {
-        if (ExitTurnLoop != 0) break;
-        if (!warned1) {
-            unsigned long now = timeGetTime();
-            if (now - start_time1 > 0x640) {
-                warned1 = 1;
-                NetMsgPrimary.pop("AWAITGLOBALLOCK", 0, 2, 0);
-            }
-        }
-        wait_task();
-        unsigned long out_id, out_len;
-        void *result = NetDaemonNet.Net::get(&out_id, &out_len);
-        if (result != 0) {
-            process_message(static_cast<char *>(result), out_len, static_cast<int>(out_id));
-        }
-        locks_.check_global();
-        check_spock();
-    }
-    if (warned1) {
-        NetMsgPrimary.close();
-    }
-    NetDaemonNet.action_mode_ = saved_e904;
-    NetBusyCount = NetBusyCount - 1;
+    wait("AWAITGLOBALLOCK", &lock_reply_, 0, 1600);
 
     if (lock_reply_ == 1) {
-        NetBusyCount = NetBusyCount + 1;
-        unsigned long start_time2 = timeGetTime();
-        int warned2 = 0;
-        while (locks_.global_reply_ == 0) {
-            if (ExitTurnLoop != 0) break;
-            if (!warned2) {
-                unsigned long now = timeGetTime();
-                if (now - start_time2 > 800) {
-                    warned2 = 1;
-                    NetMsgPrimary.pop("AWAITGLOBALLOCK", 0, 2, 0);
-                }
-            }
-            wait_task();
-            unsigned long out_id2, out_len2;
-            void *result2 = NetDaemonNet.Net::get(&out_id2, &out_len2);
-            if (result2 != 0) {
-                process_message(static_cast<char *>(result2), out_len2, static_cast<int>(out_id2));
-            }
-            locks_.check_global();
-            check_spock();
-        }
-        if (warned2) {
-            NetMsgPrimary.close();
-        }
-        NetDaemonNet.action_mode_ = saved_e904;
-        NetBusyCount = NetBusyCount - 1;
+        wait("AWAITGLOBALLOCK", &locks_.global_reply_, 0, 800);
         if (NetPlayerDropped == 0) {
             lock_word_1BC8_ = 0;
             return 0;
@@ -2486,16 +2310,7 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
         } else {
             log_say("(Auto lock delay)", *veh_id, 0, 0);
             while (ticks() - retry_time < 250U && ExitTurnLoop == 0) {
-                wait_task();
-                unsigned long first;
-                unsigned long second;
-                void *message = NetDaemonNet.Net::get(&first, &second);
-                if (message != 0) {
-                    process_message(static_cast<char *>(message),
-                                    second, static_cast<int>(first));
-                }
-                locks_.check_global();
-                check_spock();
+                net_tasks();
             }
             retry_time = ticks();
         }
@@ -2662,37 +2477,7 @@ void NetDaemon::await_diplo(int opcode) {
     if (IsMultiplayerNet != 0) {
         awaited_opcode_ = opcode;
         log_say("Awaiting DIPLO event", ConsoleGlobal.faction_id_, 0, 0);
-        int32_t saved = NetDaemonNet.action_mode_;
-        (NetBusyCount)++;
-        unsigned int start_time = timeGetTime();
-        int timed_out = 0;
-        while (awaited_opcode_ == opcode) {
-            if (ExitTurnLoop != 0) {
-                break;
-            }
-            if (!timed_out) {
-                unsigned int now = timeGetTime();
-                if (now - start_time > 0x7d0) {
-                    timed_out = 1;
-                    NetMsgPrimary.pop(
-                        "AWAITDIPLO", 0, 2, 0);
-                }
-            }
-            wait_task();
-            unsigned long v_at_4;
-            unsigned long v_at_8;
-            void *result = NetDaemonNet.Net::get(&v_at_4, &v_at_8);
-            if (result != 0) {
-                process_message(static_cast<char *>(result), v_at_8, v_at_4);
-            }
-            locks_.check_global();
-            check_spock();
-        }
-        if (timed_out) {
-            NetMsgPrimary.close();
-        }
-        NetDaemonNet.action_mode_ = saved;
-        (NetBusyCount)--;
+        wait("AWAITDIPLO", &awaited_opcode_, opcode, 2000);
         if (awaited_opcode_ == 0) {
             log_say("Received DIPLO acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
         }
@@ -5522,7 +5307,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         break;
     }
 
-    case 0x4B00:
+    case ServerChange:
         log_say("Received SERVER CHANGE message", 0, 0, 0);
         NetMsgPrimary.pop("CHANGINGSERVERS", 0, 2, 0);
         break;

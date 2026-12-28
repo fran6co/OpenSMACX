@@ -178,7 +178,7 @@ class NetDaemon : public AlphaNet {
 
  public:
   // homed from 005303b0.cpp
-  int wait(char *message, uint32_t *state, int value, int timeout);
+  int wait(char *message, int *state, int value, int timeout);
 
  public:
   // homed from 0052df30.cpp
@@ -385,15 +385,15 @@ class NetDaemon : public AlphaNet {
       uint32_t open_channel_mask_;           // the faction mask hang_up ANDs against
       uint32_t faction_masks_[8];     // 0x1B80, one wait mask per faction
       uint32_t channel_requested_;           // the diplomacy-channel flag close_channel clears
-      int32_t channel_reply_;            // signed: open_channel tests >= 2 with jl
-      uint32_t awaited_opcode_;
+      int channel_reply_;            // signed: open_channel tests >= 2 with jl
+      int awaited_opcode_;
       uint32_t lock_held_;            // 0x1BAC
-      uint32_t exec_pending_;         // 0x1BB0
+      int exec_pending_;         // 0x1BB0
       // Provisional name: automated_lock 0x00531150 sets it while it waits for
       // the lock reply and clears it after; Console/BaseWin/StatusWin block
       // input while set
       uint32_t automated_lock_active_;
-      uint32_t synch_pending_;        // 0x1BB8
+      int synch_pending_;        // 0x1BB8
       uint32_t pending_faction_mask_;
       uint32_t exec_lock_pending_;           // end_of_event tests and clears it
       uint32_t veh_locked_;           // 0x1BC4

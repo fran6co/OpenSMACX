@@ -59,7 +59,7 @@ class Lock {
   // ratchet rightly refuses. Access specifiers change nothing about layout.
   uint32_t global_owner_;  // 0x00e0
   uint32_t global_held_;
-  uint32_t global_reply_;
+  int global_reply_;
 };
 
 static_assert(sizeof(Lock) == 0xEC,
