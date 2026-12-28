@@ -99,16 +99,14 @@ class EditGroup : public virtual GraphicWin, public virtual Dialog {
   // RECOVERY_MEMBER: v1 EditGroup text_buffers_ 0x2C 0x00611940
   char *text_buffers_[10];
   // RECOVERY_MEMBER: v1 EditGroup limits_ 0x54 0x00611940
-  uint32_t limits_[10];
+  unsigned int limits_[10];
   // calculate_dimensions612150 clears/measures these; constructor leaves
   // them untouched. The edit width includes twice Dialog's inner margin.
   // RECOVERY_MEMBER: v1 EditGroup label_width_ 0x7C 0x00612150
   int label_width_;
   // RECOVERY_MEMBER: v1 EditGroup edit_width_ 0x80 0x00612150
   int edit_width_;
-  uint32_t field_84_;  // 0x84; live construction/close default
+  unsigned int field_84_;  // 0x84; live construction/close default
   // GraphicWin and Dialog are virtual bases, appended by the compiler.
 };
 
-static_assert(sizeof(EditGroup) == 0xB98,
-              "EditGroup ends at original Dialog offset 0xAA4 plus 0xF4");

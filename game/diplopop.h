@@ -73,7 +73,7 @@ class DiploPop : public GraphicWin, public SubInterface {
   DiploPop();
   ~DiploPop();
   void init();
-  void on_redraw() override;
+  void on_redraw();
   void draw_bioscan();
   void draw_portrait();
   void draw_hq();
@@ -96,13 +96,13 @@ class DiploPop : public GraphicWin, public SubInterface {
   // (0x00404260 / 0x00404250 / 0x00404240); 6, 17 and 18 are
   // Shared-stub SubInterface slots are named here so DiploPop's actual table
   // contains the measured targets.
-  void on_iface_scrolled(int, int) override;
-  void on_iface_scrolling(int, int) override;
-  void on_iface_left_up(int, int) override;
-  int on_iface_button_pressed(int) override;
-  int on_iface_dialog_back_draw(GraphicWin *) override;
+  void on_iface_scrolled(int, int);
+  void on_iface_scrolling(int, int);
+  void on_iface_left_up(int, int);
+  int on_iface_button_pressed(int);
+  int on_iface_dialog_back_draw(GraphicWin *);
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
-                                    RECT *) override;
+                                    RECT *);
   void on_status(int mode);
   // Slot13, 0x00440550: typed behavior recovered in diplopop.cpp.
   void on_iface_button_clicked(int button_id);
@@ -132,7 +132,7 @@ class DiploPop : public GraphicWin, public SubInterface {
   // The second Flic ends at 0x20B0; 0x20AC belongs to it, not a separate field.
   // RECOVERY_MEMBER: v2 DiploPop flic2_ Flic 0x15CC 0x0043EFF0
   Flic flic2_;
-  uint32_t field_20B0_;  // 0x20B0
+  unsigned int field_20B0_;  // 0x20B0
   Sprite *datalink_sprite_;   // 0x20B4, borrowed faction datalink artwork
   Sprite *frame_sprite_;      // 0x20B8, borrowed MainInterface member
   Sprite *logo_sprite_;       // 0x20BC, borrowed faction diplomacy logo
@@ -147,15 +147,12 @@ class DiploPop : public GraphicWin, public SubInterface {
   RECT button_left_rect_;  // +0x2124
   RECT button_right_rect_;  // +0x2134
   RECT right_panel_button_rect_;  // +0x2144
-  uint32_t field_2154_;  // 0x2154
+  unsigned int field_2154_;  // 0x2154
   // Constructor 0x0043F08A..0x0043F0A6 supplies count 3 and stride 0xB4C;
   // destructor 0x00440DBA..0x00440DEF tears down the same complete array.
   // RECOVERY_MEMBER: v4 DiploPop flatButtons_ FlatButton[3] 0x2158 0x21E4 0x0043EFF0
   FlatButton flatButtons_[3];
 };
-
-static_assert(sizeof(DiploPop) == 0x433C,
-              "DiploPop member lifetimes must cover the original footprint");
 
 extern DiploPop DiplomacyPopup;
 

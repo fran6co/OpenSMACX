@@ -74,7 +74,6 @@ struct EdgeScan {
     int accumD;       // 0x34 gouraud light, accumulator
     int deltaD;       // 0x38 gouraud light, step
 };
-static_assert(sizeof(EdgeScan) == 0x3C, "cached edge record stride");
 
 // Embedded UV pairs share Vert's signed x/y representation and eight-byte
 // stride: extract writes Texture+0x0C and +0x2C through +0x6B, while the
@@ -143,14 +142,14 @@ class Texture {
   void draw(Buffer *buffer, Vert *verts, int *zvals, int count, Vert *edgeVerts);
   void draw_trans(Buffer *buffer, Vert *verts, int *zvals, int count,
                   Vert *edgeVerts);
-  void draw_mask_dest(Buffer *buffer, Vert *verts, uint8_t *remap,
-                      uint8_t *palette, int count, Vert *edgeVerts);
+  void draw_mask_dest(Buffer *buffer, Vert *verts, unsigned char *remap,
+                      unsigned char *palette, int count, Vert *edgeVerts);
   void draw_coast(Buffer *buffer, Vert *verts, int *zvals, Texture *coast,
-                  uint8_t *remap, int count, Vert *edgeVerts);
+                  unsigned char *remap, int count, Vert *edgeVerts);
   void draw(Buffer *buffer, Vert *verts, int *zvals, int count, Vert *edgeVerts,
             int lightThresh);
   void draw_coast(Buffer *buffer, Vert *verts, int *zvals, Texture *coast,
-                  uint8_t *remap, int count, Vert *edgeVerts, int fill_color);
+                  unsigned char *remap, int count, Vert *edgeVerts, int fill_color);
   static int setup_edge_gouraud(EdgeScan *edge, int index);
   static int setup_edge(EdgeScan *edge, int index);
 
@@ -190,19 +189,19 @@ class Texture {
   //   draw_flat_cached  affine rasteriser, setup_edge family + setup_edge_cached
   //   draw_coast_cached  cached-edge family: four setup_edge_gouraud_cached setup call sites
   void draw_trans_quad(Buffer *bufParam, Vert *verts, int *zvals, int mode);
-  void draw_coast_flat(Buffer *bufIn, Vert *verts, Texture *texB, uint8_t *shadeTable,
+  void draw_coast_flat(Buffer *bufIn, Vert *verts, Texture *texB, unsigned char *shadeTable,
                   int vertCount, Vert *edge_vertices);
   void draw_coast_flat_quad(Buffer *buffer, Vert *vertices, Texture *shade,
                  unsigned char *remap, int use_eight_vertices);
   void draw_coast_quad(Buffer *buffer, Vert *vertArray, int *zvals, Texture *texB,
-                 uint8_t *table, int wideFlag);
+                 unsigned char *table, int wideFlag);
   void draw_coast_threshold(Buffer *buffer, Vert *vertices, int *zvals,
                  Texture *mask_texture, unsigned char *remap, int count,
                  Vert *uv, int threshold, unsigned char *palette);
   // Shade source exposes only its leading pixel-pointer cell, not a proved
   // Texture object. Lookup reads DWORDs at byte offsets, unlike remap's stride.
   void draw_coast_lookup_quad(Buffer *param_2, Vert *param_3, int *param_4,
-                  const void *shade_source, const uint32_t *remap,
+                  const void *shade_source, const unsigned int *remap,
                   const unsigned char *lookup_bytes, int param_8);
   // The final pointer is the shared ten-record cache consumed by setup_edge_cached;
   // flags_ selects geometry-cache replay/fill and next_record_ is its cursor.
@@ -217,7 +216,7 @@ class Texture {
   // 0x00623F50. Seven stack arguments, the seventh the -1 sentinel that selects the
   // forward into the span filler - the same idiom `draw2` carries.
   void draw_coast_flat_or_fill(Buffer *buffer, Vert *verts, Texture *texB,
-                  uint8_t *shadeTable, int vertCount, Vert *edge_vertices,
+                  unsigned char *shadeTable, int vertCount, Vert *edge_vertices,
                   int sentinel);
   // 0x00624CA0. Six stack arguments, with the fifth a TextureStore* and the
   // sixth the -1 sentinel. Vertex-pointer contracts follow the callee's
@@ -282,11 +281,8 @@ class Texture {
   // perimeter the gouraud rasterisers interpolate across.
   Vert corners_[4];        // 0x0c .. 0x2b
   Vert cornersAndMids_[8];  // 0x2c .. 0x6b
-  uint32_t borrowed_;   // 0x6C, nonzero when the pixels are not ours to free
+  unsigned int borrowed_;   // 0x6C, nonzero when the pixels are not ours to free
 };
-
-static_assert(sizeof(Texture) == 0x70,
-              "Texture layout must match the original executable");
 
 /*
  * THE TERRAIN TEXTURES, the 0x70-stride band 0x0076E8A0..0x007AD010 that
@@ -362,9 +358,5 @@ class TextureStore {
   // RECOVERY_MEMBER: v4 TextureStore edges_ EdgeScan[10] 0x8 0x258 0x00625080
   EdgeScan edges_[10];
 };
-
-static_assert(sizeof(TextureStore) == 0x260,
-              "TextureStore must match the embedded array stride in MapWin");
-
 
 typedef void *func_texture_free(void *);

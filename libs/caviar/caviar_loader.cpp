@@ -192,11 +192,11 @@ void __cdecl caviar_free_record(CvrRecord *record) {
     if (second != 0) {
         vox_free_slot(second);
     }
-    uint8_t *third = record->palette_;
+    unsigned char *third = record->palette_;
     if (third != 0) {
         vox_free_slot(third);
     }
-    uint8_t *fourth = record->field_18_;
+    unsigned char *fourth = record->field_18_;
     if (fourth != 0) {
         vox_free_slot(fourth);
     }
@@ -217,7 +217,7 @@ void __cdecl caviar_free_record(CvrRecord *record) {
 
     if (record->parts_ != 0) {
         for (index = 0; index < record->part_count_; ++index) {
-            uint8_t *lead = record->parts_[index].colours_;
+            unsigned char *lead = record->parts_[index].colours_;
             if (lead != 0) {
                 vox_free_slot(lead);
             }
@@ -245,11 +245,11 @@ void __cdecl caviar_free_record(CvrRecord *record) {
 
     if (record->shadows_ != 0) {
         for (index = 0; index < record->part_count_; ++index) {
-            uint8_t *lead = record->shadows_[index].field_4_;
+            unsigned char *lead = record->shadows_[index].field_4_;
             if (lead != 0) {
                 vox_free_slot(lead);
             }
-            uint8_t *mid = record->shadows_[index].field_8_;
+            unsigned char *mid = record->shadows_[index].field_8_;
             if (mid != 0) {
                 vox_free_slot(mid);
             }
@@ -263,7 +263,7 @@ void __cdecl caviar_free_record(CvrRecord *record) {
 
 /*
 Purpose: Walk a node chain and return the node the walk stops at. Each node
-         is {uint8_t flags; ...; float extent; int next_offset}: bit 0 of the
+         is {unsigned char flags; ...; float extent; int next_offset}: bit 0 of the
          flags byte says a next node exists, +8 is the extent and +0xc the
          byte offset to it. The walk continues while the extent, scaled by
          the caller's factor, stays at or under the cut, and stops at the
@@ -551,7 +551,7 @@ extern "C" int __cdecl vox_read_chunks(int fd, CvrRecord *record, int size) {
 // ORIGINAL: 0x006388C0 ?vox_read_parts@@YAHHPAUCvrRecord@@H@Z 0x006388C0-0x00638AC2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 006388C0..00638AC2: preserve existing seed extent; pinned decode independently checks terminal return, dispatch callees and relevant field/callback behavior. Fresh VC6 output establishes current emitted symbol.", "Original638230 allocates44 bytes;638353 writes user_length at40. Palette storage is a pointer, parts/steps/shadows are typed allocations with callback-observable failure and release ordering.", "Patch639090 uses prefix+4 displacement,42-byte prefix and overlap-capable original6474E0 copy; standard memmove preserves the observed backward-copy behavior without undefined overlapping memcpy. Host controls are bounded and not full-game or malformed-file acceptance."], "reason": "Recover typed CVR record loading and nested chunk ownership in the genuine Caviar loader closure."}
 int __cdecl vox_read_parts(int fd, CvrRecord *record, int size) {
-    uint32_t remaining = (uint32_t)size - 8u;
+    unsigned int remaining = (unsigned int)size - 8u;
     // The format supplies the count chunk before entries (or the final count
     // check). The original has no initialized fallback for a missing count.
     int expected_count;
@@ -559,25 +559,25 @@ int __cdecl vox_read_parts(int fd, CvrRecord *record, int size) {
     while (remaining != 0) {
         CvrChunkHeader header;
         if (vox_read_exact(fd, &header, sizeof(header)) != 0) return -1;
-        remaining -= (uint32_t)header.length;
-        if ((int32_t)remaining < 0) {
+        remaining -= (unsigned int)header.length;
+        if ((int)remaining < 0) {
             VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
         switch (header.tag) {
         case 0x04010000: {
             int payload = header.length - 8;
-            if (vox_alloc_block((uint32_t)payload + 1u, &record->parts_name_) != 0) return -1;
+            if (vox_alloc_block((unsigned int)payload + 1u, &record->parts_name_) != 0) return -1;
             if (vox_read_exact(fd, record->parts_name_, payload) != 0) return -1;
             record->parts_name_[payload] = 0;
             break;
         }
         case 0x04020000: {
             if (vox_read_exact(fd, &expected_count, sizeof(expected_count)) != 0) return -1;
-            uint32_t names_bytes = (uint32_t)expected_count * sizeof(*record->slot_table_);
+            unsigned int names_bytes = (unsigned int)expected_count * sizeof(*record->slot_table_);
             if (vox_alloc_block(names_bytes, &record->slot_table_) != 0) return -1;
             memset(record->slot_table_, 0, names_bytes);
-            uint32_t parts_bytes = (uint32_t)expected_count * sizeof(*record->parts_);
+            unsigned int parts_bytes = (unsigned int)expected_count * sizeof(*record->parts_);
             if (vox_alloc_block(parts_bytes, &record->parts_) != 0) return -1;
             memset(record->parts_, 0, parts_bytes);
             record->part_count_ = expected_count;
@@ -613,26 +613,26 @@ int __cdecl vox_read_parts(int fd, CvrRecord *record, int size) {
 // ORIGINAL: 0x00638AD0 ?vox_read_part@@YAHHPAUCvrRecord@@HH@Z 0x00638AD0-0x00638CB9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 00638AD0..00638CB9: preserve existing seed extent; pinned decode independently checks terminal return, dispatch callees and relevant field/callback behavior. Fresh VC6 output establishes current emitted symbol.", "Original638230 allocates44 bytes;638353 writes user_length at40. Palette storage is a pointer, parts/steps/shadows are typed allocations with callback-observable failure and release ordering.", "Patch639090 uses prefix+4 displacement,42-byte prefix and overlap-capable original6474E0 copy; standard memmove preserves the observed backward-copy behavior without undefined overlapping memcpy. Host controls are bounded and not full-game or malformed-file acceptance."], "reason": "Recover typed CVR record loading and nested chunk ownership in the genuine Caviar loader closure."}
 int __cdecl vox_read_part(int fd, CvrRecord *record, int index, int size) {
-    uint32_t remaining = (uint32_t)size - 8u;
+    unsigned int remaining = (unsigned int)size - 8u;
     while (remaining != 0) {
         CvrChunkHeader header;
         if (vox_read_exact(fd, &header, sizeof(header)) != 0) return -1;
-        remaining -= (uint32_t)header.length;
-        if ((int32_t)remaining < 0) {
+        remaining -= (unsigned int)header.length;
+        if ((int)remaining < 0) {
             VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
         switch (header.tag) {
         case 0x04040100: {
             int payload = header.length - 8;
-            if (vox_alloc_block((uint32_t)payload + 1u, &record->slot_table_[index]) != 0) return -1;
+            if (vox_alloc_block((unsigned int)payload + 1u, &record->slot_table_[index]) != 0) return -1;
             if (vox_read_exact(fd, record->slot_table_[index], payload) != 0) return -1;
             record->slot_table_[index][payload] = 0;
             break;
         }
         case 0x04040200:
             if (record->steps_ == 0) {
-                uint32_t bytes = (uint32_t)record->part_count_ * sizeof(*record->steps_);
+                unsigned int bytes = (unsigned int)record->part_count_ * sizeof(*record->steps_);
                 if (vox_alloc_block(bytes, &record->steps_) != 0) return -1;
                 memset(record->steps_, 0, bytes);
             }
@@ -825,16 +825,16 @@ extern "C" int __cdecl vox_read_geometry_chunks(int fd, CvrPart *slots, int size
 // RECOVERY_BINDING: v1 {"evidence": ["Original 00638F30..00639086: preserve existing seed extent; pinned decode independently checks terminal return, dispatch callees and relevant field/callback behavior. Fresh VC6 output establishes current emitted symbol.", "Original638230 allocates44 bytes;638353 writes user_length at40. Palette storage is a pointer, parts/steps/shadows are typed allocations with callback-observable failure and release ordering.", "Patch639090 uses prefix+4 displacement,42-byte prefix and overlap-capable original6474E0 copy; standard memmove preserves the observed backward-copy behavior without undefined overlapping memcpy. Host controls are bounded and not full-game or malformed-file acceptance."], "reason": "Recover typed CVR record loading and nested chunk ownership in the genuine Caviar loader closure."}
 int __cdecl vox_read_shadow(int fd, CvrRecord *record, int index, int size) {
     if (record->shadows_ == 0) {
-        if (vox_alloc_block((uint32_t)record->part_count_ * sizeof(*record->shadows_), &record->shadows_) != 0) return -1;
+        if (vox_alloc_block((unsigned int)record->part_count_ * sizeof(*record->shadows_), &record->shadows_) != 0) return -1;
         // Unlike the name/part/step arrays, the original does not clear this.
     }
-    uint32_t remaining = (uint32_t)size - 8u;
+    unsigned int remaining = (unsigned int)size - 8u;
     CvrShadow *entry = &record->shadows_[index];
     while (remaining != 0) {
         CvrChunkHeader header;
         if (vox_read_exact(fd, &header, sizeof(header)) != 0) return -1;
-        remaining -= (uint32_t)header.length;
-        if ((int32_t)remaining < 0) {
+        remaining -= (unsigned int)header.length;
+        if ((int)remaining < 0) {
             VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
@@ -866,15 +866,15 @@ int __cdecl vox_read_shadow(int fd, CvrRecord *record, int index, int size) {
 // ORIGINAL: 0x00639090 ?vox_read_shape_patches@@YAHHPAUCvrRecord@@H@Z 0x00639090-0x006391E6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 00639090..006391E6: preserve existing seed extent; pinned decode independently checks terminal return, dispatch callees and relevant field/callback behavior. Fresh VC6 output establishes current emitted symbol.", "Original638230 allocates44 bytes;638353 writes user_length at40. Palette storage is a pointer, parts/steps/shadows are typed allocations with callback-observable failure and release ordering.", "Patch639090 uses prefix+4 displacement,42-byte prefix and overlap-capable original6474E0 copy; standard memmove preserves the observed backward-copy behavior without undefined overlapping memcpy. Host controls are bounded and not full-game or malformed-file acceptance."], "reason": "Recover typed CVR record loading and nested chunk ownership in the genuine Caviar loader closure."}
 int __cdecl vox_read_shape_patches(int fd, CvrRecord *record, int size) {
-    uint32_t remaining = (uint32_t)size - 8u;
+    unsigned int remaining = (unsigned int)size - 8u;
     // The format must select an index before its first patch. The original
     // leaves the index unspecified for a patch lacking that predecessor.
     int index;
     while (remaining != 0) {
         CvrChunkHeader header;
         if (vox_read_exact(fd, &header, sizeof(header)) != 0) return -1;
-        remaining -= (uint32_t)header.length;
-        if ((int32_t)remaining < 0) {
+        remaining -= (unsigned int)header.length;
+        if ((int)remaining < 0) {
             VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
@@ -889,17 +889,17 @@ int __cdecl vox_read_shape_patches(int fd, CvrRecord *record, int size) {
             // not a declaration of a 42-byte complete object or array stride.
             // Only the serialized prefix (offsets 0..0x29) is read into it.
             CvrShape prefix;
-            const uint32_t prefix_bytes = offsetof(CvrShape, item_stream_);
+            const unsigned int prefix_bytes = offsetof(CvrShape, item_stream_);
             if (vox_read_exact(fd, &prefix, prefix_bytes) != 0) return -1;
             // The new size first, read from the field (image: lea edx,[ecx+eax]).
-            uint32_t new_size = shape->byte_size_ + prefix.byte_size_;
-            uint32_t old_size = shape->byte_size_;
+            unsigned int new_size = shape->byte_size_ + prefix.byte_size_;
+            unsigned int old_size = shape->byte_size_;
             unsigned char *bytes = reinterpret_cast<unsigned char *>(shape);
             // The original CRT target copies backward when these ranges
             // overlap; the patch prefix need not exceed the old shape size.
             memmove(bytes + prefix.byte_size_, bytes, old_size);
             memcpy(bytes, &prefix, prefix_bytes);
-            if (vox_read_exact(fd, bytes + prefix_bytes, (uint32_t)payload - prefix_bytes) != 0) return -1;
+            if (vox_read_exact(fd, bytes + prefix_bytes, (unsigned int)payload - prefix_bytes) != 0) return -1;
             shape->byte_size_ = new_size;
             break;
         }
@@ -919,14 +919,14 @@ int __cdecl vox_read_shape_patches(int fd, CvrRecord *record, int size) {
 // expansion retains its 1e30f literal at 0x00670FF0 but drops the routine.
 // The name is descriptive. All channel differences are bounded by 255,
 // so the first entry always supplies an index.
-extern "C" uint8_t __cdecl VOX_FindNearestColor(const uint8_t *palette, const uint8_t *rgb) {
+extern "C" unsigned char __cdecl VOX_FindNearestColor(const unsigned char *palette, const unsigned char *rgb) {
     float red = rgb[0];
     float green = rgb[1];
     float blue = rgb[2];
     float best = 1.0e30f;
     int index;
     for (int i = 0; i < 256; ++i) {
-        const uint8_t *color = palette + 2 + 3 * palette[0x302 + 15 * 256 + i];
+        const unsigned char *color = palette + 2 + 3 * palette[0x302 + 15 * 256 + i];
         float dr = color[0] - red;
         float dg = color[1] - green;
         float db = color[2] - blue;
@@ -944,8 +944,8 @@ extern "C" uint8_t __cdecl VOX_FindNearestColor(const uint8_t *palette, const ui
 // order; failed reads leave the already-read prefix intact and no new rows.
 // ORIGINAL: 0x006391F0 ?vox_expand_palette@@YAHHPAE@Z 0x006391F0-0x006392DC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original6391F0..6392DC reads 1,1,768,4096 bytes in order, returns -1 on each read failure and expands 24 shade rows from source row floor(2*row/3) in column-first order. Existing seed provides compatible bounds; fresh VC6 emits the declared symbol."], "reason": "Recover old-format CVR palette expansion as genuine C++ in its loader owner, replacing the original-address forwarder."}
-int __cdecl vox_expand_palette(int fd, uint8_t *palette) {
-    uint8_t shades[0x1000];
+int __cdecl vox_expand_palette(int fd, unsigned char *palette) {
+    unsigned char shades[0x1000];
     if (vox_read_exact(fd, palette, 1) != 0) return -1;
     if (vox_read_exact(fd, palette + 1, 1) != 0) return -1;
     if (vox_read_exact(fd, palette + 2, 0x300) != 0) return -1;

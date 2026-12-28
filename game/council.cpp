@@ -52,7 +52,7 @@ Purpose: Calculate faction's vote count. Used for Planetary Governor and Supreme
 // ORIGINAL: 0x0052AD30 ?council_votes@@YAHH@Z 0x0052AD30-0x0052AE19 BYTE_EXACT
 // LEVER: `Base *base = Bases; ...; base++` (walk, not index) for the
 // population sum - `Bases[i]` plateaus. `votes` is a signed `int`, not
-// `uint32_t` - the +50% arm needs the image's `cdq/sub/sar` signed-divide
+// `unsigned int` - the +50% arm needs the image's `cdq/sub/sar` signed-divide
 // fixup, which an unsigned local turns into a plain `shr`. Each
 // `has_project(...)` result is stored to a named `BOOL` before the `if`,
 // matching the image's `sete`/`test`/`je` rather than a folded `cmp`/`jne`.
@@ -110,7 +110,7 @@ Purpose: Check whether a faction's leader is eligible to be a Planetary Governor
 // ORIGINAL: 0x0052AE20 ?eligible@@YAHH@Z 0x0052AE20-0x0052AEA4 BYTE_EXACT
 // LEVER: `faction_count` declared and zeroed BEFORE the `is_alien_faction`
 // guard (the image's `mov [ebp-4],0` runs ahead of the alien test even
-// though only the non-alien path reads it). `int`, not `uint32_t`, for
+// though only the non-alien path reads it). `int`, not `unsigned int`, for
 // `faction_count`/`votes`/the loop `i` - the image's `jle`/`jl`/`setl`
 // tail is signed, an unsigned local turns it into `jbe`/`jb`/`sbb;neg`.
 // TRIED: reordering is_alive's `FactionsStatus[1] & (1 << faction_id)` -
@@ -239,7 +239,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                     if (i != faction &&
                         (has_treaty(faction, i, DTREATY_PACT)) != 0 &&
                         (has_treaty(faction, i, DTREATY_HAVE_SURRENDERED)) != 0 &&
-                        CouncilScreen.leader_label_kind_[i] == static_cast<uint32_t>(option)) {
+                        CouncilScreen.leader_label_kind_[i] == static_cast<unsigned int>(option)) {
                         score = 999;
                     }
                 }
@@ -371,7 +371,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
         // next test). If that does not reproduce, try the nested form
         // `if (option == faction) { if (score < 1) score = 1; break; }` inside.
         if (static_cast<int>(CouncilScreen.leader_label_kind_[option]) > 0 &&  // signed jle at 0x52B3CB
-            CouncilScreen.leader_label_kind_[option] != static_cast<uint32_t>(option) &&
+            CouncilScreen.leader_label_kind_[option] != static_cast<unsigned int>(option) &&
             option != faction) {
             score--;
             if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & option_bit) == 0) {
@@ -407,7 +407,7 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
             score = PlayersData[faction].ranking == 7 ? 5 : 0;
             break;
         }
-        const uint32_t treaty = PlayersData[faction].diplo_treaties[option];
+        const unsigned int treaty = PlayersData[faction].diplo_treaties[option];
         if ((treaty & DTREATY_PACT) && (treaty & DTREATY_HAVE_SURRENDERED)) {
             score = 2;
             break;
@@ -1202,7 +1202,7 @@ void __cdecl call_council(int faction_id) {
             }
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
                 if (governor > 0) {
-                    uint32_t treaty = PlayersData[faction_id].diplo_treaties[governor];
+                    unsigned int treaty = PlayersData[faction_id].diplo_treaties[governor];
                     if (treaty & DTREATY_PACT) {
                         if (PlayersData[faction_id].ranking < PlayersData[governor].ranking
                                 || (treaty & 0x02000000)) {

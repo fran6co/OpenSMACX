@@ -179,14 +179,14 @@ Purpose: Reset the check box to its defaults, then close its dialog and
 //   names are RECONSTRUCTIONS - the image is stripped - and this one had the
 //   same method carrying two signatures across one hierarchy: Dialog::close and
 //   four derived close() returning void, GraphicWin::close and ListBox::close
-//   returning uint32_t. The original cannot have had that. Unified on
-//   `uint32_t` and on `virtual`, based on the assumed EAX residue and a
+//   returning unsigned int. The original cannot have had that. Unified on
+//   `unsigned int` and on `virtual`, based on the assumed EAX residue and a
 //   mistaken vtable interpretation. That hypothesis is superseded: this member is nonvirtual;
 //   physical caller audit found all 19 direct callers discard EAX. The source
 //   lifecycle contract is void; retain the original reset and close order.
 // LEVER: the vbtable is RE-READ for the second call, exactly as the destructor above it does. One cached `vbtable` local has to survive the first `close()`, so VC6 spends a callee-saved register and a `push edi` the image never makes: 5 of 20. Reading `[esi]` again for the GraphicWin call is 20 of 20. Reading it inline at BOTH sites scores the same 20 of 20, so the first read may stay a named local.
 // size      57 bytes
-// prototype (historical reconstructed) uint32_t (__thiscall ?close@CheckBox@@QAEIXZ)(CheckBox* this)
+// prototype (historical reconstructed) unsigned int (__thiscall ?close@CheckBox@@QAEIXZ)(CheckBox* this)
 // source contract void; physical direct callers discard EAX
 // callers   13   call targets   2
 // kind      game
@@ -314,7 +314,7 @@ void CheckBox::flip_position(int pos) {
     // virtual base - the compiler's member access walks the vbtable exactly
     // where the old hand walk read it.
     int *const selected = &selected_position_;
-    const uint32_t mask = 1U << static_cast<uint32_t>(pos);
+    const unsigned int mask = 1U << static_cast<unsigned int>(pos);
     if (*selected & mask) {
         *selected &= ~mask;
     } else {
@@ -336,9 +336,9 @@ Status: Complete
 void CheckBox::set_state_id(int id, int value) {
     Dialog::item_list_.seek_id(id);
     if (value != 0) {
-        Dialog::selected_position_ |= 1U << static_cast<uint32_t>(Dialog::item_list_.current_position_);
+        Dialog::selected_position_ |= 1U << static_cast<unsigned int>(Dialog::item_list_.current_position_);
     } else {
-        Dialog::selected_position_ &= ~(1U << static_cast<uint32_t>(Dialog::item_list_.current_position_));
+        Dialog::selected_position_ &= ~(1U << static_cast<unsigned int>(Dialog::item_list_.current_position_));
     }
 }
 
@@ -360,8 +360,8 @@ Status: Complete
 */
 int CheckBox::get_state_id(int id) {
     Dialog::item_list_.seek_id(id);
-    const uint32_t mask =
-        1U << static_cast<uint32_t>(Dialog::item_list_.current_position_);
+    const unsigned int mask =
+        1U << static_cast<unsigned int>(Dialog::item_list_.current_position_);
     return static_cast<int>(Dialog::selected_position_ & mask);
 }
 
@@ -381,9 +381,9 @@ Status: Complete
 */
 void CheckBox::set_state_pos(int pos, int state) {
     if (state) {
-        selected_position_ |= 1U << static_cast<uint32_t>(pos);
+        selected_position_ |= 1U << static_cast<unsigned int>(pos);
     } else {
-        selected_position_ &= ~(1U << static_cast<uint32_t>(pos));
+        selected_position_ &= ~(1U << static_cast<unsigned int>(pos));
     }
 }
 
@@ -405,7 +405,7 @@ Return Value: the state word masked to the requested bit
 Status: Complete
 */
 int CheckBox::is_position_checked(int pos) {
-    const uint32_t mask = 1U << static_cast<uint32_t>(pos);
+    const unsigned int mask = 1U << static_cast<unsigned int>(pos);
     return static_cast<int>(selected_position_ & mask);
 }
 
@@ -429,7 +429,7 @@ void CheckBox::set_state_flag(long value) {
     // Win slot 62 is a virtual dispatch here. A qualified GraphicWin call
     // would suppress it. Actual virtual bases supply the receiver adjustments
     // for both the member write and the most-derived redraw implementation.
-    selected_position_ = static_cast<int32_t>(value);
+    selected_position_ = static_cast<int>(value);
     redraw();
 }
 
@@ -548,7 +548,7 @@ void CheckBox::draw_item(int position, int state, int) {
 
     if (parent->on_dialog_item_back_draw(
             static_cast<GraphicWin *>(this), Dialog::pos_to_id(position),
-            state != 0 ? 2 : Dialog::hover_index_ == static_cast<uint32_t>(position),
+            state != 0 ? 2 : Dialog::hover_index_ == static_cast<unsigned int>(position),
             &area) == 0) {
         static_cast<GraphicWin *>(parent)->copy(
             this, Dialog::window_x_ + x, Dialog::window_y_ + y, x, y,
@@ -595,7 +595,7 @@ void CheckBox::draw_item(int position, int state, int) {
         }
     }
 
-    if (Dialog::focus_color_ != static_cast<uint32_t>(-1) &&
+    if (Dialog::focus_color_ != static_cast<unsigned int>(-1) &&
         state != 0 && Win::is_dialog_focus() != 0) {
         make_rect(&area, 0, 0, area.right - area.left, item_height);
         offset_rect(&area, Dialog::glyph_width_, y);
@@ -628,7 +628,7 @@ void CheckBox::on_left_down(int x, int y) {
     box->item_list_.seek_id(id);
     const int current_position = box->item_list_.current_position_;
     draw_item(Dialog::id_to_pos(id),
-              static_cast<int>((1u << static_cast<uint32_t>(current_position)) & box->selected_position_), 1);
+              static_cast<int>((1u << static_cast<unsigned int>(current_position)) & box->selected_position_), 1);
     soft_update();
 }
 
@@ -766,8 +766,8 @@ void CheckBox::on_redraw() {
     CheckBox *const box = this;
     for (int position = 0; position < Dialog::item_list_.num(); ++position) {
         draw_item(position,
-                  static_cast<int>(box->selected_position_ & (1u << static_cast<uint32_t>(position))),
-                  focused_position_ == static_cast<uint32_t>(position));
+                  static_cast<int>(box->selected_position_ & (1u << static_cast<unsigned int>(position))),
+                  focused_position_ == static_cast<unsigned int>(position));
     }
 }
 
@@ -819,15 +819,15 @@ void CheckBox::on_mouse_move(int x_coord, int y_coord) {
                                              Dialog::cell_spacing_);
     // Native60FBD3..60FBE7 divides each coordinate first, then multiplies
     // the x quotient by the row count. IMUL/ADD retain 32-bit wrapping.
-    const uint32_t position = static_cast<uint32_t>(x_coord / cell_width)
+    const unsigned int position = static_cast<unsigned int>(x_coord / cell_width)
                               * Dialog::row_count_
-                              + static_cast<uint32_t>(y_coord / cell_height);
+                              + static_cast<unsigned int>(y_coord / cell_height);
     if (((1u << position) & selected_position_) != 0) {
         // Native60FC00 skips redraw when the selected hover is already clear.
         if (Dialog::hover_index_ == 0xFFFFFFFFu) return;
         Dialog::hover_index_ = 0xFFFFFFFFu;
     } else {
-        Dialog::hover_index_ = static_cast<uint32_t>(position);
+        Dialog::hover_index_ = static_cast<unsigned int>(position);
     }
     redraw();
 }

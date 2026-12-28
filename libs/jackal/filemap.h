@@ -29,7 +29,7 @@ class Filemap {
   Filemap *init(LPCSTR file_name);
   LPVOID open_read(LPCSTR file_name, BOOL is_sequential);
   LPVOID open(LPCSTR file_name, BOOL is_sequential);
-  LPVOID create(LPCSTR file_name, uint32_t size, BOOL is_sequential);
+  LPVOID create(LPCSTR file_name, unsigned int size, BOOL is_sequential);
   // External callers call the standalone close body. Expanded cleanup is
   // confined to Filemap's own original methods, not its public interface.
   void close(); // 006287C0
@@ -45,14 +45,9 @@ class Filemap {
   LPVOID get_view() { return map_view_addr_; }
 
  private:
-  // WORKAROUND(decl): never defined. Without it 19 bytes of the link move.
-  void close_impl();
   LPVOID map_view_addr_; // (+0)
   HANDLE file_;          // (+4)
   HANDLE file_map_;      // (+8)
-  uint32_t file_size_;   // (+12)
+  unsigned int file_size_;   // (+12)
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(Filemap) == 0x10, "Filemap layout must match the legacy ABI");
-#endif

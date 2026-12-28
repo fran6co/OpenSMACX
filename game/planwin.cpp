@@ -350,9 +350,9 @@ void PlanWin::find_view(int x1, int y1, int x2, int y2,
 // ORIGINAL: 0x0048B630 ?opticenter@PlanWin@@QAEXHHHHH@Z 0x0048B630-0x0048B8D6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0048B630-0x0048B8D6;git:f2db92dc:src/recovered/units/0048b630.cpp", "source:src/map.h:RadiusOffsetX,RadiusOffsetY;source:src/mapwin.h:viewport fields"], "reason": "The PlanWin member varies the inherited MapWin zoom until the selected two points and their radius samples fit the calculated viewport."}
 void PlanWin::opticenter(int x1, int y1, int x2, int y2, int force_redraw) {
-    const int32_t old_zoom = zoom_offset_;
-    const uint32_t old_x = center_x_;
-    const uint32_t old_y = center_y_;
+    const int old_zoom = zoom_offset_;
+    const unsigned int old_x = center_x_;
+    const unsigned int old_y = center_y_;
     plan_horizontal_midpoint(x1, x2);
     center_x_ = x1;
     center_y_ = y1;
@@ -406,9 +406,9 @@ void PlanWin::opticenter(int x1, int y1, int x2, int y2, int force_redraw) {
 // ORIGINAL: 0x0048B8E0 ?monocenter@PlanWin@@QAEXHHH@Z 0x0048B8E0-0x0048BAA1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0048B8E0-0x0048BAA1;git:f2db92dc:src/recovered/units/0048b8e0.cpp", "source:src/planwin.h:PlanWin;source:src/map.h:RadiusOffsetX,RadiusOffsetY;source:src/buffer.h:Buffer"], "reason": "The PlanWin member varies inherited MapWin zoom until one point and its neighborhood fit, then redraws its real GraphicWin surface and owned Buffer."}
 void PlanWin::monocenter(int x, int y, int force_redraw) {
-    const int32_t old_zoom = zoom_offset_;
-    const uint32_t old_x = center_x_;
-    const uint32_t old_y = center_y_;
+    const int old_zoom = zoom_offset_;
+    const unsigned int old_x = center_x_;
+    const unsigned int old_y = center_y_;
     zoom_offset_ = -14;
 
     do {

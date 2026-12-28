@@ -19,6 +19,9 @@
 // The pinned image credits the EA uV/uV2 1.50 player at file offset 0x291F08.
 // This is subsystem provenance, not proof of per-function original modules
 // or permission to replace these mappings with an unverified dependency.
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <memory.h>
 #include "stdafx.h"
 #include "movie_media.h"
 #include "general.h"
@@ -236,11 +239,11 @@ extern MediaDecoderTableStorage movie_media_decoder_tables;
 // reloads the count first, 515/517). The struct-era identity
 // (movie_media_frame_bit_state) is retained on the cursor.
 // RECOVERY_OBJECT: v4 0x009C464C ?movie_media_frame_bit_state@@3UMovieDecoderBitState@@A target ?movie_media_frame_bit_cursor@@3PBEB
-const uint8_t *movie_media_frame_bit_cursor = NULL;
+const unsigned char *movie_media_frame_bit_cursor = NULL;
 // RECOVERY_OBJECT: v2 0x009C4650 0x009C4654 ?movie_media_frame_bit_accumulator@@3IA 0x005D3837
-uint32_t movie_media_frame_bit_accumulator = 0;
+unsigned int movie_media_frame_bit_accumulator = 0;
 // RECOVERY_OBJECT: v1 0x009C4654 ?movie_media_frame_bit_count@@3HA
-int32_t movie_media_frame_bit_count = 0;
+int movie_media_frame_bit_count = 0;
 #pragma data_seg()
 
 /*
@@ -295,12 +298,6 @@ Purpose: One 8-point inverse DCT row, the butterfly half of the movie codec's
          dwords are what feed the integer butterfly.
 */
 
-typedef int int32_t;
-typedef unsigned int uint32_t;
-typedef short int16_t;
-typedef unsigned short uint16_t;
-typedef signed char int8_t;
-typedef unsigned char uint8_t;
 typedef int int32;
 typedef unsigned int uint32;
 typedef short int16;
@@ -309,7 +306,7 @@ typedef unsigned short uint16;
 // differently - D against C - and the catalogue's `int8` means the first:
 // counted over every catalogued mangled name, `PAD` appears 508 times and
 // `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `int8_t` keeps its C meaning below; neither
+// symbol no target object holds. `signed char` keeps its C meaning below; neither
 // catalogue ever uses it.
 typedef char int8;
 typedef unsigned char uint8;
@@ -448,12 +445,6 @@ inline int media_fixed_mul(int factor, int value) {
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 
-typedef int int32_t;
-typedef unsigned int uint32_t;
-typedef short int16_t;
-typedef unsigned short uint16_t;
-typedef signed char int8_t;
-typedef unsigned char uint8_t;
 typedef int int32;
 typedef unsigned int uint32;
 typedef short int16;
@@ -462,7 +453,7 @@ typedef unsigned short uint16;
 // differently - D against C - and the catalogue's `int8` means the first:
 // counted over every catalogued mangled name, `PAD` appears 508 times and
 // `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `int8_t` keeps its C meaning below; neither
+// symbol no target object holds. `signed char` keeps its C meaning below; neither
 // catalogue ever uses it.
 typedef char int8;
 typedef unsigned char uint8;
@@ -523,12 +514,6 @@ extern "C" void __fastcall media_add_bias_block(BYTE *src, int mode, int stride,
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 
-typedef int int32_t;
-typedef unsigned int uint32_t;
-typedef short int16_t;
-typedef unsigned short uint16_t;
-typedef signed char int8_t;
-typedef unsigned char uint8_t;
 typedef int int32;
 typedef unsigned int uint32;
 typedef short int16;
@@ -537,7 +522,7 @@ typedef unsigned short uint16;
 // differently - D against C - and the catalogue's `int8` means the first:
 // counted over every catalogued mangled name, `PAD` appears 508 times and
 // `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `int8_t` keeps its C meaning below; neither
+// symbol no target object holds. `signed char` keeps its C meaning below; neither
 // catalogue ever uses it.
 typedef char int8;
 typedef unsigned char uint8;
@@ -649,12 +634,12 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
   const int bias = frame->scale_bias;
   const int record_mode = record_kind != 5;
   if (DecoderTablesInitialized == 0) {
-    uint32_t *const primary = movie_media_decoder_tables.primary_symbol_words;
-    uint32_t *const secondary_a =
+    unsigned int *const primary = movie_media_decoder_tables.primary_symbol_words;
+    unsigned int *const secondary_a =
         movie_media_decoder_tables.secondary_symbol_words_a;
-    uint32_t *const secondary_b =
+    unsigned int *const secondary_b =
         movie_media_decoder_tables.secondary_symbol_words_b;
-    uint32_t *const block_prefix = movie_media_decoder_tables.block_prefix_words;
+    unsigned int *const block_prefix = movie_media_decoder_tables.block_prefix_words;
     int i;
     primary[0] = 0x0f;
     for (i = 1; i < 8; ++i) primary[i] = 0x1f;
@@ -668,19 +653,19 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     for (r = 0; r < short_code_count; ++r) {
       const int length = static_cast<int>(
           movie_media_decoder_static_storage.codebook_records[r].word_before_cursor);
-      const uint32_t code =
+      const unsigned int code =
           movie_media_decoder_static_storage.codebook_records[r].word_at_cursor;
       const int selector = static_cast<int>(
           movie_media_decoder_static_storage.codebook_records[r].selector_word_at_plus8);
       if ((selector & 0xfc00) != 0) {
         index = selector >> 7;
         const int count = 1 << (9 - length);
-        const uint32_t value = (((code & 0xfc00) | (code << 16)) << 6) | length;
+        const unsigned int value = (((code & 0xfc00) | (code << 16)) << 6) | length;
         for (int j = 0; j < count; ++j) primary[index + j] = value;
       } else {
         index = selector >> 2;
         const int count = 1 << (0x0e - length);
-        const uint32_t value =
+        const unsigned int value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
         for (int j = 0; j < count; ++j) secondary_b[index + j] = value;
       }
@@ -688,20 +673,20 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     for (r = 0; r < extended_code_count; ++r) {
       const int length = static_cast<int>(
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].word_before_cursor) + 8;
-      const uint32_t code =
+      const unsigned int code =
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].word_at_cursor;
       const int selector = static_cast<int>(
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].selector_word_at_plus8);
       if ((selector & 0x8000) == 0) {
         index = selector >> 7;
         const int count = 1 << (0x11 - length);
-        const uint32_t value =
+        const unsigned int value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 9);
         for (int j = 0; j < count; ++j) secondary_a[index + j] = value;
       } else {
         index = selector >> 10;
         const int count = 1 << (0x0e - length);
-        const uint32_t value =
+        const unsigned int value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
         for (int j = 0; j < count; ++j) secondary_b[index + j] = value;
       }
@@ -709,14 +694,14 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
 
     for (i = 0; i < 32; ++i) block_prefix[i] = 1;
     int entry;
-    uint32_t *positive = block_prefix + 32;
+    unsigned int *positive = block_prefix + 32;
     for (entry = 0; entry < 16; ++entry)
-      *positive++ = (static_cast<uint32_t>(entry + 1) << 22) | 6u;
+      *positive++ = (static_cast<unsigned int>(entry + 1) << 22) | 6u;
     // The standalone player fills all 16 negative entries. The game's VC6
     // build reduces this loop to the single store at 0x005D3814.
-    uint32_t *negative = block_prefix + 48;
+    unsigned int *negative = block_prefix + 48;
     for (entry = 0; entry < 16; ++entry)
-      *negative++ = (static_cast<uint32_t>(entry - 16) << 22) | 6u;
+      *negative++ = (static_cast<unsigned int>(entry - 16) << 22) | 6u;
     DecoderTablesInitialized = 1;
   }
 
@@ -727,16 +712,16 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
   movie_media_frame_bit_accumulator = accumulator;
   movie_media_frame_bit_cursor = compressed;
   SelectedRecordMode = record_mode;
-  int32_t *const scale_source = movie_media_decoder_tables.scale_source_words;
-  int32_t *const scale_output =
+  int *const scale_source = movie_media_decoder_tables.scale_source_words;
+  int *const scale_output =
       movie_media_decoder_tables.decoded_coefficient_scale_words;
   scale_output[0] = media_fixed_mul(
-      static_cast<int32_t>(static_cast<uint32_t>(
+      static_cast<int>(static_cast<unsigned int>(
           movie_media_decoder_static_storage.transform_product_words[0]) << 15),
       movie_media_decoder_tables.scale_source_words[0]);
   for (int k = 1; k < 64; ++k) {
     scale_output[k] = media_fixed_mul(
-        static_cast<int32_t>(static_cast<uint32_t>(
+        static_cast<int>(static_cast<unsigned int>(
             movie_media_decoder_static_storage.transform_product_words[k]) * bias << 12),
         scale_source[k]);
   }

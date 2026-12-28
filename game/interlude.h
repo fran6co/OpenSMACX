@@ -11,7 +11,7 @@ class Interlude : public GraphicWin {
   void close();
   virtual void on_redraw();
   virtual void on_left_down(int x, int y);
-  virtual int on_key_down(int key) override;
+  virtual int on_key_down(int key);
  private:
   // Original construction and redraw access these real embedded subobjects.
   // RECOVERY_MEMBER: v1 Interlude text_rect_ 0xA14 0x0045F5C0

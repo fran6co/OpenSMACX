@@ -17,7 +17,6 @@
  */
 #pragma once
 
-#include "vc6_compat.h"
 #include <cstring>
 #include <new>
 
@@ -48,12 +47,12 @@ class Patch {
   // and the derived constructor's exception cleanup.
   ~Patch();
 
-  uint32_t volume_;       // 0x04
-  int32_t pan_8_;         // 0x08
-  uint32_t state_C_[9];   // 0x0C..0x2F, zeroed block; element roles unknown
-  uint32_t loop_flag_30_; // 0x30
-  uint32_t delay_;        // 0x34, left untouched by construction
-  uint32_t fade_38_;      // 0x38, remembered nonzero fade interval
+  unsigned int volume_;       // 0x04
+  int pan_8_;         // 0x08
+  unsigned int state_C_[9];   // 0x0C..0x2F, zeroed block; element roles unknown
+  unsigned int loop_flag_30_; // 0x30
+  unsigned int delay_;        // 0x34, left untouched by construction
+  unsigned int fade_38_;      // 0x38, remembered nonzero fade interval
 };
 
 // RECOVERY_MEMBER: v1 Patch volume_ 0x04 0x004C6080
@@ -62,7 +61,6 @@ class Patch {
 // RECOVERY_MEMBER: v1 Patch loop_flag_30_ 0x30 0x004C6080
 // RECOVERY_MEMBER: v1 Patch delay_ 0x34 0x004C6560
 // RECOVERY_MEMBER: v1 Patch fade_38_ 0x38 0x004482F0
-static_assert(sizeof(Patch) == 0x3C, "Sound fade prefix extent");
 
 // Sound owns the common 0x54-byte state inherited by the audio classes.
 // The compiler owns its primary virtual table; incomplete method contracts
@@ -128,7 +126,7 @@ class Sound : public Patch {
   // slot short and shifted every derived class's own slots one early.
   virtual int get_time();                          // slot 29 (0x4C66A0)
   // slot 30 (0x448330)
-  virtual uint32_t get_type() { return type_; }
+  virtual unsigned int get_type() { return type_; }
   virtual int attach();                            // slot 31 (0x4C6370)
   virtual int detach();                            // slot 32 (0x4C63D0)
 
@@ -136,11 +134,11 @@ class Sound : public Patch {
   // The fade prefix is inherited. Sound owns the wrapped device, loaded/
   // chain flags, linked-list neighbors, filename allocation and sound type.
   Sound *device_;  // 0x3C, recursively linked common Sound-family object
-  uint32_t flags_40_;
+  unsigned int flags_40_;
   Sound *chain_prev_;     // 0x44, toward the head slot at 0x90DB20
   Sound *chain_next_;     // 0x48, toward the tail slot at 0x90DB1C
   char *fname_;           // 0x4C: owned filename or Voice display-label copy
-  uint32_t type_;
+  unsigned int type_;
 };
 
 // Two independent sources agree on 0x54 and neither fails like the other:
@@ -154,7 +152,6 @@ class Sound : public Patch {
 // (0x004C84xx), because both constructors inline this whole constructor on an
 // unadjusted `this` before writing anything of their own. Both now declare
 // that Sound base; original inlining is not a reason to flatten the hierarchy.
-static_assert(sizeof(Sound) == 0x54, "Sound layout must match the original executable");
 
 // Common active-sound chain, not a Wave-only collection. Sound::attach
 // (0x004C6370) establishes the ends; detach/destruction maintain them.

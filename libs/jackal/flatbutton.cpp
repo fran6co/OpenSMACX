@@ -285,13 +285,13 @@ this definition now calls the actual Time member.
 //   9-way unroll the TRIED below rejected. `object[(0xAE0 / 4) + g * 3 +
 //   index]` gives VC6 one induction variable for nine destinations and nine
 //   `mov reg, <table>; sub reg, esi` differences hoisted before the loop (70-80
-//   instructions). `uint32_t *dest = object + 0xAE0 / 4; ... ++dest;` with the
+//   instructions). `unsigned int *dest = object + 0xAE0 / 4; ... ++dest;` with the
 //   nine reads written out gives the image's TWO induction variables - EAX
 //   walking the object, ECX indexing the table - and drops EBX/EBP, hence the
 //   image's bare `push esi; push edi` prologue.
 //   (5) RETURN THE WALKER, not the address. `dest` ends at this + 0xAEC, which
 //   is what the image leaves in EAX as pure loop residue; returning
-//   `reinterpret_cast<uintptr_t>(this) + 0xAEC` instead emits a `lea eax,
+//   `reinterpret_cast<unsigned int>(this) + 0xAEC` instead emits a `lea eax,
 //   [esi + 0xaec]` the image does not have (42 -> 41 instructions).
 // TRIED: the residual 13 instructions are ONE strength-reduction choice and
 //   no source form moved it. The image starts its table index at zero
@@ -335,7 +335,7 @@ void FlatButton::close() {
         config[column + 18] = FlatButtonDefaultBottomLeft[column];
         config[column + 21] = FlatButtonDefaultBottomRight[column];
         config[column + 24] = FlatButtonDefaultCenterTiles[column];
-        state_sprite_[column] = nullptr;
+        state_sprite_[column] = NULL;
         border_styles_[column] = 0;
     }
 }
@@ -512,7 +512,7 @@ void FlatButton::on_redraw() {
 // symbol    ?on_mouse_move@FlatButton@@UAEXHH@Z
 void FlatButton::on_mouse_move(int x, int y) {
     Win *active = Win::pointer_owner1_;
-    if (active == nullptr) {
+    if (active == NULL) {
         active = Win::pointer_owner2_;
     }
     if (active == this) {
@@ -520,12 +520,12 @@ void FlatButton::on_mouse_move(int x, int y) {
         return;
     }
     RECT hit_rect = this->Buffer::rect2_;
-    const uint32_t dy = 0u - static_cast<uint32_t>(hit_rect.top);
-    const uint32_t dx = 0u - static_cast<uint32_t>(hit_rect.left);
-    hit_rect.left = static_cast<int32_t>(static_cast<uint32_t>(hit_rect.left) + dx);
-    hit_rect.right = static_cast<int32_t>(static_cast<uint32_t>(hit_rect.right) + dx);
-    hit_rect.top = static_cast<int32_t>(static_cast<uint32_t>(hit_rect.top) + dy);
-    hit_rect.bottom = static_cast<int32_t>(static_cast<uint32_t>(hit_rect.bottom) + dy);
+    const unsigned int dy = 0u - static_cast<unsigned int>(hit_rect.top);
+    const unsigned int dx = 0u - static_cast<unsigned int>(hit_rect.left);
+    hit_rect.left = static_cast<int>(static_cast<unsigned int>(hit_rect.left) + dx);
+    hit_rect.right = static_cast<int>(static_cast<unsigned int>(hit_rect.right) + dx);
+    hit_rect.top = static_cast<int>(static_cast<unsigned int>(hit_rect.top) + dy);
+    hit_rect.bottom = static_cast<int>(static_cast<unsigned int>(hit_rect.bottom) + dy);
     if (in_box(x, y, &hit_rect) == 0) {
         if (is_hovered_ == 1) {
             time1_.stop();
@@ -556,7 +556,7 @@ void FlatButton::on_mouse_move(int x, int y) {
 // symbol    ?on_mouse_leave@FlatButton@@UAEXHH@Z
 void FlatButton::on_mouse_leave(int x, int y) {
     Win *active = Win::pointer_owner1_;
-    if (active == nullptr) {
+    if (active == NULL) {
         active = Win::pointer_owner2_;
     }
     if (active == this && Win::sizing_flag_ == 1) {
@@ -566,12 +566,12 @@ void FlatButton::on_mouse_leave(int x, int y) {
 
     if (is_hovered_ == 1) {
         time1_.stop();
-        if (bubble_text_ != nullptr) {
+        if (bubble_text_ != NULL) {
             Win::clear_bubble_text();
         }
         Win *const buddy = win_parent_;
         is_hovered_ = 0;
-        if (buddy != nullptr) {
+        if (buddy != NULL) {
             buddy->on_button_passover(static_cast<int>(button_id_), 0);
         }
         redraw();

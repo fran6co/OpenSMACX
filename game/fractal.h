@@ -43,7 +43,7 @@
  *     and the wrap loops after it (col 16 = col 0, then row 16 = row 0) leave
  *     the 17th row and column as the duplicates UNK1's 0xf index mask needs.
  *
- * `char`, not `uint8_t`: the sampler loads its four taps with `movsx` and
+ * `char`, not `unsigned char`: the sampler loads its four taps with `movsx` and
  * blends them signed, which only a signed element type emits.
  *
  * Names. The catalogue's ?UNK1 and ?UNK2 are renamed to what their callers

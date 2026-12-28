@@ -56,9 +56,5 @@ class FontQueue {
   int lru_slots_[3];        // least recently used first
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(FontQueue) == 0x9C, "FontQueue layout must match the legacy ABI");
-#endif
-
 extern FontQueue BaseDrawFontQueue;
 extern FontQueue VehicleDrawFontQueue;

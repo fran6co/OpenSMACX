@@ -315,13 +315,13 @@ void ReplayWin::make_bases() {
     for (int site_id = 0; site_id < 512; ++site_id) {
         const ReplayBaseSite &site = base_sites_[site_id];
         if (site.x < 0) continue;
-        next_base->x = static_cast<int16_t>(site.x);
-        next_base->y = static_cast<int16_t>(site.y);
+        next_base->x = static_cast<short>(site.x);
+        next_base->y = static_cast<short>(site.y);
         next_base->population_size = 1;
-        next_base->faction_id_current = static_cast<uint8_t>(site.faction_id);
+        next_base->faction_id_current = static_cast<unsigned char>(site.faction_id);
         // volatile: stand-in for the image's reload of the stored y at
         // 0x005AD5C2; no plain spelling found.
-        bit_set(next_base->x, *(volatile int16_t *)&next_base->y, 1, 1);
+        bit_set(next_base->x, *(volatile short *)&next_base->y, 1, 1);
         owner_set(next_base->x, next_base->y, next_base->faction_id_current);
         ++next_base;
         ++GameDataStateStorage.fields_.base_current_count_;
@@ -456,14 +456,14 @@ void ReplayWin::timer_callback() {
         }
         event_offset_ += sizeof(ReplayEventRecord);
         if (event.turn == replay_turn_) {
-            switch (static_cast<int8_t>(event.type)) {
+            switch (static_cast<signed char>(event.type)) {
             case 0:
                 add_base_site(event.x, event.y,
-                              static_cast<int8_t>(event.faction_id));
+                              static_cast<signed char>(event.faction_id));
                 break;
             case 1:
                 update_base_site(event.x, event.y,
-                                 static_cast<int8_t>(event.faction_id));
+                                 static_cast<signed char>(event.faction_id));
                 break;
             case 2:
                 remove_base_site(event.x, event.y, 0);
@@ -545,11 +545,11 @@ void __cdecl replay_base(int type, int x, int y, int faction_id) {
 // RECOVERY_LITERAL: v1 0x00691450 0x00691461 $SG49652 0x005ADE80
     log_say("Replay Base Info", GameDataStateStorage.fields_.turn_current_num_, type, ReplayEventBytes);
     ReplayEventRecord event;
-    event.turn = static_cast<int16_t>(GameDataStateStorage.fields_.turn_current_num_);
-    event.type = static_cast<uint8_t>(type);
-    event.x = static_cast<int16_t>(x);
-    event.y = static_cast<int16_t>(y);
-    event.faction_id = static_cast<uint8_t>(faction_id);
+    event.turn = static_cast<short>(GameDataStateStorage.fields_.turn_current_num_);
+    event.type = static_cast<unsigned char>(type);
+    event.x = static_cast<short>(x);
+    event.y = static_cast<short>(y);
+    event.faction_id = static_cast<unsigned char>(faction_id);
     memcpy(ReplayEvents + ReplayEventBytes, &event, sizeof(event));
     ReplayEventBytes += sizeof(ReplayEventRecord);
 }

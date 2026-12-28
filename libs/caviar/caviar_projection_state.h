@@ -22,11 +22,6 @@ struct CaviarSceneProjectionScratchCandidate {
 };
 #pragma pack(pop)
 
-typedef char caviar_scene_scratch_part_clip_offset_candidate[
-    offsetof(CaviarSceneProjectionScratchCandidate, part_clip_) == 0x3C ? 1 : -1];
-typedef char caviar_scene_scratch_shadow_clip_offset_candidate[
-    offsetof(CaviarSceneProjectionScratchCandidate, shadow_clip_) == 0x8C ? 1 : -1];
-
 // The raster and scene units share one projection state. Its vectors and
 // matrices start on four-byte addresses, so they are members rather than
 // objects of their own.
@@ -34,11 +29,11 @@ struct VoxRenderState {
   CaviarFixedPointProjectionMatrix fixed_;       // +0x00, image 0x9C0A40
   VOX_Vect unused_direction_;                    // +0x18, never referenced
   VOX_Vect direction_;                           // +0x24, image 0x9C0A64
-  int32_t component_[3];                         // +0x30, image 0x9C0A70
+  int component_[3];                         // +0x30, image 0x9C0A70
   float scaled_matrix_[9];                       // +0x3C, image 0x9C0A7C
   VOX_Matrix matrix_;                            // +0x60, image 0x9C0AA0
-  int32_t render_stage_;                         // +0x84, image 0x9C0AC4
-  int32_t prepared_;                             // +0x88, image 0x9C0AC8
+  int render_stage_;                         // +0x84, image 0x9C0AC4
+  int prepared_;                             // +0x88, image 0x9C0AC8
   CaviarSceneProjectionScratchCandidate scene_;  // +0x8C, image 0x9C0ACC
 };
 
@@ -46,7 +41,7 @@ struct VoxRenderState {
 extern "C" {
 #endif
 extern VoxRenderState vox_render_state;
-extern int32_t vox_octant_mask_;
+extern int vox_octant_mask_;
 #ifdef __cplusplus
 }
 #endif

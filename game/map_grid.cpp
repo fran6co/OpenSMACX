@@ -119,7 +119,7 @@ const int RadiusOffsetY[289] = {
 const int RadiusRange[9] = { 1, 9, 25, 49, 81, 121, 169, 225, 289 };
 
 // Existing shared punctuation: declared in string_formatting.cpp and defined in socwin.cpp.
-static_assert(sizeof(AltDirectionTable) == 245, "landmark direction span");
+
 extern unsigned char AltTemplateArid[113];
 extern unsigned char AltTemplateMoist[113];
 extern unsigned char AltTemplateRainy[113];
@@ -146,10 +146,6 @@ int AltContour[11] = {
 int AltNatural[11] = {
 #include "terrain_altitude_natural.inc"
 };
-
-static_assert(sizeof(AltNaturalDefault) == 44, "default altitude table extent");
-static_assert(sizeof(AltContour) == 44, "river contour table extent");
-static_assert(sizeof(AltNatural) == 44, "mutable altitude table extent");
 
 // goody_at reads these signed words when distributing supply pods. The names
 // describe their observed roles, not recovered original identifiers. The pin
@@ -246,7 +242,7 @@ BOOL __cdecl map_init() {
         MapAbstractLongBounds = (MapLongitudeBounds + 4) / 5;
         MapAbstractLatBounds = (MapLatitudeBounds + 4) / 5;
         MapAbstractArea = MapAbstractLatBounds * ((MapAbstractLongBounds + 1) / 2);
-        MapAbstractTiles = (uint8_t *)mem_get(MapAbstractArea);
+        MapAbstractTiles = (unsigned char *)mem_get(MapAbstractArea);
         if (MapAbstractTiles) {
             mapwin_terrain_fixup();
             result = false;
@@ -268,7 +264,7 @@ Purpose: Reset the map to a blank state. Doesn't wipe work_flags and territory f
 //        image's `bit` BEFORE `val3`, and `bit2` folded into one
 //        `ZeroMemory` spanning `bit2`+`bit_visible` (the image zeroes both
 //        in the same `rep stosd`, `bit2` is never stored separately). `int i`
-//        instead of `uint32_t i`: the image's loop-bound compare is `jl`
+//        instead of `unsigned int i`: the image's loop-bound compare is `jl`
 //        signed. Together: 9/38 (0.682) -> 30/38 (0.921), 38/38 total
 //        instructions, same count as the image.
 // TRIED: declaring `tile` before `MapRandSeed = random(...)+1` (to chase
@@ -395,7 +391,7 @@ Purpose: Get the region value for the specified tile.
 //            byte ptr [eax + edx]`), whatever the source says.
 // TRIED: six spellings, every one MNEMONIC_ONLY with the divergence at
 //            the same instruction 8 - the committed `(x >> 1) + y * mult`,
-//            the reversed `y * mult + (x >> 1)`, an explicit `uint8_t *row`
+//            the reversed `y * mult + (x >> 1)`, an explicit `unsigned char *row`
 //            local, `row` plus a separate `col` local, a `col` local alone,
 //            `row += ...` as a statement, and the pointer-arithmetic
 //            `*(MapAbstract() + ... + ...)` form.
@@ -406,7 +402,7 @@ Status: Complete
 // calls (0x56313B and 0x5631C3) mask EAX to one byte before using it.
 // This supports the current byte-valued interface; the catalogue int
 // spelling is historical and does not prove the original source prototype.
-uint8_t __cdecl abstract_at(int x, int y) {
+unsigned char __cdecl abstract_at(int x, int y) {
     return MapAbstractTiles[(x >> 1) + y * (MapAbstractLongBounds >> 1)];
 }
 
@@ -431,7 +427,7 @@ Purpose: Set the region value for the specified tile.
 Return Value: n/a
 Status: Complete
 */
-void __cdecl abstract_set(int x, int y, uint8_t region) {
+void __cdecl abstract_set(int x, int y, unsigned char region) {
     (MapAbstractTiles)[(x >> 1) + y * (MapAbstractLongBounds >> 1)] = region;
 }
 /*
@@ -489,7 +485,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                     PlayersData[faction_id].flags |= 0x00080000u;
                     FloodedBaseCount[faction_id]++;
                     if (is_objective(base_id)) {
-                        Bases[base_id].population_size = static_cast<int8_t>(
+                        Bases[base_id].population_size = static_cast<signed char>(
                             Bases[base_id].population_size < 1
                                 ? 1 : Bases[base_id].population_size);
                     }
@@ -536,7 +532,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                 if (base_id < 0) {
                     for (int veh_id = stack_fix(veh_at(x, y)); veh_id >= 0;) {
                         int next_veh_id = Vehs[veh_id].next_veh_id_stack;
-                        uint8_t triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
+                        unsigned char triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
                         if (triad != TRIAD_AIR && !(Vehs[veh_id].flags & 0x20) &&
                             (triad == TRIAD_SEA) != is_water) {
                             MapBaseIdClosestSubmergedVeh[Vehs[veh_id].faction_id] =
@@ -600,10 +596,10 @@ int __cdecl alt_natural(int x, int y) {
     int natural = 0;
     // Native SUB wraps the metadata dword, then JGE orders the result and
     // threshold as signed32. These bit conversions use the VC6/x86 contract.
-    const int32_t contour = static_cast<int32_t>(
-        static_cast<uint32_t>(alt_detail_at(x, y)) - static_cast<uint32_t>(MapSeaLevel));
+    const int contour = static_cast<int>(
+        static_cast<unsigned int>(alt_detail_at(x, y)) - static_cast<unsigned int>(MapSeaLevel));
     for (int threshold = ALT_3_LEVELS_ABOVE_SEA; threshold >= 0; threshold--) {
-        if (contour >= static_cast<int32_t>(AltNatural[threshold])) {
+        if (contour >= static_cast<int>(AltNatural[threshold])) {
             natural = threshold;
             break;
         }
@@ -653,7 +649,7 @@ Purpose: Calculate the elevation of the specified tile.
 //        the fall-through and jumped to the long modulo block, backwards
 //        from the image (which falls through to the modulo work and jumps
 //        to +10). Rewriting as `if (contour > threshold) { modulo } else
-//        { +10 }` matches. `contour` must be `int`: as `uint32_t` the
+//        { +10 }` matches. `contour` must be `int`: as `unsigned int` the
 //        comparison compiled `ja`/unsigned, the image's `jle` is signed.
 // TRIED: the remaining divergence is a single MapSeaLevel global load
 //            (`mov edi, [0x94987c]`) that the image schedules AFTER the
@@ -770,7 +766,7 @@ Purpose: Set the site for the specified tile.
 //            into a single lea reused for both, one byte longer at that
 //            lea and everything after shifts. Tried: a `Map *tile` local
 //            with two independent `->val2` accesses (worse, 15/19 and a
-//            full reorder of the shl/and), an intermediate `uint8_t v`
+//            full reorder of the shl/and), an intermediate `unsigned char v`
 //            local, re-calling `map_loc(x,y)` a second time for the write,
 //            and swapping the OR operand order - all equal or worse.
 // size      54 bytes
@@ -784,9 +780,9 @@ Status: Complete
 */
 void __cdecl site_set(int x, int y, int site) {
     Map *const tile = map_loc(x, y);
-    const uint8_t old_value = tile->val2;
-    const uint8_t site_byte = static_cast<uint8_t>(site);
-    tile->val2 = static_cast<uint8_t>((old_value & 0x0F) | (site_byte << 4));
+    const unsigned char old_value = tile->val2;
+    const unsigned char site_byte = static_cast<unsigned char>(site);
+    tile->val2 = static_cast<unsigned char>((old_value & 0x0F) | (site_byte << 4));
 }
 // BODY IN map.h, as `MEASURED inline`: the image writes it out at
 // some call sites and calls it at others, and a .cpp definition is only ever
@@ -817,7 +813,7 @@ void __cdecl region_set(int x, int y, int region) {
 /*
 Purpose: Set the rockiness for the specified tile.
 // ORIGINAL: 0x00591BC0 ?rocky_set@@YAXHHH@Z 0x00591BC0-0x00591C0E BYTE_EXACT
-// LEVER: `uint8_t *const field = &tile->val3;` plus a local for the masked read, same idiom
+// LEVER: `unsigned char *const field = &tile->val3;` plus a local for the masked read, same idiom
 //            as owner_set/site_set - the image reads `val3` and masks it BEFORE it evaluates
 //            `rocky << 6`, where `tile->val3 = (tile->val3 & 0x3F) | (rocky << 6)` in one
 //            statement (either operand order) evaluated the shift first regardless. 0.920 ->
@@ -827,12 +823,12 @@ Purpose: Set the rockiness for the specified tile.
 //            made it WORSE (0.960 -> 0.885) - the local for `bit2` changes the image's
 //            `mov ecx,[eax+0xc]/or ecx,.../mov [eax+0xc],ecx` register-folded shape into
 //            something that costs more elsewhere. Left storing `val3` immediately. Also tried a
-//            `uint32_t bit2 = tile->bit2;` local read BEFORE the `val3` store, OR'd and stored
+//            `unsigned int bit2 = tile->bit2;` local read BEFORE the `val3` store, OR'd and stored
 //            AFTER (matching the image's load-then-store-val3-then-or-store-bit2 order exactly) -
 //            forced a fourth callee-saved register (`push esi`), which shifts every subsequent
 //            offset and drops it to 8/25. Confirms the plateau is a spill-slot ceiling, not order.
 // TRIED (2026-09-03): `tile->bit2 |= 0x400000` written BEFORE the `val3`
-//            store (16/25); `uint32_t bit2 = tile->bit2 | 0x400000` local,
+//            store (16/25); `unsigned int bit2 = tile->bit2 | 0x400000` local,
 //            stored after (15/25); `tile->bit2 = tile->bit2 | 0x400000` then
 //            the `val3` store (15/25). The image's 2-instruction interleave
 //            (bit2 load+or, val3 store, bit2 store) is VC6 scheduling a load
@@ -849,7 +845,7 @@ Status: Complete
 */
 void __cdecl rocky_set(int x, int y, int rocky) {
     Map *tile = map_loc(x, y);
-    tile->val3 = static_cast<uint8_t>((tile->val3 & 0x3F) | (rocky << 6));
+    tile->val3 = static_cast<unsigned char>((tile->val3 & 0x3F) | (rocky << 6));
     tile->visible[0] |= 0x400000; // TODO: identify value
     WorldClimateWorldWin.redraw_flags_ |= 1;
 }
@@ -861,8 +857,8 @@ Purpose: Set the using faction id for the specified tile.
 //   the plain tile pointer); this tree's `&=0xF8; |=faction&7;` compiles the
 //   same XOR-merge trick but CSEs the two reads into one, one instruction
 //   short. Tried: single `(v&0xF8)|(f&7)` assignment, explicit
-//   `v ^= (v^f)&7`, splitting map_loc() per statement, a `uint8_t v = ...`
-//   temp, casts to uint8_t/uint32_t on either side - all equal or worse.
+//   `v ^= (v^f)&7`, splitting map_loc() per statement, a `unsigned char v = ...`
+//   temp, casts to unsigned char/unsigned int on either side - all equal or worse.
 // size      56 bytes
 // prototype void (__cdecl ?using_set@@YAXHHH@Z)(int xCoord, int yCoord, int factionID)
 // callers   4   call targets   0
@@ -910,7 +906,7 @@ Return Value: True if already locked by another faction, otherwise false
 Status: Complete
 */
 BOOL __cdecl lock_map(int x, int y, int faction_id) {
-    uint32_t lock_id = lock_at(x, y);
+    unsigned int lock_id = lock_at(x, y);
     if (lock_id != faction_id) {
         if (lock_id) {
             return true;
@@ -968,7 +964,7 @@ void __cdecl bit_put(int x, int y, int bit) {
 /*
 Purpose: Set or unset bit for the specified tile.
 // ORIGINAL: 0x00591D60 ?bit_set@@YAXHHHH@Z 0x00591D60-0x00591DA2 BYTE_EXACT
-// LEVER: the image computes the tile's `&bit` address ONCE, unconditionally, before testing `set` - this tree's `if (set) map_loc(x,y)->bit |= bit; else map_loc(x,y)->bit &= ~bit;` let the compiler test `set` FIRST and compute the address separately in each arm instead. Hoisting `uint32_t *const field = &map_loc(x, y)->bit;` above the `if` (see map.h) is BYTE_EXACT.
+// LEVER: the image computes the tile's `&bit` address ONCE, unconditionally, before testing `set` - this tree's `if (set) map_loc(x,y)->bit |= bit; else map_loc(x,y)->bit &= ~bit;` let the compiler test `set` FIRST and compute the address separately in each arm instead. Hoisting `unsigned int *const field = &map_loc(x, y)->bit;` above the `if` (see map.h) is BYTE_EXACT.
 // size      66 bytes
 // prototype void (__cdecl ?bit_set@@YAXHHHH@Z)(int xCoord, int yCoord, int bit, int)
 // callers   32   call targets   0
@@ -979,7 +975,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl bit_set(int x, int y, int bit, BOOL set) {
-    uint32_t *const field = &map_loc(x, y)->bit;
+    unsigned int *const field = &map_loc(x, y)->bit;
     if (set) {
         *field |= bit;
     } else {
@@ -1025,7 +1021,7 @@ void __cdecl code_set(int x, int y, int code) {
     // and reading and writing `tile->bit2` twice puts the 0xc on the `mov`
     // instead. Taking `&tile->bit2` once is what produces the image's lea.
     int *const field = &map_loc(x, y)->visible[0];
-    *field = (*field & 0xFFFFFF) | (static_cast<uint32_t>(code) << 24);
+    *field = (*field & 0xFFFFFF) | (static_cast<unsigned int>(code) << 24);
     WorldClimateWorldWin.redraw_flags_ |= 4;
 }
 /*
@@ -1088,7 +1084,7 @@ int __cdecl treaty_using_faction(int x, int y, int faction_id) {
         if ((tile->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
             int using_id = tile->val3 & 7;
             if (using_id > 0 && using_id != faction_id) {
-                uint32_t treaty = PlayersData[faction_id].diplo_treaties[using_id];
+                unsigned int treaty = PlayersData[faction_id].diplo_treaties[using_id];
                 if (!(treaty & DTREATY_PACT) && (treaty & DTREATY_TREATY)) {
                     return using_id;
                 }
@@ -1198,14 +1194,14 @@ Purpose: Determine if the tile has a resource bonus. While the last parameter is
 //            image folding the bit-field load into the SIB-addressed `mov` where this
 //            tree materialises the tile address into a register first - the same
 //            register-allocation plateau as the rest of this family.
-// LEVER: `alt` and `chk` typed `int` instead of `uint32_t` - the image compares
+// LEVER: `alt` and `chk` typed `int` instead of `unsigned int` - the image compares
 //            them against ALT_OCEAN_SHELF/ALT_SHORE_LINE with `jl`/`jge` and divides
-//            `chk` with `idiv`, both signed forms; the tree's `uint32_t` locals were
+//            `chk` with `idiv`, both signed forms; the tree's `unsigned int` locals were
 //            producing `jb`/`jae`/`div`. 25/117 (0.800 similar) -> 20/117 (0.856
 //            similar) across --all-flags.
 // TRIED: `avg` typed `int` to match - the image's one remaining `avg >> 2` uses
 //            `sar`, which `int` does reproduce, but it costs agreement elsewhere and
-//            the best-flags similarity drops to 0.825. Left `uint32_t`.
+//            the best-flags similarity drops to 0.825. Left `unsigned int`.
 // size      261 bytes
 // prototype int (__cdecl ?bonus_at@@YAHHHH@Z)(int xCoord, int yCoord, int unkVal)
 // callers   17   call targets   0
@@ -1227,7 +1223,7 @@ Status: Complete
 //            there regardless of the forwarder. Not added.
 
 int __cdecl bonus_at(int x, int y, int UNUSED(unused_value)) {
-    uint32_t bit = bit_at(x, y);
+    unsigned int bit = bit_at(x, y);
     int alt = alt_at(x, y);
     if (!(bit & BIT_RSC_BONUS)) {
         if (!MapRandSeed) {
@@ -1275,7 +1271,7 @@ Return Value: 0 (no supply pod), 1 (standard supply pod), 2 (unity pod?)
 Status: Complete
 */
 int __cdecl goody_at(int x, int y) {
-    uint32_t bit = bit_at(x, y);
+    unsigned int bit = bit_at(x, y);
     if (bit & (BIT_SUPPLY_REMOVE | BIT_MONOLITH)) {
         return 0; // nothing, supply pod already opened or monolith
     }
@@ -1637,7 +1633,7 @@ Purpose: Rebuild the altitude-bonus tables from the landmarks on the map.
 //        calls a hard ceiling. Its y loop also lives in a second stack slot
 //        (`[ebp-8]`) that this tree does not need. Not chased further.
 // TRIED: as 00592940.cpp the whole body was spelled with a raw
-//        `int32_t *records` on the tile array; `map_loc()` names it and lets
+//        `int *records` on the tile array; `map_loc()` names it and lets
 //        the same `bit2` read through a member.
 // BUG IN THE ORIGINAL: the BIT2_RIDGE arm (flags & 0x800) clears
 //        FlatAltBonus - the SAME table and the SAME five entries the
@@ -1671,7 +1667,7 @@ void __cdecl fixup_landmarks() {
 
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-            const uint32_t bit2 = map_loc(x, y)->visible[0];
+            const unsigned int bit2 = map_loc(x, y)->visible[0];
             if (bit2 == 0) {
                 continue;
             }
@@ -1727,7 +1723,7 @@ void __cdecl fixup_landmarks() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.

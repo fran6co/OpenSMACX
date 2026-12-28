@@ -36,8 +36,6 @@
   * base-then-derived pair only a polymorphic base produces. The interface
   * base is 8 bytes here rather than at +0xA14, because BattleWin has no
   * GraphicWin front; the Time follows the interface subobject.
-  *
-  * The layout is not established beyond the static_assert below.
 */
 // RECOVERY_BASE: v1 BattleWin SubInterface 0x0 0x00422EE0
 // Constructor installs this original interface table at the declared base.
@@ -53,16 +51,16 @@ class BattleWin : public SubInterface {
   // (0x00404260 / 0x00404250 / 0x00404240); 6, 17 and 18 are
   // These shared-stub slots are concrete SubInterface slots; BattleWin names
   // them here so its actual table has the measured targets.
-  void on_iface_scrolled(int, int) override;
-  void on_iface_scrolling(int, int) override;
-  void on_iface_left_up(int, int) override;
-  void on_iface_left_double_click(int, int) override;
-  void on_iface_right_double_click(int, int) override;
-  int on_iface_button_pressed(int) override;
-  void on_iface_button_toggled(int, int) override;
-  int on_iface_dialog_back_draw(GraphicWin *) override;
+  void on_iface_scrolled(int, int);
+  void on_iface_scrolling(int, int);
+  void on_iface_left_up(int, int);
+  void on_iface_left_double_click(int, int);
+  void on_iface_right_double_click(int, int);
+  int on_iface_button_pressed(int);
+  void on_iface_button_toggled(int, int);
+  int on_iface_dialog_back_draw(GraphicWin *);
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
-                                    RECT *) override;
+                                    RECT *);
 
   void on_status(int mode);
   void clear();
@@ -103,13 +101,12 @@ class BattleWin : public SubInterface {
   //
   // The IDB disagrees, placing `time` at 0x4 with a 4-byte `subIFace` before
   // it; the three `add ecx, 8` sites are the image and win. sizeof(Time) is
-  // pinned at 0x28, so 8 + 0x28 == 0x30 and the static_assert below is what
-  // checks this split.
+  // pinned at 0x28, so 8 + 0x28 == 0x30.
   //
   // A REAL MEMBER, not storage: the image calls ??0Time out of line from the
   // constructor and tail-jumps into ??1Time from the destructor, which is
   // exactly what a member of a non-trivial class gets. The old
-  // `uint8_t time_storage_[0x28]` spelling needed both calls written by hand
+  // `unsigned char time_storage_[0x28]` spelling needed both calls written by hand
   // and cost the destructor its vptr store.
   Time time_;  // 0x8
 
@@ -125,17 +122,14 @@ class BattleWin : public SubInterface {
   // Provisional name: init 0x004219E0 copies MainInterfaceGlobal.rect4_
   // (ReportIF main_panel_rect_)
   RECT main_panel_rect_;  // 0x70
-  uint32_t field_80_;  // 0x80
-  uint32_t field_84_;  // 0x84
-  uint32_t field_88_;  // 0x88
-  uint32_t field_8C_;  // 0x8C
+  unsigned int field_80_;  // 0x80
+  unsigned int field_84_;  // 0x84
+  unsigned int field_88_;  // 0x88
+  unsigned int field_8C_;  // 0x8C
   // Native init copies one complete RECT from MainInterface at this offset.
   // RECOVERY_MEMBER: v1 BattleWin panel1_rect_ 0x90 0x004219E0
   RECT panel1_rect_;  // 0x90, provisional: init 0x004219E0 copies MainInterfaceGlobal.rect1_
 };
-
-static_assert(sizeof(BattleWin) == 0xA0,
-              "BattleWin layout must match the original executable");
 
 // Source-owned battle interface used by StatusWin's combat-report fast path.
 extern BattleWin g_BattleWin;

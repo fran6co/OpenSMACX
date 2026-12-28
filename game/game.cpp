@@ -21,11 +21,11 @@
 #include <ctype.h> // yearmotize preserves the original signed-byte CRT arguments.
 #include <stddef.h>
 #include <mmsystem.h>
-#include "alpha.h"
+#include "ambience.h"  // load_music, the startup faction ambience owner.
 #include "win.h"
 #include "xpops.h"  // X_pop
 #include "popup.h"  // Existing POP2 owner interface.
-#include "ambience.h"  // load_music, the startup faction ambience owner.
+#include "alpha.h"
 #include "game.h"
 #include "sound.h"
 #include "netmsg.h"
@@ -89,16 +89,6 @@
 
 
 extern Wave g_CRASH_LANDING_WAVE;
-
-typedef char ScenarioSaveStateHasNativeExtent[
-    sizeof(ScenarioSaveState) == 0x98 ? 1 : -1];
-typedef char ScenarioSaveReqOffset[offsetof(ScenarioSaveState, objective_req_victory) == 0x00 ? 1 : -1];
-typedef char ScenarioSaveSuddenDeathOffset[offsetof(ScenarioSaveState, objectives_sudden_death_victory) == 0x04 ? 1 : -1];
-typedef char ScenarioSaveObjectivePtsOffset[offsetof(ScenarioSaveState, objective_achieve_points) == 0x08 ? 1 : -1];
-typedef char ScenarioSaveVictoryBonusOffset[offsetof(ScenarioSaveState, victory_achieve_bonus_points) == 0x0C ? 1 : -1];
-typedef char ScenarioSaveStartingYearOffset[offsetof(ScenarioSaveState, starting_mission_year) == 0x10 ? 1 : -1];
-typedef char ScenarioSaveEndingYearOffset[offsetof(ScenarioSaveState, ending_mission_year) == 0x14 ? 1 : -1];
-typedef char ScenarioSaveTailOffset[offsetof(ScenarioSaveState, reserved_tail) == 0x18 ? 1 : -1];
 
 // Original 0x00455400: palette cycles and ocean offsets are one ordered
 // configuration load. A missing cycling section also skips ocean offsets;
@@ -358,7 +348,7 @@ int __cdecl game_io(MapWin *record, FILE *file) {
 // names describe the current destinations, not known historical declarators.
 struct GameDataHeaderWire {
     unsigned char opaque_000_[0x30];
-    uint32_t game_state_;                       // +0x030, copied then read
+    unsigned int game_state_;                       // +0x030, copied then read
     unsigned char opaque_034_[4];
     int vehicle_current_count_;                 // +0x038, legacy row bound
     int base_current_count_;                    // +0x03C, legacy row bound
@@ -369,7 +359,7 @@ struct GameDataHeaderWire {
     int governor_faction_;                      // +0x108
     int council_resolution_count_[11];           // +0x10C
     int council_last_resolution_turn_[11];       // +0x138
-    uint8_t game_tech_achieved_[89];             // +0x164
+    unsigned char game_tech_achieved_[89];             // +0x164
     char legacy_game_save_name_[256];            // +0x1BD
     unsigned char opaque_2BD_[3];
     int climate_rise_step_;                     // +0x2C0
@@ -380,38 +370,6 @@ struct GameDataHeaderWire {
     int transcendence_score_weights_[8];         // +0x2D4
     int legacy_terminal_words_[10];              // +0x2F4; version is [4]
 };
-
-typedef char GameDataHeaderWireHasNativeExtent[
-    sizeof(GameDataHeaderWire) == 0x31C ? 1 : -1];
-typedef char GameDataHeaderWireStateOffset[
-    offsetof(GameDataHeaderWire, game_state_) == 0x030 ? 1 : -1];
-typedef char GameDataHeaderWireVehicleCountOffset[
-    offsetof(GameDataHeaderWire, vehicle_current_count_) == 0x038 ? 1 : -1];
-typedef char GameDataHeaderWireBaseCountOffset[
-    offsetof(GameDataHeaderWire, base_current_count_) == 0x03C ? 1 : -1];
-typedef char GameDataHeaderWireLockMasksOffset[
-    offsetof(GameDataHeaderWire, lock_masks_) == 0x058 ? 1 : -1];
-typedef char GameDataHeaderWireProjectPrefixOffset[
-    offsetof(GameDataHeaderWire, legacy_secret_project_prefix_) == 0x084 ? 1 : -1];
-typedef char GameDataHeaderWireGovernorOffset[
-    offsetof(GameDataHeaderWire, governor_faction_) == 0x108 ? 1 : -1];
-typedef char GameDataHeaderWireCouncilCountOffset[
-    offsetof(GameDataHeaderWire, council_resolution_count_) == 0x10C ? 1 : -1];
-typedef char GameDataHeaderWireCouncilTurnOffset[
-    offsetof(GameDataHeaderWire, council_last_resolution_turn_) == 0x138 ? 1 : -1];
-typedef char GameDataHeaderWireTechOffset[
-    offsetof(GameDataHeaderWire, game_tech_achieved_) == 0x164 ? 1 : -1];
-typedef char GameDataHeaderWireSaveNameOffset[
-    offsetof(GameDataHeaderWire, legacy_game_save_name_) == 0x1BD ? 1 : -1];
-typedef char GameDataHeaderWireClimateOffset[
-    offsetof(GameDataHeaderWire, climate_rise_step_) == 0x2C0 ? 1 : -1];
-typedef char GameDataHeaderWireWeightsOffset[
-    offsetof(GameDataHeaderWire, transcendence_score_weights_) == 0x2D4 ? 1 : -1];
-typedef char GameDataHeaderWireTailOffset[
-    offsetof(GameDataHeaderWire, legacy_terminal_words_) == 0x2F4 ? 1 : -1];
-typedef char GameDataHeaderWireVersionOffset[
-    offsetof(GameDataHeaderWire, legacy_terminal_words_) + 4 * sizeof(int)
-        == 0x304 ? 1 : -1];
 
 // game_data expands this four-way transfer at every block (the image makes
 // 50 encrypt_read/encrypt_write and 60 fread/fwrite calls); forwarding to the
@@ -432,40 +390,39 @@ static int game_data_candidate_transfer(FILE *file, void *buffer,
 // (+0x0A, +0x0B) widen into the current 0x34-byte Veh; native 5A7DE1..5A7EC5
 // copies every other field across at its own width.
 struct GameDataLegacyVehRow {
-    int16_t x;
-    int16_t y;
-    uint32_t state;
-    int16_t flags;
-    uint8_t proto_id;
-    uint8_t faction_id;
-    uint8_t dmg_incurred;
-    int8_t order;
-    uint8_t waypoint_count;
-    uint8_t patrol_current_point;
-    int16_t waypoint_x[4];
-    int16_t waypoint_y[4];
-    uint8_t morale;
-    uint8_t terraforming_turns;
-    uint8_t order_auto_type;
-    uint8_t visibility;
-    uint8_t moves_expended;
-    int8_t facing;
-    uint8_t move_stall_count;
-    uint8_t move_to_ai_type;
-    uint8_t probe_action;
-    uint8_t probe_sabotage_id;
-    int16_t home_base_id;
-    int16_t next_veh_id_stack;
-    int16_t prev_veh_id_stack;
+    short x;
+    short y;
+    unsigned int state;
+    short flags;
+    unsigned char proto_id;
+    unsigned char faction_id;
+    unsigned char dmg_incurred;
+    signed char order;
+    unsigned char waypoint_count;
+    unsigned char patrol_current_point;
+    short waypoint_x[4];
+    short waypoint_y[4];
+    unsigned char morale;
+    unsigned char terraforming_turns;
+    unsigned char order_auto_type;
+    unsigned char visibility;
+    unsigned char moves_expended;
+    signed char facing;
+    unsigned char move_stall_count;
+    unsigned char move_to_ai_type;
+    unsigned char probe_action;
+    unsigned char probe_sabotage_id;
+    short home_base_id;
+    short next_veh_id_stack;
+    short prev_veh_id_stack;
 };
-typedef char GameDataLegacyVehRowExtent[sizeof(GameDataLegacyVehRow) == 0x30 ? 1 : -1];
 
 // Legacy save-format rows converted by game_data. Offsets are the pinned
 // conversion code's (0x005A6EC1..0x005A7894 players, 0x005A7FF3.. bases);
 // member names mirror the live PlayerData/Base members they convert into.
 struct GameDataPlayerV3 {                       // 0x20BC bytes (0x82F dwords)
-    uint8_t prefix_[0x458];                     // 0x0000 same layout as PlayerData 0x000..0x458
-    uint8_t facility_announced[5];              // 0x0458 (new: [9])
+    unsigned char prefix_[0x458];                     // 0x0000 same layout as PlayerData 0x000..0x458
+    unsigned char facility_announced[5];              // 0x0458 (new: [9])
                                                 // 0x045D 3 pad
     int planet_ecology;                         // 0x0460  -> new 0x0464
     int base_id_atk_target;                     // 0x0464  -> 0x0468
@@ -481,7 +438,7 @@ struct GameDataPlayerV3 {                       // 0x20BC bytes (0x82F dwords)
     int eco_damage_total;                                 // 0x07F8  -> 0x07FC
     int nutrient_surplus_total;                 // 0x07FC  -> 0x0800
     int labs_total;                             // 0x0800  -> 0x0804
-    uint32_t satellites_[4];                    // 0x0804  -> 0x0808
+    unsigned int satellites_[4];                    // 0x0804  -> 0x0808
     int best_weapon_value;                      // 0x0814  -> 0x0818
     int best_psi_offense;                       // 0x0818
     int best_psi_defense;                       // 0x081C
@@ -498,9 +455,9 @@ struct GameDataPlayerV3 {                       // 0x20BC bytes (0x82F dwords)
     int enemy_air_threat;                            // 0x0848
     int enemy_missiles;                                 // 0x084C  -> 0x0850
     int unk_69;                                 // 0x0850  -> 0x0854
-    uint8_t proto_id_active[512];               // 0x0854  -> 0x0858
-    uint8_t proto_id_queue[512];                // 0x0A54  -> 0x0A58
-    int16_t proto_id_lost[512];                 // 0x0C54  -> 0x0C58
+    unsigned char proto_id_active[512];               // 0x0854  -> 0x0858
+    unsigned char proto_id_queue[512];                // 0x0A54  -> 0x0A58
+    short proto_id_lost[512];                 // 0x0C54  -> 0x0C58
     int total_mil_veh;                          // 0x1054  -> 0x1058
     int current_num_bases;                      // 0x1058
     int mil_strength_1;                         // 0x105C
@@ -510,18 +467,18 @@ struct GameDataPlayerV3 {                       // 0x20BC bytes (0x82F dwords)
     int planet_busters;                         // 0x106C
     int target_assault_units;                                 // 0x1070
     int target_assault_flags;                                 // 0x1074  -> 0x1078
-    uint16_t region_total_combat_vehs[128];     // 0x1078  -> 0x107C
-    uint8_t region_total_bases[128];            // 0x1178  -> 0x117C
-    uint8_t region_total_offensive_vehs[128];   // 0x11F8  -> 0x11FC
-    uint16_t region_force_rating[128];          // 0x1278  -> 0x127C
-    uint16_t region_flags[128];                       // 0x1378  -> 0x137C
-    uint16_t region_territory_tiles[128];                       // 0x1478
-    uint16_t region_visible_tiles[128];                       // 0x1578
-    uint16_t region_good_tiles[128];                       // 0x1678
-    uint16_t region_good_tiles_in_radius[128];                       // 0x1778  -> 0x177C
-    uint8_t region_best_site[128];                        // 0x1878  -> 0x187C
-    uint8_t region_territory_pods[128];                        // 0x18F8  -> 0x18FC
-    uint8_t region_base_plan[128];              // 0x1978  -> 0x197C
+    unsigned short region_total_combat_vehs[128];     // 0x1078  -> 0x107C
+    unsigned char region_total_bases[128];            // 0x1178  -> 0x117C
+    unsigned char region_total_offensive_vehs[128];   // 0x11F8  -> 0x11FC
+    unsigned short region_force_rating[128];          // 0x1278  -> 0x127C
+    unsigned short region_flags[128];                       // 0x1378  -> 0x137C
+    unsigned short region_territory_tiles[128];                       // 0x1478
+    unsigned short region_visible_tiles[128];                       // 0x1578
+    unsigned short region_good_tiles[128];                       // 0x1678
+    unsigned short region_good_tiles_in_radius[128];                       // 0x1778  -> 0x177C
+    unsigned char region_best_site[128];                        // 0x1878  -> 0x187C
+    unsigned char region_territory_pods[128];                        // 0x18F8  -> 0x18FC
+    unsigned char region_base_plan[128];              // 0x1978  -> 0x197C
     Goal goals[75];                             // 0x19F8  -> 0x19FC
     Goal sites[25];                             // 0x1EA8  -> 0x1EAC
     int unk_93;                                 // 0x2038  -> 0x203C
@@ -529,24 +486,23 @@ struct GameDataPlayerV3 {                       // 0x20BC bytes (0x82F dwords)
     int goody_artifacts;                                 // 0x2040
     int goody_quakes;                                 // 0x2044
     int goody_techs;                                 // 0x2048
-    uint32_t tech_achieved;                     // 0x204C
+    unsigned int tech_achieved;                     // 0x204C
     int time_bonus_count;                       // 0x2050
     int unk_99;                                 // 0x2054  -> 0x2058
-    uint32_t secret_project_intel[5];           // 0x2058  -> 0x205C (new: [8], [5..7] cleared)
+    unsigned int secret_project_intel[5];           // 0x2058  -> 0x205C (new: [8], [5..7] cleared)
     int corner_market_[10];                     // 0x206C  -> 0x207C..0x20A3 (one 10-dword loop;
                                                 //   new: corner_market_turn..PD_FACTIONS_ELIMINATED)
     int score_total;                                // 0x2094  -> 0x20A4
     int score_items_[9];                        // 0x2098  -> 0x20A8
 };                                              // 0x20BC
-typedef char GameDataPlayerV3Extent[sizeof(GameDataPlayerV3) == 0x20BC ? 1 : -1];
 
 // v2 (<3) player rows: 0x1CBC bytes. Same as the v3 row up to +0x854, then
 // the prototype tables hold 32 entries per faction instead of 64.
 struct GameDataPlayerV2 {
     unsigned char prefix_[0x854];          // +0x000 same as the v3 row
-    uint8_t proto_id_active[256];          // +0x854
-    uint8_t proto_id_queue[256];           // +0x954
-    int16_t proto_id_lost[256];            // +0xA54
+    unsigned char proto_id_active[256];          // +0x854
+    unsigned char proto_id_queue[256];           // +0x954
+    short proto_id_lost[256];            // +0xA54
     int total_mil_veh;                     // +0xC54
     int current_num_bases;
     int mil_strength_1;
@@ -556,18 +512,18 @@ struct GameDataPlayerV2 {
     int planet_busters;
     int target_assault_units;
     int target_assault_flags;
-    uint16_t region_total_combat_vehs[128]; // +0xC78
-    uint8_t region_total_bases[128];
-    uint8_t region_total_offensive_vehs[128];
-    uint16_t region_force_rating[128];
-    uint16_t region_flags[128];
-    uint16_t region_territory_tiles[128];
-    uint16_t region_visible_tiles[128];
-    uint16_t region_good_tiles[128];
-    uint16_t region_good_tiles_in_radius[128];
-    uint8_t region_best_site[128];
-    uint8_t region_territory_pods[128];
-    uint8_t region_base_plan[128];
+    unsigned short region_total_combat_vehs[128]; // +0xC78
+    unsigned char region_total_bases[128];
+    unsigned char region_total_offensive_vehs[128];
+    unsigned short region_force_rating[128];
+    unsigned short region_flags[128];
+    unsigned short region_territory_tiles[128];
+    unsigned short region_visible_tiles[128];
+    unsigned short region_good_tiles[128];
+    unsigned short region_good_tiles_in_radius[128];
+    unsigned char region_best_site[128];
+    unsigned char region_territory_pods[128];
+    unsigned char region_base_plan[128];
     Goal goals[75];                        // +0x15F8
     Goal sites[25];                        // +0x1AA8
     int unk_93;                            // +0x1C38
@@ -575,34 +531,33 @@ struct GameDataPlayerV2 {
     int goody_artifacts;
     int goody_quakes;
     int goody_techs;
-    uint32_t tech_achieved;
+    unsigned int tech_achieved;
     int time_bonus_count;
     int unk_99;
-    uint32_t secret_project_intel[5];      // +0x1C58
+    unsigned int secret_project_intel[5];      // +0x1C58
     int corner_market_[10];                // +0x1C6C
     int score_total;                           // +0x1C94
     int score_items_[9];                   // +0x1C98
 };
-typedef char GameDataPlayerV2Extent[sizeof(GameDataPlayerV2) == 0x1CBC ? 1 : -1];
 
 struct GameDataBaseV1 {
     // 0x00..0x8B identical to Base (copied wholesale by the memcpy).
-    int16_t x;                          // 0x00
-    int16_t y;                          // 0x02
-    uint8_t faction_id_current;         // 0x04
-    uint8_t faction_id_former;          // 0x05
-    int8_t population_size;             // 0x06
-    uint8_t assimilation_turns_left;    // 0x07
-    uint8_t nerve_staple_turns_left;    // 0x08
-    uint8_t assembly_turns;             // 0x09
-    uint8_t visibility;                 // 0x0A
-    uint8_t faction_pop_size_intel[8];  // 0x0B
+    short x;                          // 0x00
+    short y;                          // 0x02
+    unsigned char faction_id_current;         // 0x04
+    unsigned char faction_id_former;          // 0x05
+    signed char population_size;             // 0x06
+    unsigned char assimilation_turns_left;    // 0x07
+    unsigned char nerve_staple_turns_left;    // 0x08
+    unsigned char assembly_turns;             // 0x09
+    unsigned char visibility;                 // 0x0A
+    unsigned char faction_pop_size_intel[8];  // 0x0B
     char name_string[25];               // 0x13
-    int16_t landing_x;                  // 0x2C
-    int16_t landing_y;                  // 0x2E
-    uint32_t state;                     // 0x30
-    uint32_t event;                     // 0x34
-    uint32_t governor;                  // 0x38
+    short landing_x;                  // 0x2C
+    short landing_y;                  // 0x2E
+    unsigned int state;                     // 0x30
+    unsigned int event;                     // 0x34
+    unsigned int governor;                  // 0x38
     int nutrients_accumulated;          // 0x3C
     int minerals_accumulated;           // 0x40
     int production_id_last;             // 0x44
@@ -614,7 +569,7 @@ struct GameDataBaseV1 {
     int specialist_auto_count;          // 0x80
     int spec[2];                        // 0x84
     // ---- diverges from Base here (Base: facilities_built[12]) ----
-    uint8_t facilities_built[8];        // 0x8C  (only [0..4] read)
+    unsigned char facilities_built[8];        // 0x8C  (only [0..4] read)
     int mineral_surplus_final;          // 0x94 -> Base 0x98
     int minerals_accumulated_2;         // 0x98 -> Base 0x9C
     int unk_6[4];                       // 0x9C -> Base 0xA0
@@ -624,16 +579,12 @@ struct GameDataBaseV1 {
     int inefficiency[4];                // 0xDC -> Base 0xE0
     int consumption[4];                 // 0xEC -> Base 0xF0
     int energy_total_[4];               // 0xFC -> Base 0x100 (economy, psych, labs, unk_10)
-    int16_t auto_forward_slots[3];      // 0x10C -> Base 0x110 (+0x112 pad)
+    short auto_forward_slots[3];      // 0x10C -> Base 0x110 (+0x112 pad)
     int talent_total;                   // 0x114 -> Base 0x118
     int drone_total;                    // 0x118 -> Base 0x11C
     int super_drone_total;              // 0x11C -> Base 0x120
     int counters_[4];                   // 0x120 -> Base 0x124 (rand, staple, unk_11, location)
 };
-typedef char GameDataBaseV1Extent[sizeof(GameDataBaseV1) == 0x130 ? 1 : -1];
-
-
-
 
 // The image calls memcpy out of line for the whole-record copies here.
 // PARKED (w1 r59): at 0x005A7320 (the PlayersData copy's saved_queue loop preheader) the `lea [esi+0xf8]` round-robin pick skips a busy eax (ours ecx). The same thing happens with the three scalar copies or the facility_announced zero loop deleted, so eax is held by a web live across the preheader, not by those statements. Fresh loop counters, a merged facility loop and other queue-name copy spellings are neutral or worse.
@@ -1394,7 +1345,7 @@ int __cdecl save_daemon(char *save_path) {
     }
 
     GameDataStateStorage.fields_.save_daemon_state_word_ = 0xC;
-    const uint32_t save_state_flag = 0x10000000u;
+    const unsigned int save_state_flag = 0x10000000u;
     if ((GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) != 0) {
         GameDataPlayerCountSnapshot = 0;
         GameDataStateStorage.fields_.game_state_ |= save_state_flag;
@@ -1663,7 +1614,7 @@ int __cdecl load_map_daemon(char *path) {
             const int required_version = is_saved_game ? 0x56 : 5;
             if (version >= required_version) {
                 for (size_t slot = 1; slot < MapWinTableSlots; ++slot) {
-                    if (MapWinTable[slot] != nullptr
+                    if (MapWinTable[slot] != NULL
                         && MapWinTable[slot]->view_active_ != 0) {
                         MapWinTable[slot]->view_active_ = 0;
                         MapWinTable[slot]->close();

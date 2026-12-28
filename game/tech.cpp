@@ -61,7 +61,7 @@ void __cdecl set_dirty();
 extern char *TutorialPopupCaption;
 extern int FirstProposedPrototype;
 extern char *DatalinkBlurbFile;
-extern uint32_t UpgradePromptAnswered;
+extern unsigned int UpgradePromptAnswered;
 extern DesignWin TutWinDesWindow;
 extern int DesignTutorState;
 // Original pointer cell 0x00691B18 (stringstruct.cpp's definition) selects the
@@ -371,7 +371,7 @@ Status: Complete
 // example labs_write at 0x004A844D). Keep an ordinary external definition,
 // visible to the same-TU optimizer without exposing its body in the header.
 int __cdecl tech_category(int tech_id) {
-    uint32_t category = 0;
+    unsigned int category = 0;
     int compare = Technology[tech_id].growth_value;
     if (Technology[tech_id].tech_value > compare) {
         category = 1;
@@ -669,7 +669,7 @@ BOOL __cdecl veh_avail(int proto_id, int faction_id, int base_id) {
         if (VehPrototypes[proto_id].armor_id > ARM_PSI_DEFENSE) {
             return false;
         }
-        uint8_t weap_id = VehPrototypes[proto_id].weapon_id;
+        unsigned char weap_id = VehPrototypes[proto_id].weapon_id;
         if (weap_id == WPN_RESONANCE_LASER) {
             return false;
         }
@@ -685,7 +685,7 @@ BOOL __cdecl veh_avail(int proto_id, int faction_id, int base_id) {
         if (weap_id == WPN_FUNGAL_PAYLOAD) {
             return false;
         }
-        uint32_t abil_flag = VehPrototypes[proto_id].ability_flags;
+        unsigned int abil_flag = VehPrototypes[proto_id].ability_flags;
         if (abil_flag & ABL_SOPORIFIC_GAS) {
             return false;
         }
@@ -895,7 +895,7 @@ void __cdecl tech_effects(int faction_id) {
     }
     for (int tech_id = 0; tech_id < MaxTechnologyNum; tech_id++) {
         if (has_tech(tech_id, faction_id)) {
-            uint32_t flags = Technology[tech_id].flags;
+            unsigned int flags = Technology[tech_id].flags;
             if (flags & TFLAG_INC_ENERGY_FUNGUS) {
                 PlayersData[faction_id].tech_fungus_[RSC_ENERGY]++;
             }
@@ -958,7 +958,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
 
     LPSTR leader_name = Players[faction_id].name_leader;
     log_say("Gaining a TECH", leader_name, faction_id, tech_id, faction_id_with);
-    uint32_t faction_mask = 1 << faction_id;
+    unsigned int faction_mask = 1 << faction_id;
     if (is_human(faction_id)) {
         ambience(0xC9);
     }
@@ -1059,7 +1059,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                         VehPrototypes[proto_id].weapon_id, VehPrototypes[proto_id].armor_id,
                         VehPrototypes[proto_id].ability_flags, reactor_level,
                         (VehPrototypes[proto_id].flags & 4) ? -2 : -1,
-                        nullptr);
+                        NULL);
                     if (new_id != proto_id) {
                         if (IsMultiplayerNet && is_human(faction_id)) {
                             VehPrototypes[new_id].flags |= 0x100;
@@ -1075,7 +1075,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
     }
     if (reactor_unlock && faction_id == ConsoleGlobal.faction_id_ && !IsMultiplayerNet) {
         parse_say(0, Reactor[reactor_unlock - 1].name, -1, -1);
-        X_pop("REACTORUPGRADE", nullptr);
+        X_pop("REACTORUPGRADE", NULL);
     }
 
     FirstProposedPrototype = -1;
@@ -1124,7 +1124,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             say_num(tech_id);
             popup.init(0, 0);
             popup.set_width(500);
-            popup.start(DatalinkBlurbFile, StringTemp, -1, nullptr, 0x80, nullptr);
+            popup.start(DatalinkBlurbFile, StringTemp, -1, NULL, 0x80, NULL);
             popup.string("^");
             popup.string("^------");
             popup.string("^");
@@ -1145,7 +1145,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             clear();
             says("WEGETSHARETECH");
         }
-        popup.set_picture(&WorldTechnologySymbols[tech_id], tech_id, nullptr);
+        popup.set_picture(&WorldTechnologySymbols[tech_id], tech_id, NULL);
         popup.picture_scale_ = 1;
         popup.picture_divisor_ = 2;
         popup.start(StringTemp, blurb_mode);
@@ -1156,7 +1156,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         if (faction_id == ConsoleGlobal.faction_id_) {
             if (IsMultiplayerNet && (DiplomacyActive || CommlinkPending || TurnRedrawPending)) {
                 parse_say(0, Technology[tech_id].name, -1, -1);
-                veh_battle_msg("TECHOBTAINED", nullptr);
+                veh_battle_msg("TECHOBTAINED", NULL);
             } else {
                 TechDiscoveryDialog.exec(tech_id, faction_id_with);
             }
@@ -1179,12 +1179,12 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             if (faction_id == ConsoleGlobal.faction_id_) {
                 parse_say(0, Technology[tech_id].name, -1, -1);
                 parse_say(1, Facility[Players[faction_id].faction_bonus_val1[faction_id_with]].name, -1, -1);
-                NetMsgPrimary.pop("FREEFACTECH", nullptr);
+                NetMsgPrimary.pop("FREEFACTECH", NULL);
             }
         }
     }
     if (give_freebie) {
-        NetDaemonNet.synch(0x14, 0, 0, 0, nullptr, 1, 0x2101);
+        NetDaemonNet.synch(0x14, 0, 0, 0, NULL, 1, 0x2101);
     }
     for (j = 0; j < Players[faction_id].faction_bonus_count; j++) {
         if (Players[faction_id].faction_bonus_id[j] == RULE_FREEABIL &&
@@ -1192,7 +1192,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             faction_id == ConsoleGlobal.faction_id_) {
             parse_say(0, Technology[tech_id].name, -1, -1);
             parse_say(1, Ability[Players[faction_id].faction_bonus_val1[j]].name, -1, -1);
-            NetMsgPrimary.pop("FREEABILTECH", nullptr);
+            NetMsgPrimary.pop("FREEABILTECH", NULL);
         }
     }
 
@@ -1204,7 +1204,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         parse_say(0, Technology[tech_id].name, -1, -1);
         // Original TREETIME argument at 0x005BBC5E; independent literal storage.
         // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG63325 0x005BB000
-        X_pop(TutorialPopupCaption, "TREETIME", nullptr);
+        X_pop(TutorialPopupCaption, "TREETIME", NULL);
     }
 
     if (faction_id == ConsoleGlobal.faction_id_ &&
@@ -1219,7 +1219,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                     !(faction_id_with < MaxVehProtoFactionNum &&
                       (get_proto_offense_rating(faction_id_with) < 0 || faction_id_with == BSC_SPORE_LAUNCHER))) {
                     if (!design_choice) {
-                        if (X_pop("ASKSEEDESIGN", nullptr) == 0) {
+                        if (X_pop("ASKSEEDESIGN", NULL) == 0) {
                             design_choice = -1;
                         } else {
                             design_choice = 1;
@@ -1235,7 +1235,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                 if ((VehPrototypes[faction_id_with].flags & 0x80) &&
                     !(VehPrototypes[faction_id_with].obsolete_factions & faction_mask)) {
                     if (!design_choice) {
-                        if (X_pop("ASKSEEDESIGN", nullptr) == 0) {
+                        if (X_pop("ASKSEEDESIGN", NULL) == 0) {
                             design_choice = -1;
                         } else {
                             design_choice = 1;
@@ -1271,7 +1271,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                         parse_say(1, SocialCategories[category].name[model], -1, -1);
                         clear();
                         says("SOCIETY");
-                        selection = X_pop(TutorialPopupCaption, StringTemp, nullptr);
+                        selection = X_pop(TutorialPopupCaption, StringTemp, NULL);
                         if (selection) {
                             social_select(faction_id);
                         }
@@ -1296,7 +1296,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         PlayersData[faction_id].flags |= 0x200;
         if (GameDataStateStorage.fields_.turn_current_num_ && faction_id == ConsoleGlobal.faction_id_) {
             parse_say(0, Technology[tech_id].name, -1, -1);
-            popp("SEEMAP2", "native_sm.pcx", nullptr);
+            popp("SEEMAP2", "native_sm.pcx", NULL);
             draw_map(1);
             set_dirty();
             WorldClimateWorldWin.GraphicWin::redraw();
@@ -1307,21 +1307,21 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
 
     if (faction_id == ConsoleGlobal.faction_id_) {
         if (tech_id == Facility[FAC_BIOLOGY_LAB].preq_tech) {
-            interlude(1, nullptr, 1, 0);
+            interlude(1, NULL, 1, 0);
         }
         if (tech_id == 0x2F) {
-            interlude(2, nullptr, 1, 0);
+            interlude(2, NULL, 1, 0);
         }
         if (GameDataStateStorage.fields_.secret_project_.voice_of_planet() != -1 &&
             has_tech(34, faction_id) && has_tech(57, faction_id)) {
-            interlude(0xF, nullptr, 1, 0);
-            interlude(0x10, nullptr, 0, 0);
+            interlude(0xF, NULL, 1, 0);
+            interlude(0x10, NULL, 0, 0);
         }
         if (tech_id == 4 && (Players[faction_id].rule_flags & RFLAG_ALIEN)) {
             for (other = 1; other < MaxPlayerNum; other++) {
                 if (faction_id != other && !(Players[other].rule_flags & RFLAG_ALIEN) &&
                     (PlayersData[faction_id].diplo_treaties[other] & DTREATY_COMMLINK)) {
-                    interlude(0x24, nullptr, 1, 0);
+                    interlude(0x24, NULL, 1, 0);
                 }
             }
         }
@@ -1469,21 +1469,21 @@ int __cdecl tech_val(int tech_id, int faction_id, BOOL simple_calc) {
     if (tech_id == 9999) {
         return 2;
     }
-    uint32_t vendetta_count = 0;
+    unsigned int vendetta_count = 0;
     for (int i = 1; i < MaxPlayerNum; i++) {
         if (i != faction_id
             && (has_treaty(faction_id, i, DTREATY_VENDETTA)) != 0) {
             vendetta_count++;
         }
     }
-    uint32_t factor_ai = 1;
+    unsigned int factor_ai = 1;
     if (!simple_calc) {
         factor_ai = (GameDataStateStorage.fields_.game_rules_ & RULES_BLIND_RESEARCH) ? 4 : 2;
     }
     int value_ret;
     if (tech_id >= MaxTechnologyNum && tech_id < 97) { // factions
         int factor = 1;
-        uint32_t faction_id_2 = tech_id - MaxTechnologyNum;
+        unsigned int faction_id_2 = tech_id - MaxTechnologyNum;
         if (!wants_to_attack(faction_id, faction_id_2, 0)) {
             factor = 2;
         }
@@ -1492,7 +1492,7 @@ int __cdecl tech_val(int tech_id, int faction_id, BOOL simple_calc) {
         }
         value_ret = factor * (factor / (PlayersData[faction_id].ai_fight + 2));
     } else if (tech_id >= 97) { // prototypes
-        uint32_t proto_id = tech_id - 97;
+        unsigned int proto_id = tech_id - 97;
         value_ret = range(get_proto_offense_rating(proto_id), 1, 2)
             + range(get_proto_defense_rating(proto_id), 1, 2)
             + range(Chassis[VehPrototypes[proto_id].chassis_id].speed, 1, 2)
@@ -1551,7 +1551,7 @@ int __cdecl tech_val(int tech_id, int faction_id, BOOL simple_calc) {
                         for (int i = 1; i < MaxPlayerNum; i++) {
                             if (faction_id != i && PlayersData[i].region_total_bases[region]
                                 && PlayersData[faction_id].region_total_bases[region]) {
-                                const uint32_t treaties = PlayersData[faction_id].diplo_treaties[i];
+                                const unsigned int treaties = PlayersData[faction_id].diplo_treaties[i];
                                 if ((treaties & DTREATY_COMMLINK) != 0
                                     && ((treaties & (DTREATY_PACT | DTREATY_TREATY)) == 0
                                         || (treaties & DTREATY_WANT_REVENGE) != 0)) {
@@ -2208,10 +2208,10 @@ Purpose: Calculate how much researching a tech will cost the specified faction.
 // LEVER: unsigned-shift-signed-divide `rule_factor` is UNSIGNED - the image
 //   shifts it `shr edi, 3` and `shr esi, 5` at 0x005BE7EC/0x005BE7F1 - while the
 //   division it feeds stays signed, `cdq; idiv edi`. So the source is
-//   `uint32_t rule_factor` with `(int)` casts at the two use sites, not an `int`
+//   `unsigned int rule_factor` with `(int)` casts at the two use sites, not an `int`
 //   throughout: as `int` VC6 emits `sar` for both shifts.
-// LEVER: signed-divide-through-a-uint32_t-operand three expressions divided or
-//   multiplied through a `uint32_t` global and came out unsigned where the image
+// LEVER: signed-divide-through-a-unsigned int-operand three expressions divided or
+//   multiplied through a `unsigned int` global and came out unsigned where the image
 //   is signed - `100 * discovery_rate / Rules.tech_discovery_rate_pct_std`
 //   (`div` against the image's `cdq; idiv`) and `discovery_rate * MapAreaSqRoot
 //   / 56` (`mul`/`shr` against `imul`/`sar`). Casting each divisor and factor to
@@ -2225,7 +2225,7 @@ Purpose: Calculate how much researching a tech will cost the specified faction.
 //   body from 230 to 232 instructions against the image's 234, with 71 of 234
 //   agreeing; the differing runs fell from 20 to 15. What is left, measured
 //   2026-08-22:
-//   * `is_human` reads `FactionsStatus[0]` as a `uint8_t`, which compiles
+//   * `is_human` reads `FactionsStatus[0]` as a `unsigned char`, which compiles
 //     `xor ecx, ecx; mov cl, byte ptr [0x9A64E8]`, where the image loads the
 //     WORD and masks - `mov ecx, [0x9A64E8]; and ecx, 0xFF`. Writing that mask
 //     out locally in this body does NOT reproduce it either: VC6 reassociates
@@ -2246,7 +2246,7 @@ Purpose: Calculate how much researching a tech will cost the specified faction.
 //     0.721 -> 0.459 similarity for one extra agreeing instruction. Measured
 //     and reverted.
 // LEVER: signedness - player_factor, top_factor, compare, diff_factor, diff_lvl,
-//   tech_stagnation, rule_factor, fin_factor, discovery_rate and cost changed from uint32_t to
+//   tech_stagnation, rule_factor, fin_factor, discovery_rate and cost changed from unsigned int to
 //   int so the image's signed sar/cdq/idiv/jl/setl forms come out instead of shr/div/jbe. Under
 //   /c /O2 /Gy /GR- /Oy- /GX (the flag set that keeps the frame pointer) this moved the raw
 //   agreeing count from ~17/234 to 71/234; osmx's own similarity-picked flag set still lands on
@@ -2288,7 +2288,7 @@ int __cdecl tech_rate(int faction_id) {
     int player_factor = range(PlayersData[faction_id].earned_techs_saved * 2
         - PlayersData[faction_id].tech_ranking_credit + PlayersData[faction_id].tech_ranking, 2, 9999);
     int top_factor = 0;
-    for (uint32_t i = 1; i < MaxPlayerNum; i++) {
+    for (unsigned int i = 1; i < MaxPlayerNum; i++) {
         int compare = PlayersData[i].earned_techs_saved * 2 + PlayersData[i].tech_ranking;
         if (compare >= top_factor) {
             top_factor = compare;
@@ -2311,7 +2311,7 @@ int __cdecl tech_rate(int faction_id) {
     // product's operand keys and registers differ from the image.
     int diff_factor = is_human(faction_id) ? level * 4 + 8 : 29 - level * 3;
     diff_factor = range(diff_factor, 12 - player_factor, player_factor + 12);
-    uint32_t tech_stagnation = GameDataStateStorage.fields_.game_rules_ & RULES_TECH_STAGNATION;
+    unsigned int tech_stagnation = GameDataStateStorage.fields_.game_rules_ & RULES_TECH_STAGNATION;
     // (tech_stagnation | 0x40) is 64 or 96; the image forms it once and shifts
     // copies (shr), with no separate rule_factor local.
     diff_factor += range(

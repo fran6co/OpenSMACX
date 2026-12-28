@@ -44,7 +44,7 @@ static const double hsv_deg_to_rad = 0.017453292519444445; // pi/180, 0x00670280
 
 // 0x0067022C - see palette.h. Blue, green, red, reserved, per RGBQUAD.
 // RECOVERY_OBJECT: v1 0x0067022C ?SystemColours@@3QBEB
-const uint8_t SystemColours[80] = {
+const unsigned char SystemColours[80] = {
       0,   0,   0, 0,   // 0   black
       0,   0, 128, 0,   // 1   dark red
       0, 128,   0, 0,   // 2   dark green
@@ -112,10 +112,10 @@ Palette::Palette() {
     seed_ = 0;
     for (int i = 0; i < 5; ++i) {
         internal_[i].key = -1;
-        internal_[i].time = nullptr;
+        internal_[i].time = NULL;
         internal_[i].first = 0;
         internal_[i].count = 0;
-        internal_[i].colours = nullptr;
+        internal_[i].colours = NULL;
     }
     init();
 }
@@ -211,7 +211,7 @@ Palette::~Palette() { close(); }
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -291,21 +291,21 @@ int Palette::init() {
         // variable into the enclosing scope, so this loop must not redeclare
         // the `i` the colour loop above already declared.
         for (int grey = 10; grey < 246; ++grey) {
-            entries_[grey].peRed = (uint8_t)grey;
-            entries_[grey].peGreen = (uint8_t)grey;
-            entries_[grey].peBlue = (uint8_t)grey;
+            entries_[grey].peRed = (unsigned char)grey;
+            entries_[grey].peGreen = (unsigned char)grey;
+            entries_[grey].peBlue = (unsigned char)grey;
             entries_[grey].peFlags = 5;  // PC_RESERVED | PC_NOCOLLAPSE
         }
         // Four entries are handed back to the system by INDEX: PC_EXPLICIT
         // means peRed holds a system palette slot rather than an intensity.
         for (int pair = 0; pair < 2; ++pair) {
-            entries_[8 + pair].peRed = (uint8_t)(8 + pair);
+            entries_[8 + pair].peRed = (unsigned char)(8 + pair);
             entries_[8 + pair].peGreen = 0;
             entries_[8 + pair].peBlue = 0;
             entries_[8 + pair].peFlags = 2;  // PC_EXPLICIT
             // BUG IN THE ORIGINAL: entry 246 is given system index 245 and
             // entry 247 index 246, one below each entry's own slot.
-            entries_[246 + pair].peRed = (uint8_t)(pair - 11);
+            entries_[246 + pair].peRed = (unsigned char)(pair - 11);
             entries_[246 + pair].peGreen = 0;
             entries_[246 + pair].peBlue = 0;
             entries_[246 + pair].peFlags = 2;  // PC_EXPLICIT
@@ -406,11 +406,11 @@ void Palette::close() {
         internal_[i].key = -1;
         if (internal_[i].time) {
             delete internal_[i].time;
-            internal_[i].time = nullptr;
+            internal_[i].time = NULL;
         }
         if (internal_[i].colours) {
             free_if_set(internal_[i].colours);
-            internal_[i].colours = nullptr;
+            internal_[i].colours = NULL;
         }
         internal_[i].first = 0;
         internal_[i].count = 0;
@@ -431,7 +431,7 @@ Purpose: Convert process palette RGB entries into Windows RGBQUAD order.
 Return Value: 3 for a null output, 7 while the palette is unavailable, or 0
 Status: Complete
 
-INDEX, DO NOT WALK. This used to march two `volatile uint8_t *` cursors,
+INDEX, DO NOT WALK. This used to march two `volatile unsigned char *` cursors,
 built by casting `this` to an integer and adding `start * 4` - which is what
 `&entries_[start]` says, spelled as arithmetic because the loop predated
 knowing that `entries_` starts at offset 0. It reproduced 18 of the 37
@@ -493,7 +493,7 @@ int Palette::set_rgbquad(const RGBQUAD *src, int start, int count) {
     if (src == 0) {
         return 3;
     }
-    if (PaletteInitialized == nullptr) {
+    if (PaletteInitialized == NULL) {
         return 7;
     }
     for (int i = 0; i < count; i++) {
@@ -540,7 +540,7 @@ every reader of `Buffer::palette_seed_`, and it is why this function is what
 `Buffer::load_pcx` calls before syncing.
 */
 int Palette::set_from_dib(Dib *dib) {
-    if (dib == nullptr) {
+    if (dib == NULL) {
         return 3;
     }
     if (PaletteInitialized == 0) {
@@ -615,7 +615,7 @@ int Palette::init_cycle(int key, int first, int count, unsigned long interval) {
     if (key == -1) {
         return 3;
     }
-    if (PaletteInitialized == nullptr) {
+    if (PaletteInitialized == NULL) {
         return 7;
     }
 
@@ -633,8 +633,8 @@ int Palette::init_cycle(int key, int first, int count, unsigned long interval) {
     }
 
     internal_[slot].key = key;
-    internal_[slot].count = (uint8_t)count;
-    internal_[slot].first = (uint8_t)first;
+    internal_[slot].count = (unsigned char)count;
+    internal_[slot].first = (unsigned char)first;
     internal_[slot].colours = static_cast<PALETTEENTRY *>(mem_get(count * 4));
     if (internal_[slot].colours == 0) {
         return 4;
@@ -645,7 +645,7 @@ int Palette::init_cycle(int key, int first, int count, unsigned long interval) {
         return 4;
     }
     internal_[slot].time->init(Palette::timer_callback, key, this,
-                               static_cast<uint32_t>(interval), 5);
+                               static_cast<unsigned int>(interval), 5);
     return 0;
 }
 
@@ -714,7 +714,7 @@ int Palette::start_cycle(int key) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -794,12 +794,12 @@ reference) and the compaction is a counted for loop over an unused index.
 void Palette::remove_animation(int key) {
     // get_pos is an orphan in the image: /Ob2 expands it at every site.
     int index = get_pos(key);
-    if (internal_[index].key != static_cast<uint32_t>(key)) {
+    if (internal_[index].key != static_cast<unsigned int>(key)) {
         return;
     }
     if (internal_[index].time) {
         delete internal_[index].time;
-        internal_[index].time = nullptr;
+        internal_[index].time = NULL;
     }
     // THE STORED COLOURS GO BACK. `colours` holds what the entries this slot
     // animates looked like before it started.
@@ -808,7 +808,7 @@ void Palette::remove_animation(int key) {
     set();
     if (internal_[index].colours) {
         free(internal_[index].colours);
-        internal_[index].colours = nullptr;
+        internal_[index].colours = NULL;
     }
     // The original repeatedly copies the same next slot into this slot.
     // Neither row advances; preserve this table-compaction bug.
@@ -849,7 +849,7 @@ void Palette::remove_animation(int key) {
 // 2026-11-06: exact with the first-entry save as a PALETTEENTRY local
 //   (packs into the dead context slot), count read before first, for+break.
 void __cdecl Palette::timer_callback(int key, void *context) {
-    if (context == nullptr || PaletteUsesSystemColours != 0) {
+    if (context == NULL || PaletteUsesSystemColours != 0) {
         return;
     }
 
@@ -970,14 +970,14 @@ void Palette::init_palette_class(int use_system_colours) {
         // Four entries are handed back to the system by INDEX: PC_EXPLICIT
         // means peRed holds a system palette slot rather than an intensity.
         for (int pair = 0; pair < 2; ++pair) {
-            header->palPalEntry[pair + 8].peRed = (uint8_t)(pair + 8);
+            header->palPalEntry[pair + 8].peRed = (unsigned char)(pair + 8);
             header->palPalEntry[pair + 8].peGreen = 0;
             header->palPalEntry[pair + 8].peBlue = 0;
             header->palPalEntry[pair + 8].peFlags = 2;  // PC_EXPLICIT
             // BUG IN THE ORIGINAL: entry 246 is given system index 245 and
             // entry 247 index 246, one below each entry's own slot. The four
             // lines above get this right for entries 8 and 9.
-            header->palPalEntry[pair + 246].peRed = (uint8_t)(pair - 11);
+            header->palPalEntry[pair + 246].peRed = (unsigned char)(pair - 11);
             header->palPalEntry[pair + 246].peGreen = 0;
             header->palPalEntry[pair + 246].peBlue = 0;
             header->palPalEntry[pair + 246].peFlags = 2;  // PC_EXPLICIT
@@ -1007,7 +1007,7 @@ Status: Complete
 void Palette::close_palette_class() {
     if (PaletteInitialized) {
         DeleteObject(PaletteInitialized);
-        PaletteInitialized = nullptr;
+        PaletteInitialized = NULL;
     }
 }
 
@@ -1070,7 +1070,7 @@ int Palette::create_table(unsigned char *table, int start, int count,
     int i;
     int upper;
 
-    if (PaletteInitialized == nullptr) {
+    if (PaletteInitialized == NULL) {
         return 7;
     }
     if (table == 0) {
@@ -1126,7 +1126,7 @@ int Palette::create_table(unsigned char *table, int start, int count,
 //   pushed together up front - one register more than the image needs at
 //   that point, extra prologue instructions, and the frame is 8 bytes
 //   bigger (0x810 vs 0x808). Tried folding the `bSum`/`b` split for the blue
-//   channel into one `uint8_t b = (...) / divisor;` expression (matching the
+//   channel into one `unsigned char b = (...) / divisor;` expression (matching the
 //   r/g channels' shape exactly) - regressed to 50/112 with an even bigger
 //   frame (0x814), so the extra local is not the lever; reverted. The
 //   remaining gap reads as the same "keep the receiver in a register instead
@@ -1135,12 +1135,12 @@ int Palette::create_table(unsigned char *table, int start, int count,
 // 2026-11-06: exact with direct channel stores, the call rereading them, and
 //   the second fill loop starting at `start + count`.
 
-int Palette::make_blend_table(const Palette *other, uint8_t *table, int start,
+int Palette::make_blend_table(const Palette *other, unsigned char *table, int start,
                               int count, int self_weight, int other_weight) {
     if (other == 0) {
         return 0x10;
     }
-    if (PaletteInitialized == nullptr) {
+    if (PaletteInitialized == NULL) {
         return 7;
     }
     if (table == 0) {
@@ -1148,11 +1148,11 @@ int Palette::make_blend_table(const Palette *other, uint8_t *table, int start,
     }
 
     for (int i0 = 0; i0 < start; ++i0) {
-        table[i0] = static_cast<uint8_t>(i0);
+        table[i0] = static_cast<unsigned char>(i0);
     }
 
     for (int i1 = start + count; i1 < 0x100; ++i1) {
-        table[i1] = static_cast<uint8_t>(i1);
+        table[i1] = static_cast<unsigned char>(i1);
     }
     int end = start + count;
 
@@ -1165,19 +1165,19 @@ int Palette::make_blend_table(const Palette *other, uint8_t *table, int start,
         int divisor = self_weight + other_weight;
         int i = start;
         do {
-            selfCopy[i].peRed = static_cast<uint8_t>(
+            selfCopy[i].peRed = static_cast<unsigned char>(
                 (otherCopy[i].peRed * other_weight +
                  selfCopy[i].peRed * self_weight) /
                 divisor);
-            selfCopy[i].peGreen = static_cast<uint8_t>(
+            selfCopy[i].peGreen = static_cast<unsigned char>(
                 (otherCopy[i].peGreen * other_weight +
                  selfCopy[i].peGreen * self_weight) /
                 divisor);
-            selfCopy[i].peBlue = static_cast<uint8_t>(
+            selfCopy[i].peBlue = static_cast<unsigned char>(
                 (otherCopy[i].peBlue * other_weight +
                  selfCopy[i].peBlue * self_weight) /
                 divisor);
-            table[i] = static_cast<uint8_t>(get_nearest_palette_index(
+            table[i] = static_cast<unsigned char>(get_nearest_palette_index(
                 selfCopy[i].peRed, selfCopy[i].peGreen, selfCopy[i].peBlue, 0));
             ++i;
         } while (i < end);
@@ -1218,7 +1218,7 @@ int Palette::create_table_from_color(int colour_index, unsigned char *table,
                                      int start, int count, int keep_weight,
                                      int colour_weight) {
 
-    if (PaletteInitialized == nullptr) {
+    if (PaletteInitialized == NULL) {
         return 7;
     }
     if (table == 0) {
@@ -1398,7 +1398,7 @@ int Palette::make_remap_table(Palette *source, unsigned char *table, int start,
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1426,7 +1426,7 @@ int Palette::make_remap_table(Palette *source, unsigned char *table, int start,
 //    near miss from a wrong body.
 
 
-// Exact with closest() taking uint8_t red/green/blue (image pushes raw bytes).
+// Exact with closest() taking unsigned char red/green/blue (image pushes raw bytes).
 int Palette::map_to_palette(Palette *dest, int start, int count) {
     if (dest == 0) {
         return 0x10;
@@ -1458,7 +1458,7 @@ The name is an inference from behaviour, which is why the catalogue's
 Return Value: the nearest entry's index, or 7 if there is no palette
 Status: Complete
 */
-int Palette::closest(uint8_t red, uint8_t green, uint8_t blue, int start, int count,
+int Palette::closest(unsigned char red, unsigned char green, unsigned char blue, int start, int count,
                      int skip_animated) {
     int best = 200000;
     // Original leaves the result uninitialized when no eligible entry improves best.
@@ -1541,7 +1541,7 @@ int Palette::get_nearest_palette_index(unsigned char red, unsigned char green,
     int best_dist = 200000;
     // Original leaves the result uninitialized when no eligible entry improves best.
     int best_index;
-    if (PaletteInitialized == nullptr) {
+    if (PaletteInitialized == NULL) {
         return 7;
     }
     // One shared return after the if/else: that single exit is what lets
@@ -1636,7 +1636,7 @@ int Palette::get_nearest_palette_index(const HSV *query, const HSV *hsv_block,
     double best = 200000.0;
     int best_index;
     int i;
-    if (PaletteInitialized == nullptr) {
+    if (PaletteInitialized == NULL) {
         return 7;
     }
     // One if/else with a shared return: the two arms' locals are mutually
@@ -1723,7 +1723,7 @@ int Palette::fade_to(Palette *other, int start, int count, int steps,
   if (PaletteUsesSystemColours != 0) {
     return 0;
   }
-  if (PaletteInitialized == nullptr) {
+  if (PaletteInitialized == NULL) {
     return 7;
   }
   if (other == 0) {
@@ -1784,7 +1784,7 @@ int Palette::fade_to(Palette *other, int start, int count, int steps,
 
 // ORIGINAL: 0x005FFB10 ?UNK9@Palette@@QAEHHHHHH@Z 0x005FFB10-0x005FFD7F FILE BYTE_EXACT
 // symbol    ?fade_to_entry@Palette@@QAEHHHHHH@Z
-// TRIED: flipping the outer if/else polarity to test BufferDirectDraw != nullptr first (matching the disasm's fall-through order literally) moved the divergence from #13 (a lone je/jne polarity swap) to #0 (a different prologue entirely - no `sub esp,0x428`), so the `== 0`-first form below is the better body. Full control flow, field offsets and the interpolation formula (backup*stepsRemaining + target*progressCounter)/a4 were hand-traced from the raw disasm stack-offset arithmetic, not from Ghidra's decompile, which mis-simplifies the backup-buffer pointer trick.
+// TRIED: flipping the outer if/else polarity to test BufferDirectDraw != NULL first (matching the disasm's fall-through order literally) moved the divergence from #13 (a lone je/jne polarity swap) to #0 (a different prologue entirely - no `sub esp,0x428`), so the `== 0`-first form below is the better body. Full control flow, field offsets and the interpolation formula (backup*stepsRemaining + target*progressCounter)/a4 were hand-traced from the raw disasm stack-offset arithmetic, not from Ghidra's decompile, which mis-simplifies the backup-buffer pointer trick.
 // working copy - scaffold materialised by --work
 // size      623 bytes
 // prototype int (__thiscall ?UNK9@Palette@@QAEHHHHHH@Z)(Palette* this, UINT, UINT iStartIndex, UINT cEntries, int, int)
@@ -1807,7 +1807,7 @@ int Palette::fade_to(Palette *other, int start, int count, int steps,
 //   fade_to. Left: start/this/timeGetTime load scheduling at the loop head.
 int Palette::fade_to_entry(int colour_index, int start, int count, int steps,
                            int min_frame_ms) {
-    if (PaletteInitialized == nullptr) {
+    if (PaletteInitialized == NULL) {
         return 7;
     }
     if (PaletteUsesSystemColours != 0) {

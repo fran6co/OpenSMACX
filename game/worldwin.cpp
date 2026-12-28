@@ -284,12 +284,12 @@ void WorldWin::on_redraw() {
     const int cell_size = ((scale + 1) / 4) * 4;
     if (redraw_flags_ & 8) {
         redraw_flags_ |= 4;
-        map_pixel_width_ = static_cast<int32_t>(
-            static_cast<uint32_t>(MapLongitudeBounds / 2) *
-            static_cast<uint32_t>(cell_size) * 2u);
-        map_pixel_height_ = static_cast<int32_t>(
-            static_cast<uint32_t>(MapLatitudeBounds / 2 - 2) *
-            static_cast<uint32_t>(cell_size));
+        map_pixel_width_ = static_cast<int>(
+            static_cast<unsigned int>(MapLongitudeBounds / 2) *
+            static_cast<unsigned int>(cell_size) * 2u);
+        map_pixel_height_ = static_cast<int>(
+            static_cast<unsigned int>(MapLatitudeBounds / 2 - 2) *
+            static_cast<unsigned int>(cell_size));
         mapWin_.margin_x_ = 0;
         mapWin_.margin_y_ = 0;
         mapWin_.center_x_ = MapLongitudeBounds / 2;
@@ -353,12 +353,12 @@ void WorldWin::refresh_world_map(int resize_buffers) {
     int scale = by_zoom(50, -14);
     const int cell_size = ((scale + 1) / 4) * 4;
 
-    map_pixel_width_ = static_cast<int32_t>(
-        static_cast<uint32_t>(MapLongitudeBounds / 2) *
-        static_cast<uint32_t>(cell_size) * 2u);
-    map_pixel_height_ = static_cast<int32_t>(
-        static_cast<uint32_t>(MapLatitudeBounds / 2 - 2) *
-        static_cast<uint32_t>(cell_size));
+    map_pixel_width_ = static_cast<int>(
+        static_cast<unsigned int>(MapLongitudeBounds / 2) *
+        static_cast<unsigned int>(cell_size) * 2u);
+    map_pixel_height_ = static_cast<int>(
+        static_cast<unsigned int>(MapLatitudeBounds / 2 - 2) *
+        static_cast<unsigned int>(cell_size));
     mapWin_.center_x_ = MapLongitudeBounds / 2;
     mapWin_.center_y_ = MapLatitudeBounds / 2;
     mapWin_.zoom_offset_ = -14;

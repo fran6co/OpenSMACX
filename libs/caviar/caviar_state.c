@@ -14,15 +14,6 @@
 // A separate archive member keeps references to
 // this state from pulling in the detector or raster code. The grouping and
 // internal projection boundaries are inferred from the original accesses.
-#if defined(_MSC_VER) && _MSC_VER == 1100
-typedef signed short int16_t;
-typedef unsigned short uint16_t;
-typedef int int32_t;
-typedef unsigned int uint32_t;
-typedef unsigned char uint8_t;
-#else
-#include <stdint.h>
-#endif
 #include "caviar_render_types.h"
 #include "caviar_projection_state.h"
 
@@ -33,12 +24,12 @@ typedef unsigned char uint8_t;
 // (0x665CD2 and 0x6673B2 `shl eax,1; mov [0x9C0828],eax`; compared at
 // 0x665E8B). The 8-bit renderers keep rect.right at 0x009C0A10.
 // RECOVERY_OBJECT: v4 0x009C0828 ?vox_clip_right_doubled_@@3HA target _vox_right_bound_doubled
-int32_t vox_right_bound_doubled;
+int vox_right_bound_doubled;
 
 // 0x639EC3 stores ramp B; the shadow patchers (0x666F69, 0x66731D) and the
 // part patchers (0x664715, ...) read it.
 // RECOVERY_OBJECT: v4 0x009C082C ?vox_active_ramp_b_@@3PBHB target _active_ramp_b
-const int32_t *active_ramp_b; // 0x009C082C
+const int *active_ramp_b; // 0x009C082C
 
 // Preferences may override the detected renderer rank.
 // Extent: compiled sizeof 0x1; next mapped object 0x009C0834, gap unreferenced.
@@ -77,13 +68,13 @@ VoxRenderState vox_render_state;
 // RECOVERY_OBJECT: v4 0x009C0B70 ?vox_cpu_vendor@@3EA target _cpu_maker_
 unsigned char cpu_maker_;
 // RECOVERY_OBJECT: v4 0x009C0B74 ?vox_projection_octant_mask_@@3HA target _vox_octant_mask_
-int32_t vox_octant_mask_;    // 0x009C0B74
+int vox_octant_mask_;    // 0x009C0B74
 
 // Pinned 63934C writes one DWORD at9C0B78 on accepted CPU setup.
 // This source scalar owns the corresponding storage; its complete original
 // allocation extent and an original descriptive name remain unproved.
 // RECOVERY_OBJECT: v4 0x009C0B78 ?vox_unk_9c0b78@@3IA target _caviar_cpu_status
-uint32_t caviar_cpu_status;    // 0x009C0B78, zeroed on accepted CPU report
+unsigned int caviar_cpu_status;    // 0x009C0B78, zeroed on accepted CPU report
 
 // RECOVERY_OBJECT: v3 0x009C0B90 0x009C0B94 ?CaviarProjectionOutputWords@@3PAIA 0x006392E0 member _caviar_callbacks io_seek_
 // 6392E0 copies the six callbacks to 9C0B80, the window's start; the separately
@@ -95,8 +86,8 @@ CaviarOutputMessageWindowCandidate caviar_callbacks;
 // rect argument [left, top, right, bottom] and read only inside _SELFMOD.
 // 0x009C0E60: rect.bottom (0x664031 `mov eax,[edi+0Ch]; mov [0x9C0E60],eax`).
 // RECOVERY_OBJECT: v4 0x009C0E60 ?vox_clip_bottom_@@3HA target _clip_bottom_
-int32_t clip_bottom_;
+int clip_bottom_;
 // 0x009C0E64: rect.left - 1 (0x66400E..0x664016 `mov eax,[edi]; ...;
 // dec eax; mov [0x9C0E64],eax`).
 // RECOVERY_OBJECT: v4 0x009C0E64 ?vox_clip_left_minus_one_@@3HA target _vox_clip_left
-int32_t vox_clip_left;
+int vox_clip_left;

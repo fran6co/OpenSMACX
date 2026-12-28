@@ -41,8 +41,6 @@ FILE *__cdecl env_open(LPCSTR source, LPCSTR mode) {
     if (!src_check) {
         src_check = source;
     }
-    FILE *file_out;
-    fopen_s(&file_out, src_check, mode);
-    return file_out;
+    return fopen(src_check, mode);
 }
 

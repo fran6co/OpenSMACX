@@ -42,6 +42,10 @@
 // initializer of NetDaemonSavedProcessSlots (defined below, after
 // NetDaemonNet), not a function.
 #include "stdafx.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <io.h>
+#include <conio.h>
 #include <mmsystem.h>
 #include "netdaemon.h"
 #include "net_checksum_report.h"
@@ -70,14 +74,14 @@
 #include "fx.h"
 #include "popup.h"
 #include "win.h"
-#include "alpha.h"
+#include "filemap.h"
 #include "council.h"
 #include "terraforming.h"
 #include "path.h"
 #include "tutwin.h"
 #include "xpops.h"
 #include "general.h"
-#include "filemap.h"
+#include "alpha.h"
 #include "zlib.h"
 
 #include <direct.h>
@@ -122,7 +126,7 @@ enum DiploMessage {
 static unsigned char RulesReceiveBuffer[0x2000];
 
 // The old host ID is published before drop_player installs its successor.
-extern uint32_t NetHostChangeSlot;
+extern unsigned int NetHostChangeSlot;
 
 extern int BaseAtDebugPopupFlag;  // 0x0093A94C, defined in base.cpp
 
@@ -273,13 +277,13 @@ int SpockHelpActive = 0;     // 0x0093F674
 // Original faction-indexed reads establish the known eight game slots;
 // the table holds one flag word per faction.
 // RECOVERY_OBJECT: v2 0x0093F678 0x0093F698 ?FactionDiplomacyFlags@@3PAIA 0x0053BE4C
-uint32_t FactionDiplomacyFlags[MaxPlayerNum] = {0};
+unsigned int FactionDiplomacyFlags[MaxPlayerNum] = {0};
 // setup_game clears exactly 64 DWORDs; DiploWin::exec sets a pair flag at
 // faction_id_with_ * 8 + faction_id_. net_control releases one current-faction
 // row. Keep the two faction indices distinct; this is shared state, not a
 // member of whichever dialogue happened to discover the pair.
 // RECOVERY_OBJECT: v2 0x0093F698 0x0093F798 ?PendingDiplomacyFlags@@3PAY07IA 0x005B3920
-uint32_t PendingDiplomacyFlags[MaxPlayerNum][MaxPlayerNum] = {0};
+unsigned int PendingDiplomacyFlags[MaxPlayerNum][MaxPlayerNum] = {0};
 // save_daemon clears this word on its rules/PBEM paths, or copies NetDaemon's
 // player count on its network path before game_data transfers its four bytes.
 // It begins after PendingDiplomacyFlags, not inside that matrix or NetDaemon.
@@ -289,7 +293,7 @@ int GameDataPlayerCountSnapshot = 0;
 // RECOVERY_OBJECT: v2 0x0093F79C 0x0093F7A0 ?NetDaemonFileTransferMode@@3HA 0x0053477B
 int NetDaemonFileTransferMode = 0;
 // RECOVERY_OBJECT: v2 0x0093F7A0 0x0093F7A4 ?NetDaemonFileTransferAckMask@@3IA 0x00534697
-uint32_t NetDaemonFileTransferAckMask = 0;
+unsigned int NetDaemonFileTransferAckMask = 0;
 // RECOVERY_OBJECT: v2 0x0093F7A4 0x0093F7A8 ?NetDaemonFileTransferCurrentFile@@3HA 0x00534785
 int NetDaemonFileTransferCurrentFile = 0;
 // RECOVERY_OBJECT: v2 0x0093F7A8 0x0093F7AC ?NetDaemonFileTransferChunkCount@@3HA 0x00534A22
@@ -608,7 +612,7 @@ int NetDaemon::init(int option) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -680,14 +684,14 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
 
     if (player_count_ < 7 && primary_state_.session_phase_ < 2) {
         ++player_count_;
-        process_slots_[player_count_].pid_ = static_cast<uint32_t>(id);
+        process_slots_[player_count_].pid_ = static_cast<unsigned int>(id);
         // Both calls can expose the owner: native reloads the count after each.
         char *player_name = get_player_name(id);
         strcpy(process_slots_[player_count_].name_, player_name);
 
         NetWinLobbyRows.rows_[player_count_].difficulty_ = NetWinSessionOptions.fields_.difficulty_;
-        NetWinLobbyRows.rows_[player_count_].identity_ = static_cast<int8_t>(player_count_);
-        process_slots_[player_count_].state_.identity_ = static_cast<int8_t>(player_count_);
+        NetWinLobbyRows.rows_[player_count_].identity_ = static_cast<signed char>(player_count_);
+        process_slots_[player_count_].state_.identity_ = static_cast<signed char>(player_count_);
 
         int duplicate_host = 0;
         const int count = player_count_;
@@ -700,7 +704,7 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
             }
             if (duplicate_host) {
                 parse_says(0, name, -1, -1);
-                NetMsgPrimary.pop("ADDED", 3000, 0, nullptr);
+                NetMsgPrimary.pop("ADDED", 3000, 0, NULL);
             }
         }
 
@@ -709,9 +713,9 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
             const int slot = player_count_;
             NetWinLobbyRows.rows_[slot].reset();
 
-            const uint8_t difficulty = NetWinSessionOptions.fields_.difficulty_;
+            const unsigned char difficulty = NetWinSessionOptions.fields_.difficulty_;
             NetWinLobbyRows.rows_[slot].faction_ = -1;
-            NetWinLobbyRows.rows_[slot].identity_ = static_cast<int8_t>(player_count_);
+            NetWinLobbyRows.rows_[slot].identity_ = static_cast<signed char>(player_count_);
             NetWinLobbyRows.rows_[slot].difficulty_ = difficulty;
             NetWinLobbyRows.rows_[slot].ready_ = 0;
 
@@ -725,7 +729,7 @@ void NetDaemon::on_player_added(char *name, unsigned long id) {
             NetWinDialog.on_redraw();
         }
     } else if (same_host) {
-        uint16_t packet[16];
+        unsigned short packet[16];
         packet[0] = 0x1F01;
         NetDaemonNet.Net::send(packet, 0x20, id, 1);
     }
@@ -830,7 +834,7 @@ player_found:
     for (; slot <= player_count_ - 1; ++slot) {
         process_slots_[slot] = process_slots_[slot + 1];
         NetWinLobbyRows.rows_[slot] = NetWinLobbyRows.rows_[slot + 1];
-        NetWinLobbyRows.rows_[slot].identity_ = static_cast<int8_t>(slot);
+        NetWinLobbyRows.rows_[slot].identity_ = static_cast<signed char>(slot);
     }
     --player_count_;
     primary_state_.leading_words_[0] = local_player_id_ == host_player_id_;
@@ -851,7 +855,7 @@ player_found:
 
     NetMsgPrimary.pop(server_left
         ? (NetWinDialog.is_visible() ? "SERVERLOSTINSETUP" : "SERVERLOST")
-        : "DROPPED", 3000, 2, nullptr);
+        : "DROPPED", 3000, 2, NULL);
     if (server_left) {
         if (NetWinDialog.is_visible()) NetWinDialog.on_button_clicked(-2);
         exec_pending_ = 0;
@@ -904,7 +908,7 @@ player_found:
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1024,84 +1028,48 @@ void NetDaemon::send_game() {
 // File-transfer protocol state and storage, shared by the sender and receiver.
 
 struct NetDaemonFileIndexRecord {
-    uint16_t opcode;          // +0
-    uint16_t reserved_2;      // +2
-    int32_t source_player;    // +4
-    uint32_t ready_flags;     // +8
-    uint32_t chunk_count;     // +0xC
-    uint8_t file_index;       // +0x10
-    uint8_t checksum;         // +0x11
-    uint16_t reserved_12;     // +0x12
-    uint32_t file_size;       // +0x14
+    unsigned short opcode;          // +0
+    unsigned short reserved_2;      // +2
+    int source_player;    // +4
+    unsigned int ready_flags;     // +8
+    unsigned int chunk_count;     // +0xC
+    unsigned char file_index;       // +0x10
+    unsigned char checksum;         // +0x11
+    unsigned short reserved_12;     // +0x12
+    unsigned int file_size;       // +0x14
     char filename[0x104];     // +0x18
 };
-static_assert(sizeof(NetDaemonFileIndexRecord) == 0x11C,
-              "native file-list message stride");
-static_assert(offsetof(NetDaemonFileIndexRecord, source_player) == 0x04,
-              "native file-list sender offset");
-static_assert(offsetof(NetDaemonFileIndexRecord, ready_flags) == 0x08,
-              "native file-list ready-mask offset");
-static_assert(offsetof(NetDaemonFileIndexRecord, chunk_count) == 0x0C,
-              "native file-list chunk-count offset");
-static_assert(offsetof(NetDaemonFileIndexRecord, file_index) == 0x10,
-              "native file-list file-index offset");
-static_assert(offsetof(NetDaemonFileIndexRecord, checksum) == 0x11,
-              "native file-list checksum offset");
-static_assert(offsetof(NetDaemonFileIndexRecord, file_size) == 0x14,
-              "native file-list file-size offset");
-static_assert(offsetof(NetDaemonFileIndexRecord, filename) == 0x18,
-              "native file-list filename offset");
 
 // Native F05 writes its path at +0x18 (0x52EE83..0x52EEAA).
 // Only opcode and path are populated; the intervening bytes stay untouched.
 struct NetDaemonFilePathPacket {
-    uint16_t opcode;
-    uint8_t reserved_2[0x16];
+    unsigned short opcode;
+    unsigned char reserved_2[0x16];
     char path[0x104];
 };
-static_assert(offsetof(NetDaemonFilePathPacket, path) == 0x18,
-              "native transfer path offset");
-static_assert(sizeof(NetDaemonFilePathPacket) == 0x11C,
-              "native transfer path packet extent");
 
 // F0F writes source_player at +4; F07 writes state at +8, not at +2.
 // Each operation leaves all other payload/header bytes untouched.
 struct NetDaemonFileControlPacket {
-    uint16_t opcode;
-    uint16_t reserved_2;
-    int32_t source_player;
-    int32_t state;
-    uint8_t reserved_C[0x14];
+    unsigned short opcode;
+    unsigned short reserved_2;
+    int source_player;
+    int state;
+    unsigned char reserved_C[0x14];
 };
-static_assert(offsetof(NetDaemonFileControlPacket, source_player) == 4,
-              "native transfer acknowledgement player offset");
-static_assert(offsetof(NetDaemonFileControlPacket, state) == 8,
-              "native transfer completion state offset");
-static_assert(sizeof(NetDaemonFileControlPacket) == 0x20,
-              "native transfer control packet extent");
 
 // File transfers and synchronization use the same signed chunk size.
 #define NET_CHUNK_SIZE 0x800
 
 struct NetDaemonFileChunkPacket {
-    uint16_t opcode;          // +0
-    uint16_t reserved_2;      // +2
-    uint32_t compressed_size; // +4
-    int32_t file_index;       // +8 (native sendBuf + 4, in uint16_t units)
-    uint32_t chunk_index;     // +0xC
-    uint8_t reserved_10[0x10];// +0x10
-    uint8_t payload[NET_CHUNK_SIZE];   // +0x20
+    unsigned short opcode;          // +0
+    unsigned short reserved_2;      // +2
+    unsigned int compressed_size; // +4
+    int file_index;       // +8 (native sendBuf + 4, in unsigned short units)
+    unsigned int chunk_index;     // +0xC
+    unsigned char reserved_10[0x10];// +0x10
+    unsigned char payload[NET_CHUNK_SIZE];   // +0x20
 };
-static_assert(sizeof(NetDaemonFileChunkPacket) == 0x820,
-              "native file transfer packet extent");
-static_assert(offsetof(NetDaemonFileChunkPacket, compressed_size) == 0x04,
-              "native file transfer compressed-size offset");
-static_assert(offsetof(NetDaemonFileChunkPacket, file_index) == 0x08,
-              "native file transfer dword file-index offset");
-static_assert(offsetof(NetDaemonFileChunkPacket, chunk_index) == 0x0C,
-              "native file transfer chunk-index offset");
-static_assert(offsetof(NetDaemonFileChunkPacket, payload) == 0x20,
-              "native file transfer payload offset");
 
 // Native534773/534890 reset this independent four-byte word to-1 in F05/F07.
 // The pinned image initializes it to-1. No native .text consumer is known;
@@ -1113,7 +1081,7 @@ int NetDaemonTransferResetWord = -1;
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned52ED40..52F517 and cold65E0B0..65E0C2; retained git:06163ca7db005f89326ea0681a26af574b6ae2c3:src/unrecovered/0052ed40.cpp.", "Coupled F05..F0F receiver recovery and Net group methods are reviewed together under netdaemon-player-lifecycle-recovery; native protocol anomalies remain explicit."], "reason": "Recover the complete file-transfer producer on the genuine daemon, player, group and file-map owners; packet intervals retain the native protocol rather than fixed executable aliases."}
 // TRIED: automatic `Filemap fm;` local (real ctor/dtor, matching the draw_facilities Font precedent) for the compiler-generated SEH frame; retyped the scaffold's `_mkdir`/`sub_634280` externs (declared nullary) to the params the call sites need; IAT slots identified by matching Ghidra's WinAPI names to arg count/order: 0x669110 GetModuleFileNameA, 0x6690e4 GetCurrentDirectoryA, 0x669114 SetCurrentDirectoryA, 0x6690e0 FindFirstFileA, 0x669118 FindNextFileA, 0x66911c FindClose, 0x669130 GetFileSize, 0x669330 GetAsyncKeyState. Ghidra's local_50/uStack_4c/local_48 naming for the FILD operand looked offset from the real ebp deltas (same SEH-prolog quirk seen on other functions this batch); traced the real bytes instead and the fild reduces to plain (double)GetFileSize()*ratio. Not chased to byte-exact given size (2025 bytes, largest in batch).
 // Every lobby slot's transfer status has reached the given level.
-static inline int netdaemon_slots_reached(NetDaemon *daemon, uint8_t level) {
+static inline int netdaemon_slots_reached(NetDaemon *daemon, unsigned char level) {
     for (int slot = 0; slot < NetDaemonNet.player_count_; ++slot) {
         if (daemon->process_slots_[slot + 1].state_.status_ < level) return 0;
     }
@@ -1128,7 +1096,7 @@ int NetDaemon::send_files() {
     NetDaemonFilePathPacket path_message;
     int group_handle = 0;
     Filemap filemap;
-    uint32_t send_mask;
+    unsigned int send_mask;
     // Function scope: the image homes it at [ebp-0x2C] above ready_count
     // ([ebp-0x34]); a block-local declaration swaps the two slots.
     unsigned long compressed_capacity;
@@ -1148,7 +1116,7 @@ int NetDaemon::send_files() {
         for (int index = 0; index < NetDaemonNet.player_count_; ++index) {
             if (local_index != index + 1) send_mask |= 1U << (index + 1);
             process_slots_[index + 1].state_.status_ =
-                static_cast<uint8_t>(local_index == index + 1 ? 2 : 0);
+                static_cast<unsigned char>(local_index == index + 1 ? 2 : 0);
         }
     }
 
@@ -1202,7 +1170,7 @@ int NetDaemon::send_files() {
                     NetDaemonNet.file_index_records_[file_count].chunk_count =
                         (found_file.nFileSizeLow + NET_CHUNK_SIZE) >> 11;
                     NetDaemonNet.file_index_records_[file_count].file_index =
-                        static_cast<uint8_t>(file_count);
+                        static_cast<unsigned char>(file_count);
                     NetDaemonNet.file_index_records_[file_count].file_size =
                         found_file.nFileSizeLow;
                     NetDaemonNet.file_index_records_[file_count].checksum =
@@ -1243,7 +1211,7 @@ int NetDaemon::send_files() {
                 NetDaemonNet.transfer_aborted_ = 1;
                 goto cleanup;
             }
-            const uint32_t ready_flags =
+            const unsigned int ready_flags =
                 NetDaemonNet.file_index_records_[file_index].ready_flags;
             if (ready_flags == 0) continue;
 
@@ -1335,7 +1303,7 @@ cleanup:
     return static_cast<int>(NetDaemonNet.transfer_aborted_);
 }
 
-uint32_t __cdecl random(int min, int max);
+unsigned int __cdecl random(int min, int max);
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00534400 0x005388BC 0x005388E8 0x0053459B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00534400 0x005388E8 0x00538908 0x00534E1C
@@ -2250,7 +2218,7 @@ Purpose: Release the vehicle lock this client is holding. In a net game, tell
 //        lock_state_[2].dword_[2/3/9/10], 0x1B78 is lock_state_[1].dword_[4]
 //        and 0x1BC4 is lock_state_[2].dword_[8]. BYTE_EXACT held, so the
 //        member run is pinned by a body that was already exact, and the
-//        `reinterpret_cast<volatile uint32_t *>(this)` the raw spelling
+//        `reinterpret_cast<volatile unsigned int *>(this)` the raw spelling
 //        needed is gone with it.
 Return Value: None
 Status: Complete with temporary message_data original dependency
@@ -2272,7 +2240,7 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
     if (IsMultiplayerNet == 0) return 0;
 
     log_say("Getting auto lock", *veh_id,
-            static_cast<int>(static_cast<int8_t>(Vehs[*veh_id].order)), 0);
+            static_cast<int>(static_cast<signed char>(Vehs[*veh_id].order)), 0);
     ++NetBusyCount;
     DWORD (WINAPI *const ticks)() = timeGetTime;
     DWORD retry_time = ticks();
@@ -2300,7 +2268,7 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
     }
     if (awaiting_orders) NetMsgPrimary.close();
     log_say("Got auto lock", *veh_id,
-            static_cast<int>(static_cast<int8_t>(Vehs[*veh_id].order)), 0);
+            static_cast<int>(static_cast<signed char>(Vehs[*veh_id].order)), 0);
     automated_lock_active_ = 0;
     --NetBusyCount;
     return ExitTurnLoop;
@@ -2559,7 +2527,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
                     await_synch();
                 }
                 unlock_veh();
-                veh_battle_msg("GLOBALFAILED", nullptr);
+                veh_battle_msg("GLOBALFAILED", NULL);
                 return 0;
             }
         } else if (base_id >= 0 && Bases[base_id].population_size <= 1
@@ -2693,7 +2661,7 @@ int NetDaemon::veh_drop(int veh_id, int x, int y) {
 int NetDaemon::action(int veh_id, int mode) {
     if (IsMultiplayerNet == 0) return ::action(veh_id);
 
-    const int8_t action_type = Vehs[veh_id].order;
+    const signed char action_type = Vehs[veh_id].order;
     int category;
     enum Branch { await_branch, go_to, road_to };
     Branch branch;
@@ -2958,7 +2926,7 @@ Purpose: Rebuild the Map's unit related values.
 //            slot (image is `sub esp, 0xc`) - a raw `Map *tile` walked by
 //            sizeof(Map), re-reading tile->bit at each of its three sites
 //            rather than caching it in a local, reaches the same frame size
-//            and 27/74 agreeing. A cached `int bit`/`uint32_t bit` local
+//            and 27/74 agreeing. A cached `int bit`/`unsigned int bit` local
 //            reused across the sites undersizes the frame to `sub esp, 8`
 //            and drops to 3/74 - the image does NOT cache this value in a
 //            register across the veh_id search loop. Remaining mismatch
@@ -3135,12 +3103,6 @@ struct DiplomacyTransfer {
     int agenda[2];
     int merc[2];
 };
-static_assert(sizeof(DiplomacyTransfer) == 0x48, "diplomacy transfer size");
-static_assert(offsetof(DiplomacyTransfer, reputation) == 0x10, "diplomacy reputation pair offset");
-static_assert(offsetof(DiplomacyTransfer, wrongs) == 0x20, "diplomacy wrongs pair offset");
-static_assert(offsetof(DiplomacyTransfer, treaties) == 0x30, "diplomacy treaties pair offset");
-static_assert(offsetof(DiplomacyTransfer, agenda) == 0x38, "diplomacy agenda pair offset");
-static_assert(offsetof(DiplomacyTransfer, merc) == 0x40, "diplomacy merc pair offset");
 
 enum SyncOpcode {
     SyncGameData = 0x00,
@@ -3229,8 +3191,8 @@ enum SyncOpcode {
 // RECOVERY_LITERAL: v1 0x0068C704 0x0068C70D $SG67329 0x00532E00
 // RECOVERY_LITERAL: v1 0x0068C710 0x0068C723 $SG67351 0x00532E00
 // RECOVERY_LITERAL: v1 0x0068C724 0x0068C72D $SG67353 0x00532E00
-void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int third_value, char *packet,
-                      int outgoing, int16_t flags) {
+void NetDaemon::synch(short opcode, int first_value, int second_value, int third_value, char *packet,
+                      int outgoing, short flags) {
     int k;
     int j;
     DiplomacyTransfer wire;
@@ -3248,7 +3210,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
     // twin also loads the chunk length into size's r27 (cbe78/cbef0 `lwz r27,
     // remainder`; cbe84/cbf00 `li r27, 0x800`).
     int size;
-    intptr_t address;
+    int address;
     SyncHeaderPrefix *header;
     int i;
     // the local-turn flag reuses size, dead after the chunk split (rolesplit, round 54)
@@ -3570,81 +3532,81 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
 
         switch (opcode) {
         case SyncGameData:
-            address += reinterpret_cast<intptr_t>(&GameDataStateStorage);
+            address += reinterpret_cast<int>(&GameDataStateStorage);
             break;
         case SyncLockMasks:
-            address += reinterpret_cast<intptr_t>(&GameDataStateStorage.fields_.lock_masks_);
+            address += reinterpret_cast<int>(&GameDataStateStorage.fields_.lock_masks_);
             break;
         case SyncTurnPhase:
-            address += reinterpret_cast<intptr_t>(&ControlTurnPhase);
+            address += reinterpret_cast<int>(&ControlTurnPhase);
             break;
         case SyncScenario:
-            address += reinterpret_cast<intptr_t>(&ScenarioSave);
+            address += reinterpret_cast<int>(&ScenarioSave);
             break;
         case SyncMap:
-            address += reinterpret_cast<intptr_t>(MapTiles);
+            address += reinterpret_cast<int>(MapTiles);
             break;
         case SyncContinents:
-            address += reinterpret_cast<intptr_t>(Continents);
+            address += reinterpret_cast<int>(Continents);
             break;
         case SyncPlayerData:
             // VC6 allocates this arm before merging it with 0x17. Sharing
             // the labels changes the registers from 0x533499 through 0x53358B.
-            address += reinterpret_cast<intptr_t>(&PlayersData[first_value]);
+            address += reinterpret_cast<int>(&PlayersData[first_value]);
             break;
         case SyncPlayer:
-            address += reinterpret_cast<intptr_t>(&Players[first_value]);
+            address += reinterpret_cast<int>(&Players[first_value]);
             break;
         case SyncAISettings:
-            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].ai_fight);
+            address += reinterpret_cast<int>(&PlayersData[first_value].ai_fight);
             break;
         case SyncResearchProgress:
-            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].tech_accumulated);
+            address += reinterpret_cast<int>(&PlayersData[first_value].tech_accumulated);
             break;
         case SyncResearchTarget:
-            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].tech_id_researching);
+            address += reinterpret_cast<int>(&PlayersData[first_value].tech_id_researching);
             break;
         case SyncEnergyReserves:
-            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].energy_reserves);
+            address += reinterpret_cast<int>(&PlayersData[first_value].energy_reserves);
             break;
         case SyncPsychAllocation:
-            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].se_alloc_psych);
+            address += reinterpret_cast<int>(&PlayersData[first_value].se_alloc_psych);
             break;
         case SyncPendingSocial:
-            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].soc_category_pending);
+            address += reinterpret_cast<int>(&PlayersData[first_value].soc_category_pending);
             break;
         case SyncPrototype:
-            address += reinterpret_cast<intptr_t>(&VehPrototypes[first_value]);
+            address += reinterpret_cast<int>(&VehPrototypes[first_value]);
             break;
         case SyncPrototypes:
-            address += reinterpret_cast<intptr_t>(&VehPrototypes[first_value]);
+            address += reinterpret_cast<int>(&VehPrototypes[first_value]);
             break;
         case SyncObsoleteFactions:
-            address += reinterpret_cast<intptr_t>(&VehPrototypes[first_value].obsolete_factions);
+            address += reinterpret_cast<int>(&VehPrototypes[first_value].obsolete_factions);
             break;
         case SyncVehicle:
             x = Vehs[first_value].x;
             y = Vehs[first_value].y;
-            address += reinterpret_cast<intptr_t>(&Vehs[first_value]);
+            address += reinterpret_cast<int>(&Vehs[first_value]);
             break;
         case SyncVehicles:
-            address += reinterpret_cast<intptr_t>(Vehs);
+            address += reinterpret_cast<int>(Vehs);
             break;
         case SyncBase:
             x = Bases[first_value].x;
             y = Bases[first_value].y;
-            address += reinterpret_cast<intptr_t>(&Bases[first_value]);
+            address += reinterpret_cast<int>(&Bases[first_value]);
             break;
         case SyncBases:
-            address += reinterpret_cast<intptr_t>(Bases);
+            address += reinterpret_cast<int>(Bases);
             break;
         case SyncBaseRadius:
-            address += reinterpret_cast<intptr_t>(&Bases[first_value].resource_sqr_radius);
+            address += reinterpret_cast<int>(&Bases[first_value].resource_sqr_radius);
             break;
         case SyncDiplomacy:
             faction1 = first_value;
             faction2 = second_value;
-            address = reinterpret_cast<intptr_t>(&wire);
+            address = reinterpret_cast<int>(&wire);
             size = sizeof(wire);
             if (outgoing) {
                 wire.patience[0] = PlayersData[first_value].diplo_patience[second_value];
@@ -3668,131 +3630,131 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
             }
             break;
         case SyncPlayerWord:
-            address += reinterpret_cast<intptr_t>(&PlayersData[first_value]);
+            address += reinterpret_cast<int>(&PlayersData[first_value]);
             break;
         case SyncPlayerBlock:
-            address += reinterpret_cast<intptr_t>(&PlayersData[first_value].unk_37);
+            address += reinterpret_cast<int>(&PlayersData[first_value].unk_37);
             break;
         case SyncRankingScores:
-            address += reinterpret_cast<intptr_t>(FactionRankingScores);
+            address += reinterpret_cast<int>(FactionRankingScores);
             break;
         case SyncRankingHistory:
-            address += reinterpret_cast<intptr_t>(FactionRankingHistory);
+            address += reinterpret_cast<int>(FactionRankingHistory);
             break;
         case SyncReplaySize:
-            address = reinterpret_cast<intptr_t>(&ReplayEventBytes);
+            address = reinterpret_cast<int>(&ReplayEventBytes);
             break;
         case SyncReplayEvents:
-            address += reinterpret_cast<intptr_t>(ReplayEvents);
+            address += reinterpret_cast<int>(ReplayEvents);
             break;
         case SyncVehicleCount:
-            address = reinterpret_cast<intptr_t>(&GameDataStateStorage.fields_.vehicle_current_count_);
+            address = reinterpret_cast<int>(&GameDataStateStorage.fields_.vehicle_current_count_);
             break;
         case SyncBaseCount:
-            address = reinterpret_cast<intptr_t>(&GameDataStateStorage.fields_.base_current_count_);
+            address = reinterpret_cast<int>(&GameDataStateStorage.fields_.base_current_count_);
             break;
         case SyncEmpty:
-            address = reinterpret_cast<intptr_t>(StringTemp);
+            address = reinterpret_cast<int>(StringTemp);
             break;
         case SyncFilePath:
-            address = reinterpret_cast<intptr_t>(NetTransferFilePath);
+            address = reinterpret_cast<int>(NetTransferFilePath);
             break;
         case SyncBungList:
-            address += reinterpret_cast<intptr_t>(BungList);
+            address += reinterpret_cast<int>(BungList);
             break;
         case SyncMapRows:
             y = map_rows * first_value;
-            address += reinterpret_cast<intptr_t>(&MapTiles[MapLongitude * y]);
+            address += reinterpret_cast<int>(&MapTiles[MapLongitude * y]);
             break;
         case SyncTechnology:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(Technology);
+                address += reinterpret_cast<int>(Technology);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncTerraforming:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(Terraforming);
+                address += reinterpret_cast<int>(Terraforming);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncTimeControl:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(TimeControl);
+                address += reinterpret_cast<int>(TimeControl);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncChassis:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(Chassis);
+                address += reinterpret_cast<int>(Chassis);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncReactor:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(Reactor);
+                address += reinterpret_cast<int>(Reactor);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncWeapon:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(Weapon);
+                address += reinterpret_cast<int>(Weapon);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncArmor:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(Armor);
+                address += reinterpret_cast<int>(Armor);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncAbility:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(Ability);
+                address += reinterpret_cast<int>(Ability);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncFacility:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(Facility);
+                address += reinterpret_cast<int>(Facility);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncCitizen:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(Citizen);
+                address += reinterpret_cast<int>(Citizen);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncSocialCategories:
             if (outgoing) {
-                address += reinterpret_cast<intptr_t>(SocialCategories);
+                address += reinterpret_cast<int>(SocialCategories);
             } else {
-                address += reinterpret_cast<intptr_t>(RulesReceiveBuffer);
+                address += reinterpret_cast<int>(RulesReceiveBuffer);
             }
             break;
         case SyncRules:
-            address = reinterpret_cast<intptr_t>(&RulesStorage);
+            address = reinterpret_cast<int>(&RulesStorage);
             break;
         case SyncWorldBuilder:
-            address = reinterpret_cast<intptr_t>(&WorldBuilder);
+            address = reinterpret_cast<int>(&WorldBuilder);
             break;
         case SyncResourceInfo:
-            address = reinterpret_cast<intptr_t>(ResourceInfo);
+            address = reinterpret_cast<int>(ResourceInfo);
             break;
         case SyncMapMetadata:
         case SyncMapMetadataAlt:
-            address += reinterpret_cast<intptr_t>(&MapStorage.metadata_);
+            address += reinterpret_cast<int>(&MapStorage.metadata_);
             break;
         }
 
@@ -3813,7 +3775,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
             message->argument_2 = first_value;
             message->argument_3 = second_value;
             message->argument_4 = third_value;
-            message->index = static_cast<int16_t>(i);
+            message->index = static_cast<short>(i);
             if (size) memcpy(message + 1, src, size);
             send_message(reinterpret_cast<char *>(message), packet_length, 0);
             if (message) free(header);
@@ -4072,22 +4034,13 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
 // complete records differ in size and payload type. This reader covers only
 // the opcode, deletion sequence and entity id consumed by fixup_message.
 struct EntityCommandPrefix {
-    uint16_t opcode_;
+    unsigned short opcode_;
     unsigned char unresolved_2_[2];
-    int32_t faction_;
-    uint32_t timestamp_;
-    int32_t sequence_;
-    int32_t entity_id_;
+    int faction_;
+    unsigned int timestamp_;
+    int sequence_;
+    int entity_id_;
 };
-
-static_assert(offsetof(EntityCommandPrefix, opcode_) == 0x00,
-              "entity command opcode offset");
-static_assert(offsetof(EntityCommandPrefix, sequence_) == 0x0C,
-              "entity command deletion sequence offset");
-static_assert(offsetof(EntityCommandPrefix, entity_id_) == 0x10,
-              "entity command entity id offset");
-static_assert(sizeof(EntityCommandPrefix) == 0x14,
-              "entity command prefix width through entity id");
 
 // ORIGINAL: 0x00534330 ?fixup_message@NetDaemon@@QAEHPAD@Z 0x00534330-0x005343FC FILE BYTE_EXACT
 // A switch over the direct packet fields. 0x2403 is a separate (empty) label
@@ -4111,7 +4064,7 @@ int NetDaemon::fixup_message(char * message) {
                 header->argument_2, header->sequence);
             Veh *vehicle = reinterpret_cast<Veh *>(message + sizeof(SyncHeaderPrefix));
             if (vehicle->order == 1 && vehicle->waypoint_x[0] >= 0) {
-                vehicle->waypoint_x[0] = static_cast<int16_t>(deletion_list_.convert(
+                vehicle->waypoint_x[0] = static_cast<short>(deletion_list_.convert(
                     vehicle->waypoint_x[0], header->sequence));
                 if (vehicle->waypoint_x[0] == -1) {
                     vehicle->order = 0;
@@ -5118,7 +5071,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         my_srand(packet->timestamp_);
         int veh_id = packet->payload_10_;
         action_terraform(veh_id, packet->payload_14_ - 4, 1);
-        Vehs[veh_id].order = (int8_t)packet->payload_18_;
+        Vehs[veh_id].order = (signed char)packet->payload_18_;
         end_of_event(faction, sequence);
         break;
     }
@@ -5308,14 +5261,14 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 if (lobby_slot != -1) {
                     int lobby_choice = lobby_row(message)->faction_;
                     if (lobby_choice != -1) {
-                        uint32_t owner = NetWinDialog.faction_records_->records_[lobby_choice].owner_;
+                        unsigned int owner = NetWinDialog.faction_records_->records_[lobby_choice].owner_;
                         if (owner != 0 && owner != lobby_row(message)->owner_) {
                             break;
                         }
                         // the lobby row scan counts on faction, dead here (rolesplit, round 54)
                         for (faction = 0; faction < NetDaemonNet.player_count_; faction++) {
                             if (faction + 1 != lobby_slot) {
-                                int8_t row_faction =
+                                signed char row_faction =
                                     NetWinLobbyRows.rows_[faction + 1].faction_;
                                 if (row_faction != -1 && row_faction == lobby_choice) {
                                     break;
@@ -5326,7 +5279,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                             break;
                         }
                     }
-                    NetWinLobbyRows.rows_[lobby_slot].faction_ = (int8_t)lobby_choice;
+                    NetWinLobbyRows.rows_[lobby_slot].faction_ = (signed char)lobby_choice;
                     NetWinLobbyRows.rows_[lobby_slot].owner_ = lobby_row(message)->owner_;
                 }
             }
@@ -5763,9 +5716,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         // eax for all three byte stores (lea eax,[esi+eax*4]); re-reading
         // packet->faction_ per store recomputes the row after each one.
         const int announcer = packet->faction_;
-        process_slots_[announcer].state_.identity_ = (int8_t)packet->payload_18_;
-        process_slots_[announcer].state_.difficulty_ = (uint8_t)packet->payload_14_;
-        process_slots_[announcer].state_.ready_ = (uint8_t)packet->payload_10_;
+        process_slots_[announcer].state_.identity_ = (signed char)packet->payload_18_;
+        process_slots_[announcer].state_.difficulty_ = (unsigned char)packet->payload_14_;
+        process_slots_[announcer].state_.ready_ = (unsigned char)packet->payload_10_;
         if (packet->opcode_ & 0x2000) {
             packet->opcode_ = (packet->opcode_ & 0xDFFF) | 0x4000;
             send_message(message, message_size, 0);

@@ -127,7 +127,7 @@ Purpose: Tear down whatever DirectDraw surface and device window this
 //            allocator gives `this` to ebp and the zero to ebx, which is the
 //            same register-allocation-order puzzle `Win::init_class`
 //            documents above at length and never fully resolves. No field
-//            order, `nullptr`-vs-`0` spelling or flag set tried here moves
+//            order, `NULL`-vs-`0` spelling or flag set tried here moves
 //            it.
 // TRIED: declaring `Buffer buf` AFTER the two early guards, which is where
 //            the image constructs it - its HandleMain test at 0x0063554B
@@ -161,7 +161,7 @@ int DDInit::init(int width, int height, int depth, int tgl) {
     if (depth == 0) {
         return 0;
     }
-    if (HandleMain == nullptr) {
+    if (HandleMain == NULL) {
         return 7;
     }
 
@@ -178,8 +178,8 @@ int DDInit::init(int width, int height, int depth, int tgl) {
     // zero and the width web (the image's edi/ebx/ebp; one shared
     // `if (hr != DD_OK)` tail left `this` in ebp, 41 fe rows).
     HRESULT hr;
-    if (surf_ == nullptr) {
-        hr = DirectDrawCreate(nullptr, &surf_, nullptr);
+    if (surf_ == NULL) {
+        hr = DirectDrawCreate(NULL, &surf_, NULL);
         if (hr != DD_OK) {
             report_error(hr);
             return 0x12;
@@ -199,7 +199,7 @@ int DDInit::init(int width, int height, int depth, int tgl) {
         report_error(hr);
         return 0x12;
     }
-    hr = surf_->SetCooperativeLevel(nullptr, DDSCL_NORMAL);
+    hr = surf_->SetCooperativeLevel(NULL, DDSCL_NORMAL);
     if (hr != DD_OK) {
         report_error(hr);
         return 0x12;
@@ -219,7 +219,7 @@ int DDInit::init(int width, int height, int depth, int tgl) {
         }
     }
 
-    Win::flip(nullptr);
+    Win::flip(NULL);
     return 0;
 }
 
@@ -250,17 +250,17 @@ Purpose: Tear down whatever DirectDraw surface and device window this object
 */
 void DDInit::teardown() {
     flush();
-    if (surf_ != nullptr) {
+    if (surf_ != NULL) {
         surf_->RestoreDisplayMode();
         surf_->Release();
-        surf_ = nullptr;
+        surf_ = NULL;
     }
-    if (hwnd_ != nullptr) {
+    if (hwnd_ != NULL) {
         DestroyWindow(hwnd_);
-        hwnd_ = nullptr;
+        hwnd_ = NULL;
         UnregisterClassA("DirectDClass", Win::instance_);
     }
-    locked_surface_ = nullptr;
+    locked_surface_ = NULL;
     DDInitRefreshScreenMetrics();
 }
 
@@ -293,17 +293,17 @@ void DDInit::teardown() {
 // WinDisplayInit in win.h had not accounted for - and declaring `pitch_`
 // turned the raw store into the image's own `mov [esi+0x14], eax`.
 LPVOID DDInit::lock_surface() {
-    if (locked_surface_ == nullptr) {
-        return nullptr;
+    if (locked_surface_ == NULL) {
+        return NULL;
     }
-    if (locked_bits_ != nullptr) {
+    if (locked_bits_ != NULL) {
         return locked_bits_;
     }
     DDSURFACEDESC description;
     memset(&description, 0, sizeof(description));
     description.dwSize = sizeof(description);
-    if (locked_surface_->Lock(nullptr, &description, 0x21, nullptr) != 0) {
-        return nullptr;
+    if (locked_surface_->Lock(NULL, &description, 0x21, NULL) != 0) {
+        return NULL;
     }
     pitch_ = description.lPitch;
     locked_bits_ = description.lpSurface;
@@ -329,9 +329,9 @@ LPVOID DDInit::lock_surface() {
 // reference; its body is teardown's first block, orphanowner.py score 1.00). The scaffold called the class
 // `Handler` because the scaffold did not know DDInit existed.
 void DDInit::flush() {
-    if (locked_surface_ != nullptr && locked_bits_ != nullptr) {
+    if (locked_surface_ != NULL && locked_bits_ != NULL) {
         locked_surface_->Unlock(locked_bits_);
-        locked_bits_ = nullptr;
+        locked_bits_ = NULL;
     }
 }
 
@@ -797,7 +797,7 @@ int DDInit::report_error(int hr) {
     }
     if (pop_caption_title("jackal",
                           "DDRAWERROR", 0x10040,
-                          nullptr) == -1) {
+                          NULL) == -1) {
         return 0;
     }
     return cd_check();

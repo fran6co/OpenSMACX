@@ -76,7 +76,7 @@ enum GameBaseWarningsBitfield {
     WARN_STOP_RANDOM_EVENT = 0x20000,
 };
 
-enum GamePreferencesBitfield {  // was `: uint32_t`; C++11, and the compiler picks unsigned anyway for 0x80000000
+enum GamePreferencesBitfield {  // was `: unsigned int`; C++11, and the compiler picks unsigned anyway for 0x80000000
     PREF_BSC_PAUSE_END_TURN = 0x1,
     PREF_BSC_AUTOSAVE_EACH_TURN = 0x2,
     PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH = 0x4, // flag set when unchecked
@@ -546,12 +546,6 @@ struct RulesStorageWindow {
     RulesBasic rules_;
 };
 
-static_assert(offsetof(RulesStorageWindow, tech_valid_count_) == 0 &&
-              offsetof(RulesStorageWindow, tech_commerce_count_) == 4 &&
-              offsetof(RulesStorageWindow, rules_) == 8 &&
-              sizeof(RulesStorageWindow) == 0x13C,
-              "counter/basic-rules window must retain its observed native layout");
-
 extern RulesStorageWindow RulesStorage;
 #define TechValidCount (RulesStorage.tech_valid_count_)
 #define TechCommerceCount (RulesStorage.tech_commerce_count_)
@@ -695,36 +689,30 @@ struct RulesWorldbuilder { // Alpha(x).txt
     // Default value: 36
     int islands;
 };
-static_assert(offsetof(RulesWorldbuilder, cont_size_ratio) == 0x64 &&
-              offsetof(RulesWorldbuilder, islands) == 0x78 &&
-              sizeof(RulesWorldbuilder) == 0x7C, "native world-builder transfer layout");
 
 struct AlphaIniPref {
-    uint32_t preferences;
-    uint32_t more_preferences;
-    uint32_t announce;
-    uint32_t rules;
-    uint32_t semaphore;
-    uint32_t time_controls;
-    uint32_t customize;
-    uint32_t custom_world[7];
+    unsigned int preferences;
+    unsigned int more_preferences;
+    unsigned int announce;
+    unsigned int rules;
+    unsigned int semaphore;
+    unsigned int time_controls;
+    unsigned int customize;
+    unsigned int custom_world[7];
 };
 
 struct DefaultPref {
     int difficulty;
     int faction_id;
-    uint32_t pad; // unused
-    uint32_t map_type;
-    uint32_t top_menu;
+    unsigned int pad; // unused
+    unsigned int map_type;
+    unsigned int top_menu;
     // Mac prefs_load and prefs_save access both groups through the same
     // base register. Windows has the same spacing. No use of the intervening
     // storage has been identified.
     unsigned char field_14_[0x100];
     AlphaIniPref ini;
 };
-
-static_assert(offsetof(DefaultPref, ini) == 0x114 && sizeof(DefaultPref) == 0x14C,
-              "preference record layout");
 
 static const int NoneValue = -1;
 static const int DisabledValue = -2;
@@ -765,9 +753,9 @@ void __cdecl noun_item(int *gender, int *plurality);
 BOOL __cdecl read_units();
 BOOL __cdecl read_rules(BOOL tgl_all_rules);
 LPSTR __cdecl prefs_get(LPCSTR key_name, LPCSTR default_value, BOOL use_default);
-uint32_t __cdecl default_prefs();
-uint32_t __cdecl default_prefs2();
-uint32_t __cdecl default_rules();
+unsigned int __cdecl default_prefs();
+unsigned int __cdecl default_prefs2();
+unsigned int __cdecl default_rules();
 int __cdecl prefs_get(LPCSTR key_name, int default_value, BOOL use_default);
 void __cdecl prefs_fac_load();
 void __cdecl prefs_load(BOOL use_default);

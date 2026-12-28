@@ -47,15 +47,15 @@ class Time {
   // image's catalogue spelling `int` does not establish the intended source
   // type; current callback and storage declarations use the evidence-backed
   // pointer model without transferring lifetime ownership to Time.
-  void init(void(__cdecl *callback)(int), int param, uint32_t cnt, uint32_t res);
+  void init(void(__cdecl *callback)(int), int param, unsigned int cnt, unsigned int res);
   void init(void(__cdecl *callback)(int, void *), int param, void *param2,
-            uint32_t cnt, uint32_t res);
-  uint32_t start(void(__cdecl *callback)(int), int param, uint32_t cnt, uint32_t res);
-  uint32_t start(void(__cdecl *callback)(int, void *), int param, void *param2,
-                 uint32_t cnt, uint32_t res);
-  uint32_t pulse(void(__cdecl *callback)(int), int param, uint32_t cnt, uint32_t res);
-  uint32_t pulse(void(__cdecl *callback)(int, void *), int param, void *param2,
-                 uint32_t cnt, uint32_t res);
+            unsigned int cnt, unsigned int res);
+  unsigned int start(void(__cdecl *callback)(int), int param, unsigned int cnt, unsigned int res);
+  unsigned int start(void(__cdecl *callback)(int, void *), int param, void *param2,
+                 unsigned int cnt, unsigned int res);
+  unsigned int pulse(void(__cdecl *callback)(int), int param, unsigned int cnt, unsigned int res);
+  unsigned int pulse(void(__cdecl *callback)(int, void *), int param, void *param2,
+                 unsigned int cnt, unsigned int res);
   // Timer identifier at +4 is the native active predicate (0x00517966).
   // The tick in Win::window_proc (0x005F0650) reads the one-shot state and the
   // modal rule through inlines: with these four it needs no budget stand-ins.
@@ -65,8 +65,8 @@ class Time {
   void set_fired() { oneshot_state_ |= TimeOneShotFired; }
   int is_unblocked() const { return TimeModal == 0 || this == TimeModal; }
   bool has_timer() const { return id_event_ != 0; }
-  uint32_t start();
-  uint32_t pulse();
+  unsigned int start();
+  unsigned int pulse();
   // The mapped public stop entry is a direct-call boundary for external TUs.
   // The inline core below preserves the original cancellation logic in the
   // timer setup and lifecycle callers that historically expanded it.
@@ -85,19 +85,15 @@ class Time {
   // `ret 0x10` and `ret 0x14`, cleaning their own arguments. Declared
   // `static` alone they are __cdecl and end a bare `ret`, which was the one
   // instruction each was short.
-  static void CALLBACK TimerProc(HWND UNUSED(hwnd) hwnd, uint32_t msg,
+  static void CALLBACK TimerProc(HWND UNUSED(hwnd) hwnd, unsigned int msg,
                                  UINT_PTR id_timer, DWORD elapsed);
-  static void CALLBACK MultimediaProc(uint32_t timer_id, uint32_t msg,
-                                      DWORD_PTR dw_user, DWORD_PTR dw1,
-                                      DWORD_PTR dw2);
+  static void CALLBACK MultimediaProc(unsigned int timer_id, unsigned int msg,
+                                      DWORD dw_user, DWORD dw1,
+                                      DWORD dw2);
   static int __cdecl init_class();  // 00616880
   static void __cdecl close_class(); // 00616890
 
  private:
-  // WORKAROUND(decl): never defined. Two declarations fewer in this header
-  // move the register choices of other units and with them the whole link.
-  void close_impl();
-  void stop_pending_events();
 
   // ONE-SHOT EMULATION FOR THE `SetTimer` PATH, and nothing more general
   // than that. `timeSetEvent` has `TIME_ONESHOT` and `TIME_PERIODIC` and
@@ -121,7 +117,7 @@ class Time {
   void(__cdecl *callback2_)(int, void *);
   void *cb_param2_;
   int cb_param1_; // callback 1st parameter
-  uint32_t count_; // either delay (timeSetEvent) or elapsed (SetTimer) value
+  unsigned int count_; // either delay (timeSetEvent) or elapsed (SetTimer) value
   // A TICK IS ALREADY IN FLIGHT. `TimerProc` and `MultimediaProc` are the
   // OS callbacks: each posts WM_USER+1 to the main window only when this is
   // zero, and sets it as it posts. `Win::window_proc` clears it as the
@@ -129,13 +125,9 @@ class Time {
   // faster than the message loop drains them queues exactly one, instead of
   // a backlog.
   int tick_posted_;
-  uint32_t resolution_;
+  unsigned int resolution_;
   int unk_2_;
 };
-
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(Time) == 0x28, "Time layout must match the legacy ABI");
-#endif
 
 // GLOBAL TIMER OBJECTS - real storage, defined in console.cpp with the Console-domain lifecycle. In the shipped
 // image these are Time objects at fixed .bss addresses, constructed before

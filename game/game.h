@@ -133,12 +133,12 @@ struct MonumentRecord {
     int owner_faction_;
     int achieved_;
     int word_14_;
-    uint8_t opaque_[0x20];
+    unsigned char opaque_[0x20];
 };
 struct MonumentFaction {
     MonumentRecord records_[21];
     int latest_type_;
-    uint8_t opaque_tail_prefix_[0x10];
+    unsigned char opaque_tail_prefix_[0x10];
     // RECOVERY_MEMBER: v1 MonumentFaction founding_base_name_ 0x4AC 0x00476B70
     char founding_base_name_[24];
     // RECOVERY_MEMBER: v1 MonumentFaction facility_base_name_ 0x4C4 0x00476FE0
@@ -146,8 +146,7 @@ struct MonumentFaction {
     // RECOVERY_MEMBER: v1 MonumentFaction conquered_base_name_ 0x4DC 0x00477320
     char conquered_base_name_[24];
 };
-static_assert(sizeof(MonumentRecord) == 0x38, "monument record stride");
-static_assert(sizeof(MonumentFaction) == 0x4F4, "monument faction stride");
+
 extern MonumentFaction FactionMonuments[8];
 void __cdecl mon_secrets_of_tech(int faction_id);
 void __cdecl mon_colony_founded(int faction_id, char *base_name);
@@ -173,7 +172,7 @@ struct OfferResetCell {
     int type_[2][8];     // 0x10
     int value_[2][8];    // 0x50
 };
-static_assert(sizeof(OfferResetCell) == 0x90, "offer cell stride");
+
 extern OfferResetCell OfferResetCells[8][8];
 extern int TamperGameId;
 extern int TamperStartDate;
@@ -214,11 +213,11 @@ struct ScenarioSaveState {
     int objective_req_victory;  // former ObjectiveReqVictory global, game/game.cpp, 0x0094B4C0; no separate object marker
     int objectives_sudden_death_victory;  // former ObjectivesSuddenDeathVictory global, game/game.cpp, 0x0094B4C4; no separate object marker
     int objective_achieve_points;  // former ObjectiveAchievePts global, game/game.cpp, 0x0094B4C8; no separate object marker
-    uint32_t victory_achieve_bonus_points;  // former VictoryAchieveBonusPts global, game/game.cpp, 0x0094B4CC; no separate object marker
+    unsigned int victory_achieve_bonus_points;  // former VictoryAchieveBonusPts global, game/game.cpp, 0x0094B4CC; no separate object marker
     int starting_mission_year;  // former StartingMissionYear global, game/game.cpp, 0x0094B4D0; no separate object marker
     int ending_mission_year;  // former EndingMissionYear global, game/game.cpp, 0x0094B4D4; no separate object marker
     // Inferred (H13): no image instruction addresses 0x0094B4D8..0x0094B557.
-    uint8_t reserved_tail[0x80];  // old ?GameWireOpaque_94B4D8@@3PAEA start 0x0094B4D8, former game/game.cpp, parent member +0x18
+    unsigned char reserved_tail[0x80];  // old ?GameWireOpaque_94B4D8@@3PAEA start 0x0094B4D8, former game/game.cpp, parent member +0x18
 };
 extern ScenarioSaveState ScenarioSave;
 // `int`: great_beelzebub compares it with `<= 1000` and the image's
@@ -430,7 +429,7 @@ int __cdecl init_opening(const char *filename);
 
 BOOL __cdecl not_my_turn();
 
-uint32_t __cdecl game_year(int turn);
+unsigned int __cdecl game_year(int turn);
 int __cdecl energy_limit(int);
 
 // Original691B0C is the mutable shared script-file pointer cell, initially

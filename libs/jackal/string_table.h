@@ -114,8 +114,6 @@ class Strings : public Heap {
   BOOL is_populated_; // (+20) -> set to true when table is created
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-#endif
 
 // global
 // THE OBJECT, at 0x009B90D8 in the shipped image - REAL STORAGE, defined in

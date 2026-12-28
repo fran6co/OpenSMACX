@@ -137,8 +137,8 @@ int __cdecl bit_count_signed(int bitfield);
 int __cdecl fixed_div(int numerator, int denominator);
 const char *__cdecl memrchr(LPCSTR start, LPCSTR end, char value);
 int __cdecl quick_root(int input);
-uint8_t __cdecl checksum(char *input, int length, uint8_t seed);
-uint32_t __cdecl checksum_password(LPCSTR password);
+unsigned char __cdecl checksum(char *input, int length, unsigned char seed);
+unsigned int __cdecl checksum_password(LPCSTR password);
 void __cdecl danger(LPCSTR msg1, LPCSTR msg2, int num1, int num2, int num3);
 void __cdecl kill_auto_save();
 void __cdecl auto_save();
@@ -173,7 +173,7 @@ inline void __cdecl parse_set(int gender, BOOL plurality) {
     PluralityDefault = plurality;
 }
 
-void __cdecl swap(uint8_t *var1, uint8_t *var2);
+void __cdecl swap(unsigned char *var1, unsigned char *var2);
 
 void __cdecl swap(int *var1, int *var2);
 

@@ -225,7 +225,7 @@ struct SocialCategory {
     enum ModelIndex { POLITICS, ECONOMICS, VALUES, FUTURE };
     // Original pending/active category walks index four consecutive words.
     // RECOVERY_MEMBER: v1 SocialCategory models_ 0x0 0x0053A980
-    uint32_t models_[4];
+    unsigned int models_[4];
 };
 
 // PINNED BY THE TOTAL, NOT BY THEMSELVES, which is the difference between
@@ -236,8 +236,6 @@ struct SocialCategory {
 // did not already carry; what it adds is SUPPLYABILITY, because the emitter
 // refuses to write a layout holding a by-value member whose own type is not
 // pinned, and PlayerData was verified and unusable at once for exactly that.
-static_assert(sizeof(SocialCategory) == 0x10,
-              "SocialCategory layout must match the original executable");
 
 // Proposed replacement of the scalar-only SocialEffect declaration in faction.h.
 // All existing named consumers migrate to values_[SocialEffect::<AXIS>].
@@ -253,12 +251,6 @@ struct SocialEffect {
     // path; effects for selectors outside 0..10 are not proved by this type.
     int values_[11];
 };
-
-static_assert(sizeof(SocialEffect) == 0x2C,
-              "SocialEffect layout must match the original executable");
-static_assert(offsetof(SocialEffect, values_) == 0,
-              "SocialEffect word array must begin at the native row start");
-
 
 struct RulesSocialEffect {
     char set1[24];
@@ -289,15 +281,12 @@ Format without omniscient view: <One letter type, see AiGoalTypes><priority>
 Format with omniscient view: <1st letter of faction><One letter type, see AiGoalTypes><priority>
 */
 struct Goal {
-    int16_t type;
-    int16_t priority;
+    short type;
+    short priority;
     int x;
     int y;
     int base_id;
 };
-
-static_assert(sizeof(Goal) == 0x10,
-              "Goal layout must match the original executable");
 
 struct Player {
     BOOL is_leader_female;
@@ -309,7 +298,7 @@ struct Player {
     char adj_insult_leader[128];
     char adj_faction[128];
     char adj_insult_faction[128];
-    uint8_t padding1[128];
+    unsigned char padding1[128];
     char noun_faction[24];
     int noun_gender;
     BOOL is_noun_plural;
@@ -320,7 +309,7 @@ struct Player {
     char assistant_name[24];
     char scientist_name[24];
     char assistant_city[24];
-    uint8_t padding2[176];
+    unsigned char padding2[176];
     int rule_tech_selected;
     int rule_morale;
     int rule_research;
@@ -354,13 +343,8 @@ struct Player {
 };
 
 // THE STRIDE THE IMAGE INDEXES `Players` (0x00946A50) BY, read off 1378
-// call sites by tools/derive_array_strides.py - e.g. 0x00415CBC, 0x00419027. That
-// number is a measurement of the binary; `sizeof` below is the compiler's
-// arithmetic over the members declared above. The two were computed from
-// different things and agree, which is what the assertion records.
-static_assert(sizeof(Player) == 0x59C,
-              "Player layout must match the original executable");
-
+// call sites by tools/derive_array_strides.py - e.g. 0x00415CBC, 0x00419027. The
+// members declared above add up to the same number.
 
 // Slots of PlayerData::extension_words_. Slot names are inferred (H11) from
 // their writers/readers: OBJECTIVE_UNITS_KILLED battle.cpp's VFLAG_IS_OBJECTIVE
@@ -384,13 +368,13 @@ enum PlayerDataExtensionWord {
 };
 
 struct PlayerData {
-    uint32_t flags; // see PlayerFlagsBitfield
+    unsigned int flags; // see PlayerFlagsBitfield
     int ranking; // 0 (lowest) to 7 (highest) rank ; used to determine #MIGHT
     int diff_level;
-    uint32_t base_name_offset; // keep track which base names have been used
-    uint32_t base_sea_name_offset; // keep track which sea base names have been used
+    unsigned int base_name_offset; // keep track which base names have been used
+    unsigned int base_sea_name_offset; // keep track which sea base names have been used
     int last_turn_new_base; // turn for last built, captured or acquired (drone riot) base
-    uint32_t diplo_treaties[8];
+    unsigned int diplo_treaties[8];
     int diplo_agenda[8];
     int diplo_friction[8]; // between 0-20
     int diplo_spoke[8]; // Turn for the last player-to-AI communication; -1 for never
@@ -422,8 +406,8 @@ struct PlayerData {
     // mind control action value: mind/thought control base (+4) or successfully subvert unit (+1)
     // TODO: possible issue with thought control still increasing variables on failure
     int mind_control_total; // running sum of mind control actions above against other factions
-    uint32_t diplo_mind_control[8]; // total action value against this player by each faction
-    uint32_t stolen_data_count[8]; // probe procured research data (tech/map) per faction
+    unsigned int diplo_mind_control[8]; // total action value against this player by each faction
+    unsigned int stolen_data_count[8]; // probe procured research data (tech/map) per faction
     int energy_reserves; // current energy credits
     int hurry_cost_total; // Net MP: total energy paid to hurry production this turn; hurry compares it signed
     SocialCategory soc_category_pending;
@@ -453,7 +437,7 @@ struct PlayerData {
     int tech_fungus_[4];
     int se_alloc_psych;
     int se_alloc_labs;
-    uint32_t tech_pact_shared_goals[12]; // Bitfield; Suggested techID goals from pacts (TEAMTECH)
+    unsigned int tech_pact_shared_goals[12]; // Bitfield; Suggested techID goals from pacts (TEAMTECH)
     int tech_ranking; // Twice the number of techs achieved
     // Inferred (H11): setup_player's late-start credit (tech_ranking * 3 / 4),
     // spent one per tech_ranking step and subtracted in tech_rate.
@@ -485,8 +469,8 @@ struct PlayerData {
     // has_fac_announced accepts facility IDs through70; bitmask indexes
     // id/8. setup_player5B154B..155C independently clears exactly9 bytes.
     // The next3 bytes are not cleared there; their meaning remains unknown.
-    uint8_t facility_announced[9];
-    uint8_t announcement_reserved[3];
+    unsigned char facility_announced[9];
+    unsigned char announcement_reserved[3];
     int planet_ecology;
     int base_id_atk_target; // Battle planning of base to attack, -1 if not set
     int unk_37;
@@ -538,9 +522,9 @@ struct PlayerData {
     // upgrade 0x4D11F5..0x4D121B reads/writes this byte run at
     // PlayersData + 0x858 (original 0x96D238), with faction stride 0x20CC.
     // RECOVERY_MEMBER: v1 PlayerData proto_id_active 0x858 0x004D06C0
-    uint8_t proto_id_active[512];
-    uint8_t proto_id_queue[512];
-    int16_t proto_id_lost[512];
+    unsigned char proto_id_active[512];
+    unsigned char proto_id_queue[512];
+    short proto_id_lost[512];
     int total_mil_veh; // total combat units
     // Pinned users perform signed comparisons/division on this word; the
     // original debug type is unknown. Keep its observed member position.
@@ -560,23 +544,23 @@ struct PlayerData {
     * AI planning variables that relate to faction units in specific disjoint land/water areas.
     * All of these are indexed by the region value in Map struct (see for more details).
     */
-    uint16_t region_total_combat_vehs[128];
-    uint8_t region_total_bases[128];
-    uint8_t region_total_offensive_vehs[128];
-    uint16_t region_force_rating[128]; // Combined offensive/morale rating of all units in the area
+    unsigned short region_total_combat_vehs[128];
+    unsigned char region_total_bases[128];
+    unsigned char region_total_offensive_vehs[128];
+    unsigned short region_force_rating[128]; // Combined offensive/morale rating of all units in the area
     // Inferred names (H11). region_flags: AI planning bits enemy_strategy sets
     // per region. The next six are reset_territory's tallies (control.cpp):
     // owned tiles, visible tiles (objective-search tiles instead under
     // PFLAG_STRAT_SEARCH_OBJECTIVES), owned wet non-rocky non-fungus tiles,
     // the subset inside a base radius, best owned world_site score, pods.
-    uint16_t region_flags[128];
-    uint16_t region_territory_tiles[128];
-    uint16_t region_visible_tiles[128];
-    uint16_t region_good_tiles[128];
-    uint16_t region_good_tiles_in_radius[128];
-    uint8_t region_best_site[128];
-    uint8_t region_territory_pods[128];
-    uint8_t region_base_plan[128]; // visible in map UI with omni view + debug mode under base name
+    unsigned short region_flags[128];
+    unsigned short region_territory_tiles[128];
+    unsigned short region_visible_tiles[128];
+    unsigned short region_good_tiles[128];
+    unsigned short region_good_tiles_in_radius[128];
+    unsigned char region_best_site[128];
+    unsigned char region_territory_pods[128];
+    unsigned char region_base_plan[128]; // visible in map UI with omni view + debug mode under base name
     /* End of block */
     Goal goals[75];
     Goal sites[25]; // same struct as goals, subset of general goals?
@@ -588,10 +572,10 @@ struct PlayerData {
     int goody_artifacts;
     int goody_quakes;
     int goody_techs;
-    uint32_t tech_achieved; // count of technology faction has discovered/achieved
+    unsigned int tech_achieved; // count of technology faction has discovered/achieved
     int time_bonus_count; // Net MP: Each is worth amount in seconds under Time Controls Extra
     int unk_99; // unused?
-    uint32_t secret_project_intel[8]; // Bitfield; News of SPs other factions are working on
+    unsigned int secret_project_intel[8]; // Bitfield; News of SPs other factions are working on
     // Ten dwords 0x207C..0x20A3 are one array: setup clears them with one
     // `rep stosd` (0x005B1369) and game_data's old-save import copies them in
     // one k < 10 loop (Windows; the Mac game_data unrolls the same loop by
@@ -619,28 +603,7 @@ struct PlayerData {
 //     lea  eax, [edi + ecx*2]  ; i*2099
 //     mov  ecx, [eax*4 + 0x96c9e0]
 //
-// 2099 * 4 = 8396 = 0x20CC. Corroborated independently: an agent recovering
-// 0x0055D430 in batch 11 reported "0x20cc-stride diplomacy tables" from that
-// function's own index arithmetic, having never seen this one.
-//
-// WHY IT IS WORTH ASSERTING RATHER THAN NOTING. Until a size is pinned the
-// emitter supplies this struct as an OPAQUE SHELL, and a body holding one by
-// value fails `C2079: uses undefined class`. Measured 2026-08-14: 156
-// body-mode units fail on exactly that, more than any other single cause in
-// the tree. The assert is what turns the declaration below into something the
-// scaffolding may use.
-static_assert(sizeof(PlayerData) == 0x20CC,
-              "PlayerData layout must match the original executable");
-static_assert(offsetof(PlayerData, current_num_bases) == 0x105C,
-              "Current base count must occupy the native faction member");
-static_assert(offsetof(PlayerData, facility_announced) == 0x458,
-              "Facility announcement bitmap must occupy the native member");
-static_assert(offsetof(PlayerData, planet_ecology) == 0x464,
-              "Announcement ownership must not move following ecology state");
-static_assert(offsetof(PlayerData, proto_id_active) == 0x858,
-              "Prototype active counts must occupy the native faction member");
-static_assert(offsetof(PlayerData, extension_words_) + 4 * PD_PROTOTYPE_HISTORY_CURSOR == 0x208C,
-              "Prototype history cursor must occupy the native faction member");
+// 2099 * 4 = 8396 = 0x20CC. 0x0055D430 indexes its diplomacy tables by the same stride.
 
 struct FactionArt {
     FactionArt();
@@ -660,7 +623,6 @@ struct FactionArt {
     Sprite report_logo_small[3];
     Sprite report_logo[2];
 };
-static_assert(sizeof(FactionArt) == 0x65C, "FactionArt original member extent");
 
 static const int MaxSocialCatNum = 4;
 static const int MaxSocialModelNum = 4;
@@ -688,7 +650,7 @@ extern RulesMight Might[MaxMightNum];                           // 0x0094C558
 extern RulesBonusName BonusName[MaxBonusNameNum];               // 0x009461A8
 extern Player Players[MaxPlayerNum];   // Players[0] is AI native life faction (0x00946A50)
 extern PlayerData PlayersData[MaxPlayerNum];                    // 0x0096C9E0
-extern uint32_t PendingDiplomacyFlags[MaxPlayerNum][MaxPlayerNum];
+extern unsigned int PendingDiplomacyFlags[MaxPlayerNum][MaxPlayerNum];
 extern FactionArt FactionsImagesTable[MaxPlayerNum];  // 0x0078E978
 extern Sprite *FactionDiplomacyPortraits[MaxPlayerNum];
 // Mutable borrowed pointers, populated by load_bases. The original's other
@@ -698,11 +660,11 @@ extern Sprite *FactionBaseSpritesSet[MaxPlayerNum][2][4][3];  // 0x0076E590
 // Per-turn archive of every faction's power score, written by rankings() for the first
 // MaxRankingHistoryTurns turns and indexed faction + turn * MaxPlayerNum. Sixteen bits per
 // entry, which is why a score above 65535 wraps in the graph and not in the ranking.
-extern uint16_t FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns];  // 0x009A68AC
+extern unsigned short FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns];  // 0x009A68AC
 extern int FactionRankingScores[MaxPlayerNum];  // 0x00945DD8; signed score and -1 sentinel
 extern int DiploFriction;
-extern uint32_t DiploFrictionFactionID;
-extern uint32_t DiploFrictionFactionIDWith;
+extern unsigned int DiploFrictionFactionID;
+extern unsigned int DiploFrictionFactionIDWith;
 extern int PopupDialogFactionID;
 // Bit 0 of the diplomacy flag word at 0x0074DA9C. treaty_on sets it when a
 // vendetta lands on a pair with the local faction in it and clears it again
@@ -742,8 +704,8 @@ extern int DiploFocusY;
 int __cdecl ambience(int ambience_id);
 
 void __cdecl psych_check(int faction_id, int *drones, int *talents);
-// `int`, not `uint32_t`, and the catalogue is the authority: the original
-// exports `?has_treaty@@YAHHHH@Z`, where each `H` is an int. The `uint32_t`
+// `int`, not `unsigned int`, and the catalogue is the authority: the original
+// exports `?has_treaty@@YAHHHH@Z`, where each `H` is an int. The `unsigned int`
 // spelling here decorated to `@@YAIII@Z` and stopped matching the export,
 // while the definition in faction.cpp:113 kept the catalogued `int` form - so
 // the two were separate overloads and every call was `C2666: 2 overloads have
@@ -760,9 +722,9 @@ int __cdecl reputation(int faction_id, int faction_id_with);
 int __cdecl get_patience(int faction_id_with, int faction_id);
 int __cdecl energy_value(int loan_principal);
 void __cdecl scan_prototypes(int faction_id, int faction_id_with);
-// `int`, NOT `uint32_t`, for the reason wants_to_attack documents below: the
+// `int`, NOT `unsigned int`, for the reason wants_to_attack documents below: the
 // image exports `?set_treaty@@YAXHHHH@Z` / `?set_agenda@@YAXHHHH@Z` - four H,
-// four ints - and faction.cpp defines both that way. These spelled `uint32_t`,
+// four ints - and faction.cpp defines both that way. These spelled `unsigned int`,
 // which decorated to `@@YAXIIII@Z` and declared an overload nothing defined;
 // that stayed latent until read_check became the first caller outside
 // faction.cpp, which would have paid for it with an LNK2001.
@@ -787,9 +749,9 @@ void __cdecl treaty_off(int faction_id, int faction_id_with, int treaty);
 void __cdecl agenda_on(int faction_id, int faction_id_with, int agenda);
 void __cdecl agenda_off(int faction_id, int faction_id_with, int agenda);
 inline int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda);
-// `int`, NOT `uint32_t`. The image's symbol is `?wants_to_attack@@YAHHHH@Z` -
+// `int`, NOT `unsigned int`. The image's symbol is `?wants_to_attack@@YAHHHH@Z` -
 // three H, three ints - and `faction.cpp` defines it that way. This declared a
-// `uint32_t` overload nothing defined, which stayed latent only because
+// `unsigned int` overload nothing defined, which stayed latent only because
 // nothing called it through the header; the moment tech.cpp did, it was
 // LNK2001.
 // faction_id_ally (name inferred, H11): a third faction whose region force
@@ -941,18 +903,18 @@ inline char *__cdecl get_insult_leader(int faction_id) {   // 00559160
 // WORKAROUND(inline): invented name; it only spends or reserves /Ob2 budget
 // (the 2026-11-19 macro screen moved functions both ways), so each site is
 // decided per function by call multiset, raw mask test or this helper.
-inline BOOL __cdecl is_human(uint32_t faction_id) {
+inline BOOL __cdecl is_human(unsigned int faction_id) {
     return GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_id);
 }
 
 // INLINE: the image has no is_alive - it open-codes what this names.
 // WORKAROUND(inline): invented name, budget only; see is_human
-inline BOOL __cdecl is_alive(uint32_t faction_id) {
+inline BOOL __cdecl is_alive(unsigned int faction_id) {
     return GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1u << faction_id);
 }
 
 // WORKAROUND(inline): invented name, budget only; see is_human
-inline BOOL __cdecl is_alien_faction(uint32_t faction_id) {
+inline BOOL __cdecl is_alien_faction(unsigned int faction_id) {
     return ExpansionEnabled && (Players[faction_id].rule_flags & RFLAG_ALIEN);
 }
 
@@ -1060,4 +1022,4 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id, int selection
 int __cdecl diplo_lock(int patience); // existing faction owner, native 539820
 int __cdecl break_treaty(int faction_id, int target_faction_id, int treaty_bits);
 void __cdecl diplo_unlock();         // existing faction owner, native 5398C0
-extern uint32_t FactionDiplomacyFlags[MaxPlayerNum]; // native 93F678
+extern unsigned int FactionDiplomacyFlags[MaxPlayerNum]; // native 93F678

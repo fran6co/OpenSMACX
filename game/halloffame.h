@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdint>
 #include <cstddef>
 
 // The original save/load block at 0x009A3840 has 35 records with a 0x8C
@@ -8,9 +7,9 @@
 // from Player; the final 0x22 bytes still need interpretation. The first byte
 // is set when an entry is added and cleared after failed file I/O.
 struct HallOfFameRecord {
-  uint8_t present;
-  uint8_t award_flags;
-  uint8_t unknown_02[2];
+  unsigned char present;
+  unsigned char award_flags;
+  unsigned char unknown_02[2];
   int year;
   int leader_one;
   int leader_two;
@@ -26,14 +25,14 @@ struct HallOfFameRecord {
   int technologies;
   // Provisional name: try_to_add_me 0x0044A660 stores diff_level; on_redraw
   // prints Difficulty[it] under label 1064
-  uint8_t difficulty;
+  unsigned char difficulty;
   // Provisional name: try_to_add_me 0x0044A660: 0 none, 1 rare, 2 abundant
   // (MapNativeLifeForms); on_redraw prints label 578 for 2
-  uint8_t native_life;
+  unsigned char native_life;
   char leader_title[24];
   char leader_name[24];
   char faction_noun[24];
-  uint8_t unknown_6A[2];
+  unsigned char unknown_6A[2];
   int unknown_6C[8];  // eight dwords FameWin copies one by one
 };
 

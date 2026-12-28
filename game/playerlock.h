@@ -39,10 +39,8 @@ class PlayerLock {
   int active();
 
  typedef SquareLock Entry;
-  uint8_t active_;
-  uint8_t pad_1_[3];
+  unsigned char active_;
+  unsigned char pad_1_[3];
   Entry entries_[2];
 };
 
-
-static_assert(sizeof(PlayerLock) == 0x1C, "PlayerLock stride must match NetDaemon's 0x14A0 table");

@@ -79,13 +79,13 @@ class SocialWin : public GraphicWin, public SubInterface {
 
  public:
   // 0x004B1CE0 ?on_group_clicked@SocialWin@@QAEXHH@Z.
-  void on_group_clicked(int a1, int a2) override;
+  void on_group_clicked(int a1, int a2);
 
  public:
   // 0x004B1D70 ?on_button_passover@SocialWin@@QAEXHH@Z. Tracks the hovered
   // button per region: category rows highlight through draw_mouseover, the
   // effect column through draw_overview.
-  void on_button_passover(int a1, int a2) override;
+  void on_button_passover(int a1, int a2);
 
  public:
   // 0x004B1080 ?draw_mouseover@SocialWin@@QAEXXZ.
@@ -113,7 +113,7 @@ class SocialWin : public GraphicWin, public SubInterface {
 
  public:
   // 0x004B17A0 ?on_button_text_draw@SocialWin@@QAEHPAUGraphicWin@@PADH@Z.
-  int on_button_text_draw(GraphicWin *window, char *text, int a4) override;
+  int on_button_text_draw(GraphicWin *window, char *text, int a4);
 
   // 0x004B19A0 ?on_redraw@SocialWin@@QAEXXZ.
   virtual void on_redraw();
@@ -142,8 +142,8 @@ class SocialWin : public GraphicWin, public SubInterface {
   int on_key_click(int flags, int key);
   void on_button_clicked(int button_id);
   void show(int visible);
-  void on_left_click(int x, int y) override;
-  void on_right_click(int x, int y) override;
+  void on_left_click(int x, int y);
+  void on_right_click(int x, int y);
   void on_mouse_leave(int x, int y);
   void close();
   SocialWin();
@@ -162,14 +162,14 @@ class SocialWin : public GraphicWin, public SubInterface {
   void on_iface_selected(int code, int mode);
   void on_iface_left_double_click(int xCoord, int yCoord);
   void on_iface_right_double_click(int xCoord, int yCoord);
-  void on_iface_scrolled(int, int) override;
-  void on_iface_scrolling(int, int) override;
-  void on_iface_left_up(int, int) override;
-  int on_iface_button_pressed(int) override;
-  int on_iface_dialog_back_draw(GraphicWin *) override;
+  void on_iface_scrolled(int, int);
+  void on_iface_scrolling(int, int);
+  void on_iface_left_up(int, int);
+  int on_iface_button_pressed(int);
+  int on_iface_dialog_back_draw(GraphicWin *);
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
-                                    RECT *) override;
-  void on_iface_button_clicked(int button_id) override;
+                                    RECT *);
+  void on_iface_button_clicked(int button_id);
   void on_iface_button_toggled(int button_id, int toggled);
   void on_iface_group_clicked(int group, int x_coord, int y_coord);
 
@@ -181,7 +181,7 @@ class SocialWin : public GraphicWin, public SubInterface {
   // The SubInterface that used to sit here as a member is now the SECOND
   // BASE, above. MSVC lays non-virtual bases in declaration order, so it is
   // at sizeof(GraphicWin) == 0xA14 either way and no offset moves.
-  uint32_t field_A1C_;  // 0xA1C
+  unsigned int field_A1C_;  // 0xA1C
   Spot spot_;  // 0xA20
   // RECOVERY_MEMBER: v1 SocialWin hover_selection_ 0xA2C 0x004B1FCD
   // Signed mouse state: -2 faction power, -1 no selection, 0..15 model cells.
@@ -189,207 +189,207 @@ class SocialWin : public GraphicWin, public SubInterface {
   // RECOVERY_MEMBER: v1 SocialWin effect_hover_button_id_ 0xA30 0x004B041E
   // Retains the raw button id; the original passover bound is inclusive 0x1B.
   int effect_hover_button_id_;  // 0xA30
-  uint32_t field_A34_;  // 0xA34
-  uint32_t field_A38_;  // 0xA38
-  uint32_t field_A3C_;  // 0xA3C
-  uint32_t field_A40_;  // 0xA40
-  uint32_t field_A44_;  // 0xA44
-  uint32_t field_A48_;  // 0xA48
-  uint32_t field_A4C_;  // 0xA4C
-  uint32_t field_A50_;  // 0xA50
-  uint32_t field_A54_;  // 0xA54
-  uint32_t field_A58_;  // 0xA58
-  uint32_t field_A5C_;  // 0xA5C
-  uint32_t field_A60_;  // 0xA60
-  uint32_t field_A64_;  // 0xA64
-  uint32_t field_A68_;  // 0xA68
-  uint32_t field_A6C_;  // 0xA6C
-  uint32_t field_A70_;  // 0xA70
-  uint32_t field_A74_;  // 0xA74
-  uint32_t field_A78_;  // 0xA78
-  uint32_t field_A7C_;  // 0xA7C
-  uint32_t field_A80_;  // 0xA80
-  uint32_t field_A84_;  // 0xA84
-  uint32_t field_A88_;  // 0xA88
-  uint32_t field_A8C_;  // 0xA8C
-  uint32_t field_A90_;  // 0xA90
-  uint32_t field_A94_;  // 0xA94
-  uint32_t field_A98_;  // 0xA98
-  uint32_t field_A9C_;  // 0xA9C
-  uint32_t field_AA0_;  // 0xAA0
-  uint32_t field_AA4_;  // 0xAA4
-  uint32_t field_AA8_;  // 0xAA8
-  uint32_t field_AAC_;  // 0xAAC
-  uint32_t field_AB0_;  // 0xAB0
-  uint32_t field_AB4_;  // 0xAB4
-  uint32_t field_AB8_;  // 0xAB8
-  uint32_t field_ABC_;  // 0xABC
-  uint32_t field_AC0_;  // 0xAC0
-  uint32_t field_AC4_;  // 0xAC4
-  uint32_t field_AC8_;  // 0xAC8
-  uint32_t field_ACC_;  // 0xACC
-  uint32_t field_AD0_;  // 0xAD0
-  uint32_t field_AD4_;  // 0xAD4
-  uint32_t field_AD8_;  // 0xAD8
-  uint32_t field_ADC_;  // 0xADC
-  uint32_t field_AE0_;  // 0xAE0
-  uint32_t field_AE4_;  // 0xAE4
-  uint32_t field_AE8_;  // 0xAE8
-  uint32_t field_AEC_;  // 0xAEC
-  uint32_t field_AF0_;  // 0xAF0
-  uint32_t field_AF4_;  // 0xAF4
-  uint32_t field_AF8_;  // 0xAF8
-  uint32_t field_AFC_;  // 0xAFC
-  uint32_t field_B00_;  // 0xB00
-  uint32_t field_B04_;  // 0xB04
-  uint32_t field_B08_;  // 0xB08
-  uint32_t field_B0C_;  // 0xB0C
-  uint32_t field_B10_;  // 0xB10
-  uint32_t field_B14_;  // 0xB14
-  uint32_t field_B18_;  // 0xB18
-  uint32_t field_B1C_;  // 0xB1C
-  uint32_t field_B20_;  // 0xB20
-  uint32_t field_B24_;  // 0xB24
-  uint32_t field_B28_;  // 0xB28
-  uint32_t field_B2C_;  // 0xB2C
-  uint32_t field_B30_;  // 0xB30
-  uint32_t field_B34_;  // 0xB34
-  uint32_t field_B38_;  // 0xB38
-  uint32_t field_B3C_;  // 0xB3C
-  uint32_t field_B40_;  // 0xB40
-  uint32_t field_B44_;  // 0xB44
-  uint32_t field_B48_;  // 0xB48
-  uint32_t field_B4C_;  // 0xB4C
-  uint32_t field_B50_;  // 0xB50
-  uint32_t field_B54_;  // 0xB54
-  uint32_t field_B58_;  // 0xB58
-  uint32_t field_B5C_;  // 0xB5C
-  uint32_t field_B60_;  // 0xB60
-  uint32_t field_B64_;  // 0xB64
-  uint32_t field_B68_;  // 0xB68
-  uint32_t field_B6C_;  // 0xB6C
-  uint32_t field_B70_;  // 0xB70
-  uint32_t field_B74_;  // 0xB74
-  uint32_t field_B78_;  // 0xB78
-  uint32_t field_B7C_;  // 0xB7C
-  uint32_t field_B80_;  // 0xB80
-  uint32_t field_B84_;  // 0xB84
-  uint32_t field_B88_;  // 0xB88
-  uint32_t field_B8C_;  // 0xB8C
-  uint32_t field_B90_;  // 0xB90
-  uint32_t field_B94_;  // 0xB94
-  uint32_t field_B98_;  // 0xB98
-  uint32_t field_B9C_;  // 0xB9C
-  uint32_t field_BA0_;  // 0xBA0
-  uint32_t field_BA4_;  // 0xBA4
-  uint32_t field_BA8_;  // 0xBA8
-  uint32_t field_BAC_;  // 0xBAC
-  uint32_t field_BB0_;  // 0xBB0
-  uint32_t field_BB4_;  // 0xBB4
-  uint32_t field_BB8_;  // 0xBB8
-  uint32_t field_BBC_;  // 0xBBC
-  uint32_t field_BC0_;  // 0xBC0
-  uint32_t field_BC4_;  // 0xBC4
-  uint32_t field_BC8_;  // 0xBC8
-  uint32_t field_BCC_;  // 0xBCC
-  uint32_t field_BD0_;  // 0xBD0
-  uint32_t field_BD4_;  // 0xBD4
-  uint32_t field_BD8_;  // 0xBD8
-  uint32_t field_BDC_;  // 0xBDC
-  uint32_t field_BE0_;  // 0xBE0
-  uint32_t field_BE4_;  // 0xBE4
-  uint32_t field_BE8_;  // 0xBE8
-  uint32_t field_BEC_;  // 0xBEC
-  uint32_t field_BF0_;  // 0xBF0
-  uint32_t field_BF4_;  // 0xBF4
-  uint32_t field_BF8_;  // 0xBF8
-  uint32_t field_BFC_;  // 0xBFC
-  uint32_t field_C00_;  // 0xC00
-  uint32_t field_C04_;  // 0xC04
-  uint32_t field_C08_;  // 0xC08
-  uint32_t field_C0C_;  // 0xC0C
-  uint32_t field_C10_;  // 0xC10
-  uint32_t field_C14_;  // 0xC14
-  uint32_t field_C18_;  // 0xC18
-  uint32_t field_C1C_;  // 0xC1C
-  uint32_t field_C20_;  // 0xC20
-  uint32_t field_C24_;  // 0xC24
-  uint32_t field_C28_;  // 0xC28
-  uint32_t field_C2C_;  // 0xC2C
-  uint32_t field_C30_;  // 0xC30
-  uint32_t field_C34_;  // 0xC34
-  uint32_t field_C38_;  // 0xC38
-  uint32_t field_C3C_;  // 0xC3C
-  uint32_t field_C40_;  // 0xC40
-  uint32_t field_C44_;  // 0xC44
-  uint32_t field_C48_;  // 0xC48
-  uint32_t field_C4C_;  // 0xC4C
-  uint32_t field_C50_;  // 0xC50
-  uint32_t field_C54_;  // 0xC54
-  uint32_t field_C58_;  // 0xC58
-  uint32_t field_C5C_;  // 0xC5C
-  uint32_t field_C60_;  // 0xC60
-  uint32_t field_C64_;  // 0xC64
-  uint32_t field_C68_;  // 0xC68
-  uint32_t field_C6C_;  // 0xC6C
-  uint32_t field_C70_;  // 0xC70
-  uint32_t field_C74_;  // 0xC74
-  uint32_t field_C78_;  // 0xC78
-  uint32_t field_C7C_;  // 0xC7C
-  uint32_t field_C80_;  // 0xC80
-  uint32_t field_C84_;  // 0xC84
-  uint32_t field_C88_;  // 0xC88
-  uint32_t field_C8C_;  // 0xC8C
-  uint32_t field_C90_;  // 0xC90
-  uint32_t field_C94_;  // 0xC94
-  uint32_t field_C98_;  // 0xC98
-  uint32_t field_C9C_;  // 0xC9C
-  uint32_t field_CA0_;  // 0xCA0
-  uint32_t field_CA4_;  // 0xCA4
-  uint32_t field_CA8_;  // 0xCA8
-  uint32_t field_CAC_;  // 0xCAC
-  uint32_t field_CB0_;  // 0xCB0
-  uint32_t field_CB4_;  // 0xCB4
-  uint32_t field_CB8_;  // 0xCB8
-  uint32_t field_CBC_;  // 0xCBC
-  uint32_t field_CC0_;  // 0xCC0
-  uint32_t field_CC4_;  // 0xCC4
-  uint32_t field_CC8_;  // 0xCC8
-  uint32_t field_CCC_;  // 0xCCC
-  uint32_t field_CD0_;  // 0xCD0
-  uint32_t field_CD4_;  // 0xCD4
-  uint32_t field_CD8_;  // 0xCD8
-  uint32_t field_CDC_;  // 0xCDC
-  uint32_t field_CE0_;  // 0xCE0
-  uint32_t field_CE4_;  // 0xCE4
-  uint32_t field_CE8_;  // 0xCE8
-  uint32_t field_CEC_;  // 0xCEC
-  uint32_t field_CF0_;  // 0xCF0
+  unsigned int field_A34_;  // 0xA34
+  unsigned int field_A38_;  // 0xA38
+  unsigned int field_A3C_;  // 0xA3C
+  unsigned int field_A40_;  // 0xA40
+  unsigned int field_A44_;  // 0xA44
+  unsigned int field_A48_;  // 0xA48
+  unsigned int field_A4C_;  // 0xA4C
+  unsigned int field_A50_;  // 0xA50
+  unsigned int field_A54_;  // 0xA54
+  unsigned int field_A58_;  // 0xA58
+  unsigned int field_A5C_;  // 0xA5C
+  unsigned int field_A60_;  // 0xA60
+  unsigned int field_A64_;  // 0xA64
+  unsigned int field_A68_;  // 0xA68
+  unsigned int field_A6C_;  // 0xA6C
+  unsigned int field_A70_;  // 0xA70
+  unsigned int field_A74_;  // 0xA74
+  unsigned int field_A78_;  // 0xA78
+  unsigned int field_A7C_;  // 0xA7C
+  unsigned int field_A80_;  // 0xA80
+  unsigned int field_A84_;  // 0xA84
+  unsigned int field_A88_;  // 0xA88
+  unsigned int field_A8C_;  // 0xA8C
+  unsigned int field_A90_;  // 0xA90
+  unsigned int field_A94_;  // 0xA94
+  unsigned int field_A98_;  // 0xA98
+  unsigned int field_A9C_;  // 0xA9C
+  unsigned int field_AA0_;  // 0xAA0
+  unsigned int field_AA4_;  // 0xAA4
+  unsigned int field_AA8_;  // 0xAA8
+  unsigned int field_AAC_;  // 0xAAC
+  unsigned int field_AB0_;  // 0xAB0
+  unsigned int field_AB4_;  // 0xAB4
+  unsigned int field_AB8_;  // 0xAB8
+  unsigned int field_ABC_;  // 0xABC
+  unsigned int field_AC0_;  // 0xAC0
+  unsigned int field_AC4_;  // 0xAC4
+  unsigned int field_AC8_;  // 0xAC8
+  unsigned int field_ACC_;  // 0xACC
+  unsigned int field_AD0_;  // 0xAD0
+  unsigned int field_AD4_;  // 0xAD4
+  unsigned int field_AD8_;  // 0xAD8
+  unsigned int field_ADC_;  // 0xADC
+  unsigned int field_AE0_;  // 0xAE0
+  unsigned int field_AE4_;  // 0xAE4
+  unsigned int field_AE8_;  // 0xAE8
+  unsigned int field_AEC_;  // 0xAEC
+  unsigned int field_AF0_;  // 0xAF0
+  unsigned int field_AF4_;  // 0xAF4
+  unsigned int field_AF8_;  // 0xAF8
+  unsigned int field_AFC_;  // 0xAFC
+  unsigned int field_B00_;  // 0xB00
+  unsigned int field_B04_;  // 0xB04
+  unsigned int field_B08_;  // 0xB08
+  unsigned int field_B0C_;  // 0xB0C
+  unsigned int field_B10_;  // 0xB10
+  unsigned int field_B14_;  // 0xB14
+  unsigned int field_B18_;  // 0xB18
+  unsigned int field_B1C_;  // 0xB1C
+  unsigned int field_B20_;  // 0xB20
+  unsigned int field_B24_;  // 0xB24
+  unsigned int field_B28_;  // 0xB28
+  unsigned int field_B2C_;  // 0xB2C
+  unsigned int field_B30_;  // 0xB30
+  unsigned int field_B34_;  // 0xB34
+  unsigned int field_B38_;  // 0xB38
+  unsigned int field_B3C_;  // 0xB3C
+  unsigned int field_B40_;  // 0xB40
+  unsigned int field_B44_;  // 0xB44
+  unsigned int field_B48_;  // 0xB48
+  unsigned int field_B4C_;  // 0xB4C
+  unsigned int field_B50_;  // 0xB50
+  unsigned int field_B54_;  // 0xB54
+  unsigned int field_B58_;  // 0xB58
+  unsigned int field_B5C_;  // 0xB5C
+  unsigned int field_B60_;  // 0xB60
+  unsigned int field_B64_;  // 0xB64
+  unsigned int field_B68_;  // 0xB68
+  unsigned int field_B6C_;  // 0xB6C
+  unsigned int field_B70_;  // 0xB70
+  unsigned int field_B74_;  // 0xB74
+  unsigned int field_B78_;  // 0xB78
+  unsigned int field_B7C_;  // 0xB7C
+  unsigned int field_B80_;  // 0xB80
+  unsigned int field_B84_;  // 0xB84
+  unsigned int field_B88_;  // 0xB88
+  unsigned int field_B8C_;  // 0xB8C
+  unsigned int field_B90_;  // 0xB90
+  unsigned int field_B94_;  // 0xB94
+  unsigned int field_B98_;  // 0xB98
+  unsigned int field_B9C_;  // 0xB9C
+  unsigned int field_BA0_;  // 0xBA0
+  unsigned int field_BA4_;  // 0xBA4
+  unsigned int field_BA8_;  // 0xBA8
+  unsigned int field_BAC_;  // 0xBAC
+  unsigned int field_BB0_;  // 0xBB0
+  unsigned int field_BB4_;  // 0xBB4
+  unsigned int field_BB8_;  // 0xBB8
+  unsigned int field_BBC_;  // 0xBBC
+  unsigned int field_BC0_;  // 0xBC0
+  unsigned int field_BC4_;  // 0xBC4
+  unsigned int field_BC8_;  // 0xBC8
+  unsigned int field_BCC_;  // 0xBCC
+  unsigned int field_BD0_;  // 0xBD0
+  unsigned int field_BD4_;  // 0xBD4
+  unsigned int field_BD8_;  // 0xBD8
+  unsigned int field_BDC_;  // 0xBDC
+  unsigned int field_BE0_;  // 0xBE0
+  unsigned int field_BE4_;  // 0xBE4
+  unsigned int field_BE8_;  // 0xBE8
+  unsigned int field_BEC_;  // 0xBEC
+  unsigned int field_BF0_;  // 0xBF0
+  unsigned int field_BF4_;  // 0xBF4
+  unsigned int field_BF8_;  // 0xBF8
+  unsigned int field_BFC_;  // 0xBFC
+  unsigned int field_C00_;  // 0xC00
+  unsigned int field_C04_;  // 0xC04
+  unsigned int field_C08_;  // 0xC08
+  unsigned int field_C0C_;  // 0xC0C
+  unsigned int field_C10_;  // 0xC10
+  unsigned int field_C14_;  // 0xC14
+  unsigned int field_C18_;  // 0xC18
+  unsigned int field_C1C_;  // 0xC1C
+  unsigned int field_C20_;  // 0xC20
+  unsigned int field_C24_;  // 0xC24
+  unsigned int field_C28_;  // 0xC28
+  unsigned int field_C2C_;  // 0xC2C
+  unsigned int field_C30_;  // 0xC30
+  unsigned int field_C34_;  // 0xC34
+  unsigned int field_C38_;  // 0xC38
+  unsigned int field_C3C_;  // 0xC3C
+  unsigned int field_C40_;  // 0xC40
+  unsigned int field_C44_;  // 0xC44
+  unsigned int field_C48_;  // 0xC48
+  unsigned int field_C4C_;  // 0xC4C
+  unsigned int field_C50_;  // 0xC50
+  unsigned int field_C54_;  // 0xC54
+  unsigned int field_C58_;  // 0xC58
+  unsigned int field_C5C_;  // 0xC5C
+  unsigned int field_C60_;  // 0xC60
+  unsigned int field_C64_;  // 0xC64
+  unsigned int field_C68_;  // 0xC68
+  unsigned int field_C6C_;  // 0xC6C
+  unsigned int field_C70_;  // 0xC70
+  unsigned int field_C74_;  // 0xC74
+  unsigned int field_C78_;  // 0xC78
+  unsigned int field_C7C_;  // 0xC7C
+  unsigned int field_C80_;  // 0xC80
+  unsigned int field_C84_;  // 0xC84
+  unsigned int field_C88_;  // 0xC88
+  unsigned int field_C8C_;  // 0xC8C
+  unsigned int field_C90_;  // 0xC90
+  unsigned int field_C94_;  // 0xC94
+  unsigned int field_C98_;  // 0xC98
+  unsigned int field_C9C_;  // 0xC9C
+  unsigned int field_CA0_;  // 0xCA0
+  unsigned int field_CA4_;  // 0xCA4
+  unsigned int field_CA8_;  // 0xCA8
+  unsigned int field_CAC_;  // 0xCAC
+  unsigned int field_CB0_;  // 0xCB0
+  unsigned int field_CB4_;  // 0xCB4
+  unsigned int field_CB8_;  // 0xCB8
+  unsigned int field_CBC_;  // 0xCBC
+  unsigned int field_CC0_;  // 0xCC0
+  unsigned int field_CC4_;  // 0xCC4
+  unsigned int field_CC8_;  // 0xCC8
+  unsigned int field_CCC_;  // 0xCCC
+  unsigned int field_CD0_;  // 0xCD0
+  unsigned int field_CD4_;  // 0xCD4
+  unsigned int field_CD8_;  // 0xCD8
+  unsigned int field_CDC_;  // 0xCDC
+  unsigned int field_CE0_;  // 0xCE0
+  unsigned int field_CE4_;  // 0xCE4
+  unsigned int field_CE8_;  // 0xCE8
+  unsigned int field_CEC_;  // 0xCEC
+  unsigned int field_CF0_;  // 0xCF0
   int factionID_;  // 0xCF4
   SocialCategory socCategory_;  // 0xCF8
   SocialEffect socEffect_;  // 0xD08
   SocialEffect socEffectOrig_;  // 0xD34
-  uint32_t netIncome_;  // 0xD60
-  uint32_t breakthroughTurns_;  // 0xD64
-  uint32_t field_D68_;  // 0xD68; interpretation unestablished
+  unsigned int netIncome_;  // 0xD60
+  unsigned int breakthroughTurns_;  // 0xD64
+  unsigned int field_D68_;  // 0xD68; interpretation unestablished
   // Constructor 0x004AE9E0 and destructor 0x004B3C80 use three CheckButtons
   // at 0xD6C, stride 0xA2C. The run ends at 0x2BF0; 0x2BEC is inside it,
   // not an independent scalar. This does not establish the full class extent.
   // RECOVERY_MEMBER: v4 SocialWin energyLockButtons_ CheckButton[3] 0xD6C 0x1E84 0x004B3C80
   CheckButton energyLockButtons_[3];  // 0xD6C, extent 0x1E84
-  uint32_t field_2BF0_;  // 0x2BF0
-  uint32_t field_2BF4_;  // 0x2BF4
-  uint32_t field_2BF8_;  // 0x2BF8
-  uint32_t field_2BFC_;  // 0x2BFC
-  uint32_t field_2C00_;  // 0x2C00
-  uint32_t field_2C04_;  // 0x2C04
-  uint32_t field_2C08_;  // 0x2C08
-  uint32_t field_2C0C_;  // 0x2C0C
-  uint32_t field_2C10_;  // 0x2C10
-  uint32_t field_2C14_;  // 0x2C14
-  uint32_t field_2C18_;  // 0x2C18
-  uint32_t field_2C1C_;  // 0x2C1C
-  uint32_t field_2C20_;  // 0x2C20
+  unsigned int field_2BF0_;  // 0x2BF0
+  unsigned int field_2BF4_;  // 0x2BF4
+  unsigned int field_2BF8_;  // 0x2BF8
+  unsigned int field_2BFC_;  // 0x2BFC
+  unsigned int field_2C00_;  // 0x2C00
+  unsigned int field_2C04_;  // 0x2C04
+  unsigned int field_2C08_;  // 0x2C08
+  unsigned int field_2C0C_;  // 0x2C0C
+  unsigned int field_2C10_;  // 0x2C10
+  unsigned int field_2C14_;  // 0x2C14
+  unsigned int field_2C18_;  // 0x2C18
+  unsigned int field_2C1C_;  // 0x2C1C
+  unsigned int field_2C20_;  // 0x2C20
   // RECOVERY_MEMBER: v1 SocialWin effectMaximize_ 0x2C24 0x004AF11E
   int effectMaximize_;  // 0x2C24
 
@@ -399,17 +399,17 @@ class SocialWin : public GraphicWin, public SubInterface {
 
   // Provisional name: reset 0x004AECE0 sets it while it re-selects the
   // category buttons; on_group_clicked 0x004B1CE0 skips its redraw while set
-  uint32_t resetting_;  // 0x2C28
-  uint32_t field_2C2C_;  // 0x2C2C
-  uint32_t field_2C30_;  // 0x2C30
-  uint32_t field_2C34_;  // 0x2C34
+  unsigned int resetting_;  // 0x2C28
+  unsigned int field_2C2C_;  // 0x2C2C
+  unsigned int field_2C30_;  // 0x2C30
+  unsigned int field_2C34_;  // 0x2C34
   // Saved allocation words: economy[0]+2C38, psych[1]+2C3C, labs[2]+2C40.
   // Pinned reset4AEE12..4AEE26 copies this complete three-DWORD run into
   // pendingAlloc_. The descriptive name is not an original-name claim.
   // Historical scalar projections economyAllocOrig_, psychAllocOrig_, and
   // labsAllocOrig_ correspond to indices 0, 1, and 2 respectively.
   // RECOVERY_MEMBER: v1 SocialWin savedAlloc_ 0x2C38 0x004AEE1D
-  uint32_t savedAlloc_[3];  // 0x2C38..0x2C43
+  unsigned int savedAlloc_[3];  // 0x2C38..0x2C43
   // Current control allocation words: economy[0]+2C44, psych[1]+2C48,
   // labs[2]+2C4C. Pinned on_iface_button_clicked4B24C7 indexes this
   // three-DWORD group;4B2535..4B2549 copies all3 pendingAlloc_ words here.
@@ -419,7 +419,7 @@ class SocialWin : public GraphicWin, public SubInterface {
   int currentAlloc_[3];  // 0x2C44..0x2C4F
   // Indexed economy/psych/labs run in allocate_energy, original +0x2C50.
   int pendingAlloc_[3];  // 0x2C50..0x2C5B
-  uint32_t field_2C5C_;  // 0x2C5C
+  unsigned int field_2C5C_;  // 0x2C5C
   Sprite socEngModifierNums_[0xA];   // 0x2C60, 0x2C * 0xA == 0x1B8
   Sprite effectIcons_[0x5A];         // 0x2E18, 0x2C * 0x5A == 0xF78
   Sprite energyAllocLock_[2];        // 0x3D90, 0x2C * 2 == 0x58
@@ -464,9 +464,6 @@ class SocialWin : public GraphicWin, public SubInterface {
   RECT tutRect13_;  // 0x1F2D0
   RECT tutRect14_;  // 0x1F2E0
 };
-
-static_assert(sizeof(SocialWin) == 0x1F2F0,
-              "SocialWin layout must match the original executable");
 
 // Shared faction energy accounting consumed by SocialWin and both report UIs.
 void __cdecl energy_compute(int faction_id, int recompute_bases);

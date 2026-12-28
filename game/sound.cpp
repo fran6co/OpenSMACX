@@ -494,11 +494,11 @@ Sound::~Sound() {
     // independent recovery before the whole sound lifetime is accepted.
     if (fname_) {
         operator delete(fname_);
-        fname_ = nullptr;
+        fname_ = NULL;
     }
     if (device_) {
         soundx_delete_sound(device_);
-        device_ = nullptr;
+        device_ = NULL;
     }
     detach();
 }
@@ -690,15 +690,15 @@ int Sound::attach() {
     if (!SoundChainTail) {
         SoundChainHead = this;
         SoundChainTail = this;
-        chain_next_ = nullptr;
-        chain_prev_ = nullptr;
+        chain_next_ = NULL;
+        chain_prev_ = NULL;
         flags_40_ |= 2;
         return 0;
     }
     chain_prev_ = SoundChainTail;
     SoundChainTail = this;
     chain_prev_->chain_next_ = this;
-    chain_next_ = nullptr;
+    chain_next_ = NULL;
     flags_40_ |= 2;
     return 0;
 }
@@ -736,9 +736,9 @@ int Sound::detach() {
     } else {
         SoundChainTail = chain_prev_;
     }
-    chain_next_ = nullptr;
+    chain_next_ = NULL;
     flags_40_ &= ~2u;
-    chain_prev_ = nullptr;
+    chain_prev_ = NULL;
     return 0;
 }
 
@@ -800,7 +800,7 @@ int Sound::unload() {
         result = device->unload();
     }
     detach();
-    device_ = nullptr;
+    device_ = NULL;
     flags_40_ &= ~1u;
     return result;
 }
@@ -1370,7 +1370,7 @@ Wave::~Wave() {
     if (block) {
         operator delete(block);
     }
-    fname_ = nullptr;
+    fname_ = NULL;
     if (flags_40_ & 2) {
         // Unlink from the wave chain. The second neighbour is re-read after
         // the first write because a neighbour pointer may alias this very
@@ -1387,8 +1387,8 @@ Wave::~Wave() {
         } else {
             SoundChainTail = chain_prev_;
         }
-        chain_next_ = nullptr;
-        chain_prev_ = nullptr;
+        chain_next_ = NULL;
+        chain_prev_ = NULL;
         flags_40_ &= ~2u;
     }
 }
@@ -1457,7 +1457,7 @@ int Wave::play() {
 
     int result = 0;
     if (group_slot_ < 0x10) {
-        if (static_cast<uint8_t>(
+        if (static_cast<unsigned char>(
                 WaveOutput.is_group_disabled(group_slot_))) {
             return 0x14;
         }
@@ -1478,7 +1478,7 @@ int Wave::play() {
     if (flags_54_ & 0x10) {
         start_time_ = timeGetTime();
         detach();
-        device_ = nullptr;
+        device_ = NULL;
     }
     return result;
 }
@@ -1527,7 +1527,7 @@ Return Value: n/a
 Status: Complete
 */
 void Wave::init(char *group_id, unsigned long flags) {
-    const uint32_t streaming = flags & 4;
+    const unsigned int streaming = flags & 4;
     if ((flags & 4) && (flags & 0x10)) {
         return;
     }
@@ -1652,7 +1652,7 @@ Purpose: Report whether the wave is still sounding. A wrapped device answers
 //   branch-polarity lever is real elsewhere in this tree; it does not apply
 //   here.
 // TRIED 2026-09-03: nesting the whole clock path inside
-//   `if (device_ == nullptr)` with the dispatch as the fall-through return -
+//   `if (device_ == NULL)` with the dispatch as the fall-through return -
 //   the shape the image's `jne 0x4c6b48` to an end-of-body dispatch suggests -
 //   compiles 26 instructions against the image's 30 and still 4/30, with and
 //   without the `(flags_54_ >> 4) & 1` spelling for the clocked test. The
@@ -1669,7 +1669,7 @@ int Wave::is_playing() {
         // `cmp ecx, eax` / `jbe`: the length is compared unsigned, so a negative
         // stored length reads as a very long one rather than as already finished.
         if (start_time_ != 0 &&
-            static_cast<uint32_t>(ms_length_) > timeGetTime() - start_time_) {
+            static_cast<unsigned int>(ms_length_) > timeGetTime() - start_time_) {
             return 1;
         }
         return 0;
@@ -1726,7 +1726,7 @@ Purpose: Load the wave from in-memory data. Refuses (0xC) when a device is
 // flags     frame;sp_ready;purged_ok
 // calls     (none)
 // indirect  0x004C6BDC 0x004C6BF5 0x004C6BFB 0x004C6C02
-// LEVER: the work inside the positive `if (device_ == nullptr)` branch, the
+// LEVER: the work inside the positive `if (device_ == NULL)` branch, the
 //        dead hook as an early `return 1` INSIDE it, and a guard clause on
 //        `created`. Three effects, all measured: the 0xC exit becomes a tail
 //        at the END of the body instead of an inline return at the top; the
@@ -1755,7 +1755,7 @@ int Wave::dyna_load(char *fname) {
     // the creation result directly swaps the registers of `this` and of
     // the device slot.
     int created;
-    if (device_ == nullptr) {
+    if (device_ == NULL) {
         created = soundx_create_sound(&device_, fname, 1);
     } else {
         created = 0xC;
@@ -1814,7 +1814,7 @@ int Wave::load(const char *fname) {
     if (is_looping()) {
         attribs |= 2;
     }
-    const uint32_t flags = flags_54_;
+    const unsigned int flags = flags_54_;
     if (flags & 8) {
         attribs |= 0x40;
     }
@@ -1856,7 +1856,7 @@ Purpose: Load the wave from its remembered filename. With no wrapped device
 //            no change (7/88); the image's shared tail between "no fname"
 //            and "load failed" needs edi live from function ENTRY, not just
 //            before the device branch.
-// LEVER: the no-filename path spelled `if (fname != nullptr) { ...whole
+// LEVER: the no-filename path spelled `if (fname != NULL) { ...whole
 //        body... } return 8;` - the same positive-branch shape reload and
 //        set_fname record. The image jumps to a shared 8 tail at the END;
 //        the guard clause inlined it at the top. 9/88 -> 44/88.
@@ -1882,7 +1882,7 @@ int Wave::load() {
     int attribs = 0;
     int result = 0;
     const char *const fname = fname_;
-    if (fname != nullptr) {
+    if (fname != NULL) {
         if (!device_) {
             const int created = soundx_create_sound(&device_, fname, 1);
             if (created) {
@@ -1895,7 +1895,7 @@ int Wave::load() {
         if (is_looping()) {
             attribs |= 2;
         }
-        const uint32_t flags = flags_54_;
+        const unsigned int flags = flags_54_;
         if (flags & 4) {
             attribs |= 0x11;
         }
@@ -1997,7 +1997,7 @@ int Wave::reload() {
     // two epilogues.
     int result = 0;
     const char *const fname = fname_;
-    if (fname != nullptr) {
+    if (fname != NULL) {
         if (!device_) {
             const int created = soundx_create_sound(&device_, fname, 1);
             if (created) {
@@ -2067,8 +2067,8 @@ int Wave::unload() {
     }
     // `mov al, byte ptr [esi+0x54]` at 0x004C6EB4: unload is the one place
     // that narrows the 0x54 dword, and only bit 1 is wanted.
-    const uint8_t flags = static_cast<uint8_t>(flags_54_);
-    device_ = nullptr;
+    const unsigned char flags = static_cast<unsigned char>(flags_54_);
+    device_ = NULL;
     if (!(flags & 2)) {
         detach();
     }
@@ -2194,7 +2194,7 @@ int Wave::get_attrib() {
     if (loop_flag_30_) {
         result |= 2;
     }
-    const uint32_t flags = flags_54_;
+    const unsigned int flags = flags_54_;
     if (flags & 1) {
         result |= 1;
     }
@@ -2232,7 +2232,7 @@ Purpose: Ask the wrapped device for a time value through its vtable slot 0xB4,
 Return Value: the device's answer, or 0 when no device is wrapped
 Status: Complete
 */
-int Wave::get_time(uint32_t format) {
+int Wave::get_time(unsigned int format) {
     if (device_) {
         return static_cast<Wave *>(device_)->get_time(format);
     }
@@ -2377,7 +2377,7 @@ Purpose: Set the reverb mix. The value is stored at 0x5C first, then the
 //   where this tree kills the value after the store and reloads it from
 //   [ebp+8]. Measured: the pointer-to-member `float` typedef (kept, 6/15),
 //   a named `float` local (6/15, 17 instructions), `reinterpret_cast<const
-//   uint32_t &>` on the argument with a `uint32_t` typedef (11/15 - better
+//   unsigned int &>` on the argument with a `unsigned int` typedef (11/15 - better
 //   agreement, but it is a type lie about a float slot and still MISMATCH),
 //   passing the field instead of the parameter (6/15, 18), and a ternary
 //   (11/15). Same allocator gap `Wave::play` records; left on the honest
@@ -2554,7 +2554,7 @@ void Wave::set_volume(int volume) {
         const double reciprocal = 1.0 / 127.0;
         double scaled = static_cast<double>(volume);
         scaled *= reciprocal;
-        level = static_cast<int>(static_cast<int64_t>(
+        level = static_cast<int>(static_cast<__int64>(
             scaled * static_cast<double>(WaveOutput.groups_[group_slot_].volume)));
     }
     if (device_) {
@@ -2883,11 +2883,11 @@ Midi::~Midi() {
     if (fname_) {
         operator delete(fname_);
     }
-    fname_ = nullptr;
+    fname_ = NULL;
     if (device_) {
         soundx_delete_sound(device_);
     }
-    device_ = nullptr;
+    device_ = NULL;
 }
 
 /*
@@ -2924,7 +2924,7 @@ Status: Complete
 */
 int Midi::play() {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->play();
     }
     return 0x14;
@@ -2935,7 +2935,7 @@ int Midi::play() {
 // symbol    ?set_volume@Midi@@UAEXH@Z
 void Midi::set_volume(int volume) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         delegate->set_volume(volume);
     }
     volume_ = volume & 0x7f;
@@ -2946,7 +2946,7 @@ void Midi::set_volume(int volume) {
 // NO RETURN on the null path, deliberately: the original leaves eax alone.
 int Midi::switch_state(bool on) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->switch_state(on);
     }
 }
@@ -2967,7 +2967,7 @@ Status: Complete
 */
 int Midi::set_switch_type(unsigned long switch_type) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_switch_type(switch_type);
     }
     return 0x13;
@@ -2989,7 +2989,7 @@ Status: Complete
 */
 int Midi::add_switch_range(unsigned long first, unsigned long last) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->add_switch_range(first, last);
     }
     return 0x13;
@@ -3011,7 +3011,7 @@ Status: Complete
 */
 int Midi::set_nswitch_threads(unsigned long thread_count) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_nswitch_threads(thread_count);
     }
     return 0x13;
@@ -3033,7 +3033,7 @@ Status: Complete
 */
 int Midi::map_patch(char *name, unsigned long bank, unsigned long patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->map_patch(name, bank, patch);
     }
     return 0x14;
@@ -3055,7 +3055,7 @@ Status: Complete
 */
 int Midi::map_patch(char *name, unsigned long patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->map_patch(name, patch);
     }
     return 0x14;
@@ -3065,7 +3065,7 @@ int Midi::map_patch(char *name, unsigned long patch) {
 // symbol    ?set_base_path@Midi@@UAEHPBD@Z
 int Midi::set_base_path(const char *path) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_base_path(path);
     }
 }
@@ -3086,7 +3086,7 @@ Status: Complete
 */
 int Midi::clear_patch(unsigned long patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->clear_patch(patch);
     }
     return 0x14;
@@ -3107,7 +3107,7 @@ Status: Complete
 */
 int Midi::reset() {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->reset();
     }
     return 0x14;
@@ -3127,9 +3127,9 @@ Purpose: ?set_track@Midi@@QAEHPAEK@Z - forward 2 argument(s) to slot 0x84 of the
 Return Value: the delegate's, or 0x14 when the member is null
 Status: Complete
 */
-int Midi::set_track(uint8_t *tracks, unsigned long count) {
+int Midi::set_track(unsigned char *tracks, unsigned long count) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_track(tracks, count);
     }
     return 0x14;
@@ -3151,7 +3151,7 @@ Status: Complete
 */
 int Midi::mute_track(unsigned long track) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->mute_track(track);
     }
     return 0x14;
@@ -3173,7 +3173,7 @@ Status: Complete
 */
 int Midi::unmute_track(unsigned long track) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->unmute_track(track);
     }
     return 0x14;
@@ -3195,7 +3195,7 @@ Status: Complete
 */
 int Midi::set_active_tracks(unsigned long low_mask, unsigned long high_mask) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_active_tracks(low_mask, high_mask);
     }
     return 0x14;
@@ -3217,7 +3217,7 @@ Status: Complete
 */
 int Midi::set_active_tracks(unsigned int mask) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_active_tracks(mask);
     }
     return 0x14;
@@ -3239,7 +3239,7 @@ Status: Complete
 */
 int Midi::play_trackset(unsigned int trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->play_trackset(trackset);
     }
     return 0x14;
@@ -3261,7 +3261,7 @@ Status: Complete
 */
 int Midi::xpose_trackset(unsigned int trackset, int transpose) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->xpose_trackset(trackset, transpose);
     }
     return 0x14;
@@ -3283,7 +3283,7 @@ Status: Complete
 */
 int Midi::stop_trackset(unsigned int trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->stop_trackset(trackset);
     }
     return 0x14;
@@ -3293,7 +3293,7 @@ int Midi::stop_trackset(unsigned int trackset) {
 // symbol    ?is_trackset_playing@Midi@@UAE_NI@Z
 bool Midi::is_trackset_playing(unsigned int trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->is_trackset_playing(trackset);
     }
     return false;
@@ -3315,7 +3315,7 @@ Status: Complete
 */
 int Midi::add_active_trackset(TrackSet *trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->add_active_trackset(trackset);
     }
     return 0x14;
@@ -3337,7 +3337,7 @@ Status: Complete
 */
 int Midi::set_active_range_lo(unsigned int first, unsigned int last) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_active_range_lo(first, last);
     }
     return 0x14;
@@ -3359,7 +3359,7 @@ Status: Complete
 */
 int Midi::set_active_range_hi(unsigned int first, unsigned int last) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_active_range_hi(first, last);
     }
     return 0x14;
@@ -3381,7 +3381,7 @@ Status: Complete
 */
 int Midi::remove_active_trackset(unsigned int trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->remove_active_trackset(trackset);
     }
     return 0x14;
@@ -3403,7 +3403,7 @@ Status: Complete
 */
 int Midi::get_trackset(unsigned int trackset) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->get_trackset(trackset);
     }
     return 0;
@@ -3424,7 +3424,7 @@ Status: Complete
 */
 int Midi::get_ntracks() {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->get_ntracks();
     }
     return 0;
@@ -3446,7 +3446,7 @@ Status: Complete
 */
 int Midi::load_patch(unsigned int patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->load_patch(patch);
     }
     return 0x14;
@@ -3468,7 +3468,7 @@ Status: Complete
 */
 int Midi::unload_patch(unsigned int patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->unload_patch(patch);
     }
     return 0x14;
@@ -3490,7 +3490,7 @@ Status: Complete
 */
 int Midi::set_patch(unsigned int channel, unsigned int patch) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_patch(channel, patch);
     }
     return 0x14;
@@ -3552,8 +3552,8 @@ int Midi::init(char *source_name, unsigned long init_flags) {
 // ORIGINAL: 0x004C7CC0 sub_4c7cc0 0x004C7CC0-0x004C7CEA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7cc0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?set_mode@Midi@@QAEHE@Z
-int Midi::set_mode(uint8_t mode) {
-    field_54_ ^= (field_54_ ^ static_cast<uint8_t>(mode)) & 1;
+int Midi::set_mode(unsigned char mode) {
+    field_54_ ^= (field_54_ ^ static_cast<unsigned char>(mode)) & 1;
     // The native body recurses on the object pointer stored at +0x3C; it does
     // not dispatch a Midi provider virtual. This cast preserves the same
     // receiver without asserting that the external provider is a game Midi.
@@ -3601,7 +3601,7 @@ int Midi::set_fname(const char *fname) {
         if (fname_) {
             operator delete(fname_);
         }
-        fname_ = nullptr;
+        fname_ = NULL;
         fname_ = static_cast<char *>(operator new(strlen(fname) + 1));
         strcpy(fname_, fname);
         return 0;
@@ -3625,7 +3625,7 @@ Status: Complete
 */
 int Midi::set_tempo(unsigned long tempo) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_tempo(tempo);
     }
     return 0x14;
@@ -3669,7 +3669,7 @@ Purpose: Load the MIDI from a caller-supplied filename. With no wrapped
 //        char*) overrides the same virtual - unqualified would recurse.
 // Original ABI quirk: with a sequencer already wrapped, the image returns
 //        the filename pointer bits as its integer status. A null filename
-//        instead reaches Sound::load(nullptr); do not normalize either path
+//        instead reaches Sound::load(NULL); do not normalize either path
 //        to a constant error code. Pointer-to-int narrowing below follows
 //        the configured 32-bit VC6 target, not a portable pointer-width claim.
 // Historical pre-restoration compiler diagnostic:
@@ -3687,7 +3687,7 @@ Status: Complete
 */
 int Midi::load(const char *source_name) {
     int result;
-    if (device_ == nullptr) {
+    if (device_ == NULL) {
         result = soundx_create_sound(&device_, source_name, 2);
     }
     // With a device the image tests this never-written local; VC6 homes it
@@ -3733,7 +3733,7 @@ Status: Complete
 int Midi::load() {
     const char *filename = fname_;
     if (filename != 0) {
-        if (device_ == nullptr) {
+        if (device_ == NULL) {
             const int created = soundx_create_sound(
                 &device_, filename, 2);
             if (created != 0) {
@@ -3787,14 +3787,14 @@ Status: Complete
 */
 int Midi::unload() {
     int result = 0;
-    if (device_ != nullptr) {
+    if (device_ != NULL) {
         if (is_playing() == 0) {
             static_cast<Midi *>(device_)->unload();
             soundx_delete_sound(device_);
         } else {
             result = static_cast<Midi *>(device_)->unload();
         }
-        device_ = nullptr;
+        device_ = NULL;
     }
     detach();
     flags_40_ &= ~1u;
@@ -3817,7 +3817,7 @@ Status: Complete
 */
 int Midi::get_time(unsigned long format) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->get_time(format);
     }
     return 0;
@@ -3838,7 +3838,7 @@ Status: Complete
 */
 int Midi::get_control_track() {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->get_control_track();
     }
     return 0;
@@ -3860,7 +3860,7 @@ Status: Complete
 */
 int Midi::get_total_track_ticks(unsigned long track) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->get_total_track_ticks(track);
     }
     return 0;
@@ -3882,7 +3882,7 @@ Status: Complete
 */
 int Midi::set_channel_ctrl(ChannelCtrl *control) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_channel_ctrl(control);
     }
     return 0x14;
@@ -3904,7 +3904,7 @@ Status: Complete
 */
 int Midi::set_program_ctrl(ProgramCtrl *control) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_program_ctrl(control);
     }
     return 0x14;
@@ -3926,7 +3926,7 @@ Status: Complete
 */
 int Midi::set_track_ctrl(TrackCtrl *control) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_track_ctrl(control);
     }
     return 0x14;
@@ -3996,7 +3996,7 @@ int Midi::add_keymap(int keymap) {
 //   Historical reproduction claim is unverified; see the correction above.
 int Midi::set_play_type(unsigned int type) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate != nullptr) {
+    if (delegate != NULL) {
         return delegate->set_play_type(type);
     }
 }
@@ -4022,7 +4022,7 @@ Return Value: receiver pointer
 Status: Complete
 */
 PrefixFlagState *PrefixFlagState::initialize() {
-    uint32_t saved_word_08 = word_08_;
+    unsigned int saved_word_08 = word_08_;
     word_04_ = 0;
     saved_word_08 |= 1U;
     word_00_ = 0x24U;
@@ -4481,7 +4481,7 @@ int Ambience::unload() {
     Midi *const delegate = static_cast<Midi *>(device_);
     if (delegate) delegate->unload();
     detach();
-    device_ = nullptr;
+    device_ = NULL;
     flags_40_ &= ~1u;
     return 0;
 }
@@ -5142,8 +5142,8 @@ void __cdecl sound_version_warning(const char *text, const char *caption) {
     char caption_buffer[0x100];
     strcpy(caption_buffer, caption);
     const int started = popup.start("jackal",
-                                    "VERSIONCHECK_SOUND_HEADER", -1, nullptr, 0,
-                                    nullptr);
+                                    "VERSIONCHECK_SOUND_HEADER", -1, NULL, 0,
+                                    NULL);
     if (started == 0) {
         popup.exec(0, 0);
     }

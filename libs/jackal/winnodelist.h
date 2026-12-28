@@ -17,7 +17,6 @@
  */
 #pragma once
 #include <cstdlib>
-#include <stdint.h>
 #include "general.h"  // free_if_set
 
 class Heap; // allocator borrowed by the list
@@ -34,12 +33,12 @@ class Heap; // allocator borrowed by the list
 // the same id/payload/next/previous offsets: possibly one shared entry type,
 // not established.
 struct PointerListEntry {
-  uint32_t unknown_00_;
+  unsigned int unknown_00_;
   int id;                      // 0x04 - for PointerList<Win *>, the Win *
   void *payload;               // 0x08 - separately allocated sizeof(T) bytes
   PointerListEntry *next;      // 0x0C
   PointerListEntry *previous;  // 0x10
-  uint8_t unknown_14_[8];
+  unsigned char unknown_14_[8];
 };
 
 // THE LIST IS A TEMPLATE: PointerList<T>. The Mac Alien Crossfire build

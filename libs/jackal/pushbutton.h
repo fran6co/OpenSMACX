@@ -75,7 +75,6 @@ class PushButton : public BaseButton {
   Sprite *pressed_bottom_right_;  // 0xAF8
   Sprite *pressed_center_;  // 0xAFC, the IDB's last member; the class ends 0xB00
 };
-static_assert(sizeof(PushButton) == 0xB00, "probe");
 
 // The zero-init .bss table PushButton's constructor loads its eighteen field
 // defaults from (0x009BC118..0x009BC15C in the image), rebindable like

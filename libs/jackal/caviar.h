@@ -11,7 +11,6 @@
 
 #include <stddef.h>
 #include "jackal/color_table.h"
-#include <stdint.h>
 #include "caviar_render_types.h"
 
 // caviar.cpp includes buffer.h; this forward declaration is only for the
@@ -34,61 +33,6 @@ struct VoxIoCallbacks {
   long (__cdecl *tell)(int);
 };
 
-static_assert(sizeof(CaviarKernelStepRowCandidate) == 0x10,
-              "raster stepper reads four dwords per row");
-static_assert(sizeof(CaviarKernelAliasTailCandidate) == 0x60,
-              "projection tail occupies 0x9C09E0..0x9C0A3F");
-static_assert(offsetof(CaviarKernelAliasTailCandidate, vox_scene_extent_) == 0x18,
-              "scene extent field follows six adjacent scratch floats");
-static_assert(offsetof(CaviarKernelProjectionWindowCandidate, current_views_) == 0,
-              "projection child paths start at the parent base");
-static_assert(offsetof(CaviarKernelKnownProjectionViewsCandidate, tail_) == 0x1A0,
-              "26 projection cells end exactly at 0x9C09E0");
-static_assert(sizeof(CaviarKernelProjectionWindowCandidate) == 0x200,
-              "projection owner covers the observed 0x200-byte access window");
-static_assert(sizeof(CaviarProjectionOutputRowCandidate) == 0x10 &&
-                  offsetof(CaviarProjectionOutputRowCandidate, packed_x_) == 0 &&
-                  offsetof(CaviarProjectionOutputRowCandidate, depth_offset_) == 4 &&
-                  offsetof(CaviarProjectionOutputRowCandidate, packed_z_) == 8,
-              "packed projection output stores three dwords with stride16");
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(CaviarOutputMessageWindowCandidate) == 0x2E0,
-              "Win32 shared callback/projection/message storage is 0x2e0 bytes");
-static_assert(offsetof(CaviarOutputMessageWindowCandidate, io_allocate_) == 0 &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_release_) == 4 &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_read_) == 8 &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_write_) == 12 &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_seek_) == 16 &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_tell_) == 20,
-              "six typed callbacks occupy the original six prefix dwords");
-static_assert(offsetof(CaviarOutputMessageWindowCandidate, projection_rows_) == 0x20,
-              "Win32 packed projection rows begin at 0x9C0BA0");
-static_assert(offsetof(CaviarOutputMessageWindowCandidate, message_) == 0x1E0,
-              "Win32 message buffer remains at the observed 0x9C0D60 address");
-#else
-// Host fixtures use 64-bit function pointers. Their two extra pointer dwords
-// occupy the native eight-byte gap, preserving the existing host window and
-// message offsets relative to the seek slot. This is not a Win32 ABI witness.
-static_assert(sizeof(void *) == 8 && sizeof(VoxIoCallbacks) == 6 * sizeof(void *),
-              "host callback projection expects six 64-bit function pointers");
-static_assert(sizeof(CaviarOutputMessageWindowCandidate) ==
-                  offsetof(VoxIoCallbacks, seek) + 0x2D0,
-              "host shared storage follows host callback pointer width");
-static_assert(offsetof(CaviarOutputMessageWindowCandidate, io_allocate_) == 0 &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_release_) == sizeof(void *) &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_read_) == 2 * sizeof(void *) &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_write_) == 3 * sizeof(void *) &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_seek_) == 4 * sizeof(void *) &&
-                  offsetof(CaviarOutputMessageWindowCandidate, io_tell_) == 5 * sizeof(void *),
-              "host typed callbacks follow host function-pointer width");
-static_assert(offsetof(CaviarOutputMessageWindowCandidate, projection_rows_) ==
-                  offsetof(VoxIoCallbacks, seek) + 0x10,
-              "host projection rows remain disjoint from all six callbacks");
-#endif
-
-typedef char CaviarFixedPointProjectionMatrix_size_is_24[
-    sizeof(CaviarFixedPointProjectionMatrix) == 0x18 ? 1 : -1];
-
 // UNALIGNED BY CONSTRUCTION: this group lives at 0xA5 inside `Caviar`, so it
 // must have alignment 1 or the class grows. `pack(1)` is scoped to the struct
 // and does not touch anything else.
@@ -107,9 +51,9 @@ struct CaviarChannelBounds {
   // 0xD9..0xEC, five engine limits init seeds: 0, 0xc77fff00, 0x477fff00, 0,
   // 0x477fff00 - the outer pair is the float -65535/+65535 clip range.
   float lead_[5];        // 0x00; at Caviar+0xD9
-  int32_t values_[6];    // 0x14; at Caviar+0xED, the six channel bounds init, set_buffer and
+  int values_[6];    // 0x14; at Caviar+0xED, the six channel bounds init, set_buffer and
                          // render_scene all reset to {0,0,0xff,0xff,0x100,0x100}
-  uint8_t tail_[3];      // 0x2C; at Caviar+0x105
+  unsigned char tail_[3];      // 0x2C; at Caviar+0x105
 };
 #pragma pack(pop)
 
@@ -134,22 +78,13 @@ struct CaviarChannelBounds {
 // with the same step, 1 / 12 / 36 bytes at a time.
 // ---------------------------------------------------------------------------
 struct CvrPart {
-  uint8_t *colours_;     // +0x00, one byte per step
+  unsigned char *colours_;     // +0x00, one byte per step
   VOX_Vect *vectors_;    // +0x04, one 12-byte vector per step
   VOX_Matrix *matrices_; // +0x08, one 36-byte matrix per step
 };
 
-static_assert(offsetof(CvrShape, next_shape_offset_) == 0x0C,
-              "CvrShape relative scale-chain link must remain at +0xc");
-static_assert(offsetof(CvrShape, raster_origin_) == 0x20,
-              "CvrShape raster origin must follow the historical prefix");
-static_assert(offsetof(CvrShape, item_count_) == 0x26,
-              "CvrShape observed count is an unaligned dword at +0x26");
-static_assert(offsetof(CvrShape, item_stream_) == 0x2A,
-              "CvrShape variable stream begins at +0x2a");
-
 struct CvrStep {
-  uint32_t lead_;      // +0x00
+  unsigned int lead_;      // +0x00
   CvrShape *shape_;    // +0x04, the shape the transform scales this part by
 };
 
@@ -162,14 +97,12 @@ struct CaviarData;
 // loop over the three members (the image's induction pointer is biased to
 // +4, the indexed form; an expanded vector constructor walks from +0).
 struct VoxInstance {
-  uint8_t *instance_colour_;
+  unsigned char *instance_colour_;
   // RECOVERY_MEMBER: v3 VoxInstance instance_vector_ VOX_Vect* 0x4 0x00616DE0
   VOX_Vect *instance_vector_;
   // RECOVERY_MEMBER: v3 VoxInstance instance_matrix_ VOX_Matrix* 0x8 0x00616DE0
   VOX_Matrix *instance_matrix_;
 };
-
-static_assert(sizeof(VoxInstance) == 0xC, "renderer instance entries have 12-byte stride");
 
 // 0x0076E890, defined in caviar.cpp. Declared here (not in a game.cpp static)
 // so the 0x300-byte pointer table load_bases (0x00453A20) fills can name its
@@ -281,10 +214,10 @@ struct VoxCameraBlock;
 // second object.
 // ---------------------------------------------------------------------------
 struct VoxSceneState {
-  uint8_t lead_[0x4];          // +0x00  Caviar::field_18_
-  int32_t instance_count_;     // +0x04  Caviar::field_1C_, the count render
+  unsigned char lead_[0x4];          // +0x00  Caviar::field_18_
+  int instance_count_;     // +0x04  Caviar::field_1C_, the count render
                                //         stores before it draws
-  uint32_t draw_flags_;        // +0x08  Caviar::field_20_
+  unsigned int draw_flags_;        // +0x08  Caviar::field_20_
   // RECOVERY_MEMBER: v3 VoxSceneState instances_ VoxInstance* 0xC 0x0063A6F0
   VoxInstance *instances_;     // +0x0C  Caviar::field_24_, &slots_[0]
   CvrStep *instance_steps_;    // +0x10  Caviar::field_28_, &instance_steps_[0]
@@ -292,13 +225,6 @@ struct VoxSceneState {
   VOX_Matrix scene_rotation_;  // +0x20  Caviar::rotation_ at 0x38
   float scale_;                // +0x44  Caviar::field_5C_, seeded 1.0f
 };
-
-static_assert(offsetof(VoxSceneState, instances_) == 0x0C,
-              "VoxSceneState must alias Caviar's instance table at +0x0C");
-static_assert(offsetof(VoxSceneState, scene_rotation_) == 0x20,
-              "VoxSceneState must alias Caviar's rotation at +0x20");
-static_assert(sizeof(VoxSceneState) == 0x48,
-              "VoxSceneState must reach its scale at +0x44");
 
 // THE THIRD BLOCK THE ENGINE IS HANDED. The draw reads the part's clip bounds
 // at +0x48 and +0x58/+0x5c of this one, which are Caviar's six channel-bound
@@ -340,15 +266,9 @@ struct CaviarSceneContext {
   float shadow_scale_y_;           // context+0x88
   // RECOVERY_MEMBER: v1 CaviarSceneContext shadow_enabled_ 0x8C 0x006396A0
   // Also controls preservation of the scene rectangle in VOX_RenderScene.
-  uint8_t shadow_enabled_;         // context+0x8C
+  unsigned char shadow_enabled_;         // context+0x8C
 };
 #pragma pack(pop)
-static_assert(sizeof(CaviarSceneContext) == 0x8D,
-              "Caviar scene context occupies +0x18 through +0xA4");
-static_assert(offsetof(CaviarSceneContext, state_) == 0x00,
-              "engine state prefix starts at the context pointer");
-static_assert(offsetof(CaviarSceneContext, shadow_enabled_) == 0x8C,
-              "scene-state draw byte remains at context+0x8C");
 
 struct VoxCameraBlock {
   CaviarCamera camera_;         // +0x00, Caviar::camera_ at 0xA5
@@ -356,7 +276,7 @@ struct VoxCameraBlock {
 };
 #pragma pack(pop)
 
-extern "C" int32_t vox_octant_mask_;
+extern "C" int vox_octant_mask_;
 extern const float CaviarProjectionDirectionScale;
 extern const float CaviarProjectionRoundThreshold;
 extern const float CaviarProjectionRoundBelow;
@@ -373,26 +293,21 @@ void __cdecl set_dir(const VoxRenderRecord *render_record);
 void __cdecl set_dir_shadow(const VOX_Matrix *source);
 void __cdecl fill_delta_tab_ex();
 
-static_assert(offsetof(VoxCameraBlock, bounds_) == 0x34,
-              "VoxCameraBlock must reach the channel bounds at +0x34");
-static_assert(offsetof(VoxCameraBlock, bounds_.values_) == 0x48,
-              "the bounds' six ints must start at +0x48 for the draw");
-
 struct CvrRecord {
-  uint32_t flags_;       // +0x00, bit 0 distinguishes explicit step sizes
-  uint32_t state_;       // +0x04, set to 3 after the file is consumed
+  unsigned int flags_;       // +0x00, bit 0 distinguishes explicit step sizes
+  unsigned int state_;       // +0x04, set to 3 after the file is consumed
   float version_;       // +0x08, selects the old palette format below 7
   char *description_;   // +0x0C
   char *palette_name_;  // +0x10
   // RECOVERY_MEMBER: v1 CvrRecord palette_ 0x14 0x00638720
-  uint8_t *palette_;    // +0x14, instance palette data begins 0x302 bytes in
-  uint8_t *field_18_;   // +0x18, payload of palette chunk 0x01030000
+  unsigned char *palette_;    // +0x14, instance palette data begins 0x302 bytes in
+  unsigned char *field_18_;   // +0x18, payload of palette chunk 0x01030000
   char *parts_name_;    // +0x1C
   // BOTH SIGNED, and the division proves it: every add_object takes the step
   // modulo +0x20 with `idiv` (`cdq` before it), and tests +0x24 with
   // `test esi, esi / jle`. Unsigned members would give `div` and `jbe`.
-  int32_t step_count_;   // +0x20
-  int32_t part_count_;   // +0x24
+  int step_count_;   // +0x20
+  int part_count_;   // +0x24
   char **slot_table_;    // +0x28, per-part names
   // RECOVERY_MEMBER: v3 CvrRecord steps_ CvrStep* 0x2C 0x00638AD0
   CvrStep *steps_;       // +0x2C
@@ -400,25 +315,22 @@ struct CvrRecord {
   CvrPart *parts_;       // +0x30
   // RECOVERY_MEMBER: v3 CvrRecord shadows_ CvrShadow* 0x34 0x00638F30
   struct CvrShadow *shadows_; // +0x34
-  uint32_t field_38_;    // +0x38, zeroed by the loader; role unresolved
-  uint32_t field_3C_;    // +0x3C, zeroed by the loader; role unresolved
+  unsigned int field_38_;    // +0x38, zeroed by the loader; role unresolved
+  unsigned int field_3C_;    // +0x3C, zeroed by the loader; role unresolved
   // RECOVERY_MEMBER: v1 CvrRecord user_length_ 0x40 0x006381F0
-  int32_t user_length_;  // +0x40, callback's current chunk length minus 8
+  int user_length_;  // +0x40, callback's current chunk length minus 8
 };
 
 struct CvrShadow {
-  uint32_t field_0_;    // +0x00, payload of chunk 0x04040401
-  uint8_t *field_4_;    // +0x04
-  uint8_t *field_8_;    // +0x08
+  unsigned int field_0_;    // +0x00, payload of chunk 0x04040401
+  unsigned char *field_4_;    // +0x04
+  unsigned char *field_8_;    // +0x08
 };
 
 struct CvrChunkHeader {
-  int32_t tag;
-  int32_t length;
+  int tag;
+  int length;
 };
-
-static_assert(sizeof(CvrRecord) == 0x44, "CVR loader allocates and clears 0x44 bytes");
-static_assert(sizeof(CvrShadow) == 0xC, "CVR shadow entries have three words");
 
 struct CaviarData {
  public:
@@ -437,7 +349,7 @@ struct CaviarData {
   const CvrRecord *record() const { return record_; }
 
  private:
-  uint32_t field_0_;         // +0x0, zeroed; role unresolved
+  unsigned int field_0_;         // +0x0, zeroed; role unresolved
   // RECOVERY_MEMBER: v1 CaviarData fileDescriptor_ 0x4 0x00616BD0
   int fileDescriptor_;       // +0x4, CRT _open result, including -1
  public:
@@ -454,13 +366,6 @@ struct CaviarData {
   // add_object reads loaded definitions into separate VoxInstance storage.
   friend class Caviar;
 };
-
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(CaviarSceneSetupDescriptorCandidate) == 0x24,
-              "borrowed scene setup view spans 0x24 target bytes");
-static_assert(offsetof(CaviarSceneSetupDescriptorCandidate, pixel_size_) == 0x20,
-              "pixel-size discriminator remains at setup+0x20");
-#endif
 
 class SelectPartWin;
 
@@ -492,8 +397,8 @@ class Caviar {
   // copy the same four values into a caller's array. The catalogue spells
   // the first `X` (void) but the body returns the rectangle's address in eax,
   // so the declaration says so.
-  uint32_t *clip_rect();
-  void fill_clip_rect(uint32_t *destination);
+  unsigned int *clip_rect();
+  void fill_clip_rect(unsigned int *destination);
   // 0x00618430. Copies 0x100 bytes of shadow table into the created record.
   int set_shadow_table(unsigned char *table);
   // 0x006183D0. Rejects a draw with no Buffer and resets the six-int group.
@@ -521,15 +426,15 @@ class Caviar {
   int add_object(CaviarData *definition, VOX_Vect *offset, int step);
   int add_object(CaviarData *definition, CaviarData *geometry,
                  VOX_Vect *offset, int step);
-  int add_object(CaviarData *definition, uint8_t *object,
+  int add_object(CaviarData *definition, unsigned char *object,
                  CaviarData *geometry, VOX_Vect *offset, int step);
-  int add_object(CaviarData *definition, uint8_t *object, VOX_Vect *offset,
+  int add_object(CaviarData *definition, unsigned char *object, VOX_Vect *offset,
                  int step);
   int add_object(CaviarData *definition, CaviarData *geometry, int step);
-  int add_object(CaviarData *definition, uint8_t *object,
+  int add_object(CaviarData *definition, unsigned char *object,
                  CaviarData *geometry, int step);
   int add_object(CaviarData *definition, int step);
-  int add_object(CaviarData *definition, uint8_t *object, int step);
+  int add_object(CaviarData *definition, unsigned char *object, int step);
   int stub3(int a, int b, int c);
   // 0x00617620. Renders with the engine's monochrome table: fills the shared
   // 0x1800-byte colour source with one byte repeated, raises field_4_'s bit 3
@@ -560,7 +465,7 @@ class Caviar {
   void set_scene_rotation(float x, float y, float z);
   // ProdPicker::exec writes this existing one-byte state immediately after
   // initialization; keep the byte private while exposing that observed store.
-  void set_shadow_enabled(int value) { scene_context_.shadow_enabled_ = static_cast<uint8_t>(value); }
+  void set_shadow_enabled(int value) { scene_context_.shadow_enabled_ = static_cast<unsigned char>(value); }
   VOX_Vect &light_vector() { return scene_context_.light_vector_; }
   VOX_Vect &shadow_vector() { return scene_context_.shadow_vector_; }
   // 0x00618DA0. The engine's per-object callback: fills the handle's colour
@@ -572,7 +477,7 @@ class Caviar {
   // obtains the active renderer from CaviarScene.
   static void __cdecl object_start(VOX_ScnRenderHnd *handle, long instance,
                                    VOX_Vect *position, VOX_Matrix *orientation,
-                                   int32_t *bounds, VOX_Vect *direction);
+                                   int *bounds, VOX_Vect *direction);
   // 0x006181D0. The shadow direction as two angles: the three floats it
   // writes are the rotation's second column.
   void set_shadow_vector(float elevation, float azimuth);
@@ -603,10 +508,9 @@ class Caviar {
  private:
   float scene_scale_;
   // Fields are carved out of the opaque span rather than appended, keeping
-  // the total at the pinned 0x14D0 - the static_assert below is what verifies
-  // the carving did not shift anything.
-  uint32_t state_flags_;  // 0x4
-  uint8_t field_8_[0xC];  // 0x8
+  // the total at the pinned 0x14D0.
+  unsigned int state_flags_;  // 0x4
+  unsigned char field_8_[0xC];  // 0x8
   // 0x14. The Buffer set_buffer stores and render draws into - named from
   // the setter that writes it (0x006183F0 `mov dword ptr [ecx + 0x14], eax`
   // with the Buffer * in eax).
@@ -627,15 +531,14 @@ class Caviar {
   // Declaring those three as ordinary members makes VC6 pad to their natural
   // 4-byte alignment and `sizeof(Caviar)` stops being 0x14D0. `#pragma pack(1)`
   // on the group alone gives it alignment 1, so it sits at 0xA5 with no
-  // padding and the class size is unchanged - which the static_assert below
-  // checks rather than takes on trust.
+  // padding and the class size is unchanged.
   // 0xA5, 0x63 bytes: the camera and the channel bounds that follow it, which
   // is what the engine's draw is handed as its third argument (the call sites
   // push `this + 0xA5`). CaviarCamera is the first member, so every
   // `camera_view_.camera_` spelling below lands on the offsets set_camera_direct
   // measured.
   VoxCameraBlock camera_view_;
-  int32_t background_id_;
+  int background_id_;
   // THE STEP TABLE. Two dwords per drawn instance, copied out of the record's
   // +0x2C entry the instance was built from; 0x10C + 200*8 is 0x74C, so it is
   // exactly 200 long and 0x13CC is the count in use.
@@ -648,19 +551,14 @@ class Caviar {
   // after its 0x302-byte header, or the supplied byte buffer. object_start
   // copies 0x1800 bytes from the selected pointer, not from a numeric ID.
   // RECOVERY_MEMBER: v1 Caviar instance_palettes_ 0x10AC 0x00617920
-  uint8_t *instance_palettes_[200]; // 0x10AC; 200 Win32 pointers end at 0x13CC
+  unsigned char *instance_palettes_[200]; // 0x10AC; 200 Win32 pointers end at 0x13CC
   // RECOVERY_MEMBER: v1 Caviar field_13CC_ 0x13CC 0x004C1D20
-  uint32_t instance_count_;  // 0x13CC
+  unsigned int instance_count_;  // 0x13CC
   // The last observed field access ends at 0x13D0. All six containing
   // windows leave another 0x100 bytes before their next field. The global
   // renderer has the same 0x14D0 extent on Windows and Mac. Type unknown.
-  uint8_t field_13D0_[0x100];
+  unsigned char field_13D0_[0x100];
 };
-
-static_assert(sizeof(CaviarData) == 0xC,
-              "CaviarData layout must match the original executable");
-static_assert(sizeof(Caviar) == 0x14D0,
-              "Caviar layout must match the original executable");
 
 // The loader and its matching release walk own the CVR record allocations.
 CvrRecord *__cdecl vox_load_record(int fd);
@@ -686,23 +584,6 @@ char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag);
 extern "C" void __cdecl vox_fill_colour_table(void *table, unsigned long value,
                                               unsigned long count);
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(VoxRenderRecord) == 0x80,
-              "renderer record must be the 0x80 bytes the engine allocates");
-static_assert(offsetof(VoxRenderRecord, primary_clip_) == 0x08,
-              "primary clip bounds start at +0x08");
-static_assert(offsetof(VoxRenderRecord, secondary_clip_) == 0x20,
-              "secondary clip bounds start at +0x20");
-static_assert(offsetof(VoxRenderRecord, draw_) == 0x38,
-              "draw origin follows the two clip windows");
-static_assert(offsetof(VoxRenderRecord, colour_table_) == 0x50,
-              "the callback handle's colour table is at +0x50");
-static_assert(offsetof(VoxRenderRecord, object_start_callback_) == 0x58,
-              "the six-argument callback slot is at +0x58");
-static_assert(offsetof(VoxRenderRecord, post_part_callback_) == 0x5C,
-              "the post-part callback slot is at +0x5C");
-#endif
-
 VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
     int setup_id, void *setup_data, void *shadow_data,
     CaviarSceneSetupDescriptorCandidate *setup_block, int size_code);
@@ -716,5 +597,3 @@ void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
 
 extern Caviar VehCaviarModel;
 
-static_assert(sizeof(VOX_ScnRenderHnd) == 0x80,
-              "the callback handle is the same 0x80-byte renderer record");

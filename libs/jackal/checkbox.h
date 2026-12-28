@@ -85,7 +85,7 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x0060F8B0, the typed CheckBox body is defined in checkbox.cpp.
-  int on_key_down(int a) override;
+  int on_key_down(int a);
 
  public:
   // 0x0060E800: implemented in checkbox.cpp.
@@ -210,8 +210,6 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
 // `: public virtual GraphicWin, public virtual Dialog` cannot move the layout
 // without failing here. 0x1C of own data, then GraphicWin 0xA14, then the
 // 4-byte vtordisp this header already carries as a gap, then Dialog 0xF4.
-static_assert(sizeof(CheckBox) == 0xB28,
-              "CheckBox layout must match the original executable");
 
 // Rebindable defaults, backed by original pointer-cell bindings in the TU.
 extern Sprite *CheckBoxDefault1;

@@ -22,7 +22,6 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825e8 selects original initializer0x496900..0x496916, registering fini0x496920..0x49692a; complete independent decode establishes exclusive boundaries.", "Source-owned object?ReportIfGlobal@@3VReportIf@@A identifies original storage0x885f38. Startup arguments/calls: call 0x4ad170; push 0x496920. Cleanup receiver/calls: mov ecx, 0x885f38; jmp 0x4acda0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/reportif.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?ReportIfGlobal@@3VReportIf@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E113
 #include "stdafx.h"
-#include "game.h"  // say_year
 #include "menu.h"
 #include "map.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
@@ -34,14 +33,17 @@
 #include "worldwin.h"
 #include "reportwin.h"  // ReportWinGlobal - the window done() un-modals
 #include "win.h"
-#include "spritebox.h"
 #include "flatbutton.h"
+#include "spritebox.h"
 #include "sprite.h"
 #include "buttongroup.h"
 #include "spot.h"
 #include "time.h"  // SatPanelTimer1/2 - close_sat stops both
 #include "maininterface.h"  // MainInterfaceGlobal - the set_modal owner
-#include "alpha.h"  // Labels
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <float.h>
+#include "pulldown.h"
 #include "technology.h"  // has_tech_call
 #include "strings.h"  // StringTable, StringTemp
 #include "veh.h"
@@ -62,7 +64,7 @@
 #include "datalink.h"  // DatalinkMain - the research screen's host window
 #include "tutwin.h"  // TutWinBaseWindow - the report's base-map zoom target
 #include "socialwin.h"
-#include "pulldown.h"
+#include "alpha.h"  // Labels
 #include "council.h"
 #include <vfw.h>
 
@@ -314,11 +316,6 @@ inline int ReportIF::on_iface_dialog_back_draw(::GraphicWin *) {
 // ORIGINAL: 0x00496950 _$E19 0x00496950-0x0049695A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825ec selects original initializer0x496930..0x496946, registering fini0x496950..0x49695a; complete independent decode establishes exclusive boundaries.", "Source-owned object?ReportWinGlobal@@3VReportWin@@A identifies original storage0x876478. Startup arguments/calls: call 0x4ad6b0; push 0x496950. Cleanup receiver/calls: mov ecx, 0x876478; jmp 0x4ad3b0. Constructor/destructor targets retain their existing class-owned source mappings.", "Historical standalone ReportWin COFF selected local initializer _$E21 through .CRT$XCU and cleanup _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate.", "The source-owned ReportWinGlobal now shares reportif.cpp with ReportIfGlobal, in pinned CRT order. Physical compiler qualification resolves its initializer to _$E13 and cleanup to _$E11, targeting the actual ReportWin constructor/destructor; the adjacent symbol fact binds the corresponding original entry. These local names do not prove a historical filename or retained selection."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?ReportWinGlobal@@3VReportWin@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E118
-
-static_assert(offsetof(ReportWin, attack_frame_) == 0xF934,
-              "ReportWin explosion frame offset");
-static_assert(sizeof(((ReportWin *)0)->attack_frame_) == 4,
-              "ReportWin explosion frame width");
 
 void __cdecl sat_anim_daemon(int context);
 void __cdecl sat_expl_daemon(int context);
@@ -685,7 +682,7 @@ void ReportWin::reset() {
 
 
     Buffer::set_font(ReportIfGlobal.font12_, ReportIfGlobal.font12_,
-                    ReportIfGlobal.font14_, nullptr);
+                    ReportIfGlobal.font14_, NULL);
     Buffer::set_text_color(0x99, -1, 1, 1);
     Buffer::set_text_color2(0xF2, -1, 1, 1);
     Buffer::set_text_color3(0xE1, -1, 1, 1);
@@ -812,7 +809,7 @@ void ReportWin::on_left_click(int x, int y) {
                         log_say("Global EDBC base set", 0, 0, 0);
                         if (!NetDaemonNet.lock_base(base_id, 0, -1, -1)) {
                             TutWinBaseWindow.soft_zoom(base_id);
-                            const uint32_t governor = BaseCurrent->governor;
+                            const unsigned int governor = BaseCurrent->governor;
                             if ((governor & 0x80000000u) && (governor & 0x8000000u)) {
                                 BaseCurrent->governor = governor & 0x7FFFFFFFu;
                             } else {
@@ -3447,7 +3444,7 @@ void ReportWin::draw_ops() {
             Buffer::box_sprite(&text, &BoxKinds[1]);
             Buffer::box_sprite(&icon, &BoxKinds[1]);
         }
-        const uint32_t governor = Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor;
+        const unsigned int governor = Bases[ReportIfGlobal.sort_entries_[list_index].base_id].governor;
         if (governor & 0x80000000u) {
             for (int priority = 0; priority < 4; ++priority) {
                 if (governor & (0x1000000u << priority)) {
@@ -3996,7 +3993,7 @@ void ReportWin::draw_sat() {
     // Direct Flic field reads: the image loads both extents before the
     // E2A8/E2AC stores and reuses the height load for the init push (no
     // inline-accessor alias barrier). The signed halving (cdq) needs an int
-    // width; the uint32_t member type is unproven.
+    // width; the unsigned int member type is unproven.
     sat_flic_x_ = sat_center_x_ - flic_.decoded_width_ / 2;
     sat_flic_y_ = sat_center_y_ - flic_.decoded_height_ / 2;
     buffer2_.init(flic_.decoded_width_, flic_.decoded_height_, 0, 0);
@@ -6702,7 +6699,7 @@ void ReportIF::draw_energy() {
     draw_y_ = main_panel_rect_.top + 6;
     draw_width_ = rect_width(&main_panel_rect_) - 0xC;
     draw_height_ = rect_height(&main_panel_rect_) - 0xC;
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
+    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
     make_rect(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_ + 6);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     clear();
@@ -7245,7 +7242,7 @@ void ReportIF::draw_projects() {
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
 
     expand_rect(&draw_workspace_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, nullptr);
+    MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
     say_label(0x32A);
@@ -7295,7 +7292,7 @@ void ReportIF::draw_projects() {
     draw_width_ = rect_width(&info_panel_rect_) - (monitor_mode_ ? 0x4C : 0);
     draw_height_ = rect_height(&info_panel_rect_);
     clear();
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
+    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
     {
         // Named pointer: the image forms the field address in one lea and
@@ -7330,7 +7327,7 @@ void ReportIF::draw_projects() {
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[3]);
     expand_rect(&draw_workspace_rect_, -3, -3);
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
+    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
     say_label(0x3C3);
@@ -7697,7 +7694,7 @@ void ReportIF::draw_security() {
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, nullptr);
+    MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
     say_label(0x38A);
@@ -7769,7 +7766,7 @@ void ReportIF::draw_security() {
     draw_width_ = rect_width(rect) - inset;
     draw_height_ = rect_height(rect);
     clear();
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
+    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
     says(get_adjective(report_faction_id_));
     CharUpperA(StringTemp);
@@ -7800,7 +7797,7 @@ void ReportIF::draw_security() {
     draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
     MainInterfaceGlobal.Buffer::box_sprite(&draw_workspace_rect_, &BoxKinds[0]);
     expand_rect(&draw_workspace_rect_, -3, -3);
-    MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, nullptr);
+    MainInterfaceGlobal.Buffer::set_font(font12_, font14_s2_, font14_s1_, NULL);
     clear();
     says("[");
     say_label(0x3BB);
@@ -7846,7 +7843,7 @@ void ReportIF::draw_score() {
 
     clear();
 
-    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, nullptr);
+    MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, NULL);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
 
     says(get_adjective(report_faction_id_));
@@ -7864,7 +7861,7 @@ void ReportIF::draw_score() {
 
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_ + 10, draw_width_);
 
-    MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, nullptr);
+    MainInterfaceGlobal.Buffer::set_font(font10_, font10_, font10_, NULL);
     MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
     draw_y_ += line_advance_ * 2;
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
@@ -8012,7 +8009,7 @@ void ReportIF::draw_intel() {
             say_base(StringTemp, i);
             says("|");
             // Original movzx intentionally treats current population as unsigned.
-            itoa(informed ? static_cast<uint8_t>(Bases[i].population_size)
+            itoa(informed ? static_cast<unsigned char>(Bases[i].population_size)
                 : Bases[i].faction_pop_size_intel[report_faction_id_], number, 10);
             says(number);
             listBox2_.item(StringTemp, i);

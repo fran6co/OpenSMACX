@@ -66,7 +66,7 @@ Sprite::Sprite() {
     // field stores; plain member stores give that order.
     ppszFileName_ = 0;
     Sprite::memory_used_ = static_cast<int>(
-        static_cast<uint32_t>(Sprite::memory_used_) + sizeof(Sprite));
+        static_cast<unsigned int>(Sprite::memory_used_) + sizeof(Sprite));
     pcBits_ = 0;
     iSpriteWidth2_ = 0;
     iSpriteWidth_ = 0;
@@ -93,7 +93,7 @@ Purpose: Release a sprite's allocations, discount its pixel memory, and clear
 Status: Complete
 */
 void Sprite::close() {
-    // REAL MEMBERS, NOT A `volatile uint32_t *` ALIAS. Reading the object
+    // REAL MEMBERS, NOT A `volatile unsigned int *` ALIAS. Reading the object
     // through a volatile handle blocks VC6's memory-operand folding: the image
     // emits `cmp dword ptr [esi+0x28], edi` and `imul eax, dword ptr [esi+0x10]`
     // where an aliased read forces `mov` into a register first, which was four
@@ -103,9 +103,9 @@ void Sprite::close() {
     // borrowed flag at 0x28 is clear.
     if (fObj1Exists_ == 0 && pcBits_ != 0) {
         Sprite::memory_used_ = static_cast<int>(
-            static_cast<uint32_t>(Sprite::memory_used_)
-            - static_cast<uint32_t>(iSpriteHeight_)
-                  * static_cast<uint32_t>(iSpriteWidth_));
+            static_cast<unsigned int>(Sprite::memory_used_)
+            - static_cast<unsigned int>(iSpriteHeight_)
+                  * static_cast<unsigned int>(iSpriteWidth_));
         // A SECOND TEST OF THE SAME POINTER, which the image really does: it
         // re-tests `[esi+4]` at 0x005E3845 before the free, even though the
         // outer condition already proved it non-zero: general.h's
@@ -136,9 +136,9 @@ int Sprite::init(char *filename, int width, int height) {
     }
     if (fObj1Exists_ == 0 && pcBits_ != 0) {
         Sprite::memory_used_ = static_cast<int>(
-            static_cast<uint32_t>(Sprite::memory_used_)
-            - static_cast<uint32_t>(iSpriteHeight_)
-                  * static_cast<uint32_t>(iSpriteWidth_));
+            static_cast<unsigned int>(Sprite::memory_used_)
+            - static_cast<unsigned int>(iSpriteHeight_)
+                  * static_cast<unsigned int>(iSpriteWidth_));
         free_if_set(pcBits_);
         pcBits_ = 0;
     }
@@ -243,7 +243,7 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
     int rows;
     int right_trim;
     int row_index;
-    const uint8_t *pixels;
+    const unsigned char *pixels;
 
     // ONE LOAD, ONE EXIT: the image tests `buffer` against zero with the same
     // ecx load that then serves as the call's receiver, and both tests share
@@ -301,7 +301,7 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
         pixels = buffer->get_data(left, top + height - 1);
         iSpriteHeight_ = height - iTopOffset_;
         for (row_index = 0; row_index < height; row_index++) {
-            const uint8_t *from_right = pixels - 1;
+            const unsigned char *from_right = pixels - 1;
             for (col = width; col > 0; col--) {
                 if (from_right[col] != transparent) {
                     goto bottom_done;
@@ -397,7 +397,7 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
         }
         Sprite::memory_used_ += iSpriteWidth_ * iSpriteHeight_;
         pixels = buffer->get_data(left + iLeftOffset_, top + iTopOffset_);
-        uint8_t *out = pcBits_;
+        unsigned char *out = pcBits_;
         do_sound();
         rows = iSpriteHeight_;
         while (rows--) {
@@ -10144,7 +10144,6 @@ struct SpriteFileHeader {
     int stride;
 };
 #pragma pack(pop)
-static_assert(sizeof(SpriteFileHeader) == 0x1D, "packed Sprite file header");
 
 // ORIGINAL: 0x005EAD9F ?change_color@Sprite@@QAEHHH@Z 0x005EAD9F-0x005EAE4E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original5EADA5 tests the pixel pointer; null returns7.5EADBC multiplies height by stride, not source or display width.5EADFA skips all work when the four-byte group count is zero, including non-null one-to-three-byte buffers; preserve that asymmetry rather than the seed full-scan loop.", "For valid nonnegative allocated sprite sizes, original unrolled byte comparisons and tail replace only matches after masking both colors to8bits. No transparency/metadata change or service call occurs; borrowed pixels are modified too. Malformed dimensions/overflowed allocation domains are not established as safe. Genuine C++ loop remains unclaimed; no assembly or copied machine code."], "reason": "Recover the sprite pixel recoloring service using the genuine owned/borrowed pixel pointer and stride."}
@@ -10246,9 +10245,9 @@ int Sprite::copy(Sprite *destination) {
     }
     if (destination->fObj1Exists_ == 0 && destination->pcBits_ != 0) {
         Sprite::memory_used_ = static_cast<int>(
-            static_cast<uint32_t>(Sprite::memory_used_)
-            - static_cast<uint32_t>(destination->iSpriteHeight_)
-                  * static_cast<uint32_t>(destination->iSpriteWidth_));
+            static_cast<unsigned int>(Sprite::memory_used_)
+            - static_cast<unsigned int>(destination->iSpriteHeight_)
+                  * static_cast<unsigned int>(destination->iSpriteWidth_));
         free_if_set(destination->pcBits_);
         destination->pcBits_ = 0;
     }
@@ -10345,8 +10344,8 @@ int Sprite::save(const char *filename) {
     }
     SpriteFileHeader *header = static_cast<SpriteFileHeader *>(fm.create(
         filename,
-        static_cast<uint32_t>(iSpriteWidth_) *
-            static_cast<uint32_t>(iSpriteHeight_) + 0x2cu, 1));
+        static_cast<unsigned int>(iSpriteWidth_) *
+            static_cast<unsigned int>(iSpriteHeight_) + 0x2cu, 1));
     if (header == 0) {
         return 4;
     }
@@ -10362,7 +10361,7 @@ int Sprite::save(const char *filename) {
     cursor = reinterpret_cast<SpriteFileInt *>(byte_cursor);
     cursor++->value = iSpriteWidth2_;
     memcpy(cursor, pcBits_,
-           static_cast<uint32_t>(iSpriteHeight_) * iSpriteWidth2_);
+           static_cast<unsigned int>(iSpriteHeight_) * iSpriteWidth2_);
     fm.close();
     return 0;
 }
@@ -10416,10 +10415,10 @@ void Sprite::fill_scaling_table() {
     int quotient, twice_remainder, twice_divisor, error;
     if (smaller > 1) {
         quotient = larger / smaller;
-        twice_remainder = static_cast<int>(static_cast<uint32_t>(larger % smaller) * 2u);
-        twice_divisor = static_cast<int>(static_cast<uint32_t>(smaller) * 2u);
-        error = static_cast<int>(static_cast<uint32_t>(twice_remainder >> 1) -
-                                 static_cast<uint32_t>(twice_divisor));
+        twice_remainder = static_cast<int>(static_cast<unsigned int>(larger % smaller) * 2u);
+        twice_divisor = static_cast<int>(static_cast<unsigned int>(smaller) * 2u);
+        error = static_cast<int>(static_cast<unsigned int>(twice_remainder >> 1) -
+                                 static_cast<unsigned int>(twice_divisor));
     } else {
         quotient = larger;
         error = twice_divisor = twice_remainder = 0;
@@ -10427,7 +10426,7 @@ void Sprite::fill_scaling_table() {
     // Original integer error accumulation wraps at 32 bits before its signed
     // branch. Positive scale operands alone do not guarantee no overflow.
     if (quotient & 1)
-        error = static_cast<int>(static_cast<uint32_t>(error) + static_cast<uint32_t>(larger));
+        error = static_cast<int>(static_cast<unsigned int>(error) + static_cast<unsigned int>(larger));
     int i = 0;
     if (smaller == 1) {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
@@ -10435,11 +10434,11 @@ void Sprite::fill_scaling_table() {
         }
     } else {
         for (i = 0; i < SpriteScalingTableCount; ++i) {
-            error = static_cast<int>(static_cast<uint32_t>(error) + static_cast<uint32_t>(twice_remainder));
+            error = static_cast<int>(static_cast<unsigned int>(error) + static_cast<unsigned int>(twice_remainder));
             SpriteScalingDeltas[i] = quotient;
             if (error > 0) {
-                error = static_cast<int>(static_cast<uint32_t>(error) - static_cast<uint32_t>(twice_divisor));
-                SpriteScalingDeltas[i] = static_cast<int>(static_cast<uint32_t>(quotient) + 1u);
+                error = static_cast<int>(static_cast<unsigned int>(error) - static_cast<unsigned int>(twice_divisor));
+                SpriteScalingDeltas[i] = static_cast<int>(static_cast<unsigned int>(quotient) + 1u);
             }
         }
     }

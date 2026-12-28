@@ -46,11 +46,11 @@ void Interlude::exec(char *section) {
     set_text_color_hyper(2, -1, 1, 1);
     set_font(InterludeMainTextFont, InterludePopupBoldTypeface, InterludePopupItalicFont, 0);
     art_.load_pcx(Win::screen_width_ == 800 ? "credits.pcx" : "credits2.pcx",
-                  nullptr, 10, 0xec);
+                  NULL, 10, 0xec);
     if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) {
-        captions_.load("INTERLUDEA", section, 1, nullptr);
+        captions_.load("INTERLUDEA", section, 1, NULL);
     } else {
-        captions_.load(InterludeTextFile, section, 1, nullptr);
+        captions_.load(InterludeTextFile, section, 1, NULL);
     }
     RECT *const rect = &text_rect_;
     *rect = clip_rect();
@@ -65,7 +65,7 @@ void Interlude::exec(char *section) {
     const int height = write_strings_height(&captions_, rect->right - rect->left, 0);
     const int offset = (rect->bottom - rect->top - height) / 2;
     offset_rect(&text_rect_, 0, offset);
-    set_modal(0, nullptr, nullptr);
+    set_modal(0, NULL, NULL);
     close();
     do_all_draws();
 }

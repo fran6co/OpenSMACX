@@ -133,7 +133,7 @@ int FameWin::init() {
   origin_x_ = ((int)window_width_ - 0x46) / 2 + factions_rect_.left;
   origin_y_ = (rect_height(&factions_rect_) - 0x46) / 2 + factions_rect_.top;
   buttonGroup_.init(0x15, 0);
-  selectedRecord_ = static_cast<uint32_t>(-1);
+  selectedRecord_ = static_cast<unsigned int>(-1);
 
   for (int i = 0; i < MaxPlayerNum - 1; ++i) {
     const int faction = i + 1;
@@ -557,7 +557,7 @@ void FameWin::try_to_add_me() {
   if ((GameDataStateStorage.fields_.game_state_ & 0x20) != 0) return;
 
   factionID_ = ConsoleGlobal.faction_id_;
-  compute_score(factionID_, nullptr, nullptr, 0);
+  compute_score(factionID_, NULL, NULL, 0);
 
   const int leader_score = PlayersData[factionID_].extension_words_[PD_SCORE];
   const int rating = get_rating(factionID_, leader_score);
@@ -574,7 +574,7 @@ void FameWin::try_to_add_me() {
   if (rank < 2) demote(1);
   if (rank < 1) demote(0);
 
-  selectedRecord_ = static_cast<uint32_t>(rank);
+  selectedRecord_ = static_cast<unsigned int>(rank);
   HallOfFameRecord &record = HallOfFameRecords[factionID_ * 5 + rank - 5];
   record.rating = rating;
   record.leader_one = leader_score;
@@ -612,7 +612,7 @@ void FameWin::try_to_add_me() {
             sizeof(record.faction_noun));
   }
 
-  record.difficulty = static_cast<uint8_t>(PlayersData[factionID_].diff_level);
+  record.difficulty = static_cast<unsigned char>(PlayersData[factionID_].diff_level);
   if ((GameDataStateStorage.fields_.game_rules_ & 0x400) != 0) record.present |= 2;
   if ((GameDataStateStorage.fields_.game_state_ & 0x2000) != 0) {
     record.present |= 8;

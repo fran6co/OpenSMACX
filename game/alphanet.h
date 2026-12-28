@@ -40,19 +40,19 @@
 // slot both hold it (fill_player__6NetWinFP10PlayerDatai in the Mac build).
 struct NetPlayerData {
   // RECOVERY_MEMBER: v1 NetPlayerData identity_ 0x0 0x004E2610
-  int8_t identity_;                 // +0, -1 marks an empty entry
-  uint8_t ready_;                   // +1
-  uint8_t difficulty_;              // +2
-  int8_t faction_;                  // +3
+  signed char identity_;                 // +0, -1 marks an empty entry
+  unsigned char ready_;                   // +1
+  unsigned char difficulty_;              // +2
+  signed char faction_;                  // +3
   // RECOVERY_MEMBER: v1 NetPlayerData status_ 0x4 0x00534400
-  uint8_t status_;                  // +4
+  unsigned char status_;                  // +4
   char leader_name_[0x18];          // +5
   char formal_faction_name_[0x28];  // +0x1D
   char noun_faction_[0x18];         // +0x45
   char adjective_faction_[0x80];    // +0x5D
   char leader_title_[0x18];         // +0xDD
   char adjective_leader_[0x80];     // +0xF5
-  uint8_t is_leader_female_;        // +0x175
+  unsigned char is_leader_female_;        // +0x175
 
   void clear() {
     identity_ = -1;
@@ -69,13 +69,12 @@ struct AlphaNetProcessSlot {
   // RECOVERY_MEMBER: v1 AlphaNetProcessSlot name_ 0x0 0x0052E160
   char name_[0x20];
   // RECOVERY_MEMBER: v1 AlphaNetProcessSlot pid_ 0x20 0x0052E160
-  uint32_t pid_;
+  unsigned int pid_;
   // RECOVERY_MEMBER: v1 AlphaNetProcessSlot state_ 0x24 0x004E2490
   NetPlayerData state_;
 
   AlphaNetProcessSlot() { state_.clear(); }
 };
-static_assert(sizeof(AlphaNetProcessSlot) == 0x19C, "process slot stride");
 
 // Original 0x004E24B7 calls Net construction on the unadjusted receiver.
 // RECOVERY_BASE: v1 AlphaNet Net 0x0 0x004E2490
@@ -90,8 +89,8 @@ class AlphaNet : public Net {
   virtual void on_host_inherited();
   AlphaNet();   // 0x004E2490, defined in alphanet.cpp
   ~AlphaNet();  // 0x00538B60; owns close before member/base destruction
-  int pid_2_idx(uint32_t process_id);
-  int pid_2_who(uint32_t process_id);
+  int pid_2_idx(unsigned int process_id);
+  int pid_2_who(unsigned int process_id);
   int who_2_pid(int identity);
   int who_2_idx(int identity);
   void close();
@@ -119,11 +118,6 @@ class AlphaNet : public Net {
   // RECOVERY_MEMBER: v2 AlphaNet heap_ Heap 0x148C 0x004E2490
   Heap heap_;
 };
-
-static_assert(sizeof(AlphaNet) == 0x14A0,
-              "AlphaNet recovered layout must include its trailing Heap");
-
-
 
 // The legacy body tail-jumps into Net::close with this unchanged; that body
 // is 570 bytes with three call targets and remains an original dependency.

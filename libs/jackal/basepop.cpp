@@ -76,9 +76,9 @@ BasePopTextBlock BasePopDefaultSoundB;
 //     to zero on the way out. Both writes are in on_redraw and nothing reads
 //     it, so the name says what it holds and no more.
 // RECOVERY_OBJECT: v4 0x009B8CE8 0x009B8CEC ?BasePopDrawnBottom@@3IA 0x00603800 target ?PopupLastDrawnBottom@@3IA
-uint32_t PopupLastDrawnBottom;  // 0x009B8CE8
+unsigned int PopupLastDrawnBottom;  // 0x009B8CE8
 // RECOVERY_OBJECT: v4 0x009B8CEC 0x009B8CF0 ?BasePopDrawnRight@@3IA 0x00603800 target ?BasePopLastRightEdge@@3IA
-uint32_t BasePopLastRightEdge;   // 0x009B8CEC
+unsigned int BasePopLastRightEdge;   // 0x009B8CEC
 // RECOVERY_OBJECT: v2 0x009B8CF4 0x009B8CF8 ?BasePopDrawnPopup@@3PAVBasePop@@A 0x00604C0B
 BasePop *BasePopDrawnPopup = 0;   // 0x009B8CF4
 
@@ -99,9 +99,9 @@ int BasePopFalloutGate = 0;   // 0x009B8D00
 // RECOVERY_OBJECT: v4 0x009B8D04 ?BasePopDefaultLayout@@3PAIA target ?BasePopDefaultExternalWindow@@3PAVGraphicWin@@A
 GraphicWin *BasePopDefaultExternalWindow = 0;
 // RECOVERY_OBJECT: v1 0x009B8D08 ?BasePopDefaultLocX@@3IA
-uint32_t BasePopDefaultLocX = 0;
+unsigned int BasePopDefaultLocX = 0;
 // RECOVERY_OBJECT: v1 0x009B8D0C ?BasePopDefaultLocY@@3IA
-uint32_t BasePopDefaultLocY = 0;
+unsigned int BasePopDefaultLocY = 0;
 
 // The 27 default Sprite pointers the ctor and close() copy into
 // +0x31b8..+0x3223, one three-entry global per default_block_ row. NINE
@@ -141,7 +141,7 @@ char *BasePopDefaultCancelText = 0;  // 0x009B8D84
 // Copied to +0x21b0/+0x21b4/+0x21bc/+0x21b8, in this table's order.
 // popups_normal seeds 0x1a/0x3a/0x32/3 here at run time.
 // RECOVERY_OBJECT: v1 0x009B8D88 ?BasePopDefaultField21B0@@3PAIA
-uint32_t BasePopDefaultField21B0[4] = {0};  // 0x009B8D88
+unsigned int BasePopDefaultField21B0[4] = {0};  // 0x009B8D88
 
 // RECOVERY_OBJECT: v1 0x009B8D98 ?BasePopDefaultStringFonts@@3PAPAVFont@@A
 Font *BasePopDefaultStringFonts[4] = {0};  // 0x009B8D98
@@ -150,7 +150,7 @@ Font *BasePopDefaultButtonFonts[3] = {0};  // 0x009B8DA8
 
 // Copied to +0x31b0/+0x31b4.
 // RECOVERY_OBJECT: v1 0x009B8DB4 ?BasePopDefaultField31B0@@3PAIA
-uint32_t BasePopDefaultField31B0[2] = {0};  // 0x009B8DB4
+unsigned int BasePopDefaultField31B0[2] = {0};  // 0x009B8DB4
 
 // Copied to +0x2148/+0x214c.
 // RECOVERY_OBJECT: v4 0x009B8DBC ?BasePopDefaultField2148@@3PAIA target ?BasePopDefaultField2148@@3PAPAVSprite@@A
@@ -164,7 +164,7 @@ int BasePopModalTop = 0;   // 0x009B8DC8
 
 // Copied to +0x30a4. popups_normal seeds 0x1000080 here at run time.
 // RECOVERY_OBJECT: v1 0x009B8DCC ?BasePopDefaultField30A4@@3IA
-uint32_t BasePopDefaultField30A4 = 0;  // 0x009B8DCC
+unsigned int BasePopDefaultField30A4 = 0;  // 0x009B8DCC
 
 // Copied to +0x322c, immediately after the zero store the image overwrites.
 // The image references this slot from 13 sites, all outside this file.
@@ -195,7 +195,7 @@ Status: Complete
 // arguments kind_, owner_window_ or popup_style_ it works too (accobj.py).
 // The original inline (a Dialogs or BasePop helper around the attach) is
 // unidentified; the remaining rows are the &dialogs_ holder (ebp in ours).
-static inline uint32_t exec_attach_flags(const uint32_t &flags) { return flags; }
+static inline unsigned int exec_attach_flags(const unsigned int &flags) { return flags; }
 
 // Shared by every default-font setter in the codebase: the primary is
 // published only when it is initialized, the remaining slots are stored
@@ -291,7 +291,7 @@ Purpose: The BasePop constructor. The base GraphicWin and declared members,
 // LEVER: eight-dword-block the eight contiguous dwords at 0x20f8 are ONE
 //        `rep stosd` in the image (`lea edi,[ebp+0x20f8]; mov ecx,8; xor
 //        eax,eax`), so the body says `memset(zero_block_, 0, 8 *
-//        sizeof(uint32_t))`. Eight separate `= 0` member stores compile to
+//        sizeof(unsigned int))`. Eight separate `= 0` member stores compile to
 //        eight movs and cost the block. Measured 46/321 vs 41/321 alone,
 //        105/321 with the copy above.
 // TRIED: register-colouring the residual is still the swap, and the four
@@ -309,7 +309,7 @@ Purpose: The BasePop constructor. The base GraphicWin and declared members,
 //        park an early CONSTANT in ebx and `this` in ebp; ours parks `this`
 //        in ebx and the constant in ebp, i.e. exactly crossed.
 // TRIED: zero-as-named-local `const int zero_ = 0;` used for 27 of the
-//        uint32_t zero stores, to give the constant a source-level symbol and
+//        unsigned int zero stores, to give the constant a source-level symbol and
 //        a memory home ahead of `this` - measured 105/321, IDENTICAL to the
 //        tree, no flip (a wrong order costs instead: hoisting
 //        `field_21C8_ = 0` to the body's first statement measures 35/321).
@@ -407,14 +407,14 @@ Status: Complete
 // The dword immediately below the class-defaults table, file-backed and
 // shipped as -1. See the note beside the extern in basepop.h.
 // RECOVERY_OBJECT: v2 0x00696EC0 0x00696EC4 ?BasePopDefaultExecResult@@3IA 0x006037CF
-uint32_t BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
+unsigned int BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
 
 // {100, 100}: the defaults the ctor's tail sends through dialog_width_/A24_
 // into the embedded Dialog's width/height slots. NOT const, because
 // set_def_external_window (0x006050F0) writes both slots at run time - the
 // file-backed image bytes are the load state, which the initialiser keeps.
 // RECOVERY_OBJECT: v1 0x00696EC4 ?BasePopDefaultDialogSize@@3PAIA
-uint32_t BasePopDefaultDialogSize[2] = {100, 100};  // 0x00696EC4
+unsigned int BasePopDefaultDialogSize[2] = {100, 100};  // 0x00696EC4
 
 // The image's .data initial value is the generic BasePop allocator address.
 // WinMain preserves its explicit startup registration, then installs Popup's
@@ -424,11 +424,11 @@ func_popup_alloc *PopupAllocHook = &BasePop::basepop_alloc;
 
 // Copied to +0x21c0/+0x21c4. popups_normal rewrites these to 0 and 4.
 // RECOVERY_OBJECT: v1 0x00696ED0 ?BasePopDefaultField21C0@@3PAIA
-uint32_t BasePopDefaultField21C0[2] = {10, 4};  // 0x00696ED0
+unsigned int BasePopDefaultField21C0[2] = {10, 4};  // 0x00696ED0
 
 // Copied to +0x3104/+0x3108/+0x310c.
 // RECOVERY_OBJECT: v1 0x00696ED8 ?BasePopDefaultField3104@@3PAIA
-uint32_t BasePopDefaultField3104[3] = {1, 1, 255};  // 0x00696ED8
+unsigned int BasePopDefaultField3104[3] = {1, 1, 255};  // 0x00696ED8
 
 // Slot s of tier t lives at base + s * stride + t * 4. The string table has
 // four tiers so its slots are 0x10 apart; the button table has three, so its
@@ -443,13 +443,13 @@ uint32_t BasePopDefaultField3104[3] = {1, 1, 255};  // 0x00696ED8
 // the 0x009B8xxx slots): transparent for slot 0, white for slots 0-1 tier 1+,
 // and palette index 1 for slots 2-3.
 // RECOVERY_OBJECT: v1 0x00696EE4 ?BasePopDefaultStringColors@@3PAY03IA
-uint32_t BasePopDefaultStringColors[4][4] = {
+unsigned int BasePopDefaultStringColors[4][4] = {
     {0x00000000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
     {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
     {0x00000001, 0x00000001, 0x00000001, 0x00000001},
     {0x00000001, 0x00000001, 0x00000001, 0x00000001}};  // 0x00696EE4
 // RECOVERY_OBJECT: v1 0x00696F24 ?BasePopDefaultButtonColors@@3PAY02IA
-uint32_t BasePopDefaultButtonColors[4][3] = {
+unsigned int BasePopDefaultButtonColors[4][3] = {
     {0x00000000, 0xFFFFFFFF, 0xFFFFFFFF},
     {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
     {0x00000001, 0x00000001, 0x00000001},
@@ -577,17 +577,17 @@ BasePop::BasePop() {
     sprite_double_click_callback_ = 0;
     redraw_callback_ = 0;
     button_font1_ = BasePopDefaultButtonFonts[0];
-    button_color_a_ = static_cast<uint8_t>(BasePopDefaultButtonColors[0][0]);
+    button_color_a_ = static_cast<unsigned char>(BasePopDefaultButtonColors[0][0]);
     button_color_b_ = static_cast<int>(BasePopDefaultButtonColors[1][0]);
     button_color_c_ = static_cast<int>(BasePopDefaultButtonColors[2][0]);
     button_color_d_ = static_cast<int>(BasePopDefaultButtonColors[3][0]);
     button_font2_ = BasePopDefaultButtonFonts[1];
-    button_color_2a_ = static_cast<uint8_t>(BasePopDefaultButtonColors[0][1]);
+    button_color_2a_ = static_cast<unsigned char>(BasePopDefaultButtonColors[0][1]);
     button_color_2b_ = static_cast<int>(BasePopDefaultButtonColors[1][1]);
     button_color_2c_ = static_cast<int>(BasePopDefaultButtonColors[2][1]);
     button_color_2d_ = static_cast<int>(BasePopDefaultButtonColors[3][1]);
     button_font3_ = BasePopDefaultButtonFonts[2];
-    button_color_3a_ = static_cast<uint8_t>(BasePopDefaultButtonColors[0][2]);
+    button_color_3a_ = static_cast<unsigned char>(BasePopDefaultButtonColors[0][2]);
     button_color_3b_ = static_cast<int>(BasePopDefaultButtonColors[1][2]);
     button_color_3c_ = static_cast<int>(BasePopDefaultButtonColors[2][2]);
     button_color_3d_ = static_cast<int>(BasePopDefaultButtonColors[3][2]);
@@ -766,17 +766,17 @@ void BasePop::close() {
     redraw_callback_ = 0;
     button_font1_ = BasePopDefaultButtonFonts[0];
 
-    button_color_a_ = (uint8_t)BasePopDefaultButtonColors[0][0];
+    button_color_a_ = (unsigned char)BasePopDefaultButtonColors[0][0];
     button_color_b_ = BasePopDefaultButtonColors[1][0];
     button_color_c_ = BasePopDefaultButtonColors[2][0];
     button_color_d_ = BasePopDefaultButtonColors[3][0];
     button_font2_ = BasePopDefaultButtonFonts[1];
-    button_color_2a_ = (uint8_t)BasePopDefaultButtonColors[0][1];
+    button_color_2a_ = (unsigned char)BasePopDefaultButtonColors[0][1];
     button_color_2b_ = BasePopDefaultButtonColors[1][1];
     button_color_2c_ = BasePopDefaultButtonColors[2][1];
     button_color_2d_ = BasePopDefaultButtonColors[3][1];
     button_font3_ = BasePopDefaultButtonFonts[2];
-    button_color_3a_ = (uint8_t)BasePopDefaultButtonColors[0][2];
+    button_color_3a_ = (unsigned char)BasePopDefaultButtonColors[0][2];
     button_color_3b_ = BasePopDefaultButtonColors[1][2];
     button_color_3c_ = BasePopDefaultButtonColors[2][2];
     button_color_3d_ = BasePopDefaultButtonColors[3][2];
@@ -1116,7 +1116,7 @@ int BasePop::set_owned_text(char *text) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1168,7 +1168,7 @@ Purpose: Set the dialog width, scaled to three-halves in the high-resolution
          offset.
 // ORIGINAL: 0x00601B20 ?set_width@BasePop@@QAEXH@Z 0x00601B20-0x00601B77 BYTE_EXACT
 // LEVER: if-else-not-one-store the image writes the width TWICE, once per arm (0x00601B56 and 0x00601B6D), each with its own `ret 4`. Computing a `value` local and storing it once after the guard shares the store and scores 1 of 23; an `if/else` with a full store in each arm is BYTE_EXACT.
-// LEVER: no-memcpy the store is a plain `*(int32_t *)(...) = value`. The `std::memcpy(dst, &value, 4)` spelling takes the local's ADDRESS, which pins it to a stack slot the image never allocates.
+// LEVER: no-memcpy the store is a plain `*(int *)(...) = value`. The `std::memcpy(dst, &value, 4)` spelling takes the local's ADDRESS, which pins it to a stack slot the image never allocates.
 // LEVER: reread-vbptr the Dialogs vbptr at this+0x21D0 is loaded separately in each arm, as the image does at 0x00601B4B and 0x00601B60.
 // size      87 bytes
 // prototype void (__thiscall ?set_width@BasePop@@QAEXH@Z)(BasePop* this, int)
@@ -1241,7 +1241,7 @@ Purpose: Return the full state word held in the shared Dialog
          The source selects that same genuine CheckBox view and names its
          shared virtual Dialog member.
 
-         Declared uint32_t although the mangled name says void, as
+         Declared unsigned int although the mangled name says void, as
          SpriteBox::id_to_pos and Dialogs::destroy are: the body ends by
          loading the word into EAX and a void body cannot promise that. The
          return type does not change the thiscall cleanup.
@@ -1256,7 +1256,7 @@ Purpose: Return the full state word held in the shared Dialog
 Return Value: the embedded CheckBox's state word
 Status: Complete
 */
-uint32_t BasePop::read_check() {
+unsigned int BasePop::read_check() {
     return dialogs_.CheckBox::state_word();
 }
 
@@ -1715,17 +1715,17 @@ Purpose: Run the popup modally: size and position it, lay out its two caption
 // while ECX holds the show receiver at 0x602F54..0x602F9A.
 inline void BasePop::apply_button_bevel() {
   FlatButton *button = &flat_button1_;
-  const uint32_t color = button_color_;
+  const unsigned int color = button_color_;
   button->color_ = color;
-  const uint32_t bevel_upper = button_bevel_upper_;
+  const unsigned int bevel_upper = button_bevel_upper_;
   button->bevel_upper_ = bevel_upper;
-  const uint32_t bevel_lower = button_bevel_lower_;
+  const unsigned int bevel_lower = button_bevel_lower_;
   button->bevel_lower_ = bevel_lower;
-  const uint32_t bevel_thickness = button_bevel_thickness_;
+  const unsigned int bevel_thickness = button_bevel_thickness_;
   button->bevel_thickness_ = bevel_thickness;
-  const uint32_t field_A94 = button_frame_color_;
+  const unsigned int field_A94 = button_frame_color_;
   button->frame_color_ = field_A94;
-  const uint32_t field_A98 = button_frame_color_alt_;
+  const unsigned int field_A98 = button_frame_color_alt_;
   button->frame_color_alt_ = field_A98;
 }
 
@@ -2322,7 +2322,7 @@ int BasePop::calculate_dimensions() {
     } else {
         // WORKAROUND(decl): this reference preserves the base/index
         // order of the later Dialog accesses starting at 0x603B60.
-        const uint32_t &default_top = default_margin_top_;
+        const unsigned int &default_top = default_margin_top_;
         margin_top_ = default_top;
         margin_bottom_ = default_margin_bottom_;
     }
@@ -2335,10 +2335,10 @@ int BasePop::calculate_dimensions() {
     Sprite *const sprite = caller_sprite_;
     // WORKAROUND(volatile): keep left in ECX across the right margin
     // load at 0x6039D7 and reload it into ECX at 0x603A2B.
-    const int left = static_cast<const volatile uint32_t &>(default_margin_left_);
+    const int left = static_cast<const volatile unsigned int &>(default_margin_left_);
     // WORKAROUND(decl): keep the right margin reload at 0x603A6B
     // separate from the copy below.
-    const uint32_t &default_right = default_margin_right_;
+    const unsigned int &default_right = default_margin_right_;
     margin_left_ = left;
     margin_right_ = default_margin_right_;
 
@@ -2547,7 +2547,7 @@ int BasePop::calculate_dimensions() {
 
     // WORKAROUND(decl): bind the field here and read it after the hook.
     // This keeps the right margin load at 0x6040A9 before the left.
-    const uint32_t &right_margin = margin_right_;
+    const unsigned int &right_margin = margin_right_;
 
     // Slot 0x174 - the popup's own layout hook, run after the dialog settles.
     on_adjust_button_width();
@@ -2602,8 +2602,8 @@ int BasePop::calculate_dimensions() {
     // THE PUBLISHED EXTENT: the next popup opens below/behind this one.
     // WORKAROUND(decl): the running sum keeps the loads in margin,
     // padding and inset order at 0x60427A.
-    uint32_t right = owner_window_ != this ? popup_x_ : 0;
-    uint32_t &edge = right;
+    unsigned int right = owner_window_ != this ? popup_x_ : 0;
+    unsigned int &edge = right;
     edge += margin_left_;
     edge += padding_;
     edge += picture_inset_x_;
@@ -2709,7 +2709,7 @@ Purpose: Validate a start caption and install it as the popup's default.
 //         without the pun the class rules ban.
 */
 int BasePop::set_def_file(char *text) {
-    if (text != nullptr && strlen(text) <= 0xC) {
+    if (text != NULL && strlen(text) <= 0xC) {
         PopupStartCaption[0] = 0;
         strcat(PopupStartCaption, text);
         return 0;
@@ -2827,7 +2827,7 @@ void __cdecl BasePop::double_click(int button_id) {
     BasePop *pop = static_cast<BasePop *>(WinModalFocus);
     if (pop != 0) {
         int tab = pop->dialogs_.kind_;
-        uint32_t flags = pop->popup_flags_;
+        unsigned int flags = pop->popup_flags_;
         if (tab != 1) {
             if (tab != -1) {
                 if (pop->dialogs_.Dialog::item_list_.num() != 0) {
@@ -2859,8 +2859,8 @@ void __cdecl BasePop::double_click(int button_id) {
 
 /*
 // ORIGINAL: 0x00604590 ?init_class@BasePop@@QAAHXZ 0x00604590-0x0060467A BYTE_EXACT
-// LEVER: inline-the-two-setters the body is `set_def_cancel_text("Cancel");` then `set_def_ok_text("OK");` INLINED, not open-coded. Each inlined copy keeps its own `if (text == nullptr) return 3;` and `return 5`/`return 4` failure exits, which is why the image has `mov eax, <caption>; test eax, eax; je` before each block and why both failure paths jump to the START OF THE NEXT BLOCK (0x006045F8, 0x00604650) rather than to a return. The two setters are `__forceinline` here and MUST be defined ABOVE this body: VC6 is single-pass and will not inline a definition it has not seen. Both keep their own out-of-line BYTE_EXACT bodies, which /Gy still emits.
-// LEVER: string-literal-not-address the captions are the LITERALS "Cancel" (0x00697008) and "OK" (0x00697010), read out of the image. Spelled as `(LPSTR)0x00697008` VC6 folds `text == nullptr` to false at compile time and the whole `mov/test/je` triple disappears; a literal's address is a RELOCATION, which VC6 cannot fold and the comparison masks away.
+// LEVER: inline-the-two-setters the body is `set_def_cancel_text("Cancel");` then `set_def_ok_text("OK");` INLINED, not open-coded. Each inlined copy keeps its own `if (text == NULL) return 3;` and `return 5`/`return 4` failure exits, which is why the image has `mov eax, <caption>; test eax, eax; je` before each block and why both failure paths jump to the START OF THE NEXT BLOCK (0x006045F8, 0x00604650) rather than to a return. The two setters are `__forceinline` here and MUST be defined ABOVE this body: VC6 is single-pass and will not inline a definition it has not seen. Both keep their own out-of-line BYTE_EXACT bodies, which /Gy still emits.
+// LEVER: string-literal-not-address the captions are the LITERALS "Cancel" (0x00697008) and "OK" (0x00697010), read out of the image. Spelled as `(LPSTR)0x00697008` VC6 folds `text == NULL` to false at compile time and the whole `mov/test/je` triple disappears; a literal's address is a RELOCATION, which VC6 cannot fold and the comparison masks away.
 // LEVER: no-hook-local `(*reinterpret_cast<FnPtr *>(g_00696ecc))()` written out at BOTH call sites. Binding it to a local `FnPtr *const` costs a callee-saved esi, a push/pop pair, and `call dword ptr [esi]` where the image has `call dword ptr [0x696ECC]`.
 // LEVER: shared-load `const Font *base = FontDefault;` for both stores - the image loads 0x009BB484 ONCE (0x00604590) and stores eax twice. Written as two assignments straight from the global, VC6 must re-read it because the first store may alias.
 // LEVER: guard-clause-tail `if (!r1) { return 4; }` then the second hook call. The image falls through to `mov eax, 4; ret` and jumps FORWARD to the second call, which is a guard clause and not an `if (r1) {...} return 4;`. The final `return r2 ? 0 : 4;` is VC6's `neg/sbb/and al,0xFC/add` select; spelling it as arithmetic on `(r2 != 0)` emits setne instead.
@@ -3036,15 +3036,15 @@ void BasePop::set_string_color(int c1, int c2, int c3, int c4) {
 // pop tables seed from. One storage, one name.
 
 static inline int replace_caption(char *&caption, char *text, int error) {
-    if (text == nullptr) {
+    if (text == NULL) {
         return 3;
     }
-    if (caption != nullptr) {
+    if (caption != NULL) {
         free_if_set(caption);
-        caption = nullptr;
+        caption = NULL;
     }
     caption = static_cast<char *>(mem_get(strlen(text) + 1));
-    if (caption == nullptr) {
+    if (caption == NULL) {
         return error;
     }
     caption[0] = 0;
@@ -3235,7 +3235,7 @@ Purpose: Destroy the popup infrastructure: close the window, then the
 // RECOVERY_HISTORY: // calls     0x00406910 0x005D4DD0 0x00608E10
 // RECOVERY_HISTORY: // LEVER: same fix as leaf_004080b0_redirect above - direct calls to the named
 // RECOVERY_HISTORY: // redirects, not through the `Leaf*Destructor` pointer variables, cast
-// RECOVERY_HISTORY: // through `SingleArgDtor` so nullptr's `xor edx, edx` is not paid either.
+// RECOVERY_HISTORY: // through `SingleArgDtor` so NULL's `xor edx, edx` is not paid either.
 // RECOVERY_HISTORY: // TRIED: same tail-call fold on the trailing call as 004080B0 - VC6
 // RECOVERY_HISTORY: // turns the last fastcall into `jmp` no matter which of the two spellings
 // RECOVERY_HISTORY: // reaches it; SingleArgDtor on all three still scores best (measured).
@@ -3258,10 +3258,10 @@ which the decompiler renders as four indistinguishable stores. Writing a dword
 there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
 */
 void BasePop::set_button_color(char c1, int c2, int c3, int c4) {
-    button_color_a_ = static_cast<uint8_t>(c1);
-    button_color_b_ = static_cast<uint32_t>(c2);
-    button_color_c_ = static_cast<uint32_t>(c3);
-    button_color_d_ = static_cast<uint32_t>(c4);
+    button_color_a_ = static_cast<unsigned char>(c1);
+    button_color_b_ = static_cast<unsigned int>(c2);
+    button_color_c_ = static_cast<unsigned int>(c3);
+    button_color_d_ = static_cast<unsigned int>(c4);
 }
 
 /*
@@ -3279,10 +3279,10 @@ which the decompiler renders as four indistinguishable stores. Writing a dword
 there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
 */
 void BasePop::set_button_color2(char c1, int c2, int c3, int c4) {
-    button_color_2a_ = static_cast<uint8_t>(c1);
-    button_color_2b_ = static_cast<uint32_t>(c2);
-    button_color_2c_ = static_cast<uint32_t>(c3);
-    button_color_2d_ = static_cast<uint32_t>(c4);
+    button_color_2a_ = static_cast<unsigned char>(c1);
+    button_color_2b_ = static_cast<unsigned int>(c2);
+    button_color_2c_ = static_cast<unsigned int>(c3);
+    button_color_2d_ = static_cast<unsigned int>(c4);
 }
 
 // Fixed-slot bindings carried from 00600f00.cpp
@@ -3302,10 +3302,10 @@ which the decompiler renders as four indistinguishable stores. Writing a dword
 there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
 */
 void BasePop::set_button_color3(char c1, int c2, int c3, int c4) {
-    button_color_3a_ = static_cast<uint8_t>(c1);
-    button_color_3b_ = static_cast<uint32_t>(c2);
-    button_color_3c_ = static_cast<uint32_t>(c3);
-    button_color_3d_ = static_cast<uint32_t>(c4);
+    button_color_3a_ = static_cast<unsigned char>(c1);
+    button_color_3b_ = static_cast<unsigned int>(c2);
+    button_color_3c_ = static_cast<unsigned int>(c3);
+    button_color_3d_ = static_cast<unsigned int>(c4);
 }
 
 // Preserve the single caret case (count 3) and consume a third caret
@@ -3349,7 +3349,7 @@ int BasePop::set_def_string_font(Font *font1, Font *font2, Font *font3,
     // first font, stores it ONLY when it is initialised, and then stores the
     // other three unconditionally. A loop over an array of four cannot make
     // that asymmetry, and the helper is a call the image does not have.
-    if (font1 == nullptr) {
+    if (font1 == NULL) {
         return 3;
     }
     if (font1->is_initialized()) {
@@ -3374,10 +3374,10 @@ Purpose: Set default string colour tier 0 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_string_color(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][0] = static_cast<uint32_t>(c1);
-    BasePopDefaultStringColors[1][0] = static_cast<uint32_t>(c2);
-    BasePopDefaultStringColors[2][0] = static_cast<uint32_t>(c3);
-    BasePopDefaultStringColors[3][0] = static_cast<uint32_t>(c4);
+    BasePopDefaultStringColors[0][0] = static_cast<unsigned int>(c1);
+    BasePopDefaultStringColors[1][0] = static_cast<unsigned int>(c2);
+    BasePopDefaultStringColors[2][0] = static_cast<unsigned int>(c3);
+    BasePopDefaultStringColors[3][0] = static_cast<unsigned int>(c4);
 }
 
 // Fixed-slot bindings carried from 006044d0.cpp
@@ -3395,10 +3395,10 @@ Purpose: Set default string colour tier 1 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_string_color2(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][1] = static_cast<uint32_t>(c1);
-    BasePopDefaultStringColors[1][1] = static_cast<uint32_t>(c2);
-    BasePopDefaultStringColors[2][1] = static_cast<uint32_t>(c3);
-    BasePopDefaultStringColors[3][1] = static_cast<uint32_t>(c4);
+    BasePopDefaultStringColors[0][1] = static_cast<unsigned int>(c1);
+    BasePopDefaultStringColors[1][1] = static_cast<unsigned int>(c2);
+    BasePopDefaultStringColors[2][1] = static_cast<unsigned int>(c3);
+    BasePopDefaultStringColors[3][1] = static_cast<unsigned int>(c4);
 }
 
 /*
@@ -3414,10 +3414,10 @@ Purpose: Set default string colour tier 2 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_string_color3(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][2] = static_cast<uint32_t>(c1);
-    BasePopDefaultStringColors[1][2] = static_cast<uint32_t>(c2);
-    BasePopDefaultStringColors[2][2] = static_cast<uint32_t>(c3);
-    BasePopDefaultStringColors[3][2] = static_cast<uint32_t>(c4);
+    BasePopDefaultStringColors[0][2] = static_cast<unsigned int>(c1);
+    BasePopDefaultStringColors[1][2] = static_cast<unsigned int>(c2);
+    BasePopDefaultStringColors[2][2] = static_cast<unsigned int>(c3);
+    BasePopDefaultStringColors[3][2] = static_cast<unsigned int>(c4);
 }
 
 /*
@@ -3433,10 +3433,10 @@ Purpose: Set default string colour tier 3 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_string_color_hyper(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][3] = static_cast<uint32_t>(c1);
-    BasePopDefaultStringColors[1][3] = static_cast<uint32_t>(c2);
-    BasePopDefaultStringColors[2][3] = static_cast<uint32_t>(c3);
-    BasePopDefaultStringColors[3][3] = static_cast<uint32_t>(c4);
+    BasePopDefaultStringColors[0][3] = static_cast<unsigned int>(c1);
+    BasePopDefaultStringColors[1][3] = static_cast<unsigned int>(c2);
+    BasePopDefaultStringColors[2][3] = static_cast<unsigned int>(c3);
+    BasePopDefaultStringColors[3][3] = static_cast<unsigned int>(c4);
 }
 
 /*
@@ -3453,7 +3453,7 @@ Return Value: No errors (0); invalid primary font (3)
 Status: Complete
 */
 int BasePop::set_def_button_font(Font *font1, Font *font2, Font *font3) {
-    if (font1 == nullptr) {
+    if (font1 == NULL) {
         return 3;
     }
     if (font1->is_initialized()) {
@@ -3477,10 +3477,10 @@ Purpose: Set default button colour tier 0 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_button_color(int c1, int c2, int c3, int c4) {
-    BasePopDefaultButtonColors[0][0] = static_cast<uint32_t>(c1);
-    BasePopDefaultButtonColors[1][0] = static_cast<uint32_t>(c2);
-    BasePopDefaultButtonColors[2][0] = static_cast<uint32_t>(c3);
-    BasePopDefaultButtonColors[3][0] = static_cast<uint32_t>(c4);
+    BasePopDefaultButtonColors[0][0] = static_cast<unsigned int>(c1);
+    BasePopDefaultButtonColors[1][0] = static_cast<unsigned int>(c2);
+    BasePopDefaultButtonColors[2][0] = static_cast<unsigned int>(c3);
+    BasePopDefaultButtonColors[3][0] = static_cast<unsigned int>(c4);
 }
 
 // Fixed-slot bindings carried from 00601ac0.cpp
@@ -3498,10 +3498,10 @@ Purpose: Set default button colour tier 1 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_button_color2(int c1, int c2, int c3, int c4) {
-    BasePopDefaultButtonColors[0][1] = static_cast<uint32_t>(c1);
-    BasePopDefaultButtonColors[1][1] = static_cast<uint32_t>(c2);
-    BasePopDefaultButtonColors[2][1] = static_cast<uint32_t>(c3);
-    BasePopDefaultButtonColors[3][1] = static_cast<uint32_t>(c4);
+    BasePopDefaultButtonColors[0][1] = static_cast<unsigned int>(c1);
+    BasePopDefaultButtonColors[1][1] = static_cast<unsigned int>(c2);
+    BasePopDefaultButtonColors[2][1] = static_cast<unsigned int>(c3);
+    BasePopDefaultButtonColors[3][1] = static_cast<unsigned int>(c4);
 }
 
 /*
@@ -3517,10 +3517,10 @@ Purpose: Set default button colour tier 2 shared by every popup.
 Status: Complete
 */
 void BasePop::set_def_button_color3(int c1, int c2, int c3, int c4) {
-    BasePopDefaultButtonColors[0][2] = static_cast<uint32_t>(c1);
-    BasePopDefaultButtonColors[1][2] = static_cast<uint32_t>(c2);
-    BasePopDefaultButtonColors[2][2] = static_cast<uint32_t>(c3);
-    BasePopDefaultButtonColors[3][2] = static_cast<uint32_t>(c4);
+    BasePopDefaultButtonColors[0][2] = static_cast<unsigned int>(c1);
+    BasePopDefaultButtonColors[1][2] = static_cast<unsigned int>(c2);
+    BasePopDefaultButtonColors[2][2] = static_cast<unsigned int>(c3);
+    BasePopDefaultButtonColors[3][2] = static_cast<unsigned int>(c4);
 }
 
 // ORIGINAL: 0x00604A80 ?on_modal@BasePop@@QAAHXZ 0x00604A80-0x00604A8E BYTE_EXACT
@@ -3611,7 +3611,7 @@ void BasePop::fallout() {
 //        `= margin_top_ + border` - identical 273, no flip.
 // LEVER: declaring `bottom` first and copying it into own_bottom gives the
 //        image's single `push ecx` slot (the earlier two-slot frame came from
-//        the reverse order); several unsigned uint32_t fields are compared
+//        the reverse order); several unsigned int fields are compared
 //        and divided signed in the image (see the WORKAROUND(type) lines).
 // LEVER: `right` reads field_30E0_ itself rather than the `border` local;
 //        that alone fixed the top load order and the `neg; shl` text_left.
@@ -3975,7 +3975,7 @@ void BasePop::set_def_external_window(GraphicWin *external_window, int loc_x,
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.

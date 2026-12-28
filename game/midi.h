@@ -17,7 +17,6 @@
  */
 #pragma once
 
-#include "vc6_compat.h"
 #include "sound.h"
 
 /* Midi and its provider relationship, recovered 2026-08-23 (see 1b8ba49f): the
@@ -68,7 +67,7 @@ class Midi : public Sound {
   void set_volume(int volume);
   int unload();
   // Genuine added primary slots33..74, verified against66E538.
-  virtual int set_track(uint8_t *, unsigned long);             // 33
+  virtual int set_track(unsigned char *, unsigned long);             // 33
   virtual int set_tempo(unsigned long);                       // 34
   virtual int mute_track(unsigned long);                      // 35
   // VC6 emits each new overload group in reverse declaration order.
@@ -115,12 +114,12 @@ class Midi : public Sound {
   virtual int unload_patch(unsigned int);                     // 73
   virtual int set_patch(unsigned int, unsigned int);          // 74
   int set_fname(const char *fname);
-  int set_mode(uint8_t mode);
+  int set_mode(unsigned char mode);
   // Two unreferenced routines between GAmbience and AAmbience in fx.cpp.
   // The first dispatches Sound slot 7, the second uses Midi tracksets.
   // Receiver subclass, original names and use of the play result are unknown.
   void start_playback();
   void advance_trackset_transposition();
  protected:
-  uint8_t field_54_; // Original clears exactly one byte, leaving55..57 alone.
+  unsigned char field_54_; // Original clears exactly one byte, leaving55..57 alone.
 };

@@ -18,18 +18,18 @@
 #include "stdafx.h"
 #include "worldwin.h"
 #include "general.h"
-#include "time.h"
+#include "popup.h"
 #include "win.h"
-#include "faction.h"
+#include "log.h"  // log_say, which the net_* writers announce each move with
 #include "tutwin.h"
 #include "alpha.h"
 #include "base.h"
 #include "path.h"
 #include "councwin.h"
-#include "popup.h"
+#include "time.h"
 #include "dialogs.h"
 #include "text.h"
-#include "game.h"
+#include "random.h"
 #include "map.h"
 #include "probe.h"
 #include "technology.h"
@@ -37,7 +37,7 @@
 #include "base_port.h"
 #include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
 #include "netdaemon.h"  // NetDaemonNet, message_data - the net_* writers
-#include "log.h"  // log_say, which the net_* writers announce each move with
+#include "faction.h"
 #include "console.h"  // ConsoleGlobal, which net_energy refreshes
 #include "tutorial_script.h"
 #include "socialwin.h"
@@ -50,7 +50,7 @@
 #include "diplowin.h"
 #include "infowin.h"
 #include "reportif.h"
-#include "random.h"
+#include "game.h"
 #include "replaywin.h"
 #include "datalink.h"
 #include "faction_inline.h"  // has_treaty/has_agenda and the shared diplomacy helpers
@@ -116,7 +116,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
     // The human mask read as a named byte ahead of the chain: L197's test
     // then reads it through a temporary (0x50BE2B `mov cl,[m]; test cl,al`)
     // instead of `test [m],al`; is_human() there gives the memory operand.
-    const uint8_t human = GameDataStateStorage.fields_.lock_masks_.human_mask_;
+    const unsigned char human = GameDataStateStorage.fields_.lock_masks_.human_mask_;
     if (IsMultiplayerNet && partner_id == ConsoleGlobal.faction_id_ && victim_id > 0) {
         parse_says(0, get_title(victim_id), -1, -1);
         parse_says(1, get_name(victim_id), -1, -1);
@@ -124,15 +124,15 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
         parse_says(3, get_title(faction_id), -1, -1);
         parse_says(4, get_name(faction_id), -1, -1);
         parse_says(5, get_noun(faction_id), -1, -1);
-        veh_battle_msg("INCITED", nullptr);
+        veh_battle_msg("INCITED", NULL);
     } else if (IsMultiplayerNet && partner_id == ConsoleGlobal.faction_id_ && (human & (1 << faction_id))) {
         parse_says(0, get_title(faction_id), -1, -1);
         parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, get_noun(faction_id), -1, -1);
-        veh_battle_msg("VENDETTAWARNING", nullptr);
+        veh_battle_msg("VENDETTAWARNING", NULL);
     }
     PlayersData[partner_id].loan_balance[faction_id] = 0;
-    uint32_t treaty_flags = PlayersData[faction_id].diplo_treaties[partner_id];
+    unsigned int treaty_flags = PlayersData[faction_id].diplo_treaties[partner_id];
     int treaty_active;
     if ((treaty_flags & 0x40000) || PlayersData[partner_id].major_atrocities) {
         treaty_active = 1;
@@ -141,7 +141,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
     }
     int friction_flag = 0;
     if (victim_id >= 0) {
-        uint32_t victim_treaty = PlayersData[faction_id].diplo_treaties[victim_id];
+        unsigned int victim_treaty = PlayersData[faction_id].diplo_treaties[victim_id];
         if (victim_treaty & 1) {
             if (!(treaty_flags & 1)) {
                 friction_flag = 1;
@@ -327,7 +327,7 @@ Return Value: Energy
 Status: Complete
 */
 int __cdecl steal_energy(int base_id) {
-    uint32_t faction_id = Bases[base_id].faction_id_current;
+    unsigned int faction_id = Bases[base_id].faction_id_current;
     int energy = PlayersData[faction_id].energy_reserves;
     return (energy <= 0) ? 0
         : ((energy * Bases[base_id].population_size) / (PlayersData[faction_id].pop_total + 1));
@@ -885,7 +885,7 @@ Return Value: Sea coasts valid path count
 Status: Complete
 */
 int __cdecl sea_coasts(int region_src) {
-    uint32_t sea_coast_count = 0;
+    unsigned int sea_coast_count = 0;
     for (int i = 1; i < RegionBounds; i++) {
         // sea_coast() (0x0050DDC0, BYTE_EXACT as its own out-of-line
         // function) is hand-inlined here: the image writes its body out at
@@ -928,7 +928,7 @@ BOOL __cdecl base_on_sea(int base_id, int region_sea) {
     }
     int x = Bases[base_id].x;
     int y = Bases[base_id].y;
-    for (uint32_t i = 0; i < 8; i++) {
+    for (unsigned int i = 0; i < 8; i++) {
         int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
         int y_radius = y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius) && is_ocean(x_radius, y_radius)
@@ -1072,7 +1072,7 @@ Status: Complete
 */
 BOOL __cdecl port_to_port(int base_id_src, int base_id_dst) {
     int last_region = -1;
-    uint32_t i = 0;
+    unsigned int i = 0;
     for (;;) { // is_coast()
         // The source base's coordinates are read in the loop: the optimiser
         // hoists them after the flat-bit test and the last_region store, as
@@ -1185,7 +1185,7 @@ BOOL __cdecl convoy(int veh_id, int base_id) {
     if (home_base_id < 0 || home_base_id == base_id) {
         return false;
     }
-    uint8_t triad = get_triad(veh_id);
+    unsigned char triad = get_triad(veh_id);
     if (triad == TRIAD_AIR) {
         return true;
     }

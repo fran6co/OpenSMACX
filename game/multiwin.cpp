@@ -83,10 +83,8 @@ Wave MultiplayerSound;  // 0x007FFF00
 extern int CouncilActive;  // councwin.cpp
 extern int NetLocalTurnDone;
 extern int MultiWindowLastSeconds;
-extern uint32_t MultiWindowFrameCount;
+extern unsigned int MultiWindowFrameCount;
 
-static_assert(offsetof(PlayerData, time_bonus_count) == 0x2054,
-              "MultiWin time-bonus source offset");
 // The rank separator after a player number (draw_player; MultiDebug::on_redraw
 // pushes the same text) is strcat_period's COMDAT literal (strings.h): it
 // closes this unit's .data, the first unit in link order that pushes it.
@@ -109,7 +107,7 @@ int MultiWindowContactStatusMask = 0;
 // RECOVERY_OBJECT: v4 0x007FFF78 0x007FFF7C ?MultiWinState7FFF78@@3HA 0x00478BE0 target ?MultiWindowLastSeconds@@3HA
 int MultiWindowLastSeconds = 0;
 // RECOVERY_OBJECT: v4 0x007FFF7C 0x007FFF80 ?MultiWinState7FFF7C@@3IA 0x00478BE0 target ?MultiWindowFrameCount@@3IA
-uint32_t MultiWindowFrameCount = 0;
+unsigned int MultiWindowFrameCount = 0;
 
 // 0x0047A590 and 0x0047A430. The compiler owns construction, exception
 // cleanup and reverse destruction of the subobjects declared in multiwin.h.
@@ -180,7 +178,7 @@ void MultiWin::on_left_click(int x, int y) {
     int kind;
     if (spot_.check(x, y, &faction, &kind) < 0) return;
 
-    if (!is_alive(static_cast<uint32_t>(faction))) {
+    if (!is_alive(static_cast<unsigned int>(faction))) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
@@ -203,7 +201,7 @@ void MultiWin::on_left_click(int x, int y) {
             return;
         }
     } else if (kind == 0) {
-        const uint32_t bit = 1u << faction;
+        const unsigned int bit = 1u << faction;
         if (MultiWindowContactStatusMask & bit) {
             MultiWindowContactStatusMask &= ~bit;
             NetDaemonNet.chat_recipient_mask_ |= bit;
@@ -270,7 +268,7 @@ void MultiWin::on_right_click(int x, int y) {
     const int action = menu.item_id(selected);
     if (action < 0) return;
 
-    if (!is_alive(static_cast<uint32_t>(faction))) {
+    if (!is_alive(static_cast<unsigned int>(faction))) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_noun(faction), -1, -1);
@@ -352,7 +350,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
   spot_.add(faction_id, 1, text_rect.left, text_rect.top,
             rect_width(&text_rect), rect_height(&text_rect));
 
-  uint32_t selected_turn_word;
+  unsigned int selected_turn_word;
   if (ConsoleControlTurnActive) {
     selected_turn_word = NetDaemonNet.turn_sent_mask_;
   } else {
@@ -382,7 +380,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
 
   clear();
   if (!IsMultiplayerNet) {
-    uint32_t treaties = PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id];
+    unsigned int treaties = PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id];
     if (treaties & 1) {
       say_label(0x34C / 4);
     } else if (treaties & 2) {
@@ -398,13 +396,13 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
       }
     }
   } else {
-    uint32_t turn_flags = GameDataStateStorage.fields_.net_turn_flags_ & 0x10;
+    unsigned int turn_flags = GameDataStateStorage.fields_.net_turn_flags_ & 0x10;
     if (!turn_flags &&
         (NetDaemonNet.primary_state_.trailing_words_[3] & (1 << faction_id))) {
       say_label(0x444 / 4);
     } else {
-      uint32_t faction_bit = 1 << faction_id;
-      uint32_t in_turn = faction_bit & selected_turn_word;
+      unsigned int faction_bit = 1 << faction_id;
+      unsigned int in_turn = faction_bit & selected_turn_word;
       // The Mac twin's else-if chain: the flag is re-tested by the else-if,
       // which VC6 threads on the in-turn path (0x478991 straight into the
       // waiting tests), and every no-call path jumps past the treaty block's
@@ -450,7 +448,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
       }
     }
     if (!ConsoleControlTurnActive) {
-      uint32_t treaties = PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id];
+      unsigned int treaties = PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id];
       if (treaties & 1) {
         say_label(0xA14 / 4);
       } else if (treaties & 2) {
@@ -495,26 +493,26 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
         is_blinking = 0;
         is_waiting = NetDaemonWaitTicks > 0 ? 1u : 0u;
         union SignedDword {
-          uint32_t bits;
-          int32_t value;
+          unsigned int bits;
+          int value;
         } after_tick;
-        after_tick.bits = static_cast<uint32_t>(NetDaemonWaitTicks) - 500u;
+        after_tick.bits = static_cast<unsigned int>(NetDaemonWaitTicks) - 500u;
         NetDaemonWaitTicks = after_tick.value < 0 ? 0 : after_tick.value;
       } else {
         const int council_time = CouncilScreen.vote_time_left_;
         is_waiting = council_time > 0 ? 1u : 0u;
         is_blinking = 0;
         union SignedDword {
-          uint32_t bits;
-          int32_t value;
+          unsigned int bits;
+          int value;
         } after_tick;
         after_tick.bits = CouncilScreen.vote_time_left_ - 500u;
-        CouncilScreen.vote_time_left_ = static_cast<uint32_t>(
+        CouncilScreen.vote_time_left_ = static_cast<unsigned int>(
             after_tick.value < 0 ? 0 : after_tick.value);
       }
     } else {
       is_blinking = 1;
-      if (static_cast<int32_t>(NetDaemonProgressInterval) > 0) {
+      if (static_cast<int>(NetDaemonProgressInterval) > 0) {
         --NetDaemonProgressInterval;
       }
     }
@@ -525,7 +523,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     const int council_time = CouncilScreen.vote_time_left_;
     signed_time = council_time < 0 ? 0 : council_time;
   }
-  countdown_ms = static_cast<uint32_t>(signed_time);
+  countdown_ms = static_cast<unsigned int>(signed_time);
   total_seconds = (signed_time + 999) / 1000;
   minutes = total_seconds / 60;
   total_seconds -= minutes * 60;

@@ -24,7 +24,7 @@
 #include <vfw.h>
 
 // RECOVERY_OBJECT: v2 0x00697098 0x006970E0 ?DialogStyleDefaults@@3PAIA 0x00608C10
-uint32_t DialogStyleDefaults[18] = {
+unsigned int DialogStyleDefaults[18] = {
     320, 6, 1, 12, 255, 0,
     0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
     1, 1, 1, 1, 1, 1,
@@ -51,7 +51,7 @@ Purpose: Compiler-generated complete StringList destructor. Dialog owns a
 //   tree's own, so nothing about the image required the arity. Declaring ONE
 //   parameter takes this call site to BYTE_EXACT 9/9.
 // TRIED: the two-argument call at this site, verbatim:
-//     string_struct_derived_close_redirect(adjusted, nullptr);
+//     string_struct_derived_close_redirect(adjusted, NULL);
 //   QUOTED ON PURPOSE. tools/reap_worktrees.py keeps an agent's worktree when
 //   a line it wrote appears nowhere in src/, which is right - it cannot tell
 //   "never collected" from "collected and then correctly rejected". A refusal
@@ -91,21 +91,21 @@ survives as the republished global.
 // from (0x009B8EB4..0x009B8ED8): rebindable, same idiom as
 // ListBoxCloseDynamicDefault.
 // RECOVERY_OBJECT: v1 0x009B8EB4 ?DialogField30Default@@3IA
-uint32_t DialogField30Default = 0;  // 0x009B8EB4
+unsigned int DialogField30Default = 0;  // 0x009B8EB4
 // RECOVERY_OBJECT: v1 0x009B8EB8 ?DialogField34Default@@3IA
-uint32_t DialogField34Default = 0;  // 0x009B8EB8
+unsigned int DialogField34Default = 0;  // 0x009B8EB8
 // RECOVERY_OBJECT: v1 0x009B8EBC ?DialogField40Default@@3IA
-uint32_t DialogField40Default = 0;  // 0x009B8EBC
+unsigned int DialogField40Default = 0;  // 0x009B8EBC
 // RECOVERY_OBJECT: v1 0x009B8EC0 ?DialogDefaultFonts@@3PAPAVFont@@A
 Font *DialogDefaultFonts[3] = {0};  // 0x009B8EC0
 // RECOVERY_OBJECT: v1 0x009B8ECC ?DialogFieldACDefault@@3IA
-uint32_t DialogFieldACDefault = 0;  // 0x009B8ECC
+unsigned int DialogFieldACDefault = 0;  // 0x009B8ECC
 // RECOVERY_OBJECT: v1 0x009B8ED0 ?DialogFieldB0Default@@3IA
-uint32_t DialogFieldB0Default = 0;  // 0x009B8ED0
+unsigned int DialogFieldB0Default = 0;  // 0x009B8ED0
 // RECOVERY_OBJECT: v1 0x009B8ED4 ?DialogFieldB4Default@@3IA
-uint32_t DialogFieldB4Default = 0;  // 0x009B8ED4
+unsigned int DialogFieldB4Default = 0;  // 0x009B8ED4
 // RECOVERY_OBJECT: v1 0x009B8ED8 ?DialogFieldB8Default@@3IA
-uint32_t DialogFieldB8Default = 0;  // 0x009B8ED8
+unsigned int DialogFieldB8Default = 0;  // 0x009B8ED8
 
 /*
 Purpose: Construct a Dialog: construct the embedded Heap and the item list,
@@ -870,11 +870,11 @@ int Dialog::pos_to_id(int position) {
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/recovered/units/00609bf0.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x00609bf0; physical VC6 COFF emitted symbol ?UNK2@Dialog@@QAEXHHHH@Z."]}
 // symbol    ?forward_focus_change@Dialog@@QAEHHHHH@Z
 int Dialog::forward_focus_change(int window, int message, int wparam, int lparam) {
-    HWND hwnd = reinterpret_cast<HWND>(static_cast<LONG_PTR>(window));
+    HWND hwnd = reinterpret_cast<HWND>(static_cast<LONG>(window));
     if (static_cast<UINT>(message) >= WM_SETFOCUS &&
         static_cast<UINT>(message) <= WM_KILLFOCUS) {
         if (!IsChild(hwnd,
-                     reinterpret_cast<HWND>(static_cast<LONG_PTR>(wparam)))) {
+                     reinterpret_cast<HWND>(static_cast<LONG>(wparam)))) {
             Win *owner = reinterpret_cast<Win *>(
                 GetWindowLongA(hwnd, GWL_USERDATA));
             // WNDPROC-style LRESULT: the early zero reuses eax (owner == 0).

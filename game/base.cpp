@@ -16,11 +16,11 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "popup.h"
+#include "crt_random_inline.h"
 #include "base.h"
 #include "planwin.h"
-#include "council.h"
-#include "alpha.h"
+#include "datalink.h"
+#include "alphamovie.h"
 #include "faction.h"
 #include "game.h"
 #include "log.h"
@@ -29,7 +29,7 @@
 #include "technology.h"
 #include "veh.h"
 #include "console.h"
-#include "datalink.h"
+#include "council.h"
 #include "netdaemon.h"
 #include "xpops.h"
 #include "buffer.h"
@@ -46,11 +46,10 @@
 #include "path.h"
 #include "terraforming.h"
 #include "interlude.h"
-#include "crt_random_inline.h"
-#include "alphamovie.h"
+#include "popup.h"
+#include "alpha.h"
 #include "strings.h"
 #include "wave.h"
-#include "win.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -76,7 +75,7 @@ int BaseNutrientAdequate = 0;
 // Its convoy-order selector and the resource passes use the original 0..3
 // resource domain; invalid selectors are not evidence of larger arrays.
 // RECOVERY_OBJECT: v2 0x0090E904 0x0090E914 ?BaseCurrentConvoyFrom@@3PAIA 0x004E9550
-uint32_t BaseCurrentConvoyFrom[4] = {0};
+unsigned int BaseCurrentConvoyFrom[4] = {0};
 
 /*
  * energy_yield publishes the clamped energy of a square that contains a base
@@ -103,7 +102,7 @@ int BaseProductionZoomRequested = 0;
 // RECOVERY_OBJECT: v2 0x0090E938 0x0090E93C ?BasePopulationUnassigned@@3HA 0x004E80B0
 int BasePopulationUnassigned = 0;
 // RECOVERY_OBJECT: v2 0x0090E93C 0x0090E94C ?BaseCurrentConvoyTo@@3PAIA 0x004E9550
-uint32_t BaseCurrentConvoyTo[4] = {0};
+unsigned int BaseCurrentConvoyTo[4] = {0};
 // RECOVERY_OBJECT: v2 0x0090E94C 0x0090E960 ?BasePsychSuperDrones@@3PAHA 0x004EA540
 int BasePsychSuperDrones[5] = {0};
 
@@ -141,9 +140,9 @@ enum FarmChange { RemoveFarm, AddFarm };
 // tests, not recovered historical names. The recovered base_yield reads the
 // mask; the farm_click/draw_farm word consumers remain unfinished obligations.
 // RECOVERY_OBJECT: v2 0x0090E99C 0x0090EA00 ?FarmStatus@@3PAIA 0x004E68B0
-uint32_t FarmStatus[25] = {0};
+unsigned int FarmStatus[25] = {0};
 // RECOVERY_OBJECT: v2 0x0090EA00 0x0090EA04 ?FarmUnavailableMask@@3IA 0x004E68B0
-uint32_t FarmUnavailableMask = 0;
+unsigned int FarmUnavailableMask = 0;
 // RECOVERY_OBJECT: v2 0x0090EA04 0x0090EA08 ?BaseFindDist@@3HA 0x004CA1CD
 int BaseFindDist = 0;  // 0x0090EA04
 
@@ -156,7 +155,7 @@ int BaseFindDist = 0;  // 0x0090EA04
  */
 // Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
 // RECOVERY_OBJECT: v2 0x0090EA08 0x0090EA0C ?BaseCurrentForcesMaintCount@@3IA 0x004E95A5
-uint32_t BaseCurrentForcesMaintCount = 0;  // 0x0090EA08
+unsigned int BaseCurrentForcesMaintCount = 0;  // 0x0090EA08
 // Nine entries: the image leaves four more bytes behind the eight factions, and a
 // separate variable there breaks base_kill and base_production. Nothing reads the ninth.
 // RECOVERY_OBJECT: v2 0x0090EA0C 0x0090EA30 ?BaseCommerceReceipts@@3PAHA 0x004EB560
@@ -167,7 +166,7 @@ int BaseCommerceReceipts[MaxPlayerNum + 1] = {0};
 // RECOVERY_OBJECT: v2 0x0090EA30 0x0090EA34 ?BaseCurrent@@3PAUBase@@A 0x004E39D0
 Base *BaseCurrent = 0;
 // RECOVERY_OBJECT: v2 0x0090EA34 0x0090EA38 ?BaseUpkeepStage@@3IA 0x004E68B0
-uint32_t BaseUpkeepStage = 0;  // 0x0090EA34
+unsigned int BaseUpkeepStage = 0;  // 0x0090EA34
 
 // Reentrancy guard for the debug block below: set while it runs, so a callee
 // that re-enters base_at() (e.g. via rebuild_base_bits or Console::focus)
@@ -183,7 +182,7 @@ int BaseAtErrorGuard = 0;  // 0x0090EA38
  * 0x00438460 clear it at the top of their own upgrade passes.
  */
 // RECOVERY_OBJECT: v2 0x0090EA3C 0x0090EA40 ?UpgradePromptAnswered@@3IA 0x00438B19
-uint32_t UpgradePromptAnswered = 0;  // 0x0090EA3C
+unsigned int UpgradePromptAnswered = 0;  // 0x0090EA3C
 // Nonzero skips unit creation before veh_init. The indirect producer remains
 // unverified; do not infer a permanently false flag from loader-zero storage.
 // RECOVERY_OBJECT: v2 0x0090EA40 0x0090EA44 ?BaseProductionUnitCreationDisabled@@3HA 0x004F07E0
@@ -193,12 +192,12 @@ int BaseProductionUnitCreationDisabled = 0;
 
 // The scoring expressions use x86 low-word arithmetic followed by signed
 // division. Express that wrapping without signed overflow or negative shifts.
-static int base_yield_signed_bits(uint32_t value) {
+static int base_yield_signed_bits(unsigned int value) {
     return value <= 0x7FFFFFFFu ? static_cast<int>(value)
         : -1 - static_cast<int>(0xFFFFFFFFu - value);
 }
 static int base_yield_add(int left, int right) {
-    return base_yield_signed_bits(static_cast<uint32_t>(left) + static_cast<uint32_t>(right));
+    return base_yield_signed_bits(static_cast<unsigned int>(left) + static_cast<unsigned int>(right));
 }
 
 
@@ -439,7 +438,7 @@ int __cdecl base_find(int x, int y, int faction_id) {
 /*
 Purpose: Find the base id closest to the specified coordinates meeting various conditional checks.
 // ORIGINAL: 0x004E3D50 ?base_find@@YAHHHHHHH@Z 0x004E3D50-0x004E3EEB BYTE_EXACT
-// TRIED: region_at(base->x, base->y) - the image widens base->y (int16_t)
+// TRIED: region_at(base->x, base->y) - the image widens base->y (short)
 //   to int with `movsx` BEFORE the `sar edx, 1` inside map_loc's `x >> 1`;
 //   this tree's compiled body does the shift in 16-bit (`sar dx, 1`) and
 //   widens only afterward. Forcing `region_at((int)base->x, (int)base->y)`
@@ -472,7 +471,7 @@ int __cdecl base_find(int x, int y, int faction_id, int region, int faction_id_2
     BaseFindDist = 9999; // difference from other two functions where this is reset at start
     Base *base = Bases;
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++, base++) {
-        if (region < 0 || region_at(base->x, base->y) == (uint32_t)region) {
+        if (region < 0 || region_at(base->x, base->y) == (unsigned int)region) {
             if (faction_id >= 0) {
                 if (base->faction_id_current != faction_id) {
                     if (faction_id_2 == -2) {
@@ -557,14 +556,14 @@ Purpose: Find closest base to territory owned by another faction not at war with
 Return Value: Base id or -1
 Status: Complete
 */
-// LEVER: `faction_id != (uint32_t)owner`, not `(uint32_t)owner != faction_id`
+// LEVER: `faction_id != (unsigned int)owner`, not `(unsigned int)owner != faction_id`
 //        - the image's `cmp esi, eax` (faction_id, owner) matches the
 //        operands in that order; took the best flag set (/O2 /Gy /GR- /Oy-
 //        /GX) from 42/50 to 43/50, 0.960 similar.
 int __cdecl base_territory(int faction_id, int x, int y) {
     int base_id;
     int owner = whose_territory(faction_id, x, y, &base_id, false);
-    if (owner >= 0 && faction_id != (uint32_t)owner && (is_human(faction_id) || is_human(owner))
+    if (owner >= 0 && faction_id != (unsigned int)owner && (is_human(faction_id) || is_human(owner))
         && (has_treaty(faction_id, owner, DTREATY_VENDETTA)) == 0) {
         return base_id;
     }
@@ -600,12 +599,12 @@ Return Value: Best citizen id (always going to be 1, 4, or 6 based on default we
 Status: Complete
 */
 // With /Ob2, base_doctors (0x004F5F30) expands this body twice; the standalone stays emitted.
-uint32_t  __cdecl best_specialist() {
+unsigned int  __cdecl best_specialist() {
     int current_bonus = -999;
-    uint32_t citizen_id = 0;
+    unsigned int citizen_id = 0;
     for (int i = 0; i < MaxSpecialistNum; i++) {
         if (has_tech(Citizen[i].preq_tech, BaseCurrent->faction_id_current)) {
-            uint32_t bonus = Citizen[i].bonus[1] * 3;
+            unsigned int bonus = Citizen[i].bonus[1] * 3;
             if (BaseCurrent->population_size >= (int)Rules.min_base_size_specialists) {
                 bonus += Citizen[i].bonus[0] + Citizen[i].bonus[2];
             }
@@ -781,7 +780,7 @@ Purpose: Calculate the cost factor for the specified faction and resource type. 
 // jump-table investigation `base_making`'s note describes for its own
 // `switch`, at a size (658 image bytes) outside this pass's budget.
 // size      658 bytes
-// prototype int (__cdecl ?cost_factor@@YAHHHH@Z)(uint32_t factionID, uint32_t rscType, int baseID)
+// prototype int (__cdecl ?cost_factor@@YAHHHH@Z)(unsigned int factionID, unsigned int rscType, int baseID)
 // callers   24   call targets   2
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -871,7 +870,7 @@ Purpose: Determine if the specified base has any restrictions around production 
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     0x0050BA00
-// LEVER: `int retool` rather than `uint32_t retool` (lever 4) so `retool >=
+// LEVER: `int retool` rather than `unsigned int retool` (lever 4) so `retool >=
 //        1` compiles a signed compare like the image's, kept WITHOUT
 //        touching the guard. Best similarity 0.546 -> 0.555.
 // LEVER: WRONG CALLEE - the image's two calls are both to bitmask (0x50ba00,
@@ -938,7 +937,7 @@ Purpose: Calculate the mineral loss if production were to changed at the specifi
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x004E4700
 // LEVER: signedness on the /100 divide. `retool_pct_pen_prod_chg` and
-//        `retool_exemption` are declared uint32_t in alpha.h, so the return
+//        `retool_exemption` are declared unsigned int in alpha.h, so the return
 //        expression was an unsigned division; casting both operands to
 //        `(int)` restores the image's signed magic-multiply/sar sequence.
 //        41/60 agreeing, up from 10/60.
@@ -998,8 +997,8 @@ void __cdecl set_fac(int facility_id, int base_id, BOOL set) {
 /*
 Purpose: Check whether the facility audio blurb announcement has played for the faction.
 // ORIGINAL: 0x004E4900 has_fac_announced 0x004E4900-0x004E4952 BYTE_EXACT
-// LEVER: signedness. `facility_id` is uint32_t, so `facility_id > FacilitySPStart` forced an unsigned `jbe`; casting to `(int)facility_id` before the compare, without changing the parameter's mangled type, restores the image's signed `jle`. BYTE_EXACT.
-// LEVER: bitmask_call with &facility_id as the offset out-param, exactly as set_fac records - the image reuses the dead parameter slot at [ebp+0xc] for the offset and keeps mask at [ebp-4]. The `(int *)` cast is the uint32_t the mangled name (?has_fac_announced@@YAHII@Z) fixes.
+// LEVER: signedness. `facility_id` is unsigned int, so `facility_id > FacilitySPStart` forced an unsigned `jbe`; casting to `(int)facility_id` before the compare, without changing the parameter's mangled type, restores the image's signed `jle`. BYTE_EXACT.
+// LEVER: bitmask_call with &facility_id as the offset out-param, exactly as set_fac records - the image reuses the dead parameter slot at [ebp+0xc] for the offset and keeps mask at [ebp-4]. The `(int *)` cast is the unsigned int the mangled name (?has_fac_announced@@YAHII@Z) fixes.
 // symbol    ?has_fac_announced@@YAHII@Z
 // size      82 bytes
 // prototype int (__cdecl has_fac_announced)(int factionID, int facilityID)
@@ -1010,7 +1009,7 @@ Purpose: Check whether the facility audio blurb announcement has played for the 
 Return Value: Has the facility audio blurb played? true/false
 Status: Complete
 */
-BOOL __cdecl has_fac_announced(uint32_t faction_id, uint32_t facility_id) {
+BOOL __cdecl has_fac_announced(unsigned int faction_id, unsigned int facility_id) {
     if ((int)facility_id > FacilitySPStart) {
         return true;
     }
@@ -1038,7 +1037,7 @@ Purpose: Set or unset whether a particular facility audio blurb has played for s
 Return Value: n/a
 Status: Complete
 */
-void __cdecl set_fac_announced(uint32_t faction_id, uint32_t facility_id, BOOL set) {
+void __cdecl set_fac_announced(unsigned int faction_id, unsigned int facility_id, BOOL set) {
     // A plain offset local, packed into the dead facility_id home (same
     // bytes); base_production's expansion stores no facility_id before bitmask.
     int offset;
@@ -1113,7 +1112,7 @@ Status: Complete
 void __cdecl base_first(int base_id) {
     int priority = -1;
     Bases[base_id].queue_production_id[0] = BSC_SCOUT_PATROL;
-    uint32_t proto_id = BSC_SCOUT_PATROL;
+    unsigned int proto_id = BSC_SCOUT_PATROL;
     for (int i = 0; i < MaxVehProtoNum; i++) {
         if (veh_avail(i, Bases[base_id].faction_id_current, base_id)) {
             if (i < MaxVehProtoFactionNum || VehPrototypes[i].flags & PROTO_TYPED_COMPLETE) {
@@ -1156,17 +1155,17 @@ int __cdecl base_init(int faction_id, int x, int y) {
     PlayersData[faction_id].current_num_bases++;
     PlayersData[faction_id].region_total_bases[region]++;
     replay_base(0, x, y, faction_id);
-    Bases[base_id].x = static_cast<int16_t>(x);
-    Bases[base_id].y = static_cast<int16_t>(y);
+    Bases[base_id].x = static_cast<short>(x);
+    Bases[base_id].y = static_cast<short>(y);
     Bases[base_id].faction_id_current = Bases[base_id].faction_id_former
-        = static_cast<uint8_t>(faction_id);
+        = static_cast<unsigned char>(faction_id);
     Bases[base_id].nerve_staple_turns_left = 0;
     Bases[base_id].assimilation_turns_left = 0;
     Bases[base_id].assembly_turns = 0;
     Bases[base_id].population_size
         = has_project(SP_PLANETARY_TRANS_SYS, faction_id) ? 3 : 1;
     Bases[base_id].visibility
-        = static_cast<uint8_t>(map_loc(x, y)->visibility | (1 << faction_id));
+        = static_cast<unsigned char>(map_loc(x, y)->visibility | (1 << faction_id));
     Bases[base_id].name_string[0] = 0;
     name_base(faction_id, Bases[base_id].name_string, TRUE, is_ocean(x, y));
     Bases[base_id].state = 0;
@@ -1227,7 +1226,7 @@ int __cdecl base_init(int faction_id, int x, int y) {
                 set_fac(FAC_ENERGY_BANK, base_id, TRUE);
             }
         } else {
-            Bases[base_id].population_size = static_cast<int8_t>(
+            Bases[base_id].population_size = static_cast<signed char>(
                 range((GameDataStateStorage.fields_.turn_current_num_ + 49) / 50, 1, 5));
             if (GameDataStateStorage.fields_.turn_current_num_ >= 75) {
                 set_fac(FAC_RECYCLING_TANKS, base_id, TRUE);
@@ -1323,9 +1322,9 @@ void __cdecl base_kill(int base_id) {
             // Hide the dying base from the search for a new home.
             Bases[base_id].faction_id_current = 0xFF;
             int home_id = base_find(x, y, faction_id);
-            Bases[base_id].faction_id_current = static_cast<uint8_t>(faction_id);
+            Bases[base_id].faction_id_current = static_cast<unsigned char>(faction_id);
             if (home_id >= 0) {
-                Vehs[veh_id].home_base_id = static_cast<int16_t>(home_id);
+                Vehs[veh_id].home_base_id = static_cast<short>(home_id);
             } else {
                 kill(veh_id);
             }
@@ -1549,7 +1548,7 @@ void __cdecl base_reset(int base_id, int force) {
     if ((1 << faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
         if (Bases[base_id].governor & GOV_ACTIVE) {
             if (force) {
-                uint32_t governor = Bases[base_id].governor;
+                unsigned int governor = Bases[base_id].governor;
                 for (int site = 0; site < 4; ++site) {
                     BaseSiteClaimY[site] = 999999;
                     BaseSiteClaimX[site] = 0;
@@ -1757,7 +1756,7 @@ Return Value: Native life modifier count
 Status: Complete
 */
 int __cdecl worm_mod(int base_id, int faction_id) {
-    uint32_t worm_modifier_count = breed_mod(base_id, faction_id);
+    unsigned int worm_modifier_count = breed_mod(base_id, faction_id);
     if (Players[faction_id].rule_psi) {
         worm_modifier_count++;
     }
@@ -1948,7 +1947,7 @@ suppresses the fungus path, an improved square having had its fungus cleared.
 int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
                        BOOL assume_improved) {
     Map *tile = map_loc(x, y);
-    uint32_t bit = tile->bit;
+    unsigned int bit = tile->bit;
     BOOL is_ocean_tile = (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE;
     // Re-addressed: the image re-reads tile->bit here instead of reusing `bit`.
     BOOL has_base_in_tile = base_who(x, y) >= 0;
@@ -2071,7 +2070,7 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
         if (bit & BIT_SOIL_ENRICHER) {
             crop += crop / 2;
         }
-        uint32_t has_condenser = bit & BIT_CONDENSER;
+        unsigned int has_condenser = bit & BIT_CONDENSER;
         if (has_condenser) {
             crop += crop / 2;
         }
@@ -2085,7 +2084,7 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
     }
 
     if (base_id >= 0) {
-        uint32_t event = Bases[base_id].event;
+        unsigned int event = Bases[base_id].event;
         if (event & BEVENT_BUMPER) {
             crop++;
         }
@@ -2140,7 +2139,7 @@ at sea, and suppresses the roadless-mine mineral limit.
 int __cdecl mine_yield(int faction_id, int base_id, int x, int y,
                        BOOL assume_improved) {
     Map *tile = map_loc(x, y);
-    uint32_t bit = tile->bit; // declared first: the image loads it into edx
+    unsigned int bit = tile->bit; // declared first: the image loads it into edx
     // Landmark sequence code, signed exactly as `sar edi, 0x18`. Bit 31 of bit2
     // is required clear by every test below, so the sign only decides branches
     // that are not taken. Read directly off tile->bit2, not a cached local:
@@ -2256,7 +2255,7 @@ int __cdecl mine_yield(int faction_id, int base_id, int x, int y,
     }
 
     if (base_id >= 0) {
-        uint32_t event = Bases[base_id].event;
+        unsigned int event = Bases[base_id].event;
         if (event & BEVENT_INDUSTRY) {
             mineral++;
         }
@@ -2320,7 +2319,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
                          BOOL assume_improved) {
     int energy = 0;
     Map *tile = map_loc(x, y);
-    uint32_t bit = tile->bit;
+    unsigned int bit = tile->bit;
     // Not cached: bit2 is read directly off tile->bit2 at both use sites
     // below (here, shifted for `code`, and again in landmark_bonus). The
     // image re-reads it from memory the second time rather than keeping the
@@ -2471,7 +2470,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
     }
 event_tail:
     if (base_id >= 0) {
-        uint32_t event = Bases[base_id].event;
+        unsigned int event = Bases[base_id].event;
         if (event & BEVENT_HEAT_WAVE) {
             energy++;
         }
@@ -2633,7 +2632,7 @@ void __cdecl base_yield() {
     BasePopulationUnassigned = BaseCurrent->population_size + 1;
     BOOL automatic = !is_human(faction)
         || ((BaseCurrent->governor & GOV_MANAGES_CITIZENS_SPECS) && (BaseCurrent->governor & GOV_ACTIVE));
-    uint32_t worked = 0;
+    unsigned int worked = 0;
     BaseCurrent->state &= ~BSTATE_UNK_8000;
     BaseCurrent->specialist_auto_count = 0;
     BaseCurrent->resource_sqr_radius &= ~FarmUnavailableMask | 1;
@@ -2747,7 +2746,7 @@ void __cdecl base_yield() {
         BOOL replacing = BasePopulationUnassigned
             <= BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total;
         for (i = 1; i < 21; i++) {
-            uint32_t bit = 1 << i;
+            unsigned int bit = 1 << i;
             if (bit & ((replacing ? 0 : worked) | FarmUnavailableMask)) {
                 continue;
             }
@@ -2862,8 +2861,8 @@ void __cdecl base_yield() {
             // Every worker is placed: try one swap of the worst worked square
             // for the best free one, undone if the base would stop growing.
             if (i_c > 0 && best_score > worst_score && worst_position > 0) {
-                uint32_t worst_bit = 1 << worst_position;
-                uint32_t best_bit = 1 << i_c;
+                unsigned int worst_bit = 1 << worst_position;
+                unsigned int best_bit = 1 << i_c;
                 worked = (worked & ~worst_bit) | best_bit;
                 adjust_farm_yield(worst_position, RemoveFarm);
                 adjust_farm_yield(i_c, AddFarm);
@@ -2896,7 +2895,7 @@ assign_specialists:
         if (!on_map(x, y)) {
             continue;
         }
-        uint32_t bits = bit_at(x, y);
+        unsigned int bits = bit_at(x, y);
         int is_worked = BaseCurrent->resource_sqr_radius & (1 << i);
         int damage = bit_count(bits & 0x1C8805C);
         if (is_worked) {
@@ -3048,9 +3047,9 @@ void __cdecl base_support() {
                 BaseCurrentConvoyTo[Vehs[veh_id].order_auto_type] += convoyed;
             }
             // AI offensive strength tally; psi weapons count only on custom prototypes.
-            int8_t offense = Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating;
+            signed char offense = Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating;
             if (offense && (offense > 0 || Vehs[veh_id].proto_id >= MaxVehProtoFactionNum)) {
-                uint8_t tally_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
+                unsigned char tally_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                 if (tally_plan != PLAN_RECONNAISANCE && tally_plan != PLAN_PLANET_BUSTER) {
                     PlayersData[faction_id].offensive_unit_tally++;
                     if (tally_plan == PLAN_OFFENSIVE || tally_plan == PLAN_COMBAT) {
@@ -3060,7 +3059,7 @@ void __cdecl base_support() {
             }
             Vehs[veh_id].state &= ~(VSTATE_REQUIRES_SUPPORT | VSTATE_PACIFISM_DRONE
                                     | VSTATE_PACIFISM_FREE_SKIP);
-            uint8_t plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
+            unsigned char plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
             // A convoy of ours standing in any base is charged as consumption.
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_SUPPLY_CONVOY
                 && Vehs[veh_id].order == ORDER_CONVOY
@@ -3189,7 +3188,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl base_nutrient() {
-    uint32_t faction_id = BaseCurrent->faction_id_current;
+    unsigned int faction_id = BaseCurrent->faction_id_current;
     BaseCurrentGrowthRate = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::GROWTH];
     if (has_fac_built(FAC_CHILDREN_CRECHE)) {
         BaseCurrentGrowthRate += 2; // +2 on growth scale
@@ -3235,7 +3234,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl base_minerals() {
-    uint32_t faction_id = BaseCurrent->faction_id_current;
+    unsigned int faction_id = BaseCurrent->faction_id_current;
     BaseCurrent->intake_2[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] + (int)BaseCurrentConvoyTo[RSC_MINERALS]);
     int mineral_bonus = 0;
     const BOOL has_quantum_converter = has_fac_built(FAC_QUANTUM_CONVERTER)
@@ -3375,7 +3374,7 @@ int __cdecl black_market(int energy) {
     if (energy <= 0) {
         return 0;
     }
-    uint32_t faction_id = BaseCurrent->faction_id_current;
+    unsigned int faction_id = BaseCurrent->faction_id_current;
     int dist_hq = 999;
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) { // modified version of vulnerable()
         if (Bases[i].faction_id_current == faction_id && has_fac(FAC_HEADQUARTERS, i, 0)) {
@@ -3431,7 +3430,7 @@ Purpose: Calculate the base amount of talents and drones for the specified facti
 //            this file's `TRIED` notes near line 179/223 (register
 //            allocation, not a source shape this tree controls).
 // LEVER (2026-09-03): `static_cast<int>(MapAreaSqRoot)`. map.h declares it
-//            `uint32_t`, so this tree's product was UNSIGNED and the whole
+//            `unsigned int`, so this tree's product was UNSIGNED and the whole
 //            /56 //2 tail compiled to `mul`/`shr` against the image's
 //            `imul`/`sar` - 13 divergent instructions, not a scheduling
 //            difference. The cast (which tech.cpp's cost model already
@@ -3740,7 +3739,7 @@ void __cdecl base_psych() {
             if (police < -2) {
                 switch (police) {
                 case -3:
-                    // Signed compare in the image (jle); the global is declared uint32_t.
+                    // Signed compare in the image (jle); the global is declared unsigned int.
                     if (BaseCurrentVehPacifismCount > 1) {
                         BaseCurrent->drone_total += BaseCurrentVehPacifismCount - 1;
                     }
@@ -4342,7 +4341,7 @@ inline int __cdecl vector_dist_outer(int x_point_a, int y_point_a, int x_point_b
 Purpose: For the specified tile, calculate the quality of the terrain.
 // ORIGINAL: 0x004ECB90 ?crappy@@YAHHH@Z 0x004ECB90-0x004ECBE1 BYTE_EXACT
 // LEVER: every test re-reads map_loc() (VC6 CSEs the pointer), rocky as
-//         `& ~0x3F` (byte and, dword cmp), rainfall cast to uint8_t.
+//         `& ~0x3F` (byte and, dword cmp), rainfall cast to unsigned char.
 // size      81 bytes
 // prototype int (__cdecl ?crappy@@YAHHH@Z)(int xCoord, int yCoord)
 // callers   0   call targets   0
@@ -4361,7 +4360,7 @@ int __cdecl crappy(int x, int y) {
         poor_quality++; // rocky
     }
     if ((map_loc(x, y)->val3 & ~0x3F) == ROCKINESS_FLAT
-        && (uint8_t)(map_loc(x, y)->climate & (RAINFALL_RAINY | RAINFALL_MOIST)) < RAINFALL_RAINY) {
+        && (unsigned char)(map_loc(x, y)->climate & (RAINFALL_RAINY | RAINFALL_MOIST)) < RAINFALL_RAINY) {
         poor_quality++; // flat, moist or arid
     }
     return poor_quality;
@@ -4386,7 +4385,7 @@ void __cdecl base_terraform(int force_improve) {
     int wealth;
     int power;
     if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
-        uint32_t governor = BaseCurrent->governor;
+        unsigned int governor = BaseCurrent->governor;
         power = 0;
         tech = 0;
         wealth = 0;
@@ -4453,7 +4452,7 @@ void __cdecl base_terraform(int force_improve) {
     // has_special. Two block locals took separate homes (slot membership
     // pairs off 12 -> 1). The site scan's 0/4 fungus weight is its own
     // variable at [ebp-0x30].
-    uint32_t fungus;
+    unsigned int fungus;
     for (i = 0; i < 21; i++) {
         x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
         y = BaseCurrent->y + RadiusOffsetY[i];
@@ -4467,7 +4466,7 @@ void __cdecl base_terraform(int force_improve) {
             sensors++;
         }
         Map *sq = map_loc(x, y);
-        uint32_t items = sq->bit;
+        unsigned int items = sq->bit;
         if (items & BIT_FOREST) {
             continue;
         }
@@ -4513,7 +4512,7 @@ void __cdecl base_terraform(int force_improve) {
                 // `test edx,eax`, bit first). As a distinct candidate in this
                 // block it raises y's survey web above the opening BaseCurrent
                 // piece, so i keeps one edx piece across both RadiusOffset reads.
-                uint32_t bit = 1 << radius_move(Bases[b].x, Bases[b].y, x, y, 21);
+                unsigned int bit = 1 << radius_move(Bases[b].x, Bases[b].y, x, y, 21);
                 if (bit & Bases[b].resource_sqr_radius) {
                     free = FALSE;
                 }
@@ -4607,7 +4606,7 @@ void __cdecl base_terraform(int force_improve) {
             continue;
         }
         Map *sq = map_loc(x, y);
-        uint32_t climate = sq->climate;
+        unsigned int climate = sq->climate;
         // The altitude reads the square again (image 0x4ED39A `cmp ebx,0x60`
         // compares this value, not a second mask of climate).
         int altitude = sq->climate & ~0x1F;
@@ -4622,8 +4621,8 @@ void __cdecl base_terraform(int force_improve) {
         // this block lifts rain over rocky (image: rain esi, rocky edi).
         int elevation = climate >> 5;
         int height = elevation - 2 < 0 ? 0 : elevation - 2;
-        uint32_t items = sq->bit;
-        uint32_t forest = items & BIT_FOREST;
+        unsigned int items = sq->bit;
+        unsigned int forest = items & BIT_FOREST;
         fungus = items & BIT_FUNGUS;
         int land_fungus = fungus && altitude >= ALT_BIT_OCEAN_SHELF;
         if (items & (BIT_CONDENSER | BIT_ECH_MIRROR | BIT_THERMAL_BORE)) {
@@ -4631,7 +4630,7 @@ void __cdecl base_terraform(int force_improve) {
         }
         if (i && (height + rocky + rain >= 4 || forest || (land_fungus && fungus_yield >= 4))) {
             rough_tiles++;
-            uint32_t worked = (1 << i) & BaseCurrent->resource_sqr_radius;
+            unsigned int worked = (1 << i) & BaseCurrent->resource_sqr_radius;
             if (worked) {
                 worked_rough++;
             }
@@ -4683,7 +4682,7 @@ void __cdecl base_terraform(int force_improve) {
         if (!on_map(x, y)) {
             continue;
         }
-        uint32_t items = bit_at(x, y);
+        unsigned int items = bit_at(x, y);
         if (items & BIT_MONOLITH) {
             continue;
         }
@@ -4730,10 +4729,10 @@ void __cdecl base_terraform(int force_improve) {
         Map *sq = map_loc(x, y);
         int elevation = sq->climate >> 5;
         items = sq->bit;
-        uint32_t farm = items & BIT_FARM;
+        unsigned int farm = items & BIT_FARM;
         int solar_or_bore = (items & BIT_SOLAR_TIDAL) || (items & BIT_THERMAL_BORE);
         int mine_or_bore = (items & BIT_MINE) || (items & BIT_THERMAL_BORE);
-        uint32_t improvements = items & 0x1E00050;
+        unsigned int improvements = items & 0x1E00050;
         int food = crop_yield(faction, -1, x, y, TRUE);
         int rocky = rocky_at(x, y);
         int bonus = bonus_at(x, y, 0);
@@ -4745,9 +4744,9 @@ void __cdecl base_terraform(int force_improve) {
         if (items & (BIT_CONDENSER | BIT_ECH_MIRROR | BIT_THERMAL_BORE)) {
             has_special = 1;
         }
-        uint32_t forest = items & BIT_FOREST;
+        unsigned int forest = items & BIT_FOREST;
         int fungus = ((items & BIT_FUNGUS) && (sq->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) ? 4 : 0;
-        uint32_t worked = (1 << i) & BaseCurrent->resource_sqr_radius;
+        unsigned int worked = (1 << i) & BaseCurrent->resource_sqr_radius;
         int height = elevation - 2 < 0 ? 0 : elevation - 2;
         if (!worked && worked_improved == worked_rough && !unworked_rich && !forest && !fungus) {
             if (food_want && rocky < 2) {
@@ -4978,8 +4977,8 @@ void __cdecl base_terraform(int force_improve) {
                 score++;
             }
             Map *sq2 = map_loc(x, y);
-            uint32_t items2 = sq2->bit;
-            uint32_t road = items2 & BIT_ROAD;
+            unsigned int items2 = sq2->bit;
+            unsigned int road = items2 & BIT_ROAD;
             if (items2 & BIT_ROAD) {
                 score++;
             }
@@ -5028,7 +5027,7 @@ void __cdecl base_terraform(int force_improve) {
             if (bonus > 1) {
                 value += 3;
             }
-            uint32_t items3 = bit_at(x, y);
+            unsigned int items3 = bit_at(x, y);
             if (items3 & BIT_RIVER) {
                 value += energy_need + 1;
             }
@@ -5191,7 +5190,7 @@ void __cdecl base_terraform(int force_improve) {
         base_connect(2);
     }
 
-    int8_t pop = BaseCurrent->population_size;
+    signed char pop = BaseCurrent->population_size;
     int no_raise = improved < pop + 1 && rough_tiles > improved;
     // A value test (!= 0, MATCHING_GUIDE 3.7): the image lays the arm in place.
     if (!no_raise
@@ -5238,8 +5237,8 @@ void __cdecl base_terraform(int force_improve) {
         y = BaseCurrent->y;
         if (on_map(x, y) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE && wet
             && (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_3_LEVELS_ABOVE_SEA) {
-            BaseCurrent->landing_x = (int16_t)x;
-            BaseCurrent->landing_y = (int16_t)y;
+            BaseCurrent->landing_x = (short)x;
+            BaseCurrent->landing_y = (short)y;
         } else {
             BaseCurrent->landing_x = -1;
             BaseCurrent->landing_y = -1;
@@ -5298,8 +5297,8 @@ Status: Complete
 // Name: Mac traceback symbol population_limit__Fi, between base_terraform and
 // pop_goal as here (this tree called it pop_goal_fac).
 int __cdecl population_limit(int base_id) {
-    uint32_t faction_id = Bases[base_id].faction_id_current;
-    uint32_t limit_mod = has_project(SP_ASCETIC_VIRTUES, faction_id) ? 2 : 0;
+    unsigned int faction_id = Bases[base_id].faction_id_current;
+    unsigned int limit_mod = has_project(SP_ASCETIC_VIRTUES, faction_id) ? 2 : 0;
     if (Bases[base_id].population_size - (int)limit_mod + Players[faction_id].rule_population
             >= (int)Rules.pop_limit_sans_hab_complex
         && !has_fac(FAC_HAB_COMPLEX, base_id, 0)) {
@@ -5334,7 +5333,7 @@ Return Value: Goal population
 Status: Complete
 */
 int __cdecl pop_goal(int base_id) {
-    uint32_t faction_id = Bases[base_id].faction_id_current;
+    unsigned int faction_id = Bases[base_id].faction_id_current;
     int limit_mod = has_project(SP_ASCETIC_VIRTUES, faction_id) ? 2 : 0;
     int goal = max((36 - Bases[base_id].population_size) / 6 + Bases[base_id].population_size, 6);
     if (!has_fac(FAC_HAB_COMPLEX, base_id, 0)) {
@@ -5599,12 +5598,12 @@ void __cdecl do_upgrade(int faction_id, int proto_id_new, int proto_id_old) {
         if (Vehs[i].faction_id == faction_id && Vehs[i].proto_id == proto_id_old) {
             PlayersData[faction_id].proto_id_active[proto_id_old]--;
             PlayersData[faction_id].proto_id_active[proto_id_new]++;
-            Vehs[i].proto_id = (int16_t)proto_id_new;
+            Vehs[i].proto_id = (short)proto_id_new;
             if (has_abil(proto_id_new, ABL_TRAINED) && !has_abil(proto_id_old, ABL_TRAINED)) {
-                Vehs[i].morale = (uint8_t)range(Vehs[i].morale + 1, 0, 6);
+                Vehs[i].morale = (unsigned char)range(Vehs[i].morale + 1, 0, 6);
             }
             if (!has_abil(proto_id_new, ABL_TRAINED) && has_abil(proto_id_old, ABL_TRAINED)) {
-                Vehs[i].morale = (uint8_t)range(Vehs[i].morale - 1, 0, 6);
+                Vehs[i].morale = (unsigned char)range(Vehs[i].morale - 1, 0, 6);
             }
         }
     }
@@ -5919,7 +5918,7 @@ void __cdecl upgrade_prototypes(int faction_id, int proto_id) {
         if (PlayersData[faction_id].proto_id_active[other] == 0) {
             continue;
         }
-        int8_t self_weapon = Weapon[VehPrototypes[proto_id].weapon_id].offense_rating;
+        signed char self_weapon = Weapon[VehPrototypes[proto_id].weapon_id].offense_rating;
         if (self_weapon != 0) {
             if (self_weapon > Weapon[VehPrototypes[other].weapon_id].offense_rating) {
                 continue;
@@ -5954,7 +5953,7 @@ void __cdecl upgrade_prototypes(int faction_id, int proto_id) {
 //        0x009A6494 game.h's GameMorePreferences, 0x009A64E8 lock.h's
 //        LockEnableMask read as its byte 0 (the is-human bitfield) and
 //        0x009AB898 VehPrototypes[].flags - so no fixed address survives.
-// TRIED: `int flags`, `uint16_t flags`, `(uint16_t)(flags & 0x100)` and a bare
+// TRIED: `int flags`, `unsigned short flags`, `(unsigned short)(flags & 0x100)` and a bare
 //        `flags & 0x100` condition for the third bit test - the image spells it
 //        `and ecx, 0x100 / test cx, cx` (two instructions) and this tree spells
 //        every one of those source forms as `test ch, 1` (one). 46 of 47, one
@@ -5982,9 +5981,9 @@ void __cdecl upgrade_any_prototypes(int faction_id) {
             if (proto_id >= 0x40) {
                 proto_id = proto_id % 0x40 + faction_id * 0x40;
             }
-            uint16_t flags = VehPrototypes[proto_id].flags;
+            unsigned short flags = VehPrototypes[proto_id].flags;
             if ((flags & 1) != 0 && (flags & 4) != 0) {
-                const int16_t obsolete = static_cast<int16_t>(flags & 0x100);
+                const short obsolete = static_cast<short>(flags & 0x100);
                 if (obsolete != 0) {
                     upgrade_prototypes(faction_id, proto_id);
                 }
@@ -6014,7 +6013,7 @@ Return Value: Is there a valid item in queue to be built? true/false
 Status: Complete
 */
 BOOL __cdecl base_queue(int base_id) {
-    uint32_t faction_id = Bases[base_id].faction_id_current;
+    unsigned int faction_id = Bases[base_id].faction_id_current;
     while (Bases[base_id].queue_size) {
         if (Bases[base_id].queue_production_id[0] >= 0) {
             PlayersData[faction_id].proto_id_queue[Bases[base_id].queue_production_id[0]]--;
@@ -6258,7 +6257,7 @@ production_again:
         }
         // The image increments the morale variable itself at the join
         // (0x4F13A6) and clamps that register, not a separate temporary.
-        Vehs[veh_id].morale = (uint8_t)range(morale, MORALE_VERY_GREEN, MORALE_ELITE);
+        Vehs[veh_id].morale = (unsigned char)range(morale, MORALE_VERY_GREEN, MORALE_ELITE);
         Vehs[veh_id].state |= 0x2000;
         if (faction_id == ConsoleGlobal.faction_id_) {
             Vehs[veh_id].flags |= 0x1000;
@@ -6958,7 +6957,7 @@ void __cdecl base_hurry() {
     int production_id = BaseCurrent->queue_production_id[0];
     int cost = facility_index
         ? Facility[facility_index].cost
-        : veh_cost(production_id, BaseIDCurrentSelected, nullptr);
+        : veh_cost(production_id, BaseIDCurrentSelected, NULL);
     int scaled_cost = cost_factor(faction, 1, -1) * cost;
     int y = BaseCurrent->y;
     int x = BaseCurrent->x;
@@ -6979,7 +6978,7 @@ void __cdecl base_hurry() {
                 hurry = PlayersData[faction].energy_reserves
                     / ((PlayersData[faction].ai_wealth + 2) * 10);
             } else {
-                uint8_t regional_plan = PlayersData[faction].region_base_plan[region];
+                unsigned char regional_plan = PlayersData[faction].region_base_plan[region];
                 if (regional_plan == VehPrototypes[production_id].plan
                     || (VehPrototypes[production_id].plan == PLAN_TERRAFORMING
                         && regional_plan == PLAN_COLONIZATION)
@@ -7106,7 +7105,7 @@ void __cdecl base_hurry() {
     }
     parse_says(0, get_adjective(BaseCurrent->faction_id_current), -1, -1);
     parse_say(1, Facility[facility_index].name, -1, -1);
-    popp("DONEPROJECT", "secproj_sm.pcx", nullptr);
+    popp("DONEPROJECT", "secproj_sm.pcx", NULL);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -7127,7 +7126,7 @@ void __cdecl base_check_support() {
                 continue;
             }
             int score;
-            uint8_t plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
+            unsigned char plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
             if (plan == PLAN_SUPPLY_CONVOY) {
                 if (Vehs[veh_id].order != ORDER_CONVOY
                     || Vehs[veh_id].order_auto_type != ORDERA_TERRA_AUTO_ROAD
@@ -7150,7 +7149,7 @@ void __cdecl base_check_support() {
         if (best_score < 0) {
             break;
         }
-        uint8_t plan = VehPrototypes[Vehs[best_veh].proto_id].plan;
+        unsigned char plan = VehPrototypes[Vehs[best_veh].proto_id].plan;
         if (plan == PLAN_SUPPLY_CONVOY) {
             Vehs[best_veh].order = ORDER_NONE;
             BaseCurrentForcesMaintCost--;
@@ -7270,7 +7269,7 @@ Status: Complete
 */
 // The original captures faction before the deficit read and snapshots the scan count.
 void __cdecl base_energy_costs() {
-    const uint32_t faction_id = BaseCurrent->faction_id_current;
+    const unsigned int faction_id = BaseCurrent->faction_id_current;
     if (BaseCurrent->surplus[RSC_ENERGY] >= 0) return;
     const int total = GameDataStateStorage.fields_.vehicle_current_count_;
     for (int i = 0; i < total; i++) {
@@ -7434,7 +7433,7 @@ void __cdecl drone_riot() {
                 // BUG(original): weights by the treaty with the best faction
                 // found so far (target, -1 at first: reads last_turn_new_base
                 // just before diplo_treaties[0]), not with this base's owner.
-                uint32_t treaty = PlayersData[faction_id].diplo_treaties[target];
+                unsigned int treaty = PlayersData[faction_id].diplo_treaties[target];
                 if (treaty & DTREATY_PACT) {
                     dist *= 2;
                 }
@@ -7503,7 +7502,7 @@ void __cdecl drone_riot() {
     // The base defects.
     int x = BaseCurrent->x;
     int y = BaseCurrent->y;
-    BaseCurrent->faction_id_current = (uint8_t)target;
+    BaseCurrent->faction_id_current = (unsigned char)target;
     for (int atk = 1; atk < MaxPlayerNum; atk++) {
         if (PlayersData[atk].base_id_atk_target == BaseIDCurrentSelected) {
             PlayersData[atk].base_id_atk_target = -1;
@@ -7557,7 +7556,7 @@ void __cdecl drone_riot() {
                         Vehs[v].state &= ~VSTATE_TARGET_ASSIGNED;
                     } else if (Vehs[v].faction_id == faction_id && r < 9) {
                         // Units in the base square and inner ring defect too.
-                        Vehs[v].faction_id = (uint8_t)target;
+                        Vehs[v].faction_id = (unsigned char)target;
                         PlayersData[faction_id].proto_id_active[Vehs[v].proto_id]--;
                         if (Vehs[v].proto_id > 64) {
                             int proto_id = propose_proto(target,
@@ -7568,12 +7567,12 @@ void __cdecl drone_riot() {
                                 VehPrototypes[Vehs[v].proto_id].reactor_id, -2,
                                 VehPrototypes[Vehs[v].proto_id].veh_name);
                             if (proto_id >= 0) {
-                                Vehs[v].proto_id = (int16_t)proto_id;
+                                Vehs[v].proto_id = (short)proto_id;
                             }
                         }
                         // Mac twin: the count update precedes the home store.
                         PlayersData[target].proto_id_active[Vehs[v].proto_id]++;
-                        Vehs[v].home_base_id = (int16_t)BaseIDCurrentSelected;
+                        Vehs[v].home_base_id = (short)BaseIDCurrentSelected;
                         owner_set(x2, y2, target);
                         if (Chassis[VehPrototypes[Vehs[v].proto_id].chassis_id].range) {
                             Vehs[v].terraforming_turns = 0;
@@ -7836,7 +7835,7 @@ Return Value: Base maintenance cost
 Status: Complete
 */
 void __cdecl base_maint() {
-    uint32_t faction_id = BaseCurrent->faction_id_current;
+    unsigned int faction_id = BaseCurrent->faction_id_current;
     for (int fac = 1; fac < FacilitySPStart; fac++) {
         if (has_fac_built(fac)) {
             int maint = fac_maint(fac, faction_id);
@@ -7994,7 +7993,7 @@ void __cdecl base_ecology() {
             continue;
         }
         Map *tile = map_loc(x, y);
-        uint32_t bit = tile->bit;
+        unsigned int bit = tile->bit;
         if ((bit & BIT_FUNGUS) && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
             continue;
         }
@@ -8024,7 +8023,7 @@ void __cdecl base_ecology() {
             if (faction == ConsoleGlobal.faction_id_) {
                 ConsoleGlobal.focus(x, y, faction);
                 if (PlayersData[faction].planet_ecology < 2) {
-                    interlude(3, nullptr, 1, 0);
+                    interlude(3, NULL, 1, 0);
                 }
                 boom(x, y, 0x80);
             }
@@ -8071,7 +8070,7 @@ void __cdecl base_ecology() {
     }
     // Planet strikes back: native life rises from the new fungus.
     if (faction == ConsoleGlobal.faction_id_) {
-        interlude(8, nullptr, 1, 0);
+        interlude(8, NULL, 1, 0);
     }
     if (!(rand() % 4) && ExpansionEnabled && !is_ocean(event_x, event_y)) {
         veh_init(BSC_FUNGAL_TOWER, 0, event_x, event_y);
@@ -8118,7 +8117,7 @@ void __cdecl base_ecology() {
         }
         int veh_id = veh_init(unit_id, 0, x, y);
         if (veh_id >= 0) {
-            Vehs[veh_id].order_auto_type = static_cast<uint8_t>(faction);
+            Vehs[veh_id].order_auto_type = static_cast<unsigned char>(faction);
         }
         draw_tile(x, y, 2);
     }
@@ -8159,11 +8158,11 @@ void __cdecl base_ecology() {
             int change = ABS(GameDataStateStorage.fields_.climate_sea_level_delta_);
             parse_num(1, change * 1000 / 15);
             if (faction == ConsoleGlobal.faction_id_) {
-                popp("TRIGGERWARMING", "searis_sm.pcx", nullptr);
+                popp("TRIGGERWARMING", "searis_sm.pcx", NULL);
                 return;
             }
             parse_says(0, get_noun(faction), -1, -1);
-            popp("TRIGGERWARMING2", "searis_sm.pcx", nullptr);
+            popp("TRIGGERWARMING2", "searis_sm.pcx", NULL);
             return;
         }
     }
@@ -8213,7 +8212,7 @@ void __cdecl base_ecology() {
     GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
     parse_says(1, Players[ConsoleGlobal.faction_id_].name_leader, -1, -1);
     if (is_known(x, volcano_y, ConsoleGlobal.faction_id_)) {
-        popp("VOLCANO", "volc_sm.pcx", nullptr);
+        popp("VOLCANO", "volc_sm.pcx", NULL);
     }
 }
 
@@ -8342,7 +8341,7 @@ int __cdecl base_upkeep(int base_id) {
     }
     if (BaseProductionZoomRequested != 0) {
         // stand-in: the low-byte read VC6 narrows to without the volatile below.
-        const uint8_t state_for_zoom = static_cast<uint8_t>(GameDataStateStorage.fields_.game_state_);
+        const unsigned char state_for_zoom = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
         if ((state_for_zoom & 1u) == 0 || (state_for_zoom & 8u) != 0) {
             log_say("UPKEEP zoom-to-base", base_id, 0, 0);
             TutWinBaseWindow.zoom(base_id, 1);

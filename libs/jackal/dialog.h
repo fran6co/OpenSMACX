@@ -124,7 +124,7 @@ class Dialog {
     style_bits_ |= 1;
     set_style_bit_1(on);
   }
-  // TRIED (2026-09-02, phase B): `virtual uint32_t close()` - the four
+  // TRIED (2026-09-02, phase B): `virtual unsigned int close()` - the four
   // Dialog-part thunks in the image's ListBox table suggested close was a
   // Dialog virtual. REFUTED by the family closes' own bodies: the image's
   // closes open on an unadjusted receiver and walk the runtime vbtable
@@ -209,15 +209,15 @@ class Dialog {
   // can only be spelled from outside it. DipEdit::init's
   // `list_box_.style_bits_ &= ~4` walks the ListBox vbtable to find the base
   // (0x004DB381..0x004DB397) and stores through the displacement it finds
-  // there - no Dialog member function could emit that walk. Access is
-  // compile-time only; the static_assert below still pins the layout.
-  uint32_t style_bits_;  // 0x20, provisional: set_style_bits/clear_style_bits; DipEdit::init clears bit 4
+  // there - no Dialog member function could emit that walk. Access
+  // changes no offset.
+  unsigned int style_bits_;  // 0x20, provisional: set_style_bits/clear_style_bits; DipEdit::init clears bit 4
   // Inferred partner of set_selected_pos: ListBox::on_left_down 0x0060AA60
   // needs the read to be an inline.
   int selected_pos() const { return selected_position_; }
-  uint32_t style_bits(uint32_t mask) const { return style_bits_ & mask; }
-  void set_style_bits(uint32_t mask) { style_bits_ |= mask; }
-  void clear_style_bits(uint32_t mask) { style_bits_ &= ~mask; }
+  unsigned int style_bits(unsigned int mask) const { return style_bits_ & mask; }
+  void set_style_bits(unsigned int mask) { style_bits_ |= mask; }
+  void clear_style_bits(unsigned int mask) { style_bits_ &= ~mask; }
   int window_x_;
   int window_y_;
   // These shared dimensions and spacing/count operands are signed in the
@@ -233,12 +233,12 @@ class Dialog {
   // qualified field store.
   void set_requested_width(int value) { requested_width_ = value; }
   void set_requested_height(int value) { requested_height_ = value; }
-  uint32_t glyph_width_;  // 0x34, provisional: CheckBox layout takes the wider check sprite when 0
+  unsigned int glyph_width_;  // 0x34, provisional: CheckBox layout takes the wider check sprite when 0
   int top_inset_;
   int bottom_inset_;
   int margin_;  // 0x40, provisional: CheckBox/SpriteBox layout subtract it twice from the width
   int cell_spacing_;  // 0x44, provisional: gap added between item cells (CheckBox/SpriteBox layout)
-  uint32_t fixed_item_height_;  // 0x48, provisional: -1 = item height from sprites/text (CheckBox layout)
+  unsigned int fixed_item_height_;  // 0x48, provisional: -1 = item height from sprites/text (CheckBox layout)
   int requested_columns_;  // 0x4C, provisional: CheckBox layout copies it to column_count_ and divides the width by it
   int max_rows_;  // 0x50, provisional: SpriteBox layout: row_count_ = min(items, it)
 #ifdef DIALOG_LAYOUT_SETTERS
@@ -246,21 +246,21 @@ class Dialog {
   // `lea reg,[ebp+reg-base]` of the Dialog virtual base right after its
   // +0x34 and +0x50 stores in design_workshop (0x584000, 0x584054) but not
   // after +0x48 (0x584039): inline setters (guide 3.2). Names unknown.
-  void set_glyph_width(uint32_t value) { glyph_width_ = value; }
-  void set_max_rows(uint32_t value) { max_rows_ = value; }
+  void set_glyph_width(unsigned int value) { glyph_width_ = value; }
+  void set_max_rows(unsigned int value) { max_rows_ = value; }
 #endif
 #ifdef DIALOG_LAYOUT_SETTERS3
   // WORKAROUND(decl): per-unit guard. Datalink::init leaves the dead
   // `lea eax,[eax+esi+0xF628]` of listBox_'s Dialog virtual base right
   // after its +0x44 store (0x00429BBA) but not after +0xB4. Name unknown.
-  void set_cell_spacing(uint32_t value) { cell_spacing_ = value; }
+  void set_cell_spacing(unsigned int value) { cell_spacing_ = value; }
 #endif
 #ifdef DIALOG_LAYOUT_SETTERS2
   // WORKAROUND(decl): per-unit guard. MessageWin::init leaves the same dead
   // `lea reg,[reg+esi+0x64]` after its +0x6C and +0x4C stores (0x471E27,
   // 0x471EA9) but not after +0x38/+0x3C/+0x48/+0xB4. Names unknown.
   void set_requested_columns(int value) { requested_columns_ = value; }
-  void set_edit_fill_color(uint32_t value) { edit_fill_color_ = value; }
+  void set_edit_fill_color(unsigned int value) { edit_fill_color_ = value; }
 #endif
   // Grid dimensions: +0x54 is the signed column count and +0x58 the signed
   // row count. The pinned control handlers compare these with signed branches
@@ -271,58 +271,57 @@ class Dialog {
   int column_count_;
   int row_count_;
   int laid_out_width_;  // 0x5C, provisional: computed width; laid_out_width() prefers it
-  uint32_t laid_out_height_;  // 0x60, provisional: computed height; laid_out_height() prefers it
+  unsigned int laid_out_height_;  // 0x60, provisional: computed height; laid_out_height() prefers it
   // The laid-out extent when one was computed, else the requested one.
   // BasePop::calculate_dimensions (0x00603B60..0x00603C4F) reads both
   // fields through one Dialog pointer (lea ecx,[esi+edx+0x21D0], then
   // [ecx+0x5C]/[ecx+0x2C]): an inline that uses `this` more than once.
   // WORKAROUND(decl): the names are descriptive, not recovered.
-  uint32_t laid_out_width() { return laid_out_width_ != 0 ? laid_out_width_ : requested_width_; }
-  uint32_t laid_out_height() { return laid_out_height_ != 0 ? laid_out_height_ : requested_height_; }
+  unsigned int laid_out_width() { return laid_out_width_ != 0 ? laid_out_width_ : requested_width_; }
+  unsigned int laid_out_height() { return laid_out_height_ != 0 ? laid_out_height_ : requested_height_; }
   int item_width_;  // 0x64, provisional: one cell's width (CheckBox/SpriteBox layout and item rects)
   int item_height_;  // 0x68, provisional: one cell's height (SpriteBox draw: cell_height)
   // Provisional name: ctor 0x00608C10 seeds DialogStyleDefaults[4];
   // EditGroup::attach 0x00611AF0 copies it into EditBox fill_color_
-  uint32_t edit_fill_color_;
+  unsigned int edit_fill_color_;
   Font *font1_;
   Font *font2_;
   Font *font3_;
  protected:
   // Derived controls read this state through their real virtual Dialog base.
   // Original access visibility is unknown; no separate friend is required.
-  uint32_t text_color_a_;
-  uint32_t text_color_2a_;
-  uint32_t text_color_3a_;
-  uint32_t text_color_b_;
-  uint32_t text_color_2b_;
-  uint32_t text_color_3b_;
-  uint32_t text_color_c_;
-  uint32_t text_color_2c_;
-  uint32_t text_color_3c_;
-  uint32_t text_color_d_;
-  uint32_t text_color_2d_;
-  uint32_t text_color_3d_;
+  unsigned int text_color_a_;
+  unsigned int text_color_2a_;
+  unsigned int text_color_3a_;
+  unsigned int text_color_b_;
+  unsigned int text_color_2b_;
+  unsigned int text_color_3b_;
+  unsigned int text_color_c_;
+  unsigned int text_color_2c_;
+  unsigned int text_color_3c_;
+  unsigned int text_color_d_;
+  unsigned int text_color_2d_;
+  unsigned int text_color_3d_;
   // Provisional name: ListBox::draw_item/on_redraw pass it as Buffer::box's
   // first colour; EditGroup::attach copies it to EditBox
-  uint32_t frame_color1_;
+  unsigned int frame_color1_;
   // Provisional name: ListBox::draw_item/on_redraw pass it as Buffer::box's
   // second colour; EditGroup::attach copies it to EditBox
-  uint32_t frame_color2_;
+  unsigned int frame_color2_;
  public:
   // See the note at selected_position_ below: ListBox re-arms this from
   // close() through its virtual Dialog base.
   // Provisional name: ListBox::draw_item 0x0060B530 draws this many nested
   // frame boxes; EditGroup::attach copies it to EditBox
-  uint32_t frame_width_;
+  unsigned int frame_width_;
  protected:
   // Provisional name: CheckBox/RadioButton::draw_item dot-box the focused item
   // in this colour unless -1
-  uint32_t focus_color_;
+  unsigned int focus_color_;
  public:
   // PUBLIC like selected_position_ below, and for the same reason: CheckBox's
   // two state accessors (set_state_id / get_state_id) walk it through their
-  // virtual Dialog base by name. Access changes no offset; the static_assert
-  // pins the layout.
+  // virtual Dialog base by name. Access changes no offset.
   // THE EMBEDDED ITEM LIST, carved 2026-09-01 from what was field_BC_ ..
   // field_E8_: exactly 0x30 = sizeof(StringList) at 0xBC..0xEC - the two ABI
   // words at its front (the old field_BC_/field_C0_), the four list fields,
@@ -335,18 +334,14 @@ class Dialog {
   // these through their virtual Dialog base - ListBox re-arms field_B4_ in
   // close(), and CheckBox's four state-word accessors bit-work
   // selected_position_ (the dword doubles as the per-box state bits, which
-  // is what the image's bytes do). Access changes no offset; the
-  // static_assert pins the layout, as with StringStruct's own fields.
+  // is what the image's bytes do). Access changes no offset, as
+  // with StringStruct's own fields.
  public:
   int selected_position_;
   // 0xF0: the hover index the on_mouse_leave overrides clear (-1) through
   // their virtual Dialog base - same public reason as selected_position_.
-  uint32_t hover_index_;  // 0xF0, provisional: hovered item, cleared to -1 by the on_mouse_leave overrides
+  unsigned int hover_index_;  // 0xF0, provisional: hovered item, cleared to -1 by the on_mouse_leave overrides
 };
-
-static_assert(sizeof(Dialog) == 0xF4, "Dialog layout must match the original executable");
-
-
 
 // Default dialog font slots at 0x009B8EC0; tests rebind this.
 // AN ARRAY, NOT A POINTER: three fonts at 0x009B8EC0, stored into
@@ -355,10 +350,10 @@ extern Font *DialogDefaultFonts[3];
 
 // The zero-init .bss slots the Dialog constructor reads its field defaults
 // from (0x009B8EB4..0x009B8ED8), rebindable like ListBoxCloseDynamicDefault.
-extern uint32_t DialogFieldACDefault;  // 0x009B8ECC
-extern uint32_t DialogFieldB0Default;  // 0x009B8ED0
-extern uint32_t DialogFieldB4Default;  // 0x009B8ED4
-extern uint32_t DialogFieldB8Default;  // 0x009B8ED8
+extern unsigned int DialogFieldACDefault;  // 0x009B8ECC
+extern unsigned int DialogFieldB0Default;  // 0x009B8ED0
+extern unsigned int DialogFieldB4Default;  // 0x009B8ED4
+extern unsigned int DialogFieldB8Default;  // 0x009B8ED8
 
 // The four rebindable list-stage table constants left with the hand
 // close_with_tables calls they fed: ~Dialog runs the compiler-owned

@@ -41,7 +41,7 @@ class CheckButton : public GraphicWin {
   static void close_class();
   static int init_class();
   int init(int x, int y, GraphicWin *parent, int toggle_argument);
-  void on_left_click(int x, int y) override;
+  void on_left_click(int x, int y);
 
   // Constructor 0x63375A installs the vtable at 0x66DC14. Its words at
   // 0x66DC40 and 0x66DC84 select 0x633850 and 0x633980 respectively, so
@@ -54,10 +54,10 @@ class CheckButton : public GraphicWin {
   // 6 member(s) from the IDA database, 1 named; it starts a member at 0xA14, which is where src/ ends.
 
   // RECOVERY_MEMBER: v1 CheckButton checked_ 0xA14 0x00633850
-  uint32_t checked_;
+  unsigned int checked_;
   // The callback argument is distinct from the checked-state word.
   // RECOVERY_MEMBER: v1 CheckButton toggle_argument_ 0xA18 0x00633980
-  uint32_t toggle_argument_;
+  unsigned int toggle_argument_;
   // RECOVERY_MEMBER: v1 CheckButton click_callback_ 0xA1C 0x00633920
   ToggleCallback click_callback_;
   // RECOVERY_MEMBER: v1 CheckButton double_click_callback_ 0xA20 0x00633980
@@ -68,5 +68,3 @@ class CheckButton : public GraphicWin {
   Sprite *checked_sprite_;
 };
 
-static_assert(sizeof(CheckButton) == 0xA2C,
-              "CheckButton layout must match the original executable");

@@ -57,18 +57,14 @@ struct ReplayBaseSite {
   int y;
   int faction_id;
 };
-static_assert(sizeof(ReplayBaseSite) == 0xC,
-              "Replay base site must keep the original twelve-byte stride");
 
 struct ReplayEventRecord {
-  uint8_t type;
-  uint8_t faction_id;
-  int16_t turn;
-  int16_t x;
-  int16_t y;
+  unsigned char type;
+  unsigned char faction_id;
+  short turn;
+  short x;
+  short y;
 };
-static_assert(sizeof(ReplayEventRecord) == 8,
-              "Replay events must keep the original eight-byte stride");
 
 // The recorder is a byte buffer: its fill count (ReplayEventBytes) and the
 // replay cursor (ReplayWin::event_offset_) are byte offsets, the save file
@@ -87,7 +83,7 @@ class ReplayWin : public GraphicWin {
   static void __cdecl timer_callback_daemon(int context);
   void init();
   void close();
-  virtual void on_left_click(int, int) override;
+  virtual void on_left_click(int, int);
   virtual void on_right_click(int, int);
   virtual void on_button_clicked(int);
   virtual int on_key_click(int, int);
@@ -107,7 +103,7 @@ class ReplayWin : public GraphicWin {
  private:
   // [0, 0xA14) is the GraphicWin base subobject; the class's own storage
   // starts here, immediately after it.
-  uint32_t field_A14_;  // 0xA14
+  unsigned int field_A14_;  // 0xA14
   // RECOVERY_MEMBER: v1 ReplayWin replay_turn_ 0xA18 0x005AD9E0
   int replay_turn_;  // 0xA18
   // RECOVERY_MEMBER: v1 ReplayWin event_offset_ 0xA1C 0x005AD9E0
@@ -128,5 +124,4 @@ class ReplayWin : public GraphicWin {
   // RECOVERY_MEMBER: v1 ReplayWin timer_ 0x252EC 0x005ADF10
   Time timer_;
 };
-static_assert(sizeof(ReplayWin) == 0x25314,
-              "ReplayWin ownership must preserve the original object extent");
+

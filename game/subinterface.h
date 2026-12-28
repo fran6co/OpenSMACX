@@ -49,7 +49,7 @@ class SubInterface {
                                              RECT *) = 0;             // 18
 
  protected:
-  uint32_t interface_id_;  // 0x4, used by set_iface_mode/release_iface_mode
+  unsigned int interface_id_;  // 0x4, used by set_iface_mode/release_iface_mode
 };
 
 extern SubInterface *SubInterfaceTable[12];
@@ -59,7 +59,3 @@ inline void SubInterface::register_iface(int slot) {
   SubInterfaceTable[slot] = this;
 }
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(SubInterface) == 0x8,
-              "legacy interface subobject must remain eight bytes");
-#endif

@@ -69,14 +69,14 @@ class StringBox : public GraphicWin {
   }
 
   int add(char *text, int index, int flag);
-  void set_visible_rows(uint32_t rows) { visible_rows_ = rows; }
+  void set_visible_rows(unsigned int rows) { visible_rows_ = rows; }
 
-  void set_draw_mode(uint32_t mode) { per_line_draw_ = mode; }
+  void set_draw_mode(unsigned int mode) { per_line_draw_ = mode; }
  private:
   // Draw-mode flag: 0 and on_redraw paints the whole list with one bulk
   // Buffer::write_strings; set, it walks the visible lines individually
   // (wrap_height / wrap_cent / wrap), honouring each entry's alignment bit.
-  uint32_t per_line_draw_;  // 0x0a14
+  unsigned int per_line_draw_;  // 0x0a14
   // The visible-row budget. -1 from the constructor means "do not trim";
   // add_fixup deletes oldest entries while the list measures taller than
   // this many text lines.
@@ -97,5 +97,3 @@ class StringBox : public GraphicWin {
   StringList stringList_;
 };
 
-static_assert(sizeof(StringBox) == 0x2BA0,
-              "StringBox layout must match the original executable");

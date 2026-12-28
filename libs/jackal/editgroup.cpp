@@ -41,7 +41,7 @@
 // a rebindable seam so tests can observe/control it, the same idiom
 // CheckBoxDefault1/2 use.
 // RECOVERY_OBJECT: v1 0x009B8FCC ?EditGroupDefault@@3IA
-uint32_t EditGroupDefault = 0;
+unsigned int EditGroupDefault = 0;
 
 /*
 Purpose: Construct the shared GraphicWin and Dialog virtual bases, initialize
@@ -79,8 +79,8 @@ EditGroup::EditGroup() {
     // unreproduced; the constructor is unclaimed.
 
     for (int i = 0; i < 10; ++i) {
-        boxes_[i] = nullptr;
-        text_buffers_[i] = nullptr;
+        boxes_[i] = NULL;
+        text_buffers_[i] = NULL;
         limits_[i] = 10;
     }
 
@@ -121,7 +121,7 @@ Purpose: Tear down all ten controls - close each one, free its heap text - then
 // ORIGINAL: 0x00611A90 ?close@EditGroup@@QAEXXZ 0x00611A90-0x00611AF0 FILE BYTE_EXACT
 // LEVER: PROMOTED out of src/recovered/units/00611a90.cpp, whose claim proved the ARTIFACT reproduced while the shipped program held a pending_bodies forwarder. The global is named - `EditGroupDefault` rather than `*g_009b8fcc` - but the OFFSET stays raw.
 // TRIED: `field_84_ = EditGroupDefault` for that store, the spelling this file uses elsewhere - measured identical at 25 of 34, so it was NOT the cause of the ebx/ebp difference and the raw offset is kept only because it is what the artifact proved.
-// LEVER: return-type-is-void the header declared `uint32_t close()` and the census reconstructs `?close@EditGroup@@QAEXXZ`. The census is right and the header was wrong: as `uint32_t` this is 25 of 34, as `void` it is 34 of 34. I had reasoned it could not matter - the body never sets eax and the trailing `call` to Dialog::close leaves its own return value there - which was true about the LAST instruction and wrong about the whole body: propagating a return value keeps `this` live to the end, so VC6 holds it in ebx where the image uses ebp.
+// LEVER: return-type-is-void the header declared `unsigned int close()` and the census reconstructs `?close@EditGroup@@QAEXXZ`. The census is right and the header was wrong: as `unsigned int` this is 25 of 34, as `void` it is 34 of 34. I had reasoned it could not matter - the body never sets eax and the trailing `call` to Dialog::close leaves its own return value there - which was true about the LAST instruction and wrong about the whole body: propagating a return value keeps `this` live to the end, so VC6 holds it in ebx where the image uses ebp.
 // symbol    ?close@EditGroup@@QAEXXZ
 // size      96 bytes
 // kind      game
@@ -134,14 +134,14 @@ Status: Complete
 // the genuine Dialog virtual base, whose adjustment is now compiler-owned.
 void EditGroup::close() {
     for (int index = 0; index < 10; ++index) {
-        if (boxes_[index] != nullptr) {
+        if (boxes_[index] != NULL) {
             delete boxes_[index];
-            boxes_[index] = nullptr;
+            boxes_[index] = NULL;
             limits_[index] = 10;
         }
-        if (text_buffers_[index] != nullptr) {
+        if (text_buffers_[index] != NULL) {
             free_if_set(text_buffers_[index]);
-            text_buffers_[index] = nullptr;
+            text_buffers_[index] = NULL;
         }
     }
 
@@ -289,7 +289,7 @@ void EditGroup::set_text(char *text, int index) {
 /*
 Purpose: Return one box's text buffer, or nothing when that box is absent.
 // ORIGINAL: 0x00612060 ?get_text@EditGroup@@QAEPADH@Z 0x00612060-0x00612079 BYTE_EXACT
-// LEVER: branch polarity. The guard-clause form `if (!box) return nullptr;` lets VC6 prove eax is already zero and MERGE both returns onto one `ret 4` (5 of 8, `je` to the shared ret). The image keeps a separate `xor eax, eax; ret 4` tail, which is what `if (box) return ...; return nullptr;` produces - 8 of 8, BYTE_EXACT. A ternary and `return 0` score the same 8 of 8; re-reading `boxes_[index]` instead of caching it stays at 5 of 8.
+// LEVER: branch polarity. The guard-clause form `if (!box) return NULL;` lets VC6 prove eax is already zero and MERGE both returns onto one `ret 4` (5 of 8, `je` to the shared ret). The image keeps a separate `xor eax, eax; ret 4` tail, which is what `if (box) return ...; return NULL;` produces - 8 of 8, BYTE_EXACT. A ternary and `return 0` score the same 8 of 8; re-reading `boxes_[index]` instead of caching it stays at 5 of 8.
 // size      25 bytes
 // prototype int8* (__thiscall ?get_text@EditGroup@@QAEPADH@Z)(EditGroup* this, int)
 // callers   1   call targets   0
@@ -304,7 +304,7 @@ char *EditGroup::get_text(int index) {
     if (box) {
         return box->text_;
     }
-    return nullptr;
+    return NULL;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -332,8 +332,8 @@ Return Value: n/a
 Status: Complete
 */
 void EditGroup::set_text_limits(int limit) {
-    for (size_t index = 0; index < ARRAYSIZE(limits_); ++index) {
-        limits_[index] = static_cast<uint32_t>(limit);
+    for (size_t index = 0; index < sizeof(limits_) / sizeof(limits_[0]); ++index) {
+        limits_[index] = static_cast<unsigned int>(limit);
     }
 }
 

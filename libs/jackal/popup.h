@@ -46,7 +46,7 @@ class Popup : public BasePop {
   // homed from 00406260.cpp
   // Constructor-installed primary table 0x6695C8 selects 0x406260/0x406330
   // in Win slots 8/9. These return Scroll pointers, not integer handles.
-  Scroll *on_listbox_scroll_create() override;
+  Scroll *on_listbox_scroll_create();
 
  public:
   // homed from 00404ef0.cpp
@@ -60,17 +60,17 @@ class Popup : public BasePop {
   // 0x00404A80, homed in apopup.cpp.
   void hide();
   void on_redraw();
-  void on_scrolled(int first, int second) override {
+  void on_scrolled(int first, int second) {
     dialogs_.on_scrolled(first, second);
   }
-  void on_scrolling(int first, int second) override {
+  void on_scrolling(int first, int second) {
     dialogs_.on_scrolling(first, second);
   }
   virtual void on_adjust_button_placement(int *x, int *y, int *unused);
-  Scroll *on_listbox_scroll_delete(Scroll *scroll) override;
+  Scroll *on_listbox_scroll_delete(Scroll *scroll);
 
  public:
-  int on_dialog_item_back_draw(GraphicWin *window, int unused, int item, RECT *rect) override;
+  int on_dialog_item_back_draw(GraphicWin *window, int unused, int item, RECT *rect);
   int on_nc_hittest(int x, int y);
 
   // `static`, because the image's name ends in `QAA` - a public member
@@ -105,20 +105,20 @@ class Popup : public BasePop {
   // calls this out of line while standalone editor_who calls the six-argument
   // start directly - only a budget-limited header inline gives both.
   int start(char *a1, const char *a2, int a3, char *a4, int a5) {
-    return start(a1, a2, a3, a4, a5, nullptr);
+    return start(a1, a2, a3, a4, a5, NULL);
   }
   // Header inlines in the original; probe and communicate keep calls to the
   // out-of-line copies at 0x005A5990 / 0x00559040 (markers in apopup.cpp).
   void start(const char *label) {
-    start(PopupStartCaption, label, -1, nullptr, 0, nullptr);
+    start(PopupStartCaption, label, -1, NULL, 0, NULL);
   }
   // This one goes through the five-argument form. That is why the image calls
   // 0x0043EF70 from select_special and diplomacy_menu: the short form expands
   // there and the call inside it does not.
   void start(const char *label, int value) {
-    start(PopupStartCaption, label, -1, nullptr, value);
+    start(PopupStartCaption, label, -1, NULL, value);
   }
-  int on_dialog_back_draw(::GraphicWin *window) override;
+  int on_dialog_back_draw(::GraphicWin *window);
   // 0x004050A0. The `H` the catalogue carries between the two parameters is
   // this receiver's `int id`, kept even though nothing in the body reads it.
   int on_link_clicked(int id, char *link);
@@ -179,9 +179,6 @@ inline void popup_load_picture(Popup &popup, const char *file) {
 // derived class and on the BasePop + Scroll sum, not on Popup's own accesses.
 // `short` means the image reaches less than the pin, which does not refute it;
 // it means Popup's own code never touches its last 0x70C bytes.
-static_assert(sizeof(Popup) == 0x537C,
-              "Popup layout must match the original executable");
-
 
 // BasePop::close is not recovered yet.
 
@@ -268,9 +265,6 @@ int __cdecl POP2(const char *caption, const char *image, int base_id);
 // and editor_edit_veh make 30 and 120 named calls (image 28 and 118); with
 // const/static_cast masks, editor_scen_victory makes 18.
 inline void __cdecl popup_set_write_check_bit(int bit_index, int enabled) {   // 0051DCC0
-    #if !defined(_MSC_VER) || _MSC_VER != 1200 // VC6 emits the native count-masked SHL; other compilers need explicit wrapping.
-    bit_index = static_cast<int>(static_cast<unsigned int>(bit_index) & 31U);
-    #endif
     if (enabled) {
         unsigned int mask = 1 << bit_index;
         PopupWriteCheckState |= mask;

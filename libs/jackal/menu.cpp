@@ -108,16 +108,16 @@ Return Value: n/a
 Status: Complete
 */
 Menu::Menu() {
-    proc_ = nullptr;
+    proc_ = NULL;
     count_ = 0;
     field_A20_ = 0;
     open_index_ = -1;
     for (int i = 0; i < 15; i++) {
-        entries_[i].text = nullptr;
+        entries_[i].text = NULL;
         entries_[i].id = -1;
         entries_[i].flags = 0;
-        entries_[i].mnemonic = nullptr;
-        entries_[i].pull_down = nullptr;
+        entries_[i].mnemonic = NULL;
+        entries_[i].pull_down = NULL;
     }
 }
 
@@ -152,19 +152,19 @@ Status: Coverage transcription - unclaimed body
 */
 Menu::~Menu() {
     for (int i = 0; i < 15; i++) {
-        if (entries_[i].text != nullptr) {
+        if (entries_[i].text != NULL) {
             free_if_set(entries_[i].text);
-            entries_[i].text = nullptr;
+            entries_[i].text = NULL;
         }
         entries_[i].id = -1;
         entries_[i].flags = 0;
-        entries_[i].mnemonic = nullptr;
-        if (entries_[i].pull_down != nullptr) {
+        entries_[i].mnemonic = NULL;
+        if (entries_[i].pull_down != NULL) {
             delete entries_[i].pull_down;
-            entries_[i].pull_down = nullptr;
+            entries_[i].pull_down = NULL;
         }
     }
-    proc_ = nullptr;
+    proc_ = NULL;
     count_ = 0;
     field_A20_ = 0;
     open_index_ = -1;
@@ -205,19 +205,19 @@ int Menu::init(Win *owner) {
 // symbol    ?clear_entries@Menu@@QAEXXZ
 void Menu::clear_entries() {
     for (int i = 0; i < 15; ++i) {
-        if (entries_[i].text != nullptr) {
+        if (entries_[i].text != NULL) {
             free(entries_[i].text);
-            entries_[i].text = nullptr;
+            entries_[i].text = NULL;
         }
         entries_[i].id = -1;
         entries_[i].flags = 0;
-        entries_[i].mnemonic = nullptr;
-        if (entries_[i].pull_down != nullptr) {
+        entries_[i].mnemonic = NULL;
+        if (entries_[i].pull_down != NULL) {
             delete entries_[i].pull_down;
-            entries_[i].pull_down = nullptr;
+            entries_[i].pull_down = NULL;
         }
     }
-    proc_ = nullptr;
+    proc_ = NULL;
     count_ = 0;
     field_A20_ = 0;
     open_index_ = -1;

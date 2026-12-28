@@ -47,18 +47,18 @@ class UV2Player {
   // it as the text section key. The next independently used field is +104.
   // RECOVERY_MEMBER: v1 UV2Player movie_name_ 0x0 0x004BEA50
   char movie_name_[0x104];  // 0x000..0x104
-  uint32_t play_flags_;  // 0x104
+  unsigned int play_flags_;  // 0x104
   IDirectDraw *direct_draw_;  // 0x108
   IDirectDraw2 *direct_draw2_;  // 0x10C
   IDirectDrawSurface2 *primary_surface_;  // 0x110
   IDirectDrawSurface2 *back_buffer_surface_;  // 0x114
   IDirectDrawClipper *clipper_;  // 0x118
-  uint32_t field_11C_;  // 0x11C
-  uint32_t field_120_;  // 0x120
+  unsigned int field_11C_;  // 0x11C
+  unsigned int field_120_;  // 0x120
   MediaDescriptor *media_session_; // 0x124; returned descriptor view
   MediaDescriptor media_; // 0x128..0x8DB; caller-owned descriptor
   Buffer buffer_;  // 0x8DC
-  uint32_t write_delay_;  // 0xE64, unsigned elapsed-millisecond threshold
+  unsigned int write_delay_;  // 0xE64, unsigned elapsed-millisecond threshold
 };
 
 // EXACT, not a floor, and the two ends coincide. `?amovie_project@@YAXPAD@Z`
@@ -70,8 +70,6 @@ class UV2Player {
 // 0x004BEE08 - and floor meets slot, so the size is settled rather than
 // bounded. The frame corroborates itself: the GraphicWin at ebp-0x10A4 with
 // its pinned 0xA14 ends exactly where the next local begins.
-static_assert(sizeof(UV2Player) == 0xE68,
-              "UV2Player layout must match the original executable");
 
 extern UV2Player *UV2PlayerActive;
 extern int UV2PlayerQuitRequested;

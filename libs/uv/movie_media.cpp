@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int __fastcall media_component_mask_bits_31(uint32_t value);
+int __fastcall media_component_mask_bits_31(unsigned int value);
 extern "C" void __cdecl media_decode_adpcm_stereo(int count, int *cursor,
                                    int *left_predictor, int *left_accumulator,
                                    int *right_predictor, int *right_accumulator,
@@ -254,9 +254,9 @@ static inline MediaDescriptor *media_start_playback(MediaDescriptor *descriptor,
   if (descriptor != 0) { // native check follows earlier dereferences
     descriptor->runtime->protocol_gate = 1;
     if ((descriptor->flags & 0x00010000) != 0) {
-      uintptr_t thread = _beginthread(media_worker_thread, 0, descriptor);
+      unsigned int thread = _beginthread(media_worker_thread, 0, descriptor);
       descriptor->beginthread_result = (DWORD)thread;
-      if (thread != (uintptr_t)-1) { // native failure does not free runtime
+      if (thread != (unsigned int)-1) { // native failure does not free runtime
         LONG *state = &descriptor->state;
         if (InterlockedExchange(state, 1) != 2) {
           do {
@@ -1527,7 +1527,7 @@ Purpose: Count the set bits in the low THIRTY-ONE bits of ECX.
 Return Value: how many of bits 0..30 are set
 Status: Complete
 */
-int __fastcall media_component_mask_bits_31(uint32_t value) {
+int __fastcall media_component_mask_bits_31(unsigned int value) {
     int count = 0;
     for (int bit = 0; bit < 0x1F; ++bit) {
         if (value & (1U << bit)) {
@@ -2816,7 +2816,7 @@ extern "C" void __cdecl media_audio_thread(void *argument) {
 // kind      game
 int MediaRuntime::start_audio_thread() {
   InterlockedExchange(&audio_thread_signal, 1);
-  uintptr_t thread = _beginthread(media_audio_thread, 0, this);
+  unsigned int thread = _beginthread(media_audio_thread, 0, this);
   audio_thread = (DWORD)thread;
   SetThreadPriority((HANDLE)thread, 2);
   return audio_thread == 0;

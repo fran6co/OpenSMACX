@@ -92,7 +92,7 @@ class Palette {
 
  public:
   // homed from 005fee80.cpp
-  int make_blend_table(const Palette *other, uint8_t *table, int start,
+  int make_blend_table(const Palette *other, unsigned char *table, int start,
                        int count, int self_weight, int other_weight);
 
  public:
@@ -158,7 +158,7 @@ class Palette {
   // walk `entries_[start .. start+count)` and return the index whose RGB is
   // nearest, by squared distance. `skip_animated` makes it ignore every
   // entry an active `internal_` slot has reserved.
-  int closest(uint8_t red, uint8_t green, uint8_t blue, int start, int count,
+  int closest(unsigned char red, unsigned char green, unsigned char blue, int start, int count,
               int skip_animated);
   // ?UNK3@Palette@@QAEXH@Z at 0x005FE950: drop the animation slot holding
   // `key` - stop its timer, put the colours it was cycling back, re-apply
@@ -182,7 +182,7 @@ class Palette {
   // directly in init.
   // RECOVERY_MEMBER: v1 Palette entries_ 0x0 0x00422F20
   PALETTEENTRY entries_[256];  // 0x0000
-  uint32_t seed_;
+  unsigned int seed_;
   // FIVE ANIMATION SLOTS, named from what `?UNK3@Palette@@QAEXH@Z`
   // (0x005FE950) does with them: it finds the slot whose `key` matches its
   // argument, deletes the slot's timer, runs
@@ -193,18 +193,15 @@ class Palette {
   // `key` for a match or for -1, which is find-or-allocate; the constructor
   // and `close` set every slot back to that state.
   struct PaletteInternal {
-      uint32_t key;         // the slot's id, -1 when free
+      unsigned int key;         // the slot's id, -1 when free
       Time *time;           // OWNED: `close` deletes it through ??1Time
-      uint8_t first;        // first entries_[] index this slot animates
-      uint8_t count;        // how many entries, memcpy'd count * 4 bytes
-      uint8_t field_A;      // nothing recovered touches these two - not the
-      uint8_t field_B;      // constructor, not `close`, not UNK3
+      unsigned char first;        // first entries_[] index this slot animates
+      unsigned char count;        // how many entries, memcpy'd count * 4 bytes
+      unsigned char field_A;      // nothing recovered touches these two - not the
+      unsigned char field_B;      // constructor, not `close`, not UNK3
       PALETTEENTRY *colours; // malloc'd PALETTEENTRY run; `close` frees it
   } internal_[5];
 };
-
-static_assert(sizeof(Palette) == 0x454,
-              "Palette layout must match the legacy ABI");
 
 // 0x009B8174, four bytes below PaletteInitialized: jackal_init_real stores
 // the palette it was handed here before initialising it, so it is the one
@@ -260,7 +257,7 @@ extern int PaletteUsesSystemColours;
  * turns into a wrong palette in a standalone binary, silently. They were read
  * back out of the image and they are the standard Windows twenty.
  */
-extern const uint8_t SystemColours[80];
+extern const unsigned char SystemColours[80];
 
 /*
  * 0x009B8180. The palette currently being realised: Palette::set stores

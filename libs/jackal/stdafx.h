@@ -66,7 +66,6 @@
 // the Win32 ABI and the recovered window procedures compare against them, so
 // these are constants this SDK is missing rather than anything to derive.
 // Defined after <windows.h> for the same reason as the macro below.
-#if defined(_MSC_VER) && _MSC_VER <= 1200
 #ifndef WM_INPUT
 #define WM_INPUT 0x00FF
 #endif
@@ -75,6 +74,5 @@
 #endif
 #ifndef UNICODE_NOCHAR
 #define UNICODE_NOCHAR 0xFFFF
-#endif
 #endif
 

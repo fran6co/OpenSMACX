@@ -59,7 +59,7 @@ Status: Complete
  * [ARCHIVE] // flags     frame;hidden;sp_ready;purged_ok
  * [ARCHIVE] // calls     0x00609EC0 0x0060D1B0 0x0060E740 0x00610120 0x00611A20 0x00612960
  * [ARCHIVE] Return Value: EAX residue (ListBox::destroy's constant 0); declared void in
- * [ARCHIVE]               the mangled name, modelled as uint32_t like ListBox::destroy.
+ * [ARCHIVE]               the mangled name, modelled as unsigned int like ListBox::destroy.
  * [ARCHIVE] Status: Complete with temporary EditGroup, SpriteBox and CheckBox destructor
  * [ARCHIVE]         dependencies
  * [ARCHIVE] Verification note: every member teardown is guarded on the allocation base

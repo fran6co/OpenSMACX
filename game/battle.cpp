@@ -18,7 +18,7 @@
 #include "stdafx.h"
 #include "strings.h"
 #include "apopup.h"
-#include "general.h"
+#include "game.h"
 #include "veh_stack.h"
 #include "faction.h"
 #include "popup.h"
@@ -34,9 +34,9 @@
 #include "win.h"
 #include "council.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
-#include "alpha.h"
+#include "xpops.h"  // X_pop - transferred-unit single-player notifications.
 #include "base.h"
-#include "game.h"
+#include "general.h"
 #include "interface_palette.h"
 #include "flic.h"
 #include "log.h"
@@ -47,7 +47,7 @@
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "mapwin.h"  // draw_tile - the free single-tile redraw the removals end on
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
-#include "xpops.h"  // X_pop - transferred-unit single-player notifications.
+#include "alpha.h"
 #include "netdaemon.h"  // NetDaemonNet, synch_veh / order_veh - the action family's net half
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "console.h"  // ConsoleGlobal - action_gate re-focuses the Console
@@ -172,7 +172,7 @@ Purpose: Check whether the specified prototype is a planet buster.
 Return Value: Reactor id if planet buster, otherwise 0
 Status: Complete
 */
-uint32_t __cdecl planet_buster2(int proto_id) {
+unsigned int __cdecl planet_buster2(int proto_id) {
     return VehPrototypes[proto_id].plan == PLAN_PLANET_BUSTER
         ? VehPrototypes[proto_id].reactor_id : 0;
 }
@@ -196,7 +196,7 @@ Status: Complete
 // some call sites and calls it at others, and a .cpp definition is only ever
 // one of those. The marker stays here because that is where the catalogue
 // reads it.
-uint32_t __cdecl planet_buster(int veh_id) {
+unsigned int __cdecl planet_buster(int veh_id) {
     return planet_buster2(Vehs[veh_id].proto_id);
 }
 
@@ -529,7 +529,7 @@ int __cdecl defense_value(int faction_id, int x, int y, int veh_id_def,
 Purpose: Calculate the lifecycle (morale) of the specified native life unit.
 // ORIGINAL: 0x00501350 ?morale_alien@@YAHHH@Z 0x00501350-0x005014F1 BYTE_EXACT
 // TRIED: still MISMATCH (~0.72 similar, up from ~0.46) - most of the remaining divergence is register allocation the compiler picked differently around the atrocities/veh-flags block and the two `range()` call sites, which every flag set tried left in place.
-// TRIED: source had the Fungal Tower special case as the OUTER `if`, guarded by `veh_id >= 0`, with the turn-ladder as its `else` - the image runs the turn-ladder/atrocities/veh-flags computation FIRST, UNCONDITIONALLY, then reads `Vehs[veh_id].x/.y/.proto_id` with NO veh_id guard (an out-of-bounds `Vehs[-1]` read - reproduced deliberately, see the BUG comment at the site) and only THEN branches on proto_id, overwriting `morale` if it is the Fungal Tower. Each branch ends in its OWN `return range(morale, 0, 6);` (not a shared tail after the `if`) - `int x`/`int y` locals (not `int16_t`) match the image's `movsx` at the point of assignment.
+// TRIED: source had the Fungal Tower special case as the OUTER `if`, guarded by `veh_id >= 0`, with the turn-ladder as its `else` - the image runs the turn-ladder/atrocities/veh-flags computation FIRST, UNCONDITIONALLY, then reads `Vehs[veh_id].x/.y/.proto_id` with NO veh_id guard (an out-of-bounds `Vehs[-1]` read - reproduced deliberately, see the BUG comment at the site) and only THEN branches on proto_id, overwriting `morale` if it is the Fungal Tower. Each branch ends in its OWN `return range(morale, 0, 6);` (not a shared tail after the `if`) - `int x`/`int y` locals (not `short`) match the image's `movsx` at the point of assignment.
 // LEVER: (0.79 -> 0.863) the tower scan walks the eight adjacent offsets
 //   (i = 1..8, constant bounds in the image), tests altitude as `& ~0x1F`
 //   on the tile, and sets morale = count - 2 for the single shared range().
@@ -675,7 +675,7 @@ Purpose: Get the basic offense value for an attacking unit with an optional defe
 //        similarity combination of the four tried. Best flag set's exact
 //        count 5/307 (0.432 similar) -> 8/307 (0.494 similar).
 // size      912 bytes
-// prototype int (__cdecl ?get_basic_offense@@YAHHHHHH@Z)(int vehIDAtk, int vehIDDef, uint32_t psiCombatType, BOOL isBombardment, int isUnkTgl)
+// prototype int (__cdecl ?get_basic_offense@@YAHHHHHH@Z)(int vehIDAtk, int vehIDDef, unsigned int psiCombatType, BOOL isBombardment, int isUnkTgl)
 // callers   2   call targets   6
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -756,7 +756,7 @@ Purpose: Get the basic defense value for a defending unit with an optional attac
 //        flag set's exact count 1/338 (0.149 similar) -> 32/338 (0.504
 //        similar).
 // size      998 bytes
-// prototype int (__cdecl ?get_basic_defense@@YAHHHHH@Z)(int vehIDDef, int vehIDAtk, uint32_t psiCombatType, BOOL isBombardment)
+// prototype int (__cdecl ?get_basic_defense@@YAHHHHH@Z)(int vehIDDef, int vehIDAtk, unsigned int psiCombatType, BOOL isBombardment)
 // callers   1   call targets   6
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -856,7 +856,7 @@ void __cdecl battle_init() {
 /*
 Purpose: Add combat battle modifier for type (offense, defense).
 // ORIGINAL: 0x00501D50 ?add_bat@@YAXHHPAD@Z 0x00501D50-0x00501D9A BYTE_EXACT
-// LEVER: BYTE_EXACT 25/25, from 2/25, on four measured changes at once. (1) SPLIT THE CHAIN: `if (modifier && offset < 4)` shares one epilogue, and the image tests `modifier` FIRST and falls through to `pop ebp; ret` before it even loads the count - two guard clauses, in that order. Reading the count first instead scores 5/25. (2) `int offset`, not `uint32_t`: the image's `cmp eax, 4` is followed by `jge`, and unsigned gives `jae`. (3) `VehBattleModCount[type] = offset + 1` BEFORE the two stores, where this tree had the increment last - the image's `lea esi, [eax + 1]; mov [ecx*4 + 0x915614], esi` comes first. (4) ONE `int index = type * 4 + offset` used by both the modifier store and the display address: the image keeps that value in eax and addresses `[eax*4 + 0x9155f0]` and `(eax + eax*4) << 4`, which `type * 80 + offset * 20` spelled out twice does not reproduce (9/25 -> 13/25).
+// LEVER: BYTE_EXACT 25/25, from 2/25, on four measured changes at once. (1) SPLIT THE CHAIN: `if (modifier && offset < 4)` shares one epilogue, and the image tests `modifier` FIRST and falls through to `pop ebp; ret` before it even loads the count - two guard clauses, in that order. Reading the count first instead scores 5/25. (2) `int offset`, not `unsigned int`: the image's `cmp eax, 4` is followed by `jge`, and unsigned gives `jae`. (3) `VehBattleModCount[type] = offset + 1` BEFORE the two stores, where this tree had the increment last - the image's `lea esi, [eax + 1]; mov [ecx*4 + 0x915614], esi` comes first. (4) ONE `int index = type * 4 + offset` used by both the modifier store and the display address: the image keeps that value in eax and addresses `[eax*4 + 0x9155f0]` and `(eax + eax*4) << 4`, which `type * 80 + offset * 20` spelled out twice does not reproduce (9/25 -> 13/25).
 // LEVER: the real-object conversion SURVIVED the claim. 2026-08-29 the three
 //        battle bindings became real arrays (VehBattleModCount[2],
 //        VehBattleModifier[8], VehBattleDisplay[160], veh.h); every folded
@@ -1039,7 +1039,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                 // zero-extended for the PlayersData index, which (esi) is
                 // reused after the add_bat call with no Vehs re-read. An int
                 // local assigned inside the first index reproduces both (a
-                // char local gave movsx, a uint8_t local a [ebp-0x18] home).
+                // char local gave movsx, a unsigned char local a [ebp-0x18] home).
                 int faction_id_planet;
                 if (Vehs[veh_id_atk].faction_id
                     && PlayersData[faction_id_planet = Vehs[veh_id_atk].faction_id].soc_effect_active.values_[SocialEffect::PLANET]
@@ -1493,7 +1493,7 @@ int __cdecl best_defender(int veh_id_def, int veh_id_atk, BOOL check_artillery) 
             && VehPrototypes[Vehs[veh_id_def].proto_id].plan != PLAN_INFO_WARFARE) {
             continue;
         }
-        uint32_t combat_type = (can_arty(Vehs[veh_id_def].proto_id, true)
+        unsigned int combat_type = (can_arty(Vehs[veh_id_def].proto_id, true)
             && can_arty(Vehs[veh_id_atk].proto_id, true)) ? 2 : 0;
         if (veh_id_atk >= 0 && get_triad(veh_id_atk) == TRIAD_AIR
             && has_abil(Vehs[veh_id_def].proto_id, ABL_AIR_SUPERIORITY)
@@ -1516,7 +1516,7 @@ int __cdecl best_defender(int veh_id_def, int veh_id_atk, BOOL check_artillery) 
             * defense_output / best_defender_power(proto_id_def);
         int def_modifier = defense_output * offense / offense_output / 8
             - get_proto_offense_rating(proto_id_def);
-        uint8_t plan_def = VehPrototypes[proto_id_def].plan;
+        unsigned char plan_def = VehPrototypes[proto_id_def].plan;
         if (plan_def < PLAN_COLONIZATION || plan_def == PLAN_TERRAFORMING) {
             def_modifier *= 16;
         }
@@ -1729,7 +1729,7 @@ int __cdecl boom(int x, int y, int flags) {
         veh_b = BattleDrawDefender;
         animation_state = flags & 0x70;
         if (animation_state) {
-            if ((flags & 0x20) && !explosion_frame_buffer.init(flicWidth, flicHeight, 0, nullptr) &&
+            if ((flags & 0x20) && !explosion_frame_buffer.init(flicWidth, flicHeight, 0, NULL) &&
                 !animation.init(&explosion_frame_buffer, "buster.flc", 0, 0, 0)) {
                 animation_state = 1;
             }
@@ -1756,7 +1756,7 @@ int __cdecl boom(int x, int y, int flags) {
                 veh_a = BattleDrawDefender;
             }
             if ((flags & 2) && veh_b >= 0) {
-                const int16_t proto_id = Vehs[veh_b].proto_id;
+                const short proto_id = Vehs[veh_b].proto_id;
                 if (proto_id == BSC_MIND_WORMS || proto_id == BSC_ISLE_OF_THE_DEEP ||
                     proto_id == BSC_LOCUSTS_OF_CHIRON) {
                     flags |= 0x100;
@@ -1891,7 +1891,7 @@ int __cdecl boom(int x, int y, int flags) {
             if ((!(flags & 2) || (flags & 0x20)) && !(flags & 0x40)) {
                 original_view_snapshots[slot].init(
                     rects[slot].right - rects[slot].left,
-                    rects[slot].bottom - rects[slot].top, 0, nullptr);
+                    rects[slot].bottom - rects[slot].top, 0, NULL);
                 MapWinTable[slot]->copy(&original_view_snapshots[slot],
                     pixel_x[slot], pixel_y[slot], 0, 0,
                     original_view_snapshots[slot].pixel_width(),
@@ -1900,7 +1900,7 @@ int __cdecl boom(int x, int y, int flags) {
                 if (!(flags & 0x40)) {
                     original_view_snapshots[slot].init(
                         rects[slot].right - rects[slot].left,
-                        rects[slot].bottom - rects[slot].top, 0, nullptr);
+                        rects[slot].bottom - rects[slot].top, 0, NULL);
                     MapWinTable[slot]->copy(&original_view_snapshots[slot],
                         pixel_x[slot], pixel_y[slot], 0, 0,
                         original_view_snapshots[slot].pixel_width(),
@@ -1911,7 +1911,7 @@ int __cdecl boom(int x, int y, int flags) {
                 }
                 redrawn_screen_copies[slot].init(
                     rects[slot].right - rects[slot].left,
-                    rects[slot].bottom - rects[slot].top, 0, nullptr);
+                    rects[slot].bottom - rects[slot].top, 0, NULL);
                 MapWinTable[slot]->copy(&redrawn_screen_copies[slot],
                     pixel_x[slot], pixel_y[slot], 0, 0,
                     redrawn_screen_copies[slot].pixel_width(),
@@ -2147,7 +2147,7 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
             PlayersData[faction_id].proto_id_active[prototype_id]--;
             PlayersData[captured_faction].proto_id_active[prototype_id]++;
             Vehs[vehicle_id].dmg_incurred = 0;
-            Vehs[vehicle_id].faction_id = static_cast<uint8_t>(captured_faction);
+            Vehs[vehicle_id].faction_id = static_cast<unsigned char>(captured_faction);
             Vehs[vehicle_id].order = 0;
             Vehs[vehicle_id].state &= 0xFCFFBDFFU;
             veh_drop(vehicle_id, Vehs[killer_id].x, Vehs[killer_id].y);
@@ -2388,9 +2388,9 @@ Status: Complete
 void __cdecl invasions(int base_id) {
     int base_x = Bases[base_id].x;
     int base_y = Bases[base_id].y;
-    uint32_t faction_id_base = Bases[base_id].faction_id_current;
+    unsigned int faction_id_base = Bases[base_id].faction_id_current;
     for (int i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
-        uint32_t veh_faction_id = Vehs[i].faction_id;
+        unsigned int veh_faction_id = Vehs[i].faction_id;
         if (veh_faction_id && !is_human(veh_faction_id) && veh_faction_id != faction_id_base
             && !has_treaty(veh_faction_id, faction_id_base, DTREATY_TREATY)) {
             if (is_ocean(Vehs[i].x, Vehs[i].y) && veh_cargo(i) && stack_check(i, 3, TRIAD_LAND, -1, -1)) {
@@ -2427,7 +2427,7 @@ static inline BOOL interceptor_ready(int veh_id, int faction_id, int x, int y) {
 // Mac interceptor: health first, then the offense floor as one value
 // (`li r3,1` arm joining at the multiply); the image seeds 1 before the test.
 static inline int interceptor_score(int veh_id) {
-    const int8_t offense = get_proto_offense_rating(Vehs[veh_id].proto_id);
+    const signed char offense = get_proto_offense_rating(Vehs[veh_id].proto_id);
     return veh_health(veh_id) * (offense < 1 ? 1 : offense);
 }
 
@@ -2541,7 +2541,6 @@ int __cdecl battle_fight(int veh_id, int dir, int mode, int allow_interceptor,
                         odds_out);
 }
 
-#include <stdint.h>
 #include <string.h>
 
 #include "battlewin.h"
@@ -2564,7 +2563,7 @@ int __cdecl battle_fight(int veh_id, int dir, int mode, int allow_interceptor,
 // (after AIRSCRAMBLE, before SURPRISE), i.e. $SG literals of battle_fight,
 // not the COMDAT literals an inline body's own texts would be.
 inline void battle_nerve_gas_choice(int &att_faction, int &att_bit, int &veh_id,
-                                    int &def_faction, uint32_t &nerve_state,
+                                    int &def_faction, unsigned int &nerve_state,
                                     const char *label, const char *picture) {
     if (att_faction == ConsoleGlobal.faction_id_ &&
         (GameDataStateStorage.fields_.lock_masks_.human_mask_ & att_bit)) {
@@ -2682,7 +2681,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     char nerve_base_name[0x50];  // [ebp-0x138] up to -0xE9; base name for NERVEGAS
                                  //   ([ebp-0xE8] is the inlined say_num() buffer)
     int target_veh;         // esi: veh_at(target), then stack_fix()
-    uint32_t nerve_state;   // [ebp+0x1c] attacker state & ~VSTATE_USED_NERVE_GAS
+    unsigned int nerve_state;   // [ebp+0x1c] attacker state & ~VSTATE_USED_NERVE_GAS
     // display (show this battle on screen) is allow_interceptor's [ebp+0x1c] home itself
     // rx is a plain local. The former `int &rx = *reinterpret_cast<int *>(&odds_out)`
     // alias took odds_out's address for the whole function, which kept the inlined
@@ -2865,7 +2864,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         }
         // 0x5074DD
         if (mode != 1) {
-            Vehs[veh_id].moves_expended += static_cast<uint8_t>(move_charge);
+            Vehs[veh_id].moves_expended += static_cast<unsigned char>(move_charge);
         }
     }
 
@@ -2944,7 +2943,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             if (!has_treaty(att_faction, i, DTREATY_PACT)) {
                 continue;
             }
-            uint32_t d2i = PlayersData[def_faction].diplo_treaties[i];
+            unsigned int d2i = PlayersData[def_faction].diplo_treaties[i];
             if ((d2i & DTREATY_VENDETTA) || !(d2i & DTREATY_COMMLINK)) {
                 continue;
             }
@@ -3088,7 +3087,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             // 0x507E26
             g_BattleWin.pulse_timer();
             if (NetDaemonNet.action_mode_ & 2) {
-                Vehs[veh_id].moves_expended -= static_cast<uint8_t>(move_charge);
+                Vehs[veh_id].moves_expended -= static_cast<unsigned char>(move_charge);
             }
             Vehs[veh_id].order = ORDER_NONE;
             Vehs[veh_id].state &= 0xFCFFBDFF;
@@ -3167,7 +3166,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             // 0x508301
             g_BattleWin.pulse_timer();
             if (NetDaemonNet.action_mode_ & 2) {
-                Vehs[veh_id].moves_expended -= static_cast<uint8_t>(move_charge);
+                Vehs[veh_id].moves_expended -= static_cast<unsigned char>(move_charge);
             }
             Vehs[veh_id].order = ORDER_NONE;
             Vehs[veh_id].state &= 0xFCFFBDFF;
@@ -3288,7 +3287,7 @@ resolve_nerve_gas:
             // 0x5087EC
             if (allow_interceptor) {
                 bombard_boomed = 0;
-                Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
+                Vehs[veh_id].visibility |= static_cast<unsigned char>(1 << def_faction);
                 BattleDrawAttacker = veh_id;
                 BattleDrawDefender = def_id;
                 if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
@@ -3307,7 +3306,7 @@ resolve_nerve_gas:
                 }
             }
             // 0x5088E6
-            Vehs[def_id].dmg_incurred += static_cast<uint8_t>(dmg);
+            Vehs[def_id].dmg_incurred += static_cast<unsigned char>(dmg);
             Vehs[def_id].state |= VSTATE_FOUGHT_THIS_TURN;
             if (VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_TERRAFORMING) {
                 Vehs[def_id].terraforming_turns = 0;
@@ -3370,7 +3369,7 @@ resolve_nerve_gas:
                 zoom_refresh = 1;
             }
         }
-        Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
+        Vehs[veh_id].visibility |= static_cast<unsigned char>(1 << def_faction);
         BattleDrawAttacker = veh_id;
         BattleDrawDefender = def_id;
         if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
@@ -3486,7 +3485,7 @@ resolve_nerve_gas:
             // 0x5091DB: the defender takes def_step
             // 0x5091F4: the stored byte is zero-extended only after the
             // display/round_div tests (no separate int copy)
-            Vehs[def_id].dmg_incurred += static_cast<uint8_t>(def_step);
+            Vehs[def_id].dmg_incurred += static_cast<unsigned char>(def_step);
             if (allow_interceptor && round_div) {
                 if (Vehs[def_id].dmg_incurred / (round_div * def_step) !=
                         (Vehs[def_id].dmg_incurred - def_step) / (round_div * def_step)) {
@@ -3517,7 +3516,7 @@ resolve_nerve_gas:
                                 // Unguarded: Bases[-1] is read when base_find finds none
                                 if (Bases[home].faction_id_current == Vehs[veh_id].faction_id
                                     && Bases[home].population_size >= 3) {
-                                    Vehs[c].home_base_id = static_cast<int16_t>(home);
+                                    Vehs[c].home_base_id = static_cast<short>(home);
                                 } else {
                                     Vehs[c].home_base_id = -1;
                                 }
@@ -3609,7 +3608,7 @@ resolve_nerve_gas:
             withdraw = 0;
         } else {
             // 0x509629: the attacker takes atk_step (ties go to the defender)
-            Vehs[veh_id].dmg_incurred += static_cast<uint8_t>(atk_step);
+            Vehs[veh_id].dmg_incurred += static_cast<unsigned char>(atk_step);
             if (!allow_interceptor) continue;
             if (!round_div) continue;
             if (Vehs[veh_id].dmg_incurred / (round_div * atk_step) ==
@@ -3934,7 +3933,7 @@ resolve_nerve_gas:
                 // pop is a byte temporary: the image loads it into cl and widens
                 // a copy (`mov cl; movsx eax,cl; inc eax`); an int local widens at
                 // the load (`movsx ecx; lea eax,[ecx+1]`).
-                int8_t pop = Bases[base_id].population_size;
+                signed char pop = Bases[base_id].population_size;
                 nerve_gas = (pop + 1) / 2;
                 Bases[base_id].population_size = pop - nerve_gas;   // byte
                 if (is_objective(base_id)) {
@@ -4046,7 +4045,7 @@ collect_husk_energy:
                      stack_id = veh_down(stack_id)) {   // called (0x50B8F0)
                     if (Vehs[stack_id].faction_id == 0) {
                         // flags bits 3..4: +1, clamped by range(.., 0, 3) (called)
-                        int16_t f = Vehs[stack_id].flags;
+                        short f = Vehs[stack_id].flags;
                         int lvl = (f >> 3) & 3;
                         Vehs[stack_id].flags = f & ~(lvl << 3);
                         // WORKAROUND(decl): a named level, no Mac evidence: the image's round-robin registers from here to the

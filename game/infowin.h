@@ -35,8 +35,6 @@
 // Each pane owns twelve fixed-capacity text rows and parallel row values.
 typedef char InfoPaneText[12][80];
 typedef int InfoPaneRows[12];
-static_assert(sizeof(InfoPaneText) == 0x3C0, "InfoWin pane text stride");
-static_assert(sizeof(InfoPaneRows) == 0x30, "InfoWin pane row-value stride");
 
 class InfoWin {
   // MainInterface status controls borrow this pane's rectangles and timer.
@@ -121,7 +119,7 @@ class InfoWin {
   // RECOVERY_MEMBER: v2 InfoWin font_ Font 0x58 0x00459500
   Font font_;
   int active_pane_;  // 0x80
-  uint32_t field_84_;  // 0x84
+  unsigned int field_84_;  // 0x84
   int pane_states_[2];  // 0x88, timer_change cycles these modulo eight
  public:
   // Public: communicate stores it directly (0x553F26, 0x556712, 0x556A07,
@@ -135,16 +133,16 @@ class InfoWin {
  private:
   // Provisional name: timer_proc 0x00459150 holds the text while set and flips
   // it each held tick; timer_change clears it
-  uint32_t hold_toggle_;  // 0x94
-  uint8_t field_98_[0x10];  // 0x98
+  unsigned int hold_toggle_;  // 0x94
+  unsigned char field_98_[0x10];  // 0x98
   // Provisional name: clear_pending_timer clears it; timer_proc 0x00459150
   // holds the text while set
-  int32_t timer_pending_;
-  uint32_t timer_suppressed_;  // 0xAC, provisional: set_timer_suppression stores it
+  int timer_pending_;
+  unsigned int timer_suppressed_;  // 0xAC, provisional: set_timer_suppression stores it
   // Provisional name: setup_text 0x00456300 switches on it (states 3..8) to
   // pick the caption mode
-  uint32_t display_state_;  // 0xB0
-  uint32_t field_B4_;  // 0xB4
+  unsigned int display_state_;  // 0xB0
+  unsigned int field_B4_;  // 0xB4
   // setup_text initializes two groups of twelve rows (0x00456357),
   // using 80-byte text slots and parallel four-byte coordinate/color slots.
   // draw_text consumes those same indexed groups (0x00458462-0x00458513).

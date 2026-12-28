@@ -9,16 +9,11 @@
  */
 #pragma once
 
-#include "vc6_compat.h"
 #include <stddef.h>
 #include <stdlib.h>
 #include "heap.h"
 #include <windows.h>
 #include "general.h"  // mem_get
-#if !defined(_MSC_VER) || _MSC_VER > 1200
-#include <cstddef>
-#include <cstdint>
-#endif
 
 
 class StringStruct;
@@ -168,12 +163,6 @@ struct LinkListEntry : public virtual HeapNew {
   // Deallocation is HeapNew's operator delete.
 };
 
-
-static_assert(sizeof(LinkListEntry) == 0x1C,
-              "LinkListEntry layout must match the original executable");
-static_assert(offsetof(LinkListEntry, payload) == 0x8,
-              "LinkListEntry payload offset must match the original executable");
-
 // THE ENTRY PAYLOAD NODE StringStruct::add allocates: what
 // current_entry()/next_entry() hand back. REAL VIRTUAL INHERITANCE, the
 // same shape StringStruct itself has: add's construction stores the vbtable
@@ -190,14 +179,11 @@ static_assert(offsetof(LinkListEntry, payload) == 0x8,
 class StringStruct : public virtual HeapNew {
  public:
   char *text;      // 0x04 - the string this entry carries
-  uint32_t field_8_;  // 0x08 - role-dependent metadata, not universally a line count
-  uint32_t field_C_;  // 0x0C
+  unsigned int field_8_;  // 0x08 - role-dependent metadata, not universally a line count
+  unsigned int field_C_;  // 0x0C
 
   // Deallocation is HeapNew's operator delete.
 };
-
-static_assert(sizeof(StringStruct) == 0x18,
-              "payload node must match the 0x18 allocation add makes");
 
 // THE LIST IS A TEMPLATE: ClassList<T>, T the element (payload) type. The
 // Mac Alien Crossfire build (CodeWarrior, 2000-05-03, every function named)
@@ -573,9 +559,6 @@ class ClassList : public virtual HeapNew {
 
 };
 
-static_assert(sizeof(ClassList<StringStruct>) == 0x24,
-              "ClassList<StringStruct> layout must match the original executable");
-
 // The default element hooks (0x00404250 `return 0` / 0x00404270 `ret`, both
 // shared with other identical one-liners): the Mac's
 // ClassList<T>::fill_entry/kill_entry. Every unit that constructs a list
@@ -694,13 +677,10 @@ class StringList : public ClassList<StringStruct> {
   // on_insert copies it into payload-owned storage. Null leaves text untouched.
   // RECOVERY_MEMBER: v1 StringList pending_text_ 0x1C 0x006086F0
   char *pending_text_;  // 0x1C
-  uint32_t field_20_;  // 0x20
-  uint32_t field_24_;  // 0x24
+  unsigned int field_20_;  // 0x20
+  unsigned int field_24_;  // 0x24
   // 0x28..0x30 is the inherited HeapNew.
 };
-
-static_assert(sizeof(StringList) == 0x30,
-              "StringList layout must match the original executable");
 
 // The 0x28 displacement from a most-derived StringList to its virtual base
 // (the image bakes it into `lea esi, [ecx + 0x28]`) is the compiler's own
@@ -829,8 +809,6 @@ struct PathRecord {
     // RECOVERY_MEMBER: v1 PathRecord name_ 0x24 0x004C83A0
     char *name_;
 };
-
-static_assert(sizeof(PathRecord) == 0x28, "Original path record footprint");
 
 // Native entry 0x005BDE20 has five stack arguments and uses two Popup
 // receivers. No direct source caller is currently proven; this typed

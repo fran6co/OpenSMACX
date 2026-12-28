@@ -273,8 +273,8 @@ Purpose: Handle raising the altitude of the specified tile.
 // ORIGINAL: 0x005C2380 ?world_raise_alt@@YAXHH@Z 0x005C2380-0x005C23DE BYTE_EXACT
 // LEVER: the image `inc eax`s BEFORE the push, so the argument is `altitude + 1`, not the
 //            original value - `altitude++` (post-increment) pushed the pre-increment value;
-//            `++altitude` fixed it. Also `int altitude`, not `uint32_t`: the image's `< 6`
-//            compare is `jge`/signed, `uint32_t` gave `jae`. Both together: 0.961 -> BYTE_EXACT.
+//            `++altitude` fixed it. Also `int altitude`, not `unsigned int`: the image's `< 6`
+//            compare is `jge`/signed, `unsigned int` gave `jae`. Both together: 0.961 -> BYTE_EXACT.
 // size      94 bytes
 // prototype void (__cdecl ?world_raise_alt@@YAXHH@Z)(int xCoord, int yCoord)
 // callers   4   call targets   1
@@ -298,7 +298,7 @@ Purpose: Handle lowering the altitude of the specified tile.
 // ORIGINAL: 0x005C23E0 ?world_lower_alt@@YAXHH@Z 0x005C23E0-0x005C243B BYTE_EXACT
 // LEVER: same as world_raise_alt (0x005C2380) - the image `dec eax`s BEFORE the push, so
 //            the pushed argument is `altitude - 1`; `altitude--` (post-decrement) pushed the
-//            pre-decrement value, `--altitude` fixed it. `int altitude`, not `uint32_t`, to
+//            pre-decrement value, `--altitude` fixed it. `int altitude`, not `unsigned int`, to
 //            match.
 // size      91 bytes
 // prototype
@@ -412,7 +412,7 @@ Purpose: Paint land to assist in the creation of the world terrain.
 //        recovery had (paints a single-tile-radius dot around the start
 //        instead of wandering). (2) `offset` as `int`: the image's
 //        `rand() % 8` carries the full signed-modulo fixup
-//        (`and 0x80000007; jns; dec; or 0xfffffff8; inc`), which `uint32_t`
+//        (`and 0x80000007; jns; dec; or 0xfffffff8; inc`), which `unsigned int`
 //        drops to a plain `and eax, 7`.
 // TRIED: not chased past this MISMATCH plateau - remaining gap starts in
 //            the prologue frame-size (image reserves 3 stack dwords, this
@@ -580,7 +580,7 @@ void __cdecl build_hills(int altitude) {
             continue;
         }
         int plat_mod = WorldBuilder.plateau_mod
-            * (2u - static_cast<uint32_t>(MapOceanCoverage));
+            * (2u - static_cast<unsigned int>(MapOceanCoverage));
         if (altitude != ALT_1_LEVEL_ABOVE_SEA) {
             plat_mod /= 4;
         }
@@ -803,7 +803,7 @@ void __cdecl world_rocky() {
             Map *rec = &MapTiles[MapLongitude * y + half_x];
             // offset 0xc is the tile's bit2: a landmark code already on the
             // tile disqualifies it from being re-rolled.
-            uint32_t val3 = rec->visible[0];
+            unsigned int val3 = rec->visible[0];
 
             bool skip = false;
             if ((val3 & 0x80000001) == 1 && static_cast<int>(val3 & 0xff000000) < 0x15000000) {
@@ -824,7 +824,7 @@ void __cdecl world_rocky() {
             rocky_set(x, y, minerals);
 
             Map *tile = &MapTiles[MapLongitude * y + half_x];
-            uint32_t flags = tile->visible[0];
+            unsigned int flags = tile->visible[0];
 
             if ((flags & 0x80) != 0 && (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                 continue;
@@ -876,7 +876,7 @@ void __cdecl world_fungus() {
     Fractal fractal;
     fractal.init();
 
-    int fungus_level = (static_cast<uint32_t>(MapNativeLifeForms) - 1u) * WorldBuilder.fungus;
+    int fungus_level = (static_cast<unsigned int>(MapNativeLifeForms) - 1u) * WorldBuilder.fungus;
 
     for (int y_coord = 0; y_coord < MapLatitudeBounds; y_coord++) {
         for (int x_coord = y_coord & 1; x_coord < MapLongitudeBounds; x_coord += 2) {
@@ -886,7 +886,7 @@ void __cdecl world_fungus() {
             level += fractal.sample(coarse_x << 4, coarse_y << 4) * 2;
             level = range(level * 7 >> 8, 0, 100);
 
-            uint32_t bit2 = bit2_at(x_coord, y_coord);
+            unsigned int bit2 = bit2_at(x_coord, y_coord);
             if ((bit2 & 0x80000002) == 2 && (int)(bit2 & 0xff000000) < 0x9000000) {
                 continue;
             }
@@ -1298,7 +1298,7 @@ void __cdecl world_shorelines() {
             int depth = tile->contour - MapSeaLevel;
 
             for (int natural_index = 6; natural_index >= 0; natural_index--) {
-                if (depth >= static_cast<int32_t>(AltNatural[natural_index])) {
+                if (depth >= static_cast<int>(AltNatural[natural_index])) {
                     altitude = natural_index;
                     break;
                 }
@@ -1342,7 +1342,7 @@ void __cdecl world_shorelines() {
 Purpose: Determine if there are any issues with how the world continents are set up.
 // ORIGINAL: 0x005C40F0 ?world_validate@@YAHXZ 0x005C40F0-0x005C416B BYTE_EXACT
 // LEVER: three fixes, 0.609 -> 0.914 similar (20/52). (1) `val1`/`val2`/
-//        `tile_count` as `int`, not `uint32_t` - the image's final
+//        `tile_count` as `int`, not `unsigned int` - the image's final
 //        threshold uses a SIGNED div-by-3 magic-constant `imul` and a
 //        SIGNED `sar` div-by-2, both lost under unsigned. (2) the
 //        accumulate step rewritten `if (tile_count >= val2) {val1=val2;
@@ -1374,7 +1374,7 @@ BOOL __cdecl world_validate() {
     Paths.continents();
     int val1 = 0; // rename to better var descriptions
     int val2 = 0; // rename to better var descriptions
-    for (uint32_t region = 1; region < MaxRegionLandNum; region++) {
+    for (unsigned int region = 1; region < MaxRegionLandNum; region++) {
         if (!bad_reg(region)) {
             if (Continents[region].tile_count >= val2) {
                 val1 = val2;
@@ -1408,7 +1408,7 @@ Status: Complete - testing
 */
 void __cdecl world_temperature() {
     random_reseed(MapRandSeed + 17);
-    // `int / uint32_t` would be an unsigned div; the image uses idiv.
+    // `int / unsigned int` would be an unsigned div; the image uses idiv.
     int temp_heat = MapLatitudeBounds / WorldBuilder.solar_energy;
     int thermal_banding = MapLatitudeBounds / WorldBuilder.thermal_band;
     int thermal_deviance = MapLatitudeBounds / WorldBuilder.thermal_deviance;
@@ -1601,7 +1601,7 @@ void __cdecl world_rainfall() {
                 if ((tile->visible[0] & 0x80000040) == 0x40 || (tile->visible[0] & 0x80000100) == 0x100) {
                     rain_carry = 1;
                 }
-                uint8_t scratch = cursor->work_flags;
+                unsigned char scratch = cursor->work_flags;
                 if (scratch & 0x20) {
                     // Store order 0x005C4B97..0x005C4BA1: cloud_count, rain_carry, rainfall_class
                     // (equal-height stores issue in tuple order; vc6sched).
@@ -1609,7 +1609,7 @@ void __cdecl world_rainfall() {
                     rain_carry = 1;
                     rainfall_class = 1;
                 }
-                altitude_20 = (uint32_t)climate >> 5;
+                altitude_20 = (unsigned int)climate >> 5;
                 if (scratch & 0x80) {
                     rain_carry = (climate & 7) > 1;
                     pass2_count = 0;
@@ -1686,7 +1686,7 @@ void __cdecl world_rainfall() {
                         rainfall_class++;
                     }
                 }
-                uint32_t coastal = tile->visible[0] & 0x80000040;
+                unsigned int coastal = tile->visible[0] & 0x80000040;
                 if (coastal == 0x40) {
                     rainfall_class = 0;
                 }
@@ -1723,7 +1723,7 @@ void __cdecl world_rainfall() {
                         }
                     }
                 }
-                cursor->climate = (uint8_t)((cursor->climate & 0xE7) | (rainfall_class << 3));
+                cursor->climate = (unsigned char)((cursor->climate & 0xE7) | (rainfall_class << 3));
             } else {
                 cursor->climate &= 0xE7;
             }
@@ -1891,8 +1891,8 @@ int __cdecl world_site(int x, int y, BOOL is_ocean_site) {
                 == BIT2_VOLCANO) {
             rainfall = 0;
         }
-        uint32_t bit = radius_tile->bit;
-        uint32_t fungus = bit & BIT_FUNGUS;
+        unsigned int bit = radius_tile->bit;
+        unsigned int fungus = bit & BIT_FUNGUS;
         if (fungus) {
             fungus_tiles++;
         }
@@ -1978,7 +1978,7 @@ Return Value: n/a
 Status: Complete - testing
 */
 void __cdecl world_analysis() {
-    for (uint32_t i = 0; i < MaxContinentNum; i++) {
+    for (unsigned int i = 0; i < MaxContinentNum; i++) {
         Continents[i].open_terrain = 0;
     }
     Map *flag_tile = MapTiles;
@@ -1990,7 +1990,7 @@ void __cdecl world_analysis() {
                 && (!(bit_at(x, y) & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)) {
                 Continents[region].open_terrain++;
             }
-            uint32_t *const tile_bit = &flag_tile->bit; // bit_set, inlined: the image writes
+            unsigned int *const tile_bit = &flag_tile->bit; // bit_set, inlined: the image writes
             *tile_bit &= ~(BIT_DOUBLE_SEA | BIT_CANAL_COAST); // it out here, not a call
             if (!is_ocean(x, y)) {                                 // correctly for all bit_*
                 int search_val = -1;
@@ -2077,13 +2077,13 @@ Purpose: Set up the world polar caps.
 //            image calls rand() directly, never rnd(), and it computes the
 //            halving from MapLongitudeBounds itself rather than reading the
 //            pre-halved MapLongitude. (3) The second loop's bound is the
-//            expression, not a local: `uint32_t bounds =
+//            expression, not a local: `unsigned int bounds =
 //            MapLongitudeBounds / 16` lets VC6 hoist the bound and count
 //            down (`dec edi / jne`), where the image re-evaluates it every
 //            iteration and counts up (`inc edi / cmp / jl`). Loop variable
-//            is `int`, not `uint8_t` (the image's `x` lives in esi as a
+//            is `int`, not `unsigned char` (the image's `x` lives in esi as a
 //            dword), and the AltNatural[3] argument is not cast to
-//            uint8_t - the image pushes the full dword.
+//            unsigned char - the image pushes the full dword.
 // size      335 bytes
 // prototype
 // callers   2   call targets   2
@@ -2330,7 +2330,7 @@ void __cdecl world_crater(int x, int y) {
     world_alt_set(x, y, ALT_SHORE_LINE, true);
     world_alt_set(x, y, ALT_OCEAN_SHELF, true);
     world_alt_set(x, y, ALT_SHORE_LINE, true);
-    uint32_t temperature = temp_at(x, y);
+    unsigned int temperature = temp_at(x, y);
     for (int i = 0; i < 49; i++) {
         int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
         int y_radius = y + RadiusOffsetY[i];
@@ -2663,7 +2663,7 @@ void __cdecl world_diamond(int x, int y) {
             return;
         }
     }
-    for (uint32_t i = 0; i < 21; i++) {
+    for (unsigned int i = 0; i < 21; i++) {
         int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
         int y_radius = y + RadiusOffsetY[i];
         if (on_map(x_radius, y_radius)) {
@@ -2710,11 +2710,11 @@ Status: Complete - testing
 void __cdecl world_fresh(int x, int y) {
     BOOL has_set_landmark = false;
     int x_search = -1;
-    uint32_t region;
+    unsigned int region;
     if (!on_map(x, y)) {
         int tile_search = 0;
         int region_search = -1;
-        for (uint32_t i = MaxLandmarkNum; i < MaxContinentNum; i++) {
+        for (unsigned int i = MaxLandmarkNum; i < MaxContinentNum; i++) {
             int tile_count = Continents[i].tile_count;
             if (tile_count >= 3 && tile_count <= 32 && tile_count >= tile_search) {
                 tile_search = tile_count;
@@ -2787,7 +2787,7 @@ void __cdecl world_volcano(int x, int y, BOOL is_not_landmark) {
         if (on_map(x_radius, y_radius)) {
             bit2_set(x_radius, y_radius, BIT2_VOLCANO, true);
             code_set(x_radius, y_radius, i);
-            uint32_t bit = bit_at(x_radius, y_radius) & ~(BIT_SUPPLY_POD | BIT_THERMAL_BORE
+            unsigned int bit = bit_at(x_radius, y_radius) & ~(BIT_SUPPLY_POD | BIT_THERMAL_BORE
                 | BIT_ECH_MIRROR | BIT_CONDENSER | BIT_SOIL_ENRICHER | BIT_FARM | BIT_RIVERBED
                 | BIT_SOLAR_TIDAL | BIT_FUNGUS | BIT_MINE | BIT_MAGTUBE | BIT_ROAD);
             if (!i) {
@@ -3118,7 +3118,7 @@ void __cdecl world_fossil(int x, int y) {
             return;
         }
     }
-    for (uint32_t i = 0; i < 6; i++) {
+    for (unsigned int i = 0; i < 6; i++) {
         int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
         int y_radius = y + RadiusOffsetY[i];
         if (on_map(x_radius, y_radius) && is_ocean(x_radius, y_radius)) {
@@ -3159,8 +3159,8 @@ void __cdecl world_canyon(int x, int y) {
             return;
         }
     }
-    for (uint32_t i = 0; i < 12; i++) {
-        uint32_t offset = WorldCanyonOffsetValues[i];
+    for (unsigned int i = 0; i < 12; i++) {
+        unsigned int offset = WorldCanyonOffsetValues[i];
         int x_radius = wrap_map_x(x + RadiusOffsetX[offset]);
         int y_radius = y + RadiusOffsetY[offset];
         if (on_map(x_radius, y_radius)) {
@@ -3168,8 +3168,8 @@ void __cdecl world_canyon(int x, int y) {
             world_alt_set(x_radius, y_radius, ALT_SHORE_LINE, true);
         }
     }
-    for (uint32_t j = 0; j < 12; j++) {
-        uint32_t offset = WorldCanyonOffsetValues[j];
+    for (unsigned int j = 0; j < 12; j++) {
+        unsigned int offset = WorldCanyonOffsetValues[j];
         int x_radius = wrap_map_x(x + RadiusOffsetX[offset]);
         int y_radius = y + RadiusOffsetY[offset];
         if (on_map(x_radius, y_radius)) {
@@ -3289,16 +3289,16 @@ void __cdecl world_ridge(int x, int y) {
             return;
         }
     }
-    for (uint32_t i = 0; i < 13; i++) {
-        uint32_t offset = world_ridge_offset_val[i];
+    for (unsigned int i = 0; i < 13; i++) {
+        unsigned int offset = world_ridge_offset_val[i];
         int x_radius = wrap_map_x(x + RadiusOffsetX[offset]);
         int y_radius = y + RadiusOffsetY[offset];
         if (on_map(x_radius, y_radius)) {
             world_alt_set(x_radius, y_radius, ALT_1_LEVEL_ABOVE_SEA, true);
         }
     }
-    for (uint32_t j = 0; j < 13; j++) {
-        uint32_t offset = world_ridge_offset_val[j];
+    for (unsigned int j = 0; j < 13; j++) {
+        unsigned int offset = world_ridge_offset_val[j];
         int x_radius = wrap_map_x(x + RadiusOffsetX[offset]);
         int y_radius = y + RadiusOffsetY[offset];
         if (on_map(x_radius, y_radius)) {
@@ -3599,9 +3599,9 @@ int WorldLandTarget;  // 0x009B22B4
 // `if ((GameState & 0x80) != 0 && WorldClimateRedrawRequest != 0)
 //      console_map_win()->clear_terrain(), draw_map(1);`
 // RECOVERY_OBJECT: v2 0x009B22E8 0x009B22EC ?WorldClimateRedrawRequest@@3IA 0x005C3FEF
-uint32_t WorldClimateRedrawRequest = 0;  // 0x009B22E8
+unsigned int WorldClimateRedrawRequest = 0;  // 0x009B22E8
 // RECOVERY_OBJECT: v1 0x009B22EC ?WorldClimateSkipTerritoryReset@@3IA
-uint32_t WorldClimateSkipTerritoryReset = 0;  // 0x009B22EC
+unsigned int WorldClimateSkipTerritoryReset = 0;  // 0x009B22EC
 
 // 0x009B22DC and 0x009B22E0 close the storage following
 // MapBaseIdClosestSubmergedVeh[8] (0x009B22BC) and hold two ids the terraform

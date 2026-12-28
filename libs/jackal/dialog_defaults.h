@@ -17,9 +17,8 @@
  */
 #pragma once
 
-#include <stdint.h>
 
 // Geometry, edit fill, four groups of three text colors, and style.
 // The color setter accepts slot 3, so its final store at 0x00609D84
 // also updates the style word at index 14 + 3.
-extern uint32_t DialogStyleDefaults[18];
+extern unsigned int DialogStyleDefaults[18];

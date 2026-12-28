@@ -109,7 +109,7 @@ Random::~Random() { seed_ = 0; }
 /*
 Purpose: Update the seed value, by the xor-swap with the argument that the image spells out.
 // ORIGINAL: 0x00625750 ?reseed@Random@@QAEXK@Z 0x00625750-0x00625763 BYTE_EXACT
-// LEVER: BYTE_EXACT 8/8. The body IS the xor-swap - `seed_ ^= n; n ^= seed_; seed_ ^= n;` - but written PLAINLY, VC6 recognises the idiom and folds the whole thing to the one `mov dword ptr [ecx], eax` the previous `seed_ = new_seed;` already emitted (measured: 3 instructions against the image's 8). Taking the ADDRESS of the parameter and xoring through it, `uint32_t *const b = &new_seed;`, denies VC6 the non-aliasing that algebra needs, and it then emits the image's four xors and two stores exactly. The same one change also took 0x006257E0 byte-exact.
+// LEVER: BYTE_EXACT 8/8. The body IS the xor-swap - `seed_ ^= n; n ^= seed_; seed_ ^= n;` - but written PLAINLY, VC6 recognises the idiom and folds the whole thing to the one `mov dword ptr [ecx], eax` the previous `seed_ = new_seed;` already emitted (measured: 3 instructions against the image's 8). Taking the ADDRESS of the parameter and xoring through it, `unsigned int *const b = &new_seed;`, denies VC6 the non-aliasing that algebra needs, and it then emits the image's four xors and two stores exactly. The same one change also took 0x006257E0 byte-exact.
 // symbol    ?reseed@Random@@QAEXI@Z
 // size      19 bytes
 // prototype void (__thiscall ?reseed@Random@@QAEXK@Z)(Random* this, unsigned int)
@@ -126,8 +126,8 @@ Status: Complete
 //        out-of-line copy out whatever the expansion does, and the free
 //        wrapper at 0x006257E0 still folds it. The body itself is unchanged.
 */
-void Random::reseed(uint32_t new_seed) {
-    uint32_t *const b = &new_seed;
+void Random::reseed(unsigned int new_seed) {
+    unsigned int *const b = &new_seed;
     seed_ ^= *b;
     *b ^= seed_;
     seed_ ^= *b;
@@ -145,13 +145,13 @@ Purpose: Get a random value between min and (max - 1).
 Return Value: Random unsigned integer within bounds
 Status: Complete
 */
-uint32_t Random::get(int min, int max) {
+unsigned int Random::get(int min, int max) {
     if (min > max) {
         min ^= max;
         max ^= min;
         min ^= max;
     }
-    const uint32_t range = static_cast<uint32_t>(max) - min;
+    const unsigned int range = static_cast<unsigned int>(max) - min;
     seed_ = seed_ * 0x19660D + 0x3C6EF35F;
     // A LOCAL MASK, NOT THE `LOWORD` MACRO. `LOWORD(seed_)` truncates to a
     // 16-bit rvalue and VC6 satisfies that by RE-READING the low word from
@@ -160,7 +160,7 @@ uint32_t Random::get(int min, int max) {
     // holding the value. Copying `seed_` into a 32-bit local first and
     // masking THAT keeps it in the register the image's `and edx, 0xffff`
     // reuses.
-    const uint32_t new_seed = seed_;
+    const unsigned int new_seed = seed_;
     // UNSIGNED SHIFT. The image is `shr eax, 0x10`; with `int` operands
     // the same expression shifts arithmetically - `sar` - and that one
     // byte was the last divergence in `random(int, int)`.
@@ -181,7 +181,7 @@ Status: Complete
 */
 double Random::get() {
     seed_ = seed_ * 0x19660D + 0x3C6EF35F;
-    uint32_t bits = (seed_ & 0x7FFFFF) | 0x3F800000;
+    unsigned int bits = (seed_ & 0x7FFFFF) | 0x3F800000;
     return static_cast<double>(*reinterpret_cast<float *>(&bits)) - 1.0;
 }
 
@@ -200,7 +200,7 @@ double Random::get() {
 //        `push ebp` it was read off came from the `/Oy-` in the flag set the
 //        default measurement happened to report, not from `Random` carrying a
 //        real ctor/dtor.
-void __cdecl random_reseed(uint32_t new_seed) { Rand.reseed(new_seed); }
+void __cdecl random_reseed(unsigned int new_seed) { Rand.reseed(new_seed); }
 
 // ORIGINAL: 0x00625800 ?random_get@@YAIXZ 0x00625800-0x00625806 BYTE_EXACT
 // size      6 bytes
@@ -210,7 +210,7 @@ void __cdecl random_reseed(uint32_t new_seed) { Rand.reseed(new_seed); }
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 // notes     Staged hybrid export redirect calls the source-owned seed getter
-uint32_t __cdecl random_get() { return Rand.get_seed(); }
+unsigned int __cdecl random_get() { return Rand.get_seed(); }
 
 // ORIGINAL: 0x00625810 ?random@@YAIHH@Z 0x00625810-0x0062584F BYTE_EXACT
 // size      63 bytes
@@ -220,7 +220,7 @@ uint32_t __cdecl random_get() { return Rand.get_seed(); }
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 // notes     Staged hybrid export redirect calls the source-owned integer generator
-uint32_t __cdecl random(int min, int max) { return Rand.get(min, max); }
+unsigned int __cdecl random(int min, int max) { return Rand.get(min, max); }
 
 // ORIGINAL: 0x00625850 ?random@@YANXZ 0x00625850-0x00625880 BYTE_EXACT
 // LEVER: BYTE_EXACT 12/12, from 0/12. `Random::get()` (the double overload) was defined in this .cpp, so this wrapper could only CALL it, and call_diff said so: 1 call against the image's 0. The image folds the whole generator in - imul / add / and / or / fld / fsub, no call at all. Moved in-class into random.h as `MEASURED inline`, marker left here because decomp's reader globs only *.cpp and *.c. 0x006257B0 keeps its own BYTE_EXACT claim: /Ob0 still emits its COMDAT.

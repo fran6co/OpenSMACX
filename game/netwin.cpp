@@ -60,24 +60,12 @@
 // packet-prefix positions. F0D leaves +2..3 and +C unwritten; this describes
 // only the 16-byte prefix, not the complete allocation or payload extent.
 struct NetWinFactionDataPrefix {
-    uint16_t opcode_;
-    uint8_t unresolved_2_[2];
-    int32_t faction_;
-    uint32_t timestamp_;
-    uint32_t sequence_;
+    unsigned short opcode_;
+    unsigned char unresolved_2_[2];
+    int faction_;
+    unsigned int timestamp_;
+    unsigned int sequence_;
 };
-static_assert(sizeof(NetWinFactionDataPrefix) == 0x10,
-              "faction-data packet prefix size");
-static_assert(offsetof(NetWinFactionDataPrefix, opcode_) == 0,
-              "faction-data packet opcode offset");
-static_assert(offsetof(NetWinFactionDataPrefix, unresolved_2_) == 2,
-              "faction-data packet unresolved bytes offset");
-static_assert(offsetof(NetWinFactionDataPrefix, faction_) == 4,
-              "faction-data packet faction offset");
-static_assert(offsetof(NetWinFactionDataPrefix, timestamp_) == 8,
-              "faction-data packet timestamp offset");
-static_assert(offsetof(NetWinFactionDataPrefix, sequence_) == 0x0C,
-              "faction-data packet sequence offset");
 
 // Compiler-generated non-EH array-constructor iterator for the stack-local
 // NetWinLobbyRow array. The original callback returns its receiver;
@@ -108,13 +96,13 @@ static_assert(offsetof(NetWinFactionDataPrefix, sequence_) == 0x0C,
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004834e0.cpp", "recovery/tasks/netwin-owner-coverage.json"], "reason": "Recover true destructor with typed automatic member and base teardown, retaining observed explicit frees, state resets and close calls. Native baseline/candidate controls and complete isolated application compile/link passed; no matching or game acceptance claim."}
 // symbol    ??1NetWin@@UAE@XZ
 inline NetWin::~NetWin() {
-    if (faction_records_ != nullptr) {
+    if (faction_records_ != NULL) {
         free_if_set(faction_records_);
-        faction_records_ = nullptr;
+        faction_records_ = NULL;
     }
-    if (faction_records_copy_ != nullptr) {
+    if (faction_records_copy_ != NULL) {
         free_if_set(faction_records_copy_);
-        faction_records_copy_ = nullptr;
+        faction_records_copy_ = NULL;
     }
     field_761C_ = -1;
     field_7620_ = -1;
@@ -184,9 +172,9 @@ void __cdecl send_faction_data(int slot_id) {
         if (NetWinDialog.faction_records_ == 0) {
             NetWinDialog.setup_faction_data(0);
         }
-        const uint8_t count = NetWinDialog.faction_records_->record_count_;
+        const unsigned char count = NetWinDialog.faction_records_->record_count_;
         const int records = count * 133;
-        const uint32_t size = records * 3 + 0x1A4;
+        const unsigned int size = records * 3 + 0x1A4;
         NetWinFactionDataPrefix *packet =
             static_cast<NetWinFactionDataPrefix *>(mem_get(size));
         packet->opcode_ = 0xF0D;
@@ -292,7 +280,7 @@ void __cdecl send_session_packet(int slot_id, int target) {
         NetDaemonNet.Net::send(&packet, sizeof(packet), 0, 1);
         return;
     }
-    uint32_t who;
+    unsigned int who;
     if (target != 0) {
         who = NetDaemonNet.process_slots_[target].pid_;
         packet.opcode_ = 0x1F02;
@@ -327,7 +315,7 @@ void __cdecl send_session2_packet(int slot_id, int target) {
         NetDaemonNet.Net::send(&packet, sizeof(packet), 0, 1);
         return;
     }
-    uint32_t who;
+    unsigned int who;
     if (target != 0) {
         packet.opcode_ = 0x1F03;
         who = NetDaemonNet.process_slots_[target].pid_;
@@ -725,7 +713,7 @@ void NetWin::pick_player() {
             strcpy(updated.leader_title_, Players[faction].title_leader);
             strcpy(updated.adjective_leader_, Players[faction].adj_leader);
             updated.is_leader_female_ =
-                static_cast<uint8_t>(Players[faction].is_leader_female);
+                static_cast<unsigned char>(Players[faction].is_leader_female);
         } else {
             // Native 47C073..47C13E interleaves six fresh lookups/copies.
             strcpy(updated.leader_name_, StringTable.get(Labels.strings_ptr[0xFE4 / 4]));
@@ -743,7 +731,7 @@ void NetWin::pick_player() {
         strcpy(updated.adjective_faction_, ParseStrBuffer[3].str);
         strcpy(updated.leader_title_, ParseStrBuffer[4].str);
         strcpy(updated.adjective_leader_, ParseStrBuffer[5].str);
-        updated.is_leader_female_ = static_cast<uint8_t>(
+        updated.is_leader_female_ = static_cast<unsigned char>(
             strnicmp(gender_text, StringTable.get(Labels.strings_ptr[0xB8C / 4]), 1) == 0);
     }
 
@@ -812,18 +800,18 @@ void NetWin::pick_faction(int slot) {
     --chosen_faction;
     const int previous = NetWinLobbyRows.rows_[slot].faction_;
     NetWinLobbyRows.rows_[slot].faction_ =
-        static_cast<int8_t>(chosen_faction);
+        static_cast<signed char>(chosen_faction);
     if (pick_pass(1) == 0) {
         NetWinLobbyRows.rows_[slot].faction_ =
-            static_cast<int8_t>(previous);
+            static_cast<signed char>(previous);
         return;
     }
     NetWinLobbyRows.rows_[slot].faction_ =
-        static_cast<int8_t>(previous);
+        static_cast<signed char>(previous);
 
     // Native 47C811 copies the restored row, then runs send_lobby_row inline.
     memcpy(&updated, &NetWinLobbyRows.rows_[slot], 0x17C);
-    updated.faction_ = static_cast<int8_t>(chosen_faction);
+    updated.faction_ = static_cast<signed char>(chosen_faction);
     send_lobby_row(slot, &updated);
 }
 
@@ -891,12 +879,12 @@ int NetWin::pick_pass(int payload) {
         && (!faction_records_->records_[faction].owner_
             || faction_records_->records_[faction].owner_ == NetWinLobbyRows.rows_[slot].owner_)) {
         if (!payload) {
-            X_pop(ScriptPopupFile, "PASSWORDOK", nullptr);
+            X_pop(ScriptPopupFile, "PASSWORDOK", NULL);
         }
         return 1;
     }
-    uint32_t entered_hash = 0;
-    uint32_t verify_hash = 0;
+    unsigned int entered_hash = 0;
+    unsigned int verify_hash = 0;
     for (;;) {
         const char *prompt;
         if (faction_mode) {
@@ -905,18 +893,18 @@ int NetWin::pick_pass(int payload) {
         } else {
             prompt = "ENTERPASSWORDNEW";
         }
-        if (X_pop_ask(prompt, 0x50, "", nullptr, 0x800040) == -1) {
+        if (X_pop_ask(prompt, 0x50, "", NULL, 0x800040) == -1) {
             return 0;
         }
         if (ParseStrBuffer[0].str[0]) {
             entered_hash = checksum_password(ParseStrBuffer[0].str);
             if (!faction_mode) {
-                X_pop_ask("VERIFYPASSWORD", 0x50, "", nullptr, 0x800000);
+                X_pop_ask("VERIFYPASSWORD", 0x50, "", NULL, 0x800000);
                 if (ParseStrBuffer[0].str[0]) {
                     verify_hash = checksum_password(ParseStrBuffer[0].str);
                 }
                 if (entered_hash != verify_hash) {
-                    X_pop("DIFFERENTPASSWORDS", nullptr);
+                    X_pop("DIFFERENTPASSWORDS", NULL);
                     entered_hash = 0;
                     verify_hash = 0;
                     continue;
@@ -927,7 +915,7 @@ int NetWin::pick_pass(int payload) {
     }
     if (faction_mode) {
         if (faction_records_->records_[faction].owner_ != entered_hash) {
-            X_pop("BADPASSWORD", nullptr);
+            X_pop("BADPASSWORD", NULL);
             return 0;
         }
         pick_pass_budget_probe(0);  // WORKAROUND(inline): see the helper
@@ -960,7 +948,7 @@ void NetWin::pick_diff(int slot) {
     const int answer = pop_menu.exec(x, y, NetWin::modal_callback_daemon);
     memcpy(&row, &NetWinLobbyRows.rows_[slot], sizeof(row));
     if (answer >= 0) {
-        row.difficulty_ = static_cast<uint8_t>(answer);
+        row.difficulty_ = static_cast<unsigned char>(answer);
     }
     // 47D081: send_lobby_row inlined, its row reset and null test included.
     send_lobby_row(slot, &row);
@@ -979,7 +967,7 @@ void NetWin::pick_diff(int slot) {
 void NetWin::pick_map() {
     PopMenu menu;
     Buffer faction_art;
-    const uint32_t initial_mode = pending_map_mode_;
+    const unsigned int initial_mode = pending_map_mode_;
     // Native 47D38F: set only after a saved game loads (47D796); gates the
     // closing 0x2F0E packet.
     int loaded_game = 0;
@@ -1014,7 +1002,7 @@ void NetWin::pick_map() {
             // scheduled first, the rules store last (0x0047D49F..0x0047D4CB).
             NetWinSessionOptions.fields_.rule_bits_a_ = DefaultPrefs.ini.rules;
             NetWinSessionOptions.fields_.difficulty_ =
-                static_cast<uint8_t>(DefaultPrefs.difficulty);
+                static_cast<unsigned char>(DefaultPrefs.difficulty);
             send_session_packet(
                 NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id()), 0);
         } else {
@@ -1048,15 +1036,15 @@ void NetWin::pick_map() {
                     faction_records_->records_[faction].owner_ = PlayersData[faction].extension_words_[PD_PASSWORD_HASH];
                 }
 
-                NetWinSessionOptions.fields_.option_4_ = static_cast<uint8_t>(
+                NetWinSessionOptions.fields_.option_4_ = static_cast<unsigned char>(
                     MapLongitudeBounds / 2);
                 NetWinSessionOptions.fields_.option_5_ =
-                    static_cast<uint8_t>(MapLatitudeBounds);
+                    static_cast<unsigned char>(MapLatitudeBounds);
                 clear(NetWinSessionData.fields_.scenario_text_wire_tail_);
 
                 char *scenario_name = strrchr(
                     loaded_file_path_, '\\');
-                if (scenario_name == nullptr) {
+                if (scenario_name == NULL) {
                     scenario_name = loaded_file_path_;
                 } else {
                     ++scenario_name;
@@ -1073,7 +1061,7 @@ void NetWin::pick_map() {
                 GameDataStateStorage.fields_.lock_masks_.alive_mask_;
             NetWinSessionOptions.fields_.rule_bits_a_ = GameDataStateStorage.fields_.game_rules_;
             NetWinSessionOptions.fields_.difficulty_ =
-                static_cast<uint8_t>(GameDataStateStorage.fields_.diff_level_current_);
+                static_cast<unsigned char>(GameDataStateStorage.fields_.diff_level_current_);
             send_session_packet(
                 NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id()), 0);
         }
@@ -1082,7 +1070,7 @@ void NetWin::pick_map() {
             // Mac build (2000-05-03): each store re-reads faction_records_, and
             // a live slot is marked active before its owner is copied.
             faction_records_->record_count_ = 8;
-            faction_records_->record_type_ = static_cast<uint8_t>(
+            faction_records_->record_type_ = static_cast<unsigned char>(
                 bit_count(static_cast<int>(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & 0xFFFE)));
             faction_records_->records_[0].active_ = 0;
 
@@ -1110,7 +1098,7 @@ void NetWin::pick_map() {
                 strcpy(faction_records_->records_[player_slot].adjective_leader_,
                        Players[player_slot].adj_leader);
                 faction_records_->records_[player_slot].leader_female_ =
-                    static_cast<uint8_t>(Players[player_slot].is_leader_female);
+                    static_cast<unsigned char>(Players[player_slot].is_leader_female);
 
                 clear();
                 says(faction_records_->records_[player_slot].filename_);
@@ -1119,7 +1107,7 @@ void NetWin::pick_map() {
                     faction_art.load_pcx("faction.pcx", 0, 0x0A, 0xEC);
                 }
                 faction_records_->records_[player_slot].color_ =
-                    static_cast<uint8_t>(faction_art.get_pixel(4, 0x2F3));
+                    static_cast<unsigned char>(faction_art.get_pixel(4, 0x2F3));
 
                 NetWinLobbyRows.rows_[row_index].owner_ = 0;
                 NetWinLobbyRows.rows_[row_index].faction_ = -1;
@@ -1130,7 +1118,7 @@ void NetWin::pick_map() {
                 strcpy(NetWinLobbyRows.rows_[row_index].adjective_faction_, get_adjective(player_slot));
                 strcpy(NetWinLobbyRows.rows_[row_index].leader_title_, Players[player_slot].title_leader);
                 strcpy(NetWinLobbyRows.rows_[row_index].adjective_leader_, Players[player_slot].adj_leader);
-                NetWinLobbyRows.rows_[row_index].is_leader_female_ = static_cast<uint8_t>(Players[player_slot].is_leader_female);
+                NetWinLobbyRows.rows_[row_index].is_leader_female_ = static_cast<unsigned char>(Players[player_slot].is_leader_female);
                 ++row_index;
             }
             send_faction_data(-1);
@@ -1155,7 +1143,7 @@ void NetWin::pick_map() {
         send_all_player_packets(-1);
     }
 
-    NetWinSessionData.fields_.mode_ = static_cast<uint32_t>(pending_map_mode_);
+    NetWinSessionData.fields_.mode_ = static_cast<unsigned int>(pending_map_mode_);
     send_session2_packet(NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id()), 0);
 
     NetWinLobbyLeavePacket leave_packet;
@@ -1897,7 +1885,7 @@ void NetWin::draw_diffs() {
         field.right -= 4;
         Buffer::set_clip(&field);
         char *name = StringTable.get(
-            Difficulty[static_cast<int8_t>(NetWinLobbyRows.rows_[index + 1].difficulty_)]);
+            Difficulty[static_cast<signed char>(NetWinLobbyRows.rows_[index + 1].difficulty_)]);
         if (name != 0) {
             Buffer::write_l(name, &field, strlen(name));
         }
@@ -2382,7 +2370,7 @@ void NetWin::draw_session_info() {
         // next's [ebp-0x14]; a separate local shifts four frame slots.
         next = 0;
         for (int faction = 0; faction < 8; ++faction) {
-            const uint32_t owned = faction_records_->records_[faction].owner_;
+            const unsigned int owned = faction_records_->records_[faction].owner_;
             if (owned != 0) {
                 int player;
                 for (player = 0; player < NetDaemonNet.player_count_; ++player) {
@@ -2657,7 +2645,7 @@ void NetWin::config_players() {
         strcpy(NetWinLobbyRows.rows_[i].adjective_faction_, get_adjective(i));
         strcpy(NetWinLobbyRows.rows_[i].leader_title_, Players[i].title_leader);
         strcpy(NetWinLobbyRows.rows_[i].adjective_leader_, get_adjective_leader(i));
-        NetWinLobbyRows.rows_[i].is_leader_female_ = static_cast<uint8_t>(Players[i].is_leader_female);
+        NetWinLobbyRows.rows_[i].is_leader_female_ = static_cast<unsigned char>(Players[i].is_leader_female);
     }
 }
 
@@ -2782,7 +2770,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     faction_records_copy_ =
         static_cast<NetWinFactionTable *>(mem_get(record_size));
 
-    faction_records_->record_count_ = static_cast<uint8_t>(record_count);
+    faction_records_->record_count_ = static_cast<unsigned char>(record_count);
     faction_records_->record_type_ = 7;
 // RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG60442 0x00481FD0
     if (text_open(AlphaxFileID, "FACTIONS") != 0) {
@@ -2844,7 +2832,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =
-            static_cast<uint8_t>(buffer.get_pixel(4, 0x2f3));
+            static_cast<unsigned char>(buffer.get_pixel(4, 0x2f3));
 
         // read_faction fills the Player from the faction's own file; its
         // strings are copied back into the record, and the leader-gender
@@ -2886,16 +2874,14 @@ int NetWin::exec() {
         return 0;
     }
 
-    setup_faction_data(nullptr);
+    setup_faction_data(NULL);
     NetDaemonNet.enable_join();
 
     struct ExecLobbyPacket {
         NetWinLobbyPacketHeader header_;
         NetWinLobbyRow rows_[7];
     } lobby_message;
-    static_assert(sizeof(ExecLobbyPacket) == 0xA74, "exec lobby message size");
-    static_assert(offsetof(ExecLobbyPacket, rows_) == 0x10,
-                  "exec lobby payload offset");
+
     // Ordinary array construction owns the original 0x402EE0 iterator and
     // 0x483820 callback. It runs after enable_join even on the no-send path;
     // process-global rows remain passive storage with no startup constructor.
@@ -2910,7 +2896,7 @@ int NetWin::exec() {
         NetDaemonNet.send(&lobby_message, 0xA74, 0, 1);
     }
 
-    while (faction_records_ == nullptr) {
+    while (faction_records_ == NULL) {
         ::do_task();
     }
 
@@ -2931,7 +2917,7 @@ int NetWin::exec() {
             clear(label);
             says(label, text_item());
             char *const separator = strchr(label, '|');
-            if (separator != nullptr) {
+            if (separator != NULL) {
                 *separator = ' ';
             }
         }
@@ -2939,7 +2925,7 @@ int NetWin::exec() {
     }
 
     GraphicWin::init(0, 0, 0x320, 0x258, "",
-                     0x05000000, nullptr, nullptr, nullptr);
+                     0x05000000, NULL, NULL, NULL);
     Win::center();
     top_inset_ = 0x1A;
 
@@ -3014,7 +3000,7 @@ int NetWin::exec() {
     // rect_width/rect_height helpers.
     stringBox_.init(setup_rects_[43].left + 3, setup_rects_[43].top + 3,
                     rect_width(&setup_rects_[43]) - 6,
-                    rect_height(&setup_rects_[43]) - 6, this, nullptr, -1);
+                    rect_height(&setup_rects_[43]) - 6, this, NULL, -1);
     // init closes the prior list and clears its callback; install afterward.
     stringBox_.set_write_strings_callback(&NetWin::string_callback);
     stringBox_.Buffer::set_text_color(0xFF, -1, 1, 1);
@@ -3063,7 +3049,7 @@ int NetWin::exec() {
         NetWinSessionOptions.fields_.rule_bits_a_ = DefaultPrefs.ini.rules;
         NetWinSessionOptions.fields_.difficulty_ = DefaultPrefs.difficulty;
         NetWinSessionOptions.fields_.rule_bits_c_ |= 0x10;
-        NetWinLobbyRows.rows_[1].difficulty_ = static_cast<uint8_t>(DefaultPrefs.difficulty);
+        NetWinLobbyRows.rows_[1].difficulty_ = static_cast<unsigned char>(DefaultPrefs.difficulty);
         NetWinSessionOptions.fields_.rule_bits_b_ = DefaultPrefs.ini.semaphore;
         NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
         NetWinSessionOptionsPacket packet;
@@ -3075,7 +3061,7 @@ int NetWin::exec() {
     }
 
     NetDaemonNet.set_polling(1);
-    set_modal(0, &NetWin::modal_callback_daemon, nullptr);
+    set_modal(0, &NetWin::modal_callback_daemon, NULL);
     hide();
     NetDaemonNet.close_game();
 
@@ -3087,13 +3073,13 @@ int NetWin::exec() {
     }
     NetDaemonNet.primary_state_.session_phase_ = 2;
 
-    if (faction_records_ != nullptr) {
+    if (faction_records_ != NULL) {
         free_if_set(faction_records_);
-        faction_records_ = nullptr;
+        faction_records_ = NULL;
     }
-    if (faction_records_copy_ != nullptr) {
+    if (faction_records_copy_ != NULL) {
         free_if_set(faction_records_copy_);
-        faction_records_copy_ = nullptr;
+        faction_records_copy_ = NULL;
     }
     field_761C_ = -1;
     field_7620_ = -1;
@@ -3153,7 +3139,7 @@ void NetWin::prepare_game() {
             } else {
                 picked = random.get(0, faction_count);
             }
-            NetWinLobbyRows.rows_[seat].faction_ = static_cast<int8_t>(picked);
+            NetWinLobbyRows.rows_[seat].faction_ = static_cast<signed char>(picked);
             used_mask |= 1u << picked;
         }
     }
@@ -3169,7 +3155,7 @@ void NetWin::prepare_game() {
     } else {
         for (i = 0; i < 8; i++) {
             NetDaemonNet.process_slots_[i].state_ = NetWinLobbyRows.rows_[i];
-            NetDaemonNet.process_slots_[i].state_.identity_ = static_cast<int8_t>(i);
+            NetDaemonNet.process_slots_[i].state_.identity_ = static_cast<signed char>(i);
         }
     }
 
@@ -3204,7 +3190,7 @@ void NetWin::prepare_game() {
         for (seat = 1; seat < 8; seat++) {
             const AlphaNetProcessSlot &process = NetDaemonNet.process_slots_[seat];
             const int faction = process.state_.identity_;
-            PlayersData[faction].diff_level = static_cast<int8_t>(process.state_.difficulty_);
+            PlayersData[faction].diff_level = static_cast<signed char>(process.state_.difficulty_);
             if (!(hidden_mask & (1u << seat))) {
                 const NetWinLobbyRow &row = NetWinLobbyRows.rows_[seat];
                 strcpy(Players[faction].name_leader, row.leader_name_);

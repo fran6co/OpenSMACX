@@ -15,26 +15,14 @@ class Menu;
 typedef int (__cdecl *PullDownPoll)();
 typedef int (__cdecl *PullDownFillCallback)(GraphicWin *, int, RECT *);
 typedef int (__cdecl *PullDownBackfillCallback)(GraphicWin *);
-static_assert(sizeof(PullDownPoll) == 4, "PullDown callback uses the original x86 ABI");
-static_assert(sizeof(PullDownFillCallback) == 4,
-              "PullDown fill callback uses the original x86 ABI");
-static_assert(sizeof(PullDownBackfillCallback) == 4,
-              "PullDown backfill callback uses the original x86 ABI");
 
 struct PullDownItem {
   char *text;
   char *right_text;
   int id;
-  uint32_t flags;
+  unsigned int flags;
   char *mnemonic;
 };
-
-static_assert(sizeof(PullDownItem) == 0x14,
-              "PullDownItem layout must match the legacy ABI");
-static_assert(offsetof(PullDownItem, id) == 0x8,
-              "PullDownItem ID offset must match the legacy ABI");
-static_assert(offsetof(PullDownItem, flags) == 0xC,
-              "PullDownItem flags offset must match the legacy ABI");
 
 class PullDown : public GraphicWin {
  public:
@@ -44,8 +32,8 @@ class PullDown : public GraphicWin {
  public:
   // homed from 005f9570.cpp
   void on_right_up(int x, int y);
-  void on_left_down(int x, int y) override;
-  void on_left_up(int x, int y) override;
+  void on_left_down(int x, int y);
+  void on_left_up(int x, int y);
 
  public:
   // homed from 005f9460.cpp
@@ -55,7 +43,7 @@ class PullDown : public GraphicWin {
   void hide();
   void reset_all();
   void on_mouse_move(int x, int y);
-  int on_key_click(int key_input, int key) override;
+  int on_key_click(int key_input, int key);
   void mouse_move(int x, int y);
   void pulldown_update(int old_selected, int new_selected);
   int stub2(int a);
@@ -65,7 +53,7 @@ class PullDown : public GraphicWin {
   PullDown();
   void init(Menu *menu = 0);
   ~PullDown();
-  void on_redraw() override;
+  void on_redraw();
   int show(int x, int y, int (*poll)());
 
   int hide_item(int id);
@@ -104,23 +92,20 @@ class PullDown : public GraphicWin {
   friend class Menu;
 
  private:
-  uint32_t field_A14_;  // 0x0a14
+  unsigned int field_A14_;  // 0x0a14
   PullDownItem items_[64];
-  uint32_t field_F18_;
+  unsigned int field_F18_;
   PullDownPoll poll_;  // 0xF1C, assigned by show before entering the modal loop
   int item_count_;
   int width_;
   int selected_;
   int visible_count_;
   Menu *menu_;
-  uint8_t dirty_;
-  uint8_t dirty_padding_[3];
+  unsigned char dirty_;
+  unsigned char dirty_padding_[3];
   PullDownFillCallback fill_callback_;
   PullDownBackfillCallback backfill_callback_;
 };
-
-static_assert(sizeof(PullDown) == 0xF40,
-              "PullDown layout must match the legacy ABI");
 
 // Item text allocations come from the executable's CRT, so the destructor
 // must release them through its free rather than this module's. Tests

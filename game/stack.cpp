@@ -71,7 +71,7 @@ void __cdecl spot_tile(int x, int y, int faction_id) {
         tile->visible[0] |= 0x400000;
         WorldClimateWorldWin.redraw_flags_ |= 1;
     }
-    tile->visibility |= (uint8_t)(1 << faction_id);
+    tile->visibility |= (unsigned char)(1 << faction_id);
     synch_bit(x, y, faction_id);
 }
 
@@ -104,7 +104,7 @@ There is no bounds check on base_id. All eight call sites pass an id that came
 out of base_at() or a bounded loop.
 */
 void __cdecl spot_base(int base_id, int faction_id) {
-    Bases[base_id].visibility |= (uint8_t)(1 << faction_id);
+    Bases[base_id].visibility |= (unsigned char)(1 << faction_id);
     Bases[base_id].faction_pop_size_intel[faction_id] = Bases[base_id].population_size;
     spot_tile(Bases[base_id].x, Bases[base_id].y, faction_id);
 }
@@ -156,7 +156,7 @@ void __cdecl spot_stack(int veh_id, int faction_id) {
         spot_tile(Vehs[veh_id].x, Vehs[veh_id].y, faction_id);
     }
     for (int id = veh_top(veh_id); id >= 0; id = Vehs[id].next_veh_id_stack) {
-        Vehs[id].visibility |= (uint8_t)(1 << faction_id);
+        Vehs[id].visibility |= (unsigned char)(1 << faction_id);
         if (faction_id) {
             Vehs[id].flags &= ~(VFLAG_LURKER | VFLAG_INVISIBLE);
         }
@@ -295,7 +295,7 @@ Purpose: Determine if the specified unit wants to wake up based on certain condi
          preferences. Optional parameter for spotted veh_id (-1 to skip).
 // ORIGINAL: 0x005B5EA0 ?want_to_wake@@YAHHHH@Z 0x005B5EA0-0x005B6060 BYTE_EXACT
 // TRIED: image never reads Vehs[veh_id].faction_id eagerly - it re-reads it at each conditional use, and never caches it across the early return. Un-caching it into `Vehs[veh_id].faction_id` at every site (instead of a hoisted `veh_faction_id` local) let the compiler pick a plain ebp-frame prologue matching the image's, where the hoisted local forced a param-less-locals, esp-relative frame from instruction 0. Also restored the `veh_id >= 0 &&` half of the trailing guard - the image's `test edi, edi; jl` tests veh_id, not just spotted_veh_id, contradicting this body's own comment that it was safe to drop. Residual divergence past this is register allocation (esi/edi/ebx/ebp swapped throughout) and one 16-bit shift-then-extend vs extend-then-shift on `waypoint_x[0] >> 1`; an explicit `(int)` cast on the base_who() arguments did not change the codegen. Best flag set /O2 /Gy /GR- /Oy- /GX, 0.793 similar.
-// TRIED 2026-09-03: `uint8_t triad = get_triad(veh_id);` (the field's own
+// TRIED 2026-09-03: `unsigned char triad = get_triad(veh_id);` (the field's own
 //        width, against the usual width lever) - the image keeps the byte in
 //        `al` and compares `cmp al, 2`, but the narrower local measured WORSE:
 //        0.790 against 0.793, because the byte local forces a second
@@ -311,19 +311,19 @@ Return Value: Does unit want to wake? true/false
 Status: Complete
 */
 BOOL __cdecl want_to_wake(int faction_id, int veh_id, int spotted_veh_id) {
-    uint8_t triad = get_triad(veh_id);
+    unsigned char triad = get_triad(veh_id);
     if (triad == TRIAD_AIR && Vehs[veh_id].terraforming_turns
         && Vehs[veh_id].order == ORDER_MOVE_TO) {
         int base_faction_id = base_who(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
         if (base_faction_id >= 0
-            && (((uint32_t)base_faction_id == Vehs[veh_id].faction_id)
+            && (((unsigned int)base_faction_id == Vehs[veh_id].faction_id)
                 || has_treaty(Vehs[veh_id].faction_id, base_faction_id, DTREATY_PACT))) {
             return false;
         }
     }
     BOOL wants_to_wake;
-    uint32_t preferences;
-    const uint32_t treaty =
+    unsigned int preferences;
+    const unsigned int treaty =
         PlayersData[Vehs[veh_id].faction_id].diplo_treaties[faction_id];
     if (treaty & DTREATY_PACT) {
         if (IsMultiplayerNet) {
@@ -359,7 +359,7 @@ BOOL __cdecl want_to_wake(int faction_id, int veh_id, int spotted_veh_id) {
     }
 check_spotted:
     if (veh_id >= 0 && spotted_veh_id >= 0) {
-        uint8_t triad_spotted = get_triad(spotted_veh_id);
+        unsigned char triad_spotted = get_triad(spotted_veh_id);
         if (triad != triad_spotted && ((Vehs[veh_id].state & (VSTATE_PATROL | VSTATE_AUTOMATED))
             != (VSTATE_PATROL | VSTATE_AUTOMATED) || triad_spotted == TRIAD_LAND)) {
             wants_to_wake = false;
@@ -432,7 +432,7 @@ int __cdecl veh_can_leave_stack(int veh_id) {
     if (has_abil(Vehs[veh_id].proto_id, 4) != 0) {
         return 1;
     }
-    // A plain mask test: the former int16_t cast with `!= 0` put this body over
+    // A plain mask test: the former short cast with `!= 0` put this body over
     // /Ob2's per-callee auto-inline cap (capprobe CALLED), while the image
     // expands it at all three spot_all sites and keeps this copy unreferenced.
     if (Vehs[veh_id].flags & 0x400) {
@@ -574,8 +574,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
                     }
                     for (int v = veh_top(veh_at(x2, y2)); v >= 0; v = Vehs[v].next_veh_id_stack) {
                         if (Vehs[v].faction_id == faction_id && has_abil(Vehs[v].proto_id, ABL_DEEP_RADAR)) {
-                            // uint8_t, as the Mac twin (cmplwi r4,2 at 0x1CBD00): byte compares cmp cl,2 / cmp cl,1.
-                            uint8_t triad2 = Chassis[VehPrototypes[Vehs[v].proto_id].chassis_id].triad;
+                            // unsigned char, as the Mac twin (cmplwi r4,2 at 0x1CBD00): byte compares cmp cl,2 / cmp cl,1.
+                            unsigned char triad2 = Chassis[VehPrototypes[Vehs[v].proto_id].chassis_id].triad;
                             if (triad2 == TRIAD_AIR || is_ocean(x, y) == (triad2 == TRIAD_SEA)) {
                                 match = 1;
                                 break;
@@ -610,7 +610,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         // `and` is generated. The exact original spelling (likely a macro) is
         // unknown; a plain test or an unused comparison is removed before
         // code generation.
-        uint32_t visible = map_loc(x, y)->visible[0];
+        unsigned int visible = map_loc(x, y)->visible[0];
         if (((((visible & 0x80001000) == 0x1000) ? visible : visible) & 0x80002000) == 0x2000) {
             count++;
         }
@@ -706,7 +706,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
     //   [ebp-0x10] stack_faction       Vehs[stack_id].faction_id
     //   esi        sensor_faction      map_loc(x, y)->territory (register only)
     // Compiler temps (no source variable):
-    //   [ebp-0x1]  byte (uint8_t)(1 << faction_id) of the inlined spot_base, spilled
+    //   [ebp-0x1]  byte (unsigned char)(1 << faction_id) of the inlined spot_base, spilled
     //              across its out-of-line on_map call
     //   [ebp-0x50] inlined spot_stack's faction_id param at 0x5B72DE; later the
     //              PlayersData[faction_id] row CSE (2099*faction_id, then +stack_faction
@@ -825,7 +825,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
             }
         }
         // 0x5B777B: veh_can_leave_stack(stack_id) inlined as a jump chain
-        // ? (could be the expanded predicate spelled out; the int16_t flags&0x400 test at
+        // ? (could be the expanded predicate spelled out; the short flags&0x400 test at
         //   0x5B77A7 is that function's exact spelling)
         if (veh_can_leave_stack(stack_id) && !sensor
             && stack_check(stack_id, STACK_COUNT, -1, -1, -1) == 1
@@ -1104,7 +1104,7 @@ void __cdecl stack_sort(int veh_id) {
             top_veh_id = -1;
         } else {
             top_veh_id = veh_id_put;
-            for (int16_t j = Vehs[top_veh_id].prev_veh_id_stack; j >= 0; j = Vehs[j].prev_veh_id_stack) {
+            for (short j = Vehs[top_veh_id].prev_veh_id_stack; j >= 0; j = Vehs[j].prev_veh_id_stack) {
                 top_veh_id = j;
             }
         }
@@ -1174,7 +1174,7 @@ void __cdecl stack_sort_2(int veh_id) {
         top_veh_id = -1;
     } else {
         top_veh_id = veh_id_put;
-        for (int16_t j = Vehs[top_veh_id].prev_veh_id_stack; j >= 0; j = Vehs[j].prev_veh_id_stack) {
+        for (short j = Vehs[top_veh_id].prev_veh_id_stack; j >= 0; j = Vehs[j].prev_veh_id_stack) {
             top_veh_id = j;
         }
     }
@@ -1387,7 +1387,7 @@ int __cdecl stack_veh(int veh_id, int mode) {
             }
             if (board && (mode || !(Vehs[i].state & VSTATE_IN_TRANSPORT))) {
                 sleep(i);
-                Vehs[i].waypoint_x[0] = (int16_t)veh_id;
+                Vehs[i].waypoint_x[0] = (short)veh_id;
                 if (mode) {
                     veh_drop(veh_lift(i), -2, -2);
                     Vehs[i].state &= ~VSTATE_HAS_FACING;
@@ -1475,8 +1475,8 @@ Status: Complete
 */
 int __cdecl stack_check(int veh_id, int type, int cond1, int cond2, int cond3) {
     int retn_val = 0;
-    uint8_t plan;
-    uint32_t chas;
+    unsigned char plan;
+    unsigned int chas;
     for (int i = veh_top(veh_id); i >= 0; i = Vehs[i].next_veh_id_stack) {
         switch (type) {
           case STACK_PROTOTYPE:
@@ -1545,7 +1545,7 @@ int __cdecl stack_check(int veh_id, int type, int cond1, int cond2, int cond3) {
             break;
           case STACK_STATE:
             if ((cond3 < 0 || Vehs[i].faction_id == cond3)
-                && (Vehs[i].state & cond1) == (uint32_t)cond2) {
+                && (Vehs[i].state & cond1) == (unsigned int)cond2) {
                 retn_val++;
             }
             break;

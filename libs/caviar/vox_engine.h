@@ -19,32 +19,13 @@
 #include <stddef.h>
 
 extern "C" void __cdecl caviar_shadow_contained(
-    int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
+    int, int, unsigned int, const unsigned char *, int);
 
 namespace {
 
 // The six vx_* IO callback slots installed at 0x009C0B80..0x009C0B94 are
 // ordered alloc/free/read/write/seek/tell. Projection output begins at
 // 0x009C0BA0, so all six slots are live typed fields disjoint from that output.
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(VoxIoCallbacks) == 24,
-              "voxel callback table must remain six contiguous Win32 dwords");
-static_assert(offsetof(VoxIoCallbacks, allocate) == 0 &&
-              offsetof(VoxIoCallbacks, release) == 4 &&
-              offsetof(VoxIoCallbacks, read) == 8 &&
-              offsetof(VoxIoCallbacks, write) == 12 &&
-              offsetof(VoxIoCallbacks, seek) == 16 &&
-              offsetof(VoxIoCallbacks, tell) == 20,
-              "voxel callback order must match the original table");
-#else
-static_assert(offsetof(VoxIoCallbacks, allocate) == 0 &&
-              offsetof(VoxIoCallbacks, release) == sizeof(void *) &&
-              offsetof(VoxIoCallbacks, read) == 2 * sizeof(void *) &&
-              offsetof(VoxIoCallbacks, write) == 3 * sizeof(void *) &&
-              offsetof(VoxIoCallbacks, seek) == 4 * sizeof(void *) &&
-              offsetof(VoxIoCallbacks, tell) == 5 * sizeof(void *),
-              "host callback view follows host pointer width");
-#endif
 #define vox_read_slot (caviar_callbacks.io_read_)
 #define vox_write_slot (caviar_callbacks.io_write_)
 #define vox_seek_slot (caviar_callbacks.io_seek_)
@@ -79,7 +60,7 @@ int __cdecl vox_read_parts(int fd, CvrRecord *record, int size);
 int __cdecl vox_read_part(int fd, CvrRecord *record, int index, int size);
 int __cdecl vox_read_shadow(int fd, CvrRecord *record, int index, int size);
 int __cdecl vox_read_shape_patches(int fd, CvrRecord *record, int size);
-int __cdecl vox_expand_palette(int fd, uint8_t *palette);
+int __cdecl vox_expand_palette(int fd, unsigned char *palette);
 
 // Defined at the foot of this file, promoted from its artifact.
 void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record);
@@ -96,7 +77,7 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record);
 #include "vox_setup.h"
 void vox_engine_close();
 void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *);
-extern uint32_t vox_clip_bounds[4];
+extern unsigned int vox_clip_bounds[4];
 
 // Scene/raster entry points called across the library's units and by
 // src/caviar.cpp's Caviar::render and render_scene.

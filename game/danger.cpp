@@ -214,7 +214,7 @@ Return Value: the XOR checksum of the buffer, seeded
 Status: Complete
 */
 // Hand-written assembly: lodsb/xor ah,al/loop XOR scan with explicit esi save.
-uint8_t __cdecl checksum(char *buffer, int buffer_size, uint8_t seed) {
+unsigned char __cdecl checksum(char *buffer, int buffer_size, unsigned char seed) {
     if (!buffer_size) {
         return seed;
     }
@@ -255,13 +255,13 @@ Return Value: Checksum
 Status: Complete
 */
 // The image calls strcpy out of line here.
-uint32_t __cdecl checksum_password(LPCSTR password) {
+unsigned int __cdecl checksum_password(LPCSTR password) {
     if (!strlen(password)) {
         return 0;
     }
     char buffer[256];
     strcpy(buffer, password);
     CharUpper(buffer); // incorrect results for Turkish/Azerbaijani 'i'
-    uint8_t chksum = checksum(buffer, strlen(buffer), 0);
+    unsigned char chksum = checksum(buffer, strlen(buffer), 0);
     return chksum + 1;
 }

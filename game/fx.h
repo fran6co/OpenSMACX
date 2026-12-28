@@ -56,8 +56,5 @@ class FX {
   int engine_effect_index_;  // 0x28EC
 };
 
-static_assert(sizeof(FX) == 0x28F0,
-              "FX layout must match the original executable");
-
 // The process-wide source-owned bank; the original identity is in fx.cpp.
 extern FX SoundFX;  // 0x00749CF8

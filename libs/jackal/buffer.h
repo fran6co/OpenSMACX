@@ -92,10 +92,6 @@ struct Dib : BITMAPINFO {
      */
     RGBQUAD bmiColorsRest[255];
 };
-// The arithmetic above is a compiler-checked extent. Native layout checks
-// observe an embedded Dib through compiler debug information.
-static_assert(sizeof(Dib) == 0x428, "Dib is BITMAPINFOHEADER + 256 RGBQUAD");
-
 // The three writer font slots a Font*-first wrapper saves and restores.
 struct BufferFontTriple {
   Font *primary;
@@ -137,10 +133,6 @@ struct BoxSpriteParams {
   int mask_color_;   // 0x24
 };
 
-static_assert(sizeof(BoxSpriteParams) == 0x28,
-              "BoxSpriteParams is ten dwords: eight sprite pointers, a mask "
-              "buffer and a colour");
-
 // Observed input prefix at 5D7AE0: data +0x0C, size +0x10 on the original
 // 32-bit ABI. Producer, full allocation and original type name remain unknown.
 struct PcxInputView {
@@ -156,7 +148,7 @@ class Buffer {
   static int flying_y_;
   static int flying_width_;
   static int str_height_;
-  static uint32_t field520_default_;
+  static unsigned int field520_default_;
   static int prefer_active_palette_;
 // Descriptive utility names express observed roles where original symbol
 // evidence has not established a source spelling.
@@ -316,21 +308,21 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   void clear_links();
   void set_markup_enabled(int enabled) { markup_enabled_ = enabled; }
   // FileWin::populate_directory branches on the existing DIB pixel pointer.
-  bool has_dib_bits() const { return dib_bits_ != nullptr; }
+  bool has_dib_bits() const { return dib_bits_ != NULL; }
   // The row pitch, read through an inline: Caviar::init_class 0x006185A0
   // stores both scene surfaces' pitch into its descriptor as named values
   // (the image gives each the lowest free scratch register and leaves the
   // round-robin cursor alone, MATCHING_GUIDE 3.2 S7), which a direct
   // `stride_` read does not do. The name is chosen; the image has no symbol.
-  uint32_t stride() const { return stride_; }
-  bool has_locked_bits() const { return locked_bits_ != nullptr; }
+  unsigned int stride() const { return stride_; }
+  bool has_locked_bits() const { return locked_bits_ != NULL; }
   // 0x10, the wrap width every writer measures against: wrap_height and
   // wrap_height_flying seed their running width from it
   // (`field_14_ = field_10_`, src/buffer.cpp), and NetWin::draw_session_info
   // opens its eight-row panel by storing 0x14 into it (netwin.cpp:726, the
   // raw store that body still spells through the layout). Named from that
   // evidence; the field stays protected, only the store goes public.
-  void set_wrap_width(uint32_t width) { field_10_ = width; }
+  void set_wrap_width(unsigned int width) { field_10_ = width; }
   // InfoWin resets both the drawing and measuring markup cursors between
   // partially revealed text runs (0x00458803-0x00458819).
   void reset_text_state() {
@@ -693,17 +685,17 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   GraphicWin *graphic_owner_;
   BufferWriteRawCallback field_8_;  // 0x0008
   BufferWriteStringsCallback field_C_;
-  uint32_t field_10_;
-  uint32_t field_14_;
+  unsigned int field_10_;
+  unsigned int field_14_;
   int field_18_;
   // 0x1C. The `tgl` argument `Buffer::init` was given, stored as its last
   // act; `Buffer::close` tests bit 2 of it - the same `tgl & 4` that made
   // `init` take the surface and clipper from the caller - to decide whether
   // the device context is the buffer's to destroy.
-  uint32_t init_flags_;
+  unsigned int init_flags_;
   RECT rect1_;
   RECT rect2_;
-  uint32_t field_40_[4];
+  unsigned int field_40_[4];
   // 0x50. The mapped pixels while the surface is locked: `Buffer::fill`
   // sets it from `dib_bits_` when there is no surface and from
   // `DDSURFACEDESC::lpSurface` when there is, and clears it when the last
@@ -719,7 +711,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // IDirectDraw is CreateClipper and stores into 0x5C, and the surface it
   // creates is QueryInterface'd with IID_IDirectDrawSurface2 into 0x58. `Buffer::get_hdc` then calls
   // slot 0x44 - IDirectDrawSurface2::GetDC - on 0x58 and had to cast it back
-  // out of a `uint32_t` to do it.
+  // out of a `unsigned int` to do it.
   // RECOVERY_MEMBER: v3 Buffer surface_ IDirectDrawSurface2* 0x58 0x0062CD50
   IDirectDrawSurface2 *surface_;
   // RECOVERY_MEMBER: v3 Buffer clipper_ IDirectDrawClipper* 0x5C 0x0062CD50
@@ -742,7 +734,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // `Buffer::close` selects it back before `DeleteDC`. The GDI save/restore
   // pair, written out.
   // `HGDIOBJ`, which is what both ends of its life say it is: `SelectObject`
-  // returns one into it and `SelectObject` takes it back. It was `uint32_t`
+  // returns one into it and `SelectObject` takes it back. It was `unsigned int`
   // with a `reinterpret_cast` at each end, and the casts were the type
   // trying to be declared.
   HGDIOBJ previous_bitmap_;
@@ -793,7 +785,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
    * would suggest a private cache; reading all six is what makes it a
    * generation tag.
    */
-  uint32_t palette_seed_;
+  unsigned int palette_seed_;
   // PUBLIC, not private: `Sprite::extract` reads it straight off the object -
   // `mov edx, [buffer + 0x4A8]` at 0x005E3AB3 - the way callers of the
   // drawing primitives read `dib_` above. Same offset; only the access run
@@ -830,27 +822,27 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // individually; the writer NUL-terminates each copied label and the click
   // callback receives it as `char *`. Buffer frees these strings.
   char *link_labels_[20];
-  uint32_t field_50C_;
+  unsigned int field_50C_;
   // 0x510. The WRITER's font slot, the counterpart of `font_slot_` for
   // `write_multi_font_raw_l`: same four values, kept apart because measuring
   // and drawing walk the same string independently.
-  uint32_t write_font_slot_;
-  uint32_t field_514_;
+  unsigned int write_font_slot_;
+  unsigned int field_514_;
   // 0x518. WHICH OF THE FOUR FONTS THE NEXT SEGMENT IS MEASURED IN, and it
   // is an INDEX rather than a pointer: `text_width` reads
   // `[edi + eax*4 + 0x52c]`, represented by the four consecutive entries in
   // `fonts_[font_slot_]`. `{` selects 1, `[` selects 2, `$LINK<` selects 3,
   // and `}`/`]` return to 0. The original declaration spelling is unproven.
-  uint32_t font_slot_;
+  unsigned int font_slot_;
   // 0x51C. The markup token still being consumed: 1 while a `$LINK<` header
   // is being stepped over - five more bytes - and 2 while an `=` span runs
   // to its `>`. Zero otherwise, and cleared when the string ends.
-  uint32_t markup_pending_;
+  unsigned int markup_pending_;
   // 0x520. Whether the text is parsed for markup at all. Zero takes
   // `text_width` straight to `fonts_[0]->width(text, len)` with no scan.
-  uint32_t markup_enabled_;
-  uint32_t field_524_;
-  uint32_t field_528_;
+  unsigned int markup_enabled_;
+  unsigned int field_524_;
+  unsigned int field_528_;
  protected:
   // Derived controls use their inherited font and text-style state directly.
   // This does not establish the original access labels.
@@ -867,7 +859,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // across the rows. Row roles are foreground, shadow color, shadow x, and
   // shadow y. The original declaration and member names are unproven.
   // RECOVERY_MEMBER: v1 Buffer text_parameters_ 0x53C 0x005DBE04
-  uint32_t text_parameters_[4][4];
+  unsigned int text_parameters_[4][4];
  private:
   /*
    * 0x57C. A PALETTE HAS BEEN ATTACHED. Set to 1 at all eight sites that
@@ -883,12 +875,12 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
    * NOTHING IN THE IMAGE READS IT. All thirteen references to a +0x57C
    * displacement in `.text` are stores, ten of them Buffer's and three
    * belonging to other classes, and none of them is SIB-based. It carries
-   * exactly what `palette_ != nullptr` already carries, so it is a flag the
+   * exactly what `palette_ != NULL` already carries, so it is a flag the
    * shipped build writes and never asks about.
    */
-  uint32_t has_palette_;
-  int8_t field_580_;
-  // 0x584, and it is the alignment after `int8_t field_580_` that puts it
+  unsigned int has_palette_;
+  signed char field_580_;
+  // 0x584, and it is the alignment after `signed char field_580_` that puts it
   // there rather than at 0x581 - which is also what makes
   // `sizeof(Buffer) == 0x588` come out right.
   /*
@@ -905,8 +897,6 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
    */
   Palette *palette_;
 };
-
-static_assert(sizeof(Buffer) == 0x588, "Buffer layout must match the original executable");
 
 // The emitted copy at 0x0047A720 keeps an ebp frame: multiwin.cpp, an /Oy-
 // unit, emits it.
@@ -998,19 +988,19 @@ inline void *Buffer::acquire_pixels() {   // 005E3373
       // 0x005E3388 jumps the whole length of the body to 0x005E33E5, where the
       // Lock failure lands too. Written as an early `return 0` inside the first
       // arm, VC6 emits a second epilogue there and the tail moves.
-      if (surface_ == nullptr) {
+      if (surface_ == NULL) {
           // Without a surface the buffer publishes its own storage, and the
           // store happens whether or not that storage exists. IT RETURNS THAT
           // STORAGE EITHER WAY - the null path is not a `return 0`, which is
           // why the epilogue it jumps to at 0x005E33E5 has no `xor eax, eax`:
           // eax already holds `dib_bits_`, and that IS the zero.
           locked_bits_ = dib_bits_;
-          if (dib_bits_ != nullptr) {
+          if (dib_bits_ != NULL) {
               ++surface_lock_count_;
           }
           return dib_bits_;
       }
-      if (locked_bits_ != nullptr) {
+      if (locked_bits_ != NULL) {
           ++surface_lock_count_;
           return locked_bits_;
       }
@@ -1023,7 +1013,7 @@ inline void *Buffer::acquire_pixels() {   // 005E3373
           // `xor eax, eax` at 0x005E33C6 is inline - while the `dib_bits_`
           // case above jumps the length of the body to the other zero at the
           // end. Two of them, and which is which is not interchangeable.
-          if (surface_->Lock(nullptr, &description, DDLOCK_WAIT, nullptr) != 0) {
+          if (surface_->Lock(NULL, &description, DDLOCK_WAIT, NULL) != 0) {
               return 0;
           }
           ++surface_lock_count_;

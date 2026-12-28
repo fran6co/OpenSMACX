@@ -9,8 +9,8 @@ function(opensmacx_release_options target)
 endfunction()
 
 # opensmacx_recovered_sources(<target>)
-# Settings every recovered target needs. vc6-include has the <cstdint> that VC6
-# lacks. The compiler wrapper uses --repro-root to compile from a view of the tree with fixed names.
+# Settings every recovered target needs. vc6-include has the header that
+# opensmacx_force_compat_header adds. The compiler wrapper uses --repro-root to compile from a view of the tree with fixed names.
 # Assembly sources take none of this.
 function(opensmacx_recovered_sources target)
     target_include_directories(${target} PRIVATE
@@ -23,7 +23,7 @@ function(opensmacx_recovered_sources target)
 endfunction()
 
 # opensmacx_force_compat_header(<target>)
-# VC6 has no C++11 spellings (nullptr, static_assert); vc6_compat.h supplies them.
+# Puts the C headers of vc6_compat.h in front of every unit.
 function(opensmacx_force_compat_header target)
     target_compile_options(${target} PRIVATE
         "$<$<COMPILE_LANGUAGE:C,CXX>:/FI${PROJECT_SOURCE_DIR}/cmake/vc6-include/vc6_compat.h>")

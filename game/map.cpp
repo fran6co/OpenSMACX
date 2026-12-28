@@ -65,12 +65,12 @@ Return Value: If ZOC, faction id + 1; Otherwise, 0 (however return seems to be t
 Status: Complete
 */
 int __cdecl zoc_any(int x, int y, int faction_id) {
-    for (uint32_t i = 0; i < 8; i++) {
+    for (unsigned int i = 0; i < 8; i++) {
         int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
         int y_radius = y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius)) {
             int owner = anything_at(x_radius, y_radius);
-            if (owner >= 0 && (uint32_t)owner != faction_id
+            if (owner >= 0 && (unsigned int)owner != faction_id
                 && !has_treaty(faction_id, owner, DTREATY_PACT)) {
                 return owner + 1;
             }
@@ -98,7 +98,7 @@ Status: Complete
 */
 int __cdecl zoc_veh(int x, int y, int faction_id) {
     int ret = 0;
-    for (uint32_t i = 0; i < 8; i++) {
+    for (unsigned int i = 0; i < 8; i++) {
         int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
         int y_radius = y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius)) {
@@ -134,12 +134,12 @@ Status: Complete
 */
 int __cdecl zoc_sea(int x, int y, int faction_id) {
     BOOL is_ocean_tile = is_ocean(x, y);
-    for (uint32_t i = 0; i < 8; i++) {
+    for (unsigned int i = 0; i < 8; i++) {
         int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
         int y_radius = y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius)) {
             int owner = veh_who(x_radius, y_radius);
-            if (owner >= 0 && (uint32_t)owner != faction_id
+            if (owner >= 0 && (unsigned int)owner != faction_id
                 && is_ocean(x_radius, y_radius) == is_ocean_tile
                 && !has_treaty(faction_id, owner, DTREATY_PACT)) {
                 for (int veh_id = veh_at(x_radius, y_radius); veh_id >= 0;
@@ -149,8 +149,8 @@ int __cdecl zoc_sea(int x, int y, int faction_id) {
                             return owner + 1;
                         }
                         if (!IsMultiplayerNet) {
-                            const int16_t invisible =
-                                static_cast<int16_t>(Vehs[veh_id].flags & VFLAG_INVISIBLE);
+                            const short invisible =
+                                static_cast<short>(Vehs[veh_id].flags & VFLAG_INVISIBLE);
                             if (invisible == 0) {
                                 return owner + 1;
                             }

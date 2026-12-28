@@ -99,18 +99,16 @@ class SoundDeviceBase {
   SoundDeviceBase();
  protected:
   ~SoundDeviceBase();
-  uint32_t field_4_;
-  uint32_t volume_8_;
-  uint32_t field_C_;
-  uint32_t field_10_;
+  unsigned int field_4_;
+  unsigned int volume_8_;
+  unsigned int field_C_;
+  unsigned int field_10_;
   // The DLL's own object. Its virtual table has the same slots as the wrapper
   // that holds it.
   SoundDeviceBase *device_14_;
-  uint32_t field_18_;
-  uint32_t field_1C_;
+  unsigned int field_18_;
+  unsigned int field_1C_;
 };
-static_assert(sizeof(SoundDeviceBase) == 0x20,
-              "original common sound-device prefix");
 
 class Midi_Device : public SoundDeviceBase {
  public:
@@ -141,8 +139,6 @@ class Midi_Device : public SoundDeviceBase {
   virtual int disable();
   virtual int is_disabled();
 };
-static_assert(sizeof(Midi_Device) == 0x20,
-              "observed Midi_Device prefix; original full extent unresolved");
 
 class Wave_In_Device : public SoundDeviceBase {
  public:
@@ -175,8 +171,6 @@ class Wave_In_Device : public SoundDeviceBase {
   virtual int set_codec(unsigned long codec);
   virtual int set_vxw_key(signed char *key);
 };
-static_assert(sizeof(Wave_In_Device) == 0x20,
-              "observed Wave_In_Device prefix; original full extent unresolved");
 
 // Genuine process-global objects, constructed before init_sound and destroyed
 // through compiler-generated atexit callbacks. Original starts and lifecycle

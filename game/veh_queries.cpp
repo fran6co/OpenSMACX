@@ -130,12 +130,12 @@ Status: Complete
 */
 int __cdecl veh_lift(int veh_id) {
     BOOL prev_stack_exists = false;
-    int16_t prev_veh_id = Vehs[veh_id].prev_veh_id_stack;
+    short prev_veh_id = Vehs[veh_id].prev_veh_id_stack;
     if (prev_veh_id >= 0) {
         prev_stack_exists = true;
         Vehs[prev_veh_id].next_veh_id_stack = Vehs[veh_id].next_veh_id_stack;
     }
-    int16_t next_veh_id = Vehs[veh_id].next_veh_id_stack;
+    short next_veh_id = Vehs[veh_id].next_veh_id_stack;
     if (next_veh_id >= 0) {
         Vehs[next_veh_id].prev_veh_id_stack = Vehs[veh_id].prev_veh_id_stack;
     } else if (!prev_stack_exists && on_map(Vehs[veh_id].x, Vehs[veh_id].y)) {
@@ -169,13 +169,13 @@ Status: Complete
 */
 int __cdecl veh_drop(int veh_id, int x, int y) {
     int veh_id_dest = veh_at(x, y);
-    Vehs[veh_id].next_veh_id_stack = (int16_t)veh_id_dest;
+    Vehs[veh_id].next_veh_id_stack = (short)veh_id_dest;
     Vehs[veh_id].prev_veh_id_stack = -1;
-    Vehs[veh_id].x = (int16_t)x;
-    Vehs[veh_id].y = (int16_t)y;
+    Vehs[veh_id].x = (short)x;
+    Vehs[veh_id].y = (short)y;
     LiftedVehID = -1;
     if (veh_id_dest >= 0) {
-        Vehs[veh_id_dest].prev_veh_id_stack = (int16_t)veh_id;
+        Vehs[veh_id_dest].prev_veh_id_stack = (short)veh_id;
     } else {
         if (y < 0) {
             return veh_id;
@@ -185,7 +185,7 @@ int __cdecl veh_drop(int veh_id, int x, int y) {
         }
     }
     if (on_map(x, y)) {
-        uint32_t flags;
+        unsigned int flags;
         if (!Vehs[veh_id].faction_id || get_triad(veh_id) == TRIAD_AIR) {
             flags = 0;
         } else {
@@ -244,7 +244,7 @@ void __cdecl veh_demote(int veh_id) {
     if (veh_id < 0) {
         return;
     }
-    int16_t next_veh_id = Vehs[veh_id].next_veh_id_stack;
+    short next_veh_id = Vehs[veh_id].next_veh_id_stack;
     if (next_veh_id < 0) {
         return;
     }
@@ -257,7 +257,7 @@ void __cdecl veh_demote(int veh_id) {
         return;
     }
     veh_lift(veh_id);
-    Vehs[last_veh_id].next_veh_id_stack = (int16_t)veh_id;
+    Vehs[last_veh_id].next_veh_id_stack = (short)veh_id;
     Vehs[veh_id].prev_veh_id_stack = last_veh_id;
     Vehs[veh_id].next_veh_id_stack = -1;
     Vehs[veh_id].x = Vehs[last_veh_id].x;
@@ -314,14 +314,14 @@ void __cdecl veh_clear(int veh_id, int proto_id, int faction_id) {
     Vehs[veh_id].year_end_lurking = 0;
     Vehs[veh_id].unk_1 = 0;
     Vehs[veh_id].flags = 0;
-    Vehs[veh_id].faction_id = (uint8_t)faction_id;
-    Vehs[veh_id].proto_id = (int16_t)proto_id;
+    Vehs[veh_id].faction_id = (unsigned char)faction_id;
+    Vehs[veh_id].proto_id = (short)proto_id;
     Vehs[veh_id].next_veh_id_stack = -1;
     Vehs[veh_id].prev_veh_id_stack = -1;
     Vehs[veh_id].waypoint_count = 0;
     Vehs[veh_id].patrol_current_point = 0;
     Vehs[veh_id].order = ORDER_NONE;
-    for (uint32_t i = 0; i < 4; i++) {
+    for (unsigned int i = 0; i < 4; i++) {
         Vehs[veh_id].waypoint_x[i] = -1;
         Vehs[veh_id].waypoint_y[i] = -1;
     }
@@ -329,7 +329,7 @@ void __cdecl veh_clear(int veh_id, int proto_id, int faction_id) {
     Vehs[veh_id].moves_expended = 0;
     Vehs[veh_id].dmg_incurred = 0;
     Vehs[veh_id].order_auto_type = 0;
-    uint8_t rule_morale = (uint8_t)Players[faction_id].rule_morale;
+    unsigned char rule_morale = (unsigned char)Players[faction_id].rule_morale;
     Vehs[veh_id].terraforming_turns = 0;
     Vehs[veh_id].move_stall_count = 0;
     Vehs[veh_id].move_to_ai_type = 0;
@@ -368,7 +368,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
             Vehs[vehicle_id].flags |= VFLAG_IS_OBJECTIVE;
         }
     } else if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
-        Vehs[vehicle_id].home_base_id = static_cast<int16_t>(base_id);
+        Vehs[vehicle_id].home_base_id = static_cast<short>(base_id);
         if (BaseComputedID == base_id) {
             BaseComputedID = -1;
         }
@@ -385,7 +385,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
     if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
         return vehicle_id;
     }
-    const uint8_t plan = VehPrototypes[Vehs[vehicle_id].proto_id].plan;
+    const unsigned char plan = VehPrototypes[Vehs[vehicle_id].proto_id].plan;
     if (plan > 2 && plan != PLAN_INFO_WARFARE) {
         return vehicle_id;
     }
@@ -750,7 +750,7 @@ Status: Complete
 BOOL __cdecl can_arty(int proto_id, BOOL sea_triad_retn) {
     if (get_proto_offense_rating(proto_id) > 0 || proto_id == BSC_SPORE_LAUNCHER) {
         if (get_proto_defense_rating(proto_id) >= 0 || proto_id == BSC_SPORE_LAUNCHER) {
-            uint8_t triad = get_proto_triad(proto_id);
+            unsigned char triad = get_proto_triad(proto_id);
             switch (triad) {
               case TRIAD_SEA:
                 return sea_triad_retn;
@@ -802,11 +802,11 @@ Return Value: Morale value
 Status: Complete
 */
 int __cdecl morale_veh(int veh_id, BOOL check_drone_riot, int faction_id_vs_native) {
-    uint32_t faction_id = Vehs[veh_id].faction_id;
+    unsigned int faction_id = Vehs[veh_id].faction_id;
     if (!faction_id) {
         return morale_alien(veh_id, faction_id_vs_native);
     }
-    int16_t proto_id = Vehs[veh_id].proto_id;
+    short proto_id = Vehs[veh_id].proto_id;
     if (VehPrototypes[proto_id].plan == PLAN_INFO_WARFARE) { // probe
         int probe_morale = range(PlayersData[faction_id].soc_effect_active.values_[SocialEffect::PROBE], 0, 3);
         probe_morale += has_project(SP_TELEPATHIC_MATRIX, faction_id) ? 2 : 0;
@@ -863,7 +863,7 @@ Purpose: Calculate the offense of the specified prototype. Optional param of the
          against (-1 to ignore) as well as whether artillery or missile combat is being utilized.
 // ORIGINAL: 0x005C1150 ?offense_proto@@YAHHHH@Z 0x005C1150-0x005C128F BYTE_EXACT
 // TRIED: `abs()` for the negate - same similarity as the manual ternary. The remaining gap is the same defense_rating byte-load fold as can_arty's plateau (`cmp byte ptr [x], 0` here vs the image's `mov dl, ...; test dl, dl`) plus register-naming noise past that point; not moved by source reshuffling.
-// TRIED: `uint32_t weapon_id = VehPrototypes[proto_id].weapon_id;` local, read at its two use sites, made the compiler spill it back into proto_id's own stack slot (an extra store the image never makes) and renamed registers through the entire rest of the function. Writing `VehPrototypes[proto_id].weapon_id` at both call sites instead of caching it dropped that spill: 4/112 -> 47/112 (0.882 -> 0.918 similar). Also reproduced the missing `veh_id_def < 0` guard on the SECOND `Vehs[veh_id_def].proto_id != SPORE_LAUNCHER` check (see the BUG note below) and split `off_rating` into an `int8_t` read plus a widened ternary negate rather than negating an already-widened `int` - the image tests/negates the BYTE before the `movsx`. 47/112 -> 50/112 (0.932 similar).
+// TRIED: `unsigned int weapon_id = VehPrototypes[proto_id].weapon_id;` local, read at its two use sites, made the compiler spill it back into proto_id's own stack slot (an extra store the image never makes) and renamed registers through the entire rest of the function. Writing `VehPrototypes[proto_id].weapon_id` at both call sites instead of caching it dropped that spill: 4/112 -> 47/112 (0.882 -> 0.918 similar). Also reproduced the missing `veh_id_def < 0` guard on the SECOND `Vehs[veh_id_def].proto_id != SPORE_LAUNCHER` check (see the BUG note below) and split `off_rating` into an `signed char` read plus a widened ternary negate rather than negating an already-widened `int` - the image tests/negates the BYTE before the `movsx`. 47/112 -> 50/112 (0.932 similar).
 // size      319 bytes
 // prototype int (__cdecl ?offense_proto@@YAHHHH@Z)(int protoID, int vehIDDef, BOOL isBombardment)
 // callers   4   call targets   0
@@ -887,7 +887,7 @@ int __cdecl offense_proto(int proto_id, int veh_id_def, BOOL is_bombard) {
         && (veh_id_def < 0 || get_defense_rating(veh_id_def) >= 0)))
         && Vehs[veh_id_def].proto_id != BSC_SPORE_LAUNCHER
         && proto_id != BSC_SPORE_LAUNCHER) {
-        int8_t off_rating_byte = get_proto_offense_rating(proto_id);
+        signed char off_rating_byte = get_proto_offense_rating(proto_id);
         int off_rating = (off_rating_byte < 0) ? -off_rating_byte : off_rating_byte;
         // Native 5C1229 tests the signed raw byte; scaling uses its magnitude.
         if (is_proto_missile(proto_id) && off_rating_byte < 99) {
@@ -932,7 +932,7 @@ int __cdecl armor_proto(int proto_id, int veh_id_atk, BOOL is_bombard) {
     if (is_bombard && Vehs[veh_id_atk].proto_id != BSC_SPORE_LAUNCHER
         && proto_id != BSC_SPORE_LAUNCHER || (get_proto_defense_rating(proto_id) >= 0
             && (veh_id_atk < 0 || get_offense_rating(veh_id_atk) >= 0))) {
-        uint32_t def_rating = range(get_proto_defense_rating(proto_id), 1, 9999);
+        unsigned int def_rating = range(get_proto_defense_rating(proto_id), 1, 9999);
         if (veh_id_atk >= 0) {
             def_rating *= 8;
         }
@@ -1027,7 +1027,7 @@ int __cdecl speed(int veh_id, BOOL skip_morale) {
     }
     if (Vehs[veh_id].dmg_incurred) {
         int proto_id = Vehs[veh_id].proto_id;
-        uint8_t triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
+        unsigned char triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
         if (triad != TRIAD_AIR) {
             // proto_power()'s body, written against this block's proto_id
             // twice: the image shares one prototype address across the
@@ -1049,7 +1049,7 @@ int __cdecl speed(int veh_id, BOOL skip_morale) {
 Purpose: Calculate the cargo capacity of a unit. It seems Spore Launchers were considered to have
          cargo capacity at one time.
 // ORIGINAL: 0x005C1760 ?veh_cargo@@YAHH@Z 0x005C1760-0x005C17C4 BYTE_EXACT
-// TRIED: proto_id` (not `uint32_t`/`int`) matches the image, which keeps the 16-bit `proto_id` in `si` for the `< MaxVehProtoFactionNum` and `== BSC_SPORE_LAUNCHER` compares and only does `movsx eax,si` at the array-indexing use sites.
+// TRIED: proto_id` (not `unsigned int`/`int`) matches the image, which keeps the 16-bit `proto_id` in `si` for the `< MaxVehProtoFactionNum` and `== BSC_SPORE_LAUNCHER` compares and only does `movsx eax,si` at the array-indexing use sites.
 // size      100 bytes
 // prototype int (__cdecl ?veh_cargo@@YAHH@Z)(int vehID)
 // callers   19   call targets   0
@@ -1060,7 +1060,7 @@ Return Value: Cargo capacity
 Status: Complete
 */
 int __cdecl veh_cargo(int veh_id) {
-    int16_t proto_id = Vehs[veh_id].proto_id;
+    short proto_id = Vehs[veh_id].proto_id;
     if (VehPrototypes[proto_id].carry_capacity && proto_id < MaxVehProtoFactionNum && (get_proto_offense_rating(proto_id) < 0
         || proto_id == BSC_SPORE_LAUNCHER)) {
         return Vehs[veh_id].morale + 1;
@@ -1084,7 +1084,7 @@ Return Value: Percent extra prototype cost
 Status: Complete
 */
 int __cdecl prototype_factor(int proto_id) {
-    uint32_t faction_id = proto_id / MaxVehProtoFactionNum;
+    unsigned int faction_id = proto_id / MaxVehProtoFactionNum;
     // TWO GUARDS, NOT ONE `||`. Combined, VC6 short-circuits both tests into a
     // shared `return 0` epilogue and jumps to it; the image falls through to
     // its own inline `xor eax, eax; pop ebp; ret` after the first test, which
@@ -1098,7 +1098,7 @@ int __cdecl prototype_factor(int proto_id) {
     if (PlayersData[faction_id].diff_level <= DLVL_SPECIALIST) {
         return 0;
     }
-    uint8_t triad = get_proto_triad(proto_id);
+    unsigned char triad = get_proto_triad(proto_id);
     switch (triad) {
       case TRIAD_SEA:
         return Rules.extra_pct_cost_proto_sea;
@@ -1124,7 +1124,7 @@ Purpose: Calculate the specified prototype's overall cost to build. Optional out
 //      callee; the mapped owner now lives in vehicle_cost.cpp.
 //      This current TU boundary is not evidence of the original object file;
 //      no separate inline witness for base_cost has been established;
-//  (3) `cost`/`proto_cost_first` as plain (signed) `int`, not `uint32_t` -
+//  (3) `cost`/`proto_cost_first` as plain (signed) `int`, not `unsigned int` -
 //      the image's `(cost*3)/4` and the `/100` scaling both carry the
 //      `cdq`/sign-correction fixup a signed local earns and an unsigned one
 //      does not, even though the values are never negative.
@@ -1141,7 +1141,7 @@ Status: Complete
 */
 int __cdecl veh_cost(int proto_id, int base_id, BOOL *has_proto_cost) {
     // SIGNED, matching the image's `cdq; and edx,3; add eax,edx; sar eax,2`
-    // divide-by-4 fixup below - `VehPrototypes[proto_id].cost` is a uint8_t
+    // divide-by-4 fixup below - `VehPrototypes[proto_id].cost` is a unsigned char
     // field, but the local the image computes with is a plain (signed) int.
     int cost = VehPrototypes[proto_id].cost;
     // BUG IN THE ORIGINAL: no `base_id >= 0` guard here, unlike the
@@ -1208,7 +1208,7 @@ int __cdecl veh_selectable(int veh_id) {
     if (Vehs[veh_id].faction_id != ConsoleGlobal.faction_id_) {
         return 0;
     }
-    if ((Vehs[veh_id].flags & 0x40) != 0 && static_cast<int16_t>(Vehs[veh_id].flags & 0x400) != 0) {
+    if ((Vehs[veh_id].flags & 0x40) != 0 && static_cast<short>(Vehs[veh_id].flags & 0x400) != 0) {
         return 0;
     }
     if (veh_jail(veh_id)) {
@@ -1322,7 +1322,7 @@ Status: Complete
 // The historical object-file and translation-unit assignment remains unproved.
 void __cdecl veh_skip(int veh_id) {
     // The original truncates speeds above 255 into the movement byte.
-    Vehs[veh_id].moves_expended = (uint8_t)speed(veh_id, false);
+    Vehs[veh_id].moves_expended = (unsigned char)speed(veh_id, false);
 }
 
 
@@ -1355,8 +1355,8 @@ Purpose: Activate the specified unit and clear the current action.
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     0x004C9A50 0x005C1540
-// LEVER: `order` as int8_t, matching Vehs[].order's OWN (signed) field type -
-//        `uint8_t` forces unsigned `jb`/`jae` on the range check below where
+// LEVER: `order` as signed char, matching Vehs[].order's OWN (signed) field type -
+//        `unsigned char` forces unsigned `jb`/`jae` on the range check below where
 //        the image has signed `jl`/`jge`. Moved 0.903 -> 0.964.
 // LEVER: no `state` local - the image re-reads Vehs[].state from memory at
 //        each use (`test dword ptr [esi+..], 0x4000000`, then
@@ -1370,14 +1370,14 @@ Status: Complete
 int __cdecl veh_wake(int veh_id) {
     if (Vehs[veh_id].order >= ORDER_FARM && Vehs[veh_id].order < ORDER_MOVE_TO && !(Vehs[veh_id].state & VSTATE_CRAWLING)) {
         // TODO bug fix: Issue with moves_expended size / speed return, see veh_skip()
-        Vehs[veh_id].moves_expended = (uint8_t)(speed(veh_id, false) - Rules.move_rate_roads);
+        Vehs[veh_id].moves_expended = (unsigned char)(speed(veh_id, false) - Rules.move_rate_roads);
         int terra_turns = Vehs[veh_id].terraforming_turns;
         if (terra_turns) {
             terra_turns -= contribution(veh_id, Vehs[veh_id].order - 4);
             if (terra_turns < 0) {
                 terra_turns = 0;
             }
-            Vehs[veh_id].terraforming_turns = (uint8_t)terra_turns;
+            Vehs[veh_id].terraforming_turns = (unsigned char)terra_turns;
         }
     }
     if (Vehs[veh_id].state & VSTATE_AUTOMATED && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT

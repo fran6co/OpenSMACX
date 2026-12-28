@@ -90,7 +90,7 @@ int __cdecl psi_factor(int combat_ratio, int faction_id, BOOL is_attack,
                                  BOOL is_fungal_twr);
 // `int` throughout, per the catalogue: the original exports these as
 // `?get_basic_offense@@YAHHHHHH@Z` and `?get_basic_defense@@YAHHHHH@Z`, all
-// `H`. The `uint32_t` parameters here decorated to `I` and made each of these
+// `H`. The `unsigned int` parameters here decorated to `I` and made each of these
 // a second overload alongside the catalogued definition in veh.cpp, which is
 // what the C2666 ambiguities at every call site were.
 int __cdecl get_basic_offense(int veh_id_atk, int veh_id_def,
@@ -205,9 +205,9 @@ int __cdecl alien_base(int veh_id, int x, int y);
 
 // Defined in battle.cpp (0x005004F0, in the battle band): a plain function
 // that battle.cpp's own callers expand and base.cpp/base_build.cpp call.
-uint32_t __cdecl planet_buster2(int proto_id);
+unsigned int __cdecl planet_buster2(int proto_id);
 
-uint32_t __cdecl planet_buster(int veh_id);
+unsigned int __cdecl planet_buster(int veh_id);
 
 // Both 0x00501D32 and 0x00501DB6 clear all four words, including
 // the two flags. VC6 unrolls this loop into the four original stores.
@@ -233,7 +233,7 @@ inline int __cdecl veh_moves(int veh_id) {
 // WORKAROUND(decl): the image walks a stack to its top in two loop shapes.
 // best_defender, stack_fix, spot_loc, action_airdrop and action_give keep
 // veh_top's while form (the slot reloaded through an int); value_of_base
-// (0x0054CB50) and veh_pick (0x0048D175..0x0048D1A6) walk an int16_t link
+// (0x0054CB50) and veh_pick (0x0048D175..0x0048D1A6) walk an short link
 // instead. Measured 2026-11-20: this shape everywhere loses the five above,
 // in these two it makes both exact. The original's second spelling (a
 // written-out loop or another helper) and its name are unknown.
@@ -242,7 +242,7 @@ inline int __cdecl veh_stack_top(int veh_id) {
     if (veh_id < 0) {
         return -1;
     }
-    for (int16_t i = Vehs[top_veh_id].prev_veh_id_stack; i >= 0; i = Vehs[i].prev_veh_id_stack) {
+    for (short i = Vehs[top_veh_id].prev_veh_id_stack; i >= 0; i = Vehs[i].prev_veh_id_stack) {
         top_veh_id = i;
     }
     return top_veh_id;
@@ -253,8 +253,6 @@ inline void __cdecl veh_put(int veh_id, int x, int y) {
 }
 
 void __cdecl go_to(int veh_id, char type, int x, int y);
-static_assert(offsetof(Veh, waypoint_x) == 0x14, "Waypoint X offset");
-static_assert(offsetof(Veh, waypoint_y) == 0x1C, "Waypoint Y offset");
 
 void __cdecl veh_skip(int veh_id);
 
@@ -295,7 +293,7 @@ inline int __cdecl veh_health(int veh_id) {
 }
 
 // INLINE: the image has no get_proto_triad - it open-codes what this names.
-inline uint8_t __cdecl get_proto_triad(uint32_t proto_id) {
+inline unsigned char __cdecl get_proto_triad(unsigned int proto_id) {
     return Chassis[VehPrototypes[proto_id].chassis_id].triad;
 }
 
@@ -303,12 +301,12 @@ inline uint8_t __cdecl get_proto_triad(uint32_t proto_id) {
 // Written on the fields directly, not through get_proto_triad: the
 // forwarding layer was ours and pushed every read one /Ob2 level deeper
 // (MATCHING_GUIDE 2.1 "Depth before position"; battle_fight's call multiset).
-inline uint8_t __cdecl get_triad(int veh_id) {
+inline unsigned char __cdecl get_triad(int veh_id) {
     return Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
 }
 
 // INLINE: the image has no get_proto_offense_rating - it open-codes what this names.
-inline int8_t __cdecl get_proto_offense_rating(uint32_t proto_id) {
+inline signed char __cdecl get_proto_offense_rating(unsigned int proto_id) {
     return Weapon[VehPrototypes[proto_id].weapon_id].offense_rating;
 }
 
@@ -319,12 +317,12 @@ void __cdecl action_sat_attack(int attacker, int target, int type, int base_id);
 // Written on the fields directly, not through get_proto_offense_rating: the
 // forwarding layer was ours and pushed every read one /Ob2 level deeper
 // (MATCHING_GUIDE 2.1 "Depth before position"; battle_fight's call multiset).
-inline int8_t __cdecl get_offense_rating(uint32_t veh_id) {
+inline signed char __cdecl get_offense_rating(unsigned int veh_id) {
     return Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating;
 }
 
 // INLINE: the image has no get_proto_defense_rating - it open-codes what this names.
-inline int8_t __cdecl get_proto_defense_rating(uint32_t proto_id) {
+inline signed char __cdecl get_proto_defense_rating(unsigned int proto_id) {
     return Armor[VehPrototypes[proto_id].armor_id].defense_rating;
 }
 
@@ -332,12 +330,12 @@ inline int8_t __cdecl get_proto_defense_rating(uint32_t proto_id) {
 // Written on the fields directly, not through get_proto_defense_rating: the
 // forwarding layer was ours and pushed every read one /Ob2 level deeper
 // (MATCHING_GUIDE 2.1 "Depth before position"; battle_fight's call multiset).
-inline int8_t __cdecl get_defense_rating(uint32_t veh_id) {
+inline signed char __cdecl get_defense_rating(unsigned int veh_id) {
     return Armor[VehPrototypes[Vehs[veh_id].proto_id].armor_id].defense_rating;
 }
 
 // INLINE: the image has no is_proto_missile - it open-codes what this names.
-inline BOOL __cdecl is_proto_missile(uint32_t proto_id) {
+inline BOOL __cdecl is_proto_missile(unsigned int proto_id) {
     return Chassis[VehPrototypes[proto_id].chassis_id].missile;
 }
 
@@ -345,7 +343,7 @@ inline BOOL __cdecl is_proto_missile(uint32_t proto_id) {
 // Written on the fields directly, not through is_proto_missile: the
 // forwarding layer was ours and pushed every read one /Ob2 level deeper
 // (MATCHING_GUIDE 2.1 "Depth before position"; battle_fight's call multiset).
-inline BOOL __cdecl is_missile(uint32_t veh_id) {
+inline BOOL __cdecl is_missile(unsigned int veh_id) {
     return Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile;
 }
 

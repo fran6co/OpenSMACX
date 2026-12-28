@@ -17,7 +17,6 @@
  */
 #pragma once
 
-#include <stdint.h>
 
 // Five button defaults followed by four groups of three text colors.
-extern uint32_t BaseButtonDefaults[17];
+extern unsigned int BaseButtonDefaults[17];

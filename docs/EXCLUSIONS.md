@@ -136,8 +136,6 @@ Validate names against behavior and callers; keep uncertain names provisional.
 For types and layouts, check original access widths, signedness, offsets, embedding
 versus pointers, construction/destruction and emitted layout evidence as applicable.
 Identical sizes or matching bytes at one use do not prove those interpretations.
-A static_assert checks the current declaration against an asserted number; it
-does not establish that number's original provenance.
 
 Keep load-bearing original bindings and structural evidence in source. Keep
 the reasoning in commit messages. Derived

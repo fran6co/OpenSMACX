@@ -49,11 +49,11 @@ class ReportWin : public GraphicWin {
   void init();
   // Win slot 12: reset and repaint the active ReportIF category.
   virtual void on_redraw();
-  void on_left_click(int x, int y) override;
+  void on_left_click(int x, int y);
   void right_menu(int x, int y, int base_id);
-  void on_right_click(int x, int y) override;
+  void on_right_click(int x, int y);
   void on_button_clicked(int id);
-  void on_group_clicked(int group, int id, int state) override;
+  void on_group_clicked(int group, int id, int state);
   void draw_ops();
   void draw_sat();
   void draw_security();
@@ -64,7 +64,7 @@ class ReportWin : public GraphicWin {
   void on_mouse_leave(int x, int y);
   // 0x0049B220 highlights report-category buttons and redraws their lab
   // connectors on this window or Datalink's canvas.
-  void on_button_passover(int button_id, int state) override;
+  void on_button_passover(int button_id, int state);
   // The two animation ticks driven by callback adapters in reportwin.cpp. Public,
   // __thiscall, void(void). Both use genuine animation members and the
   // existing explosion sprite run; action_sat_attack remains a dependency.
@@ -105,7 +105,7 @@ class ReportWin : public GraphicWin {
   // void(int, int). The topic-panel selection callback: the id below 0x400
   // is a base id, above it a tech id; the pair at 0x59AC/0x59B0 remembers
   // the selection kind. The second argument is unused (ret 8).
-  void on_selected(int selection_id, int) override;
+  void on_selected(int selection_id, int);
 
   // Storage the image proves is here: its own methods reach 0xFABC.
   // Extent only - this class carries no size assertion, and the bound is a floor.
@@ -117,12 +117,12 @@ class ReportWin : public GraphicWin {
   int labs_text_height_;  // 0xA24
   // Provisional name: draw_labs 0x00498B30 stores the box left edge (right
   // edge = it + 0xAA / 0xBE)
-  uint32_t labs_box_left_;  // 0xA28
+  unsigned int labs_box_left_;  // 0xA28
   // Provisional name: draw_labs 0x00498B30 stores frame.bottom + 0xA (or +
   // 0x1D)
   int labs_box_top_;  // 0xA2C
   // Provisional name: draw_labs 0x00498B30 stores labs_box_left_ + 0xAA / 0xBE
-  uint32_t labs_box_right_;  // 0xA30
+  unsigned int labs_box_right_;  // 0xA30
   // Provisional name: draw_labs 0x00498B30 stores labs_box_top_ + 0xF0 / 0xAE
   int labs_box_bottom_;  // 0xA34
   // Genuine members are constructed after GraphicWin, in declaration order.
@@ -153,11 +153,11 @@ class ReportWin : public GraphicWin {
   int lab_text_width_;  // 0x59A8
   // Provisional name: shared_report_selection() returns it by reference
   int report_selection_;  // 0x59AC; singleton87BE24, signed selection/sentinel
-  uint32_t list_built_;  // 0x59B0
-  uint32_t selected_bases_[16];  // 0x59B4, original 512-base selection bitmap
-  uint32_t selected_prototypes_[4];  // 0x59F4, original 128-row selection bitmap
-  uint32_t single_entry_;  // 0x5A04
-  uint32_t selected_topic_;  // 0x5A08
+  unsigned int list_built_;  // 0x59B0
+  unsigned int selected_bases_[16];  // 0x59B4, original 512-base selection bitmap
+  unsigned int selected_prototypes_[4];  // 0x59F4, original 128-row selection bitmap
+  unsigned int single_entry_;  // 0x5A04
+  unsigned int selected_topic_;  // 0x5A08
   // Original87BE84=ReportWinGlobal876478+5A0C. ReportIF borrows this member.
   ListBox listBox_;  // 0x5A0C
   FlatButton flatButton2_;  // 0x6560
@@ -173,7 +173,7 @@ class ReportWin : public GraphicWin {
   FlatButton flatButton9_;  // 0xB5AC
   // Provisional name: on_key_click 0x00498280 scrolls only when set; cleared
   // when scroll_hide hides scroll_
-  uint32_t scroll_visible_;  // 0xC0F8
+  unsigned int scroll_visible_;  // 0xC0F8
   // Provisional name: UNK1 0x00498110 stores the position; on_key_click clamps
   // it to scroll_min_..scroll_max_
   int scroll_pos_;  // 0xC0FC, selected scroll position
@@ -182,10 +182,10 @@ class ReportWin : public GraphicWin {
   int scroll_min_;  // 0xC100
   // Provisional name: UNK1 0x00498110 stores it and passes it to
   // Scroll::set_range
-  uint32_t scroll_max_;  // 0xC104
+  unsigned int scroll_max_;  // 0xC104
   // Provisional name: UNK1 0x00498110 stores it and passes it to
   // Scroll::set_paging; page keys step by it
-  uint32_t scroll_page_;  // 0xC108
+  unsigned int scroll_page_;  // 0xC108
   Scroll scroll_;  // 0xC10C
   // The original redraw and passover paths share this full rectangle.
   // RECOVERY_MEMBER: v1 ReportWin report_work_rect_ 0xE258 0x0049B220
@@ -195,8 +195,8 @@ class ReportWin : public GraphicWin {
   int report_line_height_;  // 0xE268
   // Provisional name: draw_ops/draw_projects/draw_security set it when the
   // entries exceed the visible rows
-  uint32_t rows_overflow_;  // 0xE26C
-  uint32_t showing_intel_;  // 0xE270
+  unsigned int rows_overflow_;  // 0xE26C
+  unsigned int showing_intel_;  // 0xE270
   Time time1_;  // 0xE274
   // RECOVERY_MEMBER: v1 ReportWin satellite_index_ 0xE29C 0x0049FE40
   // Pinned draw_sat/sat_anim loop bounds use signed JL/JGE; this shared
@@ -204,16 +204,16 @@ class ReportWin : public GraphicWin {
   int satellite_index_;  // 0xE29C
   // Provisional name: draw_sat 0x0049F350 stores sat_center_x_ - flic width /
   // 2; sat_anim draws buffer2_ there
-  uint32_t sat_flic_x_;  // 0xE2A0
+  unsigned int sat_flic_x_;  // 0xE2A0
   // Provisional name: draw_sat 0x0049F350 stores sat_center_y_ - flic height /
   // 2; sat_anim draws buffer2_ there
-  uint32_t sat_flic_y_;  // 0xE2A4
+  unsigned int sat_flic_y_;  // 0xE2A4
   // Provisional name: draw_sat 0x0049F350 stores the satellite_rect_ centre x;
   // sat_anim offsets satellite_x_ by it
-  uint32_t sat_center_x_;  // 0xE2A8
+  unsigned int sat_center_x_;  // 0xE2A8
   // Provisional name: draw_sat 0x0049F350 stores the satellite_rect_ centre y;
   // sat_anim offsets satellite_y_ by it
-  uint32_t sat_center_y_;  // 0xE2AC
+  unsigned int sat_center_y_;  // 0xE2AC
   RECT satellite_rect_;  // 0xE2B0
   Time time2_;  // 0xE2C0
   Time time3_;  // 0xE2E8
@@ -252,22 +252,22 @@ class ReportWin : public GraphicWin {
   int satellite_total_;  // 0xF918
   // Provisional name: exp_anim 0x004A0100 sets it after 16 explosion frames;
   // start_attack clears it
-  uint32_t attack_done_;  // 0xF91C
+  unsigned int attack_done_;  // 0xF91C
   // Provisional name: exp_anim 0x004A0100 calls action_sat_attack once and
   // sets it; start_attack clears it
-  uint32_t attack_applied_;  // 0xF920
+  unsigned int attack_applied_;  // 0xF920
   // Provisional name: start_attack 0x0049FFD0 stores the attacker for
   // action_sat_attack
-  uint32_t attack_faction_;  // 0xF924
+  unsigned int attack_faction_;  // 0xF924
   // Provisional name: start_attack 0x0049FFD0 stores the target faction for
   // action_sat_attack
-  uint32_t attack_target_;  // 0xF928
+  unsigned int attack_target_;  // 0xF928
   // Provisional name: start_attack 0x0049FFD0 stores the satellite type for
   // action_sat_attack
-  uint32_t attack_type_;  // 0xF92C
+  unsigned int attack_type_;  // 0xF92C
   // Provisional name: start_attack 0x0049FFD0 stores the base for
   // action_sat_attack
-  uint32_t attack_base_;  // 0xF930
+  unsigned int attack_base_;  // 0xF930
   // Provisional name: start_attack 0x0049FFD0 clears it; exp_anim 0x004A0100
   // counts explosion frames to 16
   int attack_frame_;  // 0xF934; signed explosion frame
@@ -281,10 +281,6 @@ class ReportWin : public GraphicWin {
   // on_button_clicked 0x004986D0 acts on it
   int selected_tech_;  // 0xFAB8; singleton885F30, signed research selection
 };
-
-static_assert(sizeof(ReportWin) == 0xFABC,
-              "ReportWin layout must match the legacy ABI");
-
 
 // The process-wide report window. THE OBJECT, at 0x00876478 in the image -
 // REAL STORAGE, defined in reportwin.cpp: the original's dynamic initializer

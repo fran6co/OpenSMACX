@@ -17,13 +17,13 @@
 // kind      game
 #define DIALOG_LAYOUT_SETTERS2  // stand-in: Dialog::set_requested_columns (dialog.h)
 #include "stdafx.h"
-#include "alphasave.h"
+#include "game.h"
 #include "console.h"
 #include "alpha.h"
 #include "font.h"
 #include "interface_fonts.h"
 #include "rectangle_operations.h"
-#include "game.h"
+#include "alphasave.h"
 #include "interface_palette.h"
 #include "netdaemon.h"
 #include "strings.h"

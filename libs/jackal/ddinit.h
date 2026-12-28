@@ -18,7 +18,6 @@
 #pragma once
 #include "stdafx.h"
 #include <ddraw.h>
-#include <stdint.h>
 
 // The single DirectDraw device object Win::set_display_mode dispatches to.
 // 0x009BE618 IS the object's address - the image loads it straight into ecx
@@ -84,7 +83,7 @@ class DDInit { public:
   // RECOVERY_MEMBER: v1 DDInit surf_ 0x4 0x006354D0
   IDirectDraw *surf_;
   // RECOVERY_MEMBER: v1 DDInit field_8_ 0x8 0x006354D0
-  uint32_t field_8_;
+  unsigned int field_8_;
   // RECOVERY_MEMBER: v1 DDInit locked_surface_ 0xC 0x006354D0
   IDirectDrawSurface *locked_surface_;
   // RECOVERY_MEMBER: v1 DDInit locked_bits_ 0x10 0x006354D0
@@ -98,9 +97,9 @@ class DDInit { public:
   // Native6354D0 clears these distinct words after skipping pitch at +14.
   // Their roles and the complete object's upper bound remain unverified.
   // RECOVERY_MEMBER: v1 DDInit unknown_18_ 0x18 0x006354D0
-  uint32_t unknown_18_;
+  unsigned int unknown_18_;
   // RECOVERY_MEMBER: v1 DDInit unknown_1C_ 0x1C 0x006354D0
-  uint32_t unknown_1C_;
+  unsigned int unknown_1C_;
 };
 
 // The object itself at 0x009BE618, not a pointer to one.

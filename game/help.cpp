@@ -706,7 +706,7 @@ void __cdecl unused_stub_191() {
 // RECOVERY_OBJECT: v1 0x007591C0 ?UnusedHelpFlag@@3HA
 int UnusedHelpFlag = 0;
 // RECOVERY_OBJECT: v1 0x007591C4 ?SharedWordValue@@3HA
-int32_t SharedWordValue = 0;
+int SharedWordValue = 0;
 
 /*
 // ORIGINAL: 0x0044C860 sub_44c860 0x0044C860-0x0044C86D BYTE_EXACT
@@ -736,7 +736,7 @@ Purpose: sub_44c870 - arithmetic over 1 fixed global(s), one
 // the conclusion that 0x7591C4 has no named source object is superseded.
 // TRIED 2026-09-03: five spellings for the single statement, scored with
 // tools/try_spellings.py - `*p ^= 1`, `*p = *p ^ 1` (as committed), a
-// `uint32_t *const p` local, `volatile int32_t *const p` read-modify-write
+// `unsigned int *const p` local, `volatile int *const p` read-modify-write
 // and `volatile ... ^= 1`, plus `|= 1`. Every one still compiles the
 // load/xor/store triple (3 or 4 instructions against the image's 2); none
 // reaches the memory-form `xor dword ptr [0x7591c4], 1`. VC6 will not emit
@@ -744,7 +744,7 @@ Purpose: sub_44c870 - arithmetic over 1 fixed global(s), one
 // through a named global object, and these globals are bound rather than
 // placed so no named object can live at 0x7591c4.
 // TRIED 2026-09-03, second pass: the reference lvalue is the one new shape -
-// `int32_t &r = *GlobalSlot007591C4; r = r ^ 1;` compiles `mov eax,<ptr>;
+// `int &r = *GlobalSlot007591C4; r = r ^ 1;` compiles `mov eax,<ptr>;
 // xor [eax],1` (9 bytes against the image's 8), still not the memory form.
 // Compiled the same statement against a REAL object in the same run as the
 // control: `extern int x; x ^= 1` and `x = x ^ 1` BOTH compile to

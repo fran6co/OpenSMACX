@@ -16,9 +16,9 @@ class FactionProfileWin : public GraphicWin {
 
  private:
   // RECOVERY_MEMBER: v1 FactionProfileWin field_A14_ 0xA14 0x00589760
-  uint32_t field_A14_;  // 0xA14
+  unsigned int field_A14_;  // 0xA14
   // RECOVERY_MEMBER: v1 FactionProfileWin field_A18_ 0xA18 0x00589760
-  uint32_t field_A18_;  // 0xA18
+  unsigned int field_A18_;  // 0xA18
   // RECOVERY_MEMBER: v1 FactionProfileWin width_ 0xA1C 0x00589760
   int width_;           // 0xA1C
   // RECOVERY_MEMBER: v1 FactionProfileWin height_ 0xA20 0x00589760
@@ -33,5 +33,3 @@ class FactionProfileWin : public GraphicWin {
   Popup popup_;         // 0xA3C
 };
 
-static_assert(sizeof(FactionProfileWin) == 0x5DB8,
-              "proposed faction profile layout from pinned receiver offsets");

@@ -116,7 +116,7 @@ void __cdecl list_was_dblclicked(int faction_id) {
 // access shim reaches iFlags_ through ListBox's own vbtable; the original
 // header probably had one inline covering the whole reset.
 struct PickWinListAccess : ListBox {
-  static void set_win_flags(PickWin *window, uint32_t flags) {
+  static void set_win_flags(PickWin *window, unsigned int flags) {
     static_cast<PickWinListAccess &>(window->listBox_).iFlags_ = flags;
   }
 };
@@ -164,9 +164,9 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   Buffer source;
   int i;
 
-  init_faction_ = static_cast<uint32_t>(faction);
+  init_faction_ = static_cast<unsigned int>(faction);
   field_6238_ = callback;
-  pick_mode_ = static_cast<uint32_t>(mode);
+  pick_mode_ = static_cast<unsigned int>(mode);
   random_pick_ = 0;
 
   if (text_open(AlphaxFileID, "FACTIONS")) return;
@@ -599,7 +599,7 @@ void PickWin::on_button_clicked(int button) {
   }
 
   case 0x108:
-    picked_faction_ = static_cast<uint32_t>(buttonGroup_.active_button_id_ == 0x105
+    picked_faction_ = static_cast<unsigned int>(buttonGroup_.active_button_id_ == 0x105
         ? static_cast<int>(group_selection_)
         : listBox_.Dialog::get_selected_id());
     random_pick_ = buttonGroup_.active_button_id_ == 0x105 ? 0x105 : 0;
@@ -607,7 +607,7 @@ void PickWin::on_button_clicked(int button) {
     break;
 
   case 0x103:
-    picked_faction_ = static_cast<uint32_t>(-1);
+    picked_faction_ = static_cast<unsigned int>(-1);
     random_pick_ = 0;
     release_modal();
     break;
@@ -615,15 +615,15 @@ void PickWin::on_button_clicked(int button) {
   default:
     if (button <= 0) break;
     if (button < 8) {
-      picked_faction_ = static_cast<uint32_t>(button);
+      picked_faction_ = static_cast<unsigned int>(button);
       random_pick_ = 0;
       release_modal();
       break;
     }
     if (button == 0x104 || button == 0x105) break;
     if (button < 0x3039) {
-      picked_faction_ = static_cast<uint32_t>(listBox_.Dialog::get_selected_id());
-      random_pick_ = static_cast<uint32_t>(button);
+      picked_faction_ = static_cast<unsigned int>(listBox_.Dialog::get_selected_id());
+      random_pick_ = static_cast<unsigned int>(button);
       release_modal();
       break;
     }
@@ -714,7 +714,7 @@ int PickWin::on_key_click(int, int key) {
 int PickWin::go_girl() {
     redraw();
     show(0);
-    set_modal(0, nullptr, nullptr);
+    set_modal(0, NULL, NULL);
     return picked_faction_;
 }
 
@@ -733,7 +733,7 @@ int PickWin::go_girl() {
 // symbol    ?on_dialog_item_back_draw@PickWin@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z
 int PickWin::on_dialog_item_back_draw(GraphicWin *window, int, int index,
                                       RECT *area) {
-  if (window == nullptr || area == nullptr) {
+  if (window == NULL || area == NULL) {
     return 0;
   }
 

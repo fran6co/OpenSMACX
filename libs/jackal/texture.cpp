@@ -36,18 +36,18 @@
 // Gouraud-only D channel, which setup_edge does not initialize.
 static void texture_uv_edge_step(EdgeScan &edge) {
     edge.accumA = static_cast<int>(
-        static_cast<uint32_t>(edge.accumA) + static_cast<uint32_t>(edge.deltaA));
+        static_cast<unsigned int>(edge.accumA) + static_cast<unsigned int>(edge.deltaA));
     edge.accumB = static_cast<int>(
-        static_cast<uint32_t>(edge.accumB) + static_cast<uint32_t>(edge.deltaB));
+        static_cast<unsigned int>(edge.accumB) + static_cast<unsigned int>(edge.deltaB));
     edge.accumC = static_cast<int>(
-        static_cast<uint32_t>(edge.accumC) + static_cast<uint32_t>(edge.deltaC));
+        static_cast<unsigned int>(edge.accumC) + static_cast<unsigned int>(edge.deltaC));
     edge.fracAccum = static_cast<int>(
-        static_cast<uint32_t>(edge.fracAccum) + static_cast<uint32_t>(edge.fracDelta));
+        static_cast<unsigned int>(edge.fracAccum) + static_cast<unsigned int>(edge.fracDelta));
     if (edge.fracAccum > 0) {
         edge.accumC = static_cast<int>(
-            static_cast<uint32_t>(edge.accumC) + static_cast<uint32_t>(edge.extraDeltaC));
+            static_cast<unsigned int>(edge.accumC) + static_cast<unsigned int>(edge.extraDeltaC));
         edge.fracAccum = static_cast<int>(
-            static_cast<uint32_t>(edge.fracAccum) - static_cast<uint32_t>(edge.fracSub));
+            static_cast<unsigned int>(edge.fracAccum) - static_cast<unsigned int>(edge.fracSub));
     }
 }
 
@@ -117,7 +117,7 @@ Return Value: n/a
 Status: Complete
 */
 Texture::Texture() {
-    pixels_ = nullptr;
+    pixels_ = NULL;
     iWidth_ = 0;
     iHeight_ = 0;
     borrowed_ = 0;
@@ -141,7 +141,7 @@ Status: Complete
 Texture::~Texture() {
     if (pixels_ && !borrowed_) {
         free_if_set(pixels_);
-        pixels_ = nullptr;
+        pixels_ = NULL;
     }
 }
 
@@ -164,7 +164,7 @@ Status: Complete
 void Texture::close() {
     if (pixels_ && !borrowed_) {
         free_if_set(pixels_);
-        pixels_ = nullptr;
+        pixels_ = NULL;
     }
     iWidth_ = 0;
     iHeight_ = 0;
@@ -444,7 +444,7 @@ static void *TextureRasterScratch554 = 0;
 // Byte-address cursor in the second texture plane. Original dword adds wrap
 // on the 32-bit target; address-domain storage avoids aliasing an int cell
 // through unsigned char** and does not truncate host control pointers.
-static uintptr_t TextureRasterShadeCursor = 0;
+static unsigned int TextureRasterShadeCursor = 0;
 // RECOVERY_OBJECT: v1 0x009BB55C _TextureRasterScratch55C
 static int TextureRasterScratch55C = 0;
 // RECOVERY_OBJECT: v1 0x009BB560 _TextureRasterScratch560
@@ -469,8 +469,8 @@ static TextureRasterRelocatedRowCell TextureRasterAlternateRowNext =
 // These mapped cells are pointer-sized on the original 32-bit target. Keep
 // address arithmetic in an integer domain so raster offsets do not perform
 // undefined subtraction between unrelated allocations.
-static uintptr_t texture_pointer_address(const void *pointer) {
-    return reinterpret_cast<uintptr_t>(pointer);
+static unsigned int texture_pointer_address(const void *pointer) {
+    return reinterpret_cast<unsigned int>(pointer);
 }
 
 
@@ -5539,7 +5539,7 @@ int __cdecl setup_edge_shaded(EdgeScan *edge, int vertex_index);
 // RECOVERY_FRAGMENT: v1 {"evidence":["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0061F771-0x0061F788","source:src/texture.cpp:Texture::draw_coast_lookup_quad"],"parent_address":"0x0061F0D0","parent_symbol":"?draw_coast_lookup_quad@Texture@@QAEXPAVBuffer@@PAUVert@@PAHPBXPBIPBEH@Z","reason":"terminal return reached by fallthrough from the mapped Texture method epilogue"}
 // kind      game
 void Texture::draw_coast_lookup_quad(Buffer *canvas, Vert *screen_vertices, int *z_values,
-                             const void *shade_source, const uint32_t *remap,
+                             const void *shade_source, const unsigned int *remap,
                              const unsigned char *lookup_bytes, int include_midpoints) {
     if (screen_vertices != 0) {
         if (canvas == 0) {
@@ -10032,7 +10032,7 @@ void Texture::draw_color_key(Buffer *buffer, Vert *vertices, int count, Vert *uv
 
 // ---- callees, declared and never defined (a definition would be inlined) ----
 
-void Texture::draw_coast_flat_or_fill(Buffer *canvas, Vert *screen_vertices, Texture *shade_texture, uint8_t *remap,
+void Texture::draw_coast_flat_or_fill(Buffer *canvas, Vert *screen_vertices, Texture *shade_texture, unsigned char *remap,
                          int vertex_count, Vert *texture_vertices, int fill_mode) {
     // 0x00623F50, 45 bytes, `ret 0x1c`. A seven-argument wrapper whose seventh is
     // the same -1 sentinel `draw2` carries: when it is -1 the first six are
@@ -10435,10 +10435,10 @@ static int texture_gouraud_edge(EdgeScan &edge, int index,
                 static_cast<unsigned int>(texture_fixed(uv[index].y)) + 0x8000u);
             const int height = texture_fixed(edge.counter);
             edge.deltaA = static_cast<int>(
-                static_cast<int64_t>(texture_difference(texture_fixed(uv[next].x), edge.accumA))
+                static_cast<__int64>(texture_difference(texture_fixed(uv[next].x), edge.accumA))
                 * 65536 / height);
             edge.deltaB = static_cast<int>(
-                static_cast<int64_t>(texture_difference(texture_fixed(uv[next].y), edge.accumB))
+                static_cast<__int64>(texture_difference(texture_fixed(uv[next].y), edge.accumB))
                 * 65536 / height);
             edge.accumC = vertices[index].x;
             const int dx = texture_difference(vertices[next].x, vertices[index].x);
@@ -10450,7 +10450,7 @@ static int texture_gouraud_edge(EdgeScan &edge, int index,
             edge.fracDelta = magnitude % edge.counter;
             edge.accumD = texture_fixed(light[index]);
             edge.deltaD = static_cast<int>(
-                static_cast<int64_t>(texture_difference(texture_fixed(light[next]), edge.accumD))
+                static_cast<__int64>(texture_difference(texture_fixed(light[next]), edge.accumD))
                 * 65536 / height);
             return 1;
         }

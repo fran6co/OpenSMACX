@@ -23,13 +23,11 @@
 #include "spot.h"
 
 struct ReportSortEntry {
-  int32_t base_id;
-  int32_t value;
-  int32_t sorted_base_id;
-  int32_t sorted_value;
+  int base_id;
+  int value;
+  int sorted_base_id;
+  int sorted_value;
 };
-static_assert(sizeof(ReportSortEntry) == 0x10,
-              "ReportIF merge-sort row must match the original 16-byte stride");
 
  /*
   * ReportIF class
@@ -39,8 +37,7 @@ static_assert(sizeof(ReportSortEntry) == 0x10,
   * cross-checked offset: the constructor constructs each one in image
   * order, the destructor tears the same run down in reverse, and the two
   * agree on every boundary. The object's own last construction reaches
-  * 0x20304 (a Sprite[4] ending there); nothing past it is established, so
-  * there is no static_assert on sizeof(ReportIF).
+  * 0x20304 (a Sprite[4] ending there); nothing past it is established.
   */
 // RECOVERY_BASE: v1 ReportIF SubInterface 0x0 0x004AD170
 // Constructor installs this original interface table at the declared base.
@@ -59,10 +56,10 @@ class ReportIF : public SubInterface {
   void reset();
   void on_redraw();
   void init();
-  void on_status(int mode) override;
-  void on_iface_selected(int item, int position) override;
-  void on_iface_button_clicked(int button) override;
-  void on_iface_group_clicked(int group, int index, int item) override;
+  void on_status(int mode);
+  void on_iface_selected(int item, int position);
+  void on_iface_button_clicked(int button);
+  void on_iface_group_clicked(int group, int index, int item);
 
  public:
   void done();
@@ -73,9 +70,9 @@ class ReportIF : public SubInterface {
   void close_security();
   void close_projects();
   void on_iface_right_click(int, int);
-  void on_iface_scrolled(int, int) override;
-  void on_iface_scrolling(int, int) override;
-  void on_iface_left_up(int, int) override;
+  void on_iface_scrolled(int, int);
+  void on_iface_scrolling(int, int);
+  void on_iface_left_up(int, int);
   void on_iface_left_double_click(int, int);
   void on_iface_right_double_click(int, int);
   void on_iface_left_down(int, int);
@@ -83,10 +80,10 @@ class ReportIF : public SubInterface {
   void on_iface_mouse_move(int, int);
   void on_iface_mouse_leave(int, int);
   void on_iface_button_toggled(int, int);
-  int on_iface_button_pressed(int) override;
-  int on_iface_dialog_back_draw(::GraphicWin *) override;
+  int on_iface_button_pressed(int);
+  int on_iface_dialog_back_draw(::GraphicWin *);
   int on_iface_dialog_item_back_draw(::GraphicWin *, int, int,
-                                     RECT *) override;
+                                     RECT *);
   void merge_sort(int first, int last);
   void close_score();
   // PAUGraphicWin@@HHPAURECT@@, per the catalogued mangled name.
@@ -139,12 +136,12 @@ class ReportIF : public SubInterface {
   // RECOVERY_MEMBER: v1 ReportIF draw_x_ 0xC 0x004A7027
   // Provisional name: the panel renderers' shared cursor x: on_status
   // 0x004A41D0 / draw_labs 0x004A7000 start it at main_panel_rect_.left + 9
-  uint32_t draw_x_;  // 0xC
+  unsigned int draw_x_;  // 0xC
   // RECOVERY_MEMBER: v1 ReportIF draw_y_ 0x10 0x004A702A
   // Provisional name: the panel renderers' shared cursor y: on_status
   // 0x004A41D0 starts it at main_panel_rect_.top + 9 and steps it by
   // line_advance_
-  uint32_t draw_y_;  // 0x10
+  unsigned int draw_y_;  // 0x10
   // RECOVERY_MEMBER: v1 ReportIF draw_width_ 0x14 0x004A7039
   // Provisional name: the panel renderers' shared extent: on_status 0x004A41D0
   // stores rect_width(main_panel_rect_) - 18
@@ -152,10 +149,10 @@ class ReportIF : public SubInterface {
   // RECOVERY_MEMBER: v1 ReportIF draw_height_ 0x18 0x004A7053
   // Provisional name: the panel renderers' shared extent: draw_labs 0x004A7000
   // stores rect_height(main_panel_rect_) - 0xC
-  uint32_t draw_height_;  // 0x18
+  unsigned int draw_height_;  // 0x18
   // Provisional name: init 0x004A3460 stores font_line_advance(font12_);
   // on_status steps draw_y_ by it
-  uint32_t line_advance_;  // 0x1C
+  unsigned int line_advance_;  // 0x1C
   // init copies four coordinates from the shared report panel definition;
   // the adjacent draws pass the complete 16-byte regions to Buffer::set_clip.
   // RECOVERY_MEMBER: v2 ReportIF main_panel_rect_ tagRECT 0x20 0x004A35F6
@@ -197,7 +194,7 @@ class ReportIF : public SubInterface {
   Sprite *faction_button_sprites_[7][3];  // 0x5330..0x5383
   FlatButton flatButtonsB_[7];  // 0x5384, 7 * sizeof(FlatButton), vector ctor iterator
   int report_category_positions_[7];  // 0xA298..0xA2B3, init4A37BD
-  uint8_t gap_A2B4_[0x18];
+  unsigned char gap_A2B4_[0x18];
   int report_category_center_;  // 0xA2CC, init4A37A3
   // The original extra 1 is the hidden most-derived virtual-base flag,
   // not a user-visible argument; the real no-argument ListBox ctor owns it.
@@ -296,38 +293,38 @@ class ReportIF : public SubInterface {
   // workspace have not been interpreted.
   // RECOVERY_MEMBER: v2 ReportIF draw_workspace_rect_ tagRECT 0x1E1C8 0x004A707F
   RECT draw_workspace_rect_;  // 0x1E1C8
-  uint32_t field_1E1D8_;  // 0x1E1D8
+  unsigned int field_1E1D8_;  // 0x1E1D8
   // report() shifts this 19-entry page history right before drawing a new
   // faction. The first entry is the currently drawn report category.
-  int32_t report_page_history_[19];  // 0x1E1DC..0x1E227
+  int report_page_history_[19];  // 0x1E1DC..0x1E227
   // ReportIF::report stores its faction and selection arguments here; the
   // singleton's 0x008A4160 address is this + 0x1E228, not separate storage.
   // RECOVERY_MEMBER: v1 ReportIF report_faction_id_ 0x1E228 0x004A3950
-  int32_t report_faction_id_;  // 0x1E228
+  int report_faction_id_;  // 0x1E228
   // RECOVERY_MEMBER: v1 ReportIF report_selection_ 0x1E22C 0x004A3950
-  int32_t report_selection_;  // 0x1E22C
+  int report_selection_;  // 0x1E22C
   // draw_score tests this dword to select its extended report heading.
   // RECOVERY_MEMBER: v1 ReportIF monitor_mode_ 0x1E230 0x004ABE70
   // Provisional name: read as the monitor mode by QuayleWin/FameWin/MonuWin
   // init (0 = 800x600 at 0,0); init offsets buttons by it
-  uint32_t monitor_mode_;  // 0x1E230
-  uint32_t field_1E234_;  // 0x1E234
-  int32_t report_scroll_blocked_;  // 0x1E238
-  int32_t report_topic_changed_;  // 0x1E23C
+  unsigned int monitor_mode_;  // 0x1E230
+  unsigned int field_1E234_;  // 0x1E234
+  int report_scroll_blocked_;  // 0x1E238
+  int report_topic_changed_;  // 0x1E23C
   // ReportIF::init writes 0 and 4 to these adjacent dwords at +0x1E240
   // and +0x1E244. ReportWin::on_group_clicked writes its third argument
   // to the first when the clicked group id is 4. Their meanings remain
   // unresolved; retain neutral names until the shared state is understood.
   // RECOVERY_MEMBER: v1 ReportIF field_1E240_ 0x1E240 0x004A3494
-  int32_t group_selection_;  // 0x1E240
+  int group_selection_;  // 0x1E240
   // RECOVERY_MEMBER: v1 ReportIF field_1E244_ 0x1E244 0x004A3494
-  int32_t triad_filter_;  // 0x1E244
+  int triad_filter_;  // 0x1E244
   // RECOVERY_MEMBER: v1 ReportIF animation_state_ 0x1E248 0x004A4060
-  int32_t animation_state_;  // 0x1E248; seed compares it with signed -1
+  int animation_state_;  // 0x1E248; seed compares it with signed -1
   // RECOVERY_MEMBER: v1 ReportIF animation_x_ 0x1E24C 0x004A4060
-  int32_t animation_x_;       // 0x1E24C
+  int animation_x_;       // 0x1E24C
   // RECOVERY_MEMBER: v1 ReportIF animation_y_ 0x1E250 0x004A4060
-  int32_t animation_y_;       // 0x1E250
+  int animation_y_;       // 0x1E250
   // The image's merge_sort addresses four dwords per row, 0x10 bytes apart,
   // from 0x1E254 through the Sprite run at 0x20254 (512 rows total).
   // RECOVERY_MEMBER: v1 ReportIF sort_entries_ 0x1E254 0x004ACC30
@@ -335,9 +332,8 @@ class ReportIF : public SubInterface {
   Sprite spritesB_[4];  // 0x20254, 4 * sizeof(Sprite), vector ctor iterator
 };
 
-// The constructor's own last store reaches 0x20254 + 0xB0 == 0x20304; there
-// is no static_assert on sizeof(ReportIF) because nothing establishes where
-// the object actually ends past that.
+// The constructor's own last store reaches 0x20254 + 0xB0 == 0x20304;
+// nothing establishes where the object actually ends past that.
 
 // The energy renderer also borrows ReportWinGlobal.listBox_: original
 // 87BE84=876478+5A0C. It is constructed/destroyed only by ReportWin.

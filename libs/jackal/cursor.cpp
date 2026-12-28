@@ -60,13 +60,13 @@ int Cursor::init(Sprite *sprite, int hotspot_x, int hotspot_y) {
     Buffer mono;
     Buffer color;
 
-    if (sprite == nullptr) {
+    if (sprite == NULL) {
         return 3;
     }
-    if (sprite->pcBits_ == nullptr) {
+    if (sprite->pcBits_ == NULL) {
         return 7;
     }
-    if (BufferDirectDraw != nullptr) {
+    if (BufferDirectDraw != NULL) {
         return 0;
     }
 
@@ -123,14 +123,14 @@ int Cursor::init(Sprite *sprite, int hotspot_x, int hotspot_y) {
     mono_info.bmiColorsRest[0].rgbGreen = 0xff;
     mono_info.bmiColorsRest[0].rgbBlue = 0xff;
 
-    HDC mono_dc = CreateCompatibleDC(nullptr);
-    if (mono_dc == nullptr) {
+    HDC mono_dc = CreateCompatibleDC(NULL);
+    if (mono_dc == NULL) {
         return 1;
     }
     void *bits;
     HBITMAP mono_bitmap = CreateDIBSection(mono_dc, &mono_info, DIB_RGB_COLORS,
-                                           &bits, nullptr, 0);
-    if (mono_bitmap == nullptr) {
+                                           &bits, NULL, 0);
+    if (mono_bitmap == NULL) {
         DeleteDC(mono_dc);
         return 1;
     }
@@ -144,7 +144,7 @@ int Cursor::init(Sprite *sprite, int hotspot_x, int hotspot_y) {
     // layout gives it the complete Dib extent; preserve the uninitialized
     // palette and reserved bytes beyond the header fields written here.
     Dib color_info;
-    HDC display_dc = CreateDCA("DISPLAY", nullptr, nullptr, nullptr);
+    HDC display_dc = CreateDCA("DISPLAY", NULL, NULL, NULL);
     color_info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     color_info.bmiHeader.biWidth = CursorWidth;
     color_info.bmiHeader.biHeight = -CursorHeight;
@@ -158,14 +158,14 @@ int Cursor::init(Sprite *sprite, int hotspot_x, int hotspot_y) {
     color_info.bmiHeader.biClrUsed = 0;
     color_info.bmiHeader.biClrImportant = 0;
 
-    HDC color_dc = CreateCompatibleDC(nullptr);
-    if (color_dc == nullptr) {
+    HDC color_dc = CreateCompatibleDC(NULL);
+    if (color_dc == NULL) {
         // The original exits here without releasing the mono bitmap/DC.
         return 1;
     }
     HBITMAP color_bitmap = CreateDIBSection(color_dc, &color_info, DIB_RGB_COLORS,
-                                            &bits, nullptr, 0);
-    if (color_bitmap == nullptr) {
+                                            &bits, NULL, 0);
+    if (color_bitmap == NULL) {
         DeleteDC(color_dc);
         // The original exits here without releasing mono_bitmap/mono_dc.
         return 1;
@@ -203,7 +203,7 @@ int Cursor::init(Sprite *sprite, int hotspot_x, int hotspot_y) {
     if (owned_sprite_ == 0) {
         owned_sprite_ = new Sprite;
     }
-    if (owned_sprite_ != nullptr) {
+    if (owned_sprite_ != NULL) {
         sprite->copy(owned_sprite_);
         hotspot_x_ = hotspot_x;
         hotspot_y_ = hotspot_y;

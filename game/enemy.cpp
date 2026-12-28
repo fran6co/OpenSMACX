@@ -1,6 +1,9 @@
 // Per-vehicle enemy movement, using genuine source-owned game APIs.
 #define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <direct.h>
 #include "log.h"
 
 enum CombatMoveWeight {
@@ -19,16 +22,19 @@ enum CombatMoveWeight {
     ArtifactAttackBonus = 8
 };
 
-#include "alpha.h"
+#include "win.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <malloc.h>
 #include "base.h"
 #include "console.h"
 #include "faction.h"
 #include "game.h"
 #include "general.h"
-#include "path.h"
 #include "probe.h"
+#include "path.h"
 #include "technology.h"
-#include "win.h"
+#include "alpha.h"
 #include "council.h"
 #include "map.h"
 #include "terraforming.h"
@@ -54,7 +60,7 @@ static const int UnsettledLandBonus = 8;
 static const int ForeignTilePenalty = 6;
 static const int NonpolarSiteBonus = 4;
 
-const uint32_t BombardableImprovements = BIT_MINE | BIT_SOLAR_TIDAL | BIT_BUNKER | BIT_FARM
+const unsigned int BombardableImprovements = BIT_MINE | BIT_SOLAR_TIDAL | BIT_BUNKER | BIT_FARM
     | BIT_FOREST | BIT_THERMAL_BORE | BIT_SENSOR_ARRAY;
 
 /*
@@ -72,8 +78,8 @@ Status: Complete
 void __cdecl go_to(int veh_id, char type, int x, int y) {
     Vehs[veh_id].order = ORDER_MOVE_TO;
     Vehs[veh_id].move_to_ai_type = type;
-    Vehs[veh_id].waypoint_x[0] = static_cast<int16_t>(x);
-    Vehs[veh_id].waypoint_y[0] = static_cast<int16_t>(y);
+    Vehs[veh_id].waypoint_x[0] = static_cast<short>(x);
+    Vehs[veh_id].waypoint_y[0] = static_cast<short>(y);
     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_COLONIZATION) {
         Vehs[veh_id].terraforming_turns = 0;
     }
@@ -108,7 +114,7 @@ Return Value: Amount of non-offensive units needed (1-10)
 Status: Complete
 */
 int __cdecl garrison_check(int base_id) {
-    uint32_t faction_id = Bases[base_id].faction_id_current;
+    unsigned int faction_id = Bases[base_id].faction_id_current;
     int region = region_at(Bases[base_id].x, Bases[base_id].y);
     int sp_count = 0;
     for (int project = 0; project < MaxSecretProjectNum; project++) {
@@ -171,10 +177,10 @@ int __cdecl defensive_check(int base_id) {
 /*
 Purpose: Determine the ideal unit count to protect a faction's bases in the specified land region.
 // ORIGINAL: 0x00560D50 ?guard_check@@YAHHH@Z 0x00560D50-0x00560DC3 BYTE_EXACT
-// LEVER: `plan_region` as `uint32_t` forced the image's byte load into a
+// LEVER: `plan_region` as `unsigned int` forced the image's byte load into a
 //        zero-extend (`xor edx,edx; mov dl,...`) followed by 32-bit `cmp edx,N`;
-//        the field is `uint8_t region_base_plan[128]`, and typing the local
-//        `uint8_t` drops the `xor` and compares `dl` directly, matching the
+//        the field is `unsigned char region_base_plan[128]`, and typing the local
+//        `unsigned char` drops the `xor` and compares `dl` directly, matching the
 //        image byte-for-byte. Also needed `--flags` with `/Oy-` to see the kept
 //        frame pointer - the tool's own default flag set omits it.
 // size      115 bytes
@@ -191,7 +197,7 @@ int __cdecl guard_check(int faction_id, int region) {
         return 0;
     }
     int factor = 2 - PlayersData[faction_id].ai_fight;
-    uint8_t plan_region = PlayersData[faction_id].region_base_plan[region];
+    unsigned char plan_region = PlayersData[faction_id].region_base_plan[region];
     if (plan_region == PLAN_COLONIZATION) {
         factor += 2;
     } else if (plan_region == PLAN_DEFENSIVE) {
@@ -553,7 +559,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 && base_who(Vehs[veh_id].x, Vehs[veh_id].y) < 0
                 && ((Vehs[veh_id].faction_id == faction_id
                      && (Vehs[veh_id].flags & 0x440) != 0x440)
-                    || (Vehs[veh_id].visibility & (uint8_t)self_bit))) {
+                    || (Vehs[veh_id].visibility & (unsigned char)self_bit))) {
                 add_goal(faction_id, AI_GOAL_UNK_1,
                          (PlayersData[faction_id].flags & 0x80000) ? 4 : 2,
                          Vehs[veh_id].x, Vehs[veh_id].y, -1);
@@ -596,7 +602,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 && PlayersData[faction_id].region_base_plan[region] != 2
                 && !zoc_sea(map_x, y, faction_id)) {
                 int obsolete = false;
-                uint8_t veh_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
+                unsigned char veh_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                 if (veh_plan <= 1) {
                     for (k = 0; k < 64; k++) {
                         int other = faction_id * 64 + k;
@@ -697,8 +703,8 @@ void __cdecl enemy_strategy(int faction_id) {
             formers[region]++;
             if (Vehs[veh_id].home_base_id >= 0) {
                 index = Vehs[veh_id].home_base_id;
-                uint32_t mask = (movement != TRIAD_SEA) ? 0x20 : 0x80000;
-                uint32_t state = Bases[index].state;
+                unsigned int mask = (movement != TRIAD_SEA) ? 0x20 : 0x80000;
+                unsigned int state = Bases[index].state;
                 if ((mask & state)
                     && !((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                     best_value = 9999;
@@ -721,7 +727,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                     if (j >= 0) {
                         Bases[j].state |= mask;
-                        Vehs[veh_id].home_base_id = (int16_t)j;
+                        Vehs[veh_id].home_base_id = (short)j;
                     }
                 } else {
                     Bases[index].state = state | mask;
@@ -773,7 +779,7 @@ void __cdecl enemy_strategy(int faction_id) {
             value = morale * weapon_strat / 8;
             PlayersData[faction_id].mil_strength_2 += value;
             if (region >= 0) {
-                PlayersData[faction_id].region_force_rating[region] += (uint16_t)value;
+                PlayersData[faction_id].region_force_rating[region] += (unsigned short)value;
             }
         }
         value = Vehs[veh_id].state & 0x60000;
@@ -1335,7 +1341,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9 && Vehs[veh_id].order_auto_type) {
                     continue;
                 }
-                const uint32_t state = Vehs[veh_id].state;
+                const unsigned int state = Vehs[veh_id].state;
                 if ((state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL)) {
                     continue;
                 }
@@ -1362,7 +1368,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     Vehs[veh_id].state |= 0x10000000;
                 }
             }
-            const uint8_t triad = get_triad(veh_id);
+            const unsigned char triad = get_triad(veh_id);
             if (triad != TRIAD_AIR) {
                 const BOOL ocean_tile = is_ocean(map_x, y);
                 if (ocean_tile != (triad == TRIAD_SEA)) {
@@ -1449,7 +1455,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     continue;
                 }
                 proto_id = Vehs[veh_id].proto_id;
-                uint8_t goal_triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
+                unsigned char goal_triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
                 if (goal_triad == TRIAD_AIR) {
                     continue;
                 }
@@ -2154,14 +2160,14 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         return ORDER_NONE;
     }
     Map *tile = map_loc(x, y);
-    uint32_t bit = tile->bit;
+    unsigned int bit = tile->bit;
     // Fungus in deep water does not count: the altitude is the tile's own.
     BOOL has_fungus = (bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF;
-    uint32_t has_mine = bit & BIT_MINE;
-    uint32_t has_solar = bit & BIT_SOLAR_TIDAL;
-    uint32_t has_farm = bit & BIT_FARM;
-    uint32_t has_soil_enricher = bit & BIT_SOIL_ENRICHER;
-    uint32_t has_forest = bit & BIT_FOREST;
+    unsigned int has_mine = bit & BIT_MINE;
+    unsigned int has_solar = bit & BIT_SOLAR_TIDAL;
+    unsigned int has_farm = bit & BIT_FARM;
+    unsigned int has_soil_enricher = bit & BIT_SOIL_ENRICHER;
+    unsigned int has_forest = bit & BIT_FOREST;
     BOOL is_special = (bit & (BIT_CONDENSER | BIT_ECH_MIRROR | BIT_THERMAL_BORE))
         || (((map_loc(x, y)->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) == BIT2_VOLCANO)
             && !code_at(x, y));  // landmark code zero, ie. the volcano's own tile
@@ -2365,7 +2371,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
             order = ORDER_SOLAR_COLLECTOR;
         }
         if (base_id >= 0) {
-            uint32_t state = Bases[base_id].state;
+            unsigned int state = Bases[base_id].state;
             if ((state & BSTATE_TERRA_WANT_ENERGY) && solar_tech && elev
                 && (crop >= (has_farm ? 2 : 1) || elev > 1)) {
                 order = ORDER_SOLAR_COLLECTOR;
@@ -2386,7 +2392,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         && rockiness < ROCKINESS_ROCKY) {
         // 565C15..565C59: one fresh tile and bit snapshot for these guards.
         Map *const farm_tile = map_loc(x, y);
-        const uint32_t farm_bits = farm_tile->bit;
+        const unsigned int farm_bits = farm_tile->bit;
         if (!(farm_bits & BIT_THERMAL_BORE)
             && (farm_tile->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) != BIT2_VOLCANO
             && !(farm_bits & BIT_ECH_MIRROR)
@@ -2431,7 +2437,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         plant_value++;
     }
     if (base_id >= 0) {
-        uint32_t state = Bases[base_id].state;
+        unsigned int state = Bases[base_id].state;
         if (state & BSTATE_TERRA_WANT_NUTRIENTS) {
             if (rainfall > 1) {
                 plant_value++;
@@ -2791,7 +2797,7 @@ the fixture carries a non-zero faction precisely so that turning that -1 into 0 
 The original inlines region_at (0x00500220), x_dist (0x00579790) and the two-argument vector_dist
 (0x004F8090); each inlined copy is instruction-for-instruction the standalone body, so they are
 called here. One consequence is visible in the disassembly and worth recording: the inlined
-map_loc halves x with SAR, while the exported map_loc that region_at reaches takes uint32_t and
+map_loc halves x with SAR, while the exported map_loc that region_at reaches takes unsigned int and
 would halve it with SHR. The two agree on every non-negative x, and alien_move at 0x005668A0 -
 the only caller - passes a unit's own sign-extended coordinates.
 
@@ -3100,7 +3106,7 @@ int __cdecl alien_move(int veh_id) {
                 score += 999;
             }
         }
-        uint32_t bits = bit_at(x2, y2);
+        unsigned int bits = bit_at(x2, y2);
         score += bit_count(bits & 0x80208054) * 4;
         if (GameDataStateStorage.fields_.diff_level_current_ > 2) {
             score += (bits & BIT_MONOLITH && !(Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED)) ? 8 : 0;
@@ -3256,13 +3262,13 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
             return -2;
         }
     }
-    uint32_t state = Vehs[veh_id].state;
+    unsigned int state = Vehs[veh_id].state;
     // automated is assigned here as well as at the patrol test: the BOMBING_RUN goto
     // reaches base_attack with it still in eax (0x567AE6 `and eax,0x200`, 0x567B33 ->
     // 0x56A1D1 `test eax,eax`, no reload on that edge). The longer web's eax preference
     // pushes the plan CSE to edx (0x5693CB), and the vehicle offset stays in esi over
     // 0x567E90-0x567EAD and 0x5693BE-0x5693DC (w1m r142).
-    uint32_t automated = state & 0x200;
+    unsigned int automated = state & 0x200;
     if (((state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT)
         || ((state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE)) {
         if (Vehs[veh_id].dmg_incurred) {
@@ -3316,7 +3322,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 // reload the faction before the shared loop tail at 0x567DFE.
                 const int &owner = faction_id;
                 const Base &candidate = Bases[i];
-                const uint8_t &candidate_owner = candidate.faction_id_current;
+                const unsigned char &candidate_owner = candidate.faction_id_current;
                 if (candidate_owner == owner) {
                     int dist = cursor_dist(*veh_x, *veh_y, candidate.x, candidate.y);
                     if (dist <= return_range) {
@@ -3648,7 +3654,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                         *veh_y = y;
                         Vehs[veh_id].visibility = 0;
                         veh_put(veh_id, x, y);
-                        Vehs[veh_id].facing = (int8_t)dir;
+                        Vehs[veh_id].facing = (signed char)dir;
                         return dir ^ 4;
                     }
                 }
@@ -3842,7 +3848,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                 }
                 return -2;
             }
-            uint32_t on_alert = Vehs[veh_id].state & 0x200;
+            unsigned int on_alert = Vehs[veh_id].state & 0x200;
             if (!(on_alert && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT)
                 && (VehPrototypes[Vehs[veh_id].proto_id].plan
                     || (on_alert && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE))) {
@@ -3890,7 +3896,7 @@ int __cdecl air_power(int veh_id, int home_dist, int zoc_moved, int *veh_x, int 
                     || Chassis[VehPrototypes[Vehs[i].proto_id].chassis_id].triad == TRIAD_AIR) {
                     continue;
                 }
-                uint8_t triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
+                unsigned char triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
                 if (triad != TRIAD_AIR) {
                     if (!is_known(x, target_y, faction_id)) {
                         continue;
@@ -4312,12 +4318,12 @@ Return Value: Can unit reach tile? true/false
 Status: Complete
 */
 BOOL __cdecl get_there(int veh_id, int x_dst, int y_dst) {
-    uint8_t triad = get_triad(veh_id);
+    unsigned char triad = get_triad(veh_id);
     if (triad == TRIAD_AIR) {
         return true;
     }
-    uint32_t region_src = region_at(Vehs[veh_id].x, Vehs[veh_id].y);
-    uint32_t region_dst = region_at(x_dst, y_dst);
+    unsigned int region_src = region_at(Vehs[veh_id].x, Vehs[veh_id].y);
+    unsigned int region_dst = region_at(x_dst, y_dst);
     if (triad) {
         int base_id_src = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
         int base_id_dst = base_at(x_dst, y_dst);
@@ -4371,7 +4377,7 @@ int __cdecl coast_or_border(int x_point_a, int y_point_a, int x_point_b,
     if (whose_territory(faction_id, x_point_a, y_point_a, NULL, false) != (int)faction_id) {
         return 0; // faction doesn't control point A
     }
-    uint32_t region_b = region_at(x_point_b, y_point_b);
+    unsigned int region_b = region_at(x_point_b, y_point_b);
     for (int i = 1; i < 9; i++) {
         int x_radius = wrap_map_x(x_point_a + RadiusOffsetX[i]);
         int y_radius = y_point_a + RadiusOffsetY[i];
@@ -4711,8 +4717,8 @@ int __cdecl enemy_move(int veh_id) {
                     Vehs[veh_id].waypoint_y[w] = Vehs[veh_id].waypoint_y[w + 1];
                 }
                 // BUG(original): stores at slot waypoint_count, not count - 1.
-                Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = static_cast<int16_t>(tx);
-                Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = static_cast<int16_t>(ty);
+                Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = static_cast<short>(tx);
+                Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = static_cast<short>(ty);
                 Vehs[veh_id].state &= ~0x10000;
                 if (Vehs[veh_id].waypoint_x[0] == tx && Vehs[veh_id].waypoint_y[0] == ty
                     && Vehs[veh_id].waypoint_count == 1) {
@@ -4891,7 +4897,7 @@ check_road_route:
         }
         if (best_id >= 0) {
             Vehs[veh_id].move_to_ai_type = 0x52;
-            Vehs[veh_id].order = (int8_t)j;
+            Vehs[veh_id].order = (signed char)j;
             Vehs[veh_id].waypoint_x[0] = Bases[best_id].x;
             Vehs[veh_id].waypoint_y[0] = Bases[best_id].y;
             goto finish_orders;
@@ -5286,7 +5292,7 @@ go_to_found_base:
                     go_to(veh_id, 0x76, tx, ty);
                     if (!resource_index) {
                         Vehs[veh_id].order = 3;
-                        Vehs[veh_id].order_auto_type = (uint8_t)best_id;
+                        Vehs[veh_id].order_auto_type = (unsigned char)best_id;
                         goto finish_orders;
                     }
                 }
@@ -5844,7 +5850,7 @@ garrison_home_base:
                 // region_at first: bits then keeps edx, and the region byte takes
                 // ecx (0x56F513-0x56F51C; step2 solve: block ecx for bits over b872-b880).
                 target_region = region_at(tx, ty);
-                uint32_t bits = bit_at(tx, ty);
+                unsigned int bits = bit_at(tx, ty);
                 if (PlayersData[faction_id].region_total_bases[target_region]
                     && PlayersData[faction_id].region_base_plan[target_region] != 2
                     && !triad && !(bits & BIT_SENSOR_ARRAY)) {
@@ -6661,7 +6667,7 @@ explore_radius:
                 !(Bases[search.base_id].state & 0x20000000)) {
                 int r; // ebx
                 r = region_at(Bases[search.base_id].x, Bases[search.base_id].y);
-                const uint8_t *plans = PlayersData[faction_id].region_base_plan;
+                const unsigned char *plans = PlayersData[faction_id].region_base_plan;
                 if (r != region &&
                     (plans[r] == plan ||
                      (plan <= 2 && plans[r] <= 2))) {
@@ -7123,7 +7129,7 @@ improve_near_home:
                           || (((bit_at(x, y) & BIT_FOREST) || terraform_order)
                               && (!(bit_at(x, y) & BIT_FUNGUS)
                                   || alt_at(x, y) < ALT_OCEAN_SHELF)))))) {
-            uint32_t bits = bit_at(x, y);
+            unsigned int bits = bit_at(x, y);
             if (bits & BIT_ROAD) {
                 if (has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0], faction_id)
                     && i && !(bits & BIT_MAGTUBE)) {
@@ -7140,7 +7146,7 @@ improve_near_home:
         }
         if (terraform_order && (home_dist <= 2 || stack_check(veh_id, STACK_ORDER, ORDER_CONVOY, -1, -1))
             && (i || !Vehs[veh_id].order)) {
-            Vehs[veh_id].order = (int8_t)terraform_order;
+            Vehs[veh_id].order = (signed char)terraform_order;
             Vehs[veh_id].move_to_ai_type = 0x2B;
             goto finish_orders;
         }
@@ -7815,7 +7821,7 @@ consider_sea_orders:
                 if (owner >= 0 && owner != faction_id) {
                     continue;
                 }
-                const uint8_t *plans = PlayersData[faction_id].region_base_plan;
+                const unsigned char *plans = PlayersData[faction_id].region_base_plan;
                 if ((i & 0x100)
                     && Continents[mask_or_region].open_terrain >= 4
                     && (!PlayersData[faction_id].region_total_bases[mask_or_region]
@@ -8106,7 +8112,7 @@ next_tile: ;
                 if (Bases[search.base_id].faction_id_current != faction_id) continue;
                 target_region = region_at(Bases[search.base_id].x, Bases[search.base_id].y);
                 if (region == target_region) continue;
-                uint8_t r_plan = PlayersData[faction_id].region_base_plan[target_region];
+                unsigned char r_plan = PlayersData[faction_id].region_base_plan[target_region];
                 if (r_plan == 7 || (i & 0x100) || !(i & (1 << r_plan))) continue;
                 if (!home_dist) {
                     if (!port_to_port(home_base, search.base_id)) continue;
@@ -8223,7 +8229,7 @@ search_map_for_region:
         if (Vehs[veh_id].order != ORDER_MOVE_TO
             && !((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)) {
             // 0x576ab9: open sea between a contested pair of land regions ('D').
-            const uint8_t *base_counts = PlayersData[faction_id].region_total_bases;
+            const unsigned char *base_counts = PlayersData[faction_id].region_total_bases;
             best_score = -9999;
             for (ty = 0; ty < MapLatitudeBounds; ty++) {
                 for (tx = ty & 1; tx < MapLongitudeBounds; tx += 2) {
@@ -8922,8 +8928,8 @@ L_578da8:
     tx = xrange(x + VehMoveDeltaX[move_choice.best_dir]);
     ty = y + VehMoveDeltaY[move_choice.best_dir];
     Vehs[veh_id].order = 0x58;
-    Vehs[veh_id].waypoint_x[0] = static_cast<int16_t>(tx);
-    Vehs[veh_id].waypoint_y[0] = static_cast<int16_t>(ty);
+    Vehs[veh_id].waypoint_x[0] = static_cast<short>(tx);
+    Vehs[veh_id].waypoint_y[0] = static_cast<short>(ty);
     goto finish_orders;
 finish_orders:
     if (Vehs[veh_id].order < 0x18)
@@ -9293,7 +9299,7 @@ Purpose: Check whether a faction can see the specified tile.
 //            lands in a callee-saved register and costs the save/restore.
 // TRIED: nothing moves that scheduling decision. Measured, all 16 of 30
 //            and all 32 instructions: a `mask`/`vis`/`tile`/`flags` local, a
-//            `(uint8_t)` cast on either operand, `!!(...)`, an explicit
+//            `(unsigned char)` cast on either operand, `!!(...)`, an explicit
 //            `!= 0`, extra parentheses, and swapping the `&` operands
 //            (`(1 << faction_id) & ...->visibility`).
 // TRIED: splitting the `||` is WORSE, not better - the mirror of
@@ -9350,7 +9356,7 @@ Purpose: Get the unit on the top of the stack.
 // ORIGINAL: 0x00579920 ?veh_top@@YAHH@Z 0x00579920-0x0057995A BYTE_EXACT
 // body game/veh.h
 // LEVER: the climb rereads Vehs[top].prev_veh_id_stack in a while loop (no
-//   int16_t induction local); that spelling also matches the inlined copies in
+//   short induction local); that spelling also matches the inlined copies in
 //   stack_fix and spot_loc.
 // size      58 bytes
 // prototype int (__cdecl ?veh_top@@YAHH@Z)(int vehID)

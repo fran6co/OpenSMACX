@@ -23,7 +23,7 @@
 /*
 Purpose: Determine whether a point is inside an origin-and-dimensions rectangle.
 // ORIGINAL: 0x005FA7A0 ?in_box@@YAHHHHHHH@Z 0x005FA7A0-0x005FA7DB BYTE_EXACT
-// LEVER: four SEPARATE early-return guards (`if (x<left) return 0; ... if (x>=right) return 0; if (y<top) return 0; ...`) instead of the merged `x>=right || y<top`, and plain signed `+` instead of the `int_from_bits`/`uint32_t` bit-cast - the image never combines the two mid checks and never needs the cast. 0/25 -> BYTE_EXACT.
+// LEVER: four SEPARATE early-return guards (`if (x<left) return 0; ... if (x>=right) return 0; if (y<top) return 0; ...`) instead of the merged `x>=right || y<top`, and plain signed `+` instead of the `int_from_bits`/`unsigned int` bit-cast - the image never combines the two mid checks and never needs the cast. 0/25 -> BYTE_EXACT.
 // size      59 bytes
 // prototype
 // callers   1   call targets   0
@@ -94,7 +94,7 @@ BOOL __cdecl in_box(int x, int y, const RECT *rect) {
 void Spot::clear() {
     max_count_ = 0;
     add_count_ = 0;
-    spots_ = nullptr;
+    spots_ = NULL;
 }
 
 /*
@@ -116,7 +116,7 @@ Status: Complete
 void Spot::shutdown() {
     if (spots_) {
         free_if_set(spots_);
-        spots_ = nullptr;
+        spots_ = NULL;
     }
     clear();
 }
@@ -210,7 +210,7 @@ Purpose: Add a new spot from the specified values.
 // LEVER: rect-in-declaration-order the image STORES left, right, top, bottom (0x00, 0x08, 0x04, 0x0C) but the SOURCE writes them left, top, right, bottom - VC6 reorders, and writing the image's store order back into the source costs the whole body: 7 of 38 with left/right/top/bottom, BYTE_EXACT 38/38 with left/top/right/bottom. Do not read a store order off the listing and copy it here.
 // LEVER: rect-pointer `RECT *const rect = &spots_[index].rect;` for the four RECT writes, then `spots_[index]` again for position and type. The image reads `[ecx]` three times (0x005FA981, 0x005FA9A9, 0x005FA9AF): the RECT run shares one base, the two trailing fields each re-read the member. A single `SpotInternal *` for all six collapses to 28 instructions.
 // LEVER: index-local `const int index = add_count_; add_count_ = index + 1;` BEFORE the writes - the image stores the new count at 0x005FA983, ahead of every field. `return add_count_++;` at the tail scores 6 of 38.
-// LEVER: signed-count `jl` at 0x005FA968, not `jae`: the guard compares the two counts as `int` even though both members are `uint32_t`.
+// LEVER: signed-count `jl` at 0x005FA968, not `jae`: the guard compares the two counts as `int` even though both members are `unsigned int`.
 // size      96 bytes
 // prototype int (__thiscall ?add@Spot@@QAEHHHHHHH@Z)(Spot* this, int position, int type, int left, int top, int length, int width)
 // callers   37   call targets   0
@@ -281,7 +281,7 @@ Status: Complete
 */
 void Spot::kill_specific(int position, int type) {
     // Keep the original modulo-2^32 reverse start when count is INT_MIN.
-    for (int i = static_cast<int>(static_cast<uint32_t>(add_count_) - 1u); i >= 0; i--) {
+    for (int i = static_cast<int>(static_cast<unsigned int>(add_count_) - 1u); i >= 0; i--) {
         if (spots_[i].position == position && spots_[i].type == type) {
             if (i >= 0 && i < add_count_) {
                 for (int j = i; j < add_count_ - 1; j++) {
@@ -410,7 +410,7 @@ Status: Complete
 int Spot::get_rect(int position, int type, RECT *spot_rect) {
     // This source expression historically subtracts in the 32-bit unsigned
     // domain before converting back to int; retain INT_MIN wrap behavior.
-    int offset = static_cast<int>(static_cast<uint32_t>(add_count_) - 1u);
+    int offset = static_cast<int>(static_cast<unsigned int>(add_count_) - 1u);
     if (offset < 0) {
         return -1;
     }

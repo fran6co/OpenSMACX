@@ -62,7 +62,7 @@ class Datalink : public GraphicWin, public SubInterface {
  public:
   void hide();
   void show(int visible);
-  void on_selected(int index) override;
+  void on_selected(int index);
   // 0x0042BF10: restore the entry panel and dispatch its selected topic.
   void draw_entry();
   Datalink();
@@ -72,7 +72,7 @@ class Datalink : public GraphicWin, public SubInterface {
   void decode_link(char *text, int *category, int *entry);
   // The catalogue's DatalinkID spelling is reconstructed, not original-type
   // proof. The pinned caller passes a scalar category output to exec(unsigned).
-  void parse_id(int id, uint32_t *out_category, int *out_remainder);
+  void parse_id(int id, unsigned int *out_category, int *out_remainder);
   // These three are catalogued ?UNK3@Datalink@@QAEXIH@Z,
   // ?UNK4@Datalink@@QAEXHH@Z and ?UNK5@Datalink@@QAEXXZ. The names
   // below are ours, from the measured behaviour; the catalogue names
@@ -85,8 +85,8 @@ class Datalink : public GraphicWin, public SubInterface {
   void stub8();
   void stub9();
   void close();
-  void on_left_click(int a1, int a2) override;
-  void on_group_clicked(int a1, int a2) override;
+  void on_left_click(int a1, int a2);
+  void on_group_clicked(int a1, int a2);
   void on_mouse_move(int x, int y);
   void on_iface_left_click(int xCoord, int yCoord);
   void on_iface_right_click(int x, int y);
@@ -103,7 +103,7 @@ class Datalink : public GraphicWin, public SubInterface {
   // 0x00429300 ?init@Datalink@@QAEXXZ - the whole-window bring-up.
   void init();
   // 0x0042A150 ?on_dialog_item_back_draw@Datalink@@QAEHPAUGraphicWin@@HHPAURECT@@@Z
-  int on_dialog_item_back_draw(GraphicWin *win, int fade, int mode, RECT *rect) override;
+  int on_dialog_item_back_draw(GraphicWin *win, int fade, int mode, RECT *rect);
   // 0x0042A2C0 ?set_cat@Datalink@@QAEXIH@Z - rebuilds the entry list for one
   // category, then dispatches to the category's own set_cat_* filler.
   void set_cat(unsigned int category, int index);
@@ -143,7 +143,7 @@ class Datalink : public GraphicWin, public SubInterface {
   // 0x00431DC0 ?on_link_clicked@Datalink@@QAEHHPAD@Z
   int on_link_clicked(int, char *link);
   void on_redraw();
-  void on_button_passover(int, int) override;
+  void on_button_passover(int, int);
   // VOID, not int: the catalogue spells ?on_button_clicked@Datalink@@QAEXH@Z
   // (0x00431EC0), and Win's slot-44 virtual - renamed on_button_clicked by
   // the win-cluster the same day - is QAEXH too. The int spelling collided
@@ -161,14 +161,14 @@ class Datalink : public GraphicWin, public SubInterface {
   Font *entry_text_font() { return &auxiliary_font11_; }
   Font *entry_link_font() { return &auxiliary_font10_; }
   // 0x0042A100 ?on_dialog_back_draw@Datalink@@QAEHPAUGraphicWin@@@Z
-  int on_dialog_back_draw(GraphicWin *win) override;
-  void on_iface_scrolled(int, int) override;
-  void on_iface_scrolling(int, int) override;
-  void on_iface_left_up(int, int) override;
-  int on_iface_button_pressed(int) override;
-  int on_iface_dialog_back_draw(GraphicWin *) override;
+  int on_dialog_back_draw(GraphicWin *win);
+  void on_iface_scrolled(int, int);
+  void on_iface_scrolling(int, int);
+  void on_iface_left_up(int, int);
+  int on_iface_button_pressed(int);
+  int on_iface_dialog_back_draw(GraphicWin *);
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
-                                    RECT *) override;
+                                    RECT *);
 
   // EVERY TOPIC CHANGE ENDS WITH THE SAME CALL, and the image inlines it at
   // all five sites: the GraphicWin-part virtual at vtable offset 0xF8 of the
@@ -188,13 +188,13 @@ class Datalink : public GraphicWin, public SubInterface {
   // SubInterface occupies [0xA14, 0xA1C), replacing the former raw dwords.
   // Provisional name: exec 0x00429180 saves ReportWin's research focus here
   // and restores it on exit
-  uint32_t saved_research_focus_;  // 0xA1C
+  unsigned int saved_research_focus_;  // 0xA1C
   // Provisional name: exec 0x00429180 saves ReportIfGlobal.report_category_ here and
   // restores it on exit
-  uint32_t saved_report_category_;  // 0xA20
+  unsigned int saved_report_category_;  // 0xA20
   // Provisional name: exec 0x00429180 saves ReportIfGlobal.report_faction_id_
   // here and restores it on exit
-  uint32_t saved_report_faction_;  // 0xA24
+  unsigned int saved_report_faction_;  // 0xA24
   // Constructor428FFA and destructor43256B use this real animation owner.
   // RECOVERY_MEMBER: v2 Datalink animation_ Flic 0xA28 0x00428FC0
   Flic animation_;  // 0xA28, ends at 0x150C
@@ -204,22 +204,22 @@ class Datalink : public GraphicWin, public SubInterface {
   Caviar caviar_;  // 0x150C, ends at 0x29DC
   // Provisional name: set_cat 0x0042A2C0 stores the shown category; 0xE =
   // reports, 12 = special item drawing; ctor seeds 2
-  uint32_t category_;  // 0x29DC
+  unsigned int category_;  // 0x29DC
   // 0x29E0 .. 0x2A34: the twenty-one slot "where have I been" ring that UNK4
   // pushes and UNK5 pops. Slot 0 doubles as the id of the facility currently
   // on show - close() clears it and UNK3 writes it - which is why UNK4's own
   // duplicate test reads `0x29e0 + count*4`, the slot AFTER the last one it
   // pushed, while its store writes `0x29e4 + count*4`.
-  int32_t history_[21];  // 0x29E0, slot 0 is the facility id
+  int history_[21];  // 0x29E0, slot 0 is the facility id
   // Provisional name: push_history 0x0042BD80 / pop 0x0042BE30 count the
   // filled history_ slots
-  int32_t history_count_;   // 0x2A34, how many slots are filled
+  int history_count_;   // 0x2A34, how many slots are filled
   // Category callback writes secondary-base +0x2024, full Datalink+0x2A38;
   // history insertion reads the same flag while list selection is in progress.
   // RECOVERY_MEMBER: v1 Datalink suppress_history_ 0x2A38 0x00432210
   // Provisional name: set_cat 0x0042A2C0 and on_iface_group_clicked 0x00432210
   // set it around list updates; push_history and on_selected skip while set
-  int32_t suppress_history_;   // 0x2A38
+  int suppress_history_;   // 0x2A38
 
   // Storage the image proves is here: its own methods reach 0xF62C.
   // Extent only - this class carries no size assertion, and the bound is a floor.
@@ -257,7 +257,7 @@ class Datalink : public GraphicWin, public SubInterface {
   // RECOVERY_MEMBER: v2 Datalink auxiliary_font11_ Font 0x1030C 0x00428FC0
   Font auxiliary_font11_;  // 0x1030C
   RECT panel_rect_;  // 0x10334
-  uint8_t field_10344_[0x10];  // 0x10344
+  unsigned char field_10344_[0x10];  // 0x10344
   RECT illustration_rect_;  // 0x10354
   RECT title_rect_;  // 0x10364
   RECT interface_update_rect_;  // 0x10374
@@ -298,12 +298,6 @@ class Datalink : public GraphicWin, public SubInterface {
   // words below used to stand in for.
   StringBox stringBox_;  // 0x187F4, sizeof(StringBox), ends 0x1B394
 };
-
-static_assert(sizeof(RECT) == 0x10,
-              "Datalink lower description rectangle footprint");
-static_assert(sizeof(Datalink) == 0x1B394,
-              "Datalink layout must match the original executable");
-
 
 // Datalink::exec owns its modal operation in datalink.cpp.
 

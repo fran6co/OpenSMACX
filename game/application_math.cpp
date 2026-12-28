@@ -59,8 +59,8 @@ int __cdecl set_scale_adjustment(int value) {
 // symbol    ?apply_scale_adjustment@@YAHH@Z
 int __cdecl apply_scale_adjustment(int value) {
     // Original add/imul wrap at32bits before signed division truncates to zero.
-    const uint32_t bits = (static_cast<uint32_t>(StoredScaleAdjustment) + 16u)
-        * static_cast<uint32_t>(value);
+    const unsigned int bits = (static_cast<unsigned int>(StoredScaleAdjustment) + 16u)
+        * static_cast<unsigned int>(value);
     return static_cast<int>(bits) / 16;
 }
 

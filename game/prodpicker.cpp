@@ -226,7 +226,7 @@ void ProdPicker::draw_item(int item, int update) {
     prod_b_.seek_pos(item);
 
     int id = prod_a_.current_id();
-    const uint32_t flags = prod_a_.current_flags();
+    const unsigned int flags = prod_a_.current_flags();
     if (!(flags & 0x20)) id = -id;
     clear();
     color = mandate_color(flags & 0xF);
@@ -723,7 +723,7 @@ void ProdPicker::on_right_click(int x, int y) {
     // The seek result is ignored: a failed bound leaves the cursor where it
     // was and the flag test still reads it.
     prod_a_.seek_pos(selected_item_);
-    const uint32_t flags = prod_a_.current_flags();
+    const unsigned int flags = prod_a_.current_flags();
     const int productionId = (flags & 0x20) != 0
         ? prod_a_.current_id() : -1;
 
@@ -746,15 +746,15 @@ void ProdPicker::on_right_click(int x, int y) {
     const int selectedItem = menu.get_selected();
     // Native's signed upper-bound check admits cancellation (-1), whose
     // items_[-1].id is GraphicWin's word at +0xA0C (original behaviour).
-    const uint32_t action = selectedItem < 0x40
-        ? static_cast<uint32_t>(menu.item_id(selectedItem)) : 0xffffffffU;
+    const unsigned int action = selectedItem < 0x40
+        ? static_cast<unsigned int>(menu.item_id(selectedItem)) : 0xffffffffU;
 
     // Original SUB EAX,1 wraps for every 32-bit callback/item word.
     switch (action - 1U) {
     case 0:
     {
         VehPrototypes[productionId].obsolete_factions |=
-            static_cast<uint8_t>(1U << BaseCurrent->faction_id_current);
+            static_cast<unsigned char>(1U << BaseCurrent->faction_id_current);
         synch_proto(productionId);
         calculate();
         redraw();
@@ -767,7 +767,7 @@ void ProdPicker::on_right_click(int x, int y) {
     {
         for (int proto = 0; proto < MaxVehProtoNum; ++proto) {
             if (VehPrototypes[proto].flags & PROTO_ACTIVE)
-                VehPrototypes[proto].obsolete_factions &= static_cast<uint8_t>(
+                VehPrototypes[proto].obsolete_factions &= static_cast<unsigned char>(
                     ~(1U << BaseCurrent->faction_id_current));
         }
         calculate();
@@ -789,7 +789,7 @@ void ProdPicker::on_right_click(int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004941c0.cpp", "source:src/prodpicker.h", "source:src/prodpicker.cpp"], "reason": "Apply the click-to-grid selection through the picker’s measured geometry and redraw both changed cells through draw_item and GraphicWin."}
 // symbol    ?on_left_click@ProdPicker@@UAEXHH@Z
 void ProdPicker::on_left_click(int x, int y) {
-    const uint32_t oldSelection = selected_item_;
+    const unsigned int oldSelection = selected_item_;
     selected_item_ = first_visible_ + (y / row_height_ * column_count_ + x / cell_width_);
     if (oldSelection != selected_item_) {
         blink_color_ = 0;
@@ -945,7 +945,7 @@ void ProdPicker::on_redraw_nc(RECT *, int) {
 void ProdPicker::on_button_clicked(int button_id) {
     switch (button_id) {
     case 0:
-        if (selected_item_ == static_cast<uint32_t>(-1)) return;
+        if (selected_item_ == static_cast<unsigned int>(-1)) return;
         selected_action_ = 1;
         break;
     case 1:
@@ -955,7 +955,7 @@ void ProdPicker::on_button_clicked(int button_id) {
         selected_action_ = 3;
         break;
     case 2:
-        if (selected_item_ == static_cast<uint32_t>(-1)) return;
+        if (selected_item_ == static_cast<unsigned int>(-1)) return;
         // The same action as case 7, written out here and again in the
         // switch's last case, not a fall-through. VC6 merges the two
         // identical endings into the last case, lays that case and the code
@@ -967,7 +967,7 @@ void ProdPicker::on_button_clicked(int button_id) {
         selected_action_ = 4;
         break;
     case 5:
-        if (selected_item_ == static_cast<uint32_t>(-1)) return;
+        if (selected_item_ == static_cast<unsigned int>(-1)) return;
         selected_action_ = 5;
         break;
     case 6:
@@ -978,7 +978,7 @@ void ProdPicker::on_button_clicked(int button_id) {
         break;
     case -2:
         selected_action_ = 0;
-        selected_item_ = static_cast<uint32_t>(-1);
+        selected_item_ = static_cast<unsigned int>(-1);
         break;
     case 7:
         selected_action_ = 7;
@@ -1038,7 +1038,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             BoxSpriteParams localTemplate = BoxKinds[0];
             localTemplate.mask_ = &localBuffer2;
             blink_color_ = 0;
-            picker_faction_ = static_cast<uint32_t>(factionId);
+            picker_faction_ = static_cast<unsigned int>(factionId);
             picker_base_ = base;
             caviar_.init();
             view_angle_y_ = 0.0f;
@@ -1232,7 +1232,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
     }
     prod_a_.seek_pos(selected_item_);
 
-    const uint32_t flags = prod_a_.current_flags();
+    const unsigned int flags = prod_a_.current_flags();
     int result;
     if (flags & 0x20) {
         result = prod_a_.current_id();

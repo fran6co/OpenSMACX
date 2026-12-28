@@ -83,7 +83,7 @@ class DipEdit : public GraphicWin {
   // into faction_index_ (`mov dword ptr [esi+0xa1c], ecx` at 0x004DB0BA) and
   // then seeds selected_target_ from it.
   void init(int faction_index);
-  void on_selected(int index) override;
+  void on_selected(int index);
   // The four checkbox-to-world writers, 0x004DA760/0x004DA7E0/0x004DA870/
   // 0x004DA900. Each asks the embedded CheckBox whether the item for one
   // diplomatic bit is checked (CheckBox::get_state_id) and settles that bit
@@ -143,13 +143,13 @@ class DipEdit : public GraphicWin {
   int height_;  // 0xA18
   // The faction whose status table row we're viewing. do_check indexes
   // PlayersData[faction_index_].diplo_treaties[selected_target_].
-  uint32_t faction_index_;  // 0xA1C
+  unsigned int faction_index_;  // 0xA1C
   // 0xA20, the IDB's `field_A20`. `?on_selected@DipEdit@@QAEXH@Z` at
   // 0x004DA740 stores its incoming argument straight here:
   // `mov dword ptr [esi + 0xa20], eax`. The IDB's next member is `font` at
   // 0xA24, so this is a standalone dword rather than the head of a run.
   // The selected target faction, stored by on_selected(index).
-  int32_t selected_target_;
+  int selected_target_;
   // The IDB's `font` at 0xA24: 0x28 == sizeof(Font).
   Font font_;  // 0xA24
   // THE EMBEDDED LISTBOX at the IDB's field_A4C: `?init@DipEdit@@QAEXH@Z`
@@ -175,10 +175,6 @@ class DipEdit : public GraphicWin {
   FlatButton flat_button4_;  // 0x42AC
   FlatButton flat_button5_;  // 0x4DF8
 };
-
-static_assert(sizeof(DipEdit) == 0x5944,
-              "DipEdit layout must match the legacy ABI");
-
 
 // The three siblings on_selected and DipEdit::init call share one signature:
 // ?read_check@DipEdit@@QAEXXZ (0x004DA990) and ?do_check@DipEdit@@QAEXXZ

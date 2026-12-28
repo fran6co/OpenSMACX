@@ -16,10 +16,9 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #pragma once
-#include <stdint.h>
 
 /*
- * AN OBJECT, NOT A `uint32_t *` TO A FIXED ADDRESS. The pointer form costs a
+ * AN OBJECT, NOT A `unsigned int *` TO A FIXED ADDRESS. The pointer form costs a
  * load the image does not perform: `MsgStatus |= 0x3F` is
  * `mov ecx, [0x9b7b9c]` in the image and `mov eax, [MsgStatus]` followed by
  * `mov ecx, [eax]` through a pointer, which is what held `flush_timer` at
@@ -27,4 +26,4 @@
  * address is in terranx.exe's data, unmapped in a standalone build, so every
  * use through it is a wild pointer.
  */
-extern uint32_t MsgStatus;  // 0x009B7B9C
+extern unsigned int MsgStatus;  // 0x009B7B9C

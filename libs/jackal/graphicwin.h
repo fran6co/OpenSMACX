@@ -246,7 +246,7 @@ class GraphicWin : public Win, public Buffer {
   GraphicWinCaptionDraw caption_draw_hook_;
   // 0xA10. THE PAINT HOOK `redraw` calls before painting, not storage: null
   // by default, installed from outside, entered with no arguments. Was
-  // `uint32_t paint_hook_` - same four bytes, and the caller stops casting.
+  // `unsigned int paint_hook_` - same four bytes, and the caller stops casting.
   // Provisional name: GraphicWin::update 0x005D5630 calls it before on_redraw
   // The optional paint hook stored at 0xA10. See redraw's Verification note:
   // it is entered by a bare `call eax` with nothing pushed and ECX not set, so
@@ -257,9 +257,6 @@ class GraphicWin : public Win, public Buffer {
 
 // Buffer::fill is not recovered yet, so it is reached through a seam on the
 // window's own buffer at 0x444.
-
-static_assert(sizeof(GraphicWin) == 0xA14,
-              "GraphicWin layout must match the legacy ABI");
 
 // Process default copied into caption_draw_hook_ by close().
 

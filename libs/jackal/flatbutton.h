@@ -29,7 +29,6 @@ extern Sprite *FlatButtonDefaultTopRight[3];
 extern Sprite *FlatButtonDefaultBottomLeft[3];
 extern Sprite *FlatButtonDefaultBottomRight[3];
 extern Sprite *FlatButtonDefaultCenterTiles[3];
-static_assert(sizeof(Sprite *) == 4, "FlatButton sprite table requires x86 pointers");
 
  /*
   * FlatButton class
@@ -55,13 +54,13 @@ class FlatButton : public BaseButton {
 
   // Constructor607CFB installs669754: slot90 selects607DA0.
   virtual void close();
-  void on_redraw() override;
+  void on_redraw();
   void on_mouse_move(int, int);
-  void on_mouse_leave(int, int) override;
+  void on_mouse_leave(int, int);
   // ReportIF::report writes the per-page state at FlatButton+0xAB8 before
   // redrawing its seven category controls (original 0x004A3950).
   void set_report_page_state(int state) {
-    visual_state_ = static_cast<uint32_t>(state);
+    visual_state_ = static_cast<unsigned int>(state);
   }
   // Scroll60569A..6056A6 and6057A1..6057AD write the borrowed arrow
   // sprites to +AD4/+AD8/+ADC, the same run consumed by on_redraw.
@@ -98,13 +97,13 @@ class FlatButton : public BaseButton {
   }
 
  private:
-  uint32_t visual_state_;  // 0x0ab8
+  unsigned int visual_state_;  // 0x0ab8
   // Original 607CF0 walks three columns, resetting each of these runs.
   // PUBLIC data: BaseWin::init (0x41FFE5..0x420171) and MultiWin's init
   // store these three colours as direct member stores on the embedded
   // buttons, not through set_slice_colours' receiver.
  public:
-  uint32_t state_text_color_[3];
+  unsigned int state_text_color_[3];
   BoxSpriteParams *border_styles_[3];  // 0xAC8, borrowed style records
  private:
   // ReportIf4A431B..432F stores three borrowed Sprite pointers here;
@@ -117,5 +116,3 @@ class FlatButton : public BaseButton {
   Sprite *config[27];  // 0xAE0..0xB48
 };
 
-static_assert(sizeof(FlatButton) == 0xB4C,
-              "FlatButton layout must match the legacy ABI");

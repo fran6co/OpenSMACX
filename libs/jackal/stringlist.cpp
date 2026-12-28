@@ -106,11 +106,11 @@ int StringList::load(LPSTR file_name, LPSTR section_id, int clear_existing,
     int saw_non_hash = 0;
     Text text(0x200);
 
-    if (clear_existing != 0 && head_ != nullptr) {
+    if (clear_existing != 0 && head_ != NULL) {
         remove_all();
     }
 
-    if (section_id == nullptr) {
+    if (section_id == NULL) {
         return 3;
     }
     if (text.open(file_name, section_id) != 0) {
@@ -124,7 +124,7 @@ int StringList::load(LPSTR file_name, LPSTR section_id, int clear_existing,
         char *line;
         for (;;) {
             line = text.get();
-            if (line == nullptr) {
+            if (line == NULL) {
                 text.close();
                 return 1;
             }

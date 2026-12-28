@@ -27,7 +27,7 @@ class SelectPartWin : public GraphicWin {
   virtual void on_redraw();
   virtual void on_mouse_move(int x, int y);
   virtual void on_left_up(int x, int y);
-  int on_key_click(int unused, int key) override;
+  int on_key_click(int unused, int key);
   virtual void on_scrolled(int unused, int row);
   virtual void on_scrolling(int unused, int row);
 
@@ -70,5 +70,3 @@ class SelectPartWin : public GraphicWin {
   int selected_part_drawn_;               // draw/hover result
 };
 
-static_assert(sizeof(SelectPartWin) == 0x464C,
-              "SelectPartWin must retain the original object extent");

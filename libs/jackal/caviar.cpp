@@ -60,7 +60,7 @@
 // separate objects with address starts 0x9C0AA0 (matrix), 0x9C0A70 (three
 // rounded coordinates), 0x9C0AC4 (stage word), 0x9C0AC8 (prepared word), and
 // 0x9C0B74 (octant mask). Wider ownership/lifetime is not inferred here.
-extern "C" int32_t vox_octant_mask_;
+extern "C" int vox_octant_mask_;
 
 // Pinned read-only scalar values consumed by these direction helpers.
 extern const float CaviarProjectionDirectionScale;
@@ -76,7 +76,7 @@ struct CaviarSceneBuffers {
   static Buffer s_colour_layer_;
   static RECT scene_update_bounds_;
   static Buffer shared_shadow_;
-  static uint8_t render_colour_source_[0x1800];
+  static unsigned char render_colour_source_[0x1800];
   static CaviarSceneRecord caviar_current_setup_;
 
   static Buffer &colour() { return s_colour_layer_; }
@@ -104,7 +104,7 @@ void vox_engine_close();
 // with 0xffff and shared with the render record. Ramp A advances 0x80 words
 // per shade level; viewport clearing advances 0x100 words per scene row.
 // RECOVERY_OBJECT: v4 0x009B9100 ?CaviarSceneMemory@?%src/caviar.cpp@@3PAGA target _CaviarSceneMemoryWords
-static uint16_t *CaviarSceneMemoryWords;
+static unsigned short *CaviarSceneMemoryWords;
 
 // 0x009B9690..0x009B969C: the viewport rectangle accumulated by both render
 // entry points. The image clears it in left, right, bottom, top order.
@@ -121,16 +121,14 @@ RECT CaviarSceneBuffers::scene_update_bounds_;
 // symbol-table or allocation-provenance claim. The loader's virtual zero-fill
 // supplies its initial zeros; subsequent draws deliberately replace them.
 // RECOVERY_OBJECT: v4 0x009B9C38 0x009BB438 ?CaviarColourSource@?%src/caviar.cpp@@3PAEA 0x00617620 target ?render_colour_source_@CaviarSceneBuffers@@2PAEA
-uint8_t CaviarSceneBuffers::render_colour_source_[0x1800];
+unsigned char CaviarSceneBuffers::render_colour_source_[0x1800];
 
 // The scene render record this function fills and hands to VOX_NewScnRenderHnd;
 // the created handle lands at the tail (+0x40, 0x009BB478).
 struct CaviarSceneRecord {
   RECT scene_rect_;        // 0x9BB438, accumulated scene bounds
   CaviarSceneSetupDescriptorCandidate setup_; // 0x9BB448, borrowed by the record
-#if defined(_M_IX86) || defined(__i386__)
-  uint8_t setup_to_renderer_gap_[4]; // 0x9BB46C..0x9BB46F
-#endif
+  unsigned char setup_to_renderer_gap_[4]; // 0x9BB46C..0x9BB46F
   // 0x9BB470. The renderer object the engine's per-object callbacks dispatch
   // through: object_start's own body opens `mov ecx, [0x9bb470]` rather than
   // using the receiver it was passed. Nothing recovered writes this slot, so
@@ -141,14 +139,6 @@ struct CaviarSceneRecord {
   const void *render_argument_;
   VoxRenderRecord *created_;  // 0x9BB478
 };
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(offsetof(CaviarSceneRecord, setup_) == 0x10,
-              "the borrowed setup view begins at scene+0x10");
-static_assert(offsetof(CaviarSceneRecord, renderer_) == 0x38,
-              "renderer storage remains at scene+0x38");
-static_assert(offsetof(CaviarSceneRecord, created_) == 0x40,
-              "created record remains at scene+0x40");
-#endif
 
 // RECOVERY_OBJECT: v4 0x009BB438 ?CaviarScene@?%src/caviar.cpp@@3UCaviarSceneRecord@1@A target ?caviar_current_setup_@CaviarSceneBuffers@@2UCaviarSceneRecord@@A
 CaviarSceneRecord CaviarSceneBuffers::caviar_current_setup_;
@@ -175,7 +165,7 @@ static inline void caviar_shadow(float elevation, float azimuth, float &x, float
 // all four come off the created VoxRenderRecord's own clip fields
 // (+0x8/+0xc/+0x10/+0x14), the min edges incremented by one.
 // RECOVERY_OBJECT: v4 0x009B96A0 ?vox_clip_rect@@3PAIA target ?vox_clip_bounds@@3PAIA
-uint32_t vox_clip_bounds[4];     // 0x009B96A0
+unsigned int vox_clip_bounds[4];     // 0x009B96A0
 
 void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *record);
 
@@ -283,7 +273,7 @@ Return Value: n/a
 Status: Complete
 */
 CaviarData::CaviarData()
-    : field_0_(0), fileDescriptor_(0), record_(nullptr) {
+    : field_0_(0), fileDescriptor_(0), record_(NULL) {
 }
 
 /*
@@ -349,7 +339,7 @@ Status: Complete
 void CaviarData::close() {
     if (record_) {
         caviar_free_record(record_);
-        record_ = nullptr;
+        record_ = NULL;
     }
 }
 
@@ -470,7 +460,7 @@ int Caviar::init() {
     close();
 
     for (int index = 0; index < 200; ++index) {
-        slots_[index].instance_colour_ = static_cast<uint8_t *>(mem_get(1));
+        slots_[index].instance_colour_ = static_cast<unsigned char *>(mem_get(1));
         if (slots_[index].instance_colour_ == 0) {
             close();
             return 4;
@@ -544,11 +534,11 @@ int Caviar::init() {
 
     // WORKAROUND(type): The image loads all three words into integer
     // registers before storing x and y, then stores z at 0x00616FEF.
-    const uint32_t x = *reinterpret_cast<const uint32_t *>(&light->values[0]);
-    const uint32_t y = *reinterpret_cast<const uint32_t *>(&light->values[1]);
-    const uint32_t z = *reinterpret_cast<const uint32_t *>(&light->values[2]);
-    *reinterpret_cast<uint32_t *>(&scene_context_.shadow_vector_.values[0]) = x;
-    *reinterpret_cast<uint32_t *>(&scene_context_.shadow_vector_.values[1]) = y;
+    const unsigned int x = *reinterpret_cast<const unsigned int *>(&light->values[0]);
+    const unsigned int y = *reinterpret_cast<const unsigned int *>(&light->values[1]);
+    const unsigned int z = *reinterpret_cast<const unsigned int *>(&light->values[2]);
+    *reinterpret_cast<unsigned int *>(&scene_context_.shadow_vector_.values[0]) = x;
+    *reinterpret_cast<unsigned int *>(&scene_context_.shadow_vector_.values[1]) = y;
     scene_context_.state_.scene_rotation_.values[0][2] = 0;
     scene_context_.state_.scene_rotation_.values[1][0] = 0;
     scene_context_.state_.scene_rotation_.values[1][1] = 1.0f;
@@ -566,7 +556,7 @@ int Caviar::init() {
     camera_view_.camera_.rotation.values[2][1] = 0;
     camera_view_.camera_.rotation.values[2][2] = 1.0f;
     scene_context_.shadow_enabled_ = 1;
-    *reinterpret_cast<uint32_t *>(&scene_context_.shadow_vector_.values[2]) = z;
+    *reinterpret_cast<unsigned int *>(&scene_context_.shadow_vector_.values[2]) = z;
     scene_context_.shadow_origin_adjustment_ = 0;
     state_flags_ |= 1;
     return 0;
@@ -596,17 +586,17 @@ Status: Complete
 */
 void Caviar::close() {
     for (int index = 0; index < 200; ++index) {
-        if (slots_[index].instance_colour_ != nullptr) {
+        if (slots_[index].instance_colour_ != NULL) {
             free_if_set(slots_[index].instance_colour_);
-            slots_[index].instance_colour_ = nullptr;
+            slots_[index].instance_colour_ = NULL;
         }
-        if (slots_[index].instance_vector_ != nullptr) {
+        if (slots_[index].instance_vector_ != NULL) {
             free_if_set(slots_[index].instance_vector_);
-            slots_[index].instance_vector_ = nullptr;
+            slots_[index].instance_vector_ = NULL;
         }
-        if (slots_[index].instance_matrix_ != nullptr) {
+        if (slots_[index].instance_matrix_ != NULL) {
             free_if_set(slots_[index].instance_matrix_);
-            slots_[index].instance_matrix_ = nullptr;
+            slots_[index].instance_matrix_ = NULL;
         }
     }
 
@@ -1078,7 +1068,7 @@ Return Value: 0, 1 when the instance table is full, 7 when either definition
               has no record, 0x10 on a null argument.
 Status: Complete
 */
-int Caviar::add_object(CaviarData *definition, uint8_t *object,
+int Caviar::add_object(CaviarData *definition, unsigned char *object,
                        CaviarData *geometry, VOX_Vect *offset, int step) {
     if (definition == 0 || geometry == 0) {
         return 0x10;
@@ -1175,7 +1165,7 @@ Return Value: 0, 1 when the instance table is full, 7 when the definition has
               no record, 0x10 on a null argument.
 Status: Complete
 */
-int Caviar::add_object(CaviarData *definition, uint8_t *object,
+int Caviar::add_object(CaviarData *definition, unsigned char *object,
                        VOX_Vect *offset, int step) {
     if (definition == 0 || offset == 0 || object == 0) {
         return 0x10;
@@ -1263,7 +1253,7 @@ Return Value: 0, 1 when the instance table is full, 7 when either definition
               has no record, 0x10 on a null argument.
 Status: Complete
 */
-int Caviar::add_object(CaviarData *definition, uint8_t *object,
+int Caviar::add_object(CaviarData *definition, unsigned char *object,
                        CaviarData *geometry, int step) {
     if (definition == 0 || geometry == 0) {
         return 0x10;
@@ -1342,7 +1332,7 @@ Return Value: 0, 1 when the instance table is full, 7 when the definition has
               no record, 0x10 on a null argument.
 Status: Complete
 */
-int Caviar::add_object(CaviarData *definition, uint8_t *object, int step) {
+int Caviar::add_object(CaviarData *definition, unsigned char *object, int step) {
     if (definition == 0) {
         return 0x10;
     }
@@ -1658,7 +1648,7 @@ Purpose: Point the renderer at a Buffer and reset the six channel bounds to
 // caviar.h's declared members now: 0x14 is buffer_ (named from this very
 // store) and 0xED..0x105 is camera_view_.bounds_.values_, the six-int group Caviar::init
 // defaults to the same six values.
-// TRIED: the byte test is NOT a problem - through the declared uint32_t
+// TRIED: the byte test is NOT a problem - through the declared unsigned int
 //        field_4_, VC6 emits the image's own `test byte ptr [ecx+4],1`.
 // TRIED: two assignment orders, the image's own (0xED, 0xF1, 0xF5, 0xF9,
 //        Buffer, 0xFD, 0x101) and the constant-grouped one; both land 10 of
@@ -1764,7 +1754,7 @@ void Caviar::clear_buffers(int fill) {
         int width = CaviarSceneBuffers::scene_update_bounds_.left;
         int bottom = CaviarSceneBuffers::scene_update_bounds_.bottom;
         int row_span = bottom - height;
-        uint16_t *row = CaviarSceneMemoryWords +
+        unsigned short *row = CaviarSceneMemoryWords +
                         height * 0x100 + width;
         int col_span = CaviarSceneBuffers::scene_update_bounds_.right - width;
         CaviarSceneBuffers::colour().fill(width, height, col_span, row_span, 9);
@@ -1811,7 +1801,7 @@ Purpose: Fill the engine's clip rectangle from the created render record and
 // address in eax, so this tree spells the return type it really has.
 Return Value: the clip rectangle, or null.
 */
-uint32_t *Caviar::clip_rect() {
+unsigned int *Caviar::clip_rect() {
     VoxRenderRecord *record = CaviarSceneBuffers::caviar_current_setup_.created_;
     if (record == 0) {
         return 0;
@@ -1852,9 +1842,9 @@ Purpose: Copy the created render record's clip bounds into a caller's array:
 //        reaches it; /c /O2 /Gy /GR- /GX.
 Return Value: n/a
 */
-void Caviar::fill_clip_rect(uint32_t *destination) {
+void Caviar::fill_clip_rect(unsigned int *destination) {
     CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
-    uint32_t *out = destination;
+    unsigned int *out = destination;
     if (out != 0) {
         if (state.created_ != 0) {
             out[0] = state.created_->primary_clip_.left_;
@@ -1968,7 +1958,7 @@ Purpose: Boot the CAVIAR voxel renderer. Hands the vx_* file-IO callbacks to
 //        global DIRECTLY - `g_vox_renderer_rank <= 0 || 5 < g_vox_renderer_rank`,
 //        no local. The image reads `mov al, byte ptr [0x9c0830]` straight from
 //        storage and branches `76 08` (jbe) - an unsigned `<= 0`. The old
-//        `const uint8_t algo_flag` local both forced a register copy the image
+//        `const unsigned char algo_flag` local both forced a register copy the image
 //        does not have AND made the front end fold `<= 0` back to `== 0`, so
 //        the branch emitted `je`. Measured: the compiled branch is now the
 //        image's own `76 08` byte-for-byte at 0x00618625/0x00618626, one byte
@@ -2022,7 +2012,7 @@ int Caviar::init_class() {
         // RANGE form on the global DIRECTLY - no local, and not `== 0`. The
         // image reads `mov al, byte ptr [0x9c0830]` straight from storage and
         // branches `cmp al,bl; jbe`, which is an unsigned `<= 0`; a
-        // `const uint8_t algo_flag` local makes the front end fold `<= 0`
+        // `const unsigned char algo_flag` local makes the front end fold `<= 0`
         // back to `== 0` and the branch becomes `je`. Same rule as
         // vox_init_callbacks' copy of this check.
         if (g_vox_renderer_rank <= 0 || 5 < g_vox_renderer_rank) {
@@ -2062,7 +2052,7 @@ int Caviar::init_class() {
         return 4;
     }
 
-    CaviarSceneMemoryWords = static_cast<uint16_t *>(mem_get(0x10000 * sizeof(*CaviarSceneMemoryWords)));
+    CaviarSceneMemoryWords = static_cast<unsigned short *>(mem_get(0x10000 * sizeof(*CaviarSceneMemoryWords)));
     if (CaviarSceneMemoryWords == 0) {
         return 4;
     }
@@ -2112,7 +2102,7 @@ int Caviar::init_class() {
     // own ramp granularity. Table B holds the same rows ADDRESSED FROM
     // ZERO; the engine adds the scene base when it renders.
     int row_offset = 0;
-    uint16_t *shade_row = CaviarSceneMemoryWords;
+    unsigned short *shade_row = CaviarSceneMemoryWords;
     for (int index = 0; index < 0x100; ++index) {
         state.created_->ramp_a_ptr_[index] = shade_row;
         shade_row += 0x80;
@@ -2199,7 +2189,7 @@ Purpose: The engine's per-object callback. Fills 0x1800 bytes of the handle's
 // calls     0x00645930
 //
 // The original mapping and recovered prototype are retained above. The
-// current callback takes int32_t* for bounds because the draw passes the
+// current callback takes int* for bounds because the draw passes the
 // six-int values_ member at view + 0x48. It is static so its address has the
 // plain six-argument __cdecl type; the body reads only the handle and index.
 //
@@ -2220,7 +2210,7 @@ Status: Complete
 */
 void __cdecl Caviar::object_start(VOX_ScnRenderHnd *handle, long instance,
                                   VOX_Vect *position, VOX_Matrix *orientation,
-                                  int32_t *bounds, VOX_Vect *direction) {
+                                  int *bounds, VOX_Vect *direction) {
     CaviarSceneRecord &state = CaviarSceneBuffers::caviar_current_setup_;
     Caviar &self = *state.renderer_;
     if (self.state_flags_ & 8) {

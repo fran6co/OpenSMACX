@@ -59,7 +59,7 @@
 #include <vfw.h>
 // DWORD loaded by the SpriteBox constructor and written by popups_normal.
 // RECOVERY_OBJECT: v1 0x009B8FC4 ?SpriteBoxDefaultField8@@3IA
-uint32_t SpriteBoxDefaultField8 = 0; // 0x009B8FC4, initially zero-filled
+unsigned int SpriteBoxDefaultField8 = 0; // 0x009B8FC4, initially zero-filled
 
 // The original event posts through the SDK's USER32 import. The framework
 // derives its IAT slot from the pinned image; no executable address is C++.
@@ -499,8 +499,8 @@ void SpriteBox::draw_item(int position) {
 
     static_cast<Buffer *>(static_cast<GraphicWin *>(parent))->copy(
         static_cast<Buffer *>(this),
-        static_cast<int32_t>(Dialog::window_x_) + x,
-        static_cast<int32_t>(Dialog::window_y_) + y,
+        static_cast<int>(Dialog::window_x_) + x,
+        static_cast<int>(Dialog::window_y_) + y,
         x, y, Dialog::item_width_, Dialog::item_height_);
 
     y += (static_cast<int>(Dialog::item_height_) -
@@ -936,7 +936,7 @@ Purpose: Walk the entry list for `id` and leave the cursor and position on the
          precede the `jle`, so an empty-but-headed list still clears position
          and parks the cursor.
 
-         Declared uint32_t although the mangled name says void, for the reason
+         Declared unsigned int although the mangled name says void, for the reason
          Dialogs::destroy is: the body loads [this+0x38] into EAX before
          returning, and a void body cannot promise that. The return type does
          not change the thiscall cleanup, so this is the residue and not a
@@ -952,11 +952,11 @@ Purpose: Walk the entry list for `id` and leave the cursor and position on the
 Return Value: the resulting position, which is also left at 0x38
 Status: Complete
 */
-uint32_t SpriteBox::id_to_pos(int id) {
+unsigned int SpriteBox::id_to_pos(int id) {
     if (list_.head_ != 0) {
         list_.current_position_ = 0;
         list_.current_ = list_.head_;
-        for (int32_t examined = 0; examined < list_.entry_count_; ++examined) {
+        for (int examined = 0; examined < list_.entry_count_; ++examined) {
             LinkListEntry *const entry = list_.current_;
             if (entry->id == id) {
                 break;
@@ -965,7 +965,7 @@ uint32_t SpriteBox::id_to_pos(int id) {
             list_.current_ = entry->next;
         }
     }
-    return static_cast<uint32_t>(list_.current_position_);
+    return static_cast<unsigned int>(list_.current_position_);
 }
 
 

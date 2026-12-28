@@ -8,6 +8,10 @@
  * (at your option) any later version.
  */
 #include "stdafx.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <sys/types.h>
+#include <signal.h>
 #include "caviar.h"
 #include "caviar_projection_state.h"
 #include <math.h>
@@ -185,11 +189,9 @@ void __cdecl vec3_scale(const float *source, float scale,
 // kind      game
 // LEVER: under VC5, plain x/y/z locals summed y*y + z*z + x*x match; VC5
 //        itself spills y and z to [esp] and the dead argument slot.
-#if defined(_MSC_VER) && _MSC_VER <= 1200
 // The pinned free operation uses inline fsqrt; Vector::normalize keeps the
 // translation unit's CRT sqrt policy before and after this one definition.
 #pragma intrinsic(sqrt)
-#endif
 float __cdecl vec3_length(const float *vector) {
     float x = vector[0];
     float y = vector[1];
@@ -301,7 +303,6 @@ void __cdecl vox_extract_rotation(const float (*matrix)[3], float *angles) {
 
 // 0x006282E0. Three arguments, a byte answer - the draw tests `al` and skips
 // the part when it is non-zero.
-OPENSMACX_NOINLINE
 // Historical seed proposal; current ABI/field interpretation is stated below.
 // PROPOSAL: signature -> extern "C" bool __cdecl sub_6282e0(float *a1,
 // float a2, int a3). Evidence: `ret` with no epilogue clears only `al`

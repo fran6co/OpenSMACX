@@ -21,15 +21,20 @@
 // kind      game
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
 #include "stdafx.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <errno.h>
+#include <signal.h>
+#include "stringstruct.h"
+#include "font.h"
+#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 // The list and window headers come first: VC6 emits the inline copies in the
 // order their headers are read, and the image has StringList's (0x00406670),
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include <cstring>
 #include "ambience.h"
 #include <shellapi.h>
-#include "stringstruct.h"
 #include "menu.h"
-#include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8
 #include "strings.h"    // StringTemp - the shared 0x1032 scratch buffer at 0x009B86A0
 #include "main.h"  // PopupModalActive, shared modal width override.
@@ -50,7 +55,6 @@
 #include <vfw.h>
 #include "game.h"
 #include "palette.h"
-#include "font.h"
 // RECOVERY_IMPORT: v1 __imp__ShellExecuteA@24 SHELL32.dll name:ShellExecuteA
 
 #include "console.h"
@@ -363,10 +367,10 @@ Popup::Popup() {
 
 extern int TextColourTable[195];
 extern BoxSpriteParams InterfaceStandardPopupBoxStyle;
-extern uint32_t EditBoxDefaultB20;
-extern uint32_t EditBoxDefaultB24;
-extern uint32_t EditBoxDefaultB28;
-extern uint32_t EditBoxDefaultB2C;
+extern unsigned int EditBoxDefaultB20;
+extern unsigned int EditBoxDefaultB24;
+extern unsigned int EditBoxDefaultB28;
+extern unsigned int EditBoxDefaultB2C;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
@@ -464,7 +468,7 @@ void Popup::show(int requested_mode) {
 // emitted-U gap. The tail call is `this->Win::hide()` qualified for exactly
 // the reason the virtual-ness would otherwise break: unqualified `hide()`
 // would dispatch through the vtable the image reaches with `call 0x5edcd0`.
-// LEVER: field_30AC_ is uint32_t, so the naive `/ 1000` lowers to an unsigned
+// LEVER: field_30AC_ is unsigned int, so the naive `/ 1000` lowers to an unsigned
 //   `mul`/`shr` pair where the image has `imul`/`sar` - reading it as
 //   `static_cast<int>` first is the whole signedness story (35/45 -> 45
 //   instructions on both sides).
@@ -520,11 +524,11 @@ int Popup::calculate_dimensions() {
         lc10 = 0, lc11 = 0, lc12 = 0, lc13 = 0, lc14 = 0, lc15 = 0, lc16 = 0, lc17 = 0, lc18 = 0,
         lc19 = 0, lc20 = 0, lc21 = 0, lc22 = 0, lc23 = 0, lc24 = 0, lc25 = 0, lc26 = 0, lc27 = 0,
         lc28 = 0;
-    if (caller_sprite_ != nullptr) {
+    if (caller_sprite_ != NULL) {
         if (external_window_ == static_cast<Win *>(&DiplomacyPopup)
             && Win::screen_width_ == 800) {
             if (dialogs_.kind_ != 8 && dialogs_.get_num_items() > 5) {
-                caller_sprite_ = nullptr;
+                caller_sprite_ = NULL;
             }
         } else {
             const int width = caller_sprite_->width()
@@ -544,13 +548,13 @@ int Popup::calculate_dimensions() {
         }
     }
 
-    if (redraw_callback_ == nullptr) redraw_callback_ = sprite_draw_func;
+    if (redraw_callback_ == NULL) redraw_callback_ = sprite_draw_func;
 
     const int active_id = ActiveIfaceIdStorage;
     int mode = PopupStylePreset;
     const int active_slot = SubInterfaceSlots[active_id];
     if (active_slot != 0 && active_slot != 10
-        && (active_slot != 4 || external_window_ == nullptr)
+        && (active_slot != 4 || external_window_ == NULL)
         && (mode == 0 || mode == 5)) {
         mode = 6;
     }
@@ -585,7 +589,7 @@ int Popup::calculate_dimensions() {
         }
     }
 
-    if (owned_text_ != nullptr) {
+    if (owned_text_ != NULL) {
         default_margin_top_ = 0x26;
     } else {
         default_margin_top_ = 0x12;
@@ -595,7 +599,7 @@ int Popup::calculate_dimensions() {
         default_margin_left_ = 10;
         default_margin_right_ = 0xC;
         default_margin_bottom_ = 0x12;
-        fallback_parent_window_ = nullptr;
+        fallback_parent_window_ = NULL;
         if (mode == 6 || mode == 2) {
             default_margin_left_ = 0x13;
             default_margin_right_ = 0x15;
@@ -621,7 +625,7 @@ int Popup::calculate_dimensions() {
     const int result = BasePop::calculate_dimensions();
     if (result != 0) return result;
 
-    if (external_window_ == nullptr && MainInterfaceGlobal.Win::is_visible() != 0
+    if (external_window_ == NULL && MainInterfaceGlobal.Win::is_visible() != 0
         && (mode == 0 || mode == 5)) {
         const int current_height = popup_height_;
         if (current_height < 300) {
@@ -755,7 +759,7 @@ Return Value: n/a
 Status: Complete
 */
 void Popup::on_adjust_button_width() {
-    const int32_t scaled = auto_hide_value_ / 10000;
+    const int scaled = auto_hide_value_ / 10000;
     if (scaled != 1000) {
         button_height_ = 20;
     }

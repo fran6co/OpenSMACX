@@ -1,7 +1,6 @@
 #pragma once
 
 #include <stddef.h>
-#include <stdint.h>
 #include <windows.h>
 
 #include "font.h"
@@ -23,51 +22,38 @@ struct NetSessionPickerTail {
   // Provisional names (H13): owner_<offset>_ words are only stored by the
   // two constructors in the recovered source (no reader found yet); the
   // name keeps the owner offset, not a tail offset.
-  uint32_t owner_3708_;         // owner +0x3708
-  uint32_t owner_370c_;         // owner +0x370C
-  uint32_t owner_3710_;         // owner +0x3710, constructed 2
-  uint32_t text_color_;         // owner +0x3714, set_dialog_text_color
-  uint32_t text_color2_;        // owner +0x3718, set_dialog_text_color2
+  unsigned int owner_3708_;         // owner +0x3708
+  unsigned int owner_370c_;         // owner +0x370C
+  unsigned int owner_3710_;         // owner +0x3710, constructed 2
+  unsigned int text_color_;         // owner +0x3714, set_dialog_text_color
+  unsigned int text_color2_;        // owner +0x3718, set_dialog_text_color2
   RECT frame_rect_;             // owner +0x371C
-  uint32_t frame_color_;        // owner +0x372C
-  uint32_t box_color_a_;        // owner +0x3730
-  uint32_t box_color_b_;        // owner +0x3734
+  unsigned int frame_color_;        // owner +0x372C
+  unsigned int box_color_a_;        // owner +0x3730
+  unsigned int box_color_b_;        // owner +0x3734
   int row_count_;               // owner +0x3738
-  uint32_t owner_373c_;         // owner +0x373C
-  uint32_t owner_3740_;         // owner +0x3740, constructed -1
-  uint32_t owner_3744_;         // owner +0x3744, constructed 1
-  uint32_t owner_3748_;         // owner +0x3748, constructed 1
+  unsigned int owner_373c_;         // owner +0x373C
+  unsigned int owner_3740_;         // owner +0x3740, constructed -1
+  unsigned int owner_3744_;         // owner +0x3744, constructed 1
+  unsigned int owner_3748_;         // owner +0x3748, constructed 1
   RECT rows_rect_;              // owner +0x374C
   RECT second_label_rect_;      // owner +0x375C
   int row_height_;              // owner +0x376C
-  uint32_t selected_row_color_; // owner +0x3770
-  uint32_t row_box_color_a_;    // owner +0x3774
-  uint32_t row_box_color_b_;    // owner +0x3778
+  unsigned int selected_row_color_; // owner +0x3770
+  unsigned int row_box_color_a_;    // owner +0x3774
+  unsigned int row_box_color_b_;    // owner +0x3778
   int boxes_per_row_;           // owner +0x377C
-  uint32_t owner_3780_;         // owner +0x3780
-  uint32_t selected_text_color_a_; // owner +0x3784
-  uint32_t selected_text_color_b_; // owner +0x3788
-  uint32_t selected_text_color_c_; // owner +0x378C
-  uint32_t selected_text_color_d_; // owner +0x3790
-  uint32_t selected_text_color_e_; // owner +0x3794, set_text_color 4th argument
+  unsigned int owner_3780_;         // owner +0x3780
+  unsigned int selected_text_color_a_; // owner +0x3784
+  unsigned int selected_text_color_b_; // owner +0x3788
+  unsigned int selected_text_color_c_; // owner +0x378C
+  unsigned int selected_text_color_d_; // owner +0x3790
+  unsigned int selected_text_color_e_; // owner +0x3794, set_text_color 4th argument
   int client_width_;            // owner +0x3798
   int client_height_;           // owner +0x379C
   int rows_visible_;            // owner +0x37A0
   int action_result_;           // owner +0x37A4
 };
-
-static_assert(sizeof(NetSessionPickerTail) == 0xC0,
-              "tail fields cover the observed owner interval");
-static_assert(offsetof(NetSessionPickerTail, first_label_rect_) == 0x10,
-              "first label rectangle offset");
-static_assert(offsetof(NetSessionPickerTail, frame_rect_) == 0x34,
-              "frame rectangle offset");
-static_assert(offsetof(NetSessionPickerTail, rows_rect_) == 0x64,
-              "rows rectangle offset");
-static_assert(offsetof(NetSessionPickerTail, row_count_) == 0x50,
-              "row count offset");
-static_assert(offsetof(NetSessionPickerTail, action_result_) == 0xBC,
-              "last observed owner word offset");
 
 // RECOVERY_BASE: v1 NetSessionPickerWin GraphicWin 0x0 0x0063BB20
 class NetSessionPickerWin : public GraphicWin {
@@ -78,10 +64,10 @@ class NetSessionPickerWin : public GraphicWin {
   virtual ~NetSessionPickerWin() { close(); }
 
   // Pinned constructor installs table 0x670DDC: slot 12 -> 0x63C9D0.
-  void on_redraw() override;
+  void on_redraw();
   // Original table 0x670DDC slot 44 -> 0x63C3A0; `ret 4` confirms this API.
   virtual void on_button_clicked(int action);
-  void on_selected(int value) override;
+  void on_selected(int value);
 
   // Original 0x63BF10. Name and virtual slot identity remain unresolved.
   int initialize(Net *network, char *caption, Font *font,

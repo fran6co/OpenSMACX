@@ -89,7 +89,7 @@ int TexHeap::configure(int count) {
     release_allocations(false);
     count_ = count;
     // The same 32-bit count plus one feeds both allocations (0x6350B4).
-    const uint32_t slots = count + 1u;
+    const unsigned int slots = count + 1u;
     capacity_ = slots * TexHeapAlignment;
     base_ = static_cast<unsigned char *>(mem_get(capacity_));
     if (base_ == 0) {
@@ -109,13 +109,13 @@ int TexHeap::configure(int count) {
         return 4;
     }
     // Actual address alignment, not an executable address or self offset.
-    uintptr_t cursor = (reinterpret_cast<uintptr_t>(base_) & ~(TexHeapAlignment - 1))
+    unsigned int cursor = (reinterpret_cast<unsigned int>(base_) & ~(TexHeapAlignment - 1))
                      + TexHeapAlignment;
     new (blocks_[0]) Heap(*this, 0);
     blocks_[0]->err_flags_ = 1;
     blocks_[0]->base_ = base_;
     blocks_[0]->current_ = base_;
-    blocks_[0]->base_size_ = cursor - reinterpret_cast<uintptr_t>(base_);
+    blocks_[0]->base_size_ = cursor - reinterpret_cast<unsigned int>(base_);
     blocks_[0]->free_size_ = blocks_[0]->base_size_;
     for (int index = 1; index < count; ++index) {
         blocks_[index] = static_cast<Heap *>(mem_get(sizeof(Heap)));
@@ -149,8 +149,8 @@ int TexHeap::configure(int count) {
     blocks_[count]->err_flags_ = 1;
     blocks_[count]->base_ = reinterpret_cast<void *>(cursor);
     blocks_[count]->current_ = reinterpret_cast<void *>(cursor);
-    blocks_[count]->base_size_ = capacity_ - cursor + reinterpret_cast<uintptr_t>(base_);
-    blocks_[count]->free_size_ = capacity_ - cursor + reinterpret_cast<uintptr_t>(base_);
+    blocks_[count]->base_size_ = capacity_ - cursor + reinterpret_cast<unsigned int>(base_);
+    blocks_[count]->free_size_ = capacity_ - cursor + reinterpret_cast<unsigned int>(base_);
     return 0;
 }
 
@@ -174,7 +174,7 @@ Status: Promoted from src/recovered/units/00635370.cpp.
 void *TexHeap::get_tex_mem(int size) {
     if (base_ != 0) {
         for (int index = 0; index < static_cast<int>(count_ + 1u); ++index) {
-            if ((reinterpret_cast<uintptr_t>(blocks_[index]->current_) & (TexHeapAlignment - 1)) == 0 &&
+            if ((reinterpret_cast<unsigned int>(blocks_[index]->current_) & (TexHeapAlignment - 1)) == 0 &&
                 blocks_[index]->free_size_ >= size) {
                 return blocks_[index]->get(size);
             }

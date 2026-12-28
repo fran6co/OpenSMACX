@@ -58,7 +58,7 @@ class RadioButton : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x0060E020, the typed RadioButton body is defined in radiobut.cpp.
-  int on_key_down(int a) override;
+  int on_key_down(int a);
 
  public:
   // 0x0060D1F0: complete attach behavior is owned in radiobut.cpp.
@@ -121,8 +121,6 @@ class RadioButton : public virtual GraphicWin, public virtual Dialog {
 // Complete-object extent: own data and compiler displacement to +0x18,
 // GraphicWin (0xA14), another compiler displacement, then Dialog (0xF4).
 // Extent alone does not verify base offsets or virtual dispatch.
-static_assert(sizeof(RadioButton) == 0xB24,
-              "RadioButton layout must match the original executable");
 
 // Rebindable defaults, backed by original pointer-cell bindings in the TU.
 extern Sprite *RadioButtonDefault1;

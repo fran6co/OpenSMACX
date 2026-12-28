@@ -18,31 +18,34 @@
 #include "caviar_cpu.h"
 #include "vox_engine.h"
 // WORKAROUND(decl): vox_raster.h declares these too. Without this second set, VC5 gives vxs_get_box other code.
-void __cdecl caviar_shadow_contained(int32_t x, int32_t y, uint32_t count, const uint8_t *stream,
-    int32_t flags);
-void __cdecl caviar_s1a_contained(int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream,
-    int32_t flags);
-void __cdecl caviar_s1a_clipped(int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count,
-    const uint8_t *stream, int32_t flags);
-void __cdecl caviar_s1o_contained(int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream,
-    int32_t flags);
-void __cdecl caviar_s1o_clipped(int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count,
-    const uint8_t *stream, int32_t flags);
-void __cdecl caviar_s2a_contained(int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream,
-    int32_t flags);
-void __cdecl caviar_s2a_clipped(int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count,
-    const uint8_t *stream, int32_t flags);
-void __cdecl caviar_s2o_contained(int32_t x, int32_t y, int32_t z, uint32_t count, const uint8_t *stream,
-    int32_t flags);
-void __cdecl caviar_s2o_clipped(int32_t x, int32_t y, int32_t z, const int32_t *rect, uint32_t count,
-    const uint8_t *stream, int32_t flags);
-void __cdecl caviar_shadow_clipped(int32_t x, int32_t y, const int32_t *rect, uint32_t count,
-    const uint8_t *stream, int32_t flags);
+void __cdecl caviar_shadow_contained(int x, int y, unsigned int count, const unsigned char *stream,
+    int flags);
+void __cdecl caviar_s1a_contained(int x, int y, int z, unsigned int count, const unsigned char *stream,
+    int flags);
+void __cdecl caviar_s1a_clipped(int x, int y, int z, const int *rect, unsigned int count,
+    const unsigned char *stream, int flags);
+void __cdecl caviar_s1o_contained(int x, int y, int z, unsigned int count, const unsigned char *stream,
+    int flags);
+void __cdecl caviar_s1o_clipped(int x, int y, int z, const int *rect, unsigned int count,
+    const unsigned char *stream, int flags);
+void __cdecl caviar_s2a_contained(int x, int y, int z, unsigned int count, const unsigned char *stream,
+    int flags);
+void __cdecl caviar_s2a_clipped(int x, int y, int z, const int *rect, unsigned int count,
+    const unsigned char *stream, int flags);
+void __cdecl caviar_s2o_contained(int x, int y, int z, unsigned int count, const unsigned char *stream,
+    int flags);
+void __cdecl caviar_s2o_clipped(int x, int y, int z, const int *rect, unsigned int count,
+    const unsigned char *stream, int flags);
+void __cdecl caviar_shadow_clipped(int x, int y, const int *rect, unsigned int count,
+    const unsigned char *stream, int flags);
 #include "vector.h"
 // This library keeps its intrinsics (built /O2 on its own; the image has
 // inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
 #pragma intrinsic(memcpy, memset, sqrt, atan, atan2, pow, fabs, labs, exp, log, log10, tan, acos, asin, cosh, sinh, tanh, fmod)
 
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <io.h>
 #include <stddef.h>
 #include <string.h>
 #include "caviar_projection_state.h"
@@ -383,7 +386,6 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record) {
 // VC5 emits the fourth call as a tail jump, then aligns each setup routine.
 // SEED HISTORY: 0x0063AEE0 previously used FILE mode with spans 0063AEE0-0063AEF4;0066731C-00667375; no BYTE_EXACT, SEMANTIC, or EXCLUDED claim; flags=hidden;sp_ready;purged_ok; seed artifact size=109 bytes, kind=game, direct callers=0, catalogued call targets=0x0066638F 0x00666989 0x00666F68.
 // SEED HISTORY: former direct-call order 0x00666989 -> 0x0066638F -> 0x00666F68. The shared 0x66731C-0x667375 secondary body is retained on this identity; its self-modifying immediate stores are replaced by typed prepared state.
-OPENSMACX_NOINLINE
 // ORIGINAL: 0x0063AEE0 sub_63aee0 0x0063AEE0-0x0063AEF4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_create_record selects this record dispatcher by CPU rank", "source:src/caviar.cpp:sub_63ad60/sub_63ae20 directly install the mode-specific callback slots", "source:src/caviar_raster_kernels.inc:caviar_prepare_kernel_bindings_candidate publishes typed current inputs and lane bases", "source:src/caviar_raster_kernels.inc:caviar_part_output_bases_candidate and caviar_shadow_output_bases_candidate compute destinations without executable-page writes", "docs/recovery/ida9-functions.csv:shared secondary range 0x0066731C-0x00667375 is retained by the four historical setup records"], "reason": "Own the renderer's zero-argument setup callback in the configured Caviar TU. The pinned record dispatchers select the typed callback, which binds prepared state before the instance walk; the shared original secondary span remains on this mapping."}
 // symbol    ?vox_render_setup_hf@@YAXXZ
@@ -398,7 +400,6 @@ void __cdecl vox_render_setup_hf() {
 
 // SEED HISTORY: 0x0063AF00 previously used FILE mode with spans 0063AF00-0063AF14;0066731C-00667375; no BYTE_EXACT, SEMANTIC, or EXCLUDED claim; flags=hidden; seed artifact size=109 bytes, kind=game, direct callers=0, catalogued call targets=0x006646FB 0x00664D51 0x00666F68.
 // SEED HISTORY: former direct-call order 0x00664D51 -> 0x006646FB -> 0x00666F68. The shared 0x66731C-0x667375 secondary body is retained on this identity; its self-modifying immediate stores are replaced by typed prepared state.
-OPENSMACX_NOINLINE
 // ORIGINAL: 0x0063AF00 sub_63af00 0x0063AF00-0x0063AF14 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_create_record selects this record dispatcher by CPU rank", "source:src/caviar.cpp:sub_63ad60/sub_63ae20 directly install the mode-specific callback slots", "source:src/caviar_raster_kernels.inc:caviar_prepare_kernel_bindings_candidate publishes typed current inputs and lane bases", "source:src/caviar_raster_kernels.inc:caviar_part_output_bases_candidate and caviar_shadow_output_bases_candidate compute destinations without executable-page writes", "docs/recovery/ida9-functions.csv:shared secondary range 0x0066731C-0x00667375 is retained by the four historical setup records"], "reason": "Own the renderer's zero-argument setup callback in the configured Caviar TU. The pinned record dispatchers select the typed callback, which binds prepared state before the instance walk; the shared original secondary span remains on this mapping."}
 // symbol    ?vox_render_setup_if@@YAXXZ
@@ -413,7 +414,6 @@ void __cdecl vox_render_setup_if() {
 
 // SEED HISTORY: 0x0063AF20 previously used FILE mode with spans 0063AF20-0063AF34;0066731C-00667375; no BYTE_EXACT, SEMANTIC, or EXCLUDED claim; flags=hidden; seed artifact size=109 bytes, kind=game, direct callers=0, catalogued call targets=0x00666F68 0x00667A6F 0x00668069.
 // SEED HISTORY: former direct-call order 0x00668069 -> 0x00667A6F -> 0x00666F68. The shared 0x66731C-0x667375 secondary body is retained on this identity; its self-modifying immediate stores are replaced by typed prepared state.
-OPENSMACX_NOINLINE
 // ORIGINAL: 0x0063AF20 sub_63af20 0x0063AF20-0x0063AF34 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_create_record selects this record dispatcher by CPU rank", "source:src/caviar.cpp:sub_63ad60/sub_63ae20 directly install the mode-specific callback slots", "source:src/caviar_raster_kernels.inc:caviar_prepare_kernel_bindings_candidate publishes typed current inputs and lane bases", "source:src/caviar_raster_kernels.inc:caviar_part_output_bases_candidate and caviar_shadow_output_bases_candidate compute destinations without executable-page writes", "docs/recovery/ida9-functions.csv:shared secondary range 0x0066731C-0x00667375 is retained by the four historical setup records"], "reason": "Own the renderer's zero-argument setup callback in the configured Caviar TU. The pinned record dispatchers select the typed callback, which binds prepared state before the instance walk; the shared original secondary span remains on this mapping."}
 // symbol    ?vox_render_setup_hb@@YAXXZ
@@ -427,7 +427,6 @@ void __cdecl vox_render_setup_hb() {
 
 // SEED HISTORY: 0x0063AF40 previously used FILE mode with spans 0063AF40-0063AF54;0066731C-00667375; no BYTE_EXACT, SEMANTIC, or EXCLUDED claim; flags=hidden; seed artifact size=109 bytes, kind=game, direct callers=0, catalogued call targets=0x0066554B 0x00665BA1 0x00666F68.
 // SEED HISTORY: former direct-call order 0x00665BA1 -> 0x0066554B -> 0x00666F68. The shared 0x66731C-0x667375 secondary body is retained on this identity; its self-modifying immediate stores are replaced by typed prepared state.
-OPENSMACX_NOINLINE
 // ORIGINAL: 0x0063AF40 sub_63af40 0x0063AF40-0x0063AF54 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_create_record selects this record dispatcher by CPU rank", "source:src/caviar.cpp:sub_63ad60/sub_63ae20 directly install the mode-specific callback slots", "source:src/caviar_raster_kernels.inc:caviar_prepare_kernel_bindings_candidate publishes typed current inputs and lane bases", "source:src/caviar_raster_kernels.inc:caviar_part_output_bases_candidate and caviar_shadow_output_bases_candidate compute destinations without executable-page writes", "docs/recovery/ida9-functions.csv:shared secondary range 0x0066731C-0x00667375 is retained by the four historical setup records"], "reason": "Own the renderer's zero-argument setup callback in the configured Caviar TU. The pinned record dispatchers select the typed callback, which binds prepared state before the instance walk; the shared original secondary span remains on this mapping."}
 // symbol    ?vox_render_setup_ib@@YAXXZ
@@ -440,9 +439,3 @@ void __cdecl vox_render_setup_ib() {
     caviar_shadow_contained_patch();
 }
 
-
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(offsetof(CaviarKernelAliasTailCandidate, active_ramp_a_) == 0x38 &&
-                  offsetof(CaviarKernelAliasTailCandidate, active_size_code_) == 0x3C,
-              "render setup stores the ramp and pixel size at 0x9C0A18 and 0x9C0A1C");
-#endif

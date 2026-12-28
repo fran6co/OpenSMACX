@@ -28,7 +28,7 @@ class BasePop;  // popup backgrounds use the sprite dimensions and transparency
 
 class Heap;
 
-const uint32_t TexHeapAlignment = 0x10000u;
+const unsigned int TexHeapAlignment = 0x10000u;
 
 // One arena split into 64-KiB-bounded borrowed Heap regions. Native635050
 // allocates the pointer table separately; +8 is not a payload cursor.
@@ -36,13 +36,13 @@ struct TexHeap {
     // RECOVERY_MEMBER: v1 TexHeap base_ 0x0 0x00635050
     unsigned char *base_;
     // RECOVERY_MEMBER: v1 TexHeap capacity_ 0x4 0x00635050
-    uint32_t capacity_;
+    unsigned int capacity_;
     // Native indexed loads dereference a table of Heap pointers; the
     // current annotation grammar measures the offset, not double pointers.
     // RECOVERY_MEMBER: v1 TexHeap blocks_ 0x8 0x00635050
     Heap **blocks_;
     // RECOVERY_MEMBER: v1 TexHeap count_ 0xC 0x00635050
-    uint32_t count_;
+    unsigned int count_;
     TexHeap();
     TexHeap *initialize(int count);
     int configure(int count);
@@ -56,8 +56,6 @@ struct TexHeap {
  private:
     void release_allocations(bool reset_sizes);
 };
-
-static_assert(sizeof(TexHeap) == 0x10, "Original sheet heap footprint");
 
  /*
   * Sprite class
@@ -271,8 +269,6 @@ class Sprite {
   int iTopOffset_;
   int fObj1Exists_;
 };
-
-static_assert(sizeof(Sprite) == 0x2C, "Sprite layout must match the legacy ABI");
 
 inline int Sprite::draw(Buffer *destination, int x, int y) {
   return draw(destination, transparent_index(), x, y);

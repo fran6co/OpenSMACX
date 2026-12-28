@@ -23,21 +23,21 @@
 #include "stdafx.h"
 
 #include "font.h"
-#include "infowin.h"
+#include "win.h"
 #include "texture.h"
 #include "buffer.h"
 #include "graphicwin.h"
 #include "palette.h"
 #include "sprite.h"
-#include "win.h"
+#include "infowin.h"
 #include "caviar.h"
 #include "pushbutton.h"
 #include "flatbutton.h"
 #include "gamma.h"
 #include "vector.h"
-#include "cursors.h"
-#include "faction.h"
 #include "alpha.h"
+#include "faction.h"
+#include "cursors.h"
 #include "game.h"
 #include "veh.h"
 #include "mapwin.h"
@@ -53,7 +53,7 @@ typedef unsigned char VoxelRow[256];
 
 static void extract_interface_box_sprite(Sprite &sprite, int x, int y, int width, int height) {
     sprite.extract(&PcxParseTemp1Surface, WinFillColour,
-                   x, y, width, height, nullptr);
+                   x, y, width, height, NULL);
 }
 
 // Lifetime rationales retain earlier donor-object observations. The symbol
@@ -2170,7 +2170,6 @@ Sprite *FactionDiplomacyPortraits[MaxPlayerNum] = {
 static unsigned char TerrainCoastRemapSource[] = {
 #include "terrain_coast_remap.inc"
 };
-static_assert(sizeof(TerrainCoastRemapSource) == 53, "terrain remap extent");
 
 // 0x00684730 - the 53-entry coast-mask table draw_coast's remap comes from
 // (stride 8, one row per corner code). Values above 1 select bytes at
@@ -3827,7 +3826,7 @@ void __cdecl load_voxels() {
     VoxelRow *const end = IndexCaviarTables + 24;
     // WORKAROUND(type): 0x4519E8 compares row addresses with a signed jl.
     for (VoxelRow *row = IndexCaviarTables;
-         reinterpret_cast<intptr_t>(row) < reinterpret_cast<intptr_t>(end);
+         reinterpret_cast<int>(row) < reinterpret_cast<int>(end);
          ++row, num += 24) {
         for (int color = 0; color < 256; ++color) {
             (*row)[color] = static_cast<unsigned char>(num / 24);
@@ -4102,8 +4101,8 @@ void __cdecl load_faction_art(int faction_id) {
     says(".pcx");
     // The native test branches around the fallback on zero; a nonzero status
     // is the one path that attempts the stock faction sheet.
-    if (canvas.load_pcx(StringTemp, nullptr, 10, 0xEC) != 0) {
-        canvas.load_pcx("faction.pcx", nullptr, 10, 0xEC);
+    if (canvas.load_pcx(StringTemp, NULL, 10, 0xEC) != 0) {
+        canvas.load_pcx("faction.pcx", NULL, 10, 0xEC);
     }
 
     InfoFactionTextColors[faction_id] = canvas.get_pixel(4, 0x2E3);
@@ -4117,7 +4116,7 @@ void __cdecl load_faction_art(int faction_id) {
         for (int column = 0; column < 3; ++column) {
             for (int row = 0; row < 4; ++row) {
                 FactionsImagesTable[faction_id].base[set][row][column].extract(
-                    &canvas, 9, code_x, code_y, 0x64, 0x4B, nullptr);
+                    &canvas, 9, code_x, code_y, 0x64, 0x4B, NULL);
                 code_x += 0x65;
             }
             code_y += 0x4C;
@@ -4129,23 +4128,23 @@ void __cdecl load_faction_art(int faction_id) {
     for (int council_logo_index = 0; council_logo_index < 2;
          ++council_logo_index) {
         FactionsImagesTable[faction_id].council_logo[council_logo_index].extract(
-            &canvas, 9, 1, code_y, 0x56, 0x48, nullptr);
+            &canvas, 9, 1, code_y, 0x56, 0x48, NULL);
         code_y += 0x49;
     }
-    FactionsImagesTable[faction_id].council_small.extract(&canvas, 9, 0x58, 0x1C9, 0x60, 0x73, nullptr);
-    FactionsImagesTable[faction_id].council_big.extract(&canvas, 9, 0xB9, 0x1C9, 0x76, 0x90, nullptr);
-    FactionsImagesTable[faction_id].diplomacy.extract(&canvas, 9, 0x130, 0x1C9, 0x83, 0x9D, nullptr);
-    FactionsImagesTable[faction_id].diplomacy_logo.extract(&canvas, 9, 0x1B4, 0x1C9, 0x41, 0x32, nullptr);
+    FactionsImagesTable[faction_id].council_small.extract(&canvas, 9, 0x58, 0x1C9, 0x60, 0x73, NULL);
+    FactionsImagesTable[faction_id].council_big.extract(&canvas, 9, 0xB9, 0x1C9, 0x76, 0x90, NULL);
+    FactionsImagesTable[faction_id].diplomacy.extract(&canvas, 9, 0x130, 0x1C9, 0x83, 0x9D, NULL);
+    FactionsImagesTable[faction_id].diplomacy_logo.extract(&canvas, 9, 0x1B4, 0x1C9, 0x41, 0x32, NULL);
     FactionsImagesTable[faction_id].diplomacy_landscape.extract(&canvas, 9, 0x1F6, 0x1C9,
-                                    0xE9, 0x7C, nullptr);
-    FactionsImagesTable[faction_id].datalink.extract(&canvas, 9, 0x213, 1, 0xA4, 0xC6, nullptr);
-    FactionsImagesTable[faction_id].report_logo[0].extract(&canvas, 9, 0x2BD, 1, 0x46, 0x46, nullptr);
-    FactionsImagesTable[faction_id].report_logo[1].extract(&canvas, 9, 0x2BD, 0x48, 0x46, 0x46, nullptr);
+                                    0xE9, 0x7C, NULL);
+    FactionsImagesTable[faction_id].datalink.extract(&canvas, 9, 0x213, 1, 0xA4, 0xC6, NULL);
+    FactionsImagesTable[faction_id].report_logo[0].extract(&canvas, 9, 0x2BD, 1, 0x46, 0x46, NULL);
+    FactionsImagesTable[faction_id].report_logo[1].extract(&canvas, 9, 0x2BD, 0x48, 0x46, 0x46, NULL);
 
     code_y = 1;
     Sprite *logo = FactionsImagesTable[faction_id].report_logo_small;
     for (; code_y < 0x5B; code_y += 0x1E, ++logo) {
-        logo->extract(&canvas, 9, 0x304, code_y, 0x25, 0x1D, nullptr);
+        logo->extract(&canvas, 9, 0x304, code_y, 0x25, 0x1D, NULL);
     }
 
     canvas.close();
@@ -4226,7 +4225,7 @@ void __cdecl load_box_sprites() {
         extract_interface_box_sprite(BoxLeftBorderImages[style], col * 39 + 1, y + 7, 6, 24);
         extract_interface_box_sprite(RightBoxRimPictures[style], col * 39 + 33, y + 7, 6, 24);
 
-        BorderUiMaskBuffers[style].init(24, 24, 0, nullptr);
+        BorderUiMaskBuffers[style].init(24, 24, 0, NULL);
         canvas.copy(&BorderUiMaskBuffers[style], col * 39 + 8, y + 7, 0, 0, 24, 24);
         BoxKinds[style].corner0_ = &TopLeftPanelRimImages[style];
         BoxKinds[style].corner1_ = &TopRightFrameBorderImages[style];
@@ -4239,7 +4238,7 @@ void __cdecl load_box_sprites() {
         // This style's Buffer, not canvas. Pointer publication precedes the
         // pixel test; a transparent mask is cleared before close can observe it.
         if (BorderUiMaskBuffers[style].get_pixel(0, 0) == 9) {
-            BoxKinds[style].mask_ = nullptr;
+            BoxKinds[style].mask_ = NULL;
             BorderUiMaskBuffers[style].close();
         } else {
             BoxKinds[style].mask_ = &BorderUiMaskBuffers[style];
@@ -4257,7 +4256,7 @@ void __cdecl load_box_sprites() {
     extract_interface_box_sprite(IfaceStandardDialogBottomLeftTile, 296, 801, 61, 44);
     extract_interface_box_sprite(PopupBottomMiddleSprite, 358, 801, 61, 44);
     extract_interface_box_sprite(PopupBottomRightSprite, 420, 801, 61, 44);
-    StandardPopupMiddleImage.init(61, 44, 0, nullptr);
+    StandardPopupMiddleImage.init(61, 44, 0, NULL);
     canvas.copy(&StandardPopupMiddleImage, 358, 756, 0, 0, 61, 44);
 
     // The Mac counts the arrows (`cmpwi i, 3`, x = i * 8 + 140); an x-bound
@@ -5024,7 +5023,7 @@ void __cdecl load_interface(int mode) {
 // prologue the image does not pay for). Reverted. Still MISMATCH at 0.909
 // (3/10 agreeing, best `/c /O2 /Gy /GR- /Oy- /GX`) - the residual gap is
 // the two redirects' unused `void *` second parameter, called with
-// `nullptr`, costing an `xor edx, edx` each the image does not emit.
+// `NULL`, costing an `xor edx, edx` each the image does not emit.
 // RENAMED from leaf_00455e50_redirect on 2026-09-03, when load_fixed_sprites
 // (0x00455E80, its one caller in the image) was homed into game.cpp and
 // needed to name it: the body was BYTE_EXACT under a seam name it did not

@@ -191,7 +191,7 @@ Purpose: Convert a multiplayer process ID to its one-based player index.
 Return Value: Player index (1-7); process ID not found (0)
 Status: Complete
 */
-int AlphaNet::pid_2_idx(uint32_t process_id) {
+int AlphaNet::pid_2_idx(unsigned int process_id) {
     for (int index = 1; index < 8; index++) {
         if (process_slots_[index].pid_ == process_id) {
             return index;
@@ -214,7 +214,7 @@ Purpose: Convert a multiplayer process ID to its signed player identity.
 Return Value: Player identity; process ID not found (0)
 Status: Complete
 */
-int AlphaNet::pid_2_who(uint32_t process_id) {
+int AlphaNet::pid_2_who(unsigned int process_id) {
     for (int index = 1; index < 8; index++) {
         if (process_slots_[index].pid_ == process_id) {
             return process_slots_[index].state_.identity_;

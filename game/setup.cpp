@@ -32,14 +32,14 @@
 #include "interface_palette.h"
 #include "sound.h"
 #include "netmsg.h"
-#include "alpha.h"
+#include "basewin.h"  // BaseWin::close
 #include "base.h"
 #include "basepop.h"  // BasePopDefaultField322C
 #include "buffer.h"  // PcxParseTemp1Surface
 #include "graphicwin.h"  // opening window's Buffer base and virtual update
 #include "sprite.h"  // Sprite::extract
 #include "texture.h" // Terrain-sheet texture assets.
-#include "basewin.h"  // BaseWin::close
+#include "alpha.h"
 #include "console.h"  // ConsoleGlobal, ConsoleStatusWin
 #include "designwin.h"  // DesignWin::close
 #include "faction.h"
@@ -325,9 +325,9 @@ Purpose: Search for the 1st prototype (basic + faction specific) that matches th
 // LEVER: has_tech_call, not has_tech - the image CALLS 0x5B9F20 at 0x5AEDA1,
 //        so the `MEASURED inline` in technology.h must be reached through the
 //        non-inline forwarder or /Ob1 open-codes it (3/54 at /O2 /Oy- before the switch).
-// LEVER: proto_id is a signed `int`, not `uint32_t` - the image's
+// LEVER: proto_id is a signed `int`, not `unsigned int` - the image's
 //        `cmp edi, 0x40 / jge` in front of the has_tech() guard is a SIGNED
-//        test, and `uint32_t` gave `jae`. The parenthesisation
+//        test, and `unsigned int` gave `jae`. The parenthesisation
 //        `faction_id * N + (i - N)` matters too: it keeps the shift on
 //        faction_id alone and folds the -N into the following `lea`, where
 //        the unparenthesised form hoists -N into the shift's operand
@@ -414,7 +414,7 @@ void __cdecl time_warp() {
         if (!is_alive(faction_id)) continue;
         base_id = base_find(0, 0, faction_id);
         if (base_id < 0) continue;
-        Bases[base_id].population_size = static_cast<int8_t>(initial_population);
+        Bases[base_id].population_size = static_cast<signed char>(initial_population);
         if (Players[faction_id].rule_talent) ++Bases[base_id].population_size;
         if (Players[faction_id].rule_drone || Players[faction_id].rule_population)
             --Bases[base_id].population_size;
@@ -607,7 +607,7 @@ void __cdecl time_warp() {
                 // start base's home [ebp-0xC] (slotpack: one symbol, 28 -> 7 rows).
                 base_id = base_init(faction_id, best_x, best_y);
                 Bases[base_id].population_size =
-                    static_cast<int8_t>(expansion_count - round);
+                    static_cast<signed char>(expansion_count - round);
                 if (Bases[base_id].population_size > 2)
                     set_fac(FAC_RECREATION_COMMONS, base_id, 1);
                 if (Bases[base_id].population_size > 3)
@@ -718,7 +718,7 @@ void __cdecl time_warp() {
                 if (base_id == other) continue;
                 if (Bases[other].faction_id_current != faction_id) continue;
                 int px = Bases[other].x;
-                const int16_t other_y = Bases[other].y;
+                const short other_y = Bases[other].y;
                 int py = other_y;
                 // Base first: the image compares `cmp bl,[edx+..]` with the base's region loaded.
                 // The region lookup uses the signed field value that initializes the path cursor.
@@ -1291,7 +1291,7 @@ search:
                 candidate_x = wrap_map_x(x + RadiusOffsetX[offset]);
                 candidate_y = y + RadiusOffsetY[offset];
                 if (on_map(candidate_x, candidate_y)) {
-                    uint32_t landmark = map_loc(candidate_x, candidate_y)->visible[0];
+                    unsigned int landmark = map_loc(candidate_x, candidate_y)->visible[0];
                     if (landmark && static_cast<int>(landmark & 0xff000000) > 0) {
                         isolation = ring;
                         ring = 99;
@@ -1446,7 +1446,7 @@ search:
         }
         GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= ~(1 << faction);
         PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = 0;
-        uint32_t ranked_last = GameDataStateStorage.fields_.faction_rankings_[7];
+        unsigned int ranked_last = GameDataStateStorage.fields_.faction_rankings_[7];
         // The surviving top-ranked faction is its own variable (image home -0x10,
         // 0x5B232E/0x5B2374/0x5B2599), not the duplicate-name counter (-0xc).
         int top_faction = faction == static_cast<int>(ranked_last)
@@ -1813,7 +1813,7 @@ int __cdecl eliminate_player(int faction, int conqueror) {
                     Vehs[vehicle].visibility = 0;
                     if (VehPrototypes[Vehs[vehicle].proto_id].plan == 8 && !marked) {
                         marked = 1;
-                        Vehs[vehicle].visibility = (uint8_t)(1 << conqueror);
+                        Vehs[vehicle].visibility = (unsigned char)(1 << conqueror);
                     }
                 }
                 // The original deliberately retains the last radius coordinates.

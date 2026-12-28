@@ -28,8 +28,7 @@
 #include "win.h"
 #include "veh.h"
 #include "council.h"
-#include "lock.h"  // map_tile_bytes() - the map-record table pointer
-#include "alpha.h"
+#include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "base.h"
 #include "faction.h"
 #include "game.h"
@@ -43,7 +42,7 @@
 #include "palette.h"  // Reactor-zero naming observes the existing palette slot.
 #include "technology.h"
 #include "deletionlist.h"  // NetDaemonNet owns the embedded deletion queue
-#include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
+#include "alpha.h"
 #include "mapwin.h"  // draw_tile - the free single-tile redraw the removals end on
 #include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
 #include "xpops.h"  // X_pop - transferred-unit single-player notifications.
@@ -102,7 +101,7 @@ void __cdecl add_goal(int faction_id, int type, int priority, int x, int y, int 
     for (int i = 0; i < MaxGoalsNum; i++) {
         if (PlayersData[faction_id].goals[i].x == x && PlayersData[faction_id].goals[i].y == y
             && PlayersData[faction_id].goals[i].type == type) {
-            PlayersData[faction_id].goals[i].priority = static_cast<int16_t>(
+            PlayersData[faction_id].goals[i].priority = static_cast<short>(
                 PlayersData[faction_id].goals[i].priority > priority
                     ? PlayersData[faction_id].goals[i].priority : priority);
             return;
@@ -112,7 +111,7 @@ void __cdecl add_goal(int faction_id, int type, int priority, int x, int y, int 
     int goal_id = -1;
     for (i = 0; i < MaxGoalsNum; i++) {
         Goal &goals = PlayersData[faction_id].goals[i];
-        const int16_t type_cmp = goals.type;
+        const short type_cmp = goals.type;
         if (type_cmp < 0 || goals.priority < priority) {
             int cmp = type_cmp < 0 ? 1000 : 0;
             if (!cmp) {
@@ -127,8 +126,8 @@ void __cdecl add_goal(int faction_id, int type, int priority, int x, int y, int 
     if (goal_id >= 0) {
         PlayersData[faction_id].goals[goal_id].x = x;
         PlayersData[faction_id].goals[goal_id].y = y;
-        PlayersData[faction_id].goals[goal_id].type = (int16_t)type;
-        PlayersData[faction_id].goals[goal_id].priority = (int16_t)priority;
+        PlayersData[faction_id].goals[goal_id].type = (short)type;
+        PlayersData[faction_id].goals[goal_id].priority = (short)priority;
         PlayersData[faction_id].goals[goal_id].base_id = base_id;
     }
 }
@@ -170,7 +169,7 @@ void __cdecl add_site(int faction_id, int type, int priority, int x, int y) {
     for (int i = 0; i < MaxSitesNum; i++) {
         if (PlayersData[faction_id].sites[i].x == x && PlayersData[faction_id].sites[i].y == y
             && PlayersData[faction_id].sites[i].type == type) {
-            PlayersData[faction_id].sites[i].priority = static_cast<int16_t>(
+            PlayersData[faction_id].sites[i].priority = static_cast<short>(
                 PlayersData[faction_id].sites[i].priority > priority
                     ? PlayersData[faction_id].sites[i].priority : priority);
             return;
@@ -180,7 +179,7 @@ void __cdecl add_site(int faction_id, int type, int priority, int x, int y) {
     int site_id = -1;
     for (i = 0; i < MaxSitesNum; i++) {
         Goal &sites = PlayersData[faction_id].sites[i];
-        const int16_t type_cmp = sites.type;
+        const short type_cmp = sites.type;
         if (type_cmp < 0 || sites.priority < priority) {
             int cmp = type_cmp < 0 ? 1000 : 0;
             if (!cmp) {
@@ -195,8 +194,8 @@ void __cdecl add_site(int faction_id, int type, int priority, int x, int y) {
     if (site_id >= 0) {
         PlayersData[faction_id].sites[site_id].x = x;
         PlayersData[faction_id].sites[site_id].y = y;
-        PlayersData[faction_id].sites[site_id].type = (int16_t)type;
-        PlayersData[faction_id].sites[site_id].priority = (int16_t)priority;
+        PlayersData[faction_id].sites[site_id].type = (short)type;
+        PlayersData[faction_id].sites[site_id].priority = (short)priority;
         add_goal(faction_id, PlayersData[faction_id].sites[site_id].type,
                  PlayersData[faction_id].sites[site_id].priority,
                  PlayersData[faction_id].sites[site_id].x,
@@ -270,7 +269,7 @@ Status: Complete
 void __cdecl wipe_goals(int faction_id) {
     for (int i = 0; i < MaxGoalsNum; i++) {
         Goal &goals = PlayersData[faction_id].goals[i];
-        int16_t priority = goals.priority;
+        short priority = goals.priority;
         if (priority < 0) {
             goals.type = AI_GOAL_UNUSED;
         } else {
@@ -279,7 +278,7 @@ void __cdecl wipe_goals(int faction_id) {
     }
     for (i = 0; i < MaxSitesNum; i++) {
         Goal &sites = PlayersData[faction_id].sites[i];
-        int16_t type = sites.type;
+        short type = sites.type;
         if (type >= 0) {
             add_goal(faction_id, type, sites.priority, sites.x, sites.y, -1);
         }
@@ -539,7 +538,7 @@ void __cdecl monolith(int veh_id) {
             bit_set(x, y, 0x02000000, 1);
         }
         Vehs[veh_id].state |= VSTATE_MONOLITH_UPGRADED;
-        Vehs[veh_id].morale = static_cast<uint8_t>(range(Vehs[veh_id].morale + 1, 0, 6));
+        Vehs[veh_id].morale = static_cast<unsigned char>(range(Vehs[veh_id].morale + 1, 0, 6));
         veh_skip(veh_id);
         clear();
         say_morale(veh_id, 0);
@@ -690,7 +689,7 @@ int __cdecl goody_box(int veh_id, int type) {
     const int base_id = base_find(x, y);
     Map *tile = map_loc(x, y);
     const int region = tile->region;
-    const uint32_t bits = tile->bit;
+    const unsigned int bits = tile->bit;
     if (bits & 0xC000000
         && (!PlayersData[faction_id].current_num_bases
             || (base_id >= 0 && Bases[base_id].faction_id_current == faction_id))) {
@@ -963,7 +962,7 @@ reroll:
             // number here, or case 10's `!is_human(other)` (0x0057BEF4) sorts its operands the
             // other way. This loop and case 18's reuse the function-scope `i`; sharing `1 << i`
             // orders case 18's alive test (0x0057CAED). VC6 operand sort, BACKEND g11 r91.
-            const uint8_t human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
+            const unsigned char human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
             for (i = 1; i < MaxPlayerNum; i++) {
                 if (i != faction_id && (human_mask & (1 << i))
                     && PlayersData[faction_id].goody_artifacts > PlayersData[i].goody_artifacts) {

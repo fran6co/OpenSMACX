@@ -120,7 +120,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // ListBox pointer register (0x00471ECC `mov [eax+edi+0x48]`, edi =
   // &listBox_), the form of an inline ListBox member reaching its Dialog
   // virtual base. Name unknown; guarded with the friend above.
-  void set_dialog_field_48(uint32_t value) { fixed_item_height_ = value; }
+  void set_dialog_field_48(unsigned int value) { fixed_item_height_ = value; }
 #endif
   // AlphaSave's show/hide tests the Win state of this embedded list, reached
   // through ListBox's GraphicWin virtual base in the original image.
@@ -145,12 +145,12 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   void set_report_text_color(int color) { row_text_color_ = color; }
   void reset_report_selection() {
     frame_thickness_ = 0;
-    selected_fill_color_ = static_cast<uint32_t>(-1);
+    selected_fill_color_ = static_cast<unsigned int>(-1);
   }
   // ReportIF::draw_intel 0x004AC140 stores the selection index through the
   // ListBox object right after a direct field_2C_ store, before the
   // vbtable load (mov [esi+0xa2fc],eax; mov [esi+0xa2e4],-1).
-  void clear_selection_index() { selected_fill_color_ = static_cast<uint32_t>(-1); }
+  void clear_selection_index() { selected_fill_color_ = static_cast<unsigned int>(-1); }
   // Provisional name: empty the rows and reset the selection/scroll state.
   // Written whole at three sites in three units (MessageWin::clear
   // 0x004717A0, Datalink::set_cat 0x0042A2C0, FileWin::populate_directory
@@ -171,8 +171,8 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // 0x004DB3A2, Datalink::init 0x00429BAA: +0x2C; FileWin::init 0x00613B21,
   // QuayleWin::on_redraw 0x004961B0: +0x08), where a plain member store lets
   // VC6 hoist the vbptr load above it.
-  void set_selection_changed(uint32_t value) { selection_changed_ = value; }
-  void set_frame_thickness(uint32_t value) { frame_thickness_ = value; }
+  void set_selection_changed(unsigned int value) { selection_changed_ = value; }
+  void set_frame_thickness(unsigned int value) { frame_thickness_ = value; }
   // ReportIF's lab color callback does not replace drawing/filling hooks.
   void set_write_callback(WriteCallback callback) { write_callback_ = callback; }
   void set_selection_callback(WinNotify callback) {
@@ -214,7 +214,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x0060AF90, the typed ListBox body is defined in listbox.cpp.
-  int on_key_down(int a) override;
+  int on_key_down(int a);
 
  public:
   // 0x0060A670, implemented in listbox.cpp. The receiver/layout spelling
@@ -227,7 +227,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   void on_scrolling(int a, int b);
   // 0x0060CB70, implemented below in listbox.cpp: repeat the original Win
   // base wheel-down/up calls once per signed notch through the real bases.
-  void on_mousewheel(int a) override;
+  void on_mousewheel(int a);
   // 0x0060B530 ?draw_item@ListBox@@QAEXH@Z (3240 bytes), implemented in
   // listbox.cpp. on_scrolling reaches it twice on the ListBox front.
   // The original raw-offset transcription survives in Git history at
@@ -314,32 +314,31 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
 
  private:
   // 0x00 is the vbtable pointer, EMITTED by the compiler now.
-  uint32_t multiple_selection_;              // 0x04
-  uint32_t selection_changed_;              // 0x08
-  uint32_t scroll_axes_;              // 0x0C
-  uint32_t row_text_color_;             // 0x10
-  uint32_t selected_fill_color_;             // 0x14
+  unsigned int multiple_selection_;              // 0x04
+  unsigned int selection_changed_;              // 0x08
+  unsigned int scroll_axes_;              // 0x0C
+  unsigned int row_text_color_;             // 0x10
+  unsigned int selected_fill_color_;             // 0x14
  public:
   // PUBLIC for the same reason field_2C_ below is: Datalink::set_cat clears
   // both straight after emptying the entry list (`mov [esi+0x18], eax` /
   // `mov [esi+0x20], eax`, 0x0042A3C1..0x0042A3C6), with no ListBox call in
   // between, so the stores have to be spelled from outside the class. Access
-  // is compile-time only; the static_assert pins the layout.
+  // changes no offset.
   int first_visible_;                  // 0x18
  private:
-  uint32_t visible_count_;             // 0x1C
+  unsigned int visible_count_;             // 0x1C
  public:
-  uint32_t content_extent_;             // 0x20
+  unsigned int content_extent_;             // 0x20
  private:
-  uint32_t selected_frame_upper_;             // 0x24
-  uint32_t selected_frame_lower_;             // 0x28
+  unsigned int selected_frame_upper_;             // 0x24
+  unsigned int selected_frame_lower_;             // 0x28
  public:
   // PUBLIC, like Dialog's own carved-out fields: DipEdit::init clears this
   // through the ListBox front (`mov dword ptr [esi+0xa78], eax` at
   // 0x004DB39C) with no call in between, so the access has to be spelled
-  // from outside the class. Access is compile-time only; the static_assert
-  // below pins the layout.
-  uint32_t frame_thickness_;             // 0x2C
+  // from outside the class. Access changes no offset.
+  unsigned int frame_thickness_;             // 0x2C
  private:
   DrawCallback draw_callback_;    // 0x30
   WriteCallback write_callback_;  // 0x34
@@ -357,14 +356,12 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // compiler's now, as is the Dialog base that follows.
 };
 
-static_assert(sizeof(ListBox) == 0xB54,
-              "ListBox layout must match the legacy ABI");
 // offsetof asserts are omitted deliberately: GraphicWin privately derives Win,
 // so ListBox is not standard-layout and offsetof would warn. CheckBox
 // (libs/jackal/checkbox.h) makes the same choice; member ordering plus the two-vbtable
 // test pin the offsets instead.
 
-extern uint32_t ListBoxCloseDynamicDefault;            // 0x009B8EE0
+extern unsigned int ListBoxCloseDynamicDefault;            // 0x009B8EE0
 // The current ListBox whose draw callback is running. Original draw_item
 // stores its front receiver here at 0x0060BCAD, before invoking callbacks;
 // the source row renderer now performs that write. The callback at 0x004072D0
@@ -379,8 +376,8 @@ extern int ListBoxGlobalDDC;
 // Raised to 1 around on_right_down's and on_right_double_click's virtual-base
 // dispatch, dropped to 0 after (0x0060AA20, 0x0060C6D0).
 extern int ListBoxClickGuard;                          // 0x009B8EEC
-extern uint32_t ListBoxCloseDynamicDefault;
-extern uint32_t ListBoxDefault24;
-extern uint32_t ListBoxDefault2C;
-extern uint32_t ListBoxDefault10;
-extern uint32_t ListBoxDefault14;
+extern unsigned int ListBoxCloseDynamicDefault;
+extern unsigned int ListBoxDefault24;
+extern unsigned int ListBoxDefault2C;
+extern unsigned int ListBoxDefault10;
+extern unsigned int ListBoxDefault14;

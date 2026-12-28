@@ -159,7 +159,7 @@ Purpose: Construct an empty Buffer, including its Spot subobject, text state,
 
          WRITTEN THROUGH ITS MEMBERS, and that is the whole of the change
          that matched it. Every one of the fifty-three stores here used to
-         be `object[0x520 / 4] = ...` through a `volatile uint32_t *`,
+         be `object[0x520 / 4] = ...` through a `volatile unsigned int *`,
          because the offsets had no names; naming the DIB block at 0x7C gave
          the last twelve of them names, and the body became ordinary C++.
 
@@ -189,32 +189,32 @@ values, so their order is genuinely not observable.
 // the Win-owned folded leaf at 0x00406B30 does not prove this receiver's identity.
 // GraphicWin's typed self-query and its Buffer-secondary-base adjustor at
 // 0x00404420 are independently mapped in graphicwin.cpp.
-inline GraphicWin *Buffer::is_graphicwin() { return nullptr; }
+inline GraphicWin *Buffer::is_graphicwin() { return NULL; }
 
 // RECOVERY_GENERATED: v1 vtable 0x0066FDBC 0x0066FDC4 ??_7Buffer@@6B@ 0x005D7210
 Buffer::Buffer() {
     // `spot_` is constructed ahead of this body by declaration order, and
     // the vtable store the image makes here is the compiler's, not source.
     for (size_t slot = 0; slot < OwnedAllocationCount; ++slot) {
-        link_labels_[slot] = nullptr;
+        link_labels_[slot] = NULL;
     }
-    palette_ = nullptr;
+    palette_ = NULL;
     field_C_ = 0;
     field_8_ = 0;
     field_14_ = 0;
     field_10_ = 0;
     field_18_ = 0;
     init_flags_ = 0;
-    locked_bits_ = nullptr;
-    dib_bits_ = nullptr;
-    surface_ = nullptr;
-    clipper_ = nullptr;
-    hdc2_ = nullptr;
-    hdc_ = nullptr;
+    locked_bits_ = NULL;
+    dib_bits_ = NULL;
+    surface_ = NULL;
+    clipper_ = NULL;
+    hdc2_ = NULL;
+    hdc_ = NULL;
     hdc_lock_count_ = 0;
     surface_lock_count_ = 0;
-    previous_bitmap_ = nullptr;
-    bitmap_handle_ = nullptr;
+    previous_bitmap_ = NULL;
+    bitmap_handle_ = NULL;
     palette_seed_ = 0;
     stride_ = 0;
     field_50C_ = -1;
@@ -230,15 +230,15 @@ Buffer::Buffer() {
     // shadow color defaults to -1, the value the drawing code tests for.
     fonts_[0] = FontDefault;
     set_text_color(0, -1, 2, 2);
-    fonts_[1] = nullptr;
+    fonts_[1] = NULL;
     set_text_color2(-1, -1, 2, 2);
-    fonts_[2] = nullptr;
+    fonts_[2] = NULL;
     set_text_color3(-1, -1, 2, 2);
-    fonts_[3] = nullptr;
+    fonts_[3] = NULL;
     set_text_color_hyper(-1, -1, 2, 2);
     has_palette_ = 0;
     field_580_ = 0;
-    clip_region_ = nullptr;
+    clip_region_ = NULL;
     graphic_owner_ = 0;
 
     // An 8-bit top-down DIB with a full 256-colour table and nothing drawn in
@@ -356,16 +356,16 @@ void Buffer::close() {
     // The member, not `this` plus 0x4BC: `Buffer::init` walks the same array
     // and the extent is proved - see `link_labels_` in buffer.h.
     for (size_t index = 0; index < OwnedAllocationCount; ++index) {
-        if (link_labels_[index] != nullptr) {
+        if (link_labels_[index] != NULL) {
             free_if_set(link_labels_[index]);
-            link_labels_[index] = nullptr;
+            link_labels_[index] = NULL;
         }
     }
 
-    if (hdc_ != nullptr) {
+    if (hdc_ != NULL) {
         hdc_lock_count_ = 0;
         surface_lock_count_ = 0;
-        if (BufferDirectDraw != nullptr) {
+        if (BufferDirectDraw != NULL) {
             // THE SURFACE TEST COMES FIRST, and the decrement is written
             // out in BOTH arms rather than hoisted above them - the image is
             // `cmp [esi+0x58], ebx; jne` and only then `mov ecx, [esi+0x68];
@@ -373,52 +373,52 @@ void Buffer::close() {
             // the whole tail shifts. `Buffer::release_hdc` needed the same
             // shape. The count was just zeroed, so either decrement lands at
             // or below zero and the published data is dropped.
-            if (surface_ == nullptr) {
+            if (surface_ == NULL) {
                 if (--hdc_lock_count_ <= 0) {
-                    hdc2_ = nullptr;
+                    hdc2_ = NULL;
                     hdc_lock_count_ = 0;
                 }
             } else {
                 const int remaining = --hdc_lock_count_;
-                if (hdc2_ != nullptr && remaining <= 0) {
+                if (hdc2_ != NULL && remaining <= 0) {
                     if (surface_->ReleaseDC(hdc2_) != 0) {
                         is_graphicwin();
                     }
                     hdc_lock_count_ = 0;
-                    hdc2_ = nullptr;
+                    hdc2_ = NULL;
                 }
             }
         } else if ((init_flags_ & 4U) == 0) {
             if (previous_bitmap_ != 0) {
                 SelectObject(hdc_, reinterpret_cast<HGDIOBJ>(previous_bitmap_));
-                previous_bitmap_ = nullptr;
+                previous_bitmap_ = NULL;
             }
             DeleteDC(hdc_);
-            hdc2_ = nullptr;
-            hdc_ = nullptr;
+            hdc2_ = NULL;
+            hdc_ = NULL;
         }
     }
 
-    if (bitmap_handle_ != nullptr) {
+    if (bitmap_handle_ != NULL) {
         DeleteObject(bitmap_handle_);
-        bitmap_handle_ = nullptr;
+        bitmap_handle_ = NULL;
     }
-    if (clip_region_ != nullptr) {
+    if (clip_region_ != NULL) {
         DeleteObject(clip_region_);
-        clip_region_ = nullptr;
+        clip_region_ = NULL;
     }
 
-    if (BufferDirectDraw != nullptr) {
-        if (surface_ != nullptr) {
+    if (BufferDirectDraw != NULL) {
+        if (surface_ != NULL) {
             surface_->Release();
         }
-        if (clipper_ != nullptr) {
+        if (clipper_ != NULL) {
             clipper_->Release();
         }
     }
 
-    surface_ = nullptr;
-    clipper_ = nullptr;
+    surface_ = NULL;
+    clipper_ = NULL;
     field_C_ = 0;
     field_8_ = 0;
     field_18_ = 0;
@@ -431,7 +431,7 @@ void Buffer::close() {
     dib_.bmiHeader.biWidth = 0;
     dib_.bmiHeader.biHeight = 0;
     locked_bits_ = 0;
-    dib_bits_ = nullptr;
+    dib_bits_ = NULL;
     field_50C_ = 0xFFFFFFFFU;
     write_font_slot_ = 0;
     field_514_ = 0;
@@ -443,13 +443,13 @@ void Buffer::close() {
     // Shadow offsets default to 2; the first foreground value is zero and
     // the other foreground/shadow-color values use the -1 sentinel.
     set_text_color(0, -1, 2, 2);
-    fonts_[1] = nullptr;
+    fonts_[1] = NULL;
     set_text_color2(-1, -1, 2, 2);
-    fonts_[2] = nullptr;
+    fonts_[2] = NULL;
     set_text_color3(-1, -1, 2, 2);
-    fonts_[3] = nullptr;
+    fonts_[3] = NULL;
     set_text_color_hyper(-1, -1, 2, 2);
-    palette_ = nullptr;
+    palette_ = NULL;
     init_flags_ = 0;
 }
 
@@ -485,7 +485,7 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
     IDirectDrawSurface *created;
 
     const int borrowed = tgl & 4;
-    if (borrowed != 0 && direct_draw == nullptr) {
+    if (borrowed != 0 && direct_draw == NULL) {
         return 3;
     }
     if (width < 0 || height < 0) {
@@ -499,9 +499,9 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
     close();
     clear_links();
 
-    if (BufferDirectDraw == nullptr && borrowed == 0) {
-        hdc_ = CreateCompatibleDC(nullptr);
-        if (hdc_ == nullptr) {
+    if (BufferDirectDraw == NULL && borrowed == 0) {
+        hdc_ = CreateCompatibleDC(NULL);
+        if (hdc_ == NULL) {
             return 1;
         }
     }
@@ -513,12 +513,12 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
     // and its fatal-error path are emitted before the DirectDraw block, not
     // after it. Written the other way round the same blocks come out in the
     // opposite order and 13 fewer instructions land in position.
-    if (BufferDirectDraw == nullptr) {
+    if (BufferDirectDraw == NULL) {
         if (borrowed == 0) {
             bitmap_handle_ = CreateDIBSection(hdc_, &dib_, 0, &dib_bits_,
-                                              nullptr, 0);
-            if (bitmap_handle_ == nullptr) {
-                MessageBoxA(nullptr,
+                                              NULL, 0);
+            if (bitmap_handle_ == NULL) {
+                MessageBoxA(NULL,
                             "Unable to allocate draw-buffer; terminating program.",
                             "FATAL ERROR", MB_ICONEXCLAMATION);
                 exit(4);
@@ -544,10 +544,10 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
         description.dwWidth = width;
         description.dwHeight = height;
         if (BufferDirectDraw->CreateSurface(&description, &created,
-                                            nullptr) != 0) {
+                                            NULL) != 0) {
             return 0x12;
         }
-        if (BufferDirectDraw->CreateClipper(0, &clipper_, nullptr) != 0) {
+        if (BufferDirectDraw->CreateClipper(0, &clipper_, NULL) != 0) {
             return 0x12;
         }
         created->QueryInterface(IID_IDirectDrawSurface2,
@@ -575,18 +575,18 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
     dib_.bmiHeader.biSizeImage = width * height;
     dib_.bmiHeader.biClrUsed = 256;
 
-    if (BufferDirectDraw == nullptr) {
+    if (BufferDirectDraw == NULL) {
         previous_bitmap_ = SelectObject(hdc_, bitmap_handle_);
     }
     stride_ = (width + 3) & ~3;
 
-    if (FontDefault != nullptr) {
+    if (FontDefault != NULL) {
         if (FontDefault->is_initialized()) {
             fonts_[0] = FontDefault;
         }
-        fonts_[1] = nullptr;
-        fonts_[2] = nullptr;
-        fonts_[3] = nullptr;
+        fonts_[1] = NULL;
+        fonts_[2] = NULL;
+        fonts_[3] = NULL;
     }
 
     // Original5D7924..7930 consumes hdc2_ after acquisition, independently
@@ -601,19 +601,19 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
     // difference, not a spelling one.
     SetTextAlign(hdc2_, TA_BASELINE);
 
-    if (surface_ == nullptr) {
+    if (surface_ == NULL) {
         if (--hdc_lock_count_ <= 0) {
-            hdc2_ = nullptr;
+            hdc2_ = NULL;
             hdc_lock_count_ = 0;
         }
     } else {
         const int remaining = --hdc_lock_count_;
-        if (hdc2_ != nullptr && remaining <= 0) {
+        if (hdc2_ != NULL && remaining <= 0) {
             if (surface_->ReleaseDC(hdc2_) != 0) {
                 is_graphicwin();
             }
             hdc_lock_count_ = 0;
-            hdc2_ = nullptr;
+            hdc2_ = NULL;
         }
     }
 
@@ -627,11 +627,11 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
 // its GraphicWin. The original queries the owner twice before resizing.
 // calls     0x005D7670
 void Buffer::resize(int width, int height) {
-    if (is_graphicwin() != nullptr) {
+    if (is_graphicwin() != NULL) {
         is_graphicwin()->resize(width, height, 1);
         return;
     }
-    init(width, height, init_flags_, nullptr);
+    init(width, height, init_flags_, NULL);
 }
 
 /*
@@ -717,7 +717,7 @@ int Buffer::load_pcx_from_source(PcxInputView *source, Palette *palette,
 // COVERAGE, no byte claim: the palette-less loader entry hands the file name
 // to the four-argument loader with the full 256-entry colour count.
 int __stdcall Buffer::load_tga(const char *filename) {
-    return load_tga(filename, nullptr, 0, 0x100);
+    return load_tga(filename, NULL, 0, 0x100);
 }
 
 // ORIGINAL: 0x005D7B40 ?load_tga@Buffer@@QAGHPBDPAVPalette@@HH@Z 0x005D7B40-0x005D7C78;0x00662B92-0x00662BA7 FILE BYTE_EXACT
@@ -773,7 +773,7 @@ int __stdcall Buffer::load_tga(const char * source_name, Palette * target_palett
 // provenance (retired seed): src/recovered/units/005d7c80.cpp. Homed for
 // COVERAGE, no byte claim: the same forwarder shape as load_tga above.
 int __stdcall Buffer::load_bmp(const char *filename) {
-    return load_bmp(filename, nullptr, 0, 0x100);
+    return load_bmp(filename, NULL, 0, 0x100);
 }
 
 // ORIGINAL: 0x005D7CA0 ?load_bmp@Buffer@@QAGHPBDPAVPalette@@HH@Z 0x005D7CA0-0x005D7DD8;0x00662BA7-0x00662BBC FILE BYTE_EXACT
@@ -856,7 +856,7 @@ Status: Complete
 
 int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height) {
     Filemap map;
-    if (filename == nullptr) {
+    if (filename == NULL) {
         return 3;
     }
 
@@ -877,7 +877,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         says(path, ".pcx");
     }
 
-    if (map.open_read(path, TRUE) == nullptr) {
+    if (map.open_read(path, TRUE) == NULL) {
         return 6;
     }
     // A SEPARATE STATEMENT, not an argument. MSVC evaluates arguments
@@ -885,7 +885,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
     // between the `palette` and `view` pushes; the image makes it first,
     // at 0x005D7EC1, and pushes its result from EAX four instructions
     // later - which is what a local assigned before the call looks like.
-    const DWORD size = GetFileSize(map.get_handle(), nullptr);
+    const DWORD size = GetFileSize(map.get_handle(), NULL);
     return load_pcx(static_cast<BYTE *>(map.get_view()), size,
                     palette, tgl, height);
 }
@@ -951,16 +951,16 @@ int Buffer::set_clip(RECT *rect) {
     // `int`, not `bool`: the image tests it with `cmp dword ptr [esp+0x54],
     // ebp`. A `bool` is a byte and compiles `mov al, [esp+0x54]; test al, al`.
     int acquired;
-    if (hdc2_ == nullptr) {
+    if (hdc2_ == NULL) {
         acquired = 1;
         get_hdc();
     } else {
         acquired = 0;
     }
-    if (hdc2_ != nullptr) {
-        if (clip_region_ != nullptr) {
+    if (hdc2_ != NULL) {
+        if (clip_region_ != NULL) {
             DeleteObject(clip_region_);
-            clip_region_ = nullptr;
+            clip_region_ = NULL;
         }
         // TWO CALLS, NOT ONE WITH A VARIABLE. A clip equal to the full
         // extent needs no region at all - null restores the unclipped state -
@@ -970,11 +970,11 @@ int Buffer::set_clip(RECT *rect) {
         // written as one call on a variable it emits a test and a single
         // push instead, and the whole tail moves.
         if (EqualRect(&rect1_, &rect2_)) {
-            SelectClipRgn(hdc2_, nullptr);
+            SelectClipRgn(hdc2_, NULL);
         } else {
             HRGN const region = CreateRectRgnIndirect(&rect1_);
             clip_region_ = region;
-            if (region == nullptr) {
+            if (region == NULL) {
                 // The legacy body returns here without releasing the context
                 // it may have just acquired; preserved deliberately.
                 return 1;
@@ -1077,7 +1077,7 @@ int Buffer::fill(int left, int top, int width, int height, int color) {
 // indirect  0x005D834B
 
 void Buffer::setup_buff_sprite(int colour) {
-    if (surface_ != nullptr) {
+    if (surface_ != NULL) {
         return;
     }
     if (colour == -1) {
@@ -1091,7 +1091,7 @@ void Buffer::setup_buff_sprite(int colour) {
     sprite_image_.iHeight_ = -dib_.bmiHeader.biHeight;
     sprite_image_.iLeftOffset_ = 0;
     sprite_image_.iTopOffset_ = 0;
-    sprite_image_.cTransparentIndex_ = (uint8_t)colour;
+    sprite_image_.cTransparentIndex_ = (unsigned char)colour;
     sprite_image_.fObj1Exists_ = 0;
     free_data(1);
 }
@@ -1366,12 +1366,12 @@ int Buffer::draw_dest(Buffer *destination, int transparent_in, int x, int y,
 //        first parameter (`(int)a1`) where the image loads `[esp+0xc]`, the
 //        int AFTER the `Buffer *` - the five-argument form, which is byte
 //        exact, uses the second parameter too. Correcting it took agreement
-//        26/80 -> 28/80; reading WinFillColour as the uint8_t object it is,
+//        26/80 -> 28/80; reading WinFillColour as the unsigned char object it is,
 //        rather than through a reinterpreted pointer, took it to 35/80.
 //        Still MISMATCH: the branch targets move by four bytes somewhere
 //        past instruction 9, which is a code-size difference, not a
 //        register or ordering one. Not chased further.
-// TRIED: naming the transparent index through `*reinterpret_cast<uint8_t
+// TRIED: naming the transparent index through `*reinterpret_cast<unsigned char
 //        *>(WinFillColour)` costs a register the image does not spend.
 // symbol    ?draw_dest@Buffer@@QAEHPAV1@HHHHHPAE@Z
 //           The image spells the leading `Buffer *` as `PAVBuffer@@`; VC6 emits
@@ -1580,7 +1580,7 @@ int Buffer::draw_multi_table_dest(Buffer *destination, int transparent_in, int x
 // load, and the relocation is masked.
 // Original 0x005D72B7/0x005D75C9 load this initial-1 default for construction/reset; start only.
 // RECOVERY_OBJECT: v4 0x00696BF0 ?BufferField520Default@@3IA target ?field520_default_@Buffer@@2IA
-uint32_t Buffer::field520_default_ = 1;
+unsigned int Buffer::field520_default_ = 1;
 
 // Original696BF4 stores the initial palette-selection policy value1.
 // RECOVERY_OBJECT: v4 0x00696BF4 ?BufferPreferActivePalette@@3HA target ?prefer_active_palette_@Buffer@@2HA
@@ -1820,7 +1820,7 @@ int Buffer::copy_scaled_to_window(Win *target, RECT *destination_rect,
 // RECOVERY_BINDING: v1 {"evidence": ["5DA330..5DA4C1 has five explicit stack arguments;5DA39B snapshots stride-width before Lock,5DA41A computes first pixel using post-Lock pitch,5DA455..45A translates live indexed bytes, and only completed painting reaches5DA46D release. Failure returns7 without release; null table returns16."], "reason": "The coordinate colour remapper owns Buffer pixel acquisition and release; it reads the supplied translation table live for each byte in the exclusive clipped rectangle."}
 int Buffer::map_colors(int left, int top, int right, int bottom,
                        unsigned char *table) {
-    if (table == nullptr) {
+    if (table == NULL) {
         return 16;
     }
     RECT clipped;
@@ -1881,7 +1881,7 @@ int Buffer::map_colors(int left, int top, int right, int bottom,
 // symbol    ?map_colors@Buffer@@QAEHPAUtagRECT@@PAE@Z
 //           windows.h typedefs RECT to struct tagRECT, so the pointer mangles
 //           with the real tag.
-// TRIED: MISMATCH #6 mov/push - get_data()/free_data() logic inlined by hand (raw uint32_t offsets, matching Buffer::get_data's own style, as in the sibling change_color at 0x005DE580) since neither is a catalogued callee of this address; register allocation differs from the original past that point.
+// TRIED: MISMATCH #6 mov/push - get_data()/free_data() logic inlined by hand (raw unsigned int offsets, matching Buffer::get_data's own style, as in the sibling change_color at 0x005DE580) since neither is a catalogued callee of this address; register allocation differs from the original past that point.
 // size      429 bytes
 // prototype int (__thiscall ?map_colors@Buffer@@QAEHPAURECT@@PAE@Z)(Buffer* this, RECT*, unsigned int8*)
 // callers   2   call targets   0
@@ -1891,10 +1891,10 @@ int Buffer::map_colors(int left, int top, int right, int bottom,
 // indirect  0x005DA530 0x005DA5B5 0x005DA666
 
 int Buffer::map_colors(RECT *area, unsigned char *table) {
-    if (area == nullptr) {
+    if (area == NULL) {
         return 16;
     }
-    if (table == nullptr) {
+    if (table == NULL) {
         return 16;
     }
     // The rectangle is inclusive: its far edges come in one pixel short.
@@ -2455,10 +2455,10 @@ int Buffer::write_strings_height(StringList *strings, int width, int flags) {
     int total_height = 0;
     if (payload == 3) {
         total_height = text_line_height();
-        wrap_height_flying(nullptr, width);
+        wrap_height_flying(NULL, width);
     } else if (payload == 2) {
         total_height += wrap_height(strings->current_text(), width);
-        wrap_height_flying(nullptr, width);
+        wrap_height_flying(NULL, width);
     } else {
         wrap_height_flying(strings->current_text(), width);
     }
@@ -2477,10 +2477,10 @@ int Buffer::write_strings_height(StringList *strings, int width, int flags) {
 
             if (payload == 3) {
                 total_height += text_line_height();
-                wrap_height_flying(nullptr, width);
+                wrap_height_flying(NULL, width);
             } else if (payload == 2) {
                 total_height += wrap_height(strings->current_text(), width);
-                wrap_height_flying(nullptr, width);
+                wrap_height_flying(NULL, width);
             } else {
                 wrap_height_flying(strings->current_text(), width);
             }
@@ -2562,7 +2562,7 @@ int Buffer::write_strings(StringList *strings, int left, int top, int width,
 // Individually native-proven shared scratch; no inferred aggregate across
 // unrelated neighboring objects. Numeric row positions avoid making invalid
 // pointers during clipping of rows above an acquired allocation.
-union BufferGouraudRow { int coordinate; uintptr_t address; };
+union BufferGouraudRow { int coordinate; unsigned int address; };
 // TU-private origin; native static-object reference verification remains unknown.
 // RECOVERY_OBJECT: v4 0x009B37D0 _BufferGouraudLight target _BufferGouraudIntensity
 static int BufferGouraudIntensity;              //9B37D0..D4
@@ -2653,7 +2653,7 @@ static int buffer_gouraud_fixed(int v) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -2842,7 +2842,7 @@ nothing_drawn:
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -2941,7 +2941,7 @@ int Buffer::write_cent_l(Font * font, char * text, int x_coord, int y_coord,
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -3287,7 +3287,7 @@ int Buffer::wrap_cent(Font *font_override, char *text, int x_coord, int y_coord,
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -3405,7 +3405,7 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
         unsigned int requested = write_font_slot_;
         bounds_height = 0;
         font_slot = fonts_[requested] != 0 ? requested : 0;
-        color_slot = text_parameters_[0][requested] != static_cast<uint32_t>(-1) ? requested : 0;
+        color_slot = text_parameters_[0][requested] != static_cast<unsigned int>(-1) ? requested : 0;
         if (fonts_[0] != 0 && fonts_[0]->height_ > 0) bounds_height = fonts_[0]->height_;
         if (fonts_[1] != 0 && fonts_[1]->height_ > bounds_height) bounds_height = fonts_[1]->height_;
         if (fonts_[2] != 0 && fonts_[2]->height_ > bounds_height) bounds_height = fonts_[2]->height_;
@@ -3414,7 +3414,7 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
     SelectObject(hdc2_, fonts_[font_slot]->font_obj_);
     // Native005DBE61 reloads EDI from the selected color slot. Both shadow
     // banks and the non-special foreground use that slot, not always bank0.
-    if (text_parameters_[1][color_slot] != static_cast<uint32_t>(-1)) {
+    if (text_parameters_[1][color_slot] != static_cast<unsigned int>(-1)) {
         BUFFER_SET_TEXT_COLOR(text_parameters_[1][color_slot]);
         TextOutA(hdc2_, static_cast<int>(text_parameters_[2][color_slot]) + x,
                    static_cast<int>(text_parameters_[3][color_slot]) + y, text, length);
@@ -3433,7 +3433,7 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
     for (;;) {
         int special = static_cast<int>(field_528_);
         if (special >= 0) {
-            field_528_ = static_cast<uint32_t>(-1);
+            field_528_ = static_cast<unsigned int>(-1);
             second_bounds = 1;
         } else {
             char *delimiter = strchr(cursor, '~');
@@ -3515,7 +3515,7 @@ int Buffer::write_raw_l(char *text, int x, int y, int length) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -3638,7 +3638,7 @@ char *__cdecl get_special(char *text, int *remaining) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -4312,7 +4312,7 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
                 if ((++link_count_) > 20) {
                     // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG48917 0x005DCAE0
                     // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG48918 0x005DCAE0
-                    MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
+                    MessageBoxA(NULL, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
             } else {
@@ -5396,7 +5396,7 @@ static inline double pie_radius(int amount, int total, float half_width,
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -5527,7 +5527,7 @@ int Buffer::wrap_height_flying_flush() {
 // Keep the observed shared storage, not a fixed-address alias or an invented
 // per-Buffer member. Direct scans do not rule out computed indirect access.
 // RECOVERY_OBJECT: v4 0x009B3A10 0x009B3A14 ?BufferFillRowGap@@3IA 0x005DFCD0 target ?BufferFillPitchGap@@3IA
-uint32_t BufferFillPitchGap;
+unsigned int BufferFillPitchGap;
 
 // 0x00696BF8. Every PCX the game ships is prefixed with this and a NUL;
 // `load_pcx` steps over both when it finds them. One writable .data object
@@ -5540,24 +5540,24 @@ char PcxAssetPrefix[] = "monkey sweats on a tuesday";
 // fields below; retain the untouched palette and reserved byte ranges in this
 // local format view without asserting an original C++ type or owner.
 struct PcxHeaderView {
-    uint8_t manufacturer;
-    uint8_t version;
-    uint8_t encoding;
-    uint8_t bits_per_pixel;
-    uint16_t x_min;
-    uint16_t y_min;
-    uint16_t x_max;
-    uint16_t y_max;
-    uint16_t h_res;
-    uint16_t v_res;
-    uint8_t palette[48];
-    uint8_t reserved_40;
-    uint8_t planes;
-    uint16_t bytes_per_line;
-    uint16_t palette_type;
-    uint16_t screen_width;
-    uint16_t screen_height;
-    uint8_t reserved[54];
+    unsigned char manufacturer;
+    unsigned char version;
+    unsigned char encoding;
+    unsigned char bits_per_pixel;
+    unsigned short x_min;
+    unsigned short y_min;
+    unsigned short x_max;
+    unsigned short y_max;
+    unsigned short h_res;
+    unsigned short v_res;
+    unsigned char palette[48];
+    unsigned char reserved_40;
+    unsigned char planes;
+    unsigned short bytes_per_line;
+    unsigned short palette_type;
+    unsigned short screen_width;
+    unsigned short screen_height;
+    unsigned char reserved[54];
 };
 
 static const size_t PcxHeaderSize = 0x80;
@@ -5577,7 +5577,7 @@ static const size_t PcxHeaderSize = 0x80;
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
 int Buffer::wrap_flying(char *text, int start_x, int start_y, int wrap_width) {
-    uint32_t saved = field_10_;
+    unsigned int saved = field_10_;
     field_18_ = 0;
     field_14_ = saved;
     Buffer::flying_x_ = start_x;
@@ -5707,7 +5707,7 @@ int Buffer::wrap_flying_flush() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -5865,7 +5865,7 @@ int Buffer::wrap_cent_flying(char *text) {
 // differently - D against C - and the catalogue's `int8` means the first:
 // counted over every catalogued mangled name, `PAD` appears 508 times and
 // `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `int8_t` keeps its C meaning below; neither
+// symbol no target object holds. `signed char` keeps its C meaning below; neither
 // catalogue ever uses it.
 // ---- callees, declared and never defined (a definition would be inlined) ----
 // ---- fixed globals this body references ----
@@ -5888,7 +5888,7 @@ int Buffer::wrap_cent_flying_flush() {
 
 // ORIGINAL: 0x005DE580 ?change_color@Buffer@@QAEHHH@Z 0x005DE580-0x005DE721 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"The whole-surface colour replacement uses Buffer's existing pixel storage, pitch and holder state, with the real DirectDraw Lock/Unlock contract. IntersectRect is an imported function, not an IAT-slot object to dereference again; preserve original clipping, failed-acquisition and last-holder behavior.","evidence":["pinned:0x005DE5D3 calls directly through import slot 0x00669338; the old source's extra dereference compiled to a call through the imported function's first word","pinned:0x005DE642 invokes surface slot +0x64 with null rectangle, descriptor, flag 1 and null event;0x005DE70A invokes +0x80 with current locked bits","source:Buffer members locked_bits_+0x50,dib_bits_+0x54,surface_+0x58,surface_lock_count_+0x6C,stride_+0x4A8","SDK:DDSURFACEDESC size 0x6C,lPitch+0x10,lpSurface+0x24; original initializes only dwSize before Lock"]}
-// TRIED: MISMATCH #7 xor/mov - get_data()/free_data() logic inlined by hand (raw uint32_t offsets, matching Buffer::get_data's own style) rather than calling the real methods, since neither is a catalogued callee of this address; register allocation differs from the original past that point.
+// TRIED: MISMATCH #7 xor/mov - get_data()/free_data() logic inlined by hand (raw unsigned int offsets, matching Buffer::get_data's own style) rather than calling the real methods, since neither is a catalogued callee of this address; register allocation differs from the original past that point.
 // size      417 bytes
 // prototype int (__thiscall ?change_color@Buffer@@QAEHHH@Z)(Buffer* this, int, int)
 // callers   12   call targets   0
@@ -5968,7 +5968,7 @@ int Buffer::sync_to_palette(Palette *palette) {
         //
         // Holding the result in a local passes `eax` straight through, which
         // is one instruction shorter and moves every jump after it.
-        if (get_hdc() != nullptr) {
+        if (get_hdc() != NULL) {
             SetDIBColorTable(hdc2_, 0, 0x100, table);
             release_hdc(1);
         }
@@ -6250,9 +6250,9 @@ void Buffer::clear_links() {
     spot_.init(0x28);
     link_count_ = 0;
     for (size_t index = 0; index < OwnedAllocationCount; ++index) {
-        if (link_labels_[index] != nullptr) {
+        if (link_labels_[index] != NULL) {
             free_if_set(link_labels_[index]);
-            link_labels_[index] = nullptr;
+            link_labels_[index] = NULL;
         }
     }
 }
@@ -6448,11 +6448,11 @@ int Buffer::write_pcx(char *filename) {
 
     // Original5DF6BE saves the pixels before create; header fields below
     // are read again after create, rather than sharing its size snapshot.
-    const uint8_t *bits = static_cast<const uint8_t *>(locked_bits_);
+    const unsigned char *bits = static_cast<const unsigned char *>(locked_bits_);
     // Mac witness (write_pcx__6BufferFPc +0x94): the size reads the
     // height field in place as width * -height * 2 + 0x80.
     unsigned char *view = static_cast<unsigned char *>(map.create(
-        name, static_cast<uint32_t>(pixel_width() * -dib_.bmiHeader.biHeight * 2 + 0x80), 1));
+        name, static_cast<unsigned int>(pixel_width() * -dib_.bmiHeader.biHeight * 2 + 0x80), 1));
     if (view == 0) {
         free_data(1);
         return 4;
@@ -6484,8 +6484,8 @@ int Buffer::write_pcx(char *filename) {
         for (int row = 0; row < rows; ++row) {
             unsigned int col = 0;
             while (col < stride_) {
-                const uint8_t value = bits[col];
-                uint8_t count = 1;
+                const unsigned char value = bits[col];
+                unsigned char count = 1;
                 // The image peels the first test with count folded to 1
                 // (`cmp dl,[ebx+edi+1]; mov al,1`): the plain condition, not
                 // a materialised `(..) != 0` value, which keeps count in memory.
@@ -6496,10 +6496,10 @@ int Buffer::write_pcx(char *filename) {
                 // Mac witness (write_pcx__6BufferFPc +0x284): three arms, the
                 // escaped pair written out in both the run and the high-value arm.
                 if (count > 1) {
-                    *view++ = static_cast<uint8_t>(count | 0xc0);
+                    *view++ = static_cast<unsigned char>(count | 0xc0);
                     *view++ = value;
                 } else if (value >= 0x40) {
-                    *view++ = static_cast<uint8_t>(count | 0xc0);
+                    *view++ = static_cast<unsigned char>(count | 0xc0);
                     *view++ = value;
                 } else {
                     *view++ = value;
@@ -6600,7 +6600,7 @@ int Buffer::write_bmp(char *filename) {
     // Original5DFAA5 reloads height after all three header/table writes;
     // original5DFAC7 reloads width for every row write.
     const int current_height = dib_.bmiHeader.biHeight;
-    uint8_t *row = static_cast<uint8_t *>(locked_bits_)
+    unsigned char *row = static_cast<unsigned char *>(locked_bits_)
         - (current_height + 1) * stride_;
     for (int i = 0; i < -current_height; i++) {
         fwrite(row, dib_.bmiHeader.biWidth, 1, file);
@@ -6716,14 +6716,14 @@ int Buffer::fill(int color) {
     // descriptor here as well folds the two onto one slot and the prologue
     // changes shape, so it is not declared: acquire_pixels brings its own.
     DDBLTFX effects;
-    if (surface_ != nullptr) {
+    if (surface_ != NULL) {
         effects.dwSize = sizeof(DDBLTFX);
         effects.dwFillColor = color;
-        return surface_->Blt(nullptr, nullptr, nullptr,
+        return surface_->Blt(NULL, NULL, NULL,
                              DDBLT_COLORFILL | DDBLT_WAIT, &effects);
     }
     // With no DIB the image returns the zero EAX it just tested.
-    if (dib_bits_ != nullptr) {
+    if (dib_bits_ != NULL) {
         // A buffer whose clip rectangle is not the whole buffer fills the
         // rectangle instead, through the overload that takes one.
         if (!EqualRect(&rect1_, &rect2_)) {
@@ -6873,23 +6873,23 @@ int Buffer::fill(RECT *area, int color) {
     DDBLTFX effects;
     DDSURFACEDESC description;
 
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return 7;
     }
-    if (surface_ != nullptr) {
+    if (surface_ != NULL) {
         effects.dwSize = sizeof(DDBLTFX);
         effects.dwFillColor = color;
-        if (area != nullptr && !IntersectRect(&clipped, area, &rect1_)) {
+        if (area != NULL && !IntersectRect(&clipped, area, &rect1_)) {
             return 0;
         }
         // See the note above: `clipped` is uninitialised here when `area`
         // is null, exactly as the image leaves it.
-        surface_->Blt(&clipped, nullptr, nullptr,
+        surface_->Blt(&clipped, NULL, NULL,
                       DDBLT_COLORFILL | DDBLT_WAIT, &effects);
         return 0;
     }
 
-    if (area == nullptr) {
+    if (area == NULL) {
         return 3;
     }
     clipped = *area;
@@ -6992,10 +6992,10 @@ static int BufferCopyRemainder;
 
 int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
                  int width, int height) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return 7;
     }
-    if (buffer == nullptr) {
+    if (buffer == NULL) {
         return 3;
     }
     if (xCoord < 0) {
@@ -7394,7 +7394,7 @@ void Buffer::fill_line(int x1, int y1, int x2, int y2, char fill_colour) {
 // SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original4672C0 calls5E09D0; src/unrecovered/005e09d0.cpp retains its original span and seed.", "The original void catalogue and ignored-result call sites support the declaration; BODY GOES HERE does not implement pattern rendering."], "reason": "The non-cover direct route renderer references this nine-argument patterned Buffer line, distinct from the recovered five-argument solid overload. Its owning-TU placeholder is explicitly unfinished and only preserves linking."}
 void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
                   int second_color, int pattern_on, int pattern_off, int phase) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return;
     }
     if (x1 == x2) {
@@ -7739,7 +7739,7 @@ done:
 // the phase against the swapped on/off lengths.
 void Buffer::hline(int x1, int x2, int y, int first_color, int second_color,
                    int pattern_on, int pattern_off, int phase) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return;
     }
     if (y < rect1_.top || y >= rect1_.bottom) {
@@ -7781,9 +7781,9 @@ void Buffer::hline(int x1, int x2, int y, int first_color, int second_color,
     if (y >= -dib_.bmiHeader.biHeight) {
         return;
     }
-    uint8_t *bits = acquire_pixels() != 0
-        ? stride_ * y + static_cast<uint8_t *>(locked_bits_) + x1 : 0;
-    if (bits == nullptr) {
+    unsigned char *bits = acquire_pixels() != 0
+        ? stride_ * y + static_cast<unsigned char *>(locked_bits_) + x1 : 0;
+    if (bits == NULL) {
         return;
     }
     const int remainder = phase % (pattern_on + pattern_off);
@@ -7909,7 +7909,7 @@ void Buffer::hline(int x1, int x2, int y, int first_color, int second_color,
 // down a whole `stride_` per pixel instead of one byte.
 void Buffer::vline(int x, int y1, int y2, int first_color, int second_color,
                    int pattern_on, int pattern_off, int phase) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return;
     }
     if (x < rect1_.left || x >= rect1_.right) {
@@ -7951,9 +7951,9 @@ void Buffer::vline(int x, int y1, int y2, int first_color, int second_color,
     if (y1 >= -dib_.bmiHeader.biHeight) {
         return;
     }
-    uint8_t *bits = acquire_pixels() != 0
-        ? stride_ * y1 + static_cast<uint8_t *>(locked_bits_) + x : 0;
-    if (bits == nullptr) {
+    unsigned char *bits = acquire_pixels() != 0
+        ? stride_ * y1 + static_cast<unsigned char *>(locked_bits_) + x : 0;
+    if (bits == NULL) {
         return;
     }
     const int pitch = stride_;
@@ -8075,7 +8075,7 @@ void Buffer::vline(int x, int y1, int y2, int first_color, int second_color,
 // ORIGINAL: 0x005E15F0 ?line@Buffer@@QAEXHHHHH@Z 0x005E15F0-0x005E1A7F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["5E15FE..5E160A inspect Buffer storage; 5E1629/5E164A call its axis primitives; 5E1A7C returns0x14. The scoped source preserves the original error accumulator, lock lifetime and descending-bottom clipping quirk."], "reason": "The five-integer void drawing member uses Buffer storage and clip fields; its original thiscall entry and vertical/horizontal callees establish the owning class and signature."}
 void Buffer::line(int x1, int y1, int x2, int y2, int color) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return;
     }
     if (x1 == x2) {
@@ -8291,7 +8291,7 @@ The acquire and release in the middle are `get_data` and `free_data`, which
 the image INLINES here and which are in-class for that reason.
 */
 void Buffer::hline(int x1, int x2, int y, int color) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return;
     }
     if (y < rect1_.top) {
@@ -8332,7 +8332,7 @@ void Buffer::hline(int x1, int x2, int y, int color) {
     // the join keeps the image's second `test eax, eax`.
     char *const dest = acquire_pixels() != 0
         ? stride_ * y + x1 + static_cast<char *>(locked_bits_) : 0;
-    if (dest == nullptr) {
+    if (dest == NULL) {
         return;
     }
     memset(dest, color, x2 - x1 + 1);
@@ -8372,7 +8372,7 @@ tests the counter at the bottom, so a run of zero rows cannot happen - the
 `y1 == y2` guard above is what makes that safe.
 */
 void Buffer::vline(int x, int y1, int y2, int color) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return;
     }
     if (x < rect1_.left) {
@@ -8410,7 +8410,7 @@ void Buffer::vline(int x, int y1, int y2, int color) {
     char *pixel = acquire_pixels() != 0
         ? stride_ * y1 + x + static_cast<char *>(locked_bits_) : 0;
     // The same unreachable check `hline` carries, at 0x005E1CF7.
-    if (pixel == nullptr) {
+    if (pixel == NULL) {
         return;
     }
     const int pitch = stride_;
@@ -8442,7 +8442,7 @@ void Buffer::vline(int x, int y1, int y2, int color) {
 // PRESERVED UNIT - measured MISMATCH. Homed from src/recovered/units/ for
 // COVERAGE: the archive could not measure it and this TU can.
 void Buffer::dotted_hline(int x1, int x2, int y, int color) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return;
     }
     if (y < rect1_.top) {
@@ -8482,7 +8482,7 @@ void Buffer::dotted_hline(int x1, int x2, int y, int color) {
     // than solid - `hline` memsets the whole run.
     char *dest = acquire_pixels() != 0
         ? stride_ * y + x1 + static_cast<char *>(locked_bits_) : 0;
-    if (dest == nullptr) {
+    if (dest == NULL) {
         return;
     }
     // Hand-written assembly: explicit edi save, mov ah/[edi],ah and `loop` over every other byte.
@@ -8514,7 +8514,7 @@ void Buffer::dotted_hline(int x1, int x2, int y, int color) {
 // COVERAGE. The step is a whole ROW - `stride_ * 2` - rather than the two
 // bytes `dotted_hline` steps, which is what makes the dots run downwards.
 void Buffer::dotted_vline(int x, int y1, int y2, int color) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return;
     }
     if (x < rect1_.left) {
@@ -8551,7 +8551,7 @@ void Buffer::dotted_vline(int x, int y1, int y2, int color) {
     }
     char *dest = acquire_pixels() != 0
         ? stride_ * y1 + x + static_cast<char *>(locked_bits_) : 0;
-    if (dest == nullptr) {
+    if (dest == NULL) {
         return;
     }
     const int pitch = stride_;
@@ -8667,7 +8667,7 @@ int Buffer::get_pixel(int x, int y) {
     // THE EARLY OUTS SHARE ONE EPILOGUE: the first guard keeps its own
     // `return 0` and the four bounds tests share the second, which is what
     // puts both on the single epilogue at 0x005E2322.
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return 0;
     }
     if (x < 0 || y < 0 || x >= dib_.bmiHeader.biWidth
@@ -8676,14 +8676,14 @@ int Buffer::get_pixel(int x, int y) {
     }
 
     unsigned char *pixel;
-    if (get_data() == nullptr) {
-        pixel = nullptr;
+    if (get_data() == NULL) {
+        pixel = NULL;
     } else {
         pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y + x;
     }
     free_data(1);
 
-    if (pixel == nullptr) {
+    if (pixel == NULL) {
         return 0;
     }
     return *pixel;
@@ -8704,7 +8704,7 @@ int Buffer::get_pixel(int x, int y) {
 // an ignored HRESULT from Unlock is not permission to change those paths.
 
 int Buffer::put_pixel(int pixel_x, int pixel_y, int color) {
-    if (dib_bits_ == nullptr && surface_ == nullptr) {
+    if (dib_bits_ == NULL && surface_ == NULL) {
         return 7;
     }
     if (pixel_x < 0 || pixel_y < 0 || pixel_x >= dib_.bmiHeader.biWidth
@@ -8712,10 +8712,10 @@ int Buffer::put_pixel(int pixel_x, int pixel_y, int color) {
         return 0;
     }
 
-    if (get_data() != nullptr) {
+    if (get_data() != NULL) {
         unsigned char *pixel = static_cast<unsigned char *>(locked_bits_)
             + stride_ * pixel_y + pixel_x;
-        if (pixel != nullptr) {
+        if (pixel != NULL) {
             *pixel = static_cast<unsigned char>(color);
         }
     }
@@ -8753,8 +8753,6 @@ int __stdcall buffer_unused_stub_5(int, int, int, int, int) {
 
 #include <string.h>
 
-#ifdef _MSC_VER
-#endif
 
 
 // Read the dimensions from the mapped PCX header without loading its image
@@ -8768,7 +8766,7 @@ int __stdcall buffer_unused_stub_5(int, int, int, int, int) {
 
 int Buffer::get_pcx_dimensions(const char *filename, int *width, int *height) {
     Filemap map;
-    if (filename == nullptr || width == nullptr || height == nullptr) {
+    if (filename == NULL || width == NULL || height == NULL) {
         return 3;
     }
 
@@ -8790,11 +8788,11 @@ int Buffer::get_pcx_dimensions(const char *filename, int *width, int *height) {
         }
     }
 
-    if (map.open_read(path, TRUE) == nullptr) {
+    if (map.open_read(path, TRUE) == NULL) {
         return 6;
     }
     const char *content = static_cast<const char *>(map.get_view());
-    GetFileSize(map.get_handle(), nullptr);
+    GetFileSize(map.get_handle(), NULL);
 
     if (strncmp(content, PcxAssetPrefix, strlen(PcxAssetPrefix)) == 0) {
         content += strlen(PcxAssetPrefix) + 1;
@@ -8862,7 +8860,7 @@ for that here.
 */
 int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
                      int colour_base, int colour_count) {
-    if (data == nullptr && surface_ == nullptr) {
+    if (data == NULL && surface_ == NULL) {
         return 3;
     }
 
@@ -8880,11 +8878,11 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
 
     PcxHeaderView header;
     memcpy(&header, data, sizeof(header));
-    const uint8_t *source = data + PcxHeaderSize;
+    const unsigned char *source = data + PcxHeaderSize;
     if (header.manufacturer != 0x0A || header.encoding != 1) {
         return 3;
     }
-    if (header.version < 4 && palette != nullptr) {
+    if (header.version < 4 && palette != NULL) {
         return 3;
     }
 
@@ -8894,7 +8892,7 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     // The owner is fetched twice: once for the test, again for the call.
     const int sized = (is_graphicwin() != 0)
         ? is_graphicwin()->resize(width, height, 1)
-        : init(width, height, static_cast<int>(init_flags_), nullptr);
+        : init(width, height, static_cast<int>(init_flags_), NULL);
     if (sized != 0) {
         return sized;
     }
@@ -8906,8 +8904,8 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     int outstanding = row_bytes * height;
     int filled = 0;
 
-    uint8_t *pixels = static_cast<uint8_t *>(acquire_pixels());
-    if (pixels == nullptr) {
+    unsigned char *pixels = static_cast<unsigned char *>(acquire_pixels());
+    if (pixels == NULL) {
         return 7;
     }
 
@@ -8915,15 +8913,15 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     // it is the value; anything else is one literal pixel. `colour_base`
     // shifts every pixel into its slice of the palette.
     while (outstanding != 0) {
-        uint8_t run;
-        uint8_t value = *source++;
+        unsigned char run;
+        unsigned char value = *source++;
         if ((value & 0xC0) == 0xC0) {
             run = value & 0x3F;
             value = *source++;
         } else {
             run = 1;
         }
-        memset(pixels, static_cast<uint8_t>(colour_base + value),
+        memset(pixels, static_cast<unsigned char>(colour_base + value),
                static_cast<size_t>(run));
         pixels += run;
         filled += run;
@@ -8940,16 +8938,16 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
 
     // The palette is the last 0x300 bytes of the file: 256 RGB triples,
     // stored here as BGR0 quads from `colour_base` onwards.
-    const uint8_t *entry = data + size - 0x300;
+    const unsigned char *entry = data + size - 0x300;
     for (int index = colour_base; index < colour_base + colour_count; ++index) {
         dib_.bmiColors[index].rgbRed = *entry++;
         dib_.bmiColors[index].rgbGreen = *entry++;
         dib_.bmiColors[index].rgbBlue = *entry++;
         dib_.bmiColors[index].rgbReserved = 0;
     }
-    field_580_ = static_cast<uint8_t>(colour_base);
+    field_580_ = static_cast<unsigned char>(colour_base);
 
-    if (palette == nullptr) {
+    if (palette == NULL) {
         return 0;
     }
     palette->set_from_dib(&dib_);
@@ -9509,20 +9507,20 @@ Status: Complete
 // Canonical pixel acquisition keeps the original direct-call boundary.
 // Drawing methods with original inline acquisition share acquire_pixels().
 void *Buffer::get_data() {
-    if (surface_ == nullptr) {
+    if (surface_ == NULL) {
         locked_bits_ = dib_bits_;
-        if (dib_bits_ != nullptr) {
+        if (dib_bits_ != NULL) {
             ++surface_lock_count_;
         }
         return dib_bits_;
     }
-    if (locked_bits_ != nullptr) {
+    if (locked_bits_ != NULL) {
         ++surface_lock_count_;
         return locked_bits_;
     }
     DDSURFACEDESC description;
     description.dwSize = sizeof(description);
-    if (surface_->Lock(nullptr, &description, DDLOCK_WAIT, nullptr) != 0) {
+    if (surface_->Lock(NULL, &description, DDLOCK_WAIT, NULL) != 0) {
         return 0;
     }
     ++surface_lock_count_;
@@ -9587,18 +9585,18 @@ Status: Complete
 // Hoisted above the test it lands two instructions early and every jump
 // after it moves, which is the same shape `Buffer::close` needed.
 void Buffer::free_data(int count) {
-    if (surface_ == nullptr) {
+    if (surface_ == NULL) {
         surface_lock_count_ -= count;
         if (surface_lock_count_ <= 0) {
-            locked_bits_ = nullptr;
+            locked_bits_ = NULL;
             surface_lock_count_ = 0;
         }
         return;
     }
     surface_lock_count_ -= count;
-    if (locked_bits_ != nullptr && surface_lock_count_ <= 0) {
+    if (locked_bits_ != NULL && surface_lock_count_ <= 0) {
         surface_->Unlock(locked_bits_);
-        locked_bits_ = nullptr;
+        locked_bits_ = NULL;
         surface_lock_count_ = 0;
     }
 }
@@ -9631,7 +9629,7 @@ HDC Buffer::get_hdc() {
           ++hdc_lock_count_;
           return hdc_;
       }
-      if (hdc2_ != nullptr) {
+      if (hdc2_ != NULL) {
           ++hdc_lock_count_;
           return hdc2_;
       }
@@ -9662,17 +9660,17 @@ void Buffer::release_hdc(int count) {
     // The image reads `[esi + 0x58]` before either `sub`, and has two of
     // them - one per arm - where a single subtraction above the branch
     // would need only one.
-    if (surface_ == nullptr) {
+    if (surface_ == NULL) {
         hdc_lock_count_ -= count;
         if (hdc_lock_count_ <= 0) {
-            hdc2_ = nullptr;
+            hdc2_ = NULL;
             hdc_lock_count_ = 0;
         }
         return;
     }
     hdc_lock_count_ -= count;
     // `hdc2_` is tested before the count, in that order.
-    if (hdc2_ == nullptr) {
+    if (hdc2_ == NULL) {
         return;
     }
     if (hdc_lock_count_ <= 0) {
@@ -9680,7 +9678,7 @@ void Buffer::release_hdc(int count) {
             is_graphicwin();
         }
         hdc_lock_count_ = 0;
-        hdc2_ = nullptr;
+        hdc2_ = NULL;
     }
 }
 
@@ -9797,7 +9795,7 @@ inline void Buffer::select_text_slot(int requested) {
 // differently - D against C - and the catalogue's `int8` means the first:
 // counted over every catalogued mangled name, `PAD` appears 508 times and
 // `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `int8_t` keeps its C meaning below; neither
+// symbol no target object holds. `signed char` keeps its C meaning below; neither
 // catalogue ever uses it.
 // ---- callees, declared and never defined (a definition would be inlined) ----
 // `strlen` above is the fast intrinsic MSVC recognises by name and inlines
@@ -9897,7 +9895,7 @@ inline int Buffer::write_cent(char *text, int x, int y, int width) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.

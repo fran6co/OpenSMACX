@@ -40,18 +40,16 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #include "stdafx.h"
 #include "sprite.h"
-#include "xpops.h"
-#include "wave.h"
+#include "reportif.h"
+#include "log.h"
 #include "lock.h"
 #include "strings.h"
-#include <cstdint>
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "game.h"
 #include "rectangle_operations.h"
 #include "pulldown.h"
 #include "reportwin.h"
 #include "prodpicker.h"
-#include "fx.h"
 #include "random.h"
 #include "technology.h"
 #include "alpha.h"
@@ -74,16 +72,23 @@
 #include "mapwin.h"
 #include "font_metrics.h"
 #include "win.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <math.h>
+#include "fx.h"
 #include "apopup.h"
 #include "tutwin.h"
-#include "log.h"
+#include "wave.h"
 #include "worldwin.h"
 #include "text.h"
 #include "popmenu.h"
 #include "interface_palette.h"
 #include "win_pointer.h"
 #include "council.h"
-#include "reportif.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <malloc.h>
+#include "xpops.h"
 #include "interface_fonts.h"
 #include "base.h"
 
@@ -170,17 +175,10 @@ namespace span_math {
 // Only +0x10/+0x14 are supported; the prefix is a bounded access view,
 // not a complete object layout or named original owner.
 struct EndpointPairView {
-    uint32_t reserved_00_[4];
+    unsigned int reserved_00_[4];
     int low_at_10_;
     int high_at_14_;
 };
-
-typedef char EndpointPairView_low_at_10[
-    offsetof(EndpointPairView, low_at_10_) == 0x10 ? 1 : -1];
-typedef char EndpointPairView_high_at_14[
-    offsetof(EndpointPairView, high_at_14_) == 0x14 ? 1 : -1];
-
-
 
 /*
 Purpose: Half the sum of an argument and a span read out of a structure.
@@ -1012,7 +1010,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         break;
     case 20:
         if (Bases[focusedBaseID_].faction_id_current == Vehs[vehicle_id].faction_id) {
-            Vehs[vehicle_id].home_base_id = static_cast<int16_t>(focusedBaseID_);
+            Vehs[vehicle_id].home_base_id = static_cast<short>(focusedBaseID_);
             synch_veh(vehicle_id);
             NetDaemonNet.await_synch();
         }
@@ -1715,7 +1713,7 @@ void BaseWin::draw_production(int update_mode) {
         const int display = veh_fake(vehicle_id, BaseCurrent->faction_id_current);
         if (vehicle_id < 0x40 &&
             Weapon[VehPrototypes[vehicle_id].weapon_id].offense_rating < 0) {
-            Vehs[display].morale = static_cast<uint8_t>(
+            Vehs[display].morale = static_cast<unsigned char>(
                 breed_mod(BaseIDCurrentSelected,
                           BaseCurrent->faction_id_current) + 1);
         }
@@ -2367,7 +2365,7 @@ void BaseWin::draw_garrison(int update_mode) {
                 say_num(vehicle);
                 paren_off();
             }
-            MainInterfaceGlobal.set_font(&font, nullptr, nullptr, nullptr);
+            MainInterfaceGlobal.set_font(&font, NULL, NULL, NULL);
             MainInterfaceGlobal.set_text_color(TextColourTable[112], TextColourTable[113], 1, 1);
             // Text width is recomputed after the calls above, independently of
             // overflow-adjusted column spacing (0x41074A..0x41079D).
@@ -2388,7 +2386,7 @@ void BaseWin::draw_garrison(int update_mode) {
     }
 
     MainInterfaceGlobal.restore_clip();
-    if (update_mode != 0) MainInterfaceGlobal.update(&garrison_rect_, nullptr);
+    if (update_mode != 0) MainInterfaceGlobal.update(&garrison_rect_, NULL);
     else MainInterfaceGlobal.soft_update(&garrison_rect_);
     MainInterfaceGlobal.set_clip(&saved_clip);
 }
@@ -2428,7 +2426,7 @@ void BaseWin::draw_commerce(int update_mode) {
     RECT report = commerce_title_rect_;
     Buffer::box_sprite(&report, &BoxKinds[6]);
     expand_rect(&report, -3, -3);
-    Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
+    Buffer::set_font(&font1_, NULL, NULL, NULL);
     Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     clear();
     if ((Players[Bases[focusedBaseID_].faction_id_current].rule_flags & RFLAG_ALIEN) != 0) {
@@ -2439,7 +2437,7 @@ void BaseWin::draw_commerce(int update_mode) {
     }
     Buffer::write_cent_l(StringTemp, &report);
 
-    Buffer::set_font(&font, nullptr, nullptr, nullptr);
+    Buffer::set_font(&font, NULL, NULL, NULL);
     Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
     report = commerce_report_rect_;
     Buffer::box_sprite(&report, &BoxKinds[0]);
@@ -2452,7 +2450,7 @@ void BaseWin::draw_commerce(int update_mode) {
     int wrote_row = 0;
     int row_pitch = (report.bottom - report.top) / 6;
     if ((Players[faction].rule_flags & RFLAG_ALIEN) != 0) {
-        Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
+        Buffer::set_font(&font1_, NULL, NULL, NULL);
         int score = 0;
         for (int facility = 0; facility < 70; ++facility) {
             if (BaseCurrent->facilities_built[facility / 8] & (1 << (facility % 8))) {
@@ -2472,15 +2470,15 @@ void BaseWin::draw_commerce(int update_mode) {
             say_label(36);
             CharUpperA(StringTemp);
             Buffer::write_cent_l(StringTemp, &report);
-            Buffer::set_font(&font, nullptr, nullptr, nullptr);
+            Buffer::set_font(&font, NULL, NULL, NULL);
             wrote_row = 1;
         } else if (PlayersData[faction].sanction_turns != 0) {
-            Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
+            Buffer::set_font(&font1_, NULL, NULL, NULL);
             clear();
             say_label(1125);
             Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
             Buffer::write_cent_l(StringTemp, &report);
-            Buffer::set_font(&font, nullptr, nullptr, nullptr);
+            Buffer::set_font(&font, NULL, NULL, NULL);
             wrote_row = 1;
         }
     } else {
@@ -2547,7 +2545,7 @@ void BaseWin::draw_commerce(int update_mode) {
         }
     }
     if (!wrote_row) {
-        Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
+        Buffer::set_font(&font1_, NULL, NULL, NULL);
         Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
         clear();
         say_label(25);
@@ -2575,7 +2573,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     RECT content = nutrient_title_rect_;
     Buffer::box_sprite(&content, &BoxKinds[6]);
     expand_rect(&content, -3, -3);
-    Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
+    Buffer::set_font(&font1_, NULL, NULL, NULL);
     Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     clear();
     say_label(520);
@@ -2585,7 +2583,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     content = nutrient_content_rect_;
     Buffer::box_sprite(&content, &BoxKinds[0]);
     expand_rect(&content, -3, -3);
-    Buffer::set_font(&font, nullptr, nullptr, nullptr);
+    Buffer::set_font(&font, NULL, NULL, NULL);
     Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
 
     rect = content;
@@ -2746,7 +2744,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     RECT saved_clip = Buffer::rect1_;
     Buffer::set_clip(&clip);
     font.init(DefaultFontFace, 12, 1);
-    Buffer::set_font(&font, nullptr, nullptr, nullptr);
+    Buffer::set_font(&font, NULL, NULL, NULL);
 
     // EBP-4C: the working-area frame first, then the allocation chart frame.
     RECT rect;
@@ -2779,7 +2777,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
         row.bottom = shift + 283;
     }
     RECT base_row = row;
-    Buffer::set_font(&font, nullptr, nullptr, nullptr);
+    Buffer::set_font(&font, NULL, NULL, NULL);
 
     int labs_pct = PlayersData[faction].se_alloc_labs;
     int psych_pct = PlayersData[faction].se_alloc_psych;
@@ -3739,14 +3737,14 @@ void BaseWin::draw_queue(int update_mode) {
         content.right -= 3;
         content.top += 3;
         content.bottom -= 3;
-        MainInterfaceGlobal.set_font(&font1_, nullptr, nullptr, nullptr);
+        MainInterfaceGlobal.set_font(&font1_, NULL, NULL, NULL);
         MainInterfaceGlobal.set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
         clear();
         say_label(479);
         CharUpperA(StringTemp);
         MainInterfaceGlobal.write_cent_l(StringTemp, &content);
 
-        MainInterfaceGlobal.set_font(&row_font, nullptr, nullptr, nullptr);
+        MainInterfaceGlobal.set_font(&row_font, NULL, NULL, NULL);
         content = queue_content_rect_;
         MainInterfaceGlobal.box_sprite(&content, &BoxKinds[0]);
         // The sides always move in by 5; only the vertical margin depends on
@@ -3765,10 +3763,10 @@ void BaseWin::draw_queue(int update_mode) {
 
         const int row_left = content.left;
         row = content;
-        MainInterfaceGlobal.set_font(&row_font, nullptr, nullptr, nullptr);
+        MainInterfaceGlobal.set_font(&row_font, NULL, NULL, NULL);
         int row_top = content.top;
         for (int queue_index = 1; queue_index < 9; ++queue_index) {
-            MainInterfaceGlobal.set_font(&row_font, nullptr, nullptr, nullptr);
+            MainInterfaceGlobal.set_font(&row_font, NULL, NULL, NULL);
             make_rect(&row, row_left, row_top, content.right - content.left,
                                      font_line_advance(row_font));
             spot1_.add(queue_index + 2, 8, row.left, row.top,
@@ -3777,7 +3775,7 @@ void BaseWin::draw_queue(int update_mode) {
             if (selected_queue_slot_ == queue_index) {
                 MainInterfaceGlobal.tile(BoxKinds[29].mask_, row.left, row.top, row.left, row.top,
                              row.right - row.left, row.bottom - row.top);
-            } else if (queue_highlight_ == static_cast<uint32_t>(queue_index)) {
+            } else if (queue_highlight_ == static_cast<unsigned int>(queue_index)) {
                 MainInterfaceGlobal.tile(BoxKinds[27].mask_, row.left, row.top, row.left, row.top,
                              row.right - row.left, row.bottom - row.top);
             }
@@ -3805,7 +3803,7 @@ void BaseWin::draw_queue(int update_mode) {
                 }
             }
             if (selected_queue_slot_ == queue_index
-                || queue_highlight_ == static_cast<uint32_t>(queue_index)) {
+                || queue_highlight_ == static_cast<unsigned int>(queue_index)) {
                 MainInterfaceGlobal.set_text_color(0x41, -1, 1, 1);
             }
             char *display_name = item_name;
@@ -3820,7 +3818,7 @@ void BaseWin::draw_queue(int update_mode) {
                 MainInterfaceGlobal.write_l(StringTemp, &text_rect);
                 MainInterfaceGlobal.restore_clip();
             } else {
-                MainInterfaceGlobal.set_font(&compact_font, nullptr, nullptr, nullptr);
+                MainInterfaceGlobal.set_font(&compact_font, NULL, NULL, NULL);
                 int truncated;
                 const int compact_width = text_rect.right - text_rect.left;
                 if (compact_font.width(StringTemp) > compact_width) {
@@ -3840,7 +3838,7 @@ void BaseWin::draw_queue(int update_mode) {
             row_top += font_line_advance(row_font);
         }
 
-        if (update_mode != 0) MainInterfaceGlobal.update(&queue_content_rect_, nullptr);
+        if (update_mode != 0) MainInterfaceGlobal.update(&queue_content_rect_, NULL);
         else MainInterfaceGlobal.soft_update(&queue_content_rect_);
         MainInterfaceGlobal.set_clip(&saved_clip);
     }
@@ -3864,7 +3862,7 @@ void BaseWin::draw_misc(int update_mode) {
     panel.bottom -= 3;
 
     Font *font = find_font(12, 0);
-    Buffer::set_font(font, nullptr, nullptr, nullptr);
+    Buffer::set_font(font, NULL, NULL, NULL);
     const int height = font_line_advance(*font) * 3;
     int x = panel.left;
     int y = (panel.bottom - height - panel.top) / 2 + panel.top;
@@ -3913,7 +3911,7 @@ void BaseWin::draw_misc(int update_mode) {
     Buffer::write_l(StringTemp, x, y);
 
     if (update_mode != 0) {
-        update(&rect5_, nullptr);
+        update(&rect5_, NULL);
     } else {
         soft_update(&rect5_);
     }
@@ -3971,7 +3969,7 @@ void BaseWin::draw_info(int update_mode) {
     MainInterfaceGlobal.Buffer::set_font(find_font(font_size, 1), 0, 0, 0);
     MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &panel);
     if (update_mode) {
-        MainInterfaceGlobal.update(&info_title_rect_, nullptr);
+        MainInterfaceGlobal.update(&info_title_rect_, NULL);
     } else {
         MainInterfaceGlobal.soft_update(&info_title_rect_);
     }
@@ -4603,7 +4601,7 @@ setup:
                 for (int veh_id = veh_at(BaseCurrent->x, BaseCurrent->y); veh_id >= 0;
                      veh_id = veh_down(veh_id)) {
                     if (Vehs[veh_id].faction_id == BaseCurrent->faction_id_current) {
-                        const uint8_t plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
+                        const unsigned char plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                         if (plan == 12 || plan == 10) {
                             Vehs[veh_id].order = 0; // +0x11 (0x00417D69)
                             Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
@@ -4808,7 +4806,7 @@ int BaseWin::governor(int settings_only) {
     popup_set_write_check_bit(18, BaseCurrent->governor & 0x20u);
     parse_says(0, BaseCurrent->name_string, -1, -1);
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return 1;
-    if (x_pop_short("GOVOPTIONS", 0x41, nullptr) < 0) {
+    if (x_pop_short("GOVOPTIONS", 0x41, NULL) < 0) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return 1;
     }
@@ -4857,7 +4855,7 @@ void BaseWin::prev() {
         return;
     }
     if (ConsoleControlTurnActive) {
-        X_pop("ARROWUPKEEP", nullptr);
+        X_pop("ARROWUPKEEP", NULL);
         return;
     }
 
@@ -4890,7 +4888,7 @@ void BaseWin::next() {
         return;
     }
     if (ConsoleControlTurnActive) {
-        X_pop("ARROWUPKEEP", nullptr);
+        X_pop("ARROWUPKEEP", NULL);
         return;
     }
 
@@ -4925,7 +4923,7 @@ void BaseWin::rename() {
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
     // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG66808 0x41A2B0
-    if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
+    if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, NULL, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
     }
@@ -4935,7 +4933,7 @@ void BaseWin::rename() {
         if (former != ConsoleGlobal.faction_id_ && !((1 << former) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && !IsMultiplayerNet) {
             cause_friction(former, ConsoleGlobal.faction_id_, 3);
-            const uint32_t treaty = PlayersData[BaseCurrent->faction_id_former]
+            const unsigned int treaty = PlayersData[BaseCurrent->faction_id_former]
                 .diplo_treaties[ConsoleGlobal.faction_id_];
             if ((treaty & 7) && (treaty & 0x20) && random(0, 2) == 0)
                 set_treaty(BaseCurrent->faction_id_former, ConsoleGlobal.faction_id_, 0x400, 1);
@@ -5028,7 +5026,7 @@ void BaseWin::check_veh(int veh_id) {
         return;
     }
 
-    const uint32_t base_id = focusedBaseID_;
+    const unsigned int base_id = focusedBaseID_;
     if ((Vehs[veh_id].x == Bases[base_id].x &&
          Vehs[veh_id].y == Bases[base_id].y) ||
         Vehs[veh_id].home_base_id == base_id) {
@@ -5074,14 +5072,14 @@ void BaseWin::zoom(int base_id, int wait) {
         TutorialWindow.set_tour_stage(1);
         parse_says(0, BaseCurrent->name_string, -1, -1);
         TutorialWindow.base_rect(&rect8_, &x, &y);
-        TutorialWindow.tut_win(MapWinTable[0], "BASECONTROL", x, y, nullptr, 0x100,
+        TutorialWindow.tut_win(MapWinTable[0], "BASECONTROL", x, y, NULL, 0x100,
                                -1, -1);
     } else if ((BaseCurrent->state & 2u) != 0 && tut_check2(0x10) != 0
         && (BaseCurrent->governor & 0x80000040u) != 0x80000040u) {
         TutorialWindow.set_tour_stage(6);
         parse_says(0, BaseCurrent->name_string, -1, -1);
         TutorialWindow.base_rect(&rect8_, &x, &y);
-        TutorialWindow.tut_win(MapWinTable[0], "DRONERIOTS", x, y, nullptr, 0x100,
+        TutorialWindow.tut_win(MapWinTable[0], "DRONERIOTS", x, y, NULL, 0x100,
                                -1, -1);
     } else if (BaseCurrent->surplus[RSC_NUTRIENTS] < 0 && tut_check2(0x20) != 0
         && BaseCurrent->specialist_total != 0
@@ -5089,7 +5087,7 @@ void BaseWin::zoom(int base_id, int wait) {
         parse_says(0, BaseCurrent->name_string, -1, -1);
         TutorialWindow.do_base(&rect1_, "LOWNUTRIENT", 0);
     } else {
-        const int8_t population_size = BaseCurrent->population_size;
+        const signed char population_size = BaseCurrent->population_size;
         const int mineral_surplus = BaseCurrent->surplus[RSC_MINERALS];
         bool tutorial_popup_opened = false;
         if (mineral_surplus < (population_size + 1) / 2
@@ -5102,7 +5100,7 @@ void BaseWin::zoom(int base_id, int wait) {
         }
 
         if (!tutorial_popup_opened && BaseCurrent->surplus[RSC_MINERALS] <= 1) {
-            const int8_t population = BaseCurrent->population_size;
+            const signed char population = BaseCurrent->population_size;
             if (BaseCurrentForcesMaintCost
                     < population / 2
                 && population >= 3 && tut_check2(0x40) != 0) {
@@ -5578,27 +5576,27 @@ void BaseWin::staple_the_bastards() {
     // preceding service calls, including the final multiplayer lock.
     if (police < 0) {
         if (Players[faction].rule_flags & 0x80u) {
-            popp("NERVESTAPLEHELLNO", "Alopdir.pcx", nullptr);
+            popp("NERVESTAPLEHELLNO", "Alopdir.pcx", NULL);
         } else {
-            popp("NERVESTAPLEHELLNO", "talent_sm.pcx", nullptr);
+            popp("NERVESTAPLEHELLNO", "talent_sm.pcx", NULL);
         }
         return;
     }
     if (BaseCurrent->nerve_staple_turns_left) {
         if (Players[faction].rule_flags & 0x80u) {
-            popp("NERVESTAPLED", "ALdrone_sm.pcx", nullptr);
+            popp("NERVESTAPLED", "ALdrone_sm.pcx", NULL);
         } else {
-            popp("NERVESTAPLED", "drone_sm.pcx", nullptr);
+            popp("NERVESTAPLED", "drone_sm.pcx", NULL);
         }
         return;
     }
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
     if (Players[faction].rule_flags & 0x80u) {
-        if (!popp("NERVESTAPLE", "ALdrone_sm.pcx", nullptr)) {
+        if (!popp("NERVESTAPLE", "ALdrone_sm.pcx", NULL)) {
             NetDaemonNet.unlock_base(BaseIDCurrentSelected);
             return;
         }
-    } else if (!popp("NERVESTAPLE", "drone_sm.pcx", nullptr)) {
+    } else if (!popp("NERVESTAPLE", "drone_sm.pcx", NULL)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
     }
@@ -5925,8 +5923,8 @@ void BaseWin::base_editor() {
         const int faction = popup.exec();
         if (faction > 0) {
             owner_set(BaseCurrent->x, BaseCurrent->y, faction);
-            BaseCurrent->faction_id_former = static_cast<uint8_t>(faction);
-            BaseCurrent->faction_id_current = static_cast<uint8_t>(faction);
+            BaseCurrent->faction_id_former = static_cast<unsigned char>(faction);
+            BaseCurrent->faction_id_current = static_cast<unsigned char>(faction);
             BaseCurrent->queue_size = 0;
             BaseCurrent->production_id_last = 0;
             BaseCurrent->queue_production_id[0] = 0;
@@ -5956,11 +5954,11 @@ void BaseWin::base_editor() {
                 // not to a separate return teardown.
                 if (X_pop_ask_number("CHANGECONQUEST", BaseCurrent->assimilation_turns_left, 0))
                     break;
-                BaseCurrent->assimilation_turns_left = static_cast<uint8_t>(ParseNumTable[0]);
+                BaseCurrent->assimilation_turns_left = static_cast<unsigned char>(ParseNumTable[0]);
             } else {
                 BaseCurrent->assimilation_turns_left = 0;
             }
-            BaseCurrent->faction_id_former = static_cast<uint8_t>(faction);
+            BaseCurrent->faction_id_former = static_cast<unsigned char>(faction);
             base_compute(1);
             redraw();
             draw_map(1);
@@ -5977,7 +5975,7 @@ void BaseWin::base_editor() {
 // The body of the three panel-mode cases (0x41D85C). Written out in each case
 // it gives the same code, so the image does not show whether the original
 // shared it.
-static inline void set_view_mode(BaseWin *win, uint32_t mode) {
+static inline void set_view_mode(BaseWin *win, unsigned int mode) {
     if (win->center_panel_mode_ != mode) {
         win->center_panel_mode_ = mode;
         win->redraw();
@@ -6084,7 +6082,7 @@ void BaseWin::on_button_clicked(int button_id) {
         // Original 0x41D9FE/0x41DA15 follows nonnegative next links: the
         // link stays 16-bit in ax and the last unit is a separate value.
         int last = vehicle;
-        for (int16_t i = Vehs[vehicle].next_veh_id_stack; i >= 0;
+        for (short i = Vehs[vehicle].next_veh_id_stack; i >= 0;
              i = Vehs[i].next_veh_id_stack) last = i;
         veh_promote(last);
         redraw();

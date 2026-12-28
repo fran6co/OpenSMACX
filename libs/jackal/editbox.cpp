@@ -43,15 +43,15 @@
  * These bindings identify the original targets, not just masked operands.
  */
 // RECOVERY_OBJECT: v2 0x006971DC 0x006971E0 ?EditBoxDefaultB1C@@3IA 0x00614E50
-uint32_t EditBoxDefaultB1C = 255;
+unsigned int EditBoxDefaultB1C = 255;
 // RECOVERY_OBJECT: v2 0x009B90B8 0x009B90BC ?EditBoxDefaultB28@@3IA 0x00614E50
-uint32_t EditBoxDefaultB28 = 0;
+unsigned int EditBoxDefaultB28 = 0;
 // RECOVERY_OBJECT: v2 0x009B90BC 0x009B90C0 ?EditBoxDefaultB2C@@3IA 0x00614E50
-uint32_t EditBoxDefaultB2C = 0;
+unsigned int EditBoxDefaultB2C = 0;
 // RECOVERY_OBJECT: v2 0x006971E0 0x006971E4 ?EditBoxDefaultB30@@3IA 0x00614E50
-uint32_t EditBoxDefaultB30 = 1;
+unsigned int EditBoxDefaultB30 = 1;
 // RECOVERY_OBJECT: v2 0x006971E4 0x006971E8 ?EditBoxDefaultB34@@3IA 0x00614E50
-uint32_t EditBoxDefaultB34 = 4;
+unsigned int EditBoxDefaultB34 = 4;
 
 // The initializer reads these four consecutive colour defaults. The first
 // occupies zero-filled storage; the others are initialized image data.
@@ -67,9 +67,9 @@ int EditBoxTextColor3 = 1;
 // RECOVERY_OBJECT: v2 0x006971F0 0x006971F4 ?EditBoxTextColor4@@3HA 0x00614FE0
 int EditBoxTextColor4 = 1;
 // RECOVERY_OBJECT: v2 0x006971F4 0x006971F8 ?EditBoxDefaultB24@@3IA 0x00614E50
-uint32_t EditBoxDefaultB24 = -1;
+unsigned int EditBoxDefaultB24 = -1;
 // RECOVERY_OBJECT: v2 0x006971F8 0x006971FC ?EditBoxDefaultB20@@3IA 0x00614E50
-uint32_t EditBoxDefaultB20 = -1;
+unsigned int EditBoxDefaultB20 = -1;
 
 /*
 Purpose: Construct the GraphicWin base and trailing Time member, then publish
@@ -231,7 +231,7 @@ void EditBox::set_text(char *text) {
             strcat(text_, text);
         }
         selection_start_ = 0;
-        cursor_ = static_cast<uint32_t>(strlen(text_));
+        cursor_ = static_cast<unsigned int>(strlen(text_));
         redraw();
     }
 }
@@ -704,5 +704,5 @@ Status: Complete
 // spelling; callers, full original class identity and lifetime remain unproved.
 int EditBox::is_dialog_focus_chain() {
     return is_dialog_focus() != 0 &&
-        (win_parent_ == nullptr || win_parent_->is_dialog_focus() != 0);
+        (win_parent_ == NULL || win_parent_->is_dialog_focus() != 0);
 }

@@ -48,10 +48,10 @@ class CouncWin : public GraphicWin, public SubInterface {
   void draw_all_leaders();
   int make_resolution(int option);
   // Original slot 2 targets this five-byte jump to Win::is_visible, not Win::hide.
-  void hide() override;
+  void hide();
   void set_vote(int faction_id, int vote);
-  void on_left_click(int x, int y) override;
-  int on_key_click(int key, int flags) override;
+  void on_left_click(int x, int y);
+  int on_key_click(int key, int flags);
   void draw_info();
   void init(int proposal, int faction_id);
   void on_mouse_leave(int mouse_x, int mouse_y);
@@ -66,8 +66,8 @@ class CouncWin : public GraphicWin, public SubInterface {
   // them and the rest of the chain is identical. The retired adapter used
   // an explicit destructor call; the compiler-generated destructor is now
   // the source-owned lifetime operation.
-  void on_group_clicked(int a1, int a2) override;
-  void on_button_passover(int a1, int a2) override;
+  void on_group_clicked(int a1, int a2);
+  void on_button_passover(int a1, int a2);
   void on_iface_left_click(int xCoord, int yCoord);
   void on_iface_right_click(int x, int y);
   void on_iface_left_down(int x_coord, int y_coord);
@@ -88,13 +88,13 @@ class CouncWin : public GraphicWin, public SubInterface {
   // slots here so the actual table has the measured targets.
   // VC6 folds the three bodies to the same bytes the shared COMDATs carry,
   // which is what the image's single address per shape is.
-  void on_iface_scrolled(int, int) override;
-  void on_iface_scrolling(int, int) override;
-  void on_iface_left_up(int, int) override;
-  int on_iface_button_pressed(int) override;
-  int on_iface_dialog_back_draw(GraphicWin *) override;
+  void on_iface_scrolled(int, int);
+  void on_iface_scrolling(int, int);
+  void on_iface_left_up(int, int);
+  int on_iface_button_pressed(int);
+  int on_iface_dialog_back_draw(GraphicWin *);
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
-                                    RECT *) override;
+                                    RECT *);
 
   // Slot 0 - 0x00426FA0, 180 bytes. The interface-mode entry point: mode
   // nonzero shows the council pane and mode zero tears it down.
@@ -116,7 +116,7 @@ class CouncWin : public GraphicWin, public SubInterface {
   // PAUGraphicWin@@PADH, per
   // ?on_button_text_draw@CouncWin@@QAEHPAUGraphicWin@@PADH@Z. 0x00426F90 is
   // `xor eax, eax; ret 0xc` and touches none of the three.
-  int on_button_text_draw(::GraphicWin *, char *, int) override;
+  int on_button_text_draw(::GraphicWin *, char *, int);
 
   // Storage the image proves is here: its own methods reach 0xA38.
   // Extent only - this class carries no size assertion, and the bound is a floor.
@@ -129,22 +129,22 @@ class CouncWin : public GraphicWin, public SubInterface {
   // Provisional name: init 0x00427230 stores the proposal; draw_info
   // 0x00426470 reads Proposal[it].name, on_left_click passes it to
   // buy_council_vote
-  uint32_t proposal_id_;  // 0xA1C
+  unsigned int proposal_id_;  // 0xA1C
   // Provisional name: init stores the target faction; make_resolution
   // 0x00424410 stores the governor candidate; set_vote passes it to
   // council_get_vote
-  uint32_t proposal_target_;  // 0xA20
+  unsigned int proposal_target_;  // 0xA20
   // Provisional name: make_resolution 0x00424410 stores the outcome (1, -1,
   // -2; 0 = undecided); on_redraw 0x00426AA0 switches on it for the result box
-  uint32_t resolution_result_;  // 0xA24
+  unsigned int resolution_result_;  // 0xA24
   // Provisional name: init 0x00427230 stores governor_faction_; on_redraw
   // compares the current governor with it (label 0x200/0x1FD)
-  uint32_t governor_at_open_;  // 0xA28
-  uint32_t field_A2C_;  // 0xA2C
-  uint32_t field_A30_;  // 0xA30
+  unsigned int governor_at_open_;  // 0xA28
+  unsigned int field_A2C_;  // 0xA2C
+  unsigned int field_A30_;  // 0xA30
   // Provisional name: on_mouse_move 0x00426EE0 stores the leader under the
   // pointer (-1 = none); draw_leader highlights it
-  uint32_t hover_leader_;  // 0xA34
+  unsigned int hover_leader_;  // 0xA34
 
   // Storage the image proves is here: its own methods reach 0x4614.
   // Extent only - this class carries no size assertion, and the bound is a floor.
@@ -152,28 +152,28 @@ class CouncWin : public GraphicWin, public SubInterface {
 
   // Provisional name: init 0x00427230 stores timeGetTime() when the council
   // opens
-  uint32_t open_time_;  // 0xA38
+  unsigned int open_time_;  // 0xA38
   // Provisional name: init stores humans * 60000 ms; the multiplayer timer
   // (multiwin.cpp) counts it down by 500
   int vote_time_left_;  // 0xA3C
   // Provisional name: on_left_click 0x00425050 clears it while a multiplayer
   // vote click is handled and sets it on every exit; init sets it
-  uint32_t click_settled_;  // 0xA40
+  unsigned int click_settled_;  // 0xA40
   // Provisional name: arrived 0x004271C0 ORs in 1 << faction; init seeds
   // ~human_mask; council_humans_present tests it
-  uint32_t arrived_mask_;  // 0xA44
+  unsigned int arrived_mask_;  // 0xA44
   Spot spot_;  // 0xA48
   // RECOVERY_MEMBER: v1 CouncWin leader_label_kind_ 0xA54 0x00427230
-  uint32_t leader_label_kind_[8];  // 0xA54, values select panel badge/text cases
+  unsigned int leader_label_kind_[8];  // 0xA54, values select panel badge/text cases
   int leader_tech_[8];             // 0xA74, technology ids for war badges
-  uint32_t field_A94_;  // 0xA94
-  uint32_t field_A98_;  // 0xA98
-  uint32_t field_A9C_;  // 0xA9C
-  uint32_t field_AA0_;  // 0xAA0
-  uint32_t field_AA4_;  // 0xAA4
-  uint32_t field_AA8_;  // 0xAA8
-  uint32_t field_AAC_;  // 0xAAC
-  uint32_t field_AB0_;  // 0xAB0
+  unsigned int field_A94_;  // 0xA94
+  unsigned int field_A98_;  // 0xA98
+  unsigned int field_A9C_;  // 0xA9C
+  unsigned int field_AA0_;  // 0xAA0
+  unsigned int field_AA4_;  // 0xAA4
+  unsigned int field_AA8_;  // 0xAA8
+  unsigned int field_AAC_;  // 0xAAC
+  unsigned int field_AB0_;  // 0xAB0
   Font font1_;  // 0xAB4
   Font font2_;  // 0xADC
   Font font3_;  // 0xB04

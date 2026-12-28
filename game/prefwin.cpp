@@ -41,6 +41,9 @@
 #include "faction.h"
 #include "game.h"
 #include "general.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <malloc.h>
 #include "interface_palette.h"
 #include "gamma.h"
 #include "prefwin_geometry.h"
@@ -75,29 +78,29 @@ ButtonGroup PrefWinButtonGroup;
 // retention or historical TU boundaries.
 
 // RECOVERY_OBJECT: v4 0x00686B6C 0x00686B70 ?PrefWinGeometryConstant_686B6C@@3HA 0x0048D550 target ?PrefWinFrameMarginX@@3HA
-int32_t PrefWinFrameMarginX = 4;
+int PrefWinFrameMarginX = 4;
 // RECOVERY_OBJECT: v4 0x00686B70 0x00686B74 ?PrefWinGeometryConstant_686B70@@3HA 0x0048D560 target ?PrefWinFrameMarginY@@3HA
-int32_t PrefWinFrameMarginY = 4;
+int PrefWinFrameMarginY = 4;
 // RECOVERY_OBJECT: v4 0x00686B74 0x00686B78 ?PrefWinGeometryConstant_686B74@@3HA 0x0048D5B0 target ?PrefWinPanelGapX@@3HA
-int32_t PrefWinPanelGapX = 3;
+int PrefWinPanelGapX = 3;
 // RECOVERY_OBJECT: v4 0x00686B78 0x00686B7C ?PrefWinGeometryConstant_686B78@@3HA 0x0048D5D0 target ?PrefWinPanelGapY@@3HA
-int32_t PrefWinPanelGapY = 3;
+int PrefWinPanelGapY = 3;
 // RECOVERY_OBJECT: v2 0x00686B7C 0x00686B80 ?PrefWinDisplayWidth@@3HA 0x0048D570
-int32_t PrefWinDisplayWidth = 700;
+int PrefWinDisplayWidth = 700;
 // RECOVERY_OBJECT: v2 0x00686B80 0x00686B84 ?PrefWinDisplayHeight@@3HA 0x0048D590
-int32_t PrefWinDisplayHeight = 390;
+int PrefWinDisplayHeight = 390;
 // RECOVERY_OBJECT: v2 0x00686B84 0x00686B88 ?PrefWinButtonWidth@@3HA 0x0048D610
-int32_t PrefWinButtonWidth = 220;
+int PrefWinButtonWidth = 220;
 // RECOVERY_OBJECT: v2 0x00686B88 0x00686B8C ?PrefWinTitleButtonHeight@@3HA 0x0048D840
-int32_t PrefWinTitleButtonHeight = 20;
+int PrefWinTitleButtonHeight = 20;
 // RECOVERY_OBJECT: v2 0x00686B8C 0x00686B90 ?PrefWinToggleWidth@@3HA 0x0048D820
-int32_t PrefWinToggleWidth = 120;
+int PrefWinToggleWidth = 120;
 // RECOVERY_OBJECT: v2 0x00686B90 0x00686B94 ?PrefWinToggleHeight@@3HA 0x0048D840
-int32_t PrefWinToggleHeight = 20;
+int PrefWinToggleHeight = 20;
 // Both Windows builds have an eleventh geometry word after the toggle
 // dimensions. No direct reader identifies the control it belongs to.
 // RECOVERY_OBJECT: v1 0x00686B94 ?PrefWinGeometryConstant_686B94@@3HA
-int32_t PrefWinGeometryConstant_686B94 = 20;
+int PrefWinGeometryConstant_686B94 = 20;
 
 /*
 Purpose: sub_48d550 - arithmetic over 2 fixed global(s), one
@@ -115,7 +118,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008577EC 0x008577F0 ?PrefWinGeometryValue_8577EC@@3HA 0x0048D550 target ?PrefWinWindowLeft@@3HA
-int32_t PrefWinWindowLeft = static_cast<int32_t>(static_cast<uint32_t>(PrefWinFrameMarginX) + 23u);
+int PrefWinWindowLeft = static_cast<int>(static_cast<unsigned int>(PrefWinFrameMarginX) + 23u);
 
 /*
 Purpose: sub_48d560 - arithmetic over 2 fixed global(s), one
@@ -133,7 +136,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008577E8 0x008577EC ?PrefWinGeometryValue_8577E8@@3HA 0x0048D560 target ?PrefFrameTop@@3HA
-int32_t PrefFrameTop = PrefWinFrameMarginY;
+int PrefFrameTop = PrefWinFrameMarginY;
 
 /*
 Purpose: sub_48d570 - arithmetic over 3 fixed global(s), one
@@ -152,7 +155,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578AC 0x008578B0 ?PrefWinGeometryValue_8578AC@@3HA 0x0048D570 target ?PrefWinWindowWidth@@3HA
-int32_t PrefWinWindowWidth = static_cast<int32_t>(static_cast<uint32_t>(PrefWinDisplayWidth) - 2u * static_cast<uint32_t>(PrefWinFrameMarginX));
+int PrefWinWindowWidth = static_cast<int>(static_cast<unsigned int>(PrefWinDisplayWidth) - 2u * static_cast<unsigned int>(PrefWinFrameMarginX));
 
 /*
 Purpose: sub_48d590 - arithmetic over 3 fixed global(s), one
@@ -171,7 +174,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578B0 0x008578B4 ?PrefWinGeometryValue_8578B0@@3HA 0x0048D590 target ?PrefsFrameHeight@@3HA
-int32_t PrefsFrameHeight = static_cast<int32_t>(static_cast<uint32_t>(PrefWinDisplayHeight) - 2u * static_cast<uint32_t>(PrefWinFrameMarginY));
+int PrefsFrameHeight = static_cast<int>(static_cast<unsigned int>(PrefWinDisplayHeight) - 2u * static_cast<unsigned int>(PrefWinFrameMarginY));
 
 /*
 Purpose: sub_48d5b0 - arithmetic over 3 fixed global(s), one
@@ -190,7 +193,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x00857888 0x0085788C ?PrefWinGeometryValue_857888@@3HA 0x0048D5B0 target ?PrefsButtonPanelLeft@@3HA
-int32_t PrefsButtonPanelLeft = static_cast<int32_t>(static_cast<uint32_t>(PrefWinWindowLeft) + static_cast<uint32_t>(PrefWinPanelGapX));
+int PrefsButtonPanelLeft = static_cast<int>(static_cast<unsigned int>(PrefWinWindowLeft) + static_cast<unsigned int>(PrefWinPanelGapX));
 
 /*
 Purpose: sub_48d5d0 - arithmetic over 3 fixed global(s), one
@@ -209,7 +212,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x00857884 0x00857888 ?PrefWinGeometryValue_857884@@3HA 0x0048D5D0 target ?PrefsButtonAreaTop@@3HA
-int32_t PrefsButtonAreaTop = static_cast<int32_t>(static_cast<uint32_t>(PrefFrameTop) + static_cast<uint32_t>(PrefWinPanelGapY));
+int PrefsButtonAreaTop = static_cast<int>(static_cast<unsigned int>(PrefFrameTop) + static_cast<unsigned int>(PrefWinPanelGapY));
 
 /*
 Purpose: sub_48d5f0 - arithmetic over 3 fixed global(s), one
@@ -228,7 +231,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578C0 0x008578C4 ?PrefWinGeometryValue_8578C0@@3HA 0x0048D5F0 target ?PrefCategoryPanelHeight@@3HA
-int32_t PrefCategoryPanelHeight = static_cast<int32_t>(static_cast<uint32_t>(PrefsFrameHeight) - 2u * static_cast<uint32_t>(PrefWinPanelGapY));
+int PrefCategoryPanelHeight = static_cast<int>(static_cast<unsigned int>(PrefsFrameHeight) - 2u * static_cast<unsigned int>(PrefWinPanelGapY));
 
 /*
 Purpose: sub_48d610 - arithmetic over 4 fixed global(s), one
@@ -255,7 +258,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x0085789C 0x008578A0 ?PrefWinGeometryValue_85789C@@3HA 0x0048D610 target ?PrefsContentPanelX@@3HA
-int32_t PrefsContentPanelX = static_cast<int32_t>(static_cast<uint32_t>(PrefsButtonPanelLeft) + static_cast<uint32_t>(PrefWinButtonWidth) + static_cast<uint32_t>(PrefWinPanelGapX));
+int PrefsContentPanelX = static_cast<int>(static_cast<unsigned int>(PrefsButtonPanelLeft) + static_cast<unsigned int>(PrefWinButtonWidth) + static_cast<unsigned int>(PrefWinPanelGapX));
 
 /*
 Purpose: sub_48d630 - arithmetic over 3 fixed global(s), one
@@ -274,7 +277,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x00857898 0x0085789C ?PrefWinGeometryValue_857898@@3HA 0x0048D630 target ?PrefWinSettingsPanelY@@3HA
-int32_t PrefWinSettingsPanelY = static_cast<int32_t>(static_cast<uint32_t>(PrefFrameTop) + static_cast<uint32_t>(PrefWinPanelGapY));
+int PrefWinSettingsPanelY = static_cast<int>(static_cast<unsigned int>(PrefFrameTop) + static_cast<unsigned int>(PrefWinPanelGapY));
 
 // Original ordered initializer at 0x0048D650, between the 0x48D630 and
 // 0x48D670 entries in the pinned CRT initializer array.
@@ -284,7 +287,7 @@ int32_t PrefWinSettingsPanelY = static_cast<int32_t>(static_cast<uint32_t>(PrefF
 // symbol    _$E150
 // former symbol _sub_48d650
 // RECOVERY_OBJECT: v4 0x008578A8 0x008578AC ?PrefWinGeometryValue_8578A8@@3HA 0x0048D650 target ?PrefContentPanelWidth@@3HA
-int32_t PrefContentPanelWidth = static_cast<int32_t>(static_cast<uint32_t>(PrefWinWindowWidth) - 3u * static_cast<uint32_t>(PrefWinPanelGapX) - static_cast<uint32_t>(PrefWinButtonWidth));
+int PrefContentPanelWidth = static_cast<int>(static_cast<unsigned int>(PrefWinWindowWidth) - 3u * static_cast<unsigned int>(PrefWinPanelGapX) - static_cast<unsigned int>(PrefWinButtonWidth));
 
 /*
 Purpose: sub_48d670 - arithmetic over 3 fixed global(s), one
@@ -303,7 +306,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578A4 0x008578A8 ?PrefWinGeometryValue_8578A4@@3HA 0x0048D670 target ?PrefWinOptionPanelExtentY@@3HA
-int32_t PrefWinOptionPanelExtentY = static_cast<int32_t>(static_cast<uint32_t>(PrefsFrameHeight) - 2u * static_cast<uint32_t>(PrefWinPanelGapY));
+int PrefWinOptionPanelExtentY = static_cast<int>(static_cast<unsigned int>(PrefsFrameHeight) - 2u * static_cast<unsigned int>(PrefWinPanelGapY));
 
 /*
 Purpose: sub_48d690 - arithmetic over 3 fixed global(s), one
@@ -322,7 +325,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578C8 0x008578CC ?PrefWinGeometryValue_8578C8@@3HA 0x0048D690 target ?PrefWinOptionLeft@@3HA
-int32_t PrefWinOptionLeft = static_cast<int32_t>(static_cast<uint32_t>(PrefsContentPanelX) + static_cast<uint32_t>(PrefWinPanelGapX));
+int PrefWinOptionLeft = static_cast<int>(static_cast<unsigned int>(PrefsContentPanelX) + static_cast<unsigned int>(PrefWinPanelGapX));
 
 /*
 Purpose: sub_48d6b0 - arithmetic over 3 fixed global(s), one
@@ -341,7 +344,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578C4 0x008578C8 ?PrefWinGeometryValue_8578C4@@3HA 0x0048D6B0 target ?PreferencesOptionsTopEdge@@3HA
-int32_t PreferencesOptionsTopEdge = static_cast<int32_t>(static_cast<uint32_t>(PrefWinSettingsPanelY) + static_cast<uint32_t>(PrefWinPanelGapY));
+int PreferencesOptionsTopEdge = static_cast<int>(static_cast<unsigned int>(PrefWinSettingsPanelY) + static_cast<unsigned int>(PrefWinPanelGapY));
 
 /*
 Purpose: sub_48d6d0 - arithmetic over 3 fixed global(s), one
@@ -360,7 +363,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578A0 0x008578A4 ?PrefWinGeometryValue_8578A0@@3HA 0x0048D6D0 target ?PrefWinOptionsWidth@@3HA
-int32_t PrefWinOptionsWidth = static_cast<int32_t>(static_cast<uint32_t>(PrefContentPanelWidth) - 2u * static_cast<uint32_t>(PrefWinPanelGapX));
+int PrefWinOptionsWidth = static_cast<int>(static_cast<unsigned int>(PrefContentPanelWidth) - 2u * static_cast<unsigned int>(PrefWinPanelGapX));
 
 /*
 Purpose: sub_48d6f0 - arithmetic over 3 fixed global(s), one
@@ -379,7 +382,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x0085788C 0x00857890 ?PrefWinGeometryValue_85788C@@3HA 0x0048D6F0 target ?PrefWinCategoryX@@3HA
-int32_t PrefWinCategoryX = static_cast<int32_t>(static_cast<uint32_t>(PrefsButtonPanelLeft) + static_cast<uint32_t>(PrefWinPanelGapX));
+int PrefWinCategoryX = static_cast<int>(static_cast<unsigned int>(PrefsButtonPanelLeft) + static_cast<unsigned int>(PrefWinPanelGapX));
 
 /*
 Purpose: sub_48d710 - arithmetic over 3 fixed global(s), one
@@ -398,7 +401,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x00857890 0x00857894 ?PrefWinGeometryValue_857890@@3HA 0x0048D710 target ?PrefsCategoryTop@@3HA
-int32_t PrefsCategoryTop = static_cast<int32_t>(static_cast<uint32_t>(PrefsButtonAreaTop) + static_cast<uint32_t>(PrefWinPanelGapY));
+int PrefsCategoryTop = static_cast<int>(static_cast<unsigned int>(PrefsButtonAreaTop) + static_cast<unsigned int>(PrefWinPanelGapY));
 
 /*
 Purpose: sub_48d730 - arithmetic over 3 fixed global(s), one
@@ -417,7 +420,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x00857894 0x00857898 ?PrefWinGeometryValue_857894@@3HA 0x0048D730 target ?PrefWinCategoryButtonExtentX@@3HA
-int32_t PrefWinCategoryButtonExtentX = static_cast<int32_t>(static_cast<uint32_t>(PrefWinButtonWidth) - 2u * static_cast<uint32_t>(PrefWinPanelGapX));
+int PrefWinCategoryButtonExtentX = static_cast<int>(static_cast<unsigned int>(PrefWinButtonWidth) - 2u * static_cast<unsigned int>(PrefWinPanelGapX));
 
 /*
 Purpose: sub_48d750 - arithmetic over 2 fixed global(s), one
@@ -435,7 +438,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008577D8 0x008577DC ?PrefWinGeometryValue_8577D8@@3HA 0x0048D750 target ?PrefWinVolumePanelLeft@@3HA
-int32_t PrefWinVolumePanelLeft = PrefWinOptionLeft;
+int PrefWinVolumePanelLeft = PrefWinOptionLeft;
 
 /*
 Purpose: sub_48d760 - arithmetic over 2 fixed global(s), one
@@ -453,7 +456,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008577DC 0x008577E0 ?PrefWinGeometryValue_8577DC@@3HA 0x0048D760 target ?PrefWinVolumePanelY@@3HA
-int32_t PrefWinVolumePanelY = static_cast<int32_t>(static_cast<uint32_t>(PrefFrameTop) + 0x11Bu);
+int PrefWinVolumePanelY = static_cast<int>(static_cast<unsigned int>(PrefFrameTop) + 0x11Bu);
 
 /*
 Purpose: sub_48d770 - arithmetic over 3 fixed global(s), one
@@ -472,7 +475,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008577E4 0x008577E8 ?PrefWinGeometryValue_8577E4@@3HA 0x0048D770 target ?PrefVolumeBoxWidth@@3HA
-int32_t PrefVolumeBoxWidth = static_cast<int32_t>(static_cast<uint32_t>(PrefContentPanelWidth) - 2u * static_cast<uint32_t>(PrefWinPanelGapX));
+int PrefVolumeBoxWidth = static_cast<int>(static_cast<unsigned int>(PrefContentPanelWidth) - 2u * static_cast<unsigned int>(PrefWinPanelGapX));
 
 /*
 Purpose: sub_48d790 - arithmetic over 4 fixed global(s), one
@@ -490,7 +493,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008577E0 0x008577E4 ?PrefWinGeometryValue_8577E0@@3HA 0x0048D790 target ?PrefVolumePanelHeight@@3HA
-int32_t PrefVolumePanelHeight = static_cast<int32_t>(static_cast<uint32_t>(PrefsFrameHeight) - static_cast<uint32_t>(PrefWinVolumePanelY) - static_cast<uint32_t>(PrefWinPanelGapY));
+int PrefVolumePanelHeight = static_cast<int>(static_cast<unsigned int>(PrefsFrameHeight) - static_cast<unsigned int>(PrefWinVolumePanelY) - static_cast<unsigned int>(PrefWinPanelGapY));
 
 /*
 Purpose: sub_48d7b0 - arithmetic over 3 fixed global(s), one
@@ -509,7 +512,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578B4 0x008578B8 ?PrefWinGeometryValue_8578B4@@3HA 0x0048D7B0 target ?PreferenceSoundLabelOriginX@@3HA
-int32_t PreferenceSoundLabelOriginX = static_cast<int32_t>(static_cast<uint32_t>(PrefWinVolumePanelLeft) + static_cast<uint32_t>(PrefWinPanelGapX));
+int PreferenceSoundLabelOriginX = static_cast<int>(static_cast<unsigned int>(PrefWinVolumePanelLeft) + static_cast<unsigned int>(PrefWinPanelGapX));
 
 /*
 Purpose: sub_48d7d0 - arithmetic over 3 fixed global(s), one
@@ -528,7 +531,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578BC 0x008578C0 ?PrefWinGeometryValue_8578BC@@3HA 0x0048D7D0 target ?PrefSoundLabelTop@@3HA
-int32_t PrefSoundLabelTop = static_cast<int32_t>(static_cast<uint32_t>(PrefWinVolumePanelY) + static_cast<uint32_t>(PrefWinPanelGapY));
+int PrefSoundLabelTop = static_cast<int>(static_cast<unsigned int>(PrefWinVolumePanelY) + static_cast<unsigned int>(PrefWinPanelGapY));
 
 /*
 Purpose: sub_48d7f0 - arithmetic over 4 fixed global(s), one
@@ -549,7 +552,7 @@ Return Value: n/a
 Status: Complete
 */
 // RECOVERY_OBJECT: v4 0x008578CC 0x008578D0 ?PrefWinGeometryValue_8578CC@@3HA 0x0048D7F0 target ?PrefSoundScrollLeftEdge@@3HA
-int32_t PrefSoundScrollLeftEdge = static_cast<int32_t>(static_cast<uint32_t>(PreferenceSoundLabelOriginX) + static_cast<uint32_t>(PrefWinToggleWidth) + static_cast<uint32_t>(PrefWinPanelGapX));
+int PrefSoundScrollLeftEdge = static_cast<int>(static_cast<unsigned int>(PreferenceSoundLabelOriginX) + static_cast<unsigned int>(PrefWinToggleWidth) + static_cast<unsigned int>(PrefWinPanelGapX));
 
 /*
 Purpose: sub_48d810 - arithmetic over 2 fixed global(s), one
@@ -569,7 +572,7 @@ Return Value: n/a
 Status: Complete
 // TRIED 2026-09-03, second pass, still 3 of 4: `eax -= 2`, `eax = eax - 2`,
 //   `eax + ~1` (~1 is -2), `eax - 1 - 1`, `eax + 0xFFFFFFFE` and the unsigned
-//   wrap `uint32_t eax + 0xFFFFFFFEu` all compile the identical
+//   wrap `unsigned int eax + 0xFFFFFFFEu` all compile the identical
 //   `mov/sub/store/ret`; `eax - (-2)` compiles `add eax, 2`, which is the
 //   proof that the sign of the immediate is what VC6 canonicalises away.
 //   /G6 measured too, in the tree's own ladder and directly: identical.
@@ -578,7 +581,7 @@ Status: Complete
 //   way, so no spelling of the statement changes the encoder's choice.
 */
 // RECOVERY_OBJECT: v4 0x008578D0 0x008578D4 ?PrefWinGeometryValue_8578D0@@3HA 0x0048D810 target ?PrefWinVolumeBarTop@@3HA
-int32_t PrefWinVolumeBarTop = static_cast<int32_t>(static_cast<uint32_t>(PrefSoundLabelTop) - 2u);
+int PrefWinVolumeBarTop = static_cast<int>(static_cast<unsigned int>(PrefSoundLabelTop) - 2u);
 
 // Original final initializer in the pinned geometry family.
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -587,15 +590,15 @@ int32_t PrefWinVolumeBarTop = static_cast<int32_t>(static_cast<uint32_t>(PrefSou
 // symbol    _$E198
 // former symbol _sub_48d820
 // RECOVERY_OBJECT: v4 0x008578B8 0x008578BC ?PrefWinGeometryValue_8578B8@@3HA 0x0048D820 target ?PreferencesVolumeSliderW@@3HA
-int32_t PreferencesVolumeSliderW = static_cast<int32_t>(static_cast<uint32_t>(PrefVolumeBoxWidth) - 3u * static_cast<uint32_t>(PrefWinPanelGapX) - static_cast<uint32_t>(PrefWinToggleWidth));
+int PreferencesVolumeSliderW = static_cast<int>(static_cast<unsigned int>(PrefVolumeBoxWidth) - 3u * static_cast<unsigned int>(PrefWinPanelGapX) - static_cast<unsigned int>(PrefWinToggleWidth));
 
 
 // The geometry object is recovered in the adjacent global-arithmetic owner.
 // Keep these as ordinary object declarations here; they are not executable
 // address aliases and their startup initializers remain compiler-owned.
-extern int32_t PrefWinDisplayWidth, PrefWinDisplayHeight, PrefWinButtonWidth;
-extern int32_t PrefWinTitleButtonHeight, PrefWinToggleWidth, PrefWinToggleHeight;
-extern int32_t PrefWinPanelGapY;
+extern int PrefWinDisplayWidth, PrefWinDisplayHeight, PrefWinButtonWidth;
+extern int PrefWinTitleButtonHeight, PrefWinToggleWidth, PrefWinToggleHeight;
+extern int PrefWinPanelGapY;
 // Original 0x48D884 writes 50 to this separate DWORD on the 800-pixel path.
 // RECOVERY_OBJECT: v2 0x00872CA8 0x00872CAC ?PrefWinNarrowDisplayVerticalOffset@@3HA 0x0048D840
 int PrefWinNarrowDisplayVerticalOffset = 0;
@@ -1295,7 +1298,7 @@ void PrefWin::display(int page) {
   slide_show(this, 0);
   show(3);
   Win::set_def_focus(preference_window());
-  set_modal(0, pop_wait, nullptr);
+  set_modal(0, pop_wait, NULL);
   if (~GameDataStateStorage.fields_.game_preferences_ & 0x20000000)
     DialogStyleDefaults[17] |= 4u;
   else
@@ -1566,9 +1569,9 @@ void PrefWin::set_preferences() {
 // eax, edi`).
 void PrefWin::get_preferences() {
   int id = 0;
-  uint32_t prefs = 0;
-  uint32_t more = 0;
-  uint32_t bit = 0;
+  unsigned int prefs = 0;
+  unsigned int more = 0;
+  unsigned int bit = 0;
   int i;
   for (i = 0; i < 8; i++) {
     prefs = prefsBasicPending_;
@@ -2025,7 +2028,7 @@ void PrefWin::change_volume_button_state(int button_id) {
       if (volumeMusicToggle_.toggled_) {
         if (FactionMusic) {
           delete FactionMusic;
-          FactionMusic = nullptr;
+          FactionMusic = NULL;
         }
         volumeMusicToggle_.toggled_ = 0;
         return;

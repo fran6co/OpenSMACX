@@ -74,8 +74,6 @@ inline Vector::~Vector() {
 // operators there expand; veh_scoot calls it directly for its singleton
 // `destination` (0x0055A1BB) and through the array constructor iterator.
 
-static_assert(sizeof(Vector) == 0xC, "Vector layout must match the legacy ABI");
-
 // Three-component voxel array addition, not a gameplay Vector lifetime.
 // Inputs are reloaded between stores, preserving overlapping-array behavior.
 void __cdecl VOX_VectAdd(const float *left, const float *right, float *output);

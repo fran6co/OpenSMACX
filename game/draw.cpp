@@ -34,7 +34,7 @@
 #include "vector.h"
 #include "mapwin.h"
 #include "general.h"
-#include "veh.h"
+#include "alpha.h"
 #include "base.h"
 #include "map.h"
 #include "faction.h"
@@ -44,7 +44,7 @@
 #include "wave.h"
 #include "worldwin.h"
 #include "basewin.h"
-#include "alpha.h"
+#include "veh.h"
 #include "video.h"
 
 // Temporary draw coordinates belong to the vehicle rendering state; -1 means
@@ -331,7 +331,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         // load into the L330 block (join hoist, BACKEND 101.10), and ConsoleGlobal.faction_id_ outranks
         // faction there (6 vs 5): global and faction swap registers. With -128, 4 vs 5 (sk r62, prioscreen).
         // The original spelling of this test is unknown.
-        && !((int8_t)GameDataStateStorage.fields_.game_state_ & -128)) {
+        && !((signed char)GameDataStateStorage.fields_.game_state_ & -128)) {
         goto tail;
     }
 
@@ -539,7 +539,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                 UnionRect(&area[j], &end_clip, &start_clip);
             }
         }
-        Vehs[veh_id].facing = static_cast<int8_t>(direction);
+        Vehs[veh_id].facing = static_cast<signed char>(direction);
     } else {
         if ((IsMultiplayerNet && Vehs[veh_id].faction_id != ConsoleGlobal.faction_id_) != 0) {
             WorldClimateWorldWin.set_detail_map();
@@ -556,7 +556,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
         if (IsMultiplayerNet) {
             if (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_) delay = 0;
             move_frames = 4;
-            Vehs[veh_id].facing = static_cast<int8_t>(direction);
+            Vehs[veh_id].facing = static_cast<signed char>(direction);
         }
         for (i = 0; i < 8; ++i) {
             if (!MapWinTable[i]) continue;

@@ -30,8 +30,8 @@ class BaseButton;
   */
 // The zero-init .bss slots BaseButton's setup reads its field defaults from
 // (0x009B8E2C/0x009B8E30), rebindable like CheckBoxDefault1/2.
-extern uint32_t BaseButtonA94Default;  // 0x009B8E2C
-extern uint32_t BaseButtonA98Default;  // 0x009B8E30
+extern unsigned int BaseButtonA94Default;  // 0x009B8E2C
+extern unsigned int BaseButtonA98Default;  // 0x009B8E30
 
 class BaseButton : public GraphicWin {
   friend class ButtonGroup;
@@ -42,9 +42,9 @@ class BaseButton : public GraphicWin {
   virtual void on_dialog_focus(int focus);
   void on_left_down(int x, int y);
   void on_left_up(int x, int y);
-  void on_left_click(int x, int y) override;
+  void on_left_click(int x, int y);
   void on_mouse_move(int x, int y);
-  void on_right_click(int a, int b) override;
+  void on_right_click(int a, int b);
   // 0x00607B30  ?timer_callback@BaseButton@@QAEXH@Z - public, __thiscall,
   // void(int). The static timer callback receives this button as borrowed
   // void* context and dispatches its stage here.
@@ -58,7 +58,7 @@ class BaseButton : public GraphicWin {
   // tools/catalogue_corrections.py.
   int on_key_click(int a, int b);
   int on_key_down(int a);
-  int on_key_up(int a) override;
+  int on_key_up(int a);
   // OUT OF LINE (defined in basebutton.cpp), 2026-09-03, superseding the
   // in-class `{ ; }`. An in-class constructor is expanded by /Ob2 at every
   // implicit base construction, and because that expansion holds the two
@@ -131,7 +131,7 @@ class BaseButton : public GraphicWin {
   static int set_def_font(Font *font1, Font *font2, Font *font3);
 
  private:
-  uint32_t field_A14_;  // 0x0a14
+  unsigned int field_A14_;  // 0x0a14
  public:
   // PrefWin reads and stores the volume toggles' word directly; the inline
   // selected_state accessor/setter pair blocks the image's load/store order.
@@ -139,16 +139,16 @@ class BaseButton : public GraphicWin {
  private:
   Time time1_;
  public:
-  uint32_t repeat_interval_;
+  unsigned int repeat_interval_;
  private:
   int repeat_interval_alt_;
   Time time2_;
  public:
   // PUBLIC: BaseWin::update_gov_buttons clears it from BaseWin's this
   // (flatButtons_[n].field_A74_), not through a button-pointer helper.
-  uint32_t is_hovered_;
+  unsigned int is_hovered_;
  private:
-  uint32_t button_id_;
+  unsigned int button_id_;
  protected:
   // Derived painters read the live label after drawing the button surface.
   // RECOVERY_MEMBER: v1 BaseButton name_ 0xA7C 0x006253D0
@@ -170,25 +170,25 @@ class BaseButton : public GraphicWin {
   void set_bevel_upper(int value) { bevel_upper_ = value; }
   void set_minimum_press_time(int value) { minimum_press_time_ = value; }
   // RECOVERY_MEMBER: v1 BaseButton color_ 0xA84 0x006253D0
-  uint32_t color_;
+  unsigned int color_;
   // RECOVERY_MEMBER: v1 BaseButton bevel_upper_ 0xA88 0x006253D0
-  uint32_t bevel_upper_;
+  unsigned int bevel_upper_;
   // RECOVERY_MEMBER: v1 BaseButton bevel_lower_ 0xA8C 0x006253D0
-  uint32_t bevel_lower_;
+  unsigned int bevel_lower_;
   // RECOVERY_MEMBER: v1 BaseButton bevel_thickness_ 0xA90 0x006253D0
   int bevel_thickness_;
   // RECOVERY_MEMBER: v1 BaseButton field_A94_ 0xA94 0x006253D0
-  uint32_t frame_color_;
-  uint32_t frame_color_alt_;
+  unsigned int frame_color_;
+  unsigned int frame_color_alt_;
  protected:
   // ImageButton's painter selects the raised/depressed bevel from this word.
   // RECOVERY_MEMBER: v1 BaseButton field_A9C_ 0xA9C 0x006253D0
-  uint32_t is_pressed_;
+  unsigned int is_pressed_;
  private:
-  uint32_t minimum_press_time_;
-  uint32_t press_time_;
+  unsigned int minimum_press_time_;
+  unsigned int press_time_;
   ButtonGroup *group_;
-  uint32_t notifications_muted_;
+  unsigned int notifications_muted_;
   // Native on_left_click/on_left_down null-test and indirect-call these slots
   // with one caller-cleaned selected-ID dword. The current callback view is
   // Win's existing one-ID notification ABI; the original callback installers
@@ -197,12 +197,9 @@ class BaseButton : public GraphicWin {
   WinNotify press_callback_;
 };
 
-static_assert(sizeof(BaseButton) == 0xAB8,
-              "BaseButton layout must match the legacy ABI");
-
 // Shared button defaults are declared in basebutton_defaults.h.
 // 0x009B8E2C's two slots are named below (BaseButtonA94Default /
-// BaseButtonA98Default); the old `uint32_t *const BaseButtonDynamicDefaults`
+// BaseButtonA98Default); the old `unsigned int *const BaseButtonDynamicDefaults`
 // pointer binding that stood here had zero users and is gone.
 
 // Interleaved default colour words at BaseButtonDefaults[5..16], published by

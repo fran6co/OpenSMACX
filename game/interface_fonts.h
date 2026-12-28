@@ -1,7 +1,6 @@
 #pragma once
 #include "font.h"
 
-#if defined(_M_IX86) || defined(__i386__)
 // Twelve candidate point sizes and the Font table they index - REAL OBJECTS,
 // both defined in interface_fonts.cpp. They used to be fixed-address bindings
 // (`int *const FontSizeTable = (int *)0x0068F220` and
@@ -17,7 +16,6 @@ extern int FontStyleTable[4];                  // 0x0068F250
 extern Font FontTable[48];                           // 0x0093FC58, 0x28 stride
 
 Font *__cdecl find_font(int size, int style);
-#endif
 
 /*
  * The face name every `Font::init` call site passes when it does not name one

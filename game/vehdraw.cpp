@@ -17,18 +17,18 @@
  */
 #define DIALOGS_DTOR_CALLED  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
-#include "tutwin.h"  // TutWinDesWindow is the crawler-preview consumer.
+#include "designwin.h"
 #include "game.h"
 #include "general.h"  // range is used by veh.h inline members.
 #include "veh.h"
 #include "buffer.h"
-#include "designwin.h"
+#include "vector.h"
 #include "caviar.h"
 #include "map.h"
 #include "mapwin.h"
 #include "console.h"
 #include "interface_palette.h"
-#include "vector.h"
+#include "tutwin.h"  // TutWinDesWindow is the crawler-preview consumer.
 #include "technology.h"
 #include <vfw.h>
 
@@ -237,7 +237,7 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
     if (old_facing == -1) {
         old_facing = 0;
     }
-    Vehs[veh_id].facing = (int8_t)direction;
+    Vehs[veh_id].facing = (signed char)direction;
 
     // One scratch vector serves as facet 0, the shadow and the camera origin.
     VOX_Vect vector;
@@ -841,7 +841,7 @@ void __cdecl vehdraw_construct_vehicle(int veh_id, Caviar *renderer) {
         renderer->add_object(&CaviarModelNlc, VehDrawAnimationStep);
         return;
     }
-    const uint32_t abilities = VehPrototypes[proto_id].ability_flags;
+    const unsigned int abilities = VehPrototypes[proto_id].ability_flags;
     const int reactor = VehPrototypes[proto_id].reactor_id;
     const int weapon = VehPrototypes[proto_id].weapon_id;
     const int armor = VehPrototypes[proto_id].armor_id;
@@ -860,13 +860,13 @@ void __cdecl vehdraw_construct_vehicle(int veh_id, Caviar *renderer) {
 // ORIGINAL: 0x004C2030 ?vehdraw_construct_abil@@YAHHPAUCaviar@@H@Z 0x004C2030-0x004C2360 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original type15 bonus loop calls the technology predicate with signed short prerequisite, reloads bonus value after that call, uses the direct 32-bit variable shift whose count masking is implicit in the selected x86 instruction, and reloads loop count on continuation. Bonus additions and the subsequent ordinary ability additions are not deduplicated.", "Original faction alien flag selects human or alien colony/terraforming attachments; remaining masks select independently loaded model owners. Mapped callers discard the catalogued integer result.", "Pinned 0x004C20A7 shifts the reloaded ability bonus id directly; an explicit source &31 adds a non-original instruction. Keep the preceding Ability lookup, has_tech call, subsequent bonus-id reload and repeated model additions intact."], "reason": "Recover ordered ability model additions from actual faction bonuses and rule records, retaining repeated selections."}
 // symbol    ?vehdraw_construct_abil@@YAXIPAVCaviar@@H@Z
-void __cdecl vehdraw_construct_abil(uint32_t abilities, Caviar *renderer, int faction_id) {
+void __cdecl vehdraw_construct_abil(unsigned int abilities, Caviar *renderer, int faction_id) {
     for (int i = 0; i < Players[faction_id].faction_bonus_count; ++i) {
         if (Players[faction_id].faction_bonus_id[i] != RULE_FREEABIL) continue;
         if (!has_tech(Ability[Players[faction_id].faction_bonus_val1[i]].preq_tech, faction_id))
             continue;
         // has_tech precedes the second read of the bonus index in the image.
-        const uint32_t bonus = abilities &
+        const unsigned int bonus = abilities &
             (1u << (Players[faction_id].faction_bonus_val1[i]));
         if (bonus & 0x1000000u) renderer->add_object(&UnitSpSoporificCaviar, 0);
         if (bonus & 0x2000000u) renderer->add_object(&SpDisswaveModelData, 0);
@@ -915,7 +915,7 @@ void __cdecl vehdraw_construct_abil(uint32_t abilities, Caviar *renderer, int fa
 // RECOVERY_BINDING: v1 {"evidence": ["Original4C23BC loads argument6 as ability flags and pushes faction as the ability helper final argument. The seed swapped these inputs. Original signed armor-defense comparison may substitute infantry for a supply crawler.", "Reactor selection follows all component builders and therefore observes current weapon mode. Original void exits and all mapped callers support no returned value; the legacy catalogue name remains provenance."], "reason": "Recover explicit vehicle component assembly through real chassis, weapon, ability, armor and reactor operations."}
 // symbol    ?vehdraw_construct_vehicle@@YAXHHHHHIPAVCaviar@@@Z
 void __cdecl vehdraw_construct_vehicle(int faction_id, int chassis, int weapon,
-                                      int armor, int reactor, uint32_t abilities,
+                                      int armor, int reactor, unsigned int abilities,
                                       Caviar *renderer) {
     renderer->reset_objects();
     if (weapon == 21 && chassis == 1 && Armor[armor].defense_rating <= 1) chassis = 0;
@@ -1084,7 +1084,7 @@ void __cdecl vehdraw_construct_chassis(int faction_id, int chassis, int weapon,
         renderer->add_object(&VctpCaviarModel, body_colors, 0);
         renderer->add_object(&g_VCTB_CAVIARDATA, VehDrawAnimationStep % 15);
         if (TutWinDesWindow.is_visible())
-            VehDrawAnimationStep = static_cast<int>(static_cast<uint32_t>(VehDrawAnimationStep) + 1u);
+            VehDrawAnimationStep = static_cast<int>(static_cast<unsigned int>(VehDrawAnimationStep) + 1u);
         if (armor_grade == 0) renderer->add_object(&VCT0Mesh[0], body_colors, armor_grade);
         break;
     case 8:
@@ -1471,7 +1471,7 @@ void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
 // RECOVERY_BINDING: v1 {"evidence": ["Original returns before array access when reactor is zero. VIPTR, VPBR0 and VR operands are biased by one12-byte model and therefore mean reactor-minus-one into existing arrays.", "Infantry and chassis8 return after their selected model; only the general reactor case tests ability0x8000 and adds VHR2. Original4C387D reloads flags before exit, so seed returned add_object values were invented."], "reason": "Recover reactor attachments through source-owned model arrays and infantry placement."}
 // symbol    ?vehdraw_construct_reactor@@YAXHHHHIPAVCaviar@@@Z
 void __cdecl vehdraw_construct_reactor(int faction_id, int chassis, int weapon,
-                                      int reactor, uint32_t abilities, Caviar *renderer) {
+                                      int reactor, unsigned int abilities, Caviar *renderer) {
     UNUSED(faction_id);
     if (reactor == 0) return;
     if (chassis == 0 && (Weapon[weapon].mode < 3 || Weapon[weapon].mode == 11)) {

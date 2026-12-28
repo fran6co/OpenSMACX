@@ -33,10 +33,10 @@
 // (0x009B8E2C/0x009B8E30), rebindable like CheckBoxDefault1/2.
 // Original 0x00606FC9/0x006070FE copy this default cell into the matching field; start only.
 // RECOVERY_OBJECT: v1 0x009B8E2C ?BaseButtonA94Default@@3IA
-uint32_t BaseButtonA94Default = 0;  // 0x009B8E2C
+unsigned int BaseButtonA94Default = 0;  // 0x009B8E2C
 // Original 0x00607003/0x00607138 copy this separate default cell; no pointee or extent claim.
 // RECOVERY_OBJECT: v1 0x009B8E30 ?BaseButtonA98Default@@3IA
-uint32_t BaseButtonA98Default = 0;  // 0x009B8E30
+unsigned int BaseButtonA98Default = 0;  // 0x009B8E30
 
 #include <new>
 #include "win_pointer.h"
@@ -45,7 +45,7 @@ uint32_t BaseButtonA98Default = 0;  // 0x009B8E30
 // The former 0x0069704C..0x006970E0 run includes two FlatButton literals
 // at 0x00697090 and 0x00697094, followed by Dialog's own defaults.
 // RECOVERY_OBJECT: v4 0x0069704C 0x00697090 ?DialogDefaults@@3PAIA 0x0058E360 target ?BaseButtonDefaults@@3PAIA
-uint32_t BaseButtonDefaults[17] = {
+unsigned int BaseButtonDefaults[17] = {
     247, 7, 248, 2, 125, 0,
     0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
     1, 1, 1, 1, 1, 1,
@@ -74,9 +74,9 @@ BaseButton::BaseButton() {
     repeat_interval_alt_ = 0xFFFFFFFFU;
     button_id_ = 0;
     is_pressed_ = 0;
-    name_ = nullptr;
-    bubble_text_ = nullptr;
-    group_ = nullptr;
+    name_ = NULL;
+    bubble_text_ = NULL;
+    group_ = NULL;
     notifications_muted_ = 0;
     click_callback_ = 0;
     press_callback_ = 0;
@@ -162,20 +162,20 @@ void BaseButton::close() {
     press_time_ = 0;
     minimum_press_time_ = BaseButtonDefaults[4];
 
-    if (name_ != nullptr) {
+    if (name_ != NULL) {
         free_if_set(name_);
-        name_ = nullptr;
+        name_ = NULL;
     }
     // THE RESIDUE IS THE IMAGE'S, NOT OURS. EAX at 0x00607179 holds whatever
     // `free` left there, and the image never sets it on purpose - its own
-    // name spells the return `X`, void. Modelling it as a `uint32_t` return
+    // name spells the return `X`, void. Modelling it as a `unsigned int` return
     // cost exactly one instruction (`xor eax,eax`) at the close of the body,
     // which is why this is void now.
-    if (bubble_text_ != nullptr) {
+    if (bubble_text_ != NULL) {
         free_if_set(bubble_text_);
-        bubble_text_ = nullptr;
+        bubble_text_ = NULL;
     }
-    group_ = nullptr;
+    group_ = NULL;
 }
 
 // ORIGINAL: 0x00607190 ?UNK1@BaseButton@@QAEHPAUFont@@PADHHHHPAUWin@@H@Z 0x00607190-0x0060720A FILE BYTE_EXACT
@@ -185,9 +185,9 @@ int BaseButton::init_with_font(Font *font, char *name, int id, int x, int y,
                      int width, Win *parent, int style_flag) {
     if (font == 0) return 3;
     // The product wraps to 32 bits before the signed division by four.
-    const uint32_t font_height = static_cast<uint32_t>(font->height_);
+    const unsigned int font_height = static_cast<unsigned int>(font->height_);
     const int result = init(name, id, x, y, width,
-        static_cast<int32_t>(font_height * 7u) / 4,
+        static_cast<int>(font_height * 7u) / 4,
         parent, style_flag);
     if (result != 0) return result;
     set_font(font, 0, 0, 0);
@@ -272,7 +272,7 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
         return status;
     }
 
-    button_id_ = static_cast<uint32_t>(id);
+    button_id_ = static_cast<unsigned int>(id);
 
     // Slot s tier t of the shared default table lives at
     // 0x00697060 + s * 0xC + t * 4, so tier 0 reads 0x00697060, 0x0069706C,
@@ -294,7 +294,7 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
     // primary font - its code 3 - does not fail init. Read the same three
     // source-owned slots that set_def_font publishes.
     Buffer::set_font(BaseButtonDefaultFonts[0], BaseButtonDefaultFonts[1],
-                     BaseButtonDefaultFonts[2], nullptr);
+                     BaseButtonDefaultFonts[2], NULL);
 
     // Slot 0x04 is Win::show - a declared virtual, so the call is spelled as
     // one and the table is re-read at the call, after every GraphicWin::init
@@ -397,10 +397,10 @@ Purpose: Set the primary default text colours shared by every button.
 Status: Complete
 */
 void BaseButton::set_def_text_color(int color1, int color2, int color3, int color4) {
-    BaseButtonDefaults[5] = static_cast<uint32_t>(color1);
-    BaseButtonDefaults[8] = static_cast<uint32_t>(color2);
-    BaseButtonDefaults[11] = static_cast<uint32_t>(color3);
-    BaseButtonDefaults[14] = static_cast<uint32_t>(color4);
+    BaseButtonDefaults[5] = static_cast<unsigned int>(color1);
+    BaseButtonDefaults[8] = static_cast<unsigned int>(color2);
+    BaseButtonDefaults[11] = static_cast<unsigned int>(color3);
+    BaseButtonDefaults[14] = static_cast<unsigned int>(color4);
 }
 
 /*
@@ -416,10 +416,10 @@ Purpose: Set the secondary default text colours shared by every button.
 Status: Complete
 */
 void BaseButton::set_def_text_color2(int color1, int color2, int color3, int color4) {
-    BaseButtonDefaults[6] = static_cast<uint32_t>(color1);
-    BaseButtonDefaults[9] = static_cast<uint32_t>(color2);
-    BaseButtonDefaults[12] = static_cast<uint32_t>(color3);
-    BaseButtonDefaults[15] = static_cast<uint32_t>(color4);
+    BaseButtonDefaults[6] = static_cast<unsigned int>(color1);
+    BaseButtonDefaults[9] = static_cast<unsigned int>(color2);
+    BaseButtonDefaults[12] = static_cast<unsigned int>(color3);
+    BaseButtonDefaults[15] = static_cast<unsigned int>(color4);
 }
 
 /*
@@ -435,10 +435,10 @@ Purpose: Set the tertiary default text colours shared by every button.
 Status: Complete
 */
 void BaseButton::set_def_text_color3(int color1, int color2, int color3, int color4) {
-    BaseButtonDefaults[7] = static_cast<uint32_t>(color1);
-    BaseButtonDefaults[10] = static_cast<uint32_t>(color2);
-    BaseButtonDefaults[13] = static_cast<uint32_t>(color3);
-    BaseButtonDefaults[16] = static_cast<uint32_t>(color4);
+    BaseButtonDefaults[7] = static_cast<unsigned int>(color1);
+    BaseButtonDefaults[10] = static_cast<unsigned int>(color2);
+    BaseButtonDefaults[13] = static_cast<unsigned int>(color3);
+    BaseButtonDefaults[16] = static_cast<unsigned int>(color4);
 }
 
 /*
@@ -739,12 +739,12 @@ void BaseButton::on_mouse_leave(int x, int y) {
 // symbol    ?on_mouse_move@BaseButton@@UAEXHH@Z
 void BaseButton::on_mouse_move(int x, int y) {
     RECT area = Buffer::rect2_;
-    const uint32_t dy = 0u - static_cast<uint32_t>(area.top);
-    const uint32_t dx = 0u - static_cast<uint32_t>(area.left);
-    area.left = static_cast<int32_t>(static_cast<uint32_t>(area.left) + dx);
-    area.right = static_cast<int32_t>(static_cast<uint32_t>(area.right) + dx);
-    area.top = static_cast<int32_t>(static_cast<uint32_t>(area.top) + dy);
-    area.bottom = static_cast<int32_t>(static_cast<uint32_t>(area.bottom) + dy);
+    const unsigned int dy = 0u - static_cast<unsigned int>(area.top);
+    const unsigned int dx = 0u - static_cast<unsigned int>(area.left);
+    area.left = static_cast<int>(static_cast<unsigned int>(area.left) + dx);
+    area.right = static_cast<int>(static_cast<unsigned int>(area.right) + dx);
+    area.top = static_cast<int>(static_cast<unsigned int>(area.top) + dy);
+    area.bottom = static_cast<int>(static_cast<unsigned int>(area.bottom) + dy);
 
     Win *active = Win::pointer_owner1_;
     if (active == 0) {
@@ -805,7 +805,7 @@ Status: Complete
 void BaseButton::on_right_click(int a, int b) {
     // A NULL TEST ON A POINTER, read through an int only because the
     // offset was raw. bubble_text_ is LPSTR at 0xA80.
-    if (bubble_text_ != nullptr) {
+    if (bubble_text_ != NULL) {
         timer_callback(0);
     }
 }
@@ -903,16 +903,16 @@ void BaseButton::timer_callback(int stage) {
             // This arm reuses the now-dead stage argument for the Y coordinate.
             stage = 0;
             client_to_screen(&x, &stage);
-            const uint32_t dy = static_cast<uint32_t>(stage) - static_cast<uint32_t>(area.top);
-            const uint32_t dx = static_cast<uint32_t>(x) - static_cast<uint32_t>(area.left);
-            area.left = static_cast<int32_t>(static_cast<uint32_t>(area.left) + dx);
-            area.right = static_cast<int32_t>(static_cast<uint32_t>(area.right) + dx);
-            area.top = static_cast<int32_t>(static_cast<uint32_t>(area.top) + dy);
-            area.bottom = static_cast<int32_t>(static_cast<uint32_t>(area.bottom) + dy);
+            const unsigned int dy = static_cast<unsigned int>(stage) - static_cast<unsigned int>(area.top);
+            const unsigned int dx = static_cast<unsigned int>(x) - static_cast<unsigned int>(area.left);
+            area.left = static_cast<int>(static_cast<unsigned int>(area.left) + dx);
+            area.right = static_cast<int>(static_cast<unsigned int>(area.right) + dx);
+            area.top = static_cast<int>(static_cast<unsigned int>(area.top) + dy);
+            area.bottom = static_cast<int>(static_cast<unsigned int>(area.bottom) + dy);
             Win::set_bubble_text(bubble_text_, &area);
         }
     } else if (stage == 1) {
-        const uint32_t interval = repeat_interval_alt_ > 0
+        const unsigned int interval = repeat_interval_alt_ > 0
                                       ? repeat_interval_alt_ : repeat_interval_;
         time2_.start(timer_callback_daemon, 2, this, interval, 5);
     } else {

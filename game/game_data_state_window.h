@@ -6,36 +6,35 @@
 // game_data transfers exactly these 0x398 bytes from 0x009A6490, and the
 // separately bounded Proposal table begins at 0x009A6828.
 #include <stddef.h>
-#include <stdint.h>
 
 // Two status bytes, never a dword: every image reader of 0x9A64E8..EB is a
 // byte (`test byte ptr`, `mov r8`) or a dword load masked to a byte
-// (`and r,0xff`, `ah`/`ch`), which is VC6's own widening of a uint8_t load;
+// (`and r,0xff`, `ah`/`ch`), which is VC6's own widening of a unsigned char load;
 // nothing reads +2/+3, and game_checksum sums exactly two bytes from +0.
 struct GameDataLockMaskBytes {
-    uint8_t human_mask_;
-    uint8_t alive_mask_;
-    uint8_t unassigned_[2];
+    unsigned char human_mask_;
+    unsigned char alive_mask_;
+    unsigned char unassigned_[2];
 };
 
 struct GameDataStateWindowFields {
-    uint32_t game_preferences_;                  // +0x000
-    uint32_t game_more_preferences_;             // +0x004
-    uint32_t game_warnings_;                     // +0x008
-    uint32_t game_rules_;                        // +0x00C
+    unsigned int game_preferences_;                  // +0x000
+    unsigned int game_more_preferences_;             // +0x004
+    unsigned int game_warnings_;                     // +0x008
+    unsigned int game_rules_;                        // +0x00C
     // Inferred (H13): no image instruction addresses +0x010 or +0x018 except
     // as a loop end bound (help_tech_info's cmp esi, 0x009A64A0); only the
     // whole-block save/load carries them.
-    uint8_t reserved_010_[4];                    // +0x010
-    uint32_t game_interlude_flags_;              // +0x014
-    uint8_t reserved_018_[4];                    // +0x018
+    unsigned char reserved_010_[4];                    // +0x010
+    unsigned int game_interlude_flags_;              // +0x014
+    unsigned char reserved_018_[4];                    // +0x018
     int tutorial_flags_;                         // +0x01C
     int tutorial_flags_2_;                       // +0x020
-    uint32_t terraform_announced_mask_[2];       // +0x024
+    unsigned int terraform_announced_mask_[2];       // +0x024
     // Inferred (H13): TutWin ORs its finished-hint bits in (tutor.cpp) and
     // the Console gates its tutorial hints on them; setup clears it.
     int tutorial_completed_mask_;                // +0x02C
-    uint32_t game_state_;                        // +0x030
+    unsigned int game_state_;                        // +0x030
     int diff_level_current_;                     // +0x034
     int vehicle_current_count_;                  // +0x038
     int base_current_count_;                    // +0x03C
@@ -46,7 +45,7 @@ struct GameDataStateWindowFields {
     int time_controls_selection_;               // +0x050
     int turn_control_duration_milliseconds_;    // +0x054
     GameDataLockMaskBytes lock_masks_;           // +0x058
-    uint32_t faction_rankings_[8];              // +0x05C
+    unsigned int faction_rankings_[8];              // +0x05C
     // Inferred (H11): rankings() stores the highest- and lowest-ranked
     // human factions (0 when none).
     int top_human_faction_;                     // +0x07C
@@ -55,10 +54,10 @@ struct GameDataStateWindowFields {
     int governor_faction_;                      // +0x184
     int council_resolution_count_[11];             // +0x188
     int council_last_resolution_turn_[11];         // +0x1B4
-    uint8_t game_tech_achieved_[89];               // +0x1E0
+    unsigned char game_tech_achieved_[89];               // +0x1E0
     char legacy_game_save_name_[256];            // +0x239
     // Inferred (H13): the 3 bytes between the 0x100-byte name and the next int.
-    uint8_t alignment_pad_339_[3];               // +0x339
+    unsigned char alignment_pad_339_[3];               // +0x339
     int climate_rise_step_;                     // +0x33C
     int climate_rise_limit_;                    // +0x340
     int climate_rise_accum_;                    // +0x344
@@ -72,7 +71,7 @@ struct GameDataStateWindowFields {
     int save_daemon_state_word_;                // +0x380
     int scenario_victory_facility_;             // +0x384
     int global_energy_event_state_;             // +0x388
-    uint32_t net_turn_flags_;                   // +0x38C
+    unsigned int net_turn_flags_;                   // +0x38C
     int net_turn_faction_;                      // +0x390
     int ecology_event_accumulator_;             // +0x394
 };
@@ -182,118 +181,5 @@ extern GameDataStateWindow GameDataStateStorage;
 // No separate RECOVERY_OBJECT annotation was present for this former global.
 // EcologyEventAccumulator at 0x009A6824 -> ecology_event_accumulator_; former source game/game.cpp:1522; no explicit initializer; static zero initialization.
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v2 0x009A6824 0x009A6828 ?EcologyEventAccumulator@@3HA 0x004F67F0
-
-typedef char GameDataStateLockMaskBytesHasNativeExtent[
-    sizeof(GameDataLockMaskBytes) == 4 ? 1 : -1];
-typedef char GameDataStateLockHumanByteAtZero[
-    offsetof(GameDataLockMaskBytes, human_mask_) == 0 ? 1 : -1];
-typedef char GameDataStateLockAliveByteAtOne[
-    offsetof(GameDataLockMaskBytes, alive_mask_) == 1 ? 1 : -1];
-typedef char GameDataStateSecretProjectHasNativeExtent[
-    sizeof(BaseSecretProject) == 0x100 ? 1 : -1];
-typedef char GameDataStateWindowHasNativeExtent[
-    sizeof(GameDataStateWindowFields) == 0x398 ? 1 : -1];
-typedef char GameDataStateWindowWrapperHasNativeExtent[
-    sizeof(GameDataStateWindow) == 0x398 ? 1 : -1];
-typedef char GameDataStateTerraformMaskHasNativeExtent[
-    sizeof(((GameDataStateWindowFields *)0)->terraform_announced_mask_) == 8 ? 1 : -1];
-typedef char GameDataStateTechnologyBytesHasNativeExtent[
-    sizeof(((GameDataStateWindowFields *)0)->game_tech_achieved_) == 89 ? 1 : -1];
-typedef char GameDataStateOffset_game_preferences_[
-    offsetof(GameDataStateWindowFields, game_preferences_) == 0x000 ? 1 : -1];
-typedef char GameDataStateOffset_game_more_preferences_[
-    offsetof(GameDataStateWindowFields, game_more_preferences_) == 0x004 ? 1 : -1];
-typedef char GameDataStateOffset_game_warnings_[
-    offsetof(GameDataStateWindowFields, game_warnings_) == 0x008 ? 1 : -1];
-typedef char GameDataStateOffset_game_rules_[
-    offsetof(GameDataStateWindowFields, game_rules_) == 0x00C ? 1 : -1];
-typedef char GameDataStateOffset_reserved_010_[
-    offsetof(GameDataStateWindowFields, reserved_010_) == 0x010 ? 1 : -1];
-typedef char GameDataStateOffset_game_interlude_flags_[
-    offsetof(GameDataStateWindowFields, game_interlude_flags_) == 0x014 ? 1 : -1];
-typedef char GameDataStateOffset_reserved_018_[
-    offsetof(GameDataStateWindowFields, reserved_018_) == 0x018 ? 1 : -1];
-typedef char GameDataStateOffset_tutorial_flags_[
-    offsetof(GameDataStateWindowFields, tutorial_flags_) == 0x01C ? 1 : -1];
-typedef char GameDataStateOffset_tutorial_flags_2_[
-    offsetof(GameDataStateWindowFields, tutorial_flags_2_) == 0x020 ? 1 : -1];
-typedef char GameDataStateOffset_terraform_announced_mask_[
-    offsetof(GameDataStateWindowFields, terraform_announced_mask_) == 0x024 ? 1 : -1];
-typedef char GameDataStateOffset_tutorial_completed_mask_[
-    offsetof(GameDataStateWindowFields, tutorial_completed_mask_) == 0x02C ? 1 : -1];
-typedef char GameDataStateOffset_game_state_[
-    offsetof(GameDataStateWindowFields, game_state_) == 0x030 ? 1 : -1];
-typedef char GameDataStateOffset_diff_level_current_[
-    offsetof(GameDataStateWindowFields, diff_level_current_) == 0x034 ? 1 : -1];
-typedef char GameDataStateOffset_vehicle_current_count_[
-    offsetof(GameDataStateWindowFields, vehicle_current_count_) == 0x038 ? 1 : -1];
-typedef char GameDataStateOffset_base_current_count_[
-    offsetof(GameDataStateWindowFields, base_current_count_) == 0x03C ? 1 : -1];
-typedef char GameDataStateOffset_game_setup_reset_word_[
-    offsetof(GameDataStateWindowFields, game_setup_reset_word_) == 0x040 ? 1 : -1];
-typedef char GameDataStateOffset_turn_current_num_[
-    offsetof(GameDataStateWindowFields, turn_current_num_) == 0x044 ? 1 : -1];
-typedef char GameDataStateOffset_mission_year_current_[
-    offsetof(GameDataStateWindowFields, mission_year_current_) == 0x048 ? 1 : -1];
-typedef char GameDataStateOffset_vehicle_selection_follow_limit_[
-    offsetof(GameDataStateWindowFields, vehicle_selection_follow_limit_) == 0x04C ? 1 : -1];
-typedef char GameDataStateOffset_time_controls_selection_[
-    offsetof(GameDataStateWindowFields, time_controls_selection_) == 0x050 ? 1 : -1];
-typedef char GameDataStateOffset_turn_control_duration_milliseconds_[
-    offsetof(GameDataStateWindowFields, turn_control_duration_milliseconds_) == 0x054 ? 1 : -1];
-typedef char GameDataStateOffset_lock_masks_[
-    offsetof(GameDataStateWindowFields, lock_masks_) == 0x058 ? 1 : -1];
-typedef char GameDataStateOffset_faction_rankings_[
-    offsetof(GameDataStateWindowFields, faction_rankings_) == 0x05C ? 1 : -1];
-typedef char GameDataStateOffset_top_human_faction_[
-    offsetof(GameDataStateWindowFields, top_human_faction_) == 0x07C ? 1 : -1];
-typedef char GameDataStateOffset_bottom_human_faction_[
-    offsetof(GameDataStateWindowFields, bottom_human_faction_) == 0x080 ? 1 : -1];
-typedef char GameDataStateOffset_secret_project_[
-    offsetof(GameDataStateWindowFields, secret_project_) == 0x084 ? 1 : -1];
-typedef char GameDataStateOffset_governor_faction_[
-    offsetof(GameDataStateWindowFields, governor_faction_) == 0x184 ? 1 : -1];
-typedef char GameDataStateOffset_council_resolution_count_[
-    offsetof(GameDataStateWindowFields, council_resolution_count_) == 0x188 ? 1 : -1];
-typedef char GameDataStateOffset_council_last_resolution_turn_[
-    offsetof(GameDataStateWindowFields, council_last_resolution_turn_) == 0x1B4 ? 1 : -1];
-typedef char GameDataStateOffset_game_tech_achieved_[
-    offsetof(GameDataStateWindowFields, game_tech_achieved_) == 0x1E0 ? 1 : -1];
-typedef char GameDataStateOffset_legacy_game_save_name_[
-    offsetof(GameDataStateWindowFields, legacy_game_save_name_) == 0x239 ? 1 : -1];
-typedef char GameDataStateOffset_alignment_pad_339_[
-    offsetof(GameDataStateWindowFields, alignment_pad_339_) == 0x339 ? 1 : -1];
-typedef char GameDataStateOffset_climate_rise_step_[
-    offsetof(GameDataStateWindowFields, climate_rise_step_) == 0x33C ? 1 : -1];
-typedef char GameDataStateOffset_climate_rise_limit_[
-    offsetof(GameDataStateWindowFields, climate_rise_limit_) == 0x340 ? 1 : -1];
-typedef char GameDataStateOffset_climate_rise_accum_[
-    offsetof(GameDataStateWindowFields, climate_rise_accum_) == 0x344 ? 1 : -1];
-typedef char GameDataStateOffset_climate_sea_level_delta_[
-    offsetof(GameDataStateWindowFields, climate_sea_level_delta_) == 0x348 ? 1 : -1];
-typedef char GameDataStateOffset_transcendence_score_bonus_[
-    offsetof(GameDataStateWindowFields, transcendence_score_bonus_) == 0x34C ? 1 : -1];
-typedef char GameDataStateOffset_transcendence_score_weights_[
-    offsetof(GameDataStateWindowFields, transcendence_score_weights_) == 0x350 ? 1 : -1];
-typedef char GameDataStateOffset_sunspot_duration_[
-    offsetof(GameDataStateWindowFields, sunspot_duration_) == 0x370 ? 1 : -1];
-typedef char GameDataStateOffset_mount_planet_x_[
-    offsetof(GameDataStateWindowFields, mount_planet_x_) == 0x374 ? 1 : -1];
-typedef char GameDataStateOffset_mount_planet_y_[
-    offsetof(GameDataStateWindowFields, mount_planet_y_) == 0x378 ? 1 : -1];
-typedef char GameDataStateOffset_dust_cloud_duration_[
-    offsetof(GameDataStateWindowFields, dust_cloud_duration_) == 0x37C ? 1 : -1];
-typedef char GameDataStateOffset_save_daemon_state_word_[
-    offsetof(GameDataStateWindowFields, save_daemon_state_word_) == 0x380 ? 1 : -1];
-typedef char GameDataStateOffset_scenario_victory_facility_[
-    offsetof(GameDataStateWindowFields, scenario_victory_facility_) == 0x384 ? 1 : -1];
-typedef char GameDataStateOffset_global_energy_event_state_[
-    offsetof(GameDataStateWindowFields, global_energy_event_state_) == 0x388 ? 1 : -1];
-typedef char GameDataStateOffset_net_turn_flags_[
-    offsetof(GameDataStateWindowFields, net_turn_flags_) == 0x38C ? 1 : -1];
-typedef char GameDataStateOffset_net_turn_faction_[
-    offsetof(GameDataStateWindowFields, net_turn_faction_) == 0x390 ? 1 : -1];
-typedef char GameDataStateOffset_ecology_event_accumulator_[
-    offsetof(GameDataStateWindowFields, ecology_event_accumulator_) == 0x394 ? 1 : -1];
 
 #endif

@@ -86,7 +86,7 @@
 
 // timer_daemon reads this climate gate before dispatch; its wider contract remains unresolved.
 // RECOVERY_OBJECT: v2 0x0068F21C 0x0068F220 ?WorldClimateSkipTerrainClear@@3IA 0x0058E360
-uint32_t WorldClimateSkipTerrainClear = 1;  // 0x0068F21C
+unsigned int WorldClimateSkipTerrainClear = 1;  // 0x0068F21C
 
 // Point sizes in descending search order for find_font.
 // RECOVERY_OBJECT: v1 0x0068F220 ?FontSizeTable@@3PAHA
@@ -619,7 +619,7 @@ BOOL __cdecl read_tech() {
         text_get();
         text_item();
         text_item();
-        strncpy_s(Technology[i].id, 8, TextBufferItemPtr, 8);
+        strncpy(Technology[i].id, TextBufferItemPtr, 8);
         Technology[i].id[7] = 0;
         for (int j = 0; j < i; j++) {
             if (!strcmp(Technology[i].id, Technology[j].id)) {
@@ -1036,7 +1036,7 @@ void __cdecl read_faction(Player *player, int toggle) {
 Purpose: Parse the #BONUSNAMES, #FACTIONS, and #NEWFACTIONS sections inside the alpha(x).txt.
 // ORIGINAL: 0x00586F30 ?read_factions@@YAHXZ 0x00586F30-0x005871C9 BYTE_EXACT
 // TRIED: fixes, call count 23 -> 28-29 (image 31): 1. `rand() % faction_count`, not `random(0, faction_count)` - the image calls the C library `rand` (0x0064601D) directly, never the game's seeded PRNG. BUG IN THE ORIGINAL, preserved. 2. `load_faction_art` was a temp.h function POINTER, compiling an indirect call where the image has `call rel32` twice; promoted to a src/pending_bodies.cpp forwarder (see there and temp.h). 3. `strcpy_s(dest, src)`, not `strncpy_s(dest, src, 24)`, for BonusName[i].key and both Players[player] fields in the first two loops - the image pushes only 2 args (`call 0x00645460`), an unbounded copy, not a 3-arg bounded one. BUG IN THE ORIGINAL, preserved. Remaining gap: `text_open`/`text_get` each short by 1 (a ternary argument the image tail-merges two of its three arms for, not chased), and `load_faction_art` merges its two call sites into one physical `call` at the object level where the image keeps two.
-// LEVER: signedness at the JENN282 reroll - `uint32_t faction_count = 14;` and `uint32_t
+// LEVER: signedness at the JENN282 reroll - `unsigned int faction_count = 14;` and `unsigned int
 //        faction_set = rand_val / 7;` made `rand() % faction_count` compile as an unsigned
 //        div and the /7 as an unsigned magic-multiply; the image uses `cdq; idiv` for the
 //        modulo and the signed magic-multiply sequence for /7. Both changed to plain `int`.
@@ -1336,7 +1336,7 @@ BOOL __cdecl read_units() {
         int plan = text_item_number();
         int cost = text_item_number();
         int carry = text_item_number();
-        VehPrototypes[proto_id].preq_tech = (int16_t)tech_name(text_item());
+        VehPrototypes[proto_id].preq_tech = (short)tech_name(text_item());
         int icon = text_item_number();
         int ability = text_item_binary();
         if (proto_id == BSC_BATTLE_OGRE_MK1) {
@@ -1350,15 +1350,15 @@ BOOL __cdecl read_units() {
         }
         // If set, override auto calculated values from make_proto()
         if (plan >= 0) {
-            VehPrototypes[proto_id].plan = (uint8_t)plan;
+            VehPrototypes[proto_id].plan = (unsigned char)plan;
         }
         if (cost) { // cost auto calculate: 0
-            VehPrototypes[proto_id].cost = (uint8_t)cost;
+            VehPrototypes[proto_id].cost = (unsigned char)cost;
         }
         if (carry) { // carry auto calculate: 0
-            VehPrototypes[proto_id].carry_capacity = (uint8_t)carry;
+            VehPrototypes[proto_id].carry_capacity = (unsigned char)carry;
         }
-        VehPrototypes[proto_id].icon_offset = (int8_t)icon;
+        VehPrototypes[proto_id].icon_offset = (signed char)icon;
     }
     return false;
 }
@@ -1479,13 +1479,13 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         noun_item((int *)&Chassis[i].defsv_1_gender, &Chassis[i].defsv_1_plural);
         Chassis[i].defsv_2_name = text_item_string();
         noun_item((int *)&Chassis[i].defsv_2_gender, &Chassis[i].defsv_2_plural);
-        Chassis[i].speed = (uint8_t)text_item_number();
-        Chassis[i].triad = (uint8_t)text_item_number();
-        Chassis[i].range = (uint8_t)text_item_number();
-        Chassis[i].missile = (uint8_t)text_item_number();
-        Chassis[i].cargo = (uint8_t)text_item_number();
-        Chassis[i].cost = (uint8_t)text_item_number();
-        Chassis[i].preq_tech = (int16_t)tech_name(text_item());
+        Chassis[i].speed = (unsigned char)text_item_number();
+        Chassis[i].triad = (unsigned char)text_item_number();
+        Chassis[i].range = (unsigned char)text_item_number();
+        Chassis[i].missile = (unsigned char)text_item_number();
+        Chassis[i].cargo = (unsigned char)text_item_number();
+        Chassis[i].cost = (unsigned char)text_item_number();
+        Chassis[i].preq_tech = (short)tech_name(text_item());
         Chassis[i].offsv_lrg_name = text_item_string();
         noun_item((int *)&Chassis[i].offsv_lrg_gender, &Chassis[i].offsv_lrg_plural);
         Chassis[i].defsv_lrg_name = text_item_string();
@@ -1502,7 +1502,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         // numeric conversion or write. Keep existing power storage unchanged,
         // including across reloads; static initialization supplies its first zero.
         text_item();
-        Reactor[i].preq_tech = (int16_t)tech_name(text_item());
+        Reactor[i].preq_tech = (short)tech_name(text_item());
     }
     if (text_open(AlphaxFileID, "WEAPONS")) {
         return true;
@@ -1511,11 +1511,11 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         text_get();
         Weapon[i].name = text_item_string();
         Weapon[i].name_short = text_item_string();
-        Weapon[i].offense_rating = (int8_t)text_item_number();
-        Weapon[i].mode = (uint8_t)text_item_number();
-        Weapon[i].cost = (uint8_t)text_item_number();
-        Weapon[i].icon = (int8_t)text_item_number();
-        Weapon[i].preq_tech = (int16_t)tech_name(text_item());
+        Weapon[i].offense_rating = (signed char)text_item_number();
+        Weapon[i].mode = (unsigned char)text_item_number();
+        Weapon[i].cost = (unsigned char)text_item_number();
+        Weapon[i].icon = (signed char)text_item_number();
+        Weapon[i].preq_tech = (short)tech_name(text_item());
     }
     if (text_open(AlphaxFileID, "DEFENSES")) { // Armor
         return true;
@@ -1525,9 +1525,9 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         Armor[i].name = text_item_string();
         Armor[i].name_short = text_item_string();
         Armor[i].defense_rating = (char)text_item_number();
-        Armor[i].mode = (uint8_t)text_item_number();
-        Armor[i].cost = (uint8_t)text_item_number();
-        Armor[i].preq_tech = (int16_t)tech_name(text_item());
+        Armor[i].mode = (unsigned char)text_item_number();
+        Armor[i].cost = (unsigned char)text_item_number();
+        Armor[i].preq_tech = (short)tech_name(text_item());
     }
     if (text_open(AlphaxFileID, "ABILITIES")) {
         return true;
@@ -1536,7 +1536,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         text_get();
         Ability[i].name = text_item_string();
         Ability[i].cost_factor = text_item_number();
-        Ability[i].preq_tech = (int16_t)tech_name(text_item());
+        Ability[i].preq_tech = (short)tech_name(text_item());
         Ability[i].abbreviation = text_item_string();
         Ability[i].flags = text_item_binary();
         Ability[i].description = text_item_string();
@@ -1805,10 +1805,10 @@ for (i = 0; i < MaxCompassNum; i++) {
 Font FontTable[48];  // 0x0093FC58, 0x28 stride
 
 extern int TextColourTable[195];
-extern uint32_t EditBoxDefaultB20;
-extern uint32_t EditBoxDefaultB24;
-extern uint32_t EditBoxDefaultB28;
-extern uint32_t EditBoxDefaultB2C;
+extern unsigned int EditBoxDefaultB20;
+extern unsigned int EditBoxDefaultB24;
+extern unsigned int EditBoxDefaultB28;
+extern unsigned int EditBoxDefaultB2C;
 extern LPCSTR CreditsFontFace;
 
 /*
@@ -1909,7 +1909,7 @@ void __cdecl popups_normal() {
     Win::static_defaults_[3] = 1;
     Win::static_defaults_[4] = 1;
     BasePopButtonDefaults[BasePopButtonSetting::Color].color =
-        static_cast<uint8_t>(PopupThemeSurfaceColor);
+        static_cast<unsigned char>(PopupThemeSurfaceColor);
     BasePop::set_def_button_color(0, -1, 1, 1);
     BasePop::set_def_button_color2(0, -1, 1, 1);
     BasePop::set_def_button_color3(0, -1, 1, 1);
@@ -1955,7 +1955,7 @@ void __cdecl popups_normal() {
     ListBoxDefault24 = PopupThemeBevelUpper;
     ListBoxCloseDynamicDefault = PopupThemeBevelLower;
     DialogFieldB4Default = 1;
-    DialogFieldB8Default = static_cast<uint32_t>(-1);
+    DialogFieldB8Default = static_cast<unsigned int>(-1);
     ListBoxDefault14 = PopupThemeSurfaceColor;
     ListBoxDefault10 = 0x41;
     EditBoxDefaultB24 = PopupThemeSurfaceColor;
@@ -2230,7 +2230,7 @@ void __cdecl planetfall(int faction_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["task:time-control-calculation-and-dialog", "historical seed:src/recovered/units/00589330.cpp", "Pinned original native instructions and existing typed source layout; seed aliases independently reconciled."], "reason": "Recover all six original time-control rows through Popup-owned Dialogs, StringTable and existing label_get; preserve numeric field order and punctuation."}
 // symbol    ?time_controls_dialog@@YAXPAVPopup@@@Z
 void __cdecl time_controls_dialog(Popup *popup) {
-    popup->start(PopupStartCaption, "TIMECONTROLS", -1, nullptr, 0x40, nullptr);
+    popup->start(PopupStartCaption, "TIMECONTROLS", -1, NULL, 0x40, NULL);
     for (int index = 0; index < MaxTimeControlNum; ++index) {
         clear();
         says(table_text(TimeControl[index].name));
@@ -2287,13 +2287,7 @@ void __cdecl time_controls_dialog(Popup *popup) {
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
 
-typedef int int32_t;
 
-typedef unsigned int uint32_t;
-typedef short int16_t;
-typedef unsigned short uint16_t;
-typedef signed char int8_t;
-typedef unsigned char uint8_t;
 typedef int int32;
 typedef unsigned int uint32;
 typedef short int16;
@@ -2302,7 +2296,7 @@ typedef unsigned short uint16;
 // differently - D against C - and the catalogue's `int8` means the first:
 // counted over every catalogued mangled name, `PAD` appears 508 times and
 // `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `int8_t` keeps its C meaning below; neither
+// symbol no target object holds. `signed char` keeps its C meaning below; neither
 // catalogue ever uses it.
 typedef char int8;
 typedef unsigned char uint8;
@@ -3461,11 +3455,11 @@ int __cdecl size_of_planet(int mode) {
             int choice = static_cast<int>(DefaultPrefs.ini.custom_world[0]);
             popup.set_value(choice);
             if (mode == 1) {
-                MapSizePlanet = static_cast<uint32_t>(choice);
+                MapSizePlanet = static_cast<unsigned int>(choice);
             } else {
                 if (mode == 2) choice = popup.exec();
                 else choice = setup.do_menu(&popup, 1, 0);
-                MapSizePlanet = static_cast<uint32_t>(choice);
+                MapSizePlanet = static_cast<unsigned int>(choice);
                 if (choice < 0) {
                     return 1;
                 }
@@ -3474,9 +3468,9 @@ int __cdecl size_of_planet(int mode) {
                 // remembered.
                 if (popup.input_poll_state() != 0) {
                     choice = rnd(5, "INIT1");
-                    MapSizePlanet = static_cast<uint32_t>(choice);
+                    MapSizePlanet = static_cast<unsigned int>(choice);
                 } else if (choice != 0x63) {
-                    DefaultPrefs.ini.custom_world[0] = static_cast<uint32_t>(choice);
+                    DefaultPrefs.ini.custom_world[0] = static_cast<unsigned int>(choice);
                 }
             }
             if (choice == 0x63) {
@@ -3583,7 +3577,7 @@ map_menu_retry:
     if (quick_start == 0) choice = setup.do_menu(&popup, 1, quick_start);
     if (choice < 0) return 1;
 
-    DefaultPrefs.map_type = static_cast<uint32_t>(choice);
+    DefaultPrefs.map_type = static_cast<unsigned int>(choice);
     prefs_save(0);
 map_menu_dispatch:
     switch (choice) {
@@ -3635,7 +3629,7 @@ int __cdecl multiplayer_init(int startup_mode) {
     NetWinDialog.config_players();
 
     if (startup_mode != 0) {
-        const uint32_t initial_voice_flags = NetDaemonNet.voice_flags_D8_;
+        const unsigned int initial_voice_flags = NetDaemonNet.voice_flags_D8_;
         NetDaemonNet.voice_hotkey_48_ = 0xDC;
         NetDaemonNet.voice_hotkey_4c_ = 0x100DC;
         NetDaemonNet.voice_flags_D8_ = initial_voice_flags | 1;
@@ -3688,10 +3682,10 @@ int __cdecl multiplayer_init(int startup_mode) {
                         longitude[i] = text_item_number();
                         latitude[i] = text_item_number();
                     }
-                    const int8_t selected =
+                    const signed char selected =
                         NetWinSessionOptions.fields_.planet_size_;
                     const int index = selected == -1 ? (int)rnd(5, "INIT1") : selected;
-                    MapSizePlanet = static_cast<uint32_t>(index);
+                    MapSizePlanet = static_cast<unsigned int>(index);
                     MapLongitudeBounds = longitude[index] << 1;
                     MapLatitudeBounds = latitude[index];
                 }
@@ -3724,7 +3718,7 @@ int __cdecl multiplayer_init(int startup_mode) {
             GameDataStateStorage.fields_.net_turn_flags_ |= 0x10u;
         else
             GameDataStateStorage.fields_.net_turn_flags_ &= ~0x10u;
-        GameDataStateStorage.fields_.time_controls_selection_ = static_cast<uint8_t>(
+        GameDataStateStorage.fields_.time_controls_selection_ = static_cast<unsigned char>(
             NetWinSessionOptions.fields_.time_control_);
         ConsoleGlobal.faction_id_ =
             NetDaemonNet.pid_2_who(static_cast<unsigned long>(NetDaemonNet.local_player_id()));
@@ -3874,7 +3868,7 @@ int __cdecl top_menu(int mode) {
             return 1;
         }
         if (mode == 0) {
-            DefaultPrefs.top_menu = static_cast<uint32_t>(choice);
+            DefaultPrefs.top_menu = static_cast<unsigned int>(choice);
             prefs_save(0);
         } else if (choice > 0) {
             ++choice;

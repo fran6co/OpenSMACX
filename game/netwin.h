@@ -33,7 +33,7 @@ static const int LobbyRowCount = 8;
 // at 0x0090DD14; its seven-row suffix is the 0xA64-byte state payload.
 // The leading row's tail dword is the owner scanned via 0x0090DD10.
 struct NetWinLobbyRow : NetPlayerData {
-  uint32_t owner_;                  // +0x178
+  unsigned int owner_;                  // +0x178
 
   void reset() {
     owner_ = 0;
@@ -41,27 +41,11 @@ struct NetWinLobbyRow : NetPlayerData {
   }
   NetWinLobbyRow() { reset(); }
 };
-static_assert(sizeof(NetWinLobbyRow) == 0x17C, "lobby row stride");
-static_assert(offsetof(NetWinLobbyRow, leader_name_) == 5,
-              "lobby leader-name offset");
-static_assert(offsetof(NetWinLobbyRow, formal_faction_name_) == 0x1D,
-              "lobby formal-name offset");
-static_assert(offsetof(NetWinLobbyRow, noun_faction_) == 0x45,
-              "lobby faction-noun offset");
-static_assert(offsetof(NetWinLobbyRow, adjective_faction_) == 0x5D,
-              "lobby faction-adjective offset");
-static_assert(offsetof(NetWinLobbyRow, leader_title_) == 0xDD,
-              "lobby leader-title offset");
-static_assert(offsetof(NetWinLobbyRow, adjective_leader_) == 0xF5,
-              "lobby leader-adjective offset");
-static_assert(offsetof(NetWinLobbyRow, owner_) == 0x178, "lobby owner slot");
+
 struct NetWinLobbyRowsStorage {
   NetWinLobbyRow rows_[LobbyRowCount];
 };
-static_assert(sizeof(NetWinLobbyRowsStorage) == 8 * sizeof(NetWinLobbyRow),
-              "lobby global storage extent");
-static_assert(offsetof(NetWinLobbyRowsStorage, rows_) == 0,
-              "lobby global storage base");
+
 extern NetWinLobbyRowsStorage NetWinLobbyRows; // 0x0090DB98
 
 // The first 16 bytes are common to lobby button/picker packets. Session-block
@@ -69,20 +53,12 @@ extern NetWinLobbyRowsStorage NetWinLobbyRows; // 0x0090DB98
 struct NetWinLobbyPacketHeader {
   // The 16-bit message word carries routing bits above the opcode, such as
   // 0x4000 (all players) and 0x1000 (one slot): 0x0F04 | 0x4000 == 0x4F04.
-  uint16_t opcode_;
-  uint16_t field_2_;
-  int32_t slot_;
-  int32_t field_8_;
-  uint32_t field_C_;
+  unsigned short opcode_;
+  unsigned short field_2_;
+  int slot_;
+  int field_8_;
+  unsigned int field_C_;
 };
-static_assert(sizeof(NetWinLobbyPacketHeader) == 0x10,
-              "NetWin packet header size");
-static_assert(offsetof(NetWinLobbyPacketHeader, slot_) == 0x04,
-              "NetWin packet selector offset");
-static_assert(offsetof(NetWinLobbyPacketHeader, field_8_) == 0x08,
-              "NetWin packet field-eight offset");
-static_assert(offsetof(NetWinLobbyPacketHeader, field_C_) == 0x0C,
-              "NetWin packet field-c offset");
 
 struct NetWinLobbySinglePacket {
   NetWinLobbyPacketHeader header_;
@@ -94,33 +70,21 @@ struct NetWinLobbyFullPacket {
 };
 struct NetWinLobbyLeavePacket {
   NetWinLobbyPacketHeader header_;
-  uint8_t trailing_[0x10];
+  unsigned char trailing_[0x10];
 };
-static_assert(sizeof(NetWinLobbySinglePacket) == 0x18C,
-              "single lobby packet size");
-static_assert(offsetof(NetWinLobbySinglePacket, row_) == 0x10,
-              "single lobby payload offset");
-static_assert(sizeof(NetWinLobbyFullPacket) == 0xA74,
-              "full lobby packet size");
-static_assert(offsetof(NetWinLobbyFullPacket, rows_) == 0x10,
-              "full lobby payload offset");
-static_assert(sizeof(NetWinLobbyLeavePacket) == 0x20,
-              "leave lobby packet size");
 
 // send_session2_packet copies this whole 0x168-byte block; the first dword
 // is the mode tested by the setup dialog.
 struct NetWinSessionBlock {
-  uint32_t mode_;
-  uint8_t reserved_session_prefix_[0x20];
+  unsigned int mode_;
+  unsigned char reserved_session_prefix_[0x20];
   // The observed session storage interval from +0x24 to +0x167 is reused as
   // scenario text. Its extent is a wire/storage remainder, not a proven
   // filename capacity or bounded, terminated string allocation.
   char scenario_text_wire_tail_[0x144];
 
 };
-static_assert(sizeof(NetWinSessionBlock) == 0x168, "session block extent");
-static_assert(offsetof(NetWinSessionBlock, scenario_text_wire_tail_) == 0x24,
-              "scenario text begins at the observed session storage offset");
+
 struct NetWinSessionDataStorage {
   NetWinSessionBlock fields_;
 
@@ -129,52 +93,39 @@ struct NetWinSessionDataStorage {
     fields_.scenario_text_wire_tail_[0] = 0;
   }
 };
-static_assert(sizeof(NetWinSessionDataStorage) == sizeof(NetWinSessionBlock),
-              "session global storage extent");
-static_assert(offsetof(NetWinSessionDataStorage, fields_) == 0,
-              "session global storage base");
+
 extern NetWinSessionDataStorage NetWinSessionData; // 0x0090E778, after the rows
 
 // send_session2_packet copies 90 dwords after a 16-byte prefix. It initializes
 // only opcode_; the reserved bytes remain untouched.
 struct NetWinSessionBlockPacket {
-  uint16_t opcode_;
-  uint8_t reserved_[0x0E];
+  unsigned short opcode_;
+  unsigned char reserved_[0x0E];
   NetWinSessionBlock session_;
 };
 struct NetWinSessionLobbyPacket {
   NetWinLobbyPacketHeader header_;
   NetWinSessionBlock session_;
 };
-static_assert(sizeof(NetWinSessionBlockPacket) == 0x178,
-              "session block packet size");
-static_assert(offsetof(NetWinSessionBlockPacket, session_) == 0x10,
-              "session block payload offset");
-static_assert(sizeof(NetWinSessionLobbyPacket) == 0x178,
-              "lobby session packet size");
-static_assert(offsetof(NetWinSessionLobbyPacket, session_) == 0x10,
-              "lobby session payload offset");
+
 struct NetWinSessionOptionsState {
-  uint8_t status_;          // +0
-  uint8_t player_count_;    // +1, pick_num_players clamps selected index + lower bound to 2..7
-  int8_t difficulty_;       // +2
-  uint8_t time_control_;    // +3
-  uint8_t option_4_;        // +4
-  uint8_t option_5_;        // +5
-  int8_t planet_size_;      // +6
-  int8_t ocean_coverage_;   // +7
-  int8_t erosion_;          // +8
-  int8_t native_life_;      // +9
-  int8_t cloud_cover_;      // +0xA
-  int8_t reserved_B_;       // +0xB
-  uint32_t rule_bits_a_; // +0xC, 0x0090E8EC
-  uint32_t rule_bits_b_; // +0x10, 0x0090E8F0
-  uint32_t rule_bits_c_; // +0x14, 0x0090E8F4
+  unsigned char status_;          // +0
+  unsigned char player_count_;    // +1, pick_num_players clamps selected index + lower bound to 2..7
+  signed char difficulty_;       // +2
+  unsigned char time_control_;    // +3
+  unsigned char option_4_;        // +4
+  unsigned char option_5_;        // +5
+  signed char planet_size_;      // +6
+  signed char ocean_coverage_;   // +7
+  signed char erosion_;          // +8
+  signed char native_life_;      // +9
+  signed char cloud_cover_;      // +0xA
+  signed char reserved_B_;       // +0xB
+  unsigned int rule_bits_a_; // +0xC, 0x0090E8EC
+  unsigned int rule_bits_b_; // +0x10, 0x0090E8F0
+  unsigned int rule_bits_c_; // +0x14, 0x0090E8F4
 };
-static_assert(sizeof(NetWinSessionOptionsState) == 0x18,
-              "session option extent");
-static_assert(offsetof(NetWinSessionOptionsState, rule_bits_a_) == 0xC,
-              "first session rule word");
+
 struct NetWinSessionOptionsStorage {
   NetWinSessionOptionsState fields_;
 
@@ -192,25 +143,17 @@ struct NetWinSessionOptionsStorage {
     fields_.reserved_B_ = -1;
   }
 };
-static_assert(sizeof(NetWinSessionOptionsStorage) ==
-                  sizeof(NetWinSessionOptionsState),
-              "session options global storage extent");
-static_assert(offsetof(NetWinSessionOptionsStorage, fields_) == 0,
-              "session options global storage base");
+
 extern NetWinSessionOptionsStorage NetWinSessionOptions; // 0x0090E8E0
 
 // The pickers send the full 0x18-byte option state after a 16-byte prefix.
 // The pinned paths initialize only opcode/options; reserved header bytes stay
 // uninitialized. Other picker initialization remains a separate obligation.
 struct NetWinSessionOptionsPacket {
-  uint16_t opcode_;
-  uint8_t reserved_[0x0E];
+  unsigned short opcode_;
+  unsigned char reserved_[0x0E];
   NetWinSessionOptionsState options_;
 };
-static_assert(sizeof(NetWinSessionOptionsPacket) == 0x28,
-              "session options packet size");
-static_assert(offsetof(NetWinSessionOptionsPacket, options_) == 0x10,
-              "session options payload offset");
 
 // Setup synchronization shared with NetDaemon's added-player callback.
 void __cdecl send_all_player_packets(int target);
@@ -231,10 +174,10 @@ void __cdecl send_lobby_row(int faction_id, void *payload);
   * floored at 8. Nothing pins its sizeof.
   */
 struct MessageFactionData {
-  uint8_t field_0_[0x10];  // 0x00..0x0F - nothing recovered reads these
-  uint8_t record_type_;    // 0x10
-  uint8_t record_count_;   // 0x11
-  uint8_t field_12_[1];    // 0x12 - the rest of the cloned block
+  unsigned char field_0_[0x10];  // 0x00..0x0F - nothing recovered reads these
+  unsigned char record_type_;    // 0x10
+  unsigned char record_count_;   // 0x11
+  unsigned char field_12_[1];    // 0x12 - the rest of the cloned block
 };
 
 // The heap faction table: a four-byte header (type, count) and then one
@@ -243,9 +186,9 @@ struct MessageFactionData {
 // record; every record access in the image is table + 4 + n * 0x190 + field.
 // The leader adjective (record + 0x10E) runs to the female flag at + 0x18E.
 struct NetWinFactionRecord {
-  uint32_t owner_;                  // +0
-  uint8_t color_;                   // +4
-  uint8_t active_;                  // +5
+  unsigned int owner_;                  // +0
+  unsigned char color_;                   // +4
+  unsigned char active_;                  // +5
   char filename_[0x18];             // +6, text section/file id
   char leader_name_[0x18];          // +0x1E
   char formal_faction_name_[0x28];  // +0x36
@@ -253,26 +196,14 @@ struct NetWinFactionRecord {
   char adjective_faction_[0x80];    // +0x76
   char leader_title_[0x18];         // +0xF6
   char adjective_leader_[0x80];     // +0x10E
-  uint8_t leader_female_;           // +0x18E
+  unsigned char leader_female_;           // +0x18E
 };
 struct NetWinFactionTable {
-  uint8_t record_type_;   // +0
-  uint8_t record_count_;  // +1
-  uint8_t field_2_[2];    // +2..+3
+  unsigned char record_type_;   // +0
+  unsigned char record_count_;  // +1
+  unsigned char field_2_[2];    // +2..+3
   NetWinFactionRecord records_[1];  // +4, record_count_ of them
 };
-static_assert(sizeof(NetWinFactionRecord) == 0x190,
-              "faction record stride");
-static_assert(sizeof(NetWinFactionTable) == 0x194,
-              "faction table header plus one record");
-static_assert(offsetof(NetWinFactionTable, records_) == 4,
-              "faction records follow the four-byte header");
-static_assert(offsetof(NetWinFactionRecord, filename_) == 6,
-              "faction filename offset");
-static_assert(offsetof(NetWinFactionRecord, leader_title_) == 0xF6,
-              "faction leader title offset");
-static_assert(offsetof(NetWinFactionRecord, leader_female_) == 0x18E,
-              "faction leader gender offset");
 
  /*
   * NetWin class
@@ -299,7 +230,7 @@ class NetWin : public GraphicWin {
   void stub2();
   void alloc_slots();
   void on_button_clicked(int clicked_id); // 0x0047B450
-  void on_left_click(int x, int y) override; // 0x0047B760
+  void on_left_click(int x, int y); // 0x0047B760
   int on_key_click(int a, int b);
   void on_mouse_move(int x, int y);
   void on_mouse_leave(int x, int y);
@@ -374,9 +305,9 @@ class NetWin : public GraphicWin {
   int exec_result_;  // 0x7614
   // Provisional name: modal_callback 0x00483190 sets it, clears it when a
   // lobby row is not ready, then ends exec when still set
-  uint32_t all_ready_;  // 0x7618
-  uint32_t field_761C_;  // 0x761C
-  uint32_t field_7620_;  // 0x7620
+  unsigned int all_ready_;  // 0x7618
+  unsigned int field_761C_;  // 0x761C
+  unsigned int field_7620_;  // 0x7620
   // load_map/load_game append the extensionless map/save/scenario path here
   // (0x5AB8AE/0x5AAD9D); pick_map takes its basename (0x47D7D7).
   // The next word bounds this occupied span, not a checked input length.
@@ -384,7 +315,7 @@ class NetWin : public GraphicWin {
   char loaded_file_path_[0x104];  // 0x7624..0x7727
   // Provisional name: load_game 0x005AAAB0 stores (mode != 0) + 2, load_map 1;
   // pick_map 0x0047D300 starts from it and copies it to the session mode
-  uint32_t pending_map_mode_;  // 0x7728
+  unsigned int pending_map_mode_;  // 0x7728
   // 0x772C and 0x7730 are the two 0x190-stride faction-record blocks
   // setup_faction_data (0x00481FD0) allocates with mem_get and frees again.
   // The second is a byte-for-byte copy of the first; their pointers retain

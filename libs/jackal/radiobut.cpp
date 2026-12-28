@@ -275,14 +275,14 @@ Purpose: Reset the radio button to its defaults, then close its dialog and
 //   names are RECONSTRUCTIONS - the image is stripped - and this one had the
 //   same method carrying two signatures across one hierarchy: Dialog::close and
 //   four derived close() returning void, GraphicWin::close and ListBox::close
-//   returning uint32_t. The original cannot have had that. Unified on
-//   `uint32_t` and on `virtual`, based on the assumed EAX residue and a
+//   returning unsigned int. The original cannot have had that. Unified on
+//   `unsigned int` and on `virtual`, based on the assumed EAX residue and a
 //   mistaken vtable interpretation. That hypothesis is superseded: this member is nonvirtual;
 //   physical caller audit found all 21 direct callers discard EAX. The source
 //   lifecycle contract is void; retain the original reset and close order.
-// LEVER: reread-vbtable the image reads `[esi]` TWICE, once per base call (0x0060D1B5 and 0x0060D1D8). Holding it in a `const int32_t *const vbtable` local made VC6 keep it live across the first call, which costs a callee-saved edi and a push/pop pair the image never emits: 5 of 19 with the cache, BYTE_EXACT 19/19 reading it inline at both uses.
+// LEVER: reread-vbtable the image reads `[esi]` TWICE, once per base call (0x0060D1B5 and 0x0060D1D8). Holding it in a `const int *const vbtable` local made VC6 keep it live across the first call, which costs a callee-saved edi and a push/pop pair the image never emits: 5 of 19 with the cache, BYTE_EXACT 19/19 reading it inline at both uses.
 // size      54 bytes
-// prototype (historical reconstructed) uint32_t (__thiscall ?close@RadioButton@@QAEIXZ)(RadioButton* this)
+// prototype (historical reconstructed) unsigned int (__thiscall ?close@RadioButton@@QAEIXZ)(RadioButton* this)
 // source contract void; physical direct callers discard EAX
 // callers   21   call targets   2
 // kind      game
@@ -454,7 +454,7 @@ void RadioButton::draw_item(int position, int state) {
 
     if (parent->on_dialog_item_back_draw(
             static_cast<GraphicWin *>(this), Dialog::pos_to_id(position),
-            state != 0 ? 2 : Dialog::hover_index_ == static_cast<uint32_t>(position),
+            state != 0 ? 2 : Dialog::hover_index_ == static_cast<unsigned int>(position),
             &area) == 0) {
         static_cast<GraphicWin *>(parent)->copy(
             this, Dialog::window_x_ + x, Dialog::window_y_ + y, x, y,
@@ -500,7 +500,7 @@ void RadioButton::draw_item(int position, int state) {
         }
     }
 
-    if (Dialog::focus_color_ != static_cast<uint32_t>(-1) &&
+    if (Dialog::focus_color_ != static_cast<unsigned int>(-1) &&
         state != 0 && Win::is_dialog_focus() != 0) {
         make_rect(&area, 0, 0, area.right - area.left, item_height);
         offset_rect(&area, Dialog::glyph_width_, y);
@@ -544,7 +544,7 @@ void RadioButton::on_left_down(int x, int y) {
     Dialog::selected_position_ = position;
     if (selection_callback_ != 0) selection_callback_(Dialog::selected_position_);
     draw_item(position, 1);
-    Dialog::hover_index_ = static_cast<uint32_t>(-1);
+    Dialog::hover_index_ = static_cast<unsigned int>(-1);
     soft_update();
     if ((Dialog::style_bits_ & 4) != 0 && win_parent_ != 0) {
         win_parent_->on_button_clicked(-1);
@@ -731,11 +731,11 @@ void RadioButton::on_mouse_move(int x, int y) {
                          Dialog::row_count_ +
                          Dialog::item_list_.current_position_;
     if (position == Dialog::selected_position_) {
-        const uint32_t previous_hover = Dialog::hover_index_;
+        const unsigned int previous_hover = Dialog::hover_index_;
         position = -1;
-        if (previous_hover == static_cast<uint32_t>(position)) return;
+        if (previous_hover == static_cast<unsigned int>(position)) return;
     }
-    Dialog::hover_index_ = static_cast<uint32_t>(position);
+    Dialog::hover_index_ = static_cast<unsigned int>(position);
     redraw();
 }
 

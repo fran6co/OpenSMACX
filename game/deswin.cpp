@@ -36,11 +36,11 @@
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
 #include "sprite.h"
-#include "base.h"       // cost_factor and upgrade_prototype
+#include "worldwin.h"
 #include "designwin.h"
 #include "wave.h"
 #include "selectpartwin.h"
-#include "worldwin.h"
+#include "font_metrics.h"
 #include "alpha.h"      // Labels - the label-id block on_left_click reads
 #include "faction.h"
 #include "interface_palette.h"
@@ -58,7 +58,7 @@
 #include "general.h"
 #include "veh.h"
 #include "tutwin.h"     // TutorialWindow - the tutorial popup every click dismisses
-#include "font_metrics.h"
+#include "base.h"       // cost_factor and upgrade_prototype
 #include "netdaemon.h"  // synch_proto, message_data, NetDaemonNet
 #include "xpops.h"      // x_pop_caption_label
 #include "rectangle_operations.h"
@@ -96,7 +96,7 @@ extern int DesignGridButtonIndex;
 DesignWin *DesignWindowSelf = 0;
 
 // Shared with the automatic design pass in veh.cpp.
-extern uint32_t AutoDesignAbilityBits;
+extern unsigned int AutoDesignAbilityBits;
 extern int AutoDesignCategory;
 extern int AutoDesignWeapon;
 extern int AutoDesignChassisIndex;
@@ -1168,7 +1168,7 @@ void DesignWin::stub1() {
 // `release_modal` declaration (00616870) is what this tree calls; the unit that
 // carried that body was folded away (commit 2944d83b), and it showed
 // `Time::release_modal()` never touches `this` (`TimeModal =
-// nullptr;`), so the no-reload choice the original compiler made is only
+// NULL;`), so the no-reload choice the original compiler made is only
 // explainable by whole-translation-unit visibility into that callee's body
 // - something this scaffold's opaque-class model structurally cannot give
 // it. Ruled out rather than re-derive: this is a same-shape sibling of the
@@ -1245,7 +1245,7 @@ enum { PreviewPrototype = 63, PreviewZoom = 14 };
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1274,12 +1274,12 @@ enum { PreviewPrototype = 63, PreviewZoom = 14 };
 
 
 void DesignWin::store_preview() {
-    VehPrototypes[PreviewPrototype].chassis_id = static_cast<uint8_t>(protoChassisType_);
-    VehPrototypes[PreviewPrototype].weapon_id = static_cast<uint8_t>(protoWeaponType_);
-    VehPrototypes[PreviewPrototype].armor_id = static_cast<uint8_t>(protoArmorType_);
-    VehPrototypes[PreviewPrototype].reactor_id = static_cast<uint8_t>(protoReactorType_);
-    VehPrototypes[PreviewPrototype].ability_flags = static_cast<uint32_t>(protoAbilityFlags_);
-    VehPrototypes[PreviewPrototype].icon_offset = static_cast<int8_t>(0xFF);
+    VehPrototypes[PreviewPrototype].chassis_id = static_cast<unsigned char>(protoChassisType_);
+    VehPrototypes[PreviewPrototype].weapon_id = static_cast<unsigned char>(protoWeaponType_);
+    VehPrototypes[PreviewPrototype].armor_id = static_cast<unsigned char>(protoArmorType_);
+    VehPrototypes[PreviewPrototype].reactor_id = static_cast<unsigned char>(protoReactorType_);
+    VehPrototypes[PreviewPrototype].ability_flags = static_cast<unsigned int>(protoAbilityFlags_);
+    VehPrototypes[PreviewPrototype].icon_offset = static_cast<signed char>(0xFF);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -2464,7 +2464,7 @@ settled:
 // symbol    ?on_button_clicked@DesignWin@@UAEXH@Z
 // TRIED: fresh-temporary destructor sequencing for the Popup/Scroll/ BasePop/Dialogs teardown tail (same technique as Console::editor_diff, 0x004DD6F0) instead of hand-replaying the SEH funclet's exact interleave - compiles, MISMATCH #10 push/mov, sim ~0.59 on the framed row.
 void DesignWin::on_button_clicked(int button_id) {
-    extern uint32_t UpgradePromptAnswered;
+    extern unsigned int UpgradePromptAnswered;
     Popup popup;
     TutorialWindow.reset();
 
@@ -2648,7 +2648,7 @@ void DesignWin::on_button_clicked(int button_id) {
                     || VehPrototypes[id].plan > 3)) {
                 continue;
             }
-            int8_t old_offense =
+            signed char old_offense =
                 Weapon[VehPrototypes[protoID_].weapon_id].offense_rating;
             if (old_offense) {
                 if (old_offense
@@ -2659,7 +2659,7 @@ void DesignWin::on_button_clicked(int button_id) {
                        != VehPrototypes[id].weapon_id) {
                 continue;
             }
-            int8_t new_defense =
+            signed char new_defense =
                 Armor[VehPrototypes[id].armor_id].defense_rating;
             if (Armor[VehPrototypes[protoID_].armor_id].defense_rating
                 > new_defense) {
@@ -2834,7 +2834,7 @@ void DesignWin::on_button_clicked(int button_id) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -3092,7 +3092,7 @@ void DesignWin::check_abil() {
     }
 
     for (int ability_id = 0; ability_id < 0x1D; ++ability_id) {
-        const uint32_t bit = 1u << ability_id;
+        const unsigned int bit = 1u << ability_id;
         if ((protoAbilityFlags_ & bit) == 0) {
             continue;
         }
@@ -3154,7 +3154,7 @@ void DesignWin::suggest_abil(int ability) {
             return;
         }
     }
-    protoAbilityFlags_ |= static_cast<uint32_t>(ability);
+    protoAbilityFlags_ |= static_cast<unsigned int>(ability);
     for (int slot = 0; slot < 2; ++slot) {
         protoAbilityIDs_[slot] = -1;
     }
@@ -3205,7 +3205,7 @@ void DesignWin::suggest_abil(int ability) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -3234,8 +3234,8 @@ void DesignWin::suggest_abil(int ability) {
 
 
 void DesignWin::delete_abil(int ability) {
-    if ((static_cast<uint32_t>(ability) & protoAbilityFlags_) != 0) {
-        protoAbilityFlags_ &= ~static_cast<uint32_t>(ability);
+    if ((static_cast<unsigned int>(ability) & protoAbilityFlags_) != 0) {
+        protoAbilityFlags_ &= ~static_cast<unsigned int>(ability);
         int *ability_ids = protoAbilityIDs_;
         for (int reset = 0; reset < 2; ++reset) ability_ids[reset] = -1;
         int i = 0;
@@ -3841,7 +3841,7 @@ void DesignWin::construct_chassis() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -3914,7 +3914,7 @@ void DesignWin::construct_weapon() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -4064,7 +4064,7 @@ void DesignWin::close() {
     protoReactorType_ = 1;
     field_14210_ = 0;
     mineralCostFactor_ = 0;
-    hover_spot_ = static_cast<uint32_t>(-1);
+    hover_spot_ = static_cast<unsigned int>(-1);
     prototype_name_[0] = 0;
     font1_.close();
     font2_.close();
@@ -5266,7 +5266,7 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -5340,7 +5340,7 @@ int DesignWin::exec(int faction_id, int prototype_id) {
     faction_id = ABS(faction_id);
     factionID_ = faction_id;
     enemy_capabilities(faction_id);
-    mineralCostFactor_ = static_cast<uint32_t>(
+    mineralCostFactor_ = static_cast<unsigned int>(
         cost_factor(factionID_, 1, -1));
     for (int clear = 0; clear < 2; ++clear) {
         protoAbilityIDs_[clear] = -1;

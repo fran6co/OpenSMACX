@@ -69,35 +69,35 @@ unsigned int GraphicWinBlitPolynomialWords[31] = {
 // RECOVERY_OBJECT: v1 0x009B3378 ?UnusedFrameValues@@3PAHA
 int UnusedFrameValues[5];
 // RECOVERY_OBJECT: v4 0x009B3390 0x009B3394 ?GraphicWinColorMapTable@@3PAEA 0x005D5350 target ?color_map_table_@GraphicWin@@2PAEA
-unsigned char *GraphicWin::color_map_table_ = nullptr;
+unsigned char *GraphicWin::color_map_table_ = NULL;
 
 // set_def_nc_sprites publishes borrowed pointers individually. Their storage
 // order differs from NCSprites, and BasePop reads only the first pointer.
 // RECOVERY_OBJECT: v4 0x009B3394 0x009B3398 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A 0x006027F2 target ?default_top_left_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_top_left_ = nullptr;
+Sprite *GraphicWin::default_top_left_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B3398 0x009B339C ?GraphicWinDefaultBottomLeft@@3PAVSprite@@A 0x005D6A6C target ?default_bottom_left_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_bottom_left_ = nullptr;
+Sprite *GraphicWin::default_bottom_left_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B339C 0x009B33A0 ?GraphicWinDefaultTopRight@@3PAVSprite@@A 0x005D6A63 target ?default_top_right_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_top_right_ = nullptr;
+Sprite *GraphicWin::default_top_right_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B33A0 0x009B33A4 ?GraphicWinDefaultBottomRight@@3PAVSprite@@A 0x005D6A75 target ?default_bottom_right_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_bottom_right_ = nullptr;
+Sprite *GraphicWin::default_bottom_right_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B33A4 0x009B33A8 ?GraphicWinDefaultTop@@3PAVSprite@@A 0x005D6A7E target ?default_top_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_top_ = nullptr;
+Sprite *GraphicWin::default_top_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B33A8 0x009B33AC ?GraphicWinDefaultBottom@@3PAVSprite@@A 0x005D6A99 target ?default_bottom_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_bottom_ = nullptr;
+Sprite *GraphicWin::default_bottom_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B33AC 0x009B33B0 ?GraphicWinDefaultLeft@@3PAVSprite@@A 0x005D6A87 target ?default_left_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_left_ = nullptr;
+Sprite *GraphicWin::default_left_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B33B0 0x009B33B4 ?GraphicWinDefaultRight@@3PAVSprite@@A 0x005D6A90 target ?default_right_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_right_ = nullptr;
+Sprite *GraphicWin::default_right_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B33B4 0x009B33B8 ?GraphicWinDefaultNoncaptionRight@@3PAVSprite@@A 0x005D6AAB target ?default_noncaption_right_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_noncaption_right_ = nullptr;
+Sprite *GraphicWin::default_noncaption_right_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B33B8 0x009B33BC ?GraphicWinDefaultNoncaptionLeft@@3PAVSprite@@A 0x005D6AA2 target ?default_noncaption_left_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_noncaption_left_ = nullptr;
+Sprite *GraphicWin::default_noncaption_left_ = NULL;
 // RECOVERY_OBJECT: v4 0x009B33BC 0x009B33C0 ?GraphicWinDefaultNoncaptionMiddle@@3PAVSprite@@A 0x005D6AB4 target ?default_noncaption_middle_@GraphicWin@@2PAVSprite@@A
-Sprite *GraphicWin::default_noncaption_middle_ = nullptr;
+Sprite *GraphicWin::default_noncaption_middle_ = NULL;
 
 // RECOVERY_OBJECT: v4 0x009B33C0 ?GraphicWinFieldA0CDefault@@3P6AHPAVGraphicWin@@PADPAVBuffer@@@ZA target ?default_caption_draw_@GraphicWin@@2P6AHPAV1@PADPAVBuffer@@@ZA
-GraphicWinCaptionDraw GraphicWin::default_caption_draw_ = nullptr;  // 0x009B33C0
+GraphicWinCaptionDraw GraphicWin::default_caption_draw_ = NULL;  // 0x009B33C0
 
 /*
 Purpose: Construct the Win base and Buffer subobject, then install GraphicWin
@@ -252,7 +252,7 @@ Purpose: Initialise a GraphicWin. Reset the window, republish the eleven
 //            further; reordering their declarations was not tried because
 //            this address's body is too large for a full-function
 //            `try_spellings` candidate at this budget.
-// TRIED: that reorder HAS now been tried, with try_spellings on the whole body, and it changes nothing: declaring `thickness` before `nonclient_flags` scores 2 of 112, identical to the committed order. So do the two shapes for the owned-Buffer allocation - collapsing `block`/`owned` into one `block != nullptr ? new (block) Buffer() : nullptr` ternary, and spilling the result as a `uint32_t` instead of a `Buffer *` - both 2 of 112. The eax/ecx swap is downstream, not the cause. What the cause is: under every one of the ten flag sets this tree scores, the compiled prologue opens `push ebp / mov ebp, esp` and an extra `push ecx` before its `mov eax, fs:[0]`, where the image reads fs:[0] FIRST and keeps no frame pointer - an FPO C++ EH frame whose handler is the `mov eax, <FuncInfo> / jmp __CxxFrameHandler` thunk at 0x00662B3F. That shifts every following instruction, which is why 112 instructions that listing_diff aligns into only 13 short diverging runs still score 2. `--all-flags` best is 0.943 similar at /c /O2 /Gy /GR- /Oy- /GX; /Oy alone does not drop the frame pointer here.
+// TRIED: that reorder HAS now been tried, with try_spellings on the whole body, and it changes nothing: declaring `thickness` before `nonclient_flags` scores 2 of 112, identical to the committed order. So do the two shapes for the owned-Buffer allocation - collapsing `block`/`owned` into one `block != NULL ? new (block) Buffer() : NULL` ternary, and spilling the result as a `unsigned int` instead of a `Buffer *` - both 2 of 112. The eax/ecx swap is downstream, not the cause. What the cause is: under every one of the ten flag sets this tree scores, the compiled prologue opens `push ebp / mov ebp, esp` and an extra `push ecx` before its `mov eax, fs:[0]`, where the image reads fs:[0] FIRST and keeps no frame pointer - an FPO C++ EH frame whose handler is the `mov eax, <FuncInfo> / jmp __CxxFrameHandler` thunk at 0x00662B3F. That shifts every following instruction, which is why 112 instructions that listing_diff aligns into only 13 short diverging runs still score 2. `--all-flags` best is 0.943 similar at /c /O2 /Gy /GR- /Oy- /GX; /Oy alone does not drop the frame pointer here.
 // symbol    ?init@GraphicWin@@QAEHHHHHPADHPAVWin@@PAVMenu@@PAUBorderSizing@@@Z
 // CORRECTED from ?init@GraphicWin@@QAEXHHHHPADHPAUWin@@PAUMenu@@PAUBorderSizing@@@Z
 //   BaseButton::init calls it at 0x006072A2 and immediately tests the
@@ -375,7 +375,7 @@ int GraphicWin::init(int x, int y, int width, int height, LPSTR title,
         // bit 2 with the height. Both the flag dword and the thickness are
         // loaded once, at 0x005D5038 and 0x005D503E, ahead of either test;
         // the original tests only AL, which is equivalent for bits 2 and 3.
-        const uint32_t &nonclient_flags = iFlags_;
+        const unsigned int &nonclient_flags = iFlags_;
         const int &thickness = ScrollBarThickness;
         if ((nonclient_flags & 8) != 0) {
             width += thickness;
@@ -386,7 +386,7 @@ int GraphicWin::init(int x, int y, int width, int height, LPSTR title,
     }
 
     const int surface_result =
-        Buffer::init(width, height, 0, nullptr);
+        Buffer::init(width, height, 0, NULL);
     if (surface_result != 0) {
         return surface_result;
     }
@@ -441,7 +441,7 @@ int GraphicWin::reinitialize(int x, int y, int width, int height,
         if ((flags & 0x800) == 0) {
             Win::nonclient_to_client(&width, &height);
         } else {
-            const uint32_t &style = iFlags_;
+            const unsigned int &style = iFlags_;
             const int &thickness = ScrollBarThickness;
             if ((style & 8) != 0) {
                 width += thickness;
@@ -554,8 +554,8 @@ void GraphicWin::fill(int color) {
     // Bit 19 alone does not make the window transparent: the parent has to
     // exist and expose a GraphicWin through Win's slot 0xF4. A plain Win
     // returns null; GraphicWin returns itself.
-    if ((iFlags_ & 0x80000) != 0 && win_parent_ != nullptr &&
-        win_parent_->is_graphicwin() != nullptr) {
+    if ((iFlags_ & 0x80000) != 0 && win_parent_ != NULL &&
+        win_parent_->is_graphicwin() != NULL) {
     // The blit origin is where the window sits in its parent (outer_rect_)
     // plus where the draw area sits in the window (client_rect_).
     RECT scratch = client_rect_;
@@ -573,7 +573,7 @@ void GraphicWin::fill(int color) {
     parent->Buffer::copy(
         surface, origin_x, origin_y, 0, 0, width, -height);
     unsigned char *const table = GraphicWin::color_map_table_;
-    if (table == nullptr) {
+    if (table == NULL) {
         return;
     }
     // Re-read, do NOT hoist onto the pair above: the original reloads both at
@@ -597,8 +597,8 @@ void GraphicWin::fill(int color) {
 // symbol    ?fill@GraphicWin@@QAEHPAUtagRECT@@H@Z
 int GraphicWin::fill(RECT *area, int color) {
     if ((iFlags_ & 0x80000) == 0 ||
-        win_parent_ == nullptr ||
-        win_parent_->is_graphicwin() == nullptr) {
+        win_parent_ == NULL ||
+        win_parent_->is_graphicwin() == NULL) {
         return Buffer::fill(area, color);
     }
 
@@ -616,7 +616,7 @@ int GraphicWin::fill(RECT *area, int color) {
     // Copy can invoke surface callbacks. Load the table and rectangle again
     // afterwards; neither the incoming bounds nor the table may be cached
     // across that call. The original ignores both drawing return codes.
-    if (GraphicWin::color_map_table_ != nullptr) {
+    if (GraphicWin::color_map_table_ != NULL) {
         // The inclusive edges are formed in the argument list, after the
         // table push (0x005D53F8..0x005D540E). Two named corner values keep
         // `(b - t) + t - 1` unfolded; the same edges written on `area` alone,
@@ -724,7 +724,7 @@ int GraphicWin::resize(int width, int height, int client_size) {
     if (client_size == 0) {
         nonclient_to_client(&width, &height);
     }
-    int result = Buffer::init(width, height, 0, nullptr);
+    int result = Buffer::init(width, height, 0, NULL);
     if (result == 0) {
         result = Win::resize(width, height, 1);
     }
@@ -899,12 +899,12 @@ Verification note: the calling convention of the 0xA10 paint hook is inferred,
 */
 
 void GraphicWin::redraw() {
-    if (HandleMain == nullptr) {
+    if (HandleMain == NULL) {
         return;
     }
     // Win's own re-entrancy latch, named now that the base's fields are
     // protected.
-    uint32_t state = paint_state_;
+    unsigned int state = paint_state_;
     if ((state & 1) != 0) {
         return;
     }
@@ -913,13 +913,13 @@ void GraphicWin::redraw() {
     Win::callback_window_ = this;
 
     // The paint hook, called before the paint itself.
-    if (paint_hook_ != nullptr) {
+    if (paint_hook_ != NULL) {
         paint_hook_();
     }
     // The window's own paint, vtable slot 12: the image reaches it the way
     // any virtual call is reached, so the call is spelled as one.
     on_redraw();
-    this->overlay_nonclient(nullptr);
+    this->overlay_nonclient(NULL);
 
     // Re-read, do NOT reuse the latched value: the original reloads at
     // 0x005D5ABB before clearing bit 0, so any bit the paint hook or the
@@ -1199,7 +1199,7 @@ void GraphicWin::on_size(unsigned int flags, int width, int height) {
             client_width = dib_.bmiHeader.biWidth;
             client_height = -dib_.bmiHeader.biHeight;
         }
-        const uint32_t &window_flags = iFlags_;
+        const unsigned int &window_flags = iFlags_;
         const int &thickness = ScrollBarThickness;
         if ((window_flags & 8) != 0) {
             client_width -= thickness;
@@ -1207,14 +1207,14 @@ void GraphicWin::on_size(unsigned int flags, int width, int height) {
         if ((window_flags & 4) != 0) {
             client_height -= thickness;
         }
-        Buffer::init(client_width, client_height, init_flags_, nullptr);
+        Buffer::init(client_width, client_height, init_flags_, NULL);
         Buffer::sync_to_palette(PaletteActive);
-        if ((iFlags_ & 0x40000000) != 0 && owned_buffer_ != nullptr) {
+        if ((iFlags_ & 0x40000000) != 0 && owned_buffer_ != NULL) {
             owned_buffer_->resize(client_width, client_height);
             owned_buffer_->sync_to_palette(PaletteActive);
         }
         set_rects();
-        on_nc_paint(nullptr, -1);
+        on_nc_paint(NULL, -1);
         resize_event(rect2_.right - rect2_.left, rect2_.bottom - rect2_.top);
         if (Win::is_visible()) {
             redraw();
@@ -1512,7 +1512,7 @@ void GraphicWin::apply_frame_sprites(const NCSprites *sprites) {
 // Original caller 0x004559F5 supplies one pointer and no implicit receiver;
 // static class ownership follows the catalogue, not its QAA decoration.
 void __cdecl GraphicWin::set_def_nc_sprites(NCSprites *sprites) {
-    if (sprites != nullptr) {
+    if (sprites != NULL) {
         GraphicWin::default_top_left_ = sprites->top_left;
         GraphicWin::default_top_right_ = sprites->top_right;
         GraphicWin::default_bottom_left_ = sprites->bottom_left;
@@ -1540,7 +1540,7 @@ void __cdecl GraphicWin::set_def_nc_sprites(NCSprites *sprites) {
 // The supplied area is in screen coordinates; the Buffer clip is local.
 void GraphicWin::overlay_nonclient(RECT *area) {
     RECT saved = Buffer::rect1_;
-    if (area != nullptr) {
+    if (area != NULL) {
         RECT window_rect;
         GetWindowRect(HandleMain, &window_rect);
         RECT clip;
@@ -1668,7 +1668,7 @@ void GraphicWin::load_all_nc_sprites_from_defs() {
     if (0 < Win::z_order_count_) {
         Win **cursor = Win::z_stacking_;
         do {
-            if ((*cursor)->is_graphicwin() != nullptr) {
+            if ((*cursor)->is_graphicwin() != NULL) {
                 // A callback can replace the entry; the receiver is reloaded
                 // and load_nc_sprites_from_defs tests its style bits itself.
                 static_cast<GraphicWin *>(*cursor)->load_nc_sprites_from_defs();

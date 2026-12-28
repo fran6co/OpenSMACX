@@ -50,7 +50,6 @@ Purpose: Clear the active group while retaining the original selected ID and fla
 Return Value: n/a
 Status: Complete
 */
-OPENSMACX_NOINLINE
 void ButtonGroup::close() {
     count_ = 0;
     group_id_ = 0;
@@ -79,9 +78,9 @@ void ButtonGroup::init(int group_id, int flags) {
     for (int i = 0; i < 32; i++) {
         buttons_[i] = 0;
     }
-    group_id_ = static_cast<uint32_t>(group_id);
+    group_id_ = static_cast<unsigned int>(group_id);
     active_button_id_ = -2;
-    group_flags_ = static_cast<uint32_t>(flags);
+    group_flags_ = static_cast<unsigned int>(flags);
 }
 
 /*
@@ -164,19 +163,19 @@ int ButtonGroup::button_click(int clicked_id) {
     int total = count_;
     if (total > 0) {
         for (int index = 0; index < total; ++index) {
-            const uint32_t button_id = buttons_[index]->button_id_;
+            const unsigned int button_id = buttons_[index]->button_id_;
             if (button_id == active_button_id_) {
                 active_index = index;
                 found_active = 1;
             }
-            if (button_id == static_cast<uint32_t>(clicked_id)) {
+            if (button_id == static_cast<unsigned int>(clicked_id)) {
                 found_clicked = 1;
                 clicked_index = index;
             }
         }
     }
 
-    const uint32_t flags = group_flags_;
+    const unsigned int flags = group_flags_;
     if ((flags & 2) != 0) {
         if (active_button_id_ == clicked_id) {
             active_button_id_ = -1;

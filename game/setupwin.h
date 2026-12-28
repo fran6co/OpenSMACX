@@ -45,8 +45,8 @@ class SetupWin : public GraphicWin {
   // int(char*, int), unrecovered. Declared so do_menu, which reaches it with a
   // direct `call rel32`, can name it.
   int do_menu_rightside(char* filename, int flags);
-  void on_mouse_move(int x, int y) override;
-  void on_left_click(int x, int y) override;
+  void on_mouse_move(int x, int y);
+  void on_left_click(int x, int y);
   void draw_item(int position, int selected);
   int on_key_click(int, int);
   SetupWin();
@@ -67,11 +67,11 @@ class SetupWin : public GraphicWin {
   // RECOVERY_MEMBER: v1 SetupWin screen_width_ 0xA14 0x004ADA80
   // Provisional name: do_menu_rightside 0x004ADB70 stores Win::screen_width_; UNK1
   // 0x004ADA80 scales by it / 1024
-  uint32_t screen_width_;  // 0xA14
+  unsigned int screen_width_;  // 0xA14
   // RECOVERY_MEMBER: v1 SetupWin screen_height_ 0xA18 0x004ADAA0
   // Provisional name: do_menu_rightside 0x004ADB70 stores Win::screen_height_;
   // UNK2 0x004ADAA0 scales by it
-  uint32_t screen_height_;  // 0xA18
+  unsigned int screen_height_;  // 0xA18
 
   // Storage the image proves is here: its own methods reach 0x11A0.
   // Extent only - this class carries no size assertion, and the bound is a floor.
@@ -90,7 +90,7 @@ class SetupWin : public GraphicWin {
   // RECOVERY_MEMBER: v1 SetupWin row_count_ 0xFCC 0x004AE4D0
   int row_count_;  // 0xFCC
   // RECOVERY_MEMBER: v1 SetupWin selected_row_ 0xFD0 0x004AE380
-  uint32_t selected_row_;  // 0xFD0
+  unsigned int selected_row_;  // 0xFD0
   Spot spot_;  // 0xFD4
   // RECOVERY_MEMBER: v2 SetupWin menu_entries_ StringList 0xFE0 0x004AD880
   // Provisional name: do_menu_rightside 0x004ADB70 fills this StringList with
@@ -100,70 +100,70 @@ class SetupWin : public GraphicWin {
   StringList *item_texts_;  // 0x1010, list head/current/count at +8/+C/+10
   // RECOVERY_MEMBER: v1 SetupWin menu_popup_ 0x1014 0x004ADB20
   Popup *menu_popup_;  // 0x1014, non-owning during do_menu_rightside
-  uint32_t field_1018_;  // 0x1018
-  uint32_t field_101C_;  // 0x101C
-  uint32_t field_1020_;  // 0x1020
-  uint32_t field_1024_;  // 0x1024
-  uint32_t field_1028_;  // 0x1028
-  uint32_t field_102C_;  // 0x102C
-  uint32_t field_1030_;  // 0x1030
-  uint32_t field_1034_;  // 0x1034
-  uint32_t field_1038_;  // 0x1038
-  uint32_t field_103C_;  // 0x103C
-  uint32_t field_1040_;  // 0x1040
-  uint32_t field_1044_;  // 0x1044
-  uint32_t field_1048_;  // 0x1048
-  uint32_t field_104C_;  // 0x104C
-  uint32_t field_1050_;  // 0x1050
-  uint32_t field_1054_;  // 0x1054
-  uint32_t field_1058_;  // 0x1058
-  uint32_t field_105C_;  // 0x105C
-  uint32_t field_1060_;  // 0x1060
-  uint32_t field_1064_;  // 0x1064
-  uint32_t field_1068_;  // 0x1068
-  uint32_t field_106C_;  // 0x106C
-  uint32_t field_1070_;  // 0x1070
-  uint32_t field_1074_;  // 0x1074
-  uint32_t field_1078_;  // 0x1078
-  uint32_t field_107C_;  // 0x107C
-  uint32_t field_1080_;  // 0x1080
-  uint32_t field_1084_;  // 0x1084
-  uint32_t field_1088_;  // 0x1088
-  uint32_t field_108C_;  // 0x108C
-  uint32_t field_1090_;  // 0x1090
-  uint32_t field_1094_;  // 0x1094
-  uint32_t field_1098_;  // 0x1098
-  uint32_t field_109C_;  // 0x109C
-  uint32_t field_10A0_;  // 0x10A0
-  uint32_t field_10A4_;  // 0x10A4
-  uint32_t field_10A8_;  // 0x10A8
-  uint32_t field_10AC_;  // 0x10AC
-  uint32_t field_10B0_;  // 0x10B0
-  uint32_t field_10B4_;  // 0x10B4
-  uint32_t field_10B8_;  // 0x10B8
-  uint32_t field_10BC_;  // 0x10BC
-  uint32_t field_10C0_;  // 0x10C0
-  uint32_t field_10C4_;  // 0x10C4
-  uint32_t field_10C8_;  // 0x10C8
-  uint32_t field_10CC_;  // 0x10CC
-  uint32_t field_10D0_;  // 0x10D0
-  uint32_t field_10D4_;  // 0x10D4
-  uint32_t field_10D8_;  // 0x10D8
-  uint32_t field_10DC_;  // 0x10DC
-  uint32_t field_10E0_;  // 0x10E0
-  uint32_t field_10E4_;  // 0x10E4
-  uint32_t field_10E8_;  // 0x10E8
-  uint32_t field_10EC_;  // 0x10EC
-  uint32_t field_10F0_;  // 0x10F0
-  uint32_t field_10F4_;  // 0x10F4
-  uint32_t field_10F8_;  // 0x10F8
-  uint32_t field_10FC_;  // 0x10FC
-  uint32_t field_1100_;  // 0x1100
-  uint32_t field_1104_;  // 0x1104
-  uint32_t field_1108_;  // 0x1108
-  uint32_t field_110C_;  // 0x110C
-  uint32_t field_1110_;  // 0x1110
-  uint32_t field_1114_;  // 0x1114
+  unsigned int field_1018_;  // 0x1018
+  unsigned int field_101C_;  // 0x101C
+  unsigned int field_1020_;  // 0x1020
+  unsigned int field_1024_;  // 0x1024
+  unsigned int field_1028_;  // 0x1028
+  unsigned int field_102C_;  // 0x102C
+  unsigned int field_1030_;  // 0x1030
+  unsigned int field_1034_;  // 0x1034
+  unsigned int field_1038_;  // 0x1038
+  unsigned int field_103C_;  // 0x103C
+  unsigned int field_1040_;  // 0x1040
+  unsigned int field_1044_;  // 0x1044
+  unsigned int field_1048_;  // 0x1048
+  unsigned int field_104C_;  // 0x104C
+  unsigned int field_1050_;  // 0x1050
+  unsigned int field_1054_;  // 0x1054
+  unsigned int field_1058_;  // 0x1058
+  unsigned int field_105C_;  // 0x105C
+  unsigned int field_1060_;  // 0x1060
+  unsigned int field_1064_;  // 0x1064
+  unsigned int field_1068_;  // 0x1068
+  unsigned int field_106C_;  // 0x106C
+  unsigned int field_1070_;  // 0x1070
+  unsigned int field_1074_;  // 0x1074
+  unsigned int field_1078_;  // 0x1078
+  unsigned int field_107C_;  // 0x107C
+  unsigned int field_1080_;  // 0x1080
+  unsigned int field_1084_;  // 0x1084
+  unsigned int field_1088_;  // 0x1088
+  unsigned int field_108C_;  // 0x108C
+  unsigned int field_1090_;  // 0x1090
+  unsigned int field_1094_;  // 0x1094
+  unsigned int field_1098_;  // 0x1098
+  unsigned int field_109C_;  // 0x109C
+  unsigned int field_10A0_;  // 0x10A0
+  unsigned int field_10A4_;  // 0x10A4
+  unsigned int field_10A8_;  // 0x10A8
+  unsigned int field_10AC_;  // 0x10AC
+  unsigned int field_10B0_;  // 0x10B0
+  unsigned int field_10B4_;  // 0x10B4
+  unsigned int field_10B8_;  // 0x10B8
+  unsigned int field_10BC_;  // 0x10BC
+  unsigned int field_10C0_;  // 0x10C0
+  unsigned int field_10C4_;  // 0x10C4
+  unsigned int field_10C8_;  // 0x10C8
+  unsigned int field_10CC_;  // 0x10CC
+  unsigned int field_10D0_;  // 0x10D0
+  unsigned int field_10D4_;  // 0x10D4
+  unsigned int field_10D8_;  // 0x10D8
+  unsigned int field_10DC_;  // 0x10DC
+  unsigned int field_10E0_;  // 0x10E0
+  unsigned int field_10E4_;  // 0x10E4
+  unsigned int field_10E8_;  // 0x10E8
+  unsigned int field_10EC_;  // 0x10EC
+  unsigned int field_10F0_;  // 0x10F0
+  unsigned int field_10F4_;  // 0x10F4
+  unsigned int field_10F8_;  // 0x10F8
+  unsigned int field_10FC_;  // 0x10FC
+  unsigned int field_1100_;  // 0x1100
+  unsigned int field_1104_;  // 0x1104
+  unsigned int field_1108_;  // 0x1108
+  unsigned int field_110C_;  // 0x110C
+  unsigned int field_1110_;  // 0x1110
+  unsigned int field_1114_;  // 0x1114
   Buffer buffer2_;  // 0x1118, IDB `buffer2`, size == sizeof(Buffer); ends 0x16A0
 };
 

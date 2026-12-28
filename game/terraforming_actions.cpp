@@ -16,7 +16,7 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "map.h"
+#include "interlude.h"
 #include "popup.h"
 #include "basepop.h"
 #include "text.h"
@@ -24,17 +24,20 @@
 #include "buffer.h"
 #include "sprite.h"
 #include "random.h"
-#include "interlude.h"
+#include "map.h"
 #include "time.h"
 #include "win.h"
 #include "veh.h"
 #include "council.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
 #include "alpha.h"
-#include "base.h"
+#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
 #include "faction.h"
 #include "game.h"
 #include "interface_palette.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <io.h>
 #include "general.h" // range
 #include "flic.h"
 #include "log.h"
@@ -46,7 +49,7 @@
 #include "deletionlist.h"  // NetDaemonNet owns the embedded deletion queue
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "mapwin.h"  // draw_tile - the free single-tile redraw the removals end on
-#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
+#include "base.h"
 #include "xpops.h"  // X_pop - transferred-unit single-player notifications.
 #include "netdaemon.h"  // NetDaemonNet, synch_veh / order_veh - the action family's net half
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
@@ -91,7 +94,7 @@ Purpose: Calculate the credit cost to lower or raise the tile's terrain for the 
 //   `cdq; xor eax, edx; sub eax, edx`, which is three different instructions in
 //   the same place. Note the image DOES call `_abs` at 0x004C94F0, inside the
 //   inlined `cursor_dist`, so this is per-site and not the `/Oi-` axis.
-// LEVER: climate-unsigned-alt-signed `uint32_t climate` gives the image's
+// LEVER: climate-unsigned-alt-signed `unsigned int climate` gives the image's
 //   `shr eax, 5`; as `int` it is `sar`. The two comparisons ON the result are
 //   signed - `cmp edx, 0x40; jl` and `cmp eax, 3; jge` - so `alt` and the
 //   masked altitude are `int`.
@@ -120,7 +123,7 @@ Status: Complete
 */
 int __cdecl terraform_cost(int x, int y, int faction_id) {
     Map *const tile = map_loc(x, y);
-    const uint32_t climate = tile->climate;
+    const unsigned int climate = tile->climate;
     const int alt = static_cast<int>(climate >> 5);
     int cost = alt - 3;
     if (cost < 0) {
@@ -218,7 +221,7 @@ int __cdecl action_build(int veh_id, char *base_name) {
     int faction_id_target = whose_territory(faction_id, x, y, NULL, false);
     if (PlayersData[faction_id].current_num_bases && faction_id_target >= 0
         && faction_id_target != faction_id) {
-        uint32_t treaties = PlayersData[faction_id].diplo_treaties[faction_id_target];
+        unsigned int treaties = PlayersData[faction_id].diplo_treaties[faction_id_target];
         if (!(treaties & 0x11) && (is_human(faction_id) || is_human(faction_id_target))) {
             if (treaties & 2) {
                 double_cross(faction_id, faction_id_target, -1);
@@ -280,7 +283,7 @@ Status: Coverage transcription - unclaimed body
 */
 int __cdecl road_or_tube_build_rate(int x_coord, int y_coord) {
     const Map *tile = MapTiles + MapLongitude * y_coord + (x_coord >> 1);
-    const uint32_t bits = tile->bit;
+    const unsigned int bits = tile->bit;
     const int selected = (bits & BIT_ROAD) ? TERRA_MAGTUBE : TERRA_ROAD;
     int result = Terraforming[selected].rate;
     if ((bits & 0x80) != 0) {
@@ -352,7 +355,7 @@ int __cdecl contribution(int veh_id, int terraform_id) {
 // clears it.
 // Extent: compiled sizeof 0x4; read and set as a dword at 0x004CA738/0x004CA743.
 // RECOVERY_OBJECT: v2 0x0090DB84 0x0090DB88 ?VehTerraformStingLatch@@3IA 0x004CA738
-uint32_t VehTerraformStingLatch = 0;  // 0x0090DB84
+unsigned int VehTerraformStingLatch = 0;  // 0x0090DB84
 
 // The native base-id reads at 0x009A651C, 0x009A6534 and 0x009A6580 are slots
 // 2/8/27 of the 64-dword SecretProject owner at 0x009A6514. The real nested
@@ -430,7 +433,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
     }
 
     if (do_it) {
-        Vehs[veh_id].order = (uint8_t)(action + 4);
+        Vehs[veh_id].order = (unsigned char)(action + 4);
     }
 
     int base_time = Terraforming[action].rate;
@@ -502,7 +505,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         }
     }
 
-    const uint32_t had_forest = bit_at(x, y) & BIT_FOREST;
+    const unsigned int had_forest = bit_at(x, y) & BIT_FOREST;
     bit_set(x, y, Terraforming[action].bit_incompatible, 0);
     bit_set(x, y, Terraforming[action].bit, 1);
     synch_bit(x, y, faction);
@@ -622,7 +625,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
     if (faction == ConsoleGlobal.faction_id_) {
         if (Vehs[veh_id].state & VSTATE_AUTOMATED
             && GameDataStateStorage.fields_.game_preferences_ & 0x20 && !IsMultiplayerNet) {
-            const uint32_t bit = 1 << action;
+            const unsigned int bit = 1 << action;
             if (!(bit & GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean])) {
                 GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean] |= bit;
                 if (!is_ocean) {
@@ -824,7 +827,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
             veh_battle_msg("BOMBFAILED", 0);
         }
     } else {
-        uint32_t target_bits;
+        unsigned int target_bits;
         if (bits > 0) {
             bits &= bit_at(x, y);
             target_bits = bits;
@@ -974,7 +977,7 @@ void __cdecl action_go_to(int veh_id) {
 
     int move_result;
     {
-        const uint8_t order = Vehs[veh_id].order;
+        const unsigned char order = Vehs[veh_id].order;
         if (order == ORDER_MOVE) {
             move_result = Vehs[veh_id].waypoint_x[0];
         } else {
@@ -995,7 +998,7 @@ void __cdecl action_go_to(int veh_id) {
             return;
         }
 
-        const uint8_t order = Vehs[veh_id].order;
+        const unsigned char order = Vehs[veh_id].order;
         if (order == ORDER_MOVE) {
             if (Vehs[veh_id].x == Vehs[veh_id].waypoint_x[1]
                 && Vehs[veh_id].y == Vehs[veh_id].waypoint_y[1]) {
@@ -1099,14 +1102,14 @@ void __cdecl action_road_to(int veh_id) {
             } else {
                 int order = Vehs[veh_id].order;
                 action_terraform(veh_id, TERRA_REMOVE_FUNGUS, 1);
-                Vehs[veh_id].order = (int8_t)order;
+                Vehs[veh_id].order = (signed char)order;
             }
             return;
         }
         if ((!(bit_at(x, y) & BIT_FUNGUS) || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF
                 || has_tech(Rules.tech_build_roads_fungus, faction_id))
             && base_who(x, y) < 0) {
-            uint32_t bits = bit_at(x, y);
+            unsigned int bits = bit_at(x, y);
             if (!(bits & BIT_ROAD)) {
                 if (IsMultiplayerNet && !ConsoleControlTurnActive) {
                     message_data(0x2405, 0, veh_id, ORDER_ROAD, Vehs[veh_id].order, 0);
@@ -1114,7 +1117,7 @@ void __cdecl action_road_to(int veh_id) {
                 } else {
                     int order = Vehs[veh_id].order;
                     action_terraform(veh_id, TERRA_ROAD, 1);
-                    Vehs[veh_id].order = (int8_t)order;
+                    Vehs[veh_id].order = (signed char)order;
                 }
                 return;
             }
@@ -1376,8 +1379,8 @@ found:
         return true;
     }
     Vehs[veh_id].order = ORDER_MOVE_TO;
-    Vehs[veh_id].waypoint_x[0] = (int16_t)best_x;
-    Vehs[veh_id].waypoint_y[0] = (int16_t)best_y;
+    Vehs[veh_id].waypoint_x[0] = (short)best_x;
+    Vehs[veh_id].waypoint_y[0] = (short)best_y;
     if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range && is_human(faction_id)
         && best_dist > max_dist) {
         // Out of reach for a human-controlled endurance unit: drop the order rather than fly it
@@ -1676,11 +1679,11 @@ void __cdecl action_feature() {
 void __cdecl action_arty(int veh_id, int x, int y) {
     if (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_ &&
         veh_ready(veh_id) == 0) {
-        veh_battle_msg("UNITMOVED", nullptr);
+        veh_battle_msg("UNITMOVED", NULL);
         return;
     }
     if (cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, x, y) > 2) {
-        veh_battle_msg("OUTOFRANGE", nullptr);
+        veh_battle_msg("OUTOFRANGE", NULL);
         return;
     }
 
@@ -1704,12 +1707,12 @@ void __cdecl action_arty(int veh_id, int x, int y) {
 
     if (IsMultiplayerNet == 0) {
         NetDaemonNet.action_mode_ = 3;
-        battle_fight(veh_id, direction, 1, 1, nullptr);
+        battle_fight(veh_id, direction, 1, 1, NULL);
         return;
     }
     if (NetDaemonNet.maybe_lock(&veh_id, 0, 0, x, y, 4) != 0) return;
     NetDaemonNet.action_mode_ = 1;
-    if (battle_fight(veh_id, direction, 1, 1, nullptr) != 0) {
+    if (battle_fight(veh_id, direction, 1, 1, NULL) != 0) {
         NetDaemonNet.unlock_veh();
     } else {
         message_veh(0x2402, veh_id, direction, 0);
@@ -1738,7 +1741,7 @@ void __cdecl action_destruct(int veh_id) {
         }
         for (int veh_id_dmg = veh_at(x_radius, y_radius); veh_id_dmg >= 0;
              veh_id_dmg = Vehs[veh_id_dmg].next_veh_id_stack) {
-            Vehs[veh_id_dmg].dmg_incurred += (uint8_t)damage;
+            Vehs[veh_id_dmg].dmg_incurred += (unsigned char)damage;
         }
         // A kill reshapes the stack, so the walk restarts from its new top.
         int killed;
@@ -1907,7 +1910,7 @@ int __cdecl valid_patrol(int veh_id, int x, int y) {
     if (!on_map(x, y)) {
         return false;
     }
-    uint8_t triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
+    unsigned char triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
     if (triad == TRIAD_LAND) {
         if (region_at(x, y) != region_at(Vehs[veh_id].x, Vehs[veh_id].y)) {
             return false;
@@ -1984,9 +1987,9 @@ Status: MISMATCH.
 void __cdecl action_patrol(int veh_id, int x, int y) {
     if (valid_patrol(veh_id, x, y) != 0) {
         Vehs[veh_id].order = ORDER_MOVE_TO;
-        Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = (int16_t)x;
-        Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = (int16_t)y;
-        const uint8_t count = Vehs[veh_id].waypoint_count;
+        Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = (short)x;
+        Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = (short)y;
+        const unsigned char count = Vehs[veh_id].waypoint_count;
         Vehs[veh_id].waypoint_count = count + 1;
         Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = Vehs[veh_id].x;
         Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = Vehs[veh_id].y;
@@ -2166,7 +2169,7 @@ void __cdecl action_tectonic(int vehicle_id, int x, int y) {
         parse_says(1, get_name(attacker), -1, -1);
         parse_says(2, get_noun(attacker), -1, -1);
         parse_says(3, Bases[base_id].name_string, -1, -1);
-        popp("TECTONICMISSILE", "tectonic_sm.pcx", nullptr);
+        popp("TECTONICMISSILE", "tectonic_sm.pcx", NULL);
     }
     int hit_faction[MaxPlayerNum];
     int i;
@@ -2194,7 +2197,7 @@ void __cdecl action_tectonic(int vehicle_id, int x, int y) {
         }
         hit_faction[defender] = 1;
     }
-    const int territory = whose_territory(attacker, x, y, nullptr, 0);
+    const int territory = whose_territory(attacker, x, y, NULL, 0);
     if (territory >= 0 && territory != attacker && !hit_faction[territory]) {
         shot_result = shoot_it(attacker, territory, x, y, 0);
     }
@@ -2210,7 +2213,7 @@ void __cdecl action_tectonic(int vehicle_id, int x, int y) {
             parse_says(1, get_title(Vehs[vehicle_id].faction_id), -1, -1);
             parse_says(2, get_name(Vehs[vehicle_id].faction_id), -1, -1);
             parse_says(3, get_noun(Vehs[vehicle_id].faction_id), -1, -1);
-            popp("TECMOFIED", "tectonic_sm.pcx", nullptr);
+            popp("TECMOFIED", "tectonic_sm.pcx", NULL);
         }
         ++TectonicDetonationCount[Vehs[vehicle_id].faction_id];
         WorldClimateWorldWin.redraw_flags_ |= 4;
@@ -2270,7 +2273,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
         parse_says(1, get_name(attacker), -1, -1);
         parse_says(2, get_noun(attacker), -1, -1);
         parse_says(3, Bases[base_id].name_string, -1, -1);
-        popp("FUNGALMISSILE", "fungpayld_sm.pcx", nullptr);
+        popp("FUNGALMISSILE", "fungpayld_sm.pcx", NULL);
     }
     int hit_faction[MaxPlayerNum];
     for (i = 0; i < MaxPlayerNum; ++i) {
@@ -2297,7 +2300,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
         }
         hit_faction[defender] = 1;
     }
-    const int territory = whose_territory(attacker, x, y, nullptr, 0);
+    const int territory = whose_territory(attacker, x, y, NULL, 0);
     if (territory >= 0 && territory != attacker && !hit_faction[territory]) {
         shot_result = shoot_it(attacker, territory, x, y, 1);
     }
@@ -2338,7 +2341,7 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
         parse_says(1, get_title(Vehs[vehicle_id].faction_id), -1, -1);
         parse_says(2, get_name(Vehs[vehicle_id].faction_id), -1, -1);
         parse_says(3, get_noun(Vehs[vehicle_id].faction_id), -1, -1);
-        popp("FUNGMOTIZED", "fungpayld_sm.pcx", nullptr);
+        popp("FUNGMOTIZED", "fungpayld_sm.pcx", NULL);
     }
 }
 
@@ -2379,7 +2382,7 @@ void __cdecl action_give(int vehicle_id, int faction_id) {
                     VehPrototypes[Vehs[i].proto_id].armor_id,
                     VehPrototypes[Vehs[i].proto_id].ability_flags,
                     VehPrototypes[Vehs[i].proto_id].reactor_id,
-                    VehPrototypes[Vehs[i].proto_id].category, nullptr);
+                    VehPrototypes[Vehs[i].proto_id].category, NULL);
                 if (proto_id < 0) {
                     for (int j = 0; j < MaxVehProtoFactionNum; j++) {
                         id = faction_id * MaxVehProtoFactionNum + j;
@@ -2421,12 +2424,12 @@ void __cdecl action_give(int vehicle_id, int faction_id) {
         } else {
             proto_id = Vehs[i].proto_id;
         }
-        Vehs[i].faction_id = static_cast<uint8_t>(faction_id);
-        Vehs[i].proto_id = static_cast<int16_t>(proto_id);
+        Vehs[i].faction_id = static_cast<unsigned char>(faction_id);
+        Vehs[i].proto_id = static_cast<short>(proto_id);
         Vehs[i].order = ORDER_NONE;
         Vehs[i].state &= 0xFCFFBDFF;
         const int home_base_id = base_find(x, y, faction_id);
-        Vehs[i].home_base_id = static_cast<int16_t>(home_base_id >= 0 ? home_base_id : -1);
+        Vehs[i].home_base_id = static_cast<short>(home_base_id >= 0 ? home_base_id : -1);
         if (base_who(x, y) < 0) {
             owner_set(x, y, faction_id);
         }
@@ -2444,20 +2447,20 @@ void __cdecl action_give(int vehicle_id, int faction_id) {
             if (!Language && !is_human(original_owner)) {
                 if (PlayersData[faction_id].region_base_plan[region_at(x, y)] == 2
                     || VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_DEFENSIVE) {
-                    X_pop("GOTUNITDEFEND", nullptr);
+                    X_pop("GOTUNITDEFEND", NULL);
                 } else {
-                    X_pop("GOTUNITOFFEND", nullptr);
+                    X_pop("GOTUNITOFFEND", NULL);
                 }
             } else {
-                veh_battle_msg("GOTUNIT", nullptr);
+                veh_battle_msg("GOTUNIT", NULL);
             }
         }
     } else if (original_owner == ConsoleGlobal.faction_id_) {
         parse_says(3, get_noun(faction_id), -1, -1);
         if (faction_id) {
-            veh_battle_msg("GAVEUNIT", nullptr);
+            veh_battle_msg("GAVEUNIT", NULL);
         } else {
-            veh_battle_msg("GAVEWILD", nullptr);
+            veh_battle_msg("GAVEWILD", NULL);
         }
     }
 }
@@ -2564,11 +2567,11 @@ Purpose: Dispatch a unit's order byte to the verb that carries it out.
 // can queue: the terraforming range ORDER_FARM..ORDER_MOVE_TO-1 (4..0x17) goes
 // to action_terraform with the order's TERRA_* index, the two road verbs go to
 // their walkers, and everything in the move family goes to action_go_to.
-// LEVER: the order byte is `int8_t`, not `int` and not `uint8_t`. The image
+// LEVER: the order byte is `signed char`, not `int` and not `unsigned char`. The image
 //        keeps it in `al` and compares SIGNED (`cmp al,4 / jl`, `cmp al,0x18 /
 //        jge`) - `int` widened it to `movsx eax` and cost the byte form, and
-//        `uint8_t` turned the branch unsigned (`jb`/`jae`). Naming it after
-//        the field it reads, which veh.h declares `int8_t order`, is what
+//        `unsigned char` turned the branch unsigned (`jb`/`jae`). Naming it after
+//        the field it reads, which veh.h declares `signed char order`, is what
 //        closed the last instruction.
 // LEVER: the terraforming arm's upper bound is ORDER_MOVE_TO (0x18), not
 //        ORDER_PLACE_MONOLITH - the archive's own `state < 0x18` is the
@@ -2578,7 +2581,7 @@ Return Value: 1 when an arm ran and the order was cleared, 0 otherwise.
 Status: BYTE_EXACT.
 */
 int __cdecl action(int veh_id) {
-    const int8_t order = Vehs[veh_id].order;
+    const signed char order = Vehs[veh_id].order;
     if (order >= ORDER_FARM && order < ORDER_MOVE_TO) {
         action_terraform(veh_id, order - 4, 1);
     } else if (order == ORDER_ROAD_TO || order == ORDER_MAGTUBE_TO) {

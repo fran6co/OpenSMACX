@@ -31,9 +31,9 @@ inline DWORD probe_time() { return timeGetTime(); }
 
 #include "dialogs.h"
 #include "base.h"
-#include "apopup.h"
-#include "faction.h"
+#include "text.h"
 #include "basepop.h"
+#include "faction.h"
 #include "map.h"
 #include "probe.h"
 
@@ -49,7 +49,7 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "netmsg.h"
 #include "popup.h"
 #include "sprite.h"
-#include "text.h"
+#include "apopup.h"
 
 #include "alpha.h"
 #include "game.h"
@@ -65,7 +65,7 @@ inline DWORD probe_time() { return timeGetTime(); }
 // RECOVERY_OBJECT: v2 0x00945B30 0x00945B34 ?ProbeHasAlgoEnhancement@@3HA 0x0059F3B7
 BOOL ProbeHasAlgoEnhancement = 0;
 // RECOVERY_OBJECT: v2 0x00945B34 0x00945B38 ?ProbeTargetFactionID@@3IA 0x0059F1AD
-uint32_t ProbeTargetFactionID = 0;
+unsigned int ProbeTargetFactionID = 0;
 // RECOVERY_OBJECT: v2 0x00945B38 0x00945B3C ?ProbeTargetHasHSA@@3HA 0x0059F3A9
 BOOL ProbeTargetHasHSA = 0;
 
@@ -190,7 +190,7 @@ Status: Complete
 int __cdecl corner_market(int faction_id) {
     int cost = 0;
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-        uint32_t target_faction_id = Bases[i].faction_id_current;
+        unsigned int target_faction_id = Bases[i].faction_id_current;
         if (target_faction_id != faction_id) {
             if (!has_treaty(target_faction_id, faction_id, DTREATY_PACT)
                 || !has_treaty(target_faction_id, faction_id, DTREATY_HAVE_SURRENDERED)) {
@@ -207,7 +207,7 @@ Purpose: Calculate the success and survival rates for a probe action based on th
          provided id. A baseID is an optional parameter to factor in its probe defenses.
 // ORIGINAL: 0x0059EEE0 ?success_rates@@YAHHHHH@Z 0x0059EEE0-0x0059F11E BYTE_EXACT
 // size      574 bytes
-// prototype int (__cdecl ?success_rates@@YAHHHHH@Z)(uint32_t id, uint32_t morale, uint32_t diffModifier, int baseID)
+// prototype int (__cdecl ?success_rates@@YAHHHHH@Z)(unsigned int id, unsigned int morale, unsigned int diffModifier, int baseID)
 // callers   1   call targets   4
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -683,7 +683,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             if (action < 0) {
                 return 0;
             }
-            Vehs[veh_id].probe_action = (uint8_t)action;
+            Vehs[veh_id].probe_action = (unsigned char)action;
         } else {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
 choose_probe_action:
@@ -1031,7 +1031,7 @@ confirm_action:
         if (sabotage_id < 0) {
             return 0;
         }
-        Vehs[veh_id].probe_sabotage_id = (int8_t)sabotage_id;
+        Vehs[veh_id].probe_sabotage_id = (signed char)sabotage_id;
     } else {
         // movsx at 5a0af5: the field is a signed char.
         sabotage_id = Vehs[veh_id].probe_sabotage_id;
@@ -1095,7 +1095,7 @@ confirm_action:
             if (faction == ConsoleGlobal.faction_id_
                 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
                 && (NetDaemonNet.action_mode_ & 1)) {
-                NetMsgPrimary.pop("NOASSASSIN", nullptr);
+                NetMsgPrimary.pop("NOASSASSIN", NULL);
             }
             return 0;
         }
@@ -1103,7 +1103,7 @@ confirm_action:
             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)
             && !popp(ScriptPopupFile, "ASSASSIN", 0,
-                     is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", nullptr)) {
+                     is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", NULL)) {
             return 0;
         }
     } else if (action == 8) {
@@ -1111,7 +1111,7 @@ confirm_action:
         if (!success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id)) {
             if (faction == ConsoleGlobal.faction_id_
                 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
-                NetMsgPrimary.pop("NOFREEWILLY", nullptr);
+                NetMsgPrimary.pop("NOFREEWILLY", NULL);
             }
             return 0;
         }
@@ -1119,7 +1119,7 @@ confirm_action:
             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)
             && !popp(ScriptPopupFile, "FREEWILLY", 0,
-                     is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", nullptr)) {
+                     is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", NULL)) {
             return 0;
         }
     } else if (action == -1) {
@@ -1134,7 +1134,7 @@ confirm_action:
                 && (NetDaemonNet.action_mode_ & 1)) {
                 int air_ability = abil_index(ABL_AIR_SUPERIORITY);
                 parse_say(0, Ability[air_ability].name, -1, -1);
-                NetMsgPrimary.pop("PROBEABILSUPERIORITY", 5000, 0, nullptr);
+                NetMsgPrimary.pop("PROBEABILSUPERIORITY", 5000, 0, NULL);
             }
             return 0;
         }
@@ -1146,7 +1146,7 @@ confirm_action:
             if (faction == ConsoleGlobal.faction_id_ && mode
                 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
                 && (NetDaemonNet.action_mode_ & 1)) {
-                NetMsgPrimary.pop("ALIENPROBE", nullptr);
+                NetMsgPrimary.pop("ALIENPROBE", NULL);
             }
             return 0;
         } else {
@@ -1173,7 +1173,7 @@ confirm_action:
                 if (faction == ConsoleGlobal.faction_id_ && human && mode
                     && (NetDaemonNet.action_mode_ & 1)) {
                     parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
-                    NetMsgPrimary.pop("MINDIMMUNITY2", nullptr);
+                    NetMsgPrimary.pop("MINDIMMUNITY2", NULL);
                 }
                 return 0;
             }
@@ -1215,7 +1215,7 @@ confirm_action:
                 if (faction == ConsoleGlobal.faction_id_ && human && mode
                     && (NetDaemonNet.action_mode_ & 1)) {
                     parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
-                    NetMsgPrimary.pop("IMMUNITY", nullptr);
+                    NetMsgPrimary.pop("IMMUNITY", NULL);
                 }
                 return 0;
             }
@@ -1266,7 +1266,7 @@ confirm_action:
                     && !at_climax(faction)
                     && (has_treaty(faction, faction_tgt, DTREATY_UNK_1000000))
                     && has_treaty(faction, faction_tgt, DTREATY_TREATY | DTREATY_TRUCE)) {
-                    int territory = whose_territory(faction, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, nullptr, 0);
+                    int territory = whose_territory(faction, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, NULL, 0);
                     if (territory != faction) {
                         return 0;
                     }
@@ -1347,7 +1347,7 @@ confirm_action:
             if (faction == ConsoleGlobal.faction_id_
                 && (NetDaemonNet.action_mode_ & 1)) {
                 parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
-                NetMsgPrimary.pop("MINDIMMUNITY", nullptr);
+                NetMsgPrimary.pop("MINDIMMUNITY", NULL);
             }
             return 0;
         }
@@ -1388,7 +1388,7 @@ confirm_action:
             if (faction == ConsoleGlobal.faction_id_
                 && (NetDaemonNet.action_mode_ & 1)) {
                 parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
-                NetMsgPrimary.pop("IMMUNITY", nullptr);
+                NetMsgPrimary.pop("IMMUNITY", NULL);
             }
             return 0;
         }
@@ -1761,7 +1761,7 @@ resolve_mission:
             if (home_base_id < 0) {
                 veh_kill(veh_id);
             }
-            GameDataStateStorage.fields_.lock_masks_.alive_mask_ |= (uint8_t)(1 << rescue_faction);
+            GameDataStateStorage.fields_.lock_masks_.alive_mask_ |= (unsigned char)(1 << rescue_faction);
             setup_player(rescue_faction, faction_tgt, 1);
             PlayersData[faction_tgt].extension_words_[PD_FACTIONS_ELIMINATED]--;
             for (int k = 15; k < 21; k++) {
@@ -1857,7 +1857,7 @@ resolve_mission:
         }
     }
     if (action == -1) {  // L_5a4101
-        uint8_t *active_prototypes = PlayersData[faction_tgt].proto_id_active;
+        unsigned char *active_prototypes = PlayersData[faction_tgt].proto_id_active;
         int proto_id = Vehs[veh_id_tgt].proto_id;
         active_prototypes[proto_id]--;
         if (proto_id > 0x40) {
@@ -1867,15 +1867,15 @@ resolve_mission:
                 VehPrototypes[proto_id].reactor_id, -2,
                 VehPrototypes[proto_id].veh_name);
             if (proto_id >= 0) {
-                Vehs[veh_id_tgt].proto_id = (int16_t)proto_id;
+                Vehs[veh_id_tgt].proto_id = (short)proto_id;
             }
         }
         PlayersData[faction].proto_id_active[Vehs[veh_id_tgt].proto_id]++;
-        Vehs[veh_id_tgt].faction_id = (uint8_t)faction;
+        Vehs[veh_id_tgt].faction_id = (unsigned char)faction;
         PlayersData[faction].mind_control_total++;
         PlayersData[faction_tgt].diplo_mind_control[faction]++;
         owner_set(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, faction);
-        Vehs[veh_id_tgt].home_base_id = (int16_t)base_find(Vehs[veh_id_tgt].x,
+        Vehs[veh_id_tgt].home_base_id = (short)base_find(Vehs[veh_id_tgt].x,
             Vehs[veh_id_tgt].y, faction);
         Vehs[veh_id_tgt].moves_expended = 0;
         Vehs[veh_id_tgt].order = ORDER_NONE;
@@ -1961,7 +1961,7 @@ resolve_mission:
             draw_tile(Bases[reloc_base].x, Bases[reloc_base].y, 2);
             parse_says(1, Bases[reloc_base].name_string, -1, -1);
             int morale_before = morale_veh(veh_id, 1, 0);
-            Vehs[veh_id].morale = (uint8_t)range(Vehs[veh_id].morale + 1, 0, 6);
+            Vehs[veh_id].morale = (unsigned char)range(Vehs[veh_id].morale + 1, 0, 6);
             veh_skip(veh_id);
             if (faction == ConsoleGlobal.faction_id_) {
                 parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
@@ -2030,12 +2030,12 @@ resolve_mission:
                                 VehPrototypes[Vehs[target_vehicle].proto_id].reactor_id, -2,
                                 VehPrototypes[Vehs[target_vehicle].proto_id].veh_name);
                             if (new_proto >= 0) {
-                                Vehs[target_vehicle].proto_id = (int16_t)new_proto;
+                                Vehs[target_vehicle].proto_id = (short)new_proto;
                             }
                         }
                         PlayersData[faction].proto_id_active[Vehs[target_vehicle].proto_id]++;
-                        Vehs[target_vehicle].faction_id = (uint8_t)faction;
-                        Vehs[target_vehicle].home_base_id = (int16_t)base_id;
+                        Vehs[target_vehicle].faction_id = (unsigned char)faction;
+                        Vehs[target_vehicle].home_base_id = (short)base_id;
                         Vehs[target_vehicle].moves_expended = 0;
                         if (Chassis[VehPrototypes[Vehs[target_vehicle].proto_id].chassis_id].range) {
                             Vehs[target_vehicle].terraforming_turns = 0;
@@ -2044,7 +2044,7 @@ resolve_mission:
                             Vehs[target_vehicle].order = ORDER_NONE;
                         }
                         owner_set(Vehs[target_vehicle].x, Vehs[target_vehicle].y, faction);
-                        Vehs[target_vehicle].visibility |= (uint8_t)(1 << faction_tgt);
+                        Vehs[target_vehicle].visibility |= (unsigned char)(1 << faction_tgt);
                     }
                 }
             }

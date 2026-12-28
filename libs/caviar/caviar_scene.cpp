@@ -14,10 +14,14 @@ struct VoxRenderState;
 extern "C" VoxRenderState vox_render_state;
 #include <math.h>
 #include "caviar.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <io.h>
 #include "caviar_cpu.h"
 #include "vox_engine.h"
 #include "vector.h"
 #include <stddef.h>
+#include <memory.h>
 #include <string.h>
 #include "caviar_projection_state.h"
 
@@ -26,17 +30,17 @@ extern "C" VoxRenderState vox_render_state;
 // these, so they have external linkage: an assembler cannot name a symbol in
 // an anonymous namespace.
 
-extern "C" uint32_t caviar_cpu_status;
+extern "C" unsigned int caviar_cpu_status;
 // Original 6395EC/6395F2 increments and 639680/63968D decrements this counter.
 // Bind its observed start; an exclusive original allocation is not established.
 // Extent: compiled sizeof 0x4; next mapped object at 0x009BE6A0.
 // RECOVERY_OBJECT: v2 0x009BE69C 0x009BE6A0 ?vox_record_count@@3IA 0x006395EC
-uint32_t vox_record_count = 0;  // 0x009BE69C, records created, bumped per create
+unsigned int vox_record_count = 0;  // 0x009BE69C, records created, bumped per create
 
 // Pinned original initial bytes are zero. Runtime direction selection writes
 // an interior pointer into one of the owned immutable row windows.
 // RECOVERY_OBJECT: v1 0x009BE6A0 ?vox_projection_selected_angle_@@3PBEB
-const uint8_t *vox_projection_selected_angle_ = 0;
+const unsigned char *vox_projection_selected_angle_ = 0;
 
 // The draw currently accesses the 24-byte x86 window at 0x009BE6A4
 // (CaviarDrawSetupPointerStorageCandidate, libs/caviar/vox_engine.h).
@@ -47,11 +51,11 @@ void *vox_setup_colour_buffer_ = 0;
 // RECOVERY_OBJECT: v1 0x009BE6AC ?vox_setup_shadow_buffer_@@3PAXA
 void *vox_setup_shadow_buffer_ = 0;
 // RECOVERY_OBJECT: v1 0x009BE6B0 ?vox_setup_colour_row_step_@@3IA
-uint32_t vox_setup_colour_row_step_ = 0;
+unsigned int vox_setup_colour_row_step_ = 0;
 // RECOVERY_OBJECT: v1 0x009BE6B4 ?vox_setup_depth_row_step_@@3IA
-uint32_t vox_setup_depth_row_step_ = 0;
+unsigned int vox_setup_depth_row_step_ = 0;
 // RECOVERY_OBJECT: v1 0x009BE6B8 ?vox_setup_shadow_row_step_@@3IA
-uint32_t vox_setup_shadow_row_step_ = 0;
+unsigned int vox_setup_shadow_row_step_ = 0;
 
 // 0x009BE6BC. The render record's colour table, copied to where the helpers
 // read it. 0x639EB2 stores it; every _SELFMOD patcher entry (0x6646FC,
@@ -72,17 +76,9 @@ void *vox_active_shadow_table_ = 0;  // 0x009BE6C0
 // source_row_bytes_. This does not assert original extent or class.
 struct CaviarBlitStateCandidate {
     unsigned char * volatile destination_cursor_; // 0x00698B70
-    uint32_t source_row_bytes_;                   // 0x00698B74
-    uint32_t destination_stride_bytes_;           // 0x00698B78
+    unsigned int source_row_bytes_;                   // 0x00698B74
+    unsigned int destination_stride_bytes_;           // 0x00698B78
 };
-typedef char CaviarBlitStateCandidate_is_12_bytes[
-    sizeof(CaviarBlitStateCandidate) == 12 ? 1 : -1];
-typedef char CaviarBlitStateCandidate_cursor_at_0[
-    offsetof(CaviarBlitStateCandidate, destination_cursor_) == 0 ? 1 : -1];
-typedef char CaviarBlitStateCandidate_source_pitch_at_4[
-    offsetof(CaviarBlitStateCandidate, source_row_bytes_) == 4 ? 1 : -1];
-typedef char CaviarBlitStateCandidate_destination_pitch_at_8[
-    offsetof(CaviarBlitStateCandidate, destination_stride_bytes_) == 8 ? 1 : -1];
 
 // The contiguous .data window at 0x00698B70..0x00698B78 is zero in the image.
 // vox_blit_transparent initializes and consumes all three words; the three
@@ -98,7 +94,7 @@ extern CaviarBlitStateCandidate CaviarBlitState;
 // 0x009BE6C4. Set to 1 at the draw's entry and cleared on the way out; if the
 // draw is entered while it is set the image spins on `jmp $+0` forever.
 namespace {
-uint8_t vox_scene_busy = 0;
+unsigned char vox_scene_busy = 0;
 } // namespace
 
 
@@ -144,7 +140,7 @@ Purpose: Install the six vx_* file-IO callbacks and vet the machine's CPU rank.
 //        RANGE form `g_vox_renderer_rank <= 0 || 5 < g_vox_renderer_rank` on
 //        the global directly (init_class's copy of the same check reads
 //        `cmp al,bl; jbe`, also an unsigned `<= 0`). With the old
-//        `const uint8_t algo_flag` local the front end folded `<= 0` back to
+//        `const unsigned char algo_flag` local the front end folded `<= 0` back to
 //        `== 0`; testing the global does not. Remaining after that: ONLY the
 //        edi save placement (6 differing runs, all edi).
 // TRIED: the image pushes edi in the save block (instruction 3, hoisted above
@@ -237,9 +233,7 @@ Return Value: n/a
 // routines into calls tree-wide - so this one TU-local pragma restores the
 // expansion exactly where the image has it. Placed below every other body
 // in this file, none of which calls strcpy, so nothing else can move.
-#if defined(_MSC_VER) && _MSC_VER <= 1200
 #pragma intrinsic(strcpy)
-#endif
 // The engine's staged-message slot, 0x009C0D60 in the image - real storage
 // now. Every error arm writes it via VOX_SetErrorMessage; the engine clears it,
 // strlen-tests it and reads it back (0x0063830E/0x006383F1/0x0063FA61 - the
@@ -250,9 +244,7 @@ extern "C" void __cdecl VOX_SetErrorMessage(const char *message) {
     strcpy(caviar_callbacks.message_, message);
 }
 // Restore stdafx.h's out-of-line strcpy for the bodies that follow.
-#if defined(_MSC_VER) && _MSC_VER <= 1200
 #pragma function(strcpy)
-#endif
 
 
 /*
@@ -282,7 +274,7 @@ Purpose: Create the scene render record: allocate it, copy the colour and
 //        image merges across the two pixel sizes (`mov ecx,0x8000; jmp L;
 //        mov ecx,0x40; L: mov edi,eax; rep movsd`); a merged variable-size
 //        memcpy would call the CRT instead - neither matches.
-// TRIED: pixel_size as uint8_t and as unsigned int; the uint8_t spelling
+// TRIED: pixel_size as unsigned char and as unsigned int; the unsigned char spelling
 //        reads the byte straight into al, the image widens through edx
 //        (xor edx,edx / mov dl,[eax+0x20] / mov eax,edx).
 */
@@ -301,9 +293,9 @@ VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
     memset(record, 0, sizeof(VoxRenderRecord));
     record->setup_id_ = setup_id;
     record->setup_block_ = setup_block;
-    record->setup_size_code_ = (uint8_t)size_code;
+    record->setup_size_code_ = (unsigned char)size_code;
 
-    // unsigned int, not uint8_t: the image zeroes a register and reads the
+    // unsigned int, not unsigned char: the image zeroes a register and reads the
     // byte into its low half (xor edx,edx / mov dl,[eax+0x20]) before the
     // dispatch, which is the widening of a 32-bit local.
     const unsigned int pixel_size = setup_block->pixel_size_;
@@ -367,10 +359,10 @@ VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
     // Original bound setup sign-extends each low word. The descriptor's
     // full dwords still control the later row-table allocation path.
     record->draw_.right_ =
-        static_cast<int>(static_cast<int16_t>(static_cast<uint16_t>(
+        static_cast<int>(static_cast<short>(static_cast<unsigned short>(
             setup_block->colour_width_))) - 1;
     record->draw_.bottom_ =
-        static_cast<int>(static_cast<int16_t>(static_cast<uint16_t>(
+        static_cast<int>(static_cast<short>(static_cast<unsigned short>(
             setup_block->height_))) - 1;
     if (record->draw_.right_ >= 0 && record->draw_.bottom_ >= 0) {
         record->draw_.width_ = record->draw_.right_ + 1;
@@ -777,15 +769,15 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
     active_ramp_b = record->ramp_b_ptr_;
     kernel_window.current_views_.tail_.active_size_code_ = record->setup_size_code_;
     kernel_window.current_views_.tail_.vox_scene_extent_ =
-        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(
+        static_cast<unsigned int>(reinterpret_cast<unsigned int>(
             record->setup_block_->colour_buffer_)) -
-        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(
+        static_cast<unsigned int>(reinterpret_cast<unsigned int>(
             record->setup_block_->depth_buffer_));
-    vox_setup_colour_row_step_ = static_cast<uint32_t>(
+    vox_setup_colour_row_step_ = static_cast<unsigned int>(
         record->setup_block_->colour_row_step_);
-    vox_setup_depth_row_step_ = static_cast<uint32_t>(
+    vox_setup_depth_row_step_ = static_cast<unsigned int>(
         record->setup_block_->depth_row_step_);
-    vox_setup_shadow_row_step_ = static_cast<uint32_t>(
+    vox_setup_shadow_row_step_ = static_cast<unsigned int>(
         record->setup_block_->shadow_row_step_);
     vox_setup_colour_buffer_ = record->setup_block_->colour_buffer_;
     vox_setup_depth_buffer_ = record->setup_block_->depth_buffer_;

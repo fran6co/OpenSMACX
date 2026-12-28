@@ -53,7 +53,7 @@ class Text {
   // 0x005FD460 - the atexit thunk the compiler pairs with `??__ETxt` - runs
   // the destructor INLINE, doing the fclose and the frees itself with no
   // `call ??1Text@@QAE@XZ` anywhere in it.
-  ~Text() OPENSMACX_NOEXCEPT_FALSE { shutdown(); }   // 00608C00
+  ~Text() { shutdown(); }   // 00608C00
 
   int init(size_t size);
   void shutdown();
@@ -164,14 +164,14 @@ inline void __cdecl text_close_source(Text *text) {
   Text *const value = text;
   if (value->text_file_) {
     fclose(value->text_file_);
-    value->text_file_ = nullptr;
+    value->text_file_ = NULL;
   }
 }
 inline LPSTR __cdecl text_get_source(Text *text) {
   Text *const value = text;
   if (feof(value->text_file_)) {
     value->buffer_get_[0] = 0;
-    return nullptr;
+    return NULL;
   }
   if (!fgets(value->buffer_get_, TextLineReadLimit, value->text_file_)) {
     value->buffer_get_[0] = 0;

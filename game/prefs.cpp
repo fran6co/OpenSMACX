@@ -130,8 +130,8 @@ Purpose: Get the default value for the 1st set of preferences.
 Return Value: Default preferences
 Status: Complete
 */
-uint32_t __cdecl default_prefs() {
-    uint32_t base_prefs = PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK | PREF_AUTO_FORMER_BUILD_ADV
+unsigned int __cdecl default_prefs() {
+    unsigned int base_prefs = PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK | PREF_AUTO_FORMER_BUILD_ADV
         | PREF_AUTO_FORMER_PLANT_FORESTS | PREF_AUTO_END_MOVE_SPOT_VEH_WAR
         | PREF_AUTO_END_MOVE_SPOT_VEH_TRUCE | PREF_AUTO_END_MOVE_SPOT_VEH_TREATY
         | PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG | PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH
@@ -159,8 +159,8 @@ Purpose: Get the default value for the 2nd set of preferences.
 Return Value: Default preferences 2nd set
 Status: Complete
 */
-uint32_t __cdecl default_prefs2() {
-    uint32_t base_prefs2 = MPREF_ADV_DETAIL_MAIN_MENUS | MPREF_BSC_AUTO_PRUNE_OBS_VEH
+unsigned int __cdecl default_prefs2() {
+    unsigned int base_prefs2 = MPREF_ADV_DETAIL_MAIN_MENUS | MPREF_BSC_AUTO_PRUNE_OBS_VEH
         | MPREF_AV_VOICEOVER_STOP_CLOSE_POPUP | MPREF_AV_VOICEOVER_TECH_FAC
         | MPREF_MAP_SHOW_BASE_NAMES | MPREF_MAP_SHOW_PROD_WITH_BASE_NAMES
         | MPREF_ADV_RIGHT_CLICK_POPS_UP_MENU | MPREF_ADV_QUICK_MOVE_VEH_ORDERS
@@ -202,7 +202,7 @@ Purpose: Get the default value for the rule related preferences.
 Return Value: Default rule preferences
 Status: Complete
 */
-uint32_t __cdecl default_rules() {
+unsigned int __cdecl default_rules() {
     return RULES_VICTORY_COOPERATIVE | RULES_VICTORY_TRANSCENDENCE | RULES_BLIND_RESEARCH
         | RULES_VICTORY_DIPLOMATIC | RULES_VICTORY_ECONOMIC | RULES_VICTORY_CONQUEST; // 0x1A0E
 }
@@ -336,7 +336,7 @@ void __cdecl prefs_load(BOOL use_default) {
     // zero for the Laptop query's two zero arguments.
     clear();
     int non_pad = 0;
-    uint32_t prefs = default_prefs();
+    unsigned int prefs = default_prefs();
     // Pinned 0x0059DF21 compares the difficulty signed (`cmp eax, 2; jge`).
     if (DefaultPrefs.difficulty < DLVL_TALENT) {
         prefs |= PREF_BSC_TUTORIAL_MSGS;
@@ -499,14 +499,14 @@ void __cdecl prefs_save(BOOL save_factions) {
     // call list is just `strcat`/`_itoa` (say_num's own idiom) into the
     // global StringTemp buffer.
     clear();
-    for (uint32_t i = 0; i < 7; i++) {
+    for (unsigned int i = 0; i < 7; i++) {
         say_num(DefaultPrefs.ini.custom_world[i]);
         say_comma();
     }
     prefs_put("Custom World", StringTemp);
     prefs_put("Time Controls", DefaultPrefs.ini.time_controls, false);
     if (save_factions) {
-        for (uint32_t i = 1; i < MaxPlayerNum; i++) {
+        for (unsigned int i = 1; i < MaxPlayerNum; i++) {
             if (ExpansionEnabled) {
                 clear();
                 says("Faction");
@@ -541,9 +541,9 @@ void __cdecl prefs_use() {
     // ALL THREE LOADS BEFORE ANY STORE, which is what the image does at
     // 0x0059E950 - three `mov reg, [...]` then three `mov [...], reg`.
     // Written as three assignments the compiler interleaves them.
-    const uint32_t preferences = DefaultPrefs.ini.preferences;
-    const uint32_t more = DefaultPrefs.ini.more_preferences;
-    const uint32_t announce = DefaultPrefs.ini.announce;
+    const unsigned int preferences = DefaultPrefs.ini.preferences;
+    const unsigned int more = DefaultPrefs.ini.more_preferences;
+    const unsigned int announce = DefaultPrefs.ini.announce;
     GameDataStateStorage.fields_.game_preferences_ = preferences;
     GameDataStateStorage.fields_.game_more_preferences_ = more;
     GameDataStateStorage.fields_.game_warnings_ = announce;

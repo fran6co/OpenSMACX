@@ -73,8 +73,8 @@ void Path::init() {
     shutdown();
     clear_destination();
     map_table_ = (int *)mem_get(MapArea * sizeof(*map_table_));
-    x_table_ = (int16_t *)mem_get(MapArea * sizeof(*x_table_));
-    y_table_ = (int16_t *)mem_get(MapArea * sizeof(*y_table_));
+    x_table_ = (short *)mem_get(MapArea * sizeof(*x_table_));
+    y_table_ = (short *)mem_get(MapArea * sizeof(*y_table_));
     memset(map_table_, 0, MapArea * sizeof(*map_table_));
 }
 
@@ -96,9 +96,9 @@ void Path::shutdown() {
     free_if_set(x_table_);
     free_if_set(y_table_);
     // IMAGE ORDER: y_table_ is nulled before x_table_.
-    map_table_ = nullptr;
-    y_table_ = nullptr;
-    x_table_ = nullptr;
+    map_table_ = NULL;
+    y_table_ = NULL;
+    x_table_ = NULL;
 }
 
 /*
@@ -180,7 +180,7 @@ int Path::zoc_path(int x, int y, int faction_id) {
         int y_radius = y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius)) {
             int owner = veh_who(x_radius, y_radius);
-            if (owner >= 0 && (uint32_t)owner != faction_id 
+            if (owner >= 0 && (unsigned int)owner != faction_id 
                 && is_ocean(x_radius, y_radius) == is_ocean_tile
                 && !has_treaty(faction_id, owner, (DTREATY_VENDETTA | DTREATY_PACT))) {
                 if (!is_human(faction_id)) {
@@ -188,7 +188,7 @@ int Path::zoc_path(int x, int y, int faction_id) {
                 }
                 for (int veh_id = veh_at(x_radius, y_radius); veh_id >= 0; 
                     veh_id = Vehs[veh_id].next_veh_id_stack) {
-                    if ((Vehs[veh_id].faction_id == faction_id && ((int16_t)(Vehs[veh_id].flags
+                    if ((Vehs[veh_id].faction_id == faction_id && ((short)(Vehs[veh_id].flags
                         & (VFLAG_INVISIBLE | VFLAG_LURKER)) != (VFLAG_INVISIBLE | VFLAG_LURKER)))
                         || Vehs[veh_id].visibility & (1 << faction_id)) {
                         return owner + 1;
@@ -401,7 +401,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             if (faction_id == f) {
                 continue;
             }
-            uint32_t treaty = PlayersData[faction_id].diplo_treaties[f];
+            unsigned int treaty = PlayersData[faction_id].diplo_treaties[f];
             if ((treaty & DTREATY_TREATY)
                 && !(treaty & (DTREATY_SHALL_BETRAY | DTREATY_UNK_800))) {
                 // A qualifying treaty consumes this faction even with a pact.
@@ -454,8 +454,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     }
     index2_ = 0;
     index1_ = 0;
-    x_table_[index1_] = (int16_t)x_dst;
-    y_table_[index1_] = (int16_t)y_dst;
+    x_table_[index1_] = (short)x_dst;
+    y_table_[index1_] = (short)y_dst;
     index1_++;
     map_table_[((int)MapLongitudeBounds >> 1) * y_dst + (x_dst >> 1)] = 1;
     // the search runs FROM the destination, so the table ends up holding
@@ -586,7 +586,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                             if (!(move_flags & 0x800)) {
                                 continue;
                             }
-                            uint32_t treaty_mine
+                            unsigned int treaty_mine
                                 = PlayersData[faction_id].diplo_treaties[territory_next];
                             if ((treaty_mine & DTREATY_UNK_100000)
                                 && !(treaty_mine & (DTREATY_PACT | DTREATY_VENDETTA))) {
@@ -722,8 +722,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                     j++;
                 }
                 if (j == index1_ && index1_ < MapArea) {
-                    x_table_[index1_] = (int16_t)x_next;
-                    y_table_[index1_] = (int16_t)y_next;
+                    x_table_[index1_] = (short)x_next;
+                    y_table_[index1_] = (short)y_next;
                     index1_++;
                 }
             }
@@ -946,7 +946,7 @@ reconstruct:
 //   variants deck in build/recovery/decks/path-move-spellings.json - a
 //   hoisted `BOOL is_human_player` local for the three is_human sites, the
 //   comma-operator owner gate (`owner_tile = ..., owner_tile < 8`) zoc_path
-//   converged on, `int flags` for `uint32_t flags`, and calling
+//   converged on, `int flags` for `unsigned int flags`, and calling
 //   get_proto_triad inline instead of the `triad` local. ALL FOUR scored
 //   identically to the committed spelling on every check under both flag
 //   sets, with the replica and damage controls passing, so the committed
@@ -969,7 +969,7 @@ reconstruct:
 */
 int Path::move(int veh_id, int faction_id) {
     int veh_faction_id = Vehs[veh_id].faction_id;
-    uint32_t flags = 0xC0;
+    unsigned int flags = 0xC0;
     if (veh_faction_id != faction_id_) {
         clear_destination();
         faction_id_ = veh_faction_id;
@@ -1051,7 +1051,7 @@ int Path::move(int veh_id, int faction_id) {
             && !has_treaty(veh_faction_id, owner_tile, DTREATY_PACT)) {
             continue;
         }
-        uint8_t triad = get_proto_triad(Vehs[veh_id].proto_id);
+        unsigned char triad = get_proto_triad(Vehs[veh_id].proto_id);
         int cost;
         if (triad == TRIAD_AIR) {
             if (bit_at(x_scan, y_scan) & BIT_AIRBASE) {
@@ -1147,8 +1147,8 @@ void Path::make_abstract() {
 /*
  Purpose: Merge the old region into the new region.
 // ORIGINAL: 0x0059C340 ?merge@Path@@QAEXHH@Z 0x0059C340-0x0059C3B7 BYTE_EXACT
-// LEVER: signed cursor + ONE hoisted `Map *tiles = map_tiles()`. `uint32_t i`
-//   against the `uint32_t MapArea` global gives `test eax,eax / jbe`; the
+// LEVER: signed cursor + ONE hoisted `Map *tiles = map_tiles()`. `unsigned int i`
+//   against the `unsigned int MapArea` global gives `test eax,eax / jbe`; the
 //   image tests SIGNED (`test edi,edi / jle 0x59c3b0`), so the cursor is
 //   `int` and the bound is read as `(int)MapArea`. And the two
 //   `map_tiles()[i]` calls per iteration compile to `[edi+eax+3]` indexing
@@ -1179,7 +1179,7 @@ void Path::merge(int region_old, int region_new) {
     // image's loop, and `i++, tiles++` is the reverse. BYTE_EXACT on it.
     for (int i = 0; i < MapArea; tiles++, i++) {
         if (tiles->region == region_old) {
-            tiles->region = (uint8_t)region_new;
+            tiles->region = (unsigned char)region_new;
         }
     }
 }
@@ -1188,8 +1188,8 @@ void Path::merge(int region_old, int region_new) {
  Purpose: Build the pathing tables using the provided coordinates to radiate outward for connected 
           land tiles owned by the specified faction.
 // ORIGINAL: 0x0059C3C0 ?territory@Path@@QAEXHHHH@Z 0x0059C3C0-0x0059C51B BYTE_EXACT
-// LEVER: the loop cursors are `int`, not `int16_t`. The image reads
-//   `movsx edx, word ptr [edx + eax*2]` and keeps a 32-bit value; `int16_t`
+// LEVER: the loop cursors are `int`, not `short`. The image reads
+//   `movsx edx, word ptr [edx + eax*2]` and keeps a 32-bit value; `short`
 //   locals give `mov dx, word ptr [...]` and defer the widening to a later
 //   `movsx`, which shifts every use after it. 0.803 -> 0.851 on that alone.
 // LEVER: ONE `map_loc` for the whole condition. The image computes the tile
@@ -1240,12 +1240,12 @@ void Path::territory(int x, int y, int UNUSED(region), int faction_id) {
     }
     index2_ = 0;
     index1_ = 0;
-    x_table_[index1_] = (int16_t)x;
-    y_table_[index1_++] = (int16_t)y;
+    x_table_[index1_] = (short)x;
+    y_table_[index1_++] = (short)y;
     do {
         x = x_table_[index2_];
         y = y_table_[index2_++];
-        for (uint32_t i = 0; i < 8; i++) {
+        for (unsigned int i = 0; i < 8; i++) {
             int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
             int y_radius = y + VehMoveDeltaY[i];
             Map *tile;
@@ -1254,8 +1254,8 @@ void Path::territory(int x, int y, int UNUSED(region), int faction_id) {
                     is_ocean(x_radius, y_radius) == is_ocean_tile
                     && !tile->work_flags && tile->territory == faction_id)) {
                 tile->work_flags = 1;
-                x_table_[index1_] = (int16_t)x_radius;
-                y_table_[index1_++] = (int16_t)y_radius;
+                x_table_[index1_] = (short)x_radius;
+                y_table_[index1_++] = (short)y_radius;
             }
         }
     } while (index2_ && index1_ != index2_);
@@ -1268,7 +1268,7 @@ void Path::territory(int x, int y, int UNUSED(region), int faction_id) {
 // HISTORICAL LEVER (superseded): `region_set_call` restored apparent call
 //   counts, but introduced a synthetic callee. The mapped owner is now an
 //   ordinary definition in map.cpp, so these sites call it directly.
-// LEVER: the `(uint8_t)` casts on BOTH region_set arguments come OFF. The
+// LEVER: the `(unsigned char)` casts on BOTH region_set arguments come OFF. The
 //   parameter is `int` and region_set takes `int`, and the image loads the
 //   full dword at 0x0059C568 (`mov ecx,[ebp+0x10]`) where the cast makes this
 //   tree emit `movzx ecx,byte ptr [ebp+0x10]`. 3/206 -> 20/206 byte-matching
@@ -1305,15 +1305,15 @@ void Path::continent(int x, int y, int region) {
     int fresh_water_count = 0;
     index2_ = 0;
     index1_ = 0;
-    x_table_[index1_] = (int16_t)x;
-    y_table_[index1_++] = (int16_t)y;
+    x_table_[index1_] = (short)x;
+    y_table_[index1_++] = (short)y;
     region_set(x, y, region);
     BOOL is_ocean_tile = is_ocean(x, y);
     do {
         int x_it = x_table_[index2_];
         y = y_table_[index2_++];
         Continents[region].tile_count++;
-        for (uint32_t i = 0; i < 8; i++) {
+        for (unsigned int i = 0; i < 8; i++) {
             int x_radius = wrap_map_x(x_it + VehMoveDeltaX[i]);
             int y_radius = y + VehMoveDeltaY[i];
             Map *tile;
@@ -1326,8 +1326,8 @@ void Path::continent(int x, int y, int region) {
                     fresh_water_count++;
                 }
                 region_set(x_radius, y_radius, region);
-                x_table_[index1_] = (int16_t)x_radius;
-                y_table_[index1_++] = (int16_t)y_radius;
+                x_table_[index1_] = (short)x_radius;
+                y_table_[index1_++] = (short)y_radius;
             }
         }
     } while (index2_ && index1_ != index2_);
@@ -1364,8 +1364,8 @@ void Path::continent(int x, int y, int region) {
 //   restore apparent pole-loop calls; it is replaced by direct calls to the
 //   mapped region_set owner.
 // LEVER: the region-zeroing cursor is `int`, and `land_region`/`ocean_region`
-//   are initialised BEFORE that loop, `y_south_pole` after it. `uint32_t`
-//   against the `uint32_t MapArea` global gives `test/jbe` where the image
+//   are initialised BEFORE that loop, `y_south_pole` after it. `unsigned int`
+//   against the `unsigned int MapArea` global gives `test/jbe` where the image
 //   tests SIGNED, and the old declaration order (`y_south_pole` first) put
 //   all three frame stores after the loop where the image lands them before
 //   and around it. The frame size now matches too (`sub esp, 0x28`).
@@ -1506,7 +1506,7 @@ void Path::continents() {
 //   agreeing either way). The out-of-line spelling is the better model.
 // LEVER: THE SWEEP IS OVER THE REAL MAP, NOT THE ABSTRACT ONE, and this was
 //   a WRONG PROGRAM rather than a wrong spelling. The body read
-//   `for (uint32_t y = 1; y < MapAbstractLatBounds - 1; y++)` /
+//   `for (unsigned int y = 1; y < MapAbstractLatBounds - 1; y++)` /
 //   `x < MapAbstractLongBounds`; the image loads 0x00949874
 //   (`MapLatitudeBounds`) and 0x00949870 (`MapLongitudeBounds`), starts y at
 //   ZERO (`xor esi, esi`), and closes the two loops `add ebx, 2 / cmp ebx,
@@ -1516,7 +1516,7 @@ void Path::continents() {
 //   them here. Fixed to `for (int y = 0; y < MapLatitudeBounds; y++)` /
 //   `for (int x = y & 1; x < MapLongitudeBounds; x += 2)`:
 //   similarity 0.177 -> 0.336, 25 -> 32 instructions agreeing, and six
-//   fewer instructions emitted. `uint32_t` cursors over the same real
+//   fewer instructions emitted. `unsigned int` cursors over the same real
 //   bounds score 0.312, so the SIGNED `int` is part of it.
 // LEVER: FOUR MORE WRONG-PROGRAM DEFECTS in the accept test, all read off
 //   the branch targets rather than guessed - every one of them jumps to

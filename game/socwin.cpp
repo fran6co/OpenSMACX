@@ -30,7 +30,6 @@
 #include "buffer.h"
 #include "rectangle_operations.h"
 #include "subinterface.h"
-#include "game.h"
 #include "strings.h"
 #include "text.h"
 #include "font_metrics.h"
@@ -77,7 +76,7 @@ inline SocialWin::~SocialWin() {
 SocialWin TutWinSocWindow;  // 0x008A6270
 
 extern int NetIncomeGlobal;
-extern uint32_t Language;
+extern unsigned int Language;
 
 // The shared punctuation (0x00682E90..0x00682EA2) is strings.h's helper
 // literals, kept as COMDATs at the end of basewin.cpp's .data.
@@ -91,7 +90,7 @@ Purpose: Install the SubInterface vftable, construct the Spot, nine runs of
 // TRIED (2026-08-25): declaring the five member ARRAYS the constructor was
 // hand-constructing. The arithmetic proves what they are - the body called
 // `VectorCtorIterator(self + 0x2C60, 0x2C, 0xA, ...)` and `sizeof(Sprite)`
-// is 0x2C, so 0x2C * 0xA == 0x1B8 is exactly the `uint8_t[0x1B8]` that sat
+// is 0x2C, so 0x2C * 0xA == 0x1B8 is exactly the `unsigned char[0x1B8]` that sat
 // at 0x2C60; likewise 0x5A and 2 and 6 Sprites, and 6 Buffers at 0x588.
 // The `const void *` ctor/dtor constants were Sprite's and Buffer's own
 // constructors and destructors, which C++ cannot spell as function
@@ -194,7 +193,7 @@ void SocialWin::reset() {
     for (int category = 0; category < 4; ++category) {
         const int model = static_cast<int>(
             PlayersData[factionID_].soc_category_pending.models_[category]);
-        socCategory_.models_[category] = static_cast<uint32_t>(model);
+        socCategory_.models_[category] = static_cast<unsigned int>(model);
         buttonGroups_[category].set(model + category * 4, 1);
     }
     resetting_ = 0;

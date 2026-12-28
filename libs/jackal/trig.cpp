@@ -157,5 +157,5 @@ int __cdecl sin(int angle, int scale) {
 Status: Complete
 */
 int __cdecl cos(int angle, int scale) {
-    return sin(static_cast<int>(static_cast<uint32_t>(angle) + 0x3fffffffU), scale);
+    return sin(static_cast<int>(static_cast<unsigned int>(angle) + 0x3fffffffU), scale);
 }

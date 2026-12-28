@@ -21,19 +21,12 @@
 #include <string.h>
 
 struct DeletionRecord {
-  uint8_t acknowledgements_;  // 0x00: completed faction bits; 0xFF marks an empty slot.
-  uint8_t reserved_[3];
+  unsigned char acknowledgements_;  // 0x00: completed faction bits; 0xFF marks an empty slot.
+  unsigned char reserved_[3];
   int owner_;                  // 0x04: owner/turn associated with this run.
-  int16_t count_;              // 0x08: number of queued vehicle ids.
-  int16_t vehicle_ids_[25];    // 0x0A: remaining space in the 0x3C-byte record.
+  short count_;              // 0x08: number of queued vehicle ids.
+  short vehicle_ids_[25];    // 0x0A: remaining space in the 0x3C-byte record.
 };
-
-static_assert(sizeof(DeletionRecord) == 0x3C,
-              "Deletion record stride must match the original executable");
-static_assert(offsetof(DeletionRecord, owner_) == 4,
-              "Deletion record owner offset must match the original executable");
-static_assert(offsetof(DeletionRecord, count_) == 8,
-              "Deletion record count offset must match the original executable");
 
 class DeletionList {
  public:
@@ -49,12 +42,12 @@ class DeletionList {
   // The network sequence and deletion owner are the same native dword.
   // Preserve its bits for unsigned wrapping network arithmetic without
   // converting an out-of-range unsigned value to int or adding alias storage.
-  uint32_t sequence_bits() const {
+  unsigned int sequence_bits() const {
     // Signed-to-unsigned conversion is defined modulo2^32; native int is
     // four-byte two's-complement. The reverse store uses the representation.
-    return static_cast<uint32_t>(current_owner_);
+    return static_cast<unsigned int>(current_owner_);
   }
-  void set_sequence_bits(uint32_t bits) {
+  void set_sequence_bits(unsigned int bits) {
     current_owner_ = bits;
   }
   // process_message's default arm (0x537FB1) keeps the incremented value in
@@ -63,8 +56,8 @@ class DeletionList {
   // pre-increment. `sequence_bits() + 1` stored back compiles to one eax
   // temporary. The `next` local keeps the header's symbol count (three
   // count canaries move without it).
-  uint32_t advance_sequence() {
-    const uint32_t next = ++current_owner_;
+  unsigned int advance_sequence() {
+    const unsigned int next = ++current_owner_;
     return next;
   }
 
@@ -77,7 +70,3 @@ class DeletionList {
   friend class NetDaemon;
 };
 
-static_assert(offsetof(DeletionList, current_owner_) == 0x5A0,
-              "Deletion list owner offset must match the original executable");
-static_assert(sizeof(DeletionList) == 0x5A4,
-              "DeletionList layout must match the original executable");

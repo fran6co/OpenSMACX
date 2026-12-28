@@ -330,12 +330,12 @@ void NewTechWin::on_group_clicked(int, int group) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00483f90.cpp retained full original extent; independent pinned geometry review and actual-source controls in recovery/tests/test_newtechwin_exec_behavior.py"], "reason": "Technology popup uses real embedded controls, callback receiver, shared data owners, audio and modal hyperlink dispatch."}
 // TRIED: literal transcription of the RECT-cascade prologue (traced every register's concrete value through ~150 straight-line instrs) plus the loop-over-4-StringBox body using a LOCAL scratch array (the original inset math lives on the stack, not the object's fields - the loop never writes field_AA4_ etc back). Named scaffold members (flatButtons_[3], buttonGroup_, stringBoxes_[4], stringBox2_) used directly instead of raw offsets where the class already typed them. Compiles; not chased to byte-exact given size (2175 bytes).
 void NewTechWin::exec(int technology_id, int other_faction_id) {
-    other_faction_id_ = static_cast<uint32_t>(other_faction_id);
-    technology_id_ = static_cast<uint32_t>(technology_id);
+    other_faction_id_ = static_cast<unsigned int>(other_faction_id);
+    technology_id_ = static_cast<unsigned int>(technology_id);
     RECT boxes[4];
     RECT strip;
     RECT rect;
-    uint32_t category_id;
+    unsigned int category_id;
     RECT *const bounds = &field_A14_rect_;
     set_rect(&field_A14_rect_, 0, 0, 0x226, 0x258);
     // Mac witness (exec__10NewTechWinFii): one working rect shrunk in place

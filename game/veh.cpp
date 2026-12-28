@@ -18,8 +18,8 @@
 #define DIALOG_LAYOUT_SETTERS  // Dialog setters used by design_workshop below
 #include "stdafx.h"
 #include "technology.h"
-#include "popup.h"
-#include "basepop.h"
+#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
+#include "council.h"
 #include "text.h"
 #include "basewin.h"
 #include "buffer.h"
@@ -29,7 +29,7 @@
 #include "time.h"
 #include "win.h"
 #include "veh.h"
-#include "council.h"
+#include "basepop.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
 #include "alpha.h"
 #include "base.h"
@@ -46,7 +46,7 @@
 #include "deletionlist.h"  // NetDaemonNet owns the embedded deletion queue
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "mapwin.h"  // draw_tile - the free single-tile redraw the removals end on
-#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
+#include "popup.h"
 #include "xpops.h"  // X_pop - transferred-unit single-player notifications.
 #include "netdaemon.h"  // NetDaemonNet, synch_veh / order_veh - the action family's net half
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
@@ -76,7 +76,7 @@ int __cdecl popp(const char *title, const char *label, int channel,
 // (0x00581260). setup_veh writes them, enables the override, then reloads
 // the resulting component choices. A negative category allows any design category.
 // RECOVERY_OBJECT: v4 0x0093FC34 0x0093FC38 ?DesignConsiderAbilities@@3IA 0x0043E490 target ?AutoDesignAbilityBits@@3IA
-uint32_t AutoDesignAbilityBits;
+unsigned int AutoDesignAbilityBits;
 // RECOVERY_OBJECT: v4 0x0093FC38 0x0093FC3C ?DesignConsiderPrototype@@3HA 0x0043E490 target ?AutoDesignCategory@@3HA
 int AutoDesignCategory;
 // RECOVERY_OBJECT: v4 0x0093FC3C 0x0093FC40 ?DesignConsiderWeapon@@3HA 0x0043E490 target ?AutoDesignWeapon@@3HA
@@ -96,9 +96,9 @@ int AutoDesignOverride = 0;
 // The compatibility test is two masked equalities (the Mac twin 0x10E3D8..
 // 0x10E400 compares each mask separately); VC6 merges them into one
 // `test eax, 0x44AE1B` at 0x580B51. Provisional names.
-static const uint32_t PrototypeAbilityCompatibilityMaskA = 0x00408418u;
-static const uint32_t PrototypeAbilityCompatibilityMaskB = 0x00042A03u;
-static const uint32_t PrototypeAbilitySimilarityMask = 0x0048841Au;
+static const unsigned int PrototypeAbilityCompatibilityMaskA = 0x00408418u;
+static const unsigned int PrototypeAbilityCompatibilityMaskB = 0x00042A03u;
+static const unsigned int PrototypeAbilitySimilarityMask = 0x0048841Au;
 
 
 
@@ -178,7 +178,7 @@ int __cdecl arm_strat(int armor_id, int faction_id) {
     if (!ExpansionEnabled && armor_id > ARM_PSI_DEFENSE) {
         return 1;
     }
-    int8_t defense_rating = Armor[armor_id].defense_rating;
+    signed char defense_rating = Armor[armor_id].defense_rating;
     if (defense_rating < 0) {
         return psi_factor((Rules.psi_combat_ratio_def[TRIAD_LAND]
             * PlayersData[faction_id].enemy_best_weapon_value)
@@ -190,7 +190,7 @@ int __cdecl arm_strat(int armor_id, int faction_id) {
 /*
 Purpose: Calculate the weapon strategy for the specified weapon id.
 // ORIGINAL: 0x0057D2E0 ?weap_strat@@YAHHH@Z 0x0057D2E0-0x0057D35D BYTE_EXACT
-// LEVER: the `!ExpansionEnabled && (a || b || c)` guard was three SEPARATE early-return `if`s under one outer `if (!ExpansionEnabled)`, not one `||` chain - the image has THREE distinct `mov eax,1; pop ebp; ret` blocks (no shared tail), which VC6 only emits for three genuinely separate `return` statements. Same `int8_t` / `(int)` cast pair as arm_strat for the byte read and the signed division.
+// LEVER: the `!ExpansionEnabled && (a || b || c)` guard was three SEPARATE early-return `if`s under one outer `if (!ExpansionEnabled)`, not one `||` chain - the image has THREE distinct `mov eax,1; pop ebp; ret` blocks (no shared tail), which VC6 only emits for three genuinely separate `return` statements. Same `signed char` / `(int)` cast pair as arm_strat for the byte read and the signed division.
 // size      125 bytes
 // prototype int (__cdecl ?weap_strat@@YAHHH@Z)(int weaponID, int factionID)
 // callers   7   call targets   1
@@ -212,7 +212,7 @@ int __cdecl weap_strat(int weapon_id, int faction_id) {
             return 1;
         }
     }
-    int8_t offense_rating = Weapon[weapon_id].offense_rating;
+    signed char offense_rating = Weapon[weapon_id].offense_rating;
     if (offense_rating < 0) {
         return psi_factor((Rules.psi_combat_ratio_atk[TRIAD_LAND]
             * PlayersData[faction_id].enemy_best_armor_value)
@@ -286,7 +286,7 @@ int __cdecl armor_val(int proto_id, int faction_id) {
 /*
 Purpose: Calculate the carrying/transport capacity for the specified chassis, abilities and reactor.
 // ORIGINAL: 0x0057D510 ?transport_val@@YAHHHH@Z 0x0057D510-0x0057D556 BYTE_EXACT
-// LEVER: uint32_t -> int; image uses signed division (cdq/sub/sar) for `/2`, not shr
+// LEVER: unsigned int -> int; image uses signed division (cdq/sub/sar) for `/2`, not shr
 // size      70 bytes
 // prototype int (__cdecl ?transport_val@@YAHHHH@Z)(int chassis, int ability, int reactor)
 // callers   2   call targets   0
@@ -356,7 +356,7 @@ void __cdecl say_offense(LPSTR stat, int proto_id) {
     if (has_abil(proto_id, ABL_AIR_SUPERIORITY)) {
         strcat(stat, ">");
     }
-    uint8_t weapon_id = VehPrototypes[proto_id].weapon_id;
+    unsigned char weapon_id = VehPrototypes[proto_id].weapon_id;
     if (weapon_id == WPN_RESONANCE_LASER || weapon_id == WPN_RESONANCE_BOLT) {
         strcat(stat, "r");
     }
@@ -412,13 +412,13 @@ Purpose: Generate stats string for specified prototype. Replaced existing non-sa
 // TRIED: else-if branch order off_rating<0/off_rating<99/else folded the "?"
 //            and "*" strcat tails together (29/92); reordering to
 //            off_rating<0/off_rating>=99/else (matching the disasm's own branch
-//            order) got to 51/92. def_rating stored to a named int8_t local, or
+//            order) got to 51/92. def_rating stored to a named signed char local, or
 //            inlined as Armor[...].armor_id].defense_rating, made no further
 //            difference; plateaus on the def_rating address computation
 //            (shl 4 + disp vs add const + shl 4), 4 spellings tried.
 // LEVER 2026-09-03: the speed division is SIGNED - `speed_proto(proto_id) /
 //            Rules.move_rate_roads` gives the image's `cdq / idiv`,
-//            where the uncast `uint32_t` field gave `xor edx,edx / div`.
+//            where the uncast `unsigned int` field gave `xor edx,edx / div`.
 //            Same cast now at all three say_stats* sites (0x57D7D0,
 //            0x57D8E0, 0x57DAA0).
 // size      259 bytes
@@ -431,7 +431,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl say_stats_3(LPSTR stat, int proto_id) {
-    int8_t off_rating = get_proto_offense_rating(proto_id);
+    signed char off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
 // RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG64341 0x0057D7D0
         strcat(stat, "?"); // PSI
@@ -482,7 +482,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl say_stats_2(LPSTR stat, int proto_id) {
-    int8_t off_rating = get_proto_offense_rating(proto_id);
+    signed char off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
         strcat(stat, label_get(196)); // 'Psi'
     } else if (off_rating >= 99) {
@@ -657,9 +657,9 @@ Status: Complete
 */
 
 void __cdecl fill_eight_bytes_ff(void *target) {
-    *static_cast<uint32_t *>(target) = 0xFFFFFFFFU;
-    uint8_t *const bytes = static_cast<uint8_t *>(target);
-    const uint8_t fill = 0xFF;
+    *static_cast<unsigned int *>(target) = 0xFFFFFFFFU;
+    unsigned char *const bytes = static_cast<unsigned char *>(target);
+    const unsigned char fill = 0xFF;
     bytes[4] = fill;
     bytes[5] = fill;
     bytes[6] = fill;
@@ -671,10 +671,6 @@ void __cdecl fill_eight_bytes_ff(void *target) {
 // together. The original source filename is unknown. The predicate is called
 // out of line from propose_proto5808B3, which tests full EAX at5808BB; both
 // original predicate exits define full EAX.
-
-static_assert(sizeof(ProtoBung) == 8, "Prototype history record stride");
-static_assert(offsetof(ProtoBung, chassis_id) == 4,
-              "Prototype history component offset");
 
 /*
 Purpose: Empty one faction's prototype-design run.
@@ -756,7 +752,7 @@ int __cdecl is_bunged(int faction_id, int chassis_id, int weapon_id,
             const ProtoBung &entry = BungList[faction_id][i];
             if (entry.chassis_id == chassis_id && entry.weapon_id == weapon_id &&
                 entry.armor_id == armor_id &&
-                entry.ability_flags == (uint32_t)ability_flags &&
+                entry.ability_flags == (unsigned int)ability_flags &&
                 entry.reactor_id == reactor_id) {
                 return true;
             }
@@ -992,7 +988,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
             && VehPrototypes[proto_id].weapon_id == weapon_id
             && VehPrototypes[proto_id].armor_id == armor_id
             && VehPrototypes[proto_id].reactor_id == reactor_id
-            && VehPrototypes[proto_id].ability_flags == (uint32_t)ability_flags) {
+            && VehPrototypes[proto_id].ability_flags == (unsigned int)ability_flags) {
             continue;
         }
         if (!exhausted && !strcmp(output, VehPrototypes[proto_id].veh_name)) {
@@ -1267,7 +1263,7 @@ int __cdecl armor_budget(int faction_id, int max_cost) {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned57F1D0..57F4B0: category snapshot after proto_bung_put;57F28D current-count guard;57F2B3/2C7 live full mask;57F3BA post-stack prototype reload;57F410 predefined branch bypasses active-bit clearing.", "Native57F434..47F inclusive queue walk, first-slot -69 and nonfirst shift/decrement; descending kill path preserves compacted storage. Existing typed owners in veh/base/faction/net headers.", "recovery/tasks/vehicle-special-actions-coverage.json central reviewed recovery; retained src/recovered/units/0057f1d0.cpp and immutable baseline."], "reason": "Recover complete prototype retirement with native descending-compaction traversal, live visibility mask, base/stack fallback, current prototype mineral refund and inclusive queue cleanup. Preserve source identity, full seed and original spans; this is not matching or runtime acceptance."}
 void __cdecl retire_proto(int prototype_id, int faction_id) {
     proto_bung_put(faction_id, prototype_id);
-    const int category = static_cast<uint8_t>(VehPrototypes[prototype_id].category);
+    const int category = static_cast<unsigned char>(VehPrototypes[prototype_id].category);
     int replacement = -1;
     int replacement_score = -1;
 
@@ -1275,7 +1271,7 @@ void __cdecl retire_proto(int prototype_id, int faction_id) {
         const int candidate_id = faction_id * MaxVehProtoFactionNum + slot;
         if (candidate_id != prototype_id
             && VehPrototypes[candidate_id].flags & PROTO_ACTIVE
-            && static_cast<uint8_t>(VehPrototypes[candidate_id].category) == category) {
+            && static_cast<unsigned char>(VehPrototypes[candidate_id].category) == category) {
             const int score =
                 (VehPrototypes[candidate_id].obsolete_factions & (1 << faction_id)) ? 1 : 2;
             if (score > replacement_score) {
@@ -1291,7 +1287,7 @@ void __cdecl retire_proto(int prototype_id, int faction_id) {
             || Vehs[vehicle_id].proto_id != prototype_id) {
             continue;
         }
-        const uint8_t enabled_factions =
+        const unsigned char enabled_factions =
             GameDataStateStorage.fields_.lock_masks_.human_mask_;
         // A locked faction's units die before the visibility, map-tile or
         // base-stack tests.
@@ -1300,7 +1296,7 @@ void __cdecl retire_proto(int prototype_id, int faction_id) {
                 && (!(Vehs[vehicle_id].visibility & enabled_factions)
                     || base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) > 0)
                 && Vehs[vehicle_id].faction_id == faction_id) {
-                Vehs[vehicle_id].proto_id = static_cast<int16_t>(replacement);
+                Vehs[vehicle_id].proto_id = static_cast<short>(replacement);
                 PlayersData[faction_id].proto_id_active[prototype_id]--;
                 PlayersData[faction_id].proto_id_active[replacement]++;
                 continue;
@@ -1380,11 +1376,11 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
     int m;
     // AI pruning requires equality in the first group. The upgrade pass
     // also compares bits outside both groups, including the high bits.
-    const uint32_t shared_ability_mask = ABL_AMPHIBIOUS | ABL_DROP_POD
+    const unsigned int shared_ability_mask = ABL_AMPHIBIOUS | ABL_DROP_POD
         | ABL_ANTIGRAV_STRUTS | ABL_ARTILLERY | ABL_POLICE_2X;
-    const uint32_t upgrade_exceptions = ABL_SUPER_TERRAFORMER | ABL_DEEP_RADAR
+    const unsigned int upgrade_exceptions = ABL_SUPER_TERRAFORMER | ABL_DEEP_RADAR
         | ABL_COMM_JAMMER | ABL_EMPATHIC | ABL_FUNGICIDAL | ABL_TRANCE;
-    const uint32_t other_ability_mask = ~(shared_ability_mask | upgrade_exceptions);
+    const unsigned int other_ability_mask = ~(shared_ability_mask | upgrade_exceptions);
 
     int prototype_typed = is_prototype_typed(prototype_id);
     if (prototype_typed) {
@@ -1401,7 +1397,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 const int id = k % MaxVehProtoFactionNum
                     + (k < MaxVehProtoFactionNum ? 0 : faction_id * MaxVehProtoFactionNum);
                 const VehPrototype &candidate = VehPrototypes[id];
-                const int16_t &flags = VehPrototypes[id].flags;
+                const short &flags = VehPrototypes[id].flags;
                 if (!(flags & PROTO_ACTIVE)) continue;
                 if (id < MaxVehProtoFactionNum) {
                     if (!has_tech(candidate.preq_tech, faction_id)) continue;
@@ -1526,7 +1522,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                         != Chassis[VehPrototypes[k].chassis_id].range) {
                         continue;
                     }
-                    int8_t peer_offense = get_proto_offense_rating(peer);
+                    signed char peer_offense = get_proto_offense_rating(peer);
                     if (peer_offense <= 0) {
                         if (VehPrototypes[peer].weapon_id != VehPrototypes[k].weapon_id) {
                             continue;
@@ -1687,7 +1683,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 if (options) synch_obs(m);
                 continue;
             }
-            const uint8_t bit = static_cast<uint8_t>(1 << faction_id);
+            const unsigned char bit = static_cast<unsigned char>(1 << faction_id);
             VehPrototypes[m].obsolete_factions |= bit;
             if (options) synch_obs(m);
             int processed = 0;
@@ -1813,7 +1809,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
             && VehPrototypes[slot].obsolete_factions & (1 << faction_id)
             && !PlayersData[faction_id].proto_id_active[slot]
             && !PlayersData[faction_id].proto_id_queue[slot]) {
-            contribution = (design_category == (uint8_t)VehPrototypes[slot].category)
+            contribution = (design_category == (unsigned char)VehPrototypes[slot].category)
                 ? 0x2000 : 0x1000;
         } else if (!(VehPrototypes[slot].flags & PROTO_ACTIVE)) {
             if (slot < MaxVehProtoFactionNum) {
@@ -1890,7 +1886,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                             return slot;
                         }
                     }
-                    if ((uint8_t)VehPrototypes[slot].category != design_category
+                    if ((unsigned char)VehPrototypes[slot].category != design_category
                         && (PlayersData[faction_id].proto_id_active[slot]
                             || PlayersData[faction_id].proto_id_queue[slot])) {
                         continue;
@@ -1949,7 +1945,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
     }
     VehPrototypes[best_prototype].flags |= 0x80;
     if (design_category >= 0) {
-        VehPrototypes[best_prototype].category = (int8_t)design_category;
+        VehPrototypes[best_prototype].category = (signed char)design_category;
         if (design_category == 10) {
             VehPrototypes[best_prototype].plan = PLAN_RECONNAISANCE;
         }
@@ -2152,7 +2148,7 @@ void __cdecl consider_designs(int faction_id) {
         if (i == faction_id) {
             continue;
         }
-        uint32_t treaty = PlayersData[faction_id].diplo_treaties[i];
+        unsigned int treaty = PlayersData[faction_id].diplo_treaties[i];
         if (treaty & DTREATY_ATROCITY_VICTIM) {
             war_score += (PlayersData[i].atrocities + 2) / 3;
         } else if (treaty & DTREATY_WANT_REVENGE) {
@@ -2349,14 +2345,14 @@ void __cdecl consider_designs(int faction_id) {
         }
     }
     // Threat bits from human rivals: 1 psi/Dream Twister, 2 psi/Neural Amplifier.
-    uint32_t threats = 0;
+    unsigned int threats = 0;
     if (Players[faction_id].rule_psi <= 0 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
         for (int i = 1; i < MaxPlayerNum; i++) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i))) {
                 continue;
             }
             if (!great_satan(i, 0)) {
-                uint32_t mask = (PlayersData[faction_id].diff_level >= DLVL_THINKER
+                unsigned int mask = (PlayersData[faction_id].diff_level >= DLVL_THINKER
                     || GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY)
                     ? DTREATY_VENDETTA : 0;
                 if (!has_treaty(faction_id, i, (mask | DTREATY_WANT_REVENGE))) {
@@ -2975,7 +2971,7 @@ void __cdecl hq_list_draw(GraphicWin *window, int prototype, int flags,
     Sprite::set_global_scale(1, 1);
 }
 
-extern uint32_t UpgradePromptAnswered;
+extern unsigned int UpgradePromptAnswered;
 
 // WORKAROUND(inline): dead /Ob2 budget probe (folds to no code). The image's
 // EH map has 56 states, teardown sites (1,2,5,6,6,7+9,7+13), and its call
@@ -3082,7 +3078,7 @@ again:
     int selected = popup.exec();
     popups_normal();
     SoundFX.play(0xf);
-    const uint32_t action = popup.input_poll_state();
+    const unsigned int action = popup.input_poll_state();
     if (action == 0)
         return -1;
     dw_probe(3); dw_probe(4); dw_probe(5); dw_probe(6); dw_probe(7); dw_probe(8);
@@ -3192,7 +3188,7 @@ int __cdecl abil_cond(int ability_id, int chassis_id, int weapon_id,
         }
         break;
     }
-    int8_t offense = Weapon[weapon_id].offense_rating;
+    signed char offense = Weapon[weapon_id].offense_rating;
     if (offense) {
         if (!(Ability[ability_id].flags & 8)) {
             return 0;

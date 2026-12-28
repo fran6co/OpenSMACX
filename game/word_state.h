@@ -6,37 +6,33 @@
  */
 #pragma once
 
-#include "vc6_compat.h"
-#if !defined(_MSC_VER) || _MSC_VER > 1200
-#include <stdint.h>
-#endif
 
 struct PrefixFlagState {
-    uint32_t word_00_;
-    uint32_t word_04_;
-    uint32_t word_08_;
+    unsigned int word_00_;
+    unsigned int word_04_;
+    unsigned int word_08_;
 
     PrefixFlagState *initialize();
 };
 
 struct NineWordSentinelState {
-    uint32_t word_00_;
-    uint32_t word_04_;
-    uint32_t word_08_;
-    uint32_t word_0C_;
-    uint32_t word_10_;
-    uint32_t word_14_;
-    uint32_t word_18_;
-    uint32_t word_1C_;
-    uint32_t word_20_;
+    unsigned int word_00_;
+    unsigned int word_04_;
+    unsigned int word_08_;
+    unsigned int word_0C_;
+    unsigned int word_10_;
+    unsigned int word_14_;
+    unsigned int word_18_;
+    unsigned int word_1C_;
+    unsigned int word_20_;
 
     NineWordSentinelState *reset();
 };
 
 struct PairWordState {
-    uint32_t word_00_;
-    uint32_t word_04_;
-    uint32_t word_08_;
+    unsigned int word_00_;
+    unsigned int word_04_;
+    unsigned int word_08_;
 
     PairWordState *reset_tail();
 };

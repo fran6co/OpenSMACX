@@ -88,7 +88,7 @@ static BasePopTextBlock FxPopupSoundDefaults = {"", -1, 127, 50, 0, 0};
 
 
 // RECOVERY_OBJECT: v2 0x0074DAA0 0x0074DAA4 ?FactionMusic@@3PAVFactionAmbience@@A 0x00491380
-FactionAmbience *FactionMusic = nullptr;
+FactionAmbience *FactionMusic = NULL;
 // RECOVERY_OBJECT: v2 0x0074DAA4 0x0074DAA8 ?PopupWaveLastIndex@@3HA 0x0044560C
 int PopupWaveLastIndex = 0;  // 0x0074DAA4
 // The signed pitch cycle is loaded and stored as a dword by ok_callback.
@@ -169,7 +169,7 @@ static int SAmbiencePass0 = 0; // Original 0x0074DACC, independently read initia
 static int SAmbiencePass1 = 0; // Original 0x0074DAD0, independently read initial bytes.
 
 // RECOVERY_OBJECT: v1 0x0074DAD4 _BAmbienceHostility
-static uint8_t BAmbienceHostility = 0;    //74DAD4
+static unsigned char BAmbienceHostility = 0;    //74DAD4
 
 // RECOVERY_OBJECT: v1 0x0074DAD8 _BAmbienceMusicPass
 static int BAmbienceMusicPass = 0;        //74DAD8
@@ -193,7 +193,7 @@ static int AmbienceGeneralTick = 17; // Original 0x00683C14, independently read 
 // RECOVERY_OBJECT: v1 0x00683C18 _BAmbienceAmbientPass
 static int BAmbienceAmbientPass = 3;      //683C18
 // RECOVERY_OBJECT: v1 0x00683C1C _BAmbienceAlternate
-static uint8_t BAmbienceAlternate = 1;    //683C1C
+static unsigned char BAmbienceAlternate = 1;    //683C1C
 
 // Fixed-slot bindings carried from 00447c00.cpp
 // UAmbience uses a separate one-shot
@@ -418,7 +418,7 @@ void __cdecl popup_wave_callback(BasePopTextBlock *popup, int) {
     if (!popup) {
         return;
     }
-    const int32_t index = popup->field_104_;
+    const int index = popup->field_104_;
     if (index < 0) {
         return;
     }
@@ -465,7 +465,7 @@ void __cdecl load_music(int faction_id) {
     says("fx\\");
     if (FactionMusic) {
         delete FactionMusic;
-        FactionMusic = nullptr;
+        FactionMusic = NULL;
     }
     const char *const name = Players[faction_id].search_key;
     FactionAmbience *music;
@@ -494,7 +494,7 @@ void __cdecl load_music(int faction_id) {
         says("aset1.amb");
         music = new AAmbience;
     }
-    const uint32_t preferences = GameDataStateStorage.fields_.game_preferences_;
+    const unsigned int preferences = GameDataStateStorage.fields_.game_preferences_;
     FactionMusic = music;
     if ((preferences & 0x800) && music) {
         music->load(StringTemp);
@@ -543,7 +543,7 @@ void Effect::init(char *fname, long flags) {
     Win::message_hook_ = input_callback;
     Win::ok_hook_ = ok_callback;
     Win::button_hover_hook_ = passover_callback;
-    if ((static_cast<uint8_t>(flags) & 0x81) == 0) {
+    if ((static_cast<unsigned char>(flags) & 0x81) == 0) {
         flags |= 4;
     }
     char path[0x100];
@@ -572,7 +572,7 @@ void Effect::init(char *fname, long flags) {
         fclose(file);
     }
     Wave::init(path, flags);
-    if ((static_cast<uint8_t>(flags) & 0x84) == 0) {
+    if ((static_cast<unsigned char>(flags) & 0x84) == 0) {
         load();
     }
 }
@@ -961,7 +961,7 @@ int __cdecl ambience(int ambience_id) {
     }
 
     if (ambience_id >= 0xC8 && ambience_id < 0xD6) {
-        if (FactionMusic == nullptr) {
+        if (FactionMusic == NULL) {
             return ambience_id;
         }
 
@@ -1011,11 +1011,11 @@ void __cdecl ambience_veh(int vehicle) {
     const int old = LastAmbienceVehicle;
     // Original quirk: previous VEHICLE id selects an effect directly if<97.
     if (old >= 0 && old != vehicle && old < 97) SoundFX.effect(old).fade();
-    const uint32_t prefs = GameDataStateStorage.fields_.game_preferences_;
+    const unsigned int prefs = GameDataStateStorage.fields_.game_preferences_;
     LastAmbienceVehicle = vehicle;
     if (!(prefs & 0x800)) return;
     if (Vehs[vehicle].order != 0) return;
-    const int16_t prototype = Vehs[vehicle].proto_id;
+    const short prototype = Vehs[vehicle].proto_id;
     if (VehPrototypes[prototype].plan == 8) {
         if (!(Players[Vehs[vehicle].faction_id].rule_flags & 0x80)) {
             goto play_42;
@@ -1063,9 +1063,9 @@ void __cdecl ambience_veh(int vehicle) {
         if (!SoundFX.effect(0x4B).is_playing()) SoundFX.play(0x4B);
     } else if (prototype == 8) {
         if (!SoundFX.effect(0x38).is_playing()) SoundFX.play(0x38);
-    } else if (static_cast<int8_t>(Chassis[VehPrototypes[prototype].chassis_id].triad) == 1) {
+    } else if (static_cast<signed char>(Chassis[VehPrototypes[prototype].chassis_id].triad) == 1) {
         if (!SoundFX.effect(0xC).is_playing()) SoundFX.play(0xC);
-    } else if (static_cast<int8_t>(Chassis[VehPrototypes[prototype].chassis_id].triad) == 2) {
+    } else if (static_cast<signed char>(Chassis[VehPrototypes[prototype].chassis_id].triad) == 2) {
         if (!SoundFX.effect(0x12).is_playing()) SoundFX.play(0x12);
     } else if (VehPrototypes[prototype].plan == 0xC) {
         if (!SoundFX.effect(0x14).is_playing()) SoundFX.play(0x14);
@@ -1568,7 +1568,7 @@ void MAmbience::energy_resources() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1687,7 +1687,7 @@ void UAmbience::begin() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1937,9 +1937,9 @@ void SAmbience::general() {
 
 // ORIGINAL: 0x004477B0 ?hostility@SAmbience@@QAEXXZ 0x004477B0-0x00447831 FILE BYTE_EXACT
 // symbol    ?hostility@SAmbience@@UAEXXZ
-// LEVER: field signedness. hostility_trackset_ and transpose_ are int32_t, not
-//   uint32_t - the image compares each against a positive bound with `jle`
-//   and wraps it downward past zero, and `uint32_t` spelled `jbe` twice for a
+// LEVER: field signedness. hostility_trackset_ and transpose_ are int, not
+//   unsigned int - the image compares each against a positive bound with `jle`
+//   and wraps it downward past zero, and `unsigned int` spelled `jbe` twice for a
 //   2-instruction loss. Together with the delegate vtable on Ambience this
 //   took the homed artifact from 16 of 46 to 46 of 46.
 // LEVER: the artifact's `VCall2 *self = (VCall2 *)this` pun and its
@@ -2060,7 +2060,7 @@ SAmbience::SAmbience() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -2123,7 +2123,7 @@ void BAmbience::begin() {
 void BAmbience::general() {
     transpose_ += 500;
     if (transpose_ > 500) transpose_ = -1000;
-    const uint8_t hostility = BAmbienceHostility;
+    const unsigned char hostility = BAmbienceHostility;
     ++BAmbienceAmbientPass;
     ++BAmbienceMusicPass;
     ++BAmbienceTrackPass;
@@ -2340,7 +2340,7 @@ void GAmbience::basewin_hide() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -2369,7 +2369,7 @@ void GAmbience::basewin_hide() {
 
 
 void GAmbience::general() {
-    const uint32_t trackset = current_trackset_;
+    const unsigned int trackset = current_trackset_;
 
     this->xpose_trackset(trackset, transpose_);
 
@@ -2437,7 +2437,7 @@ void GAmbience::tech() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -2555,7 +2555,7 @@ void GAmbience::eot() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.

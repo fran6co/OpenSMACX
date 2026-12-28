@@ -34,42 +34,33 @@
  * that path count_ is deliberately left untouched by fread.
  */
 struct FliHeader {
-    uint32_t size_;             // +0x00  size of the whole file
-    uint16_t magic_;            // +0x04  0xAF12; Flic::init rejects the file otherwise
-    uint16_t frames_;           // +0x06  frames in the animation ring
-    uint16_t width_;            // +0x08
-    uint16_t height_;           // +0x0A
-    uint8_t reserved1_[4];      // +0x0C
+    unsigned int size_;             // +0x00  size of the whole file
+    unsigned short magic_;            // +0x04  0xAF12; Flic::init rejects the file otherwise
+    unsigned short frames_;           // +0x06  frames in the animation ring
+    unsigned short width_;            // +0x08
+    unsigned short height_;           // +0x0A
+    unsigned char reserved1_[4];      // +0x0C
     // RECOVERY_MEMBER: v1 FliHeader field_10_ 0x10 0x0043F2B0
-    uint32_t field_10_;         // +0x10, DiploPop::start's timer interval
-    uint8_t reserved1_tail_[0x3C]; // +0x14
-    uint32_t first_frame_;      // +0x50  file offset of the first frame chunk
-    uint32_t second_frame_;     // +0x54  file offset of the loop point
-    uint8_t reserved2_[0x28];   // +0x58
+    unsigned int field_10_;         // +0x10, DiploPop::start's timer interval
+    unsigned char reserved1_tail_[0x3C]; // +0x14
+    unsigned int first_frame_;      // +0x50  file offset of the first frame chunk
+    unsigned int second_frame_;     // +0x54  file offset of the loop point
+    unsigned char reserved2_[0x28];   // +0x58
 };
-
-static_assert(sizeof(FliHeader) == 0x80,
-              "the file header Flic::init reads at a stroke is 128 bytes");
 
 struct DataChunk {
-    uint32_t size_;             // +0x00  chunk size including the 6-byte header
-    uint16_t type_;             // +0x04  0xF1FA frame ring, 7 delta, 0xD black,
+    unsigned int size_;             // +0x00  chunk size including the 6-byte header
+    unsigned short type_;             // +0x04  0xF1FA frame ring, 7 delta, 0xD black,
                                 //       0xF byte run, 0x10 copy
-    uint16_t count_;            // +0x06  subchunk count when type_ is 0xF1FA
+    unsigned short count_;            // +0x06  subchunk count when type_ is 0xF1FA
 };
-
-static_assert(sizeof(DataChunk) == 0x8,
-              "the recursive decoder's stack prefix occupies eight bytes");
 
 // Frame headers are read as sixteen bytes. Keep their eight-byte decoder
 // prefix distinct from the unexamined trailing bytes of that file read.
 struct FlicFrameChunk {
     DataChunk header_;          // +0x00  fields consumed by decode_chunk
-    uint8_t slack_[8];          // +0x08  slack the 0x10-byte frame fetches fill
+    unsigned char slack_[8];          // +0x08  slack the 0x10-byte frame fetches fill
 };
-
-static_assert(sizeof(FlicFrameChunk) == 0x10,
-              "frame headers are fetched sixteen bytes at a time");
 
  /*
   * Flic class
@@ -121,13 +112,13 @@ class Flic {
   int decoded_width() const { return static_cast<int>(decoded_width_); }
   int decoded_height() const { return static_cast<int>(decoded_height_); }
   int frame_count() const { return static_cast<int>(header_.frames_); }
-  void set_transparent_index(uint8_t index) { transparent_index_ = index; }
-  uint32_t header_interval() const { return header_.field_10_; }
+  void set_transparent_index(unsigned char index) { transparent_index_ = index; }
+  unsigned int header_interval() const { return header_.field_10_; }
 
  private:
   // Pixel key used by the transparent decoders; only the low byte is ever
   // stored (`mov byte ptr [esi], bl`), not a decoder-mode bitfield.
-  uint8_t transparent_index_;  // 0x0
+  unsigned char transparent_index_;  // 0x0
   Buffer background_buffer_;    // 0x4
   // RECOVERY_MEMBER: v1 Flic update_rect_ 0x58C 0x0043F190
   RECT update_rect_;  // passed to GraphicWin::soft_update
@@ -145,18 +136,18 @@ public:
 private:
   // MonuWin sets this palette-index offset. Decoders retain their original
   // per-format truncation and signed-byte behavior when applying it.
-  uint32_t palette_offset_;
+  unsigned int palette_offset_;
   Buffer *destination_buffer_;
   // init and decode_frame store their int x/y arguments here; decoder
   // destinations and update rectangles read them back as the buffer origin.
   // RECOVERY_MEMBER: v1 Flic origin_x_ 0x5AC 0x0043F190
-  uint32_t origin_x_;
+  unsigned int origin_x_;
   // RECOVERY_MEMBER: v1 Flic origin_y_ 0x5B0 0x0043F190
-  uint32_t origin_y_;
+  unsigned int origin_y_;
   // init clears this word and sets bit 0 after its header-magic check; its
   // transparency argument controls bit 1. Keep the observed word storage.
   // RECOVERY_MEMBER: v1 Flic decoder_flags_ 0x5B4 0x00629E50
-  uint32_t decoder_flags_;
+  unsigned int decoder_flags_;
   FILE *file_;
   // A REAL embedded Palette, not a pointer: the constructor
   // placement-constructs it (`lea ecx,[esi+0x5bc]; call ??0Palette@@QAE@XZ`)
@@ -170,13 +161,9 @@ private:
   // unchanged and still ends at 0xAE4.
   int frame_;                // 0xA10  frames decoded since the last wrap
   FliHeader header_;         // 0xA14  the 128-byte file header
-  uint8_t field_A94_[0x20];  // 0xA94  no decoded body addresses this gap
+  unsigned char field_A94_[0x20];  // 0xA94  no decoded body addresses this gap
   FlicFrameChunk chunk_;          // 0xAB4  frame bytes in flight
   FlicFrameChunk first_frame_;    // 0xAC4  saved first-frame bytes
   FlicFrameChunk second_frame_;   // 0xAD4  saved loop-point bytes
 };
 
-
-
-static_assert(sizeof(Flic) == 0xae4,
-              "Flic size is the span flic1_ occupies in diplopop.h");

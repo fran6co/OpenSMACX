@@ -32,14 +32,14 @@
 #include "win.h"
 #include "veh.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
-#include "alpha.h"
+#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
 #include "base.h"
 #include "faction.h"
 #include "game.h"
 #include "interface_palette.h"
 #include "general.h" // range
 #include "flic.h"
-#include "log.h"
+#include "netdaemon.h"  // NetDaemonNet, synch_veh / order_veh - the action family's net half
 #include "map.h"
 #include "strings.h"
 #include "palette.h"  // Reactor-zero naming observes the existing palette slot.
@@ -48,9 +48,9 @@
 #include "deletionlist.h"  // NetDaemonNet owns the embedded deletion queue
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
 #include "mapwin.h"  // draw_tile - the free single-tile redraw the removals end on
-#include "netmsg.h"  // NetMsgPrimary - the promote family reports through it
+#include "alpha.h"
 #include "xpops.h"  // X_pop - transferred-unit single-player notifications.
-#include "netdaemon.h"  // NetDaemonNet, synch_veh / order_veh - the action family's net half
+#include "log.h"
 #include "path.h"  // Paths - the move cost table the go-to verbs consult
 #include "console.h"  // ConsoleGlobal - action_gate re-focuses the Console
 #include "statuswin.h"  // ConsoleStatusWin owns its hovered vehicle selection.
@@ -92,9 +92,9 @@ Status: Complete
 int __cdecl hex_cost(int proto_id, int faction_id, int x_src, int y_src, int x_dst,
                      int y_dst, BOOL toggle) {
     Map *tile_src = map_loc(x_src, y_src);
-    uint32_t bit_src = tile_src->bit;
+    unsigned int bit_src = tile_src->bit;
     Map *tile_dst = map_loc(x_dst, y_dst);
-    uint32_t bit_dst = tile_dst->bit;
+    unsigned int bit_dst = tile_dst->bit;
     int cost;
     if ((tile_dst->climate >> 5) < ALT_SHORE_LINE) {
         if (bit_dst & BIT_FUNGUS && (tile_dst->climate >> 5) == ALT_OCEAN_SHELF
@@ -142,7 +142,7 @@ int __cdecl hex_cost(int proto_id, int faction_id, int x_src, int y_src, int x_d
         }
         if (faction_id && bit_dst & BIT_FUNGUS && (proto_id >= MaxVehProtoFactionNum
             || get_proto_offense_rating(proto_id) >= 0)) {
-            uint8_t plan = VehPrototypes[proto_id].plan;
+            unsigned char plan = VehPrototypes[proto_id].plan;
             if (plan != PLAN_TERRAFORMING && plan != PLAN_ALIEN_ARTIFACT
                 && PlayersData[faction_id].soc_effect_active.values_[SocialEffect::PLANET] <= 0) {
                 cost += Rules.move_rate_roads * 2;
@@ -178,7 +178,7 @@ void __cdecl quick_zoc(int x_src, int y_src, int faction_id, int x_dst, int y_ds
                        int *x_zoc, int *y_zoc) {
     BOOL is_src_ocean = is_ocean(x_src, y_src);
     int search_zoc = -1;
-    for (uint32_t i = 0; i < 8; i++) {
+    for (unsigned int i = 0; i < 8; i++) {
         // The image's wrap stores each arm to the x slot and reloads it for
         // on_map: map.h's flat-first wrap_map_x.
         int t = x_src + VehMoveDeltaX[i];
@@ -306,7 +306,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
         if (action == 0) {
             return 0;
         }
-        Vehs[veh_id].probe_action = static_cast<uint8_t>(action);
+        Vehs[veh_id].probe_action = static_cast<unsigned char>(action);
     } else {
         action = Vehs[veh_id].probe_action;
     }
@@ -346,7 +346,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
     Vehs[veh_id].order = ORDER_CONVOY;
     // The convoy's resource goes in order_auto_type (Veh+0x26, image store
     // at 0x59456B), not probe_sabotage_id (+0x2D).
-    Vehs[veh_id].order_auto_type = static_cast<uint8_t>(action - 2);
+    Vehs[veh_id].order_auto_type = static_cast<unsigned char>(action - 2);
     return 0;
 }
 
@@ -398,7 +398,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
 // RECOVERY_OBJECT: v2 0x00945AF4 0x00945AF8 _?tutorial_notice_count@?1??order_veh@@YAHHHH@Z@4HA 0x00596962
     static int tutorial_notice_count = 0;
 // RECOVERY_OBJECT: v1 0x00945AF8 _?terrain_delay_count@?1??order_veh@@YAHHHH@Z@4IA
-    static uint32_t terrain_delay_count = 0;
+    static unsigned int terrain_delay_count = 0;
     int dest_x;
     int dest_y;
     int src_x;
@@ -1080,12 +1080,12 @@ check_combat:
                             }
                             if (capture) {
                                 for (v = veh_top(target_veh); v >= 0; v = veh_down(v)) {
-                                    Vehs[v].faction_id = (uint8_t)faction;
-                                    Vehs[v].morale = (uint8_t)morale_alien(v, 0);
+                                    Vehs[v].faction_id = (unsigned char)faction;
+                                    Vehs[v].morale = (unsigned char)morale_alien(v, 0);
                                     int b = base_find(dest_x, dest_y);
                                     // Bases[-1] is read when no base exists (bug kept).
                                     if (Bases[b].faction_id_current == faction && Bases[b].population_size >= 3)
-                                        Vehs[v].home_base_id = (int16_t)b;
+                                        Vehs[v].home_base_id = (short)b;
                                     else
                                         Vehs[v].home_base_id = -1;
                                     veh_skip(v);
@@ -1446,7 +1446,7 @@ check_terrain:
                     if (shift_down) {
                         animate = 0;
                     }
-                    uint32_t mover_state;
+                    unsigned int mover_state;
                     if ((!cost
                             && (faction != ConsoleGlobal.faction_id_
                                 || ((mover_state = Vehs[veh_id].state) & VSTATE_EXPLORE)
@@ -1732,7 +1732,7 @@ finish_arrival:
             }
 
             // 598db1: air units out of range / out of moves.
-            const int16_t proto_id = Vehs[veh_id].proto_id;
+            const short proto_id = Vehs[veh_id].proto_id;
             if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_AIR) {
                 int stranded;
                 if (base_who(dest_x, dest_y) < 0
@@ -1905,7 +1905,7 @@ finish_arrival:
             }
 
             // 59985a: an AI transport out of moves at sea sets a transport goal.
-            // The shift is 32-bit in the image (0x59985A `mov eax,1; shl eax,cl`): no uint8_t cast.
+            // The shift is 32-bit in the image (0x59985A `mov eax,1; shl eax,cl`): no unsigned char cast.
             if (!is_human(faction)
                     && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
                     && is_ocean(dest_x, dest_y)
@@ -1958,7 +1958,7 @@ finish_arrival:
                 }
             }
             if (direction >= 0 && direction < 8) {
-                Vehs[veh_id].facing = static_cast<int8_t>(direction);
+                Vehs[veh_id].facing = static_cast<signed char>(direction);
                 Vehs[veh_id].state |= 0x10000;
             } else {
                 Vehs[veh_id].state &= ~0x10000;

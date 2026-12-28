@@ -89,7 +89,7 @@ int __cdecl proto_cost(int chassis_id, int weapon_id, int armor_id,
             }
         }
     }
-    uint8_t triad = Chassis[chassis_id].triad;
+    unsigned char triad = Chassis[chassis_id].triad;
     if (triad == TRIAD_SEA) {
         armor_cost /= 2;
         speed_cost += reactor_id;
@@ -190,7 +190,7 @@ void __cdecl make_proto(int proto_id, int chassis_id, int weapon_id, int armor_i
             if (proto_id_loop != i) {
                 proto_id_loop += proto_id - proto_id % MaxVehProtoFactionNum;
             }
-            int16_t flags_check = VehPrototypes[proto_id_loop].flags;
+            short flags_check = VehPrototypes[proto_id_loop].flags;
             if (!(flags_check & PROTO_ACTIVE)) {
                 continue;
             }
@@ -202,23 +202,23 @@ void __cdecl make_proto(int proto_id, int chassis_id, int weapon_id, int armor_i
             } else if (!(flags_check & PROTO_TYPED_COMPLETE)) {
                 continue;
             }
-            uint32_t loop_weapon_id = VehPrototypes[proto_id_loop].weapon_id;
+            unsigned int loop_weapon_id = VehPrototypes[proto_id_loop].weapon_id;
             if (weapon_id == loop_weapon_id) {
                 cond1 = true;
             }
-            uint32_t loop_armor_id = VehPrototypes[proto_id_loop].armor_id;
+            unsigned int loop_armor_id = VehPrototypes[proto_id_loop].armor_id;
             if (armor_id == loop_armor_id) {
                 cond2 = true;
             }
-            uint32_t loop_chassis_id = VehPrototypes[proto_id_loop].chassis_id;
+            unsigned int loop_chassis_id = VehPrototypes[proto_id_loop].chassis_id;
             if (chassis_id == loop_chassis_id) {
                 cond3 = true;
             }
-            int8_t off_rating = Weapon[weapon_id].offense_rating;
+            signed char off_rating = Weapon[weapon_id].offense_rating;
             if (off_rating > 0 && Weapon[loop_weapon_id].offense_rating >= off_rating) {
                 cond1 = true;
             }
-            int8_t def_rating = Armor[armor_id].defense_rating;
+            signed char def_rating = Armor[armor_id].defense_rating;
             if (def_rating > 0 && Armor[loop_armor_id].defense_rating >= def_rating) {
                 cond2 = true;
             }
@@ -235,12 +235,12 @@ void __cdecl make_proto(int proto_id, int chassis_id, int weapon_id, int armor_i
             }
         }
     }
-    VehPrototypes[proto_id].reactor_id = (uint8_t)reactor_id;
-    VehPrototypes[proto_id].chassis_id = (uint8_t)chassis_id;
-    VehPrototypes[proto_id].weapon_id = (uint8_t)weapon_id;
-    VehPrototypes[proto_id].armor_id = (uint8_t)armor_id;
+    VehPrototypes[proto_id].reactor_id = (unsigned char)reactor_id;
+    VehPrototypes[proto_id].chassis_id = (unsigned char)chassis_id;
+    VehPrototypes[proto_id].weapon_id = (unsigned char)weapon_id;
+    VehPrototypes[proto_id].armor_id = (unsigned char)armor_id;
     VehPrototypes[proto_id].ability_flags = ability;
-    VehPrototypes[proto_id].cost = (uint8_t)proto_cost(chassis_id, weapon_id, armor_id, ability,
+    VehPrototypes[proto_id].cost = (unsigned char)proto_cost(chassis_id, weapon_id, armor_id, ability,
         reactor_id);
     VehPrototypes[proto_id].carry_capacity = (Weapon[weapon_id].mode == WPN_MODE_TRANSPORT)
         ? transport_val(chassis_id, ability, reactor_id) : 0;

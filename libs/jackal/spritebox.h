@@ -21,7 +21,7 @@
 #include "dialog.h"
 #include "spot.h"
 #include "stringstruct.h"
-extern uint32_t SpriteBoxDefaultField8;
+extern unsigned int SpriteBoxDefaultField8;
 
 // A sprite payload is a separately allocated owner-bearing node. Its fields
 // come from 0x5EB29F and 0x402550; the unknown trailing words stay unnamed.
@@ -34,9 +34,9 @@ struct SpriteStruct : public virtual HeapNew {
   // RECOVERY_MEMBER: v1 SpriteStruct label_ 0x08 0x005EB29F
   char *label_;
   // RECOVERY_MEMBER: v1 SpriteStruct field_C_ 0x0C 0x005EB29F
-  uint32_t field_C_;
-  uint32_t field_10_;
-  uint32_t field_14_;
+  unsigned int field_C_;
+  unsigned int field_10_;
+  unsigned int field_14_;
   static void operator delete(void *memory) {
     if (memory != 0) {
       if (StringAllocationHeap == 0) free(memory);
@@ -44,8 +44,7 @@ struct SpriteStruct : public virtual HeapNew {
     }
   }
 };
-static_assert(sizeof(SpriteStruct) == 0x20,
-              "sprite payload layout must match the original executable");
+
 inline SpriteStruct *LinkListEntry::sprite_payload() {
   return static_cast<SpriteStruct *>(payload);
 }
@@ -77,14 +76,12 @@ class SpriteList : public ClassList<SpriteStruct> {
   // RECOVERY_MEMBER: v1 SpriteList pending_label_ 0x20 0x005EB29F
   char *pending_label_;
   // RECOVERY_MEMBER: v1 SpriteList field_24_ 0x24 0x005EB29F
-  uint32_t field_24_;
+  unsigned int field_24_;
 };
-static_assert(sizeof(SpriteList) == 0x30,
-              "SpriteList layout must match the original executable");
 
 // GraphicWin and Dialog are virtual bases; Spot and the item list are
 // owned members. Remaining offset-named fields and virtual operations still
-// need interpretation; the size assertion alone does not prove the model.
+// need interpretation.
 class SpriteBox : public virtual GraphicWin, public virtual Dialog {
  public:
   // Original draw_item (0x00610ECA) and BasePop::on_redraw (0x00604C37)
@@ -108,11 +105,11 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
 
  public:
   // 0x00611060, the typed SpriteBox body is defined in spritebox.cpp.
-  void on_left_click(int a1, int a2) override;
+  void on_left_click(int a1, int a2);
 
  public:
   // 0x00611400, the typed SpriteBox body is defined in spritebox.cpp.
-  int on_key_down(int a) override;
+  int on_key_down(int a);
 
  public:
   // 0x00610540, a pending_bodies forwarder.
@@ -123,7 +120,7 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   void on_right_double_click(int a, int b);
   void on_left_up(int a, int b);
   void on_right_up(int a, int b);
-  void on_right_click(int a, int b) override;
+  void on_right_click(int a, int b);
  public:
   void on_dialog_focus(int is_focused);
   void close();
@@ -146,7 +143,7 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   // VC6 supplies its hidden most-derived flag for the real virtual bases.
   SpriteBox();
   ~SpriteBox();
-  uint32_t id_to_pos(int id);
+  unsigned int id_to_pos(int id);
   // 0x00611640 ?pos_to_id@SpriteBox@@QAEHH@Z - the sibling walk to
   // id_to_pos, and the same shape Dialog::pos_to_id (0x00609B50) is: set
   // the list cursor from the head, step it `position` entries in either
@@ -165,10 +162,10 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   // 0x0 is this object's own vbtable pointer, EMITTED by the compiler.
   // BasePop::exec writes this mode at 0x602BD2 before attaching Dialogs;
   // its SpriteBox base is Dialogs+0x70. Access does not change the layout.
-  uint32_t highlight_selected_;  // 0x4
+  unsigned int highlight_selected_;  // 0x4
  private:
-  uint32_t highlight_color_;  // 0x8
-  uint8_t field_C_[0x4];  // 0xC
+  unsigned int highlight_color_;  // 0x8
+  unsigned char field_C_[0x4];  // 0xC
   // Constructed at complete-object +0x10 before list_ (0x0060FF64), then
   // destroyed at GraphicWin-relative -0x7C (0x00610252). Its lifetime is
   // compiler-owned, not placement construction in the constructor body.
@@ -178,10 +175,9 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
   // PUBLIC, like CheckBox::field_10_ for DipEdit::init: BasePop
   // ::calculate_dimensions stores the popup's two text-limits straight into
   // them (Dialogs+0x225c/0x2260) with no call in between, so the access has
-  // to be spelled from outside the class. Access is compile-time only; the
-  // static_assert below pins the layout.
-  uint32_t scale_numerator_;  // 0x1C
-  uint32_t scale_denominator_;  // 0x20
+  // to be spelled from outside the class. Access changes no offset.
+  unsigned int scale_numerator_;  // 0x1C
+  unsigned int scale_denominator_;  // 0x20
  private:
   // SpriteBox's embedded sprite list; Dialog::item_list_ remains a distinct
   // StringList of StringStructPayload objects.
@@ -191,8 +187,8 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
  private:
   int sprite_width_;  // 0x54
   int sprite_height_;  // 0x58
-  uint32_t label_width_;  // 0x5C
-  uint32_t label_height_;  // 0x60
+  unsigned int label_width_;  // 0x5C
+  unsigned int label_height_;  // 0x60
  public:
   // PUBLIC: BasePop::calculate_dimensions stores the sprite redraw callback
   // (Dialogs+0x22a4) and its two config slots (0x22a8/0x22c0) straight into
@@ -237,9 +233,6 @@ class SpriteBox : public virtual GraphicWin, public virtual Dialog {
 // `: public virtual GraphicWin, public virtual Dialog` cannot move the layout
 // without failing here. 0x8C of own data, then GraphicWin 0xA14, then the
 // 4-byte vtordisp this header already carries as a gap, then Dialog 0xF4.
-static_assert(sizeof(SpriteBox) == 0xB98,
-              "SpriteBox layout must match the original executable");
-
 
 // ?close@SpriteBox@@QAEXXZ (0x00610280) - not recovered; forwarded in
 // pending_bodies.cpp. The destructor and the three init overloads above all

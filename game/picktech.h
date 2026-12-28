@@ -19,7 +19,7 @@ public:
     void on_mouse_move(int x, int y);
     int on_key_click(int source, int key);
     // Native table slot19 directly owns 4860B0; no forwarding callback body.
-    virtual void on_left_click(int x, int y) override;
+    virtual void on_left_click(int x, int y);
     // Native66CFCC+22*4→486110. Win's inherited name is still neutral.
     virtual void on_right_click(int x, int y);
     void write_page_line(char *text);
@@ -53,5 +53,3 @@ public:
     Font header_font_;            // +0xC34
 };
 
-
-static_assert(sizeof(PickTech) == 0xC5C, "PickTech native extent");

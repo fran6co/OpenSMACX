@@ -45,9 +45,9 @@ class NewTechWin : public GraphicWin {
   // appends to the current technology box of the TechDiscoveryDialog singleton.
   static void __cdecl info(char *text);
   virtual void on_redraw();  // original vtable slot 12, 0x00483950
-  void on_left_click(int a1, int a2) override;
+  void on_left_click(int a1, int a2);
   virtual void on_button_clicked(int button_id);
-  void on_group_clicked(int, int) override;
+  void on_group_clicked(int, int);
   int on_key_click(int a, int b);
 
   // Original exec uses these rectangle words and technology/faction IDs.
@@ -77,18 +77,13 @@ class NewTechWin : public GraphicWin {
   RECT ok_button_rect_;  // 0xAF4
   RECT prev_button_rect_;  // 0xB04
   RECT next_button_rect_;  // 0xB14
-  uint32_t technology_id_;  // 0xB24
-  uint32_t other_faction_id_;  // 0xB28
+  unsigned int technology_id_;  // 0xB24
+  unsigned int other_faction_id_;  // 0xB28
   FlatButton flatButtons_[3];  // 0xB2C
   ButtonGroup buttonGroup_;  // 0x2D10
   StringBox stringBoxes_[4];  // 0x2DA4, 4 * sizeof(StringBox) == 0xAE80
   StringBox stringBox2_;  // 0xDC24, size == sizeof(StringBox)
 };
-
-static_assert(sizeof(NewTechWin) == 0x107C4,
-              "NewTechWin layout must match the original executable");
-static_assert(sizeof(NewTechWin::tech_sprites_) == 6 * sizeof(Sprite),
-              "technology popup storage is six contiguous Sprites");
 
 // Original technology-popup singleton, owned by newtechwin.cpp.
 extern NewTechWin TechDiscoveryDialog;

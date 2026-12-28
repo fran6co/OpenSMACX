@@ -66,13 +66,11 @@
   * and break every offset in the class.
  */
 struct PlanLineRecord {
-  int32_t x1;
-  int32_t y1;
-  int32_t x2;
-  int32_t y2;
+  int x1;
+  int y1;
+  int x2;
+  int y2;
 };
-static_assert(sizeof(PlanLineRecord) == 0x10,
-              "PlanWin line records contain four coordinates");
 
 class PlanWin : public MapWin {
  public:
@@ -118,10 +116,10 @@ class PlanWin : public MapWin {
   // unchanged by naming these.
   // Provisional name: init 0x0048BC60 sets it; on_redraw and blink 0x0048...
   // do nothing while 0
-  int32_t active_;  // 0x21A68
+  int active_;  // 0x21A68
   // Provisional name: blink toggles it and redraws; on_redraw draws the plan
   // line highlight (0x200) while set
-  int32_t blink_phase_;  // 0x21A6C
+  int blink_phase_;  // 0x21A6C
   // PlanWin's own Buffer, constructed at 0x21A70 by the constructor
   // (`lea ecx, [esi + 0x21a70]` at 0x0048BD21). A real member now: its own
   // constructor/destructor are already recovered, and declaring it lets the
@@ -131,19 +129,16 @@ class PlanWin : public MapWin {
   // No `derived_head_` here: 0x21FF8 - 0x21A70 is exactly
   // sizeof(Buffer) (0x588, pinned in buffer.h), so the array was
   // zero-length. VC6 rejects that - it is an MSVC extension - and a
-  // zero-length member contributes nothing to the layout the
-  // static_assert below pins.
+  // zero-length member contributes nothing to the layout.
   // The PlanWin line drawer has four records. The counter, color palette and
   // four-coordinate lines occupy the 0x50-byte tail before the vbase slot.
   // RECOVERY_MEMBER: v1 PlanWin line_count_ 0x21FF8 0x0048AE40
-  int32_t line_count_;  // 0x21FF8
+  int line_count_;  // 0x21FF8
   // RECOVERY_MEMBER: v1 PlanWin line_colors_ 0x21FFC 0x0048AE40
-  int32_t line_colors_[4];  // 0x21FFC, four 4-byte colors
+  int line_colors_[4];  // 0x21FFC, four 4-byte colors
   // RECOVERY_MEMBER: v1 PlanWin line_records_ 0x2200C 0x0048AE40
   PlanLineRecord line_records_[4];  // 0x2200C, four 16-byte line records
 };
-
-static_assert(sizeof(PlanWin) == 0x22A64, "PlanWin layout must match terranx.exe");
 
 // The CRT constructs the complete PlanWin front at 0x00834D70; its
 // GraphicWin virtual base then begins at 0x00856DC0.

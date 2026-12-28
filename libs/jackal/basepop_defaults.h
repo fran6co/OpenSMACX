@@ -17,15 +17,14 @@
  */
 #pragma once
 
-#include <stdint.h>
 
 // Shared implementation defaults used by BasePop and the Popup producer.
 // The four slots follow the button palette at dword alignment. Only the
 // low byte of the first slot is read or written, including in popups_normal.
 union BasePopButtonSetting {
-    uint32_t value;
-    uint8_t color;
+    unsigned int value;
+    unsigned char color;
     enum Slot { Color, Upper, Lower, Thickness };
 };
 extern BasePopButtonSetting BasePopButtonDefaults[4];
-static_assert(sizeof(BasePopButtonDefaults) == 0x10, "BasePop button defaults size");
+

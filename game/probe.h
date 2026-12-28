@@ -34,7 +34,7 @@ enum ProbePrimaryAction {
 };
 
 extern BOOL ProbeHasAlgoEnhancement;
-extern uint32_t ProbeTargetFactionID;
+extern unsigned int ProbeTargetFactionID;
 extern BOOL ProbeTargetHasHSA;
 
 int __cdecl steal_energy(int base_id);

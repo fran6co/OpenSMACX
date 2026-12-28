@@ -130,7 +130,7 @@ void __cdecl clear_council_notify(int faction_id) {
 // unit or verification artifact.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -234,9 +234,9 @@ int CouncWin::make_resolution(int resolve) {
             resolution_result_ = proposal_target_ != 0 ? 1 : -1;
         } else if (votes_other >= votes_for ||
                    (proposal_id_ == 1 && votes_for < vote_total * 3 / 4)) {
-            resolution_result_ = static_cast<uint32_t>(-1);
+            resolution_result_ = static_cast<unsigned int>(-1);
         } else if (governor_objection != 0) {
-            resolution_result_ = static_cast<uint32_t>(-2);
+            resolution_result_ = static_cast<unsigned int>(-2);
         } else {
             resolution_result_ = 1;
         }
@@ -287,7 +287,7 @@ void CouncWin::set_vote(int faction_id, int vote) {
         return;
     }
 
-    leader_label_kind_[faction_id] = static_cast<uint32_t>(vote);
+    leader_label_kind_[faction_id] = static_cast<unsigned int>(vote);
 
     int calculate_computer_votes = 1;
     for (int faction = 0; faction < MaxPlayerNum; ++faction) {
@@ -302,11 +302,11 @@ void CouncWin::set_vote(int faction_id, int vote) {
         int rounds = 3;
         do {
             for (int faction = 0; faction < MaxPlayerNum; ++faction) {
-                const uint32_t bit = 1u << faction;
+                const unsigned int bit = 1u << faction;
                 // The Mac reads both status bytes directly (no copy).
                 if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit) != 0 &&
                     (GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit) == 0) {
-                    leader_label_kind_[faction] = static_cast<uint32_t>(
+                    leader_label_kind_[faction] = static_cast<unsigned int>(
                         council_get_vote(faction, static_cast<int>(proposal_id_),
                                          static_cast<int>(proposal_target_)));
                 }
@@ -341,7 +341,7 @@ void CouncWin::set_vote(int faction_id, int vote) {
 
 
 // Every living human faction is seated in the council (field_A44_ bits).
-static int council_humans_present(uint32_t seated) {
+static int council_humans_present(unsigned int seated) {
     return (static_cast<int>(seated) & GameDataStateStorage.fields_.lock_masks_.alive_mask_ & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         == GameDataStateStorage.fields_.lock_masks_.human_mask_;
 }
@@ -366,7 +366,7 @@ void CouncWin::on_button_clicked(int button_id) {
                     // The image pushes this case's own "VOTING" copy at
                     // 0x0068318C (0x004248F9); case 4 has a second one.
                     // RECOVERY_LITERAL: v1 0x0068318C 0x00683193 $SG60184 0x00424870
-                    NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
+                    NetMsgPrimary.pop("VOTING", 0x1388, 1, NULL);
                 } else {
                     message_data(0x2601, 0, ConsoleGlobal.faction_id_, -button_id, 0, 0);
                 }
@@ -385,11 +385,11 @@ void CouncWin::on_button_clicked(int button_id) {
             if (IsMultiplayerNet && !council_humans_present(arrived_mask_)) {
                 // Case 4's unpooled "VOTING" copy, pushed at 0x0042498C.
                 // RECOVERY_LITERAL: v1 0x00683194 0x0068319B $SG60192 0x00424870
-                NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
+                NetMsgPrimary.pop("VOTING", 0x1388, 1, NULL);
             } else {
                 // The image pushes "GOVVOTE" at 0x0068319C (0x004249A9).
                 // RECOVERY_LITERAL: v1 0x0068319C 0x006831A4 $SG60194 0x00424870
-                popup.start(PopupStartCaption, "GOVVOTE", -1, nullptr, 0x200040, nullptr);
+                popup.start(PopupStartCaption, "GOVVOTE", -1, NULL, 0x200040, NULL);
                 // The two "council_sm.pcx" uses are separate unpooled copies:
                 // 0x006831A4 (pushed at 0x004249C6) and 0x006831B4 (0x004249DF).
                 // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG60196 0x00424870
@@ -443,7 +443,7 @@ void CouncWin::on_button_clicked(int button_id) {
             for (faction = 0; faction < MaxPlayerNum; ++faction) {
                 if (leader_label_kind_[faction] == 0
                     && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction)) == 0) {
-                    leader_label_kind_[faction] = static_cast<uint32_t>(council_get_vote(
+                    leader_label_kind_[faction] = static_cast<unsigned int>(council_get_vote(
                         faction, static_cast<int>(proposal_id_), static_cast<int>(proposal_target_)));
                 }
             }
@@ -510,8 +510,8 @@ void CouncWin::on_left_click(int x, int y) {
             vote = 0x270f;
         }
     } else {
-        popup.start(PopupStartCaption, "COUNCILVOTEGOV", -1, nullptr,
-                    0x200000, nullptr);
+        popup.start(PopupStartCaption, "COUNCILVOTEGOV", -1, NULL,
+                    0x200000, NULL);
         for (int faction = 1; faction < MaxPlayerNum; ++faction) {
             if (is_alive(faction) &&
                 eligible(faction)) {
@@ -540,13 +540,13 @@ check_selection:
     if (IsMultiplayerNet) {
         click_settled_ = 0;
         if (!council_humans_present(arrived_mask_)) {
-            NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
+            NetMsgPrimary.pop("VOTING", 0x1388, 1, NULL);
             click_settled_ = 1;
             goto draw;
         }
         if ((clicked_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
             call_player(ConsoleGlobal.faction_id_, clicked_faction);
-            NetMsgPrimary.pop("DIPLOCOMM", 0x1388, 0, nullptr);
+            NetMsgPrimary.pop("DIPLOCOMM", 0x1388, 0, NULL);
             click_settled_ = 1;
             goto draw;
         }
@@ -554,14 +554,14 @@ check_selection:
             parse_says(0, get_title(clicked_faction), -1, -1);
             parse_says(1, get_name(clicked_faction), -1, -1);
             parse_says(2, get_noun(clicked_faction), -1, -1);
-            NetMsgPrimary.pop("ELIMINATED", 0x1388, 0, nullptr);
+            NetMsgPrimary.pop("ELIMINATED", 0x1388, 0, NULL);
             click_settled_ = 1;
             return;
         }
         if (NetDaemonNet.open_channel(ConsoleGlobal.faction_id_, clicked_faction)) {
             parse_says(0, get_title(clicked_faction), -1, -1);
             parse_says(1, get_name(clicked_faction), -1, -1);
-            NetMsgPrimary.pop("NOCHANNEL", 0x1388, 0, nullptr);
+            NetMsgPrimary.pop("NOCHANNEL", 0x1388, 0, NULL);
             click_settled_ = 1;
             return;
         }
@@ -575,7 +575,7 @@ check_selection:
             parse_says(0, get_title(clicked_faction), -1, -1);
             parse_says(1, get_name(clicked_faction), -1, -1);
             parse_says(2, get_noun(clicked_faction), -1, -1);
-            NetMsgPrimary.pop("ELIMINATED", 0x1388, 0, nullptr);
+            NetMsgPrimary.pop("ELIMINATED", 0x1388, 0, NULL);
             return;
         }
         buy_council_vote(ConsoleGlobal.faction_id_, clicked_faction,
@@ -647,7 +647,7 @@ int CouncWin::on_key_click(int, int key) {
         for (int faction = 0; faction < MaxPlayerNum; ++faction) {
             if (leader_label_kind_[faction] == 0 &&
                 (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) == 0) {
-                leader_label_kind_[faction] = static_cast<uint32_t>(council_get_vote(
+                leader_label_kind_[faction] = static_cast<unsigned int>(council_get_vote(
                     faction, static_cast<int>(proposal_id_), static_cast<int>(proposal_target_)));
             }
         }
@@ -1108,7 +1108,7 @@ void CouncWin::on_mouse_move(int x, int y) {
     if (check_result == -1) {
         const int leader = static_cast<int>(hover_leader_);
         if (leader != -1) {
-            hover_leader_ = static_cast<uint32_t>(-1);
+            hover_leader_ = static_cast<unsigned int>(-1);
             draw_leader(leader);
         }
         return;
@@ -1124,10 +1124,10 @@ void CouncWin::on_mouse_move(int x, int y) {
         return;
     }
     if (current != -1) {
-        hover_leader_ = static_cast<uint32_t>(-1);
+        hover_leader_ = static_cast<unsigned int>(-1);
         draw_leader(current);
     }
-    hover_leader_ = static_cast<uint32_t>(y);
+    hover_leader_ = static_cast<unsigned int>(y);
     draw_leader(y);
 }
 
@@ -1625,7 +1625,7 @@ void CouncWin::init(int proposal, int faction_id) {
                     || (proposal != ConsoleGlobal.faction_id_ && !IsMultiplayerNet && !IsMultiplayerPBEM))
                     ? council_get_vote(proposal, proposal_id_, faction_id) : 0;
                 if (!is_alive(proposal)) {
-                    leader_label_kind_[proposal] = static_cast<uint32_t>(-5);
+                    leader_label_kind_[proposal] = static_cast<unsigned int>(-5);
                 }
             }
         }
@@ -1704,7 +1704,7 @@ void CouncWin::init(int proposal, int faction_id) {
     buttons_[5].hide();
     for (i = 0; i < 6; i++) {
         buttons_[i].hide();
-        buttons_[i].set_font(&font1_, nullptr, nullptr, nullptr);
+        buttons_[i].set_font(&font1_, NULL, NULL, NULL);
         buttons_[i].redraw();
     }
 
@@ -1772,7 +1772,7 @@ void CouncWin::init(int proposal, int faction_id) {
                     parse_says(2, get_title(candidate), -1, -1);
                     parse_says(3, get_name(candidate), -1, -1);
                     clock_wait(500);
-                    if (X_pops("VOTEFORME", 0, FactionDiplomacyPortraits[candidate], nullptr)) {
+                    if (X_pops("VOTEFORME", 0, FactionDiplomacyPortraits[candidate], NULL)) {
                         PlayersData[candidate].energy_reserves -= amount;
                         PlayersData[local].energy_reserves += amount;
                         ConsoleGlobal.update_data(0);
@@ -1795,7 +1795,7 @@ void CouncWin::init(int proposal, int faction_id) {
                 parse_says(2, get_title(candidate), -1, -1);
                 parse_says(3, get_name(candidate), -1, -1);
                 clock_wait(500);
-                if (X_pops("VOTEFORMETECH", 0, FactionDiplomacyPortraits[candidate], nullptr)) {
+                if (X_pops("VOTEFORMETECH", 0, FactionDiplomacyPortraits[candidate], NULL)) {
                     done = 1;
                     tech_achieved(local, DiploTradeOfferTech1, candidate, 0);
                     tech_achieved(local, DiploTradeOfferTech2, candidate, 0);

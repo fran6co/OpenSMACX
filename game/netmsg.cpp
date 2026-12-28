@@ -168,8 +168,8 @@ void NetMsg::pop(const char *label, int duration, int channel,
     BasePop::init(0x100, 0);
     BasePop::set_loc(static_cast<int>(position_x_),
                      static_cast<int>(position_y_));
-    if (Popup::start(PopupStartCaption, label, -1, nullptr, 0x180,
-                     nullptr) == 0) {
+    if (Popup::start(PopupStartCaption, label, -1, NULL, 0x180,
+                     NULL) == 0) {
         char button_label[80];
         clear(button_label);
         says(button_label, label_get(219));
@@ -181,7 +181,7 @@ void NetMsg::pop(const char *label, int duration, int channel,
 
         if (duration > 0) {
             timer_.start(NetMsg::timer_daemon, linger_time_ + 0x46,
-                         static_cast<uint32_t>(duration), 0x3c);
+                         static_cast<unsigned int>(duration), 0x3c);
         }
     }
     PopupStylePreset = 0;

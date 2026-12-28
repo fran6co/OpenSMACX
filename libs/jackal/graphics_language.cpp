@@ -26,7 +26,7 @@
 // mov dword ptr [0x9BC054], eax; ret`.
 // Extent: compiled sizeof 0x4; dword-only; 0x9BC058 is a separate object stored by 0x006277BA.
 // RECOVERY_OBJECT: v2 0x009BC054 0x009BC058 ?Language@@3IA 0x00415535
-uint32_t Language = 0;  // 0x009BC054
+unsigned int Language = 0;  // 0x009BC054
 
 /*
 Purpose: Set the game's language.

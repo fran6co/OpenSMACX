@@ -15,7 +15,7 @@
 // recovered historical declaration; each original slot is one DWORD.
 union PolygonRowPosition {
     int coordinate;
-    uintptr_t address;
+    unsigned int address;
 };
 
 // The flat edge record has nine signed DWORDs, in this order. The name is

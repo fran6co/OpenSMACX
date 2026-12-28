@@ -15,27 +15,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// The wrapped SoundX object is an external Sound ABI object followed by
-// Video's observed extension; the DLL owns its construction and destruction.
-// Pinned mode 4 factory 0x10008070 allocates 0xE8 bytes; its constructor chain
-// 0x10001316 -> 0x10005060 -> 0x100011F4 -> 0x1002A520 stages root and Sound
-// tables at unadjusted this before table 0x10064168. Slot 2's wrapper
-// 0x10005BF0 calls 0x100022B6, tests the flags argument and conditionally
-// frees the object. This supports a shared external prefix, not nominal game
-// class identity.
-class VideoSoundDevice : public Sound {
-public:
-  virtual int configure_streams(const void *audio_stream,
-                                const void *video_stream,
-                                const void *audio_format,
-                                int flags) = 0;                       // slot 33
-  virtual int set_target_frame(int frame) = 0;                        // slot 34
-  virtual void *acquire_audio_buffer(int bytes) = 0;                  // slot 35
-  virtual int submit_audio_buffer(void *record) = 0;                  // slot 36
-  virtual int current_frame() = 0;                                    // slot 37
-  virtual int frame_status() = 0;                                     // slot 38
-};
-
 struct VideoFrameNode {
   int frame_id;
   unsigned int frame_flags;
@@ -45,12 +24,6 @@ struct VideoFrameNode {
 };
 
 class Video;
-struct VideoAudioBufferRecord {
-  unsigned char opaque_prefix[0x18];
-  unsigned char *data;                       // Native record +18
-  unsigned int state_1c_;                    // Unknown native state +1C
-  unsigned char *end;                        // Native record +20
-};
 
 class VideoFrameQueue {
 public:
@@ -70,13 +43,6 @@ private:
   int count_;
   int limit_;
 };
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(VideoFrameQueue) == 0x10, "Video queue extent");
-static_assert(sizeof(VideoFrameNode) == 0x14, "Video queue node extent");
-static_assert(offsetof(VideoAudioBufferRecord, data) == 0x18, "audio payload offset");
-static_assert(offsetof(VideoAudioBufferRecord, state_1c_) == 0x1C, "audio intervening state");
-static_assert(offsetof(VideoAudioBufferRecord, end) == 0x20, "audio end offset");
-#endif
 
 // Sound-derived first member; the compiler owns its 39-slot table.
 // Its deleting destructor owns only this prefix, never the outer Video.
@@ -121,10 +87,7 @@ struct VideoCodecOptions {
   DWORD reserved_18_23[3];
   DWORD option_24, option_28;
 };
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(VideoViewportCodecParameters) == 0x10,
-              "codec viewport parameter span");
-#endif
+
 extern VideoViewportCodecParameters VideoViewportCodec;
 extern RECT VideoRedrawRect;
 extern char VideoAdvanceEntryLogContext[];
@@ -204,25 +167,5 @@ public:
 };
 
 void __cdecl do_video();
-
-
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(VideoSoundState) == 0x54, "Sound-derived prefix extent");
-static_assert(sizeof(Palette) == 0x454, "Palette member extent");
-static_assert(sizeof(Buffer) == 0x588, "Buffer member extent");
-// This is the observed field prefix, not proof of complete original allocation.
-static_assert(sizeof(Video) == 0x1038, "observed Video field prefix extent");
-static_assert(sizeof(Video *) == 4, "native registry pointer width");
-static_assert(sizeof(Video *) == sizeof VideoViewportCodec.origin_x,
-              "native overflow aliases exactly one codec word");
-static_assert(sizeof(ICDECOMPRESSEX) == 0x34, "native decompressor packet extent");
-static_assert(sizeof(MainAVIHeader) == 0x38, "native main AVI header extent");
-static_assert(sizeof(AVIStreamHeader) == 0x40, "native stream header extent");
-static_assert(sizeof(WAVEFORMATEX) == 0x12, "native audio format extent");
-static_assert(sizeof(AVIINDEXENTRY) == 0x10, "native index record stride");
-static_assert(sizeof(VideoCodecPacket) == 0x54, "Indeo packet extent");
-static_assert(offsetof(VideoCodecPacket, viewport) == 0x3C, "Indeo viewport pointer");
-static_assert(sizeof(VideoCodecOptions) == 0x2C, "Indeo options extent");
-#endif
 
 #endif

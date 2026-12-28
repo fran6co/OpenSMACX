@@ -399,13 +399,13 @@ int __cdecl UV2Player::on_key() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned4BF400..4BF4A2 releases primary Surface2 and Draw2 only; it does not release back buffer or clipper. Clears active8CC254 before COM calls, then applies DirectDraw preference and 800x600/1024x768 restoration.", "Play4BF4B0 creates DirectDraw then queries IID_IDirectDraw2=b3a6f3e0-2b43-11cf-a2de-00aa00b93356 at66FC38; surfaces query IID_IDirectDrawSurface2=57805885-6eec-11cf-9441-a82303c10e27 at66FC28. Pinned SDK DDRAW.H establishes method ABI.", "recovery/tasks/uv2player-complete-owner-recovery.json; retain exact constructor/destructor/timed-writer obligations and source-owned original play mapping. No full structure or runtime acceptance is asserted."], "reason": "Recover movie display teardown with genuine SDK interfaces, source-owned active player, shared preferences/display helpers and native live pointer reloads."}
 // TRIED: COM-style vtable (ecx=vtbl, self pushed explicit, callee-pop) via a raw VFn* vtable array rather than the scaffold's thiscall VCall; set_display_mode called through a differently-named free extern since it is QAA/cdecl-static, not the scaffold's non-static member. MISMATCH #29, well past the vtable teardown into the display-mode branch.
 void UV2Player::close() {
-    UV2PlayerActive = nullptr;
-    if (direct_draw2_ != nullptr) {
+    UV2PlayerActive = NULL;
+    if (direct_draw2_ != NULL) {
         direct_draw2_->RestoreDisplayMode();
         primary_surface_->Release();
-        primary_surface_ = nullptr;
+        primary_surface_ = NULL;
         direct_draw2_->Release();
-        direct_draw2_ = nullptr;
+        direct_draw2_ = NULL;
 
         // Pinned 4BF43D passes the NUL-terminated preference key at 687AC8
         // to prefs_get. Its eleven literal bytes match the independent COFF
@@ -419,8 +419,8 @@ void UV2Player::close() {
             }
         }
     }
-    direct_draw_ = nullptr;
-    back_buffer_surface_ = nullptr;
+    direct_draw_ = NULL;
+    back_buffer_surface_ = NULL;
     field_11C_ = 0;
     field_120_ = 0;
     media_session_ = 0;
@@ -455,14 +455,14 @@ Status: Coverage transcription - unclaimed body, seed
 int UV2Player::play(int width, int height) {
     // Native ESI points to the member slot (+0x10C), not a cached interface.
     // Reload across mode retries and surface callbacks: COM calls may rebind it.
-    if (direct_draw2_ != nullptr) {
+    if (direct_draw2_ != NULL) {
         return 1;
     }
 
     Win::frame_image_.fill(0);
-    Win::flip(nullptr);
+    Win::flip(NULL);
 
-    if (DirectDrawCreate(nullptr, &direct_draw_, nullptr) != DD_OK) {
+    if (DirectDrawCreate(NULL, &direct_draw_, NULL) != DD_OK) {
         return 1;
     }
     // 0x004BF519 loads the window handle through ECX before the vtable
@@ -499,7 +499,7 @@ int UV2Player::play(int width, int height) {
     // These are output slots in the native frame. Do not initialize them or
     // add a CreateSurface failure check absent from the original path.
     LPDIRECTDRAWSURFACE primary_surface;
-    direct_draw2_->CreateSurface(&description, &primary_surface, nullptr);
+    direct_draw2_->CreateSurface(&description, &primary_surface, NULL);
 
     DDSCAPS attached_caps;
     attached_caps.dwCaps = DDSCAPS_BACKBUFFER;
@@ -515,16 +515,16 @@ int UV2Player::play(int width, int height) {
     back_buffer_surface->QueryInterface(IID_IDirectDrawSurface2,
         reinterpret_cast<void **>(&back_buffer_surface_));
 
-    if (direct_draw2_->CreateClipper(0, &clipper_, nullptr) != DD_OK) {
+    if (direct_draw2_->CreateClipper(0, &clipper_, NULL) != DD_OK) {
         return 0x12;
     }
 
     DDBLTFX effects;
     effects.dwSize = 0x64;
     effects.dwFillColor = 0;
-    back_buffer_surface_->Blt(nullptr, nullptr, nullptr,
+    back_buffer_surface_->Blt(NULL, NULL, NULL,
                               DDBLT_WAIT | DDBLT_COLORFILL, &effects);
-    primary_surface_->Blt(nullptr, nullptr, nullptr,
+    primary_surface_->Blt(NULL, NULL, NULL,
                           DDBLT_WAIT | DDBLT_COLORFILL, &effects);
     return 0;
 }

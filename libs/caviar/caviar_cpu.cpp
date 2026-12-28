@@ -1,5 +1,4 @@
 #include "caviar_cpu.h"
-#include <stdint.h>
 
 // CPUID vendor words in EBX/EDX/ECX order: "GenuineIntel", "AuthenticAMD".
 // The two 12-byte strings are adjacent in .data with no terminators.

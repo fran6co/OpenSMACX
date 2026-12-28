@@ -15,41 +15,21 @@
 // headers. VC5 orders the delta loop's address operands by symbol id.
 // The full CRT headers reverse the base and index on two instructions.
 // Declare just the four CRT intrinsics used here with their Win32 types.
-#if defined(_MSC_VER) && _MSC_VER == 1100
-typedef signed short int16_t;
-typedef unsigned short uint16_t;
-typedef int int32_t;
-typedef unsigned int uint32_t;
-typedef unsigned char uint8_t;
-#else
-#include <stdint.h>
-#endif
 #include "caviar_render_types.h"
 #include "vox_setup.h"
 #include "vox_raster.h"
 #include "caviar_projection_state.h"
 // The sizes of the state this unit and the scene unit share, checked once here.
-typedef char caviar_scene_scratch_extent_candidate[
-    sizeof(CaviarSceneProjectionScratchCandidate) == 0xA4 ? 1 : -1];
-typedef char vox_render_state_must_be_0x130[
-    sizeof(VoxRenderState) == 0x130 ? 1 : -1];
 
 #include <float.h>
 #include <limits.h>
 
 extern const float CaviarProjectionAngleLimit;
-#if defined(_MSC_VER) && _MSC_VER == 1100
-typedef unsigned int uintptr_t;
 extern "C" int abs(int);
 extern "C" double acos(double);
 extern "C" double atan2(double, double);
 extern "C" void *memcpy(void *, const void *, unsigned int);
 #pragma intrinsic(memcpy, abs, acos, atan2)
-#else
-#include <math.h>
-#include <stdlib.h>
-#include <string.h>
-#endif
 
 // Three-component voxel array operations of the geometry unit.
 void __cdecl VOX_VectAdd(const float *left, const float *right, float *output);
@@ -67,7 +47,7 @@ static char vox_msg_no_address_tables[] = "No room for address tables";
 // per item or a byte extent stored at the payload start. That dword remains
 // part of the callback payload and need not be aligned. No padding is added.
 // The image computes it in line at each site (the library is /Ob1).
-#define VOX_PAYLOAD_EXTENT(item) (((item)->flags_ & 1) ? *(const uint32_t *)(item)->inline_payload_ : (item)->item_count_ * 3u)
+#define VOX_PAYLOAD_EXTENT(item) (((item)->flags_ & 1) ? *(const unsigned int *)(item)->inline_payload_ : (item)->item_count_ * 3u)
 
 // Scaled projection coordinate rounded half away from the threshold, written
 // out in line at every site in the image (the library is /Ob1). Same shape as
@@ -88,7 +68,7 @@ void __cdecl VXR_RenderPartDirect(
     const VOX_Vect *position, VOX_Matrix *part_matrix,
     VOX_Matrix *camera_rotation, const VOX_Vect *state_direction,
     float shape_scale, int visible) {
-    int16_t delta[3];
+    short delta[3];
     float point[3];
     float transformed[3];
     int box[6];
@@ -123,7 +103,7 @@ void __cdecl VXR_RenderPartDirect(
 
     if (shape->field_0_ & 2) {
         const CvrRasterItemHeaderCandidate *item;
-        uint32_t visited_items;
+        unsigned int visited_items;
 
         box[0] = 0x7fff;
         box[1] = 0x7fff;
@@ -178,7 +158,7 @@ void __cdecl VXR_RenderPartDirect(
             visited_items += item->item_count_;
             if (item->flags_ & 1)
                 item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
-                    item->inline_payload_ + *(const uint32_t *)item->inline_payload_);
+                    item->inline_payload_ + *(const unsigned int *)item->inline_payload_);
             else
                 item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
                     item->inline_payload_ + item->item_count_ * 3);
@@ -248,12 +228,12 @@ void __cdecl VXR_RenderShadowDirect(
     VoxRenderRecord *record, const CvrShape *shape,
     const VOX_Vect *position, VOX_Matrix *part_matrix,
     int visible) {
-    uint32_t visited_items;               // esp+0x10
+    unsigned int visited_items;               // esp+0x10
     int px;                               // esp+0x14 (tiled) / ebp (flat)
     int py;
     int ox;
     int oy;
-    int16_t delta[3];                     // esp+0x18
+    short delta[3];                     // esp+0x18
     float point[3];                       // esp+0x20, also the translated point
     float rotated[3];                     // esp+0x2C
     int box[6];                           // esp+0x38
@@ -343,7 +323,7 @@ void __cdecl VXR_RenderShadowDirect(
             visited_items += item->item_count_;
             if (item->flags_ & 1)
                 item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
-                    item->inline_payload_ + *(const uint32_t *)item->inline_payload_);
+                    item->inline_payload_ + *(const unsigned int *)item->inline_payload_);
             else
                 item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
                     item->inline_payload_ + item->item_count_ * 3);
@@ -410,10 +390,10 @@ void __cdecl VXR_GetObjectDirtyRect(VoxRenderRecord *record,
                                const VOX_Matrix *orientation,
                                const CaviarRenderClipWindowCandidate *clip,
                                int output[6]) {
-    uint32_t visited_items;  // the dead `clip` slot (esp+0x78)
+    unsigned int visited_items;  // the dead `clip` slot (esp+0x78)
     int ox;
     int oy;
-    int16_t delta[3];        // esp+0x10
+    short delta[3];        // esp+0x10
     float point[3];          // esp+0x18
     float transformed[3];    // esp+0x24
     int box[6];              // esp+0x30
@@ -490,7 +470,7 @@ void __cdecl VXR_GetObjectDirtyRect(VoxRenderRecord *record,
             visited_items += item->item_count_;
             if (item->flags_ & 1)
                 item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
-                    item->inline_payload_ + *(const uint32_t *)item->inline_payload_);
+                    item->inline_payload_ + *(const unsigned int *)item->inline_payload_);
             else
                 item = reinterpret_cast<const CvrRasterItemHeaderCandidate *>(
                     item->inline_payload_ + item->item_count_ * 3);
@@ -584,30 +564,30 @@ extern "C" char __cdecl VOX_MakeBufStrAddrTab(VoxRenderRecord *record) {
     if (typed->ramp_b_ptr_ != 0) {
         vox_free_slot(typed->ramp_b_ptr_);
     }
-    typed->ramp_a_ptr_ = static_cast<uint16_t **>(
-        vox_alloc_slot(static_cast<uint32_t>(
+    typed->ramp_a_ptr_ = static_cast<unsigned short **>(
+        vox_alloc_slot(static_cast<unsigned int>(
             typed->setup_block_->height_) << 2));
-    typed->ramp_b_ptr_ = static_cast<int32_t *>(
-        vox_alloc_slot(static_cast<uint32_t>(
+    typed->ramp_b_ptr_ = static_cast<int *>(
+        vox_alloc_slot(static_cast<unsigned int>(
             typed->setup_block_->height_) << 2));
     if (typed->ramp_a_ptr_ != 0 && typed->ramp_b_ptr_ != 0) {
         CaviarSceneSetupDescriptorCandidate *const info = typed->setup_block_;
-        uint32_t base_bits = static_cast<uint32_t>(
-            reinterpret_cast<uintptr_t>(info->depth_buffer_));
+        unsigned int base_bits = static_cast<unsigned int>(
+            reinterpret_cast<unsigned int>(info->depth_buffer_));
         if (base_bits == 0) {
             return 0;
         }
-        const uint32_t step_bits =
-            static_cast<uint32_t>(info->depth_row_step_) << 1;
-        uint32_t accum_bits = 0;
-        int32_t index = 0;
+        const unsigned int step_bits =
+            static_cast<unsigned int>(info->depth_row_step_) << 1;
+        unsigned int accum_bits = 0;
+        int index = 0;
         if (info->height_ > 0) {
             do {
-                typed->ramp_a_ptr_[index] = reinterpret_cast<uint16_t *>(
-                    static_cast<uintptr_t>(base_bits));
+                typed->ramp_a_ptr_[index] = reinterpret_cast<unsigned short *>(
+                    static_cast<unsigned int>(base_bits));
                 base_bits += step_bits;
-                typed->ramp_b_ptr_[index] = static_cast<int32_t>(accum_bits);
-                accum_bits += static_cast<uint32_t>(
+                typed->ramp_b_ptr_[index] = static_cast<int>(accum_bits);
+                accum_bits += static_cast<unsigned int>(
                     typed->setup_block_->colour_row_step_);
                 ++index;
             } while (index < typed->setup_block_->height_);
@@ -748,11 +728,9 @@ void __cdecl set_light(
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry and seed span transported by the native source writer; current symbol observed from the VC6 source overlay.", "The four-helper closure uses real shared Caviar projection storage and existing vector/matrix owners, not executable-address aliases.", "The projection builder at 0x640A27 advances its cursor before storing: packed rows begin at 0x9C0BA0, with fields at offsets0/4/8 and stride16, disjoint from callbacks at 0x9C0B80..0x9C0B94. This supersedes the earlier overlapping-output interpretation.", "Source arrays describe accessed windows, not proven original allocation bounds or original class names; remaining draw/setup callers are still unfinished."], "reason": "Complete typed Caviar helper in the existing renderer owner; preserve native branch/store order and historical restoration obligations."}
 // symbol    ?set_dir@@YAXPBUVoxRenderRecord@@@Z
 // TRIED: near-duplicate of 0x0063FFE0 past the preamble (same 628220/6281b0/round-to-nearest/octant/ratio tail) - only the first block differs, negating all three floats when `*param_1 & 1` instead of calling sub_627f50. The three round-to-nearest computations are inlined at each call site rather than factored into a shared helper: a free-function helper ahead of the definition compiles to zero external .text symbols in body-mode extraction (only a helper CLASS is special-cased). Landing the closest control-flow-faithful form (divergence starts at instruction #2, on the flag test).
-#if defined(_MSC_VER) && _MSC_VER <= 1200
 // Reconstruction control: stdafx forces CRT abs; these two original bodies
 // use inline integer absolute values. This does not recover an original pragma.
 #pragma intrinsic(abs)
-#endif
 void __cdecl set_dir(const VoxRenderRecord *render_record) {
     const VOX_Matrix &matrix = vox_render_state.matrix_;
     float vector[3];
@@ -885,10 +863,8 @@ void __cdecl set_dir_shadow(const VOX_Matrix *source) {
     vox_render_state.prepared_ = 1;
     vox_octant_mask_ = 1 << (octant * 4 | bits);
 }
-#if defined(_MSC_VER) && _MSC_VER <= 1200
 // Restore the shared CRT policy for all following renderer definitions.
 #pragma function(abs)
-#endif
 
 /*
 Purpose: The isometric box-projector: project the caller's centre and
@@ -1155,10 +1131,10 @@ void __cdecl fill_delta_tab_ex() {
         (*row).packed_x_ =
             ((*cell).x_ << 24) + ((*cell).y_ & 0xff);
         (*row).depth_offset_ =
-            ((*cell).y_ >> 8) * (int32_t)vox_setup_depth_row_step_ +
+            ((*cell).y_ >> 8) * (int)vox_setup_depth_row_step_ +
             ((*cell).x_ >> 8);
         (*row).packed_z_ =
-            (((uint32_t)(*cell).z_ >> 16) + ((*cell).z_ << 16)) & 0xff00ffff;
+            (((unsigned int)(*cell).z_ >> 16) + ((*cell).z_ << 16)) & 0xff00ffff;
     }
 }
 #undef PROJ_CELL

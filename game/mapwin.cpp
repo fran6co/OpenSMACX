@@ -81,7 +81,7 @@
 #include "console.h"
 #include "veh.h"       // Vehs/VehPrototypes - the visibility walk
 #include "planwin.h"   // PlanWindow is the complete MapWin-derived singleton.
-#include "diplopop.h"  // PlanWin receiver checks popup visibility.
+#include "path.h"      // Paths.get and the route-preview pathfinder.
 #include "tutwin.h"    // TutorialWindow - draw_cursor ends on its draw_arrow
 #include "statuswin.h"
 #include "worldwin.h"
@@ -91,7 +91,7 @@
 #include "sprite.h"    // g_TER1_* band: gen_terrain_poly's sprite receivers
 #include "cursors.h"
 #include "random.h"    // Random local_rand - gen_terrain_poly's per-tile roll
-#include "path.h"      // Paths.get and the route-preview pathfinder.
+#include "diplopop.h"  // PlanWin receiver checks popup visibility.
 #include "general.h"   // range - veh.h's inline needs it (already below)
 #include "game.h"      // ShadowColorMap/TerritoryRemapTables/state globals
 #include "base.h"      // Bases/base_at/crop_yield
@@ -257,9 +257,9 @@ unsigned char AltTemplateFlat[113] = {
 // 0x00685908..0x0068593C in writable .data. These bounded windows do not
 // establish original source constness, full allocation extents, or writers.
 // RECOVERY_OBJECT: v2 0x006858D8 0x00685908 ?WorldCanyonOffsetValues@@3PAIA 0x005C7DFD
-uint32_t WorldCanyonOffsetValues[12] = { 26, 27, 9, 1, 2, 0, 3, 4, 17, 23, 36, 35 };
+unsigned int WorldCanyonOffsetValues[12] = { 26, 27, 9, 1, 2, 0, 3, 4, 17, 23, 36, 35 };
 // RECOVERY_OBJECT: v2 0x00685908 0x0068593C ?world_ridge_offset_val@@3PAIA 0x005C8299
-uint32_t world_ridge_offset_val[13] = { 47, 44, 24, 20, 8, 7, 0, 5, 4, 17, 23, 35, 45 };
+unsigned int world_ridge_offset_val[13] = { 47, 44, 24, 20, 8, 7, 0, 5, 4, 17, 23, 35, 45 };
 // RECOVERY_OBJECT: v1 0x0068593C ?AltTemplateRainy@@3PAEA
 unsigned char AltTemplateRainy[113] = {
 #include "terrain_landmark_rainy.inc"
@@ -299,7 +299,6 @@ struct LandmarkTextureChoice {
     signed char texture;
     signed char rotation;
 };
-static_assert(sizeof(LandmarkTextureChoice) == 2, "landmark pair stride");
 
 // The renderer's unchecked signed code-byte domain is 0..127. Monsoon can
 // preserve an existing landmark bit while replacing that code; the renderer
@@ -323,15 +322,6 @@ struct TerrainLandmarkStorageWindow {
     // coordinates in the pinned references.
     Vert ocean_corner_uvs[16];
 };
-
-static_assert(offsetof(TerrainLandmarkStorageWindow, mount_planet) == 0x000 &&
-              offsetof(TerrainLandmarkStorageWindow, sunny_mesa) == 0x064 &&
-              offsetof(TerrainLandmarkStorageWindow, alt_light_bit2) == 0x0C8 &&
-              offsetof(TerrainLandmarkStorageWindow, garland_crater) == 0x13C &&
-              offsetof(TerrainLandmarkStorageWindow, ternary_indices) == 0x1A0 &&
-              offsetof(TerrainLandmarkStorageWindow, ocean_corner_uvs) == 0x210 &&
-              sizeof(TerrainLandmarkStorageWindow) == 0x290,
-              "landmark storage window member offsets");
 
 // RECOVERY_OBJECT: v3 0x00685A98 0x00685AFA _MountPlanetTable 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A mount_planet
 // RECOVERY_OBJECT: v3 0x00685AFC 0x00685B5E _SunnyMesaTable 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A sunny_mesa
@@ -851,7 +841,7 @@ iteration 0 tests exactly the neighbour point 1 averaged against; likewise
 (c*2-2) & 7 == (3 + c*2 + 3) & 7, so iteration 2 tests point 3's. The scan
 never looks at a tile the average did not already read.
 
-Verification note: THE LOWER CLAMP ARMS CANNOT FIRE. `contour` is a uint8_t
+Verification note: THE LOWER CLAMP ARMS CANNOT FIRE. `contour` is a unsigned char
 field, so the value fed to each `if (v < 0) v = 0;` is in 0..255 and the arm is
 unreachable; only the upper arm can act. The original tests it all the same
 (00462262, 004622A5, 0046235B), so fifteen mutants survive across the three
@@ -972,7 +962,7 @@ MapWin::MapWin() {
     editor_drag_ = 0;
     incremental_scroll_ = 0;
     cursor_sprite_ = 0;
-    cached_zoom_offset_ = static_cast<uint32_t>(0xffffd8f1);
+    cached_zoom_offset_ = static_cast<unsigned int>(0xffffd8f1);
     cached_altitude_scale_ = 0xffffffff;
 }
 
@@ -1095,7 +1085,7 @@ void MapWin::calculate_dimensions() {
     }
     // The sizes are derived from the stored fields (VC6 forwards the stored
     // values), with only tile_width a local. The image divides with signed
-    // IDIV; mapwin.h still declares tile_center_dx_..zoom_unit_ uint32_t, so
+    // IDIV; mapwin.h still declares tile_center_dx_..zoom_unit_ unsigned int, so
     // the reads feeding a division are cast to int.
     half_tile_height_ = zoom_unit_ * 2;
     tile_center_dx_ = half_tile_height_ * 2;
@@ -1470,8 +1460,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     // corner_light -0xb4, the readouts' RECT -0xa4, overlay_uv -0x68, the
     // Random -0x70. numbuf's 80 bytes sit at -0x238, INSIDE edge_uv's tail:
     // in the original the two lived in disjoint block scopes.
-    uint8_t coast_remap[0x100];
-    uint8_t territory_mask[0x100];
+    unsigned char coast_remap[0x100];
+    unsigned char territory_mask[0x100];
     Vert rocky_uv[12];
     Vert ocean_uv[16];
     Vert edge_vertices[16];
@@ -1480,7 +1470,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     int ocean_zvals[4];
     int triangle_light[4];
     RECT text_rect;
-    uint32_t plain_draw;
+    unsigned int plain_draw;
     // [ebp-0xf4]: zeroed before the Random constructor (0x4632F6), so it is
     // initialized at its declaration ahead of local_rand.
     int result = 0;
@@ -1489,8 +1479,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     // adjacent-base flag are variables of their own.
     // The territory flag dies after 0x4650E8. The image reuses -0xbc for
     // the region at 0x4651BE. VC6 currently shares -0xb8 instead.
-    uint32_t territory_flag;
-    uint32_t moisture_texture;
+    unsigned int territory_flag;
+    unsigned int moisture_texture;
     int corner_light[4];
     Vert quad[4];
     int quad_z[4];
@@ -1500,7 +1490,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     int has_farm;
     int eighth_width;
     int landmark_index;
-    uint32_t tile_value;
+    unsigned int tile_value;
     int tile_altitude;
     int tile_base_id;
     int tile_rainfall;
@@ -1510,26 +1500,26 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     Vert overlay_uv[4];
     int territory_faction;
     Map *road_neighbor;
-    uint32_t skip_terrain;
+    unsigned int skip_terrain;
     int focus_y;
     int height_adjustment;
-    uint32_t fungus_mask;
+    unsigned int fungus_mask;
     int rockiness;
     int is_jungle;
     int show_improvements;
-    uint32_t jungle_mask;
-    uint32_t moisture_mask;
-    uint32_t tile_improvements;
-    uint32_t scan_x_or_flag;
+    unsigned int jungle_mask;
+    unsigned int moisture_mask;
+    unsigned int tile_improvements;
+    unsigned int scan_x_or_flag;
     int in_sight;
-    uint32_t is_ocean_tile;
+    unsigned int is_ocean_tile;
     int half_tile_x;
     // The neighbour y of both tail scans (river and road): one home in the
     // image (slot membership, offb.py; bijection-off 67 -> 65 with the
     // magtube flag split below).
     int neighbor_y;
     // The tile flags read up front.
-    uint32_t landmark_bits;
+    unsigned int landmark_bits;
     Random local_rand;
     // Not zeroed at entry: the image's only entry store is result's.
     int crop_diff;
@@ -1538,10 +1528,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     int scan_index;
     int next_dir_or_map_x;
     int veh_or_neighbor_x;
-    uint32_t moisture_or_visible;
-    int32_t outline_color;
+    unsigned int moisture_or_visible;
+    int outline_color;
     Map *neighbor;
-    uint32_t wreck_part;
+    unsigned int wreck_part;
 
     // Own early epilogue at 0x463322: the on_map inline's last test falls
     // through into the `return 0` (Random destroyed via 0x625740).
@@ -1555,7 +1545,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
         (draw_flags & 0x80000000) == 0 && (*tile_bit2_ptr & 0x400000) == 0) {
         return 1;
     }
-    local_rand.reseed(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&MapTiles[MapLongitude * tile_y + half_tile_x])));
+    local_rand.reseed(static_cast<unsigned int>(reinterpret_cast<unsigned int>(&MapTiles[MapLongitude * tile_y + half_tile_x])));
     is_ocean_tile = is_ocean(tile_x, tile_y);
     if (is_ocean_tile == 0) {
         TextureLightFloor = 0xfffffffc;
@@ -1678,7 +1668,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                                 if (has_abil(Vehs[draw_veh].proto_id, ABL_DEEP_RADAR) != 0 &&
                                     (Chassis[VehPrototypes[Vehs[draw_veh].proto_id].chassis_id].triad == '\x02' ||
                                  is_ocean_tile ==
-                                     (uint32_t)(Chassis[VehPrototypes[Vehs[draw_veh].proto_id].chassis_id].triad == '\x01'))) {
+                                     (unsigned int)(Chassis[VehPrototypes[Vehs[draw_veh].proto_id].chassis_id].triad == '\x01'))) {
                                     in_sight = 1;
                                     break;
                                 }
@@ -1694,7 +1684,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                                     has_abil(Vehs[veh_or_neighbor_x].proto_id, ABL_DEEP_RADAR) != 0 &&
                                     (Chassis[VehPrototypes[Vehs[veh_or_neighbor_x].proto_id].chassis_id].triad == '\x02' ||
                                      is_ocean_tile ==
-                                         (uint32_t)(Chassis[VehPrototypes[Vehs[veh_or_neighbor_x].proto_id].chassis_id].triad == '\x01'))) {
+                                         (unsigned int)(Chassis[VehPrototypes[Vehs[veh_or_neighbor_x].proto_id].chassis_id].triad == '\x01'))) {
                                     in_sight = 1;
                                     break;
                                 }
@@ -2438,7 +2428,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
             }
             // Original 0x0046517B/0x004651B2 reload the map width/base
             // after whose_territory, then cache the center's region (+3).
-            const uint32_t center_region = MapTiles[MapLongitude * tile_y + half_tile_x].region;
+            const unsigned int center_region = MapTiles[MapLongitude * tile_y + half_tile_x].region;
             int has_border = 0;
             for (int dir = 0; dir < 8; dir++) {
                 dir_index = wrap_map_x(VehMoveDeltaX[dir] + tile_x);
@@ -2455,7 +2445,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                     if (territory_faction !=
                         whose_territory(ConsoleGlobal.faction_id_, dir_index, veh_or_neighbor_x, 0, 0)) {
                         has_border = 1;
-                        if (((uint32_t)dir & 1) == 0) {
+                        if (((unsigned int)dir & 1) == 0) {
                             if (dir == 0) {
                                 territory_mask[8] = territory_faction + 1;
                                 territory_mask[2] = territory_faction + 1;
@@ -2479,7 +2469,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                 overlay_uv[3].x = 0;
                 OverlayRainfallSingleTileTileTexture.draw_mask_dest(
                     buffer, TileVertices, territory_mask,
-                    reinterpret_cast<uint8_t *>(TerritoryRemapTables), 4,
+                    reinterpret_cast<unsigned char *>(TerritoryRemapTables), 4,
                     overlay_uv);
             }
         }
@@ -2489,7 +2479,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     // code, blitted against the rainfall single-tile band.
     if (draw_zoom > -8 && is_ocean_tile == 0) {
         for (int corner = 0; corner < 4; corner++) {
-            moisture_or_visible = (uint32_t)coastal_mask[corner];
+            moisture_or_visible = (unsigned int)coastal_mask[corner];
             if (moisture_or_visible != 0) {
                 for (int i = 0; i < 0x35; i++) {
                     coast_remap[i] = CoastMaskTable[i][moisture_or_visible];
@@ -2500,7 +2490,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
                 if (moisture_or_visible == 7 && ((tile_y - tile_x) & 2) != 0) {
                     coast_remap[5] = 0;
                     // 0x4653C0: one dword store clears 0x0E..0x11.
-                    *reinterpret_cast<uint32_t *>(coast_remap + 0xe) = 0;
+                    *reinterpret_cast<unsigned int *>(coast_remap + 0xe) = 0;
                     // Three separate runs (0x4653CA/0x4653E6/0x465402),
                     // each reading the four published colors backward.
                     int shade;
@@ -2671,7 +2661,7 @@ set_draw_scale:;
                             next_dir_or_map_x = (dir_index + 2) % 8;
                             // 0x465BFF: one [+0xC + 4*viewer_faction] read; faction 0
                             // reads the landmark word visible[0].
-                            uint32_t road_bits;
+                            unsigned int road_bits;
                             if (viewer_faction >= 0) {
                                 road_bits = MapTiles[veh_or_neighbor_x].visible[viewer_faction];
                             } else {
@@ -2753,7 +2743,7 @@ set_draw_scale:;
                 // named once.
                 Sprite *const resource = &LandSeaLandResourceSymbols
                     [(((half_tile_x + tile_y & 1U) - 4) +
-                      ((uint32_t)(is_ocean_tile != 0) + dir_index * 2) * 2)];
+                      ((unsigned int)(is_ocean_tile != 0) + dir_index * 2) * 2)];
                 resource->draw_dest(buffer, resource->transparent_index(),
                                     draw_x, draw_y, ShadowColorMap);
             }
@@ -3073,7 +3063,7 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
         (GameDataStateStorage.fields_.game_rules_ & 0x80) == 0) {
         return;
     }
-    const uint32_t window_flags = view_flags_;
+    const unsigned int window_flags = view_flags_;
     if ((window_flags & 0x01000000U) != 0 ||
         (window_flags & 0x802000C0U) == 0 ||
         (window_flags & 0x00001000U) != 0) {
@@ -3428,7 +3418,7 @@ void MapWin::draw_base_dest(int draw_type) {
                 continue;
             }
             for (direction = 0; direction < 3; ++direction) {
-                const int16_t destination = Bases[base_id].auto_forward_slots[direction];
+                const short destination = Bases[base_id].auto_forward_slots[direction];
                 if (destination < 0) {
                     continue;
                 }
@@ -3463,7 +3453,7 @@ void MapWin::draw_base_dest(int draw_type) {
             if (faction != ConsoleGlobal.faction_id_) {
                 continue;
             }
-            const uint32_t state = Vehs[veh_id].state & 0x01000200U;
+            const unsigned int state = Vehs[veh_id].state & 0x01000200U;
             if (!((state == 0x01000200U && (view_flags_ & 0x400000U)) ||
                   (Vehs[veh_id].order == ORDER_MOVE_TO && (view_flags_ & 0x800000U)))) {
                 continue;
@@ -3736,7 +3726,7 @@ void MapWin::gen_overlays(int x, int y) {
             if (x != goal.x || y != goal.y) {
                 continue;
             }
-            const int16_t type = goal.type;
+            const short type = goal.type;
             if (type < 0 || goal.priority == 0) {
                 continue;
             }
@@ -3823,7 +3813,7 @@ void MapWin::gen_overlays(int x, int y) {
             break;
         }
 
-        const int16_t priority = PlayersData[faction].goals[goal_index].priority;
+        const short priority = PlayersData[faction].goals[goal_index].priority;
         say_num(ABS(priority));
 
         Buffer::set_text_color(color, 0, 1, 1);
@@ -4181,7 +4171,7 @@ void MapWin::draw_wars() {
         int x = max_width;
         for (int column = 1; column < MaxPlayerNum; ++column) {
             Buffer::set_text_color(InfoFactionTextColors[column], 0, 1, 1);
-            const uint32_t flags = PlayersData[row].diplo_treaties[column];
+            const unsigned int flags = PlayersData[row].diplo_treaties[column];
             if ((flags & 8U) == 0) {
                 letter = '-';
             } else if ((flags & 0x10U) != 0) {
@@ -4805,7 +4795,7 @@ Status: Complete
 void __cdecl draw_radius(int x_coord, int y_coord, int radius, int draw_type) {
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
         MapWin *const window = MapWinTable[slot];
-        if (window != nullptr) {
+        if (window != NULL) {
             if (slot == 0 ||
                 window->view_active_ != 0) {
                 window->draw_radius(x_coord, y_coord, radius, draw_type);
@@ -4842,7 +4832,7 @@ void __cdecl draw_tile(int x_coord, int y_coord, int draw_type) {
         MapWin *const window = MapWinTable[slot];
         // 0x0046AF53 test / 0x0046AF55 je - the null test comes first, so an
         // empty slot 0 draws nothing despite the exemption below.
-        if (window == nullptr) {
+        if (window == NULL) {
             continue;
         }
         // 0x0046AF57 `cmp esi, 0x7d3c3c` / 0x0046AF5D je. The cursor only ever
@@ -4850,7 +4840,7 @@ void __cdecl draw_tile(int x_coord, int y_coord, int draw_type) {
         // is exactly "is this slot index 0?" - the primary map window is
         // exempt from the activity gate.
         if (slot != 0) {
-            const uint32_t active =
+            const unsigned int active =
                 window->view_active_;
             if (active == 0) {
                 continue;
@@ -4951,12 +4941,12 @@ void __cdecl draw_tiles(int x_coord, int y_coord, int draw_type) {
         // 0x0046B151, mirroring 0x0046AF51.
         MapWin *const window = MapWinTable[slot];
         // 0x0046B153 test / 0x0046B155 je.
-        if (window == nullptr) {
+        if (window == NULL) {
             continue;
         }
         // 0x0046B157 `cmp esi, 0x7d3c3c` / 0x0046B15D je.
         if (slot != 0) {
-            const uint32_t active =
+            const unsigned int active =
                 window->view_active_;
             if (active == 0) {
                 continue;
@@ -4988,7 +4978,7 @@ void __cdecl draw_map(int draw_type) {
     // the activity gate. The image walks the same eight-pointer storage.
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
         MapWin *const window = MapWinTable[slot];
-        if (window != nullptr) {
+        if (window != NULL) {
             if (slot == 0 ||
                 window->view_active_ != 0) {
                 window->draw_map(draw_type);
@@ -5164,7 +5154,7 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
     int changed = 0;
     int stop = 0;
     int used_outer_ring = 0;
-    uint32_t river_changed = 1;
+    unsigned int river_changed = 1;
     int pass = 0;
 
     // 46B595: non-rotated outer loop; stop and pass are tested at the top,
@@ -5347,8 +5337,8 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     // 46BD4D: no range check - tools outside 6..25 (and any
                     // id above 29 or negative) index Terraforming[id - 6]
                     // as-is, bug for bug.
-                    uint32_t mask = Terraforming[MapEditorPaintId - 6].bit;
-                    const uint32_t erase_mask =
+                    unsigned int mask = Terraforming[MapEditorPaintId - 6].bit;
+                    const unsigned int erase_mask =
                         Terraforming[MapEditorPaintId - 6].bit_incompatible;
                     if (is_ocean(x, y) == is_ocean(tile_x, tile_y)) {
                         if (erase != 0) {
@@ -5708,8 +5698,8 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         if (net_blocked || net_mask) break;
         if (NetDaemonNet.lock_veh(&selected_vehicle, net_mask, -1, -1, net_mask) != 0) break;
         Vehs[selected_vehicle].order = ORDER_MOVE_TO;
-        Vehs[selected_vehicle].waypoint_x[0] = static_cast<int16_t>(tile_x);
-        Vehs[selected_vehicle].waypoint_y[0] = static_cast<int16_t>(tile_y);
+        Vehs[selected_vehicle].waypoint_x[0] = static_cast<short>(tile_x);
+        Vehs[selected_vehicle].waypoint_y[0] = static_cast<short>(tile_y);
         Vehs[selected_vehicle].state &= ~0x00010000U;
         synch_veh(selected_vehicle);
         NetDaemonNet.unlock_veh();
@@ -5724,7 +5714,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         ConsoleGlobal.set_move(net_mask);
         if (selected_vehicle >= 0) break;
         GameDataStateStorage.fields_.game_state_ |= 2U;
-        ConsoleGlobal.field_23BE4_ = static_cast<uint32_t>(net_mask);
+        ConsoleGlobal.field_23BE4_ = static_cast<unsigned int>(net_mask);
         break;
     case 4:
         ConsoleGlobal.set_center(Vehs[selected_vehicle].x,
@@ -5750,12 +5740,12 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
             ConsoleGlobal.set_move(1);
             if (ConsoleGlobal.cursor_active_ != 0 &&
                 ConsoleGlobal.selected_vehicle_ >= 0) {
-                if (X_pop("REALLYOVER", nullptr) == 0) break;
+                if (X_pop("REALLYOVER", NULL) == 0) break;
             }
         }
         GameDataStateStorage.fields_.game_state_ |= 2U;
-        ConsoleGlobal.field_23BE4_ = static_cast<uint32_t>(net_mask);
-        ConsoleGlobal.player_turn_active_ = static_cast<uint32_t>(net_mask);
+        ConsoleGlobal.field_23BE4_ = static_cast<unsigned int>(net_mask);
+        ConsoleGlobal.player_turn_active_ = static_cast<unsigned int>(net_mask);
         break;
     case 0xA:
         help_any();
@@ -5861,13 +5851,13 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
 // Inferred: as inlines, all three together give click its inline budget in the image. cursor_to only forwards a call,
 // so it is the least certain. The names are ours.
 static inline void set_waypoint(int veh_id, int x, int y) {
-    Vehs[veh_id].waypoint_x[0] = static_cast<int16_t>(x);
-    Vehs[veh_id].waypoint_y[0] = static_cast<int16_t>(y);
+    Vehs[veh_id].waypoint_x[0] = static_cast<short>(x);
+    Vehs[veh_id].waypoint_y[0] = static_cast<short>(y);
 }
 
 static inline void add_waypoint(int veh_id, int x, int y) {
-    Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = static_cast<int16_t>(x);
-    Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = static_cast<int16_t>(y);
+    Vehs[veh_id].waypoint_x[Vehs[veh_id].waypoint_count] = static_cast<short>(x);
+    Vehs[veh_id].waypoint_y[Vehs[veh_id].waypoint_count] = static_cast<short>(y);
 }
 
 static inline void cursor_to(int x, int y) {
@@ -5957,7 +5947,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
                                     -1, -2, -1);
         parse_says(0, Bases[editor_tool].name_string, -1, -1);
         parse_says(1, Bases[target_base].name_string, -1, -1);
-        popup.start(PopupStartCaption, "DESTTRIAD2", -1, nullptr, 0x40, nullptr);
+        popup.start(PopupStartCaption, "DESTTRIAD2", -1, NULL, 0x40, NULL);
         for (int triad = 0; triad < MaxTriadNum; ++triad) {
             ::clear();
             says(table_text(Triad[triad]));
@@ -5992,10 +5982,10 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             }
             if (ok) {
                 Bases[editor_tool].auto_forward_slots[selected_triad] =
-                    static_cast<int16_t>(editor_tool == target_base ? -1 : target_base);
+                    static_cast<short>(editor_tool == target_base ? -1 : target_base);
             } else {
                 parse_say(2, Triad[selected_triad], -1, -1);
-                veh_battle_msg("DESTNO", nullptr);
+                veh_battle_msg("DESTNO", NULL);
             }
         }
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
@@ -6011,8 +6001,8 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             ConsoleGlobal.field_23D1C_ != 0) {
             cursor_to(tile_x, tile_y);
             vehicle_id = veh_fake(0, ConsoleGlobal.faction_id_);
-            Vehs[vehicle_id].x = static_cast<int16_t>(tile_x);
-            Vehs[vehicle_id].y = static_cast<int16_t>(tile_y);
+            Vehs[vehicle_id].x = static_cast<short>(tile_x);
+            Vehs[vehicle_id].y = static_cast<short>(tile_y);
             Vehs[vehicle_id].order = 0x18;
             set_waypoint(vehicle_id, tile_x, tile_y);
             Vehs[vehicle_id].state = 0;
@@ -6279,11 +6269,11 @@ void MapWin::on_right_down(int x_coord, int y_coord) {
 
     KeyStateFn get_key_state = &::GetAsyncKeyState;
 
-    uint8_t shift_down = 0;
-    shift_down = static_cast<uint8_t>(static_cast<uint16_t>(get_key_state(0x10)) >> 8);
+    unsigned char shift_down = 0;
+    shift_down = static_cast<unsigned char>(static_cast<unsigned short>(get_key_state(0x10)) >> 8);
     if (shift_down) {
-        uint8_t ctrl_down = 0;
-        ctrl_down = static_cast<uint8_t>(static_cast<uint16_t>(get_key_state(0x11)) >> 8);
+        unsigned char ctrl_down = 0;
+        ctrl_down = static_cast<unsigned char>(static_cast<unsigned short>(get_key_state(0x11)) >> 8);
         if (ctrl_down) {
             goto check_flag;
         }
@@ -6294,8 +6284,8 @@ void MapWin::on_right_down(int x_coord, int y_coord) {
     }
 
     {
-        uint8_t ctrl_down2 = 0;
-        ctrl_down2 = static_cast<uint8_t>(static_cast<uint16_t>(get_key_state(0x11)) >> 8);
+        unsigned char ctrl_down2 = 0;
+        ctrl_down2 = static_cast<unsigned char>(static_cast<unsigned short>(get_key_state(0x11)) >> 8);
         if (ctrl_down2) {
             goto abort;
         }
@@ -6559,11 +6549,11 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
             MapMouseFeedbackBusy = 1;
             do_all_non_input();
             MapMouseFeedbackBusy = 0;
-            if (feedback_hover_x_ != static_cast<uint32_t>(tile_x) ||
+            if (feedback_hover_x_ != static_cast<unsigned int>(tile_x) ||
                 feedback_hover_y_ != tile_y) {
 
                 ConsoleGlobal.cover_window_.fill(9);
-                feedback_hover_x_ = static_cast<uint32_t>(tile_x);
+                feedback_hover_x_ = static_cast<unsigned int>(tile_x);
                 feedback_hover_y_ = tile_y;
 
                 if (ConsoleGlobal.selected_vehicle_ >= 0) {
@@ -6572,18 +6562,18 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                     feedback_repeat_ = ConsoleGlobal.cursor_mode_ == 8;
                     if (feedback_repeat_ != 0) {
                         Vehs[vehicle].waypoint_x[Vehs[vehicle].waypoint_count] =
-                            static_cast<int16_t>(tile_x);
+                            static_cast<short>(tile_x);
                         Vehs[vehicle].waypoint_y[Vehs[vehicle].waypoint_count] =
-                            static_cast<int16_t>(tile_y);
+                            static_cast<short>(tile_y);
                     } else if (ConsoleGlobal.cursor_mode_ == 1) {
                         if ((Vehs[vehicle].state & 0x02000000U) != 0) {
                             Vehs[vehicle].waypoint_x[Vehs[vehicle].waypoint_count] =
-                                static_cast<int16_t>(tile_x);
+                                static_cast<short>(tile_x);
                             Vehs[vehicle].waypoint_y[Vehs[vehicle].waypoint_count] =
-                                static_cast<int16_t>(tile_y);
+                                static_cast<short>(tile_y);
                         } else {
-                            Vehs[vehicle].waypoint_x[0] = static_cast<int16_t>(tile_x);
-                            Vehs[vehicle].waypoint_y[0] = static_cast<int16_t>(tile_y);
+                            Vehs[vehicle].waypoint_x[0] = static_cast<short>(tile_x);
+                            Vehs[vehicle].waypoint_y[0] = static_cast<short>(tile_y);
                             Vehs[vehicle].waypoint_count = 0;
                         }
                     }
@@ -6754,7 +6744,7 @@ Purpose: Answer WM_SYSCLOSE: clear the window's per-slot state words, then run
 //   folds the guard and clear off the ENTERED this ([ecx - 0x3cf4],
 //   [ecx - 0x3cf8]) while materializing the walked-back front in esi only for
 //   the inlined close tail. Spell each flag access as a ONE-SHOT
-//   `((MapWin *)((uint8_t *)this - 0x21A6C))->field...` conversion and VC6
+//   `((MapWin *)((unsigned char *)this - 0x21A6C))->field...` conversion and VC6
 //   folds it the same way; naming one `base` local up front materializes esi
 //   at the top and puts the guard/store on [esi + 0x1dd78] instead
 //   (TRIED: single base local for everything - 17 of 19, two addressing
@@ -7051,7 +7041,7 @@ void MapWin::invalidate_brightness(int UNUSED(x) x, int UNUSED(y) y, int radius)
                         + (RadiusOffsetX[i] >> 1);
                 TerrainCacheEntry *entry = owned_ + idx;
                 ++i;
-                *reinterpret_cast<uint32_t *>(entry->brightness) = 0xFFFFFFFFu;
+                *reinterpret_cast<unsigned int *>(entry->brightness) = 0xFFFFFFFFu;
             } while (i < count);
         }
     }
@@ -7611,7 +7601,7 @@ Status: Complete
 void MapWin::close() {
     if (owned_) {
         free_if_set(owned_);
-        owned_ = nullptr;
+        owned_ = NULL;
     }
     // The qualified base call follows this object's virtual-base relationship;
     // the compiler obtains its GraphicWin receiver through the vbtable.
@@ -7628,7 +7618,7 @@ void MapWin::close() {
 // symbol    ?mapwin_activate_free_slot@@YAXHH@Z
 void __cdecl mapwin_activate_free_slot(int tile_x, int tile_y) {
     for (int slot = 1; slot < static_cast<int>(MapWinTableSlots); ++slot) {
-        if (MapWinTable[slot] == nullptr || MapWinTable[slot]->view_active_ != 0)
+        if (MapWinTable[slot] == NULL || MapWinTable[slot]->view_active_ != 0)
             continue;
         if (slot >= 0) {
             MapWinTable[slot]->clear(MapWinTable[slot]->map_view_index_);
@@ -7654,7 +7644,7 @@ void __cdecl mapwin_system_init(int reset_windows) {
         }
     }
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
-        if (MapWinTable[slot] == nullptr) continue;
+        if (MapWinTable[slot] == NULL) continue;
         if (reset_windows != 0) {
             MapWinTable[slot]->clear(static_cast<int>(slot));
             MapWinTable[slot]->view_active_ = slot == 0;
@@ -7676,7 +7666,7 @@ void __cdecl mapwin_system_init(int reset_windows) {
 void __cdecl mapwin_system_shutdown() {
     for (size_t slot = 0; slot < MapWinTableSlots; ++slot) {
         MapWin *window = MapWinTable[slot];
-        if (window == nullptr) continue;
+        if (window == NULL) continue;
         if (slot == 0) continue;
         if (window->view_active_ != 0) {
             window->close();

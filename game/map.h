@@ -67,7 +67,7 @@ enum TerrainRockiness { // land modifiers only
     ROCKINESS_ROCKY = 2, // " "
 };
 
-enum TerrainBit {  // was `: uint32_t`; C++11, and the compiler picks unsigned anyway for 0x80000000
+enum TerrainBit {  // was `: unsigned int`; C++11, and the compiler picks unsigned anyway for 0x80000000
     BIT_BASE_IN_TILE = 0x1,
     BIT_VEH_IN_TILE = 0x2,
     BIT_ROAD = 0x4,
@@ -165,19 +165,19 @@ enum ResourceType {
 * 128: bad region, n/a
 */
 struct Map {
-    uint8_t climate; // 000 00 000 | altitude (3 bit) ; rainfall (2 bit) ; temperature (3 bit)
-    uint8_t contour; // altitude details
-    uint8_t val2; // 0000 0000 | site (0xF0) ; owner (0x0F) - last immediate control occupying tile
+    unsigned char climate; // 000 00 000 | altitude (3 bit) ; rainfall (2 bit) ; temperature (3 bit)
+    unsigned char contour; // altitude details
+    unsigned char val2; // 0000 0000 | site (0xF0) ; owner (0x0F) - last immediate control occupying tile
                                                             // or 0x0F for unoccupied
-    uint8_t region; // grouping of disjoint water/land areas; see above notes for more details
-    uint8_t visibility; // faction bitfield of those who can see tile (mapped: dim/bright)
-    uint8_t val3; // 00 000 000 | rocky (2 bit); lock faction_id (3 bit); using faction_id (3 bit)
+    unsigned char region; // grouping of disjoint water/land areas; see above notes for more details
+    unsigned char visibility; // faction bitfield of those who can see tile (mapped: dim/bright)
+    unsigned char val3; // 00 000 000 | rocky (2 bit); lock faction_id (3 bit); using faction_id (3 bit)
     // Inferred (H11): per-pass scratch bits. Cleared over the whole map before
     // use: world_rainfall's wind/cloud marks, the path flood fill's visited
     // mark (path.cpp) and a faction.cpp region scan.
-    uint8_t work_flags;
-    int8_t territory; // physical owner factionID of geographic area or -1 for unclaimed
-    uint32_t bit; // see terrain_bit
+    unsigned char work_flags;
+    signed char territory; // physical owner factionID of geographic area or -1 for unclaimed
+    unsigned int bit; // see terrain_bit
     // One eight-dword array (H17): map_wipe clears it with a single `rep stosd`
     // of 8 from +0xC (0x0059109D); the Mac's synch_bit__Fiii stores `bit` at
     // +0xC + faction * 4 (faction 0 skipped) and code_at__Fii reads +0xC with
@@ -201,8 +201,6 @@ struct Map {
 // its size: `[+0]` read as a byte and masked `0xE0` is `climate`'s altitude
 // bits (0x0041ACD2), `[+0]` read whole is `climate` (0x0040B2FB), and `[+8]`
 // tested against 1 is the low byte of `bit` (0x0040CECB).
-static_assert(sizeof(Map) == 0x2C,
-              "Map layout must match the original executable");
 
 struct Landmark {
     int x;
@@ -214,9 +212,9 @@ struct Continent {
     int tile_count; // signed: original uses signed division and ordering comparisons
     int open_terrain; // count of non-rocky, non-fungus tiles (only 1 movement point to travel)
     int best_site; // inferred (H11): highest world_site value (0-15), reset_territory
-    uint32_t pods; // current count of supply and unity pods in region
-    uint32_t unk_5; // padding?
-    uint8_t sea_coasts[8]; // sea specific regions, connections to land regions? bitmask
+    unsigned int pods; // current count of supply and unity pods in region
+    unsigned int unk_5; // padding?
+    unsigned char sea_coasts[8]; // sea specific regions, connections to land regions? bitmask
 };
 
 struct RulesNatural {
@@ -235,9 +233,6 @@ struct RulesNatural {
 // This is the SINGLETON-AND-ARRAY case that tools/derive_array_strides.py
 // cannot reach: it reads a stride off an index computation, and code that
 // walks these tables with a pointer never computes one.
-static_assert(sizeof(RulesNatural) == 0x8,
-              "RulesNatural layout must match the original executable");
-
 
 static const int MaxNaturalNum = 16;
 static const int MaxLandmarkNum = 64;
@@ -313,7 +308,7 @@ extern int CornerOffsetY[4][4];
 struct MapMetadataFields {
     int longitude_bounds_;                    // +0x000
     int latitude_bounds_;                     // +0x004
-    uint32_t rand_seed_;                       // +0x008
+    unsigned int rand_seed_;                       // +0x008
     int sea_level_;                           // +0x00C
     int sea_level_council_;                    // +0x010
     // Signed tile count: pinned consumers use signed guards, loops and IDIV.
@@ -325,7 +320,7 @@ struct MapMetadataFields {
     // abstract_at uses SAR for this width (59121B).
     int abstract_long_bounds_;                // +0xA24
     int abstract_lat_bounds_;                  // +0xA28
-    uint32_t abstract_area_;                   // +0xA2C
+    unsigned int abstract_area_;                   // +0xA2C
     // world_build5C870C..5C872E walks seven signed dwords, testing each
     // against zero before rand()%3; size/ocean/land/erosion/orbit/clouds/life.
     int planet_rules_[7];                     // +0xA30
@@ -335,7 +330,7 @@ struct MapMetadataFields {
 struct MapStorageWindow {
     MapMetadataFields metadata_;
     Map *tiles_;                              // +0xA9C on i386
-    uint8_t *abstract_tiles_;                  // +0xAA0 on i386
+    unsigned char *abstract_tiles_;                  // +0xAA0 on i386
 };
 
 extern MapStorageWindow MapStorage;
@@ -366,36 +361,9 @@ extern MapStorageWindow MapStorage;
 #define MapTiles (MapStorage.tiles_)
 #define MapAbstractTiles (MapStorage.abstract_tiles_)
 
-static_assert(sizeof(Landmark) == 40, "native landmark stride");
-static_assert(offsetof(Landmark, x) == 0, "native landmark x");
-static_assert(offsetof(Landmark, y) == 4, "native landmark y");
-static_assert(offsetof(Landmark, name) == 8, "native landmark name");
-static_assert(offsetof(MapMetadataFields, longitude_bounds_) == 0x000, "native longitude bounds");
-static_assert(offsetof(MapMetadataFields, latitude_bounds_) == 0x004, "native latitude bounds");
-static_assert(offsetof(MapMetadataFields, rand_seed_) == 0x008, "native map random seed");
-static_assert(offsetof(MapMetadataFields, sea_level_) == 0x00C, "native sea level");
-static_assert(offsetof(MapMetadataFields, sea_level_council_) == 0x010, "native council sea level");
-static_assert(offsetof(MapMetadataFields, area_) == 0x014, "native map area");
-static_assert(offsetof(MapMetadataFields, area_sq_root_) == 0x018, "native map area root");
-static_assert(offsetof(MapMetadataFields, is_flat_) == 0x01C, "native flat map flag");
-static_assert(offsetof(MapMetadataFields, landmark_count_) == 0x020, "native landmark count");
-static_assert(offsetof(MapMetadataFields, landmarks_) == 0x024, "native landmark records");
-static_assert(offsetof(MapMetadataFields, abstract_long_bounds_) == 0xA24, "native abstract longitude");
-static_assert(offsetof(MapMetadataFields, abstract_lat_bounds_) == 0xA28, "native abstract latitude");
-static_assert(offsetof(MapMetadataFields, abstract_area_) == 0xA2C, "native abstract area");
-static_assert(offsetof(MapMetadataFields, planet_rules_) == 0xA30, "native planet rule array");
-static_assert(offsetof(MapMetadataFields, file_path_) == 0xA4C, "native map file path");
-static_assert(sizeof(MapMetadataFields) == 0xA9C, "native network metadata extent");
-static_assert(sizeof(((MapMetadataFields *)0)->planet_rules_) == 0x1C, "native planet rule extent");
-static_assert(offsetof(MapStorageWindow, metadata_) == 0, "native metadata prefix");
 // Host witnesses can have eight-byte pointers. Only the actual i386 build
 // establishes the pointer-tail/file span; host layout is not native ABI proof.
-static_assert(sizeof(void *) != 4 || offsetof(MapStorageWindow, tiles_) == 0xA9C,
-              "native map tile pointer cell");
-static_assert(sizeof(void *) != 4 || offsetof(MapStorageWindow, abstract_tiles_) == 0xAA0,
-              "native abstract pointer cell");
-static_assert(sizeof(void *) != 4 || sizeof(MapStorageWindow) == 0xAA4,
-              "native map file storage extent");
+
 extern int TerraformAffectedFaction;
 void __cdecl map_resample(int width, int height);
 extern int FloodedBaseCount[8];
@@ -422,7 +390,7 @@ extern int AltNaturalDefault[11];
 extern int AltContour[11];
 
 // `int` throughout, matching both the definition in game/map.cpp and the
-// catalogue's ?whose_territory@@YAHHHHPAHH@Z. The header said `uint32_t`,
+// catalogue's ?whose_territory@@YAHHHHPAHH@Z. The header said `unsigned int`,
 // so callers emitted ...@@YAHIIIPAHH@Z and found no definition.
 int __cdecl whose_territory(int faction_id, int x, int y, int *base_id,
                                       BOOL ignore_comm);
@@ -454,7 +422,7 @@ int __cdecl coast_or_border(int x_point_a, int y_point_a, int x_point_b,
 // cannot inline it and every one of its callers pays a `call` the image
 // does not make. Historical source census: more than a hundred such uses
 // were then under map.cpp; that file grouping has since been reorganized.
-// `int`, not `uint32_t`: the image shifts x with `sar ecx, 1` at 0x005001BF,
+// `int`, not `unsigned int`: the image shifts x with `sar ecx, 1` at 0x005001BF,
 // which is the arithmetic shift a SIGNED right-shift compiles to. Unsigned
 // gives `shr` and is one byte different in every caller.
 // MapTiles itself, not the map_tiles() budget accessor: the accessor level
@@ -546,11 +514,11 @@ void __cdecl world_climate();
 
 // The skip flag world_climate tests (map.cpp defines both of the pair it
 // reads); control_game (game.cpp) sets and clears it around each turn.
-extern uint32_t WorldClimateSkipTerrainClear;  // 0x0068F21C
+extern unsigned int WorldClimateSkipTerrainClear;  // 0x0068F21C
 // map.cpp defines both. world_build raises the pair while it regenerates the
 // terrain and clears them again at its tail, around world_climate.
-extern uint32_t WorldClimateSkipTerritoryReset;  // 0x009B22EC
-extern uint32_t WorldClimateRedrawRequest;       // 0x009B22E8
+extern unsigned int WorldClimateSkipTerritoryReset;  // 0x009B22EC
+extern unsigned int WorldClimateRedrawRequest;       // 0x009B22E8
 // ?custom_planet@@YAHHH@Z at 0x0058C2A0 - still an original body, behind a
 // forwarder in src/pending_bodies.cpp. It has a second span at
 // 0x006605A5-0x006607D7, which is why it is a long way from being promoted.
@@ -703,7 +671,7 @@ inline int __cdecl veh_who(int x, int y) {
         return -1;
     }
     // `int`: the image branches with `jl` at 0x00500281 - the SIGNED test -
-    // and `uint32_t` gives `jb`, one opcode different in each of the three
+    // and `unsigned int` gives `jb`, one opcode different in each of the three
     // siblings that share this shape.
     int owner = tile->val2 & 0xF;
     return owner >= 8 ? -1 : owner;
@@ -746,14 +714,14 @@ inline int __cdecl vector_dist(int x_point_a, int y_point_a, int x_point_b, int 
 // Not inline: its only caller, enemy_strategy, calls it out of line twice
 // (0x56313B, 0x5631C3) and no unit open-codes it; the body is in map_grid.cpp
 // beside abstract_set.
-uint8_t __cdecl abstract_at(int x, int y);
+unsigned char __cdecl abstract_at(int x, int y);
 
-void __cdecl abstract_set(int x, int y, uint8_t region);
+void __cdecl abstract_set(int x, int y, unsigned char region);
 
 int __cdecl radius_move(int x_radius_off, int y_radius_off, int range);
 
 // INLINE: the image has no temp_at - it open-codes what this names.
-inline uint32_t __cdecl temp_at(int x, int y) {
+inline unsigned int __cdecl temp_at(int x, int y) {
     return map_loc(x, y)->climate & 7;
 }
 
@@ -774,12 +742,12 @@ inline int __cdecl sunny(int temp, int alt) {
 }
 
 // INLINE: the image has no altitude_at - it open-codes what this names.
-inline int __cdecl altitude_at(uint32_t x, uint32_t y) {
+inline int __cdecl altitude_at(unsigned int x, unsigned int y) {
     return map_loc(x, y)->climate & 0xE0;
 }
 
 // INLINE: the image has no owner_at - it open-codes what this names.
-// `int`, not `uint32_t`: its callers compare the result against 8, and the
+// `int`, not `unsigned int`: its callers compare the result against 8, and the
 // image branches with `jl` - the SIGNED test - at 0x00500281 and in two
 // siblings. Unsigned gives `jb`, one opcode different in each of them.
 inline int __cdecl owner_at(int x, int y) {
@@ -789,7 +757,7 @@ inline int __cdecl owner_at(int x, int y) {
 // INLINE: the image has no lock_at - it open-codes what this names.
 static const int MapLockShift = 3;
 static const int MapLockMask = 7;
-inline uint32_t __cdecl lock_at(uint32_t x, uint32_t y) {
+inline unsigned int __cdecl lock_at(unsigned int x, unsigned int y) {
     return (map_loc(x, y)->val3 >> MapLockShift) & MapLockMask;
 }
 
@@ -801,7 +769,7 @@ inline int __cdecl rocky_at(int x, int y) {
 }
 
 // INLINE: the image has no bit2_at - it open-codes what this names.
-inline uint32_t __cdecl bit2_at(uint32_t x, uint32_t y) {
+inline unsigned int __cdecl bit2_at(unsigned int x, unsigned int y) {
     return map_loc(x, y)->visible[0];
 }
 

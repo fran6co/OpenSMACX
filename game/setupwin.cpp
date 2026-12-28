@@ -110,9 +110,9 @@ Return Value: (field_A14 * a1) / 1024, truncated toward zero
 Status: Complete
 */
 int SetupWin::scale_to_width(int pos) {
-    const int32_t scale = static_cast<int32_t>(screen_width_);
-    return static_cast<int32_t>(static_cast<uint32_t>(scale)
-                                * static_cast<uint32_t>(pos)) / 1024;
+    const int scale = static_cast<int>(screen_width_);
+    return static_cast<int>(static_cast<unsigned int>(scale)
+                                * static_cast<unsigned int>(pos)) / 1024;
 }
 
 /*
@@ -142,9 +142,9 @@ Return Value: (field_A18 * a1) / 768, truncated toward zero
 Status: Complete
 */
 int SetupWin::scale_to_height(int pos) {
-    const int32_t scale = static_cast<int32_t>(screen_height_);
-    return static_cast<int32_t>(static_cast<uint32_t>(scale)
-                                * static_cast<uint32_t>(pos)) / 768;
+    const int scale = static_cast<int>(screen_height_);
+    return static_cast<int>(static_cast<unsigned int>(scale)
+                                * static_cast<unsigned int>(pos)) / 768;
 }
 
 /*
@@ -209,11 +209,11 @@ int SetupWin::do_menu(Popup *popup, int menu_kind, int flags) {
     switch (menu_kind) {
     case 1: {
         const int result = do_menu_rightside(SetupMenuEmptyFilename, flags);
-        menu_popup_ = nullptr;
+        menu_popup_ = NULL;
         return result;
     }
     default:
-        menu_popup_ = nullptr;
+        menu_popup_ = NULL;
         return -1;
     }
 }
@@ -244,11 +244,11 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     screen_width_ = Win::screen_width_;
     screen_height_ = Win::screen_height_;
 
-    if (opening_window_snapshot_ == nullptr
-        || (filename == nullptr && menu_popup_ == nullptr)) {
+    if (opening_window_snapshot_ == NULL
+        || (filename == NULL && menu_popup_ == NULL)) {
         return -1;
     }
-    if (menu_popup_ == nullptr && X_text_open("script.txt", filename) != 0) {
+    if (menu_popup_ == NULL && X_text_open("script.txt", filename) != 0) {
         return -1;
     }
 
@@ -263,16 +263,16 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
 
     font.init(const_cast<char *>(DefaultFontFace), 0x12, 1);
     wave.load("fx\\menu out.wav");
-    selected_row_ = static_cast<uint32_t>(flags);
+    selected_row_ = static_cast<unsigned int>(flags);
     clear(token);
 
-    if (menu_popup_ != nullptr) {
+    if (menu_popup_ != NULL) {
         item_texts_ = &menu_popup_->dialogs().item_list_;
-        row_count_ = static_cast<uint32_t>(item_texts_->num());
+        row_count_ = static_cast<unsigned int>(item_texts_->num());
         if (menu_popup_->value() >= 0) {
-            selected_row_ = static_cast<uint32_t>(menu_popup_->value());
+            selected_row_ = static_cast<unsigned int>(menu_popup_->value());
         }
-        if (menu_popup_->caption_text() != nullptr) {
+        if (menu_popup_->caption_text() != NULL) {
             says(token, menu_popup_->caption_text());
         }
     } else {
@@ -293,7 +293,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
                 }
                 continue;
             }
-            if (line == nullptr) {
+            if (line == NULL) {
                 break;
             }
             if (line[0] == '\0') {
@@ -313,7 +313,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     }
     spot_.init(row_count_ + 2);
 
-    buffer2_.init(0x162, 0x4B, 0, nullptr);
+    buffer2_.init(0x162, 0x4B, 0, NULL);
     flic.init(&buffer2_, "openitem.flc", 0, 0, 0);
 
     // Native arithmetic carries DIB::biHeight (negative for this
@@ -336,7 +336,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     }
     show(0);
     Buffer::set_text_color(0x41, -1, 1, 1);
-    Buffer::set_font(&font, nullptr, nullptr, nullptr);
+    Buffer::set_font(&font, NULL, NULL, NULL);
 
     Win::flip_clipped_ = 1;
     if ((GameDataStateStorage.fields_.game_preferences_ & 0x400) != 0) {
@@ -388,7 +388,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
         draw_item(draw_row, draw_row == static_cast<int>(selected_row_));
     }
     soft_update();
-    set_modal(0, nullptr, nullptr);
+    set_modal(0, NULL, NULL);
     if (token[0] != '\0') {
         ++row_count_;
     }
@@ -416,7 +416,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     opening_window_snapshot_->restore_clip();
     hide();
 
-    if (menu_popup_ != nullptr && static_cast<int32_t>(selected_row_) >= 0) {
+    if (menu_popup_ != NULL && static_cast<int>(selected_row_) >= 0) {
         return menu_popup_->dialogs_.Dialog::pos_to_id(static_cast<int>(selected_row_));
     }
     return static_cast<int>(selected_row_);
@@ -449,7 +449,7 @@ void SetupWin::on_mouse_move(int x, int y) {
     }
 
     draw_item(static_cast<int>(selected_row_), 0);
-    selected_row_ = static_cast<uint32_t>(position);
+    selected_row_ = static_cast<unsigned int>(position);
     draw_item(position, 1);
     soft_update();
 }
@@ -472,12 +472,12 @@ int SetupWin::on_key_click(int, int key) {
         next = current == row_count_ - 1 ? 0 : current + 1;
 selection_changed:
         draw_item(current, 0);
-        selected_row_ = static_cast<uint32_t>(next);
+        selected_row_ = static_cast<unsigned int>(next);
         draw_item(next, 1);
         soft_update();
         return 1;
     case 0x1b:
-        selected_row_ = static_cast<uint32_t>(-1);
+        selected_row_ = static_cast<unsigned int>(-1);
         release_modal();
         return 1;
     case 0x0d:

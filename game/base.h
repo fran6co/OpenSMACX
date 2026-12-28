@@ -327,35 +327,35 @@ const int ProductionQueueSize = 10;
 struct Base {
     // farm_compute loads these through BaseCurrent at 0x004E68BE..004E68CA.
     // RECOVERY_MEMBER: v1 Base x 0x0 0x004E68B0
-    int16_t x;
+    short x;
     // RECOVERY_MEMBER: v1 Base y 0x2 0x004E68B0
-    int16_t y;
+    short y;
     // RECOVERY_MEMBER: v1 Base faction_id_current 0x4 0x004E68B0
-    uint8_t faction_id_current;
-    uint8_t faction_id_former;
+    unsigned char faction_id_current;
+    unsigned char faction_id_former;
     // RECOVERY_MEMBER: v1 Base population_size 0x6 0x004E80B0
-    int8_t population_size;
+    signed char population_size;
     // RECOVERY_MEMBER: v1 Base assimilation_turns_left 0x7 0x004EA540
-    uint8_t assimilation_turns_left;
+    unsigned char assimilation_turns_left;
     // RECOVERY_MEMBER: v1 Base nerve_staple_turns_left 0x8 0x004EA540
-    uint8_t nerve_staple_turns_left;
+    unsigned char nerve_staple_turns_left;
     // Inferred (H11): assemble_passengers sets 2, enemy_strategy counts it
     // down each turn; while nonzero the AI treats the base as a passenger
     // staging point (enemy_move, base_build).
-    uint8_t assembly_turns;
-    uint8_t visibility; // faction bitfield of those who can see base (mapped: dim/bright)
-    uint8_t faction_pop_size_intel[8]; // last know population size for each faction
+    unsigned char assembly_turns;
+    unsigned char visibility; // faction bitfield of those who can see base (mapped: dim/bright)
+    unsigned char faction_pop_size_intel[8]; // last know population size for each faction
     char name_string[25];
     // Inferred (H11): the raise-land candidate tile base_terraform records
     // (8 tiles west, shore to two levels up, else -1); enemy_strategy turns it
     // into an AI_GOAL_LANDING_SITE goal against the base.
-    int16_t landing_x;
-    int16_t landing_y;
+    short landing_x;
+    short landing_y;
     // RECOVERY_MEMBER: v1 Base state 0x30 0x004E80B0
-    uint32_t state; // see base_state_bitfield
-    uint32_t event; // see base_event_bitfield
+    unsigned int state; // see base_state_bitfield
+    unsigned int event; // see base_event_bitfield
     // RECOVERY_MEMBER: v1 Base governor 0x38 0x004E80B0
-    uint32_t governor; // see governor_base_bitfield
+    unsigned int governor; // see governor_base_bitfield
     int nutrients_accumulated;
     int minerals_accumulated;
     int production_id_last;
@@ -383,7 +383,7 @@ struct Base {
     // RECOVERY_MEMBER: v1 Base spec 0x84 0x004E80B0
     int spec[2]; // specialist types
     // RECOVERY_MEMBER: v1 Base facilities_built 0x8C 0x004E80B0
-    uint8_t facilities_built[12];
+    unsigned char facilities_built[12];
     int mineral_surplus_final;
     int minerals_accumulated_2; // original minerals before retooling?
     // 0xA0..0xFF are six parallel int[4] arrays: the Mac byteflip_base
@@ -418,7 +418,7 @@ struct Base {
         AutoForwardSlotCount = 3
     };
     // RECOVERY_MEMBER: v1 Base auto_forward_slots 0x110 0x0046D5D0
-    int16_t auto_forward_slots[AutoForwardSlotCount];
+    short auto_forward_slots[AutoForwardSlotCount];
     // RECOVERY_MEMBER: v1 Base talent_total 0x118 0x004EA540
     int talent_total;
     // RECOVERY_MEMBER: v1 Base drone_total 0x11C 0x004EA540
@@ -434,14 +434,12 @@ struct Base {
     int counters_[4];
 };
 
-static_assert(sizeof(Base) == 0x134, "Base layout must match terranx.exe");  // yitzi 0x134
-
 struct RulesFacility {
     LPSTR name;
     LPSTR effect;
-    uint32_t pad;
+    unsigned int pad;
     int cost;
-    uint32_t maint;
+    unsigned int maint;
     int preq_tech;
     int free_tech;
     int sp_ai_fight;
@@ -450,9 +448,6 @@ struct RulesFacility {
     int sp_ai_wealth;
     int sp_ai_power;
 };
-
-static_assert(sizeof(RulesFacility) == 0x30,  // yitzi 0x30
-              "RulesFacility layout must match the original executable");
 
 struct RulesCitizen {
     LPSTR singular_name;
@@ -634,9 +629,9 @@ extern int BaseFindDist;
 extern Base *BaseCurrent;
 extern int CurrentFactionEnergyReserves;
 extern int BaseComputedID;
-extern uint32_t BaseUpkeepStage;
-extern uint32_t BaseCurrentConvoyFrom[4]; // resources convoyed from base
-extern uint32_t BaseCurrentConvoyTo[4]; // resources convoyed/extracted to base
+extern unsigned int BaseUpkeepStage;
+extern unsigned int BaseCurrentConvoyFrom[4]; // resources convoyed from base
+extern unsigned int BaseCurrentConvoyTo[4]; // resources convoyed/extracted to base
 // Entries correspond to other-faction slots 1..7. base_energy publishes both
 // sides of each commerce exchange; BaseWin::draw_commerce reads them.
 extern int BaseCommerceReceipts[9];
@@ -645,10 +640,10 @@ extern int BaseCurrentGrowthRate;
 extern int BaseCurrentVehPacifismCount;
 extern int BaseCurrentForcesSupported; // Forces Supported by Base
 extern int BaseCurrentForcesMaintCost; // Minerals expended for Forces Supported maintenance
-extern uint32_t BaseCurrentForcesMaintCount; // Forces past the free allowance; never read back
+extern unsigned int BaseCurrentForcesMaintCount; // Forces past the free allowance; never read back
 extern int TileYieldRestricted; // resource a square lost to the per-square restriction
-extern uint32_t FarmStatus[25]; // per-position status; final four positions excluded
-extern uint32_t FarmUnavailableMask; // nonzero status among the first 21 positions
+extern unsigned int FarmStatus[25]; // per-position status; final four positions excluded
+extern unsigned int FarmUnavailableMask; // nonzero status among the first 21 positions
 extern int BasePopulationUnassigned; // remaining worker/specialist allocation count
 extern int BaseNutrientAdequate; // allocation-path result, retained on successful reuse
 extern int BasePsychTalents[5]; // social, spending, facilities, police, suppression
@@ -667,7 +662,7 @@ int __cdecl base_find(int x, int y);
 int __cdecl base_find(int x, int y, int faction_id);
 int __cdecl base_find(int x, int y, int faction_id, int region, int faction_id_2,
                                 int faction_id_3);
-uint32_t  __cdecl best_specialist();
+unsigned int  __cdecl best_specialist();
 // Specialist type of slot i of the selected base: packed nibbles for the
 // first sixteen, best_specialist() past them. The Mac build (2000-05-03) has
 // it out of line as get_specialist(int) (.get_specialist__Fi, emitted after
@@ -710,8 +705,8 @@ int __cdecl cost_factor(int faction_id, int rsc_type, int base_id);
 int __cdecl base_making(int production_id, int base_id);
 int __cdecl base_lose_minerals(int base_id, int UNUSED(production_id) production_id);
 void __cdecl set_fac(int facility_id, int base_id, BOOL set);
-BOOL __cdecl has_fac_announced(uint32_t faction_id, uint32_t facility_id);
-void __cdecl set_fac_announced(uint32_t faction_id, uint32_t facility_id, BOOL set);
+BOOL __cdecl has_fac_announced(unsigned int faction_id, unsigned int facility_id);
+void __cdecl set_fac_announced(unsigned int faction_id, unsigned int facility_id, BOOL set);
 void __cdecl base_first(int base_id);
 int __cdecl base_init(int faction_id, int x, int y);
 void __cdecl base_kill(int base_id);

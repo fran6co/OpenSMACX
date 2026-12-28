@@ -51,8 +51,8 @@ class Path {
   // which is why shutdown spells y_table_ before x_table_. Three
   // members at three known offsets, and the first of them is 0.
   int *map_table_;  // 0x0
-  int16_t *x_table_;
-  int16_t *y_table_;
+  short *x_table_;
+  short *y_table_;
   int index1_; // specific territory count
   int index2_; // overall territory count
   int faction_id_;

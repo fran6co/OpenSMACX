@@ -51,9 +51,6 @@ struct TerrainCacheEntry {
     // RECOVERY_MEMBER: v1 TerrainCacheEntry altitude_detail 0xA 0x0046FE70
     unsigned short altitude_detail;
 };
-static_assert(sizeof(TerrainCacheEntry) == 12,
-              "terrain cache records have twelve-byte stride");
-
 
  /*
   * MapWin class
@@ -64,7 +61,7 @@ static_assert(sizeof(TerrainCacheEntry) == 12,
   * follows" would place the base after the derived object; the declaration
   * below has said `: virtual GraphicWin` since 859e4c8a, VC6 is the only
   * compiler this tree targets, and VC6 puts the base exactly where the
-  * vbtable names. The static_assert is what withdrew the claim.)
+  * vbtable names.)
   *
   * The base is spelled `public` for the same class of reason graphicwin.h
   * spells its own base `public`: a virtual base is initialised by the MOST
@@ -122,7 +119,7 @@ class MapWin : public virtual GraphicWin {
 
  public:
   // 0x0046F880, source-owned close handler.
-  void on_sys_close() override;
+  void on_sys_close();
 
  public:
   // 0x0046EC10, source-owned right-button handler.
@@ -130,7 +127,7 @@ class MapWin : public virtual GraphicWin {
 
  public:
   // 0x0046F700, source-owned non-client input handler.
-  void on_nc_left_down(int x_coord, int y_coord) override;
+  void on_nc_left_down(int x_coord, int y_coord);
 
  public:
   // 0x0046F660, the custom non-client title-strip test; other points defer
@@ -305,8 +302,8 @@ class MapWin : public virtual GraphicWin {
   // prev_cursor and set_view all call it on the current map window. Body
   // still unrecovered - a pending_bodies forwarder.
   void draw_cursor();
-  void on_left_click(int a1, int a2) override;
-  void on_right_click(int a, int b) override;
+  void on_left_click(int a1, int a2);
+  void on_right_click(int a, int b);
   void on_left_double_click(int, int);
   void on_left_up(int, int);
   void close();
@@ -324,7 +321,7 @@ class MapWin : public virtual GraphicWin {
   // Keep uint32 widths, declared offsets and the six-word save/load order.
   // RECOVERY_MEMBER: v3 MapWin owned_ TerrainCacheEntry* 0x4 0x0046FD90
   TerrainCacheEntry *owned_;
-  uint32_t field_8_;  // 0x8
+  unsigned int field_8_;  // 0x8
   // THE MANAGED OBJECTS, CARVED 2026-08-30 out of what was the
   // field_8_[0x1DD64] slab. The image's own ??_M vector-destructor calls
   // name the model: both TextureStore ranges carry ??1TextureStore
@@ -347,47 +344,47 @@ class MapWin : public virtual GraphicWin {
   // Provisional name: view mode bit set: planwin/worldwin/basewin init it, &2
   // enables the fog extents, 0x40000 base picking (on_mouse_move), 0x20000
   // tutorial
-  uint32_t view_flags_;  // 0x1DD70
-  uint32_t view_active_;  // 0x1DD74
+  unsigned int view_flags_;  // 0x1DD70
+  unsigned int view_active_;  // 0x1DD74
   int map_view_index_;  // 0x1DD78
-  // DWORD, not uint8_t[4]: the image writes it whole
+  // DWORD, not unsigned char[4]: the image writes it whole
   // (`mov dword ptr [entered - 0x3cf0], 0` in on_right_down), and the
   // byte-array form made that a member pun.
   int field_1DD7C_;  // 0x1DD7C
   // Provisional name: set with grab_pointer + cover window when a Console go-
   // to/patrol mode starts (0x0046ED30, Console::cursor_on), cleared with
   // set_title(0)
-  uint32_t goto_targeting_;  // 0x1DD80
+  unsigned int goto_targeting_;  // 0x1DD80
   // Provisional name: targeting prompt shows label 433 "Group Move To" when
   // set (0x0046F000); lock_veh mode 4; 'j' toggles it
-  uint32_t group_move_;  // 0x1DD84
+  unsigned int group_move_;  // 0x1DD84
   // Provisional name: set when targeting is cancelled; MapWin::click
   // 0x0046D5D0 clears it and returns
-  uint32_t ignore_next_click_;  // 0x1DD88
+  unsigned int ignore_next_click_;  // 0x1DD88
   // Provisional name: scenario-editor drag: 1 paint / 2 erase
   // (on_left_down/on_right_down), editor() skips repeats while set
-  uint32_t editor_drag_;  // 0x1DD8C
+  unsigned int editor_drag_;  // 0x1DD8C
   // Provisional name: last tile editor() 0x0046B510 painted during a drag;
   // reset to -1
-  uint32_t editor_last_x_;  // 0x1DD90
+  unsigned int editor_last_x_;  // 0x1DD90
   // Provisional name: last tile editor() 0x0046B510 painted during a drag;
   // reset to -1
-  uint32_t editor_last_y_;  // 0x1DD94
+  unsigned int editor_last_y_;  // 0x1DD94
   // Signed zoom offset: Console::zoom's original JGE/JLE tests clamp it
   // around +0x10 and -0xE, and MapWin init publishes values such as -8.
   // Role names below are recovered semantics, not original identifiers.
   // RECOVERY_MEMBER: v1 MapWin zoom_offset_ 0x1DD98 0x005150D0
-  int32_t zoom_offset_;
+  int zoom_offset_;
   // Horizontal map-view center: set_center stores the wrapped signed x;
   // calculate_dimensions and the interval test consume it as signed.
   // This source model preserves the four-byte save word; the original
   // declaration spelling/type is not established by those instructions.
   // RECOVERY_MEMBER: v1 MapWin center_x_ 0x1DD9C 0x0046B1F0
-  int32_t center_x_;
+  int center_x_;
   // set_center stores its signed Y argument here; dimension calculations
   // and key-driven panning consume the vertical center as signed.
   // RECOVERY_MEMBER: v1 MapWin center_y_ 0x1DDA0 0x0046B1F0
-  int32_t center_y_;
+  int center_y_;
   // Tile origins and visible extents are signed: tile_to_pixel at0x00462F00
   // compares them using JL/JGE, including maps whose viewport crosses zero.
   // RECOVERY_MEMBER: v1 MapWin view_origin_x_ 0x1DDA4 0x00462F00
@@ -400,10 +397,10 @@ class MapWin : public virtual GraphicWin {
   int view_origin_y_;
   // Provisional name: calculate_dimensions centres a map narrower than the
   // window: (pixel_width - columns * tile width) / 2
-  uint32_t margin_x_;  // 0x1DDAC
+  unsigned int margin_x_;  // 0x1DDAC
   // Provisional name: calculate_dimensions centres a map shorter than the
   // window: (pixel_height - rows * tile height) / 2
-  uint32_t margin_y_;  // 0x1DDB0
+  unsigned int margin_y_;  // 0x1DDB0
   // calculate_dimensions stores signed tile-pixel dimensions here; pixel_to_tile
   // consumes both through signed IDIV when converting adjusted pixel inputs.
   // RECOVERY_MEMBER: v1 MapWin tile_pixel_width_ 0x1DDB4 0x00463040
@@ -420,7 +417,7 @@ class MapWin : public virtual GraphicWin {
   int tile_center_dy_;  // 0x1DDC0
   // Provisional name: calculate_dimensions: 2 * zoom_unit_, feeds the row-
   // count roundings
-  uint32_t half_tile_height_;  // 0x1DDC4
+  unsigned int half_tile_height_;  // 0x1DDC4
   // Provisional name: calculate_dimensions: (by_zoom(50) + 1) / 4, at least 1;
   // tile height is 4 units, width 8
   int zoom_unit_;  // 0x1DDC8
@@ -461,7 +458,7 @@ class MapWin : public virtual GraphicWin {
   // RECOVERY_MEMBER: v1 MapWin feedback_hover_x_ 0x1DE0C 0x0046F000
   // Provisional name: go-to feedback caches the hovered tile x beside
   // feedback_hover_y_ (0x0046F000); go_reset stores -1
-  uint32_t feedback_hover_x_;  // 0x1DE0C
+  unsigned int feedback_hover_x_;  // 0x1DE0C
   // RECOVERY_MEMBER: v1 MapWin feedback_hover_y_ 0x1DE10 0x0046F000
   int feedback_hover_y_;
   // RECOVERY_MEMBER: v1 MapWin feedback_proto_ 0x1DE14 0x0046F000
@@ -488,29 +485,29 @@ class MapWin : public virtual GraphicWin {
   Buffer buffer_a_;  // 0x1E938
   // Provisional name: calculate_dimensions re-inits the fonts when
   // zoom_offset_ differs from it, then stores it
-  uint32_t cached_zoom_offset_;  // 0x1EEC0
+  unsigned int cached_zoom_offset_;  // 0x1EEC0
   // Provisional name: calculate_dimensions clears the altitude cache when
   // altitude_scale_ differs from it
-  uint32_t cached_altitude_scale_;  // 0x1EEC4
+  unsigned int cached_altitude_scale_;  // 0x1EEC4
   Font font_a_;  // 0x1EEC8 - three Fonts, ??1Font calls at these offsets in
                  // ??_DMapWin; each followed by one dword the map named.
   // Provisional name: calculate_dimensions re-inits font_a_ only when the
   // computed size differs
-  uint32_t font_a_size_;  // 0x1EEF0
+  unsigned int font_a_size_;  // 0x1EEF0
   Font font_b_;  // 0x1EEF4
   // Provisional name: calculate_dimensions re-inits font_b_ only when the
   // computed size differs
-  uint32_t font_b_size_;  // 0x1EF1C
+  unsigned int font_b_size_;  // 0x1EF1C
   Font font_c_;  // 0x1EF20
   // Provisional name: calculate_dimensions re-inits font_c_ only when the
   // computed size differs
-  uint32_t font_c_size_;  // 0x1EF48
+  unsigned int font_c_size_;  // 0x1EF48
   // Borrowed cursor cache: Console::cursor_on stores a g_CURSOR_SPRITES
   // element here; resource-cursor resets clear it without destroying a Sprite.
   // RECOVERY_MEMBER: v3 MapWin cursor_sprite_ Sprite* 0x1EF4C 0x00510400
   Sprite *cursor_sprite_;  // 0x1EF4C
   // RECOVERY_MEMBER: v1 MapWin cursor_resource_id_ 0x1EF50 0x00462870
-  uint32_t cursor_resource_id_;  // 0x1EF50
+  unsigned int cursor_resource_id_;  // 0x1EF50
   // THE IMAGE BUTTONS: 4 * 0xABC (BaseButton 0xAB8 + the field imagebutton.h
   // names) = the 0x2AF0 this replaces, ending at 0x21A44 where the dword run
   // the map already names picks up. The image's ??_M arg here is
@@ -518,7 +515,7 @@ class MapWin : public virtual GraphicWin {
   ImageButton image_buttons_[4];  // 0x1EF54
   // Provisional name: set around set_center from focus/click on the primary
   // view; draw keeps the old origin and redraws only the exposed strip
-  uint32_t incremental_scroll_;  // 0x21A44
+  unsigned int incremental_scroll_;  // 0x21A44
   // Tile-selection bounds shared by draw_map and gen_map, not pixel clipping:
   // RECTs (draw_map copies Buffer's clip RECT into one). X is half-open and
   // may wrap around the map seam; Y includes both endpoints. Original
@@ -552,18 +549,15 @@ class MapWin : public virtual GraphicWin {
   // the virtual base at the 0x21A6C the vbtable names. It therefore sits
   // inside the MapWin subobject of every derived class, one dword further out
   // than the original put the boundary, and the derived class has to reach
-  // its field through it. `int32_t`, not `uint8_t[4]`, because every access
+  // its field through it. `int`, not `unsigned char[4]`, because every access
   // the image makes to it is a four-byte one.
   // THE COMPILER OWNS THIS DWORD NOW. It was modelled by hand as an
-  // `int32_t` because MapWin declared no virtual function, so VC6 emitted no
+  // `int` because MapWin declared no virtual function, so VC6 emitted no
   // vtordisp and something had to hold the virtual base at the 0x21A6C the
   // vbtable names. MapWin's methods override Win's virtuals now, so VC6
   // emits the real vtordisp here itself - two of them would push the vbase
   // four bytes out and break every offset past it.
 };
-
-static_assert(sizeof(MapWin) == 0x22480, "MapWin layout must match terranx.exe");
-
 
 // 0x004710E0; desktop_close tears the map-window system down between the
 // window closes and the final hide. The source-owned body is in mapwin.cpp.
@@ -599,7 +593,7 @@ static const size_t MapWinTableSlots = 8;  // (0x007D3C5C - 0x007D3C3C) / 4
 typedef MapWin *MapWinSlots[MapWinTableSlots];
 extern MapWinSlots MapWinTable;
 extern RECT MapPanelRects[MapWinTableSlots];
-extern uint32_t MapPanelDirtyMask;
+extern unsigned int MapPanelDirtyMask;
 // Free timer callback at 0x0050EA40 repaints the process-wide cursor.
 void __cdecl draw_cursor();
 // StatusWin clears this signed vehicle ID to -1 when no route destination

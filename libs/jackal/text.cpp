@@ -300,10 +300,10 @@ Text::Text() {
     // offset 0 FIRST. Same shape as `Text(int)` below, for the same
     // reason.
     file_name_[0] = 0;
-    current_pos_ = nullptr;
-    text_file_ = nullptr;
-    buffer_get_ = nullptr;
-    buffer_item_ = nullptr;
+    current_pos_ = NULL;
+    text_file_ = NULL;
+    buffer_get_ = NULL;
+    buffer_item_ = NULL;
 }
 
 /*
@@ -511,7 +511,7 @@ LPSTR Text::get() {
 /*
 Purpose: Get the string and put it into the string table.
 // ORIGINAL: 0x005FDC80 ?string@Text@@QAEXXZ 0x005FDC80-0x005FDD0F BYTE_EXACT
-// LEVER: BYTE_EXACT 43/43, from 5/43. The previous body had the right SHAPE - get() hand-inlined, put() called on all three exit paths, which the image does - but wrote the three put() calls out itself, and that put a literal in the first one: `put(nullptr)` compiles `push 0` where the image has `xor eax, eax; push eax`. Feeding put() the RETURN VALUE of the inlined get() - `strings->put(text_get_source(text))`, which is exactly text_string_source() in text.h - makes the null a value in a register, and VC6 duplicates the shared `call put; pop esi; ret` tail into each branch by itself. Delegating and spelling it out here score identically (43/43 both), so the one copy in the header wins.
+// LEVER: BYTE_EXACT 43/43, from 5/43. The previous body had the right SHAPE - get() hand-inlined, put() called on all three exit paths, which the image does - but wrote the three put() calls out itself, and that put a literal in the first one: `put(NULL)` compiles `push 0` where the image has `xor eax, eax; push eax`. Feeding put() the RETURN VALUE of the inlined get() - `strings->put(text_get_source(text))`, which is exactly text_string_source() in text.h - makes the null a value in a register, and VC6 duplicates the shared `call put; pop esi; ret` tail into each branch by itself. Delegating and spelling it out here score identically (43/43 both), so the one copy in the header wins.
 // symbol    ?string@Text@@QAEPADXZ
 // size      143 bytes
 // prototype void (__thiscall ?string@Text@@QAEXXZ)(_Text* this)

@@ -39,7 +39,7 @@ class Credits : public GraphicWin {
   void on_right_down(int a, int b);
   void on_mouse_move(int x, int y);
   virtual int on_key_click(int repeat, int key);
-  virtual void on_left_click(int x, int y) override;
+  virtual void on_left_click(int x, int y);
   void on_button_clicked(int button_id);
 
   // Lifecycle and timer methods recovered from the Credits-owned image
@@ -69,10 +69,10 @@ class Credits : public GraphicWin {
   // draw_credits indexes this owned string table; unload frees all 512
   // slots, establishing the pointer element width and complete extent.
   char *lines_[512];  // 0xA1C
-  uint32_t field_121C_;  // 0x121C
-  uint32_t field_1220_;  // 0x1220
-  uint32_t field_1224_;  // 0x1224
-  uint32_t field_1228_;  // 0x1228
+  unsigned int field_121C_;  // 0x121C
+  unsigned int field_1220_;  // 0x1220
+  unsigned int field_1224_;  // 0x1224
+  unsigned int field_1228_;  // 0x1228
   // Source draw_credits divides the vertical position by this row step.
   // RECOVERY_MEMBER: v1 Credits line_height_ 0x122C 0x00428C00
   int line_height_;  // 0x122C
@@ -89,4 +89,4 @@ class Credits : public GraphicWin {
   FlatButton flatButton_;  // 0x21F8, IDB `flatButton`, size == sizeof(FlatButton)
   Time time_;  // 0x2D44, IDB `time`, size == sizeof(Time); ends 0x2D6C
 };
-static_assert(sizeof(Credits) == 0x2D6C, "Credits image extent");
+

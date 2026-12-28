@@ -370,7 +370,7 @@ GameDataStateWindow GameDataStateStorage = {0};
 RulesProposal Proposal[MaxProposalNum] = {0};  // 0x009A6828, 0xc stride
 // setup_text operand fields for FactionRankingHistory+0x12/+0x20 at 0x00457C99/0x00457D94 (8000 x 2 bytes, after Proposal).
 // RECOVERY_OBJECT: v2 0x009A68AC 0x009AA72C ?FactionRankingHistory@@3PAGA 0x00456300
-uint16_t FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns] = {0};  // 0x009A68AC
+unsigned short FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns] = {0};  // 0x009A68AC
 // MapLandmark at 0x00949894 is MapStorage.metadata_.landmarks_ (map.cpp).
 // Bound: 128 x 0x1C records; reset loop walks +4 to `cmp eax, 0x9ab534` (0x005C55D4).
 // RECOVERY_OBJECT: v2 0x009AA730 0x009AB530 ?Continents@@3PAUContinent@@A 0x005C55D4
@@ -453,7 +453,7 @@ int __cdecl X_text_open(char *src_file_id, const char *section_id) {
 // RECOVERY_LITERAL: v1 0x00691C60 0x00691C72 $SG67880 0x005BED20
 // RECOVERY_LITERAL: v1 0x00691C74 0x00691C7F $SG67881 0x005BED20
 int __cdecl do_unity_crash(int x, int y, int faction_id) {
-    const uint32_t event = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].visible[0];
+    const unsigned int event = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].visible[0];
     if ((event & 0x80004000u) != 0x4000u) {
         return 0;
     }
@@ -561,7 +561,7 @@ Purpose: Check if faction controls the initial tile (code offset 0) of the Manif
 // ORIGINAL: 0x005BF130 ?has_temple@@YAHH@Z 0x005BF130-0x005BF1EE BYTE_EXACT
 // LEVER: needs /Oy- (the marker's own `frame` flag) to even form the ebp-frame
 //        prologue the image has; that alone was 3/70 -> 51/70. Caching
-//        `uint32_t bit2 = map_loc(x, y)->bit2;` once and testing
+//        `unsigned int bit2 = map_loc(x, y)->bit2;` once and testing
 //        `bit2 & MASK` / `!(bit2 >> 24)` against the LOCAL (rather than
 //        `bit2_at(x, y)` / `code_at(x, y)` as two separate inline calls) let
 //        VC6 fold the `*sizeof(Map)` scale into the load's own SIB addressing
@@ -591,7 +591,7 @@ Status: Complete
 BOOL __cdecl has_temple(int faction_id) {
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-            uint32_t bit2 = map_loc(x, y)->visible[0];
+            unsigned int bit2 = map_loc(x, y)->visible[0];
             if ((bit2 & (BIT2_LANDMARK_SUPPRESSED | BIT2_NEXUS)) == BIT2_NEXUS
                 && !(bit2 >> 24)
                 && faction_id == whose_territory(faction_id, x, y, NULL, false)
@@ -660,7 +660,7 @@ Return Value: whatever the full form returns
 Status: Complete
 */
 int __cdecl X_pop(const char *label, int (__cdecl *callback)()) {
-    return X_pop(PopupStartCaption, label, -1, nullptr, 0, callback);
+    return X_pop(PopupStartCaption, label, -1, NULL, 0, callback);
 }
 
 /*
@@ -680,7 +680,7 @@ Status: Complete
 */
 int __cdecl X_pop(char *caption, const char *label,
                                 int (__cdecl *callback)()) {
-    return X_pop(caption, label, -1, nullptr, 0, callback);
+    return X_pop(caption, label, -1, NULL, 0, callback);
 }
 
 // Text-bearing X_pop overload: reject a missing text buffer, otherwise pass
@@ -690,7 +690,7 @@ int __cdecl X_pop(char *caption, const char *label,
 // symbol    ?X_pop@@YAHPADPBD0HP6AHXZ@Z
 int __cdecl X_pop(char *caption, const char *label, char *text, int value,
                   int (__cdecl *callback)()) {
-    if (text == nullptr) return -1;
+    if (text == NULL) return -1;
     return X_pop(caption, label, static_cast<int>(strlen(text)), text,
                  value, callback);
 }
@@ -712,7 +712,7 @@ Status: Complete
 */
 int __cdecl x_pop_value_flags(const char *label, int value, int flags,
                               int (__cdecl *callback)()) {
-    return X_pop(PopupStartCaption, label, value, nullptr, flags,
+    return X_pop(PopupStartCaption, label, value, NULL, flags,
                             callback);
 }
 
@@ -733,7 +733,7 @@ Status: Complete
 int __cdecl x_pop_caption_value_flags(char *caption, const char *label,
                                      int value, int flags,
                                      int (__cdecl *callback)()) {
-    return X_pop(caption, label, value, nullptr, flags, callback);
+    return X_pop(caption, label, value, NULL, flags, callback);
 }
 
 /*
@@ -752,7 +752,7 @@ Status: Complete
 */
 int __cdecl x_pop_short(const char *label, int flags,
                         int (__cdecl *callback)()) {
-    return X_pop(PopupStartCaption, label, -1, nullptr, flags,
+    return X_pop(PopupStartCaption, label, -1, NULL, flags,
                             callback);
 }
 
@@ -772,7 +772,7 @@ Status: Complete
 */
 int __cdecl x_pop_caption_flags(char *caption, const char *label, int flags,
                                 int (__cdecl *callback)()) {
-    return X_pop(caption, label, -1, nullptr, flags, callback);
+    return X_pop(caption, label, -1, NULL, flags, callback);
 }
 
 /*
@@ -858,7 +858,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
 // RECOVERY_LITERAL: v1 0x00691C90 0x00691CA1 $SG67995 0x005BF480
 // RECOVERY_LITERAL: v1 0x00691C8C 0x00691C8F $SG67994 0x005BF480
                 FILE *const fp = fopen("alienIscript.txt", "rb");
-                if (fp != nullptr) {
+                if (fp != NULL) {
                     fclose(fp);
                     int const result = pop_full(const_cast<char *>(XPopModCheckCaption1()), label2, max_length, input_buffer, popup_flags, callback);
                     if (result != -1) {
@@ -873,7 +873,7 @@ int __cdecl X_pop(char *caption, const char *label, int max_length, char *input_
 // RECOVERY_LITERAL: v1 0x00691CA8 0x00691CB9 $SG68004 0x005BF480
 // RECOVERY_LITERAL: v1 0x00691CA4 0x00691CA7 $SG68003 0x005BF480
             FILE *const fp = fopen("alienuscript.txt", "rb");
-            if (fp != nullptr) {
+            if (fp != NULL) {
                 fclose(fp);
                 int const result = pop_full(const_cast<char *>(XPopModCheckCaption2()), label2, max_length, input_buffer, popup_flags, callback);
                 if (result != -1) {
@@ -902,7 +902,7 @@ Status: Complete
 */
 int __cdecl x_pops_minimal(const char *label, Sprite *sprite,
                            int (__cdecl *callback)()) {
-    return X_pops(PopupStartCaption, label, -1, nullptr, 0,
+    return X_pops(PopupStartCaption, label, -1, NULL, 0,
                              sprite, 1, 1, callback);
 }
 
@@ -924,7 +924,7 @@ Status: Complete
 */
 int __cdecl x_pops_flags(const char *label, Sprite *sprite, int flag1,
                          int flag2, int (__cdecl *callback)()) {
-    return X_pops(PopupStartCaption, label, -1, nullptr, 0,
+    return X_pops(PopupStartCaption, label, -1, NULL, 0,
                              sprite, flag1, flag2, callback);
 }
 
@@ -946,7 +946,7 @@ Status: Complete
 int __cdecl x_pops_caption_minimal(char *caption, const char *label,
                                    Sprite *sprite,
                                    int (__cdecl *callback)()) {
-    return X_pops(caption, label, -1, nullptr, 0, sprite, 1, 1,
+    return X_pops(caption, label, -1, NULL, 0, sprite, 1, 1,
                              callback);
 }
 
@@ -968,7 +968,7 @@ Status: Complete
 int __cdecl x_pops_caption_flags(char *caption, const char *label,
                                  Sprite *sprite, int flag1, int flag2,
                                  int (__cdecl *callback)()) {
-    return X_pops(caption, label, -1, nullptr, 0, sprite, flag1,
+    return X_pops(caption, label, -1, NULL, 0, sprite, flag1,
                              flag2, callback);
 }
 
@@ -989,7 +989,7 @@ Status: Complete
 */
 int __cdecl x_pops_title(const char *label, int title, int value,
                          Sprite *sprite, int (__cdecl *callback)()) {
-    return X_pops(PopupStartCaption, label, title, nullptr, value,
+    return X_pops(PopupStartCaption, label, title, NULL, value,
                              sprite, 1, 1, callback);
 }
 
@@ -1010,7 +1010,7 @@ Status: Complete
 int __cdecl x_pops_title_flags(const char *label, int title, int value,
                                Sprite *sprite, int flag1, int flag2,
                                int (__cdecl *callback)()) {
-    return X_pops(PopupStartCaption, label, title, nullptr, value,
+    return X_pops(PopupStartCaption, label, title, NULL, value,
                              sprite, flag1, flag2, callback);
 }
 
@@ -1037,7 +1037,7 @@ Status: Complete
 // symbol    ?X_pops@@YAHPADPBD0HPAVSprite@@P6AHXZ@Z
 int __cdecl X_pops(char *caption, const char *label, char *text, int value,
                    Sprite *sprite, int (__cdecl *callback)()) {
-    if (text == nullptr) {
+    if (text == NULL) {
         return -1;
     }
     const int length = static_cast<int>(strlen(text));
@@ -1058,7 +1058,7 @@ Status: Complete
 int __cdecl X_pops(char *caption, const char *label, char *text, int value,
                    Sprite *sprite, int flag1, int flag2,
                    int (__cdecl *callback)()) {
-    if (text == nullptr) {
+    if (text == NULL) {
         return -1;
     }
     return X_pops(caption, label, static_cast<int>(strlen(text)), text,
@@ -1082,7 +1082,7 @@ Status: Complete
 int __cdecl x_pops_caption_title(char *caption, const char *label, int title,
                                  int value, Sprite *sprite,
                                  int (__cdecl *callback)()) {
-    return X_pops(caption, label, title, nullptr, value, sprite, 1,
+    return X_pops(caption, label, title, NULL, value, sprite, 1,
                              1, callback);
 }
 
@@ -1103,7 +1103,7 @@ Status: Complete
 int __cdecl x_pops_no_text(char *caption, const char *label, int title,
                            int value, Sprite *sprite, int flag1, int flag2,
                            int (__cdecl *callback)()) {
-    return X_pops(caption, label, title, nullptr, value, sprite,
+    return X_pops(caption, label, title, NULL, value, sprite,
                              flag1, flag2, callback);
 }
 
@@ -1123,7 +1123,7 @@ Status: Complete
 */
 int __cdecl X_pops(const char *label, int value, Sprite *sprite,
                          int (__cdecl *callback)()) {
-    return X_pops(PopupStartCaption, label, -1, nullptr, value,
+    return X_pops(PopupStartCaption, label, -1, NULL, value,
                              sprite, 1, 1, callback);
 }
 
@@ -1145,7 +1145,7 @@ Status: Complete
 int __cdecl x_pops_value_flags(const char *label, int value, Sprite *sprite,
                                int flag1, int flag2,
                                int (__cdecl *callback)()) {
-    return X_pops(PopupStartCaption, label, -1, nullptr, value,
+    return X_pops(PopupStartCaption, label, -1, NULL, value,
                              sprite, flag1, flag2, callback);
 }
 
@@ -1167,7 +1167,7 @@ Status: Complete
 int __cdecl x_pops_caption_value(char *caption, const char *label, int value,
                                  Sprite *sprite,
                                  int (__cdecl *callback)()) {
-    return X_pops(caption, label, -1, nullptr, value, sprite, 1, 1,
+    return X_pops(caption, label, -1, NULL, value, sprite, 1, 1,
                              callback);
 }
 
@@ -1189,7 +1189,7 @@ int __cdecl x_pops_caption_value_flags(char *caption, const char *label,
                                       int value, Sprite *sprite, int flag1,
                                       int flag2,
                                       int (__cdecl *callback)()) {
-    return X_pops(caption, label, -1, nullptr, value, sprite,
+    return X_pops(caption, label, -1, NULL, value, sprite,
                              flag1, flag2, callback);
 }
 
@@ -1323,7 +1323,7 @@ int __cdecl X_pop_ask(const char *label, int value, char *text,
 // RECOVERY_BINDING: v1 {"evidence": ["git:8f04e84382e6d278311ffe49ba2305afaea25ed7:src/recovered/005bfae0.cpp", "source:src/xpops.h"], "reason": "Recover the captioned X_pop_ask overload that defaults its optional text buffer to null."}
 int __cdecl X_pop_ask(char *caption, const char *label, int value,
                       int (__cdecl *callback)(), int flags) {
-    return X_pop_ask(caption, label, value, nullptr, callback, flags);
+    return X_pop_ask(caption, label, value, NULL, callback, flags);
 }
 
 // ORIGINAL: 0x005BFB10 ?X_pop_ask@@YAHPBDHP6AHXZH@Z 0x005BFB10-0x005BFB34 BYTE_EXACT
@@ -1340,7 +1340,7 @@ int __cdecl X_pop_ask(const char *label, int value,
 // symbol    ?X_pop_ask@@YAHPADPBD0P6AHXZH@Z
 int __cdecl X_pop_ask(char *caption, const char *label, char *text,
                       int (__cdecl *callback)(), int flags) {
-    if (text == nullptr) return -1;
+    if (text == NULL) return -1;
     return X_pop_ask(caption, label, static_cast<int>(strlen(text)),
                      text, callback, flags);
 }
@@ -1381,7 +1381,7 @@ int __cdecl X_pop_ask(char *caption, const char *label, int value,
             FILE *const file = fopen("alienIscript.txt",
 // RECOVERY_LITERAL: v1 0x00691D04 0x00691D07 $SG68248 0x005BFBC0
                                           "rb");
-            if (file != nullptr) {
+            if (file != NULL) {
                 fclose(file);
                 const int result = pop_ask(PopupStartAltFile1, section, value,
                                            text, callback, flags);
@@ -1395,7 +1395,7 @@ int __cdecl X_pop_ask(char *caption, const char *label, int value,
         FILE *const file = fopen("alienuscript.txt",
 // RECOVERY_LITERAL: v1 0x00691D1C 0x00691D1F $SG68256 0x005BFBC0
                                       "rb");
-        if (file != nullptr) {
+        if (file != NULL) {
             fclose(file);
             const int result = pop_ask(PopupStartAltFile2, section, value,
                                        text, callback, flags);
@@ -1470,7 +1470,7 @@ int __cdecl X_pop_ask_number(char *caption, const char *label, int value,
             FILE *const file = fopen("alienIscript.txt",
 // RECOVERY_LITERAL: v1 0x00691D40 0x00691D43 $SG68288 0x005BFD70
                                           "rb");
-            if (file != nullptr) {
+            if (file != NULL) {
                 fclose(file);
                 const int result = pop_ask_number(PopupStartAltFile1, section,
                                                   value, callback);
@@ -1484,7 +1484,7 @@ int __cdecl X_pop_ask_number(char *caption, const char *label, int value,
         FILE *const file = fopen("alienuscript.txt",
 // RECOVERY_LITERAL: v1 0x00691D58 0x00691D5B $SG68296 0x005BFD70
                                       "rb");
-        if (file != nullptr) {
+        if (file != NULL) {
             fclose(file);
             const int result = pop_ask_number(PopupStartAltFile2, section,
                                               value, callback);

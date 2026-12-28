@@ -112,7 +112,7 @@ void __cdecl message_data(int opcode, int target, int payload_10,
                           int payload_14, int payload_18, int payload_1C) {
     MessageDataRecord message;
 
-    message.opcode_ = static_cast<int16_t>(opcode);
+    message.opcode_ = static_cast<short>(opcode);
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -143,7 +143,7 @@ void __cdecl send_raw_data(int opcode, int target, int payload_10,
                            int payload_2C) {
     MessageBigDataRecord message;
 
-    message.opcode_ = static_cast<int16_t>(opcode);
+    message.opcode_ = static_cast<short>(opcode);
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -182,7 +182,7 @@ void __cdecl message_big_data(int opcode, int target, int *payload,
     MessageBigDataRecord message;
     int i;
 
-    message.opcode_ = static_cast<int16_t>(opcode);
+    message.opcode_ = static_cast<short>(opcode);
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -250,7 +250,7 @@ void __cdecl message_landmark(int opcode, int target, char *text,
                               int payload_1C) {
     MessageLandmarkRecord message;
 
-    message.opcode_ = static_cast<int16_t>(opcode);
+    message.opcode_ = static_cast<short>(opcode);
     message.faction_ = ConsoleGlobal.faction_id_;
     message.timestamp_ = timeGetTime();
     message.sequence_ = NetDaemonNet.deletion_list_.sequence_bits();
@@ -315,7 +315,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_veh(int id) {
-    NetDaemonNet.synch(0x11, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0x11, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -331,7 +331,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_base(int id) {
-    NetDaemonNet.synch(0x13, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0x13, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -347,7 +347,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_energy(int id) {
-    NetDaemonNet.synch(0xB, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0xB, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -363,7 +363,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_researching(int id) {
-    NetDaemonNet.synch(0xA, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0xA, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -379,7 +379,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_leader(int id) {
-    NetDaemonNet.synch(0x6, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0x6, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -395,7 +395,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_ai(int id) {
-    NetDaemonNet.synch(0x8, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0x8, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -411,7 +411,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_research(int id) {
-    NetDaemonNet.synch(0x9, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0x9, id, 0, 0, NULL, 1, 0x2101);
 }
 
 // ORIGINAL: 0x00593370 sub_593370 0x00593370-0x0059338C BYTE_EXACT
@@ -435,7 +435,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_alloc(int id) {
-    NetDaemonNet.synch(0xC, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0xC, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -451,7 +451,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_soc(int id) {
-    NetDaemonNet.synch(0xD, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0xD, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -467,7 +467,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_proto(int id) {
-    NetDaemonNet.synch(0xE, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0xE, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -483,7 +483,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_obs(int id) {
-    NetDaemonNet.synch(0x10, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0x10, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -501,7 +501,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_diplo(int a, int b) {
-    NetDaemonNet.synch(0x16, a, b, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0x16, a, b, 0, NULL, 1, 0x2101);
 }
 
 // ORIGINAL: 0x00593480 sub_593480 0x00593480-0x005934A2 BYTE_EXACT
@@ -524,7 +524,7 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_template(int id) {
-    NetDaemonNet.synch(0x18, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0x18, id, 0, 0, NULL, 1, 0x2101);
 }
 
 /*
@@ -540,5 +540,5 @@ Return Value: none
 Status: Complete
 */
 void __cdecl synch_radius(int id) {
-    NetDaemonNet.synch(0x23, id, 0, 0, nullptr, 1, 0x2101);
+    NetDaemonNet.synch(0x23, id, 0, 0, NULL, 1, 0x2101);
 }

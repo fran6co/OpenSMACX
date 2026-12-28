@@ -46,7 +46,7 @@ SoundDeviceBase::SoundDeviceBase() {
     field_18_ = 0;
     field_1C_ = 0;
     field_10_ = 0;
-    device_14_ = nullptr;
+    device_14_ = NULL;
 }
 
 // Factory/destroy storage belongs to SoundDllProcs in sound_loader.cpp:
@@ -178,7 +178,7 @@ int Wave_Device::delete_device() {
             SoundXOrdinal6WaveDeviceDelete();
         if (hook) {
             hook();
-            device_14_ = nullptr;
+            device_14_ = NULL;
             return 0;
         }
     }
@@ -250,7 +250,7 @@ int Wave_Device::release() {
         if (device_14_) {
             Wave_Device::delete_device();
         }
-        device_14_ = nullptr;
+        device_14_ = NULL;
     }
     return 0;
 }
@@ -391,7 +391,7 @@ Purpose: Switch the wrapped device to another output. Every sound on the
          the replay clears it.
 // ORIGINAL: 0x004C5030 ?select@Wave_Device@@QAEHK@Z 0x004C5030-0x004C50EF BYTE_EXACT
 // symbol    ?select@Wave_Device@@UAEHK@Z
-// LEVER: declare-before-the-guard `Wave *resume_tail = nullptr;` above the
+// LEVER: declare-before-the-guard `Wave *resume_tail = NULL;` above the
 //   `if (!device_14_) return 2;` early exit, not below it. The image zeroes edi
 //   at 0x004C503B - BEFORE the guard's compare - and pops it again inside the
 //   early-return epilogue at 0x004C5044, so resume_tail is live across the
@@ -439,7 +439,7 @@ Return Value: 0, or 2 when no device is wrapped
 Status: Complete
 */
 int Wave_Device::select(unsigned long device_index) {
-    Sound *resume_tail = nullptr;
+    Sound *resume_tail = NULL;
     if (!device_14_) {
         return 2;
     }
@@ -449,8 +449,8 @@ int Wave_Device::select(unsigned long device_index) {
             Sound *const next = sound->get_next();
             sound->unload();
             if (!resume_tail) {
-                sound->chain_prev_ = nullptr;
-                sound->chain_next_ = nullptr;
+                sound->chain_prev_ = NULL;
+                sound->chain_next_ = NULL;
             } else {
                 resume_tail->chain_next_ = sound;
                 sound->chain_prev_ = resume_tail;
@@ -466,8 +466,8 @@ int Wave_Device::select(unsigned long device_index) {
         Sound *const replay = resume_tail;
         resume_tail = resume_tail->get_prev();
         const char *const fname = replay->fname_;
-        replay->chain_next_ = nullptr;
-        replay->chain_prev_ = nullptr;
+        replay->chain_next_ = NULL;
+        replay->chain_prev_ = NULL;
         replay->load(fname);
     }
     return 0;
@@ -633,7 +633,7 @@ Purpose: Unknown; the legacy implementation is a constant return that returns 0.
 Return Value: 0, always
 Status: Complete
 */
-int Wave_Device::fade(uint32_t) {
+int Wave_Device::fade(unsigned int) {
     return 0;
 }
 
@@ -817,7 +817,7 @@ int Wave_Device::pull_from_group(Wave *removed_wave) {
     if (!removed_wave || removed_wave->group_slot_ >= 0x10) {
         return 0xA;
     }
-    const uint32_t slot = removed_wave->group_slot_;
+    const unsigned int slot = removed_wave->group_slot_;
     // The image computes this receiver at group+8 (`lea esi, [ecx + eax*8
     // + 0x2c]`), historically the address of head, then addresses
     // head/tail/cursor/count at +0/+4/+8/+0xc from there. The typed `list_`
@@ -852,7 +852,7 @@ int Wave_Device::pull_from_group(Wave *removed_wave) {
             // tail steps back - the image loads it into a register before
             // storing the cursor's zero, not after.
             WaveGroupNode *const prev = node->prev;
-            group.cursor = nullptr;
+            group.cursor = NULL;
             group.tail = prev;
         }
         operator delete(node);
@@ -977,7 +977,7 @@ Purpose: Enable a group. Only a disabled one does any work: every member
 // TRIED: 2026-09-18 five-spelling deck, both flag sets: this spelling is
 //   BYTE-EXACT on /O2 /Oy- (0 of 96 differing, references resolved);
 //   body-in-if (`if (a1 <= 0xF) { ... }`), a goto body-label, a hoisted
-//   `WaveGroupNode *first = nullptr;` above the guard (dead store,
+//   `WaveGroupNode *first = NULL;` above the guard (dead store,
 //   optimized away - unlike select's resume_tail there is no honest read
 //   site for a null here) and a hoisted `WaveControlGroup *const group =
 //   &groups_[a1];` all measured worse or unchanged. Earlier rounds'
@@ -1146,9 +1146,9 @@ Return Value: n/a (the constructor ABI returns this in eax)
 Status: Complete
 */
 WaveControlGroup::WaveControlGroup() {
-    this->list_.head = nullptr;
-    this->list_.tail = nullptr;
-    this->list_.cursor = nullptr;
+    this->list_.head = NULL;
+    this->list_.tail = NULL;
+    this->list_.cursor = NULL;
     this->list_.count = 0;
     this->volume = 0x7f;
     this->enabled = 1;
@@ -1578,7 +1578,7 @@ int Midi_Device::init(void *window, unsigned long backends) {
     int result2 = device_14_->init(window, backends);
     if (result2 != 0) {
         delete_device();
-        device_14_ = nullptr;
+        device_14_ = NULL;
         return result2;
     }
     return 0;

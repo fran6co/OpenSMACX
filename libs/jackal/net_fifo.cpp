@@ -8,7 +8,7 @@
 Purpose: Zero the three head words and initialise the lock the fifo guards.
 // ORIGINAL: 0x006339C0 ??0NetFifo@@QAE@XZ 0x006339C0-0x006339DB BYTE_EXACT
 // LEVER: PROMOTED out of src/recovered/units/006339c0.cpp, which reached the CRITICAL_SECTION through `(*reinterpret_cast<InitFn *>(g_00669168))(this + 0xc)` - the import slot spelled as a raw address. A plain `InitializeCriticalSection` call compiles to the image's own `call dword ptr [0x669168]`.
-// LEVER: layout-corrected the IDB gave NetFifo 0x10 bytes and four uint32_t members. It is 0x24: ??0Net builds three of them at 0xE8, 0x10C and 0x130, spaced 0x24 apart, and this body starts a CRITICAL_SECTION at 0xC, which is 24 bytes. The fourth uint32_t was the head of that lock.
+// LEVER: layout-corrected the IDB gave NetFifo 0x10 bytes and four unsigned int members. It is 0x24: ??0Net builds three of them at 0xE8, 0x10C and 0x130, spaced 0x24 apart, and this body starts a CRITICAL_SECTION at 0xC, which is 24 bytes. The fourth unsigned int was the head of that lock.
 // symbol    ??0NetFifo@@QAE@XZ
 // size      27 bytes
 // kind      game
@@ -269,7 +269,7 @@ int NetFifo::get(void *data, int key, int *type, int *len) {
 
   NetFifoNode *prev = 0;
   while (cur != 0) {
-    if (cur->key_ == static_cast<uint32_t>(key)) break;
+    if (cur->key_ == static_cast<unsigned int>(key)) break;
     prev = cur;
     cur = cur->next_;
     if (cur == 0) {

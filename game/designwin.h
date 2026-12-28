@@ -120,7 +120,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   int init();
   static void __cdecl timer_function(int tick);
   void setup_veh(int proto_id, int automatic);
-  void on_right_click(int x, int y) override;
+  void on_right_click(int x, int y);
   void on_redraw();
   void select_name();
   // Source-owned body closes the window; C++ owns member/base teardown.
@@ -142,12 +142,12 @@ class DesignWin : public GraphicWin, public SubInterface {
   // (0x00404260 / 0x00404250 / 0x00404240); 6, 17 and 18 are
   // Shared-stub SubInterface slots are named here so DesignWin's actual table
   // contains the measured targets.
-  void on_iface_scrolled(int, int) override;
-  void on_iface_scrolling(int, int) override;
-  void on_iface_left_up(int, int) override;
-  int on_iface_dialog_back_draw(GraphicWin *) override;
+  void on_iface_scrolled(int, int);
+  void on_iface_scrolling(int, int);
+  void on_iface_left_up(int, int);
+  int on_iface_dialog_back_draw(GraphicWin *);
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
-                                    RECT *) override;
+                                    RECT *);
   void on_status(int mode);
   void on_iface_left_click(int, int);
   void on_iface_right_click(int, int);
@@ -172,7 +172,7 @@ class DesignWin : public GraphicWin, public SubInterface {
 
   // 0x00439960 ?on_left_click@DesignWin@@QAEXHH@Z - a click on the prototype
   // palette (spot2_) picks the component the spot type names.
-  void on_left_click(int a1, int a2) override;
+  void on_left_click(int a1, int a2);
 
   // 0x00439A20 ?on_key_click@DesignWin@@QAEHHH@Z - keyboard scrolling of the
   // prototype stack and the shared slot-44 button keys.
@@ -218,18 +218,18 @@ class DesignWin : public GraphicWin, public SubInterface {
   // The SubInterface that used to sit here as a member is now the SECOND
   // BASE, above. MSVC lays non-virtual bases in declaration order, so it is
   // at sizeof(GraphicWin) == 0xA14 either way and no offset moves.
-  uint32_t field_A1C_;  // 0xA1C
-  uint32_t field_A20_;  // 0xA20
-  uint32_t field_A24_;  // 0xA24
-  uint32_t field_A28_;  // 0xA28
-  uint32_t field_A2C_;  // 0xA2C
-  uint32_t field_A30_;  // 0xA30
-  uint32_t field_A34_;  // 0xA34
-  uint32_t field_A38_;  // 0xA38
-  uint32_t field_A3C_;  // 0xA3C
-  uint32_t field_A40_;  // 0xA40
-  uint32_t field_A44_;  // 0xA44
-  uint32_t field_A48_;  // 0xA48
+  unsigned int field_A1C_;  // 0xA1C
+  unsigned int field_A20_;  // 0xA20
+  unsigned int field_A24_;  // 0xA24
+  unsigned int field_A28_;  // 0xA28
+  unsigned int field_A2C_;  // 0xA2C
+  unsigned int field_A30_;  // 0xA30
+  unsigned int field_A34_;  // 0xA34
+  unsigned int field_A38_;  // 0xA38
+  unsigned int field_A3C_;  // 0xA3C
+  unsigned int field_A40_;  // 0xA40
+  unsigned int field_A44_;  // 0xA44
+  unsigned int field_A48_;  // 0xA48
   // The info panel hands these four adjacent values to Buffer::set_clip as a
   // RECT (0x004346DB..0x004346F1).
   // RECOVERY_MEMBER: v2 DesignWin info_panel_rect_ tagRECT 0xA4C 0x004346A0
@@ -292,62 +292,62 @@ class DesignWin : public GraphicWin, public SubInterface {
   // RECOVERY_MEMBER: v4 DesignWin lower_panel_rows_ tagRECT[5] 0xB8C 0x50 0x0043C270
   RECT lower_panel_rows_[lower_panel_count];  // 0xB8C..0xBDB
   // Apply and Retire use separate copied rectangles, outside lower_panel_rows_.
-  uint32_t field_BDC_;  // 0xBDC
-  uint32_t field_BE0_;  // 0xBE0
-  uint32_t field_BE4_;  // 0xBE4
-  uint32_t field_BE8_;  // 0xBE8
-  uint32_t field_BEC_;  // 0xBEC
-  uint32_t field_BF0_;  // 0xBF0
-  uint32_t field_BF4_;  // 0xBF4
-  uint32_t field_BF8_;  // 0xBF8
-  uint32_t field_BFC_;  // 0xBFC
-  uint32_t field_C00_;  // 0xC00
-  uint32_t field_C04_;  // 0xC04
-  uint32_t field_C08_;  // 0xC08
-  uint32_t field_C0C_;  // 0xC0C
-  uint32_t field_C10_;  // 0xC10
-  uint32_t field_C14_;  // 0xC14
-  uint32_t field_C18_;  // 0xC18
-  uint32_t field_C1C_;  // 0xC1C
-  uint32_t field_C20_;  // 0xC20
-  uint32_t field_C24_;  // 0xC24
-  uint32_t field_C28_;  // 0xC28
-  uint32_t field_C2C_;  // 0xC2C
-  uint32_t field_C30_;  // 0xC30
-  uint32_t field_C34_;  // 0xC34
-  uint32_t field_C38_;  // 0xC38
-  uint32_t field_C3C_;  // 0xC3C
-  uint32_t field_C40_;  // 0xC40
-  uint32_t field_C44_;  // 0xC44
-  uint32_t field_C48_;  // 0xC48
-  uint32_t field_C4C_;  // 0xC4C
-  uint32_t field_C50_;  // 0xC50
-  uint32_t field_C54_;  // 0xC54
-  uint32_t field_C58_;  // 0xC58
-  uint32_t field_C5C_;  // 0xC5C
-  uint32_t field_C60_;  // 0xC60
-  uint32_t field_C64_;  // 0xC64
-  uint32_t field_C68_;  // 0xC68
-  uint32_t field_C6C_;  // 0xC6C
-  uint32_t field_C70_;  // 0xC70
-  uint32_t field_C74_;  // 0xC74
-  uint32_t field_C78_;  // 0xC78
-  uint32_t field_C7C_;  // 0xC7C
-  uint32_t field_C80_;  // 0xC80
-  uint32_t field_C84_;  // 0xC84
-  uint32_t field_C88_;  // 0xC88
-  uint32_t field_C8C_;  // 0xC8C
-  uint32_t field_C90_;  // 0xC90
-  uint32_t field_C94_;  // 0xC94
-  uint32_t field_C98_;  // 0xC98
-  uint32_t field_C9C_;  // 0xC9C
-  uint32_t field_CA0_;  // 0xCA0
-  uint32_t field_CA4_;  // 0xCA4
-  uint32_t field_CA8_;  // 0xCA8
-  uint32_t field_CAC_;  // 0xCAC
-  uint32_t field_CB0_;  // 0xCB0
-  uint32_t field_CB4_;  // 0xCB4
-  uint32_t field_CB8_;  // 0xCB8
+  unsigned int field_BDC_;  // 0xBDC
+  unsigned int field_BE0_;  // 0xBE0
+  unsigned int field_BE4_;  // 0xBE4
+  unsigned int field_BE8_;  // 0xBE8
+  unsigned int field_BEC_;  // 0xBEC
+  unsigned int field_BF0_;  // 0xBF0
+  unsigned int field_BF4_;  // 0xBF4
+  unsigned int field_BF8_;  // 0xBF8
+  unsigned int field_BFC_;  // 0xBFC
+  unsigned int field_C00_;  // 0xC00
+  unsigned int field_C04_;  // 0xC04
+  unsigned int field_C08_;  // 0xC08
+  unsigned int field_C0C_;  // 0xC0C
+  unsigned int field_C10_;  // 0xC10
+  unsigned int field_C14_;  // 0xC14
+  unsigned int field_C18_;  // 0xC18
+  unsigned int field_C1C_;  // 0xC1C
+  unsigned int field_C20_;  // 0xC20
+  unsigned int field_C24_;  // 0xC24
+  unsigned int field_C28_;  // 0xC28
+  unsigned int field_C2C_;  // 0xC2C
+  unsigned int field_C30_;  // 0xC30
+  unsigned int field_C34_;  // 0xC34
+  unsigned int field_C38_;  // 0xC38
+  unsigned int field_C3C_;  // 0xC3C
+  unsigned int field_C40_;  // 0xC40
+  unsigned int field_C44_;  // 0xC44
+  unsigned int field_C48_;  // 0xC48
+  unsigned int field_C4C_;  // 0xC4C
+  unsigned int field_C50_;  // 0xC50
+  unsigned int field_C54_;  // 0xC54
+  unsigned int field_C58_;  // 0xC58
+  unsigned int field_C5C_;  // 0xC5C
+  unsigned int field_C60_;  // 0xC60
+  unsigned int field_C64_;  // 0xC64
+  unsigned int field_C68_;  // 0xC68
+  unsigned int field_C6C_;  // 0xC6C
+  unsigned int field_C70_;  // 0xC70
+  unsigned int field_C74_;  // 0xC74
+  unsigned int field_C78_;  // 0xC78
+  unsigned int field_C7C_;  // 0xC7C
+  unsigned int field_C80_;  // 0xC80
+  unsigned int field_C84_;  // 0xC84
+  unsigned int field_C88_;  // 0xC88
+  unsigned int field_C8C_;  // 0xC8C
+  unsigned int field_C90_;  // 0xC90
+  unsigned int field_C94_;  // 0xC94
+  unsigned int field_C98_;  // 0xC98
+  unsigned int field_C9C_;  // 0xC9C
+  unsigned int field_CA0_;  // 0xCA0
+  unsigned int field_CA4_;  // 0xCA4
+  unsigned int field_CA8_;  // 0xCA8
+  unsigned int field_CAC_;  // 0xCAC
+  unsigned int field_CB0_;  // 0xCB0
+  unsigned int field_CB4_;  // 0xCB4
+  unsigned int field_CB8_;  // 0xCB8
   // The full rectangle at DesignWin+0xCBC is passed to iface_rect at
   // 0x4BB1CB (original address 0x71FF6C); draw_stack reads its right edge.
   // RECOVERY_MEMBER: v2 DesignWin stack_button_rect_ tagRECT 0xCBC 0x004BAF20
@@ -361,14 +361,14 @@ class DesignWin : public GraphicWin, public SubInterface {
   RECT adjacent_button_rect_;  // 0xCCC
   // Provisional name: on_button_clicked 0x00438460 stores design_it() (0 on
   // cancel) and closes when nonzero
-  uint32_t design_result_;  // 0xCDC
+  unsigned int design_result_;  // 0xCDC
   // Provisional name: on_iface_mouse_move 0x0043D350 stores the spot under the
   // pointer (0x3F = none) and skips repeats
-  uint32_t hover_spot_;  // 0xCE0
+  unsigned int hover_spot_;  // 0xCE0
   int prototype_stack_start_;  // 0xCE4
   // Provisional name: draw_vehicle 0x00436090 increments it and blinks on (it
   // / 12) % 3; close clears it
-  uint32_t anim_tick_;  // 0xCE8
+  unsigned int anim_tick_;  // 0xCE8
   FlatButton flatButtons_[25];  // 0xCEC
   Spot spot1_;  // 0x12758
   Spot spot2_;  // 0x12764
@@ -383,9 +383,9 @@ class DesignWin : public GraphicWin, public SubInterface {
   // (`mov dword ptr [esi+0x12770], ebx` at 0x0043C1D6 with ebx just xor'd),
   // which is 0.0f, so nothing here reads it as an integer.
   //
-  // Spelled `uint32_t` until the x87 load above was measured; those four
+  // Spelled `unsigned int` until the x87 load above was measured; those four
   // instructions are every reference to this offset in the image. float and
-  // uint32_t have the same size and alignment under VC6.
+  // unsigned int have the same size and alignment under VC6.
   float scene_rotation_;  // 0x12770
   Time time_;  // 0x12774
   Caviar caviar_;  // 0x1279C, ends at 0x13C6C
@@ -395,12 +395,12 @@ class DesignWin : public GraphicWin, public SubInterface {
   int protoChassisType_;  // 0x141FC
   int protoWeaponType_;  // 0x14200
   int protoArmorType_;  // 0x14204
-  uint32_t protoAbilityFlags_;  // 0x14208
+  unsigned int protoAbilityFlags_;  // 0x14208
   int protoReactorType_;  // 0x1420C
 
 
-  uint32_t field_14210_;  // 0x14210
-  uint32_t mineralCostFactor_;  // 0x14214
+  unsigned int field_14210_;  // 0x14210
+  unsigned int mineralCostFactor_;  // 0x14214
   // delete_abil 0x00439EF3..0x00439F05 walks two signed IDs with a
   // four-byte stride, then writes the indexed member at 0x14218.
   // Former scalar names protoAbilityID1_/protoAbilityID2_ denote [0]/[1].
@@ -409,18 +409,18 @@ class DesignWin : public GraphicWin, public SubInterface {
   // setup_veh copies a prototype's 32-byte name here; select_name bounds
   // its copy to 32 and terminates byte 0x1423F. close clears the first byte.
   char prototype_name_[32];  // 0x14220
-  uint32_t field_14240_;  // 0x14240
-  uint32_t field_14244_;  // 0x14244
-  uint32_t field_14248_;  // 0x14248
-  uint32_t field_1424C_;  // 0x1424C
-  uint32_t field_14250_;  // 0x14250
-  uint32_t field_14254_;  // 0x14254
-  uint32_t field_14258_;  // 0x14258
-  uint32_t field_1425C_;  // 0x1425C
-  uint32_t field_14260_;  // 0x14260
-  uint32_t field_14264_;  // 0x14264
-  uint32_t field_14268_;  // 0x14268
-  uint32_t field_1426C_;  // 0x1426C
+  unsigned int field_14240_;  // 0x14240
+  unsigned int field_14244_;  // 0x14244
+  unsigned int field_14248_;  // 0x14248
+  unsigned int field_1424C_;  // 0x1424C
+  unsigned int field_14250_;  // 0x14250
+  unsigned int field_14254_;  // 0x14254
+  unsigned int field_14258_;  // 0x14258
+  unsigned int field_1425C_;  // 0x1425C
+  unsigned int field_14260_;  // 0x14260
+  unsigned int field_14264_;  // 0x14264
+  unsigned int field_14268_;  // 0x14268
+  unsigned int field_1426C_;  // 0x1426C
   // exec loads sixteen localized preset names into 45-byte rows here.
   char preset_names_[16][45];  // 0x14270
   Font font1_;  // 0x14540

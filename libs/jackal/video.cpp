@@ -512,13 +512,13 @@ int Video::advance_frame() {
       const int now = static_cast<int>(timeGetTime());
       log_say("advance_frame()", "Advancing audio.", now,
               child_chunk_.cksize, 0);
-      VideoAudioBufferRecord *const record = static_cast<VideoAudioBufferRecord *>(
+      MMIOINFO *const record = static_cast<MMIOINFO *>(
           sound_state_.acquire_audio_buffer(static_cast<int>(child_chunk_.cksize)));
       if (record != 0) {
         if (static_cast<LONG>(child_chunk_.cksize) !=
-            mmioRead(media_file_, reinterpret_cast<HPSTR>(record->data),
+            mmioRead(media_file_, record->pchBuffer,
                      child_chunk_.cksize)) goto fail;
-        record->end = record->data + child_chunk_.cksize;
+        record->pchEndRead = record->pchBuffer + child_chunk_.cksize;
         sound_state_.submit_audio_buffer(record);
       } else {
         log_say("No mmio!!!",

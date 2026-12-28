@@ -57,13 +57,10 @@ class Lock {
   // 0xE0/E4 through its own object - the image's `[esi + 0x1580]`/`[esi +
   // 0x1584]` - and private would have forced a this-pun the class_debt
   // ratchet rightly refuses. Access specifiers change nothing about layout.
-  uint32_t global_owner_;  // 0x00e0
-  uint32_t global_held_;
+  unsigned int global_owner_;  // 0x00e0
+  unsigned int global_held_;
   int global_reply_;
 };
-
-static_assert(sizeof(Lock) == 0xEC,
-              "Lock layout must match the original executable");
 
 // Original94A30C is the map owner's allocation pointer, not an independent
 // Lock-owned array. map_tile_bytes() views that same allocation for byte

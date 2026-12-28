@@ -56,8 +56,8 @@ Status: Complete
 
 void Heap::Heap2() {
     err_flags_ = 0;
-    current_ = nullptr;
-    base_ = nullptr;
+    current_ = NULL;
+    base_ = NULL;
     free_size_ = 0;
     base_size_ = 0;
 }
@@ -72,8 +72,8 @@ void Heap::Heap2() {
 Heap::Heap() {
     // IMAGE ORDER: current_ before base_, free_size_ before base_size_.
     err_flags_ = 0;
-    current_ = nullptr;
-    base_ = nullptr;
+    current_ = NULL;
+    base_ = NULL;
     free_size_ = 0;
     base_size_ = 0;
 }
@@ -109,11 +109,11 @@ void Heap::shutdown() {
     // IMAGE ORDER, and the null goes INSIDE the guard as well as after it.
     if (base_) {
         free(base_);
-        base_ = nullptr;
+        base_ = NULL;
     }
     err_flags_ = 0;
-    current_ = nullptr;
-    base_ = nullptr;
+    current_ = NULL;
+    base_ = NULL;
     free_size_ = 0;
     base_size_ = 0;
 }

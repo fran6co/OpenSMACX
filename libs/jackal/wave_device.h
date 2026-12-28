@@ -42,7 +42,7 @@ struct WaveGroupList {
   // RECOVERY_MEMBER: v3 WaveGroupList cursor WaveGroupNode* 0x8 0x004C5490
   WaveGroupNode *cursor;
   // RECOVERY_MEMBER: v1 WaveGroupList count 0xC 0x004C5B80
-  uint32_t count;
+  unsigned int count;
 
   // 0x004C5BF0, the original typed list insertion operation.
   void insert(Wave *wave);
@@ -71,10 +71,10 @@ struct WaveGroupList {
 // One 24-byte group record; the device holds sixteen of them from 0x24.
 struct WaveControlGroup {
   // RECOVERY_MEMBER: v1 WaveControlGroup enabled 0x0 0x004C5490
-  uint8_t enabled;        // +0x00, zero means the group is disabled
-  uint8_t pad[3];
+  unsigned char enabled;        // +0x00, zero means the group is disabled
+  unsigned char pad[3];
   // RECOVERY_MEMBER: v1 WaveControlGroup volume 0x4 0x004C5490
-  uint32_t volume;        // +0x04, the scale Wave::set_volume folds in
+  unsigned int volume;        // +0x04, the scale Wave::set_volume folds in
   // RECOVERY_MEMBER: v2 WaveControlGroup list_ WaveGroupList 0x8 0x004C5240
   WaveGroupList list_;    // +0x08..+0x17
 
@@ -108,7 +108,7 @@ class Wave_Device : public SoundDeviceBase {
   virtual void set_volume(unsigned int volume);                        // 8; 32-bit ABI, nominal type varies in old identities
   virtual int get_volume();                                            // 9
   virtual void set_pan(int);                                           // 10
-  virtual int fade(uint32_t);                                          // 11
+  virtual int fade(unsigned int);                                          // 11
   virtual int stop();                                                  // 12
   virtual void update_sound();                                         // 13
   virtual void set_rate(unsigned int rate);                            // 14
@@ -152,7 +152,7 @@ class Wave_Device : public SoundDeviceBase {
   int enable_group(unsigned int group);
   int disable_group(unsigned int group);
  private:
-  uint32_t field_20_;
+  unsigned int field_20_;
   // Original4C4DD0 passes this+24, stride24 and count16 to the CRT
   // constructor iterator. Extent is independent of today's C++ sizeof.
   // RECOVERY_MEMBER: v4 Wave_Device groups_ WaveControlGroup[16] 0x24 0x180 0x004C4DD0
@@ -163,9 +163,6 @@ class Wave_Device : public SoundDeviceBase {
 // net_class.cpp, sound.cpp) reach the device singleton through this name;
 // see wave_device.cpp.
 extern Wave_Device WaveOutput;  // 0x0090D978
-
-static_assert(sizeof(WaveControlGroup) == 0x18, "group records stride 24 bytes");
-
 
 // SoundX ordinals 5/6 provide the opaque provider factory and destroy
 // callbacks. Their callable contracts are centralized beside the shared

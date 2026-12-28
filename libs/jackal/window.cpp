@@ -221,7 +221,7 @@ Status: Complete
 // which is why neither appears below.
 // RECOVERY_GENERATED: v1 vtable 0x0066FF30 0x0066FF34 ??_7?$PointerList@PAVWin@@@@6B@ 0x005EB3D0
 Win::Win() {
-    const uint32_t *const fixed = Win::static_defaults_;
+    const unsigned int *const fixed = Win::static_defaults_;
     const WinDynamicDefaultsTable *const dynamic = &Win::dynamic_defaults_;
 
     poWinBase_ = this;
@@ -822,7 +822,7 @@ no_top:
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1132,7 +1132,7 @@ RECT Win::bubble_rect_;        // 0x009B6E38
 // RECOVERY_OBJECT: v4 0x009B6EE8 0x009B6EF8 ?WinDirtyRect@@3UtagRECT@@A 0x005F1750 target ?invalid_rect_@Win@@2UtagRECT@@A
 RECT Win::invalid_rect_;
 // RECOVERY_OBJECT: v4 0x00696D34 ?WinStaticDefaults@@3PAIA target ?static_defaults_@Win@@2PAIA
-uint32_t Win::static_defaults_[10] = {  // 0x00696D34, the image's values
+unsigned int Win::static_defaults_[10] = {  // 0x00696D34, the image's values
     247, 24, 0xffffffff, 1, 1, 8, 0xffffffff, 7, 2, 1};
 // Original: The key matcher reads this pointer at 5F5F6E; on_char advances/wraps it at 5F61B8/5F61BF. Ring bounds remain unproven.
 // RECOVERY_OBJECT: v4 0x00696D5C ?WinKeyRingCursor@@3PADA target ?key_ring_cursor_@Win@@2PADA
@@ -1154,7 +1154,7 @@ Status: Complete
 
 // LEVER: branch polarity. The image falls through to the vtable `GetDC`
 // call when `DirectDrawSurface` IS set and jumps away to the plain `GetDC`
-// import only when it is null - `if (DirectDrawSurface != nullptr) {
+// import only when it is null - `if (DirectDrawSurface != NULL) {
 // DirectDrawSurface->GetDC(...) } else { GetDC(HandleMain) }`, arms
 // swapped from the natural null-check-first reading. Moved 13/24 (0.917)
 // to BYTE_EXACT.
@@ -1166,13 +1166,13 @@ HDC Win::get_hdc() {
         ++Win::hdc_ref_count_;
         return Win::shared_hdc_;
     }
-    if (DirectDrawSurface != nullptr) {
+    if (DirectDrawSurface != NULL) {
         DirectDrawSurface->GetDC(&Win::shared_hdc_);
     } else {
         Win::shared_hdc_ = GetDC(HandleMain);
     }
     // A failed acquire leaves the count at zero so the next call retries.
-    if (Win::shared_hdc_ != nullptr) {
+    if (Win::shared_hdc_ != NULL) {
         Win::hdc_ref_count_ = 1;
     }
     return Win::shared_hdc_;
@@ -1210,12 +1210,12 @@ void Win::release_hdc() {
     // same bytes as a clear in each arm; inlined into flip and on_paint the
     // single store keeps VC6 from materialising a zero register for the
     // surface test (`test eax, eax` at 0x005F01AB, as the image has it).
-    if (DirectDrawSurface != nullptr) {
+    if (DirectDrawSurface != NULL) {
         DirectDrawSurface->ReleaseDC(Win::shared_hdc_);
     } else {
         ReleaseDC(HandleMain, Win::shared_hdc_);
     }
-    Win::shared_hdc_ = nullptr;
+    Win::shared_hdc_ = NULL;
 }
 
 
@@ -1258,7 +1258,7 @@ void Win::release_hdc() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1296,7 +1296,7 @@ int Win::set_cursor(Sprite* sprite, int hot_x, int hot_y) {
     // 0x005F1820 is `Win::update_cursor`. The artifact spelled it `fn(0, 1)`
     // with no declaration; deleting the call was wrong, and listing_diff
     // against this body is what named the target.
-    Win::update_cursor(nullptr, 1);
+    Win::update_cursor(NULL, 1);
     return 0;
 }
 
@@ -1363,7 +1363,7 @@ int Win::set_cursor(HCURSOR *name) {
     cursor_sprite_ = 0;
     cursor_handle_ = name;
     cursor_name_ = 0;
-    Win::update_cursor(nullptr, 1);
+    Win::update_cursor(NULL, 1);
     return 0;
 }
 
@@ -1396,10 +1396,10 @@ int Win::set_cursor(int name) {
     if (name < 0x7F00 || name > 0x7F8A) {
         return 3;
     }
-    cursor_sprite_ = nullptr;
+    cursor_sprite_ = NULL;
     cursor_name_ = name;
-    cursor_handle_ = nullptr;
-    Win::update_cursor(nullptr, 1);
+    cursor_handle_ = NULL;
+    Win::update_cursor(NULL, 1);
     return 0;
 }
 
@@ -1553,7 +1553,7 @@ typedef int (__stdcall *KeyFn)(int);
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1772,7 +1772,7 @@ void Win::pass_dialog_focus() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1917,7 +1917,7 @@ Return Value: 1 when the child pointer is in the table, 0 otherwise
 Status: Complete
 */
 int Win::is_child(Win *child) {
-    if (child == nullptr) {
+    if (child == NULL) {
         return 0;
     }
     // THE CHILD LIST, BY ITS NAME. This arrived from the artifact walking
@@ -2278,10 +2278,10 @@ int Win::stub5() {
 
 
 
-static uint32_t midpoint(uint32_t near_edge, uint32_t far_edge) {
-    const uint32_t delta = far_edge - near_edge;
-    const uint32_t adjusted = delta + (delta >> 31);
-    const uint32_t half = (adjusted >> 1) | (adjusted & 0x80000000U);
+static unsigned int midpoint(unsigned int near_edge, unsigned int far_edge) {
+    const unsigned int delta = far_edge - near_edge;
+    const unsigned int adjusted = delta + (delta >> 31);
+    const unsigned int half = (adjusted >> 1) | (adjusted & 0x80000000U);
     return near_edge + half;
 }
 
@@ -2400,7 +2400,7 @@ shared:
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -2490,8 +2490,6 @@ void Win::show(int visible) {
 }
 
 // ===== homed from src/recovered/units/005edcd0.cpp =====
-typedef int int32_t;
-typedef unsigned char uint8_t;
 typedef void(__stdcall *ThreeArgFn)(int, int, int);
 
 // ORIGINAL: 0x005EDCD0 ?hide@Win@@QAEXXZ 0x005EDCD0-0x005EDE56 BYTE_EXACT
@@ -2974,7 +2972,7 @@ int Win::set_modal(int flags, int (__cdecl *callback)(), Win * owner) {
 // Tried: decrementing one variable in place with an early return, which is
 // what the image does (`test edx,edx` / `je` / `dec edx` / store) instead of
 // `count` plus `last = count - 1`; spelling the nulls `0` rather than
-// `nullptr`; and computing `&Win::focus_stack_[last]` as a pointer so both
+// `NULL`; and computing `&Win::focus_stack_[last]` as a pointer so both
 // stores go through a lea, as the image's do. None moved the count.
 // LEVER (2026-08-27, found): index-only everywhere. Killing the `p`
 // cursor in the search loop and every `&Win::modal_stack_[last]` pointer in
@@ -3327,9 +3325,9 @@ void Win::dispatch_19(int a, int b, int alternate) {
 // calls     (none)
 // indirect  0x005EE795 0x005EE7A5 0x005EE7B5 0x005EE7C3 0x005EE7CE 0x005EE7DD 0x005EE7EE 0x005EE7F9
 void Win::left_down_event(int x, int y, int from_parent) {
-    uint32_t iFlags = iFlags_;
+    unsigned int iFlags = iFlags_;
     if ((iFlags & 0x200000) != 0) return;
-    uint8_t iSomeFlagByte = iSomeFlag_;
+    unsigned char iSomeFlagByte = iSomeFlag_;
     if ((iSomeFlagByte & 8) != 0) return;
 
     if (from_parent == 0) {
@@ -3342,7 +3340,7 @@ void Win::left_down_event(int x, int y, int from_parent) {
 
     // 0x009B7A90 - the same slot window_proc calls as Win::shared_left_down_hook_, and
     // the signature agrees: (int x, int y).
-    if (Win::shared_left_down_hook_ != nullptr) {
+    if (Win::shared_left_down_hook_ != NULL) {
         Win::shared_left_down_hook_(x, y);
     }
 
@@ -3650,7 +3648,7 @@ void Win::client_to_nonclient(int * points, int * count) {
     if (iFlags_ & 8) {
         *points += ScrollBarThickness;
     }
-    uint32_t flags = iFlags_;
+    unsigned int flags = iFlags_;
     if (flags & 0x400) {
         int doubled1 = border_thickness_ * 2;
         *points += doubled1;
@@ -4021,7 +4019,7 @@ Purpose: Present the screen buffer: draw the bubble text over it, flip or
 //        own epilogue, so they are four call sites (clipped/unclipped x
 //        area/null) rather than the one shared call this tree had. An
 //        unclipped frame calls BufferDirectDraw vtable slot 0x58 -
-//        IDirectDraw::WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, nullptr) -
+//        IDirectDraw::WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, NULL) -
 //        then slot 11 Flip, then the same blit. TWO WRONG VTABLE CALLS were
 //        hiding in the old shape and are fixed here: 0x005F008D is slot 0x68
 //        = ReleaseDC (this tree blitted), and 0x005F0104 is slot 0x44 = GetDC
@@ -4058,7 +4056,7 @@ of its statements are wrong:
   the wrong shape every frame.
 
   it called the surface's slot 5 with NO arguments. The image pushes five
-  plus the receiver: `Blt(nullptr, other, nullptr, DDBLT_WAIT, nullptr)`.
+  plus the receiver: `Blt(NULL, other, NULL, DDBLT_WAIT, NULL)`.
   The unit's own comment says the emitter's slots are nullary until someone
   fixes the signature, and nobody did.
 
@@ -4082,12 +4080,12 @@ site: 5 is `Blt`, 11 is `Flip`, 17 is `GetDC`, 25 is `Lock`, 26 is
 `ReleaseDC`, 32 is `Unlock`. Slot 11 being `Flip` is what this function is.
 */
 void __cdecl Win::flip(RECT *area) {
-    if (Win::flip_hook_ != nullptr) {
+    if (Win::flip_hook_ != NULL) {
         Win::flip_hook_();
     }
 
     if (Win::bubble_active_ != 0) {
-        if (area != nullptr) {
+        if (area != NULL) {
             Win::frame_image_.set_clip(area);
         }
         Win::frame_image_.box(&Win::bubble_rect_, Win::bubble_edge_colour_,
@@ -4101,10 +4099,10 @@ void __cdecl Win::flip(RECT *area) {
         // the wrong two the same way.
         expand_rect(&Win::bubble_rect_, -1, -1);
         Win::frame_image_.fill(&Win::bubble_rect_, Win::bubble_fill_colour_);
-        Win::frame_image_.set_font(Win::bubble_font_, nullptr, nullptr, nullptr);
+        Win::frame_image_.set_font(Win::bubble_font_, NULL, NULL, NULL);
         Win::frame_image_.set_text_color(Win::bubble_text_colour_, -1, 1, 1);
 
-        if (strchr(Win::bubble_active_, '^') != nullptr) {
+        if (strchr(Win::bubble_active_, '^') != NULL) {
             // `^` separates lines. Each is centred in turn and the
             // separator is put back so the caller's string survives.
             int y = Win::bubble_rect_.top + 1;
@@ -4121,11 +4119,11 @@ void __cdecl Win::flip(RECT *area) {
                 y += (Win::bubble_font_->height_offset_ >= 0
                           ? Win::bubble_font_->pixel_height() + Win::bubble_font_->height_offset_
                           : Win::bubble_font_->line_height());
-                if (split != nullptr) {
+                if (split != NULL) {
                     *split = '^';
                 }
                 line = split + 1;
-            } while (split != nullptr);
+            } while (split != NULL);
         } else {
             // One line, centred in the box.
             Win::frame_image_.write_cent_l(Win::bubble_active_, &Win::bubble_rect_);
@@ -4137,12 +4135,12 @@ void __cdecl Win::flip(RECT *area) {
         // performs neither. This tree ran both unconditionally, which moved
         // Win::bubble_rect_ by one every frame.
         expand_rect(&Win::bubble_rect_, 1, 1);
-        if (area != nullptr) {
+        if (area != NULL) {
             Win::frame_image_.set_clip(&Win::frame_image_.rect2_);
         }
     }
 
-    if (Win::flip_sprite_ != nullptr) {
+    if (Win::flip_sprite_ != NULL) {
         // The frame index is the sprite's own byte at +8.
         Win::flip_sprite_->draw(&Win::frame_image_, Win::flip_sprite_->cTransparentIndex_,
                             Win::flip_sprite_x_, Win::flip_sprite_y_, 1, 1);
@@ -4153,55 +4151,55 @@ void __cdecl Win::flip(RECT *area) {
     // Blt arms carries its own epilogue - so they are four separate call sites,
     // not one shared one, and the shared-HDC work below only runs on a frame
     // with no DirectDraw surface at all.
-    if (DirectDrawSurface != nullptr) {
+    if (DirectDrawSurface != NULL) {
         RECT intersection;
         if (Win::flip_clipped_ != 0) {
-            if (area == nullptr) {
-                DirectDrawSurface->Blt(nullptr, DirectDrawBackBuffer, nullptr,
-                                       DDBLT_WAIT, nullptr);
+            if (area == NULL) {
+                DirectDrawSurface->Blt(NULL, DirectDrawBackBuffer, NULL,
+                                       DDBLT_WAIT, NULL);
                 return;
             }
             if (!IntersectRect(&intersection, &DirectDrawClipRect, area)) {
                 return;
             }
             DirectDrawSurface->Blt(&intersection, DirectDrawBackBuffer,
-                                   &intersection, DDBLT_WAIT, nullptr);
+                                   &intersection, DDBLT_WAIT, NULL);
             return;
         }
         // Unclipped: wait for the vertical blank, flip, then blit the new
         // front surface back into the back buffer (0x005EFFC8).
-        BufferDirectDraw->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, nullptr);
-        DirectDrawSurface->Flip(nullptr, DDFLIP_WAIT);
-        if (area == nullptr) {
-            DirectDrawBackBuffer->Blt(nullptr, DirectDrawSurface, nullptr,
-                                      DDBLT_WAIT, nullptr);
+        BufferDirectDraw->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, NULL);
+        DirectDrawSurface->Flip(NULL, DDFLIP_WAIT);
+        if (area == NULL) {
+            DirectDrawBackBuffer->Blt(NULL, DirectDrawSurface, NULL,
+                                      DDBLT_WAIT, NULL);
             return;
         }
         if (!IntersectRect(&intersection, &DirectDrawClipRect, area)) {
             return;
         }
         DirectDrawBackBuffer->Blt(&intersection, DirectDrawSurface,
-                                  &intersection, DDBLT_WAIT, nullptr);
+                                  &intersection, DDBLT_WAIT, NULL);
         return;
     }
 
     // The shared-DC protocol is Win::get_hdc/release_hdc, inlined.
     const HDC hdc = get_hdc();
-    if (hdc == nullptr) {
+    if (hdc == NULL) {
         return;
     }
 
     const HDC source = Win::frame_image_.get_hdc();
-    if (source == nullptr) {
+    if (source == NULL) {
         release_hdc();
         return;
     }
 
     Win::frame_image_.sync_to_palette(PaletteActive);
 
-    if (BufferDirectDraw == nullptr) {
+    if (BufferDirectDraw == NULL) {
         const HDC palette_dc = get_hdc();
-        if (palette_dc != nullptr) {
+        if (palette_dc != NULL) {
             SelectPalette(palette_dc, PaletteInitialized, FALSE);
             RealizePalette(Win::shared_hdc_);
             // stand-in: the image calls release_hdc here (0x005F014B) and
@@ -4211,7 +4209,7 @@ void __cdecl Win::flip(RECT *area) {
         }
     }
 
-    if (area == nullptr) {
+    if (area == NULL) {
         BitBlt(hdc, 0, 0, Win::frame_image_.dib_.bmiHeader.biWidth,
                -Win::frame_image_.dib_.bmiHeader.biHeight, source, 0, 0, SRCCOPY);
     } else {
@@ -4298,17 +4296,17 @@ int __cdecl Win::init_class(LPSTR window_name) {
     for (int i = 0; i < 4; i++) {
         Win::modal_stack_[i] = 0;
     }
-    Win::instance_ = GetModuleHandleA(nullptr);
+    Win::instance_ = GetModuleHandleA(NULL);
 
     wndclass.style = CS_VREDRAW | CS_HREDRAW | CS_DBLCLKS | CS_OWNDC;  // 0x2B
     wndclass.lpfnWndProc = &Win::window_proc;
     wndclass.cbClsExtra = 0;
     wndclass.cbWndExtra = 0;
     wndclass.hInstance = Win::instance_;
-    wndclass.hIcon = LoadIconA(nullptr, IDI_APPLICATION);
-    wndclass.hCursor = nullptr;
+    wndclass.hIcon = LoadIconA(NULL, IDI_APPLICATION);
+    wndclass.hCursor = NULL;
     wndclass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
-    wndclass.lpszMenuName = nullptr;
+    wndclass.lpszMenuName = NULL;
     // `JackalClass` is at 0x00696DC8 and again at 0x00696DD4: one per-site
     // literal for the registration and one for the creation (unpooled).
     // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG53023 0x005F01F0
@@ -4323,9 +4321,9 @@ int __cdecl Win::init_class(LPSTR window_name) {
     HandleMain = CreateWindowExA(
         WS_EX_APPWINDOW, "JackalClass", window_name, WS_POPUP,
         0, 0, Win::screen_width_, Win::screen_height_,
-        nullptr, nullptr, Win::instance_, nullptr);
+        NULL, NULL, Win::instance_, NULL);
 
-    if (HandleMain == nullptr) {
+    if (HandleMain == NULL) {
         return 1;
     }
 
@@ -4372,11 +4370,11 @@ Status: Complete
 void Win::close_class() {
     if (HandleMain) {
         DestroyWindow(HandleMain);
-        HandleMain = nullptr;
+        HandleMain = NULL;
     }
     Win::frame_image_.close();
     UnregisterClass("JackalClass", Win::instance_);
-    Win::instance_ = nullptr;
+    Win::instance_ = NULL;
 }
 
 // ===== homed from src/recovered/005f0540.cpp =====
@@ -4457,7 +4455,7 @@ int __stdcall Win::adjust_menus(HWND hwnd, LPARAM unused) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -4520,7 +4518,7 @@ Return Value: n/a
 Status: Complete
 */
 void Win::set_field_128(int value) {
-    bevel_width_ = static_cast<uint32_t>(value);
+    bevel_width_ = static_cast<unsigned int>(value);
 }
 
 // ===== homed from src/recovered/units/005f05d0.cpp =====
@@ -4731,10 +4729,10 @@ LRESULT __stdcall Win::window_proc(HWND window, UINT message, WPARAM wParam,
                 timer->set_fired();
             }
             if (timer->is_unblocked()) {
-                if (timer->callback1_ != nullptr) {
+                if (timer->callback1_ != NULL) {
                     timer->callback1_(timer->cb_param1_);
                 }
-                if (timer->callback2_ != nullptr) {
+                if (timer->callback2_ != NULL) {
                     timer->callback2_(timer->cb_param1_, timer->cb_param2_);
                 }
             }
@@ -4866,7 +4864,7 @@ int __cdecl Win::OnQueryNewPalette(void * hwnd) {
 // indirect  0x005F1194 0x005F11A5 0x005F11CC 0x005F11D9 0x005F11FF 0x005F121A
 
 void __cdecl Win::OnPaletteChanged(void * hwnd, void * lparam) {
-    if (hwnd != lparam && BufferDirectDraw == nullptr && get_hdc() != nullptr) {
+    if (hwnd != lparam && BufferDirectDraw == NULL && get_hdc() != NULL) {
         SelectPalette(Win::shared_hdc_, PaletteInitialized, FALSE);
         RealizePalette(Win::shared_hdc_);
         release_hdc();
@@ -5069,8 +5067,8 @@ void __cdecl Win::OnActivate(void *hwnd, unsigned int state, void *other,
             release_hdc();
         }
     } else {
-        Win::pointer_owner1_ = nullptr;
-        Win::pointer_owner2_ = nullptr;
+        Win::pointer_owner1_ = NULL;
+        Win::pointer_owner2_ = NULL;
     }
     DefWindowProcA(reinterpret_cast<HWND__ *>(hwnd), 6, ((static_cast<unsigned int>(minimized) & 0xffff) * 0x10000) | (state & 0xffff),reinterpret_cast<long>(other));
 }
@@ -5086,11 +5084,11 @@ void __cdecl Win::OnActivate(void *hwnd, unsigned int state, void *other,
 
 void __cdecl Win::OnKey(void * hwnd, unsigned int key, long flags, int repeat, unsigned int scan) {
     Win *const focus = get_key_window();
-    if (focus != nullptr) {
+    if (focus != NULL) {
         focus->on_key(key, flags, repeat, scan);
     }
-    if (Win::shared_key_hook_ != nullptr && flags != 0) Win::shared_key_hook_(key);
-    if (Win::message_hook_ != nullptr) Win::message_hook_();
+    if (Win::shared_key_hook_ != NULL && flags != 0) Win::shared_key_hook_(key);
+    if (Win::message_hook_ != NULL) Win::message_hook_();
 }
 
 // ===== homed from src/recovered/005f1660.cpp =====
@@ -5124,7 +5122,7 @@ void __cdecl Win::OnKey(void * hwnd, unsigned int key, long flags, int repeat, u
 // OnSysKey were homed as free functions for the same reason.
 void __cdecl OnChar(void *hwnd, char ch, int flags) {
     Win *const focus = Win::get_key_window();
-    if (focus != nullptr) {
+    if (focus != NULL) {
         focus->on_char(ch, flags);
     }
 }
@@ -5155,7 +5153,7 @@ Purpose: The window class's WM_SYSKEYDOWN/WM_SYSCHAR router. It resolves
 void __cdecl Win::OnSysKey(void *hwnd, unsigned int key, long flags, int repeat,
                       unsigned int scan) {
     Win *const focus = Win::get_key_window();
-    if (focus != nullptr) {
+    if (focus != NULL) {
         focus->on_sys_key(key, flags, repeat, scan);
     }
 }
@@ -5423,7 +5421,7 @@ void __cdecl Win::OnMouseMove(void * hwnd, int x, int y, unsigned int keys) {
 
     tracking = Win::tracking_window_;
     Win::cursor_moved_ = 0;
-    if (tracking != nullptr) {
+    if (tracking != NULL) {
         tracking->do_tracking(x, y);
         return;
     }
@@ -5471,7 +5469,7 @@ Status: WIP
 */
 void Win::OnLButtonDown(HWND window, LONG dbl, int x, int y, WPARAM keys) {
     Win *const target = get_mouse_window(&x, &y);
-    if (target != nullptr) {
+    if (target != NULL) {
         if (Win::mouse_direct_ != 0
             || (target->iFlags_ & WinFlagHitTestIndirect) != 0) {
             const int hit = target->on_nc_hittest(x, y);
@@ -5491,10 +5489,10 @@ void Win::OnLButtonDown(HWND window, LONG dbl, int x, int y, WPARAM keys) {
         }
         target->on_l_button_down(dbl, x, y, keys, Win::mouse_direct_);
     }
-    if (Win::shared_left_down_hook_ != nullptr) {
+    if (Win::shared_left_down_hook_ != NULL) {
         Win::shared_left_down_hook_(x, y);
     }
-    if (Win::message_hook_ != nullptr) {
+    if (Win::message_hook_ != NULL) {
         Win::message_hook_();
     }
 }
@@ -5505,7 +5503,7 @@ void Win::OnLButtonDown(HWND window, LONG dbl, int x, int y, WPARAM keys) {
 // symbol    ?OnLButtonUp@Win@@SAXPAXHHI@Z
 // kind game
 void Win::OnLButtonUp(void *hwnd, int x, int y, unsigned int keys) {
-    Win::tracking_window_ = nullptr;
+    Win::tracking_window_ = NULL;
     // get_mouse_window already RETURNS Win *, and win.h declares slot 82 as
     // on_l_button_up - so the shim was casting a Win to a shim class to call
     // a slot the class itself now names.
@@ -5526,7 +5524,7 @@ void __cdecl Win::OnRButtonDown(void * hwnd, long flags, int x, int y, unsigned 
         result->on_r_button_down(flags, x, y, keys, Win::mouse_direct_);
     }
     // 0x009B7A94 gets the coordinates get_mouse_window wrote back.
-    if (Win::mouse_hook_ != nullptr) {
+    if (Win::mouse_hook_ != NULL) {
         Win::mouse_hook_(x, y);
     }
     if (Win::message_hook_ != 0) {
@@ -5541,7 +5539,7 @@ void __cdecl Win::OnRButtonDown(void * hwnd, long flags, int x, int y, unsigned 
 // symbol    ?OnRButtonUp@Win@@SAXPAXHHI@Z
 // kind game
 void __cdecl Win::OnRButtonUp(void * hwnd, int x, int y, unsigned int keys) {
-    Win::tracking_window_ = nullptr;
+    Win::tracking_window_ = NULL;
     Win *win = get_mouse_window(&x, &y);
     if (win != 0) {
         win->on_r_button_up(x, y, keys, Win::mouse_direct_);
@@ -5812,38 +5810,38 @@ void __cdecl Win::display_action(int action) {
         break;
     }
     case 1:
-        Win::pointer_owner1_ = nullptr;
-        Win::pointer_owner2_ = nullptr;
+        Win::pointer_owner1_ = NULL;
+        Win::pointer_owner2_ = NULL;
         if (Win::pointer_owner3_ == self) {
-            Win::pointer_owner3_ = nullptr;
+            Win::pointer_owner3_ = NULL;
             self->on_lose_mouse_capture();
         }
         if (Win::pointer_owner4_ == self) {
-            Win::pointer_owner4_ = nullptr;
+            Win::pointer_owner4_ = NULL;
         }
         ShowWindow(HandleMain, SW_MINIMIZE);
         break;
     case 0:
         if (IsZoomed(HandleMain) != 0) {
-            Win::pointer_owner1_ = nullptr;
-            Win::pointer_owner2_ = nullptr;
+            Win::pointer_owner1_ = NULL;
+            Win::pointer_owner2_ = NULL;
             if (Win::pointer_owner3_ == self) {
-                Win::pointer_owner3_ = nullptr;
+                Win::pointer_owner3_ = NULL;
                 self->on_lose_mouse_capture();
             }
             if (Win::pointer_owner4_ == self) {
-                Win::pointer_owner4_ = nullptr;
+                Win::pointer_owner4_ = NULL;
             }
             ShowWindow(HandleMain, SW_MAXIMIZE);
         } else {
-            Win::pointer_owner1_ = nullptr;
-            Win::pointer_owner2_ = nullptr;
+            Win::pointer_owner1_ = NULL;
+            Win::pointer_owner2_ = NULL;
             if (Win::pointer_owner3_ == self) {
-                Win::pointer_owner3_ = nullptr;
+                Win::pointer_owner3_ = NULL;
                 self->on_lose_mouse_capture();
             }
             if (Win::pointer_owner4_ == self) {
-                Win::pointer_owner4_ = nullptr;
+                Win::pointer_owner4_ = NULL;
             }
             ShowWindow(HandleMain, SW_MAXIMIZE);
         }
@@ -5858,36 +5856,36 @@ void __cdecl Win::display_action(int action) {
 // provenance (retired seed): git:2bf26a91^:src/recovered/units/005f2940.cpp
 void Win::set_rects() {
     if (this->iSomeFlag_ & 2) {
-        int32_t barH;
+        int barH;
         if ((this->iFlags_ & 0x10) == 0 || (this->iFlags_ & 0x400000) != 0) {
             barH = this->border_thickness_;
         } else {
             barH = this->caption_height_;
         }
-        int32_t bottomBar = this->bottom_border_thickness_;
+        int bottomBar = this->bottom_border_thickness_;
         if (bottomBar == -1) {
             bottomBar = this->border_thickness_;
         }
 
         this->buffer1_->init(this->client_rect_.right - this->client_rect_.left, barH, 0, 0);
         this->buffer1_->sync_to_palette(PaletteActive);
-        this->buffer1_->fill(static_cast<uint8_t>(WinFillColour));
+        this->buffer1_->fill(static_cast<unsigned char>(WinFillColour));
 
         this->buffer4_->init(this->client_rect_.right - this->client_rect_.left, bottomBar, 0, 0);
         this->buffer4_->sync_to_palette(PaletteActive);
-        this->buffer4_->fill(static_cast<uint8_t>(WinFillColour));
+        this->buffer4_->fill(static_cast<unsigned char>(WinFillColour));
 
         this->buffer3_->init(this->border_thickness_,
                               (this->client_rect_.bottom - this->client_rect_.top) - bottomBar - barH,
                               0, 0);
         this->buffer3_->sync_to_palette(PaletteActive);
-        this->buffer3_->fill(static_cast<uint8_t>(WinFillColour));
+        this->buffer3_->fill(static_cast<unsigned char>(WinFillColour));
 
         this->buffer2_->init(this->border_thickness_,
                               (this->client_rect_.bottom - this->client_rect_.top) - bottomBar - barH,
                               0, 0);
         this->buffer2_->sync_to_palette(PaletteActive);
-        this->buffer2_->fill(static_cast<uint8_t>(WinFillColour));
+        this->buffer2_->fill(static_cast<unsigned char>(WinFillColour));
 
         this->on_redraw_nc(0, -1);
     }
@@ -6519,7 +6517,7 @@ Buffer *Win::redraw_nc_buffer(int index) {
         case 3:
             return buffer3_;
         default:
-            return nullptr;
+            return NULL;
     }
 }
 
@@ -6630,7 +6628,7 @@ void __cdecl Win::update() {
 // Historical seed catalog (inactive): // and both differ from the style src/ is written in.
 // Historical seed catalog (inactive): //
 // Historical seed catalog (inactive): // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// Historical seed catalog (inactive): // only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// Historical seed catalog (inactive): // only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // Historical seed catalog (inactive): // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // Historical seed catalog (inactive): // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // Historical seed catalog (inactive): // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -6998,7 +6996,7 @@ void __cdecl Win::add_parent(Win * window) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -7110,7 +7108,7 @@ void __cdecl Win::bring_parent_to_top(Win * window) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -7277,7 +7275,7 @@ typedef long (__stdcall *SendMsgFn)(int, int, int, void*);
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -7441,8 +7439,8 @@ void Win::on_paint(RECT *area) {
             PaletteActive->entries_[index].peGreen,
             PaletteActive->entries_[index].peBlue));
     // A failed brush skips the rest, the context unreleased.
-    if (brush != nullptr) {
-        if (source == nullptr) {
+    if (brush != NULL) {
+        if (source == NULL) {
             FillRect(hdc, area, brush);
         } else {
             frame = outer_rect_;
@@ -7494,7 +7492,6 @@ void Win::on_paint(RECT *area) {
 }
 
 // ===== homed from src/recovered/units/005f5810.cpp =====
-typedef unsigned int uint32_t;
 
 // ORIGINAL: 0x005F5810 ?on_nc_paint@Win@@QAEXPAURECT@@H@Z 0x005F5810-0x005F5ACA FILE BYTE_EXACT
 // symbol    ?on_nc_paint@Win@@UAEXPAUtagRECT@@H@Z
@@ -7948,10 +7945,10 @@ void Win::on_mouse_move(int x, int y, unsigned int keys, int from_parent) {
 static inline void capture_pointer(Win *window, int from_parent) {
     if (from_parent != 0) {
         Win::pointer_owner2_ = window;
-        Win::pointer_owner1_ = nullptr;
+        Win::pointer_owner1_ = NULL;
     } else {
         Win::pointer_owner1_ = window;
-        Win::pointer_owner2_ = nullptr;
+        Win::pointer_owner2_ = NULL;
     }
 }
 
@@ -7973,7 +7970,7 @@ void Win::on_l_button_down(long double_click, int x, int y, unsigned int, int fr
     }
 
     GraphicWin *hitTest = this->is_graphicwin();
-    int32_t idx;
+    int idx;
     if (hitTest == 0 ||
         static_cast<GraphicWin *>(this)->Buffer::spot_.check(x, y, &idx, 0) < 0 ||
         static_cast<GraphicWin *>(this)->on_link_clicked(
@@ -7996,11 +7993,11 @@ void Win::on_l_button_down(long double_click, int x, int y, unsigned int, int fr
 // indirect  0x005F660C 0x005F6617 0x005F6625 0x005F6630 0x005F663B 0x005F664C 0x005F6657 0x005F66AD 0x005F66B8 0x005F66C6 0x005F66D1 0x005F66E4 0x005F66F5 0x005F6700
 void Win::on_l_button_up(int x, int y, unsigned int keys, int dbl) {
     Win *captured = Win::pointer_owner1_;
-    if (captured == nullptr) {
+    if (captured == NULL) {
         captured = Win::pointer_owner2_;
     }
     bool isSelf = (captured == this);
-    Win::pointer_owner1_ = nullptr;
+    Win::pointer_owner1_ = NULL;
     Win::pointer_owner2_ = 0;
 
     if (isSelf) {
@@ -8046,11 +8043,11 @@ void Win::on_r_button_down(long flags, int x, int y, unsigned int keys, int dbl)
 void Win::on_r_button_up(int x, int y, unsigned int keys, int dbl) {
 
     Win *captured = Win::pointer_owner1_;
-    if (captured == nullptr) {
+    if (captured == NULL) {
         captured = Win::pointer_owner2_;
     }
-    Win::pointer_owner1_ = nullptr;
-    Win::pointer_owner2_ = nullptr;
+    Win::pointer_owner1_ = NULL;
+    Win::pointer_owner2_ = NULL;
 
     if (captured == this) {
         RECT testRect;
@@ -8114,17 +8111,17 @@ void Win::on_sys_command(unsigned int, int, int) {
 // spelling gives their `mov ecx,[focus] / mov eax,[modal] / jne` order.
 Win *Win::get_key_window() {
     Win *window;
-    if (Win::focus_window_ != nullptr) {
-        if (WinModalFocus != nullptr) window = WinModalFocus;
+    if (Win::focus_window_ != NULL) {
+        if (WinModalFocus != NULL) window = WinModalFocus;
         else window = Win::focus_window_;
     } else {
         window = Win::input_focus_;
-        if (window == nullptr) window = Win::default_focus_;
+        if (window == NULL) window = Win::default_focus_;
     }
     Win::active_window_ = window;
-    if (window != nullptr) {
+    if (window != NULL) {
         window = window->poWinBase_;
-        if (window != nullptr && !window->is_visible()) return nullptr;
+        if (window != NULL && !window->is_visible()) return NULL;
     }
     return window;
 }
@@ -8354,46 +8351,46 @@ Win *Win::get_mouse_window(int *x, int *y) {
     OriginalScreenX = *x;
     OriginalScreenY = *y;
 
-    Win *found = nullptr;
+    Win *found = NULL;
     for (;;) {
-        if (Win::pointer_owner1_ != nullptr) {
+        if (Win::pointer_owner1_ != NULL) {
             if ((Win::pointer_owner1_->iSomeFlag_ & WinFlagVisible) != 0) {
                 Win::pointer_owner1_->screen_to_client(x, y);
                 Win::mouse_direct_ = 0;
                 found = Win::pointer_owner1_;
                 break;
             }
-            Win::pointer_owner1_ = nullptr;
+            Win::pointer_owner1_ = NULL;
             continue;
         }
-        if (Win::pointer_owner2_ != nullptr) {
+        if (Win::pointer_owner2_ != NULL) {
             if ((Win::pointer_owner2_->iSomeFlag_ & WinFlagVisible) != 0) {
                 Win::pointer_owner2_->screen_to_nonclient(x, y);
                 Win::mouse_direct_ = 1;
                 found = Win::pointer_owner2_;
                 break;
             }
-            Win::pointer_owner2_ = nullptr;
+            Win::pointer_owner2_ = NULL;
             continue;
         }
-        if (Win::pointer_owner3_ != nullptr) {
+        if (Win::pointer_owner3_ != NULL) {
             if ((Win::pointer_owner3_->iSomeFlag_ & WinFlagVisible) != 0) {
                 Win::pointer_owner3_->screen_to_client(x, y);
                 Win::mouse_direct_ = 0;
                 found = Win::pointer_owner3_;
                 break;
             }
-            Win::pointer_owner3_ = nullptr;
+            Win::pointer_owner3_ = NULL;
             continue;
         }
-        if (Win::pointer_owner4_ != nullptr) {
+        if (Win::pointer_owner4_ != NULL) {
             if ((Win::pointer_owner4_->iSomeFlag_ & WinFlagVisible) != 0) {
                 Win::pointer_owner4_->screen_to_nonclient(x, y);
                 Win::mouse_direct_ = 1;
                 found = Win::pointer_owner4_;
                 break;
             }
-            Win::pointer_owner4_ = nullptr;
+            Win::pointer_owner4_ = NULL;
             continue;
         }
         break;
@@ -8402,19 +8399,19 @@ Win *Win::get_mouse_window(int *x, int *y) {
     // below map a non-direct hit to its poWinBase_ (0x005F712D).
     // The one-line ifs from here on carry no braces: with them VC6 also expands
     // screen_to_client on the modal-window path, which the image calls (0x005F7207).
-    if (found != nullptr)
+    if (found != NULL)
         return found;
 
-    if (Win::focus_window_ != nullptr) {
+    if (Win::focus_window_ != NULL) {
         Win::focus_window_->screen_to_nonclient(x, y);
         found = get_mouse_window_recurse(Win::focus_window_, x, y);
-        if (found == nullptr && Win::modal_window_ != nullptr) {
+        if (found == NULL && Win::modal_window_ != NULL) {
             *x = OriginalScreenX;
             *y = OriginalScreenY;
             Win::modal_window_->screen_to_nonclient(x, y);
             found = get_mouse_window_recurse(Win::modal_window_, x, y);
         }
-        if (found == nullptr) {
+        if (found == NULL) {
             // Neither subtree claimed it, so the focus window keeps it
             // and the position goes back to where it started.
             *x = OriginalScreenX;
@@ -8426,12 +8423,12 @@ Win *Win::get_mouse_window(int *x, int *y) {
     } else {
         for (int index = 0; index < Win::root_count_; ++index) {
             found = get_mouse_window_recurse(Win::root_windows_[index], x, y);
-            if (found != nullptr)
+            if (found != NULL)
                 break;
         }
     }
 
-    if (found != nullptr && Win::mouse_direct_ == 0)
+    if (found != NULL && Win::mouse_direct_ == 0)
         found = found->poWinBase_;
     return found;
 }
@@ -8742,7 +8739,6 @@ int Win::is_visible() {
 }
 
 // ===== homed from src/recovered/units/005f7ec0.cpp =====
-typedef unsigned short uint16_t;
 
 // ORIGINAL: 0x005F7EC0 ?update_back_to_window@Win@@QAEXPAUBuffer@@@Z 0x005F7EC0-0x005F813F FILE BYTE_EXACT
 // symbol    ?update_back_to_window@Win@@QAEXPAVBuffer@@@Z
@@ -8757,7 +8753,7 @@ void Win::update_back_to_window(Buffer * buffer) {
     Win::view_origin_x_ = 0;
     Win::view_origin_y_ = 0;
 
-    uint32_t savedFlags = iSomeFlag_;
+    unsigned int savedFlags = iSomeFlag_;
     iSomeFlag_ = savedFlags & 0xfffffffe;
     update_zorder();
 
@@ -8800,7 +8796,7 @@ void Win::update_window_to_buffer(Buffer * buffer) {
         Win::view_origin_x_ = 0;
         Win::view_origin_y_ = 0;
 
-        uint32_t flags9c = iSomeFlag_;
+        unsigned int flags9c = iSomeFlag_;
         iSomeFlag_ = flags9c | 1;
         update_zorder();
 
@@ -8971,7 +8967,7 @@ void Win::clear_bubble_text() {
     }
     Win::bubble_companion_ = 0;
     Win::bubble_active_ = 0;
-    Win::update_screen(&Win::bubble_rect_, nullptr);
+    Win::update_screen(&Win::bubble_rect_, NULL);
     Win::flip(&Win::bubble_rect_);
 }
 
@@ -9197,4 +9193,4 @@ Purpose: Build a rectangle from an origin and dimensions using wrapping coordina
 Status: Complete
 */
 
-inline GraphicWin *Win::is_graphicwin() { return nullptr; }
+inline GraphicWin *Win::is_graphicwin() { return NULL; }

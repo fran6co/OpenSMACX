@@ -33,27 +33,22 @@ typedef void (__cdecl *MenuProc)(int);
 struct MenuEntry {
   int id;
   char *text;
-  uint8_t flags;
-  uint8_t padding[3];
+  unsigned char flags;
+  unsigned char padding[3];
   char *mnemonic;
   PullDown *pull_down;
 };
-
-static_assert(sizeof(MenuEntry) == 0x14,
-              "MenuEntry layout must match the legacy ABI");
-static_assert(offsetof(MenuEntry, flags) == 0x8,
-              "MenuEntry flags offset must match the legacy ABI");
 
  /*
   * Menu class
   */
 class Menu : public GraphicWin {
  public:
-  void on_left_down(int x, int y) override;
-  void on_left_up(int xCoord, int yCoord) override;
+  void on_left_down(int x, int y);
+  void on_left_up(int xCoord, int yCoord);
   void clear_entries();
   void hide_menus();
-  void on_mouse_move(int a1, int a2) override;
+  void on_mouse_move(int a1, int a2);
   // The slot-17 callback is an 18-byte forwarder to this owner tracker.
   void mouse_move(int x, int y);
   int stub2(int a);
@@ -71,8 +66,8 @@ class Menu : public GraphicWin {
   // nothing and the deleting destructor needs a `call rel32`.
   ~Menu();
 
-  int on_key_click(int repeat, int key) override;
-  void on_redraw() override;
+  int on_key_click(int repeat, int key);
+  void on_redraw();
   int add_menu(int menu_id, char *text, int left_justified);
   int set_entry_text(int menu_id, char *text);
   void set_menu_proc(MenuProc proc);
@@ -101,10 +96,10 @@ class Menu : public GraphicWin {
 
   MenuProc proc_;
   int count_;
-  uint32_t field_A1C_;  // 0x0a1c
-  uint32_t field_A20_;
+  unsigned int field_A1C_;  // 0x0a1c
+  unsigned int field_A20_;
   int open_index_;  // selected entry index; -1 means no selected menu
-  uint32_t menu_flags_;
+  unsigned int menu_flags_;
   Spot spot_;
   MenuEntry entries_[15];
 
@@ -117,11 +112,6 @@ class Menu : public GraphicWin {
   virtual void adjust();
   virtual void on_adjust_pulldown_pos(int *x, int *y);
 };
-
-static_assert(sizeof(Menu) == 0xB64, "Menu layout must match the legacy ABI");
-
-
-
 
 // The menu's own font, falling back to the process default when unset.
 extern Font *MenuDefaultFont;

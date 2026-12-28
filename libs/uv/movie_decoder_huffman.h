@@ -1,7 +1,6 @@
 #pragma once
 
 #include <stddef.h>
-#include <stdint.h>
 #include "movie_decoder_bit_state.h"
 
 namespace movie_decoder_huffman {
@@ -11,18 +10,18 @@ namespace movie_decoder_huffman {
 typedef ::MovieDecoderBitState BitState;
 
 struct Tables {
-  const uint32_t *primary;
-  const uint32_t *secondary_a;
-  const uint32_t *secondary_b;
-  const int32_t *coefficient_offsets;
-  const int32_t *coefficient_scales;
+  const unsigned int *primary;
+  const unsigned int *secondary_a;
+  const unsigned int *secondary_b;
+  const int *coefficient_offsets;
+  const int *coefficient_scales;
 };
 
 struct State {
   BitState bits;
-  int32_t fill_value;
-  int32_t scale_factor;
-  int32_t *coefficients; // 64-word window: DC at 0, AC coefficients at 1..63
+  int fill_value;
+  int scale_factor;
+  int *coefficients; // 64-word window: DC at 0, AC coefficients at 1..63
   const Tables *tables;
 };
 

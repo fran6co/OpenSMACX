@@ -86,25 +86,25 @@ int __cdecl popp(LPCSTR caption, LPCSTR label, int flags, LPCSTR picture,
                  int (__cdecl *callback)()) {
     Popup popup;
     if (strcmp(caption, ScriptPopupFile) && strcmp(caption, "SCRIPT.txt")) {
-        popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
+        popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
     } else if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) && ExpansionEnabled) {
         if (file_exists("alienIscript.txt", "rb")) {
-            if (popup.start(PopupStartAltFile1, label, -1, nullptr, flags)) {
-                popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
+            if (popup.start(PopupStartAltFile1, label, -1, NULL, flags)) {
+                popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
             }
         } else {
-            popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
+            popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
         }
     } else if (ExpansionEnabled && is_other_alien_faction(PopupDialogFactionID)) {
         if (file_exists("alienuscript.txt", "rb")) {
-            if (popup.start(PopupStartAltFile2, label, -1, nullptr, flags)) {
-                popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
+            if (popup.start(PopupStartAltFile2, label, -1, NULL, flags)) {
+                popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
             }
         } else {
-            popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
+            popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
         }
     } else {
-        popup.start(const_cast<char *>(caption), label, -1, nullptr, flags);
+        popup.start(const_cast<char *>(caption), label, -1, NULL, flags);
     }
     if (picture) {
         popup_load_picture(popup, picture);
@@ -120,7 +120,7 @@ int __cdecl popp(LPCSTR caption, LPCSTR label, int flags, LPCSTR picture,
 // symbol    ?popt@@YAHPADPBDH0H@Z
 int __cdecl popt(char *caption, const char *label, int value, char *text, int flags) {
     popups_tutorial();
-    const int result = X_pop(caption, label, value, text, flags, nullptr);
+    const int result = X_pop(caption, label, value, text, flags, NULL);
     popups_normal();
     return result;
 }
@@ -132,10 +132,10 @@ int __cdecl popv(char *caption, const char *label, int vehicle, int flags) {
     Popup popup;
     Sprite sprite;
     sprite.create_blank(100, 75, WinFillColour);
-    popup.start(caption, label, -1, nullptr, flags, nullptr);
+    popup.start(caption, label, -1, NULL, flags, NULL);
     popup.set_redraw_callback(veh_sprite_draw);
-    popup.set_picture(&sprite, vehicle, nullptr);
-    const int result = popup.exec(0, nullptr);
+    popup.set_picture(&sprite, vehicle, NULL);
+    const int result = popup.exec(0, NULL);
     ConsoleGroupAction = popup.input_poll_state();
     return result;
 }
@@ -271,7 +271,7 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
 void __cdecl veh_sprite_draw(Sprite *, GraphicWin *owner, int vehicle,
                            int x, int y) {
     const int scale = (Sprite::scale_numerator_ << 4) / Sprite::scale_denominator_ - 16;
-    veh_draw(owner ? static_cast<Buffer *>(owner) : nullptr,
+    veh_draw(owner ? static_cast<Buffer *>(owner) : NULL,
                     vehicle, x, y, scale, 0, 0);
 }
 
@@ -289,10 +289,10 @@ int __cdecl add_vehicle_sprite_choice(BasePop *owner, int vehicle) {
     if (!owner->picture_enabled()) {
         owner->set_caller_picture(first_vehicle_sprite);
     } else {
-        owner->set_caller_picture(nullptr);
+        owner->set_caller_picture(NULL);
     }
     const int result = owner->dialogs().SpriteBox::sprite(
-        first_vehicle_sprite, nullptr, vehicle);
+        first_vehicle_sprite, NULL, vehicle);
     owner->set_redraw_callback(veh_sprite_draw);
     return result;
 }
@@ -386,7 +386,7 @@ int __cdecl veh_pick(int veh_id, const char *label, int flags) {
 
     int listed_count = 0;
     // The stack walk is an inline expansion (0x48D175..0x48D1A6) in
-    // veh_stack_top's int16_t shape; its -1 return is threaded straight past
+    // veh_stack_top's short shape; its -1 return is threaded straight past
     // the loop (jl at 0x48D175).
     for (int listed_vehicle = veh_stack_top(veh_id); listed_vehicle >= 0;
          listed_vehicle = Vehs[listed_vehicle].next_veh_id_stack) {

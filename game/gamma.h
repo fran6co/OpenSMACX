@@ -83,7 +83,7 @@ class Gamma : public GraphicWin {
   Palette palette_;  // 0xA68, IDB `palette`, size == sizeof(Palette)
   Font font_;  // 0xEBC
   // 0xEE4 and 0xEE8 are floating point, and the IDB's three dwords here were
-  // two members, not three. What withdrew the `uint32_t field_EE4_ /
+  // two members, not three. What withdrew the `unsigned int field_EE4_ /
   // field_EE8_ / field_EEC_` spelling:
   //   ?exec@Gamma@@QAEXPAUPalette@@MH@Z  0x005C8E77
   //       mov [esi+0xEE4], ecx      <- the float parameter's raw four bytes

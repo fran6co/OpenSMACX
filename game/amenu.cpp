@@ -75,7 +75,7 @@ static void wait_for_animation_frame(DWORD started) {
 // symbol    ?init@AlphaMenu@@UAEHPAVWin@@@Z
 int AlphaMenu::init(Win *parent) {
   Buffer sheet;
-  if (parent == nullptr) return 3;
+  if (parent == NULL) return 3;
 
   // PullDown copies these shared callback defaults into its trailing fields;
   // AlphaMenu installs the two actual cdecl callbacks before any menus open.
@@ -88,24 +88,24 @@ int AlphaMenu::init(Win *parent) {
   Sprite *frame;
   int remaining;
   if (Win::screen_width_ == 0x320) {
-    result = sheet.load_pcx("menu.pcx", nullptr, 10, 0xEC);
-    sprite1_.extract(&sheet, WinFillColour, 1, 1, 0x8A, 6, nullptr);
+    result = sheet.load_pcx("menu.pcx", NULL, 10, 0xEC);
+    sprite1_.extract(&sheet, WinFillColour, 1, 1, 0x8A, 6, NULL);
     frame_y = 8;
     frame = sprites_;
     for (remaining = 3; remaining != 0; --remaining) {
       frame->extract(&sheet, WinFillColour, 1, frame_y, 0x8A, 0x12,
-                     nullptr);
+                     NULL);
       frame_y += 0x13;
       ++frame;
     }
   } else {
-    result = sheet.load_pcx("menu2.pcx", nullptr, 10, 0xEC);
-    sprite1_.extract(&sheet, WinFillColour, 1, 1, 0x8B, 6, nullptr);
+    result = sheet.load_pcx("menu2.pcx", NULL, 10, 0xEC);
+    sprite1_.extract(&sheet, WinFillColour, 1, 1, 0x8B, 6, NULL);
     frame_y = 8;
     frame = sprites_;
     for (remaining = 3; remaining != 0; --remaining) {
       frame->extract(&sheet, WinFillColour, 1, frame_y, 0x8B, 0x12,
-                     nullptr);
+                     NULL);
       frame_y += 0x13;
       ++frame;
     }
@@ -182,7 +182,7 @@ void AlphaMenu::adjust() {
 void AlphaMenu::on_redraw() {
   GraphicWin::fill(9);
   sprite1_.draw(this, 0, 0, 1, 1);
-  Buffer::set_font(PopupBoxMenuBoldFont, nullptr, nullptr, nullptr);
+  Buffer::set_font(PopupBoxMenuBoldFont, NULL, NULL, NULL);
 
   int y = sprite1_.height();
   int i;

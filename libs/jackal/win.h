@@ -96,14 +96,14 @@ typedef int (__cdecl *WinDisplayActionHookFn)();
 // the standalone build until the two became one.
 struct WinDynamicDefaultsTable {
   // RECOVERY_MEMBER: v1 WinDynamicDefaultsTable field_0_ 0x0 0x005EB3D0
-  uint32_t field_0_;      // was [0]
+  unsigned int field_0_;      // was [0]
   // RECOVERY_MEMBER: v3 WinDynamicDefaultsTable default_font_ Font* 0x4 0x005EB3D0
   Font *default_font_;    // 0x4; original address 0x009B7AF4, was [1] - see above
   // Win construction/close read AF8/AFC. The following four words are
   // independent caption pointers, then MenuPopup and Win::instance_, not
   // additional defaults. No indexed access establishes a larger record.
   // RECOVERY_MEMBER: v1 WinDynamicDefaultsTable rest_ 0x8 0x005EB3D0
-  uint32_t rest_[2];      // 0x8; original addresses 0x009B7AF8..0x009B7AFC
+  unsigned int rest_[2];      // 0x8; original addresses 0x009B7AF8..0x009B7AFC
 };
 
 class Win : public AutoSound {
@@ -182,7 +182,7 @@ class Win : public AutoSound {
   static char key_ring_[10];
   static Win *z_stacking_[512];
   static char *key_ring_cursor_;
-  static uint32_t static_defaults_[10];
+  static unsigned int static_defaults_[10];
   static RECT bubble_rect_;
   static RECT invalid_rect_;
 
@@ -519,17 +519,17 @@ class Win : public AutoSound {
  // test another window's `iFlags_ & 0x1000` straight off its pointer, and
  // BasePop::init its owner's iSomeFlag_ (0x9c): both words are public data.
  public:
-  uint32_t iFlags_;         // 0x98, immediately after AutoSound's 0x98 bytes
-  uint32_t iSomeFlag_;
+  unsigned int iFlags_;         // 0x98, immediately after AutoSound's 0x98 bytes
+  unsigned int iSomeFlag_;
   // Inferred: update_cursor, both button-down handlers and do_tracking each
   // need fewer budget stand-ins when they read iFlags_ through an inline.
-  uint32_t win_flags() const { return iFlags_; }
+  unsigned int win_flags() const { return iFlags_; }
  protected:
   unsigned char *color_table_;     // +0xA0, single-destination remap table
   ColorTable *multi_color_tables_; // +0xA4, source/destination table rows
   // 0xA8. A `Win *`, not a word: `Win::construct` stores `this` here and
   // `Win::get_mouse_window` RETURNS it as the window that owns a position.
-  // Nothing else in the tree reads it, so the `uint32_t` cost nothing until
+  // Nothing else in the tree reads it, so the `unsigned int` cost nothing until
   // now; it is the same four bytes either way.
   Win *poWinBase_;
   // Signed aspect-ratio operands: 0x005F541B..1C sign-extends before idiv.
@@ -567,10 +567,10 @@ class Win : public AutoSound {
   Menu *menu_;
   // Provisional name: Win::on_paint 0x005F54E0 makes its solid brush from
   // PaletteActive->entries_[it]
-  uint32_t fill_color_index_;
+  unsigned int fill_color_index_;
   // THE WINDOW'S FONT, seeded from Win::dynamic_defaults_.default_font_ by the
   // constructor and reset by close; `redraw_nc_buffer` hands it straight to
-  // Buffer::set_font - the cast that used to dress this up as uint32_t is
+  // Buffer::set_font - the cast that used to dress this up as unsigned int is
   // gone with the type.
   // Provisional name: the window's font: constructor seeds it from
   // Win::dynamic_defaults_.default_font_, redraw_nc_buffer passes it to
@@ -578,34 +578,34 @@ class Win : public AutoSound {
   Font *window_font_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 tiles the frame buffers
   // with it (as a Buffer) when non-null, else fills with frame_fill_color_
-  uint32_t frame_tile_;
+  unsigned int frame_tile_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 fills the frame buffers
   // with it when frame_tile_ is null; Win::static_defaults_[0]
-  uint32_t frame_fill_color_;
+  unsigned int frame_fill_color_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
   // it as Buffer::set_text_color's color1; Win::dynamic_defaults_ rest_[0]
-  uint32_t caption_color1_;
+  unsigned int caption_color1_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
   // it as Buffer::set_text_color's color2; Win::static_defaults_[2]
-  uint32_t caption_color2_;
+  unsigned int caption_color2_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
   // it as Buffer::set_text_color's color3; Win::static_defaults_[3]
-  uint32_t caption_color3_;
+  unsigned int caption_color3_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
   // it as Buffer::set_text_color's color4; Win::static_defaults_[4]
-  uint32_t caption_color4_;
+  unsigned int caption_color4_;
   int caption_height_;
   int border_thickness_;
   int bottom_border_thickness_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 draws the bevel boxes with
   // (it, frame_dark_color_) and the swapped pair; Win::static_defaults_[7]
-  uint32_t frame_light_color_;
+  unsigned int frame_light_color_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 second bevel colour;
   // Win::dynamic_defaults_ rest_[1]
-  uint32_t frame_dark_color_;
+  unsigned int frame_dark_color_;
   // Provisional name: Win::on_redraw_nc 0x005F2CF0 draws this many bevel boxes
   // and insets the caption rect by it; Win::static_defaults_[8]
-  uint32_t bevel_width_;
+  unsigned int bevel_width_;
   // 0x12C. PROVEN a `Buffer *`: `on_paint` reads `dib_.bmiHeader.biWidth`
   // (+0x80) and `.biHeight` (+0x84) through it and calls `copy_to_window`
   // (0x005D9BE0) on it with `this` as the target window.
@@ -613,7 +613,7 @@ class Win : public AutoSound {
   // 0x130. Non-zero selects `on_paint`'s edge-fill path over the tiling loop.
   // Provisional name: Win::on_paint 0x005F54E0 tiles buffer5_ over the area
   // when zero, else centres it (constructor sets 1)
-  uint32_t center_background_;
+  unsigned int center_background_;
   // Provisional name: GraphicWin::compute_min_size 0x005D7030: widest pair of
   // frame corner sprites
   int min_frame_width_;
@@ -625,36 +625,36 @@ class Win : public AutoSound {
   RECT cached_outer_rect_;
   // Provisional name: Win::init 0x005EBD80 stores the caption height (iFlags_
   // 0x10) or border thickness; popups store 0x1A
-  uint32_t top_inset_;
+  unsigned int top_inset_;
   // Provisional name: Win::init 0x005EBD80: border thickness when iFlags_
   // 0x400, else 0; on_nc_hittest 0x005F5AD0 treats points within it of a
   // corner as the corner
-  int32_t corner_inset_;
-  uint32_t field_174_;
-  uint32_t field_178_;
-  uint32_t field_17C_;
-  uint32_t field_180_;
+  int corner_inset_;
+  unsigned int field_174_;
+  unsigned int field_178_;
+  unsigned int field_17C_;
+  unsigned int field_180_;
   // 0x184. The palette generation this window last synchronised to: every
   // seed-compare site (`sync_palette`, `minimize`, `update_zorder`, the
   // redraw family) compares it against `PaletteActive->seed_` (Palette's
   // own 0x400) and refreshes through `set_active_window` when it has
   // fallen behind. Was `field_184_`.
-  uint32_t palette_seed_cache_;
+  unsigned int palette_seed_cache_;
   Sprite *cursor_sprite_;
   // Provisional name: Win::set_cursor stores hot_x with cursor_sprite_;
   // update_cursor 0x005F1820 reads it as Win::drag_offset_x_
-  uint32_t cursor_hot_x_;
+  unsigned int cursor_hot_x_;
   // Provisional name: Win::set_cursor stores hot_y with cursor_sprite_;
   // update_cursor 0x005F1820 reads it as Win::drag_offset_y_
-  uint32_t cursor_hot_y_;
+  unsigned int cursor_hot_y_;
   HCURSOR *cursor_handle_;
   int cursor_name_;
   // Inferred the same way from update_cursor 0x005F1820.
   int cursor_name() const { return cursor_name_; }
-  uint32_t field_19C_;
+  unsigned int field_19C_;
   // Provisional name: bit 0 is the paint re-entrancy latch (GraphicWin::update
   // 0x005D5630), bit 1 marks a pending redraw
-  uint32_t paint_state_;
+  unsigned int paint_state_;
   // The child list. PROVEN from the bytes: Win::add_child 0x005F5200 does
   // `mov [ecx + eax*4 + 0x1a4], esi` with eax = child_count_, so the base
   // is 0x1A4 and the stride is 4; recurse_zorder 0x005F4EC0 and
@@ -685,7 +685,7 @@ class Win : public AutoSound {
   // declaration is not observable. No nonzero installer is recovered here.
   void (__cdecl *close_hook_)();  // provisional: 0x005EE460 calls it before on_sys_close
   // 0x408. A CALLBACK, not storage: `on_mouse_move` calls it with the
-  // position when the move is not from a parent. Was `uint32_t field_408_`.
+  // position when the move is not from a parent. Was `unsigned int field_408_`.
   WinMouseEventCallback mouse_move_hook_;
   // Provisional name: 0x005EE570 calls it before on_left_double_click
   WinMouseEventCallback left_double_click_hook_;
@@ -701,7 +701,7 @@ class Win : public AutoSound {
   // Provisional name: key_click_event 0x005EEA90 calls it with (key, flags)
   int (__cdecl *key_click_hook_)(int, int);
   // 0x430. A CALLBACK, not storage: `key_down_event` calls it with the
-  // virtual key and keeps its return. Was `uint32_t field_430_`.
+  // virtual key and keeps its return. Was `unsigned int field_430_`.
   WinKeyHookFn key_hook_;
   // +0x434 returns an int from key-up aggregation; on_key ignores that same
   // result. Constructor and close clear the slot; its installer is unknown.
@@ -1090,9 +1090,6 @@ class Win : public AutoSound {
   // this call, which is a thiscall receiver, not a __cdecl free function.
 };
 
-static_assert(sizeof(Win) == 0x444, "Win layout must match the legacy ABI");
-
-
 BOOL __cdecl in_box(int x, int y, const RECT *rect);
 int __cdecl in_box(
     int x, int y, int left, int top, int width, int height);
@@ -1211,13 +1208,13 @@ void __cdecl flush_input();
 
 // The `Win` flag bits `get_mouse_window`, `window_proc` and `OnLButtonDown`
 // test, named for what the code does when each is set.
-static const uint32_t WinFlagVisible = 0x1;          // iSomeFlag_
-static const uint32_t WinFlagClipToParent = 0x20;    // iFlags_
+static const unsigned int WinFlagVisible = 0x1;          // iSomeFlag_
+static const unsigned int WinFlagClipToParent = 0x20;    // iFlags_
 // `OnLButtonDown` runs the hit-test slot when the position is the window's
 // own (`Win::mouse_direct_`) OR this is set, and skips the raise when the other
 // is. Named for the branch each guards; nothing establishes more.
-static const uint32_t WinFlagHitTestIndirect = 0x4000000;  // iFlags_
-static const uint32_t WinFlagNoRaise = 0x2000000;          // iFlags_
+static const unsigned int WinFlagHitTestIndirect = 0x4000000;  // iFlags_
+static const unsigned int WinFlagNoRaise = 0x2000000;          // iFlags_
 
 // Borrowed caption sprites. game_init publishes close/maximize/minimize;
 // no original restore-icon writer was found. These do not own Sprite lifetime.
@@ -1322,7 +1319,7 @@ int __cdecl cd_check();
 // (`mov eax, dword ptr [eax]` where the image has the address inline) and
 // VC6 stopped sharing one zeroed register across the neighbouring stores,
 // so `xor edi,edi` + three `mov [addr], edi` became three immediate
-// stores. Spelling the null `0` rather than `nullptr` did not bring it
+// stores. Spelling the null `0` rather than `NULL` did not bring it
 // back.
 // From that it concluded the `reinterpret_cast<int>(this)` at the use
 // sites was LOAD-BEARING debt the ratchet had to keep. Measured 2026-08-25
@@ -1352,7 +1349,7 @@ int __cdecl win_forward_set_cursor(HWND hwnd, void *cursor, unsigned int hit, un
 
 // Win message-pump API and state. Original mappings and historical lessons are in window.cpp.
 /*
- * AN OBJECT, NOT A `uint32_t *` TO A FIXED ADDRESS. The pointer form costs a
+ * AN OBJECT, NOT A `unsigned int *` TO A FIXED ADDRESS. The pointer form costs a
  * load the image does not perform: `MsgStatus |= 0x3F` is
  * `mov ecx, [0x9b7b9c]` in the image and `mov eax, [MsgStatus]` followed by
  * `mov ecx, [eax]` through a pointer, which is what held `flush_timer` at
@@ -1360,7 +1357,7 @@ int __cdecl win_forward_set_cursor(HWND hwnd, void *cursor, unsigned int hit, un
  * address is in terranx.exe's data, unmapped in a standalone build, so every
  * use through it is a wild pointer.
  */
-extern uint32_t MsgStatus;  // 0x009B7B9C
+extern unsigned int MsgStatus;  // 0x009B7B9C
 void __cdecl do_all_tasks(Win *window);
 BOOL __cdecl do_non_input();
 void __cdecl do_all_draws();

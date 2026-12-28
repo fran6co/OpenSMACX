@@ -154,7 +154,7 @@ Purpose: Calculate the social engineering effect modifiers for the specified fac
 //            further given the size of the function.
 // symbol    ?social_calc@@YAXPAUSocialCategory@@PAUSocialEffect@@HHH@Z
 // size      697 bytes
-// prototype void (__cdecl ?social_calc@@YAXPAHPAHHHH@Z)(social_category* category, social_effect* effect, uint32_t factionID, BOOL toggle, BOOL isQuickCalc)
+// prototype void (__cdecl ?social_calc@@YAXPAHPAHHHH@Z)(social_category* category, social_effect* effect, unsigned int factionID, BOOL toggle, BOOL isQuickCalc)
 // callers   7   call targets   1
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -471,7 +471,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
     for (int region = 1; region < MaxRegionLandNum; region++) {
         if (!bad_reg(region)) {
             if (PlayersData[faction_id].region_total_bases[region]) {
-                uint8_t plan = PlayersData[faction_id].region_base_plan[region];
+                unsigned char plan = PlayersData[faction_id].region_base_plan[region];
                 if (plan == PLAN_DEFENSIVE || PlayersData[faction_id].region_flags[region] & 0x400) {
                     int vehs = PlayersData[faction_id].region_total_combat_vehs[region];  // WORKAROUND(decl): named local, see above
                     threat += vehs * 2;
@@ -553,7 +553,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             if (ideology_cat >= 0) {
                 int ideology_model = Players[faction_id].soc_ideology_model[ideology];
                 if (ideology_model) {
-                    uint32_t model = soc_cat.models_[ideology_cat];
+                    unsigned int model = soc_cat.models_[ideology_cat];
                     if (model && model != ideology_model) {
                         unavailable_1 = true;
                     }
@@ -943,7 +943,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
     } else {
         BOOL unchanged = true;
         for (int c = 0; c < MaxSocialCatNum; c++) {
-            uint32_t model = best_combo & 3;
+            unsigned int model = best_combo & 3;
             if (model != PlayersData[faction_id].soc_category_pending.models_[c]) {
                 unchanged = false;
                 PlayersData[faction_id].soc_category_pending.models_[c] = model;
@@ -968,7 +968,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
 // kind      game
 // TRIED: homed into general.cpp 2026-09-03 - does not compile: the body calls
 void __cdecl social_select(int faction_id) {
-    const uint8_t state = static_cast<uint8_t>(GameDataStateStorage.fields_.game_state_);
+    const unsigned char state = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
     if ((state & (STATE_SCENARIO_EDITOR | STATE_OMNISCIENT_VIEW)) == 0 &&
         (GameDataStateStorage.fields_.net_turn_flags_ & 8u) != 0)
         return;

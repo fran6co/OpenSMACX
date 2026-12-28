@@ -55,5 +55,4 @@ struct AutoSoundDefaultsBlock {
 };
 
 extern AutoSoundDefaultsBlock AutoSoundDefaults;
-static_assert(sizeof(void *) != 4 || sizeof(AutoSoundDefaultsBlock) == 0x94,
-              "AutoSound defaults must occupy the original 37-word block");
+

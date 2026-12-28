@@ -47,9 +47,9 @@
 // notes     Staged hybrid export redirect calls the source-owned constructor
 */
 Filemap::Filemap()
-    : map_view_addr_(nullptr),
+    : map_view_addr_(NULL),
       file_(INVALID_HANDLE_VALUE),
-      file_map_(nullptr) {
+      file_map_(NULL) {
 }
 
 /*
@@ -233,7 +233,7 @@ Status: Complete
 // The original calls CRT memset at 0x006287A2, rather than an intrinsic
 // expansion or a reconstruction-only forwarder.
 
-LPVOID Filemap::create(LPCSTR file_name, uint32_t size, BOOL is_sequential) {
+LPVOID Filemap::create(LPCSTR file_name, unsigned int size, BOOL is_sequential) {
     // THE SAME FLAGS SHAPE AS open_read/open, computed first before close().
     const DWORD flags = is_sequential
         ? (FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL)
@@ -252,12 +252,12 @@ LPVOID Filemap::create(LPCSTR file_name, uint32_t size, BOOL is_sequential) {
     // it was just stored 0 by MapViewOfFile's own failure in the same basic
     // block, and folds the shared CloseHandle(file_map_)/CloseHandle(file_)
     // tail across all four via cross-jumping).
-    if (SetFilePointer(file_, size, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER) {
+    if (SetFilePointer(file_, size, NULL, FILE_BEGIN) == 0xFFFFFFFF) {
         close();
         return NULL;
     }
     SetEndOfFile(file_);
-    if (SetFilePointer(file_, 0, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER) {
+    if (SetFilePointer(file_, 0, NULL, FILE_BEGIN) == 0xFFFFFFFF) {
         close();
         return NULL;
     }
@@ -347,7 +347,7 @@ void Filemap::close(LPVOID new_addr) {
         CloseHandle(file_map_);
         file_map_ = 0;
     }
-    if (SetFilePointer(file_, new_size, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER) {
+    if (SetFilePointer(file_, new_size, NULL, FILE_BEGIN) == 0xFFFFFFFF) {
         close();
         return;
     }

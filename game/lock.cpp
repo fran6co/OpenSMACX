@@ -321,7 +321,7 @@ void Lock::reset_map() {
     // NOT CACHED: the image RE-READS *LockMapCount at every iteration's
     // test rather than hoisting it into a local once.
     Map *const table = MapTiles;
-    for (int32_t index = 0; index < MapArea; ++index) {
+    for (int index = 0; index < MapArea; ++index) {
         table[index].val3 &= 0xC7;
     }
 }
@@ -342,7 +342,7 @@ Return Value: n/a
 Status: Complete
 */
 void Lock::unlock(int slot) {
-    if (global_owner_ == static_cast<uint32_t>(slot)) {
+    if (global_owner_ == static_cast<unsigned int>(slot)) {
         global_owner_ = 0;
         global_held_ = 0;
     }
@@ -415,7 +415,7 @@ int Lock::check_global_2(int owner) {
     if (global_held_ == 0) {
         return 0;
     }
-    if (static_cast<uint32_t>(owner) != global_owner_) {
+    if (static_cast<unsigned int>(owner) != global_owner_) {
         return 0;
     }
     for (int index = 1; index < 8; ++index) {
@@ -449,10 +449,10 @@ Return Value: 0 on success, 1 when another owner holds the lock
 Status: Complete
 */
 int Lock::global_lock(int owner) {
-    if (global_owner_ != 0 && global_owner_ != static_cast<uint32_t>(owner)) {
+    if (global_owner_ != 0 && global_owner_ != static_cast<unsigned int>(owner)) {
         return 1;
     }
-    global_owner_ = static_cast<uint32_t>(owner);
+    global_owner_ = static_cast<unsigned int>(owner);
     global_held_ = 1;
     return 0;
 }
@@ -482,7 +482,7 @@ Status: Complete
 */
 int Lock::lock(int slot, int flags, int first_x, int first_y, int second_flags, int second_x, int second_y) {
     // Refuse when another owner already holds the global lock.
-    if (global_owner_ != 0 && global_owner_ != static_cast<uint32_t>(slot)) {
+    if (global_owner_ != 0 && global_owner_ != static_cast<unsigned int>(slot)) {
         return 1;
     }
     const int take_global = flags & 2;
@@ -509,7 +509,7 @@ failed:
             record.entries_[entry].unlock(slot);
         }
         record.active_ = 0;
-        if (global_owner_ == static_cast<uint32_t>(slot)) {
+        if (global_owner_ == static_cast<unsigned int>(slot)) {
             global_held_ = 0;
             global_owner_ = 0;
         }
@@ -565,7 +565,7 @@ int Lock::any_locks() {
         return 1;
     }
     const GameDataLockMaskBytes mask = GameDataStateStorage.fields_.lock_masks_;
-    const uint8_t second_byte = mask.alive_mask_;
+    const unsigned char second_byte = mask.alive_mask_;
     for (int index = 1; index < 8; ++index) {
         // Byte-cast mask on the right: the image tests `test eax, edi`.
         if (((1 << index) & mask.human_mask_) &&

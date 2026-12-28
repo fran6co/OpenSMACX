@@ -58,8 +58,8 @@ class WorldWin : public GraphicWin {
   // Its naturally emitted 0x004C4A70 identity is mapped in worldwin.cpp.
   void clear_terrain();
   void on_left_double_click(int x, int y);
-  void on_left_click(int a1, int a2) override;
-  void on_right_click(int a, int b) override;
+  void on_left_click(int a1, int a2);
+  void on_right_click(int a, int b);
 
   // Storage the image proves is here: its own methods reach 0x239D0.
   // Extent only - this class carries no size assertion, and the bound is a floor.
@@ -69,38 +69,38 @@ class WorldWin : public GraphicWin {
   // wrapped signed gaps (original 0x004C412A-0x004C415E).
   // Provisional names: on_redraw 0x004C3EC0 sizes the overview map from the
   // map bounds and zoom cell size; the redraw centres the map with them.
-  int32_t map_pixel_width_;  // 0xA14
-  int32_t map_pixel_height_;  // 0xA18
+  int map_pixel_width_;  // 0xA14
+  int map_pixel_height_;  // 0xA18
   Buffer buffer1_;  // 0xA1C
   Buffer buffer2_;  // 0xFA4
   MapWin mapWin_;  // 0x152C
-  uint8_t field_239AC_[0x10];  // 0x239AC
+  unsigned char field_239AC_[0x10];  // 0x239AC
   // Provisional name: the world-map redraw rebuilds by these bits (1 vehicles,
   // 2 bases, 4 and 8 from preferences/init); was UnkBitfield1 0x0090D91C
-  uint32_t redraw_flags_;  // 0x239BC
-  uint32_t field_239C0_;  // 0x239C0
+  unsigned int redraw_flags_;  // 0x239BC
+  unsigned int field_239C0_;  // 0x239C0
   // Signed pixel origin used by the coordinate converters and projected
   // viewport painter; zero/zero selects the full-world view.
   // RECOVERY_MEMBER: v1 WorldWin map_origin_x_ 0x239C4 0x004C43F0
   // Provisional name: the redraw centres the map: (pixel_width - field_A14_) /
   // 2
-  int32_t map_origin_x_;  // 0x239C4
+  int map_origin_x_;  // 0x239C4
   // RECOVERY_MEMBER: v1 WorldWin map_origin_y_ 0x239C8 0x004C43F0
   // Provisional name: the redraw centres the map: (pixel_height - field_A18_)
   // / 2
-  int32_t map_origin_y_;  // 0x239C8
+  int map_origin_y_;  // 0x239C8
   // Remembered map choice, not current visibility: set_detail_map writes 1,
   // set_world_map (0x004C3990) writes 0, and show_all (0x004C39D0) tests it.
   // hide_all (0x004C3A40) hides both views without changing the selection.
   // RECOVERY_MEMBER: v1 WorldWin detail_map_selected_ 0x239CC 0x004C3950
-  uint32_t detail_map_selected_;  // 0x239CC
+  unsigned int detail_map_selected_;  // 0x239CC
 
   // Storage the image proves is here: its own methods reach 0x239D4.
   // Extent only - this class carries no size assertion, and the bound is a floor.
   // UNK3 (0x004C47F0) gates the projected detail-map viewport outline on
   // this dword. Vehicle movement enables it; WorldWin/Console init clear it.
   // RECOVERY_MEMBER: v1 WorldWin viewport_outline_enabled_ 0x239D0 0x004C47F0
-  uint32_t viewport_outline_enabled_;  // 0x239D0
+  unsigned int viewport_outline_enabled_;  // 0x239D0
 };
 
 

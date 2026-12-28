@@ -14879,8 +14879,9 @@ Such an accessor changes a shared header, so:
   headers read between the addition and the payment shift, and callers that
   expand them can change code although every literal number is equal (removing
   prototypes from general.h to pay for stringstruct.h changed seven units).
-- Our static_assert lines count (sizeof 1, offsetof 2): it is a typedef here and
-  the original had none, so a redundant one is the first thing to spend.
+- Do not add compile-time layout checks: each counts as one symbol (two with
+  offsetof). When header changes move code, swap or drop includes in the affected
+  source files until its functions and their order in the object match again.
 - A stray pointer local that must serve the stores but not the tests is often
   the `this` of a missing inline (StringList's setters in on_left_down).
 - Tried for the stand-ins in Win::draw_rect_border/draw_rect_edges, none match

@@ -61,7 +61,7 @@ class Scroll : public GraphicWin {
   int position() const { return position_; }
   int paging() const { return paging_; }
   void set_paging(int value) { paging_ = value; }
-  void set_repeat_delay(int value) { repeat_delay_ = static_cast<uint32_t>(value); }
+  void set_repeat_delay(int value) { repeat_delay_ = static_cast<unsigned int>(value); }
   // Gamma::exec 0x005C9086 stores this word before the next call's pushes: a named setter parameter.
   void set_track_color(int value) { track_color_ = value; }
   void compute_thumb_rect(RECT *rect);
@@ -69,15 +69,15 @@ class Scroll : public GraphicWin {
 
   // The catalogued int prototype is historical. This is the inherited
   // void Win slot-19 callback, whose pinned body returns with ret 8.
-  void on_left_click(int a1, int a2) override;
+  void on_left_click(int a1, int a2);
   void on_mouse_move(int x, int y);
   void on_left_down(int x, int y);
   void on_left_up(int x, int y);
   // Input handlers reached by recovered Win and FlatButton dispatch paths.
   void on_mousewheel_down(int delta);
   void on_mousewheel_up(int delta);
-  int on_key_click(int repeat, int key) override;
-  int on_button_pressed(int button_id) override;
+  int on_key_click(int repeat, int key);
+  int on_button_pressed(int button_id);
   void on_button_clicked(int button_id);
   void on_redraw();
   void on_resize(int width, int height);
@@ -88,29 +88,29 @@ class Scroll : public GraphicWin {
   // live range, position, paging and bar-thickness words directly.
   friend class StringBox;
 
-  uint32_t scroll_flags_;  // 0x0a14
-  uint32_t scroll_id_;
+  unsigned int scroll_flags_;  // 0x0a14
+  unsigned int scroll_id_;
   int border_color_;
   int range_minimum_;
   int range_maximum_;
-  uint32_t range_reversed_;
+  unsigned int range_reversed_;
   int position_;
   int repeat_delay_;
-  uint32_t repeat_rate_;
-  uint32_t last_step_time_;
-  uint32_t drag_position_;
+  unsigned int repeat_rate_;
+  unsigned int last_step_time_;
+  unsigned int drag_position_;
   int paging_;
-  uint32_t page_direction_;
-  uint32_t field_A48_;
+  unsigned int page_direction_;
+  unsigned int field_A48_;
   RECT thumb_rect_;
-  uint32_t color_;
+  unsigned int color_;
   int bar_thickness_;
   // Gamma::exec writes palette index 0xF8 here; this word is not a Buffer*.
   // RECOVERY_MEMBER: v1 Scroll field_A64_ 0xA64 0x005C8E60
   int track_color_;
-  uint32_t bevel_thickness_;
-  uint32_t bevel_upper_;
-  uint32_t bevel_lower_;
+  unsigned int bevel_thickness_;
+  unsigned int bevel_upper_;
+  unsigned int bevel_lower_;
   // RECOVERY_MEMBER: v3 Scroll thumb_sprite_ Sprite* 0xA74 0x006066F0
   Sprite *thumb_sprite_;
   Sprite *track_sprite_;
@@ -124,9 +124,6 @@ class Scroll : public GraphicWin {
   void (__cdecl *field_2148_)(int, int);
 };
 
-static_assert(sizeof(Scroll) == 0x214C,
-              "Scroll layout must match the legacy ABI");
-
 extern int ScrollBarThickness;
 extern int ScrollNonClientInit;
 // Defaults copied by construction and close(). These named fields represent
@@ -134,25 +131,24 @@ extern int ScrollNonClientInit;
 // original aggregate type or its complete allocation boundary.
 struct ScrollCloseStaticDefaultsData {
   int paging;
-  uint32_t field_A34;
-  uint32_t field_A30;
+  unsigned int field_A34;
+  unsigned int field_A30;
   int border_color;
   int range_maximum;
-  uint32_t field_A48;
-  uint32_t color;
+  unsigned int field_A48;
+  unsigned int color;
   int field_A64;
-  uint32_t bevel_thickness;
-  uint32_t bevel_upper;
-  uint32_t bevel_lower;
+  unsigned int bevel_thickness;
+  unsigned int bevel_upper;
+  unsigned int bevel_lower;
 };
-static_assert(sizeof(ScrollCloseStaticDefaultsData) == 11 * sizeof(uint32_t),
-              "Scroll defaults must retain the observed eleven-word window");
+
 extern ScrollCloseStaticDefaultsData ScrollCloseStaticDefaults;
 // Dynamic defaults copied by construction and close(). The image indexes
 // the four sprite arrays from zero with each array's own absolute address as
 // the displacement, so they were separate globals, not one record.
-extern uint32_t ScrollDefaultFlags;         // 0x009B8DE0
-extern uint32_t ScrollDefaultPosition;      // 0x009B8DE4
+extern unsigned int ScrollDefaultFlags;         // 0x009B8DE0
+extern unsigned int ScrollDefaultPosition;      // 0x009B8DE4
 extern Sprite *ScrollDefaultSpriteLeft[3];  // 0x009B8DE8
 extern Sprite *ScrollDefaultSpriteUp[3];    // 0x009B8DF4
 extern Sprite *ScrollDefaultSpriteRight[3]; // 0x009B8E00

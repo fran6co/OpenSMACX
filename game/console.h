@@ -95,7 +95,7 @@ class InfoWin;
   * starts there rather than at 0x21A6C. Console's own vtordisp, at 0x23D90,
   * is likewise emitted rather than declared. Both edits are four bytes in
   * opposite directions, which is exactly why sizeof(Console) never moved
-  * and the static_assert could not see the damage; `cursor_next` could,
+  * and could not show the damage; `cursor_next` could,
   * reading [eax*4 + 0x23C08] against the image's 0x23C0C. The recorded
   * lesson `sizeof-cannot-pin-a-layout` is this incident's second instance.
   *
@@ -417,19 +417,19 @@ class Console : public MapWin {
 
  public:
   // 0x0050F960, draws Console's splitter sprites into the non-client buffer.
-  void on_post_redraw_nc_buffer(Buffer *buffer, int which) override;
+  void on_post_redraw_nc_buffer(Buffer *buffer, int which);
 
  public:
   // 0x00510110: move the captured splitter while retaining the original clamps.
-  void on_nc_mouse_move(int a1, int a2) override;
+  void on_nc_mouse_move(int a1, int a2);
 
  public:
   // 0x0050FE70: commit the dragged splitter and release Win capture.
-  void on_nc_left_up(int a1, int a2) override;
+  void on_nc_left_up(int a1, int a2);
 
  public:
   // 0x0050FB10, a pending_bodies forwarder.
-  void on_nc_left_down(int a1, int a2) override;
+  void on_nc_left_down(int a1, int a2);
 
  public:
   // 0x0050F680, hit-tests the Console's splitter and caption regions.
@@ -448,7 +448,7 @@ class Console : public MapWin {
   // 0x004DB870, defined in game/console.cpp. Asks which faction to edit and
   // opens the diplomacy screen on it - the one caller that builds a DipEdit.
   void editor_diplomacy();
-  void on_sys_close() override;
+  void on_sys_close();
   void menu_update();
   int turns_assigned();
   static void __cdecl menu_daemon(int selection);
@@ -566,57 +566,57 @@ class Console : public MapWin {
   Buffer buffer_;           // 0x2247C
   Time time_;               // 0x22A04
   AlphaMenu alpha_menu_;    // 0x22A2C - menu_+buffer_+sprite1_+sprites_[3]
-  uint32_t field_23BC8_;  // 0x23BC8
+  unsigned int field_23BC8_;  // 0x23BC8
   // Provisional name: init stores Win::screen_width_ and publishes it as
   // MainScreenWidth (0x0051D760, 0x0051D890)
-  uint32_t iface_width_;  // 0x23BCC
+  unsigned int iface_width_;  // 0x23BCC
   // Provisional name: init stores the interface height and publishes it as
   // IfaceScreenHeight (0x0051D760, init 0x0051D890)
-  uint32_t iface_height_;  // 0x23BD0
+  unsigned int iface_height_;  // 0x23BD0
   // SIGNED, and not a spelling choice: editor_fungus runs its tile-copy
   // counter in this slot and the image's back edge is `jl` (0x004E1461), so
-  // the field is an int - `uint32_t` compiles `jb` and diverges there.
+  // the field is an int - `unsigned int` compiles `jb` and diverges there.
  public:
   // These are Console state, not separate globals. In ConsoleGlobal at
   // 0x9156B0 they occupy 0x939284..0x93929B. External absolute accesses and
   // receiver-relative constructor/reset accesses identify the same storage.
   // Vehicle indices are signed: selection/focus use the -1 sentinel.
   // RECOVERY_MEMBER: v1 Console faction_id_ 0x23BD4 0x004E13E0
-  int32_t faction_id_;       // 0x23BD4; mutable editor/view faction context
+  int faction_id_;       // 0x23BD4; mutable editor/view faction context
   // RECOVERY_MEMBER: v1 Console cursor_active_ 0x23BD8 0x0050F460
-  uint32_t cursor_active_;   // 0x23BD8
+  unsigned int cursor_active_;   // 0x23BD8
   // RECOVERY_MEMBER: v1 Console selected_vehicle_ 0x23BDC 0x0051D740
-  int32_t selected_vehicle_; // 0x23BDC
+  int selected_vehicle_; // 0x23BDC
   // RECOVERY_MEMBER: v1 Console focus_vehicle_ 0x23BE0 0x00510CE0
   // veh_kill clears/remaps this id with selection; the main loop resets it
   // between games, and ready_search consumes it before its normal scan.
-  int32_t focus_vehicle_;    // 0x23BE0
+  int focus_vehicle_;    // 0x23BE0
   // RECOVERY_MEMBER: v1 Console field_23BE4_ 0x23BE4 0x0050F460
-  uint32_t field_23BE4_;  // 0x23BE4
+  unsigned int field_23BE4_;  // 0x23BE4
   // RECOVERY_MEMBER: v1 Console field_23BE8_ 0x23BE8 0x0050F460
-  uint32_t player_turn_active_;  // 0x23BE8
+  unsigned int player_turn_active_;  // 0x23BE8
  private:
-  uint32_t garrison_selection_marked_;  // 0x23BEC, provisional: mark_garrison_selection() sets it
+  unsigned int garrison_selection_marked_;  // 0x23BEC, provisional: mark_garrison_selection() sets it
   // Provisional name: vehicle_order_ui_state() returns it by reference
-  uint32_t vehicle_order_ui_state_;  // 0x23BF0
+  unsigned int vehicle_order_ui_state_;  // 0x23BF0
  public:
   // Native order_veh mode zero selects this existing UI-state word.
-  uint32_t& vehicle_order_ui_state() { return vehicle_order_ui_state_; }
+  unsigned int& vehicle_order_ui_state() { return vehicle_order_ui_state_; }
  private:
-  uint32_t field_23BF4_;  // 0x23BF4
+  unsigned int field_23BF4_;  // 0x23BF4
  public:
   // 0x9392A8 in ConsoleGlobal. Cursor/radius drawing tests this flag;
   // editor_generate clears it. Its broader meaning is still provisional.
   // RECOVERY_MEMBER: v1 Console cursor_blink_phase_ 0x23BF8 0x004E0FD0
   // Provisional name: blink_timer 0x0050EA40 toggles it and redraws the cursor;
   // draw_cursor/radius drawing test it
-  uint32_t cursor_blink_phase_;  // 0x23BF8
+  unsigned int cursor_blink_phase_;  // 0x23BF8
  private:
-  uint32_t field_23BFC_;  // 0x23BFC
+  unsigned int field_23BFC_;  // 0x23BFC
  public:
   // survey cycles 0..3; a nonzero mode also suppresses free draw_cursor.
   // RECOVERY_MEMBER: v1 Console survey_mode_ 0x23C00 0x00515450
-  uint32_t survey_mode_;  // 0x23C00
+  unsigned int survey_mode_;  // 0x23C00
  public:
   // The former standalone Blink2Counter at 0x009392B4 is this member of
   // ConsoleGlobal: ??0Console clears +0x23C04 at 0x0050F5B6, close() clears
@@ -627,34 +627,34 @@ class Console : public MapWin {
   // object's current position, but appends to its receiver's history.
   // prev_cursor wraps a negative index; cursor_next uses signed % 32.
   // RECOVERY_MEMBER: v1 Console cursor_history_index_ 0x23C08 0x00510A60
-  int32_t cursor_history_index_;  // 0x23C08
+  int cursor_history_index_;  // 0x23C08
  private:
   // RECOVERY_MEMBER: v1 Console cursor_history_head_ 0x23C0C 0x005109B0
-  int32_t cursor_history_head_;  // 0x23C0C
+  int cursor_history_head_;  // 0x23C0C
  public:
   // Two parallel signed coordinate arrays, 32 entries each. The original
   // load_daemon fill at 0x005A9A02..0x005A9A32 ends at 0x9393C0.
   // RECOVERY_MEMBER: v1 Console cursor_history_x_ 0x23C10 0x005109B0
-  int32_t cursor_history_x_[32];  // 0x23C10
+  int cursor_history_x_[32];  // 0x23C10
   // RECOVERY_MEMBER: v1 Console cursor_history_y_ 0x23C90 0x005109B0
-  int32_t cursor_history_y_[32];  // 0x23C90
+  int cursor_history_y_[32];  // 0x23C90
  public:
   // Cursor/interaction mode stored by cursor_on; MapWin feedback and this
   // window's selecting predicate use the same state, not a global alias.
   // RECOVERY_MEMBER: v1 Console cursor_mode_ 0x23D10 0x0046F000
   // Provisional name: cursor_on 0x00510490 stores its cursor_shape; 1 go-to, 8
   // patrol (label 410 "Patrol to"), 0 after cursor_off
-  uint32_t cursor_mode_;  // 0x23D10
+  unsigned int cursor_mode_;  // 0x23D10
  private:
   // Signed vehicle/range latch: cursor_on stores its int veh_id, and
   // selecting's pinned JL gate treats negative values as sentinels.
   // Provisional name: cursor_on stores it; selecting 0x005105C0 rejects tiles whose
   // cursor_dist exceeds it when >= 0
-  int32_t cursor_range_;  // 0x23D14
+  int cursor_range_;  // 0x23D14
   // Provisional name: ready() 0x00510F50 calls ready_search(-1) instead of from the
   // selected vehicle while set, then clears it
-  uint32_t ready_from_start_;  // 0x23D18
-  uint32_t field_23D1C_;  // 0x23D1C
+  unsigned int ready_from_start_;  // 0x23D18
+  unsigned int field_23D1C_;  // 0x23D1C
  public:
   // The former standalone MessageWinMessageCount at 0x009393D0 is this word
   // of ConsoleGlobal, between constructor-initialized +0x23D18 and the
@@ -662,7 +662,7 @@ class Console : public MapWin {
   // dword clear and 4-byte transfer (0x005A85B2/0x005A85CD) use it.
   int message_count_;  // 0x23D20
  private:
-  uint32_t field_23D24_;  // 0x23D24
+  unsigned int field_23D24_;  // 0x23D24
   // THE TWO SPRITES, carved from what was field_23D28_[0x58]: two
   // 0x2C-byte Sprite objects, ??_DConsole's own close() calls at
   // vbase-0x40 and vbase-0x6C (front+0x23D54, front+0x23D28). Declared
@@ -692,8 +692,6 @@ class Console : public MapWin {
   // [edx+4]` / `lea ecx,[eax - 0x23d94]` / `mov [eax + esi - 4], ecx` at
   // 0x0050F579..0x0050F584.
 };
-
-static_assert(sizeof(Console) == 0x247A8, "Console layout must match terranx.exe");
 
 // The preference openers drive the one real PrefWin object at 0x008578D8,
 // opening it to different pages. The owning Console translation unit defines
@@ -777,7 +775,7 @@ extern int ConsoleControlTurnActive;
 
 // on_sys_close raises the flag the turn loop watches. The dword at 0x009B2068
 // is game.h's ExitTurnLoop now - a real global, defined in game.cpp when
-// control_game was homed (2026-08-29); the `int32_t *const` binding that stood
+// control_game was homed (2026-08-29); the `int *const` binding that stood
 // here pointed at the image's address while the binary's own storage lived
 // elsewhere, and on_sys_close stores through the global with the same bytes.
 

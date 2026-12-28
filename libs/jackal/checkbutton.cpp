@@ -109,8 +109,8 @@ Purpose: Reset CheckButton's toggle and callback state, restore its two
 void CheckButton::close() {
     checked_ = 0;
     toggle_argument_ = 0;
-    click_callback_ = nullptr;
-    double_click_callback_ = nullptr;
+    click_callback_ = NULL;
+    double_click_callback_ = NULL;
     checked_sprite_ = CheckButtonDefaultA28;
     unchecked_sprite_ = CheckButtonDefaultA24;
     GraphicWin::close();
@@ -150,7 +150,7 @@ Purpose: Copy the button's surface into its parent and draw the selected
 // symbol    ?on_redraw@CheckButton@@UAEXXZ
 */
 void CheckButton::on_redraw() {
-    if (win_parent_ == nullptr) {
+    if (win_parent_ == NULL) {
         return;
     }
 
@@ -201,7 +201,7 @@ Purpose: Invoke the registered double-click callback with the stored toggle
 // symbol    ?on_left_double_click@CheckButton@@UAEXHH@Z
 */
 void CheckButton::on_left_double_click(int, int) {
-    if (double_click_callback_ != nullptr) {
+    if (double_click_callback_ != NULL) {
         double_click_callback_(toggle_argument_);
     }
 }

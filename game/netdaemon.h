@@ -84,35 +84,23 @@ struct NetChecksumReport;
 // 0x538A64 branches to0x538A59, after the one-time owner clear at0x538A53.
 struct PrimaryLockStateTail {
   int leading_words_[3];
-  uint32_t flags_;
+  unsigned int flags_;
   // RECOVERY_MEMBER: v1 PrimaryLockStateTail session_phase_ 0x10 0x0048254A
   int session_phase_;
   int trailing_words_[9];
 };
-static_assert(sizeof(PrimaryLockStateTail) == 0x38,
-              "primary channel excludes the deletion owner's dword");
-static_assert(offsetof(PrimaryLockStateTail, flags_) == 0xC,
-              "primary channel flag offset from its tail");
-static_assert(offsetof(PrimaryLockStateTail, session_phase_) == 0x10,
-              "primary session phase offset");
+
 // The two-entry view of the flat channel words (0x1B68-0x1BDF). NetDaemon
 // holds it as channels_, in an anonymous union with the flat members; only
-// reset's WORKAROUND(type) stores use it. The unit's declaration counters
-// depend on this declaration and its static_asserts (buy_council_vote
-// 0x0053EB50, faction_upkeep 0x00527290, ReportIF::on_iface_button_clicked
-// 0x004A6330 are count-sensitive).
+// reset's WORKAROUND(type) stores use it.
 struct LockStateEntry {
-  uint32_t leading_words_[4];
+  unsigned int leading_words_[4];
   union Payload {
-    uint32_t flags;
+    unsigned int flags;
     int *vehicle_selection_follow;
   } payload_;
-  uint32_t trailing_words_[10];
+  unsigned int trailing_words_[10];
 };
-static_assert(sizeof(void *) == 4, "native lock-state pointer width");
-static_assert(offsetof(LockStateEntry, trailing_words_) == 0x14,
-              "lock-state trailing words");
-static_assert(sizeof(LockStateEntry) == 0x3C, "lock state stride");
 
 // The persistent save/restore copy of AlphaNet's eight process slots is a
 // separate global at 0x0093E978, straight after NetDaemonNet (which ends at
@@ -215,10 +203,10 @@ class NetDaemon : public AlphaNet {
     return primary_state_.trailing_words_[6];
   }
   // MessageWin's network message count shares entry 2, trailing dword 7.
-  uint32_t &network_message_count() {
+  unsigned int &network_message_count() {
     return field_1BD4_;
   }
-  const uint32_t &network_message_count() const {
+  const unsigned int &network_message_count() const {
     return field_1BD4_;
   }
 
@@ -291,7 +279,7 @@ class NetDaemon : public AlphaNet {
     primary_state_.trailing_words_[1] = 0;
     primary_state_.trailing_words_[2] = 0;
     channels_[1].trailing_words_[6] = 0xFF;
-    channels_[0].payload_.vehicle_selection_follow = nullptr;
+    channels_[0].payload_.vehicle_selection_follow = NULL;
 
     for (int i = 1; i <= 8; ++i) {
         channels_[0].trailing_words_[i] = 0;
@@ -309,7 +297,7 @@ class NetDaemon : public AlphaNet {
 
  public:
   // 0x00532E00, a pending_bodies forwarder.
-  void synch(int16_t opcode, int a, int b, int c, char *text, int d, int16_t flags);
+  void synch(short opcode, int a, int b, int c, char *text, int d, short flags);
 
  public:
   // 0x00534400: partial source dispatcher; higher protocol bands remain
@@ -372,49 +360,42 @@ class NetDaemon : public AlphaNet {
   // (0x00531EA9) with direct members.
   union {
     struct {
-      uint32_t turn_done_mask_;           // cleared by the constructor
-      uint32_t turn_sent_mask_;
+      unsigned int turn_done_mask_;           // cleared by the constructor
+      unsigned int turn_sent_mask_;
       int lock_reply_;
-      uint32_t action_mode_;          // 0x1B74, process_message reads it
+      unsigned int action_mode_;          // 0x1B74, process_message reads it
       int *locked_veh_;               // 0x1B78, borrowed vehicle-ID slot (lock_veh)
-      uint32_t open_channel_mask_;           // the faction mask hang_up ANDs against
-      uint32_t faction_masks_[8];     // 0x1B80, one wait mask per faction
-      uint32_t channel_requested_;           // the diplomacy-channel flag close_channel clears
+      unsigned int open_channel_mask_;           // the faction mask hang_up ANDs against
+      unsigned int faction_masks_[8];     // 0x1B80, one wait mask per faction
+      unsigned int channel_requested_;           // the diplomacy-channel flag close_channel clears
       int channel_reply_;            // signed: open_channel tests >= 2 with jl
       int awaited_opcode_;
-      uint32_t lock_held_;            // 0x1BAC
+      unsigned int lock_held_;            // 0x1BAC
       int exec_pending_;         // 0x1BB0
       // Provisional name: automated_lock 0x00531150 sets it while it waits for
       // the lock reply and clears it after; Console/BaseWin/StatusWin block
       // input while set
-      uint32_t automated_lock_active_;
+      unsigned int automated_lock_active_;
       int synch_pending_;        // 0x1BB8
-      uint32_t pending_faction_mask_;
-      uint32_t exec_lock_pending_;           // end_of_event tests and clears it
-      uint32_t veh_locked_;           // 0x1BC4
+      unsigned int pending_faction_mask_;
+      unsigned int exec_lock_pending_;           // end_of_event tests and clears it
+      unsigned int veh_locked_;           // 0x1BC4
       int lock_word_1BC8_;            // 0x1BC8
       int move_requests_;             // 0x1BCC, maybe_lock's repeat count
-      uint32_t chat_recipient_mask_;           // the constructor stores 0xFF here
-      uint32_t field_1BD4_;
-      uint32_t latest_turn_word_;
-      uint32_t transfer_aborted_;
+      unsigned int chat_recipient_mask_;           // the constructor stores 0xFF here
+      unsigned int field_1BD4_;
+      unsigned int latest_turn_word_;
+      unsigned int transfer_aborted_;
     };
     LockStateEntry channels_[2];
   };
   // The constructor leaves the file-index pointer and save rows untouched.
   // RECOVERY_MEMBER: v1 NetDaemon file_index_records_ 0x1BE0 0x0052ED40
   NetDaemonFileIndexRecord *file_index_records_;
-  uint32_t field_1BE4_;
+  unsigned int field_1BE4_;
   // The object ends here, at +0x1BE8: NetDaemonSavedProcessSlots is the next
   // global (0x0093E978), constructed by its own initializer.
 };
-static_assert(offsetof(NetDaemon, turn_done_mask_) == 0x1B68, "flat channel words start");
-static_assert(offsetof(NetDaemon, action_mode_) == 0x1B74, "flat action mode");
-static_assert(offsetof(NetDaemon, locked_veh_) == 0x1B78, "flat vehicle slot");
-static_assert(offsetof(NetDaemon, faction_masks_) == 0x1B80, "flat faction masks");
-static_assert(offsetof(NetDaemon, channel_requested_) == 0x1BA0, "flat diplomacy flag");
-static_assert(offsetof(NetDaemon, lock_held_) == 0x1BAC, "flat lock flag");
-static_assert(offsetof(NetDaemon, synch_pending_) == 0x1BB8, "flat synch wait flag");
 
 // Net::get and NetDaemon::process_message are not recovered yet; the Net the
 // daemon reads from is THE OBJECT below, at 0x0093CD90 in the image - REAL

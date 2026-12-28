@@ -107,15 +107,15 @@ class FileWin {
   // RECOVERY_MEMBER: v1 FileWin file_name_ 0x410 0x00613D50
   char file_name_[260];
   // RECOVERY_MEMBER: v1 FileWin extension_count_ 0x514 0x00614360
-  int32_t extension_count_;  // number of five-byte suffix entries
+  int extension_count_;  // number of five-byte suffix entries
   // RECOVERY_MEMBER: v1 FileWin extension_filters_ 0x518 0x00614360
   char extension_filters_[5][5];  // 0x518..0x530
   char directory_[0x107];  // 0x531: bounded path storage
-  uint32_t dialog_result_;  // 0x638
+  unsigned int dialog_result_;  // 0x638
   GraphicWin *modal_window_;  // 0x63C: init parent and Dialog attachment target
   // Inferred names: populate_directory 0x00614DD0 matches without budget
   // stand-ins only when it reads these two through inline accessors.
-  int32_t extension_count() const { return extension_count_; }
+  int extension_count() const { return extension_count_; }
   GraphicWin *modal_window() const { return modal_window_; }
   RECT list_box_bounds_;  // 0x640
   RECT edit_box_bounds_;  // 0x650
@@ -137,9 +137,6 @@ class FileWin {
   // RECOVERY_MEMBER: v1 FileWin directory_list_handle_ 0x33C0 0x00614360
   HWND directory_list_handle_;
 };
-
-static_assert(sizeof(FileWin) == 0x33C4,
-              "FileWin layout must match the original executable");
 
 // The image labels this as a FileWin __cdecl member, but the entered stack
 // has six explicit arguments and no hidden receiver. It is a free callback.

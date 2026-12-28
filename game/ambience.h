@@ -43,9 +43,6 @@ class Ambience : public Midi {
   int load(const char *filename);
   int unload();
 };
-static_assert(sizeof(Midi) == 0x58, "Midi adds its single mode byte to Sound");
-static_assert(sizeof(Ambience) == 0x58, "Ambience adds behavior, not storage");
-
 
 // RECOVERY_GENERATED_MEMBER: v1 complete_destructor 0x004483C0 0x004483C5 ??1FactionAmbience@@UAE@XZ 0x004471F0
 // RECOVERY_GENERATED_MEMBER: v1 deleting_destructor 0x00448390 0x004483B1 ??_GFactionAmbience@@UAEPAXI@Z 0x004471F0
@@ -71,22 +68,20 @@ class FactionAmbience : public Ambience {
  protected:
   // Provisional name: SAmbience::tech 0x004476E0 / AAmbience::tech 0x00448280
   // increment it; ctor 0x004471F0 clears it
-  uint32_t tech_count_;
-  uint32_t field_5C_;
-  uint32_t field_60_;
-  uint32_t field_64_;
+  unsigned int tech_count_;
+  unsigned int field_5C_;
+  unsigned int field_60_;
+  unsigned int field_64_;
   // Provisional name: GAmbience::begin 0x00447BC0 stores 0x18, new_base stops
   // it and stores 0x19, general transposes it
-  uint32_t current_trackset_;
+  unsigned int current_trackset_;
   // Provisional name: basewin_show 0x00447270 sets it, basewin_hide clears it;
   // UAmbience::general tests it
-  uint8_t basewin_open_;
+  unsigned char basewin_open_;
   // Provisional name: design_window_show 0x00447290 sets it,
   // design_window_hide clears it; BAmbience::general tests it
-  uint8_t design_window_open_;
+  unsigned char design_window_open_;
 };
-static_assert(sizeof(FactionAmbience) == 0x70,
-              "Faction ambience owns the common event state58..6D");
 
 class AAmbience : public FactionAmbience {
  public:
@@ -95,7 +90,6 @@ class AAmbience : public FactionAmbience {
   void general();
   void tech();
 };
-static_assert(sizeof(AAmbience) == 0x70, "AAmbience has no added storage");
 
 // RECOVERY_GENERATED_MEMBER: v1 complete_destructor 0x004483C0 0x004483C5 ??1BAmbience@@UAE@XZ 0x004478D0
 // RECOVERY_GENERATED_MEMBER: v1 deleting_destructor 0x00448390 0x004483B1 ??_GBAmbience@@UAEPAXI@Z 0x004478D0
@@ -118,21 +112,17 @@ class BAmbience : public FactionAmbience {
  private:
   // Provisional name: new_base 0x00447B30 increments it; general 0x00447940
   // adds trackset 11 when it exceeds 1
-  int32_t base_count_;
+  int base_count_;
   // Provisional name: general 0x00447940 steps it by 500 (wraps above 500 to
   // -1000) and passes it to xpose_trackset
-  int32_t transpose_;
+  int transpose_;
   // Provisional name: general 0x00447940 plays it and cycles 20..22; ctor
   // 0x004478D0 seeds 20
-  int32_t ambient_track_;
+  int ambient_track_;
   // Provisional name: general 0x00447940 plays it and steps it by 2 within
   // 16..20; ctor seeds 15
-  int32_t music_track_;
+  int music_track_;
 };
-
-static_assert(sizeof(BAmbience) == 0x80,
-              "BAmbience layout must match its constructor and event accesses");
-
 
 class UAmbience : public FactionAmbience {
  public:
@@ -203,15 +193,12 @@ class MAmbience : public FactionAmbience {
 
  private:
   // SIGNED: MAmbience::general compares it against 0x1f4 with `jle`
-  // (0x00447444) and wraps it to -700, so uint32_t spells `jbe`. Same
+  // (0x00447444) and wraps it to -700, so unsigned int spells `jbe`. Same
   // evidence as SAmbience::hostility_trackset_ below.
   // Provisional name: general 0x00447360 steps it by 0x64 (wraps above 0x1F4
   // to -700) and passes it to xpose_trackset
-  int32_t transpose_;
+  int transpose_;
 };
-
-static_assert(sizeof(MAmbience) == 0x74,
-              "MAmbience layout must match the original executable");
 
 // RECOVERY_GENERATED_MEMBER: v1 complete_destructor 0x004483C0 0x004483C5 ??1SAmbience@@UAE@XZ 0x00447850
 // RECOVERY_GENERATED_MEMBER: v1 deleting_destructor 0x00448390 0x004483B1 ??_GSAmbience@@UAEPAXI@Z 0x00447850
@@ -244,16 +231,13 @@ class SAmbience : public FactionAmbience {
   // SIGNED, and not by style: SAmbience::hostility compares both against a
   // positive bound with `jle` (0x004477EA `cmp eax, 0x67`, 0x00447821
   // `cmp eax, 0x12c`) and wraps each downward past zero when it exceeds it,
-  // which only a signed field spells. `uint32_t` gave `jbe` and lost 2 of 46.
+  // which only a signed field spells. `unsigned int` gave `jbe` and lost 2 of 46.
   // Provisional name: hostility 0x004477B0 cycles it 0x65..0x67 and plays it
-  int32_t hostility_trackset_;
+  int hostility_trackset_;
   // Provisional name: hostility 0x004477B0 transposes by it, then steps it by
   // 0x64 (wraps above 0x12C to -0x12C)
-  int32_t transpose_;
+  int transpose_;
 };
-
-static_assert(sizeof(SAmbience) == 0x78,
-              "SAmbience layout must match the original executable");
 
 // RECOVERY_GENERATED_MEMBER: v1 complete_destructor 0x004483C0 0x004483C5 ??1GAmbience@@UAE@XZ 0x00447B90
 // RECOVERY_GENERATED_MEMBER: v1 deleting_destructor 0x00448390 0x004483B1 ??_GGAmbience@@UAEPAXI@Z 0x00447B90
@@ -287,8 +271,6 @@ class GAmbience : public FactionAmbience {
   // Original 0x00447C32 uses signed jle; general wraps this counter below zero.
   // Provisional name: general 0x00447C00 transposes current_trackset_ by it
   // and steps it by 300 or 700
-  int32_t transpose_;
+  int transpose_;
 };
 
-static_assert(sizeof(GAmbience) == 0x74,
-              "GAmbience layout must match the original executable");

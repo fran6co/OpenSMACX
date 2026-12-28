@@ -41,7 +41,7 @@
 // symbol    _$E118
 #include "stdafx.h"
 #include "fx.h"
-#include "netmessage.h"
+#include "game.h"
 #include "netdaemon.h"  // synch_veh - the turn handlers resync vehicles
 #include "netmsg.h"  // NetMsgPrimary - the editor's ALREADYDONE/PROTECT* pops
 #include "mapwin.h"
@@ -60,21 +60,21 @@
 #include "console_commands.h"
 #include "reportif.h"
 #include "datalink.h"
-#include "multiwin.h"
+#include "net_class.h"
 #include "base.h"
 #include "danger.h"
 #include "popup.h"  // editor_diplomacy's modal faction picker
 #include "basepop.h"
 #include "worldwin.h"
-#include "infowin.h"
+#include "netmessage.h"
 #include "technology.h"  // has_tech - editor_tech and the tech orders gate on it
 #include "map.h"
-#include "game.h"
+#include "infowin.h"
 #include "maininterface.h"
 #include "statuswin.h"
 #include "random.h"  // random - the editor's randomizer and the AI orders
 #include "graphicwin.h"
-#include "net_class.h"
+#include "multiwin.h"
 #include "console.h"
 #include "menu.h"
 #include "cursors.h"
@@ -92,6 +92,9 @@
 #include "alpha.h"  // DefaultPrefs.ini - the toggles mirror the prefs into it
 #include "terraforming.h"  // Terraforming rules drive the scenario terrain picker
 #include "spritebox.h"
+// WORKAROUND(decl): not used here. The number of declarations before the code
+// decides register choices and the order of the inline functions.
+#include <mmsystem.h>
 #include "planwin.h"
 #include "reportwin.h"  // veh_turn observes the real report window's visibility
 #include "councwin.h"  // CouncilScreen - turn_timer redraws it
@@ -136,7 +139,7 @@ enum HostRequest {
 };
 
 // RECOVERY_OBJECT: v2 0x00939EDC 0x00939EE0 ?MapPanelDirtyMask@@3IA 0x0046FA20
-uint32_t MapPanelDirtyMask;
+unsigned int MapPanelDirtyMask;
 
 // Shared four-field rectangle written by original Console51D760/51D890.
 // Start binding only: no complete original allocation/lifetime claim.
@@ -191,7 +194,7 @@ int MainScreenWidth;  // 0x00939E5C
 // The status and information-panel initialization latch is shared across
 // three window owners. The pinned image places this zero-filled word here.
 // RECOVERY_OBJECT: v4 0x00939ED8 0x00939EDC ?StatusFlags@@3IA 0x00458D60 target ?PanelInitState@@3IA
-uint32_t PanelInitState;
+unsigned int PanelInitState;
 
 
 void __cdecl ambience_veh(int vehicle);
@@ -665,16 +668,16 @@ void __cdecl line_timer(int timer_id) {
 
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
         MapWin *const window = MapWinTable[slot];
-        if (window == nullptr) {
+        if (window == NULL) {
             continue;
         }
         if (slot != 0) {
-            const uint32_t active = window->view_active_;
+            const unsigned int active = window->view_active_;
             if (active == 0) {
                 continue;
             }
         }
-        const uint32_t draw_flags = window->view_flags_;
+        const unsigned int draw_flags = window->view_flags_;
         if ((draw_flags & 0xC40000) != 0) {
             window->draw_base_dest(1);
         }
@@ -773,7 +776,7 @@ void __cdecl go_reset() {
     for (int index = 0; index < static_cast<int>(MapWinTableSlots); ++index) {
         MapWin **const slot = &MapWinTable[index];
         MapWin *const window = *slot;
-        if (window != nullptr &&
+        if (window != NULL &&
             (index == 0 || window->view_active_ != 0) &&
             index != MapWinSelectedSlot &&
             window->goto_targeting_ != 0) {
@@ -838,8 +841,8 @@ void __cdecl go_timer(int selection_mode) {
     MapWin *&window = MapWinTable[MapWinSelectedSlot];
     window->get_mouse_pos(&mouse_x, &mouse_y);
 
-    const uint8_t control_down = static_cast<uint8_t>(
-        static_cast<uint16_t>(GetAsyncKeyState(VK_CONTROL)) >> 8);
+    const unsigned char control_down = static_cast<unsigned char>(
+        static_cast<unsigned short>(GetAsyncKeyState(VK_CONTROL)) >> 8);
     // The key branch defaults to cursor 1. With Control held and no active
     // cursor, a clear 0x23D1C selects cursor 9; map-wait mode also forces 9.
     int mode = control_down && ConsoleGlobal.cursor_active_ == 0 &&
@@ -990,7 +993,7 @@ Console::Console()
     // compiler calls with the rest of the members - installs both of its
     // vtables (the Win-part table at +0 and the Buffer-part table at +0x444).
 
-    field_23BC8_ = static_cast<uint32_t>(-1);
+    field_23BC8_ = static_cast<unsigned int>(-1);
     cursor_active_ = 0;
     field_23BE4_ = 0;
     player_turn_active_ = 0;
@@ -1004,7 +1007,7 @@ Console::Console()
 
     // 0x0050F5D3..0x0050F5EE repeatedly clears only the current slot (zero).
     // The other slots and history head remain untouched by construction.
-    for (int32_t i = 0x20; i != 0; i--) {
+    for (int i = 0x20; i != 0; i--) {
         cursor_history_x_[cursor_history_index_] = 0;
         cursor_history_y_[cursor_history_index_] = 0;
     }
@@ -1057,8 +1060,8 @@ equivalent by construction.
 */
 void Console::clear_group() {
     field_23D1C_ = 0;
-    const int32_t count = GameDataStateStorage.fields_.vehicle_current_count_;
-    for (int32_t index = 0; index < count; ++index) {
+    const int count = GameDataStateStorage.fields_.vehicle_current_count_;
+    for (int index = 0; index < count; ++index) {
         // 0x0095282C is Vehs + 4: the group table is the state dword of every
         // Veh record (see console.h), so the walk is an offset of Vehs, not a
         // separate object.
@@ -1133,7 +1136,7 @@ int Console::on_nc_hittest(int x_coord, int y_coord) {
 // RECOVERY_BINDING: v1 {"evidence": ["The original 0x0050F960..0x0050FB08 draws two splitter handles per orientation; its retired transcription remains in Git history."], "reason": "Render the two Console non-client splitter handles with their owned Sprite members and the Window client/outer geometry; the archived scaffold confirms two handles per orientation and the image buffer dimensions."}
 // symbol    ?on_post_redraw_nc_buffer@Console@@UAEXPAVBuffer@@H@Z
 void Console::on_post_redraw_nc_buffer(Buffer *buffer, int which) {
-    if (buffer == nullptr) {
+    if (buffer == NULL) {
         return;
     }
     // The image recomputes the border and track geometry for every handle.
@@ -1256,8 +1259,8 @@ void Console::on_nc_left_up(int x, int y) {
                 *target = client_height() - caption_height_ - bottom_border() -
                           sprite_b_.height() / 2;
             }
-            update(0, ConsoleDragLineY, dib_.bmiHeader.biWidth, 1, nullptr);
-            update(ConsoleDragLineX, 0, 1, -static_cast<int>(dib_.bmiHeader.biHeight), nullptr);
+            update(0, ConsoleDragLineY, dib_.bmiHeader.biWidth, 1, NULL);
+            update(ConsoleDragLineX, 0, 1, -static_cast<int>(dib_.bmiHeader.biHeight), NULL);
         }
     } else {
         int *const target = splitter_x1_ == -1 ? &splitter_x1_ : &splitter_x2_;
@@ -1270,8 +1273,8 @@ void Console::on_nc_left_up(int x, int y) {
             *target = client_width() - border_thickness_ * 2 -
                       sprite_a_.width() / 2;
         }
-        update(0, ConsoleDragLineY, dib_.bmiHeader.biWidth, 1, nullptr);
-        update(ConsoleDragLineX, 0, 1, -static_cast<int>(dib_.bmiHeader.biHeight), nullptr);
+        update(0, ConsoleDragLineY, dib_.bmiHeader.biWidth, 1, NULL);
+        update(ConsoleDragLineX, 0, 1, -static_cast<int>(dib_.bmiHeader.biHeight), NULL);
     }
 
     if (splitter_y1_ > splitter_y2_) {
@@ -1354,9 +1357,9 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
 
     if (splitter_armed(splitter_x1_, splitter_x2_, splitter_y1_, splitter_y2_)) {
         GraphicWin::update(0, ConsoleDragLineY,
-                           static_cast<int>(dib_.bmiHeader.biWidth), 1, nullptr);
+                           static_cast<int>(dib_.bmiHeader.biWidth), 1, NULL);
         GraphicWin::update(ConsoleDragLineX, 0, 1,
-                           -static_cast<int>(dib_.bmiHeader.biHeight), nullptr);
+                           -static_cast<int>(dib_.bmiHeader.biHeight), NULL);
         window_line_raw(static_cast<int>(dib_.bmiHeader.biWidth), line_y,
                         0, line_y, 0, 1, 0);
         window_line_raw(line_x, -static_cast<int>(dib_.bmiHeader.biHeight),
@@ -1380,7 +1383,7 @@ void Console::cursor_on(int cursor_shape) {
     // cursor sprites; neither it nor the hotspot lookup adds a bounds guard.
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
         MapWin *const window = MapWinTable[slot];
-        if (window != nullptr && (slot == 0 || window->view_active_ != 0)) {
+        if (window != NULL && (slot == 0 || window->view_active_ != 0)) {
             Sprite *const sprite = &Cursors[cursor_shape];
             if (window->cursor_sprite_ != sprite) {
                 window->GraphicWin::set_cursor(sprite,
@@ -1406,7 +1409,7 @@ void Console::cursor_on(int cursor_shape) {
 // calls     0x005EC740 0x005FCA30
 
 void Console::cursor_on(int cursor_shape, int veh_id) {
-    cursor_mode_ = static_cast<uint32_t>(cursor_shape);
+    cursor_mode_ = static_cast<unsigned int>(cursor_shape);
     cursor_range_ = veh_id;
     cursor_on(cursor_shape);
 }
@@ -1434,11 +1437,11 @@ void Console::cursor_off() {
     cursor_mode_ = 0;
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
         MapWin *const window = MapWinTable[slot];
-        if (window != nullptr && (slot == 0 || window->view_active_ != 0)) {
+        if (window != NULL && (slot == 0 || window->view_active_ != 0)) {
             window->reset_cursor();
             // Preserve the original post-callback reload (0x00510584),
             // while the two cursor stores above still use the old receiver.
-            const uint32_t flags = MapWinTable[slot]->view_flags_;
+            const unsigned int flags = MapWinTable[slot]->view_flags_;
             if ((flags & 0xc40000) != 0) {
                 MapWinTable[slot]->view_flags_ = flags & 0xff3bffff;
                 MapWinTable[slot]->draw_map(1);
@@ -1593,7 +1596,7 @@ int Console::focus(int x_coord, int y_coord, int faction_id) {
     // is the ONLY store into that slot, so this is a plain 0/1 flag and the
     // returns are exactly 0 and 1, never a callee's residue.
     int focused = 0;
-    uint32_t mask;
+    unsigned int mask;
     if (faction_id < 0) {
         mask = 0x60000000U;
     } else {
@@ -1606,11 +1609,11 @@ int Console::focus(int x_coord, int y_coord, int faction_id) {
         MapWin *const window = MapWinTable[slot];
         // 0x005108E5 test / 0x005108E7 je. The null test runs FIRST, so an
         // empty slot 0 is skipped despite every exemption below.
-        if (window == nullptr) {
+        if (window == NULL) {
             continue;
         }
         if (slot != 0) {
-            const uint32_t active =
+            const unsigned int active =
                 window->view_active_;
             if (active == 0) {
                 continue;
@@ -1621,7 +1624,7 @@ int Console::focus(int x_coord, int y_coord, int faction_id) {
         // (a plain read: the former volatile cast was dead). 0x00510908
         // `test ecx, edx` is a bitwise AND against the tag bits, not an
         // equality, so a window carrying 0x60000000 matches either mask.
-        const uint32_t flags =
+        const unsigned int flags =
             window->view_flags_;
         // 0x00510908 `test ecx, edx` is ONE test with two consumers: the
         // image branches on the tag FIRST and only then on the slot, which is
@@ -1954,7 +1957,7 @@ void Console::ready() {
     if (!Vehs[selected_vehicle_].order && !(Vehs[selected_vehicle_].state & 0x200) &&
         (Vehs[selected_vehicle_].state & 0x1000200) != 0x1000200 &&
         !(Vehs[selected_vehicle_].state & 0x4000) && base >= 0) {
-        const int16_t destination = Bases[base].auto_forward_slots[
+        const short destination = Bases[base].auto_forward_slots[
             Chassis[VehPrototypes[Vehs[selected_vehicle_].proto_id].chassis_id].triad];
         if (destination >= 0 && destination != base) {
             Vehs[selected_vehicle_].order = 24;
@@ -2140,7 +2143,7 @@ void Console::turn_hints() { // 0x00511800
                 TutorialWindow.tut_map("LANDFALL",
                     ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                     ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], -1,
-                    nullptr, 0x100, -1, -1);
+                    NULL, 0x100, -1, -1);
             }
         }
     }
@@ -2160,7 +2163,7 @@ void Console::turn_hints() { // 0x00511800
             focus(Bases[base_id].x, Bases[base_id].y, faction_id);
             parse_says(0, Bases[base_id].name_string, -1, -1);
             TutorialWindow.tut_map("SECONDBASE", Bases[base_id].x, Bases[base_id].y, -2 - base_id,
-                                  nullptr, 0, -1, -1);
+                                  NULL, 0, -1, -1);
             PlayersData[faction_id].last_turn_new_base = GameDataStateStorage.fields_.turn_current_num_;
         }
     }
@@ -2175,7 +2178,7 @@ void Console::turn_hints() { // 0x00511800
             ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], faction_id);
         if (base_id >= 0) {
             TutorialWindow.tut_map("BUILDMORE", Bases[base_id].x, Bases[base_id].y, -2 - base_id,
-                                  nullptr, 0, -1, -1);
+                                  NULL, 0, -1, -1);
             PlayersData[faction_id].last_turn_new_base = GameDataStateStorage.fields_.turn_current_num_;
         }
     }
@@ -2190,7 +2193,7 @@ void Console::turn_hints() { // 0x00511800
             parse_says(0, get_title(other_faction), -1, -1);
             parse_says(1, get_name(other_faction), -1, -1);
             parse_says(2, get_noun(other_faction), -1, -1);
-            X_pop(TutorialPopupCaption, "VENDETTA", nullptr);
+            X_pop(TutorialPopupCaption, "VENDETTA", NULL);
             return;
         }
     }
@@ -2751,7 +2754,7 @@ void Console::give_hints() {
                                        0x2000000, -1, -1);
                 goto terra_shown;
             }
-            uint32_t tile_flags;
+            unsigned int tile_flags;
             tile_flags = map_loc(cursor_x, cursor_y)->bit;
             // 0x5134A1: the road card is two nested tests. With one && chain the
             // at_goal failure edge is the exit join's first predecessor and
@@ -2960,7 +2963,7 @@ int Console::veh_turn() { // 0x00513B90
                 if (TutWinBaseWindow.is_visible() == 0 &&
                     ReportWinGlobal.is_visible() == 0) {
                     if ((Vehs[selected_vehicle_].state & 0x4200u) == 0) {
-                        const uint8_t order = Vehs[selected_vehicle_].order;
+                        const unsigned char order = Vehs[selected_vehicle_].order;
                         if (order == 0) {
                             n = 0;
                         } else if (++n > (order == 0x18 ? 100 : 20)) {
@@ -3080,12 +3083,12 @@ void Console::human_turn() {
 
     WorldClimateWorldWin.viewport_outline_enabled_ = 0;
     WorldClimateWorldWin.set_world_map();
-    GameDataStateStorage.fields_.game_state_ &= ~static_cast<uint32_t>(STATE_UNK_400);
+    GameDataStateStorage.fields_.game_state_ &= ~static_cast<unsigned int>(STATE_UNK_400);
     MapBaseDisplayOverride = 1;
     field_23D1C_ = 0;
 
     for (int vehicle = 0; vehicle < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle) {
-        Vehs[vehicle].state &= ~static_cast<uint32_t>(VSTATE_UNK_8000000);
+        Vehs[vehicle].state &= ~static_cast<unsigned int>(VSTATE_UNK_8000000);
     }
 
     if (ControlTurnPhase == 0) {
@@ -3128,7 +3131,7 @@ void Console::human_turn() {
             parse_says(0, get_title(ConsoleGlobal.faction_id_), -1, -1);
             parse_says(1, get_name(ConsoleGlobal.faction_id_), -1, -1);
             parse_says(2, get_noun(ConsoleGlobal.faction_id_), -1, -1);
-            X_pop("CONQUERPLANET", nullptr);
+            X_pop("CONQUERPLANET", NULL);
             GameDataStateStorage.fields_.game_state_ |= 1u;
         }
 
@@ -3182,7 +3185,7 @@ void Console::human_turn() {
                 } else if ((GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_PAUSE_END_TURN) == 0 ||
                            IsMultiplayerNet != 0) {
                     parse_num(0, static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_)));
-                    veh_battle_msg(flush_cache == 0 ? "ENDOFTURN1" : "ENDOFTURN", nullptr);
+                    veh_battle_msg(flush_cache == 0 ? "ENDOFTURN1" : "ENDOFTURN", NULL);
                 }
             }
             if (player_turn_active_ == 0) {
@@ -3367,7 +3370,7 @@ void Console::quit_game() {
 // RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG66919 0x00514990
     if (!X_pop((IsMultiplayerNet || IsMultiplayerPBEM) &&
                bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 1
-                   ? "REALLYWIMPOUT" : "REALLYQUIT", nullptr)) return;
+                   ? "REALLYWIMPOUT" : "REALLYQUIT", NULL)) return;
     if (IsMultiplayerPBEM) {
         // The original modifies only the human-faction byte of this word.
         GameDataStateStorage.fields_.lock_masks_.human_mask_ &=
@@ -3400,7 +3403,7 @@ void Console::retire_game() { // 0x00514B30
 // RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG66932 0x00514B30
 // RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG66933 0x00514B30
         (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) ? "REALLYRETIRE2" : "REALLYRETIRE";
-    if (!X_pop(prompt, nullptr)) {
+    if (!X_pop(prompt, NULL)) {
         return;
     }
 
@@ -3674,7 +3677,7 @@ void Console::zoom(int zoom_command, int window_index) {
         } else {
             slot = 0;
             do {
-                if (MapWinTable[slot] == nullptr ||
+                if (MapWinTable[slot] == NULL ||
                     (slot != 0 && MapWinTable[slot]->view_active_ == 0) ||
                     MapWinTable[slot]->zoom_offset_ >= 0) {
                     continue;
@@ -3702,7 +3705,7 @@ void Console::zoom(int zoom_command, int window_index) {
     }
 
     for (slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
-        if (MapWinTable[slot] == nullptr ||
+        if (MapWinTable[slot] == NULL ||
             (slot != 0 && MapWinTable[slot]->view_active_ == 0) ||
             (window_index >= 0 && slot != window_index)) {
             continue;
@@ -3795,7 +3798,7 @@ void Console::survey() {
     const int state = survey_mode_;
     if (state == 1) {
         survey_mode_ = 2;
-        const uint32_t saved = MapWinTable[0]->view_flags_;
+        const unsigned int saved = MapWinTable[0]->view_flags_;
         MapWinTable[0]->view_flags_ = 0x603;
         MapWinTable[0]->draw_map(1);
         MapWinTable[0]->view_flags_ = saved;
@@ -3803,7 +3806,7 @@ void Console::survey() {
     }
     if (state == 2) {
         survey_mode_ = 3;
-        const uint32_t saved = MapWinTable[0]->view_flags_;
+        const unsigned int saved = MapWinTable[0]->view_flags_;
         MapWinTable[0]->view_flags_ = 0x402;
         MapWinTable[0]->draw_map(1);
         MapWinTable[0]->view_flags_ = saved;
@@ -3815,7 +3818,7 @@ void Console::survey() {
         return;
     }
     survey_mode_ = 1;
-    const uint32_t saved = MapWinTable[0]->view_flags_;
+    const unsigned int saved = MapWinTable[0]->view_flags_;
     MapWinTable[0]->view_flags_ = 0x623;
     MapWinTable[0]->draw_map(1);
     MapWinTable[0]->view_flags_ = saved;
@@ -3838,7 +3841,7 @@ void Console::survey2() {
         return;
     }
     survey_mode_ = 1;
-    uint32_t saved = MapWinTable[0]->view_flags_;
+    unsigned int saved = MapWinTable[0]->view_flags_;
     MapWinTable[0]->view_flags_ = saved & 0xfffff7ff;
     MapWinTable[0]->view_flags_ =
         MapWinTable[0]->view_flags_ | 0x1000;
@@ -3849,7 +3852,7 @@ void Console::survey2() {
     if (tut_check(0x400) != 0) {
         const int slot = ConsoleGlobal.cursor_history_index_;
         TutorialWindow.tut_map("TERRASURVEY2", ConsoleGlobal.cursor_history_x_[slot],
-                               ConsoleGlobal.cursor_history_y_[slot], -1, nullptr, 0, -1, -1);
+                               ConsoleGlobal.cursor_history_y_[slot], -1, NULL, 0, -1, -1);
     }
 }
 
@@ -3918,7 +3921,7 @@ void Console::base_names() {
 //
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -3975,7 +3978,7 @@ void Console::toggle_flatten() {
 //
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -4033,7 +4036,7 @@ void Console::toggle_grid() {
 //
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -4244,7 +4247,7 @@ void Console::time_controls() {
         say_num(custom->accumulated);
         parse_says(6, StringTemp, -1, -1);
 
-        popup.start(PopupStartCaption, "CUSTOMTIME", -1, nullptr, 0x44, nullptr);
+        popup.start(PopupStartCaption, "CUSTOMTIME", -1, NULL, 0x44, NULL);
         if (popup.exec(0, 0) >= 0) {
             custom->base = parse_turn_time_clamped(atoi(ParseStrBuffer[0].str));
             custom->unit = parse_turn_time_clamped(atoi(ParseStrBuffer[1].str));
@@ -4254,7 +4257,7 @@ void Console::time_controls() {
             custom->refresh = parse_turn_time_clamped(atoi(ParseStrBuffer[5].str));
             custom->accumulated = parse_turn_time_clamped(atoi(ParseStrBuffer[6].str));
 
-            NetDaemonNet.synch(0x85, 0, 0, 0, nullptr, 1, 0x2101);
+            NetDaemonNet.synch(0x85, 0, 0, 0, NULL, 1, 0x2101);
         }
     }
 
@@ -4304,7 +4307,7 @@ void Console::show_movies() { // 0x00515F70
         }
         popup.dialogs().item_list_.sort(0);
 
-        const int selected_project = popup.exec(0, nullptr);
+        const int selected_project = popup.exec(0, NULL);
         if (selected_project < 0) {
             break;
         }
@@ -4327,12 +4330,12 @@ void Console::name_landmark(int x, int y) {
                              ConsoleGlobal.faction_id_)
             : valid_landmark(x, y, ConsoleGlobal.faction_id_);
         if (!valid) {
-            veh_battle_msg("LANDMARKNO", nullptr);
+            veh_battle_msg("LANDMARKNO", NULL);
             return;
         }
     }
     if (landmark >= 0) {
-        if (X_pop_ask("LANDMARK", 31, MapLandmark[landmark].name, nullptr, 0)) return;
+        if (X_pop_ask("LANDMARK", 31, MapLandmark[landmark].name, NULL, 0)) return;
         purge_spaces(ParseStrBuffer[0].str);
         if (!strlen(ParseStrBuffer[0].str)) return;
         if (IsMultiplayerNet) {
@@ -4343,7 +4346,7 @@ void Console::name_landmark(int x, int y) {
         strcpy(MapLandmark[landmark].name, ParseStrBuffer[0].str);
         ::draw_map(1);
     } else {
-        if (X_pop_ask("LANDMARK", 31, LandmarkDefaultName, nullptr, 0)) return;
+        if (X_pop_ask("LANDMARK", 31, LandmarkDefaultName, NULL, 0)) return;
         purge_spaces(ParseStrBuffer[0].str);
         if (!strlen(ParseStrBuffer[0].str)) return;
         if (IsMultiplayerNet) {
@@ -4352,7 +4355,7 @@ void Console::name_landmark(int x, int y) {
         }
         if (new_landmark(x, y, ParseStrBuffer[0].str) < 0) {
             parse_num(0, 64);
-            veh_battle_msg("LANDMARKTOOMANY", nullptr);
+            veh_battle_msg("LANDMARKTOOMANY", NULL);
         }
         ::draw_map(1);
     }
@@ -4377,18 +4380,18 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
 // RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG67230 0x00516490
-        veh_battle_msg("LANDMARKNONE", nullptr);
+        veh_battle_msg("LANDMARKNONE", NULL);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
         valid_landmark(x_coord, y_coord, ConsoleGlobal.faction_id_) == 0) {
-        veh_battle_msg("LANDMARKNO", nullptr);
+        veh_battle_msg("LANDMARKNO", NULL);
         return;
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
 // RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG67234 0x00516490
-    if (X_pop("LANDMARKKILL", nullptr) == 0) {
+    if (X_pop("LANDMARKKILL", NULL) == 0) {
         return;
     }
     if (IsMultiplayerNet != 0) {
@@ -4512,7 +4515,7 @@ void Console::menu_detail() {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -4618,11 +4621,11 @@ void Console::end_my_turn() {
 
     if (ConsoleControlTurnActive != 0) return;
     if (edit_lock() != 0) {
-        veh_battle_msg("PROTECTED", nullptr);
+        veh_battle_msg("PROTECTED", NULL);
         return;
     }
 
-    const uint8_t game_flags = static_cast<uint8_t>(GameDataStateStorage.fields_.game_state_);
+    const unsigned char game_flags = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
     if (IsMultiplayerNet != 0) {
         if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0 &&
             GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
@@ -4631,14 +4634,14 @@ void Console::end_my_turn() {
             parse_says(2, get_noun(GameDataStateStorage.fields_.net_turn_faction_), -1, -1);
             parse_says(3, NetDaemonNet.get_player_name(NetDaemonNet.who_2_pid(
                               GameDataStateStorage.fields_.net_turn_faction_)), -1, -1);
-            veh_battle_msg("SIMULWHOSE", nullptr);
+            veh_battle_msg("SIMULWHOSE", NULL);
             return;
         }
         if ((game_flags & 2) != 0 && (GameDataStateStorage.fields_.net_turn_flags_ & 0x10) == 0) {
             const int faction_bit = 1 << ConsoleGlobal.faction_id_;
             if ((NetDaemonNet.factions_waiting_mask() & faction_bit) != 0 &&
                 NetDaemonNet.factions_waiting_mask() != 0xFF) {
-                veh_battle_msg("ATTEMPTTOCANCEL", nullptr);
+                veh_battle_msg("ATTEMPTTOCANCEL", NULL);
                 message_data(TurnWithdraw, 0, GameDataStateStorage.fields_.turn_current_num_, 0, 0, 0);
                 return;
             }
@@ -4652,7 +4655,7 @@ void Console::end_my_turn() {
             if (selected_vehicle_ >= 0 &&
                 (veh_ready(selected_vehicle_) != 0 ||
                  ConsoleGlobal.ready_search(selected_vehicle_) >= 0) &&
-                X_pop("REALLYOVER", nullptr) == 0) {
+                X_pop("REALLYOVER", NULL) == 0) {
                 return;
             }
         }
@@ -4759,7 +4762,7 @@ void Console::governor_directives() { // 0x00516DA0
                 }
                 break;
             case 5:
-                BaseCurrent->governor = static_cast<uint32_t>(
+                BaseCurrent->governor = static_cast<unsigned int>(
                     PlayersData[faction_id_].base_governor_adv);
                 say_label(0xAFC / 4);
                 break;
@@ -4768,7 +4771,7 @@ void Console::governor_directives() { // 0x00516DA0
     }
 
     parse_says(0, StringTemp, -1, -1);
-    veh_battle_msg("GOVERNORCONTROLDONE", nullptr);
+    veh_battle_msg("GOVERNORCONTROLDONE", NULL);
     diplo_unlock();
 }
 
@@ -4783,25 +4786,25 @@ void Console::use_time_bonus() {
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
 // RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG67366 0x00517060
-        veh_battle_msg("SIMULNO", nullptr);
+        veh_battle_msg("SIMULNO", NULL);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
 // RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG67369 0x00517060
-        veh_battle_msg("NOTIMEBONUSES", nullptr);
+        veh_battle_msg("NOTIMEBONUSES", NULL);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
 // RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG67371 0x00517060
-        veh_battle_msg("NOBONUSATEND", nullptr);
+        veh_battle_msg("NOBONUSATEND", NULL);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
 // RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG67373 0x00517060
-        veh_battle_msg("NOBONUSDONE", nullptr);
+        veh_battle_msg("NOBONUSDONE", NULL);
         return;
     }
     message_data(RequestTimeBonus, 0, 0, 0, 0, 0);
@@ -4852,7 +4855,7 @@ void Console::veh_key(int key, int character, int command) {
         break;
     case 'b': {
         const int vehicle_id = selected_vehicle_;
-        const uint8_t triad = Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad;
+        const unsigned char triad = Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad;
         if (triad == TRIAD_AIR && VehPrototypes[Vehs[vehicle_id].proto_id].plan != 8 &&
             Weapon[VehPrototypes[Vehs[vehicle_id].proto_id].weapon_id].offense_rating != 0) {
             automate(vehicle_id, 10);
@@ -5201,7 +5204,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             MapWin **const map_slot = &MapWinTable[MapWinSelectedSlot];
             (*map_slot)->get_mouse_pos(&x, &y);
             (*map_slot)->feedback_hover_y_ = -1;
-            (*map_slot)->feedback_hover_x_ = static_cast<uint32_t>(-1);
+            (*map_slot)->feedback_hover_x_ = static_cast<unsigned int>(-1);
             (*map_slot)->on_mouse_move(x, y);
             return 1;
         }
@@ -5217,7 +5220,7 @@ int Console::on_key_click(int typed_char, int key_code) {
             Vehs[selected_vehicle_].waypoint_count = 0;
         }
         MapWinTable[0]->get_mouse_pos(&x, &y);
-        MapWinTable[0]->feedback_hover_x_ = static_cast<uint32_t>(-1);
+        MapWinTable[0]->feedback_hover_x_ = static_cast<unsigned int>(-1);
         MapWinTable[0]->on_mouse_move(x, y);
         return 1;
     }
@@ -6338,7 +6341,7 @@ direction_keys:
                         }
                         if (mode != 0) {
                             Vehs[selected_vehicle_].order = 0x19;
-                            Vehs[selected_vehicle_].waypoint_x[0] = static_cast<int16_t>(direction);
+                            Vehs[selected_vehicle_].waypoint_x[0] = static_cast<short>(direction);
                             Vehs[selected_vehicle_].waypoint_x[1] = Vehs[selected_vehicle_].x;
                             Vehs[selected_vehicle_].waypoint_y[1] = Vehs[selected_vehicle_].y;
                             return 1;
@@ -6548,7 +6551,7 @@ void Console::menu_proc(int command) {
             set_move(0);
         } else {
 // RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG68197 0x0051BC70
-            veh_battle_msg("PROTECTED", nullptr);
+            veh_battle_msg("PROTECTED", NULL);
         }
         break;
     case 0x201:
@@ -6624,7 +6627,7 @@ void Console::menu_proc(int command) {
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
 // RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG68244 0x0051BC70
-            veh_battle_msg("PROTECTED", nullptr);
+            veh_battle_msg("PROTECTED", NULL);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                      ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], 1);
@@ -6884,9 +6887,9 @@ void Console::close() {
     int count = 0x20;
     do {
         count -= 1;
-        int32_t idx1 = cursor_history_index_;
+        int idx1 = cursor_history_index_;
         cursor_history_x_[idx1] = 0;
-        int32_t idx2 = cursor_history_index_;
+        int idx2 = cursor_history_index_;
         cursor_history_y_[idx2] = 0;
     } while (count != 0);
     cursor_mode_ = 0;

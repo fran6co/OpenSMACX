@@ -9,28 +9,28 @@
 // the smaller and the larger depth in front.
 extern "C" {
 void __cdecl caviar_s1a_contained(
-    int32_t, int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
+    int, int, int, unsigned int, const unsigned char *, int);
 void __cdecl caviar_s1a_clipped(
-    int32_t, int32_t, int32_t, const int32_t *, uint32_t,
-    const uint8_t *, int32_t);
+    int, int, int, const int *, unsigned int,
+    const unsigned char *, int);
 void __cdecl caviar_s1o_contained(
-    int32_t, int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
+    int, int, int, unsigned int, const unsigned char *, int);
 void __cdecl caviar_s1o_clipped(
-    int32_t, int32_t, int32_t, const int32_t *, uint32_t,
-    const uint8_t *, int32_t);
+    int, int, int, const int *, unsigned int,
+    const unsigned char *, int);
 void __cdecl caviar_s2a_contained(
-    int32_t, int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
+    int, int, int, unsigned int, const unsigned char *, int);
 void __cdecl caviar_s2a_clipped(
-    int32_t, int32_t, int32_t, const int32_t *, uint32_t,
-    const uint8_t *, int32_t);
+    int, int, int, const int *, unsigned int,
+    const unsigned char *, int);
 void __cdecl caviar_s2o_contained(
-    int32_t, int32_t, int32_t, uint32_t, const uint8_t *, int32_t);
+    int, int, int, unsigned int, const unsigned char *, int);
 void __cdecl caviar_s2o_clipped(
-    int32_t, int32_t, int32_t, const int32_t *, uint32_t,
-    const uint8_t *, int32_t);
+    int, int, int, const int *, unsigned int,
+    const unsigned char *, int);
 void __cdecl caviar_shadow_clipped(
-    int32_t, int32_t, const int32_t *, uint32_t,
-    const uint8_t *, int32_t);
+    int, int, const int *, unsigned int,
+    const unsigned char *, int);
 }
 void __cdecl vox_render_setup_hf();
 void __cdecl vox_render_setup_if();
@@ -62,12 +62,12 @@ void __cdecl caviar_shadow_contained_patch();
 }
 
 extern void *vox_active_colour_table_;
-extern "C" const int32_t *active_ramp_b;
-extern "C" int32_t vox_right_bound_doubled;
-extern "C" int32_t clip_bottom_;
-extern "C" int32_t vox_clip_left;
+extern "C" const int *active_ramp_b;
+extern "C" int vox_right_bound_doubled;
+extern "C" int clip_bottom_;
+extern "C" int vox_clip_left;
 
-extern "C" int32_t vox_octant_mask_;
+extern "C" int vox_octant_mask_;
 extern "C" CaviarKernelProjectionWindowCandidate kernel_window;
 extern "C" CaviarOutputMessageWindowCandidate caviar_callbacks;
 extern const float CaviarProjectionDirectionScale;
@@ -78,9 +78,9 @@ extern const float CaviarProjectionAngleWrap;
 extern const float CaviarProjectionPolarScale;
 extern const float CaviarProjectionAzimuthScale;
 
-typedef uint8_t CaviarProjectionAngleRowCandidate[0x860];
+typedef unsigned char CaviarProjectionAngleRowCandidate[0x860];
 extern const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24];
-extern const uint8_t *vox_projection_selected_angle_;
+extern const unsigned char *vox_projection_selected_angle_;
 extern void *vox_active_shadow_table_;
 
 void __cdecl set_light(const VOX_Matrix *part_matrix, const VOX_Vect *direction,

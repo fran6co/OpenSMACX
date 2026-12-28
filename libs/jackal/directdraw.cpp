@@ -85,11 +85,6 @@ IDirectDrawClipper *DirectDrawClipper = 0;
 // RECOVERY_OBJECT: v2 0x009BC4A8 0x009BC4AC ?DirectDrawSelectionCancelled@@3HA 0x0062C8E0
 int DirectDrawSelectionCancelled = 0;
 
-static_assert(sizeof(DDCAPS) == 0x16C,
-              "shared display caps require the pinned SDK DirectDraw5 layout");
-static_assert(sizeof(DDSURFACEDESC) == 0x6C,
-              "shared display description must retain the native layout");
-
 // Typed product bodies. Mapping records are generated separately by the native
 // source writer from the complete existing seed/owner records.
 

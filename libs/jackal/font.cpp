@@ -73,12 +73,12 @@ Font::Font() {
     // and the image does not write the fields in that order.
     height_offset_ = -1;
     is_fot_set_ = 0;
-    font_obj_ = nullptr;
+    font_obj_ = NULL;
     height_ = 0;
     line_height_ = 0;
     ascent_ = 0;
     descent_ = 0;
-    fot_file_name_ = nullptr;
+    fot_file_name_ = NULL;
 }
 
 /*
@@ -92,7 +92,7 @@ Font::Font() {
 // notes     Staged hybrid export redirect calls the source-owned constructor
 */
 Font::Font(LPSTR font_name, int height, int style) {
-    init(font_name, height, static_cast<uint32_t>(style));
+    init(font_name, height, static_cast<unsigned int>(style));
 }
 
 /*

@@ -45,7 +45,7 @@
 
 // The Mac's add_message tests head_, then calls current_entry() (which tests
 // head_ again); VC6 folds the pair into the image's single test.
-static inline uint32_t current_message_height(StringList &items) {
+static inline unsigned int current_message_height(StringList &items) {
     return items.head_ ? items.current_entry()->field_C_ : 0;
 }
 

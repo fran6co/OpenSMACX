@@ -55,8 +55,8 @@ Time::Time() {
     // IMAGE ORDER. An initialiser list runs in DECLARATION order,
     // and the image does not write the fields in that order.
     id_event_ = 0;
-    callback1_ = nullptr;
-    callback2_ = nullptr;
+    callback1_ = NULL;
+    callback2_ = NULL;
     cb_param2_ = 0;
     cb_param1_ = 0;
     count_ = 0;
@@ -95,7 +95,7 @@ Purpose: Initialize an instance of the class with a single parameter callback.
 Return Value: n/a
 Status: Complete
 */
-void Time::init(void(__cdecl *callback)(int), int param, uint32_t cnt, uint32_t res) {
+void Time::init(void(__cdecl *callback)(int), int param, unsigned int cnt, unsigned int res) {
     stop();
     oneshot_state_ = 0;
     tick_posted_ = 0;
@@ -122,8 +122,8 @@ Purpose: Initialize an instance of the class with a two parameter callback.
 Return Value: n/a
 Status: Complete
 */
-void Time::init(void(__cdecl *callback)(int, void *), int param, void *param2, uint32_t cnt,
-                uint32_t res) {
+void Time::init(void(__cdecl *callback)(int, void *), int param, void *param2, unsigned int cnt,
+                unsigned int res) {
     stop();
     oneshot_state_ = 0;
     tick_posted_ = 0;
@@ -153,7 +153,7 @@ Purpose: Start an instance of the class with a single parameter callback.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
-uint32_t Time::start(void(__cdecl *callback)(int), int param, uint32_t cnt, uint32_t res) {
+unsigned int Time::start(void(__cdecl *callback)(int), int param, unsigned int cnt, unsigned int res) {
     init(callback, param, cnt, res);
     return start();
 }
@@ -172,8 +172,8 @@ Purpose: Start an instance of the class with a two parameter callback.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
-uint32_t Time::start(void(__cdecl *callback)(int, void *), int param, void *param2, uint32_t cnt,
-                     uint32_t res) {
+unsigned int Time::start(void(__cdecl *callback)(int, void *), int param, void *param2, unsigned int cnt,
+                     unsigned int res) {
     init(callback, param, param2, cnt, res);
     return start();
 }
@@ -195,7 +195,7 @@ Purpose: Start a pulse instance of the class with a single parameter callback.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
-uint32_t Time::pulse(void(__cdecl *callback)(int), int param, uint32_t cnt, uint32_t res) {
+unsigned int Time::pulse(void(__cdecl *callback)(int), int param, unsigned int cnt, unsigned int res) {
     // BUG IN THE ORIGINAL: this starts the periodic timer. The two-parameter
     // overload calls pulse().
     init(callback, param, cnt, res);
@@ -216,8 +216,8 @@ Purpose: Start a pulse instance of the class with a two parameter callback.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
-uint32_t Time::pulse(void(__cdecl *callback)(int, void *), int param, void *param2, uint32_t cnt,
-                     uint32_t res) {
+unsigned int Time::pulse(void(__cdecl *callback)(int, void *), int param, void *param2, unsigned int cnt,
+                     unsigned int res) {
     init(callback, param, param2, cnt, res);
     return pulse();
 }
@@ -238,7 +238,7 @@ Purpose: Start an instance of the timer.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
-uint32_t Time::start() {
+unsigned int Time::start() {
     if (!callback1_ && !callback2_) {
         return 7;
     }
@@ -268,7 +268,7 @@ Purpose: Start an instance of the pulse timer.
 Return Value: Zero on success, non-zero on error
 Status: Complete
 */
-uint32_t Time::pulse() {
+unsigned int Time::pulse() {
     if (!callback1_ && !callback2_) {
         return 7;
     }
@@ -363,7 +363,7 @@ Purpose: Callback function that processes WM_TIMER messages (SetTimer).
 // ORIGINAL: 0x006167E0 ?TimerProc@Time@@QAEXPAXIIK@Z 0x006167E0-0x0061681C BYTE_EXACT
 // symbol    ?TimerProc@Time@@SGXPAUHWND__@@IKK@Z
 // size      60 bytes
-// prototype void (__thiscall ?TimerProc@Time@@QAEXPAXIIK@Z)(Time* this, HWND hwnd, uint32_t msg, uint32_t* idEvent, uint32_t dwTime)
+// prototype void (__thiscall ?TimerProc@Time@@QAEXPAXIIK@Z)(Time* this, HWND hwnd, unsigned int msg, unsigned int* idEvent, unsigned int dwTime)
 // callers   0   call targets   0
 // kind      game
 // flags     sp_ready;purged_ok
@@ -372,7 +372,7 @@ Purpose: Callback function that processes WM_TIMER messages (SetTimer).
 Return Value: n/a
 Status: Complete
 */
-void CALLBACK Time::TimerProc(HWND UNUSED(hwnd), uint32_t UNUSED(msg), UINT_PTR id_timer, 
+void CALLBACK Time::TimerProc(HWND UNUSED(hwnd), unsigned int UNUSED(msg), UINT_PTR id_timer, 
                      DWORD UNUSED(elapsed)) {
     if (id_timer && (!TimeModal || id_timer == (UINT_PTR)TimeModal)
         && !reinterpret_cast<Time *>(id_timer)->tick_posted_) {
@@ -395,9 +395,9 @@ Purpose: Callback function for the timeSetEvent. Effectively the same as TimerPr
 Return Value: n/a
 Status: Complete
 */
-void CALLBACK Time::MultimediaProc(uint32_t UNUSED(timer_id), uint32_t UNUSED(msg), DWORD_PTR user,
-                          DWORD_PTR UNUSED(dw1), DWORD_PTR UNUSED(dw2)) {
-    if (user && (!TimeModal || user == (DWORD_PTR)TimeModal) 
+void CALLBACK Time::MultimediaProc(unsigned int UNUSED(timer_id), unsigned int UNUSED(msg), DWORD user,
+                          DWORD UNUSED(dw1), DWORD UNUSED(dw2)) {
+    if (user && (!TimeModal || user == (DWORD)TimeModal) 
         && !reinterpret_cast<Time *>(user)->tick_posted_) {
         PostMessageA(HandleMain, WM_USER + 1, user, 0);
         reinterpret_cast<Time *>(user)->tick_posted_ = 1;
@@ -442,7 +442,7 @@ Status: Complete
 // stop, which may clobber ECX. The static owner API models that observed ABI;
 // original static spelling versus an optimized unused receiver remains unknown.
 void Time::release_modal() {
-    TimeModal = nullptr;
+    TimeModal = NULL;
 }
 
 /*
@@ -482,5 +482,5 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl Time::close_class() {
-    TimeInitCount = static_cast<int>(static_cast<uint32_t>(TimeInitCount) - 1U);
+    TimeInitCount = static_cast<int>(static_cast<unsigned int>(TimeInitCount) - 1U);
 }

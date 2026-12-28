@@ -231,7 +231,7 @@ void __cdecl say_orders(char *text, int veh_id) {
     char number[80];
     char suffix[80];
     char prefix[80];
-    const uint32_t state = Vehs[veh_id].state;
+    const unsigned int state = Vehs[veh_id].state;
 
     const bool prefix_state = Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count;
     if ((state & 0x00000200u) != 0
@@ -264,7 +264,7 @@ void __cdecl say_orders(char *text, int veh_id) {
         strcat_space(text);
     }
 
-    const uint32_t state_after_prefix = Vehs[veh_id].state;
+    const unsigned int state_after_prefix = Vehs[veh_id].state;
     if ((state_after_prefix & 0x00004000u) != 0) {
         ::strcat(text, table_text(Order[26].order[0]));
         return;
@@ -1287,7 +1287,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                 line_y += row_pitch;
             }
             clear();
-            uint32_t bits = map_loc(x, y)->bit;
+            unsigned int bits = map_loc(x, y)->bit;
             for (int i = 0; i < 19; i++) {
                 if (Terraforming[i].bit && (bits & Terraforming[i].bit)
                     && i != TERRA_FOREST && i != TERRA_REMOVE_FUNGUS

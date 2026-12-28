@@ -163,7 +163,7 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045ca00.cpp
-  void on_selected(int a1, int a2) override;
+  void on_selected(int a1, int a2);
 
  public:
   // homed from 0045c9c0.cpp
@@ -171,7 +171,7 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045c940.cpp
-  void on_group_clicked(int a1, int a2, int a3) override;
+  void on_group_clicked(int a1, int a2, int a3);
 
  public:
   // homed from 0045c980.cpp
@@ -179,11 +179,11 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045c8f0.cpp
-  int on_dialog_item_back_draw(GraphicWin* a1, int a2, int a3, RECT* a4) override;
+  int on_dialog_item_back_draw(GraphicWin* a1, int a2, int a3, RECT* a4);
 
  public:
   // homed from 0045c8b0.cpp
-  int on_dialog_back_draw(GraphicWin* a1) override;
+  int on_dialog_back_draw(GraphicWin* a1);
 
  public:
   // homed from 0045c870.cpp
@@ -191,7 +191,7 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045c830.cpp
-  int on_button_pressed(int a1) override;
+  int on_button_pressed(int a1);
 
  public:
   // homed from 0045c7c0.cpp
@@ -203,11 +203,11 @@ class MainInterface : public GraphicWin, public SubInterface {
 
  public:
   // homed from 0045c740.cpp
-  void on_right_click(int a1, int a2) override;
+  void on_right_click(int a1, int a2);
 
  public:
   // homed from 0045c700.cpp
-  void on_left_click(int a1, int a2) override;
+  void on_left_click(int a1, int a2);
 
  public:
   // homed from 0045c6c0.cpp
@@ -269,14 +269,14 @@ class MainInterface : public GraphicWin, public SubInterface {
   // The first is switched on, the second is kept - a code and a position.
   void on_iface_scrolled(int code, int pos);
   void on_iface_scrolling(int code, int pos);
-  void on_iface_left_up(int, int) override;
+  void on_iface_left_up(int, int);
   void on_iface_button_toggled(int button_id, int toggled);
   void on_iface_right_double_click(int xCoord, int yCoord);
-  void on_iface_selected(int, int) override;
-  void on_iface_left_double_click(int, int) override;
-  int on_iface_dialog_back_draw(GraphicWin *) override;
+  void on_iface_selected(int, int);
+  void on_iface_left_double_click(int, int);
+  int on_iface_dialog_back_draw(GraphicWin *);
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
-                                    RECT *) override;
+                                    RECT *);
   // 0x0045CA40, secondary slot0: show/hide owned interface controls.
   void on_status(int active);
   int on_iface_button_pressed(int button_id);
@@ -310,7 +310,7 @@ class MainInterface : public GraphicWin, public SubInterface {
   RECT &status_right_rect() { return status_right_rect_; }
   const RECT &info_panel_frame() const { return info_panel_frame_; }
   ButtonGroup &button_group(int index) { return button_group_[index]; }
-  uint32_t input_gate_state() const { return field_1EAC8_; }
+  unsigned int input_gate_state() const { return field_1EAC8_; }
 
  private:
   // 0xA14 is the real SubInterface base - its vptr and one dword occupy
@@ -412,7 +412,7 @@ class MainInterface : public GraphicWin, public SubInterface {
   // Console's Enter/Space gates read this same word; MainInterface::init
   // clears it at pinned 0x004596CD. Its broader semantics remain unproved.
   // RECOVERY_MEMBER: v1 MainInterface field_1EAC8_ 0x1EAC8 0x004596CD
-  uint32_t field_1EAC8_;
+  unsigned int field_1EAC8_;
   StringBox string_box_;
   Font font1_;
   Font font2_;
@@ -424,7 +424,7 @@ class MainInterface : public GraphicWin, public SubInterface {
   // same absolute word (0x00479A21/0x00479C65).
   int multiwin_visibility_state_;  // 0x216E4
  private:
-  uint32_t field_216E8_;
+  unsigned int field_216E8_;
   // 0x216EC. on_iface_mouse_leave tests it against 1, clears it and redraws
   // when it is set, through the SubInterface subobject, where the same dword
   // is subobject+0x20CD8. It lived beside redraw_complete in the public
@@ -436,8 +436,8 @@ class MainInterface : public GraphicWin, public SubInterface {
   // flat_button_ 0xE04, button_group_ 0x1E87C, string_box_ 0x1EAD0,
   // font1_ 0x21670 - all four the image's offset plus four, and all four
   // back on the documented values once the dword returns here.
-  uint32_t iface_redraw_pending_;  // 0x216EC
-  uint32_t alert_;
+  unsigned int iface_redraw_pending_;  // 0x216EC
+  unsigned int alert_;
   Sprite sprites1_[4];
   Sprite sprites2_[4];
   Sprite sprites3_[2];

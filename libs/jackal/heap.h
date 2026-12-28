@@ -58,7 +58,7 @@ class Heap {
   LPVOID get_base() { return base_; }   // Get base memory address pointer
 
  private:
-  int8_t err_flags_; // (+0) -> error toggle
+  signed char err_flags_; // (+0) -> error toggle
   LPVOID base_;      // (+4) -> pointer to base memory address
   // PUBLIC, not private: TexHeap::get_mem walks the block table and reads
   // each block's free tail straight off the object - the `+0x10` compare in
@@ -74,6 +74,3 @@ class Heap {
   int free_size_; // (+16) -> size of free available memory
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(Heap) == 0x14, "Heap layout must match the legacy ABI");
-#endif

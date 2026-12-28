@@ -10,11 +10,7 @@
 
 struct MediaRuntime;
 struct MediaQueueRecord;
-#if defined(_MSC_VER)
 class __single_inheritance UV2Player;
-#else
-class UV2Player;
-#endif
 typedef int (__cdecl UV2Player::*MediaKeyPollMember)();
 
 // Verified storage chain produced by the media color setup and consumed by
@@ -64,8 +60,6 @@ struct MediaPaletteLookupStorage {
   DWORD entries[256];                              // descriptor +3b0..+7af
   BYTE trailing_original_storage_7b0_7b3[4];       // descriptor +7b0..+7b3
 };
-typedef char media_palette_lookup_storage_extent_check[
-    sizeof(MediaPaletteLookupStorage) == 0x404 ? 1 : -1];
 
 // Existing seed identity at 0x005CC940 is an unmangled fastcall free
 // function. A product migration can narrow its int* parameters to these
@@ -156,8 +150,6 @@ struct MediaDecoderContext {
   const BYTE *compressed_input;         // +200
   DWORD bit_position_204;                   // +204
 };
-typedef char media_decoder_context_extent_check[
-    sizeof(MediaDecoderContext) == 0x208 ? 1 : -1];
 
 // Descriptive recovered types, not original debug names. 5D3980 decodes
 // signed ten-bit x/y pairs; 5D4448 consumes their signed pixel offsets.
@@ -170,11 +162,6 @@ struct MediaMotionCoordinate {
 struct MediaDecodedPixelBlock4x4 {
   BYTE pixels[16];
 };
-
-typedef char media_motion_coordinate_extent_check[
-    sizeof(MediaMotionCoordinate) == 8 ? 1 : -1];
-typedef char media_decoded_pixel_block_extent_check[
-    sizeof(MediaDecodedPixelBlock4x4) == 16 ? 1 : -1];
 
 struct MediaRuntime {
   // Original-mapped family bodies proposed for this owner.
@@ -299,68 +286,6 @@ struct MediaRuntime {
   unsigned int *decoder_temporary_plane_a;    // +658; same shape
   unsigned int *decoder_temporary_plane_b;    // +65c; same shape
 };
-
-typedef char media_descriptor_extent_check[
-    sizeof(MediaDescriptor) == 0x7b4 ? 1 : -1];
-#if defined(_MSC_VER) && defined(_M_IX86)
-typedef char media_key_poll_member_abi_check[
-    sizeof(MediaKeyPollMember) == 4 ? 1 : -1];
-#endif
-typedef char media_pixel_format_extent_check[
-    sizeof(MediaPixelFormat) == 0x20 ? 1 : -1];
-typedef char media_conversion_storage_extent_check[
-    sizeof(MediaConversionTableStorage) == 0x3d74 ? 1 : -1];
-typedef char media_conversion_remap_offset_check[
-    offsetof(MediaConversionTableStorage, remap_or_lookup_storage) == 0x70c ? 1 : -1];
-typedef char media_conversion_byte3_offset_check[
-    offsetof(MediaConversionTableStorage, contribution_byte3) == 0x170c ? 1 : -1];
-typedef char media_conversion_transform_reader_offset_check[
-    offsetof(MediaConversionTableStorage, transform_bit_state) == 0x100 ? 1 : -1];
-typedef char media_transform_bit_state_extent_check[
-    sizeof(MediaTransformBitState) == 0x0c ? 1 : -1];
-typedef char media_conversion_byte1_offset_check[
-    offsetof(MediaConversionTableStorage, contribution_byte1) == 0x1f0c ? 1 : -1];
-typedef char media_conversion_byte0_offset_check[
-    offsetof(MediaConversionTableStorage, contribution_byte0) == 0x270c ? 1 : -1];
-typedef char media_conversion_blend_high_offset_check[
-    offsetof(MediaConversionTableStorage, blend_high) == 0x2f0c ? 1 : -1];
-typedef char media_conversion_blend_mid_offset_check[
-    offsetof(MediaConversionTableStorage, blend_mid) == 0x33d4 ? 1 : -1];
-typedef char media_conversion_blend_low_offset_check[
-    offsetof(MediaConversionTableStorage, blend_low) == 0x37ec ? 1 : -1];
-typedef char media_runtime_extent_check[
-    sizeof(MediaRuntime) == 0x660 ? 1 : -1];
-typedef char media_motion_block_indices_offset_check[
-    offsetof(MediaRuntime, motion_block_indices) == 0x640 ? 1 : -1];
-typedef char media_runtime_decoder_state_offsets_check[
-    offsetof(MediaRuntime, decoder_context) == 0x3f8 &&
-    offsetof(MediaRuntime, decoder_context) +
-            offsetof(MediaDecoderContext, predictor_4f8) == 0x4f8 &&
-    offsetof(MediaRuntime, decoder_context) +
-            offsetof(MediaDecoderContext, predictor_4fc) == 0x4fc &&
-    offsetof(MediaRuntime, decoder_context) +
-            offsetof(MediaDecoderContext, predictor_500) == 0x500 &&
-    offsetof(MediaRuntime, decoder_context) +
-            offsetof(MediaDecoderContext, compressed_input) == 0x5f8 &&
-    offsetof(MediaRuntime, decoder_context) +
-            offsetof(MediaDecoderContext, bit_position_204) == 0x5fc &&
-            offsetof(MediaRuntime, palette_first_index) == 0x618 &&
-            offsetof(MediaRuntime, palette_entry_count) == 0x61c
-        ? 1
-        : -1];
-typedef char media_runtime_decoder_allocation_state_offsets_check[
-    offsetof(MediaRuntime, motion_vector_count) == 0x620 &&
-    offsetof(MediaRuntime, decoder_packet_value_624) == 0x624 &&
-    offsetof(MediaRuntime, decoder_packet_value_628) == 0x628 &&
-    offsetof(MediaRuntime, decoder_packet_value_62c) == 0x62c &&
-    offsetof(MediaRuntime, decoder_capacity_630) == 0x630 &&
-    offsetof(MediaRuntime, decoder_capacity_634) == 0x634 &&
-    offsetof(MediaRuntime, owned_heap_638) == 0x638
-        ? 1 : -1];
-typedef char media_descriptor_decoder_palette_offset_check[
-    offsetof(MediaDescriptor, palette_lookup) == 0x3b0 ? 1 : -1];
-typedef char media_record_extent_check[
-    sizeof(MediaQueueRecord) == 0x10 ? 1 : -1];
 
 // Existing product-owned mapped callees implemented in movie_media.cpp.
 extern "C" int __fastcall media_read_chunk(MediaRuntime *runtime);

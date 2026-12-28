@@ -74,9 +74,9 @@ LRESULT __cdecl forward_key_down(HWND, WPARAM virtual_key, int forward_event,
                           int low_payload, int high_payload) {
     LRESULT result = forward_event;
     if (forward_event != 0) {
-        const uint32_t packed =
-            (static_cast<uint32_t>(static_cast<uint16_t>(high_payload)) << 16)
-            | static_cast<uint32_t>(static_cast<uint16_t>(low_payload));
+        const unsigned int packed =
+            (static_cast<unsigned int>(static_cast<unsigned short>(high_payload)) << 16)
+            | static_cast<unsigned int>(static_cast<unsigned short>(low_payload));
         result = DefWindowProcA(MciVideoCallbackWindow, WM_KEYDOWN, virtual_key,
                                 static_cast<LPARAM>(packed));
     }
@@ -90,9 +90,9 @@ LRESULT __cdecl forward_key_down(HWND, WPARAM virtual_key, int forward_event,
 // kind      game
 LRESULT __cdecl forward_left_button(HWND, int double_click, int x, int y,
                            WPARAM keys) {
-    const uint32_t packed =
-        (static_cast<uint32_t>(static_cast<uint16_t>(y)) << 16)
-        | static_cast<uint32_t>(static_cast<uint16_t>(x));
+    const unsigned int packed =
+        (static_cast<unsigned int>(static_cast<unsigned short>(y)) << 16)
+        | static_cast<unsigned int>(static_cast<unsigned short>(x));
     const UINT message = (double_click != 0 ? WM_LBUTTONDBLCLK - WM_LBUTTONDOWN : 0) + WM_LBUTTONDOWN;
     return DefWindowProcA(MciVideoCallbackWindow, message, keys,
                           static_cast<LPARAM>(packed));
@@ -154,10 +154,10 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     const DWORD openFlags = MCI_OPEN_TYPE | MCI_OPEN_ELEMENT |
                             MCI_DGV_OPEN_WS | MCI_DGV_OPEN_PARENT;
     if (mciSendCommandA(0, MCI_OPEN, openFlags,
-                        reinterpret_cast<DWORD_PTR>(&openParams)) != 0) {
+                        reinterpret_cast<DWORD>(&openParams)) != 0) {
         return 1;
     }
-    mciId_ = static_cast<uint16_t>(openParams.wDeviceID);
+    mciId_ = static_cast<unsigned short>(openParams.wDeviceID);
 
     // Both STATUS requests reuse this block, including any untouched outputs.
     // The plain 0x10-byte block: the image's PUT block starts right after it.
@@ -165,13 +165,13 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     statusParams.dwItem = MCI_DGV_STATUS_HWND;
     mciSendCommandA(mciId_, MCI_STATUS,
                     MCI_STATUS_ITEM,
-                    reinterpret_cast<DWORD_PTR>(&statusParams));
+                    reinterpret_cast<DWORD>(&statusParams));
     window_handle_ = reinterpret_cast<HWND>(statusParams.dwReturn);
 
     statusParams.dwItem = MCI_DGV_STATUS_HPAL;
     mciSendCommandA(mciId_, MCI_STATUS,
                     MCI_STATUS_ITEM,
-                    reinterpret_cast<DWORD_PTR>(&statusParams));
+                    reinterpret_cast<DWORD>(&statusParams));
     palette_handle_ = reinterpret_cast<HPALETTE>(statusParams.dwReturn);
 
     PALETTEENTRY entries[256];
@@ -189,7 +189,7 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     MCI_DGV_WHERE_PARMS sourceParams;
     mciSendCommandA(mciId_, MCI_WHERE,
                     MCI_DGV_WHERE_SOURCE,
-                    reinterpret_cast<DWORD_PTR>(&sourceParams));
+                    reinterpret_cast<DWORD>(&sourceParams));
     // The source rectangle is saved as a RECT local (image [esp+0x48..0x57]:
     // left and top in memory, right and bottom enregistered), then doubled
     // in place (0x0060011E/0x00600127 store the new right and bottom back
@@ -203,7 +203,7 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     destinationParams.rc = sourceParams.rc;
     mciSendCommandA(mciId_, MCI_PUT,
                     MCI_DGV_RECT | MCI_DGV_PUT_DESTINATION,
-                    reinterpret_cast<DWORD_PTR>(&destinationParams));
+                    reinterpret_cast<DWORD>(&destinationParams));
 
     previous_window_proc_ = reinterpret_cast<WNDPROC>(SetWindowLongA(
         window_handle_, GWL_WNDPROC,
@@ -227,7 +227,7 @@ int MCIVideo::play() {
     windowParams.nCmdShow = SW_SHOW;
     if (mciSendCommandA(mciId_, MCI_WINDOW,
                         MCI_DGV_WINDOW_STATE,
-                        reinterpret_cast<DWORD_PTR>(&windowParams)) != 0) {
+                        reinterpret_cast<DWORD>(&windowParams)) != 0) {
         return 1;
     }
 
@@ -235,7 +235,7 @@ int MCIVideo::play() {
     const WORD callbackWindow = static_cast<WORD>(reinterpret_cast<UINT_PTR>(window_handle_));
     playParams.dwCallback = callbackWindow;
     if (mciSendCommandA(mciId_, MCI_PLAY,
-                        MCI_NOTIFY, reinterpret_cast<DWORD_PTR>(&playParams)) != 0) {
+                        MCI_NOTIFY, reinterpret_cast<DWORD>(&playParams)) != 0) {
         return 1;
     }
 
@@ -251,11 +251,11 @@ void MCIVideo::stop() {
         MCI_GENERIC_PARMS closeParams;
         windowParams.nCmdShow = 0;
         mciSendCommandA(mciId_, MCI_WINDOW, MCI_DGV_WINDOW_STATE,
-                       reinterpret_cast<DWORD_PTR>(&windowParams));
+                       reinterpret_cast<DWORD>(&windowParams));
         mciSendCommandA(mciId_, MCI_STOP, 0,
-                       reinterpret_cast<DWORD_PTR>(&stopParams));
+                       reinterpret_cast<DWORD>(&stopParams));
         mciSendCommandA(mciId_, MCI_CLOSE, 0,
-                       reinterpret_cast<DWORD_PTR>(&closeParams));
+                       reinterpret_cast<DWORD>(&closeParams));
         mciId_ = 0;
         ActiveVideoPlayer = 0;
         state_flags_ &= ~1u;
@@ -270,7 +270,7 @@ int MCIVideo::status() {
     const MCIDEVICEID device_id = mciId_;
     mciSendCommandA(device_id, MCI_STATUS,
                     MCI_STATUS_ITEM,
-                    reinterpret_cast<DWORD_PTR>(&params));
+                    reinterpret_cast<DWORD>(&params));
     return static_cast<int>(params.dwReturn);
 }
 
@@ -306,7 +306,7 @@ void MCIVideo::blit_frame() {
     }
 
     HDC hdc = GetDC(window_handle_);
-    if (hdc == nullptr) {
+    if (hdc == NULL) {
         return;
     }
 

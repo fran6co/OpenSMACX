@@ -209,7 +209,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   // garrison_click's arguments select a vehicle and screen coordinates, with
   // the final argument selecting the right-button path (original40B140).
   void garrison_click(int vehicle_id, int x, int y, int right);  // 0x0040B140
-  int on_key_click(int repeat, int key) override;  // 0x0041AF50
+  int on_key_click(int repeat, int key);  // 0x0041AF50
   void draw_facilities(int update_mode);                            // 0x0040FCC0
   // 0x0041E560  ?update_gov_buttons@BaseWin@@QAEXXZ - public, __thiscall,
   // void(). Declared ahead of its own homing because on_redraw reaches it, so
@@ -274,11 +274,11 @@ class BaseWin : public GraphicWin, public SubInterface {
   // 17 and 18 are concrete SubInterface slots and use measured shared stubs;
   // slot 6 is its definition too, but BaseWin overrides it with
   // on_iface_left_up above, which is what its own table holds there.
-  int on_iface_button_pressed(int) override; // slot 14 0x00404250
-  void on_iface_group_clicked(int, int, int) override;  // slot 16 0x00406B20
-  int on_iface_dialog_back_draw(GraphicWin *) override;
+  int on_iface_button_pressed(int); // slot 14 0x00404250
+  void on_iface_group_clicked(int, int, int);  // slot 16 0x00406B20
+  int on_iface_dialog_back_draw(GraphicWin *);
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int,
-                                    RECT *) override;
+                                    RECT *);
   // Slot 15 - 0x0041E530, 33 bytes. A FORWARDING DISPATCH: `mov eax,[ecx -
   // 0xa14] / add ecx,-0xa14 / call [eax+0xb4]` is the FRONT vtable's slot 45
   // with the receiver stepped back to the GraphicWin, and 0x0041B4E0 - the
@@ -309,8 +309,8 @@ class BaseWin : public GraphicWin, public SubInterface {
   void on_iface_button_clicked(int button_id);          // slot13 0x0041E510
 
   static void timer_callback(int key, void *context);
-  void on_left_click(int xCoord, int yCoord) override;
-  void on_right_click(int xCoord, int yCoord) override;
+  void on_left_click(int xCoord, int yCoord);
+  void on_right_click(int xCoord, int yCoord);
   void on_left_double_click(int xCoord, int yCoord);
 
   // Storage the image proves is here: its own methods reach 0x40D20.
@@ -350,70 +350,70 @@ class BaseWin : public GraphicWin, public SubInterface {
   Sprite sprite15_;  // 0xD20C
   Buffer buffer1_;  // 0xD238
   FlatButton flatButtons_[22];  // 0xD7C0
-  uint32_t field_1D048_;  // 0x1D048
-  uint32_t field_1D04C_;  // 0x1D04C
-  uint32_t field_1D050_;  // 0x1D050
-  uint32_t field_1D054_;  // 0x1D054
-  uint32_t field_1D058_;  // 0x1D058
-  uint32_t field_1D05C_;  // 0x1D05C
-  uint32_t field_1D060_;  // 0x1D060
-  uint32_t field_1D064_;  // 0x1D064
-  uint32_t field_1D068_;  // 0x1D068
-  uint32_t field_1D06C_;  // 0x1D06C
-  uint32_t field_1D070_;  // 0x1D070
-  uint32_t field_1D074_;  // 0x1D074
-  uint32_t field_1D078_;  // 0x1D078
-  uint32_t field_1D07C_;  // 0x1D07C
-  uint32_t field_1D080_;  // 0x1D080
-  uint32_t field_1D084_;  // 0x1D084
-  uint32_t field_1D088_;  // 0x1D088
-  uint32_t field_1D08C_;  // 0x1D08C
-  uint32_t field_1D090_;  // 0x1D090
-  uint32_t field_1D094_;  // 0x1D094
-  uint32_t field_1D098_;  // 0x1D098
-  uint32_t field_1D09C_;  // 0x1D09C
-  uint32_t field_1D0A0_;  // 0x1D0A0
-  uint32_t field_1D0A4_;  // 0x1D0A4
-  uint32_t field_1D0A8_;  // 0x1D0A8
-  uint32_t field_1D0AC_;  // 0x1D0AC
-  uint32_t field_1D0B0_;  // 0x1D0B0
-  uint32_t field_1D0B4_;  // 0x1D0B4
-  uint32_t field_1D0B8_;  // 0x1D0B8
-  uint32_t field_1D0BC_;  // 0x1D0BC
-  uint32_t field_1D0C0_;  // 0x1D0C0
-  uint32_t field_1D0C4_;  // 0x1D0C4
-  uint32_t field_1D0C8_;  // 0x1D0C8
-  uint32_t field_1D0CC_;  // 0x1D0CC
-  uint32_t field_1D0D0_;  // 0x1D0D0
-  uint32_t field_1D0D4_;  // 0x1D0D4
-  uint32_t field_1D0D8_;  // 0x1D0D8
-  uint32_t field_1D0DC_;  // 0x1D0DC
-  uint32_t field_1D0E0_;  // 0x1D0E0
-  uint32_t field_1D0E4_;  // 0x1D0E4
-  uint32_t field_1D0E8_;  // 0x1D0E8
-  uint32_t field_1D0EC_;  // 0x1D0EC
-  uint32_t field_1D0F0_;  // 0x1D0F0
-  uint32_t field_1D0F4_;  // 0x1D0F4
-  uint32_t field_1D0F8_;  // 0x1D0F8
-  uint32_t field_1D0FC_;  // 0x1D0FC
-  uint32_t field_1D100_;  // 0x1D100
-  uint32_t field_1D104_;  // 0x1D104
-  uint32_t field_1D108_;  // 0x1D108
-  uint32_t field_1D10C_;  // 0x1D10C
-  uint32_t field_1D110_;  // 0x1D110
-  uint32_t field_1D114_;  // 0x1D114
-  uint32_t field_1D118_;  // 0x1D118
-  uint32_t field_1D11C_;  // 0x1D11C
-  uint32_t field_1D120_;  // 0x1D120
-  uint32_t field_1D124_;  // 0x1D124
-  uint32_t field_1D128_;  // 0x1D128
-  uint32_t field_1D12C_;  // 0x1D12C
-  uint32_t field_1D130_;  // 0x1D130
-  uint32_t field_1D134_;  // 0x1D134
-  uint32_t field_1D138_;  // 0x1D138
-  uint32_t field_1D13C_;  // 0x1D13C
-  uint32_t field_1D140_;  // 0x1D140
-  uint32_t field_1D144_;  // 0x1D144
+  unsigned int field_1D048_;  // 0x1D048
+  unsigned int field_1D04C_;  // 0x1D04C
+  unsigned int field_1D050_;  // 0x1D050
+  unsigned int field_1D054_;  // 0x1D054
+  unsigned int field_1D058_;  // 0x1D058
+  unsigned int field_1D05C_;  // 0x1D05C
+  unsigned int field_1D060_;  // 0x1D060
+  unsigned int field_1D064_;  // 0x1D064
+  unsigned int field_1D068_;  // 0x1D068
+  unsigned int field_1D06C_;  // 0x1D06C
+  unsigned int field_1D070_;  // 0x1D070
+  unsigned int field_1D074_;  // 0x1D074
+  unsigned int field_1D078_;  // 0x1D078
+  unsigned int field_1D07C_;  // 0x1D07C
+  unsigned int field_1D080_;  // 0x1D080
+  unsigned int field_1D084_;  // 0x1D084
+  unsigned int field_1D088_;  // 0x1D088
+  unsigned int field_1D08C_;  // 0x1D08C
+  unsigned int field_1D090_;  // 0x1D090
+  unsigned int field_1D094_;  // 0x1D094
+  unsigned int field_1D098_;  // 0x1D098
+  unsigned int field_1D09C_;  // 0x1D09C
+  unsigned int field_1D0A0_;  // 0x1D0A0
+  unsigned int field_1D0A4_;  // 0x1D0A4
+  unsigned int field_1D0A8_;  // 0x1D0A8
+  unsigned int field_1D0AC_;  // 0x1D0AC
+  unsigned int field_1D0B0_;  // 0x1D0B0
+  unsigned int field_1D0B4_;  // 0x1D0B4
+  unsigned int field_1D0B8_;  // 0x1D0B8
+  unsigned int field_1D0BC_;  // 0x1D0BC
+  unsigned int field_1D0C0_;  // 0x1D0C0
+  unsigned int field_1D0C4_;  // 0x1D0C4
+  unsigned int field_1D0C8_;  // 0x1D0C8
+  unsigned int field_1D0CC_;  // 0x1D0CC
+  unsigned int field_1D0D0_;  // 0x1D0D0
+  unsigned int field_1D0D4_;  // 0x1D0D4
+  unsigned int field_1D0D8_;  // 0x1D0D8
+  unsigned int field_1D0DC_;  // 0x1D0DC
+  unsigned int field_1D0E0_;  // 0x1D0E0
+  unsigned int field_1D0E4_;  // 0x1D0E4
+  unsigned int field_1D0E8_;  // 0x1D0E8
+  unsigned int field_1D0EC_;  // 0x1D0EC
+  unsigned int field_1D0F0_;  // 0x1D0F0
+  unsigned int field_1D0F4_;  // 0x1D0F4
+  unsigned int field_1D0F8_;  // 0x1D0F8
+  unsigned int field_1D0FC_;  // 0x1D0FC
+  unsigned int field_1D100_;  // 0x1D100
+  unsigned int field_1D104_;  // 0x1D104
+  unsigned int field_1D108_;  // 0x1D108
+  unsigned int field_1D10C_;  // 0x1D10C
+  unsigned int field_1D110_;  // 0x1D110
+  unsigned int field_1D114_;  // 0x1D114
+  unsigned int field_1D118_;  // 0x1D118
+  unsigned int field_1D11C_;  // 0x1D11C
+  unsigned int field_1D120_;  // 0x1D120
+  unsigned int field_1D124_;  // 0x1D124
+  unsigned int field_1D128_;  // 0x1D128
+  unsigned int field_1D12C_;  // 0x1D12C
+  unsigned int field_1D130_;  // 0x1D130
+  unsigned int field_1D134_;  // 0x1D134
+  unsigned int field_1D138_;  // 0x1D138
+  unsigned int field_1D13C_;  // 0x1D13C
+  unsigned int field_1D140_;  // 0x1D140
+  unsigned int field_1D144_;  // 0x1D144
   Time time_;  // 0x1D148
   Caviar caviar_;  // 0x1D170, ends at 0x1E640
   // RECOVERY_MEMBER: v2 BaseWin camera_angles_ VOX_Vect 0x1E640 0x0041E8D0
@@ -425,15 +425,15 @@ class BaseWin : public GraphicWin, public SubInterface {
   VOX_Matrix camera_rotation_;  // 0x1E64C
   int animation_step_;  // 0x1E670
   MapWin mapWin_;  // 0x1E674
-  uint32_t field_40AF4_;  // 0x40AF4
-  uint32_t field_40AF8_;  // 0x40AF8
+  unsigned int field_40AF4_;  // 0x40AF4
+  unsigned int field_40AF8_;  // 0x40AF8
   // Provisional name: draw_farm 0x0040F0F0: 0 resource map, 1 psych, 2
   // support; buttons 10/11/9 show it; farm_click ignores clicks unless 0
-  uint32_t center_panel_mode_;  // 0x40AFC
+  unsigned int center_panel_mode_;  // 0x40AFC
   // Provisional name: draw_flash 0x0040D250 draws this vehicle id; -1 = none
-  int32_t hover_vehicle_;  // 0x40B00; signed hover selection, -1 means none
-  uint32_t field_40B04_;  // 0x40B04
-  uint32_t field_40B08_;  // 0x40B08
+  int hover_vehicle_;  // 0x40B00; signed hover selection, -1 means none
+  unsigned int field_40B04_;  // 0x40B04
+  unsigned int field_40B08_;  // 0x40B08
   int focusedBaseID_;  // 0x40B0C
   // Provisional name: draw_facilities 0x0040FCC0 passes it to scroll1_.set_pos
   // and skips rows before it
@@ -441,12 +441,12 @@ class BaseWin : public GraphicWin, public SubInterface {
   // Provisional name: draw_supported 0x0040C850 passes it to scroll2_.set_pos
   // and skips rows before it
   int supported_scroll_pos_;  // 0x40B14
-  uint32_t field_40B18_;  // 0x40B18
-  uint32_t field_40B1C_;  // 0x40B1C
+  unsigned int field_40B18_;  // 0x40B18
+  unsigned int field_40B1C_;  // 0x40B1C
   // Provisional name: draw_supported 0x0040C850 sets it when the supported
   // units need scroll2_, else clears it
-  uint32_t supported_scrolling_;  // 0x40B20
-  uint32_t field_40B24_;  // 0x40B24
+  unsigned int supported_scrolling_;  // 0x40B20
+  unsigned int field_40B24_;  // 0x40B24
   // zoom captures the complete receiver at 0x0041A928, sets this word
   // at 0x0041A9E2, then tests it around wait_2 at 0x0041AE0A/0x0041AE2D.
   // exit clears it at 0x0041A4D7. Other window clicks cancel that wait:
@@ -460,34 +460,34 @@ class BaseWin : public GraphicWin, public SubInterface {
   int selected_queue_slot_;  // 0x40B2C
   // Provisional name: on_iface_mouse_move stores the hovered queue slot
   // (position - 2); draw_queue 0x00415080 highlights it; 0 = none
-  uint32_t queue_highlight_;  // 0x40B30
+  unsigned int queue_highlight_;  // 0x40B30
   // soft_zoom copies the signed production id (negative for facilities and
   // projects) when updating the base without displaying the window.
   // RECOVERY_MEMBER: v1 BaseWin displayed_production_id_ 0x40B34 0x0041AE40
   int displayed_production_id_;
-  uint32_t shown_mineral_cost_;  // 0x40B38
-  uint32_t field_40B3C_;  // 0x40B3C
-  uint32_t field_40B40_;  // 0x40B40
+  unsigned int shown_mineral_cost_;  // 0x40B38
+  unsigned int field_40B3C_;  // 0x40B3C
+  unsigned int field_40B40_;  // 0x40B40
   // Provisional name: on_left_down 0x0041B110 stores the press x;
   // farm_get(press_x_, press_y_)
-  uint32_t press_x_;  // 0x40B44
-  uint32_t press_y_;  // 0x40B48, provisional: on_left_down 0x0041B110 stores the press y
+  unsigned int press_x_;  // 0x40B44
+  unsigned int press_y_;  // 0x40B48, provisional: on_left_down 0x0041B110 stores the press y
   // SIGNED, and the image says so twice. The trio holds a Spot hit and the
   // cursor's hover state, and "none" is -1: on_iface_left_down compares the
   // third with `test eax,eax / jle` (0x0041DE73), which is a signed test, and
-  // all three are reset with the same `or eax,0xffffffff`. Declared `int32_t`
-  // rather than the IDB's `uint32_t`: same four bytes at the same offset, and
+  // all three are reset with the same `or eax,0xffffffff`. Declared `int`
+  // rather than the IDB's `unsigned int`: same four bytes at the same offset, and
   // an unsigned spelling compiles `jbe` where the image has `jle`.
   // Provisional name: on_left_down 0x0041B110 stores spot2_.check's type (-1 =
   // none)
-  int32_t press_spot_type_;   // 0x40B4C
+  int press_spot_type_;   // 0x40B4C
   // Provisional name: on_left_down 0x0041B110 stores spot2_.check's position
   // (-1 = none)
-  int32_t press_spot_pos_;   // 0x40B50
+  int press_spot_pos_;   // 0x40B50
   // Provisional name: -1 idle, 0 pressed on a spot (on_left_down 0x0041B110),
   // >0 dragging with a drag cursor; on_left_up drops on it
-  int32_t drag_state_;   // 0x40B54
-  uint32_t field_40B58_;  // 0x40B58
+  int drag_state_;   // 0x40B54
+  unsigned int field_40B58_;  // 0x40B58
   // RECOVERY_MEMBER: v2 BaseWin supported_title_rect_ tagRECT 0x40B5C 0x0041E8D0
   RECT supported_title_rect_;  // 0x40B5C
   // RECOVERY_MEMBER: v2 BaseWin supported_content_rect_ tagRECT 0x40B6C 0x0041E8D0
@@ -562,14 +562,14 @@ class BaseWin : public GraphicWin, public SubInterface {
   // Original draw_flash intersects these two owned rectangles.
   RECT flash_rect_a_;  // 0x40DEC
   RECT flash_rect_b_;  // 0x40DFC
-  uint32_t field_40E0C_;  // 0x40E0C
-  uint32_t field_40E10_;  // 0x40E10
-  uint32_t field_40E14_;  // 0x40E14
-  uint32_t field_40E18_;  // 0x40E18
-  uint32_t field_40E1C_;  // 0x40E1C
-  uint32_t field_40E20_;  // 0x40E20
-  uint32_t field_40E24_;  // 0x40E24
-  uint32_t field_40E28_;  // 0x40E28
+  unsigned int field_40E0C_;  // 0x40E0C
+  unsigned int field_40E10_;  // 0x40E10
+  unsigned int field_40E14_;  // 0x40E14
+  unsigned int field_40E18_;  // 0x40E18
+  unsigned int field_40E1C_;  // 0x40E1C
+  unsigned int field_40E20_;  // 0x40E20
+  unsigned int field_40E24_;  // 0x40E24
+  unsigned int field_40E28_;  // 0x40E28
   RECT rect12_;  // 0x40E2C
   RECT rect13_;  // 0x40E3C
   RECT rect16_;  // 0x40E4C

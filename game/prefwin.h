@@ -29,19 +29,19 @@ class PrefWin : public GraphicWin {
   void init();
   void display(int page);
   void destroy();
-  int on_key_click(int repeat, int key) override;
-  void on_group_clicked(int group, int previous, int selected) override;
+  int on_key_click(int repeat, int key);
+  void on_group_clicked(int group, int previous, int selected);
   void hide_option_buttons();
   void update_pref_buttons();
   void set_preferences();
   void get_preferences();
   void on_scrolling(int control_id, int position);
-  void on_button_clicked(int button_id) override;
+  void on_button_clicked(int button_id);
   void redraw_option();
   void redraw_volume();
   void change_volume_button_text(int button_id);
   void change_volume_button_state(int button_id);
-  void on_redraw() override;
+  void on_redraw();
 
  public:
   // Provisional name: display 0x0048FA00 stores the page; on_key_click cycles
@@ -53,24 +53,24 @@ class PrefWin : public GraphicWin {
   // Provisional name: on_key_click 0x0048FCD0 sets it before clicking a page
   // button; the page handler tests and clears it
   int page_from_key_;                    // +0xA1C
-  uint32_t prefsFinal_;              // +0xA20
-  uint32_t morePrefsFinal_;          // +0xA24
-  uint32_t warningsFinal_;           // +0xA28
-  uint32_t field_A2C_;               // +0xA2C
-  uint32_t prefsBasicPending_;       // +0xA30
-  uint32_t morePrefsBasicPending_;   // +0xA34
-  uint32_t prefsAdvPending_;         // +0xA38
-  uint32_t morePrefsAdvPending_;     // +0xA3C
-  uint32_t prefsAutoPending_;        // +0xA40
-  uint32_t morePrefsAutoPending_;    // +0xA44
-  uint32_t warningsPending_;         // +0xA48
-  uint32_t prefsAVPending_;          // +0xA4C
-  uint32_t morePrefsAVPending_;      // +0xA50
-  uint32_t prefsMapPending_;         // +0xA54
-  uint32_t morePrefsMapPending_;     // +0xA58
+  unsigned int prefsFinal_;              // +0xA20
+  unsigned int morePrefsFinal_;          // +0xA24
+  unsigned int warningsFinal_;           // +0xA28
+  unsigned int field_A2C_;               // +0xA2C
+  unsigned int prefsBasicPending_;       // +0xA30
+  unsigned int morePrefsBasicPending_;   // +0xA34
+  unsigned int prefsAdvPending_;         // +0xA38
+  unsigned int morePrefsAdvPending_;     // +0xA3C
+  unsigned int prefsAutoPending_;        // +0xA40
+  unsigned int morePrefsAutoPending_;    // +0xA44
+  unsigned int warningsPending_;         // +0xA48
+  unsigned int prefsAVPending_;          // +0xA4C
+  unsigned int morePrefsAVPending_;      // +0xA50
+  unsigned int prefsMapPending_;         // +0xA54
+  unsigned int morePrefsMapPending_;     // +0xA58
   // Provisional name: on_key_click 0x0048FCD0 sets it on Enter; destroy
   // 0x0048FDD0 applies the preferences while set
-  uint32_t accepted_;               // +0xA5C
+  unsigned int accepted_;               // +0xA5C
 
   FlatButton bscPrefButton_;         // +0xA60
   FlatButton advPrefButton_;         // +0x15AC
@@ -113,5 +113,3 @@ class PrefWin : public GraphicWin {
   Font *font7_;                      // +0x1B3CC
 };
 
-static_assert(sizeof(PrefWin) == 0x1B3D0,
-              "PrefWin layout must match the original object extent");

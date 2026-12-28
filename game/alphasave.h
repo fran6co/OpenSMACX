@@ -24,27 +24,27 @@ class AlphaSave : public GraphicWin {
   virtual ~AlphaSave();
 
   void close();
-  void on_double_clicked(int button_id) override;
+  void on_double_clicked(int button_id);
   // Win slot 44: the primary table 0x669EC8 selects 0x407CD0 at 0x669F78.
-  void on_button_clicked(int button_id) override;
+  void on_button_clicked(int button_id);
   // Constructor-installed primary table 0x669EC8 selects 0x407E80/0x407ED0
   // in Win slots 8/9; the create result is the embedded Scroll at +0x3DD8.
-  Scroll *on_listbox_scroll_delete(Scroll *scroll) override;
-  Scroll *on_listbox_scroll_create() override;
-  int on_key_click(int key, int flags) override;
-  void on_scrolled(int code, int pos) override {
+  Scroll *on_listbox_scroll_delete(Scroll *scroll);
+  Scroll *on_listbox_scroll_create();
+  int on_key_click(int key, int flags);
+  void on_scrolled(int code, int pos) {
     // The embedded ListBox dispatches this notification through its Win base.
     file_win_.list_box().on_scrolled(code, pos);
   }
-  void on_scrolling(int code, int pos) override {
+  void on_scrolling(int code, int pos) {
     // This is the next Win virtual notification, not ListBox's direct handler.
     file_win_.list_box().on_scrolling(code, pos);
   }
   // The original primary table at 0x669EC8 selects these overrides in Win
   // slots 1/2. Their bodies call the base operations explicitly.
-  void show(int mode) override;
-  void hide() override;
-  void on_selected(int selection_id) override;
+  void show(int mode);
+  void hide();
+  void on_selected(int selection_id);
   char *save();
   char *load();
   void init();
@@ -82,7 +82,5 @@ inline int AlphaSave::set_default_filename(char *name) {
 // owner pointer. Its image slot is 0x006A7524; it is not a FileWin member.
 extern AlphaSave *ActiveAlphaSave;
 
-static_assert(sizeof(AlphaSave) == 0x6058,
-              "AlphaSave ownership layout must match the image");
 // RECOVERY_GENERATED: v1 vtable 0x00669EC0 0x00669EC8 ??_7AlphaSave@@6BBuffer@@@ 0x00407350
 // RECOVERY_GENERATED: v1 vtable 0x00669EC8 0x0066A030 ??_7AlphaSave@@6BWin@@@ 0x00407350

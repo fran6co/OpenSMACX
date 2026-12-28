@@ -8,7 +8,7 @@
  * (at your option) any later version.
  */
 // The draw setup copy, split out of vox_engine.h unchanged and included at
-// the same point (see caviar_projection.h). Expects uint32_t.
+// the same point (see caviar_projection.h). Expects unsigned int.
 #pragma once
 
 // Six separate cells: a structure would be aligned to eight bytes, and the
@@ -16,6 +16,6 @@
 extern void *vox_setup_depth_buffer_;
 extern void *vox_setup_colour_buffer_;
 extern void *vox_setup_shadow_buffer_;
-extern uint32_t vox_setup_colour_row_step_;
-extern uint32_t vox_setup_depth_row_step_;
-extern uint32_t vox_setup_shadow_row_step_;
+extern unsigned int vox_setup_colour_row_step_;
+extern unsigned int vox_setup_depth_row_step_;
+extern unsigned int vox_setup_shadow_row_step_;

@@ -260,7 +260,7 @@ Purpose: Destroy the StringStruct subobject, releasing entries under the base
 //            produces, so no single spelling of the helper can serve both.
 //            Measured, all 55 of 64 (worse): naming the delta in a local and
 //            indexing `base + delta` twice, reading the subobject vtable
-//            before computing the receiver, a `uintptr_t` receiver cast, and
+//            before computing the receiver, a `unsigned int` receiver cast, and
 //            writing the second site out at the call site instead of through
 //            the helper (56, unchanged).
 Status: Genuine destructor; original inlining and strict matching remain unproved.

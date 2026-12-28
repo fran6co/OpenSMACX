@@ -35,11 +35,8 @@ class SquareLock {
   // offsets - and both classes read and write them directly. Naming them
   // privately here is what forced those files to reach `SquareLock::lock`
   // through a pointer-to-member.
-  int32_t first;
-  int32_t second;
-  int32_t flag;
+  int first;
+  int second;
+  int flag;
 };
-
-static_assert(sizeof(SquareLock) == 0xC,
-              "SquareLock layout must match the original executable");
 

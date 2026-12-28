@@ -16,7 +16,4 @@ extern unsigned char cpu_maker_;
 }
 #endif
 
-#if defined(__clang__) && defined(_M_IX86) && !defined(OPENSMACX_CPU_TEST_HARDWARE)
-__attribute__((no_caller_saved_registers))
-#endif
 void vox_detect_cpu();

@@ -58,11 +58,11 @@
 // initialization. Placement-constructing GraphicWin here ran it twice.
 PullDown::PullDown() {
     for (size_t index = 0; index < 64; ++index) {
-        items_[index].text = nullptr;
-        items_[index].right_text = nullptr;
+        items_[index].text = NULL;
+        items_[index].right_text = NULL;
         items_[index].id = -1;
         items_[index].flags = 0;
-        items_[index].mnemonic = nullptr;
+        items_[index].mnemonic = NULL;
     }
 
     // STORE ORDER, NOT DECLARATION ORDER: the image writes menu_ (0xF30)
@@ -73,7 +73,7 @@ PullDown::PullDown() {
     item_count_ = 0;
     width_ = 0;
     selected_ = -1;
-    menu_ = nullptr;
+    menu_ = NULL;
     visible_count_ = 0;
     dirty_ = 1;
     field_A14_ = 0;
@@ -104,13 +104,13 @@ PullDown::~PullDown() {
     // Sixty-four items with two owned strings each, released directly
     // through items_'s own named fields.
     for (size_t index = 0; index < 64; ++index) {
-        if (items_[index].text != nullptr) {
+        if (items_[index].text != NULL) {
             free_if_set(items_[index].text);
-            items_[index].text = nullptr;
+            items_[index].text = NULL;
         }
-        if (items_[index].right_text != nullptr) {
+        if (items_[index].right_text != NULL) {
             free_if_set(items_[index].right_text);
-            items_[index].right_text = nullptr;
+            items_[index].right_text = NULL;
         }
     }
 
@@ -190,7 +190,7 @@ int PullDown::add_item(int id, char *text) {
         --item_count_;
         return 1;
     }
-    if (text == nullptr || id == -1) {
+    if (text == NULL || id == -1) {
         return 3;
     }
 
@@ -202,28 +202,28 @@ int PullDown::add_item(int id, char *text) {
 
     const int slot = new_count - 1;
     items_[slot].id = id;
-    if (items_[slot].text != nullptr) {
+    if (items_[slot].text != NULL) {
         return 0xC;
     }
 
     // Split the text at the '|' first, so both halves are measured from it.
     char *separator = strchr(text, '|');
-    if (separator != nullptr) {
+    if (separator != NULL) {
         *separator = '\0';
     }
 
     items_[slot].text = static_cast<char *>(mem_get(strlen(text) + 1));
-    if (items_[slot].text == nullptr) {
+    if (items_[slot].text == NULL) {
         items_[slot].id = -1;
         --item_count_;
         return 4;
     }
     items_[slot].text[0] = '\0';
-    items_[slot].mnemonic = nullptr;
+    items_[slot].mnemonic = NULL;
 
     // '&x' marks the mnemonic; '&&' is an escaped ampersand; '& ' is literal.
     char *ampersand = strchr(text, '&');
-    if (ampersand != nullptr && ampersand[1] != ' ') {
+    if (ampersand != NULL && ampersand[1] != ' ') {
         items_[slot].text[0] = '\0';
         *ampersand = '\0';
         strcat(items_[slot].text, text);
@@ -237,10 +237,10 @@ int PullDown::add_item(int id, char *text) {
         strcat(items_[slot].text, text);
     }
 
-    if (separator != nullptr) {
+    if (separator != NULL) {
         items_[slot].right_text =
             static_cast<char *>(mem_get(strlen(separator + 1) + 1));
-        if (items_[slot].right_text == nullptr) {
+        if (items_[slot].right_text == NULL) {
             items_[slot].id = -1;
             --item_count_;
             return 4;
@@ -286,7 +286,7 @@ int PullDown::add_separator(int id) {
     for (int i = 0; i < 64; ++i) {
         if (items_[i].id == -1) {
             const int slot = new_count - 1;
-            if (items_[slot].text != nullptr) {
+            if (items_[slot].text != NULL) {
                 return 0xC;
             }
             items_[slot].id = id;
@@ -460,7 +460,7 @@ Return Value: 0 when the item was renamed, else the reason it was not
 Status: WIP
 */
 int PullDown::rename_item(int id, char *text) {
-    if (text == nullptr) {
+    if (text == NULL) {
         return 3;
     }
     const int index = find_item(items_, id);
@@ -470,29 +470,29 @@ int PullDown::rename_item(int id, char *text) {
 
     // Split the text at the '|' first, so both halves are measured from it.
     char *separator = strchr(text, '|');
-    if (separator != nullptr) {
+    if (separator != NULL) {
         *separator = '\0';
     }
 
-    if (items_[index].text != nullptr) {
+    if (items_[index].text != NULL) {
         free_if_set(items_[index].text);
-        items_[index].text = nullptr;
+        items_[index].text = NULL;
     }
-    if (items_[index].right_text != nullptr) {
+    if (items_[index].right_text != NULL) {
         free_if_set(items_[index].right_text);
-        items_[index].right_text = nullptr;
+        items_[index].right_text = NULL;
     }
 
     items_[index].text = static_cast<char *>(mem_get(strlen(text) + 1));
-    if (items_[index].text == nullptr) {
+    if (items_[index].text == NULL) {
         return 4;
     }
     items_[index].text[0] = '\0';
-    items_[index].mnemonic = nullptr;
+    items_[index].mnemonic = NULL;
 
     // '&x' marks the mnemonic; '&&' is an escaped ampersand; '& ' is literal.
     char *ampersand = strchr(text, '&');
-    if (ampersand != nullptr && ampersand[1] != ' ') {
+    if (ampersand != NULL && ampersand[1] != ' ') {
         items_[index].text[0] = '\0';
         *ampersand = '\0';
         strcat(items_[index].text, text);
@@ -506,10 +506,10 @@ int PullDown::rename_item(int id, char *text) {
         strcat(items_[index].text, text);
     }
 
-    if (separator != nullptr) {
+    if (separator != NULL) {
         items_[index].right_text =
             static_cast<char *>(mem_get(strlen(separator + 1) + 1));
-        if (items_[index].right_text == nullptr) {
+        if (items_[index].right_text == NULL) {
             return 4;
         }
         items_[index].right_text[0] = '\0';
@@ -594,16 +594,16 @@ void PullDown::free_items() {
     char **cursor = &items_->right_text;
     int count = 0x40;
     do {
-        if (cursor[-1] != nullptr) {
+        if (cursor[-1] != NULL) {
             free(cursor[-1]);
-            cursor[-1] = nullptr;
+            cursor[-1] = NULL;
         }
-        if (cursor[0] != nullptr) {
+        if (cursor[0] != NULL) {
             free(cursor[0]);
-            cursor[0] = nullptr;
+            cursor[0] = NULL;
         }
         cursor[1] = reinterpret_cast<char *>(-1);
-        cursor[2] = nullptr;
+        cursor[2] = NULL;
         cursor += sizeof(PullDownItem) / sizeof(char *);
     } while (--count != 0);
     field_F18_ = 0;
@@ -750,7 +750,7 @@ void PullDown::on_left_down(int x, int y) {
         do_all_tasks(static_cast<Win *>(this));
         Menu *const menu = menu_;
         selected_ = -1;
-        if (menu != nullptr) {
+        if (menu != NULL) {
             const RECT &self_rect = outer_rect();
             const RECT &menu_rect = menu->outer_rect();
             const int translated_y = (self_rect.top - menu_rect.top) + y;
@@ -910,7 +910,7 @@ int PullDown::on_key_click(int key_input, int key) {
     }
     int index = selected_;
     while (index >= 0) {
-      const uint32_t flags = items_[index].flags;
+      const unsigned int flags = items_[index].flags;
       if ((flags & 1u) != 0 && (flags & 4u) == 0) break;
       --index;
     }
@@ -934,7 +934,7 @@ int PullDown::on_key_click(int key_input, int key) {
     }
     int index = selected_;
     while (index < count) {
-      const uint32_t flags = items_[index].flags;
+      const unsigned int flags = items_[index].flags;
       if ((flags & 1u) != 0 && (flags & 4u) == 0) break;
       ++index;
     }
@@ -952,7 +952,7 @@ int PullDown::on_key_click(int key_input, int key) {
   default:
   {
     for (int index = 0; index < item_count_; ++index) {
-      const uint32_t flags = items_[index].flags;
+      const unsigned int flags = items_[index].flags;
       if ((flags & 1u) != 0 && (flags & 2u) == 0 && items_[index].mnemonic != 0) {
         if (*items_[index].mnemonic == tolower(key_input) ||
             *items_[index].mnemonic == toupper(key_input)) {
@@ -1019,7 +1019,7 @@ void PullDown::on_redraw() {
   offset_rect(&rect, 0, PullDownBorderPadding);
 
   for (int index = 0; index < item_count_; ++index) {
-    uint32_t flags = items_[index].flags;
+    unsigned int flags = items_[index].flags;
     char *text = items_[index].text;
     char *right_text = items_[index].right_text;
     char *mnemonic = items_[index].mnemonic;
@@ -1179,13 +1179,13 @@ Purpose: Resolve width_ to the widest item string, measuring the mnemonically
 Status: WIP
 */
 int PullDown::compute_length(char *text) {
-    if (PullDownDefaultFont == nullptr) {
+    if (PullDownDefaultFont == NULL) {
         PullDownDefaultFont = FontDefault;
     }
 
-    if (text != nullptr) {
+    if (text != NULL) {
         char *separator = strchr(text, '|');
-        if (separator != nullptr) {
+        if (separator != NULL) {
             width_ = max(width_,
                          PullDownDefaultFont->width(text, separator - text)
                          + 2 * PullDownDefaultFont->width("  ")
@@ -1199,8 +1199,8 @@ int PullDown::compute_length(char *text) {
         // `this` then loses the loop's register pressure and is spilled.
         PullDownItem *item = items_;
         for (int i = 0; i < 64; ++i, ++item) {
-            if (item->text != nullptr) {
-                if (item->right_text != nullptr) {
+            if (item->text != NULL) {
+                if (item->right_text != NULL) {
                     width_ = max(width_,
                                  2 * PullDownDefaultFont->width("  ")
                                  + PullDownDefaultFont->width(item->text)
@@ -1255,7 +1255,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
   // One set of locals serves both rows: the image gives the count, flags and
   // item pointers the same frame slots in each half, and the Mac reads the
   // flags before the text (176 -> 3 fe rows).
-  uint32_t flags;
+  unsigned int flags;
   int visible_before;
   char *text;
   char *right_text;

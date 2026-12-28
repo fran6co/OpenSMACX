@@ -549,7 +549,7 @@ void DiploWin::on_button_clicked(int button_id) {
 
       for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         if (faction == faction_id_ || faction == faction_id_with_) continue;
-        if (!is_alive(static_cast<uint32_t>(faction))) continue;
+        if (!is_alive(static_cast<unsigned int>(faction))) continue;
         if (has_treaty(faction_id_, faction, 8) == 0)
           continue;
         if (has_treaty(faction_id_with_, faction, 8) != 0)
@@ -621,7 +621,7 @@ void DiploWin::on_button_clicked(int button_id) {
 
       for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         if (faction == faction_id_ || faction == faction_id_with_) continue;
-        if (!is_alive(static_cast<uint32_t>(faction))) continue;
+        if (!is_alive(static_cast<unsigned int>(faction))) continue;
         if (has_treaty(faction_id_, faction, 8) == 0)
           continue;
         if (has_treaty(faction_id_with_, faction, 8) != 0) continue;
@@ -710,7 +710,7 @@ void DiploWin::on_button_clicked(int button_id) {
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -1242,7 +1242,7 @@ void DiploWin::on_redraw() {
   say_colon();
   says("{");
 
-  const uint32_t treaties =
+  const unsigned int treaties =
       PlayersData[faction_id_].diplo_treaties[faction_id_with_];
   if ((treaties & 1) != 0) {
     say_label(0x34C / 4);

@@ -92,7 +92,7 @@ Log Logging(LogDefaultFilename);  // 0x009BBFF8
 // calls     (none)
 // notes     Staged hybrid export redirect calls the source-owned constructor
 */
-Log::Log() : log_file_(nullptr), is_disabled_(false) {
+Log::Log() : log_file_(NULL), is_disabled_(false) {
 }
 
 // The filename constructor lives with the global object's initialization so
@@ -114,7 +114,7 @@ Log::Log() : log_file_(nullptr), is_disabled_(false) {
 // notes     Staged hybrid export redirect calls the source-owned filename constructor
 */
 Log::Log(LPCSTR input) {
-    log_file_ = nullptr;
+    log_file_ = NULL;
     if (input) {
         void *buf = mem_get(strlen(input) + 1);
         log_file_ = (LPSTR)buf;
@@ -142,7 +142,7 @@ Log::Log(LPCSTR input) {
 Log::~Log() {
     if (log_file_) {
         free_if_set(log_file_);
-        log_file_ = nullptr;
+        log_file_ = NULL;
     }
 }
 
@@ -169,7 +169,7 @@ int Log::init(LPCSTR input) {
     // The original frees and clears this slot before reading input's length.
     if (log_file_) {
         free(log_file_);
-        log_file_ = nullptr;
+        log_file_ = NULL;
     }
     size_t len = strlen(input) + 1;
     log_file_ = (LPSTR)mem_get(len);

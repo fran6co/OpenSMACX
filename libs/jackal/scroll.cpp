@@ -129,9 +129,9 @@ ScrollCloseStaticDefaultsData ScrollCloseStaticDefaults = {
 // array from zero with that array's absolute address as displacement, so the
 // window was separate globals; +0x38 (0x009B8E18) is never read here.
 // RECOVERY_OBJECT: v4 0x009B8DE0 ?ScrollCloseDynamicDefaults@@3PAIA target ?ScrollDefaultFlags@@3IA
-uint32_t ScrollDefaultFlags = 0;  // 0x009B8DE0
+unsigned int ScrollDefaultFlags = 0;  // 0x009B8DE0
 // RECOVERY_OBJECT: v1 0x009B8DE4 ?ScrollDefaultPosition@@3IA
-uint32_t ScrollDefaultPosition = 0;  // 0x009B8DE4
+unsigned int ScrollDefaultPosition = 0;  // 0x009B8DE4
 // RECOVERY_OBJECT: v1 0x009B8DE8 ?ScrollDefaultSpriteLeft@@3PAPAVSprite@@A
 Sprite *ScrollDefaultSpriteLeft[3] = {0};  // 0x009B8DE8
 // RECOVERY_OBJECT: v1 0x009B8DF4 ?ScrollDefaultSpriteUp@@3PAPAVSprite@@A
@@ -203,14 +203,14 @@ Purpose: Construct a Scroll: run the GraphicWin base construction, install
 // ORIGINAL: 0x006051D0 ??0Scroll@@QAE@XZ 0x006051D0-0x00605367;0x00662E30-0x00662E50 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Scroll constructor 0x6051D0 calls GraphicWin construction at 0x6051EE before its two FlatButton member constructors at 0x6051FF and 0x60520F.", "The current GraphicWin is a real direct base with an implicit constructor; C++ runs that base before Scroll's FlatButton members, so removing empty ScrollGraphicWin preserves the observed order without adding a type, storage, or manual call.", "The existing sizeof(Scroll) == 0x214C assertion remains the source layout guard. Historical LEVER/TRIED notes about the former workaround remain as provenance, not current hierarchy claims."], "reason": "Express Scroll's original base-before-member lifetime through its real GraphicWin base; the constructor-only intermediary is unnecessary now that GraphicWin has a genuine C++ constructor."}
 // TRIED: hoisting the four source runs of the 0xA7C/0xA88/0xA94/0xAA0 loop
-//   into `const uint32_t *const d5 = dynamic + 5;` and friends, to make
+//   into `const unsigned int *const d5 = dynamic + 5;` and friends, to make
 //   the induction variable start at zero the way the image's `xor eax,
 //   eax` does. It goes the wrong way: 81 of 83 down to 75. Indexed as
 //   `dynamic[5 + index]` VC6 folds the 5 into the counter and opens with
 //   `mov eax, 0x14`, which is one of the two remaining divergences, but
 //   hoisting costs six more. The other divergence is the `[0x697048]`
 //   load at 0x006052EF reading `fixed[10]`.
-// TRIED (2026-08-28): the `uint32_t *dest = object + 0xA88 / 4;` cursor
+// TRIED (2026-08-28): the `unsigned int *dest = object + 0xA88 / 4;` cursor
 //   form (dest[-3]/dest[0]/dest[3]/dest[6], ++dest per iteration) - 81 of
 //   83, unchanged. The induction wall is not about which spelling names
 //   the four windows.
@@ -239,7 +239,7 @@ Purpose: Construct a Scroll: run the GraphicWin base construction, install
 //   `int index` for the signed `jl` - no change, still 81. Declaring the two
 //   tables as real ARRAYS so each subscript folds its own base - WORSE, 76,
 //   and subscripting the array by name inside the loop worse again at 75. The
-//   `uint32_t *const` locals reading `&Scroll...Defaults` are the best of the
+//   `unsigned int *const` locals reading `&Scroll...Defaults` are the best of the
 //   four spellings measured.
 // WALL, MEASURED TO THE INSTRUCTION (2026-09-03): the whole body is now ONE
 //   instruction from BYTE_EXACT - `mov eax, 0x14` where the image has
@@ -263,8 +263,8 @@ Purpose: Construct a Scroll: run the GraphicWin base construction, install
 // TRIED (2026-09-03) the tech.cpp has_tech/tech_avail lever on this
 //   loop, since this is the same "fold the array base into the displacement"
 //   shape: declared BOTH tables as real arrays at their image extents
-//   (`extern uint32_t ScrollCloseDynamicDefaults[17]`, read as
-//   `ScrollCloseDynamicDefaults[2 + index]`, no `uint32_t *const` local at
+//   (`extern unsigned int ScrollCloseDynamicDefaults[17]`, read as
+//   `ScrollCloseDynamicDefaults[2 + index]`, no `unsigned int *const` local at
 //   all) - 76 of 83, WORSE than the pointer locals' 81. The base lands in
 //   the COUNTER's initial immediate either way (`mov eax, <base>+0x14` /
 //   `add eax,4` / `mov edx,[eax-0xc]`, imm8 displacements), never out in
@@ -364,11 +364,11 @@ Purpose: Reset Scroll-owned state from the process defaults, close the two
 // TRIED (2026-09-03) the tech.cpp array-subscript lever here too
 //   (same loop, same induction residual as the ctor at 0x006051D0): both
 //   tables declared as arrays at their image extents and read by name, no
-//   `uint32_t *const` local - the whole body then measures 60 of 71 against
+//   `unsigned int *const` local - the whole body then measures 60 of 71 against
 //   the pointer-local spelling's 65, so reverted. Full detail on the ctor's
 //   own marker; the two bodies share the wall and the refutation.
 // TRIED (2026-09-03) reading the dynamic table through a SECOND, `volatile`
-//   alias (`volatile uint32_t *const src`) used by the whole body, on the
+//   alias (`volatile unsigned int *const src`) used by the whole body, on the
 //   theory that a volatile load would keep VC6 from strength-reducing the
 //   loop's address into a moving pointer and leave the image's
 //   `xor eax,eax` / `[eax + <base>]` form: 51 of 71, far worse - the
@@ -393,7 +393,7 @@ Purpose: Reset Scroll-owned state from the process defaults, close the two
 //   expanded both FlatButton close dispatches inline via
 //   read_volatile_bits/original_slot<func_noarg_virtual> at slot 0x168,
 //   removing both E8 calls to the helper.
-// LEVER: `object`/`fixed`/`dynamic` were `volatile uint32_t *` - every one of
+// LEVER: `object`/`fixed`/`dynamic` were `volatile unsigned int *` - every one of
 //   these is a straight-line copy (no aliasing hazard to guard, nothing
 //   reread), so `volatile` bought nothing but forced extra register loads.
 //   Plain (non-volatile) pointers, same raw-offset shape, took this from
@@ -467,16 +467,16 @@ Purpose: Initialize the scrollbar track and its two optional embedded arrow
 */
 int Scroll::init(int x, int y, int width, int height, Win *parent,
                  int setting, int options) {
-    if (parent == nullptr || width == 0 || height == 0) {
+    if (parent == NULL || width == 0 || height == 0) {
         return 3;
     }
-    if (HandleMain == nullptr) {
+    if (HandleMain == NULL) {
         return 7;
     }
 
     close();
-    scroll_flags_ |= static_cast<uint32_t>(options);
-    scroll_id_ = static_cast<uint32_t>(setting);
+    scroll_flags_ |= static_cast<unsigned int>(options);
+    scroll_id_ = static_cast<unsigned int>(setting);
     range_minimum_ = 0;
 
     Sprite **first_icons;
@@ -511,10 +511,10 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
 
     if ((scroll_flags_ & 2U) == 0U) {
         if (border_color_ != -1) {
-            result = flat_button_left_.init(nullptr, 1, 1, 1, bar_thickness_ - 2,
+            result = flat_button_left_.init(NULL, 1, 1, 1, bar_thickness_ - 2,
                                             bar_thickness_ - 2, this, 0);
         } else {
-            result = flat_button_left_.init(nullptr, 1, 0, 0, bar_thickness_,
+            result = flat_button_left_.init(NULL, 1, 0, 0, bar_thickness_,
                                             bar_thickness_, this, 0);
         }
         if (result != 0) {
@@ -532,13 +532,13 @@ int Scroll::init(int x, int y, int width, int height, Win *parent,
 
         if (border_color_ == -1) {
             result = flat_button_right_.init(
-                nullptr, 2,
+                NULL, 2,
                 width > height ? pixel_width() - bar_thickness_ : 0,
                 width > height ? 0 : pixel_height() - bar_thickness_,
                 bar_thickness_, bar_thickness_, this, 0);
         } else {
             result = flat_button_right_.init(
-                nullptr, 2,
+                NULL, 2,
                 width > height ? pixel_width() - bar_thickness_ + 1 : 1,
                 width > height ? 1 : pixel_height() - bar_thickness_ + 1,
                 bar_thickness_ - 2, bar_thickness_ - 2, this, 0);
@@ -742,7 +742,7 @@ Purpose: Set the color shared by the scrollbar and both end buttons.
 Status: Complete
 */
 void Scroll::set_button_color(int color) {
-    const uint32_t value = static_cast<uint32_t>(color);
+    const unsigned int value = static_cast<unsigned int>(color);
     color_ = value;
     FlatButton &left_button = flat_button_left_;
     FlatButton &right_button = flat_button_right_;
@@ -768,7 +768,7 @@ Purpose: Set the bevel thickness shared by the scrollbar and both end buttons.
 Status: Complete
 */
 void Scroll::set_bevel_thickness(int thickness) {
-    const uint32_t value = static_cast<uint32_t>(thickness);
+    const unsigned int value = static_cast<unsigned int>(thickness);
     bevel_thickness_ = value;
     FlatButton &left_button = flat_button_left_;
     FlatButton &right_button = flat_button_right_;
@@ -794,7 +794,7 @@ Purpose: Set the upper bevel color shared by the scrollbar and both end buttons.
 Status: Complete
 */
 void Scroll::set_bevel_upper(int color) {
-    const uint32_t value = static_cast<uint32_t>(color);
+    const unsigned int value = static_cast<unsigned int>(color);
     bevel_upper_ = value;
     FlatButton &left_button = flat_button_left_;
     FlatButton &right_button = flat_button_right_;
@@ -820,7 +820,7 @@ Purpose: Set the lower bevel color shared by the scrollbar and both end buttons.
 Status: Complete
 */
 void Scroll::set_bevel_lower(int color) {
-    const uint32_t value = static_cast<uint32_t>(color);
+    const unsigned int value = static_cast<unsigned int>(color);
     bevel_lower_ = value;
     FlatButton &left_button = flat_button_left_;
     FlatButton &right_button = flat_button_right_;
@@ -844,7 +844,7 @@ Purpose: Set the border color and reset the scrollbar thumb rectangle.
 //   image's `inc edx` reuses the register the unconditional zero-init left
 //   at 0 rather than materialising a fresh literal) - WORSE, 9/22 -> 7/22
 //   and the compiled body grows from 21 to 23 instructions. Reverted.
-// TRIED: hoisting the RECT zero-init through a named `const uint32_t zero`
+// TRIED: hoisting the RECT zero-init through a named `const unsigned int zero`
 //   local, on the theory that a value with no dependency on the
 //   `border_color_` store would let VC6 schedule the `xor edx, edx` before
 //   it, matching the image's instruction 1. No effect - still 9/22, same
@@ -918,7 +918,7 @@ Purpose: Set the scrollbar thickness and reset its thumb rectangle.
 //   one instruction pair and the 3-byte shift it puts in the `je` target.
 // TRIED (2026-09-03) three more spellings of that one pair, all 12/22 (the
 //   compiled listing byte-identical to the committed body's): a named
-//   `uint32_t inset = 0` local zero-ing `left`/`top` and `++inset` in the
+//   `unsigned int inset = 0` local zero-ing `left`/`top` and `++inset` in the
 //   branch; the same with the `++inset` moved ahead of the `right` read; and
 //   `const LONG zero = 0` with `thumb->left = zero + 1`. All three fold to
 //   the literal at the source level, so instruction selection never sees a
@@ -1086,13 +1086,13 @@ Purpose: Clamp, optionally reverse, and redraw the scrollbar position.
 //   unaffected: it is still the first divergence, at instruction 2.
 // LEVER: the redraw tail (2026-08-28) took this to 13/29 - the plain
 //   virtual call replaced the redraw_from_vtable helper. TRIED after it:
-//   the whole work block wrapped in `if (parent != nullptr)` with a single
+//   the whole work block wrapped in `if (parent != NULL)` with a single
 //   fallthrough exit - 13/29, similarity 0.933 vs 0.931, two instructions
 //   longer. The polarity gap survives its own new tail; first divergence
 //   remains at instruction 2.
 // LEVER (2026-09-03, 15/29, 0.966): BOTH of those two, together, are the
 //   image's shape and neither is alone. The single-exit `if (parent !=
-//   nullptr) { ... }` wrap is what produces the image's ONE `ret 4` reached
+//   NULL) { ... }` wrap is what produces the image's ONE `ret 4` reached
 //   by `je` from the guard (this tree's `if (!parent) return 0U;` emits
 //   `jne` + its own early `ret 4`, a second epilogue the image has no room
 //   for) - and the inner clamp must be an if/else with TWO stores, not the
@@ -1122,7 +1122,7 @@ Status: Complete
 // call at 0x00605D80. Mapped callers discard EAX; no result contract is
 // established here, and caller coverage is bounded to recovered edges.
 void Scroll::set_pos(int position) {
-    if (win_parent_ != nullptr) {
+    if (win_parent_ != NULL) {
         Win::callback_window_ = win_parent_;
         if (position < range_minimum_) {
             position_ = range_minimum_;
@@ -1166,11 +1166,11 @@ Purpose: Drag the thumb or repeat a track-page movement while the scroll owns
 // symbol    ?on_mouse_move@Scroll@@UAEXHH@Z
 */
 void Scroll::on_mouse_move(int x, int y) {
-    if (win_parent_ == nullptr) {
+    if (win_parent_ == NULL) {
         return;
     }
     Win *active = Win::pointer_owner1_;
-    if (active == nullptr) {
+    if (active == NULL) {
         active = Win::pointer_owner2_;
     }
     if (active != this || Win::sizing_flag_ == 0) {
@@ -1260,20 +1260,20 @@ void Scroll::on_mouse_move(int x, int y) {
     if (saved_position != position_) {
         if (range_reversed_ == 0U) {
             win_parent_->on_scrolling(scroll_id_, position_);
-            if (field_2148_ != nullptr) {
+            if (field_2148_ != NULL) {
                 field_2148_(scroll_id_, position_);
             }
         } else {
             win_parent_->on_scrolling(
                 scroll_id_, range_minimum_ - position_ + range_maximum_);
-            if (field_2148_ != nullptr) {
+            if (field_2148_ != NULL) {
                 field_2148_(scroll_id_,
                             range_minimum_ - position_ + range_maximum_);
             }
         }
 
         Sound *const target = win_parent_->legacy_sound_33();
-        if (target != nullptr && target->is_playing() == 0) {
+        if (target != NULL && target->is_playing() == 0) {
             target->play();
         }
     }
@@ -1347,7 +1347,7 @@ void Scroll::on_left_click(int, int) {
 // RECOVERY_BINDING: v1 {"reason":"Keep the original chosen reversal branch, callback-visible reloads and delta-gated sound operation instead of caching notification values or omitting sound.","evidence":["pinned:606382..6063FD reloads callback/id/position/bounds after parent notification inside the original reversal branch","pinned:60637C jumps directly to redraw for delta zero;606402..606425 otherwise reloads the live parent and checks/plays its sound after both notifications, without another parent-null guard"]}
 void Scroll::on_mousewheel_down(int delta) {
     Win *const parent = win_parent_;
-    if (parent == nullptr) {
+    if (parent == NULL) {
         return;
     }
     Win::callback_window_ = parent;
@@ -1365,17 +1365,17 @@ void Scroll::on_mousewheel_down(int delta) {
     if (delta != 0) {
         if (range_reversed_ == 0U) {
             win_parent_->on_scrolled(scroll_id_, position_);
-            if (chapter_ != nullptr) {
+            if (chapter_ != NULL) {
                 chapter_(scroll_id_, position_);
             }
         } else {
             win_parent_->on_scrolled(scroll_id_, (range_minimum_ - position_) + range_maximum_);
-            if (chapter_ != nullptr) {
+            if (chapter_ != NULL) {
                 chapter_(scroll_id_, (range_minimum_ - position_) + range_maximum_);
             }
         }
         Sound *const target = win_parent_->legacy_sound_32();
-        if (target != nullptr && target->is_playing() == 0) {
+        if (target != NULL && target->is_playing() == 0) {
             target->play();
         }
     }
@@ -1388,7 +1388,7 @@ void Scroll::on_mousewheel_down(int delta) {
 // RECOVERY_BINDING: v1 {"reason":"Preserve the original delta gate over notifications and sound, branch-selected reversal mapping, and callback-visible reloads.","evidence":["pinned:60649C skips directly to redraw for delta zero;6064BC/6064EE invoke parent notification;6064C2..60651C reads current callback/position/ranges/id within the previously selected branch","pinned:606521 reloads live parent after callbacks for sound; no additional parent-null guard is present"]}
 void Scroll::on_mousewheel_up(int delta) {
     Win *const parent = win_parent_;
-    if (parent == nullptr) {
+    if (parent == NULL) {
         return;
     }
     Win::callback_window_ = parent;
@@ -1406,19 +1406,19 @@ void Scroll::on_mousewheel_up(int delta) {
     if (delta != 0) {
         if (range_reversed_ == 0U) {
             win_parent_->on_scrolled(scroll_id_, position_);
-            if (chapter_ != nullptr) {
+            if (chapter_ != NULL) {
                 chapter_(scroll_id_, position_);
             }
         } else {
             win_parent_->on_scrolled(scroll_id_,
                                     (range_minimum_ - position_) + range_maximum_);
-            if (chapter_ != nullptr) {
+            if (chapter_ != NULL) {
                 chapter_(scroll_id_,
                             (range_maximum_ - position_) + range_minimum_);
             }
         }
         Sound *const target = win_parent_->legacy_sound_32();
-        if (target != nullptr && target->is_playing() == 0) {
+        if (target != NULL && target->is_playing() == 0) {
             target->play();
         }
     }
@@ -1438,7 +1438,7 @@ Purpose: Move a scrollbar to an endpoint with Home/End when horizontal, or
 */
 int Scroll::on_key_click(int, int key) {
     int handled = 0;
-    if (win_parent_ == nullptr) {
+    if (win_parent_ == NULL) {
         return 0;
     }
 
@@ -1482,20 +1482,20 @@ int Scroll::on_key_click(int, int key) {
         // 606655/60668B reload its values afterward without retesting reversal.
         if (range_reversed_ == 0U) {
             win_parent_->on_scrolled(scroll_id_, position_);
-            if (chapter_ != nullptr) {
+            if (chapter_ != NULL) {
                 chapter_(scroll_id_, position_);
             }
         } else {
             win_parent_->on_scrolled(scroll_id_,
                                     (range_maximum_ - position_) + range_minimum_);
-            if (chapter_ != nullptr) {
+            if (chapter_ != NULL) {
                 chapter_(scroll_id_,
                             (range_maximum_ - position_) + range_minimum_);
             }
         }
 
         Sound *const target = win_parent_->legacy_sound_32();
-        if (target != nullptr && target->is_playing() == 0) {
+        if (target != NULL && target->is_playing() == 0) {
             target->play();
         }
 
@@ -1531,12 +1531,12 @@ void Scroll::on_redraw() {
     compute_thumb_rect(&thumb);
     fill(&thumb, track_color_);
 
-    if (track_sprite_ != nullptr) {
+    if (track_sprite_ != NULL) {
         Buffer::tile(track_sprite_, 0, 0, 0, 0,
                      dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight);
     }
 
-    if (thumb_sprite_ != nullptr) {
+    if (thumb_sprite_ != NULL) {
         // The Buffer base conversion is taken first and held across the
         // centring arithmetic (`test esi,esi / lea ebx,[esi+0x444]`).
         Buffer *const target = this;
@@ -1588,7 +1588,7 @@ void Scroll::on_resize(int width, int height) {
 // symbol    ?on_button_pressed@Scroll@@UAEHH@Z
 int Scroll::on_button_pressed(int button_id) {
     // All original exits converge on 0x00606B08, whose epilogue sets EAX=1.
-    if (win_parent_ != nullptr) {
+    if (win_parent_ != NULL) {
         const DWORD start_time = timeGetTime();
         if (last_step_time_ == 0 ||
             static_cast<int>(timeGetTime() - static_cast<DWORD>(last_step_time_)) >=
@@ -1616,18 +1616,18 @@ int Scroll::on_button_pressed(int button_id) {
             if (old_position != position_) {
                 if (range_reversed_ == 0U) {
                     win_parent_->on_scrolling(scroll_id_, position_);
-                    if (field_2148_ != nullptr) {
+                    if (field_2148_ != NULL) {
                         field_2148_(scroll_id_, position_);
                     }
                 } else {
                     win_parent_->on_scrolling(scroll_id_, (range_maximum_ - position_) + range_minimum_);
-                    if (field_2148_ != nullptr) {
+                    if (field_2148_ != NULL) {
                         field_2148_(scroll_id_, (range_maximum_ - position_) + range_minimum_);
                     }
                 }
                 // After notification 0x00606AB2 reloads the live parent.
                 Sound *const target = win_parent_->legacy_sound_33();
-                if (target != nullptr && target->is_playing() == 0) {
+                if (target != NULL && target->is_playing() == 0) {
                     target->play();
                 }
             }
@@ -1649,7 +1649,7 @@ int Scroll::on_button_pressed(int button_id) {
 // symbol    ?on_button_clicked@Scroll@@UAEXH@Z
 void Scroll::on_button_clicked(int button_id) {
     Win *const parent = win_parent_;
-    if (parent == nullptr) {
+    if (parent == NULL) {
         return;
     }
 
@@ -1674,20 +1674,20 @@ void Scroll::on_button_clicked(int button_id) {
     // Callbacks can change the values, but not that already chosen branch.
     if (range_reversed_ == 0U) {
         win_parent_->on_scrolled(scroll_id_, position_);
-        if (chapter_ != nullptr) {
+        if (chapter_ != NULL) {
             chapter_(scroll_id_, position_);
         }
     } else {
         win_parent_->on_scrolled(scroll_id_,
                                 (range_maximum_ - position_) + range_minimum_);
-        if (chapter_ != nullptr) {
+        if (chapter_ != NULL) {
             chapter_(scroll_id_,
                         (range_maximum_ - position_) + range_minimum_);
         }
     }
 
     Sound *const target = win_parent_->legacy_sound_32();
-    if (target != nullptr && target->is_playing() == 0) {
+    if (target != NULL && target->is_playing() == 0) {
         target->play();
     }
 
@@ -1847,7 +1847,7 @@ Purpose: Reset the scrollbar thumb rectangle from its stored thickness.
 //   `je` target shifts 3 bytes and lands differently: 10/20 at 0.923 similar
 //   against the tree's 12/20 at 0.900. Same measurement for the single-exit
 //   `result` shape that took set_bar_thickness to 12/22, and for holding the
-//   zero in a `uint32_t left_edge` local. LEFT on the tree's 12/20, but note
+//   zero in a `unsigned int left_edge` local. LEFT on the tree's 12/20, but note
 //   the direction: the volatile-read version is one lever from exact (the
 //   image's `inc edx / mov [ecx+0xa4c],edx` pair, see set_bar_thickness's
 //   TRIED), while the volatile-guard version is two.
@@ -1874,7 +1874,7 @@ void Scroll::set_thumb_rect() {
 Purpose: Expand a rectangle horizontally and vertically.
 // ORIGINAL: 0x00606F00 sub_606f00 0x00606F00-0x00606F2B BYTE_EXACT
 // body      libs/jackal/win.h
-// LEVER: the long_from_bits/uint32_t round trip on plain LONG subtraction was dead weight the image never does (no overflow-defined behavior needed for these fields); direct `RECT` member arithmetic on the `volatile RECT*` matches the mnemonics exactly (2/16 -> 11/16).
+// LEVER: the long_from_bits/unsigned int round trip on plain LONG subtraction was dead weight the image never does (no overflow-defined behavior needed for these fields); direct `RECT` member arithmetic on the `volatile RECT*` matches the mnemonics exactly (2/16 -> 11/16).
 // LEVER: the `volatile RECT *ordered_rect` alias was itself the remaining wall, not a fix for anything read twice - every field here is written once and read once. Reading `rect->field` directly (compound `-=`/`+=`, no volatile handle) let VC6 fold the param-then-field load order the image has instead of forcing a `mov edx, [eax]` ahead of the `ecx` load through the alias. 11/16 -> BYTE_EXACT 16/16.
 // symbol    ?expand_rect@@YAPAUtagRECT@@PAU1@HH@Z
 // size      43 bytes

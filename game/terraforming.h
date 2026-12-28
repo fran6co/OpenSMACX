@@ -52,19 +52,13 @@ struct RulesTerraforming {
     // one pointer (dec/jne at 0x00587494).
     LPSTR name[2];
     int prerequisite_tech[2];
-    uint32_t bit;
-    uint32_t bit_incompatible;
+    unsigned int bit;
+    unsigned int bit_incompatible;
     int rate;
     LPSTR shortcuts;
 };
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(RulesTerraforming) == 0x20,
-              "Original terraforming rows have 32-byte stride");
-static_assert(sizeof(((RulesTerraforming *)0)->prerequisite_tech) == 8,
-              "Land and sea prerequisites occupy two four-byte slots");
-#endif
 
-const uint32_t TerraformingBits[20][2] = { // terrain enhancement, incompatible on same tile
+const unsigned int TerraformingBits[20][2] = { // terrain enhancement, incompatible on same tile
     BIT_FARM,          BIT_FOREST, // farm
     BIT_SOIL_ENRICHER, BIT_FOREST, // soil enricher
     BIT_MINE,          BIT_MINE | BIT_SOLAR_TIDAL | BIT_FOREST | BIT_CONDENSER | BIT_ECH_MIRROR

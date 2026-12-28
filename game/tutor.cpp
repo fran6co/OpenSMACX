@@ -26,10 +26,10 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825f8 selects original initializer0x4ba5c0..0x4ba5d6, registering fini0x4ba5e0..0x4ba5ea; complete independent decode establishes exclusive boundaries.", "Source-owned object?TutorialWindow@@3VTutWin@@A identifies original storage0x8c6e68. Startup arguments/calls: call 0x4ba6b0; push 0x4ba5e0. Cleanup receiver/calls: mov ecx, 0x8c6e68; jmp 0x4be7d0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/tutwin.cpp COFF selects _$E21 through .CRT$XCU and registers _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?TutorialWindow@@3VTutWin@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E113
 #include "stdafx.h"
-#include "alpha.h"      // Labels and the typed tutorial-label table
+#include "map.h"
 #include "interface_palette.h"
 #include "tutwin.h"
-#include "basewin.h"
+#include "veh.h"      // the recovered vehicle painter
 #include "maininterface.h"
 #include "socialwin.h"
 #include "designwin.h"
@@ -41,9 +41,9 @@
 #include "faction.h"  // Players/LocalFaction/RFLAG_ALIEN - the expansion gate
 #include "console.h"  // ConsoleGlobal.faction_id_ supplies the active faction
 #include "tutorial_script.h"
-#include "veh.h"      // the recovered vehicle painter
+#include "basewin.h"
 #include "strings.h"  // StringTemp and the tutorial's decimal label suffixes
-#include "map.h"
+#include "alpha.h"      // Labels and the typed tutorial-label table
 #include "base.h"
 #include "general.h"
 #include "worldwin.h"
@@ -234,7 +234,7 @@ int TutWin::on_key_click(int key, int code) {
 // Reset at 0x004BDDE0 clears this process-wide marker after the tutorial's
 // own state; it is separate from TutorialWindow, whose extent ends at 8CC240.
 // RECOVERY_OBJECT: v2 0x008CC244 0x008CC248 ?TutWinShownFlag@@3IA 0x004BDDE0
-uint32_t TutWinShownFlag = 0;
+unsigned int TutWinShownFlag = 0;
 // The adjacent process flags are independently owned by the tutorial
 // window. Their fixed-image identities are recorded by the coordinator.
 // RECOVERY_OBJECT: v1 0x008CC248 ?TutWinTourPending@@3HA
@@ -276,8 +276,8 @@ int __stdcall rect_center(RECT *rect, int *x, int *y) {
 Purpose: Centre the rectangle, convert it through the base window, and
          show the tutorial text there against the primary map window.
 // ORIGINAL: 0x004BA870 ?do_base@TutWin@@QAEXPAURECT@@PBDH@Z 0x004BA870-0x004BA8EB BYTE_EXACT
-// LEVER: two levers stacked, 4/56 -> 45/56 MNEMONIC_ONLY. (1) plain `left + (right - left) / 2` signed division instead of the unsigned-with-sign-carried trick, same as `iface_rect`. (2) `primary` read BEFORE `window` is given any value, and its null-check written `if (primary == nullptr) { window = nullptr; } else { ...compute... }` (primary-first declaration order, and the null case as the FIRST arm) - the image reads the global first and only zeroes the result register on the branch that skips the vtable dereference, both of which a `window = nullptr;`-then-test body reorders.
-// TRIED: 45/56 plateau - the remainder is a consistent eax/ecx role swap through the vbtable-dereference block and the final argument push order, tried: `uint8_t *` instead of `void *` for `window`, and folding the `vbtable` local into the expression directly - neither changes it. VC6 register allocation, not a source-form lever found here.
+// LEVER: two levers stacked, 4/56 -> 45/56 MNEMONIC_ONLY. (1) plain `left + (right - left) / 2` signed division instead of the unsigned-with-sign-carried trick, same as `iface_rect`. (2) `primary` read BEFORE `window` is given any value, and its null-check written `if (primary == NULL) { window = NULL; } else { ...compute... }` (primary-first declaration order, and the null case as the FIRST arm) - the image reads the global first and only zeroes the result register on the branch that skips the vtable dereference, both of which a `window = NULL;`-then-test body reorders.
+// TRIED: 45/56 plateau - the remainder is a consistent eax/ecx role swap through the vbtable-dereference block and the final argument push order, tried: `unsigned char *` instead of `void *` for `window`, and folding the `vbtable` local into the expression directly - neither changes it. VC6 register allocation, not a source-form lever found here.
 // symbol    ?do_base@TutWin@@QAEHPAUtagRECT@@PBDH@Z
 // size      123 bytes
 // prototype void (__thiscall ?do_base@TutWin@@QAEXPAURECT@@PBDH@Z)(TutWin* this, RECT*, int8*, int)
@@ -300,7 +300,7 @@ int TutWin::do_base(RECT *rect, const char *text, int flag) {
     int y;
     rect_center(rect, &x, &y);
     TutWinBaseWindow.client_to_screen(&x, &y);
-    return this->tut_win(MapWinTable[0], text, x, y, nullptr, flag, -1, -1);
+    return this->tut_win(MapWinTable[0], text, x, y, NULL, flag, -1, -1);
 }
 
 /*
@@ -331,7 +331,7 @@ int TutWin::do_iface(RECT *rect, const char *text, int flag) {
     int y;
     rect_center(rect, &x, &y);
     MainInterfaceGlobal.client_to_screen(&x, &y);
-    return this->tut_win(MapWinTable[0], text, x, y, nullptr, flag, -1, -1);
+    return this->tut_win(MapWinTable[0], text, x, y, NULL, flag, -1, -1);
 }
 
 /*
@@ -362,7 +362,7 @@ int TutWin::do_soc(RECT *rect, const char *text, int flag) {
     int y;
     rect_center(rect, &x, &y);
     TutWinSocWindow.client_to_screen(&x, &y);
-    return this->tut_win(MapWinTable[0], text, x, y, nullptr, flag, -1, -1);
+    return this->tut_win(MapWinTable[0], text, x, y, NULL, flag, -1, -1);
 }
 
 /*
@@ -393,7 +393,7 @@ int TutWin::do_des(RECT *rect, const char *text, int flag) {
     int y;
     rect_center(rect, &x, &y);
     TutWinDesWindow.client_to_screen(&x, &y);
-    return this->tut_win(MapWinTable[0], text, x, y, nullptr, flag, -1, -1);
+    return this->tut_win(MapWinTable[0], text, x, y, NULL, flag, -1, -1);
 }
 #pragma auto_inline(on)
 
@@ -1568,7 +1568,7 @@ tour_menu:
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/004bdcc0.cpp", "image:0x004bdcc0; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // symbol    ?on_button_clicked@TutWin@@UAEXH@Z
 void TutWin::on_button_clicked(int button_id) {
-    const uint32_t tour_was_shown = TutWinShownFlag;
+    const unsigned int tour_was_shown = TutWinShownFlag;
 
     if (popup_flags_ != 0) {
         release_modal();

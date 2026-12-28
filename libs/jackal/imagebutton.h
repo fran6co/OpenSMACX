@@ -22,7 +22,7 @@
   * ImageButton class
   *
   * DERIVES FROM BaseButton, and three independent facts say so. The hypothesis
-  * layout gave it `uint8_t baseButton_[0xAB8]` instead, with a note objecting
+  * layout gave it `unsigned char baseButton_[0xAB8]` instead, with a note objecting
   * that "deriving one from BaseButton and giving it a field at 0xab8 would
   * assert that sizeof(BaseButton) is exactly 0xab8, and nothing here evidences
   * that". It is evidenced now:

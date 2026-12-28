@@ -37,12 +37,12 @@
 #include "rectangle_operations.h"
 #include "xpops.h"  // X_pop
 #include "popup.h"  // Existing POP2 owner interface.
-#include "ambience.h"  // load_music, the startup faction ambience owner.
+#include "alpha.h"
 #include "game.h"
 #include "interface_palette.h"
 #include "sound.h"
 #include "netmsg.h"
-#include "alpha.h"
+#include "ambience.h"  // load_music, the startup faction ambience owner.
 #include "base.h"
 #include "basepop.h"  // BasePopDefaultField322C
 #include "classlist_constructor.h"
@@ -938,7 +938,7 @@ void __cdecl random_events(int mode) {
     clear();
     switch (event) {
     case 0:
-        if (GameDataStateStorage.fields_.faction_rankings_[7] == (uint32_t)faction
+        if (GameDataStateStorage.fields_.faction_rankings_[7] == (unsigned int)faction
             && (!is_human(faction) || PlayersData[faction].diff_level > 1)
             && random(0, 4)) {
             return;
@@ -976,7 +976,7 @@ void __cdecl random_events(int mode) {
         }
         return;
     case 2:
-        if (GameDataStateStorage.fields_.faction_rankings_[7] == (uint32_t)faction
+        if (GameDataStateStorage.fields_.faction_rankings_[7] == (unsigned int)faction
             && (!is_human(faction) || PlayersData[faction].diff_level > 1)
             && random(0, 4)) {
             return;
@@ -1010,7 +1010,7 @@ void __cdecl random_events(int mode) {
         }
         return;
     case 4:
-        if (GameDataStateStorage.fields_.faction_rankings_[7] == (uint32_t)faction
+        if (GameDataStateStorage.fields_.faction_rankings_[7] == (unsigned int)faction
             && (!is_human(faction) || PlayersData[faction].diff_level > 1)
             && random(0, 4)) {
             return;
@@ -1093,7 +1093,7 @@ void __cdecl random_events(int mode) {
                     && !has_project(SP_HUMAN_GENOME_PROJ, Bases[i].faction_id_current)
                     && !has_project(SP_LONGEVITY_VACCINE, Bases[i].faction_id_current)
                     && !has_project(SP_CLINICAL_IMMORTALITY, Bases[i].faction_id_current)) {
-                    Bases[i].population_size = (int8_t)((Bases[i].population_size + 1) / 2);
+                    Bases[i].population_size = (signed char)((Bases[i].population_size + 1) / 2);
                     draw_tile(Bases[i].x, Bases[i].y, 2);
                     if (Bases[i].faction_id_current == ConsoleGlobal.faction_id_) {
                         ConsoleGlobal.focus(Bases[i].x, Bases[i].y, ConsoleGlobal.faction_id_);
@@ -1967,7 +1967,7 @@ void __cdecl alien_fauna() {
         if (best_x < 0) continue;
 
         Map *spread = map_loc(best_x, best_y);
-        const uint32_t spread_bit = ocean ? BIT_FARM : BIT_FOREST;
+        const unsigned int spread_bit = ocean ? BIT_FARM : BIT_FOREST;
         if (spread->bit & spread_bit) continue;
         spread->bit = (spread->bit | spread_bit) & ~BIT_FUNGUS;
 
@@ -2222,7 +2222,7 @@ void __cdecl do_fungal_towers() {
         synch_bit(x, y, 7);
         draw_tile(x, y, 2);
 
-        Vehs[vehicle_id].morale = static_cast<uint8_t>(morale_alien(vehicle_id, 0));
+        Vehs[vehicle_id].morale = static_cast<unsigned char>(morale_alien(vehicle_id, 0));
         spot_all(vehicle_id, 1);
     }
 }
@@ -2266,7 +2266,7 @@ void __cdecl interlude(int id, char *text, int mode, int ending) {
         else if (mode == 3) says("EPILOGUE2");
         else if (mode == 4) says("EPILOGUE3");
         else says("INTERLUDE");
-        X_pop(InterludeTextFile, StringTemp, nullptr);
+        X_pop(InterludeTextFile, StringTemp, NULL);
     }
     parse_num(1, game_year(turn) - game_year(0));
     if (id == 20) {
@@ -2453,7 +2453,7 @@ Purpose: Recompute which faction owns each tile of the map, and rebuild every
 //   `site = 0;` followed by an inverted guard: the image falls THROUGH to the
 //   zero and jumps to the val2 read (`test ah, 0x10 / je`). 0.482 -> 0.583.
 //   (4) `& ~0x1F` and `& ~0x3F` rather than `& 0xE0` and `& 0xC0` - identical on
-//   these `uint8_t` fields, but the complement stops VC6 narrowing the whole test
+//   these `unsigned char` fields, but the complement stops VC6 narrowing the whole test
 //   to a byte, which is what puts `xor ecx, ecx / mov cl, [edi] / and ecx,
 //   0xFFFFFFE0 / cmp ecx, 0x60 / setl` in place of `and cl, 0xE0 / cmp cl, 0x60 /
 //   sbb / neg`. 0.583 -> 0.613, and it brought the compiled instruction count to
@@ -2475,7 +2475,7 @@ Purpose: Recompute which faction owns each tile of the map, and rebuild every
 //   the masked climate/rockiness into `const int` locals: no change, VC6 folds
 //   them. A `PlayerData *` walked with `player++` in the zeroing loop: no change.
 //   Storing the byte arrays first in that loop: no change. `Continent &` instead
-//   of `Continent *`, and a `uint8_t *` for the region_best_site read/modify/write: both
+//   of `Continent *`, and a `unsigned char *` for the region_best_site read/modify/write: both
 //   identical to what is committed, so they are free spellings, not levers.
 // TRIED: what is left is register ASSIGNMENT, 20 diverging runs under
 //   /c /O2 /Gy /GR- /Oy- /GX and one instruction short of the image's 349. The
@@ -2564,7 +2564,7 @@ void __cdecl reset_territory() {
             for (faction_id = 1; faction_id < MaxPlayerNum; faction_id++) {
                 // `continue` guards with one shared increment (the image's
                 // `jmp inc`), not a per-arm increment.
-                uint32_t flags = PlayersData[faction_id].flags;
+                unsigned int flags = PlayersData[faction_id].flags;
                 if (flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
                     if (!(tile->bit & BIT_SUPPLY_REMOVE)) {
                         continue;
@@ -2577,7 +2577,7 @@ void __cdecl reset_territory() {
             }
             int owner = -1;
             int base_id = base_find(x, y, -1, region, -1, -1);
-            // `& ~0x1F`, not `& 0xE0`. Identical on a `uint8_t` field - both
+            // `& ~0x1F`, not `& 0xE0`. Identical on a `unsigned char` field - both
             // keep bits 5..7 of a value the promotion has already zero-extended -
             // but the complement is what stops VC6 narrowing the whole test to a
             // byte. The image loads `xor ecx, ecx / mov cl, [edi]`, masks
@@ -2611,7 +2611,7 @@ void __cdecl reset_territory() {
                 tile->visible[0] |= 0x400000; // TODO: identify value
                 WorldClimateWorldWin.redraw_flags_ |= 1;
             }
-            tile->territory = (int8_t)owner;
+            tile->territory = (signed char)owner;
             if (owner < 0) {
                 owner = 0;
             }
@@ -2649,7 +2649,7 @@ void __cdecl reset_territory() {
             // direct index measures better (0.868 -> 0.974).
             Continents[region].best_site = max(site, (int)Continents[region].best_site);
             if (owner) {
-                PlayersData[owner].region_best_site[region] = (uint8_t)max(site, (int)PlayersData[owner].region_best_site[region]);
+                PlayersData[owner].region_best_site[region] = (unsigned char)max(site, (int)PlayersData[owner].region_best_site[region]);
             }
             if (!goody_at(x, y)) {
                 continue;
@@ -2979,15 +2979,15 @@ enum EndgameReasonValue {
     EndgameReason13, EndgameReason14, EndgameReason15, EndgameReason16,
     EndgameReason17, EndgameReason18
 };
-static const uint32_t EndgameRecorded = STATE_GAME_DONE;
-static const uint32_t EndgamePresented = STATE_ENDGAME_PRESENTED;
-static const uint32_t EndgameNetResults = STATE_IS_SCENARIO;
-static const uint32_t EndgameScoreMode = STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS;
-static const uint32_t PlayerEndgameFlagA = 0x00020000u;
-static const uint32_t PlayerEndgameFlagB = 0x00040000u;
-static const uint32_t PlayerGeneratorWin = 0x00100000u;
-static const uint32_t PlayerConquestWin = 0x00040000u;
-static const uint32_t PlayerConquestLoss = 0x00020000u;
+static const unsigned int EndgameRecorded = STATE_GAME_DONE;
+static const unsigned int EndgamePresented = STATE_ENDGAME_PRESENTED;
+static const unsigned int EndgameNetResults = STATE_IS_SCENARIO;
+static const unsigned int EndgameScoreMode = STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS;
+static const unsigned int PlayerEndgameFlagA = 0x00020000u;
+static const unsigned int PlayerEndgameFlagB = 0x00040000u;
+static const unsigned int PlayerGeneratorWin = 0x00100000u;
+static const unsigned int PlayerConquestWin = 0x00040000u;
+static const unsigned int PlayerConquestLoss = 0x00020000u;
 
 static void parse_player_identity(int faction_id) {
     parse_says(0, get_title(faction_id), -1, -1);
@@ -3106,7 +3106,7 @@ int __cdecl end_of_game(int check_victory) {
         (GameDataStateStorage.fields_.game_state_ & EndgamePresented) == 0) {
     int winner = 0;
     for (int faction_id = 1; faction_id < 8; ++faction_id) {
-        const uint32_t flags = PlayersData[faction_id].flags;
+        const unsigned int flags = PlayersData[faction_id].flags;
         if ((flags & PlayerEndgameFlagA) != 0) {
             winner = faction_id;
         }
@@ -3353,7 +3353,7 @@ void __cdecl turn_upkeep() {
                 if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     announced_native_faction = 1;
                 }
-                GameDataStateStorage.fields_.lock_masks_.alive_mask_ |= (uint8_t)(1 << faction);
+                GameDataStateStorage.fields_.lock_masks_.alive_mask_ |= (unsigned char)(1 << faction);
                 setup_player(faction, -0x11a, 0);
             }
         }
@@ -3430,17 +3430,17 @@ Purpose: Run the repair phase for the specified faction: reset the per-turn unit
 //   the note described the image and not the code beside it. Transcribing the
 //   climb (starting after the dead `veh_id < 0` guard) brought the call count to
 //   8 against the image's 8 and 0.241 -> 0.256; veh.cpp already does this at two
-//   of its own sites. (4) `int damage_before`, not `uint8_t`: the image
+//   of its own sites. (4) `int damage_before`, not `unsigned char`: the image
 //   zero-extends on the way in (`xor eax, eax / mov al, [esi + 0x952838]`) and
 //   spills a DWORD, where the byte local spills a byte and drops the extension -
 //   0.256 -> 0.297 on its own. (5) The VFLAG_UNK_2 test is written NEGATED with
 //   the arms swapped, because the image's `jne` goes to the `&= ~VFLAG_UNK_2` arm
 //   and falls through to `&= ~VFLAG_UNK_1`. 0.297 -> 0.299.
-// TRIED: `triad` as `uint8_t` or `int` rather than `uint32_t`. The image does
+// TRIED: `triad` as `unsigned char` or `int` rather than `unsigned int`. The image does
 //   keep the chassis triad in CL (`mov cl, [ecx + 0x94A379] / test cl, cl /
 //   cmp cl, 2`) where this tree zero-extends it into a dword, so the width lever
 //   looks right - but measured on all three declarations it is 0.300/0.299/0.299
-//   against 0.299 committed, and both `uint8_t` variants RAISE the diverging-run
+//   against 0.299 committed, and both `unsigned char` variants RAISE the diverging-run
 //   count (55 -> 61 and 62). It is not the lever it looks like.
 // TRIED: the VFLAG arms are still 16-bit here (`and eax, 0xFFFE`) against the
 //   image's 8-bit (`and al, 0xFE`), and writing the read-modify-write straight on
@@ -3681,7 +3681,7 @@ void __cdecl repair_phase(int faction_id) {
         if (repaired >= damage) {
             repaired = damage;  // repairing never adds damage
         }
-        Vehs[veh_id].dmg_incurred = (uint8_t)repaired;
+        Vehs[veh_id].dmg_incurred = (unsigned char)repaired;
         // Wake a human player's sentry once it is as healed as it is going to get, but only in
         // the open: a land unit at sea is aboard a transport and stays boarded.
         if (Vehs[veh_id].dmg_incurred <= min_damage && is_human(faction_id)
@@ -4046,7 +4046,7 @@ void __cdecl faction_upkeep(int faction_id) {
     }
 }
 
-extern uint32_t FactionDiplomacyFlags[MaxPlayerNum];
+extern unsigned int FactionDiplomacyFlags[MaxPlayerNum];
 
 
 // save_game is declared by the real game owner header.
@@ -4082,7 +4082,7 @@ static inline void exit_turn_loop() {
 void __cdecl control_turn() {
     int retry_count = 0;
     Popup popup;
-    uint32_t password_hash;
+    unsigned int password_hash;
 
     if (GameDataStateStorage.fields_.turn_current_num_ == 0 && ControlTurnPhase == 0
         && is_human(ConsoleGlobal.faction_id_) && IsMultiplayerPBEM == 0) {
@@ -4190,7 +4190,7 @@ void __cdecl control_turn() {
                             }
                         } else {
                             password_hash = checksum_password(ParseStrBuffer[0].str);
-                            if (password_hash != static_cast<uint32_t>(PlayersData[faction].extension_words_[PD_PASSWORD_HASH])) {
+                            if (password_hash != static_cast<unsigned int>(PlayersData[faction].extension_words_[PD_PASSWORD_HASH])) {
                                 if (PlayersData[faction].extension_words_[PD_PASSWORD_HASH] == 0) {
                                     if (X_pop_ask("VERIFYPASSWORD", 0x50, "",
                                                   static_cast<int (__cdecl *)()>(0), 0x800000) != 0) {
@@ -4380,7 +4380,7 @@ void __cdecl control_turn() {
     } while (ExitTurnLoop == 0);
 }
 
-extern uint32_t UpgradePromptAnswered; // base.cpp, original90EA3C
+extern unsigned int UpgradePromptAnswered; // base.cpp, original90EA3C
 extern int SpockHelpActive; // daemon.cpp, original93F674
 extern int SpockNotifyPending; // daemon.cpp, original93F670
 
@@ -4415,7 +4415,7 @@ Status: Coverage transcription - unclaimed body, seed
         git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00528ea0.cpp retained.
 */
 int __cdecl net_upkeep_phase(int phase) {
-    uint32_t &sent_mask = NetDaemonNet.turn_sent_mask_;
+    unsigned int &sent_mask = NetDaemonNet.turn_sent_mask_;
     int &ack_mask = NetDaemonNet.primary_state_.trailing_words_[7];
 
     sent_mask |= 1u << ConsoleGlobal.faction_id_;
@@ -4511,7 +4511,7 @@ void __cdecl net_upkeep() {
     if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
     ++NetUpkeepPhase;
     message_data(0x2305, 0,
-                 static_cast<int32_t>(NetDaemonNet.network_message_count()),
+                 static_cast<int>(NetDaemonNet.network_message_count()),
                  0, 0, 0);
 
     if (NetDaemonNet.primary_state_.trailing_words_[8] != 0) {
@@ -4599,14 +4599,14 @@ void __cdecl net_upkeep() {
         flags = 0;
         UpgradePromptAnswered = 0;
         for (i = 0x40; i < MaxVehProtoNum; ++i) {
-            const uint16_t proto_flags = VehPrototypes[i].flags;
+            const unsigned short proto_flags = VehPrototypes[i].flags;
             if ((proto_flags & 1u) != 0) {
                 const int faction = i / 64;
                 const int faction_bit = 1 << faction;
                 if ((VehPrototypes[i].obsolete_factions & faction_bit) == 0 &&
                     static_cast<short>(proto_flags & 0x100u) != 0) {
                     flags = 1;
-                    VehPrototypes[i].flags = static_cast<uint16_t>(proto_flags & 0xFEFFu);
+                    VehPrototypes[i].flags = static_cast<unsigned short>(proto_flags & 0xFEFFu);
                     if (faction == ConsoleGlobal.faction_id_ &&
                         (GameDataStateStorage.fields_.game_more_preferences_ & 0x100000u) != 0) {
                         upgrade_prototypes(ConsoleGlobal.faction_id_,
@@ -4858,7 +4858,7 @@ static inline void net_skip_absent_turn() {
         if (level <= 0) {
             next_player_turn();
         } else {
-            const uint32_t bit = 1u << level;
+            const unsigned int bit = 1u << level;
             if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit) == 0) {
                 next_player_turn();
             } else if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit) == 0) {
@@ -4940,7 +4940,7 @@ void __cdecl net_end_of_turn() {
             if (sent_finishing == 0 &&
                 static_cast<DWORD>(timeGetTime() - start_time) > 0x3E8) {
 // RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG69957 0x00529F30
-                NetMsgPrimary.pop("FINISHINGTURN", 0, 0, nullptr);
+                NetMsgPrimary.pop("FINISHINGTURN", 0, 0, NULL);
                 sent_finishing = 1;
             }
             NetDaemonNet.net_tasks();
@@ -5239,7 +5239,7 @@ turn_skipped:
 // and both differ from the style src/ is written in.
 //
 // VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// only compiler this project builds with. Avoid: auto, NULL, constexpr,
 // static_assert, enum class, range-for, lambdas, long long, <cstdint>,
 // and declaring `int i` twice in one function (VC6 leaks for-scope).
 // static_cast/reinterpret_cast are fine and are the right spelling.
@@ -5349,8 +5349,8 @@ Purpose: Run the game. Brings the system and game up, decides the intro
 // LEVER: the loop clears lobby_status after the menu/multiplayer branch
 // (`mov [ebp-8], esi` at 0x0052AC7D) - only the first pass runs the lobby
 // handshake. The first transcription dropped that store; without it the
-// image's re-read of [ebp-8] has no writer. NetTurnFlags went uint8_t ->
-// uint32_t on the same pass: the image clears it with a whole dword.
+// image's re-read of [ebp-8] has no writer. NetTurnFlags went unsigned char ->
+// unsigned int on the same pass: the image clears it with a whole dword.
 // TRIED: `int window_flags = 0x8C0;` before the loop, volatile RMW, and the
 // bare literal - all fold to `or reg, 0x8c0` where the image materializes
 // 0x8C0 into a dead callee-saved register before the loop (`mov ebx, 0x8c0`

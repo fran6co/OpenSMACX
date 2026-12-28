@@ -20,8 +20,8 @@
 
 #include "map.h"
 
-extern uint32_t WorldCanyonOffsetValues[12];
-extern uint32_t world_ridge_offset_val[13];
+extern unsigned int WorldCanyonOffsetValues[12];
+extern unsigned int world_ridge_offset_val[13];
 
 /*
 Purpose: Address the map tile world_site() scores.

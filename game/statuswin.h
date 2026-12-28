@@ -84,7 +84,7 @@ class StatusWin {
   // something else. What matters for set_loc is only that the four fields
   // below sit where the original puts them, which the unmapped span holds in
   // place and the test checks directly.
-  uint8_t field_0_[0x30];  // 0x0
+  unsigned char field_0_[0x30];  // 0x0
 
   // Caviar, Font x3 and Spot are ordinary typed members, in declaration
   // order matching the image's own construction order exactly (Caviar,
@@ -104,33 +104,33 @@ class StatusWin {
   Font font3_;  // 0x1580
   // Provisional name: on_left_click 0x004B8E40 inverts it; draw_status
   // 0x004B6570 draws the alternate text layout while set
-  uint32_t alt_display_;  // 0x15A8
+  unsigned int alt_display_;  // 0x15A8
   // Cached height passed to all three Font::init calls; -1 forces refresh.
-  int32_t font_size_;  // 0x15AC
-  uint8_t field_15B0_[0x4];  // 0x15B0
-  int32_t iTileX_;
-  int32_t iTileY_;
-  int32_t iUnitIndex_;
-  int32_t iCityIndex_;
+  int font_size_;  // 0x15AC
+  unsigned char field_15B0_[0x4];  // 0x15B0
+  int iTileX_;
+  int iTileY_;
+  int iUnitIndex_;
+  int iCityIndex_;
   // Signed: reset_active tests both against zero with the image's signed
   // `jge`/`jl`, and -1 is the "nothing active" value they hold between uses.
   // ConsoleStatusWin at8C5568 owns the absolute hover operands8C6B2C/30.
   // RECOVERY_MEMBER: v1 StatusWin hover_vehicle_id_ 0x15C4 0x0045D000
-  int32_t hover_vehicle_id_;  // 0x15C4
+  int hover_vehicle_id_;  // 0x15C4
   // RECOVERY_MEMBER: v1 StatusWin hover_base_id_ 0x15C8 0x0045D000
-  int32_t hover_base_id_;  // 0x15C8
+  int hover_base_id_;  // 0x15C8
   // Provisional name: draw_status 0x004B6570 stores the shown vehicle;
   // reset_active/on_right_click redraw draw_active with it
-  int32_t active_vehicle_;  // 0x15CC
+  int active_vehicle_;  // 0x15CC
   // Provisional name: draw_status 0x004B6570 stores the shown base;
   // reset_active/on_right_click redraw draw_active with it
-  int32_t active_base_;  // 0x15D0
-  int32_t battle_report_shown_;
+  int active_base_;  // 0x15D0
+  int battle_report_shown_;
 
-  uint32_t fInOnClick_;  // 0x15D8
+  unsigned int fInOnClick_;  // 0x15D8
   // Provisional name: draw_status 0x004B6570 stores veh >= 0; arrow_right
   // 0x004B8BD0 cycles units only while set
-  uint32_t vehicle_shown_;  // 0x15DC
+  unsigned int vehicle_shown_;  // 0x15DC
 
   // The image proves this is here: the constructor builds a Spot at exactly
   // this offset, right where the previously-mapped span ended.
@@ -148,6 +148,6 @@ void say_orders(char *text, int veh_id);
 // The process-wide status/layout initialization bits at original 0x00939ED8.
 // InfoWin sets bit 4, WorldWin bit 8, and StatusWin bit 0x20. This is real
 // source storage, not a pointer back into the retired executable image.
-extern uint32_t PanelInitState;
+extern unsigned int PanelInitState;
 
 void __cdecl reset_status_and_initialize_desktop();

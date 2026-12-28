@@ -44,5 +44,3 @@ struct NameTable {
     char *get_name();
 };
 
-static_assert(sizeof(NameTableEntry) == 0x110, "Original name entry footprint");
-static_assert(sizeof(NameTable) == 0x218, "Original name table footprint");

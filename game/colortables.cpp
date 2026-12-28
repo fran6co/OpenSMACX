@@ -220,25 +220,25 @@ void __cdecl colortables_init_faction(int faction_id) {
     // the output .tmp file.
     for (;;) {
 check_values:
-        if (view != nullptr && !palettes_differ) {
+        if (view != NULL && !palettes_differ) {
             if (memcmp(&weight_by_faction[faction_id], view, 4) != 0) {
-                view = nullptr;
+                view = NULL;
                 goto check_values;
             }
             view += 4;
             if (memcmp(&territory_index_by_faction[faction_id], view, 4) != 0) {
-                view = nullptr;
+                view = NULL;
                 goto check_values;
             }
             view += 4;
             if (memcmp(&body_tint_index_by_faction[faction_id], view, 4) == 0) {
                 goto open_tables;
             }
-            view = nullptr;
+            view = NULL;
             goto check_values;
         }
         view = static_cast<unsigned char *>(cache_file.create(StringTemp, 0x80, 1));
-        if (view == nullptr) {
+        if (view == NULL) {
             if (timeGetTime() - start_time < 0xBB8) {
                 goto check_values;
             }
@@ -265,10 +265,10 @@ open_tables:
         start_time = timeGetTime();
 create_tables:
         view = static_cast<unsigned char *>(cache_file.create(StringTemp, 0xC100, 1));
-        if (view == nullptr && timeGetTime() - start_time < 0xBB8) {
+        if (view == NULL && timeGetTime() - start_time < 0xBB8) {
             goto check_values;
         }
-        if (view != nullptr) {
+        if (view != NULL) {
             g_PALETTE1.create_table_from_color(
                 territory_index_by_faction[faction_id], TerritoryRemapTables[faction_id],
                 10, 0xEC, 100 - weight_by_faction[faction_id], weight_by_faction[faction_id]);
@@ -299,7 +299,7 @@ create_tables:
         cache_file.close();
     } else {
         view = static_cast<unsigned char *>(cache_file.open(StringTemp, 1));
-        if (view == nullptr || GetFileSize(cache_file.get_handle(), 0) < 0xC100) {
+        if (view == NULL || GetFileSize(cache_file.get_handle(), 0) < 0xC100) {
             goto create_tables;
         }
         memcpy(TerritoryRemapTables[faction_id], view, 0x100);

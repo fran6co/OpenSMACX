@@ -1,7 +1,6 @@
 #pragma once
 
 #include <windows.h>
-#include <stdint.h>
 
 // RECOVERY_IMPORT: v1 __imp__DeleteCriticalSection@4 KERNEL32.dll name:DeleteCriticalSection
 
@@ -42,10 +41,10 @@ class NetFifo {
   // accesses in the complete queue family, not an IDB size guess.
   struct NetFifoNode {
     int caller_value_;       // +0x0
-    uint32_t key_;           // +0x4
+    unsigned int key_;           // +0x4
     int result_;             // +0x8
     void *data_;             // +0xC
-    uint32_t data_size_;     // +0x10
+    unsigned int data_size_;     // +0x10
     NetFifoNode *next_;       // +0x14
   };
 

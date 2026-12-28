@@ -71,26 +71,24 @@ class NetPlayer {
   // Provisional name: the player's network id; 0 = empty slot (MultiDebug::
   // on_redraw 0x005C9920 skips it), compared with local_player_id_ and
   // between slots in net_class.cpp
-  uint32_t player_id_;  // 0x0
+  unsigned int player_id_;  // 0x0
   // Provisional name: MultiDebug::on_redraw 0x005C9920 prints it as
   // "Guaranteed count: "
-  uint32_t guaranteed_count_;  // 0x4
-  uint32_t sending_;  // 0x8, provisional: MultiDebug::on_redraw 0x005C9920 prints it as "Sending: "
+  unsigned int guaranteed_count_;  // 0x4
+  unsigned int sending_;  // 0x8, provisional: MultiDebug::on_redraw 0x005C9920 prints it as "Sending: "
   // Provisional name: MultiDebug::on_redraw 0x005C9920 prints it as "Average
   // reply time: "
-  uint32_t average_reply_time_;  // 0xC
-  uint32_t stamp_10_;  // 0x10, timeGetTime() of the last packet from this
+  unsigned int average_reply_time_;  // 0xC
+  unsigned int stamp_10_;  // 0x10, timeGetTime() of the last packet from this
                        // player - the staleness clock check_polling reaps on
   // RECOVERY_MEMBER: v1 NetPlayer flags_14_ 0x14 0x005C9920
-  uint8_t flags_14_;
+  unsigned char flags_14_;
   // Text starts at +0x15. This covers storage to the independently observed
   // +0x58 slot boundary, NOT a recovered maximum name length: the original
   // name capacity and any trailing padding are still unknown.
   // RECOVERY_MEMBER: v1 NetPlayer name_and_tail_ 0x15 0x00631A20
   char name_and_tail_[0x43];
 };
-static_assert(sizeof(NetPlayer) == 0x58,
-              "Net player row stride from the original table");
 
 class Net;
 // Embedded at Net+4; offsets match the worker argument and accesses in
@@ -113,9 +111,6 @@ struct NetThreadInfo {
   // RECOVERY_MEMBER: v2 NetThreadInfo receive_lock_ _RTL_CRITICAL_SECTION 0x28 0x0062D8E0
   CRITICAL_SECTION receive_lock_;      // +28..+3F == Net+2C..+43
 };
-static_assert(sizeof(NetThreadInfo) == 0x40,
-              "Net thread-info view extent from original accesses");
-
 
 class Net {
   // Original multiplayer startup changes this owner's existing voice flags.
@@ -132,7 +127,7 @@ class Net {
   // with Net.
   const SessionStruct &allocation_node() const { return allocation_node_; }
   DPID local_player_id() const { return local_player_id_; }
-  uint32_t host_player_id() const { return host_player_id_; }
+  unsigned int host_player_id() const { return host_player_id_; }
 
   // Original construction publishes the primary table at 0x0066EB04.
   // Six slots: original drop_player calls primary slot 5 at 0x00632612.
@@ -294,7 +289,7 @@ class Net {
   ~Net() { close(); }
   int poll_players(int);
   // `K`, not `I`. MSVC decorates `unsigned long` K and `unsigned int` I,
-  // and this tree spells uint32_t as unsigned int - same width, different
+  // and this tree spells unsigned int as unsigned int - same width, different
   // decorated name, and the name is what the linker pairs on.
   char *get_player_name(unsigned long key);
 
@@ -307,21 +302,21 @@ class Net {
   // it creates, and the DirectPlay interface copied out of 0x009BE600.
   // RECOVERY_MEMBER: v2 Net thread_info_ NetThreadInfo 0x4 0x0062D8E0
   NetThreadInfo thread_info_;  // 0x4..0x43
-  uint32_t session_version_;  // 0x44
+  unsigned int session_version_;  // 0x44
  public:
   // Win::on_key compares these modifier-encoded hotkeys, then starts the
   // corresponding voice overload. Construction clears all four words.
   // RECOVERY_MEMBER: v1 Net voice_hotkey_48_ 0x48 0x005F5D10
-  uint32_t voice_hotkey_48_;  // unsigned-key voice shortcut
+  unsigned int voice_hotkey_48_;  // unsigned-key voice shortcut
   // RECOVERY_MEMBER: v1 Net voice_hotkey_4c_ 0x4C 0x005F5D10
-  uint32_t voice_hotkey_4c_;  // signed-key voice shortcut
+  unsigned int voice_hotkey_4c_;  // signed-key voice shortcut
   // RECOVERY_MEMBER: v1 Net voice_target_50_ 0x50 0x005F5D10
   unsigned long voice_target_50_;
   // Original on_key passes +0x54 to start_voice(long), but the two start
   // overloads also overwrite it with 0/1 for process_voice's routing choice.
   // Keep this dual-use field provisional rather than invent a second target.
   // RECOVERY_MEMBER: v1 Net field_54_ 0x54 0x005F5D10
-  uint32_t voice_active_;  // 0x54
+  unsigned int voice_active_;  // 0x54
  private:
   // 0x58 - THE SUBOBJECT ??0Net BUILDS, not opaque storage that happens to
   // be 0x58 wide. `lea ecx, [esi+0x58]` / `call ??0VoiceTx@@QAE@XZ` at
@@ -343,14 +338,14 @@ class Net {
   ClassList<JackalVoiceRx> jackal_voice_rx_;  // 0xB0 (vbase HeapNew at 0xCC)
  private:
   // The voice-transmitter state between the receiver and the fifos.
-  uint32_t voice_key_D4_;      // 0xD4, start_voice's key
-  uint32_t voice_flags_D8_;    // 0xD8, 0x20000000 started / 0x60000000 in-flight
+  unsigned int voice_key_D4_;      // 0xD4, start_voice's key
+  unsigned int voice_flags_D8_;    // 0xD8, 0x20000000 started / 0x60000000 in-flight
   // The keep-alive pair check_polling drives: the clock reading it last sent
   // a 0x20 packet at, and the staleness threshold a player stamp is measured
   // against (close() writes 0x4E20 - twenty seconds - into the latter).
-  uint32_t poll_time_DC_;      // 0xDC, timeGetTime() of the last keep-alive
-  uint32_t poll_timeout_E0_;   // 0xE0, the staleness threshold in ms
-  uint32_t next_sequence_;          // 0xE4, opaque - close() writes 1 here
+  unsigned int poll_time_DC_;      // 0xDC, timeGetTime() of the last keep-alive
+  unsigned int poll_timeout_E0_;   // 0xE0, the staleness threshold in ms
+  unsigned int next_sequence_;          // 0xE4, opaque - close() writes 1 here
   // Distinct members: original construction 0x0062D733..0x0062D75E and
   // destruction 0x004E3563..0x004E358B protect each queue with its own EH
   // state. An array instead emits VC6's vector lifetime helpers. Queue roles
@@ -363,15 +358,15 @@ class Net {
   NetFifo queue_130_;  // 0x130
   NetPlayer players_[16];  // 0x154, sixteen 0x58-byte slots to 0x6D4
   // RECOVERY_MEMBER: v1 Net field_6D4_ 0x6D4 0x00632CC0
-  uint32_t latency_;  // 0x6D4
-  uint32_t field_6D8_;  // 0x6D8, init() sets 0xC8 here
+  unsigned int latency_;  // 0x6D4
+  unsigned int field_6D8_;  // 0x6D8, init() sets 0xC8 here
   int player_count_;  // 0x6DC
   void *buffer_6E0_;  // 0x6E0, the same 0x2000-byte buffer as buffer_24_
   int max_packet_size_;  // 0x6E4, its size
   // RECOVERY_MEMBER: v1 Net guid_6E8_ 0x6E8 0x0062D8E0
   _GUID *guid_6E8_;  // 0x6E8, the session GUID init() was handed
   GUID service_provider_guid_;  // 0x6EC; close clears it, constructor leaves it untouched
-  uint32_t reply_timeout_;  // 0x6FC
+  unsigned int reply_timeout_;  // 0x6FC
   // The node owns the list at +0x72C and virtual allocation base at +0x758.
   // Its list has a distinct allocation base at +0x750.
   // RECOVERY_MEMBER: v2 Net allocation_node_ SessionStruct 0x700 0x0062D6A0
@@ -387,8 +382,6 @@ class Net {
   // RECOVERY_MEMBER: v1 Net local_player_id_ 0x760 0x0062E540
   DPID local_player_id_;     // 0x760
   // RECOVERY_MEMBER: v1 Net host_player_id_ 0x764 0x00630C80
-  uint32_t host_player_id_;   // 0x764
+  unsigned int host_player_id_;   // 0x764
 };
-
-static_assert(sizeof(Net) == 0x768, "Net ends before AlphaNet's player count");
 

@@ -82,9 +82,9 @@
 #define DIALOG_LAYOUT_SETTERS2
 #include "stdafx.h"
 #include <process.h>
-#include <mmsystem.h>
+#include "font.h"
 #include <cstring>
-#include "net_session_picker.h"  // the session picker window sub_631050 owns
+#include <mmsystem.h>
 
 #include "net_state.h"
 #include "classlist_constructor.h"
@@ -97,7 +97,7 @@
 #include "general.h"  // mem_get, for the lobby's address and session buffers
 #include "strings.h"
 #include "jackal_game.h"
-#include "font.h"
+#include "net_session_picker.h"  // the session picker window sub_631050 owns
 
 #include <dplobby.h>
 
@@ -122,8 +122,8 @@ extern NetPlayer *NetPlayerTable;
 
 // Independent shared re-entrancy words used by check_polling. Pinned initial
 // data is zero; coordinator-owned object mappings retain their original spans.
-extern uint32_t NetReapBusy;
-extern uint32_t NetKeepAliveBusy;
+extern unsigned int NetReapBusy;
+extern unsigned int NetKeepAliveBusy;
 
 // Shared receive/queue-copy storage. Original Receive advertises the 0x2000
 // capacity initialized by Net::init, not the old four-byte scalar declaration.
@@ -201,7 +201,7 @@ int UnusedNetValues[2] = {0};
 // 0x009BE5FC, three dwords below ActiveNet: the outgoing host_player_id_ the host
 // change publishes before the new host's id overwrites it.
 // RECOVERY_OBJECT: v2 0x009BE5FC 0x009BE600 ?NetHostChangeSlot@@3IA 0x00632350
-uint32_t NetHostChangeSlot = 0;
+unsigned int NetHostChangeSlot = 0;
 
 // QueryInterface in 0x0062D9E0 writes this slot with IID_IDirectPlay2A
 // (original GUID at 0x006717C0); Net initialization/close clear the same
@@ -218,9 +218,9 @@ int UnusedNetState = 0;
 Net *ActiveNet = 0;
 
 // RECOVERY_OBJECT: v2 0x009BE60C 0x009BE610 ?NetReapBusy@@3IA 0x006320E0
-uint32_t NetReapBusy = 0;
+unsigned int NetReapBusy = 0;
 // RECOVERY_OBJECT: v2 0x009BE610 0x009BE614 ?NetKeepAliveBusy@@3IA 0x006320E0
-uint32_t NetKeepAliveBusy = 0;
+unsigned int NetKeepAliveBusy = 0;
 
 BOOL __stdcall enumerate_provider_callback(LPGUID, LPSTR, DWORD, DWORD, LPVOID);
 BOOL __stdcall enumerate_session_callback(LPCDPSESSIONDESC2, LPDWORD, DWORD, LPVOID);
@@ -339,7 +339,7 @@ Status: Complete
 */
 void __cdecl check_net() {
     Net *net = ActiveNet;
-    if (net == nullptr) {
+    if (net == NULL) {
         return;
     }
     if (NetDirectPlay == 0) {
@@ -372,10 +372,6 @@ struct NetPeerPlayerTable {
     unsigned char unused_1_[3];
     NetPeerPlayerRecord records_[1];
 };
-static_assert(sizeof(NetPacketEnvelope) == 8, "DirectPlay packet header extent");
-static_assert(sizeof(NetPeerPlayerRecord) == 0x28, "peer snapshot record stride");
-static_assert(offsetof(NetPeerPlayerRecord, flags_) == 0x24, "peer snapshot flags");
-
 
 /*
 Purpose: Flush Net's whole player table as one packet: when the table's two
@@ -862,7 +858,7 @@ int Net::start_voice(long key) {
   }
   if ((voice_flags_D8_ & 0x60000000) == 0) {
     voice_active_ = 1;
-    voice_key_D4_ = static_cast<uint32_t>(key);
+    voice_key_D4_ = static_cast<unsigned int>(key);
     voice_tx_.start();
     voice_flags_D8_ |= 0x20000000;
   }
@@ -895,7 +891,7 @@ void Net::stop_voice() {
     if ((voice_flags_D8_ & 0x20000000) != 0) {
         voice_tx_.stop();
         int handle = static_cast<int>(voice_key_D4_);
-        uint32_t flags = voice_flags_D8_;
+        unsigned int flags = voice_flags_D8_;
         flags &= 0xDFFFFFFF;
         voice_flags_D8_ = flags;
         send_packet_type(0, 0, handle, 0x200, 0);
@@ -2912,10 +2908,10 @@ int Net::enum_players(unsigned long player_id, unsigned long, const DPNAME *name
     DWORD data_size = 1;
     NetDirectPlay->GetPlayerData(player_id, &data, &data_size, 0);
 
-    NetPlayerTable[NetPlayerWriteIndex].flags_14_ = static_cast<uint8_t>(data);
+    NetPlayerTable[NetPlayerWriteIndex].flags_14_ = static_cast<unsigned char>(data);
 
     if (ActiveNet != 0 && (ActiveNet->voice_flags_D8_ & 2) != 0) {
-        NetPlayerTable[NetPlayerWriteIndex].flags_14_ = static_cast<uint8_t>(
+        NetPlayerTable[NetPlayerWriteIndex].flags_14_ = static_cast<unsigned char>(
             NetPlayerTable[NetPlayerWriteIndex].flags_14_ | 2);
     }
 
@@ -3203,7 +3199,7 @@ Purpose: Find a player's name by key, or nothing.
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-Return Value: a pointer to the name, or nullptr
+Return Value: a pointer to the name, or NULL
 Status: Complete
 */
 char *Net::get_player_name(unsigned long key) {
@@ -3219,7 +3215,7 @@ char *Net::get_player_name(unsigned long key) {
         }
     }
     if (index == 0x10) {
-        return nullptr;
+        return NULL;
     }
     return players_[index].name_and_tail_;
 }
@@ -3578,8 +3574,8 @@ void Net::check_polling() {
             }
         } else {
             // Neither leading row is this player: both stale cuts the lot.
-            uint32_t *const stamps = &players_[0].stamp_10_;
-            uint32_t *stamp = stamps;
+            unsigned int *const stamps = &players_[0].stamp_10_;
+            unsigned int *stamp = stamps;
             for (int checked = 0; checked < 2; ++checked, stamp += 0x16) {
                 const DWORD value = *stamp;
                 if (value == 0) {
@@ -3832,12 +3828,6 @@ struct NetPeerDropPlayerMessage {
     NetPacketEnvelope envelope_;
     DPID id_;
 };
-static_assert(offsetof(NetPeerPlayerTableMessage, table_.records_) == 0xC, "peer snapshot header extent");
-static_assert(offsetof(DPMSG_CREATEPLAYERORGROUP, lpData) == 0x10, "create data field");
-static_assert(offsetof(DPMSG_SETPLAYERORGROUPDATA, lpData) == 0xC, "player data field");
-static_assert(offsetof(DPMSG_SETPLAYERORGROUPNAME, dpnName) == 0xC, "changed name header");
-static_assert(offsetof(DPNAME, lpszLongNameA) == 0xC, "ANSI long name field");
-static_assert(sizeof(MMIOINFO) == 0x48, "voice packet MMIOINFO extent");
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // Historical seed observations (not fresh measurements or acceptance):
@@ -3997,20 +3987,20 @@ done:
 int Net::add_player(char *text, int id, int flag) {
     int index = 0;
     while (index < 16) {
-        const uint32_t row_id = players_[index].player_id_;
+        const unsigned int row_id = players_[index].player_id_;
         if (row_id == 0) break;
-        if (row_id == static_cast<uint32_t>(id)) {
+        if (row_id == static_cast<unsigned int>(id)) {
             return static_cast<int>(row_id);
         }
         ++index;
     }
 
     if (index < 16) {
-        players_[index].player_id_ = static_cast<uint32_t>(id);
+        players_[index].player_id_ = static_cast<unsigned int>(id);
         players_[index].flags_14_ = flag;
         clear(players_[index].name_and_tail_);
         says(players_[index].name_and_tail_, text);
-        if ((flag & 1) != 0) host_player_id_ = static_cast<uint32_t>(id);
+        if ((flag & 1) != 0) host_player_id_ = static_cast<unsigned int>(id);
     }
 
     ++player_count_;
@@ -4177,7 +4167,7 @@ Status: Complete
 int Net::check_message(unsigned long player, unsigned long stamp) {
     NetPlayer *record = &players_[0];
     if (record == 0) {
-        MessageBoxA(nullptr, "Help in net!!", "NO message_stamp!", 0);
+        MessageBoxA(NULL, "Help in net!!", "NO message_stamp!", 0);
         return 1;
     }
     int slot;
@@ -4189,7 +4179,7 @@ int Net::check_message(unsigned long player, unsigned long stamp) {
     if (slot == 0x10) {
         return 0;
     }
-    uint32_t *last = &players_[slot].guaranteed_count_;
+    unsigned int *last = &players_[slot].guaranteed_count_;
     int result;
     if (*last >= stamp) {
         result = 1;

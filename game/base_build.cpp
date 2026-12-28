@@ -26,7 +26,6 @@
 #include "faction.h"
 #include "game.h"
 #include "log.h"
-#include "text.h"
 #include "technology.h"
 #include "veh.h"
 #include "base_port.h"
@@ -185,7 +184,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int mineral_cost;
     int preserve_count;  // Centauri Preserve count (never read; the Mac drops the increment at 0x1F79FC); shares target_difficulty's [ebp-0xbc] home
     int air_strength;
-    uint16_t rflags;
+    unsigned short rflags;
     int psi_gate_count;
     int allow_specialist_scan;
     int aerospace_count;
@@ -257,7 +256,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int own_faction;
     int i, j; int scan;  // region/faction scan index (was an i web)
     int plan;
-    uint32_t gov;
+    unsigned int gov;
     int scan_x, scan_y;
     int pact_partner;
     int social_morale;
@@ -266,7 +265,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // 0x4F9E8F/0x4F9FD3 and the [ebp-0x4C]/[ebp-0x50] order need it out of w); VC6 packs it into w's [ebp-0x34].
     int quiet_or_convoys;
     // Separate lifetimes. VC6 can share their stack slot with the air counts [ebp-0x48].
-    uint32_t base_state;
+    unsigned int base_state;
     int project_count;
     // ---- chunk 0: 0x4F81A0-0x4F9C43 ----
     // Negative base ids select the base without the governor's priorities.
@@ -3670,7 +3669,7 @@ Purpose: Get the bit shifted (down) altitude of the specified tile.
 //            after computing the tile index, before loading the map_tiles()
 //            pointer into edx; this tree always loads the pointer first and
 //            zeroes the OTHER register later for the byte-load. Tried: a
-//            local `Map *tile` before the field read; a local `uint32_t
+//            local `Map *tile` before the field read; a local `unsigned int
 //            climate` read before the shift. Neither moved the schedule -
 //            same plateau shape as abstract_at's register-tie, but here the
 //            mnemonics themselves differ (xor vs mov), not just the operand,

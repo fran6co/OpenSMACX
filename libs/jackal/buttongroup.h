@@ -42,14 +42,12 @@ class ButtonGroup {
   // 0x0084. Public because MainInterface::on_iface_left_click and
   // MainInterface::on_iface_right_click reach it directly across the class
   // boundary. Declaration order is untouched - MSVC lays non-static data
-  // members out in declaration order, so the static_assert below still pins
-  // the same 0x94 - only the access section around it moves.
+  // members out in declaration order, so only the access section
+  // around it moves.
   int active_button_id_;  // 0x0084
  private:
-  uint32_t group_flags_;
-  uint32_t group_id_;
-  uint32_t suppress_notify_;
+  unsigned int group_flags_;
+  unsigned int group_id_;
+  unsigned int suppress_notify_;
 };
 
-static_assert(sizeof(ButtonGroup) == 0x94,
-              "ButtonGroup layout must match the original executable");

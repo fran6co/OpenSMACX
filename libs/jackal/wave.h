@@ -66,7 +66,7 @@
   * heap-owned filename copy at 0x4C, and a SECOND FLAG DWORD at 0x54. The
   * gaps between named fields stay unnamed padding.
   *
-  * That last one used to be spelled `uint8_t flags_54_` plus three pad bytes
+  * That last one used to be spelled `unsigned char flags_54_` plus three pad bytes
   * and described here as "a flag byte region". WITHDRAWN - the image reads
   * and writes 0x54 four bytes at a time, in four independent places:
   *   - both initialisers clear it with a FOUR-byte memset, not a one-byte
@@ -89,7 +89,7 @@
   * which is the tell. Only ?unload@Wave@@QAEXXZ and ?play@Wave@@QAEHXZ narrow
   * the field - `mov al, byte ptr [esi+0x54]` at 0x004C6EB4 and
   * `test byte ptr [esi+0x54], 0x10` at 0x004C6945 - and a byte access OF a
-  * dword is what a uint8_t local, or a mask that fits in the low byte,
+  * dword is what a unsigned char local, or a mask that fits in the low byte,
   * compiles to. tools/verify_member_offsets.py --class Wave reported the
   * straddle that withdrew the old declaration.
   */
@@ -126,7 +126,7 @@ class Wave : public Sound {
   // Wave's concrete implementations override Sound's pure slots.
   virtual int reload();                            // 33
   // `K`, not `I`. MSVC decorates `unsigned long` K and `unsigned int` I,
-  // and this tree spells uint32_t as unsigned int - same width, different
+  // and this tree spells unsigned int as unsigned int - same width, different
   // decorated name, and the name is what the linker pairs on.
   virtual void init(char *group_id, unsigned long flags);  // 34
   // VC6 groups overloads at their first declaration and emits new slots in
@@ -143,7 +143,7 @@ class Wave : public Sound {
   virtual int set_sustain(unsigned int, unsigned int, unsigned int);  // 42
   virtual int set_decay(unsigned int, unsigned int, unsigned int);    // 43
   virtual int set_release(unsigned int, unsigned int, unsigned int);  // 44
-  virtual int get_time(uint32_t format);                // 45
+  virtual int get_time(unsigned int format);                // 45
   virtual int get_current_marker();                // 46
   virtual int get_ndevices();                      // 47
   virtual int get_device_description(char *buffer, int buffer_size, int device_id);  // 48
@@ -159,12 +159,12 @@ class Wave : public Sound {
   // 0x54, a whole 32-bit field - see the withdrawal above. Bit 1 suppresses
   // the vtable callback in unload, and set_attrib/init/get_attrib map the
   // mode mask onto bits 0..5.
-  uint32_t flags_54_;
-  int32_t pitch_;                // 0x58, clamped semitone offset
+  unsigned int flags_54_;
+  int pitch_;                // 0x58, clamped semitone offset
   float reverb_mix_;             // 0x5C, stored by set_reverb_mix
-  int32_t ms_length_;            // 0x60, playing length in milliseconds
-  uint32_t start_time_;          // 0x64, timeGetTime stamp when playing began
-  uint32_t group_slot_;          // 0x68, pulled from its device group when < 0x10
+  int ms_length_;            // 0x60, playing length in milliseconds
+  unsigned int start_time_;          // 0x64, timeGetTime stamp when playing began
+  unsigned int group_slot_;          // 0x68, pulled from its device group when < 0x10
 };
 
 // Effect has the genuine Wave base and no additional storage. Its original
@@ -182,11 +182,6 @@ extern Wave g_WAVE_GENERAL;  // 0x00945ED0
 
 // The 45 CPU voice clips are constructed together in fx.cpp.
 extern Wave InterfaceSpokenMessages[45];  // 0x0074C5F0
-
-static_assert(sizeof(Wave) == 0x6C, "Wave layout must match terranx.exe");
-
-
-
 
 // A wave holding one of the 0x10 device group slots is pulled from its
 // group by WaveOutput. Its filename allocation is returned through

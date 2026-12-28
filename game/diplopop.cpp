@@ -239,7 +239,7 @@ void DiploPop::start(int faction_id) {
             says(Players[faction_id].is_leader_female ? "f_" : "m_");
         }
         const int mood = range(
-            static_cast<int32_t>(static_cast<uint32_t>(DiploFriction) * 3) / 20, 0, 2);
+            static_cast<int>(static_cast<unsigned int>(DiploFriction) * 3) / 20, 0, 2);
         say_num(mood);
         says(".flc");
         // The Mac build keeps the unfolded `(alt ? 31 : 27) - 5` and
@@ -261,7 +261,7 @@ void DiploPop::start(int faction_id) {
             }
         }
         time2_.init(timer_callback_daemon2, 0, this, 2000, 5);
-        uint32_t interval = flic2_.header_interval();
+        unsigned int interval = flic2_.header_interval();
         if (interval > 5) {
             if (interval <= 0) interval = 100;
             time1_.init(timer_callback_daemon, 0, this, interval, 5);
@@ -433,7 +433,7 @@ void DiploPop::draw_info() {
         }
 
         MainInterfaceGlobal.set_text_color(ChatItemIdTable[faction], -1, 1, 1);
-        MainInterfaceGlobal.set_font(&font3_, nullptr, nullptr, nullptr);
+        MainInterfaceGlobal.set_font(&font3_, NULL, NULL, NULL);
         clear();
         says(Players[faction].formal_name_faction);
         CharUpperA(StringTemp);
@@ -451,13 +451,13 @@ void DiploPop::draw_info() {
         int x = r.left;
         y += 3;
         Font *const body_font = &font2_;
-        MainInterfaceGlobal.set_font(body_font, nullptr, nullptr, nullptr);
+        MainInterfaceGlobal.set_font(body_font, NULL, NULL, NULL);
 
         if (panel == 0) {
             clear();
             say_label(0xE98 / 4);
             say_colon();
-            const uint32_t relation =
+            const unsigned int relation =
                 PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction];
             LPSTR relation_label;
             if (relation & DTREATY_PACT) {

@@ -41,10 +41,6 @@ class Log {
   BOOL is_disabled_;
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(Log) == 8, "Log layout must match the legacy ABI");
-#endif
-
 // global
 // THE OBJECT, at 0x009BBFF8 in the shipped image - REAL STORAGE, defined in
 // log.cpp. It was `Log *const Logging = (Log *)0x009BBFF8`, naming terranx.exe

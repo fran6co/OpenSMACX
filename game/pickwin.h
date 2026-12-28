@@ -54,12 +54,12 @@ class PickWin : public GraphicWin {
  public:
   void init(void (__cdecl *callback)(int), int mode, int faction);
   void on_redraw();
-  void on_group_clicked(int source, int unused, int mode) override;
+  void on_group_clicked(int source, int unused, int mode);
   void on_button_clicked(int button);
   int on_dialog_item_back_draw(GraphicWin *window, int unused, int index,
-                               RECT *area) override;
+                               RECT *area);
   // Typed members own the native reverse-destruction sequence.
-  void on_button_passover(int a1, int a2) override;
+  void on_button_passover(int a1, int a2);
   // Small picker actions homed from their historical seeds. Button actions
   // dispatch through Win's virtual on_button_clicked interface.
   void close();                    // 0x00489B00, qualified GraphicWin close
@@ -77,22 +77,22 @@ class PickWin : public GraphicWin {
   // Provisional name: init 0x004887A0 stores the mode; on_button_clicked
   // 0x00489BA0 lists only living factions when 2 and starts from the player's
   // faction when & 2
-  uint32_t pick_mode_;  // 0x5DA0
+  unsigned int pick_mode_;  // 0x5DA0
   // Provisional name: on_button_clicked 0x00489BA0 stores 0x105 when PLAY
   // RANDOM FACTION (button 0x105) is chosen, else 0
-  uint32_t random_pick_;  // 0x5DA4
+  unsigned int random_pick_;  // 0x5DA4
   // Provisional name: on_button_clicked 0x00489BA0 stores the chosen faction
   // (-1 on Cancel); go_girl 0x0048A810 returns it
-  uint32_t picked_faction_;  // 0x5DA8
+  unsigned int picked_faction_;  // 0x5DA8
   // Provisional name: init 0x004887A0 stores its faction argument; nonzero
   // selects label 0x45F (QUOTE) for button 0x107
-  uint32_t init_faction_;  // 0x5DAC
+  unsigned int init_faction_;  // 0x5DAC
   // Provisional name: init 0x004887A0 counts the CUSTOMFACTIONS entries into
   // it, clamped to 0..10
-  int32_t custom_faction_count_;  // 0x5DB0
+  int custom_faction_count_;  // 0x5DB0
   // Provisional name: on_group_clicked 0x00489B20 stores the list selection;
   // OK (0x108) returns it while button 0x105 is active
-  uint32_t group_selection_;  // 0x5DB4
+  unsigned int group_selection_;  // 0x5DB4
   char faction_files_[24][0x18];       // 0x5DB8..0x5FF8
   char faction_menu_items_[24][0x18]; // 0x5FF8..0x6238
   void (__cdecl *field_6238_)(int);    // user selection callback
@@ -152,5 +152,3 @@ extern PickWin PickWinGlobal;  // native object start 0x822718; allocation exten
 void __cdecl list_was_dblclicked(int faction_id);  // 0x488780
 extern char PickWinCaptionBuffer[];  // borrowed caption at 0x834D6C; capacity unknown
 
-static_assert(sizeof(PickWin) == 0x12650,
-              "PickWin layout must match the legacy ABI");

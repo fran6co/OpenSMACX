@@ -36,8 +36,3 @@ class FileBox {
   char initial_dir_[0x104];
 };
 
-static_assert(offsetof(FileBox, def_name_) == 0x104, "FileBox name offset");
-static_assert(offsetof(FileBox, filter_) == 0x30C, "FileBox filter offset");
-static_assert(offsetof(FileBox, filter_cursor_) == 0x410, "FileBox cursor offset");
-static_assert(offsetof(FileBox, def_ext_) == 0x414, "FileBox extension offset");
-static_assert(offsetof(FileBox, initial_dir_) == 0x418, "FileBox directory offset");

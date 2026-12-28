@@ -52,8 +52,8 @@
   * members instead. The two sentences above are the measurements that
   * withdrew it. It also said "Nothing pins this class's sizeof";
   * `verify_member_offsets.py --class TutWin --pins` prints
-  * `reached TutWin 0x53D8 image reaches 0x53D8`, so the static_assert below
-  * is reached by the image's own widest access.
+  * `reached TutWin 0x53D8 image reaches 0x53D8`: the image's own widest
+  * access ends where the class does.
   */
 class TutWin : public Popup {
  public:
@@ -67,7 +67,7 @@ class TutWin : public Popup {
   void tour();
   // DesignWin's modal setup advances the tutorial before opening its callout.
   // Keep the stage in its existing, image-pinned dword at 0x53C0.
-  void set_tour_stage(int stage) { tour_stage_ = static_cast<uint32_t>(stage); }
+  void set_tour_stage(int stage) { tour_stage_ = static_cast<unsigned int>(stage); }
   // Console::turn_hints tests the existing tutorial guard before any callout.
   bool tutorial_blocked() const { return popup_closed_ != 0; }
   void on_button_clicked(int button_id);
@@ -116,68 +116,68 @@ class TutWin : public Popup {
   // [0, 0x537C) is the Popup base subobject; see the note above.
   // Provisional name: tut_map 0x004BE650 stores the tile x; terrain_draw
   // 0x004BDF20 draws it; tut_win tests >= 0 for the terrain picture
-  int32_t map_tile_x_;
+  int map_tile_x_;
   // Provisional name: tut_map 0x004BE650 stores the tile y; terrain_draw
   // 0x004BDF20 draws it
-  int32_t map_tile_y_;
+  int map_tile_y_;
   // Provisional name: tut_win 0x004BDFE0 stores x; draw_arrow 0x004BDEA0 draws
   // the line to it
-  uint32_t arrow_target_x_;  // 0x5384
+  unsigned int arrow_target_x_;  // 0x5384
   // Provisional name: tut_win 0x004BDFE0 stores y; draw_arrow 0x004BDEA0 draws
   // the line to it
   int arrow_target_y_;  // 0x5388
   // Provisional name: tut_win 0x004BDFE0 stores the popup-edge x; draw_arrow
   // 0x004BDEA0 starts the line there
-  uint32_t arrow_origin_x_;  // 0x538C
+  unsigned int arrow_origin_x_;  // 0x538C
   // Provisional name: tut_win 0x004BDFE0 stores the popup-edge y; draw_arrow
   // 0x004BDEA0 starts the line there
-  uint32_t arrow_origin_y_;  // 0x5390
+  unsigned int arrow_origin_y_;  // 0x5390
   // Provisional name: tut_win 0x004BDFE0 stores arrow_x; draw_arrow draws the
   // second line to it
-  uint32_t arrow2_target_x_;  // 0x5394
+  unsigned int arrow2_target_x_;  // 0x5394
   // Provisional name: tut_win 0x004BDFE0 stores arrow_y; draw_arrow draws the
   // second line to it
-  uint32_t arrow2_target_y_;  // 0x5398
+  unsigned int arrow2_target_y_;  // 0x5398
   // Provisional name: tut_win copies arrow_origin_x_; draw_arrow 0x004BDEA0
   // draws the second line when >= 0
-  int32_t arrow2_origin_x_;
+  int arrow2_origin_x_;
   // Provisional name: tut_win 0x004BDFE0 copies arrow_origin_y_; draw_arrow
   // 0x004BDEA0 starts the second line there
-  int32_t arrow2_origin_y_;  // 0x53A0 - the arrow head's y, read as an int
+  int arrow2_origin_y_;  // 0x53A0 - the arrow head's y, read as an int
   // Provisional name: tut_win 0x004BDFE0 sets it before draw_arrow; draw_arrow
   // draws only while set; on_key_click clears it
-  int32_t arrow_shown_;
+  int arrow_shown_;
   // Provisional name: tut_win 0x004BDFE0 sets it after exec;
   // tutorial_blocked() tests it; on_key_click clears it
-  int32_t popup_closed_;
+  int popup_closed_;
   // Provisional name: tut_win 0x004BDFE0: >= 0 draws a vehicle picture, < -1 a
   // base picture; tut_map stores it
-  int32_t picture_subject_;
-  uint8_t field_53B0_[0x4];  // 0x53B0
+  int picture_subject_;
+  unsigned char field_53B0_[0x4];  // 0x53B0
   // Provisional name: tour 0x004BC6E0 returns when set, then sets it; Esc in
   // on_key_click and on_button_clicked clear it
-  uint32_t tour_running_;  // 0x53B4
+  unsigned int tour_running_;  // 0x53B4
   // Provisional name: tut_win 0x004BDFE0 stores flags; on_key_click 0x004BA770
   // dismisses the modal popup while set
-  int32_t popup_flags_;
+  int popup_flags_;
   // Provisional name: on_button_clicked 0x004BDCC0 stores the button; tut_win
   // runs tour() when it is set (flags 1)
-  uint32_t tour_choice_;  // 0x53BC
+  unsigned int tour_choice_;  // 0x53BC
   // Provisional name: set_tour_stage stores it; tour 0x004BC6E0 branches on
   // stages 0..7
-  uint32_t tour_stage_;  // 0x53C0
+  unsigned int tour_stage_;  // 0x53C0
   // Provisional name: on_key_click 0x004BA770 sets it with the saved key;
   // tut_win 0x004BDFE0 forwards the key when set
-  int32_t key_pending_;
+  int key_pending_;
   // Provisional name: on_key_click 0x004BA770 stores the key; tut_win forwards
   // it
-  uint32_t pending_key_;  // 0x53C8
+  unsigned int pending_key_;  // 0x53C8
   // Provisional name: on_key_click 0x004BA770 stores the code; tut_win
   // forwards it
-  uint32_t pending_key_code_;  // 0x53CC
+  unsigned int pending_key_code_;  // 0x53CC
   // Provisional name: tut_win 0x004BDFE0 stores flags & 0xFFFF0000;
   // on_button_clicked ORs it into the tutorial-seen flags
-  uint32_t pending_seen_flags_;  // 0x53D0
+  unsigned int pending_seen_flags_;  // 0x53D0
   // HOLDS A WIN-FAMILY OBJECT POINTER (on_move dispatches on_update through
   // it; UNK3 stores it as the int the image passes) - typed as the pointer
   // it is. Pointer = pointer: no layout change.
@@ -186,10 +186,7 @@ class TutWin : public Popup {
   Win *arrow_window_;
 };
 
-static_assert(sizeof(TutWin) == 0x53D8,
-              "TutWin layout must match the original executable");
-
-extern uint32_t TutWinShownFlag;
+extern unsigned int TutWinShownFlag;
 extern int TutWinTourPending;
 int __cdecl tut_check(int flag);
 int __cdecl tut_check2(int flag);

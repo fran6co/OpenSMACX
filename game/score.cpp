@@ -111,7 +111,7 @@ int __cdecl get_rating(int faction_id, int score) {
 Purpose: Determine whether the specified base is considered an objective.
 // ORIGINAL: 0x005AC060 ?is_objective@@YAHH@Z 0x005AC060-0x005AC10B BYTE_EXACT
 // TRIED: the image still boolifies the `facilities_built[offset] & mask` test with a `neg/sbb/neg` 0-or-1 materialization into the old base_id stack slot before the final `je`, where this tree emits a plain `test`; hoisting `has_fac_built_call(...)` into its own named `BOOL` local before the `if` did not reproduce it (same 43/64, 0.927) - VC6 still proves the value is only used for one branch and drops the materialization.
-// TRIED: `GameRules & X || Bases[base_id].event & Y` into two separate `if` statements (matching the image's two separate short-circuit branches instead of one `||`) moved 0.586 -> 0.762 similar. CORRECTION to the note this replaces: `calls agrees at exactly 1 (0x0050BA00, bitmask)` was wrong - the one call this tree made was to has_fac (out-of-line), not bitmask; the image inlines has_fac itself (its `cmp eax,0x41/jge` IS has_fac's own FacilityRepStart guard) and keeps ONLY the bitmask call inside that. Open-coding has_fac(ScnVictFacilityObj, base_id, 0) as its own `< FacilityRepStart` guard + has_fac_built() at the site removed the out-of-line has_fac call and moved best similarity 0.762 -> 0.783. `ScnVictFacilityObj` is a runtime facility id (read from a global, not a compile-time constant), so the folded `MEASURED inline bitmask` cannot constant-fold it away - routing it through `has_fac_built_call` (the real `bitmask()` call, same lever as cost_factor/pop_goal/num_objectives) reaches the call the image makes; call_diff agreed at 0/1 before, 1/1 after. Casting the `(int)ScnVictFacilityObj < FacilityRepStart` guard fixed a jge/jae signed-vs-unsigned split (ScnVictFacilityObj is uint32_t, compared unsigned without the cast). Moved 2/64 -> 43/64 agreeing, 0.586 -> 0.927 similar.
+// TRIED: `GameRules & X || Bases[base_id].event & Y` into two separate `if` statements (matching the image's two separate short-circuit branches instead of one `||`) moved 0.586 -> 0.762 similar. CORRECTION to the note this replaces: `calls agrees at exactly 1 (0x0050BA00, bitmask)` was wrong - the one call this tree made was to has_fac (out-of-line), not bitmask; the image inlines has_fac itself (its `cmp eax,0x41/jge` IS has_fac's own FacilityRepStart guard) and keeps ONLY the bitmask call inside that. Open-coding has_fac(ScnVictFacilityObj, base_id, 0) as its own `< FacilityRepStart` guard + has_fac_built() at the site removed the out-of-line has_fac call and moved best similarity 0.762 -> 0.783. `ScnVictFacilityObj` is a runtime facility id (read from a global, not a compile-time constant), so the folded `MEASURED inline bitmask` cannot constant-fold it away - routing it through `has_fac_built_call` (the real `bitmask()` call, same lever as cost_factor/pop_goal/num_objectives) reaches the call the image makes; call_diff agreed at 0/1 before, 1/1 after. Casting the `(int)ScnVictFacilityObj < FacilityRepStart` guard fixed a jge/jae signed-vs-unsigned split (ScnVictFacilityObj is unsigned int, compared unsigned without the cast). Moved 2/64 -> 43/64 agreeing, 0.586 -> 0.927 similar.
 // TRIED: rewriting base_project()'s loop as an explicit pointer walk (`for (int *p = &SecretProject.human_genome_project; p < ... + MaxSecretProjectNum; p++)`) - the image's `cmp eax,0x9a6614/jl` reads like one, but the explicit walk makes VC6 test the pointer UNSIGNED (`jb`, 42/64) while the INDEX loop keeps the signed `jl` through strength reduction and test replacement (43/64, agreeing on `jl` exactly). Open-coding the bitmask call at block scope (int mask; int offset; bitmask_call(...); Bases[..].facilities_built[offset] & mask) instead of via `has_fac_built_call` also loses the whole shape - `push ecx` becomes `sub esp,0xc` and the image's `neg/sbb/neg` boolification never appears. Residual (listing_diff, 2 runs): the image materializes the `& mask` test 0-or-1 into base_id's own dead argument slot ([ebp+8]) with offset at [ebp-4]; this tree's inline has_fac_built assigns offset->[ebp-4] and mask->[ebp+8], the mirror image, and no source form tried at this call site flips it.
 // size      171 bytes
 // prototype int (__cdecl ?is_objective@@YAHH@Z)(int baseID)
@@ -591,7 +591,7 @@ void __cdecl rankings(int apply_ranks) {
         }
         if (GameDataStateStorage.fields_.turn_current_num_ < MaxRankingHistoryTurns) {
             FactionRankingHistory[faction_id + GameDataStateStorage.fields_.turn_current_num_ * MaxPlayerNum]
-                = (uint16_t)FactionRankingScores[faction_id];
+                = (unsigned short)FactionRankingScores[faction_id];
         }
     }
     if (!apply_ranks) {
@@ -608,14 +608,14 @@ void __cdecl rankings(int apply_ranks) {
             }
         }
         FactionRankingScores[best_faction] = -1;
-        PlayersData[best_faction].ranking = (uint32_t)rank;
+        PlayersData[best_faction].ranking = (unsigned int)rank;
     }
     for (int clear = 0; clear < 8; clear++) {
         GameDataStateStorage.fields_.faction_rankings_[clear] = 0;
     }
     for (faction_id = 1; faction_id < MaxPlayerNum; faction_id++) {
         if ((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.alive_mask_) {
-            GameDataStateStorage.fields_.faction_rankings_[PlayersData[faction_id].ranking] = (uint32_t)faction_id;
+            GameDataStateStorage.fields_.faction_rankings_[PlayersData[faction_id].ranking] = (unsigned int)faction_id;
         }
     }
     GameDataStateStorage.fields_.top_human_faction_ = 0;
@@ -655,7 +655,7 @@ void __cdecl rankings(int apply_ranks) {
             if (is_human(faction_id)) {
                 continue;
             }
-            uint32_t treaty = PlayersData[faction_id].diplo_treaties[target_id];
+            unsigned int treaty = PlayersData[faction_id].diplo_treaties[target_id];
             if (!(treaty & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE))) {
                 continue;
             }
@@ -725,7 +725,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
         const int owner = Bases[base].faction_id_current;
         if (owner != faction) {
             if (!(PlayersData[faction].flags & 0x60000)) {
-                const uint32_t treaty = PlayersData[owner].diplo_treaties[faction];
+                const unsigned int treaty = PlayersData[owner].diplo_treaties[faction];
                 if (treaty & 0x2000000) {
                     if (treaty & 1) items[0] += Bases[base].population_size;
                 } else if ((treaty & 1) && (GameDataStateStorage.fields_.game_rules_ & 0x1000)) {
@@ -815,7 +815,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             items[7] = (PlayersData[faction].score_items_[7] * matching_population) / total_population;
     } else {
         items[7] = 0;
-        const uint32_t flags = PlayersData[faction].flags;
+        const unsigned int flags = PlayersData[faction].flags;
         if (flags & 0x20000) {
             int bonus = (600 - GameDataStateStorage.fields_.turn_current_num_) * 2;
             if (bonus < 200) bonus = 200;

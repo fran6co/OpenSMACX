@@ -29,7 +29,6 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682074 selects initializer0x428f90..0x428fa6, registering exit0x428fb0..0x428fba. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x703ea0 bound to?DatalinkMain@@3VDatalink@@A.", "Original startup instruction evidence: [[\"0x428f90\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428f95\", \"call\", \"0x428fc0\"], [\"0x428f9a\", \"push\", \"0x428fb0\"], [\"0x428f9f\", \"call\", \"0x645398\"], [\"0x428fa4\", \"pop\", \"ecx\"], [\"0x428fa5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x428fb0\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428fb5\", \"jmp\", \"0x432290\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/datalink.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??0Datalink@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??1Datalink@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2c0; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?DatalinkMain@@3VDatalink@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E113
 #include "stdafx.h"
-#include "general.h"
 #include "council.h"  // source-owned Proposal table and its original eleven-entry bound
 #include "subinterface.h"
 #include "datalink.h"
@@ -45,12 +44,12 @@
 #include "spritebox.h"
 #include "reportwin.h"
 #include "strings.h"
-#include "alpha.h"
+#include "popup.h"
 #include "veh.h"
 #include "base.h"
 #include "text.h"
 #include "faction.h"
-#include "popup.h"
+#include "alpha.h"
 #include "reportif.h"
 #include "technology.h"
 #include "console.h"
@@ -119,7 +118,7 @@ Datalink DatalinkMain;  // 0x00703EA0
 // kind      game
 // symbol    ??_DListBox@@QAEXXZ
 // LEVER: the image's three calls are direct E8s to the destructors
-// LEVER: nullptr also costs the caller a `xor edx, edx` it never had to pay
+// LEVER: NULL also costs the caller a `xor edx, edx` it never had to pay
 // TRIED: VC6 tail-call-folds the LAST call into `jmp` regardless of which
 // RECOVERY_HISTORY: /*
 // RECOVERY_HISTORY: Purpose: Destroy the ListBox at 0x48, the Dialog at 0xa60, and the GraphicWin
@@ -155,16 +154,16 @@ Datalink DatalinkMain;  // 0x00703EA0
 // RECOVERY_HISTORY: // scroll.cpp) already calls them by name; doing the same here reaches the
 // RECOVERY_HISTORY: // image's call sequence. The `Leaf*Destructor` globals stay declared for the
 // RECOVERY_HISTORY: // fixture use the comment above describes - nothing currently reads them.
-// RECOVERY_HISTORY: // LEVER: nullptr also costs the caller a `xor edx, edx` it never had to pay
+// RECOVERY_HISTORY: // LEVER: NULL also costs the caller a `xor edx, edx` it never had to pay
 // RECOVERY_HISTORY: // (the destructors ignore their second slot) - casting each redirect through
 // RECOVERY_HISTORY: // `SingleArgDtor` before calling drops that instruction too.
 // RECOVERY_HISTORY: // TRIED: VC6 tail-call-folds the LAST call into `jmp` regardless of which
-// RECOVERY_HISTORY: // spelling reaches it (SingleArgDtor or the plain 2-arg redirect+nullptr) -
+// RECOVERY_HISTORY: // spelling reaches it (SingleArgDtor or the plain 2-arg redirect+NULL) -
 // RECOVERY_HISTORY: // the image has a real `call 0x5d4dd0` / `pop edi` / `pop esi` / `ret` there.
 // RECOVERY_HISTORY: // Reordering the three calls is not legal (it would call the wrong symbol
 // RECOVERY_HISTORY: // last); adding a `volatile` sink after the discarded `GraphicWin*` result
 // RECOVERY_HISTORY: // does not stop the fold either (measured). SingleArgDtor on all three scores
-// RECOVERY_HISTORY: // higher (0.880, 9/13) than nullptr-on-the-last (0.846, 11/13) despite fewer
+// RECOVERY_HISTORY: // higher (0.880, 9/13) than NULL-on-the-last (0.846, 11/13) despite fewer
 // RECOVERY_HISTORY: // raw agreements, so all three are cast; the trailing jmp is the residue.
 // RECOVERY_HISTORY: Return Value: n/a
 // RECOVERY_HISTORY: Status: Complete
@@ -173,7 +172,7 @@ Datalink DatalinkMain;  // 0x00703EA0
 // ORIGINAL: 0x00428FC0 ??0Datalink@@QAE@XZ 0x00428FC0-0x00429178;0x00653450-0x00653579 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:f2ebb605:src/unrecovered/00428fc0.cpp"], "reason": "Original construction and reverse teardown establish real Flic/Caviar, an eighteen-element FlatButton array and eleven Font members. The owner performs its scalar initialization/reset; genuine member/base lifetimes replace manual vtables and original-address teardown."}
 // Historical scaffold experiment, retained from the replaced seed:
-// TRIED: the scaffold's own guessed Datalink layout (FlatButton x18, 3 Fonts, raw byte fields) does not match this ctor's real member offsets at all; rebuilt from the disassembly's own lea/call offsets instead (Flic@0xa28, Caviar@0x150c, an 18x0xb4c array block@0x2a3c, ButtonGroup@0xf594, ListBox(1)@0xf628, 11 Fonts, 4 StringBoxes), using `uint8_t pad[N - sizeof(Prev)]` gaps so the compiler validates each offset by refusing a negative/zero array. Declaring explicit `~Type()` on each real member (absent from the header) is what makes MSVC synthesize the EH frame/state-byte machinery at all - matches the original prologue, all 20 constructor calls incl. exact per-member SEH checkpoint values 0x0-0x13, and the whole epilogue byte-for-byte. Only remaining diff: one `lea`/`push` scheduling swap around the array block's argument setup (register-allocator choice, not a source-form lever found).
+// TRIED: the scaffold's own guessed Datalink layout (FlatButton x18, 3 Fonts, raw byte fields) does not match this ctor's real member offsets at all; rebuilt from the disassembly's own lea/call offsets instead (Flic@0xa28, Caviar@0x150c, an 18x0xb4c array block@0x2a3c, ButtonGroup@0xf594, ListBox(1)@0xf628, 11 Fonts, 4 StringBoxes), using `unsigned char pad[N - sizeof(Prev)]` gaps so the compiler validates each offset by refusing a negative/zero array. Declaring explicit `~Type()` on each real member (absent from the header) is what makes MSVC synthesize the EH frame/state-byte machinery at all - matches the original prologue, all 20 constructor calls incl. exact per-member SEH checkpoint values 0x0-0x13, and the whole epilogue byte-for-byte. Only remaining diff: one `lea`/`push` scheduling swap around the array block's argument setup (register-allocator choice, not a source-form lever found).
 Datalink::Datalink() {
     close();
     category_ = 2;
@@ -340,18 +339,18 @@ void Datalink::exec(unsigned int topic, int index) {
         stringBox_.set_text_color_hyper(0x96, -1, 1, 1);
     }
 
-    saved_research_focus_ = static_cast<uint32_t>(ReportWinGlobal.shared_research_focus());
+    saved_research_focus_ = static_cast<unsigned int>(ReportWinGlobal.shared_research_focus());
     saved_report_category_ = ReportIfGlobal.report_category_;
-    saved_report_faction_ = static_cast<uint32_t>(ReportIfGlobal.report_faction_id_);
+    saved_report_faction_ = static_cast<unsigned int>(ReportIfGlobal.report_faction_id_);
     ReportIfGlobal.report_faction_id_ = ConsoleGlobal.faction_id_;
 
     set_cat(topic, 1);
     set_index(index, 0);
     set_modal(1, pop_wait, &MainInterfaceGlobal);
 
-    ReportWinGlobal.shared_research_focus() = static_cast<int32_t>(saved_research_focus_);
+    ReportWinGlobal.shared_research_focus() = static_cast<int>(saved_research_focus_);
     ReportIfGlobal.report_category_ = saved_report_category_;
-    ReportIfGlobal.report_faction_id_ = static_cast<int32_t>(saved_report_faction_);
+    ReportIfGlobal.report_faction_id_ = static_cast<int>(saved_report_faction_);
     SubInterface::release_iface_mode();
 }
 
@@ -700,8 +699,8 @@ Return Value: a1 * 10000 + a2, wrapping at 32 bits
 Status: Complete
 */
 int Datalink::encode_link(int category, int entry) {
-    return static_cast<int32_t>(static_cast<uint32_t>(category) * 10000U
-                                + static_cast<uint32_t>(entry));
+    return static_cast<int>(static_cast<unsigned int>(category) * 10000U
+                                + static_cast<unsigned int>(entry));
 }
 
 
@@ -737,11 +736,11 @@ Purpose: Split a combined id into its two halves - `id / 10000` into the first
 Return Value: n/a
 Status: Complete
 */
-void Datalink::parse_id(int id, uint32_t *out_category, int *out_remainder) {
-    const int32_t quotient = id / 10000;
-    *out_category = static_cast<uint32_t>(quotient);
-    *out_remainder = static_cast<int32_t>(
-        static_cast<uint32_t>(id) - static_cast<uint32_t>(quotient) * 10000U);
+void Datalink::parse_id(int id, unsigned int *out_category, int *out_remainder) {
+    const int quotient = id / 10000;
+    *out_category = static_cast<unsigned int>(quotient);
+    *out_remainder = static_cast<int>(
+        static_cast<unsigned int>(id) - static_cast<unsigned int>(quotient) * 10000U);
 }
 
 /*
@@ -2037,7 +2036,7 @@ void Datalink::draw_unit() {
     rect.left += illustration_rect_.right - illustration_rect_.left + 3;
     description.init(0);
     clear();
-    const uint8_t mode = Weapon[VehPrototypes[id].weapon_id].mode;
+    const unsigned char mode = Weapon[VehPrototypes[id].weapon_id].mode;
     if (mode < 3) {
         say_label(0x204 / 4);
         say_colon();

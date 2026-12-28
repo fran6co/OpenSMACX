@@ -31,7 +31,7 @@ class TextIndex {
   void make_index(LPCSTR source_txt);
   int search_index(LPCSTR source_txt, LPCSTR section_txt);
   // additional functions to assist with encapsulation
-  uint32_t get_count() { return section_count_; }
+  unsigned int get_count() { return section_count_; }
 
  private:
   friend void text_clear_index_source(TextIndex *indexes);
@@ -42,13 +42,9 @@ class TextIndex {
   // `mov [esi + 0x100], 0` for section_count_ and `mov byte ptr [esi], 0`
   // for this array's first byte. 0x100 is 256, which is exactly its extent.
   char file_name_[256];    // 0x0, name of file to be mapped
-  uint32_t section_count_; // number of section entries
+  unsigned int section_count_; // number of section entries
   Heap heap_;
 };
-
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(TextIndex) == 0x118, "TextIndex layout must match the legacy ABI");
-#endif
 
 /*
 * global

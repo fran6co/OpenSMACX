@@ -465,7 +465,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 text_buffer[1] = '\0';
                 says(text_buffer);
                 strcat_space(StringTemp);
-                say_num(static_cast<uint8_t>(Weapon[weapon_id].cost));
+                say_num(static_cast<unsigned char>(Weapon[weapon_id].cost));
             }
             paren_off(StringTemp);
             // RECOVERY_LITERAL: v1 0x00686A24 0x00686A26 $SG59482 0x00484C60

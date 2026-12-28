@@ -18,45 +18,44 @@
 
 #pragma once
 
-#include <cstdint>
 
 /* PrefWin geometry input/output storage. The literal inputs are
  * constant-initialized; the ordered dynamic output initializers are
  * defined by their source owner in prefwin_geometry.cpp. */
 
-extern int32_t PrefWinFrameMarginX;
-extern int32_t PrefWinFrameMarginY;
-extern int32_t PrefWinPanelGapX;
-extern int32_t PrefWinPanelGapY;
-extern int32_t PrefWinDisplayWidth;
-extern int32_t PrefWinDisplayHeight;
-extern int32_t PrefWinButtonWidth;
-extern int32_t PrefWinTitleButtonHeight;
-extern int32_t PrefWinToggleWidth;
-extern int32_t PrefWinToggleHeight;
-extern int32_t PrefWinVolumePanelLeft;
-extern int32_t PrefWinVolumePanelY;
-extern int32_t PrefVolumePanelHeight;
-extern int32_t PrefVolumeBoxWidth;
-extern int32_t PrefFrameTop;
-extern int32_t PrefWinWindowLeft;
-extern int32_t PrefsButtonAreaTop;
-extern int32_t PrefsButtonPanelLeft;
-extern int32_t PrefWinCategoryX;
-extern int32_t PrefsCategoryTop;
-extern int32_t PrefWinCategoryButtonExtentX;
-extern int32_t PrefWinSettingsPanelY;
-extern int32_t PrefsContentPanelX;
-extern int32_t PrefWinOptionsWidth;
-extern int32_t PrefWinOptionPanelExtentY;
-extern int32_t PrefContentPanelWidth;
-extern int32_t PrefWinWindowWidth;
-extern int32_t PrefsFrameHeight;
-extern int32_t PreferenceSoundLabelOriginX;
-extern int32_t PreferencesVolumeSliderW;
-extern int32_t PrefSoundLabelTop;
-extern int32_t PrefCategoryPanelHeight;
-extern int32_t PreferencesOptionsTopEdge;
-extern int32_t PrefWinOptionLeft;
-extern int32_t PrefSoundScrollLeftEdge;
-extern int32_t PrefWinVolumeBarTop;
+extern int PrefWinFrameMarginX;
+extern int PrefWinFrameMarginY;
+extern int PrefWinPanelGapX;
+extern int PrefWinPanelGapY;
+extern int PrefWinDisplayWidth;
+extern int PrefWinDisplayHeight;
+extern int PrefWinButtonWidth;
+extern int PrefWinTitleButtonHeight;
+extern int PrefWinToggleWidth;
+extern int PrefWinToggleHeight;
+extern int PrefWinVolumePanelLeft;
+extern int PrefWinVolumePanelY;
+extern int PrefVolumePanelHeight;
+extern int PrefVolumeBoxWidth;
+extern int PrefFrameTop;
+extern int PrefWinWindowLeft;
+extern int PrefsButtonAreaTop;
+extern int PrefsButtonPanelLeft;
+extern int PrefWinCategoryX;
+extern int PrefsCategoryTop;
+extern int PrefWinCategoryButtonExtentX;
+extern int PrefWinSettingsPanelY;
+extern int PrefsContentPanelX;
+extern int PrefWinOptionsWidth;
+extern int PrefWinOptionPanelExtentY;
+extern int PrefContentPanelWidth;
+extern int PrefWinWindowWidth;
+extern int PrefsFrameHeight;
+extern int PreferenceSoundLabelOriginX;
+extern int PreferencesVolumeSliderW;
+extern int PrefSoundLabelTop;
+extern int PrefCategoryPanelHeight;
+extern int PreferencesOptionsTopEdge;
+extern int PrefWinOptionLeft;
+extern int PrefSoundScrollLeftEdge;
+extern int PrefWinVolumeBarTop;

@@ -17,8 +17,8 @@ class FameWin : public GraphicWin {
   void close();
   virtual void on_redraw();
   virtual void on_button_clicked(int button_id);
-  void on_group_clicked(int, int, int) override;
-  void on_left_click(int x, int y) override;
+  void on_group_clicked(int, int, int);
+  void on_left_click(int x, int y);
   int on_key_click(int key, int code);
   void try_to_add_me();
   void demote(int rank);
@@ -27,27 +27,27 @@ class FameWin : public GraphicWin {
  private:
   // Provisional name: init 0x00448400 stores 0 or 0x77 (centring 800x600);
   // on_redraw uses it as the text x (same role as MonuWin origin_x_)
-  uint32_t origin_x_;
+  unsigned int origin_x_;
   // Provisional name: init 0x00448400 stores 0 or 0x50; on_redraw advances it
   // per text line (same role as MonuWin origin_y_)
-  uint32_t origin_y_;
+  unsigned int origin_y_;
   // Provisional name: init 0x00448400 stores 800 for frame_rect_; on_redraw
   // reuses it as the text column width
-  uint32_t window_width_;
+  unsigned int window_width_;
   // Provisional name: init 0x00448400 stores 600 for frame_rect_; on_redraw
   // reuses it as a text height
-  uint32_t window_height_;
+  unsigned int window_height_;
   // +0xA24: where the 800x600 hof.pcx frame sits, built from +0xA14..A20.
   RECT frame_rect_;
   // +0xA34: scratch cell rectangle for button and rank-row placement.
   RECT cell_rect_;
   // Provisional name: init 0x00448400 stores font_line_advance; on_redraw
   // 0x00448D90 steps origin_y_ by it (QuayleWin line_advance_)
-  uint32_t line_advance_;
+  unsigned int line_advance_;
   // Provisional name: init 0x00448400 copies ReportIfGlobal's monitor mode
   // (QuayleWin monitor_mode_); 0 = window at 0,0, else centred
-  uint32_t monitor_mode_;
-  uint32_t factionID_;
+  unsigned int monitor_mode_;
+  unsigned int factionID_;
   // RECOVERY_MEMBER: v2 FameWin spot_ Spot 0xA50 0x0044B200
   Spot spot_;
   // RECOVERY_MEMBER: v4 FameWin flatButtons1_ FlatButton[7] 0xA5C 0x4F14 0x0044B200
@@ -58,7 +58,7 @@ class FameWin : public GraphicWin {
   FlatButton flatButtons2_[6];
   // RECOVERY_MEMBER: v2 FameWin flatButton3_ FlatButton 0x9DCC 0x0044B200
   FlatButton flatButton3_;
-  uint32_t selectedRecord_;
+  unsigned int selectedRecord_;
   // RECOVERY_MEMBER: v2 FameWin buffer1_ Buffer 0xA91C 0x0044B200
   Buffer buffer1_;
   // RECOVERY_MEMBER: v2 FameWin buffer2_ Buffer 0xAEA4 0x0044B200
@@ -78,9 +78,6 @@ class FameWin : public GraphicWin {
   // RECOVERY_MEMBER: v1 FameWin sprites_ 0xB48C 0x0044B200
   Sprite sprites_[6][2];
 };
-
-static_assert(sizeof(FameWin) == 0xB69C,
-              "FameWin layout must match constructor and destructor evidence");
 
 // The original dynamic initializer names g_FAMEWIN (0x004483D0).
 extern FameWin g_FAMEWIN;

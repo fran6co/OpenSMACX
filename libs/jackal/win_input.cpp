@@ -33,7 +33,7 @@
 // The Win message-status word shares the owner of its message-pump consumers.
 // Original dword: task setup clears it and flush_timer ORs in message flags.
 // RECOVERY_OBJECT: v2 0x009B7B9C 0x009B7BA0 ?MsgStatus@@3IA 0x005F0CC0
-uint32_t MsgStatus = 0;  // 0x009B7B9C
+unsigned int MsgStatus = 0;  // 0x009B7B9C
 
 int __cdecl do_char();
 void __cdecl do_all_chars();
@@ -327,7 +327,7 @@ int __cdecl pump_key_message() {
     MSG message;
     do_video();
     check_net();
-    if (!PeekMessageA(&message, nullptr, WM_KEYDOWN, WM_KEYLAST, PM_REMOVE))
+    if (!PeekMessageA(&message, NULL, WM_KEYDOWN, WM_KEYLAST, PM_REMOVE))
         return 0;
     TranslateMessage(&message);
     DispatchMessageA(&message);
@@ -350,7 +350,7 @@ void __cdecl pump_all_key_messages() {
 // symbol    ?pump_mouse_move_message@@YAHXZ
 int __cdecl pump_mouse_move_message() {
     MSG message;
-    if (PeekMessageA(&message, nullptr, WM_MOUSEMOVE, WM_MOUSEMOVE, PM_REMOVE)) {
+    if (PeekMessageA(&message, NULL, WM_MOUSEMOVE, WM_MOUSEMOVE, PM_REMOVE)) {
         TranslateMessage(&message);
         DispatchMessageA(&message);
         return 1;
@@ -365,7 +365,7 @@ int __cdecl pump_mouse_button_message() {
     MSG message;
     do_video();
     check_net();
-    if (!PeekMessageA(&message, nullptr, WM_MOUSEMOVE, WM_MBUTTONDBLCLK, PM_REMOVE))
+    if (!PeekMessageA(&message, NULL, WM_MOUSEMOVE, WM_MBUTTONDBLCLK, PM_REMOVE))
         return 0;
     TranslateMessage(&message);
     DispatchMessageA(&message);
@@ -493,8 +493,8 @@ void __cdecl flush_keyboard() {
     // Retain the original upper bound; WM_KEYLAST varies with SDK version.
     while (PeekMessageA(&msg, 0, WM_KEYFIRST, 0x108, PM_REMOVE)) {
     }
-    Win::pointer_owner1_ = nullptr;
-    Win::pointer_owner2_ = nullptr;
+    Win::pointer_owner1_ = NULL;
+    Win::pointer_owner2_ = NULL;
     check_net();
 }
 
@@ -505,8 +505,8 @@ void __cdecl flush_mouse() {
     MSG msg;
     while (PeekMessageA(&msg, 0, WM_MOUSEMOVE, WM_MBUTTONDBLCLK, PM_REMOVE)) {
     }
-    Win::pointer_owner1_ = nullptr;
-    Win::pointer_owner2_ = nullptr;
+    Win::pointer_owner1_ = NULL;
+    Win::pointer_owner2_ = NULL;
     check_net();
 }
 
@@ -565,7 +565,7 @@ int __cdecl do_sound() {
 // symbol    ?pump_sound_message@@YAHXZ
 int __cdecl pump_sound_message() {
     MSG message;
-    if (!PeekMessageA(&message, nullptr, WM_USER + 1, WM_USER + 1, PM_REMOVE))
+    if (!PeekMessageA(&message, NULL, WM_USER + 1, WM_USER + 1, PM_REMOVE))
         return 0;
     TranslateMessage(&message);
     DispatchMessageA(&message);

@@ -103,7 +103,7 @@ Return Value: whatever the full form returns
 Status: Complete
 */
 int __cdecl pop_label_cb(char *label, int (__cdecl *callback)()) {
-    return pops(PopupStartCaption, label, -1, nullptr, 0, nullptr,
+    return pops(PopupStartCaption, label, -1, NULL, 0, NULL,
                             1, 1, callback);
 }
 
@@ -124,7 +124,7 @@ Status: Complete
 */
 int __cdecl pop_caption(char *caption, char *label,
                         int (__cdecl *callback)()) {
-    return pops(caption, label, -1, nullptr, 0, nullptr, 1, 1,
+    return pops(caption, label, -1, NULL, 0, NULL, 1, 1,
                             callback);
 }
 
@@ -158,8 +158,8 @@ Status: Complete
 */
 int __cdecl pop_value_title(char *label, int value, int title,
                             int (__cdecl *callback)()) {
-    return pops(PopupStartCaption, label, value, nullptr, title,
-                            nullptr, 1, 1, callback);
+    return pops(PopupStartCaption, label, value, NULL, title,
+                            NULL, 1, 1, callback);
 }
 
 /*
@@ -179,7 +179,7 @@ Status: Complete
 */
 int __cdecl pop_caption_value_title(char *caption, char *label, int value,
                                     int title, int (__cdecl *callback)()) {
-    return pops(caption, label, value, nullptr, title, nullptr, 1,
+    return pops(caption, label, value, NULL, title, NULL, 1,
                             1, callback);
 }
 
@@ -199,8 +199,8 @@ Return Value: whatever the full form returns
 Status: Complete
 */
 int __cdecl pop_title(char *label, int title, int (__cdecl *callback)()) {
-    return pops(PopupStartCaption, label, -1, nullptr, title,
-                            nullptr, 1, 1, callback);
+    return pops(PopupStartCaption, label, -1, NULL, title,
+                            NULL, 1, 1, callback);
 }
 
 /*
@@ -220,7 +220,7 @@ Status: Complete
 */
 int __cdecl pop_caption_title(char *caption, char *label, int title,
                               int (__cdecl *callback)()) {
-    return pops(caption, label, -1, nullptr, title, nullptr, 1, 1,
+    return pops(caption, label, -1, NULL, title, NULL, 1, 1,
                             callback);
 }
 
@@ -242,7 +242,7 @@ Status: Complete
 int __cdecl pop_value_text_title(char *label, int value, char *text,
                                  int title, int (__cdecl *callback)()) {
     return pops(PopupStartCaption, label, value, text, title,
-                            nullptr, 1, 1, callback);
+                            NULL, 1, 1, callback);
 }
 
 /*
@@ -262,7 +262,7 @@ Status: Complete
 */
 int __cdecl pop_full(char *caption, char *label, int value, char *text,
                      int title, int (__cdecl *callback)()) {
-    return pops(caption, label, value, text, title, nullptr, 1, 1,
+    return pops(caption, label, value, text, title, NULL, 1, 1,
                             callback);
 }
 
@@ -290,7 +290,7 @@ Status: Complete
 */
 int __cdecl pops_minimal(char *label, Sprite *sprite,
                          int (__cdecl *callback)()) {
-    return pops(PopupStartCaption, label, -1, nullptr, 0, sprite,
+    return pops(PopupStartCaption, label, -1, NULL, 0, sprite,
                             1, 1, callback);
 }
 
@@ -311,7 +311,7 @@ Status: Complete
 */
 int __cdecl pops_flags(char *label, Sprite *sprite, int flag_a, int flag_b,
                        int (__cdecl *callback)()) {
-    return pops(PopupStartCaption, label, -1, nullptr, 0, sprite,
+    return pops(PopupStartCaption, label, -1, NULL, 0, sprite,
                             flag_a, flag_b, callback);
 }
 
@@ -332,7 +332,7 @@ Status: Complete
 */
 int __cdecl pops_caption(char *caption, char *label, Sprite *sprite,
                          int (__cdecl *callback)()) {
-    return pops(caption, label, -1, nullptr, 0, sprite, 1, 1,
+    return pops(caption, label, -1, NULL, 0, sprite, 1, 1,
                             callback);
 }
 
@@ -353,7 +353,7 @@ Status: Complete
 int __cdecl pops_caption_flags(char *caption, char *label, Sprite *sprite,
                                int flag_a, int flag_b,
                                int (__cdecl *callback)()) {
-    return pops(caption, label, -1, nullptr, 0, sprite, flag_a,
+    return pops(caption, label, -1, NULL, 0, sprite, flag_a,
                             flag_b, callback);
 }
 
@@ -374,7 +374,7 @@ Status: Complete
 */
 int __cdecl pops_value_title(char *label, int value, int title,
                              Sprite *sprite, int (__cdecl *callback)()) {
-    return pops(PopupStartCaption, label, value, nullptr, title,
+    return pops(PopupStartCaption, label, value, NULL, title,
                             sprite, 1, 1, callback);
 }
 
@@ -395,7 +395,7 @@ Status: Complete
 int __cdecl pops_value_title_flags(char *label, int value, int title,
                                    Sprite *sprite, int flag_a, int flag_b,
                                    int (__cdecl *callback)()) {
-    return pops(PopupStartCaption, label, value, nullptr, title,
+    return pops(PopupStartCaption, label, value, NULL, title,
                             sprite, flag_a, flag_b, callback);
 }
 
@@ -442,7 +442,7 @@ Status: Complete
 int __cdecl pops_caption_value_title(char *caption, char *label, int value,
                                      int title, Sprite *sprite,
                                      int (__cdecl *callback)()) {
-    return pops(caption, label, value, nullptr, title, sprite, 1,
+    return pops(caption, label, value, NULL, title, sprite, 1,
                             1, callback);
 }
 
@@ -463,7 +463,7 @@ Status: Complete
 int __cdecl pops_no_text(char *caption, char *label, int value, int title,
                          Sprite *sprite, int flag_a, int flag_b,
                          int (__cdecl *callback)()) {
-    return pops(caption, label, value, nullptr, title, sprite,
+    return pops(caption, label, value, NULL, title, sprite,
                             flag_a, flag_b, callback);
 }
 
@@ -484,7 +484,7 @@ Status: Complete
 */
 int __cdecl pops_title(char *label, int title, Sprite *sprite,
                        int (__cdecl *callback)()) {
-    return pops(PopupStartCaption, label, -1, nullptr, title,
+    return pops(PopupStartCaption, label, -1, NULL, title,
                             sprite, 1, 1, callback);
 }
 
@@ -505,7 +505,7 @@ Status: Complete
 int __cdecl pops_title_flags(char *label, int title, Sprite *sprite,
                              int flag_a, int flag_b,
                              int (__cdecl *callback)()) {
-    return pops(PopupStartCaption, label, -1, nullptr, title,
+    return pops(PopupStartCaption, label, -1, NULL, title,
                             sprite, flag_a, flag_b, callback);
 }
 
@@ -525,7 +525,7 @@ Status: Complete
 */
 int __cdecl pops_caption_title(char *caption, char *label, int title,
                                Sprite *sprite, int (__cdecl *callback)()) {
-    return pops(caption, label, -1, nullptr, title, sprite, 1, 1,
+    return pops(caption, label, -1, NULL, title, sprite, 1, 1,
                             callback);
 }
 
@@ -546,7 +546,7 @@ Status: Complete
 int __cdecl pops_caption_title_flags(char *caption, char *label, int title,
                                      Sprite *sprite, int flag_a, int flag_b,
                                      int (__cdecl *callback)()) {
-    return pops(caption, label, -1, nullptr, title, sprite,
+    return pops(caption, label, -1, NULL, title, sprite,
                             flag_a, flag_b, callback);
 }
 
@@ -744,7 +744,7 @@ int __cdecl pop_ask(char *a1, char *a2, int a3, int (__cdecl *a4)(), int a5) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/00627860.cpp; image:0x00627860-0x00627884; source:src/popup_api.cpp:pop_ask"], "reason": "Original forwarding wrapper supplies PopupStartCaption and a null override-text argument to the six-argument pop_ask; this is the matching product overload."}
 int __cdecl pop_ask(char *section, int value,
                     int (__cdecl *callback)(), int flags) {
-    return pop_ask(PopupStartCaption, section, value, nullptr,
+    return pop_ask(PopupStartCaption, section, value, NULL,
                    callback, flags);
 }
 
@@ -756,7 +756,7 @@ int __cdecl pop_ask(char *section, int value,
 // symbol    ?pop_ask@@YAHPAD00P6AHXZH@Z
 int __cdecl pop_ask(char *text_file, char *section, char *override_text,
                     int (__cdecl *callback)(), int flags) {
-    if (override_text == nullptr) {
+    if (override_text == NULL) {
         return -1;
     }
     return pop_ask(text_file, section, static_cast<int>(strlen(override_text)),
@@ -769,7 +769,7 @@ int __cdecl pop_ask(char *text_file, char *section, char *override_text,
 // symbol    ?pop_ask@@YAHPAD0P6AHXZH@Z
 int __cdecl pop_ask(char *section, char *override_text,
                     int (__cdecl *callback)(), int flags) {
-    if (override_text == nullptr) {
+    if (override_text == NULL) {
         return -1;
     }
     return pop_ask(PopupStartCaption, section,

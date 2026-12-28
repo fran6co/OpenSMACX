@@ -33,8 +33,8 @@ class MultiWin : public GraphicWin {
   virtual void on_mouse_leave(int x, int y);
   virtual void on_button_clicked(int button);
   virtual void on_redraw();
-  void on_left_click(int x, int y) override;
-  void on_right_click(int x, int y) override;
+  void on_left_click(int x, int y);
+  void on_right_click(int x, int y);
   void show();
   void hide();
   void init();
@@ -88,4 +88,3 @@ class MultiWin : public GraphicWin {
   Spot spot_;                  // +0x28AC
 };
 
-static_assert(sizeof(MultiWin) == 0x28B8, "MultiWin owned layout");

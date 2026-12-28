@@ -34,14 +34,14 @@ void __cdecl proto_bung_put(int faction_id, int proto_id);
 // -1 then 0xFF, which is why the comparison bytes sit at +4..+7 and the dword
 // at +0. game_data transfers the whole table inline (0x005A7C54..0x005A7CC9).
 struct ProtoBung {
-    uint32_t ability_flags;
-    uint8_t chassis_id;
-    uint8_t weapon_id;
-    uint8_t armor_id;
-    uint8_t reactor_id;
+    unsigned int ability_flags;
+    unsigned char chassis_id;
+    unsigned char weapon_id;
+    unsigned char armor_id;
+    unsigned char reactor_id;
 };
 extern ProtoBung BungList[8][64];
-extern uint32_t VehTerraformStingLatch;
+extern unsigned int VehTerraformStingLatch;
 // Source-owned drowned-base announcement state used by planet strikes.
 extern int TerraformDrownedBaseId;
 int __cdecl shoot(int attacker_faction, int defender_faction, int x, int y);
@@ -82,16 +82,16 @@ extern VOX_Vect VehInfantryOffset;
 extern int VehDrawAnimationStep;
 void __cdecl vehdraw_construct_vehicle(int veh_id, Caviar *renderer);
 void __cdecl vehdraw_construct_vehicle(int faction_id, int chassis, int weapon,
-                                      int armor, int reactor, uint32_t abilities,
+                                      int armor, int reactor, unsigned int abilities,
                                       Caviar *renderer);
-void __cdecl vehdraw_construct_abil(uint32_t abilities, Caviar *renderer, int faction_id);
+void __cdecl vehdraw_construct_abil(unsigned int abilities, Caviar *renderer, int faction_id);
 void __cdecl vehdraw_construct_chassis(int faction_id, int chassis, int weapon,
                                       int armor, int reactor, Caviar *renderer);
 void __cdecl vehdraw_construct_weapon(int faction_id, int chassis, int weapon, Caviar *renderer);
 void __cdecl vehdraw_construct_armor(int faction_id, int chassis, int weapon,
                                     int armor, int transparent, Caviar *renderer);
 void __cdecl vehdraw_construct_reactor(int faction_id, int chassis, int weapon,
-                                      int reactor, uint32_t abilities, Caviar *renderer);
+                                      int reactor, unsigned int abilities, Caviar *renderer);
 void __cdecl vehdraw_setup();
 extern int VehicleTurnIndex;
 int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags);
@@ -437,53 +437,48 @@ struct RulesChassis {
     LPSTR defsv_1_name;
     LPSTR defsv_2_name;
     LPSTR defsv_lrg_name;
-    uint32_t offsv_1_gender;
-    uint32_t offsv_2_gender;
-    uint32_t offsv_lrg_gender;
-    uint32_t defsv_1_gender;
-    uint32_t defsv_2_gender;
-    uint32_t defsv_lrg_gender;
+    unsigned int offsv_1_gender;
+    unsigned int offsv_2_gender;
+    unsigned int offsv_lrg_gender;
+    unsigned int defsv_1_gender;
+    unsigned int defsv_2_gender;
+    unsigned int defsv_lrg_gender;
     BOOL offsv_1_plural;
     BOOL offsv_2_plural;
     BOOL offsv_lrg_plural;
     BOOL defsv_1_plural;
     BOOL defsv_2_plural;
     BOOL defsv_lrg_plural;
-    uint8_t speed;
-    uint8_t triad;
-    uint8_t range;
-    uint8_t cargo;
-    uint8_t cost; // TODO: expand to uint32_t in future
-    uint8_t missile; // treated as boolean
-    uint8_t sprite_flag_x_off[8];
-    uint8_t sprite_flag_y_off[8];
-    uint8_t sprite_unk1_x_off[8];
-    uint8_t sprite_unk1_y_off[8];
-    uint8_t sprite_unk2_x_off[8];
-    uint8_t sprite_unk2_y_off[8];
-    uint8_t sprite_unk3_x_off[8];
-    uint8_t sprite_unk3_y_off[8];
-    int16_t preq_tech;
+    unsigned char speed;
+    unsigned char triad;
+    unsigned char range;
+    unsigned char cargo;
+    unsigned char cost; // TODO: expand to unsigned int in future
+    unsigned char missile; // treated as boolean
+    unsigned char sprite_flag_x_off[8];
+    unsigned char sprite_flag_y_off[8];
+    unsigned char sprite_unk1_x_off[8];
+    unsigned char sprite_unk1_y_off[8];
+    unsigned char sprite_unk2_x_off[8];
+    unsigned char sprite_unk2_y_off[8];
+    unsigned char sprite_unk3_x_off[8];
+    unsigned char sprite_unk3_y_off[8];
+    short preq_tech;
 };
 
 // THE STRIDE THE IMAGE INDEXES `Chassis` (0x0094A330) BY, read off 497
-// call sites by tools/derive_array_strides.py - e.g. 0x0040B87A, 0x0040DAD3. That
-// number is a measurement of the binary; `sizeof` below is the compiler's
-// arithmetic over the members declared above. The two were computed from
-// different things and agree, which is what the assertion records.
-static_assert(sizeof(RulesChassis) == 0x90,
-              "RulesChassis layout must match the original executable");
-
+// call sites by tools/derive_array_strides.py - e.g. 0x0040B87A, 0x0040DAD3. The
+// members declared above add up to the same number.
 
 struct RulesWeapon {
     LPSTR name;
     LPSTR name_short;
-    int8_t offense_rating;
-    int8_t icon;
-    uint8_t mode;
-    uint8_t cost;
-    int16_t preq_tech;
-    int16_t padding;
+    signed char offense_rating;
+    signed char icon;
+    unsigned char mode;
+    unsigned char cost;
+    short preq_tech;
+    short padding;
 };
 
 // THE ARRAY EXACTLY FILLS THE SPACE BETWEEN ITS BASE AND THE NEXT NAMED
@@ -497,19 +492,16 @@ struct RulesWeapon {
 // This is the SINGLETON-AND-ARRAY case that tools/derive_array_strides.py
 // cannot reach: it reads a stride off an index computation, and code that
 // walks these tables with a pointer never computes one.
-static_assert(sizeof(RulesWeapon) == 0x10,
-              "RulesWeapon layout must match the original executable");
-
 
 struct RulesArmor {
     LPSTR name;
     LPSTR name_short;
-    int8_t defense_rating;
-    uint8_t mode;
-    uint8_t cost;
-    uint8_t padding1;
-    int16_t preq_tech;
-    int16_t padding2;
+    signed char defense_rating;
+    unsigned char mode;
+    unsigned char cost;
+    unsigned char padding1;
+    short preq_tech;
+    short padding2;
 };
 
 // THE ARRAY EXACTLY FILLS THE SPACE BETWEEN ITS BASE AND THE NEXT NAMED
@@ -523,81 +515,72 @@ struct RulesArmor {
 // This is the SINGLETON-AND-ARRAY case that tools/derive_array_strides.py
 // cannot reach: it reads a stride off an index computation, and code that
 // walks these tables with a pointer never computes one.
-static_assert(sizeof(RulesArmor) == 0x10,
-              "RulesArmor layout must match the original executable");
-
 
 struct Veh {
-    int16_t x;
-    int16_t y;
-    uint32_t state; // see VehStateBitfield
-    int16_t flags; // see VehFlagsBitfield
-    int16_t proto_id;
-    uint16_t unk_1; // seems to only be set by veh_clear()
-    uint8_t faction_id;
-    uint8_t year_end_lurking;
-    uint8_t dmg_incurred; // damaged taken
-    int8_t order; // see VehOrders
-    uint8_t waypoint_count;
-    uint8_t patrol_current_point;
-    int16_t waypoint_x[4]; // [0] duals as transport veh id if unit is sentry/board
-    int16_t waypoint_y[4];
-    uint8_t morale;
-    uint8_t terraforming_turns;
-    uint8_t order_auto_type; // see VehOrdersAutoType
-    uint8_t visibility; // faction bitfield of who can currently see Veh excluding owner
-    uint8_t moves_expended; // stored as road moves (x3)
+    short x;
+    short y;
+    unsigned int state; // see VehStateBitfield
+    short flags; // see VehFlagsBitfield
+    short proto_id;
+    unsigned short unk_1; // seems to only be set by veh_clear()
+    unsigned char faction_id;
+    unsigned char year_end_lurking;
+    unsigned char dmg_incurred; // damaged taken
+    signed char order; // see VehOrders
+    unsigned char waypoint_count;
+    unsigned char patrol_current_point;
+    short waypoint_x[4]; // [0] duals as transport veh id if unit is sentry/board
+    short waypoint_y[4];
+    unsigned char morale;
+    unsigned char terraforming_turns;
+    unsigned char order_auto_type; // see VehOrdersAutoType
+    unsigned char visibility; // faction bitfield of who can currently see Veh excluding owner
+    unsigned char moves_expended; // stored as road moves (x3)
     // Turn setup reads the old facing and stores the new eight-way direction.
     // RECOVERY_MEMBER: v1 Veh facing 0x29 0x004BF8D0
-    int8_t facing;
+    signed char facing;
     // Inferred (H11): move-stall counter. The move loop (orders.cpp) adds 1
     // per stalled step (8 when reversing), asks KEEPMOVING at 0x20 and skips
     // the unit at 24; veh_clear and order changes reset it.
-    uint8_t move_stall_count;
-    uint8_t move_to_ai_type; // shown as status icon with debug mode active
+    unsigned char move_stall_count;
+    unsigned char move_to_ai_type; // shown as status icon with debug mode active
     // 000 00 000 : framed faction : secondary options : primary action id (0-7)
     // secondary options: THOUGHTMENU, ADVVIRUS, DECIPHER, SUBVERTMENU
     // 000 0 0000 : framed faction : n/a : probe action id (8) ; Freeing Captured Leaders only
-    uint8_t probe_action; // see above and ProbePrimaryAction, last action taken by probe team
-    int8_t probe_sabotage_id;  // for targeted sabotage: production: 0, abort: 99, or facility id
-    int16_t home_base_id;
-    int16_t next_veh_id_stack;
-    int16_t prev_veh_id_stack;
+    unsigned char probe_action; // see above and ProbePrimaryAction, last action taken by probe team
+    signed char probe_sabotage_id;  // for targeted sabotage: production: 0, abort: 99, or facility id
+    short home_base_id;
+    short next_veh_id_stack;
+    short prev_veh_id_stack;
 };
-
-static_assert(sizeof(Veh) == 0x34,  // yitzi 0x34
-              "Veh layout must match the original executable");
 
 struct VehPrototype {
     char veh_name[32];
-    uint32_t ability_flags;
-    uint8_t chassis_id;
-    uint8_t weapon_id;
-    uint8_t armor_id;
-    uint8_t reactor_id;
-    uint8_t carry_capacity;
-    uint8_t cost;
-    uint8_t plan;
+    unsigned int ability_flags;
+    unsigned char chassis_id;
+    unsigned char weapon_id;
+    unsigned char armor_id;
+    unsigned char reactor_id;
+    unsigned char carry_capacity;
+    unsigned char cost;
+    unsigned char plan;
     // Inferred (H11): the AI design class make_proto stores beside plan
     // (1 attack, 2 defend, 3 balanced, 4/5 fast, 10 scout, 13/14/22/23
     // missiles, 0x20 + weapon mode for non-combat); BaseWin groups by it.
-    uint8_t category;
-    uint8_t obsolete_factions; // faction bitfield of those who marked this prototype obsolete
-    int8_t combat_factions; // faction bitfield for those that have seen it in combat (atk/def)
-    int8_t icon_offset;
-    int8_t padding; // unused
-    int16_t flags; // see veh_prototype_flag_bitfield
-    int16_t preq_tech; // only set for predefined alpha/x.txt units
+    unsigned char category;
+    unsigned char obsolete_factions; // faction bitfield of those who marked this prototype obsolete
+    signed char combat_factions; // faction bitfield for those that have seen it in combat (atk/def)
+    signed char icon_offset;
+    signed char padding; // unused
+    short flags; // see veh_prototype_flag_bitfield
+    short preq_tech; // only set for predefined alpha/x.txt units
 };
-
-static_assert(sizeof(VehPrototype) == 0x34,  // yitzi 0x34
-              "VehPrototype layout must match the original executable");
 
 struct RulesReactor {
     LPSTR name;
     LPSTR name_short;
-    int16_t preq_tech;
-    uint16_t power; // Bug fix: this value isn't originally set
+    short preq_tech;
+    unsigned short power; // Bug fix: this value isn't originally set
 };
 
 struct RulesAbility {
@@ -606,9 +589,9 @@ struct RulesAbility {
     LPSTR abbreviation;
     int cost_factor;
     int unk_1; // only referenced in NetDaemon::synch
-    uint32_t flags;
-    int16_t preq_tech;
-    uint16_t padding;
+    unsigned int flags;
+    short preq_tech;
+    unsigned short padding;
 };
 
 struct RulesMorale {

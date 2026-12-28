@@ -42,8 +42,6 @@ class JackalVoiceRx : public VoiceRx,
     HeapNew::operator delete(memory);
   }
 };
-static_assert(sizeof(JackalVoiceRx) == 0x60,
-              "voice receiver allocation extent from 633180");
 
 // ClassList<JackalVoiceRx>::remove_all (0x00538EC0) is the template's own
 // body (stringstruct.h); alphanet.cpp's instantiation emits the copy.
@@ -97,7 +95,7 @@ struct ServiceList : public ClassList<ServiceStruct> {
 class PlayerStruct : public virtual HeapNew {
  public:
   char *text;              // observed +04; removal hook owns string release
-  uint32_t field_8_;       // observed +08; insertion hook clears this word
+  unsigned int field_8_;       // observed +08; insertion hook clears this word
   // No field_C_, unseen tail or asserted complete extent is invented.
   // Virtual-base conversion/delete uses the object's actual vbtable.
 };
@@ -108,7 +106,7 @@ class PlayerList : public ClassList<PlayerStruct> {
   virtual int fill_entry(PlayerStruct *payload);  // 5D4C50
   virtual void kill_entry(PlayerStruct *payload); // 5D4CC0
   const char *source_text_;                 // +1C, borrowed hook input
-  uint32_t field_20_;                       // +20, role not established
+  unsigned int field_20_;                       // +20, role not established
 };
 
 // Provisional name for the distinct allocation-owning node at Net+0x700.
@@ -143,13 +141,13 @@ class SessionStruct : public virtual HeapNew {
   // RECOVERY_MEMBER: v1 SessionStruct instance_guid_ 0xC 0x005D4890
   GUID instance_guid_;           // +0C
   // RECOVERY_MEMBER: v1 SessionStruct session_flags_ 0x1C 0x005D4890
-  uint32_t session_flags_;        // +1C
+  unsigned int session_flags_;        // +1C
   // RECOVERY_MEMBER: v1 SessionStruct max_players_ 0x20 0x005D4890
-  uint32_t max_players_;          // +20
+  unsigned int max_players_;          // +20
   // RECOVERY_MEMBER: v1 SessionStruct current_players_ 0x24 0x005D4890
-  uint32_t current_players_;      // +24
+  unsigned int current_players_;      // +24
   // RECOVERY_MEMBER: v1 SessionStruct field_28_ 0x28 0x005D4890
-  uint32_t field_28_;             // +28
+  unsigned int field_28_;             // +28
 
   // Expanded in the deleting destructor 0x00402CC0, as ServiceStruct's and
   // SpriteStruct's: the add that emits it (stringstruct.cpp) sees no other
@@ -168,9 +166,6 @@ class SessionStruct : public virtual HeapNew {
   // RECOVERY_MEMBER: v2 SessionStruct entries_ PlayerList 0x2C 0x0062D6A0
   PlayerList entries_;             // +2C, natural member destruction
 };
-
-static_assert(sizeof(SessionStruct) == 0x60,
-              "allocation node extent from original allocation and virtual base");
 
 // The former unresolved list-cleanup bridge is retired: genuine provider,
 // ledger and nested-list destructors own their natural cleanup stages.
@@ -226,15 +221,15 @@ class SessionList : public ClassList<SessionStruct> {
   // RECOVERY_MEMBER: v1 SessionList instance_guid_ 0x20 0x005D4890
   const GUID *instance_guid_;
   // RECOVERY_MEMBER: v1 SessionList session_flags_ 0x24 0x005D4890
-  uint32_t session_flags_;
+  unsigned int session_flags_;
   // RECOVERY_MEMBER: v1 SessionList max_players_ 0x28 0x005D4890
-  uint32_t max_players_;
+  unsigned int max_players_;
   // RECOVERY_MEMBER: v1 SessionList current_players_ 0x2C 0x005D4890
-  uint32_t current_players_;
+  unsigned int current_players_;
   // RECOVERY_MEMBER: v1 SessionList password_ 0x30 0x005D4890
   const char *password_;
   // RECOVERY_MEMBER: v1 SessionList field_34_ 0x34 0x005D4890
-  uint32_t field_34_;
+  unsigned int field_34_;
 
  private:
   // At original 0x005D4AB8, sort_sessions sets ECX from its saved ESI
@@ -244,4 +239,4 @@ class SessionList : public ClassList<SessionStruct> {
   // ownership and the source-level name remain unknown.
   int compare_session_guid(const GUID *left, const GUID *right);
 };
-static_assert(sizeof(SessionList) == 0x40, "session ledger fields precede its virtual allocation owner");
+

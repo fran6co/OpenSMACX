@@ -169,7 +169,7 @@ Status: Complete
 // reads it.
 
 
-void __cdecl swap(uint8_t *var1, uint8_t *var2) {
+void __cdecl swap(unsigned char *var1, unsigned char *var2) {
     *var1 ^= *var2;
     *var2 ^= *var1;
     *var1 ^= *var2;
@@ -189,7 +189,7 @@ Return Value: Bit count
 Status: Complete
 */
 int __cdecl bit_count_signed(int input) {
-    uint32_t count = 0;
+    unsigned int count = 0;
     if (input) {
         do {
             input >>= 1;
@@ -213,8 +213,8 @@ Purpose: Shift the numerator to the left by 16 then divide by the denominator. N
 // calls     (none)
 // TRIED: still MISMATCH. The image's three-instruction dividend
 //   construction - `edx = numerator >> 16` (arithmetic) and `eax = numerator
-//   << 16`, i.e. `(int64_t)numerator << 16` built directly in EDX:EAX - never
-//   falls out of `((int64_t)numerator << 16) / denominator` here at any flag
+//   << 16`, i.e. `(__int64)numerator << 16` built directly in EDX:EAX - never
+//   falls out of `((__int64)numerator << 16) / denominator` here at any flag
 //   set tried. This compiler always promotes `denominator` to a full 64-bit
 //   value first (a `cdq`-and-`call` sequence to a 64-bit shift helper, then
 //   another call to a 64-bit divide helper - 16-28 instructions depending on
@@ -651,7 +651,7 @@ int __cdecl cd_check() {
         }
         if (pop_caption_title("jackal",
                               "FILEFIND_NOCD", 0x10040,
-                              nullptr) == (int)find_handle) {
+                              NULL) == (int)find_handle) {
             return 0;
         }
         // the pop system leaves the response in the shared slot at
@@ -682,12 +682,12 @@ int __cdecl cd_check() {
                                                                     0) == 0) {
         response = pop_caption_title("jackal",
                                      "DIRECTXNOVERSION",
-                                     0x40, nullptr);
+                                     0x40, NULL);
     } else {
         parse_num(0, version & 0xffff);
         response = pop_caption_title("jackal",
                                      "DIRECTXVERSION", 0x40,
-                                     nullptr);
+                                     NULL);
     }
     if (response == -1) {
         return 0;

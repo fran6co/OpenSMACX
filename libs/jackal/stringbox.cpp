@@ -355,9 +355,9 @@ void StringBox::remove_ids_outside(int first_bound, int second_bound) {
         int visited = 0;
         if (list.entry_count_ > 0) {
             do {
-                const uint32_t id = static_cast<uint32_t>(list.current_->id);
-                if (id < static_cast<uint32_t>(first_bound) &&
-                    id > static_cast<uint32_t>(second_bound)) {
+                const unsigned int id = static_cast<unsigned int>(list.current_->id);
+                if (id < static_cast<unsigned int>(first_bound) &&
+                    id > static_cast<unsigned int>(second_bound)) {
                     list.current_ = list.current_->next;
                 } else {
                     list.current_->next->previous = list.current_->previous;

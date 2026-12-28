@@ -53,7 +53,7 @@ class AlphaMovie : public GraphicWin {
   // MCIVideo member. amovie_project constructs a real AlphaMovie receiver.
   int exec(char *movie_name);
   // Original primary slot 59 selects this movie continuation policy.
-  int on_modal() override;
+  int on_modal();
   // 0x00404310 closes the MCI stream and GraphicWin base in the body;
   // the compiler then destroys the embedded MCIVideo and base naturally.
   ~AlphaMovie();

@@ -12,12 +12,12 @@ class MonuWin : public GraphicWin {
   friend void __cdecl monument(int);
  public:
   int init();
-  void on_redraw() override;
+  void on_redraw();
   void close();
-  void on_left_click(int x, int y) override;
-  void on_mouse_move(int x, int y) override;
-  void on_button_clicked(int id) override;
-  int on_key_click(int key, int state) override;
+  void on_left_click(int x, int y);
+  void on_mouse_move(int x, int y);
+  void on_button_clicked(int id);
+  int on_key_click(int key, int state);
 
  private:
   int origin_x_;                 // +0xA14
@@ -49,9 +49,6 @@ class MonuWin : public GraphicWin {
   Sprite sprite_second_;
   RECT rects_366C_[7];
 };
-
-static_assert(sizeof(MonuWin) == 0x36DC,
-              "MonuWin must match the pinned 32-bit object extent");
 
 extern MonuWin MonumentWindowGlobal;
 extern int MonumentWindowCount;

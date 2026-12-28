@@ -61,7 +61,7 @@ Sprite FileWin::up_glyph_;
 
 // init_class stages a copy of the loaded text here until close_class.
 // RECOVERY_OBJECT: v1 0x009B90A8 _s_filewin_text_ptr
-static char *s_filewin_text_ptr = nullptr;  // 0x009B90A8
+static char *s_filewin_text_ptr = NULL;  // 0x009B90A8
 
 // RECOVERY_OBJECT: v2 0x009B90AC 0x009B90B0 ?ActiveFileWin@@3PAVFileWin@@A 0x00613D50
 FileWin *ActiveFileWin = 0;
@@ -864,9 +864,9 @@ void __cdecl FileWin::filebox_draw(GraphicWin *window, int item_kind, int,
 Status: Complete
 */
 int __cdecl FileWin::init_class() {
-    if (s_filewin_text_ptr != nullptr) {
+    if (s_filewin_text_ptr != NULL) {
         free_if_set(s_filewin_text_ptr);
-        s_filewin_text_ptr = nullptr;
+        s_filewin_text_ptr = NULL;
     }
 // RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG50038 0x00614D90
 // RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG50039 0x00614D90
@@ -877,12 +877,12 @@ int __cdecl FileWin::init_class() {
     if (str == 0) {
         return 1;
     }
-    if (s_filewin_text_ptr != nullptr) {
+    if (s_filewin_text_ptr != NULL) {
         free_if_set(s_filewin_text_ptr);
-        s_filewin_text_ptr = nullptr;
+        s_filewin_text_ptr = NULL;
     }
     s_filewin_text_ptr = static_cast<char *>(mem_get(strlen(str) + 1));
-    if (s_filewin_text_ptr == nullptr) {
+    if (s_filewin_text_ptr == NULL) {
         return 4;
     }
     *s_filewin_text_ptr = 0;
@@ -914,7 +914,7 @@ void FileWin::close_class() {
     char *value = s_filewin_text_ptr;
     if (value) {
         free_if_set(value);
-        s_filewin_text_ptr = nullptr;
+        s_filewin_text_ptr = NULL;
     }
 }
 // RECOVERY_IMPORT: v1 __imp__SetCurrentDirectoryA@4 KERNEL32.dll name:SetCurrentDirectoryA

@@ -53,14 +53,14 @@ class ProdPicker : public GraphicWin {
   void hide();
   void close();
   void calculate();
-  void on_right_click(int x, int y) override;
+  void on_right_click(int x, int y);
   int on_key_click(int repeat, int key);
   static void __cdecl blink_timer_callback(int unused, ProdPicker *picker);
   int exec(Base *base, int faction_id, GraphicWin *owner, int modal);
   void draw_item(int item, int update);
   int edbc_fac(int facility_id);   // 0x00493B70, editor category
   int edbc_unit(int prototype_id); // 0x00493AF0, prototype category
-  void on_mousewheel(int delta) override;   // 0x00493C20, embedded Scroll
+  void on_mousewheel(int delta);   // 0x00493C20, embedded Scroll
   void on_left_click(int x, int y);
   void on_redraw();
   void on_left_double_click(int x, int y);
@@ -72,7 +72,7 @@ class ProdPicker : public GraphicWin {
   void on_redraw_nc(RECT *, int);
 
  private:
-  int32_t field_A14_;   // first field past the pinned GraphicWin base
+  int field_A14_;   // first field past the pinned GraphicWin base
 
   // Partial named field coverage within a class whose total image extent is
   // asserted below; several interior regions remain byte storage pending
@@ -90,12 +90,12 @@ class ProdPicker : public GraphicWin {
   Time time_;  // 0xB3C
   // Provisional name: UNK2 0x004946D0 (timer) increments it and redraws;
   // draw_item 0x004927C0 uses it as the selection colour
-  int32_t blink_color_;  // selected vehicle-preview rotation, 0xB64
+  int blink_color_;  // selected vehicle-preview rotation, 0xB64
  public:
   // BaseWin::queue_click reads it directly (0x00409375 mov eax,[edi+0x1584]).
   // Provisional name: exec stores the queue slot being chosen (0 = current
   // production); calculate reads queue_production_id[it]
-  int32_t queue_slot_;  // nonzero for editor picker mode, 0xB68
+  int queue_slot_;  // nonzero for editor picker mode, 0xB68
 
  private:
   // Provisional name: exec 0x00494700 stores 6 or 4 (+1) and lays out that
@@ -103,7 +103,7 @@ class ProdPicker : public GraphicWin {
   int button_count_;  // 0xB6C
   // Provisional name: exec 0x00494700 stores 100 and sizes every footer button
   // with it
-  uint32_t button_width_;  // 0xB70
+  unsigned int button_width_;  // 0xB70
   FlatButton flatButtons_[9];  // 0xB74
   Scroll scroll_;  // 0x7120
 
@@ -124,18 +124,18 @@ class ProdPicker : public GraphicWin {
   VOX_Matrix picker_rotation_;  // 0xA748
   // Provisional name: calculate 0x00492FA0 passes it as the faction to
   // proto_sort, has_tech and veh_avail
-  uint32_t picker_faction_;  // 0xA76C
+  unsigned int picker_faction_;  // 0xA76C
   // Provisional name: exec 0x00494700 stores the base id
   Base *picker_base_;  // 0xA770, the Base passed to exec
   // Provisional name: on_left_click 0x004941C0 stores the clicked cell's item;
   // draws box it (-1 = none)
-  int32_t selected_item_;   // selected production row; -1 means no selection, 0xA774
+  int selected_item_;   // selected production row; -1 means no selection, 0xA774
   // Provisional name: on_button_clicked 0x004945D0 stores the chosen action
   // code (1, 2, 3, 4, 7 ...)
-  int32_t selected_action_;   // selected production action, 0xA778
+  int selected_action_;   // selected production action, 0xA778
   // Provisional name: first item drawn; on_left_click adds the cell index to
   // it
-  int32_t first_visible_;   // first visible row, 0xA77C
+  int first_visible_;   // first visible row, 0xA77C
   // THE THREE ITEM LISTS, carved 2026-09-01 from what was the thirty-six
   // dwords field_A780_..field_A80C_: three consecutive StringLists (3 * 0x30),
   // proven by prod_picker_unknown_a7_block's own store sequence - vbptr
@@ -149,30 +149,28 @@ class ProdPicker : public GraphicWin {
   StringList prod_a_;  // 0xA780
   StringList prod_b_;  // 0xA7B0
   StringList prod_c_;  // 0xA7E0
-  int32_t column_count_;  // 0xA810, production columns per row
+  int column_count_;  // 0xA810, production columns per row
   // Provisional name: calculate 0x00492FA0 stores 3 or 4 by screen width;
   // visible_capacity_ = column_count_ * it; on_scrolled pages by it
-  int32_t visible_rows_;  // 0xA814
+  int visible_rows_;  // 0xA814
   // Provisional name: available production entries; draw and key paths clamp
   // the selection below it
-  int32_t production_count_;   // available production-entry count, 0xA818
-  int32_t cell_width_;  // 0xA81C, horizontal cell stride
-  int32_t row_height_;  // 0xA820, vertical cell pitch
+  int production_count_;   // available production-entry count, 0xA818
+  int cell_width_;  // 0xA81C, horizontal cell stride
+  int row_height_;  // 0xA820, vertical cell pitch
   // Provisional name: calculate 0x00492FA0 stores the base window's pixel
   // width; exec sizes the picker with it
-  uint32_t panel_width_;  // 0xA824
+  unsigned int panel_width_;  // 0xA824
   // Provisional name: calculate 0x00492FA0 stores the base window's pixel
   // height; exec sizes the picker with it
-  uint32_t panel_height_;  // 0xA828
+  unsigned int panel_height_;  // 0xA828
   // Provisional name: entries shown at once; draw loops first_visible_ .. + it
-  int32_t visible_capacity_;   // visible-entry capacity, 0xA82C
-  uint32_t field_A830_;  // 0xA830
-  uint32_t field_A834_;  // 0xA834
+  int visible_capacity_;   // visible-entry capacity, 0xA82C
+  unsigned int field_A830_;  // 0xA830
+  unsigned int field_A834_;  // 0xA834
   // Provisional name: ctor 0x00492420 stores 0x6C; calculate copies it into
   // row_height_
-  uint32_t default_row_height_;  // 0xA838
-  uint32_t field_A83C_;  // 0xA83C
+  unsigned int default_row_height_;  // 0xA838
+  unsigned int field_A83C_;  // 0xA83C
 };
 
-static_assert(sizeof(ProdPicker) == 0xA840,
-              "ProdPicker layout must match the original executable");

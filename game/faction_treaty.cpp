@@ -1,8 +1,8 @@
 #include "stdafx.h"
 #include "random.h"
-#include "faction.h"
-#include "map.h"
 #include "base.h"
+#include "map.h"
+#include "faction.h"
 #include "crt_random_inline.h"
 #include "tutwin.h"
 #include "council.h"
@@ -39,7 +39,7 @@ Purpose: Clear `treaty` in the diplomatic status word between two factions, both
 //         ARTIFACT reproduced while the shipped program contained nothing - the
 //         same promotion set_state_id made beside CheckBox::get_state_id. The
 //         artifact's two raw table bindings are SpyingStatusTable and the same
-//         table eight uint32_t elements further in, which is
+//         table eight unsigned int elements further in, which is
 //         SpyingStatusTable[index + 8] - the view do_check reads for its
 //         0x80000000-id boxes, and the fold lands on the same displacement.
 // size      184 bytes
@@ -128,7 +128,7 @@ Purpose: Set `treaty` in the diplomatic status word between two factions, both
 //            `&= 0xfaeef378`. The three after that are register choice
 //            (eax vs edx) in the two final lea chains. The archived unit bound
 //            both tables as `extern int g_0096c9f8_tbl[]` arrays rather than
-//            folded `uint32_t *const` pointers, which may be what buys the
+//            folded `unsigned int *const` pointers, which may be what buys the
 //            shared scaling - untested, since binding those addresses as real
 //            arrays means defining storage the tree does not own.
 // TRIED: three further flag sets under --all-flags: /O2 without /Oy- scores
@@ -229,7 +229,7 @@ void __cdecl agenda_on(int faction_id, int faction_id_with, int agenda) {
 Purpose: Set or unset the diplomatic treaty for the specified faction with another faction.
 // ORIGINAL: 0x0055BB30 ?set_treaty@@YAXHHHH@Z 0x0055BB30-0x0055BB98 BYTE_EXACT
 // LEVER: naming the diplo_treaties element's address in a local
-//            `uint32_t *treaty_slot` and reaching diplo_merc through it via
+//            `unsigned int *treaty_slot` and reaching diplo_merc through it via
 //            `(char *)treaty_slot + (offsetof(diplo_merc)-offsetof(diplo_treaties))`
 //            moved 15/36 -> 27/36 agreeing (0.933 similar) over the un-named
 //            `&PlayersData[...].diplo_treaties[...]` spelling, which ties the
@@ -245,7 +245,7 @@ Purpose: Set or unset the diplomatic treaty for the specified faction with anoth
 //            the plain [eax+base] address for both the load and the store; this tree's
 //            compile always folds the *4 into the addressing mode instead. Plateaus at
 //            15/36 agreeing across all tried flag sets.
-//            TRIED (2026-08-22): a `uint32_t *diplo_treaties` pointer bound to the
+//            TRIED (2026-08-22): a `unsigned int *diplo_treaties` pointer bound to the
 //            ROW (`PlayersData[faction_id].diplo_treaties`, no `[faction_id_with]` yet,
 //            indexed at each of the three uses) - the lever that took cause_friction
 //            13/33 -> 21/33. Here it is WORSE, not a tie: drops to 0/36. This is a
@@ -278,7 +278,7 @@ Status: Complete
 */
 void __cdecl set_treaty(int faction_id, int faction_id_with, int treaty, BOOL set) {
     if (set) {
-        uint32_t *treaty_slot = &PlayersData[faction_id].diplo_treaties[faction_id_with];
+        unsigned int *treaty_slot = &PlayersData[faction_id].diplo_treaties[faction_id_with];
         *treaty_slot |= treaty;
         if (treaty & DTREATY_HOSTILE_INTENT) {
             PlayersData[faction_id].diplo_merc[faction_id_with] = 50;
@@ -360,7 +360,7 @@ Purpose: Determine if the specified faction want to attack the target faction.
 //        dedicated pass. call_diff agrees (0x0050BA00/great_beelzebub/
 //        great_satan call counts all match).
 // size      1963 bytes
-// prototype int (__cdecl ?wants_to_attack@@YAHHHH@Z)(uint32_t factionID, uint32_t factionIDTarget, int factionIDUnk)
+// prototype int (__cdecl ?wants_to_attack@@YAHHHH@Z)(unsigned int factionID, unsigned int factionIDTarget, int factionIDUnk)
 // callers   9   call targets   3
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -370,7 +370,7 @@ Status: Complete - testing
 */
 BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_ally) {
     BOOL target_at_war = false;
-    uint32_t peace_faction_id = 0;
+    unsigned int peace_faction_id = 0;
     if (Players[faction_id].rule_flags & RFLAG_ALIEN
         && Players[faction_id_tgt].rule_flags & RFLAG_ALIEN) {
         return true;
@@ -394,7 +394,7 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
         return false;
     }
     int want_to_attack = 0;
-    for (uint32_t i = 1; i < MaxPlayerNum; i++) {
+    for (unsigned int i = 1; i < MaxPlayerNum; i++) {
         if (i != faction_id && i != faction_id_tgt) {
             if (has_treaty(faction_id, i, DTREATY_HAVE_SURRENDERED)
                 && has_treaty(faction_id, i, DTREATY_PACT)) {
@@ -475,11 +475,11 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
         if (bad_reg(region)) {
             continue;
         }
-        uint16_t force_rating = PlayersData[faction_id].region_force_rating[region];
+        unsigned short force_rating = PlayersData[faction_id].region_force_rating[region];
         if (!force_rating) {
             continue;
         }
-        uint16_t total_cmbt_vehs = PlayersData[faction_id_tgt].region_total_combat_vehs[region];
+        unsigned short total_cmbt_vehs = PlayersData[faction_id_tgt].region_total_combat_vehs[region];
         if (!total_cmbt_vehs && !PlayersData[faction_id_tgt].region_total_bases[region]) {
             continue;
         }
@@ -589,14 +589,14 @@ void __cdecl comm_check(int faction_id, int faction_id_with) {
             parse_says(0, get_title(faction_id_with), -1, -1);
             parse_says(1, get_name(faction_id_with), -1, -1);
             parse_says(2, get_noun(faction_id_with), -1, -1);
-            veh_battle_msg("NETMET", nullptr);
+            veh_battle_msg("NETMET", NULL);
         }
         if (faction_id_with == ConsoleGlobal.faction_id_
             && !has_treaty(faction_id, faction_id_with, 0x08000000)) {
             parse_says(0, get_title(faction_id), -1, -1);
             parse_says(1, get_name(faction_id), -1, -1);
             parse_says(2, get_noun(faction_id), -1, -1);
-            veh_battle_msg("NETMET", nullptr);
+            veh_battle_msg("NETMET", NULL);
         }
         return;
     }
@@ -676,7 +676,7 @@ void __cdecl enemies_war(int faction_id, int faction_id_with) {
         || GameDataStateStorage.fields_.game_state_ & 0x80) {
         parse_says(0, get_noun(faction_id), -1, -1);
         parse_says(1, get_noun(faction_id_with), -1, -1);
-        veh_battle_msg("ENEMYWAR", nullptr);
+        veh_battle_msg("ENEMYWAR", NULL);
     }
     treaty_on(faction_id, faction_id_with, DTREATY_VENDETTA);
     if (!has_treaty(faction_id, faction_id_with, 0x40000000)) {
@@ -758,7 +758,7 @@ void __cdecl enemies_unpact(int faction_id, int faction_id_with) {
 
         parse_says(1, get_noun(faction_id_with), -1, -1);
         parse_says(2, get_pact_hood(faction_id, faction_id_with), -1, -1);
-        veh_battle_msg("ENEMYPACTENDS", nullptr);
+        veh_battle_msg("ENEMYPACTENDS", NULL);
     }
 
     treaty_off(faction_id, faction_id_with, DTREATY_PACT);
@@ -840,7 +840,7 @@ Purpose: Two AI factions that were on the same side turn on each other. The
 // TRIED: `is_human(a3)` for the LockEnableMask test - the image does an 8-bit
 //        `shl edx, cl / test dl, al` against the byte view, where BOOL's
 //        32-bit result costs a widen, so the explicit
-//        `(uint8_t)(1 << a3) & factions_status_byte(0)` is what lands here.
+//        `(unsigned char)(1 << a3) & factions_status_byte(0)` is what lands here.
 // Width correction to that historical inference: SHL operates on EDX;
 // only TEST consumes DL. Keep the int shift until applying the human-byte mask.
 Status: homed 2026-09-03 out of the recovered-units archive
@@ -992,7 +992,7 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
             || GameDataStateStorage.fields_.game_state_ & 0x80) {
             parse_says(0, get_noun(faction_id), -1, -1);
             parse_says(1, get_noun(faction_id_with), -1, -1);
-            veh_battle_msg("ENEMYTRUCE", nullptr);
+            veh_battle_msg("ENEMYTRUCE", NULL);
         }
         treaty_on(faction_id, faction_id_with, DTREATY_TRUCE);
         return;
@@ -1007,15 +1007,15 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
             || GameDataStateStorage.fields_.game_state_ & 0x80) {
             parse_says(0, get_noun(faction_id), -1, -1);
             parse_says(1, get_noun(faction_id_with), -1, -1);
-            veh_battle_msg("ENEMYTREATY", nullptr);
+            veh_battle_msg("ENEMYTREATY", NULL);
         }
         treaty_on(faction_id, faction_id_with, DTREATY_TREATY);
         return;
     }
 
-    if ((GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != static_cast<uint32_t>(faction_id)
+    if ((GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != static_cast<unsigned int>(faction_id)
             || PlayersData[faction_id_with].ranking < 5)
-        && (GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != static_cast<uint32_t>(faction_id_with)
+        && (GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1] != static_cast<unsigned int>(faction_id_with)
             || PlayersData[faction_id].ranking < 5)
         && !(has_treaty(faction_id, faction_id_with, 0x40020))
         && !(has_treaty(faction_id_with, faction_id, 0x40020))
@@ -1079,7 +1079,7 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
                         && !(has_treaty(faction_id_with, candidate, DTREATY_VENDETTA))) {
                         says("0");
                     }
-                    veh_battle_msg(StringTemp, nullptr);
+                    veh_battle_msg(StringTemp, NULL);
                 }
                 return;
             }
@@ -1099,8 +1099,8 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
     if (faction_id_with == 0) {
         if (faction_id != ConsoleGlobal.faction_id_ ||
             (Players[faction_id].rule_flags & RFLAG_ALIEN) == 0) return;
-        if (event_flag_a != 0) interlude(0x2C, nullptr, 1, 0);
-        if (event_flag_b != 0) interlude(0x2B, nullptr, 1, 0);
+        if (event_flag_a != 0) interlude(0x2C, NULL, 1, 0);
+        if (event_flag_b != 0) interlude(0x2B, NULL, 1, 0);
         return;
     }
 
@@ -1115,11 +1115,11 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
         says(Players[faction_id].search_key);
         CharUpperA(StringTemp);
         if (strcmp(StringTemp, "CARETAKE") != 0) {
-            if (faction_id == ConsoleGlobal.faction_id_) interlude(0x28, nullptr, 1, 0);
-            if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x27, nullptr, 1, 0);
+            if (faction_id == ConsoleGlobal.faction_id_) interlude(0x28, NULL, 1, 0);
+            if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x27, NULL, 1, 0);
         } else {
-            if (faction_id == ConsoleGlobal.faction_id_) interlude(0x27, nullptr, 1, 0);
-            if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x28, nullptr, 1, 0);
+            if (faction_id == ConsoleGlobal.faction_id_) interlude(0x27, NULL, 1, 0);
+            if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x28, NULL, 1, 0);
         }
         return;
     }
@@ -1130,12 +1130,12 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
             if (y >= 0 && y < MapLatitudeBounds &&
                 x >= 0 && x < MapLongitudeBounds)
                 treaty_on(faction_id, faction_id_with, 0x40000000u);
-            if (faction_id == ConsoleGlobal.faction_id_) interlude(0x22, nullptr, 1, 0);
-            if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x16, nullptr, 1, 0);
+            if (faction_id == ConsoleGlobal.faction_id_) interlude(0x22, NULL, 1, 0);
+            if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x16, NULL, 1, 0);
             return;
         }
-        if (faction_id == ConsoleGlobal.faction_id_) interlude(0x23, nullptr, 1, 0);
-        if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x17, nullptr, 1, 0);
+        if (faction_id == ConsoleGlobal.faction_id_) interlude(0x23, NULL, 1, 0);
+        if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x17, NULL, 1, 0);
     }
     // The peer classification is read after the actor's interlude callbacks.
     if ((Players[faction_id_with].rule_flags & RFLAG_ALIEN) != 0) {
@@ -1144,12 +1144,12 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
             if (y >= 0 && y < MapLatitudeBounds &&
                 x >= 0 && x < MapLongitudeBounds)
                 treaty_on(faction_id, faction_id_with, 0x40000000u);
-            if (faction_id == ConsoleGlobal.faction_id_) interlude(0x16, nullptr, 1, 0);
-            if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x22, nullptr, 1, 0);
+            if (faction_id == ConsoleGlobal.faction_id_) interlude(0x16, NULL, 1, 0);
+            if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x22, NULL, 1, 0);
             return;
         }
-        if (faction_id == ConsoleGlobal.faction_id_) interlude(0x17, nullptr, 1, 0);
-        if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x23, nullptr, 1, 0);
+        if (faction_id == ConsoleGlobal.faction_id_) interlude(0x17, NULL, 1, 0);
+        if (faction_id_with == ConsoleGlobal.faction_id_) interlude(0x23, NULL, 1, 0);
     }
 
     if (GameDataStateStorage.fields_.sunspot_duration_ > 0) {
@@ -1167,7 +1167,7 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
     DiploFocusY = -1;
     DiploFocusX = -1;
 
-    const uint32_t treaty_commlink =
+    const unsigned int treaty_commlink =
         has_treaty(faction_id, faction_id_with, DTREATY_COMMLINK);
     if (treaty_commlink == 0 &&
         (((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0) ||
@@ -1179,42 +1179,42 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
             if ((Players[faction_id].rule_flags & RFLAG_ALIEN) == 0) {
                 if (has_tech(0x4E, faction_id) || has_tech(4, faction_id_with)) {
                     if (tut_check2(0x8000)) {
-                        TutorialWindow.tut_map("GUYMEETSAL", x, y, -1, nullptr, 0, -1, -1);
+                        TutorialWindow.tut_map("GUYMEETSAL", x, y, -1, NULL, 0, -1, -1);
                     }
                 } else if (tut_check2(0x8000)) {
-                    TutorialWindow.tut_map("GUYMEETSALNOPSYCH", x, y, -1, nullptr, 0, -1, -1);
+                    TutorialWindow.tut_map("GUYMEETSALNOPSYCH", x, y, -1, NULL, 0, -1, -1);
                 }
             } else if ((Players[faction_id_with].rule_flags & RFLAG_ALIEN) != 0) {
                 if (tut_check2(0x10000)) {
-                    TutorialWindow.tut_map("ALMEETSAL", x, y, -1, nullptr, 0, -1, -1);
+                    TutorialWindow.tut_map("ALMEETSAL", x, y, -1, NULL, 0, -1, -1);
                 }
             } else if (has_tech(4, faction_id) || has_tech(0x4E, faction_id_with)) {
                 if (tut_check2(0x4000)) {
-                    TutorialWindow.tut_map("ALMEETSGUY", x, y, -1, nullptr, 0, -1, -1);
+                    TutorialWindow.tut_map("ALMEETSGUY", x, y, -1, NULL, 0, -1, -1);
                 }
             } else if (tut_check2(0x4000)) {
-                TutorialWindow.tut_map("ALMEETSGUYNOPSYCH", x, y, -1, nullptr, 0, -1, -1);
+                TutorialWindow.tut_map("ALMEETSGUYNOPSYCH", x, y, -1, NULL, 0, -1, -1);
             }
         } else if (faction_id_with == ConsoleGlobal.faction_id_) {
             parse_says(0, get_noun(faction_id), -1, -1);
             if ((Players[faction_id_with].rule_flags & RFLAG_ALIEN) == 0) {
                 if (has_tech(0x4E, faction_id_with) || has_tech(4, faction_id)) {
                     if (tut_check2(0x8000)) {
-                        TutorialWindow.tut_map("GUYMEETSAL", x, y, -1, nullptr, 0, -1, -1);
+                        TutorialWindow.tut_map("GUYMEETSAL", x, y, -1, NULL, 0, -1, -1);
                     }
                 } else if (tut_check2(0x8000)) {
-                    TutorialWindow.tut_map("GUYMEETSALNOPSYCH", x, y, -1, nullptr, 0, -1, -1);
+                    TutorialWindow.tut_map("GUYMEETSALNOPSYCH", x, y, -1, NULL, 0, -1, -1);
                 }
             } else if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0) {
                 if (tut_check2(0x10000)) {
-                    TutorialWindow.tut_map("ALMEETSAL", x, y, -1, nullptr, 0, -1, -1);
+                    TutorialWindow.tut_map("ALMEETSAL", x, y, -1, NULL, 0, -1, -1);
                 }
             } else if (has_tech(4, faction_id_with) || has_tech(0x4E, faction_id)) {
                 if (tut_check2(0x4000)) {
-                    TutorialWindow.tut_map("ALMEETSGUY", x, y, -1, nullptr, 0, -1, -1);
+                    TutorialWindow.tut_map("ALMEETSGUY", x, y, -1, NULL, 0, -1, -1);
                 }
             } else if (tut_check2(0x4000)) {
-                TutorialWindow.tut_map("ALMEETSGUYNOPSYCH", x, y, -1, nullptr, 0, -1, -1);
+                TutorialWindow.tut_map("ALMEETSGUYNOPSYCH", x, y, -1, NULL, 0, -1, -1);
             }
         }
     }
@@ -1224,7 +1224,7 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
         x >= 0 && x < MapLongitudeBounds)
         treaty_on(faction_id, faction_id_with, 0x40000000u);
 
-    const uint32_t human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
+    const unsigned int human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
     if ((human_mask & (1 << faction_id)) != 0 || (human_mask & (1 << faction_id_with)) != 0) {
         return;
     }
@@ -1232,7 +1232,7 @@ void __cdecl encounter(int faction_id, int faction_id_with, int x, int y,
         && treaty_commlink != 0) {
         return;
     }
-    const uint32_t faction_alien = Players[faction_id].rule_flags & RFLAG_ALIEN;
+    const unsigned int faction_alien = Players[faction_id].rule_flags & RFLAG_ALIEN;
     if (faction_alien != 0 && (Players[faction_id_with].rule_flags & RFLAG_ALIEN) != 0) {
         return;
     }
@@ -1340,7 +1340,7 @@ int __cdecl territory(int faction_id, int faction_id_with, int flags, int *base_
     if (count_out) {
         *count_out = 0;
     }
-    uint32_t treaty = PlayersData[faction_id].diplo_treaties[faction_id_with];
+    unsigned int treaty = PlayersData[faction_id].diplo_treaties[faction_id_with];
     if (treaty & (DTREATY_PACT | DTREATY_VENDETTA)) {
         return 0;
     }
@@ -1377,7 +1377,7 @@ int __cdecl territory(int faction_id, int faction_id_with, int flags, int *base_
         if (Vehs[veh_id].faction_id != faction_id_with) {
             continue;
         }
-        uint8_t plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
+        unsigned char plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
         if (plan > PLAN_COLONIZATION
             && (plan != PLAN_SUPPLY_CONVOY || Vehs[veh_id].order != ORDER_CONVOY)) {
             continue;
@@ -1458,7 +1458,7 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
         if (other_id == actor_id || other_id == victim_id) {
             continue;
         }
-        uint32_t treaty = PlayersData[other_id].diplo_treaties[actor_id];
+        unsigned int treaty = PlayersData[other_id].diplo_treaties[actor_id];
         if (!(treaty & DTREATY_COMMLINK)) {
             continue;
         }
@@ -1610,7 +1610,7 @@ Status: Coverage transcription - unclaimed body, seed
 */
 int __cdecl break_treaty(int faction_id, int target_faction_id,
                          int treaty_bits) {
-    uint32_t flags = PlayersData[faction_id].diplo_treaties[target_faction_id];
+    unsigned int flags = PlayersData[faction_id].diplo_treaties[target_faction_id];
     if ((flags & 0x10) == 0 && (treaty_bits & flags) != 0) {
         parse_says(0, get_title(target_faction_id), -1, -1);
 
@@ -1628,13 +1628,13 @@ int __cdecl break_treaty(int faction_id, int target_faction_id,
             return 1;
         }
         if ((flags & 2) != 0) {
-            return popp("BREAKINGTREATY", "break_sm.pcx", nullptr) == 0;
+            return popp("BREAKINGTREATY", "break_sm.pcx", NULL) == 0;
         }
         if ((flags & 4) != 0 && (flags & 0x10000) == 0) {
-            return popp("BREAKINGTRUCE", "break_sm.pcx", nullptr) == 0;
+            return popp("BREAKINGTRUCE", "break_sm.pcx", NULL) == 0;
         }
         if ((treaty_bits & 0x10000) == 0) {
-            return popp("BEGINVENDETTA", "break_sm.pcx", nullptr) == 0;
+            return popp("BEGINVENDETTA", "break_sm.pcx", NULL) == 0;
         }
     }
     return 0;
