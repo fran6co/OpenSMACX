@@ -933,36 +933,24 @@ void Menu::on_left_down(int x, int y) {
     int new_index;
     if (spot_.check(x, y, &new_index, 0) == -1) {
         if (open_index_ == -1) return;
-    } else if (open_index_ == new_index) {
-        // A successful Spot::check can name no open menu; that path skips
-        // the close and joins the hide test.
-        if (open_index_ == -1) goto hide_menu;
-    } else {
         hide_menus();
-        open_index_ = new_index;
-        x = spot_.get_rect_at(new_index).left - text_width(" ");
-        y = pixel_height();
-        client_to_screen(&x, &y);
-        redraw();
-        MenuPullDownInputOrigin = 0;
-        on_adjust_pulldown_pos(&x, &y); // native Menu slot 94
-        entries_[open_index_].pull_down->show(x, y, 0);
+        if ((menu_flags_ & 4) == 0) hide();
         return;
     }
-
-    {
-        // hide_menus() without its guard: every path here has a menu open.
-        PullDown **old_menu_slot = &entries_[open_index_].pull_down;
-        (*old_menu_slot)->hide();
-        open_index_ = -1;
-        MenuSelection = -1;
-        redraw();
-        flush_input();
-        do_all_tasks(*old_menu_slot);
-        do_all_tasks(this);
+    if (open_index_ == new_index) {
+        hide_menus();
+        if ((menu_flags_ & 4) == 0) hide();
+        return;
     }
-hide_menu:
-    if ((menu_flags_ & 4) == 0) hide();
+    hide_menus();
+    open_index_ = new_index;
+    x = spot_.get_rect_at(new_index).left - text_width(" ");
+    y = pixel_height();
+    client_to_screen(&x, &y);
+    redraw();
+    MenuPullDownInputOrigin = 0;
+    on_adjust_pulldown_pos(&x, &y); // native Menu slot 94
+    entries_[open_index_].pull_down->show(x, y, 0);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1033,20 +1021,7 @@ int Menu::on_key_click(int repeat, int key) {
             if (item_index != no_menu) {
                 const int item_id = item_index < 0x40
                     ? (*closing_slot)->item_id(item_index) : no_menu;
-                // WORKAROUND(noinline): the image calls hide_menus (0x5FC620)
-                // here while ours auto-inlines it; the original spent the /Ob2
-                // budget elsewhere (source unknown).
-                (this->*&Menu::hide_menus)();
-                if ((menu_flags_ & 4) == 0) hide();
-                MenuProc callback = proc_;
-                if (callback) {
-                    callback(item_id);
-                    Win *parent = win_parent_;
-                    if (parent) {
-                        Sound *target = parent->event_window();
-                        if (target && !target->is_playing()) target->play();
-                    }
-                }
+                menu_event(item_id);
             }
             break;
         }
