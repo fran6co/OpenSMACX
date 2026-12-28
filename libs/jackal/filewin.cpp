@@ -453,14 +453,7 @@ have_name:
     clear(file_name_);
     says(file_name_, tail);
     if (head != 0 && head[1] == ':') strcat(head, "\\");
-    if (head == 0) {
-        clear(directory_);
-        return 0;
-    }
-    if (strlen(head) <= 0x104) {
-        clear(directory_);
-        says(directory_, head);
-    }
+    set_directory(head);
     return 0;
 }
 

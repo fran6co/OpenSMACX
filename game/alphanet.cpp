@@ -398,9 +398,7 @@ cancel:
 }
 
 int AlphaNet::setup(int option) {
-    for (int slot = 0; slot < 8; ++slot) process_slots_[slot].pid_ = 0;
-    player_count_ = 0;
-    Net::close();
+    close();
     IsMultiplayerPBEM = 0;
     if (option == 0) {
         // Original 4E3225 passes game-owned storage 689218, not the

@@ -161,24 +161,7 @@ void EditBox::close() {
 // symbol    ?init@EditBox@@QAEHHHHHPAVWin@@H@Z
 int EditBox::init(int x, int y, int width, int height, Win *parent,
                   int focus_wrap) {
-    max_length_ = 10;
-    text_[0] = 0;
-    frame_color1_ = EditBoxDefaultB28;
-    frame_color2_ = EditBoxDefaultB2C;
-    frame_width_ = EditBoxDefaultB30;
-    text_inset_ = EditBoxDefaultB34;
-    fill_color_ = EditBoxDefaultB1C;
-    text_background_ = EditBoxDefaultB20;
-    text_foreground_ = EditBoxDefaultB24;
-    modifier_keys_ = 0;
-    selection_start_ = 0;
-    cursor_ = 0;
-    overwrite_mode_ = 0;
-    first_visible_ = 0;
-    focus_flags_ = 0;
-
-    time_.close();
-    GraphicWin::close();
+    close();
     if (parent == 0) return 3;
 
     int style_flags = 0x2020;

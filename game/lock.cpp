@@ -225,13 +225,7 @@ void PlayerLock::unlock(int factionID) {
 // TRIED: real SquareLock member calls (first_/second_/flag_, lock/unlock) already declared by the scaffold; store order flag_,second_, first_ (not declaration order) matches the disassembly's init loop. MISMATCH #3 'push' vs 'mov' remains open.
 int PlayerLock::lock(int factionID, int flags, int x1, int y1, int flags2,
                      int x2, int y2) {
-    for (int index = 0; index < 2; ++index) {
-        entries_[index].flag = 0;
-        entries_[index].second = -1;
-        entries_[index].first = -1;
-    }
-    active_ = 0;
-
+    clear();
     if (entries_[0].lock(factionID, flags, x1, y1) == 0) {
         if (entries_[1].lock(factionID, flags2, x2, y2) == 0) {
             return 0;

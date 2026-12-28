@@ -436,15 +436,7 @@ void __cdecl popup_wave_callback(BasePopTextBlock *popup, int) {
     if (popup->field_104_ == 0x2B && timeGetTime() % 3 != 1) {
         return;
     }
-    const int32_t chosen = popup->field_104_;
-    if (GameDataStateStorage.fields_.game_preferences_ & 0x400) {
-        if (!g_WAVE_GENERAL.Wave::is_playing() &&
-            !(InterfaceSpokenMessages + PopupWaveLastIndex)->Wave::is_playing()) {
-            PopupWaveLastIndex = chosen;
-            (InterfaceSpokenMessages + chosen)->Wave::load();
-            (InterfaceSpokenMessages + chosen)->Wave::play();
-        }
-    }
+    wave_it(popup->field_104_);
     if (popup->field_104_ == 0x19) {
         if (FactionMusic) FactionMusic->production();
     }

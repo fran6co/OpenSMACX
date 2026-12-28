@@ -2554,16 +2554,9 @@ int Win::maximize() {
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 int Win::minimize() {
-    Win *active = Win::pointer_owner3_;
     Win::pointer_owner1_ = 0;
     Win::pointer_owner2_ = 0;
-    if (active == this) {
-        Win::pointer_owner3_ = 0;
-        this->on_lose_mouse_capture();
-    }
-    if (Win::pointer_owner4_ == this) {
-        Win::pointer_owner4_ = 0;
-    }
+    release_pointer();
     ShowWindow(
         HandleMain, 6);
     return 0;
@@ -2586,16 +2579,9 @@ int Win::minimize() {
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 int Win::show_maximize() {
-    Win *active = Win::pointer_owner3_;
     Win::pointer_owner1_ = 0;
     Win::pointer_owner2_ = 0;
-    if (active == this) {
-        Win::pointer_owner3_ = 0;
-        this->on_lose_mouse_capture();
-    }
-    if (Win::pointer_owner4_ == this) {
-        Win::pointer_owner4_ = 0;
-    }
+    release_pointer();
     ShowWindow(HandleMain, 3);
     return 0;
 }
@@ -5954,58 +5940,20 @@ typedef int (__stdcall *DeleteObjectProc)(void *);
 // kind game
 void Win::window_line_raw(int x2, int y2, int x1, int y1, int colour,
                           int width, unsigned int style) {
-    HDC current_hdc;
-    if (Win::hdc_ref_count_ != 0) {
-        Win::hdc_ref_count_ = Win::hdc_ref_count_ + 1;
-        current_hdc = Win::shared_hdc_;
-    } else {
-        IDirectDrawSurface2 *iface = DirectDrawSurface;
-        if (iface != 0) {
-            iface->GetDC(&Win::shared_hdc_);
-            current_hdc = Win::shared_hdc_;
-        } else {
-            current_hdc = GetDC(HandleMain);
-            Win::shared_hdc_ = current_hdc;
-        }
-        if (current_hdc == 0) {
-            return;
-        }
-        Win::hdc_ref_count_ = 1;
-    }
-    if (current_hdc != 0) {
-        if (palette_seed_cache_ != PaletteActive->seed_) {
-            PaletteActive->set_active_window(this);
-            palette_seed_cache_ = PaletteActive->seed_;
-        }
-
+    if (get_hdc()) {
+        sync_palette();
         LOGPEN pen;
         pen.lopnStyle = style;
         pen.lopnWidth.x = width;
         pen.lopnColor = (colour & 0xffff) | 0x1000000;
-
         HPEN hpen = CreatePenIndirect(&pen);
         if (hpen != 0) {
             HGDIOBJ oldPen = SelectObject(Win::shared_hdc_, hpen);
-
             MoveToEx(Win::shared_hdc_, x1, y1, 0);
-
             LineTo(Win::shared_hdc_, x2, y2);
-
             SelectObject(Win::shared_hdc_, oldPen);
-
             DeleteObject(hpen);
-
-            Win::hdc_ref_count_ = Win::hdc_ref_count_ - 1;
-            if (Win::hdc_ref_count_ == 0) {
-                IDirectDrawSurface2 *iface2 = DirectDrawSurface;
-                if (iface2 != 0) {
-                    iface2->ReleaseDC(Win::shared_hdc_);
-                    Win::shared_hdc_ = 0;
-                    return;
-                }
-                ReleaseDC(HandleMain, Win::shared_hdc_);
-                Win::shared_hdc_ = 0;
-            }
+            release_hdc();
         }
     }
 }

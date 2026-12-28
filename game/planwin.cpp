@@ -168,22 +168,7 @@ the unclaimed body shape while preserving the original object relationship.
 // ORIGINAL: 0x0048AE90 ?add_line@PlanWin@@QAEXHHH@Z 0x0048AE90-0x0048AF14 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The original overload treats its first two arguments as Base indices and reads their source-owned signed x/y members before storing the four coordinates and color in the same PlanWin arrays.", "Base::x and Base::y are declared at offsets 0 and 2 with RECOVERY_MEMBER evidence; PlanWin's line arrays occupy +0x21FFC and +0x2200C.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/0048ae90.cpp"], "reason": "Home the base-to-base plan line using the existing Base and PlanWin members instead of address arithmetic. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 void PlanWin::add_line(int base_id1, int base_id2, int color) {
-    const int second_y = Bases[base_id2].y;
-    const int second_x = Bases[base_id2].x;
-    const int first_y = Bases[base_id1].y;
-    const int first_x = Bases[base_id1].x;
-
-    if (line_count_ >= 4) {
-        return;
-    }
-
-    PlanLineRecord &line = line_records_[line_count_];
-    line.x1 = first_x;
-    line.y1 = first_y;
-    line.x2 = second_x;
-    line.y2 = second_y;
-    line_colors_[line_count_] = color;
-    ++line_count_;
+    add_line(Bases[base_id1].x, Bases[base_id1].y, Bases[base_id2].x, Bases[base_id2].y, color);
 }
 
 // Midpoint along the shorter horizontal interval on a wrapped map. The

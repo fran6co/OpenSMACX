@@ -230,14 +230,7 @@ void __cdecl clear_offer_pair(int faction_a, int faction_b) {
 void __cdecl clear_all_offers() {
     for (int row = 0; row < MaxPlayerNum; ++row) {
         for (int column = 0; column < MaxPlayerNum; ++column) {
-            OfferResetCells[row][column].count_[0] = 0;
-            OfferResetCells[row][column].count_[1] = 0;
-            OfferResetCells[column][row].count_[0] = 0;
-            OfferResetCells[column][row].count_[1] = 0;
-            OfferResetCells[row][column].state_[0] = 0;
-            OfferResetCells[row][column].state_[1] = 0;
-            OfferResetCells[column][row].state_[0] = 0;
-            OfferResetCells[column][row].state_[1] = 0;
+            clear_offer_pair(row, column);
         }
     }
 }
