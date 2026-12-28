@@ -780,7 +780,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl help_tech(int id) {
-    DatalinkMain.exec(0xE, id);
+    help_topic(0xE, id);
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -860,7 +860,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl help_weapon(int id) {
-    DatalinkMain.exec(DatalinkWeaponCategory, id);
+    help_topic(DatalinkWeaponCategory, id);
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -885,7 +885,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl help_armor(int id) {
-    DatalinkMain.exec(DatalinkArmorCategory, id);
+    help_topic(DatalinkArmorCategory, id);
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -920,7 +920,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl help_chassis(int id) {
-    DatalinkMain.exec(DatalinkChassisCategory, id);
+    help_topic(DatalinkChassisCategory, id);
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -945,7 +945,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl help_facility(int id) {
-    DatalinkMain.exec(DatalinkFacilityCategory, id);
+    help_topic(DatalinkFacilityCategory, id);
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -987,7 +987,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl help_abil(int id) {
-    DatalinkMain.exec(DatalinkAbilityCategory, id);
+    help_topic(DatalinkAbilityCategory, id);
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -1012,7 +1012,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl help_social(int id) {
-    DatalinkMain.exec(DatalinkSocialCategory, id);
+    help_topic(DatalinkSocialCategory, id);
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -1037,7 +1037,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl help_faction(int id) {
-    DatalinkMain.exec(DatalinkFactionCategory, id);
+    help_topic(DatalinkFactionCategory, id);
 }
 
 // Superseded seed removal retains historical Git provenance below.
@@ -1074,7 +1074,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl help_veh(int id) {
-    DatalinkMain.exec(DatalinkVehicleCategory, id);
+    help_topic(DatalinkVehicleCategory, id);
 }
 
 // Unreferenced in the pinned image (no call, jump or data reference).
@@ -1127,7 +1127,7 @@ void __cdecl unused_stub_244() {
 // rather than binding the address again under an anonymous name.
 
 void __cdecl help_any() {
-    DatalinkMain.exec(0, 0);
+    help_topic(0, 0);
 }
 
 // ORIGINAL: 0x0044CB40 sub_44cb40 0x0044CB40-0x0044CB56 BYTE_EXACT

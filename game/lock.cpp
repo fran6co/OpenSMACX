@@ -347,10 +347,7 @@ void Lock::unlock(int slot) {
         global_held_ = 0;
     }
     PlayerLock &record = records_[slot];
-    for (int entry = 0; entry < 2; ++entry) {
-        record.entries_[entry].unlock(slot);
-    }
-    record.active_ = 0;
+    record.unlock(slot);
 }
 
 

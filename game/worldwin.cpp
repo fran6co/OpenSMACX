@@ -202,8 +202,7 @@ void WorldWin::click(int x, int y, int button, int is_double) {
     } else {
         MapWinTable[1]->set_center(MapWinTable[0]->center_x_,
                                    MapWinTable[0]->center_y_, 1);
-        detail_map_selected_ = 1;
-        show_detail_map_view();
+        set_detail_map();
     }
 }
 

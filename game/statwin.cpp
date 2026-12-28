@@ -558,7 +558,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE
                 && morale_veh(vehicle_id, 1, 0) > 1)) {
             clear();
-            say_morale(StringTemp, vehicle_id, 0);
+            say_morale(vehicle_id, 0);
             if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_
                 && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
@@ -684,7 +684,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
             || has_treaty(ConsoleGlobal.faction_id_, Vehs[vehicle_id].faction_id, 1)) {
             clear();
-            say_orders(StringTemp, vehicle_id);
+            say_orders(vehicle_id);
             line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
                                   area.right - area.left);
             if (Vehs[vehicle_id].order >= 4 && Vehs[vehicle_id].order < 0x18) {
@@ -1460,7 +1460,7 @@ void StatusWin::draw_status(int veh, int second_veh, int attack_odds, int x, int
                                                           : Labels.strings_ptr[0xc0 / 4]));
             MainInterfaceGlobal.set_text_color(0xfb, 3, 1, 1);
         } else {
-            say_stats_3(StringTemp, Vehs[v].proto_id);
+            say_stats_3(Vehs[v].proto_id);
             if (Vehs[v].state & VSTATE_DESIGNATE_DEFENDER) {
                 says("#");
             }

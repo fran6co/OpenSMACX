@@ -1936,7 +1936,7 @@ void Console::ready() {
                 }
             }
         }
-        alpha_menu_.check(selected_vehicle_);
+        menu_update();
         flush_input();
         Vehs[selected_vehicle_].move_stall_count = 0;
     }
@@ -2016,7 +2016,7 @@ void Console::set_view(int force_update) {
         ConsoleInfoWin.change(0);
         ConsoleStatusWin.redraw();
         MapWinTable[0]->main_caption();
-        alpha_menu_.check(selected_vehicle_);
+        menu_update();
     }
 }
 
@@ -2085,7 +2085,7 @@ void Console::set_move(int force_update) {
             const int focus_y = ConsoleGlobal.cursor_history_y_[history_index];
             const int focus_x = ConsoleGlobal.cursor_history_x_[history_index];
             focus(focus_x, focus_y, focus_faction);
-            alpha_menu_.check(selected_vehicle_);
+            menu_update();
         }
         field_23BF4_ = 1;
         return;
@@ -3087,7 +3087,7 @@ void Console::human_turn() {
         set_view(1);
     }
 
-    alpha_menu_.check(selected_vehicle_);
+    menu_update();
     ConsoleStatusWin.reset();
     ConsoleInfoWin.reset();
     player_turn_active_ = 1;
@@ -3141,7 +3141,7 @@ void Console::human_turn() {
                     ConsoleInfoWin.change(0);
                     ConsoleStatusWin.redraw();
                     MapWinTable[0]->main_caption();
-                    alpha_menu_.check(selected_vehicle_);
+                    menu_update();
                 }
             }
         } else if (selected_vehicle_ < 0 ||
@@ -4326,7 +4326,7 @@ void Console::cursor_key(int, int character, int) {
 // RECOVERY_BINDING: v1 {"evidence": ["The 0x00516930 seed sets GameMorePreferences bit 0x200000, calls the Console member at +0x22A2C using its current vehicle, and passes the image string at 0x0068A9C0 to X_pop.", "src/console.h identifies alpha_menu_ at Console +0x22A2C and selected_vehicle_; src/console.cpp binds the MENUDETAIL literal, and alpha.h names GameMorePreferences."], "reason": "Express menu detail activation through the existing preference flag, typed AlphaMenu member, Console selection state and established string binding."}
 void Console::menu_detail() {
     GameDataStateStorage.fields_.game_more_preferences_ |= 0x200000;
-    alpha_menu_.check(selected_vehicle_);
+    menu_update();
     X_pop("MENUDETAIL", 0);
 }
 
@@ -6219,7 +6219,7 @@ void Console::load_proc(int save_slot, int faction_id) {
         WorldClimateWorldWin.redraw_flags_ |= 4;
         WorldClimateWorldWin.GraphicWin::redraw();
     }
-    alpha_menu_.check(selected_vehicle_);
+    menu_update();
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0051BC70 0x0051D240 0x0051D274 0x0051BE9E

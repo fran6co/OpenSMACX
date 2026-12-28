@@ -457,7 +457,7 @@ void __cdecl prefs_put(LPCSTR key_name, int value, BOOL tgl_binary) {
     } else {
         say_num(value);
     }
-    WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);
+    prefs_put(key_name, StringTemp);
 }
 
 // RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51310 0x0059E5D0

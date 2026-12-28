@@ -2562,7 +2562,7 @@ void BasePop::on_button_clicked(int button_id) {
     selected_id_ = 0;
     if (dialogs_.get_num_items() != 0) {
         if (dialogs_.kind_ == 1) {
-            selected_id_ = dialogs_.CheckBox::state_word();
+            selected_id_ = read_check();
         } else {
             selected_id_ = dialogs_.Dialog::get_selected_id();
         }
@@ -2671,7 +2671,7 @@ int BasePop::on_key_down(int key) {
                 // force the second walk - VC6 emits its adjustor's null guard
                 // for a base-subobject reference (test/je/lea/jmp/xor), 10 of
                 // 33. Same wall as the dialogs() accessor note in basepop.h.
-                selected_id_ = dialogs_.CheckBox::state_word();
+                selected_id_ = read_check();
                 return 1;
             }
             selected_id_ = dialogs_.Dialog::get_selected_id();
@@ -2754,7 +2754,7 @@ void __cdecl BasePop::double_click(int button_id) {
                 if (pop->dialogs_.Dialog::item_list_.num() != 0) {
                     if (pop->dialogs_.kind_ == 1) {
                         pop->selected_id_ =
-                            pop->dialogs_.CheckBox::state_word();
+                            pop->read_check();
                     } else {
                         pop->selected_id_ =
                             pop->dialogs_.Dialog::get_selected_id();

@@ -761,7 +761,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                 recommendation = tech_id;
             }
             clear();
-            say_tech(StringTemp, tech_id, FALSE);
+            say_tech(tech_id, FALSE);
             if (tech_id == TECH_TRANT) {
                 space();
                 say_num(PlayersData[faction].theory_of_everything + 1);

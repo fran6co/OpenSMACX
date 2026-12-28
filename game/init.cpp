@@ -1965,7 +1965,7 @@ void __cdecl popups_normal() {
     ScrollCloseStaticDefaults.field_A64 = 0x41;
     ScrollCloseStaticDefaults.field_A48 = 0x41;
     ScrollCloseStaticDefaults.color = 0x41;
-    set_scroll_icon_defaults(g_SCROLL_BAR_ARROW_ICON_SPRITES, &ScrollBarFillerCels, 20);
+    scroll_normal();
     SpriteBoxDefaultField8 = PopupThemeWindowColor;
     EditBoxDefaultB28 = PopupThemeWindowColor;
     EditBoxDefaultB2C = PopupThemeTextShadow;

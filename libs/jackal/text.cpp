@@ -261,7 +261,7 @@ int __cdecl text_item_binary() {
 int __cdecl text_item_hex() {
     // htoi is an out-of-line function in general.h (no longer a header
     // inline), so the former local function-pointer stand-in is gone.
-    return htoi(text_item_source(&SharedTextReader));
+    return htoi(text_item());
 }
 
 

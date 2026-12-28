@@ -304,7 +304,7 @@ void __cdecl log_say(LPCSTR str1, LPCSTR str2, int num1, int num2, int num3) {
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 // LEVER: Logging as the REAL OBJECT (log.h/log.cpp, 2026-08-29) instead of the `Log *const` binding - through the binding the first log_file_ read materialised the receiver (`mov eax,0x9bbff8; mov eax,[eax]`) where the image folds `mov eax,[0x9bbff8]`; the object folds the same direct load and each of these four measured in on the change.
 void __cdecl log_say(LPCSTR str1, int num1, int num2, int num3) {
-    Logging.say(str1, NULL, num1, num2, num3);
+    log_say(str1, NULL, num1, num2, num3);
 }
 
 
@@ -342,7 +342,7 @@ void __cdecl log_say_hex(LPCSTR str1, LPCSTR str2, int num1, int num2, int num3)
 // notes     Staged hybrid export redirect calls the source-owned wrapper
 // LEVER: Logging as the REAL OBJECT (log.h/log.cpp, 2026-08-29) instead of the `Log *const` binding - through the binding the first log_file_ read materialised the receiver (`mov eax,0x9bbff8; mov eax,[eax]`) where the image folds `mov eax,[0x9bbff8]`; the object folds the same direct load and each of these four measured in on the change.
 void __cdecl log_say_hex(LPCSTR str1, int num1, int num2, int num3) {
-    Logging.say_hex(str1, NULL, num1, num2, num3);
+    log_say_hex(str1, NULL, num1, num2, num3);
 }
 
 // ORIGINAL: 0x00626450 ?log_set_state@@YAXH@Z 0x00626450-0x00626461 BYTE_EXACT

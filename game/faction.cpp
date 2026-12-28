@@ -3430,11 +3430,11 @@ int __cdecl energy_trade(int faction, int other) {
         int answer;
         for (;;) {
             clear();
-            say_tech(StringTemp, DiploTradeWantTech1, 1);
+            say_tech(DiploTradeWantTech1, 1);
             parse_says(0, StringTemp, -1, -1);
             if (DiploTradeWantTech2 >= 0) {
                 clear();
-                say_tech(StringTemp, DiploTradeWantTech2, 1);
+                say_tech(DiploTradeWantTech2, 1);
                 parse_says(1, StringTemp, -1, -1);
             }
             parse_num(0, amount);
