@@ -1203,6 +1203,13 @@ void MapWin::calculate_dimensions() {
     }
 }
 
+// The mean height of a tile's four corners, as tile_to_pixel applies it. The
+// shift rounds negative sums down.
+static inline int average_alt(MapWin *window, int x, int y) {
+    return (window->get_alt(x, y, 4) + window->get_alt(x, y, 3) +
+            window->get_alt(x, y, 2) + window->get_alt(x, y, 1)) >> 2;
+}
+
 // ORIGINAL: 0x00462F00 ?tile_to_pixel@MapWin@@QAEXHHPAHPAH@Z 0x00462F00-0x0046303C FILE BYTE_EXACT
 // symbol    ?tile_to_pixel@MapWin@@QAEXHHPAH0@Z
 // size      316 bytes
@@ -1256,8 +1263,7 @@ void MapWin::tile_to_pixel(int tile_x, int tile_y, int *pixel_x, int *pixel_y) {
         }
     }
     *pixel_x = tile_center_dx_ * (relative_x - 1) + margin_x_;
-    int altitude = (get_alt(tile_x, tile_y, 4) + get_alt(tile_x, tile_y, 3) +
-                    get_alt(tile_x, tile_y, 2) + get_alt(tile_x, tile_y, 1)) >> 2;
+    int altitude = average_alt(this, tile_x, tile_y);
     *pixel_y = (tile_y - view_origin_y_ - 1) * tile_center_dy_ +
                margin_y_ - altitude;
 }
@@ -1567,8 +1573,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int draw_zo
     // 0x46343A is scheduling, not a per-arm copy.
     quarter_width = eighth_width * 2;
     if (window != 0) {
-        height_adjustment = (window->get_alt(tile_x, tile_y, 4) + window->get_alt(tile_x, tile_y, 3) +
-                             window->get_alt(tile_x, tile_y, 2) + window->get_alt(tile_x, tile_y, 1)) >> 2;
+        height_adjustment = average_alt(window, tile_x, tile_y);
     } else {
         height_adjustment = 0;
     }
@@ -4465,8 +4470,7 @@ void MapWin::draw_radius(int x, int y, int draw_type) {
 // ORIGINAL: 0x0046A550 ?draw_map@MapWin@@QAEXH@Z 0x0046A550-0x0046AD51 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original46A550..46AD51 and caller46B1D0; retired seed git:5605e9af:src/unrecovered/0046a550.cpp records this identity and exact span.", "Original46AC00..46ACCD establishes independent rectangle snapshots;46A940..46A95D translates four shared Vert values;46AD18/46AD42 dispatch through Win slots17/63.", "Original46A58D..46A5A7 snapshots old origin only for an existing incremental image; calculate_dimensions owns initialization on full rendering."], "reason": "MapWin owns this unadjusted-this map-scrolling controller; direct callers and its tile/damage members identify the owner. The original independently saves each tile region around two clipped generations, unlike the retained transcription seed."}
 // TRIED (retired seed git:5605e9af:src/unrecovered/0046a550.cpp): prologue diverges at #6 (orig 'push edi' before 'xor edi,edi', rebuilt reorders them) regardless of where the vbase/mapBuf virtual-base pointer is computed (top of function vs. first use) or where 'int edi' is declared/initialised; body is otherwise a full instruction-level transcription (goto per original jcc, register-named locals, stack slots as vXX locals) reaching 319/702 common mnemonics.
-// WORKAROUND(decl): named dimensions and wrap results affect VC6's
-// register choices. The two damage rectangles share the scratch RECT.
+// The two damage rectangles share the scratch RECT.
 void MapWin::draw_map(int draw_type) {
     // Original46A563..46A57A zeroes [ebp-0x60] (vertical) before [ebp-0x40]
     // (horizontal): vertical_pixels is declared first.
@@ -4478,15 +4482,10 @@ void MapWin::draw_map(int draw_type) {
     // same variable is read back by the snapshot restores.
     RECT rect;
     RECT horizontal_pixels = {0, 0, 0, 0};
-    // WORKAROUND(decl): the wrapped edges occupy [ebp-8] and [ebp-0xc].
-    // After publishing the damage rectangle the same slots hold the
-    // current pixel Y and the X coordinate used by get_alt.
-    int left_edge;
-    int right_edge;
     // Uninitialised on purpose: the image only writes these slots when the
     // incremental flag is set (46A595..46A5A4); there is no zero store.
-    int old_x;
     int old_y;
+    int old_x;
     int mouse_x;
     int mouse_y;
 
@@ -4514,54 +4513,42 @@ void MapWin::draw_map(int draw_type) {
             horizontal_damage_.right = 0;
             horizontal_damage_.bottom = 0;
         } else {
-            // VC6 hoists the shared longitude load to 0x46A621, keeping
-            // the flags from the horizontal motion test for 0x46A633.
-            // The Mac draw_map (0x1476F0..0x147890) finishes the rectangle
-            // in each direction before wrapping both horizontal edges.
             if (old_x < view_origin_x_) {
-                const int columns = even_row_columns_ + odd_row_columns_;
-                if (view_origin_x_ - old_x > columns) {
+                if (view_origin_x_ - old_x
+                    > even_row_columns_ + odd_row_columns_) {
                     rect.left = view_origin_x_ - 1;
-                    // WORKAROUND(decl): the reference keeps the partial
-                    // sum in EDX through the addition at 0x46A644.
-                    int span;
-                    int &width = span;
-                    width = MapLongitudeBounds - view_origin_x_;
-                    width += rect.left;
-                    rect.right = width + old_x + 2;
+                    rect.right = rect.left + (MapLongitudeBounds - view_origin_x_)
+                                 + old_x + 2;
                     rect.top = view_origin_y_;
-                    rect.bottom = rows_below_ + rows_above_ + rect.top;
+                    rect.bottom = rect.top + rows_below_ + rows_above_;
                 } else {
-                    const int left = columns + old_x - 2;
-                    rect.right = view_origin_x_ - old_x + left + 2;
-                    rect.left = left;
+                    rect.left = old_x + even_row_columns_ + odd_row_columns_ - 2;
+                    rect.right = rect.left + view_origin_x_ - old_x + 2;
                     rect.top = view_origin_y_;
-                    rect.bottom = rows_below_ + rows_above_ + rect.top;
+                    rect.bottom = rect.top + rows_below_ + rows_above_;
                 }
             } else {
                 if (old_x - view_origin_x_ > even_row_columns_ + odd_row_columns_) {
                     rect.right = MapLongitudeBounds - old_x;
-                    rect.left = even_row_columns_ + odd_row_columns_ + old_x - 1;
+                    rect.left = old_x + even_row_columns_ + odd_row_columns_ - 1;
                     rect.right += view_origin_x_;
                     rect.right += rect.left;
                     rect.top = view_origin_y_;
+                    rect.bottom = rect.top + rows_below_ + rows_above_;
                 } else {
                     rect.left = view_origin_x_;
-                    rect.right = rect.left - view_origin_x_ + old_x + 1;
+                    rect.right = rect.left + old_x - view_origin_x_ + 1;
                     rect.top = view_origin_y_;
+                    rect.bottom = rect.top + rows_below_ + rows_above_;
                 }
-                rect.bottom = rows_below_ + rows_above_ + rect.top;
             }
-            // The right wrap shares the unchanged result across the flat
-            // and in-range paths. The damage address stays in EDX at 46A6DA.
             RECT *const damage = &horizontal_damage_;
-            left_edge = wrap_map_x(rect.left);
-            rect.left = left_edge;
-            right_edge = xrange(rect.right);
-            rect.right = right_edge;
+            const int left = wrap_map_x(rect.left);
+            rect.left = left;
+            const int right = wrap_map_x(rect.right);
+            rect.right = right;
             *damage = rect;
-            damage->left += -1;
-            damage->right += 1;
+            expand_rect(damage, 1, 0);
         }
 
         if (old_y == view_origin_y_) {
@@ -4609,38 +4596,22 @@ void MapWin::draw_map(int draw_type) {
             // result straight back keeps one rect.right web, served early.
             rect.left = xrange(rect.left);
             rect.right = xrange(rect.right);
-            RECT *const damage = &vertical_damage_;
-            *damage = rect;
-            // 46A7CA: add ecx,-4 (not sub ecx,4).
-            damage->top += -4;
-            damage->bottom += 4;
+            vertical_damage_ = rect;
+            expand_rect(&vertical_damage_, 0, 4);
         }
 
         int current_pixel_x;
+        int current_pixel_y;
         tile_to_pixel(view_origin_x_, view_origin_y_,
-                      &current_pixel_x, &left_edge);
-        // Conversion may change the origin. Cache it only after that call,
-        // then retain the same tile through all four altitude queries.
-        const int altitude_y = view_origin_y_;
-        right_edge = view_origin_x_;
-        int altitude = get_alt(right_edge, altitude_y, 4);
-        altitude += get_alt(right_edge, altitude_y, 3);
-        altitude += get_alt(right_edge, altitude_y, 2);
-        altitude += get_alt(right_edge, altitude_y, 1);
-        // SAR rounds negative sums down, unlike signed division by four.
-        left_edge += altitude >> 2;
-
+                      &current_pixel_x, &current_pixel_y);
+        current_pixel_y += average_alt(this, view_origin_x_, view_origin_y_);
         int old_pixel_x;
         int old_pixel_y;
         tile_to_pixel(old_x, old_y, &old_pixel_x, &old_pixel_y);
-        altitude = get_alt(old_x, old_y, 4);
-        altitude += get_alt(old_x, old_y, 3);
-        altitude += get_alt(old_x, old_y, 2);
-        altitude += get_alt(old_x, old_y, 1);
-        old_pixel_y += altitude >> 2;
+        old_pixel_y += average_alt(this, old_x, old_y);
 
         const int dx = old_pixel_x - current_pixel_x;
-        const int dy = old_pixel_y - left_edge;
+        const int dy = old_pixel_y - current_pixel_y;
         // 46A8B8..46A8FA evaluates the four offsets left to right into
         // frame slots before converting `this` (null-checked) for the source.
         // dest_x is computed before dest_y (0x46A8E3 tests dx first).
