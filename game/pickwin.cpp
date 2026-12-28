@@ -121,22 +121,6 @@ struct PickWinListAccess : ListBox {
   }
 };
 
-// WORKAROUND(inline): by-value helpers on the layout cursor (x, y, width,
-// height at 0xA14..0xA20). A store through `this` makes VC6 reload the other
-// members, and the image does not reload them here, so the values crossed
-// the store as inline arguments:
-// - 0x488A17..0x488A30 reads width, x and height, stores x + width + 1 and
-//   only then reads y for the same rectangle: the advanced x is one argument
-//   of make_rect, produced by an inline that takes the width.
-//   Written in place (`cursor_.x += cursor_.width + 1` as the argument) or with
-//   the +1 at the call site the image is not reproduced (162 and 129 rows
-//   against 92).
-// Name and owner unknown; the other windows with fields at 0xA14 show no
-// site of this shape (PrefWin uses those words as page state).
-static inline int pickwin_next_x(PickWin *window, int width) {
-  return window->cursor_.x += width + 1;
-}
-
 /*
 Purpose: Step the receiver back to the subobject ??_GPickWin@@UAEPAXI@Z
          expects, then forward unchanged.
@@ -163,6 +147,7 @@ Status: Complete
 void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   Buffer source;
   int i;
+  int x;
 
   init_faction_ = faction;
   field_6238_ = callback;
@@ -205,113 +190,80 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   source.load_pcx("pickfac.pcx", 0, 10, 0xEC);
 
   RECT area;
-  // WORKAROUND(inline): the image keeps the cell height in a register from
-  // the 0x5A store (0x4889A1) into the loop and from each row step
-  // (0x488ABC) into the next row's first rectangle; `h` stands in for
-  // whatever the original read it through. The second and third rectangles
-  // go through pickwin_next_x (above).
-  int h = 0x5A;
-  cursor_.width = 0x102;
-  cursor_.height = h;
-  cursor_.y = 1;
+  width_ = 0x102;
+  height_ = 0x5A;
+  y_ = 1;
   for (i = 0; i < 3; ++i) {
-    make_rect(&area, cursor_.x = 1, cursor_.y, cursor_.width, h);
+    x_ = 1;
+    make_rect(&area, x_, y_, width_, height_);
     sprites1_[i].extract(&source, WinFillColour, &area, 0);
-    make_rect(&area, pickwin_next_x(this, cursor_.width), cursor_.y, cursor_.width,
-                             cursor_.height);
+    x_ += width_ + 1;
+    make_rect(&area, x = x_, y_, width_, height_);
     sprites2_[i].extract(&source, WinFillColour, &area, 0);
-    make_rect(&area, pickwin_next_x(this, cursor_.width), cursor_.y, cursor_.width,
-                             cursor_.height);
+    x_ += width_ + 1;
+    make_rect(&area, x = x_, y_, width_, height_);
     sprites3_[i].extract(&source, WinFillColour, &area, 0);
-    h = cursor_.height;
-    cursor_.y += h + 1;
+    y_ += height_ + 1;
   }
 
-  cursor_.x = 1;
-  cursor_.width = 0x10;
-  cursor_.height = h = 0x10;
-  cursor_.y = 0x139;
+  width_ = 0x10;
+  height_ = 0x10;
+  x_ = 1;
+  y_ = 0x139;
   for (i = 0; i < 3; ++i) {
-    // Four edge stores (the Mac stores left, top, x + w, y + h); the image
-    // loads y, width, then x (0x00488B15..0x00488B21) and stores top before
-    // left, which only the top-first statement order reproduces (14 -> 4 fe
-    // rows; set_rect and the other 23 store orders are worse). The width is
-    // stored into right before x is read (image loads y, width, x): 2 -> 0.
-    // WORKAROUND(inline): the split right store stands in for the original
-    // rect inline's evaluation order.
-    area.top = cursor_.y;
-    area.right = cursor_.width;
-    area.left = cursor_.x;
-    area.right += cursor_.x;
-    area.bottom = cursor_.y + h;
+    make_rect(&area, x = x_, y_, width_, height_);
     sprites4_[i].extract(&source, WinFillColour, &area, 0);
-    h = cursor_.height;
-    cursor_.y += h + 1;
+    y_ += height_ + 1;
   }
-  int x = cursor_.x;
-  sprite5_.extract(&source, WinFillColour, x, cursor_.y, 7, 0xD, 0);
+  x = x_;
+  sprite5_.extract(&source, WinFillColour, x, y_, 7, 0xD, 0);
 
-  cursor_.width = 0x316;
-  cursor_.height = 0x12C;
-  cursor_.x = 5;
-  cursor_.y = 5;
-  GraphicWin::init(5, 5, 0x316, 0x12C, PickWinCaptionBuffer,
+  width_ = 0x316;
+  height_ = 0x12C;
+  x_ = 5;
+  y_ = 5;
+  GraphicWin::init(x_, y_, width_, height_, PickWinCaptionBuffer,
                    0x01000000, 0, 0, 0);
   set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
   set_text_color(TextColourTable[68], TextColourTable[69], 1, 1);
 
-  make_rect(&frame_rect_, 0, 0, cursor_.width, cursor_.height);
+  make_rect(&frame_rect_, 0, 0, width_, height_);
   header_panel_rect_ = frame_rect_;
   expand_rect(&header_panel_rect_, -4, -4);
   header_panel_rect_.bottom = header_panel_rect_.top + 0x1E;
-  cursor_.x = header_panel_rect_.left + 1;
-  cursor_.y = header_panel_rect_.bottom + 4;
-  // WORKAROUND(decl): `c` stands in for whatever reached the cursor through
-  // a pointer in the original (an inline taking it, most likely). The image
-  // reloads x and y after the width/height stores (0x00488CC4, 0x00488CD0),
-  // reloads x after the y store below (0x00488E42) and keeps y in a register,
-  // which is what mixing the member and pointer forms produces; all-member
-  // or all-pointer spellings forward or reload everything.
-  PickWinCursor *c = &cursor_;
-  c->width = (rect_width(&header_panel_rect_) - 6) / 3;
-  c->height = 0x16;
-  make_rect(&factions_button_rect_, c->x, c->y, 0x102, 0x5A);
-  make_rect(&new_factions_button_rect_, factions_button_rect_.right + 2, cursor_.y, 0x102, 0x5A);
-  make_rect(&custom_factions_button_rect_, new_factions_button_rect_.right + 2, cursor_.y, 0x102, 0x5A);
+  x_ = header_panel_rect_.left + 1;
+  y_ = header_panel_rect_.bottom + 4;
+  width_ = (rect_width(&header_panel_rect_) - 6) / 3;
+  height_ = 0x16;
+  make_rect(&factions_button_rect_, x_, y_, 0x102, 0x5A);
+  make_rect(&new_factions_button_rect_, factions_button_rect_.right + 2, y_, 0x102, 0x5A);
+  make_rect(&custom_factions_button_rect_, new_factions_button_rect_.right + 2, y_, 0x102, 0x5A);
 
-  cursor_.x = header_panel_rect_.left + 0x159;
+  x_ = header_panel_rect_.left + 0x159;
   make_rect(&list_area_rect_, header_panel_rect_.left + 0x15B, factions_button_rect_.bottom + 3,
                            rect_width(&header_panel_rect_) - 0x15E, 0x88);
   expand_rect(&list_area_rect_, -3, -3);
   offset_rect(&list_area_rect_, -0x12, 0);
 
-  int row = 0;
-  for (i = 0; i < 0x85; i += 0x13, ++row) {
-    make_rect(&picker_button_rects_[row], list_area_rect_.right + 2,
-                             i + list_area_rect_.top, 0x10, 0x10);
+  for (i = 0; i < 7; ++i) {
+    make_rect(&picker_button_rects_[i], list_area_rect_.right + 2,
+                             list_area_rect_.top + i * 0x13, 0x10, 0x10);
   }
 
-  // WORKAROUND(decl): both edges are read before either store (0x00488E0E..
-  // 0x00488E1A); x goes through the pointer, y through the member.
-  int px = header_panel_rect_.left + 1;
-  int py = list_area_rect_.bottom + 7;
-  c->x = px;
-  cursor_.y = py;
-  cursor_.width = cursor_.width * 3 / 4 - 1;
-  // The image homes the height in the cell-height variable's slot and adds
-  // it into y's register (0x00488E3F, 0x00488E5F): `h` and `py` reused.
-  h = cursor_.height;
-  make_rect(&quote_rect_, cursor_.x, py, cursor_.width, h);
-  make_rect(&change_name_rect_, quote_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
-  make_rect(&ok_rect_, change_name_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
-  make_rect(&cancel_rect_, ok_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
+  x_ = header_panel_rect_.left + 1;
+  y_ = list_area_rect_.bottom + 7;
+  width_ = width_ * 3 / 4 - 1;
+  make_rect(&quote_rect_, x_, y_, width_, height_);
+  make_rect(&change_name_rect_, quote_rect_.right + 2, y_, width_, height_);
+  make_rect(&ok_rect_, change_name_rect_.right + 2, y_, width_, height_);
+  make_rect(&cancel_rect_, ok_rect_.right + 2, y_, width_, height_);
 
-  cursor_.width = 0xD8;
-  cursor_.x = header_panel_rect_.left + 2;
-  cursor_.y = list_area_rect_.top - 2;
-  make_rect(&play_selected_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
-  cursor_.y += 0x19;
-  make_rect(&play_random_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
+  width_ = 0xD8;
+  x_ = header_panel_rect_.left + 2;
+  y_ = list_area_rect_.top - 2;
+  make_rect(&play_selected_rect_, x_, y_, width_, height_);
+  y_ += 0x19;
+  make_rect(&play_random_rect_, x_, y_, width_, height_);
 
   for (i = 0; i < 7; ++i) {
     RECT &button = picker_button_rects_[i];
