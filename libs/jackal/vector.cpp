@@ -153,11 +153,10 @@ Vector &Vector::operator-=(Vector &right) {
 // unordered, but any ordered mismatch fails. Preserve x/y/z short-circuiting.
 // Explicit self-comparisons retain that relation with other C++ compilers too.
 bool Vector::operator==(const Vector &right) const {
-    if (!(x_ == right.x_ || x_ != x_ || right.x_ != right.x_)) goto unequal;
-    if (!(y_ == right.y_ || y_ != y_ || right.y_ != right.y_)) goto unequal;
+    if (!(x_ == right.x_ || x_ != x_ || right.x_ != right.x_)) return false;
+    if (!(y_ == right.y_ || y_ != y_ || right.y_ != right.y_)) return false;
     if (z_ != z_ || right.z_ != right.z_) return true;
     if (z_ == right.z_) return true;
-unequal:
     return false;
 }
 

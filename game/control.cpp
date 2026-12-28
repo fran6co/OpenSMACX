@@ -5415,7 +5415,7 @@ void __cdecl control_game() {
                     strcpy(SaveNameBuffer, "");
                     filefind_set_alternative(SaveNameBuffer);
                     if (game_reload(0, 1) != 0) {
-                        goto close_game;
+                        break;
                     }
                     GameDataStateStorage.fields_.vehicle_current_count_ = 0;
                     setup_game(1);
@@ -5477,7 +5477,6 @@ void __cdecl control_game() {
 
     close_opening:
             close_opening();
-    close_game:
             game_close(0);
             system_close();
     }

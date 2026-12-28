@@ -4936,11 +4936,10 @@ int Buffer::write_right_l(char *text, RECT *area, int len) {
             return 3;
         }
         if (BUFFER_MIN(static_cast<int>(strlen(text)), len) < 0) {
-            goto no_text;
+            return 0;
         }
         len = BUFFER_MIN(static_cast<int>(strlen(text)), len);
         if (len == 0) {
-        no_text:
             return 0;
         }
 
@@ -7496,7 +7495,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
                     ++pixel;
                 } else {
                     if (++y1 >= clip.bottom) {
-                        goto done;
+                        break;
                     }
                     error += diagonal;
                     ++x1;
@@ -7561,7 +7560,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
                     pixel += stride_;
                 } else {
                     if (++x1 >= clip.right) {
-                        goto done;
+                        break;
                     }
                     error += diagonal;
                     ++y1;
@@ -7632,7 +7631,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
                     ++pixel;
                 } else {
                     if (--y1 < clip.top) {
-                        goto done;
+                        break;
                     }
                     error += diagonal;
                     ++x1;
@@ -7697,7 +7696,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
                     pixel -= stride_;
                 } else {
                     if (++x1 >= clip.right) {
-                        goto done;
+                        break;
                     }
                     error += diagonal;
                     --y1;
@@ -8141,7 +8140,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                     error += along;
                 } else {
                     if (++y1 >= clip.bottom) {
-                        goto done;
+                        break;
                     }
                     error += diagonal;
                     pixel += stride_;
@@ -8176,7 +8175,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                     error += along;
                 } else {
                     if (++x1 >= clip.right) {
-                        goto done;
+                        break;
                     }
                     error += diagonal;
                     ++pixel;
@@ -8257,7 +8256,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                     error += along;
                 } else {
                     if (++x1 >= clip.right) {
-                        goto done;
+                        break;
                     }
                     error += diagonal;
                     ++pixel;

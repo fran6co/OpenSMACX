@@ -1198,7 +1198,7 @@ scan_base_radius:
             && (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10)) {
             w /= 3;
         }
-        goto pick_prototype;
+        break;
     case 1:  // combat
         i = (region_plan <= 2 || ((region_plan == 7 || is_ocean_base) && transport_plan_at_war)) ? 24 : 32;
         w *= i;
@@ -1215,7 +1215,7 @@ scan_base_radius:
                 w /= 2;
             }
         }
-        goto pick_prototype;
+        break;
     case 2:  // defense
         w *= 16;
         if (surplus_count && !defense_need && has_fac_built(FAC_COMMAND_CENTER)) {
@@ -1255,7 +1255,7 @@ scan_base_radius:
                 w *= 2;
             }
         }
-        goto pick_prototype;
+        break;
     case 3: {  // reconnaissance
         const int has_trance = has_abil(item_id, ABL_TRANCE);
         if (!defense_need && (supported_trance_units || !has_trance)) {
@@ -1292,7 +1292,7 @@ scan_base_radius:
         if (focus_power && PlayersData[own_faction].best_armor_value < 2 && !is_ocean_base) {
             w /= 2;
         }
-        goto pick_prototype;
+        break;
     }
     case 6: {  // naval superiority (laid between reconnaissance and air superiority, 0x4fad54)
         if (!naval_base(BaseIDCurrentSelected)) goto next_unit_candidate;
@@ -1313,7 +1313,7 @@ scan_base_radius:
             if (units_by_plan[22] > (queued_by_plan[unit_plan * 3 + 1] + units_by_plan[unit_plan * 3 + 1]) * 3 / 2) {
                 w /= 2;
             }
-            goto pick_prototype;
+            break;
         }
         if (at_goal(own_faction, 6, BaseCurrent->x, BaseCurrent->y)) {
             w /= 2;
@@ -1347,7 +1347,7 @@ scan_base_radius:
         if (focus_power && is_ocean_base) {
             w /= 2;
         }
-        goto pick_prototype;
+        break;
     }
     case 4:  // air superiority
         w *= 64;
@@ -1383,7 +1383,7 @@ scan_base_radius:
         if (!(BaseCurrent->state & 0x100000) && bases_with_state_100000) {
             w /= 2;
         }
-        goto pick_prototype;
+        break;
     case 5:  // planet buster
         w *= 64;
         if (focus_power) {
@@ -1421,32 +1421,32 @@ scan_base_radius:
                 w /= 2;
             }
         }
-        goto pick_prototype;
+        break;
     case 13:  // tectonic payload
         w *= 64;
         if (region_queued_by_plan[unit_triad + unit_plan * 3] >= 2) goto next_unit_candidate;
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) goto pick_prototype;
+        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) break;
         if (tech_priority && !power_priority) {
             w /= 2;
         }
         if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10) {
             w /= 2;
         }
-        goto pick_prototype;
+        break;
     case 14:  // fungal payload
         w *= 64;
         if (PlayersData[own_faction].soc_effect_pending.values_[SocialEffect::PLANET] > 0) {
             w /= 2;
         }
         if (region_queued_by_plan[unit_triad + unit_plan * 3] >= 2) goto next_unit_candidate;
-        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) goto pick_prototype;
+        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_mask) break;
         if (growth_priority && !power_priority) {
             w /= 2;
         }
         if (PlayersData[own_faction].extension_words_[PD_FLAGS_EXT] & 0x10) {
             w /= 2;
         }
-        goto pick_prototype;
+        break;
     case 7: {  // transport
         if (unit_triad == 1 && !transport_base(BaseIDCurrentSelected)) goto next_unit_candidate;
         w = (region_plan == 7 ? 16 : (region_plan != 8 ? 128 : 64)) * w;
@@ -1486,7 +1486,7 @@ scan_base_radius:
             w *= 2;
         }
         if (region_plan == 7) {
-            if (defense_need >= 2 || unit_plan != 7) goto pick_prototype;
+            if (defense_need >= 2 || unit_plan != 7) break;
             int regions = 0;
             const PlayerData &player = PlayersData[own_faction];
             for (int j = 1; j < 128; j++) {
@@ -1498,7 +1498,7 @@ scan_base_radius:
             if (regions > want) {
                 want = regions;
             }
-            if (units_by_plan[unit_triad + unit_plan * 3] - (PlayersData[own_faction].proto_id_active[13] != 0) >= want) goto pick_prototype;
+            if (units_by_plan[unit_triad + unit_plan * 3] - (PlayersData[own_faction].proto_id_active[13] != 0) >= want) break;
             if (queued_by_plan[unit_triad + unit_plan * 3]) goto pick_prototype;
             w /= 4;
         } else {

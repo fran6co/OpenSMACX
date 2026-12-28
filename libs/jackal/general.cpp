@@ -639,7 +639,7 @@ int __cdecl cd_check() {
                 find_handle = FindFirstFileA(root_path, &find_data);
                 FindClose(find_handle);
                 if (find_handle != INVALID_HANDLE_VALUE) {
-                    goto found;
+                    break;
                 }
                 // strip the appended path back to "A:\" for the next letter
                 root_path[3] = 0;
@@ -662,7 +662,6 @@ int __cdecl cd_check() {
         }
         return 0;
     }
-found:
     HMODULE module = LoadLibraryA(root_path);
     if (!module) {
         return 0;
