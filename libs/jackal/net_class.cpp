@@ -84,9 +84,9 @@
 #include <process.h>
 #include <mmsystem.h>
 #include <cstring>
-#include "net_state.h"
-
 #include "net_session_picker.h"  // the session picker window sub_631050 owns
+
+#include "net_state.h"
 #include "classlist_constructor.h"
 #include "popup.h"    // pop_caption / pop_caption_value_title, drop_player's asks
 #include "stringstruct.h"

@@ -40,16 +40,16 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #include "stdafx.h"
 #include "sprite.h"
-#include "wave.h"
 #include "xpops.h"
+#include "wave.h"
 #include "lock.h"
 #include "strings.h"
 #include <cstdint>
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "game.h"
 #include "rectangle_operations.h"
-#include "reportwin.h"
 #include "pulldown.h"
+#include "reportwin.h"
 #include "prodpicker.h"
 #include "fx.h"
 #include "random.h"

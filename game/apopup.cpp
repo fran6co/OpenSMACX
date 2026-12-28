@@ -25,9 +25,9 @@
 // order their headers are read, and the image has StringList's (0x00406670),
 // then Win's on_modal (0x00406840), then ~Sprite (0x00406850).
 #include <cstring>
-#include "stringstruct.h"
-#include <shellapi.h>
 #include "ambience.h"
+#include <shellapi.h>
+#include "stringstruct.h"
 #include "menu.h"
 #include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
 #include "messagewin.h" // InterfaceMessageWin - the desktop window at 0x007F67F8

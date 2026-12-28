@@ -199,16 +199,17 @@ int __cdecl load_sound_dll();
 // 0x0090DB24/0x0090DB78 words (the unrecovered 0x4C5D8E/0x4C5F68 bands)
 // read the shipped binary's storage until they are recovered.
 // Pinned soundx.dll exports ordinals 1..11 form one fixed callable contract.
+class SoundDeviceBase;
 typedef int (__cdecl *SoundXCreateSoundProc)(Sound **,
                                              const char *, int);
 typedef int (__cdecl *SoundXDeleteSoundProc)(void *);
 typedef int (__cdecl *SoundXInitTimerProc)(unsigned long, unsigned long);
 typedef int (__cdecl *SoundXReleaseSoundProc)();
-typedef int (__cdecl *SoundXWaveDeviceCreateProc)(void **, unsigned long);
+typedef int (__cdecl *SoundXWaveDeviceCreateProc)(SoundDeviceBase **, unsigned long);
 typedef int (__cdecl *SoundXWaveDeviceDeleteProc)();
-typedef int (__cdecl *SoundXMidiDeviceCreateProc)(void **, unsigned long);
+typedef int (__cdecl *SoundXMidiDeviceCreateProc)(SoundDeviceBase **, unsigned long);
 typedef int (__cdecl *SoundXMidiDeviceDeleteProc)();
-typedef int (__cdecl *SoundXWaveInDeviceCreateProc)(void **, unsigned long);
+typedef int (__cdecl *SoundXWaveInDeviceCreateProc)(SoundDeviceBase **, unsigned long);
 typedef int (__cdecl *SoundXWaveInDeviceDeleteProc)();
 typedef unsigned int (__cdecl *SoundXVersionProc)();
 
@@ -268,9 +269,6 @@ int __cdecl sound_header_version();
 // ordinal storage and ordering remain unchanged.
 
 int __cdecl release_sound();
-
-
-extern int WaveDeviceReleaseGuard;
 
 class TimeRangeReceiverView {
 public:
