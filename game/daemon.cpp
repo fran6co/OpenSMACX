@@ -111,8 +111,31 @@ enum NetMessage {
     LockAdd = 0x2215,
     LockOkGlobal = 0x2216,
     ServerChange = 0x4B00,
+    GamePause = 0x4C00,
+    GameUnpause = 0x4C01,
+    GameTimeControl = 0x4C02,
     ChannelOpen = 0x8240,
     ChannelClose = 0x8241,
+};
+
+// The messages of a diplomacy conversation, named the same way ("Received OPEN CHAN",
+// "Received OPEN ACKNOWLEDGE").
+enum DiploMessage {
+    DiploOpen = 0x1501,
+    DiploOpenAcknowledge = 0x1502,
+    DiploOpenRefuse = 0x1503,
+    DiploOpenBusy = 0x1504,
+    DiploClose = 0x1505,
+    DiploOpenOffer = 0x1506,
+    DiploKillOffer = 0x1507,
+    DiploClearOffer = 0x1508,
+    DiploChannelStatus = 0x1509,
+    DiploMaybeDeal = 0x150A,
+    DiploYesDeal = 0x150B,
+    DiploNoDeal = 0x150C,
+    DiploDoneDeal = 0x150D,
+    DiploDemandWithdrawal = 0x150E,
+    DiploVendettaWarning = 0x150F,
 };
 
 // The eleven incoming rule tables share one receive buffer. SyncFacility
@@ -123,20 +146,6 @@ enum NetMessage {
 // RECOVERY_OBJECT: v4 0x0093AD8C 0x0093CD8C _NetDaemonRulesSyncStaging 0x00533E70 target _RulesReceiveBuffer
 // VC6 aligns a class or union object to eight bytes; the image places this one
 // at a four-byte boundary, so it is a plain byte array.
-// Every section of the rules arrives in it, so it is read as one of these tables.
-union RulesReceiveView {
-    RulesTechnology technology[MaxTechnologyNum];
-    RulesTerraforming terraforming[MaxTerrainNum];
-    RulesTimeControl time_control[MaxTimeControlNum];
-    RulesChassis chassis[MaxChassisNum];
-    RulesReactor reactor[MaxReactorNum];
-    RulesWeapon weapon[MaxWeaponNum];
-    RulesArmor armor[MaxArmorNum];
-    RulesAbility ability[MaxAbilityNum];
-    RulesFacility facility[MaxFacilityNum];
-    RulesCitizen citizen[MaxCitizenNum];
-    RulesSocialCategory social_category[MaxSocialCatNum];
-};
 static unsigned char RulesReceiveBuffer[0x2000];
 
 // The old host ID is published before drop_player installs its successor.
@@ -3914,7 +3923,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
         if (header->index == total - 1) {
             switch (opcode) {
             case SyncTechnology: {
-                RulesTechnology *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->technology;
+                RulesTechnology *stage = reinterpret_cast<RulesTechnology *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxTechnologyNum; k++, stage++) {
                     Technology[k].flags = stage->flags;
                     Technology[k].growth_value = stage->growth_value;
@@ -3927,7 +3936,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
                 break;
             }
             case SyncTerraforming: {
-                RulesTerraforming *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->terraforming;
+                RulesTerraforming *stage = reinterpret_cast<RulesTerraforming *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxTerrainNum; k++, stage++) {
                     for (j = 0; j < 2; j++) {
                         Terraforming[k].prerequisite_tech[j] = stage->prerequisite_tech[j];
@@ -3939,7 +3948,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
                 break;
             }
             case SyncTimeControl: {
-                RulesTimeControl *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->time_control;
+                RulesTimeControl *stage = reinterpret_cast<RulesTimeControl *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxTimeControlNum; k++, stage++) {
                     LPSTR name = TimeControl[k].name;
                     TimeControl[k] = *stage;
@@ -3948,7 +3957,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
                 break;
             }
             case SyncChassis: {
-                RulesChassis *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->chassis;
+                RulesChassis *stage = reinterpret_cast<RulesChassis *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxChassisNum; k++, stage++) {
                     Chassis[k].speed = stage->speed;
                     Chassis[k].triad = stage->triad;
@@ -3961,14 +3970,14 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
                 break;
             }
             case SyncReactor: {
-                RulesReactor *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->reactor;
+                RulesReactor *stage = reinterpret_cast<RulesReactor *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxReactorNum; k++, stage++) {
                     Reactor[k].preq_tech = stage->preq_tech;
                 }
                 break;
             }
             case SyncWeapon: {
-                RulesWeapon *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->weapon;
+                RulesWeapon *stage = reinterpret_cast<RulesWeapon *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxWeaponNum; k++, stage++) {
                     Weapon[k].offense_rating = stage->offense_rating;
                     Weapon[k].icon = stage->icon;
@@ -3979,7 +3988,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
                 break;
             }
             case SyncArmor: {
-                RulesArmor *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->armor;
+                RulesArmor *stage = reinterpret_cast<RulesArmor *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxArmorNum; k++, stage++) {
                     Armor[k].defense_rating = stage->defense_rating;
                     Armor[k].mode = stage->mode;
@@ -3989,7 +3998,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
                 break;
             }
             case SyncAbility: {
-                RulesAbility *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->ability;
+                RulesAbility *stage = reinterpret_cast<RulesAbility *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxAbilityNum; k++, stage++) {
                     Ability[k].cost_factor = stage->cost_factor;
                     Ability[k].unk_1 = stage->unk_1;
@@ -3999,7 +4008,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
                 break;
             }
             case SyncFacility: {
-                RulesFacility *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->facility;
+                RulesFacility *stage = reinterpret_cast<RulesFacility *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxFacilityNum; k++, stage++) {
                     LPSTR name = Facility[k].name;
                     LPSTR effect = Facility[k].effect;
@@ -4010,7 +4019,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
                 break;
             }
             case SyncCitizen: {
-                RulesCitizen *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->citizen;
+                RulesCitizen *stage = reinterpret_cast<RulesCitizen *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxCitizenNum; k++, stage++) {
                     Citizen[k].preq_tech = stage->preq_tech;
                     Citizen[k].obsol_tech = stage->obsol_tech;
@@ -4026,7 +4035,7 @@ void NetDaemon::synch(int16_t opcode, int first_value, int second_value, int thi
                 // Image 0x00533EEE walks a stage pointer (0x93AD90 += 0xD4)
                 // like the neighbouring cases, for both copies. stage steps before k: the
                 // image stores the stage pointer, then the k*0xD4 offset (0x533F5E/0x533F61).
-                RulesSocialCategory *stage = reinterpret_cast<RulesReceiveView *>(RulesReceiveBuffer)->social_category;
+                RulesSocialCategory *stage = reinterpret_cast<RulesSocialCategory *>(RulesReceiveBuffer);
                 for (k = 0; k < MaxSocialCatNum; stage++, k++) {
                     for (j = 0; j < 4; j++) {
                         SocialCategories[k].preq_tech[j] = stage->preq_tech[j];
@@ -4360,12 +4369,12 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     unsigned short type = packet->opcode_;
 
     // The masked file-transfer response band; 0x1501 bypasses interception.
-    if ((type & 0xF00) == 0x500 && type != 0x1501
+    if ((type & 0xF00) == 0x500 && type != DiploOpen
         && (!CommlinkPending || DiplomacyWindow.faction_id_with_ != faction)) {
-        if (type == 0x1505) {
+        if (type == DiploClose) {
             return;
         }
-        message_data(0x1505, faction, 0, 0, 0, 0);
+        message_data(DiploClose, faction, 0, 0, 0, 0);
     }
 
     // The cases are in the original source order: VC6 emits each unpooled
@@ -5238,7 +5247,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         end_of_event(faction, sequence);
         break;
 
-    case 0x4C00:
+    case GamePause:
         if (!primary_state_.trailing_words_[3]) {
             primary_state_.trailing_words_[4] = timeGetTime() - NetDaemonWaitTicks;
             SoundFX.play(21);
@@ -5249,7 +5258,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         NetMsgPrimary.pop("PAUSED", 0, 2, 0);
         break;
 
-    case 0x4C01:
+    case GameUnpause:
         primary_state_.trailing_words_[3] &= ~(1 << who);
         log_say("Received UNPAUSE message", who, primary_state_.trailing_words_[3], 0);
         if (!primary_state_.trailing_words_[3]) {
@@ -5259,7 +5268,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         NetMsgPrimary.pop("UNPAUSED", 0, 2, 0);
         break;
 
-    case 0x4C02: {
+    case GameTimeControl: {
         log_say("Received TIME CONTROL message", who, 0, 0);
         int &elapsed = slow_faction;
         elapsed = GameDataStateStorage.fields_.turn_control_duration_milliseconds_
@@ -5560,30 +5569,30 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         CouncilScreen.make_resolution(1);
         break;
 
-    case 0x1501: {
+    case DiploOpen: {
         log_say("Received OPEN CHAN", packet->faction_, 0, 0);
         int sender = packet->faction_;
         int sender_bit = 1 << sender;
         if (MultiWindowContactStatusMask & sender_bit) {
-            message_data(0x1503, sender, 0, 0, 0, 0);
+            message_data(DiploOpenRefuse, sender, 0, 0, 0, 0);
             break;
         }
         if (lock_held_) {
-            message_data(0x1504, sender, 0, 0, 0, 0);
+            message_data(DiploOpenBusy, sender, 0, 0, 0, 0);
             break;
         }
         if (CommlinkPending && sender == DiplomacyWindow.faction_id_with_ && !DiplomacyWindow.is_visible()) {
-            message_data(0x1502, sender, 0, 0, 0, 0);
+            message_data(DiploOpenAcknowledge, sender, 0, 0, 0, 0);
             CommlinkPending = 1;
             diplo(ConsoleGlobal.faction_id_, sender);
             break;
         }
         if (CommlinkPending || DiplomacyActive) {
-            message_data(0x1504, sender, 0, 0, 0, 0);
+            message_data(DiploOpenBusy, sender, 0, 0, 0, 0);
             break;
         }
         if (PopupWaitActive) {
-            message_data(0x1504, sender, 1, 0, 0, 0);
+            message_data(DiploOpenBusy, sender, 1, 0, 0, 0);
             break;
         }
         for (;;) {
@@ -5598,11 +5607,11 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             popup.set_picture(FactionDiplomacyPortraits[sender], 0, 0);
             int response = popup.exec(pop_expire);
             if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-                message_data(0x1503, sender, response == 2, 0, 0, 0);
+                message_data(DiploOpenRefuse, sender, response == 2, 0, 0, 0);
                 break;
             }
             if (!response) {
-                message_data(0x1502, sender, 0, 0, 0, 0);
+                message_data(DiploOpenAcknowledge, sender, 0, 0, 0, 0);
                 CommlinkPending = 1;
                 diplo(ConsoleGlobal.faction_id_, sender);
                 break;
@@ -5611,7 +5620,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 if (response == 3) {
                     MultiWindowContactStatusMask |= sender_bit;
                 }
-                message_data(0x1503, sender, response == 2, 0, 0, 0);
+                message_data(DiploOpenRefuse, sender, response == 2, 0, 0, 0);
                 break;
             }
             report_intel(sender);
@@ -5619,7 +5628,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         break;
     }
 
-    case 0x1505:
+    case DiploClose:
         log_say("Received CLOSE CHAN", packet->faction_, 0, 0);
         if (CommlinkPending == 0) {
             break;
@@ -5634,10 +5643,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         veh_battle_msg("DIPLOCLOSE", 0);
         break;
 
-    case 0x1502:
+    case DiploOpenAcknowledge:
         log_say("Received OPEN ACKNOWLEDGE", packet->faction_, 0, 0);
         if (CommlinkPending && packet->faction_ != DiplomacyWindow.faction_id_with_) {
-            message_data(0x1505, packet->faction_, 0, 0, 0, 0);
+            message_data(DiploClose, packet->faction_, 0, 0, 0, 0);
             break;
         }
         if (!DiplomacyWindow.is_visible()) {
@@ -5646,7 +5655,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         break;
 
-    case 0x1503:
+    case DiploOpenRefuse:
         CommlinkPending = 0;
         log_say("Received OPEN REFUSE", packet->faction_, 0, 0);
         parse_says(0, get_title(packet->faction_), -1, -1);
@@ -5661,7 +5670,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         break;
 
-    case 0x1504:
+    case DiploOpenBusy:
         CommlinkPending = 0;
         log_say("Received OPEN BUSY", packet->faction_, 0, 0);
         parse_says(0, get_title(packet->faction_), -1, -1);
@@ -5676,43 +5685,43 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         break;
 
-    case 0x1506:
+    case DiploOpenOffer:
         log_say("Received OPEN OFFER", packet->faction_, packet->payload_10_,
                 packet->payload_14_);
         DiplomacyWindow.add_offer(1, packet->payload_10_, packet->payload_14_);
         DiplomacyWindow.redraw();
         break;
 
-    case 0x1507:
+    case DiploKillOffer:
         log_say("Received KILL OFFER", packet->faction_, packet->payload_10_, 0);
         DiplomacyWindow.kill_offer(1, packet->payload_10_);
         DiplomacyWindow.redraw();
         break;
 
-    case 0x1508:
+    case DiploClearOffer:
         log_say("Received CLEAR OFFER", packet->faction_, 0, 0);
         DiplomacyWindow.offer_count_[1] = 0;
         DiplomacyWindow.redraw();
         break;
 
-    case 0x1509:
+    case DiploChannelStatus:
         log_say("Received CHANNEL STATUS", packet->faction_, packet->payload_10_, 0);
         DiplomacyWindow.offer_state_[1] = packet->payload_10_;
         DiplomacyWindow.check_done();
         DiplomacyWindow.redraw();
         break;
 
-    case 0x150A:
+    case DiploMaybeDeal:
         log_say("Received MAYBE DEAL", packet->faction_, 0, 0);
         if (DiplomacyWindow.offer_state_[0] == 1 && DiplomacyWindow.offer_state_[1] == 1) {
-            message_data(0x150B, packet->faction_, 0, 0, 0, 0);
+            message_data(DiploYesDeal, packet->faction_, 0, 0, 0, 0);
         } else {
-            message_data(0x150C, packet->faction_, DiplomacyWindow.offer_state_[0],
+            message_data(DiploNoDeal, packet->faction_, DiplomacyWindow.offer_state_[0],
                          DiplomacyWindow.offer_state_[1], 0, 0);
         }
         break;
 
-    case 0x150C:
+    case DiploNoDeal:
         log_say("Received NO DEAL", packet->faction_, 0, 0);
         // 0x535A4F: two plain member stores (ecx, then edx); a selecting
         // `(side == 0 ? a : b) = v` helper rotated every later scratch register.
@@ -5721,21 +5730,21 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         DiplomacyWindow.redraw();
         break;
 
-    case 0x150B:
+    case DiploYesDeal:
         log_say("Received YES DEAL", packet->faction_, 0, 0);
         DiplomacyWindow.do_it();
         break;
 
-    case 0x150D:
+    case DiploDoneDeal:
         log_say("Received DONE DEAL", packet->faction_, 0, 0);
         DiplomacyWindow.done_deal();
         break;
 
-    case 0x150E:
+    case DiploDemandWithdrawal:
         log_say("Received DEMAND WITHDRAWAL", packet->faction_, 0, 0);
         break;
 
-    case 0x150F:
+    case DiploVendettaWarning:
         log_say("Received VENDETTA WARNING", packet->faction_, 0, 0);
         parse_says(0, get_title(packet->faction_), -1, -1);
         parse_says(1, get_name(packet->faction_), -1, -1);
