@@ -45,9 +45,8 @@ class Filemap {
   LPVOID get_view() { return map_view_addr_; }
 
  private:
-  // Used only by definitions in filemap.cpp; public clients never need the
-  // implementation of this inline cleanup operation.
-  inline void close_impl();
+  // WORKAROUND(decl): never defined. Without it 19 bytes of the link move.
+  void close_impl();
   LPVOID map_view_addr_; // (+0)
   HANDLE file_;          // (+4)
   HANDLE file_map_;      // (+8)

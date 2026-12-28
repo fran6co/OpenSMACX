@@ -94,12 +94,10 @@ class Time {
   static void __cdecl close_class(); // 00616890
 
  private:
-  // Shared by close and destruction; defined only in the lifecycle TU.
-  inline void close_impl();
-
-  // Original stop body, inline in Time's setup and teardown paths; defined in
-  // the lifecycle TU like close_impl.
-  inline void stop_pending_events();
+  // WORKAROUND(decl): never defined. Two declarations fewer in this header
+  // move the register choices of other units and with them the whole link.
+  void close_impl();
+  void stop_pending_events();
 
   // ONE-SHOT EMULATION FOR THE `SetTimer` PATH, and nothing more general
   // than that. `timeSetEvent` has `TIME_ONESHOT` and `TIME_PERIODIC` and
