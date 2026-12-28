@@ -79,7 +79,7 @@ int __cdecl popm(char *text_file, char *text_label, int x, int y,
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0059d690.cpp", "source:src/popmenu.h", "image:0x59d690"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
 int __cdecl popm(char *section, int x, int y, int (__cdecl *poll)()) {
     PopMenu menu;
-    menu.start(PopupStartCaption, section, -1, 0, 0, 0);
+    menu.start(section);
     return menu.exec(x, y, poll);
 }
 

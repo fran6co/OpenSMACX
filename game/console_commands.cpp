@@ -1685,16 +1685,6 @@ Purpose: Run the destroy-order dialog on one vehicle: eligibility guards, the
 // callers   3   call targets   33
 // calls     0x004048A0 0x00404900 0x00406380 0x004064D0 0x00406820 0x00406880 0x00406910 0x00406E60 0x0047A890 0x004CAA50 0x004E3EF0 0x0050BCC0 0x0052DC70 0x00531020 0x005310F0 0x00531300 0x0055F770 0x00592E10 0x00592EE0 0x005C1B70 0x005D45B0 0x005D4DD0 0x005E3820 0x005FA870 0x00600F00 0x00602600 0x00605370 0x00607040 0x00607DA0 0x00608E10 0x00612A70 0x006169A0 0x00645550
 */
-// WORKAROUND(inline): dead /Ob2 budget probes, not recovered code; constant
-// arguments fold them away. One one-way probe after the last early return
-// gives the image's teardown depths (six shallow sites, five with ~Scroll expanded,
-// and a final teardown that expands ~Scroll, both of its buttons and
-// ~BasePop); without it the sixth site is deep and the final one shallow.
-// has_treaty, the two-argument start and the six-argument start were tried
-// as natural spends and do not reproduce it; the original's spend is not
-// identified. (Four probes until exec() and unbraced one-line ifs, two until the nested
-// weapon test and map_loc at its one use.)
-static inline int destroy_budget_probe1(int x) { if (x == 0) x = 1; return x; }
 void Console::destroy(int veh_id) {
     // The original's UI cleanup addresses all belong to this one Popup.
     // Its genuine member/base lifetimes own normal and exceptional teardown.
@@ -1726,7 +1716,7 @@ void Console::destroy(int veh_id) {
     const int vy = Vehs[veh_id].y;
     const int ocean = ::is_ocean(vx, vy);
     const int proto_id = Vehs[veh_id].proto_id;
-    const int weapon_id = VehPrototypes[proto_id].weapon_id;
+    const int weapon_id = VehPrototypes[Vehs[veh_id].proto_id].weapon_id;
 
     if (Weapon[weapon_id].offense_rating == 0) {
         if (Weapon[weapon_id].mode != WPN_MODE_TERRAFORMER) {
@@ -1791,7 +1781,7 @@ void Console::destroy(int veh_id) {
             NetDaemonNet.unlock_veh();
             return;
         }
-        if ((PlayersData[faction].diplo_treaties[territory] & DTREATY_VENDETTA) == 0) {
+        if (!has_treaty(faction, territory, DTREATY_VENDETTA)) {
             if (IsMultiplayerNet != 0) {
                 message_data(0x2440, 0, faction, territory, -1, 0);
                 NetDaemonNet.await_exec(0);
@@ -1801,7 +1791,6 @@ void Console::destroy(int veh_id) {
         }
     }
 
-    destroy_budget_probe1(5);  // WORKAROUND(inline)
     field_23BE4_ = 0;
     if (IsMultiplayerNet != 0) {
         message_veh(0x2406, veh_id, result, 0);
@@ -3391,8 +3380,7 @@ void DipEdit::on_button_clicked(int button_id) {
     } else if (button_id == 3) {
         const int faction = faction_index_;
         parse_says(0, get_noun(faction), -1, -1);
-        popup.start(PopupStartCaption, "EDITATROCITY", -1, nullptr, 0x44,
-                    nullptr);
+        popup.start("EDITATROCITY", 0x44);
 
         ::clear();
         say_num(PlayersData[faction_index_].atrocities);
@@ -4368,7 +4356,7 @@ void Console::editor_scen_victory() {
     if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_state_ |= 0x00080000u;
 
     if (GameDataStateStorage.fields_.game_state_ & 0x04000000u) {
-        popup.start(PopupStartCaption, "FACOBJ", -1, nullptr, 0);
+        popup.start("FACOBJ", 0);
         for (int facility = 1; facility < FacilityRepStart; ++facility) {
             char *name = StringTable.get(Facility[facility].name);
             popup.dialogs().item(name, facility);
@@ -4378,8 +4366,7 @@ void Console::editor_scen_victory() {
     }
 }
 
-// Only the last field goes through this helper: the image's /Ob2 budget
-// leaves the early-return Popup teardown's StringList dtors out of line.
+// One field of the scenario parameters box. The name is ours.
 static inline void parse_say_num(int index, int value) {
     ::clear();
     say_num(value);
@@ -4406,27 +4393,15 @@ void Console::editor_scen_param() {
 
     auto_undo();
 
-    ::clear();
-    say_num(ScenarioSave.objective_req_victory);
-    parse_says(0, StringTemp, -1, -1);
-    ::clear();
-    say_num(ScenarioSave.objectives_sudden_death_victory);
-    parse_says(1, StringTemp, -1, -1);
-    ::clear();
-    say_num(ScenarioSave.objective_achieve_points);
-    parse_says(2, StringTemp, -1, -1);
-    ::clear();
-    say_num(ScenarioSave.victory_achieve_bonus_points);
-    parse_says(3, StringTemp, -1, -1);
-    ::clear();
-    say_num(ScenarioSave.starting_mission_year);
-    parse_says(4, StringTemp, -1, -1);
-    ::clear();
-    say_num(ScenarioSave.ending_mission_year);
-    parse_says(5, StringTemp, -1, -1);
+    parse_say_num(0, ScenarioSave.objective_req_victory);
+    parse_say_num(1, ScenarioSave.objectives_sudden_death_victory);
+    parse_say_num(2, ScenarioSave.objective_achieve_points);
+    parse_say_num(3, ScenarioSave.victory_achieve_bonus_points);
+    parse_say_num(4, ScenarioSave.starting_mission_year);
+    parse_say_num(5, ScenarioSave.ending_mission_year);
     parse_say_num(6, GameDataStateStorage.fields_.sunspot_duration_);
 
-    popup.start(PopupStartCaption, "SCENPARAM", -1, nullptr, 0x44);
+    popup.start("SCENPARAM", 0x44);
 
     if (popup.exec(0, 0) < 0) {
         return;
@@ -4519,7 +4494,7 @@ void Console::custom_my_faction() {
 void Console::editor_diff() {
     Popup popup;
     auto_undo();
-    popup.start(PopupStartCaption, "EDITORDIFF", -1, nullptr, 0x40);
+    popup.start("EDITORDIFF", 0x40);
     for (int i = 0; i < MaxDiffNum; ++i) {
         ::clear();
         says(table_text(Difficulty[i]));
@@ -4817,7 +4792,7 @@ void Console::editor_veh() {
 again:
     {
         PopupStylePreset = 6;
-        popup.start(PopupStartCaption, "EDITORUNIT", -1, nullptr, 0x40);
+        popup.start("EDITORUNIT", 0x40);
         for (int proto_idx = 0; proto_idx < MaxVehProtoNum; ++proto_idx) {
             if (!(VehPrototypes[proto_idx].flags & 1u)) continue;
             if (ScenarioVehicleMode || veh_avail(proto_idx, ScenarioVehicleFaction, -1) ||
@@ -5348,25 +5323,6 @@ void Console::editor_save() {
     ConsoleInfoWin.on_redraw();
 }
 
-// Fixed-slot bindings carried from 004e0a00.cpp
-
-static inline void reset_editor_units_and_bases() {
-    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
-    GameDataStateStorage.fields_.base_current_count_ = 0;
-    ConsoleGlobal.cursor_active_ = 0;
-    ConsoleGlobal.selected_vehicle_ = -1;
-}
-
-static inline void refresh_editor_climate() {
-    world_climate();
-    ::draw_map(1);
-}
-
-static inline void redraw_editor_map() {
-    ::draw_map(1);
-    WorldClimateWorldWin.GraphicWin::redraw();
-}
-
 // ORIGINAL: 0x004E0A00 ?editor_load@Console@@QAEXXZ 0x004E0A00-0x004E0A50 FILE BYTE_EXACT
 // size      80 bytes
 // prototype void (__thiscall ?editor_load@Console@@QAEXXZ)(Console* this)
@@ -5435,7 +5391,10 @@ void Console::editor_load() {
     }
     int flags = GameDataStateStorage.fields_.game_state_;
     flags |= 4;
-    reset_editor_units_and_bases();
+    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
+    GameDataStateStorage.fields_.base_current_count_ = 0;
+    ConsoleGlobal.cursor_active_ = 0;
+    ConsoleGlobal.selected_vehicle_ = -1;
     GameDataStateStorage.fields_.game_state_ = flags;
     ::draw_map(1);
     ConsoleInfoWin.set_redraw_phase(7);
@@ -5517,7 +5476,7 @@ void Console::editor_minor() {
 void Console::editor_terrain() {
     Popup popup;
     PopupStylePreset = 6;
-    popup.start(PopupStartCaption, "EDITORTERRAIN", -1, nullptr, 0);
+    popup.start("EDITORTERRAIN", 0);
     for (int index = 0; index < MaxTerrainNum; ++index) {
         if (Terraforming[index].bit == 0) {
             continue;
@@ -5594,7 +5553,8 @@ void Console::editor_set_brush() {
 void Console::editor_flat() {
     auto_undo();
     MapIsFlat ^= 1;
-    redraw_editor_map();
+    ::draw_map(1);
+    WorldClimateWorldWin.GraphicWin::redraw();
     if (MapIsFlat & 1) {
         X_pop("MAPFLAT", (NullCallback)0);
         return;
@@ -5615,7 +5575,8 @@ Status: Complete
 void Console::editor_polar() {
     auto_undo();
     world_polar_caps();
-    refresh_editor_climate();
+    world_climate();
+    ::draw_map(1);
 }
 
 /*
@@ -5631,7 +5592,8 @@ Status: Complete
 void Console::editor_climate() {
     auto_undo();
     if (!custom_planet(0, 0)) {
-        refresh_editor_climate();
+        world_climate();
+        ::draw_map(1);
     }
 }
 
@@ -5650,7 +5612,10 @@ void Console::editor_climate() {
 
 void Console::editor_generate() {
     auto_undo();
-    reset_editor_units_and_bases();
+    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
+    GameDataStateStorage.fields_.base_current_count_ = 0;
+    ConsoleGlobal.cursor_active_ = 0;
+    ConsoleGlobal.selected_vehicle_ = -1;
     Map *tile = MapTiles;
     for (int i = 0; i < MapArea; ++i, ++tile) {
         tile->bit &= ~(BIT_BASE_IN_TILE | BIT_VEH_IN_TILE);
@@ -5710,7 +5675,10 @@ void Console::editor_fast() {
     auto_undo();
     unsigned int state = GameDataStateStorage.fields_.game_state_ | 4;
     Map *base = MapTiles;
-    reset_editor_units_and_bases();
+    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
+    GameDataStateStorage.fields_.base_current_count_ = 0;
+    ConsoleGlobal.cursor_active_ = 0;
+    ConsoleGlobal.selected_vehicle_ = -1;
     GameDataStateStorage.fields_.game_state_ = state;
     for (int i = 0; i < MapArea; i++) {
         base[i].bit &= 0xfffffffc;
@@ -5846,7 +5814,10 @@ void Console::editor_clear() {
     auto_undo();
     uint32_t pending_state = GameDataStateStorage.fields_.game_state_;
     pending_state |= STATE_UNK_4;
-    reset_editor_units_and_bases();
+    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
+    GameDataStateStorage.fields_.base_current_count_ = 0;
+    ConsoleGlobal.cursor_active_ = 0;
+    ConsoleGlobal.selected_vehicle_ = -1;
     GameDataStateStorage.fields_.game_state_ = pending_state;
     map_wipe();
     size_of_planet(2);
@@ -5854,7 +5825,8 @@ void Console::editor_clear() {
     map_init();
     Paths.init();
     map_wipe();
-    redraw_editor_map();
+    ::draw_map(1);
+    WorldClimateWorldWin.GraphicWin::redraw();
 }
 
 // ORIGINAL: 0x004E1300 ?editor_clear_vehicles@Console@@QAEXXZ 0x004E1300-0x004E137F FILE BYTE_EXACT
@@ -6092,8 +6064,7 @@ static inline void bit_clear(int x, int y, int bit) {
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
-    popup.start(PopupStartCaption, place != 0 ? "NATPLACE" : "NATUNPLACE",
-                -1, nullptr, 0x40);
+    popup.start(place != 0 ? "NATPLACE" : "NATUNPLACE", 0x40);
     for (int natural = 0; natural < MaxNaturalNum; ++natural) {
         char *name = StringTable.get(Natural[natural].name);
         popup.item(name, natural);

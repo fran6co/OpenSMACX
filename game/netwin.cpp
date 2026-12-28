@@ -703,7 +703,7 @@ void NetWin::pick_player() {
     } else {
         strcpy(gender_text, StringTable.get(Labels.strings_ptr[0xB88 / 4]));
     }
-    popup.start(PopupStartCaption, "CUSTOMNAMES", -1, 0, 0x200044, 0);
+    popup.start("CUSTOMNAMES", 0x200044);
     {
         char *label = StringTable.get(Labels.strings_ptr[0x2B8 / 4]);
         popup.dialogs().edit(label, NetWinLobbyRows.rows_[slot].leader_name_, 0x17);

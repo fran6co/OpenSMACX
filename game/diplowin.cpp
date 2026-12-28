@@ -534,7 +534,7 @@ void DiploWin::on_button_clicked(int button_id) {
     }
 
     case 5: {
-      popup.start(PopupStartCaption, "DIPLOTECH", -1, 0, 0x40);
+      popup.start("DIPLOTECH", 0x40);
       int line_count = 0;
 
       for (int tech = 0; tech < 0x59; ++tech) {
@@ -643,7 +643,7 @@ void DiploWin::on_button_clicked(int button_id) {
     }
 
     case 8: {
-      popup.start(PopupStartCaption, "DIPLOVENDETTA", -1, 0, 0x40);
+      popup.start("DIPLOVENDETTA", 0x40);
       int line_count = 0;
 
       for (int faction = 1; faction < MaxPlayerNum; ++faction) {

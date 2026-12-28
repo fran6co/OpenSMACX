@@ -154,7 +154,7 @@ void NetMsg::pop(const char *label, int duration, int channel,
     Popup popup;
     if ((channel == 0 || (channel > 1 && SubInterfaceSlots[ActiveIfaceIdStorage] == 0))
         && (ConsoleGlobal.is_visible() || !IsMultiplayerNet)) {
-        popup.start(PopupStartCaption, label, -1, 0, 0);
+        popup.start(label);
         const int active = IsMultiplayerNet != 0 || duration >= 0;
         popup.set_auto_hide_value(active);
         if (target && !active) {

@@ -5141,7 +5141,7 @@ void __cdecl make_gift(int giver, int receiver) {
     }
 
     if (mode == 5) {
-        popup.start(PopupStartCaption, "OFFERENERGY", -1, nullptr, 0x100000);
+        popup.start("OFFERENERGY", 0x100000);
         popup.set_picture(FactionDiplomacyPortraits[receiver], 0, nullptr);
 
         int offered_energy = PlayersData[giver].energy_reserves * 2;

@@ -4176,9 +4176,7 @@ void __cdecl control_turn() {
                     int again;
                     do {
                         again = 0;
-                        popup.start(PopupStartCaption,
-                                    PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0 ? "SWITCHING2" : "SWITCHING",
-                                    -1, 0, 0x800004, 0);
+                        popup.start(PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0 ? "SWITCHING2" : "SWITCHING", 0x800004);
                         if (popup.exec(0, 0) < 0) {
                             again = 1;
                         } else if (popup.input_poll_state() != 0) {

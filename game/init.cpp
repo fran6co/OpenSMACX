@@ -3587,7 +3587,7 @@ int __cdecl map_menu(int quick_start) {
 
 map_menu_retry:
     MapSetupStatus = 0;
-    popup.start(PopupStartCaption, "MAPMENU", -1, 0, 0, 0);
+    popup.start("MAPMENU");
     choice = static_cast<int>(DefaultPrefs.map_type);
     popup.set_value(choice);
     if (quick_start == 0) choice = setup.do_menu(&popup, 1, quick_start);
@@ -3875,7 +3875,7 @@ int __cdecl top_menu(int mode) {
         prefs_load(0);
         prefs_use();
 
-        popup.start(PopupStartCaption, mode ? "HOTSEAT" : "TOPMENU", -1, 0, 0, 0);
+        popup.start(mode ? "HOTSEAT" : "TOPMENU");
         if (mode == 0) {
             popup.set_value(static_cast<int>(DefaultPrefs.top_menu));
         }

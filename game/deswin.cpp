@@ -2634,8 +2634,7 @@ void DesignWin::on_button_clicked(int button_id) {
         UpgradePromptAnswered = 0;
         int match_count = 0;
         parse_says(0, VehPrototypes[protoID_].veh_name, -1, -1);
-        popup.start(PopupStartCaption, "WHICHUPGRADE2", -1, nullptr, 0x40,
-                    nullptr);
+        popup.start("WHICHUPGRADE2", 0x40);
         int selected = 0;
         for (int slot = 0; slot < MaxVehProtoFactionNum; ++slot) {
             int id = factionID_ * MaxVehProtoFactionNum + slot;

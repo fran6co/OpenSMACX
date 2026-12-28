@@ -1173,7 +1173,7 @@ void __cdecl call_council(int faction_id) {
     int selected_faction = faction_id;
     int rendered_count = 0;
     int alien_alive;
-    popup.start(PopupStartCaption, "COUNCILISSUES", -1, 0, 64, 0);
+    popup.start("COUNCILISSUES", 64);
     int picture_width;
     int picture_height;
     LOAD_POPUP_PICTURE(popup, "council_sm.pcx", picture_width, picture_height);
