@@ -8600,7 +8600,7 @@ int Buffer::change_color(int area_x, int area_y, int area_width, int area_height
     RECT rect;
     if (clip_color_area(*this, &rect, area_x, area_y, area_width, area_height)) {
         // get_data(x, y) applies the upper-bound checks and acquisition.
-        char *pixel = reinterpret_cast<char *>(get_data(rect.left, rect.top));
+        unsigned char *pixel = get_data(rect.left, rect.top);
         if (pixel == 0) {
             return 7;
         }
@@ -8679,7 +8679,7 @@ int Buffer::get_pixel(int x, int y) {
     if (get_data() == nullptr) {
         pixel = nullptr;
     } else {
-        pixel = reinterpret_cast<unsigned char *>(locked_bits_) + stride_ * y + x;
+        pixel = static_cast<unsigned char *>(locked_bits_) + stride_ * y + x;
     }
     free_data(1);
 
@@ -8713,7 +8713,7 @@ int Buffer::put_pixel(int pixel_x, int pixel_y, int color) {
     }
 
     if (get_data() != nullptr) {
-        unsigned char *pixel = reinterpret_cast<unsigned char *>(locked_bits_)
+        unsigned char *pixel = static_cast<unsigned char *>(locked_bits_)
             + stride_ * pixel_y + pixel_x;
         if (pixel != nullptr) {
             *pixel = static_cast<unsigned char>(color);

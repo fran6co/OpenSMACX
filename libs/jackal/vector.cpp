@@ -407,23 +407,20 @@ Return Value: this matrix (inferred from the pinned receiver remaining in EAX)
 Status: Complete
 */
 Matrix3 &Matrix3::multiply_assign(const Matrix3 *other) {
-    float scratch[9] = {1.0f, 0.0f, 0.0f,
-                        0.0f, 1.0f, 0.0f,
-                        0.0f, 0.0f, 1.0f};
+    Matrix3 scratch = {1.0f, 0.0f, 0.0f,
+                       0.0f, 1.0f, 0.0f,
+                       0.0f, 0.0f, 1.0f};
     for (int row = 0; row < 3; ++row) {
         for (int column = 0; column < 3; ++column) {
-            scratch[row * 3 + column] = 0.0f;
+            scratch.cells[row * 3 + column] = 0.0f;
             for (int depth = 0; depth < 3; ++depth) {
-                scratch[row * 3 + column] =
+                scratch.cells[row * 3 + column] =
                     other->cells[depth * 3 + column] *
-                    cells[row * 3 + depth] + scratch[row * 3 + column];
+                    cells[row * 3 + depth] + scratch.cells[row * 3 + column];
             }
         }
     }
-    // WORKAROUND(type): the image ends with one structure assignment
-    // (`mov ecx, 9; rep movsd`, 0x006348A5); the scratch is a Matrix3 local
-    // in the original, written here as its nine floats.
-    *this = *reinterpret_cast<Matrix3 *>(scratch);
+    *this = scratch;
     return *this;
 }
 

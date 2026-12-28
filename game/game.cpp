@@ -166,11 +166,11 @@ int __cdecl encrypt_write(void *data, unsigned int size, unsigned int count,
     if ((raw_size & 1) != 0) {
         padded = raw_size + 1;
     }
-    unsigned char *buf = reinterpret_cast<unsigned char *>(mem_get(padded));
+    unsigned char *buf = static_cast<unsigned char *>(mem_get(padded));
     if (buf == 0) {
         return 0;
     }
-    unsigned char *src = reinterpret_cast<unsigned char *>(data);
+    unsigned char *src = static_cast<unsigned char *>(data);
     unsigned char *dst = buf;
     unsigned char key1 = 0x80;
     unsigned char key2 = 0x80;
@@ -226,7 +226,7 @@ int __cdecl encrypt_read(void *data, unsigned int size, unsigned int count,
     if (padded & 1) {
         padded++;
     }
-    unsigned char *buf = reinterpret_cast<unsigned char *>(mem_get(padded));
+    unsigned char *buf = static_cast<unsigned char *>(mem_get(padded));
     if (buf == 0) {
         return 0;
     }
@@ -235,7 +235,7 @@ int __cdecl encrypt_read(void *data, unsigned int size, unsigned int count,
         free(buf);
         return 0;
     }
-    unsigned char *dst = reinterpret_cast<unsigned char *>(data);
+    unsigned char *dst = static_cast<unsigned char *>(data);
     unsigned char key1;
     unsigned char key2;
     unsigned int i;
