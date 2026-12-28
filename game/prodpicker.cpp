@@ -180,18 +180,14 @@ void ProdPicker::hide() {
     Win::hide();
 }
 
-// WORKAROUND(inline): budget pads for draw_item. The image expands the
-// prod_c_ current_text -> current_entry pair twice and then calls
-// current_entry from prod_b_'s current_text (pass-2 room runs out there);
-// ours has room to spare, so the original spent more /Ob2 budget before it
-// than this body does. 11 charged sites at the function head (10 or fewer
-// expand prod_b_'s current_entry, more shift later sites); the real inline sites are still unknown.
-static int prodpicker_pad_sink;
-static inline void prodpicker_pad(int v) {
-    if (v == 1) prodpicker_pad_sink = v;
-    if (v == 2) prodpicker_pad_sink = 5;
-    if (v == 3) prodpicker_pad_sink = v + 1;
-    if (v == 4) prodpicker_pad_sink = 9;
+// The middle of a cell. The Mac repeats the expression eight times in draw_item;
+// the image expands the list text there as it does only when it is a function.
+// The names are ours.
+static inline int rect_center_x(const RECT *rect) {
+    return rect_width(rect) / 2 + rect->left;
+}
+static inline int rect_center_y(const RECT *rect) {
+    return rect_height(rect) / 2 + rect->top;
 }
 
 // Preview rotation and model scale share the two float literals in BaseWin::draw_production.
@@ -202,20 +198,6 @@ static inline void prodpicker_pad(int v) {
 // TRIED: direct translation of Ghidra's (already-clean) pseudocode into RD()-based offset access, matching the bounds check / grid position calc / set_clip+ box_sprite / three seek-list blocks / mandate_color+wrap_cent name draw / veh_fake+veh_draw+Caviar render-or-Sprite::draw_mono branch / veh_cost string; MISMATCH #0 (prologue/frame) not chased further. Typed source now measures 583 compiled instructions versus 672 original, with first divergence in stack-frame setup. The original sign-based icon dispatch conflicts with the positive IDs visible from StringList::current_id(); this source preserves the ID unchanged and leaves that producer/consumer discrepancy unresolved.
 void ProdPicker::draw_item(int item, int update) {
     if (item < first_visible_ || item >= first_visible_ + visible_capacity_) return;
-    // WORKAROUND(inline): see prodpicker_pad.
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-    prodpicker_pad(0);
-
-
     // Function scope: the image gives it a slot of its own ([ebp-0x38]);
     // block-local it packed with the vehicle arm's float temporaries.
     BOOL has_cost;
@@ -237,21 +219,8 @@ void ProdPicker::draw_item(int item, int update) {
     box_sprite(&cell, &BoxKinds[selected_item_ == item ? 2 : 0]);
     if (item >= production_count_) return;
 
-    cell.left++;
-    cell.right--;
-    cell.top++;
-    cell.bottom--;
+    expand_rect(&cell, -1, -1);
 
-    // WORKAROUND(decl): a dead ClassList field store anywhere before the
-    // second seek_pos expansion gives that expansion the image's negative-arm
-    // tail (`mov ecx,[count]; mov eax,ebx; add eax,ecx`) under the shared
-    // walk counter of ClassList::seek_pos (944e770084), while the first and
-    // third keep `mov eax,[count]; add eax,ebx`. Any of head_/current_/
-    // entry_count_/current_position_ of any of the three lists works before
-    // the second site, none after it; other members, locals and reads do
-    // not. It shifts the /Ob2 budget by one pad (15 above). The original
-    // statement it stands for is unknown (the Mac calls seek_pos out of line
-    // three times in a row).
     prod_a_.seek_pos(item);
     prod_c_.seek_pos(item);
     prod_b_.seek_pos(item);
@@ -274,11 +243,10 @@ void ProdPicker::draw_item(int item, int update) {
     set_text_color(0xA1, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
     area = cell;
-    area.left += 2;
-    area.right -= 2;
+    expand_rect(&area, -2, 0);
     area.top = area.bottom - wrap_height(
         prod_c_.current_text(),
-        area.right - area.left);
+        rect_width(&area));
     wrap_cent(prod_c_.current_text(), &area);
     area.bottom = area.top;
     area.top -= font_line_advance(font3_);
@@ -298,15 +266,15 @@ void ProdPicker::draw_item(int item, int update) {
         MapWinCaptionScale = size;
         MapWinCaptionDivisor = 100;
         if (veh_draw(this, veh_id,
-                     (cell.right - cell.left) / 2 - size / 2 + cell.left,
-                     (cell.bottom - cell.top) / 2 - model / 2 + cell.top,
+                     rect_center_x(&cell) - size / 2,
+                     rect_center_y(&cell) - model / 2,
                      1, 0xCC, 0)) {
             caviar_.reset_objects();
             vehdraw_construct_vehicle(veh_id, &caviar_);
             caviar_.set_scaling(size * 0.000699999975040555f);
             caviar_.set_scene_rotation((color + 0x1E) * 0.017444444820284843f, 0, 0);
-            caviar_.render(this, (cell.right - cell.left) / 2 + cell.left,
-                           (cell.bottom - cell.top) / 2 + cell.top, 0);
+            caviar_.render(this, rect_center_x(&cell),
+                           rect_center_y(&cell), 0);
         }
         MapWinCaptionScale = -1;
         MapWinCaptionDivisor = -1;
@@ -327,13 +295,13 @@ void ProdPicker::draw_item(int item, int update) {
         size = row_height_ * 3 / 7;
         if (id < 70) {
             FacilityTerGraphics[id].draw_mono(this,
-                (cell.right - cell.left) / 2 - size / 2 + cell.left,
-                (cell.bottom - cell.top) / 2 - size / 2 + cell.top,
+                rect_center_x(&cell) - size / 2,
+                rect_center_y(&cell) - size / 2,
                 color, size, FacilityTerGraphics[0].width());
         } else {
             SecretProjMapShapes[id - 70].draw_mono(this,
-                (cell.right - cell.left) / 2 - size / 2 + cell.left,
-                (cell.bottom - cell.top) / 2 - size / 2 + cell.top,
+                rect_center_x(&cell) - size / 2,
+                rect_center_y(&cell) - size / 2,
                 color, size, SecretProjMapShapes[0].width());
         }
     }
